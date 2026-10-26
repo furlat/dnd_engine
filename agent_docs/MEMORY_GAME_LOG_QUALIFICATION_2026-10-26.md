@@ -12,12 +12,13 @@ census to candidate 2, `86f4639c303f7d07ed3a9d510c6f2fc89eae656f`. Their source
 copies remain under `candidate-3` and `candidate-2`; each snapshot has its own
 `.source-revision` marker.
 The trusted base remains `f065ed5b03105bf08ed5873d5053bf1914c02724`.
-The latest committed cost change is C7,
-`afa3bc90b3412ac2629e92ab42fea97dd8420a97`, following C6
+The latest committed cost change is C8,
+`4e445288e3917878281b65d13c15f65d8c110ec8`, following C7
+`afa3bc90b3412ac2629e92ab42fea97dd8420a97` and C6
 `2edb6f5e3843ea7322f0138b2c3b51a67d1badd4` under `candidate-6`. C5 remains
 the completed functional checkpoint; its full suite, memory and parity evidence
-does not qualify the later cost changes. Fragment reuse is the next separate
-iteration, currently in progress.
+does not qualify the later cost changes. The active work corrects the Gallery
+measurement bootstrap and attributes startup cost before further algorithm changes.
 
 ## Qualification status
 
@@ -42,6 +43,17 @@ player-state caches. Its first non-Gallery timing run failed 166 of 306 measured
 metrics; those results remain recorded and are not waived by the changes here.
 
 ## Active cost iteration and stopped timing run
+
+**Gallery cost limitation:** the first `logging_cost.py` bypassed
+`worker.run_process` and called `gallery_crowd.run` directly. The real Gallery
+CLI enters through the worker, which collects/freezes the import graph and
+disables automatic GC. C6/C7/C8 whole-fixture Gallery costs therefore use a
+different collection policy and are diagnostic, not production-qualified.
+The raw results below remain unchanged. The trap fixture, isolated serializer
+call counts, log equality and replay correctness are separate evidence. The
+corrected tool includes the real bootstrap inside its whole-fixture clock;
+corrected comparisons are pending, and no further production algorithm change
+or broad timing run precedes that check.
 
 The human stopped the broad C5 run after the six-faction/400-trap first refresh
 took 1,030 ms against 234 ms at the trusted base. Its completed hidden-knowledge
@@ -73,13 +85,14 @@ archive run passed 26 tests in 95.45 seconds, covering snapshot isolation,
 queue overflow, encoding failure and replay after native registry reset.
 C6 has no completed broad source qualification.
 
-The fresh production comparison in `byte-handoff-cost-2/status.json` has now
+The source comparison in `byte-handoff-cost-2/status.json` has now
 completed all twelve jobs with exit 0: three interleaved C5/C6 pairs for traps
 and three for Gallery Fireball. All twelve result files report complete logs,
 no writer failure and no lost batch. `devtools/performance/logging_cost.py`
 records whole-fixture wall, main-thread CPU and process CPU, including setup,
 play and writer drain; imports are excluded. Its `comparison.json` records the
-following medians in milliseconds:
+following raw medians in milliseconds; Gallery rows are diagnostic under the
+bootstrap limitation above:
 
 | Measured cost | C5 | C6 |
 | --- | ---: | ---: |
@@ -94,9 +107,10 @@ following medians in milliseconds:
 | Gallery whole-fixture process CPU / main-thread CPU | 4,965.32 / 3,945.35 | 4,456.09 / 4,404.59 |
 | Gallery whole-fixture wall time | 4,969.12 | 4,548.11 |
 
-This establishes improvement against C5 for these two fixtures, with Gallery's
-higher startup, main-thread CPU and synchronous logging cost counted explicitly.
-It does not establish no regression against the trusted base. Subsequent
+The trap comparison establishes improvement against C5 for that fixture.
+Gallery's higher startup, main-thread CPU and synchronous logging cost remain
+visible, but its bootstrap mismatch prevents a production-performance claim.
+Neither comparison establishes no regression against the trusted base. Subsequent
 profiling found the duplicate event serialization addressed by C7 below. The earlier
 `byte-handoff-cost-1` launch exited 2 before the tool export was ready and supplies
 no valid measurement.
@@ -107,7 +121,7 @@ functional probes before those timing lanes run: the measured block must include
 every automatic Advance through the next external input. Source review and
 lightweight aggregation checks alone do not qualify that unrun gate.
 
-### C7 concrete serializer and next fragment iteration
+### C7 concrete serializer and C8 fragments
 
 The union adapter encoded each of Fireball's 571 event versions twice. Selecting
 the already-known record's concrete serializer makes 571 calls with identical
@@ -118,13 +132,20 @@ Three fresh C6/C7 Fireball pairs finish successfully with complete logs in
 process CPU, and 2,706.46→2,243.80 ms for startup. Whole-fixture main-thread CPU
 falls 3,752.69→3,468.76 ms and wall time 3,891.07→3,618.45 ms; setup and writer
 drain remain included. `comparison.json` was corrected for a scalar-filter bug
-using the retained raw measurements, without rerunning them. These are C6/C7
-comparisons, not trusted-base acceptance or broad C7 qualification.
+using the retained raw measurements, without rerunning them. The GC-bootstrap
+limitation makes these diagnostic C6/C7 comparisons, not production-performance
+acceptance or broad C7 qualification.
 
-Iteration 3 is implementing identity-only reuse of already encoded private-grant
+C8 implements identity-only reuse of already encoded private-grant
 and combat-log fragments within one synchronous batch. Every occurrence remains
 in the unchanged JSON format; no value-key construction or cross-batch cache is
-introduced. Its correctness/replay checks and real cost measurements are pending.
+introduced. Its 22 focused encoding/writer/replay/archive checks and final ten
+encoding contracts pass, including malformed-input behavior and cycle-error
+normalization. A real Gallery run preserves all JSON values and decoded records
+across header, three batches and ending. Those correctness results remain valid.
+The initial `fragment-codec-cost` comparison is diagnostic for Gallery and shows
+no whole-CPU win: its median rises about 2.4% despite reduced operation/logging
+cost. Corrected comparisons and startup attribution remain pending.
 
 ## Candidate 5 memory evidence
 
@@ -520,10 +541,11 @@ mismatch are in `harness-block-proof/functional-proof.json`.
 Candidates 2, 4 and 5 have completed their default suites and named/Gallery parity.
 Candidates 3, 4 and 5 pass their fixed-world soaks; C3 and C4's separate Gallery
 owner audits failed for the recorded causes. C5 passes its standalone Gallery
-owner proof. Its partial timing failure remains open. C6 and C7 have focused
-correctness evidence and targeted comparisons against their preceding source.
-Current work is the separate within-batch fragment-reuse iteration; its evidence
-is pending. No broad matrix is running, and C5's functional results are not
-transferred to these later changes. Trusted-base performance acceptance remains open.
+owner proof. Its partial timing failure remains open. C6–C8 retain their focused
+correctness evidence; their earlier whole-fixture Gallery timings are diagnostic
+because they bypassed the real worker bootstrap. Corrected comparisons and
+startup attribution are pending. No broad matrix is running, and C5's functional
+results are not transferred to these later changes. Trusted-base performance
+acceptance remains open.
 Results stay tied to their actual source; failed or noncomparable gates remain
 open until resolved or explicitly waived by the human.

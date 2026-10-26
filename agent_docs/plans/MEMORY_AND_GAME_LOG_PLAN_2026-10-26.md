@@ -790,6 +790,19 @@ handoff, payload-size analysis, and logging-off diagnostic attribution. Evaluate
 these on real batches before choosing a change; moving cost to Start alone is
 not an improvement. No timing regression is waived by this instruction.
 
+**Gallery measurement correction:** the initial `logging_cost.py` called
+`gallery_crowd.run` directly. Gallery's real CLI instead installs that entry as
+`worker.main` and invokes `worker.run_process`, which collects and freezes the
+import graph and disables automatic GC. The omitted bootstrap leaves a different
+collection policy active. Accordingly, the C6/C7/C8 whole-fixture Gallery cost
+results below remain diagnostic and do not qualify production performance.
+Their raw results are preserved; no numbers are silently replaced. This defect
+does not concern the native trap fixture or invalidate the isolated serializer
+call counts, log-value equivalence, or replay correctness evidence. The corrected
+tool includes the real worker bootstrap inside the whole-fixture clock.
+Corrected comparisons and startup attribution must precede further production
+algorithm changes; the broad matrix stays stopped.
+
 The first isolated six-faction/400-trap probe records first-refresh wall times
 of 200 ms at base, 236 ms on C5 without logging, and 993 ms with logging. Waiting
 for the startup writer solely as a diagnostic brings that refresh to 225 ms;
@@ -837,16 +850,18 @@ Both source reviews are clear. The focused codec/writer/replay/transport/archive
 run passes **26 tests** in 95.45 seconds, including mutable header/end resources,
 nested event/log/grant/actor facts, subsequent batches, queue overflow, actual
 encoding failure, and native/AI/orphan replay after registry reset. The saved
-format and contents are unchanged. A fresh production comparison follows using
+format and contents are unchanged. A fresh source comparison follows using
 `devtools/performance/logging_cost.py`, whose whole-fixture wall/main-thread/process
 CPU includes setup, play and writer drain. The full matrix remains stopped while
 the human-directed cost iteration proceeds.
 
-The production C5→C6 comparison (`byte-handoff-cost-2`) completes all twelve
+The C5→C6 comparison (`byte-handoff-cost-2`) completes all twelve
 fresh jobs with complete logs. Three-pair medians: trap first refresh
 1,011→255 ms, whole-fixture CPU 4,969→3,705 ms; Gallery Fireball 602→304 ms,
 whole-fixture CPU 4,965→4,456 ms. Gallery startup rises 2,674→3,199 ms and is
-included. These prove improvement against C5, not acceptance against base.
+included. The trap samples show improvement against C5, not acceptance against
+base. The Gallery samples are diagnostic because of the worker-bootstrap
+omission described above; they do not establish a production cost improvement.
 
 #### Cost iteration 2: select the concrete record serializer
 
@@ -886,10 +901,11 @@ the measurements were not rerun or replaced.
 | Whole-fixture main-thread CPU | 3,752.69 | 3,468.76 |
 | Whole-fixture wall time | 3,891.07 | 3,618.45 |
 
-Whole-fixture costs include setup, play and writer drain, excluding imports.
-These samples compare C6 with C7; neither this comparison nor the focused
-correctness tests establish no regression against the trusted base. The broad
-matrix remains stopped.
+These raw whole-fixture costs include setup, play and writer drain, excluding
+imports, but omit the real worker bootstrap and use a different automatic-GC
+policy. They are diagnostic C6/C7 comparisons, not production qualification.
+Neither these timings nor the focused correctness tests establish no regression
+against the trusted base. The broad matrix remains stopped.
 
 #### Cost iteration 3: reuse identical fragments within one batch
 
@@ -916,5 +932,15 @@ The final malformed-input checks preserve rejection of empty lists/booleans,
 retain the old null representation, and convert a recursive log's error to the
 same caught encoding-failure category. All ten focused encoding cases pass;
 the independent implementation review is clear. The shared writer/replay tests
-already passed above. Production timing now compares C7 with this iteration on
-the same Fireball and 400-trap workloads, serially with complete startup/drain CPU.
+already passed above. The C7/C8 comparison uses the same Fireball and 400-trap
+workloads, serially with startup/drain CPU recorded. The initial Gallery runs
+share the worker-bootstrap omission above and remain diagnostic.
+
+C8 is committed as `4e445288e3917878281b65d13c15f65d8c110ec8`. Its raw
+`fragment-codec-cost` results do not support a whole-fixture CPU win: Gallery
+process CPU rises about 2.4% at the median amid substantial variation, despite
+lower operation/logging times. Startup attribution is ongoing; a profiler's
+apparent allocation hotspot must not be treated as an algorithmic cause before
+checking collection callbacks and the correct worker entry. No further
+production algorithm change or broad timing restart is justified by those raw
+Gallery numbers. Corrected worker-bootstrap comparisons remain pending.

@@ -6,6 +6,7 @@ Process CPU includes all threads; do not add it to main-thread CPU.
 """
 
 import argparse
+from functools import partial
 import json
 import os
 from pathlib import Path
@@ -31,7 +32,11 @@ def main():
         gallery_args = argparse.Namespace(case='fireball', mode='ordinary', ai_side='on',
             seats='faction', oracle=None, turns=24, memory_owners=False,
             output=args.output.with_suffix('.gallery.json'))
-        gallery_crowd.run(gallery_args)
+        # Gallery's CLI enters through the real worker bootstrap (including its
+        # collection policy). Calling run directly leaves automatic GC enabled
+        # and can charge a full-heap collection to an arbitrary startup function.
+        gallery_crowd.worker.main = partial(gallery_crowd.run, gallery_args)
+        gallery_crowd.worker.run_process()
         result = json.loads(gallery_args.output.read_text())
     elapsed = {'wall_ms': (time.perf_counter() - wall) * 1000,
         'process_cpu_ms': (time.process_time() - process_cpu) * 1000,
