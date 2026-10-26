@@ -253,6 +253,7 @@ def phase_owner_counts(owners):
         for seat, values in owners['clients'].items() for key, value in values.items()})
     counts.update({f'ai.{seat}.{key}': value['entries']
         for seat, values in owners['ai'].items() for key, value in values.items()})
+    counts.update({f'discovery.{key}': value for key, value in owners['discovery'].items()})
     counts.update({f'game.{key}': owners['game'][key] for key in ('actors', 'active_conditions')})
     counts['game.combat_log'] = owners['game']['combat_log']['entries']
     if owners['game']['committed_summon_casts'] is not None:
@@ -277,6 +278,7 @@ def summarize(directory, warmup, elapsed):
     phases, world_changes, owner_changes = {}, {}, {}
     comparisons = 0
     invalid_indexes, pending_seen, logging_failures, spool_failures = {}, {}, {}, {}
+    discovery_failures = {}
     with (directory / 'rounds.jsonl').open() as source:
         for line in source:
             row = json.loads(line)
@@ -295,6 +297,8 @@ def summarize(directory, warmup, elapsed):
                 logging_failures[str(row['round'])] = owners['game_log']['failure']
             if owners['host_recording_writer']['failure'] is not None:
                 spool_failures[str(row['round'])] = owners['host_recording_writer']['failure']
+            if owners['discovery']['inactive_seat_generations'] or owners['discovery']['inactive_current_seat']:
+                discovery_failures[str(row['round'])] = owners['discovery']
             phase = row['round'] % 6
             comparisons += int(phase in phases)
             reference = phases.setdefault(phase, (row['actors'], counts))
@@ -327,8 +331,9 @@ def summarize(directory, warmup, elapsed):
         'retired_indexes_clean': not invalid_indexes, 'retired_index_entries': invalid_indexes,
         'pending_lineages': list(pending_seen.values()), 'logging': logging, 'logging_failures': logging_failures,
         'spool_failures': spool_failures,
+        'discovery_failures': discovery_failures,
         'memory_gate_passed': count >= 50 and stable and slope <= MIB and logging['complete']
-            and not logging_failures and not spool_failures,
+            and not logging_failures and not spool_failures and not discovery_failures,
         'phase_comparison': 'round modulo 6: two-position route and three-round Blinded cycle',
         'first': first, 'last': last,
         'scope': 'Current candidate with logging and operation retirement enabled. Log queue drains before each '

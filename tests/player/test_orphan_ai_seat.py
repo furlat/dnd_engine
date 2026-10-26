@@ -12,7 +12,7 @@ from dnd.core.events import EventHandler, EventPhase, EventQueue, EventType, Tri
 from dnd.player.application import capture_application_operation, initialize_audiences
 from dnd.player.audience import AudiencePerception, composed_view
 from dnd.player.content_composition import ui_content_manifest
-from dnd.player.session import _operation, advance_controller, close_session, create_session
+from dnd.player.session import _operation, advance_controller, close_session, create_session, discover_player_actions
 from dnd.runtime_reset import reset_engine_runtime
 from dnd.spells.summoning import ConjureFey
 from dnd.types.character_progression import CharacterClass
@@ -24,7 +24,7 @@ from tests.sensory_cells import cells
 def orphan_game():
     before = random.getstate()
     random.seed(0)
-    session = create_session(player_builds=(prepared_build(CharacterClass.WIZARD, 11),))
+    session = create_session(player_builds=(prepared_build(CharacterClass.WIZARD, 13),))
     caster = session.game.entities[session.player_uuids[0]]
     encounter = session.encounter
     encounter.current_turn_index = encounter.initiative_order.index(caster.uuid)
@@ -50,7 +50,7 @@ def orphan_game():
         random.setstate(before)
 
 
-def test_orphan_starts_with_current_perception_and_can_take_its_existing_turn(orphan_game):
+def check_orphan_current_turn_and_departure(orphan_game):
     session, caster, member, runtimes, capture, catalog = orphan_game
     actor = member.entity
     assert actor.uuid in session.seats['party'].controlled
@@ -100,11 +100,39 @@ def test_orphan_starts_with_current_perception_and_can_take_its_existing_turn(or
     capture_application_operation(runtimes, operation, catalog)
 
     seat = controller.assignment_id
+    assert session.discovery.seat_generations[seat] > 0
+    assert session.discovery.seat_id == seat and session.discovery.original is not None
     start = EventQueue.event_cursor()
     assert actor.remove_condition_by_uuid(member.existence.uuid)
     capture(start)
     assert seat not in session.ai_seats and seat not in session.orphan_controllers and seat not in runtimes
     assert Controller.get(controller.uuid) is None
+    assert seat not in session.discovery.seat_generations
+    assert session.discovery.seat_id is None
+    assert session.discovery.original is None and session.discovery.compact is None
+    assert session.discovery.compact_json is None and not session.discovery.previews
+
+
+def test_repeated_orphans_start_from_current_perception_and_release_discovery_on_departure(orphan_game):
+    session, caster, _, runtimes, capture, catalog = orphan_game
+    discover_player_actions(session, caster.uuid, seat_id='party')
+    generations = dict(session.discovery.seat_generations)
+    check_orphan_current_turn_and_departure(orphan_game)
+    assert session.discovery.seat_generations == generations
+    # Start another caster turn with its remaining seventh-level slot; neither
+    # spell slots nor hit points are restored between the two native lifetimes.
+    start = EventQueue.event_cursor()
+    session.encounter.current_turn_index = session.encounter.initiative_order.index(caster.uuid)
+    session.encounter.start_turn()
+    capture(start)
+    start = EventQueue.event_cursor()
+    result = ConjureFey(source_entity_uuid=caster.uuid, form_id='wolf', cast_at_level=7,
+        end_position=(12, 10)).apply()
+    assert result is not None and not result.canceled
+    capture(start)
+    member, = session.summoning.memberships.values()
+    check_orphan_current_turn_and_departure((session, caster, member, runtimes, capture, catalog))
+    assert session.discovery.seat_generations == generations
 
 
 def test_vetoed_control_loss_does_not_open_a_seat(orphan_game):

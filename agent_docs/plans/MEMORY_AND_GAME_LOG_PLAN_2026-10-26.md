@@ -544,3 +544,56 @@ found no blocker; 43 transport, recording, archive and worker-reuse cases passed
 real files, receipts before commit, pending HTTP initialization, cancellation, multi-seat failure and
 an idle host awakened by write failure. Archive manifests distinguish assigned and committed counts.
 This is functional evidence; the next frozen candidate still needs paired timing and reconnect runs.
+
+### Candidate 2 qualification in progress
+
+The integrated source is committed at `86f4639c303f7d07ed3a9d510c6f2fc89eae656f` and exported
+unchanged to `.runtime/memory-game-log/candidate-2`; `.source-revision` and the adjacent provenance
+record identify it. Both reviewers cleared the approved spatial lifetime change. The public protocol
+identity is exactly the trusted base's protocol 1 / player schema 20 / digest
+`16e3c2df35c1858432a21cff3475fb8ca18eab08ddd9976ff4501afd885f093a`; no SDK or protocol files changed.
+
+The expanded memory gate now **passes** in `.runtime/memory-game-log/soak-qualification-2`:
+5 warm-up plus 50 measured rounds; 44 matching-phase comparisons; stable world and all expanded
+owner counts; zero stale indexes or pending lineages; no log or spool failure. Traced slope is
+0.00196982623 MiB/round (about 2.02 KiB), with live bytes 1,303,851→1,405,924 and constant RSS
+287,358,976 bytes. The objective log is complete, 2,731,322 bytes. Spatial content is bounded to
+perceived or remembered effects (final caster 0, fighter 1); projection and client keys agree.
+Spool assigned and committed counts match at 516/335 with scalar metadata of 192 bytes per seat.
+This run drains the objective writer before each census and uses a direct worker with synchronous
+real-file delivery spools. It qualifies settled memory, not asynchronous host latency or archival
+load. Queue bounds/failure behavior have separate transport tests. Full suite, parity and paired
+timing remain in progress; no timing regression has been waived.
+
+Candidate 2's six named retirement-off/on comparisons pass: concentration (5 boundaries), delayed
+fireball (5), Multiattack (6), tripwire (5), Spare the Dying (6), and orphan lifecycle (8). All 12
+complete objective logs reproduce exact per-boundary seat states with native registries empty.
+The 24-human-turn Gallery off/on comparison also passes: events/logs identical and published
+updates byte-identical across 1,112 measured request transcript entries. Each objective log has
+970 batches and a complete end; sizes are 42,582,978 / 42,587,500 bytes. These deliberately growing
+transcripts are gameplay evidence, never memory or timing evidence. The ignored replay runner's
+initial string-versus-Path argument failure is preserved; its corrected rerun passed.
+
+Final integration review then found another owner outside the fixed-world fixture: each departed
+orphan AI could leave `DiscoveryCache.seat_generations` behind, and its last menu could remain
+cached until the next discovery. This is an actual integration defect; candidate 2's fixed-world
+memory pass does not prove dynamic-seat cleanup. The correction and repeated-orphan regression,
+plus discovery-owner census entries, are in progress for candidate 3. Final paired timing waits
+for that correction. A standalone 24-turn Gallery memory run is also pending, separate from the
+large transcript above. The full candidate-2 default suite is still running.
+
+The complete candidate-2 default suite finished successfully: **7,705 passed, 21 expected failures**,
+with one existing `VersionRows` fixture serialization warning; no unexpected failures. Pytest time
+985.39 seconds. Raw output, JUnit and source/environment metadata are retained under
+`.runtime/memory-game-log/default-suite-candidate-2`. This result belongs to `86f4639c30`; the
+subsequent orphan discovery cleanup is being tested separately and will be qualified on candidate 3.
+
+The orphan cleanup is now implemented in the existing departure callback: remove only that seat's
+generation and clear its menu/encoding only if it owns the current cache; preserve other seats'
+generations and the existing Preview invalidation. The regression fails before the fix and passes
+after it across two real summon/control-loss/decision/departure lifetimes. Nineteen focused cases
+pass; native controllers, actors and application runtimes return to their previous counts. Discovery
+owners and inactive-seat checks are now counted by the memory tools. The lifetime audit also records
+existing remembered actor/item/loadout/name data for newly encountered creatures; those contract
+facts are not silently deleted. The fixed-world memory gate does not claim a flat state across an
+unlimited number of distinct encountered creatures. See the qualification handoff for exact counts.

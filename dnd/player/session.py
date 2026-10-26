@@ -163,6 +163,12 @@ def _start_session(session: Session,
                     and event.controller_uuid != controller.uuid):
                 del session.orphan_controllers[seat]
                 del session.ai_seats[seat]
+                discovery.seat_generations.pop(seat, None)
+                if discovery.seat_id == seat:
+                    discovery.seat_id = None
+                    discovery.original = discovery.compact = discovery.compact_json = None
+                    discovery.rich_complete = False
+                    discovery.cursor = discovery.discovery_revision = -1
                 changed = True
         for seats in (session.seats, session.ai_seats):
             for seat, audience in seats.items():

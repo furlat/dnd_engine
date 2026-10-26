@@ -135,6 +135,34 @@ def player_state_owners(state):
     return counts
 
 
+def discovery_owners(session):
+    """The current menu and generation counters, including departed-seat residue."""
+    cache = session.discovery
+    original, compact = cache.original, cache.compact
+    live = session.seats.keys() | session.ai_seats.keys()
+    return {
+        'seat_generations': len(cache.seat_generations),
+        'seat_generation_container_bytes': sys.getsizeof(cache.seat_generations),
+        'inactive_seat_generations': sum(seat not in live for seat in cache.seat_generations),
+        'current_seat': int(cache.seat_id is not None),
+        'inactive_current_seat': int(cache.seat_id is not None and cache.seat_id not in live),
+        'original_actions': len(original.all_actions) if original is not None else 0,
+        'original_targets': sum(len(row.valid_targets) for row in original.all_actions)
+            if original is not None else 0,
+        'original_owned_actions': len(original._inventory_use_action_sources) + len(original._registered_action_variants)
+            if original is not None else 0,
+        'original_charge_pools': len(original._item_charge_pools) if original is not None else 0,
+        'compact_actions': sum(map(len, (compact.entity_actions, compact.position_actions,
+            compact.self_actions, compact.object_actions))) if compact is not None else 0,
+        'compact_subjects': len(compact.subjects) if compact is not None else 0,
+        'compact_positions': len(compact.positions) if compact is not None else 0,
+        'compact_target_sets': len(compact.target_sets) if compact is not None else 0,
+        'compact_bindings': sum(map(len, compact.target_sets)) if compact is not None else 0,
+        'encoded_bytes': len(cache.compact_json) if cache.compact_json is not None else 0,
+        'previews': len(cache.previews),
+    }
+
+
 def owner_census(driver, recording=None):
     """Read scalar diagnostics without retaining native objects or snapshots.
 
@@ -223,6 +251,7 @@ def owner_census(driver, recording=None):
             **player_state_owners(controller.seat_state())}
             for controller in (*runtime.session.ai_controllers, *runtime.session.orphan_controllers.values())},
         'clients': {seat: player_state_owners(state) for seat, state in driver.clients.states.items()},
+        'discovery': discovery_owners(runtime.session),
         'game': {'actors': len(runtime.session.game.entities),
             'active_conditions': sum(len(actor.active_conditions_by_uuid)
                 for actor in runtime.session.game.entities.values()),
