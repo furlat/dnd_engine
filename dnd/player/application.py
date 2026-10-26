@@ -11,10 +11,11 @@ from dnd.core.content.descriptors import ContentDescriptor, ContentVisibility
 from dnd.player.content_composition import (ContentCatalog, index_content_catalog, observed_content_additions,
     startup_content)
 from dnd.player.audience import assign_control, perceived_entities, resolve_audience
-from dnd.player.facts import CombatLogAppend, PlayerInitialization, PlayerLineage, PlayerUpdate
+from dnd.player.facts import CombatLogAppend, PlayerInitialization, PlayerLineage, PlayerState, PlayerUpdate
 from dnd.player.projection import (ProjectionState, SeatLogInputs, SessionProjection, begin_projections,
     known_connector_uuids, project_hud, project_lineages, project_log_appends)
 from dnd.player.session import Operation, Session
+from dnd.player.reduction import reduce_initialization, reduce_operation
 
 
 @dataclass(slots=True)
@@ -30,6 +31,8 @@ class AudienceRuntime:
     capture: CaptureCheckpoint
     session: SessionProjection
     content_catalog: ContentCatalog
+    # An AI seat folds here; external seats fold the returned packets at their client.
+    folded_state: PlayerState | None = None
 
 
 def initialize_audiences(session: Session, catalog: UIContentManifest
@@ -38,6 +41,9 @@ def initialize_audiences(session: Session, catalog: UIContentManifest
     the startup sheet publication (one per actor), which only a fresh session's history holds."""
     runtimes = {}
     initializations = {}
+    if session.seats.keys() & session.ai_seats.keys():
+        raise ValueError("External and AI seats require distinct identities")
+    audiences = session.seats | session.ai_seats
     content_catalog = index_content_catalog(catalog)
     end_cursor = EventQueue.event_cursor()
     checkpoint = CaptureCheckpoint(EventQueue.generation_id())
@@ -46,9 +52,9 @@ def initialize_audiences(session: Session, catalog: UIContentManifest
     startups = {seat: capture_interval(name="encounter startup", start_cursor=0,
         end_cursor=end_cursor, observer_uuid=audience.observers[0],
         audience=audience, battlefield_id=session.battlefield.definition.battlefield_id,
-        context=context) for seat, audience in session.seats.items()}
+        context=context) for seat, audience in audiences.items()}
     projected = dict(zip(startups, begin_projections(shared, tuple(startups.values())), strict=True))
-    for seat, audience in session.seats.items():
+    for seat, audience in audiences.items():
         startup = startups[seat]
         projection, initial = projected[seat]
         # The startup publication's projection: the sheets whole, the perceived initiative.
@@ -57,8 +63,12 @@ def initialize_audiences(session: Session, catalog: UIContentManifest
         # Startup content: the public catalog and the observed content the initialization witnesses.
         projection.static_sent.content.update(row.ref.identity_key
             for row in startup_content(content_catalog, initial))
-        runtimes[seat] = AudienceRuntime(projection, checkpoint, shared, content_catalog)
-        initializations[seat] = initial
+        runtime = AudienceRuntime(projection, checkpoint, shared, content_catalog)
+        runtimes[seat] = runtime
+        if seat in session.ai_seats:
+            runtime.folded_state = reduce_initialization(initial, content_additions=seat_content(runtime))
+        else:
+            initializations[seat] = initial
     return runtimes, initializations
 
 
@@ -82,7 +92,7 @@ def seat_capture_inputs(runtime: AudienceRuntime) -> SeatCaptureInputs:
 
 def capture_application_operation(runtimes: dict[str, AudienceRuntime], operation: Operation,
                                   catalog: UIContentManifest) -> dict[str, PlayerUpdate]:
-    """Freeze the common history once; only admitted values enter each result."""
+    """Capture all seats, immediately fold AI updates, and return external updates only."""
     checkpoint = next(iter(runtimes.values())).capture
     shared = next(iter(runtimes.values())).session
     if any(runtime.capture is not checkpoint or runtime.session is not shared for runtime in runtimes.values()):
@@ -161,9 +171,13 @@ def capture_application_operation(runtimes: dict[str, AudienceRuntime], operatio
             observed_content_additions(runtime.content_catalog, known_content_keys, tuple(lineages[seat])))
         additions = tuple(added[key] for key in sorted(added))
         sent.content.update(added)
-        results[seat] = PlayerUpdate(generation=projection.generation, observer_uuid=projection.observer_uuid,
+        update = PlayerUpdate(generation=projection.generation, observer_uuid=projection.observer_uuid,
             lineages=tuple(lineages[seat]), hud=hud,
             combat_log_appends=appends, content_additions=additions)
+        if runtime.folded_state is not None:
+            runtime.folded_state = reduce_operation(runtime.folded_state, update)
+        else:
+            results[seat] = update
     return results
 
 

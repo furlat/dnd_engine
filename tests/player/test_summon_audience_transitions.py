@@ -13,6 +13,7 @@ from dnd.core.base_actions import ActionEvent
 from dnd.core.base_object import PASSIVE_EVENT_REPLAY
 from dnd.core.combat_log import CombatLogEntry, CombatLogEntryType, EmptyLogData
 from dnd.core.events import ControllerAssignmentChangedEvent, EventPhase, EventQueue, SensoryUpdateEvent
+from dnd.entity import Entity, EntityConfig
 from dnd.player.application import capture_application_operation, initialize_audiences
 from dnd.player.content_composition import ui_content_manifest
 from dnd.player.session import Operation
@@ -144,10 +145,15 @@ def test_grant_observe_revoke_replay_uses_membership_at_each_event(world, same_g
 
 
 def test_standalone_logs_use_membership_when_logged_not_the_final_roster(session):
+    # This temporary member has no pre-existing seat. Reassigning an original
+    # AI observer would be a separate seat-transfer scenario.
+    member = Entity.create(uuid4(), 'Temporary member', config=EntityConfig(position=(14, 14)))
+    member.compose_entity()
+    session.game.deploy_entity(member, member.position)
     catalog = ui_content_manifest()
     runtimes, _ = initialize_audiences(session, catalog)
     caster = session.player_uuids[0]
-    actor = next(identity for identity in session.game.entities if identity not in session.player_uuids)
+    actor = member.uuid
     session.logs.log_appends.clear()
     session.logs.log_cursors.clear()
     start = EventQueue.event_cursor()

@@ -84,7 +84,7 @@ class LogCapture:
 
 @dataclass(frozen=True, slots=True)
 class Session:
-    """One native world with independently authorized external decision groups."""
+    """One native world with external seats and shadow seats for its AI sides."""
 
     game: Game
     encounter: Encounter
@@ -99,6 +99,7 @@ class Session:
     sheets: PublishedSheets = field(default_factory=PublishedSheets)
     discovery: DiscoveryCache = field(default_factory=DiscoveryCache)
     seats: dict[str, PlayerAudience] = field(default_factory=dict)
+    ai_seats: dict[str, PlayerAudience] = field(default_factory=dict)
     logs: LogCapture = field(default_factory=LogCapture)
     control_listener: Callable[[Event], None] | None = None
 
@@ -121,14 +122,20 @@ class Operation:
 
 
 def publish_sheets(session: Session) -> None:
-    """The player actors' sheet publication: at the end of session composition and of every operation."""
+    """Every controlled actor's sheet, at session startup and the end of every operation."""
     publish_actor_sheets(session.sheets, session.game, tuple(dict.fromkeys(
-        identity for audience in session.seats.values() for identity in audience.controlled
+        identity for seats in (session.seats, session.ai_seats) for audience in seats.values()
+        for identity in audience.controlled
         if identity in session.game.entities)))
 
 
 def _start_session(session: Session) -> Session:
     """Bind the session's log capture and publish its first sheets."""
+    for controller in session.ai_controllers:
+        controlled = tuple(identity for identity, combatant in session.encounter.combatants.items()
+            if combatant.controller_uuid == controller.uuid)
+        if controlled:
+            session.ai_seats[controller.assignment_id] = PlayerAudience(controlled, controlled)
     def capture(encounter: Encounter, index: int, entry: CombatLogEntry, event: Event) -> None:
         if encounter is not session.encounter or (event.context or {}).get("combat_log_origin") != "standalone":
             return
@@ -138,19 +145,21 @@ def _start_session(session: Session) -> Session:
     Encounter.add_combat_log_listener(capture)
     # Passive storage notification keeps live admission in step even if a later
     # participant fails after the native assignment has already committed.
-    seats, discovery, sheets = session.seats, session.discovery, session.sheets
+    discovery, sheets = session.discovery, session.sheets
     def control_changed(event: Event) -> None:
         if not isinstance(event, ControllerAssignmentChangedEvent):
             return
         changed = False
-        for seat, audience in seats.items():
-            updated = assign_control(audience, event.entity_uuid,
-                event.previous_external_owner_uuid, event.new_external_owner_uuid)
-            if updated is not audience:
-                seats[seat] = updated
-                changed = True
+        for seats in (session.seats, session.ai_seats):
+            for seat, audience in seats.items():
+                updated = assign_control(audience, event.entity_uuid,
+                    event.previous_external_owner_uuid, event.new_external_owner_uuid)
+                if updated is not audience:
+                    seats[seat] = updated
+                    changed = True
         if changed:
-            if not any(audience.controls(event.entity_uuid) for audience in seats.values()):
+            if not any(audience.controls(event.entity_uuid)
+                    for seats in (session.seats, session.ai_seats) for audience in seats.values()):
                 forget_actor_sheet(sheets, event.entity_uuid)
             discovery.revision += 1
             discovery.previews.clear()

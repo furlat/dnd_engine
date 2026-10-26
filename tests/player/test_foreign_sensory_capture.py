@@ -228,7 +228,7 @@ def test_split_seat_application_lineages_equal_independent_full_capture(session)
         known = seat_capture_inputs(reference)
         inputs.append(SeatLogInputs(known.connectors, known.content_ids))
         captured[seat] = capture_lineages(operation.roots, observer_uuid=reference.projection.observer_uuid,
-            audience=session.seats[seat], context=context)
+            audience=reference.projection.audience, context=context)
     shared = next(iter(references.values())).session
     expected = {seat: [] for seat in references}
     for group in range(len(context.groups)):
@@ -237,5 +237,5 @@ def test_split_seat_application_lineages_equal_independent_full_capture(session)
                 tuple(rows[group] for rows in captured.values()), tuple(inputs)), strict=True):
             if packet is not None:
                 expected[seat].append(packet)
-    for seat in references:
+    for seat in session.seats:
         assert actual[seat].lineages == tuple(expected[seat])
