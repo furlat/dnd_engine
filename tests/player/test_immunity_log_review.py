@@ -56,9 +56,9 @@ def test_immunity_log_belongs_to_its_canceled_condition_event_and_replays(nested
                 and event.phase in (EventPhase.COMPLETION, EventPhase.CANCEL)))
         update = capture_application_operation(audiences, operation, catalog)["party"]
         assert update.combat_log_appends == ()
-        occurrence = audiences["party"].projection.public_cursors[EventQueue.get_event_index(canceled.uuid)]
-        node = next(node for lineage in update.lineages for node in lineage.events
-            if node.occurrence == occurrence)
+        node, = (node for lineage in update.lineages for node in lineage.events
+            if node.canceled and node.phase is EventPhase.CANCEL and node.combat_log is not None
+            and "**immune**" in node.combat_log.compact)
         assert node.canceled and node.combat_log is not None
         assert node.combat_log.compact == canceled.combat_log.compact
         assert node.combat_log.target_uuid == str(target.uuid)

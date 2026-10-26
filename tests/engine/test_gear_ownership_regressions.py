@@ -23,7 +23,7 @@ from dnd.game import Game
 from dnd.items.consumables import build_timed_fire_weapon_coat
 from dnd.runtime_reset import reset_engine_runtime
 from dnd.core.modifiers import NumericalModifier
-from dnd.core.values import Channel, Kind, add_modifier
+from dnd.core.values import ModifiableValue, Channel, Kind, add_modifier
 
 
 @pytest.fixture(autouse=True)
@@ -104,6 +104,9 @@ def test_coating_is_owned_by_weapon_and_survives_transfer_and_expiry(monkeypatch
     weapon = equip(original, "weapon.circus.flaming_scimitar", WeaponSlot.MELEE_MAIN)
     coat(original, build_timed_fire_weapon_coat(original.uuid, rounds=2))
     assert "Flaming Coat" in weapon.active_conditions
+    bonus_uuid = weapon.active_conditions["Flaming Coat"].damage_contribution_uuid
+    bonus = ModifiableValue.get(bonus_uuid)
+    assert bonus is not None
     assert len(weapon.get_extra_damages(None)) == 2
     encounter_uuid = uuid4()
     original.on_turn_start(encounter_uuid, round_number=1)
@@ -113,8 +116,10 @@ def test_coating_is_owned_by_weapon_and_survives_transfer_and_expiry(monkeypatch
     assert recipient.equip_item(weapon.uuid, WeaponSlot.MELEE_MAIN)
     recipient.on_turn_start(encounter_uuid, round_number=1)
     assert "Flaming Coat" in weapon.active_conditions
+    assert ModifiableValue.get(bonus_uuid) is bonus
     recipient.on_turn_start(encounter_uuid, round_number=2)
     assert "Flaming Coat" not in weapon.active_conditions
+    assert ModifiableValue.get(bonus_uuid) is None
     assert [d.damage_type for d in weapon.get_extra_damages(None)] == [DamageType.FIRE]
     target = actor(game, "Target", (3, 1))
     Entity.update_all_entities_senses()

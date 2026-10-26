@@ -15,7 +15,7 @@ from dnd.core.content.runtime import (
 )
 from dnd.core.events import EventPhase, EventQueue, EventType, SpatialChangeEvent
 from dnd.core.gridmap import get_map
-from dnd.core.dice import Dice, DiceRoll
+from dnd.core.dice import Dice
 from dnd.core.values import ModifiableValue
 from dnd.encounter import Encounter
 from dnd.entity import Entity, EntityConfig
@@ -133,10 +133,11 @@ def test_reset_engine_runtime_invalidates_nested_behavior_provider_scopes() -> N
     assert active_runtime_behavior_binding() is None
 
 
-def test_retired_world_dice_cannot_be_looked_up_in_the_next_world():
+def test_runtime_reset_preserves_detached_roll_facts():
     die = Dice(count=1, value=20, bonus=reading(ModifiableValue(
         source_entity_uuid=uuid4(), base=0)))
     roll = die.roll
-    assert Dice.get(die.uuid) is die and DiceRoll.get(roll.roll_uuid) is roll
+    recorded = roll.model_dump()
     reset_engine_runtime()
-    assert Dice.get(die.uuid) is None and DiceRoll.get(roll.roll_uuid) is None
+    assert roll.model_dump() == recorded
+    assert roll.die_size == 20

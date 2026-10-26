@@ -1,5 +1,7 @@
 """Real native workers: reuse, retained replay and independent game authority."""
 import asyncio
+import json
+from pathlib import Path
 from time import monotonic
 from uuid import uuid4
 
@@ -58,19 +60,47 @@ async def read_prefix(http, host, credential):
     return headers, initial.content, stream.content
 
 
-def test_successive_games_reuse_worker_but_keep_old_replay_and_authority(tmp_path):
+@pytest.mark.parametrize('copy_failure', (False, True))
+def test_successive_games_reuse_worker_but_keep_old_replay_and_authority(tmp_path, monkeypatch, copy_failure):
+    log_directory = tmp_path / 'logs'
+    monkeypatch.setenv('DND_GAME_LOG_DIRECTORY', str(log_directory))
+    monkeypatch.setattr(owner, 'GAME_LOG_DIRECTORY', log_directory)
     async def exercise():
         config = next_config(tmp_path, 'first')
         app = create_app(config)
+        first = app.state.player_host
+        archive = log_directory / str(first.epoch) / 'players'
+        if copy_failure:
+            original_open = Path.open
+            def fail_archive_copy(path, *args, **kwargs):
+                if path.parent == archive and path.suffix == '.frames':
+                    raise OSError('Injected archive disk failure')
+                return original_open(path, *args, **kwargs)
+            monkeypatch.setattr(Path, 'open', fail_archive_copy)
         async with app.router.lifespan_context(app):
             hosting = app.state.player_service
-            first = app.state.player_host
             process = await ready(first)
             seat = admit_end_turn(first)
             # An admitted mutation finishes before native retirement.
             await service.end_game(hosting, 'first')
             assert seat.receipts[1].receipt.kind == 'committed'
             assert first.process is None and process.returncode is None
+            assert first.archive_task is not None
+            assert await first.archive_task is not copy_failure
+            manifest = json.loads((archive / 'manifest.json').read_text())
+            assert manifest['complete'] is not copy_failure
+            assert set(manifest['audiences']) == set(first.seats)
+            assert first.failure is None
+            archived_bytes = {}
+            for seat_id, spool in first.recording.audiences.items():
+                row = manifest['audiences'][seat_id]
+                assert row['record_count'] == first.seats[seat_id].publication.cursor.sequence + 1
+                if copy_failure:
+                    assert row['copied'] is False and 'disk failure' in row['error']
+                else:
+                    archived_bytes[row['file']] = (archive / row['file']).read_bytes()
+                    assert archived_bytes[row['file']] == spool.path.read_bytes()
+            assert (archive.parent / 'objective.dndlog').exists()
             async with httpx.AsyncClient(transport=httpx.ASGITransport(app), base_url='http://test') as http:
                 old_headers, initial, stream = await read_prefix(http, first, config.credentials[0])
                 second_config = next_config(tmp_path, 'second', 'per_entity')
@@ -88,6 +118,13 @@ def test_successive_games_reuse_worker_but_keep_old_replay_and_authority(tmp_pat
                 assert (await http.get('/api/v1/games/second/status', headers=wrong_epoch)).json()['code'] == 'epoch_mismatch'
                 assert (await http.get('/api/v1/games/first/initialization', headers=old_headers)).content == initial
                 assert (await http.get('/api/v1/games/first/events?after=0', headers=old_headers)).content == stream
+                first.retained_until = monotonic() - 1
+                first.work.set()
+                await first.task
+                assert first.history_expired and not first.recording.directory.exists()
+                assert json.loads((archive / 'manifest.json').read_text()) == manifest
+                for name, payload in archived_bytes.items():
+                    assert (archive / name).read_bytes() == payload
                 # Even shutdown of the old Host cannot close the now-reused process.
                 await owner.shutdown(first)
                 assert reused.returncode is None

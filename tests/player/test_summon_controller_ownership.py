@@ -198,7 +198,11 @@ def test_fey_release_revokes_commands_while_body_remains(workers):
     assert not runtime.session.seats['party'].controls(summon)
     assert not runtime.session.seats['party'].observes(summon)
     assert runtime.session.game.entities[summon].is_enemy(caster)
-    assert summon not in runtime.session.sheets.by_actor
+    # The orphan's own seat receives its full sheet; the former controller loses it.
+    assert summon in runtime.session.sheets.by_actor
+    orphan = next(row for key, row in runtime.audiences.items() if key in runtime.session.ai_seats
+        and row.projection.audience.controls(summon))
+    assert summon in {sheet.actor_uuid for sheet in orphan.folded_state.hud_snapshot.sheets}
     before = EventQueue.event_cursor()
     with pytest.raises(CommandRejected):
         worker.dispatch(runtime, Choices(seat_id='party', request=ChoicesRequest(actor_uuid=summon,

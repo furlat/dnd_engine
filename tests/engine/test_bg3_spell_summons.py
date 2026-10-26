@@ -16,7 +16,9 @@ from dnd.spatial.ignition import apply_elemental_surface_contacts
 from dnd.summoning.actions import DismissSummon
 from dnd.types.world import MovementMode
 from tests.engine.test_summoning_lifecycle import battle
-from tests.engine.test_summoning_autonomous_turns import autonomous_attack, autonomous_battle
+from tests.engine.test_summoning_autonomous_turns import autonomous_attack, battle as ai_battle, summon_turn
+from dnd.player import session as sessions
+from dnd.core.events import EventQueue
 from tests.manual.spell_regression_support import force_save_result
 
 
@@ -28,30 +30,34 @@ def summon(battle,spell,level=3):
     return next(member for member in system.memberships.values() if member.entity.position==(4,2))
 
 
-def test_spiritual_weapon_scaled_real_native_creature_and_autonomous_attack(autonomous_battle):
-    battle = autonomous_battle
-    game,encounter,system,caster,enemy=battle
-    Entity.update_entity_position(enemy,(5,2));Entity.update_all_entities_senses()
-    member=summon(battle,SpiritualWeapon,4)
-    assert member.entity.get_max_hp()==28
-    assert member.entity.ac_bonus().normalized_score==10
-    assert member.entity.action_economy.reactions.normalized_score==0
-    assert 'Concentrating' not in set(caster.active_conditions)
-    assert caster.action_economy.bonus_actions.normalized_score==0
-    hp=enemy.get_hp()
-    encounter.next_turn()
-    result=autonomous_attack(encounter,member.entity.uuid)
-    assert result.target_entity_uuid==enemy.uuid
-    assert result.damages[0].damage_type is DamageType.FORCE
-    assert result.damages[0].dice_numbers==2
-    assert result.attack_bonus.normalized_score==caster.proficiency_bonus.normalized_score
-    assert enemy.get_hp()==hp-3
-    assert member.entity.uuid in encounter.initiative_order
-    caster.action_economy.reset_all_costs()
-    result=DismissSummon(source_entity_uuid=caster.uuid,target_entity_uuid=member.entity.uuid).apply()
-    assert result is not None and not result.canceled
-    assert game.get_entity(member.entity.uuid) is None
-    assert member.entity.uuid not in system.memberships
+def test_spiritual_weapon_scaled_real_native_creature_and_autonomous_attack():
+    with ai_battle(ai_caster=True, enemy_position=(5, 2)) as (session, capture, caster, enemy):
+        cursor = EventQueue.event_cursor()
+        member = summon((session.game, session.encounter, session.summoning, caster, enemy), SpiritualWeapon, 4)
+        capture(sessions._operation(session, cursor))
+        assert member.entity.get_max_hp() == 28
+        assert member.entity.ac_bonus().normalized_score == 10
+        assert member.entity.action_economy.reactions.normalized_score == 0
+        assert 'Concentrating' not in set(caster.active_conditions)
+        assert caster.action_economy.bonus_actions.normalized_score == 0
+        hp = enemy.get_hp()
+        summon_turn(session, capture, caster, member)
+        result = autonomous_attack(session, capture, member.entity.uuid)
+        assert result.target_entity_uuid == enemy.uuid
+        assert result.damages[0].damage_type is DamageType.FORCE
+        assert result.damages[0].dice_numbers == 2
+        ability = caster.spellcasting.resolve_spellcasting_ability(None)
+        casting_modifier = caster.ability_scores.get_ability(ability).modifier
+        assert result.attack_bonus.normalized_score == caster.proficiency_bonus.normalized_score + casting_modifier
+        assert enemy.get_hp() == hp - (3 + casting_modifier)
+        assert member.entity.uuid in session.encounter.initiative_order
+        caster.action_economy.reset_all_costs()
+        cursor = EventQueue.event_cursor()
+        result = DismissSummon(source_entity_uuid=caster.uuid, target_entity_uuid=member.entity.uuid).apply()
+        assert result is not None and not result.canceled
+        capture(sessions._operation(session, cursor))
+        assert session.game.get_entity(member.entity.uuid) is None
+        assert member.entity.uuid not in session.summoning.memberships
 
 
 def test_spiritual_weapon_moves_on_its_turn_and_retires_with_caster(battle):

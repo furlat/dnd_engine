@@ -71,6 +71,7 @@ def test_real_burrow_landing_identity_parentage_and_costs_reach_both_seats():
         registered = tuple(action.uuid for action in actor.registered_actions)
         cursor = EventQueue.event_cursor()
         result = burrow(actor)
+        native_events = tuple(event for _, event in EventQueue.iter_events_since(cursor))
         updates = capture_application_operation(audiences, operation_since(session, cursor), catalog)
 
         assert actor.position == (13, 10)
@@ -80,12 +81,12 @@ def test_real_burrow_landing_identity_parentage_and_costs_reach_both_seats():
         assert target.get_hp() == hp - 4
         assert tuple(action.uuid for action in actor.registered_actions) == registered
 
-        landing, = (event for _, event in EventQueue.iter_events_since(cursor)
+        landing, = (event for event in native_events
             if isinstance(event, ActionEvent) and event.phase is EventPhase.COMPLETION
             and event.name == 'Burrow Landing' and event.parent_lineage == result.lineage_uuid)
         assert landing.behavior_id == 'action.earth_myrmidon.landing'
         assert landing.provided_by_id == 'action.earth_myrmidon.burrow'
-        parent = EventQueue.get_event_by_uuid(landing.parent_event)
+        parent = next((event for event in native_events if event.uuid == landing.parent_event), None)
         assert parent is not None and parent.lineage_uuid == result.lineage_uuid
 
         assert len(updates) == 2

@@ -99,10 +99,12 @@ def check_replica(session: Session, steps: tuple[Step, ...]) -> dict[str, Player
 
     def check(name: str, seat: str, client: PlayerState, runtime: AudienceRuntime) -> None:
         case = f'{name} / {seat}'
-        # Each effect's content is sent once, and the client holds every one it was sent.
-        assert client.spatial_content.keys() == runtime.projection.static_sent.spatial_content, case
+        # Descriptions follow perceived and remembered effects; later entry can resend them.
+        assert client.spatial_content.keys() == (
+            client.senses.spatial_effects.keys() | client.remembered_effects.keys()), case
+        assert runtime.projection.static_sent.spatial_content == client.spatial_content.keys(), case
         assert client.content == seat_content(runtime), case
-        assert (client.reducer_cursor, len(client.combat_log_appends)) == (
+        assert (client.reducer_cursor, client.next_log_index) == (
             runtime.projection.next_occurrence, runtime.projection.next_log_append), case
         assert perceived_now(client) == composed_now(runtime.projection), case
         assert shown(client) == live(session, seat), case
@@ -221,5 +223,5 @@ def test_client_fold_of_emitted_updates_matches_projection_and_cold_composition(
     clients = check_replica(session, SCENARIO)
     for client in clients.values():
         assert tuple(row.encounter_log_index for row in client.combat_log_appends) == tuple(
-            range(len(client.combat_log_appends)))
-    assert clients['party'].combat_log_appends
+            range(client.next_log_index - len(client.combat_log_appends), client.next_log_index))
+    assert clients['party'].next_log_index > 0

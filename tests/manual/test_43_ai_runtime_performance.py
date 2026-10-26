@@ -1,45 +1,25 @@
 """Regression contracts for latency-sensitive agent runtime infrastructure."""
 
-from collections import Counter
-import json
-from types import SimpleNamespace
-from typing import Any, Sequence, cast
-from uuid import UUID, uuid4
+from typing import Any, Sequence
+from uuid import uuid4
 
 import pytest
 
-from dnd.ai.runtime import subjective_projection
-from dnd.ai.contracts.observation import KnowledgeState
-from dnd.ai.contracts.control import (
-    ActionAffordance,
-    AffordanceSet,
-)
-from dnd.ai.contracts.semantics import action_semantics_ref
-from dnd.ai.runtime import decision_epoch as subjective_epochs
-from dnd.ai.runtime.decision_epoch import _build_affordance_set_from_actions
 from dnd.action_timing import reset_action_timing_recorder, set_action_timing_recorder
-from dnd.actions import SpellAction, SpellEvent
+
 from dnd.core.combat_log import SpellSaveLogData
 from dnd.actions_functional import (execute_by_index, register_spell, free_aim_target,
     preview_available_selection, get_available_actions)
 from dnd.spells.evocation import IceStorm
 from tests.manual.spell_regression_support import create_spell_regression_actor, reset_spell_regression_arena
-from dnd.core.base_actions import BaseAction, TargetType
-from dnd.core.aoe import AoEShape, Sphere, line_of_effect_reach
-from dnd.core.base_block import LightLevel
+
+from dnd.core.aoe import line_of_effect_reach
+
 from dnd.core.base_block import MovementMode
-from dnd.core.base_tiles import Tile
+
 from dnd.core.navigation import route_cost, route_destinations
 from tests.engine.support import search_tables
-from dnd.core.events import (
-    Event,
-    SavingThrowEvent,
-    EventPhase,
-    EventType,
-    EventQueue,
-    SensesUpdateHint,
-    SpatialChangeEvent,
-)
+from dnd.core.events import Event, SavingThrowEvent, EventPhase, EventType, EventQueue
 from dnd.core.geometry import (
     _centered_rectangle_offsets,
     _circle_relative_offsets,
@@ -50,9 +30,9 @@ from dnd.core.geometry import (
     supercover_line,
 )
 from dnd.core.gridmap import get_map
-from dnd.types.world import SpatialChannel
+
 from dnd.core.modifiers import NumericalModifier
-from dnd.blocks.sensory import spatial_senses_system, capture_senses_snapshot
+from dnd.blocks.sensory import capture_senses_snapshot
 import dnd.core.gridmap as gridmap_module
 from dnd.entity import Entity
 from tests.manual.authored_encounter_support import (
@@ -142,13 +122,6 @@ def test_filtered_event_callbacks_skip_unrelated_events() -> None:
     assert filtered_sequence not in EventQueue._on_event_sequence_callback_filters
 
 
-
-
-
-
-
-
-
 def test_footprint_limited_propagation_matches_full_fov_for_candidates() -> None:
     """Bounded propagation filtering is exact for a supplied AoE footprint."""
     assemble_authored_encounter("standard_skeleton_doors")
@@ -160,14 +133,6 @@ def test_footprint_limited_propagation_matches_full_fov_for_candidates() -> None
     bounded = line_of_effect_reach(origin, candidate_positions)
 
     assert bounded == candidate_positions.intersection(full_fov)
-
-
-
-
-
-
-
-
 
 
 def test_static_aoe_geometry_reuses_relative_offset_caches() -> None:
@@ -238,62 +203,6 @@ def test_subjective_aoe_preview_intersects_visibility_and_propagation() -> None:
     assert all(x <= 7 for x, _ in preview.affected_positions)
 
 
-def test_observation_tile_projection_skips_hazard_scan_on_safe_maps(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """No-hazard maps should not perform entity-aware hazard checks per tile."""
-    arena = assemble_authored_encounter("srd_low_cr_patrol")
-    actor = arena.hero
-    actor.update_entity_senses(max_distance=20)
-    grid = get_map()
-    assert grid.has_any_hazards() is False
-
-    def reject_hazard_scan(*_args: Any, **_kwargs: Any) -> bool:
-        raise AssertionError("safe maps should use the projection hazard fast path")
-
-    monkeypatch.setattr(grid, "is_position_hazardous_for", reject_hazard_scan)
-
-    facts = tuple(
-        subjective_projection.project_known_tiles(
-            observers=[actor],
-            prior_world=None,
-        ).values()
-    )
-
-    assert facts
-    assert all(fact.is_hazardous is False for fact in facts if fact.knowledge_state == KnowledgeState.VISIBLE)
-
-
-def test_observation_tile_projection_keeps_entity_aware_hazard_checks(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """Hazard-bearing maps must still resolve hazards for the observer entity."""
-    arena = assemble_authored_encounter("srd_low_cr_patrol")
-    actor = arena.hero
-    actor.update_entity_senses(max_distance=20)
-    grid = get_map()
-    calls = 0
-
-    monkeypatch.setattr(grid, "has_any_hazards", lambda: True)
-
-    def track_hazard_scan(*_args: Any, **_kwargs: Any) -> bool:
-        nonlocal calls
-        calls += 1
-        return False
-
-    monkeypatch.setattr(grid, "is_position_hazardous_for", track_hazard_scan)
-
-    facts = tuple(
-        subjective_projection.project_known_tiles(
-            observers=[actor],
-            prior_world=None,
-        ).values()
-    )
-
-    assert facts
-    assert calls > 0
-
-
 def test_fireball_reports_each_resolved_save_roll_bonus() -> None:
     """Every actual creature recipient's event carries the resolved roll bonus."""
     arena = assemble_authored_encounter("caster_crossfire")
@@ -322,177 +231,8 @@ def test_fireball_reports_each_resolved_save_roll_bonus() -> None:
         assert child.data.save_roll.total == resolved.dice_roll.total
 
 
-def test_dense_epoch_wire_factors_shared_action_metadata_and_round_trips() -> None:
-    """Dense legal rows travel as source definitions plus compact target references."""
-    arena = assemble_authored_encounter("high_level_spell_resource_duel")
-    archmage = next(monster for monster in arena.monsters if "Archmage" in monster.name)
-    archmage.update_entity_senses(max_distance=20)
-    affordances = _build_affordance_set_from_actions(
-        archmage,
-        archmage.get_available_actions(),
-        42,
-    )
-
-    expanded_payload = {
-        "actor_uuid": affordances.actor_uuid,
-        "computed_at_observation_cursor": affordances.computed_at_observation_cursor,
-        **{
-            bucket: [row.model_dump(mode="json") for row in getattr(affordances, bucket)]
-            for bucket in (
-                "entity_actions",
-                "position_actions",
-                "self_actions",
-                "object_actions",
-                "special_commands",
-            )
-        },
-        "capabilities": [row.model_dump(mode="json") for row in affordances.capabilities],
-        "semantic_catalog": {
-            reference: semantics.model_dump(mode="json")
-            for reference, semantics in affordances.semantic_catalog.items()
-        },
-    }
-    expanded_size = len(json.dumps(expanded_payload, separators=(",", ":")))
-    wire_json = affordances.model_dump_json()
-    wire_payload = json.loads(wire_json)
-    restored = AffordanceSet.model_validate_json(wire_json)
-
-    assert len(affordances.all_rows) > len(wire_payload["action_sources"])
-    assert len(wire_json) < expanded_size * 0.55
-    assert set(wire_payload["entity_actions"][0]) == {
-        "row_id",
-        "source_action_id",
-        "target_indices",
-    }
-    assert wire_payload["target_catalog"]
-    assert restored == affordances
-    assert tuple(row.row_id for row in restored.all_rows) == tuple(
-        row.row_id for row in affordances.all_rows
-    )
-    assert all(isinstance(row, ActionAffordance) for row in restored.all_rows)
-
-
-def test_dense_epoch_factors_action_sources_in_memory() -> None:
-    """Executable rows retain only row-local data and share source definitions."""
-    arena = assemble_authored_encounter("high_level_spell_resource_duel")
-    archmage = next(monster for monster in arena.monsters if "Archmage" in monster.name)
-    archmage.update_entity_senses(max_distance=20)
-
-    affordances = _build_affordance_set_from_actions(
-        archmage,
-        archmage.get_available_actions(),
-        42,
-    )
-    regular_rows = tuple(
-        row
-        for row in affordances.all_rows
-        if row.bucket != "special_commands"
-    )
-    source_by_id = {}
-    for row in regular_rows:
-        source = source_by_id.setdefault(row.source_action_id, row.source)
-        assert row.source is source
-        assert set(row.__dict__) == {"row_id", "source", "targets"}
-
-    assert len(regular_rows) > len(source_by_id)
-    assert len(source_by_id) == len(affordances.action_sources) - 1
-
-
-def test_dense_epoch_wire_round_trip_preserves_factored_source_identity() -> None:
-    """Wire parsing rebuilds one immutable source object per discovered action."""
-    arena = assemble_authored_encounter("high_level_spell_resource_duel")
-    archmage = next(monster for monster in arena.monsters if "Archmage" in monster.name)
-    archmage.update_entity_senses(max_distance=20)
-    affordances = _build_affordance_set_from_actions(
-        archmage,
-        archmage.get_available_actions(),
-        42,
-    )
-
-    restored = AffordanceSet.model_validate_json(affordances.model_dump_json())
-    source_by_id = {}
-    for row in restored.all_rows:
-        source = source_by_id.setdefault(row.source_action_id, row.source)
-        assert row.source is source
-
-    assert restored == affordances
-    assert tuple(source_by_id.values()) == restored.action_sources
-
-
-def test_epoch_hashes_each_distinct_semantic_contract_once(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """Capabilities and legal rows share one content address per contract."""
-    arena = assemble_authored_encounter("caster_crossfire")
-    mage = next(monster for monster in arena.monsters if "Mage" in monster.name)
-    mage.update_entity_senses(max_distance=20)
-    actions = mage.get_available_actions()
-    original_epoch_semantics_ref = subjective_epochs.action_semantics_ref
-    hash_calls = 0
-
-    def track_epoch_semantics_ref(semantics: Any) -> str:
-        nonlocal hash_calls
-        hash_calls += 1
-        return original_epoch_semantics_ref(semantics)
-
-    monkeypatch.setattr(
-        subjective_epochs,
-        "action_semantics_ref",
-        track_epoch_semantics_ref,
-    )
-    affordances = _build_affordance_set_from_actions(mage, actions, 42)
-
-    assert affordances.semantic_catalog
-    assert hash_calls == len(affordances.semantic_catalog)
-
-
-def test_unchanged_epochs_reuse_only_exact_immutable_capability_values() -> None:
-    """Fresh discovery can intern equal capabilities without caching legal rows."""
-    subjective_epochs.clear_epoch_value_caches()
-    arena = assemble_authored_encounter("high_level_spell_resource_duel")
-    actor = next(monster for monster in arena.monsters if "Archmage" in monster.name)
-    actor.update_entity_senses(max_distance=20)
-
-    first_actions = actor.get_available_actions()
-    first = _build_affordance_set_from_actions(actor, first_actions, 40)
-    second_actions = actor.get_available_actions()
-    second = _build_affordance_set_from_actions(actor, second_actions, 41)
-
-    assert first_actions is not second_actions
-    assert first.model_dump(mode="json") | {"computed_at_observation_cursor": 41} == second.model_dump(mode="json")
-    assert all(
-        first_capability is second_capability
-        for first_capability, second_capability in zip(
-            first.capabilities,
-            second.capabilities,
-            strict=True,
-        )
-    )
-
-    actor.action_economy.consume("actions", 1, "cache invalidation probe")
-    changed_actions = actor.get_available_actions()
-    changed = _build_affordance_set_from_actions(actor, changed_actions, 42)
-    first_by_id = {
-        capability.capability_id: capability
-        for capability in first.capabilities
-    }
-    assert any(
-        first_by_id.get(capability.capability_id) is not capability
-        for capability in changed.capabilities
-    )
-
-    changed_dump = changed.model_dump(mode="json")
-    subjective_epochs.clear_epoch_value_caches()
-    rebuilt = _build_affordance_set_from_actions(
-        actor,
-        actor.get_available_actions(),
-        42,
-    )
-    assert rebuilt.model_dump(mode="json") == changed_dump
-
-
 def test_zero_movement_dirty_paths_are_deferred_until_movement_exists() -> None:
-    """No-movement epochs should not recompute Dijkstra just to discover rows."""
+    """No-movement discovery should not recompute Dijkstra just to discover rows."""
     arena = assemble_authored_encounter("srd_low_cr_patrol")
     actor = arena.hero
     actor.update_entity_senses(max_distance=20)
@@ -526,15 +266,6 @@ def test_hazard_free_movement_choices_have_no_hazard_or_safe_alternative() -> No
     assert move.valid_targets
     assert all(not target.is_path_hazardous and target.safe_path is None
                for target in move.valid_targets)
-
-
-
-
-
-
-
-
-
 
 
 def test_dirty_action_discovery_limits_choices_to_movement_budget() -> None:

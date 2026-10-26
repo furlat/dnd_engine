@@ -574,6 +574,24 @@ def advance_capture(checkpoint: CaptureCheckpoint, end: int, *, history: History
         completed = event.phase is EventPhase.COMPLETION and not event.canceled
         lineage = event.lineage_uuid
         root = root_of.get(lineage)
+        if event.parent_lineage is not None and root == lineage:
+            # Prepared children can precede the stored parent version. When its
+            # lineage resolves, join the existing tree rather than pinning a
+            # second, already-completed root forever.
+            parent_root = root_of.get(event.parent_lineage)
+            if parent_root != root:
+                members = trees.pop(lineage, ())
+                held = pending.pop(lineage, {})
+                if parent_root is None:
+                    for member in members:
+                        root_of.pop(member, None)
+                    records.update(held)
+                else:
+                    for member in members:
+                        root_of[member] = parent_root
+                    trees.setdefault(parent_root, []).extend(members)
+                    pending.setdefault(parent_root, {}).update(held)
+                root = parent_root
         if root is None:
             root = lineage if event.parent_lineage is None else root_of.get(event.parent_lineage)
             if root is not None:

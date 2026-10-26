@@ -1,35 +1,20 @@
-"""Decision-epoch coverage for the agent-side subjective runtime."""
-
-from collections import Counter
-from uuid import uuid4
+"""Native discovery metadata and action semantics consumed by player seats."""
 
 import pytest
 
-import dnd.ai.runtime.decision_epoch as subjective_epochs_module
-from dnd.ai.runtime.decision_epoch import (
-    _action_cost_profile_from_cost_rows,
-    _build_action_capabilities,
-    _build_affordance_set_and_execution_authority_from_actions,
-    _build_affordance_set_from_actions,
-)
+from dnd.ai.runtime.action_semantics import action_semantics_for_available_action
 from dnd.ai.contracts.semantics import ActionTag, MovementKind, OutcomeKind, TopologyOperation, TruthValue, evaluate_fact_expression
-from dnd.ai.contracts.control import AffordanceSet
+
 from dnd.actions_functional import execute_by_index, register_spell, free_aim_target, preview_available_selection
-from dnd.types.cells import cell_in
-from dnd.blocks.sensory import capture_senses_snapshot
+
 from dnd.core.base_object import BaseObject
-from dnd.core.base_actions import ActionAvailabilityStatus
-from dnd.core.base_actions import ActionCategory
-from dnd.core.base_actions import AvailableActionInfo
-from dnd.core.base_actions import AvailableActionsResult
-from dnd.core.base_actions import AvailableTarget
-from dnd.core.base_actions import BaseCost
+
 from dnd.core.base_actions import OutcomeResolution
-from dnd.core.base_actions import TargetType
+
 from dnd.core.equipment_types import WeaponSlot
 from dnd.classes.fighter import ExtraAttack
 from dnd.classes.rage import FrenziedStrike
-from dnd.blocks.base_item import BaseItem
+
 from dnd.core.aoe import Cone, Cube, Line, Sphere
 from dnd.core.gridmap import get_map
 from dnd.core.values import ModifiableValue
@@ -53,8 +38,7 @@ from dnd.spells.enchantment import Sleep
 from dnd.spells.illusion import Blur, GreaterInvisibility, MirrorImage
 from dnd.spells.necromancy import BestowCurse, EyebiteStrike
 from tests.manual.test_53_srd_monster_traits import _materialize_srd_fixture, reset_srd_trait_state
-from tests.content_identity import synthetic_action_identity
-from dnd.core.cells import mask_positions
+
 from dnd.core.navigation import has_route, route_count
 
 
@@ -64,159 +48,8 @@ def fresh_engine_runtime() -> None:
     reset_authored_encounter_state()
 
 
-def test_epoch_bindings_preserve_exact_duplicate_named_action_sources() -> None:
-    """Private execution authority binds rows by object identity, never display names."""
-    arena = assemble_authored_encounter("sorcerer_barbarian_duel")
-    actor = arena.hero
-    actor.update_entity_senses(max_distance=20)
-    discovered = actor.get_available_actions()
-    source = next(row for row in discovered.entity_actions if row.valid_targets)
-    duplicate = source.model_copy(deep=True, update={"display_name": "Second source"})
-    actions = AvailableActionsResult(
-        entity_uuid=actor.uuid,
-        entity_actions=[source, duplicate],
-    )
-
-    affordances, authority = _build_affordance_set_and_execution_authority_from_actions(
-        actor,
-        actions,
-        7,
-    )
-    rows = affordances.entity_actions
-
-    assert len(rows) == 2
-    assert rows[0].row_id != rows[1].row_id
-    first_binding = authority.binding_for(rows[0])
-    second_binding = authority.binding_for(rows[1])
-    assert first_binding is not None
-    assert second_binding is not None
-    assert first_binding.action_info is source
-    assert second_binding.action_info is duplicate
-    assert first_binding.target is source.valid_targets[0]
-    assert second_binding.target is duplicate.valid_targets[0]
-
-
-def test_epoch_row_descriptor_cache_reuses_semantic_derivation(monkeypatch) -> None:
-    """Repeated row metadata should not rebuild immutable semantic descriptors."""
-    subjective_epochs_module.clear_epoch_value_caches()
-    row = AvailableActionInfo(
-        template_name="Dodge",
-        semantic_key="dnd.actions.Dodge",
-        **synthetic_action_identity(
-            "action.epoch_cache_probe",
-        ),
-        target_type=TargetType.SELF,
-        availability_status=ActionAvailabilityStatus.AVAILABLE,
-        valid_targets=[AvailableTarget(index=0)],
-        can_afford=True,
-        display_name="Dodge",
-        cost_type="actions",
-        cost_amount=1,
-        action_category=ActionCategory.ABILITY,
-    )
-    calls = 0
-    original = subjective_epochs_module.action_semantics_for_available_action
-
-    def counted_semantics(action_row):
-        nonlocal calls
-        calls += 1
-        return original(action_row)
-
-    monkeypatch.setattr(
-        subjective_epochs_module,
-        "action_semantics_for_available_action",
-        counted_semantics,
-    )
-    first_catalog = {}
-    first_references = {}
-    second_catalog = {}
-    second_references = {}
-
-    first = subjective_epochs_module._describe_action_row(
-        row,
-        first_catalog,
-        first_references,
-    )
-    second = subjective_epochs_module._describe_action_row(
-        row,
-        second_catalog,
-        second_references,
-    )
-
-    assert calls == 1
-    assert first == second
-    assert first.semantics_ref in first_catalog
-    assert second.semantics_ref in second_catalog
-
-
-def test_epoch_row_id_falls_back_to_semantic_key_not_display_name() -> None:
-    """Localized labels should not become command identity when template names are absent."""
-    actor = Entity.create(name="Actor", source_entity_uuid=uuid4())
-    first = AvailableActionInfo(
-        template_name="",
-        semantic_key="rules.localized.semantic_action",
-        **synthetic_action_identity(
-            "action.localized_epoch_probe",
-        ),
-        target_type=TargetType.POSITION,
-        availability_status=ActionAvailabilityStatus.AVAILABLE,
-        valid_targets=[AvailableTarget(index=0, position=(1, 2))],
-        can_afford=True,
-        display_name="Localized first label",
-        cost_type="movement",
-        cost_amount=5,
-        action_category=ActionCategory.MOVEMENT,
-    )
-    second = first.model_copy(update={"display_name": "Localized second label"})
-    actions = AvailableActionsResult(
-        entity_uuid=actor.uuid,
-        position_actions=[first, second],
-    )
-
-    affordances, authority = _build_affordance_set_and_execution_authority_from_actions(
-        actor,
-        actions,
-        11,
-    )
-
-    row_ids = [row.row_id for row in affordances.position_actions]
-    first_binding = authority.binding_for(affordances.position_actions[0])
-    second_binding = authority.binding_for(affordances.position_actions[1])
-
-    assert row_ids[0].startswith("position|rules.localized.semantic_action|pos=1,2")
-    assert "Localized" not in " ".join(row_ids)
-    assert len(row_ids) == len(set(row_ids))
-    assert first_binding is not None
-    assert second_binding is not None
-    assert first_binding.action_info is first
-    assert second_binding.action_info is second
-
-
-def test_simple_entity_epoch_rows_are_lean_but_multi_entity_rows_keep_options() -> None:
-    """Simple entity rows avoid duplicate targets while multi-target spells keep choices."""
-    arena = assemble_authored_encounter("line_aoe_corridor")
-    mage = next(monster for monster in arena.monsters if "Mage" in monster.name)
-    actions = mage.get_available_actions()
-    direct_affordances = _build_affordance_set_from_actions(mage, actions, 42)
-
-    simple_direct_rows = [
-        row for row in direct_affordances.entity_actions
-        if row.target_type != "multi_entity" and row.num_projectiles is None and row.allow_same_target is None
-    ]
-    direct_magic_missile_rows = [
-        row for row in direct_affordances.entity_actions
-        if row.template_name.startswith("Magic Missile")
-    ]
-
-    assert simple_direct_rows
-    assert all(not row.target_options for row in simple_direct_rows)
-    assert direct_magic_missile_rows
-    assert all(row.target_type == "multi_entity" for row in direct_magic_missile_rows)
-    assert all(row.target_options for row in direct_magic_missile_rows)
-
-
-def test_spell_outcome_profiles_reach_epoch_without_registry_growth() -> None:
-    """Rule-owned stochastic profiles are pure and reach typed epoch rows."""
+def test_spell_outcome_profiles_reach_choices_without_registry_growth() -> None:
+    """Rule-owned stochastic profiles are pure and reach discovery rows."""
     arena = assemble_authored_encounter("line_aoe_corridor")
     mage = next(monster for monster in arena.monsters if "Mage" in monster.name)
     fire_template = next(action for action in mage.registered_actions if action.name == "Fire Bolt")
@@ -239,7 +72,7 @@ def test_spell_outcome_profiles_reach_epoch_without_registry_growth() -> None:
     assert missile_profile.applications == 3
 
     actions = mage.get_available_actions()
-    direct = _build_affordance_set_from_actions(mage, actions, 42)
+    direct = actions
     direct_fire = next(row for row in direct.entity_actions if row.template_name == "Fire Bolt")
     direct_missile = next(
         row for row in direct.entity_actions if row.template_name == "Magic Missile__slot_1"
@@ -251,7 +84,7 @@ def test_spell_outcome_profiles_reach_epoch_without_registry_growth() -> None:
     assert direct_missile.outcome_profile.model_dump(mode="json") == missile_profile.model_dump(mode="json")
 
 
-def test_eldritch_blast_outcome_profile_reaches_actor_capabilities() -> None:
+def test_eldritch_blast_outcome_profile_reaches_discovery_metadata() -> None:
     """A Warlock's ranged fallback remains quantified after legal rows expire."""
     arena = assemble_authored_encounter("skeleton_anti_aoe_split")
     warlock = next(monster for monster in arena.monsters if "Warlock" in monster.name)
@@ -276,14 +109,14 @@ def test_eldritch_blast_outcome_profile_reaches_actor_capabilities() -> None:
     assert result.canceled is False
     assert warlock.action_economy.actions.normalized_score == 0
     after = warlock.get_available_actions()
-    affordances = _build_affordance_set_from_actions(warlock, after, 42)
+    choices = after
 
     eldritch_blast = next(
-        capability
-        for capability in affordances.capabilities
-        if capability.semantic_key.endswith("EldritchBlast")
+        row
+        for row in choices.all_actions
+        if row.semantic_key.endswith("EldritchBlast")
     )
-    assert eldritch_blast.normal_range_feet == 120
+    assert blast_template.get_range().normal == 120
     assert expected_profile is not None
     assert eldritch_blast.outcome_profile is not None
     assert eldritch_blast.outcome_profile.model_dump(mode="json") == expected_profile.model_dump(mode="json")
@@ -292,8 +125,8 @@ def test_eldritch_blast_outcome_profile_reaches_actor_capabilities() -> None:
     assert eldritch_blast.outcome_profile.damage_rolls[0].damage_type == "Force"
 
 
-def test_execution_honest_necromancy_profiles_reach_actor_capabilities() -> None:
-    """Epoch capabilities expose modeled necromancy damage profiles."""
+def test_execution_honest_necromancy_profiles_reach_discovery_metadata() -> None:
+    """Discovery rows expose modeled necromancy damage profiles."""
     arena = assemble_authored_encounter("necrotic_anti_healing_duel")
     necromancer = next(
         monster
@@ -301,19 +134,19 @@ def test_execution_honest_necromancy_profiles_reach_actor_capabilities() -> None
         if monster.name == "Validation Necromancer"
     )
 
-    capabilities = {
-        capability.semantic_key: capability
-        for capability in _build_action_capabilities(necromancer, {})
+    metadata = {
+        row.semantic_key: row
+        for row in necromancer.get_available_actions().all_actions
     }
 
-    chill = capabilities["dnd.spells.necromancy.ChillTouch"].outcome_profile
-    finger = capabilities["dnd.spells.necromancy.FingerOfDeath"].outcome_profile
+    chill = metadata["dnd.spells.necromancy.ChillTouch"].outcome_profile
+    finger = metadata["dnd.spells.necromancy.FingerOfDeath"].outcome_profile
     assert chill is not None
     assert chill.resolution.value == "attack_roll"
     assert finger is not None
     assert finger.resolution.value == "saving_throw"
-    blight = capabilities["dnd.spells.necromancy.Blight"].outcome_profile
-    harm = capabilities["dnd.spells.necromancy.Harm"].outcome_profile
+    blight = metadata["dnd.spells.necromancy.Blight"].outcome_profile
+    harm = metadata["dnd.spells.necromancy.Harm"].outcome_profile
     assert blight is not None
     assert blight.resolution.value == "saving_throw"
     assert blight.damage_rolls[0].dice_count >= 8
@@ -326,19 +159,15 @@ def test_execution_honest_necromancy_profiles_reach_actor_capabilities() -> None
     assert harm.half_damage_on_save is True
 
 
-def test_srd_inflict_wounds_epoch_exposes_melee_spell_attack_profile() -> None:
+def test_srd_inflict_wounds_choices_expose_melee_spell_attack_profile() -> None:
     """SRD caster melee spell attacks should carry actor-baseline damage."""
     reset_srd_trait_state()
     fanatic = _materialize_srd_fixture("cult_fanatic", position=(1, 1), faction="monsters")
     _target = _materialize_srd_fixture("commoner", position=(2, 1), faction="heroes")
     Entity.update_all_entities_senses(max_distance=30)
 
-    affordances = _build_affordance_set_from_actions(
-        fanatic,
-        fanatic.get_available_actions(),
-        42,
-    )
-    inflict = next(row for row in affordances.entity_actions if row.semantic_key == "dnd.spells.necromancy.InflictWounds")
+    choices = fanatic.get_available_actions()
+    inflict = next(row for row in choices.entity_actions if row.semantic_key == "dnd.spells.necromancy.InflictWounds")
 
     assert inflict.outcome_profile is not None
     assert inflict.outcome_profile.resolution.value == "attack_roll"
@@ -347,20 +176,16 @@ def test_srd_inflict_wounds_epoch_exposes_melee_spell_attack_profile() -> None:
     assert inflict.outcome_profile.damage_rolls[0].damage_type == "Necrotic"
 
 
-def test_srd_command_epoch_exposes_save_control_target_effect() -> None:
+def test_srd_command_choices_expose_save_control_target_effect() -> None:
     """SRD Command should disclose its save-based control branch."""
     reset_srd_trait_state()
     fanatic = _materialize_srd_fixture("cult_fanatic", position=(1, 1), faction="monsters")
     _target = _materialize_srd_fixture("commoner", position=(4, 1), faction="heroes")
     Entity.update_all_entities_senses(max_distance=60)
 
-    affordances = _build_affordance_set_from_actions(
-        fanatic,
-        fanatic.get_available_actions(),
-        42,
-    )
-    command = next(row for row in affordances.entity_actions if row.semantic_key == "dnd.spells.enchantment.Command")
-    semantics = affordances.semantics_for(command)
+    choices = fanatic.get_available_actions()
+    command = next(row for row in choices.entity_actions if row.semantic_key == "dnd.spells.enchantment.Command")
+    semantics = action_semantics_for_available_action(command)
 
     assert semantics.semantic_id == "control.command.grovel"
     assert ActionTag.CONTROL_SOFT in semantics.tags
@@ -373,35 +198,31 @@ def test_srd_command_epoch_exposes_save_control_target_effect() -> None:
 
 
 def test_condition_lock_control_spells_expose_target_effects() -> None:
-    """Disabling arena spells should reach epochs as typed target effects."""
+    """Disabling arena spells should reach discovery as typed target effects."""
     arena = assemble_authored_encounter("condition_lock_sanctum")
     controller = next(monster for monster in arena.monsters if "Controller" in monster.name)
     controller.update_entity_senses(max_distance=60)
 
-    affordances = _build_affordance_set_from_actions(
-        controller,
-        controller.get_available_actions(),
-        42,
-    )
+    choices = controller.get_available_actions()
     hold_person = next(
         row
-        for row in affordances.entity_actions
+        for row in choices.entity_actions
         if row.semantic_key == "spell.hold_person"
     )
     fear = next(
         row
-        for row in affordances.position_actions
+        for row in choices.position_actions
         if row.semantic_key == "spell.fear"
     )
     hypnotic_pattern = next(
         row
-        for row in affordances.position_actions
+        for row in choices.position_actions
         if row.semantic_key == "spell.hypnotic_pattern"
     )
 
-    hold_semantics = affordances.semantics_for(hold_person)
-    fear_semantics = affordances.semantics_for(fear)
-    hypnotic_semantics = affordances.semantics_for(hypnotic_pattern)
+    hold_semantics = action_semantics_for_available_action(hold_person)
+    fear_semantics = action_semantics_for_available_action(fear)
+    hypnotic_semantics = action_semantics_for_available_action(hypnotic_pattern)
 
     assert hold_semantics.semantic_id == "control.hold_person"
     assert ActionTag.CONTROL_HARD in hold_semantics.tags
@@ -429,24 +250,20 @@ def test_condition_lock_control_spells_expose_target_effects() -> None:
     })
 
 
-def test_sleep_epoch_exposes_hp_pool_agency_denial() -> None:
+def test_sleep_choices_expose_hp_pool_agency_denial() -> None:
     """Sleep should disclose automatic unconsciousness and undead exclusion."""
     arena = assemble_authored_encounter("condition_lock_sanctum")
     support = next(monster for monster in arena.monsters if "Support" in monster.name)
     register_spell(support, Sleep, caster_level=5)
     support.update_entity_senses(max_distance=60)
 
-    affordances = _build_affordance_set_from_actions(
-        support,
-        support.get_available_actions(),
-        42,
-    )
+    choices = support.get_available_actions()
     sleep = next(
         row
-        for row in affordances.position_actions
+        for row in choices.position_actions
         if row.semantic_key == "dnd.spells.enchantment.Sleep"
     )
-    semantics = affordances.semantics_for(sleep)
+    semantics = action_semantics_for_available_action(sleep)
 
     assert semantics.semantic_id == "control.sleep"
     assert ActionTag.CONTROL_HARD in semantics.tags
@@ -468,36 +285,32 @@ def test_condition_lock_support_spells_expose_target_buffs() -> None:
     support = next(monster for monster in arena.monsters if "Support" in monster.name)
     support.update_entity_senses(max_distance=60)
 
-    affordances = _build_affordance_set_from_actions(
-        support,
-        support.get_available_actions(),
-        42,
-    )
+    choices = support.get_available_actions()
     bless = next(
         row
-        for row in affordances.entity_actions
+        for row in choices.entity_actions
         if row.semantic_key == "dnd.spells.enchantment.Bless"
     )
     bane = next(
         row
-        for row in affordances.entity_actions
+        for row in choices.entity_actions
         if row.semantic_key == "dnd.spells.enchantment.Bane"
     )
     shield = next(
         row
-        for row in affordances.entity_actions
+        for row in choices.entity_actions
         if row.semantic_key == "dnd.spells.abjuration.ShieldOfFaith"
     )
     sanctuary = next(
         row
-        for row in affordances.entity_actions
+        for row in choices.entity_actions
         if row.semantic_key == "dnd.spells.abjuration.Sanctuary"
     )
 
-    bless_semantics = affordances.semantics_for(bless)
-    bane_semantics = affordances.semantics_for(bane)
-    shield_semantics = affordances.semantics_for(shield)
-    sanctuary_semantics = affordances.semantics_for(sanctuary)
+    bless_semantics = action_semantics_for_available_action(bless)
+    bane_semantics = action_semantics_for_available_action(bane)
+    shield_semantics = action_semantics_for_available_action(shield)
+    sanctuary_semantics = action_semantics_for_available_action(sanctuary)
 
     assert bless_semantics.semantic_id == "support.bless"
     assert ActionTag.SUPPORT_BUFF in bless_semantics.tags
@@ -527,24 +340,20 @@ def test_zone_and_removal_control_spells_expose_profiles() -> None:
     arena = assemble_authored_encounter("condition_lock_sanctum")
     controller = next(monster for monster in arena.monsters if "Controller" in monster.name)
     controller.update_entity_senses(max_distance=80)
-    controller_affordances = _build_affordance_set_from_actions(
-        controller,
-        controller.get_available_actions(),
-        42,
-    )
+    controller_choices = controller.get_available_actions()
     banishment = next(
         row
-        for row in controller_affordances.entity_actions
+        for row in controller_choices.entity_actions
         if row.semantic_key == "spell.banishment"
     )
     slow = next(
         row
-        for row in controller_affordances.position_actions
+        for row in controller_choices.position_actions
         if row.semantic_key == "dnd.spells.transmutation.Slow"
     )
 
-    banishment_semantics = controller_affordances.semantics_for(banishment)
-    slow_semantics = controller_affordances.semantics_for(slow)
+    banishment_semantics = action_semantics_for_available_action(banishment)
+    slow_semantics = action_semantics_for_available_action(slow)
 
     assert banishment_semantics.semantic_id == "control.banishment"
     assert ActionTag.CONTROL_HARD in banishment_semantics.tags
@@ -564,13 +373,9 @@ def test_zone_and_removal_control_spells_expose_profiles() -> None:
     zone_arena = assemble_authored_encounter("zone_control_web_gauntlet")
     mage = next(monster for monster in zone_arena.monsters if "Web Mage" in monster.name)
     mage.update_entity_senses(max_distance=80)
-    zone_affordances = _build_affordance_set_from_actions(
-        mage,
-        mage.get_available_actions(),
-        42,
-    )
-    # Free-aim regions keep their capability metadata even before a selected
-    # aim becomes an executable affordance row.
+    zone_choices = mage.get_available_actions()
+    # Free-aim regions keep their row metadata even before a selected
+    # aim becomes an executable selection.
     semantics = {}
     for name, key in (
         ("Grease", "dnd.spells.conjuration.Grease"),
@@ -578,9 +383,9 @@ def test_zone_and_removal_control_spells_expose_profiles() -> None:
         ("Spike Growth", "dnd.spells.transmutation.SpikeGrowth"),
         ("Invisibility", "dnd.spells.illusion.Invisibility"),
     ):
-        capability = next(capability for capability in zone_affordances.capabilities
-                          if capability.semantic_key == key)
-        semantics[name] = zone_affordances.semantic_catalog[capability.semantics_ref]
+        row = next(row for row in zone_choices.all_actions
+                          if row.semantic_key == key)
+        semantics[name] = action_semantics_for_available_action(row)
     grease_semantics = semantics["Grease"]
     web_semantics = semantics["Web"]
     spike_semantics = semantics["Spike Growth"]
@@ -633,7 +438,7 @@ def test_defensive_spell_profile_hooks_are_valid_contracts() -> None:
         assert profile.branches[0].disposition.value == "beneficial"
 
 
-def test_blindness_deafness_epoch_exposes_save_control_target_effect() -> None:
+def test_blindness_deafness_choices_expose_save_control_target_effect() -> None:
     """Blindness/Deafness should disclose its save-based condition branch."""
     arena = assemble_authored_encounter("necrotic_anti_healing_duel")
     necromancer = next(
@@ -643,13 +448,9 @@ def test_blindness_deafness_epoch_exposes_save_control_target_effect() -> None:
     )
     necromancer.update_entity_senses(max_distance=30)
 
-    affordances = _build_affordance_set_from_actions(
-        necromancer,
-        necromancer.get_available_actions(),
-        42,
-    )
-    blindness = next(row for row in affordances.entity_actions if row.semantic_key == "dnd.spells.necromancy.BlindnessDeafness")
-    semantics = affordances.semantics_for(blindness)
+    choices = necromancer.get_available_actions()
+    blindness = next(row for row in choices.entity_actions if row.semantic_key == "dnd.spells.necromancy.BlindnessDeafness")
+    semantics = action_semantics_for_available_action(blindness)
 
     assert semantics.semantic_id == "control.blindness_deafness.blinded"
     assert ActionTag.CONTROL_SOFT in semantics.tags
@@ -682,14 +483,10 @@ def test_bestow_curse_and_eyebite_strike_expose_selected_condition_branches() ->
     actions = caster.get_available_actions()
     selected_curse = next(row for row in actions.entity_actions
         if any(facet.key == "form" and facet.value == "inaction" for facet in row.variant_facets))
-    affordances = _build_affordance_set_from_actions(
-        caster,
-        actions,
-        42,
-    )
-    bestow = next(row for row in affordances.entity_actions
+    choices = actions
+    bestow = next(row for row in choices.entity_actions
         if row.template_name == selected_curse.template_name)
-    bestow_semantics = affordances.semantics_for(bestow)
+    bestow_semantics = action_semantics_for_available_action(bestow)
     eyebite_profile = EyebiteStrike(
         source_entity_uuid=caster.uuid,
         template=True,
@@ -710,25 +507,6 @@ def test_bestow_curse_and_eyebite_strike_expose_selected_condition_branches() ->
     assert eyebite_profile.branches[0].condition_semantic_keys == frozenset({
         "dnd.spells.necromancy.EyebiteAsleepEffect",
     })
-
-
-def test_extra_attack_resource_is_normalized_as_attack_economy() -> None:
-    """Granted extra attacks are typed economy, not generic limited resources."""
-    profile = _action_cost_profile_from_cost_rows(
-        [
-            BaseCost(
-                name="Extra Attack",
-                cost_type="actions",
-                cost=0,
-                resource_name="extra_attacks",
-                resource_cost=1,
-            )
-        ],
-        can_afford=True,
-    )
-
-    assert profile.consumes_attack_slot is True
-    assert profile.resource_costs == {}
 
 
 def test_weapon_attack_wrappers_share_one_stochastic_profile() -> None:
@@ -764,8 +542,8 @@ def test_weapon_attack_wrappers_share_one_stochastic_profile() -> None:
     assert frenzy_profile == normal_profile
 
 
-def test_visible_environment_interaction_is_a_capability_before_it_is_legal() -> None:
-    """A known lever remains plannable at range without becoming an executable row."""
+def test_environment_interaction_discovery_requires_legal_range() -> None:
+    """A distant lever offers no command; its adjacent user receives typed meaning."""
     arena = assemble_authored_encounter("trap_lever_killzone")
     assert arena.environment is not None
     lever = arena.environment.trap_lever
@@ -773,21 +551,8 @@ def test_visible_environment_interaction_is_a_capability_before_it_is_legal() ->
     hero = arena.hero
     hero.update_entity_senses(max_distance=20)
 
-    distant = _build_affordance_set_from_actions(
-        hero,
-        hero.get_available_actions(),
-        42,
-    )
-    capability = next(
-        row
-        for row in distant.capabilities
-        if row.source_item_uuid == str(lever.uuid)
-    )
-    capability_semantics = distant.semantic_catalog[capability.semantics_ref]
-
-    assert all(row.source_item_uuid != str(lever.uuid) for row in distant.all_rows)
-    assert capability.semantic_id == "interaction.trap.deactivate"
-    assert capability_semantics.semantic_id == "interaction.trap.deactivate"
+    distant = hero.get_available_actions()
+    assert all(row.source_item_uuid != lever.uuid for row in distant.all_actions)
 
     lever_guard = next(
         monster
@@ -795,79 +560,67 @@ def test_visible_environment_interaction_is_a_capability_before_it_is_legal() ->
         if monster.name == "Validation Lever Guard"
     )
     lever_guard.update_entity_senses(max_distance=20)
-    adjacent = _build_affordance_set_from_actions(
-        lever_guard,
-        lever_guard.get_available_actions(),
-        43,
-    )
+    adjacent = lever_guard.get_available_actions()
     legal_row = next(
         row
-        for row in adjacent.all_rows
-        if row.source_item_uuid == str(lever.uuid)
+        for row in adjacent.all_actions
+        if row.source_item_uuid == lever.uuid
     )
 
-    assert legal_row.semantic_id == capability.semantic_id
-    assert adjacent.semantic_catalog[legal_row.semantics_ref] == capability_semantics
+    assert legal_row.valid_targets
+    assert action_semantics_for_available_action(legal_row).semantic_id == "interaction.trap.deactivate"
 
 
-def test_sorcerer_epoch_carries_metamagic_transforms_and_base_spell_levels() -> None:
+def test_sorcerer_choices_carry_metamagic_transforms_and_base_spell_levels() -> None:
     """Real discovery exposes transform contracts plus intrinsic spell-level inputs."""
     arena = assemble_authored_encounter("standard_skeleton_doors")
     sorcerer = arena.hero
     sorcerer.update_entity_senses(max_distance=20)
 
-    affordances = _build_affordance_set_from_actions(
-        sorcerer,
-        sorcerer.get_available_actions(),
-        42,
-    )
+    choices = sorcerer.get_available_actions()
 
     quickened = next(
-        row for row in affordances.self_actions
+        row for row in choices.self_actions
         if row.semantic_key == "action.class.sorcerer.quickened_spell"
     )
     twinned = next(
-        row for row in affordances.self_actions
+        row for row in choices.self_actions
         if row.semantic_key == "action.class.sorcerer.twinned_spell"
     )
-    assert affordances.semantics_for(quickened).capability_transformations
-    assert affordances.semantics_for(twinned).capability_transformations
+    assert action_semantics_for_available_action(quickened).capability_transformations
+    assert action_semantics_for_available_action(twinned).capability_transformations
     spell_levels = {
-        capability.semantic_key: capability.base_spell_level
-        for capability in affordances.capabilities
-        if capability.action_category == "spell"
+        row.semantic_key: row.spell_level
+        for row in choices.all_actions
+        if row.action_category == "spell"
     }
     assert spell_levels["spell.fire_bolt"] == 0
     assert spell_levels["spell.magic_missile"] == 1
-    unknown_capabilities = {
-        capability.semantic_key
-        for capability in affordances.capabilities
-        if affordances.semantic_catalog[capability.semantics_ref].semantic_id
+    unknown_metadata = {
+        row.semantic_key
+        for row in choices.all_actions
+        if action_semantics_for_available_action(row).semantic_id
         == "action.unknown"
     }
-    assert unknown_capabilities == set()
+    assert unknown_metadata == set()
 
 
-def test_srd_natural_attack_epoch_uses_natural_damage_profile() -> None:
+def test_srd_natural_attack_choices_use_natural_damage_profile() -> None:
     """Natural weapon rows should carry natural damage, not equipped proxy damage."""
     reset_srd_trait_state()
     gnoll = _materialize_srd_fixture("gnoll", position=(1, 1), faction="monsters")
     target = _materialize_srd_fixture("commoner", position=(2, 1), faction="heroes")
     Entity.update_all_entities_senses(max_distance=30)
 
-    affordances = _build_affordance_set_from_actions(
-        gnoll,
-        gnoll.get_available_actions(),
-        42,
-    )
-    bite = next(row for row in affordances.entity_actions if row.template_name == "Bite")
+    choices = gnoll.get_available_actions()
+    bite = next(row for row in choices.entity_actions if row.template_name == "Bite")
 
-    assert str(target.uuid) in bite.row_id
+    assert target.uuid in {target.target_uuid for target in bite.valid_targets}
     assert bite.outcome_profile is not None
     assert bite.outcome_profile.effect_id == "natural_attack.bite"
     assert bite.outcome_profile.damage_rolls[0].die_size == 4
     assert bite.outcome_profile.damage_rolls[0].damage_type == "Piercing"
-    semantics = affordances.semantics_for(bite)
+    semantics = action_semantics_for_available_action(bite)
     assert ActionTag.ATTACK_WEAPON in semantics.tags
     assert ActionTag.DAMAGE_SINGLE_TARGET in semantics.tags
 
@@ -879,13 +632,9 @@ def test_srd_attack_riders_compose_damage_and_control_semantics() -> None:
     _target = _materialize_srd_fixture("commoner", position=(2, 1), faction="heroes")
     Entity.update_all_entities_senses(max_distance=30)
 
-    affordances = _build_affordance_set_from_actions(
-        wolf,
-        wolf.get_available_actions(),
-        42,
-    )
-    bite = next(row for row in affordances.entity_actions if row.weapon_name == "Bite")
-    semantics = affordances.semantics_for(bite)
+    choices = wolf.get_available_actions()
+    bite = next(row for row in choices.entity_actions if row.weapon_name == "Bite")
+    semantics = action_semantics_for_available_action(bite)
 
     assert semantics.semantic_id == "attack.hit_rider.prone"
     assert ActionTag.ATTACK_WEAPON in semantics.tags
@@ -897,20 +646,16 @@ def test_srd_attack_riders_compose_damage_and_control_semantics() -> None:
     assert semantics.target_effects[0].condition_semantic_keys == frozenset({"dnd.conditions.Prone"})
 
 
-def test_srd_uniform_multiattack_epoch_exposes_repeated_profile() -> None:
-    """Uniform Multiattack rows should reach epochs as repeated applications."""
+def test_srd_uniform_multiattack_choices_expose_repeated_profile() -> None:
+    """Uniform Multiattack rows should reach discovery as repeated applications."""
     reset_srd_trait_state()
     scout = _materialize_srd_fixture("scout", position=(1, 1), faction="monsters")
     _target = _materialize_srd_fixture("commoner", position=(6, 1), faction="heroes")
     Entity.update_all_entities_senses(max_distance=60)
 
-    affordances = _build_affordance_set_from_actions(
-        scout,
-        scout.get_available_actions(),
-        42,
-    )
-    longbow = next(row for row in affordances.entity_actions if row.template_name == "Multiattack: 2 x ranged")
-    semantics = affordances.semantics_for(longbow)
+    choices = scout.get_available_actions()
+    longbow = next(row for row in choices.entity_actions if row.template_name == "Multiattack: 2 x ranged")
+    semantics = action_semantics_for_available_action(longbow)
 
     assert longbow.outcome_profile is not None
     assert longbow.outcome_profile.effect_id == "multiattack.multiattack_2_x_ranged"
@@ -920,19 +665,15 @@ def test_srd_uniform_multiattack_epoch_exposes_repeated_profile() -> None:
     assert ActionTag.DAMAGE_SINGLE_TARGET in semantics.tags
 
 
-def test_srd_actor_known_bonus_damage_reaches_epoch_profiles() -> None:
-    """Actor-baseline bonus damage should be present in controller epochs."""
+def test_srd_actor_known_bonus_damage_reaches_choices_profiles() -> None:
+    """Actor-baseline bonus damage should be present in controller choices."""
     reset_srd_trait_state()
     bugbear = _materialize_srd_fixture("bugbear", position=(1, 1), faction="monsters")
     _target = _materialize_srd_fixture("commoner", position=(2, 1), faction="heroes")
     Entity.update_all_entities_senses(max_distance=30)
 
-    affordances = _build_affordance_set_from_actions(
-        bugbear,
-        bugbear.get_available_actions(),
-        42,
-    )
-    morningstar = next(row for row in affordances.entity_actions if row.weapon_name == "Morningstar")
+    choices = bugbear.get_available_actions()
+    morningstar = next(row for row in choices.entity_actions if row.weapon_name == "Morningstar")
 
     assert morningstar.outcome_profile is not None
     assert len(morningstar.outcome_profile.damage_rolls) == 2
@@ -942,17 +683,13 @@ def test_srd_actor_known_bonus_damage_reaches_epoch_profiles() -> None:
 
 
 def test_srd_active_monster_actions_reach_setup_semantics() -> None:
-    """Active SRD monster traits should be typed setup rows in epochs."""
+    """Active SRD monster traits should be typed setup rows in discovery."""
     reset_srd_trait_state()
     priest = _materialize_srd_fixture("priest", position=(1, 1), faction="monsters")
     Entity.update_all_entities_senses(max_distance=30)
-    priest_affordances = _build_affordance_set_from_actions(
-        priest,
-        priest.get_available_actions(),
-        42,
-    )
-    divine_eminence = next(row for row in priest_affordances.self_actions if row.template_name == "Divine Eminence")
-    divine_semantics = priest_affordances.semantics_for(divine_eminence)
+    priest_choices = priest.get_available_actions()
+    divine_eminence = next(row for row in priest_choices.self_actions if row.template_name == "Divine Eminence")
+    divine_semantics = action_semantics_for_available_action(divine_eminence)
 
     assert divine_semantics.semantic_id == "setup.divine_eminence"
     assert ActionTag.SETUP_SELF in divine_semantics.tags
@@ -963,55 +700,15 @@ def test_srd_active_monster_actions_reach_setup_semantics() -> None:
     reset_srd_trait_state()
     knight = _materialize_srd_fixture("knight", position=(1, 1), faction="monsters")
     Entity.update_all_entities_senses(max_distance=30)
-    knight_affordances = _build_affordance_set_from_actions(
-        knight,
-        knight.get_available_actions(),
-        42,
-    )
-    leadership = next(row for row in knight_affordances.self_actions if row.template_name == "Leadership")
-    leadership_semantics = knight_affordances.semantics_for(leadership)
+    knight_choices = knight.get_available_actions()
+    leadership = next(row for row in knight_choices.self_actions if row.template_name == "Leadership")
+    leadership_semantics = action_semantics_for_available_action(leadership)
 
     assert leadership_semantics.semantic_id == "support.leadership"
     assert ActionTag.SETUP_SELF in leadership_semantics.tags
     assert ActionTag.SUPPORT_BUFF in leadership_semantics.tags
     assert leadership_semantics.self_setup is not None
     assert leadership_semantics.self_setup.maximum_duration_rounds == 10
-
-
-
-
-
-
-def test_multi_target_wire_round_trip_reuses_canonical_target_pool() -> None:
-    """Parsed selected rows and source options share one immutable target value."""
-    arena = assemble_authored_encounter("high_level_spell_resource_duel")
-    archmage = next(monster for monster in arena.monsters if "Archmage" in monster.name)
-    archmage.update_entity_senses(max_distance=20)
-    affordances = _build_affordance_set_from_actions(
-        archmage,
-        archmage.get_available_actions(),
-        42,
-    )
-
-    restored = AffordanceSet.model_validate_json(affordances.model_dump_json())
-    missile_rows = [
-        row
-        for row in restored.entity_actions
-        if row.template_name.startswith("Magic Missile__slot_")
-    ]
-
-    assert missile_rows
-    for row in missile_rows:
-        selected = row.targets[0]
-        matching_option = next(
-            option
-            for option in row.target_options
-            if option.target_uuid == selected.target_uuid
-        )
-        assert selected is matching_option
-
-
-
 
 
 def test_aoe_discovery_covers_complete_shape_definition() -> None:
@@ -1051,10 +748,6 @@ def test_aoe_occupancy_resolution_uses_only_subjective_entity_positions(monkeypa
     assert preview.can_confirm
     assert set(preview.affected_entity_uuids) <= set(archmage.senses.entities) | {archmage.uuid}
     assert preview.affected_entity_uuids
-
-
-
-
 
 
 def test_move_discovery_preserves_subjective_paths_and_budget() -> None:
@@ -1100,13 +793,13 @@ def test_position_spell_rows_preserve_variants_costs_and_semantics() -> None:
     assert any(cost.cost_type == "spell_slot_5" for cost in cloudkill_rows[0].costs)
     assert any(cost.cost_type == "spell_slot_4" for cost in dimension_door_rows[0].costs)
 
-    affordances = _build_affordance_set_from_actions(archmage, actions, 42)
+    choices = actions
     dimension_door = next(
         row
-        for row in affordances.entity_actions
+        for row in choices.entity_actions
         if row.template_name == "Dimension Door__slot_4"
     )
-    dimension_semantics = affordances.semantics_for(dimension_door)
+    dimension_semantics = action_semantics_for_available_action(dimension_door)
     assert dimension_semantics.semantic_id == "movement.teleport.dimension_door"
     assert ActionTag.MOVEMENT_TELEPORT in dimension_semantics.tags
     assert dimension_semantics.spatial is not None
@@ -1120,14 +813,10 @@ def test_teleport_escape_rows_expose_mobility_semantics() -> None:
     mage = next(monster for monster in arena.monsters if "Escape Mage" in monster.name)
     mage.update_entity_senses(max_distance=80)
 
-    affordances = _build_affordance_set_from_actions(
-        mage,
-        mage.get_available_actions(),
-        42,
-    )
-    misty_step = next(capability for capability in affordances.capabilities
-                      if capability.semantic_key == "dnd.spells.conjuration.MistyStep")
-    semantics = affordances.semantic_catalog[misty_step.semantics_ref]
+    choices = mage.get_available_actions()
+    misty_step = next(row for row in choices.all_actions
+                      if row.semantic_key == "dnd.spells.conjuration.MistyStep")
+    semantics = action_semantics_for_available_action(misty_step)
     assert semantics.semantic_id == "movement.teleport.misty_step"
     assert ActionTag.MOVEMENT_TELEPORT in semantics.tags
     assert semantics.spatial is not None

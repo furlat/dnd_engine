@@ -249,8 +249,8 @@ def phase_owner_counts(owners):
         for key in ('root_of', 'trees', 'pending', 'latest_records')})
     counts.update({f'lights.{key}': value for key, value in owners['lights'].items()})
     counts.update({f'harness.{key}': owners['harness'][key] for key in ('clients', 'pending', 'setup_rows')})
-    counts.update({f'client.{seat}.latest_log_batch': value['entries']
-        for seat, value in owners['harness']['client_latest_log_batch'].items()})
+    counts.update({f'client.{seat}.{key}': value['entries']
+        for seat, values in owners['clients'].items() for key, value in values.items()})
     counts.update({f'ai.{seat}.{key}': value['entries']
         for seat, values in owners['ai'].items() for key, value in values.items()})
     counts.update({f'game.{key}': owners['game'][key] for key in ('actors', 'active_conditions')})
@@ -259,6 +259,12 @@ def phase_owner_counts(owners):
         counts['game.committed_summon_casts'] = owners['game']['committed_summon_casts']['entries']
     counts.update({f'spool.{seat}.metadata_bytes': value['metadata_shallow_bytes']
         for seat, value in owners['host_recording'].items()})
+    counts.update({f'spool.{seat}.pending_records': value['assigned_record_count'] - value['record_count']
+        for seat, value in owners['host_recording'].items()})
+    counts.update({f'spool.{seat}.pending_bytes': value['assigned_bytes'] - value['disk_bytes']
+        for seat, value in owners['host_recording'].items()})
+    counts.update({f'spool.writer.{key}': value for key, value in owners['host_recording_writer'].items()
+        if key != 'failure'})
     counts.update({f'log.{key}': owners['game_log'][key]
         for key in ('queued_batches', 'unfinished_writes', 'in_flight_writes', 'queued_versions',
             'queued_objective_logs', 'queue_container_bytes')})
@@ -270,7 +276,7 @@ def summarize(directory, warmup, elapsed):
     first = last = None
     phases, world_changes, owner_changes = {}, {}, {}
     comparisons = 0
-    invalid_indexes, pending_seen, logging_failures = {}, {}, {}
+    invalid_indexes, pending_seen, logging_failures, spool_failures = {}, {}, {}, {}
     with (directory / 'rounds.jsonl').open() as source:
         for line in source:
             row = json.loads(line)
@@ -287,6 +293,8 @@ def summarize(directory, warmup, elapsed):
                 pending_seen[identity].update(pending, last_round=row['round'])
             if owners['game_log']['failure'] is not None:
                 logging_failures[str(row['round'])] = owners['game_log']['failure']
+            if owners['host_recording_writer']['failure'] is not None:
+                spool_failures[str(row['round'])] = owners['host_recording_writer']['failure']
             phase = row['round'] % 6
             comparisons += int(phase in phases)
             reference = phases.setdefault(phase, (row['actors'], counts))
@@ -318,7 +326,9 @@ def summarize(directory, warmup, elapsed):
         'matching_phase_owner_counts_stable': not owner_changes if comparisons else None, 'owner_changes': owner_changes,
         'retired_indexes_clean': not invalid_indexes, 'retired_index_entries': invalid_indexes,
         'pending_lineages': list(pending_seen.values()), 'logging': logging, 'logging_failures': logging_failures,
-        'memory_gate_passed': count >= 50 and stable and slope <= MIB and logging['complete'] and not logging_failures,
+        'spool_failures': spool_failures,
+        'memory_gate_passed': count >= 50 and stable and slope <= MIB and logging['complete']
+            and not logging_failures and not spool_failures,
         'phase_comparison': 'round modulo 6: two-position route and three-round Blinded cycle',
         'first': first, 'last': last,
         'scope': 'Current candidate with logging and operation retirement enabled. Log queue drains before each '

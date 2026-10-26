@@ -48,10 +48,9 @@ def _defined(name: str) -> set[str]:
 def test_actor_changes_have_one_producer_and_one_fold() -> None:
     assert _defined("actor_fact_change") == _defined("apply_actor_fact_change") == {"dnd/actor_projection.py"}
     assert (_calls("ActorFactChange")) == {"dnd/actor_projection.py"}
-    # Computed once by the shared fold, which seat and presentation folds read; the AI folds its own.
-    assert (_calls("actor_fact_change")) == {"dnd/player/capture.py", "dnd/ai/runtime/knowledge_reduction.py"}
-    assert (_calls("apply_actor_fact_change")) == {"dnd/player/actor_projection.py",
-                                                      "dnd/ai/runtime/knowledge_reduction.py"}
+    # Computed once by the shared fold, which every seat (including AI) reads.
+    assert (_calls("actor_fact_change")) == {"dnd/player/capture.py"}
+    assert (_calls("apply_actor_fact_change")) == {"dnd/player/actor_projection.py"}
     # No record is copied: the shared fold applies a condition's item after-value with the rest (E3-bodies).
     assert (_calls("replace", keyword="replaced_item")) == set()
 
@@ -75,7 +74,7 @@ def test_change_records_are_data() -> None:
 
 def test_the_engine_fold_imports_no_player_layer() -> None:
     for module in ("dnd/actor_projection.py", "dnd/types/actor_facts.py", "dnd/types/event_facts.py",
-                   "dnd/world_facts.py", *(name for name in _modules() if name.startswith("dnd/ai/"))):
+                   "dnd/world_facts.py"):
         tree = _modules()[module]
         imported = {node.module for node in ast.walk(tree) if isinstance(node, ast.ImportFrom) and node.module}
         imported |= {alias.name for node in ast.walk(tree) if isinstance(node, ast.Import) for alias in node.names}

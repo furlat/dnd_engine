@@ -21,6 +21,7 @@ def archive_player_spools(recording: Recording, epoch: UUID, directory: Path) ->
     destination = directory / str(epoch) / 'players'
     manifest = {'game_epoch': str(epoch), 'complete': False, 'audiences': {
         seat: {'file': spool.path.name, 'record_count': spool.record_count,
+               'assigned_record_count': spool.assigned_count,
                'committed_bytes': spool.committed_bytes, 'copied': False}
         for seat, spool in recording.audiences.items()}}
     try:
@@ -47,7 +48,8 @@ def archive_player_spools(recording: Recording, epoch: UUID, directory: Path) ->
             except OSError as error:
                 row['error'] = str(error)
                 logger.exception('Cannot archive player recording %s for game %s', seat, epoch)
-        manifest['complete'] = all(row['copied'] for row in manifest['audiences'].values())
+        manifest['complete'] = all(row['copied'] and row['record_count'] == row['assigned_record_count']
+            for row in manifest['audiences'].values())
         write_manifest(status, manifest)
     except OSError:
         logger.exception('Cannot finish player archive manifest for game %s', epoch)

@@ -1,7 +1,7 @@
 # One view for everyone, memory that does not grow, and the game on disk
 
 Date: 2026-10-26.
-Status: stage 0 complete. Baseline and shadow measurements are being completed and audited.
+Status: stage 0 complete. Baseline and shadow measurements are recorded; integrated qualification is in progress.
 Stages 2b–6 have implementation and focused behavior evidence; full qualification is in progress.
 Later stages are not qualified: full parity, memory, timing and default-suite gates remain open.
 Baseline processes use an isolated trusted-base copy, so implementation cannot alter their production source.
@@ -217,6 +217,7 @@ Seeded Gallery game, 24 turns, 30 actors ([measurements](../MEMORY_GROWTH_MEASUR
 **One reducer, bounded**
 - `combat_log_appends` becomes the next expected log index plus the latest batch. This is in the reference reducer, so it applies to everyone.
 - Stage 2a lists the readers of the full list.
+- Spatial-effect descriptions live only while the seat perceives or remembers that effect. Once neither view needs one, the reference fold releases it and publication releases its sent marker. Re-entry resends the existing content fact. This delivery-rule change was explicitly approved by the human during qualification; it adds no wire fields or client changes.
 
 **Imports**
 - `dnd.ai` imports `dnd.player.{facts, reduction, world_reduction}`. Their import closure (50 modules) reaches no `dnd.ai`, `entity`, `encounter` or `events`.
@@ -411,6 +412,7 @@ Also decided by the human during implementation on 26 October:
 8. Always log games.
 9. Keep completed game logs until manually deleted. The existing 24-hour reconnect spool expiry is unchanged.
 10. The AI requests the same player Preview call for AoE affected-target scoring, including friendly-fire checks. Include that cost in decision timings.
+11. Release spatial-effect descriptions once the seat no longer perceives or remembers the effect, and resend the existing description on re-entry. The human approved this after the expanded census exposed retained descriptions of undisclosed expirations. No new wire fields or client edits.
 
 Still open:
 - Each policy input that `PlayerChoices` lacks, as listed by stage 2a.
@@ -488,3 +490,57 @@ The shadow-only matrix completed 60 samples. Five metrics exceeded the measured 
 the cost of running both paths and does not qualify the migrated implementation. The raw results and
 recomputed comparison are under `.runtime/memory-game-log/stage2a-timing`. All original baseline errors
 remain recorded; their unchanged Gallery fixtures passed subsequent reruns.
+
+### Qualification findings after the first frozen candidate
+
+Candidate 1 is `7f36e3bff9c09633b4b51ec4647ef64e1f174ba8`, archived under
+`.runtime/memory-game-log/candidate-1`. It is an implementation checkpoint, not an accepted stage.
+
+- The first fixed-world run completed 5 warm-up plus 50 measured rounds: 44 matching-phase
+  comparisons, no pending native lineages or stale indexes, complete objective log, and
+  0.00405272 MiB/round traced growth. **Its `memory_gate_passed=true` is superseded:** the
+  census omitted several `PlayerState` collections, including spatial-effect content.
+- The expanded census exposes actual growth at a matching phase: caster static-content entries
+  4→10 and fighter 4→8 across six rounds, while their visible/remembered counts at that phase
+  stay zero. Replaying the original 55 rounds leaves 53/37 static-content entries.
+  `.runtime/memory-game-log/soak-expanded-functional/summary.json` records a failed gate.
+  Other newly counted state collections remain stable. A witnessed committed removal now
+  releases its content, but undisclosed expirations still retain it under the existing send-once rule.
+  The human has now approved releasing unused descriptions and resending existing content
+  on re-entry (decision 11). Implementation and the expanded 50-round rerun are pending; no
+  new wire fields or client changes are required. Memory is **not qualified**.
+- The first non-Gallery paired timing run completed all 60 jobs without a functional, log or
+  reconnect failure, with 202 complete candidate objective logs. **166 of 306 timing metrics
+  regress beyond the measured spread**; 140 pass. The raw results are in
+  `.runtime/memory-game-log/qualification-other-1`. Counts include component rows, not 306
+  independent games. No regression is waived. Later serializer and detachment improvements
+  are not covered by those measurements and require a new candidate run.
+- The measured delivery write triggers the plan's conditional asynchronous spool work. In
+  `two_sides`, baseline Advance write median is 0.530 ms against exchange-median spread
+  0.050 ms; Command is 0.528 ms against 0.039 ms. Mixed does not trigger in the paired run.
+  The asynchronous write implementation and transport/reconnect verification are in progress.
+- Named delayed-fireball validation found a prepared child whose parent became known only
+  at completion. Capture kept its provisional root forever. Reparenting the existing pending
+  tree fixes that lifetime; 24 focused cases passed and the off/on DBF trace matches at five
+  boundaries, with its old cast retired before blast release.
+- The player-only suite exposed additional test reads of retired native history. Those fixtures
+  are being migrated to actual disk records or native evidence retained before capture, with
+  gameplay, attribution, privacy and reconnect assertions preserved. The complete default suite
+  must still run on the integrated result.
+
+The retirement-off tail-read gate was run in three interleaved fresh base/candidate processes,
+reading the same final 64 versions from histories of 128, 8,192 and 65,536 versions. Candidate 1
+regressed by 0.286–0.696 microseconds per read beyond the measured spread. Binding the retained
+list/cursor locally and keeping the unretired index loop free of offset arithmetic removes that
+regression: all three comparisons pass in `.runtime/memory-game-log/tail-qualification-3/result.json`.
+The two earlier failed comparisons remain under `tail-qualification-1` and `tail-qualification-2`.
+Nine event/history retirement cases also passed. The timing is explicitly an iterator-only gate,
+not evidence about gameplay or logging overhead.
+
+The conditional asynchronous delivery spool is implemented. A complete native reply assigns its
+existing receipt cursors before entering a bounded two-batch write queue; reads await the committed
+prefix and shutdown drains accepted writes. Disk failure still fails the game. Independent review
+found no blocker; 43 transport, recording, archive and worker-reuse cases passed, including delayed
+real files, receipts before commit, pending HTTP initialization, cancellation, multi-seat failure and
+an idle host awakened by write failure. Archive manifests distinguish assigned and committed counts.
+This is functional evidence; the next frozen candidate still needs paired timing and reconnect runs.

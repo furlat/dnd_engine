@@ -990,19 +990,19 @@ def test_dependency_direction_is_respected() -> None:
     )
 
 
-# The client's reference fold of the player wire (with `stamp_replay`, the oracle's restore of digest stamps
-# through it), and the server modules that publish to seats without it (plan §4: the projector holds no client
-# state; the spatial commit order both keep is the leaf `spatial_commits`).
+# The shared player fold also feeds AI seats at the application boundary. Projection and native
+# publication still own no client state; the spatial commit rule is the leaf `spatial_commits`.
 CLIENT_FOLD_MODULES = ("dnd.player.reduction", "dnd.player.world_reduction", "dnd.player.stamp_replay")
 SEAT_PUBLISHING_MODULES = frozenset({"dnd.player.application", "dnd.player.capture", "server.worker",
     "dnd.player.world_publication", "dnd.player.bodies", "dnd.player.world_stamps", "dnd.player.projection"})
 
 
 def test_seat_publication_does_not_import_the_client_fold() -> None:
-    """Publishing modules never import the client fold directly (transitive edges are the projection's)."""
+    """Only application composition imports the reducer, to fold AI updates immediately."""
     violations = [reference for reference in _import_references()
         if reference.importer in SEAT_PUBLISHING_MODULES and any(
-            reference.target == module or reference.target.startswith(f"{module}.") for module in CLIENT_FOLD_MODULES)]
+            reference.target == module or reference.target.startswith(f"{module}.") for module in CLIENT_FOLD_MODULES)
+        and (reference.importer, reference.target) != ("dnd.player.application", "dnd.player.reduction")]
     assert not violations, (
         "Seat publication imports the client fold:\n" + _format_import_references(violations)
     )
@@ -1032,20 +1032,23 @@ def _rooted_at(node: ast.expr, name: str) -> bool:
     return isinstance(node, ast.Name) and node.id == name
 
 
-def test_the_client_fold_never_loads_the_session_fold() -> None:
-    """The client's reference fold, and the restore of digest stamps through it, import nothing of the session's
-    world fold (`dnd.world_facts`), directly or not."""
+def test_shared_player_facts_and_reducers_have_no_native_or_ai_dependency() -> None:
+    """Client, AI and replay consume the same data fold without native owners or AI policy imports."""
     edges: dict[str, set[str]] = {}
     for reference in _import_references():
         edges.setdefault(reference.importer, set()).add(reference.target)
-    reached: set[str] = set(CLIENT_FOLD_MODULES)
-    frontier: list[str] = list(CLIENT_FOLD_MODULES)
+    reached = {"dnd.player.facts", *CLIENT_FOLD_MODULES}
+    frontier = list(reached)
     while frontier:
         for target in edges.get(frontier.pop(), ()):
             if target not in reached:
                 reached.add(target)
                 frontier.append(target)
-    assert "dnd.world_facts" not in reached
+    forbidden = {"dnd.world_facts", "dnd.entity", "dnd.encounter", "dnd.core.events", "dnd.ai"}
+    violations = [reference for reference in _import_references()
+        if reference.importer in reached and any(reference.target == module
+            or reference.target.startswith(f"{module}.") for module in forbidden)]
+    assert not violations, "Shared player data/reducer closure imports native or AI code:\n" + _format_import_references(violations)
 
 
 def test_world_publication_reads_the_world_as_of_the_occurrence_and_never_compares_it() -> None:

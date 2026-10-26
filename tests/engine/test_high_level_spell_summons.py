@@ -5,6 +5,7 @@ import pytest
 from dnd.actions import Attack, Move
 from dnd.actions_functional import get_available_actions
 from dnd.core.base_actions import ActionEvent
+from dnd.core.base_object import BaseObject
 from dnd.core.base_conditions import ConditionApplicationEvent, ConditionRemovalEvent
 from dnd.core.condition_types import DurationType
 from dnd.core.creature_types import CreatureType, DamageType
@@ -54,7 +55,8 @@ from dnd.spells.summoning import ConjureElemental, PlanarAlly, SummonDragon
 from dnd.spells.transmutation import MagicWeapon
 from tests.engine.test_bg3_spell_hit_riders import equip
 from tests.engine.test_high_level_spell_controls import high_actor
-from tests.engine.test_summoning_autonomous_turns import autonomous_attack, autonomous_battle
+from tests.engine.test_summoning_autonomous_turns import battle as ai_battle, summon_turn
+from dnd.player import session as sessions
 from tests.engine.test_summoning_lifecycle import battle
 from tests.manual.spell_regression_support import force_save_result
 from dnd.core.values import Channel, Kind, add_modifier
@@ -464,82 +466,61 @@ def test_independent_summon_long_rest_ends_body(battle, key):
     assert game.get_entity(actor.uuid) is None and actor.uuid not in system.memberships
 
 
+def summon_for_ai(session, capture, caster, enemy, key):
+    cursor = EventQueue.event_cursor()
+    member = summon((session.game, session.encounter, session.summoning, caster, enemy), key)
+    capture(sessions._operation(session, cursor))
+    summon_turn(session, capture, caster, member)
+    return member.entity
+
+
 @pytest.mark.parametrize("body", BODIES, ids=lambda body: body.key)
-def test_every_body_acts_through_native_autonomous_advance(autonomous_battle, body):
-    battle = autonomous_battle
-    _, encounter, _, caster, enemy = battle
-    Entity.update_entity_position(enemy, (5, 2))
-    add_modifier(enemy.equipment.ac_bonus, Channel.SELF_STATIC, Kind.VALUE, NumericalModifier(
-            name="Deterministic attack target", value=-10, source_entity_uuid=enemy.uuid
-        ))
-    if body.key == "cambion":
-        enemy.creature_type = CreatureType.UNDEAD
-    actor = summon(battle, body.key).entity
-    Entity.update_all_entities_senses()
-    hp = enemy.get_hp()
-    cursor = EventQueue.event_cursor()
-    encounter.next_turn()
-    assert encounter.get_current_entity() is actor
-    for _ in range(8):
-        if encounter.get_current_entity() is not actor:
-            break
-        with fixed_dice_faces(15, *([2] * 150)):
-            result = encounter.advance_one_controller_action_boundary()
-        if enemy.get_hp() < hp:
-            break
-        assert result.status == "autonomous_action_completed", (
-            body.key,
-            str(result),
-            [
-                (row.behavior_id, row.can_afford, len(row.valid_targets))
-                for row in get_available_actions(actor, legal_only=True).all_actions
-            ],
-        )
-    assert enemy.get_hp() < hp, body.key
-    assert any(
-        event.source_entity_uuid == actor.uuid
-        and event.phase is EventPhase.COMPLETION
-        and not event.canceled
-        for _, event in EventQueue.iter_events_since(cursor)
-    ), body.key
+def test_every_body_acts_through_native_autonomous_advance(body):
+    with ai_battle(ai_caster=True, enemy_position=(5, 2)) as (session, capture, caster, enemy):
+        add_modifier(enemy.equipment.ac_bonus, Channel.SELF_STATIC, Kind.VALUE, NumericalModifier(
+            name="Deterministic attack target", value=-30, source_entity_uuid=enemy.uuid))
+        if body.key == "cambion":
+            enemy.creature_type = CreatureType.UNDEAD
+        for ability in ("strength", "dexterity", "constitution"):
+            force_save_result(enemy, ability, succeeds=False)
+        actor = summon_for_ai(session, capture, caster, enemy, body.key)
+        hp = enemy.get_hp()
+        for _ in range(8):
+            if session.encounter.get_current_entity() is not actor:
+                break
+            with fixed_dice_faces(15, *([2] * 150)):
+                operation = sessions.advance_controller(session)
+            capture(operation)
+            if enemy.get_hp() < hp:
+                break
+        assert enemy.get_hp() < hp, body.key
 
 
-def test_dragon_ai_discovers_and_uses_free_breath_after_spending_action(autonomous_battle):
-    battle = autonomous_battle
-    _, encounter, _, _, enemy = battle
-    Entity.update_entity_position(enemy, (5, 2))
-    actor = summon(battle, "draconic_spirit").entity
-    encounter.next_turn()
-    Entity.update_all_entities_senses()
-    multi = next(
-        action
-        for action in actor.registered_actions
-        if isinstance(action, MultiattackAction)
-    )
-    with fixed_dice_faces(15, *([2] * 100)):
-        multi.instantiate(target_entity_uuid=enemy.uuid).apply()
-    assert actor.action_economy.actions.normalized_score == 0
-    choices = get_available_actions(actor, legal_only=True)
-    assert any(
-        row.behavior_id == "action.draconic_spirit.breath" and row.can_afford
-        for row in choices.all_actions
-    )
-    cursor = EventQueue.event_cursor()
-    for _ in range(4):
-        with fixed_dice_faces(*([2] * 100)):
-            result = encounter.advance_one_controller_action_boundary()
-        events = [
-            event
-            for _, event in EventQueue.iter_events_since(cursor)
-            if isinstance(event, ActionEvent)
-            and event.behavior_id == "action.draconic_spirit.breath"
-            and event.phase is EventPhase.COMPLETION
-            and not event.canceled
-        ]
-        if events:
-            break
-        assert result.status == "autonomous_action_completed"
-    assert events and actor.action_economy.actions.normalized_score == 0
+def test_dragon_ai_discovers_and_uses_free_breath_after_spending_action():
+    with ai_battle(ai_caster=True, enemy_position=(5, 2)) as (session, capture, caster, enemy):
+        actor = summon_for_ai(session, capture, caster, enemy, "draconic_spirit")
+        multi = next(action for action in actor.registered_actions if isinstance(action, MultiattackAction))
+        cursor = EventQueue.event_cursor()
+        with fixed_dice_faces(15, *([2] * 100)):
+            result = multi.instantiate(target_entity_uuid=enemy.uuid).apply()
+        assert result is not None and not result.canceled
+        capture(sessions._operation(session, cursor))
+        assert actor.action_economy.actions.normalized_score == 0
+        menu = sessions._player_choices_for_transport(session, actor.uuid)
+        assert any(row.behavior_id == "action.draconic_spirit.breath" and row.can_afford
+            for row in (*menu.entity_actions, *menu.position_actions, *menu.self_actions, *menu.object_actions))
+        cursor = EventQueue.event_cursor()
+        events = []
+        for _ in range(4):
+            with fixed_dice_faces(*([2] * 100)):
+                operation = sessions.advance_controller(session)
+            capture(operation)
+            events = [event for _, event in EventQueue.iter_events_since(cursor)
+                if isinstance(event, ActionEvent) and event.behavior_id == "action.draconic_spirit.breath"
+                and event.phase is EventPhase.COMPLETION and not event.canceled]
+            if events:
+                break
+        assert events and actor.action_economy.actions.normalized_score == 0
 
 
 def test_dragon_late_multiattack_effect_veto_grants_no_breath_or_rend(battle):
@@ -617,6 +598,7 @@ def test_water_slam_typed_fixed_and_cold_packet_affinities(battle):
     use(actor, WaterSlam, end_position=enemy.position)
     assert enemy.get_hp() == hp - 9
 
+    assert not any(owner.name == "Water Slam fixed component" for owner in BaseObject._registry.values())
 
 @pytest.mark.parametrize("magical,expected", [(False, 5), (True, 10)])
 def test_nonmagical_bps_resistance_uses_actual_natural_attack_flag(

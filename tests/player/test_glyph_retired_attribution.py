@@ -85,7 +85,10 @@ def enter_glyph(session, enemy, audiences, catalog):
         result = execute_available_action(enemy, row, target)
     assert result is not None and not result.canceled and enemy.position == (12, 11)
     assert enemy.get_normal_hp() == hp - 15
-    return cursor, capture(session, audiences, catalog, cursor)
+    native = [event for _, event in EventQueue.iter_events_since(cursor)
+        if isinstance(event, DamageAppliedEvent) and event.phase is EventPhase.COMPLETION
+        and event.target_entity_uuid == enemy.uuid]
+    return native, capture(session, audiences, catalog, cursor)
 
 
 @pytest.mark.parametrize('payload', ['acid', 'cold', 'fire', 'lightning', 'thunder'])
@@ -111,11 +114,8 @@ def test_glyph_entry_damage_retains_only_its_witnessed_retired_zone(glyph_arena,
             clients[seat] = reduce_operation(clients[seat], update)
     if visibility != 'visible':
         assert zone.uuid not in clients['recipient'].senses.spatial_effects
-    cursor, updates = enter_glyph(session, enemy, audiences, catalog)
+    native, updates = enter_glyph(session, enemy, audiences, catalog)
     assert not zone.applied and get_map().get_spatial_condition(zone.uuid) is None
-    native = [event for _, event in EventQueue.iter_events_since(cursor)
-        if isinstance(event, DamageAppliedEvent) and event.phase is EventPhase.COMPLETION
-        and event.target_entity_uuid == enemy.uuid]
     assert len(native) == 1 and native[0].source_condition_uuid == zone.uuid
     for seat, update in updates.items():
         damage, = damage_facts(update, enemy.uuid)

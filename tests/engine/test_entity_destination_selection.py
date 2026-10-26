@@ -2,13 +2,9 @@
 import pytest
 
 from dnd.actions_functional import execute_available_action, get_available_actions, get_extra_position_options, register_spell
+from dnd.player.choice_projection import project_choices, project_selection_preview
+from dnd.actions_functional import preview_available_selection
 from dnd.core.events import EventQueue
-from dnd.ai.contracts.control import DecisionEpochReason
-from dnd.ai.contracts.decision import ExecuteIntent
-from dnd.ai.runtime.execution import AIDecisionValidationError, ValidatedExecuteDecision, validate_policy_intent
-from dnd.ai.runtime.knowledge_system import bind_ai_knowledge, open_assignment_knowledge
-from dnd.ai.runtime.state_projection import SubjectiveAIStateProjector
-from dnd.controller import TurnContext
 from dnd.spells.transmutation import Telekinesis
 from tests.engine.test_telekinesis_landing import scene as scene
 
@@ -57,24 +53,18 @@ def test_discovered_destination_revalidates_after_target_moves(scene):
     assert caster.action_economy.spell_slot_5.normalized_score == 2
 
 
-def test_typed_ai_destination_intent_uses_same_native_options(scene):
+def test_seat_preview_uses_native_landing_options_without_spending(scene):
     caster, target = scene
     target.faction = caster.faction
     register_spell(caster, Telekinesis)
-    knowledge = bind_ai_knowledge()
-    open_assignment_knowledge(knowledge, caster.uuid, (caster.uuid,))
-    projector = SubjectiveAIStateProjector(assignment_id="landing-test", controlled_entity_uuids=(caster.uuid,),
-        knowledge=knowledge, knowledge_key=caster.uuid)
-    context = TurnContext(source_entity_uuid=caster.uuid, entity_uuid=caster.uuid)
-    state = projector.project_decision(caster, context, reason=DecisionEpochReason.SNAPSHOT)
-    row = next(row for row in state.epoch_build.epoch.affordances.all_rows
-        if row.position_selection is not None and row.position_selection.kind == "entity_destination"
-        and row.targets[0].target_uuid == str(target.uuid))
+    available, row, recipient = choice(caster, target, 'spell.telekinesis')
+    compact = project_choices(available, caster.position)
+    public = next(row for row in compact.entity_actions if row.behavior_id == 'spell.telekinesis')
+    assert public.position_selection.kind == 'entity_destination'
     cursor = EventQueue.event_cursor()
     for points in ((), ((7, 2), (8, 2)), ((20, 2),)):
-        with pytest.raises(AIDecisionValidationError):
-            validate_policy_intent(state, ExecuteIntent(row_id=row.row_id, extra_target_positions=points))
-    valid = validate_policy_intent(state, ExecuteIntent(row_id=row.row_id, extra_target_positions=((7, 2),)))
-    assert isinstance(valid, ValidatedExecuteDecision)
-    assert valid.extra_target_positions == ((7, 2),)
+        preview = preview_available_selection(caster, row, (recipient,), extra_target_positions=points)
+        assert not project_selection_preview(preview).can_confirm
+    preview = preview_available_selection(caster, row, (recipient,), extra_target_positions=((7, 2),))
+    assert project_selection_preview(preview).can_confirm
     assert EventQueue.event_cursor() == cursor and caster.action_economy.actions.normalized_score == 1

@@ -11,7 +11,6 @@ from uuid import uuid4
 
 import pytest
 
-from dnd.ai.runtime.knowledge_system import assignment_knowledge
 from dnd.controller import ControllerExecutionMode
 from dnd.core.creature_types import DamageType
 from dnd.core.events import EventQueue
@@ -75,18 +74,11 @@ def test_shadow_folds_the_external_seat_facts_before_the_ai_decides(session):
     assert shadow == mirror
     assert shadow.actors[actor.uuid].last_visual_position == (14, 11)
 
-    # The old knowledge path still owns decisions. In this fully visible scene,
-    # its common actor inputs agree; the census lists intentional differences.
-    knowledge = assignment_knowledge(session.ai_knowledge, controller.uuid)
-    for identity, body in shadow.actors.items():
-        old = knowledge.known_entities[str(identity)]
-        assert (old.normal_hp, old.temporary_hp, old.max_hp, old.ac, old.faction, old.controlled) == (
-            body.normal_hp, body.temporary_hp, body.maximum_hp, body.armor_class, body.faction,
-            shadow.viewing_audience.controls(identity))
-    assert controller.execution_mode is ControllerExecutionMode.AUTONOMOUS
+    assert controller.seat_state() is shadow
+    assert controller.execution_mode is ControllerExecutionMode.DEFERRED_AUTONOMOUS
 
     # Capture every decision boundary, including external turn endings and the
-    # old AI's decisions. The mirror independently folds all resulting updates.
+    # AI decisions. The mirror independently folds all resulting updates.
     for _ in range(12):
         operation = advance_controller(session)
         updates = capture_application_operation(runtimes, operation, catalog)

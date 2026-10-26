@@ -1,8 +1,9 @@
 """Real worker exchanges, delivery-spool share, and reconnect read/fold cost.
 
-The only instrumentation wraps asyncio.to_thread around the existing stage_record
-call; it includes thread scheduling, write and flush. No write is bypassed. Raw
-per-exchange samples are retained so the spool share can be compared with spread.
+Instrumentation records the background batch writer including thread scheduling,
+write and flush. Exchanges await no disk write; saturation backpressure remains
+in their elapsed time. No write is bypassed; reconnect waits for the final prefix
+outside its read/decode/fold clock.
 """
 
 import argparse
@@ -16,9 +17,9 @@ from uuid import uuid4
 
 from devtools.player_server_acceptance.fixtures import configuration
 from dnd.player.reduction import reduce_initialization, reduce_operation
-from server import connection
+from server import connection, recording as recording_io
 from server.protocol import CommandRequest, EndTurnIntent, InitializationResponse, PlayerOperation
-from server.recording import close_recording, commit_records, open_recording, read_record
+from server.recording import close_recording, drain_recording, open_recording, read_record
 from server.worker_protocol import Advance, Command, EndGame, Start
 
 
@@ -30,7 +31,7 @@ async def measure(output: Path, exchanges: int, repeats: int, mode: str) -> dict
     publications = {}
     game_epoch = uuid4()
     rows = []
-    spool_ms = []
+    background_writes = []
     original_to_thread = asyncio.to_thread
 
     async def timed_to_thread(function, *args, **kwargs):
@@ -38,20 +39,19 @@ async def measure(output: Path, exchanges: int, repeats: int, mode: str) -> dict
         try:
             return await original_to_thread(function, *args, **kwargs)
         finally:
-            if function is connection.stage_record:
-                spool_ms.append((perf_counter() - started) * 1000)
+            if function is recording_io._write_batch:
+                background_writes.append({'ms': (perf_counter() - started) * 1000,
+                    'sequences': {seat: sequence for seat, (sequence, _) in args[1].items()}})
 
     async def exchange(request):
-        spool_ms.clear()
         started = perf_counter()
         reply, staged, _ = await connection.exchange(process, request, recording)
         elapsed = (perf_counter() - started) * 1000
         if reply.rejection or reply.query_error:
             raise AssertionError(reply.rejection or reply.query_error)
-        commit_records(recording, staged)
         publications.update((row.seat_id, row) for row in reply.publications)
         rows.append({'kind': request.kind, 'exchange_ms': elapsed,
-                     'spool_ms': sum(spool_ms), 'writes': len(spool_ms),
+                     'spool_ms': 0.0, 'writes': 0,
                      'payload_bytes': sum(size for _, size in staged.values())})
         return reply
 
@@ -71,6 +71,7 @@ async def measure(output: Path, exchanges: int, repeats: int, mode: str) -> dict
             reply = await exchange(Command(seat_id=active.seat_id, request=CommandRequest(
                 command_number=number, actor_uuid=active.boundary.input_actor_uuid,
                 state_revision=active.state_revision, intent=EndTurnIntent())))
+        await drain_recording(recording)
         reconnect = []
         for _ in range(repeats):
             started = perf_counter()
@@ -92,7 +93,6 @@ async def measure(output: Path, exchanges: int, repeats: int, mode: str) -> dict
         # Finish the native diagnostic after all measured work. Closing stdin
         # alone is an abort, and cannot provide a complete objective log.
         ended, staged, _ = await connection.exchange(process, EndGame(game_epoch=game_epoch), recording)
-        commit_records(recording, staged)
         if ended.ended_epoch != game_epoch:
             raise AssertionError('Worker did not finish the measured game')
         summaries = {}
@@ -102,12 +102,15 @@ async def measure(output: Path, exchanges: int, repeats: int, mode: str) -> dict
                 'spread': max(row[field] for row in samples) - min(row[field] for row in samples)}
                 for field in ('exchange_ms', 'spool_ms')}
         return {'rows': rows, 'summary': summaries, 'reconnect': reconnect,
+                'background_spool_batches': background_writes,
+                'spool_clock': 'No disk writes are awaited by exchange; background thread scheduling/write/flush is reported separately. Queue saturation is included in exchange_ms.',
                 'source': str(Path(__file__).resolve().parents[2]), 'load': os.getloadavg(),
                 'configuration': mode, 'requested_exchanges': exchanges, 'measured_exchanges': len(rows) - 1,
                 'ended_epoch': str(game_epoch), 'workload': 'Four goblins; real EndTurn/Advance exchanges, no spell commands', 'reconnect_scope': 'Disk read, decode and reference fold; route correctness is checked separately'}
     finally:
         asyncio.to_thread = original_to_thread
         await connection.close(process)
+        await drain_recording(recording)
         close_recording(recording)
 
 

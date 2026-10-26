@@ -17,6 +17,7 @@ from dnd.player.audience import PlayerAudience
 from dnd.player.capture import capture_context
 from dnd.player.content_composition import ui_content_manifest
 from dnd.player.facts import PlayerState, PlayerUpdate, SensoryFact
+from dnd.player.retirement import retire_settled_history
 from dnd.player.reduction import reduce_initialization, reduce_operation
 from dnd.player.session import publish_sheets
 from dnd.types.cells import cell_in
@@ -65,7 +66,7 @@ def test_one_composed_fact_per_settlement_with_the_members_perceiving_each_row(s
                     assert markers.setdefault(event.settlement, group) == group, step.name
         grouped += len(context.graphs) > 1
         native = [event for _, event in EventQueue.iter_events_since(start) if isinstance(event, SensoryUpdateEvent)]
-        updates = capture_application_operation(runtimes, operation, catalog)
+        updates = capture_application_operation(runtimes, operation, catalog, retire_history=False)
         for seat, update in updates.items():
             runtime, audience = runtimes[seat], session.seats[seat]
             projection = runtime.projection
@@ -105,6 +106,9 @@ def test_one_composed_fact_per_settlement_with_the_members_perceiving_each_row(s
                                                      for identity in after.objects}, (step.name, seat)
             assert client.effect_members == {identity: bits(perceiving(composition.perception.members, identity),
                 audience) for identity in after.spatial_effects}, (step.name, seat)
+        first = next(iter(runtimes.values()))
+        retire_settled_history(session, first.capture, first.session,
+            tuple(row.projection for row in runtimes.values()))
     # An effect's content is sent to a seat once.
     for seat, sent in contents.items():
         assert len(sent) == len(set(sent)), seat

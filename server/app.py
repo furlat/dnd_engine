@@ -14,7 +14,7 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 from server import host as owner, protocol as wire, service as hosting
 from server.config import ServerConfig, ServiceLimits
 from server.openapi import document, result_schema
-from server.recording import RecordUnavailable, read_chunk, require_record
+from server.recording import RecordUnavailable, read_chunk, require_record, wait_for_record
 
 MAX_REQUEST_BYTES = 256 * 1024
 
@@ -151,6 +151,7 @@ def create_app(config: ServerConfig, *, limits: ServiceLimits | None = None) -> 
                        position: int | None = None) -> tuple[int, int]:
         if host.history_expired:
             raise RecordUnavailable('Public history retention expired')
+        await wait_for_record(host.recording, seat.seat_id, sequence)
         return await asyncio.to_thread(require_record, host.recording, seat.seat_id, sequence, position=position)
 
     async def record_chunks(host: owner.Host, seat: owner.Seat, location: tuple[int, int]):

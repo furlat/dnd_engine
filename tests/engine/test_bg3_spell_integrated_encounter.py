@@ -16,34 +16,45 @@ from dnd.spells.evocation import Moonbeam, MoveMoonbeam, FireBolt
 from dnd.spells.summoning import SpiritualWeapon
 from dnd.spells.transmutation import Goodberry
 from dnd.summoning.actions import DismissSummon
-from dnd.ai.runtime.knowledge_system import bind_ai_knowledge
-from dnd.summoning.system import bind_summoning
-from tests.engine.test_bg3_rank_one_two_spells import combatant, game
-from tests.engine.test_summoning_autonomous_turns import autonomous_attack, native_ai_caster
+from tests.engine.test_bg3_rank_one_two_spells import combatant
+from tests.engine.test_summoning_autonomous_turns import autonomous_attack
+from dnd.ai.runtime.controller import NativeAIController
+from dnd.controller import ControllerExecutionMode
+from dnd.encounter import TurnState
+from dnd.core.events import EventQueue
+from dnd.player import session as sessions
+from dnd.player.application import capture_application_operation, initialize_audiences
+from dnd.player.audience import PlayerAudience
+from dnd.player.content_composition import ui_content_manifest
+from dnd.scenarios.battlefield_catalog import build_battlefield
+from dnd.runtime_reset import reset_engine_runtime
+from dnd.game import Game
 from tests.manual.spell_regression_support import force_save_result
 from dnd.core.values import Channel, Kind, add_modifier
 
 
-def accepted(action):
-    result=action.apply()
-    assert result is not None and not result.canceled,result.status_message if result is not None else 'No action result'
-    return result
-
-
-def advance_to_caster(encounter,caster):
-    encounter.next_turn()
-    for _ in range(12):
-        with fixed_dice_faces(15,*([2]*80)):
-            boundary=encounter.advance_one_controller_action_boundary()
-        if boundary.status=='waiting_for_human':
-            if encounter.get_current_entity() is caster:return
-            encounter.next_turn()
+def advance_to_caster(session, capture, caster):
+    encounter = session.encounter
+    if encounter.get_current_entity() is caster:
+        capture(sessions.end_player_turn(session, caster.uuid))
+    for _ in range(32):
+        current = encounter.get_current_entity()
+        if current is caster and encounter.turn_state is TurnState.IN_PROGRESS:
+            return
+        if (encounter.turn_state is TurnState.IN_PROGRESS
+                and encounter.get_current_controller().execution_mode is ControllerExecutionMode.EXTERNAL):
+            operation = sessions.end_player_turn(session, current.uuid)
         else:
-            assert boundary.status in ('autonomous_action_completed','advanced_autonomous')
+            with fixed_dice_faces(15, *([2] * 80)):
+                operation = sessions.advance_controller(session)
+        capture(operation)
     raise AssertionError('No next caster input boundary')
 
 
-def test_items_rider_field_control_and_autonomous_summon_share_native_turns(game):
+def test_items_rider_field_control_and_autonomous_summon_share_native_turns():
+    reset_engine_runtime()
+    battlefield = build_battlefield("battlefield.open_floor_bright")
+    game = Game()
     caster=combatant(game)
     enemy=combatant(game,'Quarry',(5,2),'foes')
     controlled=combatant(game,'Control recipient',(7,5),'foes')
@@ -53,42 +64,58 @@ def test_items_rider_field_control_and_autonomous_summon_share_native_turns(game
     for target,ability in ((enemy,'constitution'),(controlled,'wisdom')):
         force_save_result(target,ability,succeeds=False)
     encounter=Encounter(source_entity_uuid=uuid4(),name='Mixed spell encounter')
-    for actor in (caster,enemy,controlled):
-        encounter.add_combatant(actor,HumanController(source_entity_uuid=actor.uuid))
-    encounter.initiative_order=[caster.uuid,enemy.uuid,controlled.uuid]
-    encounter.start_encounter();encounter.start_turn()
-    system=bind_summoning(game,encounter,bind_ai_knowledge())
+    ai = NativeAIController.create(source_entity_uuid=caster.uuid, game_id=str(encounter.uuid),
+        assignment_id="mixed-spell-caster")
+    encounter.add_combatant(caster, ai)
+    for actor in (enemy, controlled):
+        encounter.add_combatant(actor, HumanController(source_entity_uuid=actor.uuid))
+    encounter.initiative_order = [caster.uuid, enemy.uuid, controlled.uuid]
+    encounter.start_encounter()
+    session = sessions._start_session(sessions.Session(game, encounter, battlefield,
+        (enemy.uuid, controlled.uuid), (ai,), seats={"targets": PlayerAudience(
+            (enemy.uuid, controlled.uuid), (enemy.uuid, controlled.uuid))}))
+    system = session.summoning
+    catalog = ui_content_manifest()
+    audiences, _ = initialize_audiences(session, catalog)
+
+    def capture(operation):
+        capture_application_operation(audiences, operation, catalog)
+
+    def accepted(action):
+        cursor = EventQueue.event_cursor()
+        result = action.apply()
+        assert result is not None and not result.canceled, result
+        capture(sessions._operation(session, cursor))
+        return result
+
+    capture(sessions.advance_controller(session))
     try:
         accepted(Goodberry(source_entity_uuid=caster.uuid,target_entity_uuid=caster.uuid))
         berries=[item for item in caster.inventory.items.values() if isinstance(item,GoodberryItem)]
         assert len(berries)==4
-        with native_ai_caster((game,encounter,system,caster,enemy)):
-            accepted(SpiritualWeapon(source_entity_uuid=caster.uuid,cast_at_level=2,end_position=(4,2)))
+        accepted(SpiritualWeapon(source_entity_uuid=caster.uuid,cast_at_level=2,end_position=(4,2)))
         member=next(iter(system.memberships.values()))
         assert caster.action_economy.actions.normalized_score==0
         assert caster.action_economy.bonus_actions.normalized_score==0
-        encounter.next_turn()
-        hp=enemy.get_hp()
-        autonomous_attack(encounter,member.entity.uuid)
-        assert enemy.get_hp()<hp
-        # Finish the summon through the installed controller, then external turns.
-        for _ in range(12):
-            with fixed_dice_faces(15,*([2]*80)):boundary=encounter.advance_one_controller_action_boundary()
-            if boundary.status=='waiting_for_human':break
-        assert boundary.status=='waiting_for_human'
-        assert encounter.get_current_entity() is enemy
-        encounter.next_turn();encounter.next_turn()
-        assert encounter.get_current_entity() is caster
-        Entity.update_entity_position(enemy,(9,2));Entity.update_all_entities_senses()
+        capture(sessions.end_player_turn(session, caster.uuid))
+        capture(sessions.advance_controller(session))
+        hp = enemy.get_hp()
+        autonomous_attack(session, capture, member.entity.uuid)
+        assert enemy.get_hp() < hp
+        advance_to_caster(session, capture, caster)
+        cursor = EventQueue.event_cursor()
+        Entity.update_entity_position(enemy, (9, 2))
+        Entity.update_all_entities_senses()
+        capture(sessions._operation(session, cursor))
         accepted(Hex(source_entity_uuid=caster.uuid,target_entity_uuid=enemy.uuid))
         hp=enemy.get_hp()
         with fixed_dice_faces(10,2,2):accepted(Moonbeam(source_entity_uuid=caster.uuid,end_position=enemy.position))
         assert enemy.get_hp()==hp-4
         assert caster.action_economy.actions.normalized_score==0 and caster.action_economy.bonus_actions.normalized_score==0
-        advance_to_caster(encounter,caster)
+        advance_to_caster(session, capture, caster)
         with fixed_dice_faces(10):accepted(HideousLaughter(source_entity_uuid=caster.uuid,target_entity_uuid=controlled.uuid))
         assert not controlled.can_take_actions()
-        advance_to_caster(encounter,caster)
+        advance_to_caster(session, capture, caster)
         move=next(action for action in caster.registered_actions if isinstance(action,MoveMoonbeam))
         accepted(move.instantiate(end_position=(9,3)))
         hp=caster.get_hp()
@@ -96,11 +123,11 @@ def test_items_rider_field_control_and_autonomous_summon_share_native_turns(game
         assert caster.get_hp()==hp+3
         assert BaseBlock.get(berries[0].uuid) is None
         assert caster.action_economy.actions.normalized_score==0 and caster.action_economy.bonus_actions.normalized_score==0
-        advance_to_caster(encounter,caster)
+        advance_to_caster(session, capture, caster)
         hp=enemy.get_hp()
         with fixed_dice_faces(15,2,2):hit=accepted(FireBolt(source_entity_uuid=caster.uuid,target_entity_uuid=enemy.uuid))
         assert len(hit.damages)==2 and enemy.get_hp()==hp-4
-        advance_to_caster(encounter,caster)
+        advance_to_caster(session, capture, caster)
         accepted(DropConcentration(source_entity_uuid=caster.uuid))
         assert controlled.can_take_actions()
         assert not any(field.get_display_name()=='Moonbeam' for field in get_map().get_spatial_conditions())
@@ -110,4 +137,5 @@ def test_items_rider_field_control_and_autonomous_summon_share_native_turns(game
         caster.on_long_rest()
         assert all(BaseBlock.get(item.uuid) is None for item in berries)
     finally:
-        system.close()
+        sessions.close_session(session)
+        reset_engine_runtime()

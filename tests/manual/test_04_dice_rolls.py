@@ -26,12 +26,10 @@ def reset_dice_state() -> None:
     """Clear global indexes touched by these dice examples."""
     BaseObject._registry.clear()
     ModifiableValue._registry.clear()
-    Dice._registry.clear()
-    DiceRoll._registry.clear()
 
 
 def test_first_dice_example_prints_visible_roll_record(capsys) -> None:
-    """One d20 result prints its face, bonus, total, cache, and lookup state."""
+    """One d20 result prints its face, bonus, total, cache, and die size."""
     reset_dice_state()
 
     hero_id = uuid4()
@@ -51,18 +49,13 @@ def test_first_dice_example_prints_visible_roll_record(capsys) -> None:
         roll = d20.roll
 
     cache_state = "same roll" if roll is d20.roll else "new roll"
-    lookup_state = (
-        "registered"
-        if Dice.get(d20.uuid) is d20 and DiceRoll.get(roll.roll_uuid) is roll
-        else "missing"
-    )
     readout_lines = [
         f"roll type: {roll.roll_type.value}",
         f"faces rolled: {roll.results}",
         f"bonus used: {roll.bonus}",
         f"total: {roll.total}",
         f"cached result: {cache_state}",
-        f"lookup result: {lookup_state}",
+        f"die size: {roll.die_size}",
     ]
 
     print("\n".join(readout_lines))
@@ -73,7 +66,7 @@ def test_first_dice_example_prints_visible_roll_record(capsys) -> None:
         "bonus used: 5",
         "total: 18",
         "cached result: same roll",
-        "lookup result: registered",
+        "die size: 20",
     ]
     assert readout_lines == expected_lines
     assert roll.source_entity_uuid == hero_id
@@ -102,8 +95,8 @@ def test_d20_roll_records_print_result_bonus_total_and_identity(capsys) -> None:
         roll = d20.roll
 
     assert roll is d20.roll
-    assert Dice.get(d20.uuid) is d20
-    assert DiceRoll.get(roll.roll_uuid) is roll
+    assert roll.die_size == 20
+    assert roll.effective_dice_count == 1
 
     assert roll.dice_uuid == d20.uuid
     assert roll.roll_type == RollType.ATTACK
@@ -114,8 +107,8 @@ def test_d20_roll_records_print_result_bonus_total_and_identity(capsys) -> None:
     assert roll.target_entity_uuid is None
 
     cached_lines = [
-        f"dice expression registered: {Dice.get(d20.uuid) is d20}",
-        f"roll record registered: {DiceRoll.get(roll.roll_uuid) is roll}",
+        f"die size: {roll.die_size}",
+        f"contributing dice: {roll.effective_dice_count}",
         f"roll belongs to expression: {roll.dice_uuid == d20.uuid}",
         (
             "roll record: "
@@ -128,8 +121,8 @@ def test_d20_roll_records_print_result_bonus_total_and_identity(capsys) -> None:
     print("\n".join(cached_lines))
 
     expected_cached_lines = [
-        "dice expression registered: True",
-        "roll record registered: True",
+        "die size: 20",
+        "contributing dice: 1",
         "roll belongs to expression: True",
         "roll record: type=Attack, faces=[13], bonus=5, total=18",
         "source copied: True, target=None",

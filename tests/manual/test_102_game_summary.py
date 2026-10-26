@@ -20,7 +20,7 @@ from dnd.analytics import (
 from dnd.blocks.base_item import ItemResourceChangeEvent
 from dnd.conditions import Prone
 from dnd.core.base_actions import ActionEvent, BaseCost
-from dnd.core.base_conditions import ConditionApplicationEvent
+from dnd.core.base_conditions import ConditionApplicationEvent, ConditionRemovalEvent
 from dnd.core.combat_log import CombatLogEntry
 from dnd.core.content.runtime import bind_runtime_behavior
 from dnd.core.damage import DamageComponentResolution, DamageResolution
@@ -51,6 +51,8 @@ from dnd.core.modifiers import (
     CriticalStatus,
     ResistanceStatus,
 )
+from dnd.player.event_record import decode_event, encode_event
+from dnd.runtime_reset import reset_engine_runtime
 
 
 HERO_UUID = UUID("00000000-0000-0000-0000-000000000101")
@@ -545,6 +547,40 @@ def test_representative_terminal_match_reduces_objective_typed_evidence() -> Non
     assert heroes.surviving_combatant_count == 1
     assert monsters.statistics.damage_taken.applied == 8
     assert monsters.surviving_combatant_count == 0
+
+
+def test_detached_condition_headers_preserve_summary_after_native_reset() -> None:
+    initial, final = _snapshots()
+    events, logs = _representative_evidence()
+    applied = next(event for event in events if isinstance(event, ConditionApplicationEvent))
+    removed = ConditionRemovalEvent(target_entity_uuid=GOBLIN_UUID, condition=applied.condition,
+        **_completed_event_kwargs(source_uuid=HERO_UUID, seconds=17))
+    canceled = applied.model_copy(update={"uuid": uuid4(), "lineage_uuid": uuid4(),
+        "phase": EventPhase.CANCEL, "canceled": True})
+    events.extend((removed, canceled))
+    arguments = dict(game_id="detached-conditions", encounter_uuid=ENCOUNTER_UUID,
+        initial_entities=initial, final_entities=final, combat_logs=logs,
+        evidence=GameSummaryEvidenceV1(terminal_cursor=TerminalCursorV1(
+            event_cursor=len(events), combat_log_cursor=len(logs))))
+    expected = reduce_game_summary(event_history=events, **arguments)
+    semantic_keys = {}
+    detached = []
+    for event in events:
+        if isinstance(event, (ConditionApplicationEvent, ConditionRemovalEvent)):
+            semantic_keys[event.uuid] = event.condition.get_semantic_key()
+            header = Event(uuid=event.uuid, lineage_uuid=event.lineage_uuid,
+                source_entity_uuid=event.source_entity_uuid, target_entity_uuid=event.target_entity_uuid,
+                event_type=event.event_type, phase=event.phase, timestamp=event.timestamp,
+                canceled=event.canceled, use_register=False)
+            detached.append(decode_event(encode_event(header)))
+        else:
+            detached.append(event)
+    reset_engine_runtime()
+    actual = reduce_game_summary(event_history=detached, condition_semantics=semantic_keys, **arguments)
+    goblin = next(entity for entity in actual.entities if entity.entity_uuid == GOBLIN_UUID)
+    assert goblin.statistics.conditions_applied == {"condition.prone": 1}
+    assert goblin.statistics.conditions_removed == {"condition.prone": 1}
+    assert actual == expected
 
 
 def test_canonical_digest_is_idempotent_and_event_order_independent() -> None:

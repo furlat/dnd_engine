@@ -13,19 +13,17 @@ import pytest
 from dnd.actions_functional import register_spell
 from dnd.core.dice import fixed_dice_faces
 from dnd.core.events import EventQueue
-from dnd.player.application import capture_application_operation, initialize_audiences
 from dnd.player.audience import PlayerAudience
 from dnd.player.facts import ActionFact, PlayerUpdate, SpellFact
 from dnd.player.reduction import reduce_initialization, reduce_operation
 from dnd.spells.conjuration import FogCloud
 from dnd.spells.evocation import ArcaneSword, ArcaneSwordStrike, MoveArcaneSword
-from tests.player.test_emitted_update_replica import operation_since
-from tests.player.test_solid_wall_transport import clients_at_boundary, wall_world
+from tests.player.test_solid_wall_transport import (audiences_from_log, capture_logged_operation,
+    clients_at_boundary, wall_world)
 
 
 def capture(runtime, clients, cursor):
-    updates = capture_application_operation(runtime.audiences,
-        operation_since(runtime.session, cursor), runtime.catalog)
+    updates = capture_logged_operation(runtime, cursor)
     detached = {seat: PlayerUpdate.model_validate_json(update.model_dump_json())
         for seat, update in updates.items()}
     for seat, update in detached.items():
@@ -97,7 +95,7 @@ def test_sword_anchor_survives_move_repeat_caster_movement_and_reconnect(ending)
         capture(runtime, clients, cursor)
         assert caster.position == (3, 6)
         assert all(blades(client)[identity].anchor_position == (8, 6) for client in clients.values())
-        _, initial = initialize_audiences(runtime.session, runtime.catalog)
+        _, initial = audiences_from_log(runtime)
         for value in initial.values():
             resumed = reduce_initialization(value)
             assert blades(resumed)[identity].anchor_position == (8, 6)
@@ -133,7 +131,7 @@ def test_visible_caster_does_not_reveal_hidden_blade_and_sight_reacquires_same_a
         use(runtime, clients, fog_caster, FogCloud, end_position=(9, 7))
         assert caster.uuid in clients['watcher'].senses.entities
         assert not blades(clients['watcher'])
-        _, initial = initialize_audiences(runtime.session, runtime.catalog)
+        _, initial = audiences_from_log(runtime)
         resumed = reduce_initialization(initial['watcher'])
         assert caster.uuid in resumed.senses.entities
         assert not blades(resumed)

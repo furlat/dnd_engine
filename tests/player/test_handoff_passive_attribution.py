@@ -5,7 +5,9 @@ and damage. Assertions inspect serialized seat operations, not injected handler
 presentations or combat-log text.
 """
 
+from contextlib import contextmanager
 from dataclasses import replace
+import json
 import random
 import os
 import subprocess
@@ -13,7 +15,10 @@ import sys
 from uuid import uuid4
 
 import pytest
+from pydantic import TypeAdapter
 
+from devtools.performance.gallery_crowd import publish
+from dnd.player.application import capture_application_operation
 from dnd.content.characters.premades import (
     CLERIC_PREMADE_ID,
     FIGHTER_PREMADE_ID,
@@ -35,7 +40,6 @@ from dnd.core.content.encounters import (
     RosterControllerKind,
 )
 from dnd.core.creature_types import DamageType
-from dnd.core.base_object import PASSIVE_EVENT_REPLAY
 from dnd.conditions import Invisible
 from dnd.actions_functional import register_spell
 from dnd.core.modifiers import NumericalModifier
@@ -46,15 +50,14 @@ from dnd.core.modifiers import ResistanceModifier, ResistanceStatus
 from dnd.core.values import Channel, Kind, add_modifier
 from dnd.monsters.bestiary_content import BESTIARY_CREATURE_RECIPES_BY_ID
 from dnd.player.commands import ActionSelection
-from dnd.player.facts import DamageResultFact, HealFact
-from dnd.player.capture import capture_interval, capture_lineages
-from dnd.player.recorded import RecordedSequence, project_sequence
-from dnd.player.reduction import encode_player_sequence
-from dnd.player.session import close_session
+from dnd.player.facts import DamageResultFact, HealFact, PlayerInitialization, PlayerUpdate
+from dnd.player.game_replay import replay_game_log
+from dnd.player.session import _operation, close_session
 from dnd.types.character_progression import CharacterClass, PreparedSpellSelection
 from dnd.spells.evocation import DivineFavor
 from server.protocol import CommandRequest, EndTurnIntent, ExecuteSelectionIntent, PlayerOperation
-from server.worker import dispatch, needs_advance, start
+from server.game_log_writer import close_game_log
+from server.worker import dispatch, finish_runtime_log, needs_advance, record_runtime_operation, start
 from server.worker_protocol import Advance, Command, Start
 from tests.player.test_compact_choices import request_choices, rows
 from tests.progression.prepared_class_support import prepared_build
@@ -119,6 +122,36 @@ def execute(world, behavior, *, target_uuid=None, first_face=2, command_number=2
                     extra_target_positions=() if position is None else (position,))))))
     assert reply.rejection is None
     return tuple(PlayerOperation.model_validate_json(record.model_dump_json()) for record in records)
+
+
+@contextmanager
+def native_events():
+    """Retain this command's native evidence before the worker retires it."""
+    events = []
+    def keep(batch):
+        events.extend(batch)
+    EventQueue.add_on_event_batch_callback(keep)
+    try:
+        yield events
+    finally:
+        EventQueue.remove_on_event_batch_callback(keep)
+
+
+def settle_native_setup(runtime, cursor):
+    """Fixture world edits cross the same capture/publication/log boundary as commands."""
+    operation = _operation(runtime.session, cursor)
+    updates = capture_application_operation(runtime.audiences, operation, runtime.catalog, retire_history=False)
+    records = publish(runtime, updates)
+    record_runtime_operation(runtime, operation,
+        tuple(runtime.publications[seat] for seat, _ in records), None)
+
+
+def replay_packets(path):
+    initial = TypeAdapter(PlayerInitialization)
+    return [{'initializations': {seat: initial.dump_python(value, mode='json')
+                for seat, value in frame.initializations.items()},
+             'updates': {seat: value.model_dump(mode='json') for seat, value in frame.updates.items()}}
+            for frame in replay_game_log(path)]
 
 
 def nodes(record):
@@ -249,14 +282,14 @@ def test_weapon_rider_components_keep_exact_sources_and_affinity_results(
     if spell == "spell.divine_favor":
         execute(world, spell, command_number=20)
         world = runtime, "party", runtime.publications["party"]
-    before = EventQueue.event_cursor()
     behavior = spell if spell == "spell.searing_smite" else "action.attack"
-    records = execute(world, behavior, target_uuid=target.uuid,
-        command_number=21, first_face=1 if outcome == "miss" else 15,
-        facets=(("form", "MELEE_MAIN"),) if spell == "spell.searing_smite" else ())
+    with native_events() as emitted:
+        records = execute(world, behavior, target_uuid=target.uuid,
+            command_number=21, first_face=1 if outcome == "miss" else 15,
+            facets=(("form", "MELEE_MAIN"),) if spell == "spell.searing_smite" else ())
     public = [node.fact for record in records for node in nodes(record)
         if isinstance(node.fact, DamageResultFact) and node.fact.target_entity_uuid == target.uuid]
-    native = [event for _, event in EventQueue.iter_events_since(before)
+    native = [event for event in emitted
         if isinstance(event, DamageAppliedEvent) and event.phase is EventPhase.COMPLETION
         and event.target_entity_uuid == target.uuid]
     if outcome == "miss":
@@ -282,31 +315,31 @@ def test_weapon_rider_components_keep_exact_sources_and_affinity_results(
 
 
 @pytest.mark.parametrize("hidden,blocked", [(False, False), (True, False), (False, True)])
-def test_rider_attribution_respects_independent_sight_and_packet_defense(workers, tmp_path, hidden, blocked):
+def test_rider_attribution_respects_independent_sight_and_packet_defense(workers, hidden, blocked):
     runtime = workers(audience_ids={"cleric": uuid4(), "undead": uuid4()},
         recipe=turning_recipe(caster_premade=PALADIN_PREMADE_ID))
     caster = next(actor for actor in runtime.session.game.entities.values() if actor.faction == "cleric")
     target = next(actor for actor in runtime.session.game.entities.values() if caster.is_enemy(actor))
+    cursor = EventQueue.event_cursor()
     target.move((caster.position[0] + 1, caster.position[1]))
     register_spell(caster, DivineFavor, caster_level=5)
+    settle_native_setup(runtime, cursor)
     execute(await_actor(runtime, caster.uuid), "spell.divine_favor")
+    cursor = EventQueue.event_cursor()
     if hidden:
         caster.add_condition(Invisible(source_entity_uuid=caster.uuid, target_entity_uuid=caster.uuid))
     if blocked:
         add_modifier(target.health.damage_reduction, Channel.SELF_STATIC, Kind.VALUE,
             NumericalModifier(name="Whole packet defense", value=100,
                 source_entity_uuid=target.uuid, target_entity_uuid=target.uuid))
-    cursor = EventQueue.event_cursor()
-    initials = {seat: capture_interval(name="rider replay", start_cursor=0, end_cursor=cursor,
-        observer_uuid=audience.observers[0], audience=audience,
-        battlefield_id=runtime.session.battlefield.definition.battlefield_id)
-        for seat, audience in runtime.session.seats.items()}
-    records = execute((runtime, "cleric", runtime.publications["cleric"]), "action.attack",
-        target_uuid=target.uuid, command_number=21, first_face=15)
+    settle_native_setup(runtime, cursor)
+    with native_events() as emitted:
+        records = execute((runtime, "cleric", runtime.publications["cleric"]), "action.attack",
+            target_uuid=target.uuid, command_number=21, first_face=15)
     assert len(records) == 2
     native_rider = None
     if not blocked:
-        native_rider, = (component for _, event in EventQueue.iter_events_since(cursor)
+        native_rider, = (component for event in emitted
             if isinstance(event, DamageAppliedEvent) and event.phase is EventPhase.COMPLETION
             for component in event.components if component.source_id == "spell.divine_favor")
     for record in records:
@@ -325,22 +358,20 @@ def test_rider_attribution_respects_independent_sight_and_packet_defense(workers
         else:
             assert rider.source_entity_uuid == caster.uuid and rider.source_id == "spell.divine_favor"
     if not hidden and not blocked:
-        roots = tuple(event for _, event in EventQueue.iter_events_since(cursor)
-            if event.parent_lineage is None and event.phase in (EventPhase.COMPLETION, EventPhase.CANCEL))
-        for seat, audience in runtime.session.seats.items():
-            native = RecordedSequence(initialization=initials[seat], lineages=capture_lineages(
-                roots, observer_uuid=audience.observers[0], audience=audience))
-            path = tmp_path / f"{seat}.json"
-            path.write_text(native.model_dump_json())
-            expected = encode_player_sequence(project_sequence(
-                RecordedSequence.model_validate_json(path.read_text(), context=PASSIVE_EVENT_REPLAY)))
-            replay = subprocess.run([sys.executable, "-c",
-                "import sys; from pathlib import Path; "
-                "from dnd.core.base_object import PASSIVE_EVENT_REPLAY; "
-                "from dnd.player.recorded import RecordedSequence, project_sequence; "
-                "from dnd.player.reduction import encode_player_sequence; "
-                "sys.stdout.buffer.write(encode_player_sequence(project_sequence("
-                "RecordedSequence.model_validate_json(Path(sys.argv[1]).read_text(), "
-                "context=PASSIVE_EVENT_REPLAY))))", str(path)],
-                env={**os.environ, "PYTHONHASHSEED": "71"}, capture_output=True, check=True)
-            assert replay.stdout == expected
+        finish_runtime_log(runtime)
+        close_game_log(runtime.game_log)
+        assert runtime.game_log.failure is None
+        frames = replay_packets(runtime.game_log.path)
+        for record in records:
+            seat = next(seat for seat, audience in runtime.session.seats.items()
+                if audience.observers[0] == record.observer_uuid)
+            delivered = PlayerUpdate(generation=record.generation, observer_uuid=record.observer_uuid,
+                lineages=record.lineages, hud=record.hud, combat_log_appends=record.combat_log_appends,
+                content_additions=record.content_additions)
+            assert frames[-1]['updates'][seat] == delivered.model_dump(mode='json')
+        replay = subprocess.run([sys.executable, "-c",
+            "import json,sys; from pathlib import Path; "
+            "from tests.player.test_handoff_passive_attribution import replay_packets; "
+            "sys.stdout.write(json.dumps(replay_packets(Path(sys.argv[1]))))", str(runtime.game_log.path)],
+            env={**os.environ, "PYTHONHASHSEED": "71"}, capture_output=True, check=True)
+        assert replay.stdout == json.dumps(frames).encode()

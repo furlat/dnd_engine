@@ -12,7 +12,8 @@ from server.config import ServerConfig
 from server.framing import MAX_PACKET_BYTES
 from server.game_log_archive import archive_player_spools
 from server.game_log_config import GAME_LOG_DIRECTORY
-from server.recording import Recording, close_recording, commit_records, expire_recording, has_capacity, open_recording
+from server.recording import (Recording, check_recording, close_recording, drain_recording,
+    expire_recording, has_capacity, open_recording)
 from server.worker_protocol import Advance, Choices, Command, Preview, Publication, Reply, Request, Start
 
 logger = logging.getLogger(__name__)
@@ -99,7 +100,9 @@ def create_host(config: ServerConfig, worker_set: workers.Workers | None = None)
     epoch = uuid4()
     seats = {row.seat_id: Seat(row.seat_id, uuid4()) for row in config.credentials}
     recording = open_recording(config.spool_directory / str(epoch), tuple(seats), config.spool_limit_bytes)
-    return Host(config, epoch, seats, recording, worker_set=worker_set)
+    host = Host(config, epoch, seats, recording, worker_set=worker_set)
+    recording.wake = host.work.set
+    return host
 
 
 def reserve_delivery(host: Host, size: int) -> bool:
@@ -348,14 +351,21 @@ async def retain_final_prefix(host: Host) -> None:
             continue
 
 
-def retire_recording(host: Host) -> None:
+async def retire_recording(host: Host) -> None:
     if host.retired:
         return
-    close_recording(host.recording)
-    host.retired = True
-    host.archive_task = asyncio.create_task(asyncio.to_thread(
-        archive_player_spools, host.recording, host.epoch, GAME_LOG_DIRECTORY), name='archive-player-spools')
-    host.native_done.set()
+    host.recording.closing = True
+    try:
+        await drain_recording(host.recording)
+    finally:
+        if host.recording.failure is not None and host.failure is None:
+            host.failure = uuid4()
+            logger.error('Player recording failed; incident %s: %s', host.failure, host.recording.failure)
+        close_recording(host.recording)
+        host.retired = True
+        host.archive_task = asyncio.create_task(asyncio.to_thread(
+            archive_player_spools, host.recording, host.epoch, GAME_LOG_DIRECTORY), name='archive-player-spools')
+        host.native_done.set()
 
 
 async def finish_spool_archive(host: Host) -> None:
@@ -369,9 +379,8 @@ async def finish_spool_archive(host: Host) -> None:
 
 async def _exchange(host: Host, request: Request) -> tuple[Reply, bytes | None]:
     assert host.process is not None
-    reply, staged, response = await asyncio.wait_for(
+    reply, _staged, response = await asyncio.wait_for(
         connection.exchange(host.process, request, host.recording), host.config.worker_timeout_seconds)
-    commit_records(host.recording, staged)
     for publication in reply.publications:
         seat = host.seats[publication.seat_id]
         seat.publication = publication
@@ -410,6 +419,7 @@ async def run(host: Host) -> None:
             raise RuntimeError('Public content exceeded the delivery budget')
         while host.pending is not None or not (host.closing or host.ending):
             host.work.clear()
+            check_recording(host.recording)
             if host.pending is not None or host.needs_advance:
                 capacity = await asyncio.to_thread(has_capacity, host.recording)
                 if not capacity:
@@ -525,7 +535,7 @@ async def run(host: Host) -> None:
                     wire.IndeterminateReceipt(**identity(host, seat), command_number=request.command_number,
                         incident_id=host.failure or uuid4()))
                 host.pending = None
-            retire_recording(host)
+            await retire_recording(host)
             await changed(host)
     if not host.closing:
         await retain_final_prefix(host)
@@ -547,7 +557,7 @@ async def end_game(host: Host) -> None:
     stop_input(host)
     await changed(host)
     if host.task is None:
-        retire_recording(host)
+        await retire_recording(host)
         host.task = asyncio.create_task(retain_final_prefix(host), name='retired-game-prefix')
         return
     if host.acquiring:
@@ -580,5 +590,8 @@ async def shutdown(host: Host) -> None:
             wire.IndeterminateReceipt(**identity(host, seat), command_number=request.command_number,
                 incident_id=uuid4()))
         host.pending = None
-    close_recording(host.recording)
+    try:
+        await drain_recording(host.recording)
+    finally:
+        close_recording(host.recording)
     await finish_spool_archive(host)

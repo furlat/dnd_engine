@@ -172,10 +172,7 @@ def detach_version(index: int, event: Event, *, actor_change: ActorFactChange | 
     coded = rule is not None
     if rule is None:
         rule = EventDetachment(Event)
-    updates = {'use_register': False, 'context': None,
-        'children_events': list(event.children_events),
-        'lineage_children_events': list(event.lineage_children_events),
-        'children_lineages': list(event.children_lineages)}
+    updates = {'use_register': False, 'context': None}
     updates.update((name, None) for name in rule.clear)
     updates.update((name, []) for name in rule.empty)
     if rule.scalar_dc:

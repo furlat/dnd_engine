@@ -92,6 +92,49 @@ def log_owner(writer):
     return counts
 
 
+def player_state_owners(state):
+    """All reference-seat collection owners, including retained knowledge and static content."""
+    counts = {name: container(value) for name, value in (
+        ('tiles', state.tiles), ('objects', state.objects), ('object_members', state.object_members),
+        ('connectors', state.connectors), ('spatial_commit_cursors', state.spatial_commit_cursors),
+        ('actors', state.actors), ('spatial_content', state.spatial_content), ('items', state.items),
+        ('content', state.content), ('latest_log_batch', state.combat_log_appends),
+        ('entity_members', state.entity_members), ('object_contact_members', state.object_contact_members),
+        ('effect_members', state.effect_members), ('light_sources', state.light_sources),
+        ('remembered_effects', state.remembered_effects),
+        ('static.tiles', state.static.tiles), ('static.tile_looks', state.static.tile_looks),
+        ('static.residues', state.static.residues), ('static.object_looks', state.static.object_looks),
+        ('static.boundary_structures', state.static.boundary_structures),
+        ('static.visual_loadouts', state.static.visual_loadouts))}
+    if state.senses is not None:
+        senses = state.senses
+        counts.update((name, container(value)) for name, value in (
+            ('senses.visible_bytes', senses.visible.bits), ('senses.seen_bytes', senses.seen.bits),
+            ('senses.entities', senses.entities), ('senses.objects', senses.objects),
+            ('senses.effective_light_levels', senses.effective_light_levels.values),
+            ('senses.light_cell_bytes', senses.effective_light_levels.cells.bits),
+            ('senses.hazardous_cells', senses.hazardous_cells.values),
+            ('senses.hazard_cell_bytes', senses.hazardous_cells.cells.bits),
+            ('senses.sense_modes', senses.sense_modes),
+            ('senses.spatial_effects', senses.spatial_effects), ('senses.light_sources', senses.light_sources),
+            ('senses.light_source_removals', senses.light_source_removals)))
+    if state.hud_snapshot is not None:
+        counts['hud.sheets'] = container(state.hud_snapshot.sheets)
+        counts['hud.initiative'] = container(state.hud_snapshot.initiative)
+    for name, rows in (
+            ('actors.conditions', (actor.conditions for actor in state.actors.values())),
+            ('actors.controlled_items', (actor.controlled_items or () for actor in state.actors.values())),
+            ('actors.visual_layers', (actor.visual_loadout.layers for actor in state.actors.values())),
+            ('items.effects', (item.effects for item in state.items.values())),
+            ('remembered_effects.positions', (effect.positions for effect in state.remembered_effects.values()))):
+        entries = size = 0
+        for row in rows:
+            entries += len(row)
+            size += sys.getsizeof(row)
+        counts[name] = {'entries': entries, 'container_bytes': size}
+    return counts
+
+
 def owner_census(driver, recording=None):
     """Read scalar diagnostics without retaining native objects or snapshots.
 
@@ -177,9 +220,9 @@ def owner_census(driver, recording=None):
             'latest_records': container(capture.latest_records)},
         'ai': {controller.assignment_id: {
             'feedback': container(controller.assignment.feedback),
-            'actors': container(controller.seat_state().actors),
-            'latest_log_batch': container(controller.seat_state().combat_log_appends)}
+            **player_state_owners(controller.seat_state())}
             for controller in (*runtime.session.ai_controllers, *runtime.session.orphan_controllers.values())},
+        'clients': {seat: player_state_owners(state) for seat, state in driver.clients.states.items()},
         'game': {'actors': len(runtime.session.game.entities),
             'active_conditions': sum(len(actor.active_conditions_by_uuid)
                 for actor in runtime.session.game.entities.values()),
@@ -195,14 +238,22 @@ def owner_census(driver, recording=None):
                 for senses in audience.projection.audience_composition.perception.members.values())},
         'host_recording': None if recording is None else {
             seat: {'record_count': spool.record_count,
+                'assigned_record_count': spool.assigned_count,
+                'assigned_bytes': spool.assigned_bytes,
                 'metadata_shallow_bytes': sys.getsizeof(spool) + sys.getsizeof(spool.record_count)
-                    + sys.getsizeof(spool.committed_bytes),
+                    + sys.getsizeof(spool.committed_bytes) + sys.getsizeof(spool.assigned_count)
+                    + sys.getsizeof(spool.assigned_bytes),
                 'disk_bytes': spool.committed_bytes}
             for seat, spool in recording.audiences.items()},
+        'host_recording_writer': None if recording is None else {
+            'queued_batches': len(recording.pending),
+            'outstanding_batches': recording.outstanding_batches,
+            'pending_bytes': recording.pending_bytes,
+            'queue_container_bytes': sys.getsizeof(recording.pending),
+            'writer_active': int(recording.writer is not None and not recording.writer.done()),
+            'failure': recording.failure},
         'game_log': log_owner(runtime.game_log),
         'host_archive': {'scope': 'Direct worker harness; no Host or end-game copy task is instantiated.'},
         'harness': {'clients': len(driver.clients.states), 'pending': len(driver.pending),
-            'setup_rows': len(driver.setup_rows),
-            'client_latest_log_batch': {seat: container(state.combat_log_appends)
-                for seat, state in driver.clients.states.items()}},
+            'setup_rows': len(driver.setup_rows)},
     }

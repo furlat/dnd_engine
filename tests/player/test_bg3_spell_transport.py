@@ -210,10 +210,15 @@ def test_worker_mixed_spell_encounter_returns_to_human_with_owned_effects_cleane
     assert len(berries)==4
     submit('spell.spiritual_weapon',near=enemies[0],level=2)
     summon=next(entity for entity in runtime.session.game.entities.values() if entity.name=='Spiritual Weapon')
-    cursor=EventQueue.event_cursor()
-    next_turn()
-    strikes=[event for _,event in EventQueue.iter_events_since(cursor) if isinstance(event,AttackEvent)
-        and event.source_entity_uuid==summon.uuid and event.phase is EventPhase.COMPLETION and not event.canceled]
+    strikes=[]
+    def record_strike(event):
+        if isinstance(event,AttackEvent) and event.source_entity_uuid==summon.uuid and not event.canceled:
+            strikes.append(event)
+    EventQueue.add_on_event_callback(record_strike, phases={EventPhase.COMPLETION})
+    try:
+        next_turn()
+    finally:
+        EventQueue.remove_on_event_callback(record_strike)
     assert strikes and strikes[0].damages[0].damage_type is DamageType.FORCE
     quarry=min(enemies,key=lambda enemy:actor.senses.get_feet_distance(enemy.position))
     control=next(enemy for enemy in enemies if enemy is not quarry)

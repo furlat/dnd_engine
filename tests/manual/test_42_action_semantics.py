@@ -1,14 +1,10 @@
-"""Contracts for typed action meaning carried by decision epochs."""
+"""Typed action meaning derived from native and serialized player metadata."""
 
 from uuid import UUID, uuid4
 
 import pytest
 from pydantic import ValidationError
 
-from dnd.ai.contracts.control import (
-    ActionAffordance,
-    AffordanceSet,
-)
 from dnd.ai.contracts.semantics import (
     AffectedRelationship,
     CapabilityAmountSource,
@@ -41,11 +37,9 @@ from dnd.ai.contracts.semantics import (
     evaluate_fact_expression,
 )
 from dnd.ai.runtime.action_semantics import action_semantics_for_available_action
-from dnd.ai.runtime.decision_epoch import (
-    _affordance_set_from_buckets,
-    _build_affordance_rows_from_actions,
-    _display_tags,
-)
+from dnd.player.choice_projection import project_choices
+from dnd.player.choices import PlayerChoices
+
 from dnd.core.base_actions import (
     ActionAvailabilityStatus,
     ActionOutcomeProfile as EngineActionOutcomeProfile,
@@ -65,6 +59,7 @@ from dnd.core.base_actions import (
     ActionWorldEffectShape,
     ActionCategory,
     AvailableActionInfo,
+    AvailableActionsResult,
     AvailableTarget,
     BaseCost,
     DamageRollProfile as EngineDamageRollProfile,
@@ -654,12 +649,6 @@ def test_healing_potion_exposes_bonus_action_healing_and_item_depletion() -> Non
     )
 
     semantics = action_semantics_for_available_action(row)
-    catalog = {}
-    affordance = _build_affordance_rows_from_actions(
-        "self_actions",
-        [row],
-        catalog,
-    )[0]
 
     assert semantics.semantic_id == "support.heal"
     assert ActionTag.SUPPORT_HEAL in semantics.tags
@@ -677,8 +666,8 @@ def test_healing_potion_exposes_bonus_action_healing_and_item_depletion() -> Non
         ("action_economy.bonus_actions", ResourceOperation.CONSUME, 1),
         (f"item_charge.{item_uuid}", ResourceOperation.CONSUME, 1),
     }
-    assert affordance.cost.bonus_action_cost == 1
-    assert affordance.cost.item_charge_costs == {str(item_uuid): 1}
+    assert row.costs[0].cost_type == "bonus_actions" and row.costs[0].cost == 1
+    assert row.source_item_uuid == item_uuid and row.item_charge_cost == 1
 
 
 def test_concentration_spell_describes_replacement_and_resource_consumption() -> None:
@@ -740,8 +729,8 @@ def test_multi_target_spell_preserves_allocation_and_repeated_target_meaning() -
     assert ActionTag.TARGET_REPEAT in semantics.tags
 
 
-def test_damage_effect_identity_survives_affordance_transport_and_display_rename() -> None:
-    """Damage protection matching receives a stable effect id through the epoch."""
+def test_damage_effect_identity_survives_player_choices_and_display_rename() -> None:
+    """Damage protection matching receives a stable effect id through player choices."""
     effect_id = "rules.damage.opaque_automatic_darts"
     source = _action(
         "Opaque Darts",
@@ -765,63 +754,12 @@ def test_damage_effect_identity_survives_affordance_transport_and_display_rename
         ),
     )
 
-    catalog = {}
-    affordance = _build_affordance_rows_from_actions(
-        "entity_actions",
-        [source],
-        catalog,
-    )[0]
-    restored = ActionAffordance.model_validate_json(affordance.model_dump_json())
+    choices = project_choices(AvailableActionsResult(entity_uuid=uuid4(), entity_actions=[source]), (0, 0))
+    restored = PlayerChoices.model_validate_json(choices.model_dump_json()).entity_actions[0]
 
     assert restored.display_name == "Localized harmless-looking label"
     assert restored.outcome_profile is not None
     assert restored.outcome_profile.effect_id == effect_id
-
-
-def test_multi_target_affordance_rejects_undisclosed_and_invalid_allocations() -> None:
-    """Command allocation is fenced to subjective epoch options and rule limits."""
-    first_uuid = str(uuid4())
-    second_uuid = str(uuid4())
-    hidden_uuid = str(uuid4())
-    source = _action(
-        "Opaque Darts",
-        semantic_key="rules.actions.opaque_automatic_darts",
-        target_type=TargetType.MULTI_ENTITY,
-        action_category=ActionCategory.SPELL,
-        valid_targets=[
-            AvailableTarget(index=0, target_uuid=UUID(first_uuid)),
-            AvailableTarget(index=1, target_uuid=UUID(second_uuid)),
-        ],
-        num_projectiles=3,
-        allow_same_target=False,
-    )
-    row = _build_affordance_rows_from_actions(
-        "entity_actions",
-        [source],
-        {},
-    )[0]
-
-    assert row.validated_extra_target_uuids((second_uuid,)) == (second_uuid,)
-    with pytest.raises(ValueError, match="absent from the affordance target options"):
-        row.validated_extra_target_uuids((hidden_uuid,))
-    with pytest.raises(ValueError, match="unique target allocation"):
-        row.validated_extra_target_uuids((first_uuid,))
-    with pytest.raises(ValueError, match="allocation count"):
-        row.validated_extra_target_uuids((second_uuid, second_uuid, second_uuid))
-
-
-def test_single_target_affordance_rejects_additional_targets() -> None:
-    """Additional UUIDs cannot be smuggled through a non-multi action row."""
-    target_uuid = str(uuid4())
-    source = _action(
-        "Opaque Ray",
-        target_type=TargetType.ENTITY,
-        valid_targets=[AvailableTarget(index=0, target_uuid=UUID(target_uuid))],
-    )
-    row = _build_affordance_rows_from_actions("entity_actions", [source], {})[0]
-
-    with pytest.raises(ValueError, match="multi-entity affordance"):
-        row.validated_extra_target_uuids((target_uuid,))
 
 
 def test_conditional_target_profile_becomes_mixed_effect_semantics() -> None:
@@ -1163,8 +1101,8 @@ def test_item_buffs_expose_typed_combat_outcomes_without_display_names() -> None
     )
 
 
-def test_semantics_travel_inside_epoch_affordances_and_survive_json_round_trip() -> None:
-    """The policy receives action meaning in the epoch instead of rebuilding it."""
+def test_player_choice_metadata_preserves_derived_semantics_through_json() -> None:
+    """Serialized player metadata supplies the same meaning to the policy."""
     source = _action(
         "Move",
         semantic_key="dnd.actions.Move",
@@ -1177,37 +1115,11 @@ def test_semantics_travel_inside_epoch_affordances_and_survive_json_round_trip()
         ],
     )
 
-    direct_catalog = {}
-    direct_rows = _build_affordance_rows_from_actions("position_actions", [source], direct_catalog)
-    direct_set = _affordance_set_from_buckets(
-        actor_uuid="actor",
-        observation_cursor=1,
-        entity_actions=[],
-        position_actions=direct_rows,
-        self_actions=[],
-        object_actions=[],
-        semantic_catalog=direct_catalog,
-    )
-    restored = AffordanceSet.model_validate_json(direct_set.model_dump_json())
-    restored_row = restored.position_actions[0]
+    choices = project_choices(AvailableActionsResult(entity_uuid=uuid4(), position_actions=[source]), (0, 0))
+    restored = PlayerChoices.model_validate_json(choices.model_dump_json())
+    restored_row, = restored.position_actions
 
-    assert len({row.semantics_ref for row in restored.position_actions}) == 1
-    assert restored.semantics_for(restored_row).semantic_id == "movement.move"
-    assert restored_row.base_template_name == "Move"
-    assert direct_catalog[direct_rows[0].semantics_ref].semantic_id == "movement.move"
-    assert "semantics" not in restored_row.model_dump()
-
-
-def test_display_tags_are_deterministic() -> None:
-    """Flat display tags have stable ordering across Python hash seeds."""
-    semantics = action_semantics_for_available_action(_action(
-        "Open Door",
-        semantic_key="dnd.items.environment_interactables.OpenDoorAction",
-        is_item_use=True,
-    ))
-
-    tags = _display_tags("ability", "self", semantics)
-
-    semantic_tags = sorted(tag.value for tag in semantics.tags)
-    assert tags[:2] == ["ability", "self"]
-    assert tags[2:2 + len(semantic_tags)] == semantic_tags
+    assert len(restored.target_sets[restored_row.target_set]) == 2
+    assert action_semantics_for_available_action(restored_row) == action_semantics_for_available_action(source)
+    assert action_semantics_for_available_action(restored_row).semantic_id == "movement.move"
+    assert restored_row.template_name == "Move"

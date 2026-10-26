@@ -17,7 +17,6 @@ from dnd.core.base_conditions import ConditionApplicationEvent, ConditionRemoval
 from dnd.encounter import Encounter
 from dnd.actions import Move
 from dnd.conditions import Invisible
-from dnd.ai.runtime.knowledge_system import AIKnowledgeSystem
 from dnd.entity import Entity
 from dnd.core.creature_types import DamageType
 from dnd.core.dice import fixed_dice_faces
@@ -70,26 +69,21 @@ def test_external_summon_borrows_caster_controller_and_waits(battle, controller_
 
 
 @pytest.mark.parametrize('spell,form,level', FAMILIES)
-def test_native_ai_caster_keeps_independent_started_summon_assignment(battle, spell, form, level):
+def test_native_ai_caster_keeps_control_of_its_summon(battle, spell, form, level):
     _, encounter, system, caster, _ = battle
     controller = NativeAIController.create(source_entity_uuid=caster.uuid,
-        game_id=str(system.uuid), assignment_id='native-caster',
-        controlled_entity_uuids=(caster.uuid,), knowledge=system.ai_knowledge)
+        game_id=str(system.uuid), assignment_id='native-caster')
     try:
         encounter.set_controller_for(caster.uuid, controller)
         controller.start([caster])
         caster.action_economy.set_normal_spell_slot_capacity(uuid4(), {rank: 3 for rank in range(2, 10)})
         member = cast_one(battle, spell, form, level)
-        assert member.controller is member.owned_ai and member.owned_ai is not None
-        assert member.controller is not controller
-        assert member.owned_ai.assignment.state is AIAssignmentState.STARTED
-        assert member.owned_ai.controlled_entity_uuids == (member.entity.uuid,)
-        assert controller.controlled_entity_uuids == (caster.uuid,)
-        assert encounter.combatants[member.entity.uuid].external_owner_uuid is None
+        assert member.controller is controller and member.owned_ai is None
+        assert encounter.get_controller_for(member.entity.uuid) is controller
+        assert encounter.combatants[member.entity.uuid].external_owner_uuid == caster.uuid
         assert not member.entity.is_player_companion
         assert member.entity.remove_condition_by_uuid(member.existence.uuid)
-        assert member.owned_ai.assignment.state is AIAssignmentState.CLOSED
-        assert Controller.get(member.owned_ai.uuid) is None
+        assert Controller.get(controller.uuid) is controller
         assert controller.assignment.state is AIAssignmentState.STARTED
     finally:
         controller.close()
@@ -122,7 +116,7 @@ def test_fey_handover_preserves_turn_budget_and_leaves_borrowed_controller_alive
     change, = changes
     assert change.previous_controller_uuid == borrowed.uuid and change.previous_external_owner_uuid == caster.uuid
     assert change.controller_uuid == member.owned_ai.uuid and change.new_external_owner_uuid is None
-    assert change.execution_mode is ControllerExecutionMode.AUTONOMOUS
+    assert change.execution_mode is ControllerExecutionMode.DEFERRED_AUTONOMOUS
     assert change.parent_event is not None
 
 
@@ -293,7 +287,6 @@ def test_fey_voluntary_veto_disposes_prepared_ai_without_revoking_control(battle
         assert member.control.applied and member.owned_ai is None
         assert encounter.get_controller_for(member.entity.uuid) is borrowed
         assert {controller.uuid for controller in Controller.get_all()} == controllers
-        assert not system.ai_knowledge.knowledge
         assert len(prepared_ai) == 1
         assert prepared_ai[0].assignment.state is AIAssignmentState.CLOSED
     finally:
@@ -306,8 +299,10 @@ def test_unavailable_fey_ai_admission_vetoes_voluntary_loss_but_mandatory_loss_r
     _, encounter, system, caster, enemy = battle
     member = cast_one(battle, ConjureFey, 'wolf', 6)
     borrowed = member.controller
-    # A real stale knowledge owner cannot start an assignment in this generation.
-    system.ai_knowledge = AIKnowledgeSystem(uuid4())
+    # Controller creation is the application's explicit admission boundary.
+    def unavailable(entity):
+        raise RuntimeError("No controller available for this summon")
+    system.spawn_controller = unavailable
     if mandatory:
         with fixed_dice_faces(1), pytest.raises(BaseExceptionGroup):
             caster.receive_damage(1, DamageType.FORCE, enemy.uuid)

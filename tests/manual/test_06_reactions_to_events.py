@@ -34,8 +34,6 @@ def reset_reaction_state() -> None:
     EventQueue.reset()
     BaseObject._registry.clear()
     ModifiableValue._registry.clear()
-    Dice._registry.clear()
-    DiceRoll._registry.clear()
     EventQueue.set_combat_log_callback(None)
 
 

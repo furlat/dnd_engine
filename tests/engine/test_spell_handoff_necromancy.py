@@ -5,6 +5,7 @@ import pytest
 from dnd.conditions import Frightened
 from dnd.core.creature_types import CreatureType, DamageType
 from dnd.core.base_conditions import Duration
+from dnd.core.base_object import BaseObject
 from dnd.core.condition_types import DurationType
 from dnd.core.gridmap import get_map
 from dnd.residues import DREAD_RESIDUE, deposit_residue, remove_tile_residue
@@ -312,6 +313,7 @@ def test_harm_strongest_source_expiry_reveals_weaker_without_healing():
     maximum = target.get_max_hp()
     cast_harm(caster, target, face=2)
     public_uuid = target.active_conditions["Harm"].uuid
+    modifier_uuid = target.active_conditions["Harm"].modifier_uuid
     first = next(condition for condition in target.active_conditions.values() if isinstance(condition, HarmSource))
     assert first.duration.duration == 600
     cast_harm(caster, target, face=3)
@@ -322,6 +324,7 @@ def test_harm_strongest_source_expiry_reveals_weaker_without_healing():
     for _ in range(600):
         target.advance_duration(second.name)
     assert target.active_conditions["Harm"].uuid == public_uuid
+    assert BaseObject.get(modifier_uuid) is not None
     assert target.get_max_hp() == maximum - 28
     assert target.get_normal_hp() == normal
     for _ in range(600):
@@ -330,6 +333,7 @@ def test_harm_strongest_source_expiry_reveals_weaker_without_healing():
     assert target.get_max_hp() == maximum
     assert target.get_normal_hp() == normal
 
+    assert BaseObject.get(modifier_uuid) is None
 
 def test_harm_weaker_expiry_and_ties_retain_one_effect():
     caster, target = scene()

@@ -6,6 +6,7 @@ import pytest
 from dnd.actions import SpellEvent
 from dnd.conditions import Frightened, Poisoned
 from dnd.core.base_conditions import BaseCondition
+from dnd.core.base_object import BaseObject
 from dnd.core.condition_types import ConditionTag
 from dnd.core.dice import fixed_dice_faces
 from dnd.core.events import DamageAppliedEvent, EventHandler, EventPhase, EventQueue, EventType, Trigger
@@ -250,15 +251,18 @@ def test_feast_overlap_preserves_weaker_source_without_rehealing(game):
     first, second = feast_for(caster), feast_for(caster, (4, 3))
     eat(first, target, (4, 4))
     effect = target.active_conditions["Heroes' Feast"]
+    modifier_uuid = effect.modifier_uuid
     eat(second, target, (6, 6))
     assert target.get_max_hp() == maximum + 12 and target.get_normal_hp() == maximum - 18
     sources = sorted((c for c in target.active_conditions.values() if isinstance(c, HeroesFeastSource)), key=lambda c:c.hp_bonus)
     target.remove_condition_by_uuid(sources[1].uuid)
     assert target.active_conditions["Heroes' Feast"].uuid == effect.uuid
+    assert BaseObject.get(modifier_uuid) is not None
     assert target.get_max_hp() == maximum + 8 and target.get_normal_hp() == maximum - 18
     target.remove_condition_by_uuid(sources[0].uuid)
     assert target.get_max_hp() == maximum and target.get_normal_hp() == maximum - 18
 
+    assert BaseObject.get(modifier_uuid) is None
 
 def test_feast_duplicate_and_remote_use_do_not_pay_or_consume(game):
     caster, target = actor(game), actor(game, 'Guest', (3, 3))

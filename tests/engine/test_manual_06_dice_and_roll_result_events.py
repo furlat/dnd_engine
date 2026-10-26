@@ -39,8 +39,6 @@ def reset_dice_state() -> None:
     EventQueue.reset()
     BaseObject._registry.clear()
     ModifiableValue._registry.clear()
-    Dice._registry.clear()
-    DiceRoll._registry.clear()
 
 
 def test_plain_d20_and_advantage_selection() -> None:

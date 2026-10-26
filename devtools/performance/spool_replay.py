@@ -60,7 +60,7 @@ def retained_recording(directory: Path, seats: tuple[str, ...]) -> Recording:
                 break
             record_count += 1
             position += 4 + size
-        audiences[seat] = AudienceSpool(path, path.open('r+b'), record_count, position)
+        audiences[seat] = AudienceSpool(path, path.open('r+b'), record_count, position, record_count, position)
     return Recording(directory, seat_oracle.SPOOL_QUOTA, audiences)
 
 

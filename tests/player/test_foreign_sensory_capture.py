@@ -220,7 +220,6 @@ def test_split_seat_application_lineages_equal_independent_full_capture(session)
     operation = Operation(start_cursor=start, end_cursor=EventQueue.event_cursor(),
         roots=tuple(event for _, event in EventQueue.iter_events_since(start)
             if event.parent_lineage is None and event.phase in (EventPhase.COMPLETION, EventPhase.CANCEL)))
-    actual = capture_application_operation(runtimes, operation, catalog)
     context = capture_context(next(iter(references.values())).capture, operation.roots)
     # The reference captures every seat's full payloads, then projects each walk group for all seats of its session.
     captured, inputs = {}, []
@@ -237,5 +236,6 @@ def test_split_seat_application_lineages_equal_independent_full_capture(session)
                 tuple(rows[group] for rows in captured.values()), tuple(inputs)), strict=True):
             if packet is not None:
                 expected[seat].append(packet)
+    actual = capture_application_operation(runtimes, operation, catalog)
     for seat in session.seats:
         assert actual[seat].lineages == tuple(expected[seat])

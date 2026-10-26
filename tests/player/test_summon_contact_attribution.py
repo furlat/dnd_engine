@@ -129,10 +129,10 @@ def test_summon_bonus_packets_have_exact_public_content_sources(contact, form, p
     assert weapon is not None
     assert weapon.usage is (WeaponUsage.BODY if prerequisite is not None else WeaponUsage.HELD)
     cursor = perform(actor, target, behavior)
-    updates = publish(session, audiences, catalog, cursor)
     rolls = [event for _, event in EventQueue.iter_events_since(cursor)
         if isinstance(event, DamageRollResultEvent) and event.phase is EventPhase.COMPLETION
         and event.source_entity_uuid == actor.uuid]
+    updates = publish(session, audiences, catalog, cursor)
     assert len(rolls) == (2 if prerequisite is not None else 1)
     appended = [packet.damage for roll in rolls for packet in (
         roll.damage_packets[condition.packet_count:] if isinstance(condition, ElementalMultiattackBonus)

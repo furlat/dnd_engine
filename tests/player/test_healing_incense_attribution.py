@@ -109,10 +109,10 @@ def test_incense_turn_heals_join_exact_observed_owners(incense_arena, hide_zones
     with fixed_dice_faces(2, 2):
         turn = recipient.on_turn_start()
     assert not turn.canceled and recipient.get_normal_hp() == hp + 4
-    updates = capture(cursor)
     native = [event for _, event in EventQueue.iter_events_since(cursor)
         if isinstance(event, HealEvent) and event.phase is EventPhase.COMPLETION
         and event.target_entity_uuid == recipient.uuid]
+    updates = capture(cursor)
     assert len(native) == 2 and all(event.parent_lineage == turn.lineage_uuid for event in native)
     for seat, update in updates.items():
         facts = heals(update, recipient)

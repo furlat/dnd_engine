@@ -12,10 +12,10 @@ from uuid import uuid4
 import pytest
 
 from devtools.player_server_acceptance.fixtures import combat_configuration
-from dnd.actions import SpellEvent
 from dnd.core.base_actions import AvailableTarget
-from dnd.core.events import EventQueue
+from dnd.core.events import EventPhase, EventQueue
 from dnd.player.commands import ActionSelection, CommandRejected
+from dnd.player.facts import SpellFact
 from dnd.player.session import close_session, discover_player_actions
 from server.protocol import ChoicesRequest, CommandRequest, ExecuteSelectionIntent, PreviewRequest
 from server.worker import dispatch, needs_advance, response_bytes, start
@@ -132,7 +132,9 @@ def test_selected_area_preview_matches_rich_effects_and_command_needs_no_preview
         command_number=1, actor_uuid=actor, state_revision=publication.state_revision,
         intent=ExecuteSelectionIntent(discovery_generation=discovered.discovery_generation, selection=selection))))
     assert records
-    assert any(isinstance(event, SpellEvent) and not event.canceled for _, event in EventQueue.iter_events_since(0))
+    assert any(isinstance(node.fact, SpellFact) and node.fact.behavior_id == 'spell.fireball'
+        and node.phase is EventPhase.COMPLETION
+        for record in records for lineage in record.lineages for node in lineage.events)
     with pytest.raises(CommandRejected):
         dispatch(runtime, Preview(seat_id=seat, request=PreviewRequest(actor_uuid=actor,
             state_revision=publication.state_revision, discovery_generation=discovered.discovery_generation,

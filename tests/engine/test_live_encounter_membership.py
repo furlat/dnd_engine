@@ -4,7 +4,7 @@ from uuid import uuid4
 
 import pytest
 
-from dnd.ai.runtime.assignment_lifecycle import AIDecisionBudget, assignment_turn_key
+from dnd.ai.runtime.assignment_lifecycle import AIDecisionBudget
 from dnd.actions import Move
 from dnd.actions_functional import setup_standard_actions
 from dnd.content.items.authored_item_builders import build_authored_item
@@ -47,7 +47,7 @@ def test_live_join_before_current_keeps_turn_and_ai_budget():
     encounter.next_turn()
     original = encounter.build_current_turn_context()
     budget = AIDecisionBudget(10, 3)
-    budget.reset_for_turn(assignment_turn_key(acting, original))
+    budget.reset_for_turn((str(acting.uuid), original.turn_execution_id))
     budget.begin_decision()
     acting.action_economy.consume("actions", 1, "Already acted")
     joins = []
@@ -66,7 +66,7 @@ def test_live_join_before_current_keeps_turn_and_ai_budget():
     assert encounter.get_current_entity() is acting
     assert current.turn_index == original.turn_index + 2
     assert current.turn_execution_id == original.turn_execution_id
-    assert not budget.reset_for_turn(assignment_turn_key(acting, current))
+    assert not budget.reset_for_turn((str(acting.uuid), current.turn_execution_id))
     assert budget.turn_decisions == 1
     assert acting.action_economy.actions.normalized_score == 0
     assert encounter.initiative_order[:4] == [anchor.uuid, *(a.uuid for a in joins), acting.uuid]

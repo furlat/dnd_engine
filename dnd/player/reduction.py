@@ -473,6 +473,11 @@ def fold_composed_sensory(target: PlayerState, fact: SensoryFact, values: Compos
     retired = _unique({uuids[rows.retired_uuid_index[index]]: set(mask_positions(rows.retired_cells[index]))
                        for index in fact.spatial_effect_cells_retired}, fact.spatial_effect_cells_retired)
     _remember_effects(target.remembered_effects, effects, left, retired, visible)
+    # Descriptions follow the seat's perceived and remembered effects. Re-entry
+    # carries the existing content again, without revealing a hidden lifetime end.
+    for identity in tuple(target.spatial_content):
+        if identity not in effects and identity not in target.remembered_effects:
+            del target.spatial_content[identity]
 
     lights = target.light_sources
     for identity in _unique(dict.fromkeys(uuids[index] for index in fact.light_sources_removed),

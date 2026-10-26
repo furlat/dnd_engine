@@ -8,7 +8,7 @@ import struct
 import sys
 
 from server.framing import MAX_PACKET_BYTES
-from server.recording import Recording, discard_tails, stage_record
+from server.recording import Recording, check_recording, queue_records
 from server.worker_protocol import REQUEST_CODEC, Request, Reply
 
 
@@ -44,24 +44,23 @@ async def _read(stream: asyncio.StreamReader) -> bytes:
 async def exchange(connection: Connection, request: Request, recording: Recording
                    ) -> tuple[Reply, dict[str, tuple[int, int]], bytes | None]:
     process = connection.process
+    check_recording(recording)
     assert process.stdin is not None and process.stdout is not None
     payload = REQUEST_CODEC.dump_json(request)
     process.stdin.write(struct.pack('!I', len(payload)) + payload)
     await process.stdin.drain()
-    staged = {}
-    try:
-        reply = Reply.model_validate_json(await _read(process.stdout))
-        for publication in reply.publications:
-            if publication.seat_id in staged:
-                raise ValueError('Duplicate audience in publication batch')
-            payload = await _read(process.stdout)
-            staged[publication.seat_id] = await asyncio.to_thread(stage_record, recording,
-                publication.seat_id, publication.cursor.sequence, payload)
-        response = await _read(process.stdout) if reply.has_response else None
-        return reply, staged, response
-    except BaseException:
-        await asyncio.to_thread(discard_tails, recording)
-        raise
+    records = {}
+    reply = Reply.model_validate_json(await _read(process.stdout))
+    for publication in reply.publications:
+        if publication.seat_id in records:
+            raise ValueError('Duplicate audience in publication batch')
+        if publication.seat_id not in recording.audiences:
+            raise ValueError('Native publication names an unconfigured audience')
+        records[publication.seat_id] = publication.cursor.sequence, await _read(process.stdout)
+    response = await _read(process.stdout) if reply.has_response else None
+    # A torn native reply reserves no public cursors and writes no partial batch.
+    staged = await queue_records(recording, records)
+    return reply, staged, response
 
 
 async def close(connection: Connection) -> None:

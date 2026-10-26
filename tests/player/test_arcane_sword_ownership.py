@@ -11,14 +11,13 @@ import pytest
 from dnd.actions_functional import register_spell
 from dnd.conditions import Blinded
 from dnd.core.events import EventQueue
-from dnd.player.application import initialize_audiences
 from dnd.player.audience import PlayerAudience
 from dnd.player.facts import PlayerInitialization, SpatialEffectStateFact, SpellFact
 from dnd.player.reduction import reduce_initialization
 from dnd.spells.conjuration import FogCloud
 from dnd.spells.evocation import ArcaneSword, ArcaneSwordStrike
 from tests.player.test_arcane_sword_anchor import blades, capture, facts, use
-from tests.player.test_solid_wall_transport import clients_at_boundary, wall_world
+from tests.player.test_solid_wall_transport import audiences_from_log, clients_at_boundary, wall_world
 
 
 def caster_blade(client, caster_uuid):
@@ -53,7 +52,7 @@ def test_two_casters_keep_exact_blades_after_reconnect_and_stationary_repeats():
                 identity, effect = caster_blade(client, caster.uuid)
                 assert identity == identities[caster.uuid] and effect.anchor_position == position
 
-        runtime.audiences, initializations = initialize_audiences(runtime.session, runtime.catalog)
+        runtime.audiences, initializations = audiences_from_log(runtime)
         adapter = TypeAdapter(PlayerInitialization)
         clients = {key: reduce_initialization(adapter.validate_json(adapter.dump_json(initial)))
             for key, initial in initializations.items()}
@@ -107,7 +106,7 @@ def test_visible_blade_opaque_slot_does_not_reveal_hidden_caster(first_observed_
                 for member in actor.conditions if member.state is not None
                 for entry in member.state.concentration_slots}
 
-        _, initializations = initialize_audiences(runtime.session, runtime.catalog)
+        _, initializations = audiences_from_log(runtime)
         adapter = TypeAdapter(PlayerInitialization)
         resumed = reduce_initialization(adapter.validate_json(adapter.dump_json(initializations['watcher'])))
         blade = blades(resumed)[identity]

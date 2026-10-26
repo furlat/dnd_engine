@@ -14,7 +14,7 @@ from server import host as owner, protocol as wire, service
 from server.app import create_app
 from server.config import SeatCredential, ServerConfig
 from server.framing import MAX_PACKET_BYTES
-from server.recording import commit_records, stage_record
+from server.recording import commit_records, read_record, stage_record
 from server.worker_protocol import Publication
 
 
@@ -110,6 +110,77 @@ def test_terminal_expiry_keeps_final_status_and_refuses_unavailable_replay(publi
             assert status['final_cursor'] == final_cursor.model_dump(mode='json')
             response = await client.get('/api/v1/games/encounter/events?after=0', headers=headers)
             assert response.status_code == 410 and response.json()['code'] == 'resume_unavailable'
+
+    asyncio.run(exercise())
+
+
+@pytest.mark.parametrize('interruption', ('disconnect', 'truncation'))
+def test_interrupted_stream_reconnects_after_last_complete_record(published, interruption):
+    app, host, seat, headers = published
+    first = read_record(host.recording, 'party', 1)
+    operation = wire.PlayerOperation.model_validate_json(first)
+    second = operation.model_copy(update={'cursor': owner.cursor(host, seat, 2)}).model_dump_json().encode()
+    # Legal trailing JSON whitespace makes this frame cross several socket chunks.
+    second += b' ' * 140_000
+    third = operation.model_copy(update={'cursor': owner.cursor(host, seat, 3)}).model_dump_json().encode()
+    for sequence, payload in ((2, second), (3, third)):
+        commit_records(host.recording, {'party': stage_record(host.recording, 'party', sequence, payload)})
+    seat.publication = seat.publication.model_copy(update={'cursor': owner.cursor(host, seat, 3)})
+
+    async def exercise():
+        received = []
+        interrupted = asyncio.Event()
+        current = 0
+
+        async def send(message):
+            nonlocal current
+            body = message.get('body', b'')
+            if body.startswith(b'id: '):
+                current = int(body.split(b'\n', 1)[0][4:])
+            elif current == 2 and body:
+                received.append(body)
+                interrupted.set()
+                if interruption == 'disconnect':
+                    await asyncio.Future()
+                else:
+                    host.recording.audiences['party'].file.truncate(0)
+
+        async def receive():
+            await asyncio.Future()
+
+        scope = {'type': 'http', 'asgi': {'version': '3.0', 'spec_version': '2.4'},
+            'http_version': '1.1', 'method': 'GET', 'scheme': 'http', 'root_path': '',
+            'path': '/api/v1/games/encounter/events', 'query_string': b'after=0',
+            'headers': [(key.lower().encode(), value.encode()) for key, value in headers.items()],
+            'client': ('127.0.0.1', 1), 'server': ('test', 80)}
+        task = asyncio.create_task(app(scope, receive, send))
+        try:
+            async with asyncio.timeout(3):
+                await interrupted.wait()
+            assert b''.join(received) == second[:65536]
+            if interruption == 'disconnect':
+                task.cancel()
+                with pytest.raises(asyncio.CancelledError):
+                    await task
+            else:
+                await task
+            assert seat.attachment.highest_sent == 1
+            assert host.delivery_bytes == 0
+            async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url='http://test') as client:
+                response = await client.get('/api/v1/games/encounter/events?after=1', headers=headers)
+                if interruption == 'truncation':
+                    assert response.status_code == 410 and response.json()['code'] == 'resume_unavailable'
+                    return
+                assert response.status_code == 200
+                operations = [frame for frame in response.content.split(b'\n\n') if frame.startswith(b'id: ')]
+                assert operations == [b'id: 2\nevent: operation\ndata: ' + second,
+                                      b'id: 3\nevent: operation\ndata: ' + third]
+            assert seat.attachment.highest_sent == 3
+        finally:
+            if not task.done():
+                task.cancel()
+                with pytest.raises(asyncio.CancelledError):
+                    await task
 
     asyncio.run(exercise())
 

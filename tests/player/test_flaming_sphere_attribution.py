@@ -83,7 +83,10 @@ def sphere_turn_end(session, enemy, audiences, catalog):
     cursor = EventQueue.event_cursor()
     with fixed_dice_faces(*([2] * 60)):
         assert not enemy.on_turn_end().canceled
-    return cursor, capture(session, audiences, catalog, cursor)
+    native = [event for _, event in EventQueue.iter_events_since(cursor)
+        if isinstance(event, DamageAppliedEvent) and event.phase is EventPhase.COMPLETION
+        and event.target_entity_uuid == enemy.uuid]
+    return native, capture(session, audiences, catalog, cursor)
 
 
 @pytest.mark.parametrize("blind_recipient", [False, True])
@@ -116,11 +119,8 @@ def test_sphere_end_contact_preserves_exact_zone_and_disclosure(sphere_arena, bl
                 assert retained.anchor_entity_uuid == zone.anchor_uuid
 
     hp = enemy.get_normal_hp()
-    cursor, updates = sphere_turn_end(session, enemy, audiences, catalog)
+    native, updates = sphere_turn_end(session, enemy, audiences, catalog)
     assert enemy.get_normal_hp() == hp - 8
-    native = [event for _, event in EventQueue.iter_events_since(cursor)
-        if isinstance(event, DamageAppliedEvent) and event.phase is EventPhase.COMPLETION
-        and event.target_entity_uuid == enemy.uuid]
     expected = {caster: zone.uuid for caster, zone in zones.items()}
     assert set(updates) == {"party", "recipient"}
     for seat, update in updates.items():

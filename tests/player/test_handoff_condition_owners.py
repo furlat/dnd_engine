@@ -17,6 +17,7 @@ from dnd.core.base_conditions import ConditionStateChangedEvent
 from dnd.core.content.encounters import EncounterRecipe, EncounterRosterRecipe, PremadeCharacterRosterSource
 from dnd.core.creature_types import DamageType
 from dnd.core.dice import fixed_dice_faces
+from tests.player.log_support import logged_events
 from dnd.core.events import EventHandler, EventPhase, EventQueue, EventType, Trigger
 from dnd.monsters.spell_summon_actions import (
     DraconicBreathCadence, DragonSharedResistance, ElementalMultiattackBonus, MyrmidonStrikeDice,
@@ -163,12 +164,13 @@ def test_dragon_worker_publishes_one_color_matching_elements_and_free_breath_rea
         for record in records:
             states = state_changes((record,), cadence.uuid)
             assert states and all(state.ready is expected for state in states)
-        events = [event for _, event in EventQueue.iter_events_since(cursor)
+        native = logged_events(runtime, cursor)
+        events = [event for event in native
             if isinstance(event, ConditionStateChangedEvent)
             and event.condition_state.condition_uuid == cadence.uuid]
         assert len(events) == 1 and events[0].condition_state.ready is expected
         assert events[0].parent_event is not None
-        parent = EventQueue.get_event_by_uuid(events[0].parent_event)
+        parent = next((event for event in native if event.uuid == events[0].parent_event), None)
         assert parent is not None and parent.source_entity_uuid == dragon.uuid
 
 
@@ -203,14 +205,16 @@ def test_dragon_unused_allowance_closes_without_resurrecting_membership(world, e
             command_number=4, actor_uuid=dragon.uuid,
             state_revision=runtime.publications[seat].state_revision, intent=EndTurnIntent())))
         assert reply.rejection is None
+        native_events = logged_events(runtime, cursor)
         records = tuple(PlayerOperation.model_validate_json(record.model_dump_json()) for record in delivered)
     else:
         assert dragon.remove_condition_by_uuid(cadence.uuid)
+        native_events = tuple(event for _, event in EventQueue.iter_events_since(cursor))
         updates = capture_application_operation(runtime.audiences,
             operation_since(runtime.session, cursor), runtime.catalog)
         records = tuple(PlayerUpdate.model_validate_json(update.model_dump_json()) for update in updates.values())
     assert cadence.free_action_uuid is None and len(records) == 2
-    events = [event for _, event in EventQueue.iter_events_since(cursor)
+    events = [event for event in native_events
         if isinstance(event, ConditionStateChangedEvent)
         and event.condition_state.condition_uuid == cadence.uuid]
     if ending == 'turn_end':

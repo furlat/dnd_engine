@@ -40,8 +40,6 @@ def reset_combat_tutorial_state(width: int = 8, height: int = 8) -> None:
     BaseObject._registry.clear()
     ModifiableValue._registry.clear()
     BaseBlock._registry.clear()
-    Dice._registry.clear()
-    DiceRoll._registry.clear()
     get_map().create_rectangle(0, 0, width, height)
 
 

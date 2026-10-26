@@ -32,6 +32,7 @@ POLICY_LOGIC_ROOTS = (
 POLICY_LOGIC_FILES = (
     AI_ROOT / "policy.py",
     AI_ROOT / "specification.py",
+    AI_ROOT / "seat_policy.py",
 )
 FORBIDDEN_NATIVE_PREFIXES = ("server", "ai", "custom_ai")
 FORBIDDEN_POLICY_PREFIXES = (
@@ -40,6 +41,10 @@ FORBIDDEN_POLICY_PREFIXES = (
     "dnd.encounter",
     "dnd.entity",
     "dnd.core.base_actions",
+    "dnd.player.session",
+    "dnd.player.application",
+    "dnd.player.projection",
+    "dnd.player.capture",
 )
 FORBIDDEN_POLICY_INSTRUMENTATION_PREFIXES = (
     "logging",
@@ -498,7 +503,6 @@ def test_engine_and_server_action_execution_share_the_core_dispatcher() -> None:
             ):
                 consumers.append(path.relative_to(REPOSITORY_ROOT))
     assert consumers == [
-        Path("dnd/ai/runtime/execution.py"),
         Path("dnd/player/session.py"),
     ]
 

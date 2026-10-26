@@ -8,9 +8,6 @@ from pydantic import TypeAdapter
 from dnd.blocks.sensory import capture_senses_snapshot
 from dnd.core.aoe import Sphere
 from dnd.actor_projection import condition_fact
-from dnd.ai.contracts.observation import ObservationTileFact
-from dnd.ai.runtime.subjective_projection import project_visible_tile_fact
-from dnd.ai.runtime.world_projection import project_object, project_tile
 from dnd.core.base_conditions import BaseCondition
 from dnd.core.condition_types import HazardFilter
 from dnd.core.events import Event, EventPhase, EventQueue, EventType, SensoryUpdateEvent, WorldInitializedEvent
@@ -29,6 +26,7 @@ from dnd.world_facts import WorldFacts, apply_world_fact
 from dnd.player.event_record import RecordedEvent
 from dnd.player.capture import _retained_event
 from dnd.player.audience import resolve_audience
+from dnd.player.world_publication import disclosed_world_object
 from tests.engine.support import create_test_entity
 from dnd.types.cells import no_cells, value_at
 from dnd.core.cells import mask_positions
@@ -58,24 +56,21 @@ def replay(blob: bytes, observer_uuid: UUID) -> tuple[WorldFacts, SensesSnapshot
     return world, senses
 
 
-def tile_checkpoint(observer_uuid: UUID) -> tuple[bytes, list[ObservationTileFact]]:
-    from_observer = [str(observer_uuid)]
-    # The independent live projector is the existing behavior being preserved.
+def tile_checkpoint(observer_uuid: UUID):
     observer = Entity.get(observer_uuid)
     assert observer is not None
-    expected = [project_visible_tile_fact(position, from_observer)
-                for position in sorted(mask_positions(capture_senses_snapshot(observer.senses).visible))]
-    return recorded(observer_uuid), expected
+    senses = capture_senses_snapshot(observer.senses)
+    expected = {position: get_map().get_tile(*position).to_world_tile_state()
+                for position in mask_positions(senses.visible) if get_map().get_tile(*position) is not None}
+    return recorded(observer_uuid), expected, senses
 
 
-def check_saved_tiles(checkpoints: list[tuple[bytes, list[ObservationTileFact]]], observer_uuid: UUID) -> None:
+def check_saved_tiles(checkpoints, observer_uuid: UUID) -> None:
     reset_engine_runtime()
-    for blob, expected in checkpoints:
+    for blob, expected, original_senses in checkpoints:
         world, senses = replay(blob, observer_uuid)
-        assert senses is not None
-        actual = [project_tile(world, row.position, [str(observer_uuid)], {observer_uuid: senses})
-                  for row in expected]
-        assert actual == expected
+        assert senses == original_senses
+        assert {position: world.tiles[position] for position in expected} == expected
     assert EventQueue.event_cursor() == 0
     assert not get_map().get_all_tiles()
 
@@ -128,10 +123,10 @@ def test_recorded_door_sides_preserve_height_contacts_and_open_close_state(base_
     checkpoints.append(tile_checkpoint(observer.uuid))
     identity, observer_uuid = door.uuid, observer.uuid
     check_saved_tiles(checkpoints, observer_uuid)
-    world, _ = replay(opened, observer_uuid)
-    fact = project_object(world, identity, (1, 1), [str(observer_uuid)], frozenset())
+    world, senses = replay(opened, observer_uuid)
+    fact = disclosed_world_object(world, senses, identity, frozenset(), frozenset())
     assert fact is not None
-    assert fact.state["is_open"] is True
+    assert fact.item.is_open is True
     assert identity not in replay(checkpoints[-1][0], observer_uuid)[0].objects
 
 

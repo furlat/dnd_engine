@@ -83,7 +83,7 @@ def _encode_recorded_log(entry: CombatLogEntry | None) -> dict[str, Any] | None:
 
 def encode_recorded_log(entry: CombatLogEntry) -> dict[str, Any]:
     """Private native archives retain grants; public log serialization excludes them."""
-    return {**entry.model_dump(mode="json"),
+    return {**entry.model_dump(mode="json", exclude={"sub_entries"}),
         "perceiver_uuids": sorted(entry.perceiver_uuids),
         "revealed_entity_uuids": sorted(entry.revealed_entity_uuids),
         "identified_entity_observer_uuids": GRANTS.dump_python(entry.identified_entity_observer_uuids, mode="json"),
@@ -153,7 +153,7 @@ def encode_event(event: Event) -> dict[str, Any]:
         raise ValueError(f"event has no retained recording contract: {wire_type}")
     payload = {
         "wire_type": wire_type,
-        **event.model_dump(mode="json", serialize_as_any=True, warnings="error"),
+        **event.model_dump(mode="json", warnings="error"),
         "combat_log": _encode_recorded_log(event.combat_log),
         "identified_entity_observer_uuids": GRANTS.dump_python(
             event.identified_entity_observer_uuids, mode="json", warnings="error"),

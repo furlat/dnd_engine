@@ -2055,10 +2055,16 @@ class EventQueue:
     @classmethod
     def iter_events_since(cls, since: int) -> Iterator[Tuple[int, 'Event']]:
         """Yield the retained tail at absolute stream indexes, without copying it."""
-        if since < cls._retained_start:
-            raise ValueError(f"Event cursor {since} precedes retained history {cls._retained_start}")
-        for offset in range(since - cls._retained_start, len(cls._all_events)):
-            yield cls._retained_start + offset, cls._all_events[offset]
+        retained_start = cls._retained_start
+        events = cls._all_events
+        if since < retained_start:
+            raise ValueError(f"Event cursor {since} precedes retained history {retained_start}")
+        if retained_start == 0:
+            for index in range(since, len(events)):
+                yield index, events[index]
+        else:
+            for index in range(since, retained_start + len(events)):
+                yield index, events[index - retained_start]
 
     @classmethod
     def get_event_index(cls, event_uuid: UUID) -> Optional[int]:

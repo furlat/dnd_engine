@@ -4,6 +4,8 @@ from contextlib import contextmanager
 from typing import Iterator
 from uuid import UUID, uuid4
 import random
+import gc
+import weakref
 
 import pytest
 
@@ -86,8 +88,6 @@ def reset_dice_state() -> None:
     BaseObject._registry.clear()
     BaseBlock._registry.clear()
     ModifiableValue._registry.clear()
-    Dice._registry.clear()
-    DiceRoll._registry.clear()
     Entity._entity_registry.clear()
 
 
@@ -420,20 +420,22 @@ def test_eb_03_004_damage_result_event_replaces_effective_packet_roll_only() -> 
     ]
 
 
-def test_eb_03_005_dice_and_rolls_are_registered_by_uuid() -> None:
-    """EB-03-005: Dice and DiceRoll instances register independently."""
+def test_roll_facts_outlive_the_expression_without_global_ownership() -> None:
     reset_dice_state()
-    source_uuid = uuid4()
-    bonus = make_bonus(source_uuid, base_value=0)
-
+    bonus = make_bonus(uuid4(), base_value=2)
     with fixed_randint(9):
         dice = Dice(count=1, value=20, bonus=reading(bonus), roll_type=RollType.CHECK)
         roll = dice.roll
-
-    assert Dice.get(dice.uuid) is dice
-    assert DiceRoll.get(roll.roll_uuid) is roll
-    assert Dice.get(roll.roll_uuid) is None
-    assert DiceRoll.get(dice.uuid) is None
+    dice_ref, roll_ref = weakref.ref(dice), weakref.ref(roll)
+    dice_uuid = dice.uuid
+    del dice
+    gc.collect()
+    assert dice_ref() is None
+    assert roll.dice_uuid == dice_uuid
+    assert (roll.die_size, roll.results, roll.total) == (20, [9], 11)
+    del roll
+    gc.collect()
+    assert roll_ref() is None
 
 
 def test_eb_03_006_dice_roll_is_cached_and_event_triggers_are_exact() -> None:

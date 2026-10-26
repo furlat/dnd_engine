@@ -253,6 +253,11 @@ def test_great_weapon_fighting_fixed_faces_control_actual_attack_damage(game, we
     changes = completed[-1].roll_modifications
     assert bool(changes) is (list(faces) != expected)
     assert all(row.handler_name == "Great Weapon Fighting" for row in changes)
+    packet = completed[-1].damage_packets[0]
+    assert (packet.final_roll.die_size, packet.final_roll.effective_dice_count, packet.final_roll.random_faces_rolled) == (
+        packet.original_roll.die_size, packet.original_roll.effective_dice_count, packet.original_roll.random_faces_rolled)
+    if changes:
+        assert packet.final_roll.roll_uuid != packet.original_roll.roll_uuid
 
 
 def test_great_weapon_fighting_leaves_extra_damage_packet_faces_unchanged(game):

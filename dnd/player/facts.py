@@ -641,6 +641,8 @@ class ActionFact:
     font_conversion: Annotated[FontConversion | None, Field(exclude_if=_unset)] = None
 
 
+# Descriptions now live while perceived or remembered and are resent on entry.
+# Keep the historical schema docstring unchanged: it participates in the SDK digest.
 @dataclass(frozen=True, slots=True, kw_only=True)
 class SpatialEffectContent:
     """A spatial effect's static content; a seat receives it once per effect."""
@@ -890,6 +892,7 @@ class SensoryFact:
     spatial_effects_patched: RowIndices = ()
     spatial_effects_removed: RowIndices = ()
     spatial_effect_cells_retired: RowIndices = ()
+    # Entry includes content again after a seat has released an unused description.
     spatial_effect_content: Annotated[dict[UUID, SpatialEffectContent], Field(exclude_if=_no_rows)] = field(
         default_factory=dict)
     light_sources_added: RowIndices = ()
@@ -1555,7 +1558,7 @@ class PlayerState:
     # Keep spatial commit order across separately timed presentation groups.
     spatial_commit_cursors: dict[UUID, int] = field(default_factory=dict)
     actors: dict[UUID, PlayerActor] = field(default_factory=dict)
-    # The static content of every spatial effect the seat has seen, by effect uuid.
+    # Static content for effects the seat currently perceives or remembers, by uuid.
     spatial_content: dict[UUID, SpatialEffectContent] = field(default_factory=dict)
     # Every item instance the seat has seen, by uuid.
     items: dict[UUID, PlayerItem] = field(default_factory=dict)

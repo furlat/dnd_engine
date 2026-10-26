@@ -7,6 +7,8 @@ trusted `f065ed5b03`, with a first checkpoint containing documents only.
 Stage 1 and shadow measurements use isolated source copies; failed baseline samples are being audited.
 Stages 2b–6 have implementation and focused tests; full qualification is in progress.
 Full parity, memory, timing and default-suite qualification remain open.
+The expanded census fails on retained spatial-effect descriptions. The human approved releasing unused descriptions and resending on re-entry; implementation and the expanded rerun are in progress.
+The first paired timing candidate also fails; no regression has been waived.
 No rejected implementation was carried into this branch. The plan records the human's decisions and the remaining decision gates.
 
 The rejected `feature/astra-memorygrowth` work, including its uncommitted

@@ -470,6 +470,8 @@ def test_canceled_condition_removal_preserves_active_state() -> None:
     assert target.active_conditions["EngineBookModifier"] is condition
     assert target.active_conditions_by_uuid[condition.uuid] is condition
     assert "EngineBookModifier" in target.active_conditions_by_source[source.uuid]
+    assert all(BaseObject.get(identity) is not None
+        for identities in condition.modifers_uuids.values() for identity in identities)
 
 
 def test_dependent_removal_veto_preserves_the_whole_condition_graph() -> None:
@@ -735,6 +737,7 @@ def test_eb_07_008_owned_event_and_spatial_handlers_are_removed_on_cleanup() -> 
 
     target.remove_condition("EngineBookHandler")
     assert handler_uuid not in EventQueue._event_handlers
+    assert BaseObject.get(handler_uuid) is None
 
     Event(
         source_entity_uuid=target.uuid,
@@ -758,6 +761,7 @@ def test_eb_07_008_owned_event_and_spatial_handlers_are_removed_on_cleanup() -> 
 
     target.remove_condition("EngineBookSpatial")
     assert spatial_uuid not in EventQueue._spatial_handlers
+    assert BaseObject.get(spatial_uuid) is None
     assert EventQueue.get_spatial_handlers_at((4, 4)) == []
 
     target.move((5, 4))

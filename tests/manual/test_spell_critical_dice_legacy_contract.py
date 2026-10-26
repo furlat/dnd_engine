@@ -5,8 +5,8 @@ from collections.abc import Callable
 import pytest
 
 from dnd.actions import SpellAction, SpellEvent
-from dnd.core.dice import DiceRoll, fixed_dice_faces
-from dnd.core.events import RollType
+from dnd.core.dice import fixed_dice_faces
+from dnd.core.events import EventPhase, EventQueue, SpellDamageRollResultEvent
 from dnd.entity import Entity
 from dnd.spells.evocation import (
     EldritchBlast,
@@ -100,7 +100,7 @@ def test_spell_attack_critical_rolls_double_once(
     Entity.update_all_entities_senses(max_distance=120)
     hit_modifier = force_spell_attack_hit(caster)
     crit_modifier = force_spell_attack_crit(caster)
-    DiceRoll._registry.clear()
+    cursor = EventQueue.event_cursor()
 
     spell = factory(caster, target)
     with fixed_dice_faces(*([4] * 100)):
@@ -111,11 +111,9 @@ def test_spell_attack_critical_rolls_double_once(
 
     assert isinstance(result, SpellEvent)
     assert not result.canceled
-    damage_rolls = [
-        roll
-        for roll in DiceRoll._registry.values()
-        if roll.roll_type is RollType.DAMAGE
-    ]
+    damage_rolls = list({event.original_roll.roll_uuid: event.original_roll
+        for _, event in EventQueue.iter_events_since(cursor)
+        if isinstance(event, SpellDamageRollResultEvent) and event.phase is EventPhase.COMPLETION}.values())
     assert len(damage_rolls) == expected_roll_count
     assert [
         roll.effective_dice_count

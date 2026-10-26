@@ -1,64 +1,40 @@
-"""Focused regressions for the single in-process native AI execution path."""
+"""Custom and bundled AI policies execute through the ordinary player session."""
 
-from __future__ import annotations
-
+from contextlib import contextmanager
 from dataclasses import dataclass
-from typing import cast
-from uuid import UUID
+import random
 
 import pytest
 
 from dnd.action_dispatch import ActionDispatchError, dispatch_available_action
-from dnd.actions_functional import get_available_actions
-from dnd.ai.contracts.decision import EndTurnIntent, ExecuteIntent, PolicyIntent
-from dnd.ai.contracts.observation import SubjectiveWorldState
-from dnd.ai.instrumentation import (
-    AIExecutionPhase,
-    AIInstrumentation,
-    BoundedAIInstrumentationSink,
-)
+from dnd.actions_functional import get_available_actions, register_spell
 from dnd.ai.feedback import NativeAIDecisionFeedback, NativeAIDecisionOutcome
+from dnd.ai.instrumentation import AIExecutionPhase, AIInstrumentation, BoundedAIInstrumentationSink
+from dnd.ai.policies.basic import BASIC_POLICY_ID
 from dnd.ai.policy import PolicyDescriptor
 from dnd.ai.registry import PolicyRegistry
 from dnd.ai.runtime.assignment_lifecycle import AIAssignmentState
 from dnd.ai.runtime.controller import NativeAIController
-from dnd.ai.runtime.knowledge_system import bind_ai_knowledge
-from dnd.ai.runtime.decision_epoch import (
-    _build_affordance_set_and_execution_authority_from_actions,
-)
-from dnd.controller import Controller, TurnContext
-from dnd.core.base_actions import (
-    ActionAvailabilityStatus,
-    ActionCategory,
-    AvailableActionInfo,
-    AvailableActionsResult,
-    TargetType,
-)
-from tests.content_identity import synthetic_action_identity
+from dnd.ai.seat_policy import SeatDecisionInput
+from dnd.content.characters.premades import FIGHTER_PREMADE_ID
+from dnd.core.content.encounters import (EncounterDeploymentSpec, EncounterDeploymentZone,
+    EncounterRecipe, EncounterRosterMember, EncounterRosterRecipe, EncounterRosterSlot,
+    FixedRosterOpeningPolicy, PremadeCharacterRosterSource, RosterControllerDefaults, RosterControllerKind)
 from dnd.entity import Entity
-from dnd.game import Game
-from dnd.monsters.bestiary import create_goblin, create_skeleton
-from tests.manual.test_09_action_discovery_and_costs import (
-    create_tutorial_actor,
-    reset_action_state,
-)
+from dnd.player.application import capture_application_operation, initialize_audiences
+from dnd.player.content_composition import ui_content_manifest
+from dnd.player.commands import ActionSelection
+from dnd.player.session import advance_controller, close_session, create_authored_session
+from dnd.runtime_reset import reset_engine_runtime
+from dnd.spells.evocation import MagicMissile
+from tests.ai.test_seat_policy import action, binding, choices, decide, state
+from tests.manual.test_09_action_discovery_and_costs import create_tutorial_actor, reset_action_state
 
 
-STATEFUL_DESCRIPTOR = PolicyDescriptor(
-    policy_id="test.stateful",
-    version="1",
-    display_name="Stateful test policy",
-)
-END_DESCRIPTOR = PolicyDescriptor(
-    policy_id="test.end",
-    version="1",
-    display_name="End test policy",
-)
-FORGED_DESCRIPTOR = PolicyDescriptor(
-    policy_id="test.forged",
-    version="1",
-    display_name="Forged-row test policy",
-)
+STATEFUL_DESCRIPTOR = PolicyDescriptor(policy_id='test.stateful', version='1', display_name='Stateful test policy')
+END_DESCRIPTOR = PolicyDescriptor(policy_id='test.end', version='1', display_name='End test policy')
+FORGED_DESCRIPTOR = PolicyDescriptor(policy_id='test.forged', version='1', display_name='Forged-selection test policy')
+MULTI_DESCRIPTOR = PolicyDescriptor(policy_id='test.multi', version='1', display_name='Repeated missiles')
 
 
 @dataclass
@@ -70,265 +46,168 @@ class _StatefulMemory:
 class _DashThenEndPolicy:
     descriptor = STATEFUL_DESCRIPTOR
 
-    def decide(
-        self,
-        state: SubjectiveWorldState,
-        memory: _StatefulMemory,
-    ) -> PolicyIntent:
+    def decide(self, value: SeatDecisionInput, memory: _StatefulMemory):
         if memory.projected_states > 1:
-            return EndTurnIntent()
-        epoch = state.current_epoch
-        assert epoch is not None
-        dash = next(
-            row
-            for row in epoch.affordances.all_rows
-            if row.template_name == "Dash"
-        )
-        return ExecuteIntent(row_id=dash.row_id)
+            return None
+        dash = next(row for row in value.choices.self_actions if row.semantic_key == 'dnd.actions.Dash')
+        target = value.choices.target_sets[dash.target_set][0]
+        return ActionSelection(dash.discovery_index, (target.index,))
 
 
 class _EndPolicy:
     descriptor = END_DESCRIPTOR
 
-    def decide(
-        self,
-        state: SubjectiveWorldState,
-        memory: _StatefulMemory,
-    ) -> PolicyIntent:
-        del state
-        return EndTurnIntent()
+    def decide(self, value: SeatDecisionInput, memory: _StatefulMemory):
+        return None
 
 
-class _ForgedRowPolicy:
+class _ForgedSelectionPolicy:
     descriptor = FORGED_DESCRIPTOR
 
-    def decide(
-        self,
-        state: SubjectiveWorldState,
-        memory: _StatefulMemory,
-    ) -> PolicyIntent:
-        del state
-        return ExecuteIntent(row_id="forged|not-in-current-epoch")
+    def decide(self, value: SeatDecisionInput, memory: _StatefulMemory):
+        return ActionSelection(999999, (0,))
 
 
-def _reduce_state(
-    memory: _StatefulMemory,
-    state: SubjectiveWorldState,
-) -> None:
-    assert state.current_epoch is not None
+class _RepeatedMissilesPolicy:
+    descriptor = MULTI_DESCRIPTOR
+
+    def decide(self, value: SeatDecisionInput, memory: _StatefulMemory):
+        spell = next(row for row in value.choices.entity_actions if row.behavior_id == 'spell.magic_missile')
+        target = value.choices.target_sets[spell.target_set][0]
+        return ActionSelection(spell.discovery_index, (target.index, target.index))
+
+
+def _reduce_state(memory: _StatefulMemory, value: SeatDecisionInput):
+    assert value.state.current_actor_uuid == value.choices.entity_uuid
+    assert value.state.current_turn_execution_id is not None
     memory.projected_states += 1
 
 
-def _reduce_feedback(
-    memory: _StatefulMemory,
-    feedback: NativeAIDecisionFeedback,
-) -> None:
-    memory.feedback_outcomes = (
-        *memory.feedback_outcomes,
-        feedback.outcome,
-    )
+def _reduce_feedback(memory: _StatefulMemory, feedback: NativeAIDecisionFeedback):
+    memory.feedback_outcomes = (*memory.feedback_outcomes, feedback.outcome)
 
 
-def _registry(
-    descriptor: PolicyDescriptor,
-    policy_factory: type[_DashThenEndPolicy]
-    | type[_EndPolicy]
-    | type[_ForgedRowPolicy],
-) -> PolicyRegistry[SubjectiveWorldState, PolicyIntent]:
-    registry: PolicyRegistry[SubjectiveWorldState, PolicyIntent] = (
-        PolicyRegistry()
-    )
-    registry.register(
-        descriptor=descriptor,
-        policy_factory=policy_factory,
-        memory_factory=_StatefulMemory,
-        reduce_state=_reduce_state,
-        reduce_feedback=_reduce_feedback,
-    )
+def _registry(descriptor, policy_factory):
+    registry = PolicyRegistry()
+    registry.register(descriptor=descriptor, policy_factory=policy_factory, memory_factory=_StatefulMemory,
+        reduce_state=_reduce_state, reduce_feedback=_reduce_feedback)
     return registry
 
 
-def _context(
-    actor: Entity,
-    *,
-    turn_index: int = 0,
-    initiative_order: tuple[UUID, ...] = (),
-) -> TurnContext:
-    economy = actor.action_economy
-    return TurnContext(
-        source_entity_uuid=actor.uuid,
-        entity_uuid=actor.uuid,
-        round_number=1,
-        turn_index=turn_index,
-        actions_remaining=economy.actions.normalized_score,
-        bonus_actions_remaining=economy.bonus_actions.normalized_score,
-        reactions_remaining=economy.reactions.normalized_score,
-        movement_remaining=economy.movement_remaining(),
-        initiative_order=list(initiative_order),
-    )
+def _recipe(policy_id, heroes):
+    battlefield = 'battlefield.open_floor_bright'
+    slots = []
+    for side, count in (('heroes', heroes), ('enemies', 1)):
+        roster = EncounterRosterRecipe.create(roster_id=f'roster.test_ai.{side}', title=side,
+            members=tuple(EncounterRosterMember(member_id=f'unit_{i}', display_name=f'{side} {i}',
+                deployment_role=f'fighter_{i}', source=PremadeCharacterRosterSource(premade_id=FIGHTER_PREMADE_ID))
+                for i in range(count)))
+        slots.append(EncounterRosterSlot(roster_slot_id=side, roster=roster, faction_id=side,
+            deployment_zone_id=side, controller_defaults=RosterControllerDefaults(
+                controller=RosterControllerKind.AI, participant_name=side, policy_id=policy_id)))
+    deployment = EncounterDeploymentSpec.create(deployment_id='deployment.test_ai', title='AI test',
+        battlefield_id=battlefield, zones=(EncounterDeploymentZone(zone_id='heroes',
+            ordered_slots=tuple((5, 5 + i) for i in range(heroes))),
+            EncounterDeploymentZone(zone_id='enemies', ordered_slots=((6, 5),))))
+    return EncounterRecipe.create(encounter_id='encounter.test_ai', title='AI test', battlefield_id=battlefield,
+        roster_slots=tuple(slots), deployment=deployment,
+        opening_policy=FixedRosterOpeningPolicy(roster_slot_id='heroes'))
 
 
-def _reset() -> None:
-    reset_action_state()
-    Controller.clear_registry()
-
-
-def test_native_assignment_executes_stateful_custom_policy_without_timing_code() -> None:
-    """Core timing wraps logic-only custom policy and exact action dispatch."""
-    _reset()
-    actor = create_tutorial_actor(name="Native actor", position=(2, 2))
-    Entity.update_all_entities_senses()
+@contextmanager
+def _game(descriptor=None, policy_factory=None, *, heroes=1):
+    reset_engine_runtime()
+    random_state = random.getstate()
+    random.seed(0)
     sink = BoundedAIInstrumentationSink()
-    instrumentation = AIInstrumentation(sink=sink)
-    knowledge = bind_ai_knowledge()
-    controller = NativeAIController.create(
-        source_entity_uuid=actor.uuid,
-        game_id="game",
-        assignment_id="side-a",
-        controlled_entity_uuids=(actor.uuid,),
-        knowledge=knowledge,
-        policy_id=STATEFUL_DESCRIPTOR.policy_id,
-        registry=_registry(STATEFUL_DESCRIPTOR, _DashThenEndPolicy),
-        instrumentation=instrumentation,
-    )
-    controller.start([actor])
+    registry = _registry(descriptor, policy_factory) if descriptor is not None else None
 
-    first = controller.execute_next_action(actor, _context(actor))
-    second = controller.execute_next_action(actor, _context(actor))
+    def factory(**fields):
+        return NativeAIController.create(**fields, registry=registry, instrumentation=AIInstrumentation(sink=sink))
 
-    assert first.event is not None
-    assert first.event.canceled is False
-    assert first.end_turn is False
-    assert second.event is None
-    assert second.end_turn is True
-    memory = cast(_StatefulMemory, controller.assignment.policy_binding.memory)
-    assert memory.projected_states == 2
-    assert memory.feedback_outcomes == (
-        NativeAIDecisionOutcome.EXECUTED,
-        NativeAIDecisionOutcome.END_TURN,
-    )
-    assert not hasattr(controller.assignment.policy_binding.policy, "instrumentation")
-    assert [feedback.outcome for feedback in controller.assignment.feedback] == [
-        NativeAIDecisionOutcome.EXECUTED,
-        NativeAIDecisionOutcome.END_TURN,
-    ]
-
-    controller.close()
-    phases = {timing.phase for timing in sink.timing_snapshot()}
-    assert {
-        AIExecutionPhase.ASSIGNMENT_INITIALIZATION,
-        AIExecutionPhase.POLICY_CONSTRUCTION,
-        AIExecutionPhase.MEMORY_CONSTRUCTION,
-        AIExecutionPhase.DECISION_TOTAL,
-        AIExecutionPhase.STATE_PROJECTION,
-        AIExecutionPhase.MEMORY_REDUCTION,
-        AIExecutionPhase.POLICY_DECISION,
-        AIExecutionPhase.DECISION_VALIDATION,
-        AIExecutionPhase.ACTION_EXECUTION,
-        AIExecutionPhase.FEEDBACK_REDUCTION,
-        AIExecutionPhase.ASSIGNMENT_TEARDOWN,
-    }.issubset(phases)
-    assert sum(
-        timing.phase is AIExecutionPhase.MEMORY_REDUCTION
-        for timing in sink.timing_snapshot()
-    ) == 2
-    assert sum(
-        timing.phase is AIExecutionPhase.FEEDBACK_REDUCTION
-        for timing in sink.timing_snapshot()
-    ) == 2
+    session = create_authored_session(_recipe(descriptor.policy_id if descriptor else BASIC_POLICY_ID, heroes),
+        ai_controller_factory=factory)
+    try:
+        catalog = ui_content_manifest()
+        audiences, _ = initialize_audiences(session, catalog)
+        yield session, audiences, catalog, sink
+    finally:
+        close_session(session)
+        reset_engine_runtime()
+        random.setstate(random_state)
 
 
-def test_native_controller_shares_one_side_assignment_but_not_opponent_memory() -> None:
-    """All same-side actors share state; independently created sides do not."""
-    _reset()
-    first = create_tutorial_actor(name="First", position=(2, 2))
-    second = create_tutorial_actor(name="Second", position=(3, 2))
-    opponent = create_tutorial_actor(
-        name="Opponent",
-        position=(8, 8),
-        faction="monsters",
-    )
-    Entity.update_all_entities_senses()
-    registry = _registry(END_DESCRIPTOR, _EndPolicy)
-    knowledge = bind_ai_knowledge()
-    side = NativeAIController.create(
-        source_entity_uuid=first.uuid,
-        game_id="game",
-        assignment_id="heroes",
-        controlled_entity_uuids=(first.uuid, second.uuid),
-        knowledge=knowledge,
-        policy_id=END_DESCRIPTOR.policy_id,
-        registry=registry,
-    )
-    enemy = NativeAIController.create(
-        source_entity_uuid=opponent.uuid,
-        game_id="game",
-        assignment_id="monsters",
-        controlled_entity_uuids=(opponent.uuid,),
-        knowledge=knowledge,
-        policy_id=END_DESCRIPTOR.policy_id,
-        registry=registry,
-    )
-    side.start([first, second])
-    side_assignment = side.assignment
-    side.execute_next_action(
-        first,
-        _context(first, turn_index=0, initiative_order=(first.uuid, second.uuid)),
-    )
-    side.execute_next_action(
-        second,
-        _context(second, turn_index=1, initiative_order=(first.uuid, second.uuid)),
-    )
-    enemy.start([opponent])
-    enemy.execute_next_action(opponent, _context(opponent))
-
-    assert side.assignment is side_assignment
-    assert cast(
-        _StatefulMemory,
-        side.assignment.policy_binding.memory,
-    ).projected_states == 2
-    assert cast(
-        _StatefulMemory,
-        enemy.assignment.policy_binding.memory,
-    ).projected_states == 1
-    assert side.assignment.world is not enemy.assignment.world
-    assert side.assignment.state is AIAssignmentState.STARTED
-    side.close()
-    side.close()
-    assert side.assignment.state is AIAssignmentState.CLOSED
+def _decision(session, audiences, catalog):
+    for _ in range(64):
+        controller = session.encounter.get_current_controller()
+        previous = controller.assignment.feedback
+        last_id = previous[-1].decision_id if previous else None
+        operation = advance_controller(session)
+        capture_application_operation(audiences, operation, catalog)
+        feedback = controller.assignment.feedback
+        if feedback and feedback[-1].decision_id != last_id:
+            return controller, operation
+    raise AssertionError('No AI decision reached within 64 captured boundaries')
 
 
-def test_native_policy_cannot_execute_a_forged_epoch_row() -> None:
-    """A custom policy receives no authority beyond current public row ids."""
-    _reset()
-    actor = create_tutorial_actor(name="Actor", position=(2, 2))
-    Entity.update_all_entities_senses()
-    knowledge = bind_ai_knowledge()
-    controller = NativeAIController.create(
-        source_entity_uuid=actor.uuid,
-        game_id="game",
-        assignment_id="forged",
-        controlled_entity_uuids=(actor.uuid,),
-        knowledge=knowledge,
-        policy_id=FORGED_DESCRIPTOR.policy_id,
-        registry=_registry(FORGED_DESCRIPTOR, _ForgedRowPolicy),
-    )
-    controller.start([actor])
-    actions_before = actor.action_economy.actions.normalized_score
+def test_native_assignment_executes_stateful_custom_policy_without_timing_code():
+    with _game(STATEFUL_DESCRIPTOR, _DashThenEndPolicy) as (session, audiences, catalog, sink):
+        controller, first = _decision(session, audiences, catalog)
+        same_controller, second = _decision(session, audiences, catalog)
+        assert same_controller is controller
+        assert first.action_result is not None and not first.action_result.canceled
+        assert second.action_result is None
+        memory = controller.assignment.policy_binding.memory
+        assert memory.projected_states == 2
+        assert memory.feedback_outcomes == (NativeAIDecisionOutcome.EXECUTED, NativeAIDecisionOutcome.END_TURN)
+        assert tuple(row.outcome for row in controller.assignment.feedback) == memory.feedback_outcomes
+        controller.close()
+        phases = {timing.phase for timing in sink.timing_snapshot()}
+        assert {AIExecutionPhase.ASSIGNMENT_INITIALIZATION, AIExecutionPhase.POLICY_CONSTRUCTION,
+            AIExecutionPhase.MEMORY_CONSTRUCTION, AIExecutionPhase.DECISION_TOTAL, AIExecutionPhase.STATE_PROJECTION,
+            AIExecutionPhase.MEMORY_REDUCTION, AIExecutionPhase.POLICY_DECISION,
+            AIExecutionPhase.ACTION_EXECUTION, AIExecutionPhase.FEEDBACK_REDUCTION,
+            AIExecutionPhase.ASSIGNMENT_TEARDOWN} <= phases
+        assert sum(row.phase is AIExecutionPhase.MEMORY_REDUCTION for row in sink.timing_snapshot()) == 2
+        assert sum(row.phase is AIExecutionPhase.FEEDBACK_REDUCTION for row in sink.timing_snapshot()) == 2
 
-    step = controller.execute_next_action(actor, _context(actor))
 
-    assert step.end_turn is True
-    assert step.event is None
-    assert actor.action_economy.actions.normalized_score == actions_before
-    assert controller.assignment.feedback[-1].outcome is (
-        NativeAIDecisionOutcome.REJECTED
-    )
+def test_native_controller_shares_one_side_assignment_but_not_opponent_memory():
+    with _game(END_DESCRIPTOR, _EndPolicy, heroes=2) as (session, audiences, catalog, _):
+        controllers = session.ai_controllers
+        for _ in range(3):
+            _decision(session, audiences, catalog)
+        counts = sorted(controller.assignment.policy_binding.memory.projected_states for controller in controllers)
+        assert counts == [1, 2]
+        first, second = controllers
+        assert first.assignment.policy_binding.memory is not second.assignment.policy_binding.memory
+        assert first.seat_state() is not second.seat_state()
+        for controller in controllers:
+            assigned = tuple(combatant for combatant in session.encounter.combatants.values()
+                if combatant.controller_uuid == controller.uuid)
+            assert len(assigned) == controller.assignment.policy_binding.memory.projected_states
+            assert controller.assignment.state is AIAssignmentState.STARTED
+        first.close()
+        first.close()
+        assert first.assignment.state is AIAssignmentState.CLOSED
+
+
+def test_native_policy_cannot_execute_a_forged_player_selection():
+    with _game(FORGED_DESCRIPTOR, _ForgedSelectionPolicy) as (session, audiences, catalog, _):
+        # Start/capture the turn separately, then verify rejection spends nothing.
+        operation = advance_controller(session)
+        capture_application_operation(audiences, operation, catalog)
+        actor = session.encounter.get_current_entity()
+        actions_before = actor.action_economy.actions.normalized_score
+        controller, operation = _decision(session, audiences, catalog)
+        assert operation.action_result is None
+        assert actor.action_economy.actions.normalized_score == actions_before
+        assert controller.assignment.feedback[-1].outcome is NativeAIDecisionOutcome.REJECTED
 
 
 def test_shared_dispatcher_rejects_equal_but_non_authoritative_target() -> None:
     """Action dispatch requires the exact target object discovered in one row."""
-    _reset()
+    reset_action_state()
     actor = create_tutorial_actor(name="Actor", position=(2, 2))
     Entity.update_all_entities_senses()
     available = get_available_actions(actor)
@@ -346,78 +225,29 @@ def test_shared_dispatcher_rejects_equal_but_non_authoritative_target() -> None:
         )
 
 
-def test_bundled_basic_policy_executes_natively_without_transport() -> None:
-    """The vendored policy performs an adjacent attack entirely in process."""
-    _reset()
-    actor = create_goblin(name="Native Goblin", position=(5, 5), faction="a")
-    target = create_skeleton(name="Target", position=(6, 5), faction="b")
-    for entity in (actor, target):
-        entity.compose_entity()
-        Game().deploy_entity(entity, entity.position)
-    Entity.update_all_entities_senses()
-    knowledge = bind_ai_knowledge()
-    controller = NativeAIController.create(
-        source_entity_uuid=actor.uuid,
-        game_id="game",
-        assignment_id="basic",
-        controlled_entity_uuids=(actor.uuid,),
-        knowledge=knowledge,
-    )
-    controller.start([actor])
-
-    step = controller.execute_next_action(actor, _context(actor))
-
-    assert step.event is not None
-    assert step.event.canceled is False
-    assert controller.assignment.feedback[-1].outcome is (
-        NativeAIDecisionOutcome.EXECUTED
-    )
+def test_bundled_basic_policy_executes_natively_without_transport():
+    with _game() as (session, audiences, catalog, _):
+        controller, operation = _decision(session, audiences, catalog)
+        assert operation.action_result is not None and not operation.action_result.canceled
+        assert controller.assignment.feedback[-1].outcome is NativeAIDecisionOutcome.EXECUTED
 
 
-def test_native_epoch_omits_affordable_action_without_exact_target_binding() -> None:
-    """A public executable row cannot outlive an empty engine target set."""
-    _reset()
-    actor = create_tutorial_actor(name="Actor", position=(2, 2))
-    targetless_spell = AvailableActionInfo(
-        template_name="Targetless__slot_3",
-        semantic_key="test.targetless",
-        **synthetic_action_identity(
-            "action.targetless_spell",
-        ),
-        target_type=TargetType.POSITION_AOE,
-        availability_status=ActionAvailabilityStatus.NO_VALID_TARGETS,
-        valid_targets=[],
-        can_afford=True,
-        display_name="Targetless",
-        cost_type="spell_slot_3",
-        cost_amount=1,
-        action_category=ActionCategory.SPELL,
-        damage_types=["lightning"],
-    )
-    actions = AvailableActionsResult(
-        entity_uuid=actor.uuid,
-        position_actions=[targetless_spell],
-    )
+def test_seat_policy_omits_affordable_action_without_a_target_binding():
+    targetless = action(0, 'targetless', 0, category='spell', target_type='position_aoe',
+        area_preview='deferred', damage_types=['lightning']).model_copy(update={'availability_status': 'no_valid_targets'})
+    menu = choices(positions=(targetless,), targets=((),))
+    assert decide(binding(), state(), menu) is None
 
-    affordances, authority = (
-        _build_affordance_set_and_execution_authority_from_actions(
-            actor,
-            actions,
-            observation_cursor=1,
-        )
-    )
 
-    assert affordances.position_actions == []
-    bindings = tuple(
-        authority.binding_for(row)
-        for row in (
-            *affordances.entity_actions,
-            *affordances.position_actions,
-            *affordances.self_actions,
-            *affordances.object_actions,
-        )
-    )
-    assert all(
-        binding is not None and binding.target is not None
-        for binding in bindings
-    )
+def test_custom_policy_can_submit_the_players_ordered_multiple_targets():
+    with _game(MULTI_DESCRIPTOR, _RepeatedMissilesPolicy) as (session, audiences, catalog, _):
+        actor = session.encounter.get_current_entity()
+        actor.action_economy.spell_slot_1.base = 2
+        register_spell(actor, MagicMissile)
+        targets = [entity for entity in session.game.entities.values() if entity.faction != actor.faction]
+        before = sum(entity.get_normal_hp() for entity in targets)
+        controller, operation = _decision(session, audiences, catalog)
+        assert operation.action_result is not None and not operation.action_result.canceled
+        assert controller.assignment.feedback[-1].outcome is NativeAIDecisionOutcome.EXECUTED
+        assert actor.action_economy.spell_slot_1.normalized_score == 1
+        assert sum(entity.get_normal_hp() for entity in targets) < before

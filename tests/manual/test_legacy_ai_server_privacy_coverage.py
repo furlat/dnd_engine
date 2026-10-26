@@ -70,10 +70,11 @@ LEGACY_CASES = (
         "examples/ai/test_ai_framework.py",
         "test_tactical_state_construction",
         R,
-        "tests/ai/test_event_knowledge.py::test_brief_doorway_observation_is_remembered_between_decisions_and_replays",
-        "TacticalState was retired; the replacement proves owned-observer identity, "
-        "event-time observer visibility and typed remembered-entity facts "
-        "without claiming the removed facade's helper fields.",
+        "tests/ai/test_seat_knowledge.py::test_brief_doorway_observation_retains_last_seen_facts_and_replays",
+        "TacticalState and the AI-only knowledge path were retired; the ordinary "
+        "seat retains facts disclosed during a brief observation, clears a "
+        "last-known position when that cell is visibly empty, and reproduces "
+        "the same state from its recorded disclosures.",
     ),
     _row(
         "examples/ai/test_ai_framework.py",

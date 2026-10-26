@@ -104,7 +104,6 @@ def test_nimbus_turn_contact_preserves_exact_owner_and_disclosure(nimbus_arena, 
     cursor = EventQueue.event_cursor()
     turn = enemy.on_turn_start()
     assert not turn.canceled and enemy.get_normal_hp() == hp - 20
-    updates = capture(session, audiences, catalog, cursor)
     native = [event for _, event in EventQueue.iter_events_since(cursor)
         if isinstance(event, DamageAppliedEvent) and event.phase is EventPhase.COMPLETION
         and event.target_entity_uuid == enemy.uuid]
@@ -112,6 +111,7 @@ def test_nimbus_turn_contact_preserves_exact_owner_and_disclosure(nimbus_arena, 
     requests = [event for _, event in EventQueue.iter_events_since(cursor)
         if isinstance(event, TakeDamageEvent) and event.phase is EventPhase.COMPLETION
         and event.target_entity_uuid == enemy.uuid]
+    updates = capture(session, audiences, catalog, cursor)
     assert len(requests) == 2 and all(event.effect_origin is not None
         and event.effect_origin.source_id == 'class_feature.paladin.holy_nimbus' for event in requests)
     assert all(event.parent_lineage == turn.lineage_uuid for event in requests)

@@ -292,8 +292,8 @@ def _settlement_fact(change: ComposedChange, view: SensesSnapshot, state: "Proje
     table; None when nothing the seat is shown changed.
 
     Each record perceived before and after travels as its change (a patched effect or light source: its changed
-    disclosed fields); a record entering perception whole (an effect with its content the first time the seat
-    sees it); a record leaving perception by key. Contacts and effects carry the members perceiving them (bit i:
+    disclosed fields); a record entering perception whole (an effect with its content on each entry);
+    a record leaving perception by key. Contacts and effects carry the members perceiving them (bit i:
     the audience's `observers[i]`). An effect's duration is shown only to the seat owning it, so a non-owner's
     duration tick sends nothing. Retired cells (plan §8, found-effect memory) name only effects the seat was sent, outside their
     perceived cells after the settlement."""
@@ -326,9 +326,8 @@ def _settlement_fact(change: ComposedChange, view: SensesSnapshot, state: "Proje
             table.sighting_uuid_index.append(_uuid_row(table.uuids, identity))
             table.sightings.append(_sighting(after_effect.effect, own))
             table.sighting_members.append(members(after_effect.members))
-            if identity not in sent and identity not in pending:
-                content[identity] = _effect_content(after_effect.effect)
-                pending.add(identity)
+            content[identity] = _effect_content(after_effect.effect)
+            pending.add(identity)
             continue
         patch = _sighting_patch(before_effect.effect, after_effect.effect, own,
             members(after_effect.members) if after_effect.members != before_effect.members else None)
@@ -2451,9 +2450,9 @@ def prune_projection_history(session: SessionProjection, states: Iterable[Projec
         state.disclosed_turns.intersection_update((session.current_turn_execution_id,))
         state.spatial_commit_cursors = {identity: cursor for identity, cursor in state.spatial_commit_cursors.items()
             if identity in session.actors}
-        remembered = set(live_effects)
+        remembered = set()
         for member in state.audience_composition.perception.members.values():
             remembered.update(member.spatial_effects)
         state.static_sent.spatial_content.intersection_update(remembered)
         state.owned_spatial_effects = {identity: owner for identity, owner in state.owned_spatial_effects.items()
-            if identity in remembered}
+            if identity in remembered or identity in live_effects}

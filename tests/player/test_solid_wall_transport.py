@@ -22,17 +22,21 @@ from dnd.core.dice import fixed_dice_faces
 from dnd.core.events import EventHandler, EventPhase, EventQueue, EventType, Trigger
 from dnd.core.gridmap import get_map
 from dnd.monsters.bestiary_content import BESTIARY_CREATURE_RECIPES_BY_ID
-from dnd.player.application import initialize_audiences, seat_content
+from dnd.player.application import (capture_application_operation, initialize_recorded_audiences,
+    read_ai_seat, seat_content)
 from dnd.player.commands import ActionSelection, CommandRejected
 from dnd.player.facts import ForcedMovementFact, SpellFact
+from dnd.player.game_log import LogBatch, read_game_log
+from dnd.player.history import HistoryRecord, append_history
 from dnd.player.reduction import reduce_initialization, reduce_operation
 from dnd.player.session import close_session
 from dnd.spells.wall_constructions import SolidWallZone, WallOfForce, WallOfIce, WallOfStone
 from server.protocol import CommandRequest, EndTurnIntent, ExecuteSelectionIntent, PlayerOperation, PreviewRequest
-from server.worker import dispatch, needs_advance, start
+from server.worker import dispatch, needs_advance, record_runtime_operation, start
 from server.worker_protocol import Advance, Command, Preview, Start
 from tests.player.test_compact_choices import request_choices, rows
 from tests.player.test_handoff_discovery_regressions import submit
+from tests.player.test_emitted_update_replica import operation_since
 
 WALLS = [(WallOfForce, 'spell.wall_of_force'), (WallOfIce, 'spell.wall_of_ice'),
          (WallOfStone, 'spell.wall_of_stone')]
@@ -100,8 +104,42 @@ def selection_preview(world, behavior, side, *, positions=((6, 7),)):
     return discovered, selection, response.preview
 
 
+def capture_logged_operation(runtime, cursor):
+    operation = operation_since(runtime.session, cursor)
+    updates = capture_application_operation(runtime.audiences, operation, runtime.catalog, retire_history=False)
+    record_runtime_operation(runtime, operation, (), Advance())
+    return updates
+
+
+def audiences_from_log(runtime):
+    """Rebuild this test's views from the objective record, including added observers."""
+    if runtime.log_cursor < EventQueue.event_cursor():
+        capture_logged_operation(runtime, runtime.log_cursor)
+    writer = runtime.game_log
+    assert writer is not None
+    writer.batches.join()
+    assert writer.failure is None
+    history = HistoryRecord(writer.header.generation, conditions={}, actor_changes={})
+    for record in read_game_log(writer.path):
+        if isinstance(record, LogBatch):
+            for version in record.versions:
+                append_history(history, version.index, version.event, condition=version.condition,
+                    actor_change=version.actor_change, linked_parent_lineage=version.linked_parent_lineage)
+    assert history.end_cursor == runtime.log_cursor
+    session = runtime.session
+    runtimes, initial = initialize_recorded_audiences(session.seats | session.ai_seats,
+        frozenset(session.ai_seats), session.battlefield.definition.battlefield_id,
+        runtime.catalog, history)
+    for audience in runtimes.values():
+        audience.native_session = session
+    for controller in (*session.ai_controllers, *session.orphan_controllers.values()):
+        audience = runtimes[controller.assignment_id]
+        controller.bind_seat(lambda audience=audience: read_ai_seat(audience))
+    return runtimes, {seat: value for seat, value in initial.items() if seat in session.seats}
+
+
 def clients_at_boundary(runtime):
-    runtimes, initial = initialize_audiences(runtime.session, runtime.catalog)
+    runtimes, initial = audiences_from_log(runtime)
     runtime.audiences = runtimes
     return {seat: reduce_initialization(value, content_additions=seat_content(runtimes[seat]))
         for seat, value in initial.items()}

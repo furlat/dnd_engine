@@ -4,15 +4,11 @@ from dataclasses import replace
 import pytest
 
 from dnd.actions import SpellEvent
-from dnd.ai.contracts.control import DecisionEpochReason
-from dnd.ai.contracts.decision import ExecuteIntent
-from dnd.ai.runtime.execution import AIDecisionValidationError, ValidatedExecuteDecision, validate_policy_intent
-from dnd.ai.runtime.knowledge_system import bind_ai_knowledge, open_assignment_knowledge
-from dnd.ai.runtime.state_projection import SubjectiveAIStateProjector
-from dnd.controller import TurnContext
 from dnd.actions_functional import execute_available_action, get_available_actions, register_spell
 from dnd.content.items.authored_item_builders import build_authored_item
 from dnd.core.dice import fixed_dice_faces
+from dnd.player.choice_projection import project_choices, project_selection_preview
+from dnd.actions_functional import preview_available_selection
 from dnd.core.events import EventPhase, EventQueue, TakeDamageEvent
 from dnd.entity import Entity
 from dnd.runtime_reset import reset_engine_runtime
@@ -140,22 +136,20 @@ def test_secondary_uses_primary_contact_across_caster_diagonal(scene):
     assert branch.propagation.target.uuid == secondary.uuid
 
 
-def test_ai_receives_and_validates_the_same_primary_dependent_branches(scene):
+def test_seat_preview_uses_primary_dependent_branches_without_spending(scene):
     caster, (primary, secondary, distant, _) = scene
-    knowledge = bind_ai_knowledge()
-    open_assignment_knowledge(knowledge, caster.uuid, (caster.uuid,))
-    projector = SubjectiveAIStateProjector(assignment_id="chain-selection", controlled_entity_uuids=(caster.uuid,),
-        knowledge=knowledge, knowledge_key=caster.uuid)
-    context = TurnContext(source_entity_uuid=caster.uuid, entity_uuid=caster.uuid)
-    state = projector.project_decision(caster, context, reason=DecisionEpochReason.SNAPSHOT)
-    row = next(row for row in state.epoch_build.epoch.affordances.all_rows
-               if row.targets and row.targets[0].target_uuid == str(primary.uuid)
-               and row.num_projectiles is not None and row.num_projectiles > 1)
+    available = get_available_actions(caster)
+    compact = project_choices(available, caster.position)
+    row = next(row for row in available.entity_actions if row.behavior_id == 'spell.chain_lightning')
+    public = next(row for row in compact.entity_actions if row.behavior_id == 'spell.chain_lightning')
+    assert public.num_projectiles == row.num_projectiles
+    primary_choice = next(target for target in row.valid_targets if target.target_uuid == primary.uuid)
     cursor = EventQueue.event_cursor()
-    for targets in ((str(distant.uuid),), (str(primary.uuid),), (str(secondary.uuid), str(secondary.uuid))):
-        with pytest.raises(AIDecisionValidationError):
-            validate_policy_intent(state, ExecuteIntent(row_id=row.row_id, extra_target_uuids=targets))
-    valid = validate_policy_intent(state, ExecuteIntent(row_id=row.row_id, extra_target_uuids=(str(secondary.uuid),)))
-    assert isinstance(valid, ValidatedExecuteDecision)
-    assert valid.extra_target_uuids == (str(secondary.uuid),)
+    first = preview_available_selection(caster, row, (primary_choice,))
+    public_preview = project_selection_preview(first)
+    choices = {public_preview.subjects[target.subject].uuid for target in
+               public_preview.target_sets[public_preview.next_target_set]}
+    assert secondary.uuid in choices and primary.uuid not in choices and distant.uuid not in choices
+    second = next(target for target in first.next_targets if target.target_uuid == secondary.uuid)
+    assert project_selection_preview(preview_available_selection(caster, row, (primary_choice, second))).can_confirm
     assert EventQueue.event_cursor() == cursor and caster.action_economy.actions.normalized_score == 1

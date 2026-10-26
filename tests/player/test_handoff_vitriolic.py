@@ -9,6 +9,7 @@ from dnd.actions import SpellEvent
 from dnd.actions_functional import register_spell
 from dnd.core.creature_types import DamageType
 from dnd.core.dice import fixed_dice_faces
+from tests.player.log_support import logged_events
 from dnd.core.events import DamageAppliedEvent, EventPhase, EventQueue
 from dnd.core.modifiers import NumericalModifier
 from dnd.core.values import Channel, Kind, add_modifier
@@ -95,7 +96,7 @@ def test_vitriolic_cast_footprint_and_each_residue_deadline_survive_both_seat_st
     else:
         raise AssertionError('Recipients did not finish their next actual turns')
 
-    native_damage = [event for _, event in EventQueue.iter_events_since(deadline_cursor)
+    native_damage = [event for event in logged_events(runtime, deadline_cursor)
         if isinstance(event, DamageAppliedEvent) and event.phase is EventPhase.COMPLETION
         and event.source_condition_uuid in residues.values()]
     assert len(native_damage) == len(recipients)

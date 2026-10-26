@@ -12,7 +12,8 @@ from dnd.player.audience import PlayerAudience
 from server import connection, host as owner, protocol as wire
 from server.app import create_app
 from server.config import SeatCredential, ServerConfig
-from server.recording import commit_records, stage_record
+from server.recording import (RecordUnavailable, commit_records, drain_recording, read_record,
+    stage_record, wait_for_record)
 from server.worker_protocol import Advance, Publication, Reply
 
 
@@ -101,7 +102,7 @@ def test_command_conflict_busy_and_capacity_do_not_create_a_second_reservation(t
     asyncio.run(exercise())
 
 
-def test_second_audience_spool_failure_exposes_neither_new_publication(tmp_path, monkeypatch):
+def test_second_audience_spool_failure_keeps_the_old_prefix_and_fails_assigned_cursors(tmp_path):
     async def exercise():
         _, host = setup_host(tmp_path, ('a', 'b'))
         before = {key: seat.publication for key, seat in host.seats.items()}
@@ -118,18 +119,20 @@ def test_second_audience_spool_failure_exposes_neither_new_publication(tmp_path,
             assert process.stderr is not None
             await process.stderr.read()
         host.process = connection.Connection(process, deque(), asyncio.create_task(drain()))
-        original = connection.stage_record
-        def fail_second(recording, seat, sequence, payload):
-            if seat == 'b':
-                raise OSError('Injected disk failure on second audience')
-            return original(recording, seat, sequence, payload)
-        monkeypatch.setattr(connection, 'stage_record', fail_second)
+        # The accepted cursor is independent of the disk's later failure.
+        # A closed real file exercises the unavailable storage boundary.
+        host.recording.audiences['b'].file.close()
         try:
-            with pytest.raises(OSError, match='second audience'):
-                await owner._exchange(host, Advance())
-            assert {key: seat.publication for key, seat in host.seats.items()} == before
-            for spool in host.recording.audiences.values():
-                assert len(spool.offsets) == 1 and spool.path.stat().st_size == spool.committed_bytes
+            await owner._exchange(host, Advance())
+            assert all(seat.publication.cursor.sequence == 1 for seat in host.seats.values())
+            await drain_recording(host.recording)
+            await owner.retire_recording(host)
+            assert host.failure is not None
+            for key, spool in host.recording.audiences.items():
+                assert spool.record_count == 1 and spool.assigned_count == 2
+                assert read_record(host.recording, key, 0) == b'{}'
+                with pytest.raises(RecordUnavailable, match='could not be committed'):
+                    await wait_for_record(host.recording, key, 1)
         finally:
             await connection.close(host.process)
             await owner.shutdown(host)

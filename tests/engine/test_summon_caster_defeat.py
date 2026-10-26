@@ -49,7 +49,7 @@ def test_caster_downing_dismisses_every_family(battle, spell, form, level):
 def test_defeat_releases_only_owned_controller_resources(battle, mode):
     game, encounter, system, caster, enemy = battle
     controller = (NativeAIController.create(source_entity_uuid=caster.uuid, game_id=str(system.uuid),
-        assignment_id='caster', controlled_entity_uuids=(caster.uuid,), knowledge=system.ai_knowledge)
+        assignment_id='caster', policy_id='builtin.basic')
         if mode == 'ai' else (CodexController if mode == 'codex' else HumanController)(source_entity_uuid=caster.uuid))
     encounter.set_controller_for(caster.uuid, controller)
     if mode == 'ai':
@@ -67,8 +67,8 @@ def test_defeat_releases_only_owned_controller_resources(battle, mode):
         assert member.entity.uuid not in system.memberships
         assert Controller.get(controller.uuid) is controller
         if mode == 'ai':
-            assert member.owned_ai.assignment.state is AIAssignmentState.CLOSED
-            assert Controller.get(member.owned_ai.uuid) is None
+            assert member.owned_ai is None
+            assert member.controller is controller
             assert controller.assignment.state is AIAssignmentState.STARTED
     finally:
         if mode == 'ai':
