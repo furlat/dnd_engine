@@ -269,8 +269,12 @@ Seeded Gallery game, 24 turns, 30 actors ([measurements](../MEMORY_GROWTH_MEASUR
 **Game log**
 - The format and the reader live in `dnd/player/game_log.py`, with no `server` import.
 - The worker owns its game's log. `server/` owns only the writer thread and the file handles.
-- Detaching runs on the game loop inside the driver step, because it reads live state.
-- Only frozen records cross to the writer thread, which serializes, compresses and writes. The queue is bounded.
+- Passive preparation and encoding run on the game loop inside the driver step,
+  before native state can mutate. The cost iteration below replaces deep-copy
+  handoff after directly measuring its CPU cost and writer contention.
+- Only encoded bytes and scalar batch metadata cross to the writer thread, which
+  compresses and writes. The queue is bounded. A failed log's end record may be
+  decoded and rewritten on that cold path to report its final completeness.
 - On a disk failure or a full queue, the game continues, the log is marked incomplete from that batch, and retirement continues.
 - Detachment is declared as data, keyed by `EVENT_MODELS` (`event_record.py:49`).
 - An event class with no entry writes an `uncoded` record and marks the log incomplete. A coverage test fails the build.
@@ -803,3 +807,37 @@ next external input in the measured block. The tooling records raw inner
 requests and rejects mismatched semantic workloads. Both source reviews and
 lightweight aggregation checks pass, but real paired functional probes remain
 pending. This checkpoint does not claim that unrun tool gate has passed.
+
+#### Cost iteration 1: encode once, then hand off bytes
+
+Checkpoint before this iteration: `2f6e0d9fb7`. Two alternative JSON encoders
+were compared on real trap and Gallery batches; switching to a Python dump plus
+stdlib JSON did not improve the trap batch and was slower on Gallery, so it was
+rejected. GC instrumentation accounted for only about 21 ms during the slow
+refresh and does not explain the main regression.
+
+Three interleaved prototype pairs then replaced batch deep-copy handoff with
+synchronous encoding and queued only bytes. The six-faction/400-trap refresh
+median fell 1,058→251 ms; total setup/play/drain CPU fell 4,106→2,932 ms and wall
+time 3,974→3,000 ms. Setup fell 378→331 ms, so this result does not hide the cost
+there. Gallery Fireball fell 736→348 ms and whole-run CPU 5,718→5,059 ms;
+Gallery startup rose 3,113→3,619 ms, which is explicitly included in the whole-run
+cost. Every prototype log completed. These are prototype comparisons, not final
+qualification of the production implementation or a waiver against base.
+
+The resulting implementation has separate borrowed preparation and retained
+snapshot helpers. Runtime preparation reaches synchronous encoding before play
+or retirement resumes; the writer owns bytes and scalar metadata only. Header
+and end snapshots are also encoded on handoff. Ordinary writer work is compression
+and file I/O; a late loss passively decodes its own end bytes to mark both evidence
+flags incomplete. Producer encoding failure loses the exact batch without stopping
+play. Detachment transformations now reside in the existing data table.
+
+Both source reviews are clear. The focused codec/writer/replay/transport/archive
+run passes **26 tests** in 95.45 seconds, including mutable header/end resources,
+nested event/log/grant/actor facts, subsequent batches, queue overflow, actual
+encoding failure, and native/AI/orphan replay after registry reset. The saved
+format and contents are unchanged. A fresh production comparison follows using
+`devtools/performance/logging_cost.py`, whose whole-fixture wall/main-thread/process
+CPU includes setup, play and writer drain. The full matrix remains stopped while
+the human-directed cost iteration proceeds.

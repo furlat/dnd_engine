@@ -2,7 +2,6 @@
 from collections import Counter
 from contextlib import redirect_stdout
 from dataclasses import dataclass
-from copy import deepcopy
 import gc
 from hashlib import sha256
 import random
@@ -23,7 +22,7 @@ from dnd.core.content.descriptors import ContentVisibility
 from dnd.encounter import EncounterState, TurnState, conscious_factions
 from dnd.player.application import AudienceRuntime, capture_application_operation, initialize_audiences, seat_content
 from dnd.player.commands import ActionSelection, CommandRejected
-from dnd.player.game_log import (LogHeader, LogBatch, LogEnd, OperationBoundary, SeatRecord, SeatCursor, detach_interval)
+from dnd.player.game_log import (LogHeader, LogBatch, LogEnd, OperationBoundary, SeatRecord, SeatCursor, prepare_interval)
 from dnd.player.retirement import retire_settled_history
 from dnd.player.content import UIContentManifest
 from dnd.player.content_composition import ui_content_manifest
@@ -85,7 +84,6 @@ def record_runtime_operation(runtime: Runtime, operation, publications, request)
     writer = runtime.game_log
     if writer is not None:
         end = operation.end_cursor
-        copies = {}
         boundary_record = OperationBoundary(start_cursor=operation.start_cursor, end_cursor=end,
             roots=tuple(EventQueue.get_event_index(root.uuid) for root in operation.roots),
             command_number=request.request.command_number if isinstance(request, Command) else None,
@@ -95,13 +93,13 @@ def record_runtime_operation(runtime: Runtime, operation, publications, request)
                 SeatCursor(seat_id=seat, sequence=runtime.log_batch, source_cursor=end)
                 for seat in runtime.session.ai_seats), seats=log_seats(runtime.session),
             catalog=runtime.catalog if runtime.catalog is not runtime.log_catalog else None,
-            objective_logs=tuple((runtime.objective_log_cursor + offset, deepcopy(entry, copies))
+            objective_logs=tuple((runtime.objective_log_cursor + offset, entry)
                 for offset, entry in enumerate(runtime.session.encounter.get_combat_log(
                     requested_generation=EventQueue.generation_id(), since=runtime.objective_log_cursor))),
-            original_logs=deepcopy(operation.original_logs, copies),
+            original_logs=operation.original_logs,
             original_log_cursors=operation.original_log_cursors)
-        submit_batch(writer, LogBatch(batch=runtime.log_batch, versions=detach_interval(runtime.log_cursor, end,
-                next(iter(runtime.audiences.values())).capture.latest_records, copies=copies),
+        submit_batch(writer, LogBatch(batch=runtime.log_batch, versions=prepare_interval(runtime.log_cursor, end,
+                next(iter(runtime.audiences.values())).capture.latest_records),
                                      boundary=boundary_record))
         runtime.log_cursor = end
         runtime.log_catalog = runtime.catalog
@@ -185,9 +183,9 @@ def start(request: Start) -> tuple[Runtime, Reply, tuple[BaseModel, ...]]:
         writer = start_game_log(header)
         runtime.game_log = writer
         session.game.add_close_callback(lambda _event: close_game_log(writer))
-        submit_batch(writer, LogBatch(batch=0, startup=True, versions=detach_interval(0, cursor, next(iter(audiences.values())).capture.latest_records),
+        submit_batch(writer, LogBatch(batch=0, startup=True, versions=prepare_interval(0, cursor, next(iter(audiences.values())).capture.latest_records),
             boundary=OperationBoundary(start_cursor=0, end_cursor=cursor, roots=(), seats=header.seats,
-                objective_logs=tuple(enumerate(deepcopy(session.encounter.combat_log))),
+                objective_logs=tuple(enumerate(session.encounter.combat_log)),
                 publications=tuple(SeatCursor(seat_id=row.seat_id, sequence=0, source_cursor=cursor)
                     for row in publications.values()))))
         runtime.log_cursor, runtime.log_batch = cursor, 1

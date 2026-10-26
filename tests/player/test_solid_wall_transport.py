@@ -26,7 +26,7 @@ from dnd.player.application import (capture_application_operation, initialize_re
     read_ai_seat, seat_content)
 from dnd.player.commands import ActionSelection, CommandRejected
 from dnd.player.facts import ForcedMovementFact, SpellFact
-from dnd.player.game_log import LogBatch, read_game_log
+from dnd.player.game_log import LogBatch, LogHeader, read_game_log
 from dnd.player.history import HistoryRecord, append_history
 from dnd.player.reduction import reduce_initialization, reduce_operation
 from dnd.player.session import close_session
@@ -119,7 +119,8 @@ def audiences_from_log(runtime):
     assert writer is not None
     writer.batches.join()
     assert writer.failure is None
-    history = HistoryRecord(writer.header.generation, conditions={}, actor_changes={})
+    header = LogHeader.model_validate_json(writer.header)
+    history = HistoryRecord(header.generation, conditions={}, actor_changes={})
     for record in read_game_log(writer.path):
         if isinstance(record, LogBatch):
             for version in record.versions:

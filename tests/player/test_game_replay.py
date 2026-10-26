@@ -16,7 +16,7 @@ from dnd.core.values import ModifiableValue
 from dnd.encounter import Encounter
 from dnd.player.application import capture_application_operation
 from dnd.player.facts import PlayerState, PlayerUpdate
-from dnd.player.game_log import MAGIC, read_game_log, write_log_record
+from dnd.player.game_log import MAGIC, LogHeader, read_game_log, write_log_record
 from dnd.player.game_replay import replay_game_log, summarize_game_log
 from dnd.player.reduction import reduce_initialization, reduce_operation
 from dnd.player.session import _operation, close_session
@@ -84,7 +84,7 @@ def test_native_turns_replay_with_empty_registries_and_the_same_summary(tmp_path
             Encounter.remove_combat_log_listener(observe_logs)
         assert any(controller.assignment.feedback for controller in runtime.session.ai_controllers)
         assert len(native_events) == runtime.log_cursor
-        header = runtime.game_log.header
+        header = LogHeader.model_validate_json(runtime.game_log.header)
         evidence = GameSummaryEvidenceV1(terminal_cursor=TerminalCursorV1(
             event_cursor=runtime.log_cursor, combat_log_cursor=runtime.session.encounter.combat_log_cursor))
         native_summary = reduce_game_summary(game_id=header.game_id, encounter_uuid=header.encounter_uuid,

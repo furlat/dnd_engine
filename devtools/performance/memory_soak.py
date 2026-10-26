@@ -268,7 +268,7 @@ def phase_owner_counts(owners):
         if key != 'failure'})
     counts.update({f'log.{key}': owners['game_log'][key]
         for key in ('queued_batches', 'unfinished_writes', 'in_flight_writes', 'queued_versions',
-            'queued_objective_logs', 'queue_container_bytes')})
+            'queued_objective_logs', 'queued_bytes', 'queue_container_bytes')})
     return counts
 
 

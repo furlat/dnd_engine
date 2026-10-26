@@ -81,8 +81,9 @@ def log_owner(writer):
         queued = len(writer.batches.queue)
         counts = {'queued_batches': queued, 'unfinished_writes': writer.batches.unfinished_tasks,
             'in_flight_writes': writer.batches.unfinished_tasks - queued,
-            'queued_versions': sum(len(batch.versions) for batch in writer.batches.queue),
-            'queued_objective_logs': sum(len(batch.boundary.objective_logs) for batch in writer.batches.queue),
+            'queued_versions': sum(batch.version_count for batch in writer.batches.queue),
+            'queued_objective_logs': sum(batch.objective_log_count for batch in writer.batches.queue),
+            'queued_bytes': sum(len(batch.payload) for batch in writer.batches.queue),
             'queue_capacity': writer.batches.maxsize,
             'queue_container_bytes': sys.getsizeof(writer.batches.queue)}
     with writer.lock:

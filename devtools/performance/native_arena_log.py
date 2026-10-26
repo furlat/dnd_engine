@@ -1,6 +1,7 @@
 """Objective-log cost for native arenas that have no game, encounter or seats.
 
-This calls the production fact capture, detachment and bounded writer. It does
+This calls production fact capture, passive preparation, synchronous encoding
+and the bounded byte writer. It does
 not claim seat replay or game-summary coverage. Native clocks stop before this
 work; the qualification gate uses the reported logged total including it.
 """
@@ -13,7 +14,7 @@ from dnd.analytics.models import GameSummaryEvidenceV1, TerminalCursorV1
 from dnd.core.events import EventQueue
 from dnd.player.capture import CaptureCheckpoint, advance_capture
 from dnd.player.content_composition import ui_content_manifest
-from dnd.player.game_log import LogBatch, LogEnd, LogHeader, OperationBoundary, detach_interval
+from dnd.player.game_log import LogBatch, LogEnd, LogHeader, OperationBoundary, prepare_interval
 from server.game_log_config import game_code_revision
 from server.game_log_writer import GameLogWriter, close_game_log, finish_game_log, start_game_log, submit_batch
 
@@ -32,14 +33,14 @@ def capture_arena(arena: NativeArenaLog) -> dict[str, float | int]:
     end = EventQueue.event_cursor()
     records = advance_capture(arena.capture, end)
     captured = perf_counter()
-    versions = detach_interval(arena.cursor, end, records)
+    versions = prepare_interval(arena.cursor, end, records)
     submit_batch(arena.writer, LogBatch(batch=arena.batch, startup=arena.batch == 0,
         versions=versions, boundary=OperationBoundary(start_cursor=arena.cursor,
             end_cursor=end, roots=())))
     elapsed = (perf_counter() - started) * 1000
     arena.cursor, arena.batch = end, arena.batch + 1
     return {'capture_ms': (captured - started) * 1000,
-        'capture_detach_enqueue_ms': elapsed, 'versions': len(versions)}
+        'capture_encode_enqueue_ms': elapsed, 'versions': len(versions)}
 
 
 def start_arena_log(label: str, enabled: bool) -> NativeArenaLog | None:

@@ -1,12 +1,13 @@
 """Detached objective game records and their streaming on-disk format.
 
-The game loop detaches values. A server-owned thread encodes and writes them.
+The game loop prepares passive values and encodes them before play resumes.
+A server-owned thread compresses and writes the frozen bytes.
 Replay reads these records without registering or executing native objects.
 """
 
 from collections.abc import Iterator, Mapping
 from copy import deepcopy
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 import struct
 from typing import Annotated, BinaryIO, Literal
@@ -46,16 +47,24 @@ class EventDetachment:
     clear: tuple[str, ...] = ()
     empty: tuple[str, ...] = ()
     scalar_dc: bool = False
+    empty_context: bool = False
+    damage_shape: Literal['packets', 'single'] | None = None
+    plain_costs: bool = False
+    condition_semantic: bool = False
 
 
 # One entry per supported recording schema. These are field rules, not a
 # registry scan or a fallback that treats an unknown native class as supported.
-EVENT_DETACHMENT = {wire: EventDetachment(model) for wire, model in EVENT_MODELS.items()}
+EVENT_DETACHMENT = {wire: EventDetachment(model,
+    empty_context=issubclass(model, DiceRollResultEvent),
+    damage_shape=('packets' if issubclass(model, DamageRollResultEvent)
+        else 'single' if issubclass(model, SpellDamageRollResultEvent) else None),
+    plain_costs=issubclass(model, ActionEvent)) for wire, model in EVENT_MODELS.items()}
 for _wire, _model in EVENT_MODELS.items():
     if issubclass(_model, D20Event):
-        EVENT_DETACHMENT[_wire] = EventDetachment(_model, ('dice', 'bonus'), scalar_dc=True)
+        EVENT_DETACHMENT[_wire] = replace(EVENT_DETACHMENT[_wire], clear=('dice', 'bonus'), scalar_dc=True)
     elif issubclass(_model, D20RollResultEvent):
-        EVENT_DETACHMENT[_wire] = EventDetachment(_model, ('bonus',))
+        EVENT_DETACHMENT[_wire] = replace(EVENT_DETACHMENT[_wire], clear=('bonus',))
 for _model, _clear, _empty in (
     (AttackEvent, ('attack_bonus', 'ac', 'damages'), ('additional_damages',)),
     (SpellEvent, ('attack_bonus', 'ac', 'damages'), ()),
@@ -65,9 +74,10 @@ for _model, _clear, _empty in (
     (ShoveEvent, ('shover_athletics',), ()),
     (TraversalConnectorChangeEvent, ('old_connector', 'new_connector'), ()),
 ):
-    EVENT_DETACHMENT[f'{_model.__module__}.{_model.__qualname__}'] = EventDetachment(_model, _clear, _empty)
+    _wire = f'{_model.__module__}.{_model.__qualname__}'
+    EVENT_DETACHMENT[_wire] = replace(EVENT_DETACHMENT[_wire], clear=_clear, empty=_empty)
 for _model in (ConditionApplicationEvent, ConditionRemovalEvent):
-    EVENT_DETACHMENT[f'{_model.__module__}.{_model.__qualname__}'] = EventDetachment(Event)
+    EVENT_DETACHMENT[f'{_model.__module__}.{_model.__qualname__}'] = EventDetachment(Event, condition_semantic=True)
 NATIVE_WIRE_TYPES = {model: wire for wire, model in EVENT_MODELS.items()}
 
 def decode_objective_log(value):
@@ -164,9 +174,12 @@ LogRecord = Annotated[LogHeader | LogBatch | LogGap | LogEnd, Field(discriminato
 LOG_RECORD = TypeAdapter(LogRecord)
 
 
-def detach_version(index: int, event: Event, *, actor_change: ActorFactChange | None = None,
-                   copies: dict[int, object] | None = None) -> NativeVersion:
-    """Read native expression values once, preserving no executable owner graph."""
+def prepare_version(index: int, event: Event, *, actor_change: ActorFactChange | None = None) -> NativeVersion:
+    """Normalize executable fields while borrowing passive native containers.
+
+    The result is valid only until the next native mutation. Encode it
+    synchronously before play resumes; retaining callers use detach_version.
+    """
     native_type = NATIVE_WIRE_TYPES.get(type(event), f'{type(event).__module__}.{type(event).__qualname__}')
     rule = EVENT_DETACHMENT.get(native_type)
     coded = rule is not None
@@ -177,15 +190,15 @@ def detach_version(index: int, event: Event, *, actor_change: ActorFactChange | 
     updates.update((name, []) for name in rule.empty)
     if rule.scalar_dc:
         updates['dc'] = event.get_dc()
-    if isinstance(event, DiceRollResultEvent):
+    if rule.empty_context:
         updates['context'] = {}
-    if isinstance(event, DamageRollResultEvent):
+    if rule.damage_shape == 'packets':
         updates['damage_packets'] = [packet.model_copy(update={'damage': packet.damage.model_copy(update={
             'use_register': False, 'context': None, 'damage_bonus': None})}) for packet in event.damage_packets]
-    if isinstance(event, SpellDamageRollResultEvent):
+    elif rule.damage_shape == 'single':
         updates['damage'] = event.damage.model_copy(update={
             'use_register': False, 'context': None, 'damage_bonus': None})
-    if isinstance(event, ActionEvent):
+    if rule.plain_costs:
         updates['costs'] = [BaseCost.model_validate({name: cost.__dict__[name]
             for name in BaseCost.model_fields}) for cost in event.costs]
     if rule.model is type(event):
@@ -195,25 +208,18 @@ def detach_version(index: int, event: Event, *, actor_change: ActorFactChange | 
             if name in rule.model.model_fields} | updates, context=PASSIVE_EVENT_REPLAY)
     body._effective_handler_presentations = event.effective_handler_presentations
     condition = _condition_fact(event)
-    semantic = (event.condition.get_semantic_key()
-        if isinstance(event, (ConditionApplicationEvent, ConditionRemovalEvent)) else None)
+    semantic = event.condition.get_semantic_key() if rule.condition_semantic else None
     parent_index = EventQueue.get_event_index(event.parent_event)
     linked_parent = (EventQueue.get_event_by_uuid(event.parent_event).lineage_uuid
         if parent_index is not None and parent_index < index else None)
-    # Only this detached value crosses threads. Native containers and log entries
-    # may still be extended later in their operation; none are shared with it.
-    return NativeVersion(index=index, native_type=native_type, event=deepcopy(body, copies),
-        linked_parent_lineage=linked_parent,
-        condition=deepcopy(condition, copies), actor_change=deepcopy(actor_change, copies),
+    return NativeVersion(index=index, native_type=native_type, event=body,
+        linked_parent_lineage=linked_parent, condition=condition, actor_change=actor_change,
         condition_semantic=semantic, coded=coded)
 
 
-def detach_interval(start_cursor: int, end_cursor: int,
-                    recorded_changes: Mapping[UUID, ActorFactChange | None], *,
-                    copies: dict[int, object] | None = None) -> tuple[NativeVersion, ...]:
-    # Versions of an operation share immutable snapshots and log subtrees. Copy
-    # each owner once within this handoff, without retaining a cross-batch cache.
-    copies = {} if copies is None else copies
+def prepare_interval(start_cursor: int, end_cursor: int,
+                     recorded_changes: Mapping[UUID, ActorFactChange | None]) -> tuple[NativeVersion, ...]:
+    """Borrow normalized versions for synchronous encoding before any native mutation."""
     versions = []
     for index, event in EventQueue.iter_events_since(start_cursor):
         if index >= end_cursor:
@@ -222,18 +228,41 @@ def detach_interval(start_cursor: int, end_cursor: int,
         if (event.phase is EventPhase.COMPLETION and not event.canceled
                 and actor_fact_owner(event) is not None and change is None):
             raise ValueError(f'Objective event {event.uuid} lacks its capture-owned actor change')
-        versions.append(detach_version(index, event, actor_change=change, copies=copies))
+        versions.append(prepare_version(index, event, actor_change=change))
     return tuple(versions)
 
 
-def write_log_record(destination: BinaryIO, record: LogRecord) -> None:
-    """Called only by the writer; JSON and compression stay off the game loop."""
-    payload = zlib.compress(LOG_RECORD.dump_json(record), level=1)
+def detach_version(index: int, event: Event, *, actor_change: ActorFactChange | None = None,
+                   copies: dict[int, object] | None = None) -> NativeVersion:
+    """Take an independent snapshot for a caller that retains the prepared values."""
+    return deepcopy(prepare_version(index, event, actor_change=actor_change), copies)
+
+
+def detach_interval(start_cursor: int, end_cursor: int,
+                    recorded_changes: Mapping[UUID, ActorFactChange | None], *,
+                    copies: dict[int, object] | None = None) -> tuple[NativeVersion, ...]:
+    """Snapshot an interval, sharing copied subtrees only within this handoff."""
+    return deepcopy(prepare_interval(start_cursor, end_cursor, recorded_changes), copies)
+
+
+def encode_log_record(record: LogRecord) -> bytes:
+    """Freeze all borrowed record values before native play can mutate them."""
+    return LOG_RECORD.dump_json(record)
+
+
+def write_log_bytes(destination: BinaryIO, payload: bytes) -> None:
+    """Compress and frame already encoded bytes without consulting native state."""
+    payload = zlib.compress(payload, level=1)
     if len(payload) > MAX_LOG_FRAME_BYTES:
         raise ValueError('Game log batch exceeds its framing limit')
     destination.write(struct.pack('!I', len(payload)))
     destination.write(payload)
     destination.flush()
+
+
+def write_log_record(destination: BinaryIO, record: LogRecord) -> None:
+    """Encode and write one record synchronously, including replay fixture edits."""
+    write_log_bytes(destination, encode_log_record(record))
 
 
 def read_game_log(path: Path) -> Iterator[LogRecord]:
