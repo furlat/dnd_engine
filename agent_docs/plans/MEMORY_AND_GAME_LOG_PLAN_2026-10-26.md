@@ -1084,3 +1084,54 @@ selector and settlement function together: all 66 complete settlement changes,
 member snapshots, composed views, holder indexes and working cell arrays match.
 The objective log completes. These diagnostic copies are not latency or memory
 qualification. Whole-fixture measurement follows this checkpoint.
+
+
+C11 (`fd9d0fd72e`) completes nine actual-worker base/C9/C11 jobs in
+`contact-selector-worker-cost-2`. Median Fireball is 160.37/162.26/164.22 ms,
+within the base's 24.39 ms spread. Startup is 1,326.86/1,647.72/1,555.04 ms;
+whole-fixture process CPU is 2,345.23/2,770.36/2,717.28 ms. The startup median
+falls by 92.68 ms from C9, but the base gap remains. Process-CPU spreads are
+259.27/260.00/193.01 ms; the smaller C9→C11 CPU difference is not a robust
+whole-fixture win. The first relative-PYTHONPATH invocation fails during import,
+with no workload executed; its artifacts remain separate. No regression is waived.
+
+An unprofiled C11 attribution run measures `begin_projections` at 234.22 ms CPU
+and `initialize_audiences` at 305.96 ms; the previous C9 diagnostic measured
+310.52/369.13 ms. Startup log preparation/submission takes 12.92/60.31 ms and
+initial AI reduction 21.08 ms. These are nested single-run attribution figures,
+not a new timing gate. The remaining projection cost is still the largest
+localized startup addition.
+
+#### Cost iteration 7: omit unchanged contacts from initial-reset recomposition
+
+The actual-input census finds 9,490 object-contact names in initial refreshes,
+of which 6,840 equal the same member's previous value, plus 870 equal entity
+contacts out of 1,530. Ordinary delta rows have no repeated equal values in this
+fixture. An initial reset currently reselects each such contact across all its
+holders even though that member's contribution did not change.
+
+For initial observations with a prior member snapshot only, narrow the entity
+and object invalidation sets to changed/new/deleted contacts. Compare each old
+value with the reset's changed-map value; absent means removed, and changed
+values win if a key is also in the removal set, as the shared fold already does.
+Continue every sensory fold, event, settlement, cell/light update and publication.
+No new state, cache, field, special AI path or changed disclosure rule.
+
+An ignored prototype compares complete states and changes against C11 on all
+66 real Gallery settlements, with identical results and a complete log. Its
+old-first same-input CPU sum is 206.68→105.01 ms; deep copies and injected clocks
+make this attribution evidence, not whole-fixture qualification. Review reset
+removals, repeated values, later changes by another member and original before-
+values, then run the existing composition/replay oracles and full-workload
+comparison. Raw census and prototype records are in `fireball-cost-diagnosis`.
+
+
+Both iteration-7 reviews are clear. Filtering requires the composed view
+captured at settlement entry as well as the prior member, so preloaded members
+still populate a first view. Four explicit reset/handover/preloaded-view cases
+pass against C9 (23 composition tests total); the candidate passes 59 selected
+composition, audience, summon, optical, retirement and replay tests in 15.58
+seconds. Production Gallery differential against the original C9 selector and
+settlement matches all 66 full composed states and changes with a complete log.
+The preceding C11 source is preserved in `candidate-11` for the fresh paired
+comparison. No full-suite, memory or broad timing result is transferred to C12.

@@ -636,6 +636,13 @@ def apply_settlement(current: AudienceComposition, audience: PlayerAudience, obs
             if event.initial:
                 entities.update(before.entities)
                 objects.update(before.objects)
+                # A full refresh can repeat current contacts. Only a changed
+                # member contribution requires recomposing the seat's contact.
+                if before_view is not None:
+                    entities = {identity for identity in entities
+                        if before.entities.get(identity) != event.entity_contacts_changed.get(identity)}
+                    objects = {identity for identity in objects
+                        if before.objects.get(identity) != event.object_contacts_changed.get(identity)}
                 effects.update(before.spatial_effects)
             elif added.width or lost.width:
                 # A member's changed sight changes its rows' visible parts on those cells.

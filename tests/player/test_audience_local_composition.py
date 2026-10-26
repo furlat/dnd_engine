@@ -252,3 +252,41 @@ def test_contact_choice_prefers_sight_then_lower_observer_uuid(contact_kind, rev
     expected = first if first_visual else second
     assert contacts == {SUBJECT: expected}
     assert changed == {SUBJECT: (None, ComposedContact(expected, frozenset({FIRST, SECOND})))}
+
+
+@pytest.mark.parametrize('contact_kind', ['entity', 'object'])
+def test_equal_initial_contact_refresh_keeps_members_and_later_handover(contact_kind):
+    first = PerceivedContact(position=(0, 0), visual=True)
+    second = PerceivedContact(position=(4, 0), visual=False)
+    updated = PerceivedContact(position=(2, 0), visual=True)
+    changed_field = 'entity_contacts_changed' if contact_kind == 'entity' else 'object_contacts_changed'
+    removed_field = 'entity_contacts_removed' if contact_kind == 'entity' else 'object_contacts_removed'
+    current, changes = check([
+        [delta(FIRST, initial=True, **{changed_field: {SUBJECT: first}}),
+         delta(SECOND, initial=True, **{changed_field: {SUBJECT: second}})],
+        delta(FIRST, initial=True, **{changed_field: {SUBJECT: first}, removed_field: {SUBJECT}}),
+        [delta(SECOND, **{changed_field: {SUBJECT: updated}}), delta(FIRST, initial=True)],
+    ])
+    unchanged = changes[1].entities if contact_kind == 'entity' else changes[1].objects
+    handover = changes[2].entities if contact_kind == 'entity' else changes[2].objects
+    contacts = current.view.entities if contact_kind == 'entity' else current.view.objects
+    assert unchanged == {}
+    assert handover == {SUBJECT: (ComposedContact(first, frozenset({FIRST, SECOND})),
+                                 ComposedContact(updated, frozenset({SECOND})))}
+    assert contacts == {SUBJECT: updated}
+
+
+@pytest.mark.parametrize('contact_kind', ['entity', 'object'])
+def test_initial_refresh_composes_preloaded_members_without_a_prior_view(contact_kind):
+    contact = PerceivedContact(position=(0, 0), visual=True)
+    changed_field = 'entity_contacts_changed' if contact_kind == 'entity' else 'object_contacts_changed'
+    reset = delta(FIRST, initial=True, **{changed_field: {SUBJECT: contact}})
+    held = reduce_senses_snapshot(FIRST, None, reset)
+    current = AudienceComposition(perception=AudiencePerception({FIRST: held}))
+    # The first observation creates a view before the preloaded member resets.
+    # The whole settlement nevertheless began without a composed view.
+    events = [delta(SECOND, initial=True), reset]
+    apply_settlement(current, AUDIENCE, FIRST, events)
+    contacts = current.view.entities if contact_kind == 'entity' else current.view.objects
+    assert contacts == {SUBJECT: contact}
+    assert current.view == composed_view(current.perception, FIRST)

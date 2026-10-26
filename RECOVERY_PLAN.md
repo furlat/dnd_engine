@@ -15,11 +15,16 @@ The human stopped the broad C5 timing run after the 400-trap first-refresh regre
 and requested a focused cost-reduction iteration. Preserve the completed qualification
 evidence, profile the actual cost, change one cause, and verify the same workload and
 log/replay correctness before returning to the full matrix.
-The first iteration replaces deep-copy handoff with synchronous encoding and a
-bounded byte queue; compression and I/O stay on the writer thread. Prototype
-comparisons reduce whole-run CPU as well as the stalled request, with Gallery's
-startup increase counted explicitly. The implementation passes 26 focused
-snapshot/failure/replay/archive tests; fresh production cost measurements follow.
+The cost iterations replace deep-copy handoff with synchronous encoding and a
+bounded byte queue, remove duplicate serialization and repeated contact
+composition, and retain compression/I/O on the writer. The measured trap and
+Fireball request-time gaps are within observed variation, but startup and whole-
+fixture CPU remain above base. The next isolated change skips unchanged contact
+contributions during initial resets; its 59 selected tests and all 66 Gallery
+settlement comparisons pass. Corrected Gallery timings use the real worker
+bootstrap; earlier direct-entry whole-fixture timings are diagnostic only.
+The qualification handoff and revised plan record each source and remaining gate.
+C5's full suite and memory results do not qualify these later cost changes.
 No rejected implementation was carried into this branch. The plan records the human's decisions and the remaining decision gates.
 
 The rejected `feature/astra-memorygrowth` work, including its uncommitted

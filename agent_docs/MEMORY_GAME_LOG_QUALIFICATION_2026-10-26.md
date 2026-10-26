@@ -13,7 +13,9 @@ copies remain under `candidate-3` and `candidate-2`; each snapshot has its own
 `.source-revision` marker.
 The trusted base remains `f065ed5b03105bf08ed5873d5053bf1914c02724`.
 C10 (`2e388add483c7aa5d2d7c1230a960fd797cde3c2`) reuses settled contact
-before-values; the next isolated change selects after-values in one pass.
+before-values; C11 (`fd9d0fd72eb68b3c03728f1fec4155a88ddcea0f`) selects
+after-values in one pass. The next isolated change skips recomposition of
+unchanged contacts in initial observer refreshes.
 C9 is `a7ff476beb74020de9dc86c8bcc4af855af913fe`, following C8
 `4e445288e3917878281b65d13c15f65d8c110ec8`, C7
 `afa3bc90b3412ac2629e92ab42fea97dd8420a97` and C6
@@ -208,7 +210,31 @@ observation-order cases for entities and objects pass against C9 first; all 55
 selected composition, audience, summon, optical, retirement and replay tests
 pass on the change. A real Gallery differential against C9's original selector
 and settlement function matches all 66 complete settlement states and changes,
-with a complete game log. Whole-fixture timing of this change is pending.
+with a complete game log. The fresh C11 comparison is now complete.
+
+`contact-selector-worker-cost-2` measures base/C9/C11 at
+160.37/162.26/164.22 ms for Fireball, within base's 24.39 ms spread. Startup is
+1,326.86/1,647.72/1,555.04 ms; process CPU is 2,345.23/2,770.36/2,717.28 ms.
+The startup median falls 92.68 ms from C9, but the gap from base remains. CPU
+spreads are 259.27/260.00/193.01 ms, so the smaller C9→C11 CPU difference is
+not a robust whole-fixture win. An unprofiled C11 attribution run measures
+initial projection at 234.22 ms CPU versus C9's earlier 310.52 ms; this nested,
+single-run diagnostic is not a separate speed gate.
+
+### C12 unchanged initial contacts
+
+The actual-input census finds 6,840 of 9,490 initial object-contact names and
+870 of 1,530 entity-contact names repeating the same member's previous value.
+C12 skips those whole-holder recompositions only during initial resets when
+both the member and the prior composed view exist. It still folds every event,
+cell, light, effect and capability update; ordinary deltas are unchanged.
+
+Both source reviews are clear. Four explicit reset/handover/preloaded-view
+cases pass on C9 first; 59 selected composition, audience, summon, optical,
+retirement and replay tests pass on C12 in 15.58 seconds. The production Gallery
+differential matches all 66 full composed changes and states against C9, and
+the log completes. The prototype's old-first CPU sum of 206.68→105.01 ms is
+attribution evidence only; fresh whole-fixture timing follows this checkpoint.
 
 ## Candidate 5 memory evidence
 
