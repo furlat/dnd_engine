@@ -841,3 +841,30 @@ format and contents are unchanged. A fresh production comparison follows using
 `devtools/performance/logging_cost.py`, whose whole-fixture wall/main-thread/process
 CPU includes setup, play and writer drain. The full matrix remains stopped while
 the human-directed cost iteration proceeds.
+
+The production C5→C6 comparison (`byte-handoff-cost-2`) completes all twelve
+fresh jobs with complete logs. Three-pair medians: trap first refresh
+1,011→255 ms, whole-fixture CPU 4,969→3,705 ms; Gallery Fireball 602→304 ms,
+whole-fixture CPU 4,965→4,456 ms. Gallery startup rises 2,674→3,199 ms and is
+included. These prove improvement against C5, not acceptance against base.
+
+#### Cost iteration 2: select the concrete record serializer
+
+A main-thread-only call census finds 1,142 `encode_event` calls for 571 Fireball
+versions through the `LogRecord` union adapter. The concrete model serializer
+makes 571 calls and emits identical JSON values. Five interleaved in-process
+samples of the same borrowed batch measure median CPU 100→53 ms. The production
+change is to serialize the already-known record model directly. The file format,
+facts, queue ownership and failure behavior stay the same. Evidence and diagnostic
+scripts are under `fireball-cost-diagnosis`; injected diagnostic timings are not
+whole-operation acceptance samples.
+
+A separate same-format fragment prototype measures 26 ms with per-batch identity
+memoization versus 24 ms with additional value-key construction. It is not yet
+production code. Keep it separate from the duplicate-serialization fix so each
+cost reduction has its own evidence and review.
+
+The concrete-model change passes the 16 focused game-log, coverage, replay and
+archive tests in 62.79 seconds (`concrete-codec-focused-corrected.log`). The first
+invocation used the wrong archive-test directory and collected no tests; it is
+retained separately and is not counted. Anti-OOP/ownership review is clear.

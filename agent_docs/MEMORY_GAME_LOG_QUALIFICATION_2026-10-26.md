@@ -12,13 +12,16 @@ census to candidate 2, `86f4639c303f7d07ed3a9d510c6f2fc89eae656f`. Their source
 copies remain under `candidate-3` and `candidate-2`; each snapshot has its own
 `.source-revision` marker.
 The trusted base remains `f065ed5b03105bf08ed5873d5053bf1914c02724`.
+The active cost iteration is C6, `2edb6f5e3843ea7322f0138b2c3b51a67d1badd4`,
+under `candidate-6`. C5 remains the completed functional checkpoint; its full
+suite, memory and parity evidence does not qualify the later C6 implementation.
 
 ## Qualification status
 
 | Gate | Candidate 2 | Candidate 3 | Candidate 4 | Candidate 5 |
 | --- | --- | --- | --- | --- |
 | Fixed-world memory | **Pass**, expanded seat-state census | **Pass**, also includes discovery owners | **Pass**, same expanded census | **Pass**, same expanded census |
-| Full timing matrix | Not qualified | Held; no C3 timing started | Held; no C4 timing started | **Running**; no regression waived |
+| Full timing matrix | Not qualified | Held; no C3 timing started | Held; no C4 timing started | **Stopped by human**; 83/186 metrics failed in the first two completed groups |
 | Full default suite | **Pass**, 7,705 passed / 21 expected failures | **Pass**, 7,705 passed / 21 expected failures | **Pass**, 7,715 passed / 21 expected failures | **Pass**, 7,721 passed / 21 expected failures |
 | Named gameplay/replay parity | **Pass**, named scenarios + 12 log replays + Gallery 24 turns | Orphan change: **pass**, 8 boundaries + both log replays | **Pass**, six pairs + 12 log replays + Gallery 24 turns | **Pass**, six pairs + 12 log replays + Gallery 24 turns |
 | Standalone Gallery memory census | Not qualified separately | **Failed owner audit**: temporary advantage results accumulate | **Failed owner audit**: 26 inline results/debits remain | **Pass** for the 24-turn fixture and sampled owners |
@@ -34,6 +37,72 @@ This is an implementation checkpoint, not acceptance of the remaining stages.
 Candidate 1's apparent memory pass is superseded because its census omitted
 player-state caches. Its first non-Gallery timing run failed 166 of 306 measured
 metrics; those results remain recorded and are not waived by the changes here.
+
+## Active cost iteration and stopped timing run
+
+The human stopped the broad C5 run after the six-faction/400-trap first refresh
+took 1,030 ms against 234 ms at the trusted base. Its completed hidden-knowledge
+and hidden-object groups failed 43/86 and 40/100 metrics respectively. All twelve
+jobs completed functionally; that does not make their timings pass. The partial
+artifacts remain under `.runtime/memory-game-log/qualification-other-5`. The
+launcher and active child were stopped before any Gallery timing job began.
+Unfinished groups supply no qualification, and no regression has been waived.
+
+The approved work now follows profile → targeted change → exact-workload
+measurement → log/replay correctness. The isolated trap diagnosis found startup
+JSON serialization contending with the first refresh: about 644 ms serialization
+versus 18 ms compression for roughly 6,440 versions / 13 MB JSON. Waiting for
+that writer was diagnostic only; its excluded wait is not a speed improvement.
+Evidence is under `trap-refresh-diagnosis`.
+
+Three interleaved prototype pairs replaced deep-copy handoff with synchronous
+encoding and a bounded byte queue. Trap refresh medians fell 1,058→251 ms;
+whole setup/play/drain CPU fell 4,106→2,932 ms and wall time 3,974→3,000 ms.
+Gallery Fireball fell 736→348 ms and whole-run CPU 5,718→5,059 ms, while Gallery
+startup rose 3,113→3,619 ms. That startup cost is included in the whole-run
+comparison. These are prototype observations, not production qualification or
+an accepted comparison against the trusted base.
+
+C6 implements synchronous encoding before native execution or retirement
+resumes; the writer retains bytes and scalar metadata and performs compression
+and I/O. Both source reviews are clear. The focused codec/writer/replay/transport/
+archive run passed 26 tests in 95.45 seconds, covering snapshot isolation,
+queue overflow, encoding failure and replay after native registry reset.
+C6 has no completed broad source qualification.
+
+The fresh production comparison in `byte-handoff-cost-2/status.json` has now
+completed all twelve jobs with exit 0: three interleaved C5/C6 pairs for traps
+and three for Gallery Fireball. All twelve result files report complete logs,
+no writer failure and no lost batch. `devtools/performance/logging_cost.py`
+records whole-fixture wall, main-thread CPU and process CPU, including setup,
+play and writer drain; imports are excluded. Its `comparison.json` records the
+following medians in milliseconds:
+
+| Measured cost | C5 | C6 |
+| --- | ---: | ---: |
+| Traps first refresh | 1,011.44 | 254.69 |
+| Traps first refresh including logging handoff | 1,018.87 | 258.17 |
+| Traps logging setup | 660.96 | 298.98 |
+| Traps whole-fixture process CPU / main-thread CPU | 4,969.32 / 4,275.19 | 3,705.37 / 3,673.95 |
+| Traps whole-fixture wall time | 4,930.07 | 3,796.14 |
+| Gallery Fireball operation | 601.76 | 304.14 |
+| Gallery Fireball logging portion | 59.25 | 139.89 |
+| Gallery startup | 2,674.33 | 3,199.41 |
+| Gallery whole-fixture process CPU / main-thread CPU | 4,965.32 / 3,945.35 | 4,456.09 / 4,404.59 |
+| Gallery whole-fixture wall time | 4,969.12 | 4,548.11 |
+
+This establishes improvement against C5 for these two fixtures, with Gallery's
+higher startup, main-thread CPU and synchronous logging cost counted explicitly.
+It does not establish no regression against the trusted base. The next focused
+step is profiling residual C6 Fireball cost against that base. The earlier
+`byte-handoff-cost-1` launch exited 2 before the tool export was ready and supplies
+no valid measurement.
+
+The broad matrix remains stopped while measured cost fixes are assessed. The
+Gallery EndTurn/EndRound tooling correction must also complete its real paired
+functional probes before those timing lanes run: the measured block must include
+every automatic Advance through the next external input. Source review and
+lightweight aggregation checks alone do not qualify that unrun gate.
 
 ## Candidate 5 memory evidence
 
@@ -115,8 +184,8 @@ completed native turn starts and 1,458,763 bytes for the header/startup. Includi
 that startup cost, the objective file averages 221,387.74 bytes per native turn
 or 1,605,061.125 bytes (1.53 MiB) per requested human turn. External player spools
 and filesystem allocation are excluded; this is not a marginal per-turn or
-latency estimate. C5's default suite and parity have since completed; final timing
-remains in progress.
+latency estimate. C5's default suite and parity completed; the broad timing run
+was subsequently stopped for the cost iteration above.
 
 C5's default suite passed 7,721 tests with 21 expected failures and one existing
 fixture warning in 1,124.06 seconds (`default-suite-candidate-5/pytest.log`). All
@@ -397,7 +466,7 @@ keeps the existing iteration-start upper bound and introduces no history copy.
 Independent review found no contract change for serialized native operations;
 the focused positive-history checks passed 9 tests before the candidate freeze.
 
-The final timing harness now gates complete external steps: Choices/Preview/
+The acceptance and spool timing tools gate complete external steps: Choices/Preview/
 Command plus every automatic Advance until external input returns, and EndTurn
 through that same boundary for spool exchanges. Acceptance requests 100 complete
 steps and retains at least 100 raw exchanges. Ordered semantic signatures and
@@ -429,9 +498,10 @@ mismatch are in `harness-block-proof/functional-proof.json`.
 Candidates 2, 4 and 5 have completed their default suites and named/Gallery parity.
 Candidates 3, 4 and 5 pass their fixed-world soaks; C3 and C4's separate Gallery
 owner audits failed for the recorded causes. C5 passes its standalone Gallery
-owner proof. The reviewed `qualification-5-ready` marker released the serial
-timing queue: tail checks, 60 non-Gallery jobs, then 732 Gallery sample jobs.
-Timing remains in progress and is not accepted until all lane comparisons pass;
-no regression or noncomparable workload has been waived. Results stay tied to
-their actual source.
-Failed gates remain open until resolved or explicitly waived by the human.
+owner proof. Its partial timing failure remains open. Current work is the
+human-directed C6 cost iteration, with focused correctness evidence and the
+twelve completed targeted comparison jobs showing improvement against C5.
+Residual Fireball cost against the trusted base is the next profiling target.
+No broad matrix is running, and C5's functional results are not transferred to C6.
+Results stay tied to their actual source; failed or noncomparable gates remain
+open until resolved or explicitly waived by the human.

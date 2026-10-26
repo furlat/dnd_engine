@@ -247,7 +247,9 @@ def detach_interval(start_cursor: int, end_cursor: int,
 
 def encode_log_record(record: LogRecord) -> bytes:
     """Freeze all borrowed record values before native play can mutate them."""
-    return LOG_RECORD.dump_json(record)
+    # The concrete model is already known. The union serializer retries a batch
+    # and runs its event serializers twice; the model emits the same JSON once.
+    return record.model_dump_json().encode('utf-8')
 
 
 def write_log_bytes(destination: BinaryIO, payload: bytes) -> None:
