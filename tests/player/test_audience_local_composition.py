@@ -14,7 +14,7 @@ from dnd.player.audience import (
     AudienceComposition, AudiencePerception, ComposedContact, ComposedEffect, PlayerAudience, apply_settlement, composed_view,
 )
 from dnd.types.cells import value_at
-from dnd.types.senses import PerceivedContact, PerceivedSpatialEffect
+from dnd.types.senses import PerceivedContact, PerceivedLightSource, PerceivedSpatialEffect
 from dnd.types.world import LightLevel
 from tests.sensory_cells import cells, packed_cells
 
@@ -289,4 +289,35 @@ def test_initial_refresh_composes_preloaded_members_without_a_prior_view(contact
     apply_settlement(current, AUDIENCE, FIRST, events)
     contacts = current.view.entities if contact_kind == 'entity' else current.view.objects
     assert contacts == {SUBJECT: contact}
+    assert current.view == composed_view(current.perception, FIRST)
+
+
+@pytest.mark.parametrize('case', ['last_source', 'older_source', 'last_removal', 'repeated_reset'])
+def test_initial_light_resets_keep_existing_revision_results(case):
+    old = PerceivedLightSource(source_uuid=EFFECT, revision=1, position=(0, 0),
+        base_height_steps=0, bright_radius_feet=10, dim_radius_feet=10, very_bright_radius_feet=0)
+    moved = old.model_copy(update={'revision': 2, 'position': (2, 0)})
+    first = ({'light_sources_changed': {EFFECT: moved}}
+        if case in ('last_source', 'repeated_reset') else {'light_sources_removed': {EFFECT: 3}})
+    second = ({'light_sources_changed': {EFFECT: old}} if case == 'older_source' else
+              {'light_sources_removed': {EFFECT: 3}} if case == 'repeated_reset' else {})
+    current = AudienceComposition()
+    apply_settlement(current, AUDIENCE, FIRST,
+        [delta(FIRST, initial=True, **first), delta(SECOND, initial=True, **second)])
+    resets = (FIRST, SECOND, FIRST) if case == 'repeated_reset' else (FIRST,)
+    apply_settlement(current, AUDIENCE, FIRST, [delta(member, initial=True) for member in resets])
+    assert current.view.light_sources == ({EFFECT: old} if case == 'older_source' else {})
+    # Preserve the existing initial-reset boundary: it does not erase a composed
+    # removal when no member or visible source still names that identity.
+    assert current.view.light_source_removals == (
+        {EFFECT: 3} if case in ('last_removal', 'repeated_reset') else {})
+
+
+def test_first_view_includes_preloaded_other_members_light_sources():
+    light = PerceivedLightSource(source_uuid=EFFECT, revision=1, position=(0, 0),
+        base_height_steps=0, bright_radius_feet=10, dim_radius_feet=10, very_bright_radius_feet=0)
+    held = reduce_senses_snapshot(FIRST, None, delta(FIRST, initial=True, light_sources_changed={EFFECT: light}))
+    current = AudienceComposition(perception=AudiencePerception({FIRST: held}))
+    apply_settlement(current, AUDIENCE, FIRST, [delta(SECOND, initial=True)])
+    assert current.view.light_sources == {EFFECT: light}
     assert current.view == composed_view(current.perception, FIRST)

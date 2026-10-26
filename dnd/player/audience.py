@@ -596,6 +596,7 @@ def apply_settlement(current: AudienceComposition, audience: PlayerAudience, obs
     object_names: dict[UUID, ComposedContact | None] = {}
     effect_names: dict[UUID, ComposedEffect | None] = {}
     light_names: set[UUID] = set()
+    reset_lights: set[UUID] = set()
     retired: dict[UUID, set[Position]] = {}
     initial = any(event.initial for event in events)
     for observer in removed:
@@ -623,6 +624,8 @@ def apply_settlement(current: AudienceComposition, audience: PlayerAudience, obs
             raise ValueError("Sensory observation does not belong to this audience")
         observer = event.observer_uuid
         before = perception.members.get(observer)
+        if event.initial and before is not None:
+            reset_lights.update(before.light_sources, before.light_source_removals)
         prepared = prepare_sensory_delta(observer, before, event)
         added, lost = event.visible_cells_added, event.visible_cells_removed
         # The box of the cells this observation can change for its own member, and so in the view.
@@ -709,9 +712,12 @@ def apply_settlement(current: AudienceComposition, audience: PlayerAudience, obs
         if after_effect != effect_names[identity]:
             effect_changes[identity] = effect_names[identity], after_effect
     if initial:
-        light_names.update(identity for senses in perception.members.values()
-                           for identity in (*senses.light_sources, *senses.light_source_removals))
-        light_names.update(view.light_sources)
+        initial_lights = {identity for senses in perception.members.values()
+                          for identity in (*senses.light_sources, *senses.light_source_removals)}
+        initial_lights.update(view.light_sources)
+        # Preserve the original sweep's coverage, including removal revisions;
+        # unchanged members do not require the same source to be merged again.
+        light_names.update(initial_lights if before_view is None else initial_lights & reset_lights)
     lights, removals = (update_light_sources(perception, light_names, view.light_sources, view.light_source_removals)
                         if light_names else (view.light_sources, view.light_source_removals))
     light_changes = {identity: (held, lights.get(identity)) for identity in sorted(light_names, key=str)

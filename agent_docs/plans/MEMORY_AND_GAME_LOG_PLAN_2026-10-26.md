@@ -1076,7 +1076,7 @@ closing the startup/CPU gate or qualifying the rest of the matrix.
 
 
 Iteration 6 implementation and both source reviews are complete. Eight explicit
-entity/object, sight-priority, UUID-tie and observation-order cases first pass
+entity/object, sight-priority, UUID-tie and observation-order cases also pass
 against C9's original selector (19 composition tests total). The candidate then
 passes all 55 selected composition, audience, summon, optical, retirement and
 replay tests in 15.80 seconds. A real Gallery differential loads C9's original
@@ -1135,3 +1135,49 @@ seconds. Production Gallery differential against the original C9 selector and
 settlement matches all 66 full composed states and changes with a complete log.
 The preceding C11 source is preserved in `candidate-11` for the fresh paired
 comparison. No full-suite, memory or broad timing result is transferred to C12.
+
+
+C12 (`a647b04dde`) completes all nine actual-worker jobs in
+`unchanged-contact-worker-cost`. Base/C11/C12 Fireball medians are
+165.42/157.54/157.90 ms; startup is 1,304.76/1,496.39/1,423.75 ms and whole-
+fixture process CPU is 2,376.71/2,573.95/2,519.57 ms. C12 reduces startup
+72.64 ms from C11 while leaving the operation unchanged. The remaining base
+regressions are 118.99 ms startup and 142.86 ms CPU (about 6%); they exceed
+base/C12 spreads of 89.25/27.75 ms and 81.15/79.36 ms respectively. Both remain
+failed and unwaived. This does not qualify the other timing lanes.
+
+#### Cost iteration 8: avoid merging untouched lights during initial refresh
+
+The remaining projection profile contains repeated light-source merging. Every
+initial observation currently adds all known light identities to the merge set,
+even when only one member reset and other sources have identical contributors.
+An ignored actual-input prototype avoids that work, but review finds a changed
+edge: clearing a last removal-only entry that the old global sweep leaves behind.
+It is not adopted merely because this Gallery fixture matches.
+
+A narrower variant retains exactly the old global initial coverage: final
+member source/removal keys plus the prior view's light-source keys. Ordinary
+event and departed-member names remain unfiltered. With an existing prior view,
+add only the intersection of that global set and the old source/removal keys
+of members reset in this settlement. With no prior view, add the entire old
+global set. This preserves the old removal-only edge and source arbitration;
+all changed inputs still run through the existing merger. It adds only a local
+set, with no new owner, format, field or disclosure behavior.
+
+Both reviewers prove the omitted identities have unchanged contributors,
+revisions and merge order. The narrower prototype matches all 66 actual Gallery
+settlement changes and full states, with a complete log; old-first CPU sums are
+102.38→87.22 ms, diagnostic only. Before adoption, exercise source disappearance,
+lower-revision fallback, repeated resets, the known removal-only edge and first-
+view initialization against the old implementation. Then run the related replay
+checks and whole workload. The broad matrix remains stopped.
+
+
+C13 implements only that narrowed initial-light invalidation. All five explicit
+edge contracts pass on unchanged C12 first (28 composition tests). The candidate
+passes 64 selected composition, audience, summon, optical, retirement and replay
+tests in 16.68 seconds. Both final source reviews are clear. The production
+Gallery differential matches all 66 complete states and changes against C9's
+original selector/settlement, with a complete objective log. Fresh direct-base
+measurements of both the 400-trap and Fireball fixtures follow this checkpoint;
+no broad performance or later-source functional qualification is inferred.

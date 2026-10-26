@@ -14,8 +14,9 @@ copies remain under `candidate-3` and `candidate-2`; each snapshot has its own
 The trusted base remains `f065ed5b03105bf08ed5873d5053bf1914c02724`.
 C10 (`2e388add483c7aa5d2d7c1230a960fd797cde3c2`) reuses settled contact
 before-values; C11 (`fd9d0fd72eb68b3c03728f1fec4155a88ddcea0f`) selects
-after-values in one pass. The next isolated change skips recomposition of
-unchanged contacts in initial observer refreshes.
+after-values in one pass. C12 (`a647b04dde`) skips recomposition of unchanged contacts in initial
+observer refreshes. C13 narrows repeated light-source merging while preserving
+the existing reset behavior.
 C9 is `a7ff476beb74020de9dc86c8bcc4af855af913fe`, following C8
 `4e445288e3917878281b65d13c15f65d8c110ec8`, C7
 `afa3bc90b3412ac2629e92ab42fea97dd8420a97` and C6
@@ -230,11 +231,31 @@ both the member and the prior composed view exist. It still folds every event,
 cell, light, effect and capability update; ordinary deltas are unchanged.
 
 Both source reviews are clear. Four explicit reset/handover/preloaded-view
-cases pass on C9 first; 59 selected composition, audience, summon, optical,
+cases also pass on C9; 59 selected composition, audience, summon, optical,
 retirement and replay tests pass on C12 in 15.58 seconds. The production Gallery
 differential matches all 66 full composed changes and states against C9, and
 the log completes. The prototype's old-first CPU sum of 206.68→105.01 ms is
-attribution evidence only; fresh whole-fixture timing follows this checkpoint.
+attribution evidence only. The completed nine-job base/C11/C12 comparison in
+`unchanged-contact-worker-cost` measures Fireball at 165.42/157.54/157.90 ms,
+startup at 1,304.76/1,496.39/1,423.75 ms and process CPU at
+2,376.71/2,573.95/2,519.57 ms. C12 saves 72.64 ms startup versus C11. The remaining
+base gaps, 118.99 ms startup and 142.86 ms process CPU (about 6%), exceed their
+observed spreads and remain failed/unwaived.
+
+### C13 initial light invalidation
+
+Initial observer resets also caused all known light identities to run through
+the full member merger. C13 retains the exact old global coverage and ordinary
+event/departure names, but skips merging sources unaffected by resetting members.
+The first view still uses the full sweep. A preliminary prototype changed a
+removal-only edge and was rejected; the adopted intersection preserves it.
+
+Five explicit source-removal, revision-fallback, repeated-reset, removal-only and
+preloaded-first-view cases pass unchanged C12 first. The candidate passes 64
+selected tests in 16.68 seconds, both final reviews, and a production Gallery
+differential of all 66 full states/changes against C9, with a complete objective
+log. The narrowed prototype's 102.38→87.22 ms settlement CPU sum is attribution
+only. Direct-base trap and Fireball measurements follow this checkpoint.
 
 ## Candidate 5 memory evidence
 
