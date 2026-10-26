@@ -9,7 +9,7 @@ Stages 2b–6 have implementation and focused tests; full qualification is in pr
 Candidate 2 passes the expanded 50-round memory gate after the human-approved spatial-description release/resend change.
 Candidate 2 passes named and 24-turn Gallery parity and the full default suite (7,705 passed, 21 expected failures).
 Candidate 3, `f20a2382c4`, includes the reviewed orphan-seat discovery-cache cleanup and passes the expanded fixed-world soak.
-Its standalone Gallery run removes the large history growth but exposes a remaining temporary AdvantageModifier registration leak during fear evaluation. Candidate 4 passes its fixed-world soak, and the larger named census found additional inline attack/reaction and spell-slot-restoration owners. Their focused fixes and corrected whole-turn timing harness are being completed for the next candidate. No overall memory/performance acceptance is claimed.
+Its standalone Gallery run removes the large history growth but exposes a remaining temporary AdvantageModifier registration leak during fear evaluation. Candidate 5 (`ab0dae9c1a`) includes the reviewed inline attack/reaction and spell-slot-restoration ownership fixes plus complete-block timing tooling. It passes the expanded fixed-world soak, standalone Gallery ownership census, all named/Gallery parity and replay checks, and the full default suite (7,721 passed, 21 expected failures). Final paired timing is running; performance acceptance remains open.
 The first paired timing candidate also fails; no regression has been waived.
 No rejected implementation was carried into this branch. The plan records the human's decisions and the remaining decision gates.
 

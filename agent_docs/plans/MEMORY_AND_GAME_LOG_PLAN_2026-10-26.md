@@ -3,7 +3,8 @@
 Date: 2026-10-26.
 Status: stage 0 complete. Baseline and shadow measurements are recorded; integrated qualification is in progress.
 Stages 2b–6 have implementation and focused behavior evidence; full qualification is in progress.
-Later stages are not qualified: full parity, memory, timing and default-suite gates remain open.
+Candidate 5 passes the full parity, memory and default-suite gates. Later stages
+remain unqualified until final paired timing passes or the human explicitly waives a regression.
 Baseline processes use an isolated trusted-base copy, so implementation cannot alter their production source.
 - The second revision followed the anti-slop and anti-OOP reviews.
 - The third revision (26 Oct) closes the five gaps from Codex's review in the simplest form that works:
@@ -414,8 +415,10 @@ Also decided by the human during implementation on 26 October:
 10. The AI requests the same player Preview call for AoE affected-target scoring, including friendly-fire checks. Include that cost in decision timings.
 11. Release spatial-effect descriptions once the seat no longer perceives or remembers the effect, and resend the existing description on re-entry. The human approved this after the expanded census exposed retained descriptions of undisclosed expirations. No new wire fields or client edits.
 
+Stage 2a's only additional policy input was AoE affected-target scoring, resolved
+by decision 10. No further unresolved policy input was found.
+
 Still open:
-- Each policy input that `PlayerChoices` lacks, as listed by stage 2a.
 - Waiving any lane the timing gate fails. The known candidate is the AI caster step.
 
 ## 7. Not in this plan
@@ -700,3 +703,68 @@ C4's six named retirement pairs and twelve empty-registry log replays also pass.
 Gallery parity pair and full suite are still finishing; the final timing launcher was stopped before
 starting any timed job. The corrected diagnostic tooling and all remaining ownership changes will
 be frozen together for candidate 5.
+
+### Candidate 5 qualification in progress
+
+The remaining eight inline reading suppliers, exact Font debit release and reviewed complete-block
+timing tooling are committed at `ab0dae9c1a3f7bc333b4d46efa35029d3718e623`, frozen as
+`.runtime/memory-game-log/candidate-5`. Baseline tooling changes are backed up and documented in
+`harness-block-proof/baseline-harness-provenance.json`; trusted production remains unchanged.
+Four functional probes complete, and aggregate timings exactly sum their recorded raw exchanges.
+The mixed acceptance probe genuinely differs at the second episode's first actor, and is explicitly
+non-comparable; it supplies no passing timing evidence. Spool blocks remain comparable despite the
+new deferred boundaries (4 versus 6 advances in the sampled automatic block).
+
+C5's expanded fixed-world soak **passes**: 5+50 rounds, 44 matching-phase comparisons, stable world
+and owner counts, zero stale indexes, pending lineages or discovery/log/spool failures. Slope is
+0.0019535310614724405 MiB/round, traced live bytes 1,291,274→1,391,849. Its physical 518-record log
+carries the exact C5 revision and complete end cursor 8,412, with 2,731,701 bytes. Raw and independent
+evidence are under `soak-qualification-5`. The same drained direct-worker/synchronous-spool scope
+applies. Standalone Gallery will check actual UUID ownership, not merely matching names; broad
+suite, parity and final paired timing remain open. The timing launcher requires an explicit reviewed
+gate-release marker and will propagate failed or non-comparable lanes into its final status.
+
+The complete C4 default suite finished successfully: **7,715 passed, 21 expected failures**, one
+existing `VersionRows` fixture warning; 1,230.35 seconds. Raw/JUnit/provenance files are under
+`default-suite-candidate-4`. C5's subsequent inline/Font changes remain tied to their own pending
+full-suite run, not silently covered by this result.
+
+C5's standalone Gallery24 run now completes with traced live bytes
+188,128,096→183,279,961 (−4.62 MiB), against the trusted fixture's +682.80 MiB.
+RSS rises 537.77→703.47 MiB, with a sampled peak of 705.42 MiB; traced live memory
+and process RSS are distinct measurements. Final event and combat-log buffers
+are empty. All seven samples have zero registered modifier or handler UUIDs
+without live owners; queue indexes, pending lineages and discovery owners also
+have no residue. The additional 76 value graphs match exactly 43 then 33 tiles
+edited by Ice Storm and retained by those tiles. This changing-world diagnostic
+does not replace the fixed-world soak, and its fresh identities do not supply
+cross-candidate gameplay parity. The writer was active, not drained at sampling.
+
+The complete C5 objective log contains 975 batches / 977 physical records and
+38,521,467 bytes. It records 174 distinct completed native turn starts during
+24 human turns: 221,387.74 bytes per native turn, or 1,605,061.125 bytes per human
+turn, including the 1,458,763-byte header/startup. External spools and filesystem
+allocation are separate. Evidence is under `diagnostics-qualification-5` and
+`disk-per-turn-candidate-5.json`; no latency inference is made from this run.
+The six named retirement pairs and all twelve disk-only replays pass on C5;
+the Gallery parity pair and complete default suite are still finishing.
+
+Querying `protocol_identity()` from frozen C5 again returns the trusted base's
+protocol 1 / schema 20 / digest recorded above. The base-to-current diff for SDK
+files and `server/protocol.py` is empty. Final timing remains pending, and no
+regression has been waived.
+
+C5's final functional gates now **pass**. The full default suite completes with
+**7,721 passed, 21 expected failures**, one existing `VersionRows` fixture warning,
+exit 0, in 1,124.06 pytest seconds. The final Gallery24 retirement-off/on pair
+has identical native events/logs and byte-identical published updates across
+1,119 report rows. Both objective logs have 970 batches and complete endings,
+at 42,603,857 / 42,593,366 bytes. All 22 parity jobs, including the six named
+pairs and twelve empty-native-registry replays, finish successfully.
+
+The reviewed release marker `qualification-5-ready` starts final timing on the
+unchanged C5 snapshot, serially: the retirement-off history-tail check, 60 paired
+non-Gallery jobs and 732 Gallery jobs covering all 31 cases in both seat and AI
+modes (AI-decision/off is inapplicable). `qualification-final-5-status.json`
+records progress and preserves failures. Timing acceptance remains open; no
+regression or non-comparable workload has been waived.
