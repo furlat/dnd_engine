@@ -1181,3 +1181,79 @@ Gallery differential matches all 66 complete states and changes against C9's
 original selector/settlement, with a complete objective log. Fresh direct-base
 measurements of both the 400-trap and Fireball fixtures follow this checkpoint;
 no broad performance or later-source functional qualification is inferred.
+
+
+### Latest direct-base cost evidence and next residuals
+
+C13 is `ff90c6526763cf70d834d759f65c5e7a85dc07be`. All twelve fresh direct-base
+jobs in `current-cost-base-check` complete successfully, three interleaved pairs
+for each original failing fixture. Medians in milliseconds:
+
+| Cost | Trusted base | C13 | Base / C13 spread |
+| --- | ---: | ---: | ---: |
+| Gallery Fireball operation | 157.97 | 155.31 | 3.85 / 6.37 |
+| Gallery startup | 1,312.07 | 1,440.26 | 74.24 / 34.90 |
+| Gallery whole-fixture process CPU | 2,348.33 | 2,526.05 | 85.66 / 49.02 |
+| 400-trap first refresh, including candidate log handoff | 190.16 | 197.83 | 8.32 / 11.27 |
+| 400-trap whole-fixture process CPU | 2,860.49 | 3,106.24 | 45.21 / 103.71 |
+
+The two request-time gaps are within measured variation. Gallery startup and
+both whole-fixture CPU gaps still exceed it; they are not waived. C13's native
+trap refresh alone is 196.32 ms; the gate above includes the logging handoff.
+Whole-fixture clocks include setup and drain. The earlier different absolute
+base timings remain historical; only fresh pairs are compared here. The broad
+matrix remains stopped, and C5 functional qualification is not transferred.
+
+Review of the stopped C5 artifacts verifies that summon-control finished its
+six base/candidate jobs before the stop, adding 32/88 failed metrics to the
+historical first-two-group 83/186 snapshot. All 54 candidate objective files have
+C5 headers and complete endings. The raw reports' `git_commit` inherited the
+parent checkout and is not their snapshot provenance: source paths, the earlier
+trusted-base provenance and C5 log headers establish it. This is additional
+historical failure evidence, not current performance qualification.
+
+A single fresh diagnostic pair in `residual-cost-c13` checks the largest other
+historical failures before choosing further work:
+
+- 200 concealed keys / one faction: first refresh 71.55 ms base versus 72.14 ms
+  C13 including logging; both finish with 702 perceived objects. The old large
+  stall is absent in this pair, with no new spread/acceptance claim.
+- Hostile Fey complete turn: 90.75→107.86 ms, all three/four Advances included.
+  Both have 42 sensory events; 219/229 versions reflect the deferred boundary.
+- Multiple summons, repeated movement: 18.86→24.84 and 19.25→26.07 ms. Each has
+  the same 61 versions, two movement steps, 18 sensory events, six updated
+  observers and one public record. Both keep two summons, six native actors
+  and four controlled/observing party members. Candidate logs are complete.
+
+A nested CPU attribution pair (`summon-components-c13-*`) wraps only those
+actual dispatches under the existing runner's collection policy. Across three
+summon moves, capture takes 10.97→15.79 ms CPU; C13 log preparation/recording
+and retirement takes another 6.48 ms, including 3.98 ms encoding/submission,
+1.55 ms preparation and 0.71 ms retirement. For the complete Fey turn, capture
+is 9.77→17.85 ms and recording/retirement 8.08 ms. These nested figures must not
+be summed twice. AI reduction itself is only 0.92 ms across the three moves and
+1.31 ms across the Fey turn; most added capture CPU is in seat projection.
+The baseline probe imports the frozen base via absolute PYTHONPATH and reports
+that source path, but its cwd is the parent checkout; this injected run is
+attribution only, not a qualified timing sample. The next target is shared seat
+publication inside these complete operations, with logging and retirement costs
+kept visible. No further production change is justified without that profile.
+
+
+The remaining Fey/movement measurements now include three fresh interleaved
+pairs (`residual-cost-c13` plus `residual-cost-c13-confirmation`). Fey's complete
+turn is 90.75 ms at base versus 112.80 ms at C13; spreads are 7.68/8.35 ms.
+Initial summon movement is 18.84→24.74 ms; the two repeated moves are
+19.26→25.66 and 19.28→27.64 ms, with spreads no larger than 1.61 ms. All workload
+counts, complete-turn sums and current log-completeness checks pass. These
+remaining timing regressions are confirmed, not waived.
+
+The targeted projection profiles show the ordinary event/seat walk rather than
+another large duplicated projector. A further ignored startup-cache prototype
+avoids 400 retained-body constructions (1,035→635) with identical interval
+values, but saves only 5.15 ms in its injected same-input run. It is not adopted;
+there is no additional production cache or capture change. Source remains C13.
+The next authorized batch repeats the full default suite, fixed-world soak,
+standalone Gallery owner census, named/Gallery parity and disk replay on one
+stable C13 source copy. Passing those checks will not clear timing or release
+the stopped broad timing matrix.

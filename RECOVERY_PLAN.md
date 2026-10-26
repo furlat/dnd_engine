@@ -19,9 +19,11 @@ The cost iterations replace deep-copy handoff with synchronous encoding and a
 bounded byte queue, remove duplicate serialization and repeated contact
 composition, and retain compression/I/O on the writer. The measured trap and
 Fireball request-time gaps are within observed variation, but startup and whole-
-fixture CPU remain above base. The next isolated change skips unchanged contact
-contributions during initial resets; its 59 selected tests and all 66 Gallery
-settlement comparisons pass. Corrected Gallery timings use the real worker
+fixture CPU remain above base. C13 skips unchanged contact contributions and untouched light merges during
+initial resets; its 64 selected tests and all 66 Gallery settlement comparisons
+pass. Fresh direct-base pairs recover the trap and Fireball request timings;
+startup/whole CPU remain slower, and smaller Fey/movement residuals are being
+attributed to seat publication and logging. Corrected Gallery timings use the real worker
 bootstrap; earlier direct-entry whole-fixture timings are diagnostic only.
 The qualification handoff and revised plan record each source and remaining gate.
 C5's full suite and memory results do not qualify these later cost changes.
