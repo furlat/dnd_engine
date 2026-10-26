@@ -1,0 +1,420 @@
+# One view for everyone, memory that does not grow, and the game on disk
+
+Date: 2026-10-26.
+Status: stage 0 complete on 26 October. Stages 1–7 have not started.
+- The second revision followed the anti-slop and anti-OOP reviews.
+- The third revision (26 Oct) closes the five gaps from Codex's review in the simplest form that works:
+  - the AI folds its updates immediately;
+  - the summon set is pruned with retirement;
+  - the spool write stays where it is unless it measures slow;
+  - the game log gets boundary and end records;
+  - replay is checked on game state, not on packet bytes.
+- The fourth revision (26 Oct) records the human's decisions (§6). The main one: a summon that loses control gets a dynamically spawned AI of its own.
+
+This plan replaces the rejected [Astra plan](ASTRA_MEMORY_GROWTH_PLAN_2026-10-25.md); see the [post-mortem](../ASTRA_MEMORY_GROWTH_POSTMORTEM_2026-10-26.md).
+
+- Stage 0 created `codex/memory-and-game-log` from `f065ed5b03`, the last trusted commit. All code references are to that base.
+- The rejected branch is reference material only. It is never merged, and none of its code is copied in without fresh review.
+- Its current source and cleanup were preserved in `f70cd8c213`, tagged `archive/astra-memorygrowth-rejected`, before switching branches. The fresh branch's first checkpoint contains documents only: this plan, the post-mortem, measurements, census, ledger, historical Astra plan, recovery entry and the existing Triskelion documents. Production code and tests remain at the trusted base.
+
+## 1. What the human asked for, in order
+
+1. **The AI consumes the same facts, through the same reducer, as a player seat** (the human, Codex).
+   - A summon has no AI start of its own: it joins its controller as another unit.
+   - A summon that loses control never joins another faction's AI. It gets a dynamically spawned AI of its own.
+2. **Memory does not grow per round.**
+3. **The game is saved to disk asynchronously, without blocking play,** and is fully replayable for debugging and AI training.
+   - The objective record alone is enough only if every view can be recomputed from it.
+   - Otherwise both are saved, if the disk pressure is acceptable.
+4. **Reconnect is served from disk.**
+5. **No time regressions,** and conditions and gameplay unchanged.
+
+## 2. Findings
+
+### 2.1 The AI and the seats see the world through different code
+
+**Seats**
+- Engine events → capture (`dnd/player/capture.py`) → `SessionProjection` (`projection.py`) → seat facts (`audience.py`, `facts.py`) → packets.
+- The reference reducer (`reduction.py`, `world_reduction.py`) folds the packets into a `PlayerState`.
+- The action menu is `PlayerChoices`, built from the live engine by `get_available_actions` (`session.py:325-345`). Only a seat whose actor owns the current EXTERNAL turn may ask for it (`_current_player`, `session.py:307-322`).
+
+**The native AI**
+- Raw `EventQueue` versions → `AIKnowledge` (`dnd/ai/runtime/knowledge_system.py`, `knowledge_reduction.py`, `world_projection.py`) → its own observation types (`dnd/ai/contracts/observation.py`) → `SubjectiveWorldState` (single entry: `state_projection.py:92-118`).
+- Its action menu is a decision epoch built from the same `get_available_actions` call, plus `action_semantics.py` (1,969 lines) (`decision_epoch.py:128-168`). The basic policy chooses from `current_epoch.affordances` (`basic.py:340-358, 408-420`).
+
+**What the AI reads, against the seat facts**
+- **Present in the seat:** name, uuid, normal/temporary/max HP, faction, life state, last position, the active actor.
+- **Derivable from the seat:**
+  - total HP;
+  - dead;
+  - controlled, from the audience;
+  - condition names and semantic keys;
+  - visible/remembered, from `senses`;
+  - hazardous cells;
+  - observers, from `entity_members`;
+  - concentration (a STATUS condition);
+  - effect protections (`ConditionMember.state.outcome_protections`, `bodies.py:150-151`).
+- **AI-only, and read:** `healing_blocked` (`basic.py:575`). `ConditionState` has no healing field (`types/actor.py:56-79`). This is decision 4.
+- **AI-only, projected for every creature it sees, never read:** damage resistances, immunities, vulnerabilities and creature type. They are a leak and are deleted with the AI path.
+- **Hidden conditions:** the seat drops INTERNAL conditions (`bodies.py:479`); the AI keeps them.
+- **Exact HP and AC** go to every seat (`facts.py:271`). This is unchanged.
+
+**Last-known positions differ**
+
+| | AI | Seat |
+| --- | --- | --- |
+| Source | Any sense | Sight only |
+| Cleared when the cell is seen empty | Never | Yes |
+| Creature leaves play | Stays remembered | Removed |
+| Values when contact is lost | Blanked | Kept, stale |
+
+This is decision 1.
+
+**Timing**
+- An autonomous AI turn runs `start_turn()` and the decision in one batch (`encounter.py:1580-1581, 1667-1714`), and capture runs only afterwards (`worker.py:210`). The AI decides before its own start-of-turn damage, expirations and death saves reach any seat.
+- An EXTERNAL turn has a boundary after the turn start (`encounter.py:1632-1664`). A deferred autonomous mode exists with no caller (`DEFERRED_AUTONOMOUS`, `resolve_deferred_controller_step`, `encounter.py:1634-1665, 1779`).
+- `Encounter.run_turn` (`encounter.py:1478-1512`) chains decisions with no capture.
+
+**The AI's movement guard**
+- It re-checks between steps (`movement_revalidation.py`, its ContextVar hook in `dnd/core/action_execution.py:79-105`, and plumbing in `action_dispatch.py` and `execution.py:90-110`).
+- Seat facts change only when a lineage completes (`capture.py:591`), so the guard has nothing new to read mid-move. This is decision 2.
+
+**Summons**
+- A player's summon joins the player's seat through `assign_control` (`audience.py:61-82`) and an initial observer refresh (`encounter.py:740-742`).
+- An AI's summon gets its own `NativeAIController` through `_create_owned_ai` (`summoning/system.py:614-619`), called at 232, 413, 506 and 644. It is chosen by branching on `execution_mode is EXTERNAL` (`system.py:228-235, 640-646`).
+- The encounter guards the joins as EXTERNAL-only (`encounter.py:534-535, 600-601, 723-726, 740-742`).
+- The only control transfer is summon control loss. It gives the summon a new AI and its own hostile faction, `uncontrolled_summon:{uuid}` (`system.py:413, 583-605`). This is decision 3.
+
+**The controlled set has several copies**
+- Session seats (`session.py:101, 141-157`), `ProjectionState.audience`, `PlayerState.audience`.
+- Fixed tuples in `controller.py:42-44`, `assignment.py:92-94` and `state_projection.py:50-52`.
+- The check at `assignment.py:205`.
+
+**Already dead**
+- The external-AI boundary moved to `server_obsolete/` in `b9c746d895`. `services/ai_policy_server` (1,026 lines) imports it and cannot load.
+- `subjective_projection.py` (638 lines) and `observation_replay.py` (284 lines) have no production importer.
+
+### 2.2 Cost: the AI as a seat is cheaper than its knowledge path
+
+Measured at base (Gallery, medians of 3 under load). "AI as a seat" means one in-process seat for the 26-member AI side: publication plus an in-memory reference fold, with no byte encoding. The probes are scratch scripts; stage 1 records them as a lane.
+
+| Operation | AI knowledge advance today | AI as a seat |
+| --- | ---: | ---: |
+| Caster step | 2.1 ms | 3.6 ms |
+| Spirit Guardians move | 18–22 ms | ~12.8 ms |
+| Ice Storm | 47 ms | 15.3 ms |
+| Circle of Death | 60 ms | 20.8 ms |
+| Fireball | 64 ms | 23.6 ms |
+| Sleet cast / drop | 105 / 70 ms | 18.5 / 18.8 ms |
+| 50-turn long game, total | 6.65 s | 5.13 s |
+
+- The AI's cold fold at encounter start (134–163 ms) disappears.
+- **Not yet measured:**
+  - the decision layer reading `PlayerState` and `PlayerChoices`;
+  - sheets and HUD for AI members;
+  - the extra turn-start boundary.
+- **The caster step is 1.5 ms slower.** It fails the gate (§5) unless the human waives it.
+- **The reference fold grows per round.** `combat_log_appends +=` (`reduction.py:891`) appends every round, against goal 2.
+
+### 2.3 Memory (rejected-branch measurements; re-measured in stage 1)
+
+Seeded Gallery game, 24 turns, 30 actors ([measurements](../MEMORY_GROWTH_MEASUREMENTS_2026-10-25.md)):
+
+| State | Growth over 24 turns | Notes |
+| --- | ---: | --- |
+| Baseline | 685 MiB (111 MiB/round) | 70,169 stored event versions; BaseObject registry 11,059 |
+| Ownership fixes, deliverable 1 | 634 MiB | Registry −6,856: 6,658 discarded door/chest choices, 167 Damage packets, 21 Attacks |
+| Retiring settled events | 61 MiB; RSS 1,605 → 636 MiB | Also includes deliverable 1, 45 more inline temporary values, and no Dice/DiceRoll index. All 767 frames byte-identical. |
+| Expired modifiers released (found by the soak) | 0.004 MiB/round over 50 rounds | 400 abandoned modifiers were the last leak |
+
+- Retiring settled history is the fix.
+- The ownership fixes are what let retirement free objects: an object still in a registry survives its event's retirement.
+- **Other per-event growth in the worker:**
+  - `SessionProjection.versions`, `lineages` and `walked` (`projection.py:1881-1893`);
+  - per seat: `public_versions`, `public_cursors` and `disclosed_lineages` (`:1916-1920`).
+- **Rejected-branch cost to beat:** a mean round of 615 ms with archive plus retirement, against 408 ms public-only ([post-mortem](../ASTRA_MEMORY_GROWTH_POSTMORTEM_2026-10-26.md), lanes not equivalent).
+
+### 2.4 Reconnect and disk today
+
+**Reconnect already reads records from disk**
+- `/initialization` reads record 0.
+- `/events?after=n` streams the spool's file prefix (`server/app.py:180-189, 236-275`).
+- A stream serves only committed records. `readable` raises rather than waits (`app.py:136-139`).
+
+**What a reconnecting client does**
+- It re-folds from frame 0. A 50-turn game is 1,395 records (12 MB) and takes 0.54 s.
+
+**What grows on the host**
+- Only the offsets list: one `(position, size)` per frame per seat, about 120 B each (`recording.py:20, 75`).
+- Frames are already length-prefixed.
+
+**The spool write**
+- It is awaited inside each exchange before the reply (`connection.py:54-59`).
+- Spools expire 24 hours after the game ends (`host.py:17`, `recording.py:100`).
+
+## 3. Design
+
+### 3.1 The AI is a seat
+
+**AI seats**
+- `Session.ai_seats: dict[str, PlayerAudience]`, one per AI side.
+- They get the same `AudienceRuntime`, projection, seat facts, sheets and HUD as `Session.seats`. They have no credential, spool or byte encoding.
+- The external-seat readers keep reading `Session.seats` (13 readers in `session.py`, `worker.py` and `application.py`). Only `control_changed` and the capture runtimes iterate both. There is no seat-kind flag.
+
+**Order of a turn**
+- The native AI uses the existing deferred boundary (`DEFERRED_AUTONOMOUS`, `resolve_deferred_controller_step`): turn start, capture, decide.
+- `Encounter.run_turn` goes through the same boundary.
+- The extra operation per AI turn is timed.
+
+**Feed**
+- `capture_application_operation` (`application.py:83`) is the one capture entry every runner already calls (the worker, gallery).
+- It folds each AI seat's `PlayerUpdate` into that seat's `PlayerState` with `reduce_operation` right there, at every operation.
+  - There is no pending list, so nothing piles up while an AI side can't act (incapacitated, or no turn for a long time).
+  - The §2.2 probe already timed exactly this: publication plus an in-memory fold per operation.
+- The controller just reads its seat's current state when it decides. There is no feeder class.
+- The 7 test files that run `NativeAIController` without a session get one.
+
+**Inputs**
+- The AI reads its seat's `PlayerState`, sheets and HUD.
+- It gets its action menu as `PlayerChoices`, through the same `_player_choices_for_transport` path. That path's gate is widened from "EXTERNAL turn owner" to "the seat that controls the current actor".
+- The decision epoch and `action_semantics.py` are either derived from `PlayerChoices` alone or deleted. Stage 2a lists every field the policy reads that `PlayerChoices` lacks, and the human decides each.
+- There is no adapter that rebuilds `SubjectiveWorldState`.
+
+**Acting** (decision 7)
+- The AI submits its chosen `PlayerChoices` option through the same session command a seat uses.
+- The AI-only dispatch is deleted.
+
+**Controlled set**
+- The controller holds none; the encounter's combatant→controller map is the authority.
+- The policy reads "mine" as `state.viewing_audience.controls()` from its own fold.
+- The tuples in `controller.py`, `assignment.py` and `state_projection.py` are deleted, along with the check at `assignment.py:205`.
+
+**Summons join their controller**
+- Both summoning branches become `controller=caster_controller, owner=caster.uuid` (`system.py:228-235, 640-646`).
+- The encounter's EXTERNAL-only guards on joins and the initial observer refresh are dropped (`encounter.py:535, 600-601, 725, 740-742`).
+- `_create_owned_ai` and summoning's `dnd.ai` imports (`system.py:7-8`) are deleted.
+- **Control loss spawns an AI seat** (decision 3).
+  - The session hands the summoning system one spawn function when it binds it. On control loss (`system.py:413`), and in `rebind_encounter` (`:644`), the summoning system calls it with the summon. The function:
+    - opens a new AI seat whose audience is that summon alone. The seat starts from the projection's current folds, not from history. Today a seat opens by capturing from cursor 0 (`application.py:46`), and retirement removes that history.
+    - returns the new seat's controller.
+  - The summon keeps its own hostile faction, `uncontrolled_summon:{uuid}`. It never joins another faction's seat.
+  - The summoning system imports nothing from `dnd.ai`.
+- **`SummoningSystem._committed_casts` gets a lifetime** (`system.py:65, 137, 158, 345`).
+  - Today it gains one cast lineage per summon cast and is cleared only when the system closes (`:758`).
+  - It exists to stop a later phase of the same cast from summoning twice. Once that cast's lineage is retired, no phase of it can run again.
+  - So `retire_settled_history` (stage 4) also drops the retired lineages from this set: one line in the driver, no weak references.
+  - Until stage 4, it grows per summon cast, not per round; that is a few bytes each.
+
+**Rules for everyone**
+- Last-known positions follow the seat's rule (decision 1).
+- The AI's movement guard is deleted (decision 2).
+- The AI stops reading "healing blocked" (decision 4).
+- The AI loses INTERNAL conditions, like every seat. Stage 2a reports whether the policy reads any.
+
+**One reducer, bounded**
+- `combat_log_appends` becomes the next expected log index plus the latest batch. This is in the reference reducer, so it applies to everyone.
+- Stage 2a lists the readers of the full list.
+
+**Imports**
+- `dnd.ai` imports `dnd.player.{facts, reduction, world_reduction}`. Their import closure (50 modules) reaches no `dnd.ai`, `entity`, `encounter` or `events`.
+- The modules stay where they are; moving them touches `sdk/protocol/field-ledger.json`.
+- A transitive architecture test pins that closure.
+- `dnd.player.{session, application, projection, capture}` are added to `FORBIDDEN_POLICY_PREFIXES` (`test_ai_import_direction.py:37-43`).
+
+### 3.2 Memory
+
+**Ownership fixes** (each frees memory, or is what lets retirement free it):
+- Discarded discovery choices stop registering.
+- Expired condition and turn-cost modifiers are unregistered. This includes Heroes' Feast and Harm, and Raging's redundant override is removed.
+- Spatial-handler and Water Slam teardown.
+- One-use actions, damage and healing packets, and the audited inline temporary values stop registering.
+- Die size is carried on the roll for the three `Dice.get` readers, with the fighter GWF metadata fix. Then the `Dice` and `DiceRoll` registries and `get` are deleted.
+- The dead `Session.births` and `WorldFacts.world` are deleted.
+
+**Retirement is written fresh.** The rejected branch's versions are reference only, as the post-mortem requires.
+- **`EventQueue`:**
+  - `_all_events` is a list, `_retained_start` an int, and compaction is `del _all_events[:k]`.
+  - Absolute cursors, and `retire_before` prunes every queue index. The `get_events_by_*` indexes stay, because 216 test call sites use them.
+  - Retirement runs only when the existing quiescence fields are at rest: `_event_batch_depth`, `_pending_event_batch`, `_open_group`, `_preflight_depth`, `_pre_completion_running`.
+  - There is no universal stale-parent rule (Spare the Dying, [census](../MEMORY_HISTORY_READER_CENSUS_2026-10-25.md)).
+  - A lineage that never completes is reported.
+- **Driver:**
+  - One function, `retire_settled_history`, in `dnd/player/retirement.py`, with no `server` import. It runs at the operation boundary in every runner.
+  - The floor is the minimum of:
+    - the shared capture checkpoint;
+    - the first index of each pending capture root;
+    - `current_turn_started_source_event_cursor − 1`;
+    - the game log's handed-off cursor.
+  - With the AI as a seat there is no AI cursor and no consumer registry.
+- **Projection pruning:**
+  - A system function over `SessionProjection` and the seat states, AI seats included, with no native inputs.
+  - Live effect origins come from the projection's own fold. A new `ConditionFact` field is not on the player wire.
+- **Light-source revisions:**
+  - Two owners, `dnd/blocks/sensory.py` and `dnd/player/audience.py`, each with one read function and one prune function.
+  - A new `GridMap` primitive retires revisions between them.
+- **History readers:**
+  - Turn witnesses are covered by the floor.
+  - Sheet publication validation, concentration's previous-publication comparison and the actor-sheet lookup are converted to current owner facts.
+  - A read below the retained start fails loudly.
+
+**Never ported:** the registry scan with `isinstance`, weak registries, the `WeakValueDictionary` event de-duplication, the always-on wire changes, the acknowledgement protocol, capacity accounting, the expiry change, and `server/replay.py`.
+
+### 3.3 The game log, replay and reconnect
+
+**Game log**
+- The format and the reader live in `dnd/player/game_log.py`, with no `server` import.
+- The worker owns its game's log. `server/` owns only the writer thread and the file handles.
+- Detaching runs on the game loop inside the driver step, because it reads live state.
+- Only frozen records cross to the writer thread, which serializes, compresses and writes. The queue is bounded.
+- On a disk failure or a full queue, the game continues, the log is marked incomplete from that batch, and retirement continues.
+- Detachment is declared as data, keyed by `EVENT_MODELS` (`event_record.py:49`).
+- An event class with no entry writes an `uncoded` record and marks the log incomplete. A coverage test fails the build.
+- **Contents:**
+  - a header with the code commit and content versions;
+  - every native event version, detached;
+  - **one boundary record per operation.** It holds:
+    - the command number and the seat that sent it, if any;
+    - the operation's root event indices;
+    - the seats it published to, with their cursors.
+
+    This is what lets replay cut the events into the same operations. It is a few dozen bytes per operation.
+  - **one end record, written when the game ends cleanly.** It holds:
+    - the final cursor;
+    - whether the log is complete;
+    - if not, the first batch that was lost.
+- **A log without an end record is incomplete,** however well formed its frames are. Length framing only finds where a torn last frame starts.
+- On a full queue or a disk failure, the worker sets the incomplete flag. The writer records a gap marker if it still can. Either way, the end record states the result.
+
+**One history record for capture**
+- Capture reads history in six places (`capture.py:286-297, 443, 562, 645-646, 684-685, 698, 721, 730`): versions, uuid→index, lineage→indices, child links, generation and end cursor.
+- These become one plain data record that capture reads, and nothing else:
+  - **Live,** it holds the `EventQueue`'s own containers, with no copy.
+  - **On replay,** the log reader fills the same containers. It decodes events with `use_register=False`.
+- An architecture test pins capture's history reads to that record. There is no strategy class.
+
+**Replay**
+- Replay regenerates, from the log alone with native registries cleared:
+  - every seat's packets, AI seats included;
+  - `reduce_game_summary`.
+- It uses the same capture, projection and reducers, cut at the logged operation boundaries. The queue is never hydrated.
+- **The gate is game state, not bytes.** At every turn boundary, each seat's folded `PlayerState` from replay must equal the state folded from the delivered frames, and `reduce_game_summary` must match.
+  - Random identities that carry no game meaning are not compared: `state_revision` UUIDs, audience ids and similar.
+  - Byte-identical packets would mean also recording every random id and publication detail the worker uses. Nobody needs that: the delivered frames themselves are kept (decision 5).
+- Replay is for debugging and AI training. It is exact for the recorded code version and best-effort across versions.
+
+**The spool write stays in the exchange unless it measures slow**
+- "Async and non-blocking" is about the game log, and the game log above is fully off the game loop.
+- The delivery spool is a different thing.
+  - Its write is already a buffered write and flush on a thread, with no fsync (`connection.py:54-59`, `recording.py:62-64`).
+  - Moving it would break command receipts: they are built from `seat.publication.cursor` right after `_exchange` (`host.py:406-414`). It would also need new rules for live clients when the spool fails.
+- Stage 1 times the spool write per exchange.
+- **Only if it costs more than the run-to-run spread is it moved.** In that case:
+  - the cursor is assigned when the frame is queued, and the receipt carries that cursor;
+  - `readable` waits a short time for an assigned but uncommitted record, instead of raising (`app.py:136-139`);
+  - shutdown drains outstanding writes;
+  - a failed spool write ends the game with an error, as a failed write does today.
+- No wire change is planned. If one turns out to be needed, the work stops and the human is asked.
+
+**Reconnect from disk, with nothing growing per frame**
+- The per-frame offsets list is removed.
+- Each stream keeps its own `(sequence, byte position)` and reads forward through the existing length prefixes. An attach scans the prefixes from the start.
+- No new file format.
+- The 24-hour spool expiry is untouched.
+
+### 3.4 Keeping conditions and gameplay correct
+
+**Live state**
+- Conditions, modifiers, durations, concentration and handlers live on entities and keep their removal rules. Retirement removes only event history.
+
+**Parity, with retirement off against retirement after every operation**
+- Every frame, AI seats included, and every actor and condition state at each turn must be identical. This covers seeded Gallery games and a condition-heavy set:
+  - concentration;
+  - persistent zones;
+  - Delayed Blast Fireball;
+  - Multiattack;
+  - traps;
+  - Spare the Dying;
+  - summons;
+  - summon control loss.
+
+**Soak**
+- At most 1 MiB per round over 50 rounds of a fixed world.
+- Object counts by type equal at matching world phases.
+- Zero retired entries in owning indexes.
+
+## 4. Stages
+
+| Stage | Work | Exit evidence |
+| --- | --- | --- |
+| 0 | **Complete, 26 October, at the human's request.** Preserved the rejected checkout and cleanup at `archive/astra-memorygrowth-rejected` (`f70cd8c213`); created `codex/memory-and-game-log` from `f065ed5b03`. | First checkpoint contains documents only; no rejected production code or tests adopted. |
+| 1 | Baselines at base: the timing lanes (§5), including the AI-as-seat probe, a reconnect lane and the spool write's share of each exchange; the memory census tool without archive dependencies; the Gallery memory run; the soak. | Numbers recorded with their commands. |
+| 2a | Shadow AI seats: built and fed beside the existing AI path, with nothing switched. | Three lists: epoch fields missing from `PlayerChoices`, readers of `combat_log_appends`, and INTERNAL condition reads. Any input difference outside the §2.1 rows goes to the human; this is a report, not a gate. Shadow cost recorded. |
+| 2b | The switch: deferred turn boundary; policy on `PlayerState`, `PlayerChoices`, sheets and HUD; decisions 1, 2, 4 and 7; bounded combat-log fold. | AI behaviour tests on the seat pass, and seeded Gallery games play through. Timing gate with the AI side on. |
+| 2c | Summons join their controller. Control loss spawns the summon's own AI seat from the projection's current folds (decision 3). | Summon and control-loss tests. The spawned seat's first state shows exactly what the summon perceives at that moment. Control loss works with retirement after every operation. Parity. |
+| 2d | Deletions: the AI knowledge path, observation types, the movement guard, the dead code and tests in decision 6, and the AI test files listed in 2a. | Architecture tests; default suite green. |
+| 3 | Ownership fixes, one patch and one test each. | Zero unowned registered instances per repeat of each case; Gallery re-measured. |
+| 4 | Retirement: queue, driver, pruning, reader conversions. | Parity and soak (3.4); timing gate, including the tail read with retirement off. |
+| 5 | Game log with boundary and end records; offsets list removed. The spool write moves only if stage 1 showed it costs. | Timing gate with logging on; codec coverage test; a log cut short has no end record and reads as incomplete; full-queue test; reconnect lane. |
+| 6 | One history record and replay. | Same seat states at every turn boundary and the same game summary; disk per turn. |
+| 7 | Qualification: Gallery parity, 50-round soak, every lane, default suite. | All of the above, plus an independent review. |
+
+**Process**
+- An anti-slop and an anti-OOP reviewer review each stage's diff.
+- A plan-adherence tracker runs during implementation.
+- Backend only: no client, SDK or protocol file is touched. Nothing is pushed.
+
+## 5. The timing gate ("no time regressions")
+
+**Lanes**, each measured base against new, interleaved, under load:
+- `devtools/performance/gallery_crowd.py`, `ordinary` mode, with faction and character seats: all 31 cases, run with the AI side off and on (today only `ai_decision` and `long_game` turn it on, `gallery_crowd.py:1229-1230`).
+- `hidden_knowledge_timing.py` and `hidden_objects_timing.py`.
+- `summon_control_performance.py` and `summon_defeat_performance.py`.
+- `player_server_acceptance/performance.py`.
+- The reconnect lane.
+- From stage 5 on, every lane also runs with logging on.
+
+**Pass rule**
+- No lane's median may be slower than base beyond the run-to-run spread measured in the same session.
+- A slower lane fails its stage unless the human waives it. The known candidate is the AI caster step, +1.5 ms.
+
+## 6. Decisions
+
+Taken by the human on 26 October:
+
+1. **Last-known creature positions follow the seat's rule for everyone:**
+   - sight only;
+   - cleared when the cell is seen empty;
+   - removed when the creature leaves play;
+   - values as last seen.
+2. **The AI moves like a player command.** Its mid-move guard is deleted. An engine movement-stop rule would need a plan of its own.
+3. **A summon that loses its controller never joins another faction's AI.**
+   - It gets a dynamically spawned AI seat of its own, opened at that moment from the projection's current state, with no history replay.
+   - It keeps its hostile-to-everyone faction.
+   - Its knowledge starts from what it perceives at that moment. Creatures it remembered but can't currently see are not carried over.
+4. **The AI stops reading "healing blocked",** like a player.
+5. **The game log keeps the objective log.** The external seats' spool files are copied into the log directory when the game ends, off the hot path. AI seat frames are never stored; replay regenerates them.
+6. **Stage 2d deletes:**
+   - `services/ai_policy_server` (it cannot load);
+   - `custom_ai/tactical`;
+   - `subjective_projection.py`;
+   - `observation_replay.py`;
+   - `tests/manual/test_40`;
+   - the test files of the deleted AI knowledge path (about 23, listed in 2a). Tests of AI behaviour are rewritten onto the seat.
+7. **The AI acts through the same session command as a seat.** The AI-only dispatch is deleted.
+
+Still open:
+
+- Logging always on, or a per-session setting.
+- Game log retention: indefinitely, N days, or a disk cap.
+- Each policy input that `PlayerChoices` lacks, as listed by stage 2a.
+- Waiving any lane the timing gate fails. The known candidate is the AI caster step.
+
+## 7. Not in this plan
+
+- No client, SDK or protocol changes.
+- No change to exact HP and AC in seat packets.
+- No engine movement-stop rule.
+- No client checkpoint for faster reconnect.
+- No host-restart resume.
+- No snapshot/resume of live games.
+- No new rules beyond decisions 1–4.

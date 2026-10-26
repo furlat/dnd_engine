@@ -1,5 +1,34 @@
 We are working on NDClient.
 
+For the current memory and game-log work, follow the
+[revised plan](agent_docs/plans/MEMORY_AND_GAME_LOG_PLAN_2026-10-26.md).
+Stage 0 was completed on 26 October: `codex/memory-and-game-log` starts at the
+trusted `f065ed5b03`, with a first checkpoint containing documents only.
+Stages 1–7 have not started. No rejected implementation was carried into this
+branch. The plan records the human's decisions and the remaining decision gates.
+
+The rejected `feature/astra-memorygrowth` work, including its uncommitted
+objective-playback cleanup, is preserved at annotated tag
+`archive/astra-memorygrowth-rejected` (`f70cd8c213`). Never merge that branch or
+tag. Its prior completion/approval claims remain retracted. The
+[post-mortem](agent_docs/ASTRA_MEMORY_GROWTH_POSTMORTEM_2026-10-26.md), measurements,
+census, event ledger and
+[old plan](agent_docs/plans/ASTRA_MEMORY_GROWTH_PLAN_2026-10-25.md)
+are retained as historical evidence; they do not qualify the fresh implementation.
+
+For the human-requested study of Triskelion backend content, see the
+[content implementation plan](agent_docs/plans/TRISKELION_BACKEND_CONTENT_PLAN_2026-10-23.md)
+and [complete content inventory](agent_docs/TRISKELION_BACKEND_CONTENT_INVENTORY_2026-10-23.md),
+with the [5e conversion pass](agent_docs/TRISKELION_5E_CONVERSIONS_2026-10-23.md).
+The human explicitly includes hallucinations and excludes any multi-Z system
+in this work. Use separate floor battlemaps and native within-map heights,
+stairs, water/swimming and supported falls; no fluid simulation is required.
+This is a planning-only pass against the current checkout. The stopped Triskelion
+worktree's documentation supplies source requirements; its implementation is not
+adopted. The plan ranks reskins, native data composition, bounded local behavior,
+unresolved conversions and excluded new systems. Gameplay implementation and
+timing qualification have not started; new hot-path systems are excluded.
+
 The death/invisibility repairs are implemented in the current checkout:
 per-creature zero-HP policy, terminal defeat publication, and caster reveal before
 area damage. See the [repair plan](agent_docs/plans/DEATH_INVISIBILITY_INVESTIGATION_2026-10-22.md)
