@@ -26,7 +26,10 @@ startup/whole CPU remain slower, and smaller Fey/movement residuals are being
 attributed to seat publication and logging. Corrected Gallery timings use the real worker
 bootstrap; earlier direct-entry whole-fixture timings are diagnostic only.
 The qualification handoff and revised plan record each source and remaining gate.
-C5's full suite and memory results do not qualify these later cost changes.
+C13's fresh full suite passes (7,754 passed, 21 expected failures), as does its
+50-round fixed-world soak with 44 stable phase comparisons. Independent artifact
+review confirms both. Its standalone Gallery owner census is active; parity,
+replay and the physical log audit remain pending. Performance remains unqualified.
 No rejected implementation was carried into this branch. The plan records the human's decisions and the remaining decision gates.
 
 The rejected `feature/astra-memorygrowth` work, including its uncommitted

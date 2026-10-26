@@ -312,7 +312,7 @@ Seeded Gallery game, 24 turns, 30 actors ([measurements](../MEMORY_GROWTH_MEASUR
 - Replay is for debugging and AI training. It is exact for the recorded code version and best-effort across versions.
 
 **The spool write stays in the exchange unless it measures slow**
-- "Async and non-blocking" is about the game log, and the game log above is fully off the game loop.
+- The objective log does not wait for disk. Its synchronous preparation and encoding cost is included in the timing gate; compression and writes run on the writer thread.
 - The delivery spool is a different thing.
   - Its write is already a buffered write and flush on a thread, with no fsync (`connection.py:54-59`, `recording.py:62-64`).
   - Moving it would break command receipts: they are built from `seat.publication.cursor` right after `_exchange` (`host.py:406-414`). It would also need new rules for live clients when the spool fails.
@@ -1253,7 +1253,10 @@ another large duplicated projector. A further ignored startup-cache prototype
 avoids 400 retained-body constructions (1,035→635) with identical interval
 values, but saves only 5.15 ms in its injected same-input run. It is not adopted;
 there is no additional production cache or capture change. Source remains C13.
-The next authorized batch repeats the full default suite, fixed-world soak,
-standalone Gallery owner census, named/Gallery parity and disk replay on one
-stable C13 source copy. Passing those checks will not clear timing or release
-the stopped broad timing matrix.
+The serial qualification batch uses the frozen C13 source `ff90c6526763cf70d834d759f65c5e7a85dc07be`.
+The full default suite passes (7,754 passed, 21 expected failures), and the
+fixed-world soak passes 50 measured rounds with 44 stable phase comparisons
+and 0.001983 MiB/round growth. An independent artifact audit confirms both.
+The standalone Gallery owner census is active; named/Gallery parity, disk replay
+and the physical log audit remain pending. Passing these checks will not clear
+timing or release the stopped broad timing matrix.

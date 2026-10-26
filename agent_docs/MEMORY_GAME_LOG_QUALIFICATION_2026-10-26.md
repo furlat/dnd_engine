@@ -733,7 +733,29 @@ another large duplicated projector. A further ignored startup-cache prototype
 avoids 400 retained-body constructions (1,035→635) with identical interval
 values, but saves only 5.15 ms in its injected same-input run. It is not adopted;
 there is no additional production cache or capture change. Source remains C13.
-The next authorized batch repeats the full default suite, fixed-world soak,
-standalone Gallery owner census, named/Gallery parity and disk replay on one
-stable C13 source copy. Passing those checks will not clear timing or release
-the stopped broad timing matrix.
+The serial qualification batch uses the frozen C13 source `ff90c6526763cf70d834d759f65c5e7a85dc07be`.
+The full default suite passes (7,754 passed, 21 expected failures), and the
+fixed-world soak passes 50 measured rounds with 44 stable phase comparisons.
+The standalone Gallery owner census is active; named/Gallery parity, disk replay
+and the physical log audit remain pending. Passing these checks will not clear
+timing or release the stopped broad timing matrix.
+
+C13 completed evidence so far:
+
+- `default-suite-candidate-13/{run.json,pytest.log,results.xml}`: 7,775 JUnit
+  cases, zero failures/errors; 7,754 passed and 21 `pytest.xfail`. Pytest takes
+  1,150.02 seconds (launcher wall 1,195.58 seconds). The existing transport
+  fixture's `VersionRows` serialization warning is unchanged.
+- `soak-qualification-13/{rounds.jsonl,summary.json,logging.json}`: five warmup
+  plus fifty measured rounds. Independently recomputed slope is
+  0.001982881882611443 MiB/round. All 44 matching-phase actor states and owner
+  counts agree. Across all 55 samples there are no retained events, pending
+  lineages, stale indexes or writer/discovery failures. RSS is
+  279,363,584–279,887,872 bytes. Measured client spatial descriptions stay at
+  zero for the caster and zero or one for the fighter. Spool metadata stays
+  192 bytes per seat. The completed log is 2,713,042 bytes; physical frame,
+  header and end-cursor validation is queued after the active batch.
+- Independent anti-slop artifact review confirms the source marker, process
+  environment, JUnit counts, raw slope and all matching-phase owner counts.
+  Source-copy `run.json` revision nulls are not commit claims: the launcher,
+  absolute source path and `.source-revision` identify C13.
