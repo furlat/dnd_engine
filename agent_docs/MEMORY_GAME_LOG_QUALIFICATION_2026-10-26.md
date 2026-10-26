@@ -1,33 +1,78 @@
 # Memory and game-log backend handoff
 
 Date: 2026-10-26. Governed by [the revised plan](plans/MEMORY_AND_GAME_LOG_PLAN_2026-10-26.md).
-Candidate 3 is `f20a2382c4a3d81d46676d670dfd86ecc8b6c4d3`, frozen at
-`.runtime/memory-game-log/candidate-3`. It adds the orphan discovery cleanup and
-census described below to candidate 2, `86f4639c303f7d07ed3a9d510c6f2fc89eae656f`,
-retained at `.runtime/memory-game-log/candidate-2`. Each snapshot has its own
+Candidate 4 is `ce0e4f000b88c4f36338b69bcf41c29b2666fe3e`, frozen at
+`.runtime/memory-game-log/candidate-4`, with the temporary-modifier ownership
+correction described below. Candidate 3,
+`f20a2382c4a3d81d46676d670dfd86ecc8b6c4d3`, adds the orphan discovery cleanup and
+census to candidate 2, `86f4639c303f7d07ed3a9d510c6f2fc89eae656f`. Their source
+copies remain under `candidate-3` and `candidate-2`; each snapshot has its own
 `.source-revision` marker.
 The trusted base remains `f065ed5b03105bf08ed5873d5053bf1914c02724`.
 
 ## Qualification status
 
-| Gate | Candidate 2 | Candidate 3 |
-| --- | --- | --- |
-| Fixed-world memory | **Pass**, expanded seat-state census | **Pass**, also includes discovery owners |
-| Full timing matrix | Not qualified | **Held** for the ownership correction; no C3 timing started |
-| Full default suite | **Pass**, 7,705 passed / 21 expected failures | **Pending** |
-| Named gameplay/replay parity | **Pass**, named scenarios + 12 log replays + Gallery 24 turns | **Pending** |
-| Standalone Gallery memory census | Not qualified separately | **Failed owner audit**: temporary advantage results accumulate |
+| Gate | Candidate 2 | Candidate 3 | Candidate 4 |
+| --- | --- | --- | --- |
+| Fixed-world memory | **Pass**, expanded seat-state census | **Pass**, also includes discovery owners | **Pass**, same expanded census |
+| Full timing matrix | Not qualified | Held; no C3 timing started | **Pending**; no regression waived |
+| Full default suite | **Pass**, 7,705 passed / 21 expected failures | **Pass**, 7,705 passed / 21 expected failures | **Pending** |
+| Named gameplay/replay parity | **Pass**, named scenarios + 12 log replays + Gallery 24 turns | Orphan change: **pass**, 8 boundaries + both log replays | **Pending** |
+| Standalone Gallery memory census | Not qualified separately | **Failed owner audit**: temporary advantage results accumulate | **Pending** |
 
 Focused evidence retained in candidate 2: 34 spatial lifetime/replay tests and
 43 async delivery/reconnect/archive/reuse tests passed, with independent reviews
 clear. Candidate 3's orphan cleanup has 19 focused passing tests and both
 independent reviews clear; its repeated native scenario exercises two decisions
-and departures while preserving the live player seat's generation.
+and departures while preserving the live player seat's generation. Its full
+default-suite result is recorded under `default-suite-candidate-3` (954.97 seconds).
 
 This is an implementation checkpoint, not acceptance of the remaining stages.
 Candidate 1's apparent memory pass is superseded because its census omitted
 player-state caches. Its first non-Gallery timing run failed 166 of 306 measured
 metrics; those results remain recorded and are not waived by the changes here.
+
+## Candidate 4 memory evidence
+
+Evidence: `.runtime/memory-game-log/soak-qualification-4/` contains `run.json`,
+`rounds.jsonl`, `summary.json`, `logging.json` and `evidence-check.json`. Console
+output is the adjacent `soak-qualification-4.log`.
+
+| Observation | Result |
+| --- | --- |
+| Rounds / matching-phase comparisons | 5 warm-up + 50 measured / 44 |
+| World and counted owners | Stable, including discovery owners |
+| Traced slope / budget | 0.0019334421237977614 MiB/round / 1 MiB/round |
+| First/last measured traced bytes | 1,290,441 / 1,391,005 |
+| Measured RSS range | 281,931,776–282,193,920 bytes |
+| Retired-index entries / pending lineages | 0 / 0 |
+| Objective-log / spool / discovery failures | None |
+| Discovery generation entries / current-menu owners | 0 / 0; empty counter dictionary 64 shallow bytes |
+| Sampled description counts | Caster 0; fighter 0–1 |
+| Final delivery records | Caster 516; fighter 335; assigned equals committed |
+| Objective log | 2,730,087 bytes; 518 physical records; complete end at cursor 8,412 |
+| Gate result | `memory_gate_passed=true` |
+
+The raw-row slope was recomputed independently of the summary. An independent
+reviewer also verified all 44 phases and the physical log. Physical framing
+inspection confirms the exact full C4 `code_commit` header, complete final record,
+and no lost batch. The scope remains a drained objective writer, direct worker
+and synchronous real delivery spool; no Host archive task or asynchronous host
+load is present, and instrumented round time is not latency evidence. The fixture
+creates no dynamic orphan seats. This pass does not replace the separate Gallery
+owner census needed to validate the temporary-modifier correction.
+
+Exact command:
+
+```bash
+cd /mnt/c/Users/tommaso/Documents/Dev/dnd_engine/.runtime/memory-game-log/candidate-4
+DND_BUILD_REVISION=$(cat .source-revision) \
+DND_GAME_LOG_DIRECTORY=/mnt/c/Users/tommaso/Documents/Dev/dnd_engine/.runtime/memory-game-log/soak-qualification-4/logs \
+PYTHONHASHSEED=0 PYTHONDONTWRITEBYTECODE=1 \
+/home/tommaso/.cache/dnd-engine/venv/bin/python -u -m devtools.performance.memory_soak \
+  --output /mnt/c/Users/tommaso/Documents/Dev/dnd_engine/.runtime/memory-game-log/soak-qualification-4 \
+  --warmup 5 --rounds 50
+```
 
 ## Candidate 3 memory evidence
 
@@ -78,7 +123,7 @@ comparison are retained under `.runtime/memory-game-log/diagnostics-qualificatio
 The aggregate improvement does not qualify that leaking owner.
 
 The audited cause is fresh modifier results returned by contextual suppliers
-with registration enabled. The C4 preparation changes 25 explicit producers
+with registration enabled. Candidate 4 changes 25 explicit producers
 across conditions, creature transforms, monster traits, origin saves and spells
 to leave these results unregistered. Their installed `Contextual*` modifiers
 keep their existing ownership. No evaluator default or registry scan changes.
@@ -241,8 +286,30 @@ keeps the existing iteration-start upper bound and introduces no history copy.
 Independent review found no contract change for serialized native operations;
 the focused positive-history checks passed 9 tests before the candidate freeze.
 
-Candidate 2's default suite and named/Gallery parity are complete. Candidate 3's
-fixed-world soak passes, while its separate Gallery census exposed the temporary
-modifier leak above. Default-suite and parity results remain tied to their
-actual source. Final timing is held until the ownership correction is qualified.
+The final timing harness now gates complete external steps: Choices/Preview/
+Command plus every automatic Advance until external input returns, and EndTurn
+through that same boundary for spool exchanges. Acceptance requests 100 complete
+steps and retains at least 100 raw exchanges. Ordered semantic signatures and
+block counts must match across all samples; a mismatch fails the lane as
+noncomparable. Per-request medians remain descriptive, so the extra deferred
+turn-start request cannot dilute a claimed improvement. Spool startup advances
+are also aggregated separately. Its `awaited_disk_ms` measures only disk work
+awaited by an exchange; actual asynchronous batch work is retained separately,
+including thread scheduling/write/flush. Failed timing summaries now return a
+failure exit status and the serial launcher reports overall failure.
+
+Both independent reviewers cleared this diagnostic-only correction. The two
+common timing tools were mirrored into `trusted-base` with before-file backups
+and a provenance record at
+`.runtime/memory-game-log/harness-block-proof/baseline-harness-provenance.json`.
+Baseline production, frozen candidates and the original failed C1 reports were
+not changed. Spool actor labels preserve first-observation/repetition order,
+not roster names; this is a workload-order check, while the separate parity
+gate checks gameplay. Small real base/candidate functional probes verify this
+accounting under concurrent load and supply no accepted latency measurements.
+
+Candidate 2's default suite and named/Gallery parity are complete. Candidates 3
+and 4 pass their fixed-world soaks; C3's separate Gallery census exposed the
+temporary-modifier leak above. C4's Gallery census, default suite, parity and
+timing remain pending. Results stay tied to their actual source.
 Failed gates remain open until resolved or explicitly waived by the human.

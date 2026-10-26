@@ -1009,7 +1009,7 @@ class Disintegrate(SpellAction):
 
         damage_bonus = with_rows(caster.get_spell_damage_bonus(), (Row(Channel.SELF_STATIC, Kind.VALUE, NumericalModifier(
             source_entity_uuid=caster.uuid, target_entity_uuid=target.uuid,
-            name="Disintegrate flat damage", value=self.base_damage_bonus)),))
+            name="Disintegrate flat damage", value=self.base_damage_bonus, use_register=False)),))
         force_damage = Damage(
             source_entity_uuid=caster.uuid,
             target_entity_uuid=target.uuid,

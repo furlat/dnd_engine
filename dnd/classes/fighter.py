@@ -495,6 +495,7 @@ def protection_processor(
         return None
 
     protected = reading_with_advantage_row(event.attack_bonus, AdvantageModifier(
+        use_register=False,
         name="Protection",
         value=AdvantageStatus.DISADVANTAGE,
         source_entity_uuid=source_entity_uuid,

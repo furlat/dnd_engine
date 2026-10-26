@@ -1484,6 +1484,7 @@ class ConvertSPToSlot(BaseAction):
         cost_modifiers = entity.action_economy.get_cost_modifiers(slot_cost_type_name)
         if cost_modifiers:
             remove_modifier(slot_value, cost_modifiers[-1].uuid, Channel.SELF_STATIC, Kind.VALUE)
+            cost_modifiers[-1].remove_from_register()
 
         return execution_event.phase_to(
             EventPhase.EFFECT,

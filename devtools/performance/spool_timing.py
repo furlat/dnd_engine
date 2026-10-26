@@ -23,7 +23,7 @@ from server.recording import close_recording, drain_recording, open_recording, r
 from server.worker_protocol import Advance, Command, EndGame, Start
 
 
-async def measure(output: Path, exchanges: int, repeats: int, mode: str) -> dict:
+async def measure(output: Path, block_limit: int, repeats: int, mode: str) -> dict:
     config = configuration(mode, output)
     seats = tuple(row.seat_id for row in config.assignments)
     recording = open_recording(output / 'spool', seats, config.spool_limit_bytes)
@@ -31,6 +31,8 @@ async def measure(output: Path, exchanges: int, repeats: int, mode: str) -> dict
     publications = {}
     game_epoch = uuid4()
     rows = []
+    blocks = []
+    actor_labels = {}
     background_writes = []
     original_to_thread = asyncio.to_thread
 
@@ -51,7 +53,7 @@ async def measure(output: Path, exchanges: int, repeats: int, mode: str) -> dict
             raise AssertionError(reply.rejection or reply.query_error)
         publications.update((row.seat_id, row) for row in reply.publications)
         rows.append({'kind': request.kind, 'exchange_ms': elapsed,
-                     'spool_ms': 0.0, 'writes': 0,
+                     'awaited_disk_ms': 0.0, 'awaited_disk_writes': 0,
                      'payload_bytes': sum(size for _, size in staged.values())})
         return reply
 
@@ -60,10 +62,28 @@ async def measure(output: Path, exchanges: int, repeats: int, mode: str) -> dict
         reply = await exchange(Start(game_id='spool-timing', game_epoch=game_epoch,
             audience_ids={seat: uuid4() for seat in seats}, encounter_id=None,
             recipe=config.recipe, assignments=config.assignments, test_seed=2))
-        for number in range(1, exchanges + 1):
-            if reply.needs_advance:
-                reply = await exchange(Advance())
-                continue
+        def input_boundary():
+            result = {}
+            for seat, publication in publications.items():
+                identity = publication.boundary.input_actor_uuid
+                if identity is not None:
+                    if identity not in actor_labels:
+                        actor_labels[identity] = len(actor_labels)
+                    result[seat] = actor_labels[identity]
+            return {'inputs': result, 'lifecycles': {seat: p.boundary.lifecycle
+                for seat, p in publications.items()}}
+
+        startup_rows = len(rows)
+        while reply.needs_advance:
+            reply = await exchange(Advance())
+            if len(rows) - startup_rows >= 10000:
+                raise RuntimeError('Startup did not reach external input')
+        startup_automatic_rows = len(rows) - startup_rows
+        startup_automatic = {'signature': input_boundary(), 'exchanges': startup_automatic_rows,
+            'exchange_ms': sum(row['exchange_ms'] for row in rows[startup_rows:])}
+        for number in range(1, block_limit + 1):
+            before = input_boundary()
+            first = len(rows)
             active = next((row for row in publications.values()
                            if row.boundary.input_actor_uuid is not None), None)
             if active is None:
@@ -71,6 +91,14 @@ async def measure(output: Path, exchanges: int, repeats: int, mode: str) -> dict
             reply = await exchange(Command(seat_id=active.seat_id, request=CommandRequest(
                 command_number=number, actor_uuid=active.boundary.input_actor_uuid,
                 state_revision=active.state_revision, intent=EndTurnIntent())))
+            while reply.needs_advance:
+                reply = await exchange(Advance())
+                if len(rows) - first >= 10000:
+                    raise RuntimeError('Automatic play did not return to external input')
+            blocks.append({'signature': {'before': before, 'after': input_boundary()},
+                'first_row': first, 'exchanges': len(rows) - first,
+                'automatic_advances': len(rows) - first - 1,
+                'exchange_ms': sum(row['exchange_ms'] for row in rows[first:])})
         await drain_recording(recording)
         reconnect = []
         for _ in range(repeats):
@@ -100,12 +128,15 @@ async def measure(output: Path, exchanges: int, repeats: int, mode: str) -> dict
             samples = [row for row in rows if row['kind'] == kind]
             summaries[kind] = {field: {'median': median(row[field] for row in samples),
                 'spread': max(row[field] for row in samples) - min(row[field] for row in samples)}
-                for field in ('exchange_ms', 'spool_ms')}
+                for field in ('exchange_ms', 'awaited_disk_ms')}
         return {'rows': rows, 'summary': summaries, 'reconnect': reconnect,
+                'semantic_blocks': blocks, 'requested_semantic_blocks': block_limit,
+                'startup_automatic': startup_automatic,
+                'semantic_scope': 'Each EndTurn plus all automatic advances until the next external input or terminal boundary',
                 'background_spool_batches': background_writes,
                 'spool_clock': 'No disk writes are awaited by exchange; background thread scheduling/write/flush is reported separately. Queue saturation is included in exchange_ms.',
                 'source': str(Path(__file__).resolve().parents[2]), 'load': os.getloadavg(),
-                'configuration': mode, 'requested_exchanges': exchanges, 'measured_exchanges': len(rows) - 1,
+                'configuration': mode, 'measured_exchanges': len(rows) - 1,
                 'ended_epoch': str(game_epoch), 'workload': 'Four goblins; real EndTurn/Advance exchanges, no spell commands', 'reconnect_scope': 'Disk read, decode and reference fold; route correctness is checked separately'}
     finally:
         asyncio.to_thread = original_to_thread
@@ -117,12 +148,12 @@ async def measure(output: Path, exchanges: int, repeats: int, mode: str) -> dict
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, required=True)
-    parser.add_argument('--exchanges', type=int, default=100)
+    parser.add_argument('--blocks', type=int, default=100, help='Maximum complete EndTurn-to-next-input blocks')
     parser.add_argument('--repeats', type=int, default=3)
     parser.add_argument('--configuration', choices=('mixed', 'two_sides'), default='two_sides')
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=False)
-    result = asyncio.run(measure(args.output, args.exchanges, args.repeats, args.configuration))
+    result = asyncio.run(measure(args.output, args.blocks, args.repeats, args.configuration))
     (args.output / 'result.json').write_text(json.dumps(result, indent=2) + '\n')
     print(json.dumps({'summary': result['summary'], 'reconnect': result['reconnect']}))
 

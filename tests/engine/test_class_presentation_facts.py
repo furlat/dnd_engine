@@ -13,6 +13,7 @@ from dnd.classes.fighter import Indomitable, Survivor
 from dnd.classes.rage import Raging
 from dnd.classes.sorcerer import (SorceryPointsFeature, ConvertSlotToSP, ConvertSPToSlot,
     QuickenedSpell, TwinnedSpell, DistantSpell, ElementalAffinityResistanceAction, DraconicPresence)
+from dnd.core.base_object import BaseObject
 from dnd.core.creature_types import DamageType
 from dnd.core.dice import fixed_dice_faces
 from dnd.core.events import EventPhase, EventQueue, EventType, HealEvent, SavingThrowEvent, TakeDamageEvent
@@ -116,18 +117,26 @@ def test_font_gather_records_capped_gain_and_actual_slot_debit(scene, remaining,
 
 def test_font_shape_records_created_slot_and_actual_points_debit(scene):
     actor, _ = scene
-    add_feature(actor, SorceryPointsFeature, sorcery_points=5)
-    actor.action_economy.consume("spell_slot_2", 1)
-    before_slots = actor.action_economy.spell_slot_value(2).normalized_score
+    add_feature(actor, SorceryPointsFeature, sorcery_points=9)
     action = next(action for action in actor.registered_actions
         if isinstance(action, ConvertSPToSlot) and action.slot_level == 2)
-    result = action.instantiate().apply()
-    assert result is not None and not result.canceled and result.font_conversion is not None
-    assert result.font_conversion.model_dump() == dict(direction="points_to_slot", slot_level=2,
-        sorcery_points_delta=-3, spell_slots_delta=1)
-    assert actor.action_economy.spell_slot_value(2).normalized_score == before_slots + 1
-    assert actor.action_economy.resources["sorcery_points"].current == 2
-    assert actor.action_economy.bonus_actions.normalized_score == 0
+    for round_number in range(1, 4):
+        actor.on_turn_start(round_number=round_number)
+        actor.action_economy.consume("spell_slot_2", 1)
+        old_debit, = actor.action_economy.get_cost_modifiers("spell_slot_2")
+        assert old_debit.uuid in BaseObject._registry
+        before_slots = actor.action_economy.spell_slot_value(2).normalized_score
+        result = action.instantiate().apply()
+        assert result is not None and not result.canceled and result.font_conversion is not None
+        assert result.font_conversion.model_dump() == dict(direction="points_to_slot", slot_level=2,
+            sorcery_points_delta=-3, spell_slots_delta=1)
+        assert actor.action_economy.spell_slot_value(2).normalized_score == before_slots + 1
+        assert actor.action_economy.resources["sorcery_points"].current == 9 - 3 * round_number
+        assert actor.action_economy.bonus_actions.normalized_score == 0
+        assert actor.action_economy.actions.normalized_score == 1
+        assert not actor.action_economy.get_cost_modifiers("spell_slot_2")
+        assert old_debit.uuid not in BaseObject._registry
+        actor.on_turn_end()
 
 
 @pytest.mark.parametrize("action_type,mode", [(QuickenedSpell, "quickened"),

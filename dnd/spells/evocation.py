@@ -2180,6 +2180,7 @@ class ShockingGrasp(SpellAction):
         metal_modifiers = (
             AdvantageModifier(
                 name="Shocking Grasp (Metal Armor)",
+                use_register=False,
                 value=AdvantageStatus.ADVANTAGE,
                 source_entity_uuid=caster.uuid,
                 target_entity_uuid=target.uuid,

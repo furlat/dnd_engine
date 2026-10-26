@@ -1264,6 +1264,7 @@ class ParryFeature(BaseCondition):
         ):
             return None
         parried = reading_with_value_row(event.ac, NumericalModifier(
+            use_register=False,
             name="Parry",
             value=self.ac_bonus,
             source_entity_uuid=defender.uuid,

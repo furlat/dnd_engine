@@ -653,3 +653,50 @@ still dying in that run, so they were valid live owners. Live Haste effects like
 arithmetic-factor increase. These distinctions are retained in `recorded-owner-causes.json` and
 the repro evidence; type growth alone is not called a leak. Candidate 4 will repeat standalone
 Gallery memory with per-name ownership diagnostics, full integration and final paired timings.
+
+### Candidate 4 evidence and final owner audit
+
+Candidate 4 is `ce0e4f000b88c4f36338b69bcf41c29b2666fe3e`. Its expanded fixed-world soak
+passes again: 5+50 rounds, 44 stable matching phases, zero stale indexes/pending lineages or
+log/spool/discovery failures, and 0.0019334421237977614 MiB/round. The physical 518-record log
+has the exact source revision and complete cursor 8,412; 2,730,087 bytes. Gallery and full-suite
+checks are separate; the fixed-world result does not cover every spell/attack producer.
+
+Gallery's additional per-name census verifies the contextual fear-result growth is gone, but finds
+more temporary expression rows missed by the earlier direct-return audit: Long Range, Threatened
+ranged/spell attacks, Shield, Parry, Protection, Shocking Grasp's metal advantage and Disintegrate's
+flat term. Eight explicit producers now opt out of registration locally. Six repeated native
+attack/spell regressions preserve roll, damage and reaction outcomes and owner lifetimes; the
+expanded affected suite passes 175 tests in 34.25 seconds after correcting an unsupported Shield
+factory argument to an equivalent direct construction. The original failed test outputs remain.
+No evaluator or modifier default changes. The census's remaining `cost` entries are traced to
+Font-of-Magic spell-slot restoration removing a debit row without unregistering its exact owner;
+that cleanup and its native resource/slot regression are being completed. At C4 round five all
+other named modifier registrations have live value-row owners, including Haste and dying-state
+modifiers. C4 therefore remains failed for the identified residual owners despite bounded history.
+
+Independent timing-harness review found that per-request medians could hide additional deferred
+AI steps. The final tooling retains raw per-kind data descriptively but compares complete external
+steps through the next input boundary, including every automatic advance, with explicit semantic
+workload comparability checks. Async spool awaited-write time is named as such; actual background
+write timing is reported separately, never represented as zero work. Non-Gallery gate failure must
+propagate into the final queue status. These diagnostic-only corrections are being independently
+reviewed and mirrored into the trusted-base tooling, with its production source untouched. The
+first 166/306 failure report remains historical evidence, not rewritten under the new grouping.
+
+C4 Gallery24 completes all requested turns with traced memory 188,870,017→180,198,681 bytes
+(−8.27 MiB), RSS 538.45→663.79 MiB, final event/log buffers empty, and a complete 1,066-batch
+41,200,802-byte objective log. Its final 26 unmatched modifier registrations are specifically
+Long Range 14, Threatened 4, Shield 6 and spent-slot `cost` 2. All have confirmed producer/removal
+causes and reviewed working-tree corrections. The native-registry reduction from C3 (5,482→3,901)
+shows the contextual fear fix worked, but does not waive these remaining owners. Name-count
+comparisons explain active Haste/Weird/dying state; the next diagnostic also checks UUID membership
+against live value rows/handler indexes so shared names cannot mask a stale owner.
+
+The eight inline modifiers pass 175 affected tests. Font-of-Magic now unregisters the exact restored
+slot debit after removing its row; repeated real conversion preserves sorcery-point, slot, action and
+receipt outcomes. Its related suite passes 97 tests with 19 expected failures. Both reviews are clear.
+C4's six named retirement pairs and twelve empty-registry log replays also pass. The remaining
+Gallery parity pair and full suite are still finishing; the final timing launcher was stopped before
+starting any timed job. The corrected diagnostic tooling and all remaining ownership changes will
+be frozen together for candidate 5.

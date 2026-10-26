@@ -374,9 +374,9 @@ def shield_reaction_processor(event: Event, source_entity_uuid: UUID) -> Optiona
         entity.commit_condition_application(prepared)
         entity.publish_condition_application(prepared)
         if isinstance(event, AttackEvent) and event.ac is not None:
-            return event.with_updates(ac=reading_with_value_row(event.ac, NumericalModifier.create(
+            return event.with_updates(ac=reading_with_value_row(event.ac, NumericalModifier(
                 source_entity_uuid=source_entity_uuid, target_entity_uuid=source_entity_uuid,
-                name="Shield (reaction)", value=5)), attack_outcome=AttackOutcome.MISS,
+                name="Shield (reaction)", value=5, use_register=False)), attack_outcome=AttackOutcome.MISS,
                 intercepted_by_condition_uuid=buff.uuid,
                 status_message=f"{entity.name} casts Shield (+5 AC, attack blocked)")
         return event.cancel(status_message=f"{entity.name} casts Shield, blocking Magic Missile",

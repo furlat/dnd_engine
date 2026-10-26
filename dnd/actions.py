@@ -2249,6 +2249,7 @@ class Attack(BaseAction):
             if is_ranged and execution_event.is_long_range:
                 attack_value = with_rows(attack_value, (Row(Channel.SELF_STATIC, Kind.ADVANTAGE, AdvantageModifier(
                         name="Long Range",
+                        use_register=False,
                         value=AdvantageStatus.DISADVANTAGE,
                         source_entity_uuid=source_entity_uuid,
                         target_entity_uuid=target_entity_uuid
@@ -2257,6 +2258,7 @@ class Attack(BaseAction):
             if is_ranged and execution_event.is_threatened:
                 attack_value = with_rows(attack_value, (Row(Channel.SELF_STATIC, Kind.ADVANTAGE, AdvantageModifier(
                         name="Threatened (Ranged)",
+                        use_register=False,
                         value=AdvantageStatus.DISADVANTAGE,
                         source_entity_uuid=source_entity_uuid,
                         target_entity_uuid=target_entity_uuid
@@ -4742,6 +4744,7 @@ def resolve_spell_attack_values(caster:Entity,target:Entity|BaseItem,parent_even
     if is_threatened:
         attack_value = with_rows(attack_value, (Row(Channel.SELF_STATIC, Kind.ADVANTAGE, AdvantageModifier(
                 name="Threatened (Ranged)",
+                use_register=False,
                 value=AdvantageStatus.DISADVANTAGE,
                 source_entity_uuid=caster.uuid,
                 target_entity_uuid=target.uuid,

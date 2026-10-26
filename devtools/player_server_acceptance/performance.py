@@ -86,7 +86,9 @@ def request(runtime: Runtime, command) -> tuple[Any, dict[str, Any]]:
         reset_action_timing_recorder(token)
     elapsed = (perf_counter() - started) * 1000
     size, encoded = encode(records, response, reply)
-    return response, {'kind': command.kind, 'history_before': before, 'history_after': EventQueue.event_cursor(),
+    return response, {'kind': command.kind,
+        'intent': command.request.intent.kind if command.kind == 'command' else None,
+        'history_before': before, 'history_after': EventQueue.event_cursor(),
         'new_events': EventQueue.event_cursor() - before,
         'public_roots': sum(len(record.lineages) for record in records),
         'public_records': len(records), 'bytes': size, 'dispatch_ms': elapsed, 'encode_ms': encoded,
@@ -183,12 +185,14 @@ def step(runtime: Runtime, number: int, *, move: bool) -> list[dict[str, Any]]:
                 intent=ExecuteSelectionIntent(discovery_generation=query.request.discovery_generation,
                     selection=query.request.selection)))
             return [discovered, inspected, request(runtime, command)[1]]
+        return [discovered, inspected, request(runtime, end_turn(runtime, number))[1]]
     return [request(runtime, end_turn(runtime, number))[1]]
 
 
 def throughput(args) -> dict[str, Any]:
     runtime, startup = create(args.configuration, args.output)
     rows = []
+    blocks = []
     collections = []
     collection_started = {}
     def record_gc(phase, info):
@@ -207,7 +211,8 @@ def throughput(args) -> dict[str, Any]:
     episode_start = 0
     episode_startup = startup
     try:
-        while (len(rows) < args.samples if args.repeat_encounters else completed_iterations < args.samples):
+        while ((len(rows) < args.samples or len(blocks) < args.semantic_blocks)
+               if args.repeat_encounters else completed_iterations < args.samples):
             lifecycles = {seat: publication.boundary.lifecycle
                 for seat, publication in runtime.publications.items()}
             if all(state in ('terminal', 'outside_encounter') for state in lifecycles.values()):
@@ -221,9 +226,25 @@ def throughput(args) -> dict[str, Any]:
                 runtime, episode_startup = create(args.configuration, args.output)
                 episode_start = len(rows)
             completed_iterations += 1
+            seat, publication = owner(runtime)
+            actor_name = runtime.session.game.entities[publication.boundary.input_actor_uuid].name
             measured = step(runtime, completed_iterations, move=True)
+            external_kinds = [row['kind'] + (':' + row['intent'] if row['intent'] else '')
+                for row in measured]
+            while needs_advance(runtime.session):
+                measured.append(request(runtime, Advance())[1])
+                if len(measured) >= 10000:
+                    raise RuntimeError('Automatic play did not return to external input')
             for row in measured:
                 row['episode'] = len(episodes)
+            next_inputs = {seat: runtime.session.game.entities[p.boundary.input_actor_uuid].name
+                for seat, p in runtime.publications.items() if p.boundary.input_actor_uuid is not None}
+            blocks.append({'signature': {'episode': len(episodes), 'seat': seat,
+                'actor': actor_name, 'external_kinds': external_kinds, 'next_inputs': next_inputs,
+                'lifecycles': {seat: p.boundary.lifecycle for seat, p in runtime.publications.items()}},
+                'first_row': len(rows), 'exchanges': len(measured),
+                'automatic_advances': len(measured) - len(external_kinds),
+                'total_execution_ms': sum(row['total_execution_ms'] for row in measured)})
             rows.extend(measured)
         by_kind = {kind: summary([row['total_execution_ms'] for row in rows if row['kind'] == kind])
             for kind in sorted({row['kind'] for row in rows})}
@@ -235,7 +256,9 @@ def throughput(args) -> dict[str, Any]:
             'workload': 'complete ordinary Choices/Preview/Command steps; target may be exceeded by a final complete step',
             'native_operations': sum(row['new_events'] > 0 for row in rows),
             'final_history': EventQueue.event_cursor(), 'execution_and_encode_by_kind': by_kind,
-            'rows': rows, 'collections': collections, 'rss_current_bytes': resident_bytes(),
+            'rows': rows, 'semantic_blocks': blocks, 'requested_semantic_blocks': args.semantic_blocks,
+            'semantic_scope': 'Each external step plus all automatic advances until the next external input or terminal boundary',
+            'collections': collections, 'rss_current_bytes': resident_bytes(),
             'environment': ENVIRONMENT}
     finally:
         gc.callbacks.remove(record_gc)
@@ -410,6 +433,8 @@ def main() -> None:
     parser.add_argument('--histories', nargs='+', type=int, default=[100, 1000, 10000])
     parser.add_argument('--samples', type=int, default=100)
     parser.add_argument('--repeat-encounters', action='store_true', help='throughput: accumulate at least samples exchanges across fresh ordinary encounters')
+    parser.add_argument('--semantic-blocks', type=int, default=0,
+        help='throughput: also complete this many external steps including all automatic advances')
     parser.add_argument('--finish-log', action='store_true', help='finish candidate objective logs outside measured operations')
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
