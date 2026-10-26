@@ -736,9 +736,9 @@ there is no additional production cache or capture change. Source remains C13.
 The serial qualification batch uses the frozen C13 source `ff90c6526763cf70d834d759f65c5e7a85dc07be`.
 The full default suite passes (7,754 passed, 21 expected failures), and the
 fixed-world soak passes 50 measured rounds with 44 stable phase comparisons.
-The standalone Gallery owner census is active; named/Gallery parity, disk replay
-and the physical log audit remain pending. Passing these checks will not clear
-timing or release the stopped broad timing matrix.
+The standalone Gallery owner census, all 22 named/Gallery parity and replay jobs,
+and the independent physical audit of all 16 logs also pass. Timing remains
+failed and unwaived; the broad timing matrix stays stopped.
 
 C13 completed evidence so far:
 
@@ -753,9 +753,40 @@ C13 completed evidence so far:
   lineages, stale indexes or writer/discovery failures. RSS is
   279,363,584–279,887,872 bytes. Measured client spatial descriptions stay at
   zero for the caster and zero or one for the fighter. Spool metadata stays
-  192 bytes per seat. The completed log is 2,713,042 bytes; physical frame,
-  header and end-cursor validation is queued after the active batch.
+  192 bytes per seat. The completed log is 2,713,042 bytes, with 518 physical
+  frames, 516 batches, 8,412 versions and 513 objective log entries. The physical
+  frame, header, contiguous-index and terminal-cursor audit passes.
 - Independent anti-slop artifact review confirms the source marker, process
   environment, JUnit counts, raw slope and all matching-phase owner counts.
   Source-copy `run.json` revision nulls are not commit claims: the launcher,
   absolute source path and `.source-revision` identify C13.
+
+`diagnostics-qualification-13` records the separate 24/24-human-turn Gallery
+run with blue AI and faction seats. This uses the existing immune-party long-game
+fixture: the reported ordinary mode does not make it a timing sample. Traced
+memory is 145.526→171.947 MiB (+26.421 MiB); its sampled peak is 193.232 MiB and
+actual traced peak 359.428 MiB. RSS is 478.195→721.945 MiB (+243.75 MiB); tracer
+overhead is separate. None of these figures means flat or negative growth.
+All seven UUID audits find zero unmatched registered modifiers/handlers. All
+sampled stale indexes, unfinished lineages, capture pending state, inactive
+discovery seats and log failures are zero. Final retained events and combat-log
+rows are zero, at cursor 74,876. Registered value counts are flat from round 1.
+Independent anti-OOP artifact review finds no new orphan-owner signature but
+does not attribute every retained byte. Light-removal counts are sums across
+observers, not distinct retired light sources. The standalone run has no host
+spool/archive; those claims come from the separate soak/default tests.
+Its physical log has 905 frames, 903 batches, 74,876 versions and 1,017 objective
+entries, with 39,799,097 bytes and a complete end record.
+
+`parity-qualification-13` completes all 22 jobs. The six named pairs have identical
+packets and delivered/native states; all twelve disk-only replays reproduce the
+seat states with empty native registries. The seeded Gallery24 off/on recordings
+have identical native events/logs and byte-identical published updates. Both
+physical Gallery logs have 970 batches and 85,213 event versions. The separate
+`qualification-functional-13/evidence-check.json` audit reads all 16 physical logs
+without native hydration, verifies their C13 headers, contiguous event and
+objective-log indexes, complete endings and matching terminal cursors, and
+independently recomputes the soak slope and matching-phase counts. It exits zero.
+The long-lived outer shell session reported exit 143 when reaped after completion;
+all five recorded stage processes exited zero, the pipeline's final status is
+complete, and the separate raw-artifact audit above independently passes.

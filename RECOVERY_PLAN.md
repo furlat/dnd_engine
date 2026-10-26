@@ -26,10 +26,14 @@ startup/whole CPU remain slower, and smaller Fey/movement residuals are being
 attributed to seat publication and logging. Corrected Gallery timings use the real worker
 bootstrap; earlier direct-entry whole-fixture timings are diagnostic only.
 The qualification handoff and revised plan record each source and remaining gate.
-C13's fresh full suite passes (7,754 passed, 21 expected failures), as does its
-50-round fixed-world soak with 44 stable phase comparisons. Independent artifact
-review confirms both. Its standalone Gallery owner census is active; parity,
-replay and the physical log audit remain pending. Performance remains unqualified.
+C13's fresh full suite passes (7,754 passed, 21 expected failures), as do its
+50-round fixed-world soak, standalone Gallery ownership checks and all 22 parity/
+replay jobs. Independent artifact reviews and physical audits of all 16 logs pass.
+Gallery's changing world grows 26.42 MiB traced and 243.75 MiB RSS from startup;
+the fixed-world soak has 44 stable phase comparisons. Performance remains unqualified.
+The next measured cost candidate hoists a repeated condition-record field lookup;
+its same-input prototype saves about 8 ms, preserves every recorded byte and
+does not by itself close the remaining timing gaps.
 No rejected implementation was carried into this branch. The plan records the human's decisions and the remaining decision gates.
 
 The rejected `feature/astra-memorygrowth` work, including its uncommitted

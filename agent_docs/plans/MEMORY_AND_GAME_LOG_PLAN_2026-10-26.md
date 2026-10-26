@@ -3,7 +3,7 @@
 Date: 2026-10-26.
 Status: stage 0 complete. Baseline and shadow measurements are recorded; integrated qualification is in progress.
 Stages 2b–6 have implementation and focused behavior evidence; full qualification is in progress.
-Candidate 5 passes the full parity, memory and default-suite gates. Later stages
+Candidate 13 passes the full parity, memory and default-suite gates. Later stages
 remain unqualified until final paired timing passes or the human explicitly waives a regression.
 Baseline processes use an isolated trusted-base copy, so implementation cannot alter their production source.
 - The second revision followed the anti-slop and anti-OOP reviews.
@@ -1257,6 +1257,28 @@ The serial qualification batch uses the frozen C13 source `ff90c6526763cf70d834d
 The full default suite passes (7,754 passed, 21 expected failures), and the
 fixed-world soak passes 50 measured rounds with 44 stable phase comparisons
 and 0.001983 MiB/round growth. An independent artifact audit confirms both.
-The standalone Gallery owner census is active; named/Gallery parity, disk replay
-and the physical log audit remain pending. Passing these checks will not clear
-timing or release the stopped broad timing matrix.
+The standalone Gallery owner census, all 22 named/Gallery parity and replay jobs,
+and the independent physical audit of all 16 logs also pass. Gallery's changing
+world grows 26.42 MiB in traced memory and 243.75 MiB RSS from startup; its seven
+sampled modifier/handler ownership checks are clean, and final retained events
+and combat-log rows are zero. This is not a flat-memory claim; the fixed-world
+soak supplies that growth gate. Timing still fails and the broad matrix stays stopped.
+
+#### Cost iteration 9: read condition-record fields once per version
+
+The focused 400-trap startup profile finds 63,600 accesses to Pydantic's class
+field descriptor while normalizing 1,600 condition-event versions. In
+`prepare_version`'s existing model-conversion branch, bind
+`fields = rule.model.model_fields` once, then use that mapping inside the existing
+filter. Keep validation, passive context, field order and all recorded values.
+No cache, retained state, new format or alternate event path is introduced.
+
+The ignored same-input counterfactual (`trap-preparation-c13/result.json`)
+prepares the same 6,440 startup versions four times per variant in alternating
+order. Median thread CPU is 63.343→55.160 ms, and every paired difference is
+positive. Both variants produce identical 12,953,606-byte batches. These are
+injected preparation clocks, not whole-fixture qualification. The approximately
+8 ms saving does not clear the remaining startup/CPU or summon timing failures.
+Before adoption, obtain anti-slop/anti-OOP review; then run the record/replay
+contracts and fresh whole-trap base/C13/new comparisons. C13's full qualification
+remains attributed to C13; any later source gets its own focused evidence.
