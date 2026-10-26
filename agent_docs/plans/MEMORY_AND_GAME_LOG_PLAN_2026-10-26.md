@@ -978,12 +978,66 @@ or proof that the remaining base regression is resolved.
 
 The production edit is limited to flat assembly in `dnd/player/game_log.py`,
 removing three intermediate assembly helpers. It retains the same fragment
-reuse, JSON bytes, writer ownership and replay contract. The 26-test focused
-run is active; its result and fresh whole-fixture cost measurements are pending.
+reuse, JSON bytes, writer ownership and replay contract. Focused correctness
+and fresh whole-fixture cost results are recorded below.
 The overall plan remains in progress and the broad matrix remains stopped.
 
 The flat-assembly implementation passes all 26 focused encoding, writer, replay
 and archive tests in 36.55 seconds (`flat-codec-focused.log`). Exact production
 diff review is clear, including byte order, empty rows, borrowed-value lifetime
 and the malformed-recursion failure boundary. Fresh production comparisons
-against C8 and the trusted base follow with the corrected worker bootstrap.
+against C8 and the trusted base use the corrected worker bootstrap.
+
+C9 is committed as `a7ff476beb74020de9dc86c8bcc4af855af913fe`.
+`flat-codec-worker-cost` completes nine fresh jobs: three interleaved samples
+each of the trusted base, C8 and C9, all through the actual worker entry.
+
+| Fireball median cost, milliseconds | Trusted base | C8 | C9 |
+| --- | ---: | ---: | ---: |
+| Complete operation | 161.210 | 168.014 | 161.127 |
+| Startup | 1,257.755 | 1,557.052 | 1,519.434 |
+| Whole-fixture process CPU | 2,245.367 | 2,563.372 | 2,556.348 |
+| Whole-fixture main-thread CPU | 2,245.369 | 2,510.288 | 2,508.497 |
+| Whole-fixture wall time | 2,267.579 | 2,653.939 | 2,641.553 |
+
+C9 closes the request-time gap for this Fireball lane. Startup and whole-fixture
+CPU remain slower than the trusted base beyond the measured noise spread;
+neither is waived. One operation result does not complete the timing matrix or
+qualify the whole plan.
+
+The next attribution probe uses the actual worker with automatic GC disabled.
+Its single base/candidate startup pair measures `begin_projections` CPU
+43.47→310.52 ms within `initialize_audiences` 59.25→369.13 ms. The AI's initial
+reduction takes 20.50 ms; startup log preparation takes 13.12 ms and submission
+71.09 ms. These nested component timings are not additive qualification samples.
+Native session creation is 1,253→1,154 ms in that one pair, which is not a claimed
+speed gate. Raw evidence is in `fireball-cost-diagnosis/startup-components-*.json`.
+Initial projection construction is the largest measured unresolved startup cost
+and is the next profiling target. No client/schema change or gameplay shortcut
+is implied; further edits must follow the measured cause and preserve seat/replay
+equivalence. The broad matrix remains stopped and the overall plan in progress.
+
+#### Cost iteration 5: reuse the already composed contact before-values
+
+The corrected startup profile localizes most projection cost to 24,954 calls of
+`_composed_contact`, with about 2.65 million UUID hashes. `apply_settlement`
+rebuilds entity/object before-values by visiting every member even though its
+existing composed view already owns the preceding settlement's contact value.
+Evaluate reusing that contact with a frozen copy of its current member index on
+first touch, before any membership mutation for that identity. Keep the existing
+composition when there is no prior view, and leave after-values, effect merging,
+visibility rules, saved facts and protocol unchanged. Review multiple member
+updates/removals and terminal departure, then compare complete output against the
+old implementation and run the composition oracle before measuring this change.
+No persistent cache or additional state is proposed.
+
+The implementation adds one stateless helper and changes only the four before-
+contact sites. Independent reviews confirm the prior-view and first-touch
+membership invariants, including removals, resets and witnessed departures.
+Four new entity/object × observer/contact-removal cases first pass against C9;
+all 47 selected composition, audience, summon, optical, retirement and replay
+tests then pass on the change in 14.33 seconds. A real Gallery diagnostic compares
+every complete composed change, member snapshot, view, holder index and working
+cell array against C9's original function on an independent copy. All 66
+settlements match, and the game log completes. Injected-copy timings and cycles
+from that diagnostic do not qualify production latency or memory.

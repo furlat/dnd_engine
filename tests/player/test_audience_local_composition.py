@@ -11,7 +11,7 @@ from dnd.core.content.identities import ContentDefinitionKind, ContentRef
 from dnd.core.events import EventPhase, SensoryUpdateEvent
 from dnd.core.sensory_fold import reduce_senses_snapshot
 from dnd.player.audience import (
-    AudienceComposition, AudiencePerception, ComposedEffect, PlayerAudience, apply_settlement, composed_view,
+    AudienceComposition, AudiencePerception, ComposedContact, ComposedEffect, PlayerAudience, apply_settlement, composed_view,
 )
 from dnd.types.cells import value_at
 from dnd.types.senses import PerceivedContact, PerceivedSpatialEffect
@@ -177,6 +177,50 @@ def test_a_settlement_composes_once_and_equals_its_members_folded_one_by_one():
     (before, after), = changes[0].entities.values()
     assert before is None and after is not None and after.members == {FIRST, SECOND}
     assert changes[0].initial and cells(changes[0].visible_added) == {(0, 0)}
+
+
+@pytest.mark.parametrize('contact_kind', ['entity', 'object'])
+@pytest.mark.parametrize('removal', ['observer_removal', 'event_only'])
+def test_settlement_contact_handover_preserves_its_original_before_value(contact_kind, removal):
+    visual = PerceivedContact(position=(0, 0), visual=True)
+    distant = PerceivedContact(position=(4, 0), visual=False)
+    updated = PerceivedContact(position=(2, 0), visual=True)
+    changed_field = 'entity_contacts_changed' if contact_kind == 'entity' else 'object_contacts_changed'
+    removed_field = 'entity_contacts_removed' if contact_kind == 'entity' else 'object_contacts_removed'
+    current, _ = check([[
+        delta(FIRST, initial=True, visible_cells_added=[(0, 0)], **{changed_field: {SUBJECT: visual}}),
+        delta(SECOND, initial=True, visible_cells_added=[(4, 0)], **{changed_field: {SUBJECT: distant}}),
+    ]])
+    expected_members = deepcopy(current.perception.members)
+    events = [delta(SECOND, visible_cells_added=[(2, 0)], **{changed_field: {SUBJECT: updated}})]
+    if removal == 'observer_removal':
+        audience, anchor, removed = PlayerAudience((SECOND,), (SECOND,)), SECOND, (FIRST,)
+        del expected_members[FIRST]
+    else:
+        audience, anchor, removed = AUDIENCE, FIRST, ()
+        events.insert(0, delta(FIRST, **{removed_field: {SUBJECT}}))
+    for event in events:
+        expected_members[event.observer_uuid] = reduce_senses_snapshot(
+            event.observer_uuid, expected_members[event.observer_uuid], event)
+
+    change = apply_settlement(current, audience, anchor, events, removed=removed)
+    contacts = change.entities if contact_kind == 'entity' else change.objects
+    expected_pair = (ComposedContact(visual, frozenset({FIRST, SECOND})),
+                     ComposedContact(updated, frozenset({SECOND})))
+    assert contacts == {SUBJECT: expected_pair}
+    expected = AudiencePerception(expected_members)
+    assert current.perception == expected
+    assert current.view == composed_view(expected, anchor)
+
+    # A later settlement removes the last holder. The already returned before
+    # and after values must keep their original contacts and member sets.
+    retained = deepcopy(change)
+    later = delta(SECOND, **{removed_field: {SUBJECT}})
+    apply_settlement(current, audience, anchor, [later])
+    expected_members[SECOND] = reduce_senses_snapshot(SECOND, expected_members[SECOND], later)
+    assert current.view == composed_view(AudiencePerception(expected_members), anchor)
+    assert change == retained
+    assert contacts == {SUBJECT: expected_pair}
 
 
 def test_rejected_delta_does_not_mutate():

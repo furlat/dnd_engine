@@ -12,14 +12,15 @@ census to candidate 2, `86f4639c303f7d07ed3a9d510c6f2fc89eae656f`. Their source
 copies remain under `candidate-3` and `candidate-2`; each snapshot has its own
 `.source-revision` marker.
 The trusted base remains `f065ed5b03105bf08ed5873d5053bf1914c02724`.
-The latest committed cost change is C8,
-`4e445288e3917878281b65d13c15f65d8c110ec8`, following C7
+The latest committed cost change is C9,
+`a7ff476beb74020de9dc86c8bcc4af855af913fe`, following C8
+`4e445288e3917878281b65d13c15f65d8c110ec8`, C7
 `afa3bc90b3412ac2629e92ab42fea97dd8420a97` and C6
 `2edb6f5e3843ea7322f0138b2c3b51a67d1badd4` under `candidate-6`. C5 remains
 the completed functional checkpoint; its full suite, memory and parity evidence
-does not qualify the later cost changes. Corrected C8 measurements still fail
-against the trusted base. The active fourth iteration simplifies batch assembly;
-its focused tests and whole-fixture performance result are pending.
+does not qualify the later cost changes. C9 closes the Fireball request-time gap
+in the measured lane, while startup and whole-fixture CPU remain slower than
+the trusted base. Initial projection construction is the next profiling target.
 
 ## Qualification status
 
@@ -163,8 +164,27 @@ on that harness artifact. Iteration 4 instead simplifies batch assembly in
 `game_log.py`, removing three intermediate helpers. Under the actual worker
 bootstrap, its prototype preserves exact bytes for all three real batches;
 five encoding-only pairs reduce CPU for the startup batch 54.59→44.72 ms and
-for the Fireball batch 29.14→22.30 ms. This is codec evidence, not whole-fixture qualification.
-The 26 focused tests are running; fresh production cost measurements are pending.
+for the Fireball batch 29.14→22.30 ms. This is codec evidence, not whole-fixture
+qualification. The implementation passes 26 focused encoding/writer/replay/archive
+tests in 36.55 seconds; independent production-diff review is clear.
+
+### C9 measured result and remaining startup cost
+
+`flat-codec-worker-cost` completes nine fresh jobs through the real worker:
+three interleaved samples each of base, C8 and C9. Fireball operation medians are
+161.210 / 168.014 / 161.127 ms, closing C9's request-time gap in this lane.
+Whole-fixture process CPU remains 2,245.367 / 2,563.372 / 2,556.348 ms and startup
+1,257.755 / 1,557.052 / 1,519.434 ms. These remaining regressions exceed the
+observed noise spread and are not waived; this is not whole-plan acceptance.
+
+A separate single startup attribution pair uses the actual worker/GC policy.
+`begin_projections` takes 43.47→310.52 ms CPU, within `initialize_audiences`
+59.25→369.13 ms. Initial AI reduction costs 20.50 ms, startup log preparation
+13.12 ms and submission 71.09 ms. These nested diagnostic timings must not be
+summed as independent samples. Native session creation is lower in that one
+pair, with no speed-gate claim. Initial projection construction is now the
+profiling target; no client/schema change or gameplay shortcut is part of it.
+Evidence is in `fireball-cost-diagnosis/startup-components-*.json`.
 
 ## Candidate 5 memory evidence
 
@@ -562,10 +582,11 @@ Candidates 3, 4 and 5 pass their fixed-world soaks; C3 and C4's separate Gallery
 owner audits failed for the recorded causes. C5 passes its standalone Gallery
 owner proof. Its partial timing failure remains open. C6–C8 retain their focused
 correctness evidence; their earlier whole-fixture Gallery timings are diagnostic
-because they bypassed the real worker bootstrap. The corrected C8 comparison
-still fails against the trusted base. Flat-assembly iteration 4 is in progress,
-with focused tests and production cost evidence pending. No broad matrix is
-running, and C5's functional results are not transferred to these later changes.
+because they bypassed the real worker bootstrap. C9's corrected comparison
+closes the Fireball request-time gap for this lane, with startup and whole-fixture
+CPU still failing against base. Initial projection cost is under investigation.
+No broad matrix is running, and C5's functional results are not transferred to
+these later changes.
 Trusted-base performance acceptance remains open.
 Results stay tied to their actual source; failed or noncomparable gates remain
 open until resolved or explicitly waived by the human.

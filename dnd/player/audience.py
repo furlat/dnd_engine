@@ -407,6 +407,18 @@ def _composed_contact(perception: AudiencePerception, identity: UUID, holders: I
     return ComposedContact(rows[holder], frozenset(rows))
 
 
+def _before_contact(perception: AudiencePerception, view: SensesSnapshot | None,
+                    identity: UUID, holders: Iterable[UUID], *, objects: bool) -> "ComposedContact | None":
+    """Read the settled contact and freeze its holders before their first change.
+
+    A composition without a prior view retains the original member-fold behavior.
+    """
+    if view is None:
+        return _composed_contact(perception, identity, holders, objects=objects)
+    contact = (view.objects if objects else view.entities).get(identity)
+    return ComposedContact(contact, frozenset(holders)) if contact is not None else None
+
+
 def _merged_light(rows: list[PerceivedLightSource]) -> PerceivedLightSource:
     """The first member's row with the first anchors any member discloses."""
     first = rows[0]
@@ -584,10 +596,10 @@ def apply_settlement(current: AudienceComposition, audience: PlayerAudience, obs
         if member is None:
             continue
         for identity in member.entities.keys() - entity_names.keys():
-            entity_names[identity] = _composed_contact(perception, identity,
+            entity_names[identity] = _before_contact(perception, before_view, identity,
                 current.entity_members.get(identity, ()), objects=False)
         for identity in member.objects.keys() - object_names.keys():
-            object_names[identity] = _composed_contact(perception, identity,
+            object_names[identity] = _before_contact(perception, before_view, identity,
                 current.object_members.get(identity, ()), objects=True)
         for identity in member.spatial_effects.keys() - effect_names.keys():
             effect_names[identity] = _composed_effect(perception, identity, current.effect_members.get(identity, ()))
@@ -623,13 +635,13 @@ def apply_settlement(current: AudienceComposition, audience: PlayerAudience, obs
                 sight = mask_union(added, lost)
                 effects.update(identity for identity, row in before.spatial_effects.items()
                                if any(cell_in(sight, position) for position in row.positions))
-        # Each record's composed value before the settlement, taken when it is first named (only members naming
-        # a record change its inputs).
+        # A first touch still has its previous holder index: only members naming this identity change it.
+        # The prior view already stores the selected contact; freeze its holders before the fold mutates them.
         for identity in entities - entity_names.keys():
-            entity_names[identity] = _composed_contact(perception, identity,
+            entity_names[identity] = _before_contact(perception, before_view, identity,
                 current.entity_members.get(identity, ()), objects=False)
         for identity in objects - object_names.keys():
-            object_names[identity] = _composed_contact(perception, identity,
+            object_names[identity] = _before_contact(perception, before_view, identity,
                 current.object_members.get(identity, ()), objects=True)
         for identity in effects - effect_names.keys():
             effect_names[identity] = _composed_effect(perception, identity, current.effect_members.get(identity, ()))
