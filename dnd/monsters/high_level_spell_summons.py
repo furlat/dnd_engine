@@ -233,6 +233,7 @@ BODIES = (
         swim=True,
         resist=(DamageType.ACID,),
         immune=(DamageType.POISON,),
+        conditions=(),
         initiative_bonus=2,
         ethereal=True,
         magical_strikes=True,

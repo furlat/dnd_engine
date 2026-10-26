@@ -50,7 +50,7 @@ from dnd.monsters.spell_summon_actions import (
 from dnd.monsters.traits import MultiattackAction, NaturalAttack
 from dnd.spells.enchantment import CharmPerson
 from dnd.spells.illusion import Invisibility
-from dnd.spells.necromancy import Revivify
+from dnd.spells.necromancy import RayOfSicknessPoison, Revivify
 from dnd.spells.summoning import ConjureElemental, PlanarAlly, SummonDragon
 from dnd.spells.transmutation import MagicWeapon
 from tests.engine.test_bg3_spell_hit_riders import equip
@@ -334,19 +334,43 @@ def test_air_innate_invisibility_pays_own_short_rest_resource(battle):
     assert actor.action_economy.can_afford_resource("innate_invisibility", 1)
 
 
-def test_healing_vapours_heals_ally_enemy_and_self_without_poison_exception(battle):
+@pytest.mark.parametrize("poisoned", [False, True], ids=["healing", "poison"])
+def test_healing_vapours_follows_summoned_myrmidon_poisoned_state(battle, poisoned):
     _, _, _, caster, enemy = battle
     actor = summon(battle, "water_myrmidon").entity
     Entity.update_entity_position(enemy, (5, 2))
     for target in (actor, caster, enemy):
         target.receive_damage(20, DamageType.FORCE, caster.uuid)
+    if poisoned:
+        poison = RayOfSicknessPoison(
+            source_entity_uuid=enemy.uuid, target_entity_uuid=actor.uuid
+        )
+        actor.add_condition(poison)
+        assert poison.applied
     before = {target.uuid: target.get_hp() for target in (actor, caster, enemy)}
     use(actor, HealingVapours, end_position=actor.position)
     assert {
         target.uuid: target.get_hp() - before[target.uuid]
         for target in (actor, caster, enemy)
-    } == {target.uuid: 4 for target in (actor, caster, enemy)}
-    assert actor.check_condition_immunity("Poisoned")
+    } == {
+        actor.uuid: 0 if poisoned else 4,
+        caster.uuid: -4 if poisoned else 4,
+        enemy.uuid: -4 if poisoned else 4,
+    }
+
+
+@pytest.mark.parametrize("body", ["air_myrmidon", "earth_myrmidon", "fire_myrmidon"])
+def test_other_myrmidons_retain_poisoned_and_poison_damage_immunity(battle, body):
+    _, _, _, _, enemy = battle
+    actor = summon(battle, body).entity
+    poison = RayOfSicknessPoison(
+        source_entity_uuid=enemy.uuid, target_entity_uuid=actor.uuid
+    )
+    actor.add_condition(poison)
+    assert not poison.applied
+    before = actor.get_hp()
+    actor.receive_damage(20, DamageType.POISON, enemy.uuid)
+    assert actor.get_hp() == before
 
 
 def test_two_gales_preserve_distinct_restraints_and_body_defeat_cleans_all_fields(

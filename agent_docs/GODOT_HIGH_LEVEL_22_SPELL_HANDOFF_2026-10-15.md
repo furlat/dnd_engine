@@ -79,7 +79,7 @@ Concrete data, scores, senses, affinities and loadouts live in `dnd/monsters/hig
 | Air Myrmidon | Bound flail/Electrified Flail/stun; Tenacity on melee miss; replacing Raging Vortex/Silence; own short-rest Invisibility; Warp/Fly. |
 | Earth Myrmidon | Grounded Thunder fixed9B+3d10Thunder/Prone; Sludgy Sling/Mud; BA+20movement Burrow/arrival burst;17movement Muck to Metal; Warp. |
 | Fire Myrmidon | Finesse bound scimitar/Scorching Strike/Burning; cone Swipe; own3-turn Immolation concentration/Haste/lethargy; own Hellish Rebuke resource sharing Reaction with OA; Warp/Fly. |
-| Water Myrmidon | Bound trident/Hiemal Strike/Chilled; three Icicle attacks per recipient plus ice; Healing Vapours heals all sides or poisons if body Poisoned, without inventing an immunity bypass; Warp/Fly/Swim. |
+| Water Myrmidon | Bound trident/Hiemal Strike/Chilled; three Icicle attacks per recipient plus ice; Healing Vapours heals all sides or deals poison damage if the body is Poisoned; the 27 October correction allows that condition while retaining poison damage immunity, using the same action ID and protocol; Warp/Fly/Swim. |
 | Deva | Bound mace/Angelic radiant packets; short-rest Concussive Smash/Dazed; own long-rest Revivify; Help/Fly. No Wrathful Smite. |
 | Djinni | Bound scimitar/Poison; actual at-will level4 Thunderwave and Misty Step; independent Sweetplum Gales fields/restraint. No Fly or Drunken Inhale. |
 | Cambion | Actual at-will Charm Person/Scorching Ray; Draining Kiss consumes this body's exact Charm Person on effect. No non-SRD Fiendish Charm/Rays of Fire. |

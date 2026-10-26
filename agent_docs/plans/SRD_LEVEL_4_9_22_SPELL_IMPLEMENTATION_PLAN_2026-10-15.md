@@ -4,6 +4,37 @@
 
 Worktree: `/home/tommaso/.codex/worktrees/spells-rank-one-two/dnd_engine`, branch `codex/spells-rank-one-two`. The previous 36-spell batch is committed there as `c72980091a5`. The completed 22-spell batch remains an uncommitted working-tree change for review. Companion inventory: [rank-1/2 audit](../SRD_LEVEL_4_9_RANK_1_2_AUDIT_2026-10-15.md). Earlier implementation reference: [36-spell plan](BG3_STYLE_RANK_1_2_SPELL_IMPLEMENTATION_PLAN_2026-10-15.md).
 
+## Water Myrmidon correction — 27 October 2026
+
+The human explicitly requested keeping BG3 Healing Vapours, removing only Water
+Myrmidon's invented Poisoned-condition immunity, retaining poison damage immunity,
+and testing and committing the fix. No new action is authorized or needed.
+
+- Requested behavior: a Water Myrmidon can become Poisoned through normal condition
+  admission; its existing Vapours then damages nearby creatures instead of healing.
+- Boundary/input: summon the real body with Conjure Elemental, apply a native
+  Poisoned condition, then invoke its registered Healing Vapours action.
+- Expected output: with a fixed 2d8 total of 4, nearby ally and enemy each lose 4 HP;
+  the Myrmidon loses none because poison damage immunity remains. Unpoisoned
+  Vapours still heals everyone by 4 HP. Other Myrmidon immunities stay unchanged.
+- Implementation: override only Water Myrmidon's condition-immunity data; leave
+  the action, other bodies, clients, SDKs and protocol unchanged.
+- Validation: reproduce the bug with the actual summon before fixing it; run the
+  affected summon and handler-ownership tests after the fix; update the handoff.
+- Reviews: same-task plan tracker checks scope, anti-slop reviewer checks evidence
+  and test value, anti-OOP reviewer checks data-only composition and boundaries.
+- Status: implemented and reviewed. The new actual-summon poison case failed
+  before the production edit at native condition admission (`poison.applied` was
+  false; 1 failed in 7.09s). After the one-line data fix, both affected files pass:
+  **112 passed in 15.22s**. Plan adherence, anti-slop and anti-OOP reviews found no
+  issues. This correction supersedes the original Water Myrmidon adaptation.
+- Validation command: `UV_PROJECT_ENVIRONMENT=/home/tommaso/.cache/dnd-engine/venv
+  PYTHONDONTWRITEBYTECODE=1 uv run --no-sync python -m pytest -q
+  tests/engine/test_high_level_spell_summons.py
+  tests/engine/test_spell_handler_ownership_regressions.py` (one shell command).
+  Source: `/mnt/c/Users/tommaso/Documents/Dev/dnd_engine`; prepared WSL uv environment.
+  These are focused content checks, not a new full-suite or performance qualification.
+
 ## Scope and source policy
 
 - Exactly **22 new spell roots**: one rank 1 and 21 rank 2 from the audit. By level: **5 / 4 / 5 / 3 / 2 / 3**. Creature recipes, granted actions, portable delivery modes and condition identities do not count as additional spells.
@@ -393,13 +424,14 @@ Numerical sources: [Air](https://bg3.wiki/wiki/Conjure_Elemental:_Air_Elemental)
 
 Defense sources are the corresponding BG 3 creature pages, which sometimes provide more detail than spell-variant pages: [Air Elemental](https://bg3.wiki/wiki/Air_Elemental), [Earth Elemental](https://bg3.wiki/wiki/Earth_Elemental), [Fire Elemental](https://bg3.wiki/wiki/Fire_Elemental), [Water Elemental](https://bg3.wiki/wiki/Water_Elemental), [Air Myrmidon](https://bg3.wiki/wiki/Air_Myrmidon), [Earth Myrmidon](https://bg3.wiki/wiki/Earth_Myrmidon), [Fire Myrmidon](https://bg3.wiki/wiki/Fire_Myrmidon), [Water Myrmidon](https://bg3.wiki/wiki/Water_Myrmidon), [Deva](https://bg3.wiki/wiki/Deva), [Djinni](https://bg3.wiki/wiki/Djinni), [summoned Cambion](https://bg3.wiki/wiki/Cambion_(Planar_Ally)).
 
-The BG 3 sources inspected do not consistently specify senses or every condition immunity. Proposed explicit fallback under Decision 1: four base elementals use SRD 5.1 Darkvision 60 and the condition lists below where represented; myrmidons use authored Darkvision 60 and Poisoned immunity as a labeled adaptation; Deva uses SRD Darkvision 120 and Charmed/Exhaustion/Frightened immunity; Djinni uses SRD Darkvision 120; Cambion uses Darkvision 60. Do not claim those fallback/adapted traits were verified on the BG 3 summon page. Native perception and invisibility/darkness tests must distinguish ordinary Darkvision from Blindsight/True Seeing. Unsupported Exhaustion/Grappled/etc. tags are not a promise to implement those systems.
+The BG 3 sources inspected do not consistently specify senses or every condition immunity. Proposed explicit fallback under Decision 1: four base elementals use SRD 5.1 Darkvision 60 and the condition lists below where represented; myrmidons use authored Darkvision 60; Air, Earth and Fire Myrmidons retain Poisoned immunity as a labeled adaptation, while Water Myrmidon has none per the 27 October correction; Deva uses SRD Darkvision 120 and Charmed/Exhaustion/Frightened immunity; Djinni uses SRD Darkvision 120; Cambion uses Darkvision 60. Do not claim those fallback/adapted traits were verified on the BG 3 summon page. Native perception and invisibility/darkness tests must distinguish ordinary Darkvision from Blindsight/True Seeing. Unsupported Exhaustion/Grappled/etc. tags are not a promise to implement those systems.
 
 | Explicit fallback condition immunity / senses | Proposed bodies |
 | --- | --- |
 | Exhaustion, Grappled, Paralyzed, Petrified, Poisoned, Prone, Restrained, Unconscious; Darkvision 60, passive Perception 10 | Air, Fire and Water Elemental, following their 5.1 blocks |
 | Exhaustion, Paralyzed, Petrified, Poisoned, Unconscious; Darkvision 60/Tremorsense 60, passive Perception 10 | Earth Elemental 5.1 fallback; native Tremorsense support must be qualified, otherwise an explicit omitted sense |
-| Poisoned; Darkvision 60, passive Perception 10 | Four myrmidons as labeled engine adaptation; no blanket imported base-elemental Prone immunity |
+| Poisoned; Darkvision 60, passive Perception 10 | Air, Earth and Fire Myrmidons as labeled engine adaptation; no blanket imported base-elemental Prone immunity |
+| No condition immunity; Darkvision 60, passive Perception 10 | Water Myrmidon per the 27 October correction; poison damage immunity remains |
 | Charmed, Exhaustion, Frightened; Darkvision 120, passive Perception 19 with Perception/Insight proficiency | Deva 5.1 sensory/condition fallback |
 | **Prone/Hideous Laughter immunity from BG 3**; Darkvision 120, passive Perception 13 sensory fallback | Djinni without adding its SRD spell suite; qualify distinct laughter identity/native Prone alias |
 | No added condition immunity; Darkvision 60, passive Perception 11 | Cambion body adaptation |
@@ -448,7 +480,7 @@ References: [Scorching Strike](https://bg3.wiki/wiki/Scorching_Strike), [Cindero
 
 **Water Myrmidon.** Bound trident: hit 1d6+7 Piercing+1d6 Cold, proposed accuracy+11 (STR 4+PB 4+weapon 3). Hiemal Strike adds 1d10 Cold, CON DC 13 or two-turn Chilled. Explosive Icicle: Action, three range 60 ft projectiles, **each rolls a separate ranged spell attack against every creature in its radius 7 ft burst, including allies/excluding self**,3d8 Cold per hit; summoned version uses **INT accuracy+3** (PB 4−1), with native modifiers, not caster/STR accuracy. Creates two-turn radius 7 ft ice. Proposed same-center allocation reuses existing repeated **per-affected-entity** attack scope (three applications to each recipient); **do not** assume independent AoE-center selection already exists or reduce explosions to single-target rays. Healing Vapours: Action, self radius 30 ft, all nearby creatures heal 2d8; if the myrmidon is Poisoned, instead deal 2d8 Poison. Creates **three-turn water**; does not exclude enemies by fiat. No druid wild-shape healing scaling.
 
-References: [Hiemal Strike](https://bg3.wiki/wiki/Hiemal_Strike), [Explosive Icicle](https://bg3.wiki/wiki/Explosive_Icicle), [Healing Vapours](https://bg3.wiki/wiki/Healing_Vapours), native repeated-per-area allocation, healing/ice/water. **Tests:** Chilled affinities and Wet→Frozen transition if approved; adjacent enemy+ally inside each burst, self exclusion, per-ray/per-recipient hit/miss/crit and INT+3 accuracy, two-turn ice; Vapours ally and enemy healing, No Healing, three-turn water, Poisoned alternate branch and poison damage immunity. If Decision 1 grants Poisoned-condition immunity, acknowledge that the poison branch becomes unreachable; do not add an exception solely to force it reachable.
+References: [Hiemal Strike](https://bg3.wiki/wiki/Hiemal_Strike), [Explosive Icicle](https://bg3.wiki/wiki/Explosive_Icicle), [Healing Vapours](https://bg3.wiki/wiki/Healing_Vapours), native repeated-per-area allocation, healing/ice/water. **Tests:** Chilled affinities and Wet→Frozen transition if approved; adjacent enemy+ally inside each burst, self exclusion, per-ray/per-recipient hit/miss/crit and INT+3 accuracy, two-turn ice; Vapours ally and enemy healing, No Healing, three-turn water, Poisoned alternate branch and poison damage immunity. The 27 October correction removes Water Myrmidon Poisoned-condition immunity through its body data, retaining poison damage immunity and ordinary condition admission; no action exception is needed.
 
 ### Concrete new creature conditions and field adapters
 
