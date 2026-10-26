@@ -9,6 +9,7 @@ from dnd.spells.spell_utils import spell_condition_profile
 from typing import Any, FrozenSet, Optional, List, Set, Tuple
 from uuid import UUID
 from dnd.core.base_block import BaseBlock, PreparedConditionRemovals
+from dnd.core.base_object import BaseObject
 from dnd.blocks.skills import all_skills, SKILL_TO_ABILITY
 from dnd.creature_transforms import apply_incapacitated_transform
 from dnd.core.modifiers import NumericalModifier, ContextualAdvantageModifier
@@ -2218,7 +2219,7 @@ class HideousLaughterEffect(BaseCondition):
             if attacker is None or target.senses.get_feet_distance(attacker.position)>10:
                 return None
             return AdvantageModifier(name=self.name,value=AdvantageStatus.ADVANTAGE,
-                source_entity_uuid=source_uuid,target_entity_uuid=attacker_uuid)
+                source_entity_uuid=source_uuid,target_entity_uuid=attacker_uuid, use_register=False)
         value=target.equipment.ac_bonus
         ident=add_modifier(value, Channel.TO_TARGET_CONTEXTUAL, Kind.ADVANTAGE, ContextualAdvantageModifier(
             name=self.name,source_entity_uuid=target.uuid,target_entity_uuid=self.source_entity_uuid,
@@ -2245,7 +2246,9 @@ class HideousLaughterEffect(BaseCondition):
                     saving_throw_context=self.saving_throw_context(effect_id="spell.hideous_laughter.repeat"))
                 _outcome,_roll,saved=target.saving_throw(request)
             finally:
-                if ident is not None: remove_modifier(bonus, ident, Channel.SELF_STATIC)
+                if ident is not None:
+                    remove_modifier(bonus, ident, Channel.SELF_STATIC)
+                    BaseObject.unregister(ident)
             if saved: target.remove_condition_by_uuid(self.uuid,parent_event=boundary)
             return None
         handler=EventHandler(name="Laughter recovery",source_entity_uuid=target.uuid,

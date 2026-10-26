@@ -63,6 +63,7 @@ def elemental_advantage(
         )
         if has_elemental:
             return AdvantageModifier(
+                use_register=False,
                 source_entity_uuid=source_uuid,
                 target_entity_uuid=target_uuid,
                 name="Elemental Weapon Advantage",

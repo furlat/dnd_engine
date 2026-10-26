@@ -10,6 +10,7 @@ from dnd.blocks.action_economy import ActionEconomyConfig
 from dnd.blocks.equipment import EquipmentConfig
 from dnd.blocks.health import HealthConfig, HitDiceConfig
 from dnd.core.life_types import LifeState
+from dnd.core.base_object import BaseObject
 from dnd.core.events import DamageAppliedEvent, EventPhase, EventQueue, LifeStateChangeEvent, TakeDamageEvent
 from dnd.core.creature_types import DamageType
 from dnd.entity import Entity, EntityConfig
@@ -86,6 +87,25 @@ def test_raw_entity_lifecycle_never_depends_on_standard_action_setup() -> None:
         target.action_economy.movement_remaining(),
         target.senses.visual_access.normalized_score,
     )
+
+
+def test_repeated_dying_and_healing_release_the_previous_life_state_modifiers() -> None:
+    reset_core_action_state()
+    target = _raw_configured_entity("Recovering creature", LifeState.ALIVE)
+    registered = set(BaseObject._registry)
+    for _ in range(4):
+        target.receive_damage(target.get_normal_hp(), DamageType.FORCE, target.uuid)
+        assert target.health.life_state is LifeState.DYING
+        assert target.action_economy.action_permission.normalized_score == 0
+        assert target.senses.visual_access.normalized_score == 0
+        dying_owners = set(BaseObject._registry) - registered
+        assert dying_owners
+        assert target.receive_healing(target.get_max_hp(), target.uuid) > 0
+        assert target.health.life_state is LifeState.ALIVE
+        assert target.action_economy.action_permission.normalized_score == 1
+        assert target.senses.visual_access.normalized_score == 1
+        assert set(BaseObject._registry) == registered
+        assert dying_owners.isdisjoint(BaseObject._registry)
 
 
 def test_initial_stable_and_dead_states_are_reconciled_during_creation() -> None:

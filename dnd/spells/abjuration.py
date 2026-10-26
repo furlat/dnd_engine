@@ -1844,6 +1844,7 @@ def _protection_from_poison_save_advantage(
     if context is None or context.get("condition_context") != "Poisoned":
         return None
     return AdvantageModifier(
+        use_register=False,
         name="Protection from Poison",
         value=AdvantageStatus.ADVANTAGE,
         source_entity_uuid=source_entity_uuid,
@@ -3132,7 +3133,7 @@ class ProtectionFromEvilAndGoodEffect(BaseCondition):
         if attacker is None or attacker.creature_type not in PROTECTED_CREATURE_TYPES:
             return None
         return AdvantageModifier(name=self.name,value=AdvantageStatus.DISADVANTAGE,
-            source_entity_uuid=source_entity_uuid,target_entity_uuid=target_entity_uuid)
+            source_entity_uuid=source_entity_uuid,target_entity_uuid=target_entity_uuid, use_register=False)
 
     def _apply(self,event: Event):
         target=Entity.get(self.target_entity_uuid) if self.target_entity_uuid else None

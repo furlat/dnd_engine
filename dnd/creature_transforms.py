@@ -16,6 +16,7 @@ from dnd.blocks.equipment import Equipment
 from dnd.blocks.saving_throws import SavingThrowSet
 from dnd.blocks.sensory import Senses
 from dnd.core.base_block import BaseBlock
+from dnd.core.base_object import BaseObject
 from dnd.core.life_types import LifeState
 from dnd.core.modifiers import (
     AdvantageModifier,
@@ -52,6 +53,7 @@ def remove_modifier_ownership(ownership: ModifierOwnership) -> None:
         value = ModifiableValue.get(value_uuid)
         if value is not None:
             remove_modifier(value, modifier_uuid)
+        BaseObject.unregister(modifier_uuid)
 
 
 def _zero_max_constraint(
@@ -216,6 +218,7 @@ def close_range_auto_critical(
     if grid_distance_feet(source.position,(context or {}).get("attack_origin_position",attacker.position)) > 5:
         return None
     return CriticalModifier(
+        use_register=False,
         name="Close Range Auto-Critical",
         value=CriticalStatus.AUTOCRIT,
         source_entity_uuid=source_entity_uuid,
@@ -241,6 +244,7 @@ def prone_distance_advantage(
         else AdvantageStatus.DISADVANTAGE
     )
     return AdvantageModifier(
+        use_register=False,
         name="Prone Geometry",
         value=status,
         source_entity_uuid=source_entity_uuid,

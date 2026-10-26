@@ -116,6 +116,7 @@ def _saving_throw_advantage(
     if effect_tag is not None and effect_tag not in context.effect_tags:
         return None
     return AdvantageModifier(
+        use_register=False,
         name=modifier_name,
         value=AdvantageStatus.ADVANTAGE,
         source_entity_uuid=source_entity_uuid,

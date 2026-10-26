@@ -364,7 +364,7 @@ def pack_tactics_advantage(source_entity_uuid: UUID, target_entity_uuid: Optiona
     if not source or not target:
         return None
     if _has_adjacent_ally(source, target):
-        return AdvantageModifier(name="Pack Tactics", value=AdvantageStatus.ADVANTAGE, source_entity_uuid=source.uuid, target_entity_uuid=target.uuid)
+        return AdvantageModifier(name="Pack Tactics", value=AdvantageStatus.ADVANTAGE, source_entity_uuid=source.uuid, target_entity_uuid=target.uuid, use_register=False)
     return None
 
 
@@ -400,7 +400,7 @@ def _sunlight_attack_disadvantage(source_entity_uuid: UUID, target_entity_uuid: 
     """Use explicit ambient sunlight or a live, occluded sunlight source."""
     source = Entity.get(source_entity_uuid)
     if (context and context.get("sunlight") is True) or (source is not None and get_map().is_sunlit(source.position)):
-        return AdvantageModifier(name="Sunlight Sensitivity", value=AdvantageStatus.DISADVANTAGE, source_entity_uuid=source_entity_uuid, target_entity_uuid=target_entity_uuid)
+        return AdvantageModifier(name="Sunlight Sensitivity", value=AdvantageStatus.DISADVANTAGE, source_entity_uuid=source_entity_uuid, target_entity_uuid=target_entity_uuid, use_register=False)
     return None
 
 
@@ -409,7 +409,7 @@ def _sunlight_perception_disadvantage(source_entity_uuid: UUID, target_entity_uu
     source = Entity.get(source_entity_uuid)
     sunlit = bool(context and context.get("sunlight") is True) or (source is not None and get_map().is_sunlit(source.position))
     if sunlit and (context is None or context.get("sense") in {None, "sight"}):
-        return AdvantageModifier(name="Sunlight Sensitivity", value=AdvantageStatus.DISADVANTAGE, source_entity_uuid=source_entity_uuid, target_entity_uuid=target_entity_uuid)
+        return AdvantageModifier(name="Sunlight Sensitivity", value=AdvantageStatus.DISADVANTAGE, source_entity_uuid=source_entity_uuid, target_entity_uuid=target_entity_uuid, use_register=False)
     return None
 
 
@@ -477,7 +477,7 @@ def _condition_context_save_advantage(condition_contexts: tuple[str, ...], name:
         roll_context = context or {}
         condition_context = roll_context.get("condition_context")
         if condition_context is not None and condition_context in configured:
-            return AdvantageModifier(name=name, value=AdvantageStatus.ADVANTAGE, source_entity_uuid=source_entity_uuid, target_entity_uuid=target_entity_uuid)
+            return AdvantageModifier(name=name, value=AdvantageStatus.ADVANTAGE, source_entity_uuid=source_entity_uuid, target_entity_uuid=target_entity_uuid, use_register=False)
         return None
 
     return evaluate
@@ -539,7 +539,7 @@ def _keen_perception_advantage(modes: tuple[str, ...], name: str) -> Callable[[U
         roll_context = context or {}
         requested = roll_context.get("sense")
         if requested is None or requested in keen_modes:
-            return AdvantageModifier(name=name, value=AdvantageStatus.ADVANTAGE, source_entity_uuid=source_entity_uuid, target_entity_uuid=target_entity_uuid)
+            return AdvantageModifier(name=name, value=AdvantageStatus.ADVANTAGE, source_entity_uuid=source_entity_uuid, target_entity_uuid=target_entity_uuid, use_register=False)
         return None
 
     return evaluate
@@ -1679,7 +1679,7 @@ def magical_save_advantage(source_uuid: UUID, target_uuid: UUID | None, context:
     if cause is None or not cause.is_magical:
         return None
     return AdvantageModifier(name="Magic Resistance", value=AdvantageStatus.ADVANTAGE,
-        source_entity_uuid=source_uuid, target_entity_uuid=target_uuid)
+        source_entity_uuid=source_uuid, target_entity_uuid=target_uuid, use_register=False)
 
 
 class MagicResistance(BaseCondition):

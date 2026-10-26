@@ -2155,7 +2155,7 @@ class MagicWeaponEffect(BaseCondition):
             winner=max(contenders,key=lambda condition:(condition.bonus,str(condition.uuid)),default=None)
             if winner is not self:
                 return None
-            return NumericalModifier(name="Magic Weapon",value=self.bonus,source_entity_uuid=source_uuid,target_entity_uuid=target_uuid)
+            return NumericalModifier(name="Magic Weapon",value=self.bonus,source_entity_uuid=source_uuid,target_entity_uuid=target_uuid, use_register=False)
         modifiers=[]
         for value in (weapon.attack_bonus,weapon.damage_bonus):
             if value is None:

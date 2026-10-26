@@ -597,3 +597,59 @@ owners and inactive-seat checks are now counted by the memory tools. The lifetim
 existing remembered actor/item/loadout/name data for newly encountered creatures; those contract
 facts are not silently deleted. The fixed-world memory gate does not claim a flat state across an
 unlimited number of distinct encountered creatures. See the qualification handoff for exact counts.
+
+### Candidate 3 qualification in progress
+
+Candidate 3 is `f20a2382c4a3d81d46676d670dfd86ecc8b6c4d3`, exported to
+`.runtime/memory-game-log/candidate-3`. The only production change from candidate 2 is the six-line
+orphan discovery cleanup; both independent reviews are clear. Its orphan retirement comparison
+passes at eight boundaries, and both logs replay to all eight recorded states with native registries
+empty. The complete C3 default suite and standalone Gallery24 memory diagnostic are running.
+
+The C3 fixed-world soak again **passes**, now including discovery owners: 5 warm-up plus 50 measured
+rounds, 44 stable phase comparisons, no stale indexes, pending lineages or discovery/log/spool failure.
+Traced slope is 0.001953643624808322 MiB/round, with 1,291,260→1,403,962 traced live bytes. The physical
+518-frame objective file has the exact C3 code-commit header and a complete end at cursor 8,412;
+it is 2,732,660 bytes. Evidence is in `.runtime/memory-game-log/soak-qualification-3` and its independent
+`evidence-check.json`. As before, writer queues drain before this settled-memory census; dynamic
+orphan lifetime is proved separately by the repeated regression. The serial final timing launcher
+waits for functional/memory diagnostics to finish, then measures non-Gallery lanes and all 31 Gallery
+cases against the preserved trusted base. No timing result has been inferred from these diagnostics.
+
+The standalone C3 Gallery24 run completed all 24 human turns with a complete objective log
+(1,066 batches, 41,134,669 bytes). Compared with the same fresh trusted-base fixture, traced live
+memory changed 188,064,354→181,616,657 bytes (−6.15 MiB), versus 153,488,613→869,456,795
+(+682.80 MiB). Final retained events and the encounter combat-log buffer are both zero, versus
+70,169 events and 1,001 log entries at base. No stale queue indexes or unfinished lineages were
+seen; the writer queue was not drained at census and sampled at most one queued plus one in-flight
+batch. Expanded discovery owners contain no inactive seat. Raw evidence is under
+`.runtime/memory-game-log/diagnostics-qualification-3` and candidate 3's Gallery memory report.
+
+**This does not qualify every owner.** The census also found `AdvantageModifier` registry entries
+rising from 29 to 1,660 after fear effects, despite the improved aggregate memory. Contextual fear
+suppliers construct temporary evaluation results with registration enabled. The corresponding
+explicit producer lifetime fix and regression are in progress under stage 3's ownership work;
+related temporary callback returns are being audited. Installed condition modifiers retain their
+normal ownership. The final timing launcher was stopped while still waiting; no C3 timing job
+started. The fixed-world soak result remains valid for that fixture, not a substitute for this
+larger-world finding.
+
+The full C3 default suite passed: **7,705 passed, 21 expected failures**, with the same existing
+fixture warning (954.97 seconds). This is recorded under `default-suite-candidate-3`; it does not
+qualify the subsequent ownership fixes.
+
+The contextual-result audit identifies 25 fresh modifier results that are consumed as values and
+never installed or owned. Each producer now opts those results out of registration explicitly;
+installed contextual wrappers and evaluator behavior remain unchanged. Exact existing teardown
+points also release recorded modifier IDs for Laughter's temporary damage-save advantage, Bestow
+Curse's temporary inaction constraint, and creature-transform/life-state cleanup. Real repeated
+condition/read and damage/healing scenarios prove unchanged gameplay and owner release. The
+new/related set passes 24 cases and the expanded 15-file behavior run passes **404 tests** in
+31.36 seconds (`contextual-ownership-focused.log`). Both independent source/test reviews are clear.
+
+The separate life-state recovery repro found 12 stale IDs per dying→alive cycle before the fix.
+That is distinct from Gallery's two final contextual critical modifiers: both belonged to actors
+still dying in that run, so they were valid live owners. Live Haste effects likewise explain the
+arithmetic-factor increase. These distinctions are retained in `recorded-owner-causes.json` and
+the repro evidence; type growth alone is not called a leak. Candidate 4 will repeat standalone
+Gallery memory with per-name ownership diagnostics, full integration and final paired timings.

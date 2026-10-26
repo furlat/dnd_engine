@@ -7,7 +7,9 @@ trusted `f065ed5b03`, with a first checkpoint containing documents only.
 Stage 1 and shadow measurements use isolated source copies; failed baseline samples are being audited.
 Stages 2b–6 have implementation and focused tests; full qualification is in progress.
 Candidate 2 passes the expanded 50-round memory gate after the human-approved spatial-description release/resend change.
-Candidate 2 also passes named and 24-turn Gallery parity. Final review found an orphan-seat discovery-cache leak being corrected for candidate 3; the candidate-2 default suite passes 7,705 tests (21 expected failures). Gallery memory, final timing and qualification of the subsequent fix remain open.
+Candidate 2 passes named and 24-turn Gallery parity and the full default suite (7,705 passed, 21 expected failures).
+Candidate 3, `f20a2382c4`, includes the reviewed orphan-seat discovery-cache cleanup and passes the expanded fixed-world soak.
+Its standalone Gallery run removes the large history growth but exposes a remaining temporary AdvantageModifier registration leak during fear evaluation. The explicit modifier ownership fixes pass 404 selected tests and both reviews; candidate 4 qualification and final paired timing are next. No overall memory/performance acceptance is claimed.
 The first paired timing candidate also fails; no regression has been waived.
 No rejected implementation was carried into this branch. The plan records the human's decisions and the remaining decision gates.
 

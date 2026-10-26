@@ -210,6 +210,7 @@ def underwater_attack_disadvantage(
         return None
 
     return AdvantageModifier(
+        use_register=False,
         name="Underwater",
         value=AdvantageStatus.DISADVANTAGE,
         source_entity_uuid=source_entity_uuid,
@@ -241,6 +242,7 @@ def underwater_ranged_automiss(
         return None
 
     return AutoHitModifier(
+        use_register=False,
         name="Underwater",
         value=AutoHitStatus.AUTOMISS,
         source_entity_uuid=source_entity_uuid,
@@ -604,7 +606,7 @@ class Charmed(BaseCondition):
         if  target_entity_uuid:
             entity = Entity.get(target_entity_uuid)
             if entity and entity.uuid == charmer_id:
-                return AutoHitModifier(name="Charmed",value=AutoHitStatus.AUTOMISS,source_entity_uuid=source_entity_uuid,target_entity_uuid=target_entity_uuid)
+                return AutoHitModifier(name="Charmed",value=AutoHitStatus.AUTOMISS,source_entity_uuid=source_entity_uuid,target_entity_uuid=target_entity_uuid, use_register=False)
         return None
 
     def get_charmed_attack_check(self) -> ContextAwareAutoHit:
@@ -627,7 +629,7 @@ class Charmed(BaseCondition):
             Advantage modifier if the check is charmer against charmed target.
         """
         if charmer_id == target_entity_uuid and charmed_id == source_entity_uuid:
-            return AdvantageModifier(name="Charmed",value=AdvantageStatus.ADVANTAGE,source_entity_uuid=source_entity_uuid,target_entity_uuid=target_entity_uuid)
+            return AdvantageModifier(name="Charmed",value=AdvantageStatus.ADVANTAGE,source_entity_uuid=source_entity_uuid,target_entity_uuid=target_entity_uuid, use_register=False)
         return None
 
     def get_charmed_skill_check(self) -> ContextAwareAdvantage:
@@ -1297,7 +1299,7 @@ class Frightened(BaseCondition):
         source_entity = Entity.get(source_entity_uuid)
         contact = source_entity.senses.entities.get(frightener_uuid) if isinstance(source_entity, Entity) else None
         if contact is not None and contact.visual:
-            return AdvantageModifier(name="Frightened",value=AdvantageStatus.DISADVANTAGE,source_entity_uuid=source_entity_uuid,target_entity_uuid=target_entity_uuid)
+            return AdvantageModifier(name="Frightened",value=AdvantageStatus.DISADVANTAGE,source_entity_uuid=source_entity_uuid,target_entity_uuid=target_entity_uuid, use_register=False)
         return None
 
     def get_frightener_in_senses_disadvantage(self) -> ContextAwareAdvantage:
@@ -1325,7 +1327,7 @@ class Frightened(BaseCondition):
                 and ground_has_residue(target.position, origin.residue_id)
                 and cell_visible(target.senses.cells, target.position)):
             return AdvantageModifier(name="Frightened", value=AdvantageStatus.DISADVANTAGE,
-                source_entity_uuid=source_entity_uuid, target_entity_uuid=target_entity_uuid)
+                source_entity_uuid=source_entity_uuid, target_entity_uuid=target_entity_uuid, use_register=False)
         return None
 
     def get_paid_entry_retreat(self, *, since_cursor: int) -> Optional[PaidEntryRetreat]:
@@ -1408,7 +1410,7 @@ class Frightened(BaseCondition):
         source_entity = Entity.get(source_entity_uuid)
         contact = source_entity.senses.entities.get(frightener_uuid) if isinstance(source_entity, Entity) else None
         if contact is not None and contact.visual:
-            return NumericalModifier(name="Frightened",value=0,source_entity_uuid=source_entity_uuid,target_entity_uuid=target_entity_uuid)
+            return NumericalModifier(name="Frightened",value=0,source_entity_uuid=source_entity_uuid,target_entity_uuid=target_entity_uuid, use_register=False)
         return None
 
     def get_frigthener_in_senses_zero_max_speed(self) -> ContextAwareNumerical:
@@ -1536,7 +1538,7 @@ def unseen_attacker_advantage(source_entity_uuid: UUID, target_entity_uuid: Opti
         target_entity = Entity.get(target_entity_uuid)
         contact = target_entity.senses.entities.get(source_entity_uuid) if isinstance(target_entity, Entity) else None
         if isinstance(target_entity, Entity) and (contact is None or not contact.visual):
-            return AdvantageModifier(name="Unseen Attacker", value=AdvantageStatus.ADVANTAGE, source_entity_uuid=source_entity_uuid, target_entity_uuid=target_entity_uuid)
+            return AdvantageModifier(name="Unseen Attacker", value=AdvantageStatus.ADVANTAGE, source_entity_uuid=source_entity_uuid, target_entity_uuid=target_entity_uuid, use_register=False)
     return None
 
 
@@ -1555,7 +1557,7 @@ def unseen_target_disadvantage(source_entity_uuid: UUID, target_entity_uuid: Opt
         attacker = Entity.get(target_entity_uuid)
         contact = attacker.senses.entities.get(source_entity_uuid) if isinstance(attacker, Entity) else None
         if isinstance(attacker, Entity) and (contact is None or not contact.visual):
-            return AdvantageModifier(name="Unseen Target", value=AdvantageStatus.DISADVANTAGE, source_entity_uuid=source_entity_uuid, target_entity_uuid=target_entity_uuid)
+            return AdvantageModifier(name="Unseen Target", value=AdvantageStatus.DISADVANTAGE, source_entity_uuid=source_entity_uuid, target_entity_uuid=target_entity_uuid, use_register=False)
     return None
 
 

@@ -16,6 +16,7 @@ from dnd.core.base_actions import (
     TargetEffectDisposition,
     TargetType,
 )
+from dnd.core.base_object import BaseObject
 from dnd.core.base_conditions import (
     BaseCondition,
     ConditionStateChangedEvent,
@@ -186,6 +187,7 @@ class ChillTouchEffect(BaseCondition):
         _ = context
         if target_entity_uuid and target_entity_uuid == caster_uuid:
             return AdvantageModifier(
+                use_register=False,
                 name="Chill Touch (Undead)",
                 value=AdvantageStatus.DISADVANTAGE,
                 source_entity_uuid=source_entity_uuid,
@@ -2045,6 +2047,7 @@ class AttackCurseEffect(BaseCondition):
             _ = context
             if target_entity_uuid == caster_uuid:
                 return AdvantageModifier(
+                    use_register=False,
                     name="Bestow Curse (attack)",
                     value=AdvantageStatus.DISADVANTAGE,
                     source_entity_uuid=source_entity_uuid,
@@ -2185,6 +2188,7 @@ class InactionCurseEffect(BaseCondition):
                 value = ModifiableValue.get(curse_condition._action_value_uuid)
                 if value and isinstance(value, ModifiableValue):
                     remove_modifier(value, curse_condition._action_constraint_uuid, Channel.SELF_STATIC, Kind.MAX)
+                BaseObject.unregister(curse_condition._action_constraint_uuid)
                 curse_condition._action_constraint_uuid = None
                 curse_condition._action_value_uuid = None
 
@@ -2208,6 +2212,7 @@ class InactionCurseEffect(BaseCondition):
             value = ModifiableValue.get(self._action_value_uuid)
             if value and isinstance(value, ModifiableValue):
                 remove_modifier(value, self._action_constraint_uuid, Channel.SELF_STATIC, Kind.MAX)
+            BaseObject.unregister(self._action_constraint_uuid)
             self._action_constraint_uuid = None
             self._action_value_uuid = None
         return super()._remove(event)

@@ -1,27 +1,108 @@
 # Memory and game-log backend handoff
 
 Date: 2026-10-26. Governed by [the revised plan](plans/MEMORY_AND_GAME_LOG_PLAN_2026-10-26.md).
-Candidate 2 is `86f4639c303f7d07ed3a9d510c6f2fc89eae656f`, frozen at
-`.runtime/memory-game-log/candidate-2`; its `.source-revision` records that commit.
+Candidate 3 is `f20a2382c4a3d81d46676d670dfd86ecc8b6c4d3`, frozen at
+`.runtime/memory-game-log/candidate-3`. It adds the orphan discovery cleanup and
+census described below to candidate 2, `86f4639c303f7d07ed3a9d510c6f2fc89eae656f`,
+retained at `.runtime/memory-game-log/candidate-2`. Each snapshot has its own
+`.source-revision` marker.
 The trusted base remains `f065ed5b03105bf08ed5873d5053bf1914c02724`.
 
 ## Qualification status
 
-| Gate | Candidate 2 status |
-| --- | --- |
-| Fixed-world memory | **Pass**, with the expanded census below |
-| Full timing matrix | **Pending**; no regression waived |
-| Full default suite | **Pending** |
-| Named gameplay/replay parity | **Pending** |
-| Focused spatial lifetime/replay checks | 34 passed; independent anti-slop and anti-OOP reviews clear |
-| Async delivery/reconnect/archive/reuse checks | 43 passed; independent implementation review clear |
+| Gate | Candidate 2 | Candidate 3 |
+| --- | --- | --- |
+| Fixed-world memory | **Pass**, expanded seat-state census | **Pass**, also includes discovery owners |
+| Full timing matrix | Not qualified | **Held** for the ownership correction; no C3 timing started |
+| Full default suite | **Pass**, 7,705 passed / 21 expected failures | **Pending** |
+| Named gameplay/replay parity | **Pass**, named scenarios + 12 log replays + Gallery 24 turns | **Pending** |
+| Standalone Gallery memory census | Not qualified separately | **Failed owner audit**: temporary advantage results accumulate |
+
+Focused evidence retained in candidate 2: 34 spatial lifetime/replay tests and
+43 async delivery/reconnect/archive/reuse tests passed, with independent reviews
+clear. Candidate 3's orphan cleanup has 19 focused passing tests and both
+independent reviews clear; its repeated native scenario exercises two decisions
+and departures while preserving the live player seat's generation.
 
 This is an implementation checkpoint, not acceptance of the remaining stages.
 Candidate 1's apparent memory pass is superseded because its census omitted
 player-state caches. Its first non-Gallery timing run failed 166 of 306 measured
 metrics; those results remain recorded and are not waived by the changes here.
 
-## Memory evidence
+## Candidate 3 memory evidence
+
+Evidence: `.runtime/memory-game-log/soak-qualification-3/` contains `run.json`,
+`rounds.jsonl`, `summary.json`, `logging.json` and `evidence-check.json`. Console
+output is the adjacent `soak-qualification-3.log`.
+
+| Observation | Result |
+| --- | --- |
+| Rounds / matching-phase comparisons | 5 warm-up + 50 measured / 44 |
+| World and counted owners | Stable, including discovery owners |
+| Traced slope / budget | 0.001953643624808322 MiB/round / 1 MiB/round |
+| First/last measured traced bytes | 1,291,260 / 1,403,962 |
+| Measured RSS range | 282,402,816–282,927,104 bytes |
+| Retired-index entries / pending lineages | 0 / 0 |
+| Objective-log / spool / discovery failures | None |
+| Discovery generation entries / current-menu owners | 0 / 0; empty counter dictionary 64 shallow bytes |
+| Sampled description counts | Caster 0; fighter 0–1 |
+| Final delivery records | Caster 516; fighter 335; assigned equals committed |
+| Objective log | 2,732,660 bytes; 518 physical records; complete end at cursor 8,412 |
+| Gate result | `memory_gate_passed=true` |
+
+Physical header inspection confirms `code_commit` equals the full candidate-3
+revision above. The end record is complete with no lost batch. This run uses the
+same drained objective-writer, synchronous-spool fixed-world scope as candidate
+2 below. It does not qualify host backlog or latency, and creates no dynamic
+orphan seats. The two-cycle regression is the separate evidence for orphan
+discovery retirement. No remembered-actor forgetting rule is implied.
+
+Exact command:
+
+```bash
+cd /mnt/c/Users/tommaso/Documents/Dev/dnd_engine/.runtime/memory-game-log/candidate-3
+DND_BUILD_REVISION=f20a2382c4a3d81d46676d670dfd86ecc8b6c4d3 \
+DND_GAME_LOG_DIRECTORY=/mnt/c/Users/tommaso/Documents/Dev/dnd_engine/.runtime/memory-game-log/soak-qualification-3/logs \
+PYTHONHASHSEED=0 PYTHONDONTWRITEBYTECODE=1 \
+/home/tommaso/.cache/dnd-engine/venv/bin/python -u -m devtools.performance.memory_soak \
+  --output /mnt/c/Users/tommaso/Documents/Dev/dnd_engine/.runtime/memory-game-log/soak-qualification-3 \
+  --warmup 5 --rounds 50
+```
+
+### Gallery finding and the next ownership correction
+
+The standalone C3 Gallery census is separate from the fixed-world pass above.
+Traced memory decreased from 188,064,354 to 181,616,657 bytes, but registered
+`AdvantageModifier` instances increased from 29 to 1,660. Its raw census and
+comparison are retained under `.runtime/memory-game-log/diagnostics-qualification-3/`.
+The aggregate improvement does not qualify that leaking owner.
+
+The audited cause is fresh modifier results returned by contextual suppliers
+with registration enabled. The C4 preparation changes 25 explicit producers
+across conditions, creature transforms, monster traits, origin saves and spells
+to leave these results unregistered. Their installed `Contextual*` modifiers
+keep their existing ownership. No evaluator default or registry scan changes.
+
+The same audit also found three concrete teardown omissions: Laughter's
+temporary damage-save advantage, Bestow Curse's turn constraint, and the
+entity-owned transforms discarded on recovery from dying. Their existing
+cleanup now unregisters the exact owned IDs. Gallery's two retained contextual
+critical modifiers belong to two still-dying creatures; those are valid owners,
+not evidence of the separate recovery defect.
+
+Six real repeated-read scenarios failed before the producer correction and pass
+after it: ordinary fear, Weird, residue fear, charm, invisibility and underwater
+combat. The tests preserve rule outcomes, including visibility changes and
+residue departure, while checking that installed owners survive and discarded
+results do not accumulate. The expanded behavior run passed 404 tests in 31.36
+seconds, including ownership, life-state, conditions, residue fear, spell,
+monster-trait and origin-save cases. Output is retained as
+`.runtime/memory-game-log/contextual-ownership-focused.log`; the six original
+failures are in `contextual-owner-before.log`. Both independent source/test
+reviews are clear. C4 still requires a frozen-source Gallery census and the
+remaining qualification gates; these fixes do not retroactively qualify C3.
+
+## Candidate 2 memory evidence
 
 Raw evidence: `.runtime/memory-game-log/soak-qualification-2/{run.json,rounds.jsonl,summary.json,logging.json}`.
 Console output: `.runtime/memory-game-log/soak-qualification-2.log`.
@@ -88,7 +169,8 @@ The existing native scenario now exercises two orphan decisions/departures,
 using the caster's sixth- and seventh-level slots without restoring resources.
 It failed on the retained key before the fix; the related suite then passed
 19 tests. The census now counts discovery owners and rejects inactive-seat
-generation or current-menu entries. Candidate-3 qualification is pending.
+generation or current-menu entries. Candidate 3 passes the expanded fixed-world
+soak; its other qualification gates remain separate in the status table.
 
 `.runtime/memory-game-log/orphan-discovery-owners.json` records both departures:
 native controllers stay 2, native actors/combatants 3, orphan controllers 0,
@@ -159,6 +241,8 @@ keeps the existing iteration-start upper bound and introduces no history copy.
 Independent review found no contract change for serialized native operations;
 the focused positive-history checks passed 9 tests before the candidate freeze.
 
-Final timing, default-suite and named-parity evidence will be added to the status
-table when their candidate-2 runs finish. Failed gates remain open until resolved
-or explicitly waived by the human.
+Candidate 2's default suite and named/Gallery parity are complete. Candidate 3's
+fixed-world soak passes, while its separate Gallery census exposed the temporary
+modifier leak above. Default-suite and parity results remain tied to their
+actual source. Final timing is held until the ownership correction is qualified.
+Failed gates remain open until resolved or explicitly waived by the human.
