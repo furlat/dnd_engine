@@ -399,12 +399,19 @@ def _composed_contact(perception: AudiencePerception, identity: UUID, holders: I
                       objects: bool) -> "ComposedContact | None":
     """A contact as the seat perceives it, and the members holding it: a visual holder's first, then the smaller
     member uuid's."""
-    rows = {member: contact for member in holders if (contact := (perception.members[member].objects if objects
-            else perception.members[member].entities).get(identity)) is not None}
-    if not rows:
-        return None
-    holder = max(rows, key=lambda member: (rows[member].visual, -member.int))
-    return ComposedContact(rows[holder], frozenset(rows))
+    members: set[UUID] = set()
+    selected: PerceivedContact | None = None
+    best_key: tuple[bool, int] | None = None
+    for member in holders:
+        senses = perception.members[member]
+        contact = (senses.objects if objects else senses.entities).get(identity)
+        if contact is None:
+            continue
+        members.add(member)
+        key = (contact.visual, -member.int)
+        if best_key is None or key > best_key:
+            selected, best_key = contact, key
+    return ComposedContact(selected, frozenset(members)) if selected is not None else None
 
 
 def _before_contact(perception: AudiencePerception, view: SensesSnapshot | None,

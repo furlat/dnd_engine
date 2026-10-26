@@ -1041,3 +1041,46 @@ every complete composed change, member snapshot, view, holder index and working
 cell array against C9's original function on an independent copy. All 66
 settlements match, and the game log completes. Injected-copy timings and cycles
 from that diagnostic do not qualify production latency or memory.
+
+
+C10 (`2e388add48`) completes a fresh nine-job base/C9/C10 comparison in
+`contact-before-worker-cost-2`. Fireball medians are 161.84/169.84/168.88 ms,
+within the measured base spread of 17.10 ms. Startup is
+1,353.55/1,647.76/1,634.87 ms and whole-fixture process CPU is
+2,490.87/2,747.83/2,789.66 ms. This comparison demonstrates no material startup
+or whole-fixture win from C10, and the roughly 12% CPU gap remains unwaived.
+The first incomplete attempt is retained separately and supplies no acceptance.
+
+A same-input diagnostic then times both implementations at every contact call,
+asserting identical results before continuing the actual worker fixture.
+Initial before-contact capture takes 74.72 ms CPU with the previous algorithm
+and 7.45 ms with C10 across 12,477 calls. The original after-contact selector
+still takes 75.42 ms across 12,844 calls; a single-pass prototype takes 57.69 ms.
+All comparisons agree, including the subsequent operation. This local cost
+reduction is not a whole-fixture gate: the instrumented run executes both paths,
+and its clocks are injected. Raw evidence is
+`fireball-cost-diagnosis/contact-counterfactual.json` and its script.
+
+#### Cost iteration 6: select a composed contact in one pass
+
+Replace only `_composed_contact`'s temporary member-to-contact dictionary and
+second-pass maximum lookup with one scan that collects members and retains the
+maximum `(visual, -member.int)` contact. Preserve missing-contact behavior,
+empty output, observer membership, tie-breaking and all before/after values.
+No persistent cache, new state, field, API or gameplay change. Check both entity
+and object contacts through settlement output and the cold-composition oracle,
+then compare the whole workload against base and the preceding candidate.
+Independent anti-slop and anti-OOP review remain required. This small measured
+cost is part of the unresolved initial projection cost, not a substitute for
+closing the startup/CPU gate or qualifying the rest of the matrix.
+
+
+Iteration 6 implementation and both source reviews are complete. Eight explicit
+entity/object, sight-priority, UUID-tie and observation-order cases first pass
+against C9's original selector (19 composition tests total). The candidate then
+passes all 55 selected composition, audience, summon, optical, retirement and
+replay tests in 15.80 seconds. A real Gallery differential loads C9's original
+selector and settlement function together: all 66 complete settlement changes,
+member snapshots, composed views, holder indexes and working cell arrays match.
+The objective log completes. These diagnostic copies are not latency or memory
+qualification. Whole-fixture measurement follows this checkpoint.

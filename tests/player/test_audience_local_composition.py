@@ -235,3 +235,20 @@ def test_rejected_delta_does_not_mutate():
     apply_settlement(current, AUDIENCE, FIRST, [delta(FIRST, seen_cells_added=[(2, 0)])])
     # The server keeps no seen cells: the client folds them (plan §3.2).
     assert cells(current.view.seen) == set()
+
+
+@pytest.mark.parametrize('contact_kind', ['entity', 'object'])
+@pytest.mark.parametrize('reverse_order', [False, True])
+@pytest.mark.parametrize('first_visual', [False, True])
+def test_contact_choice_prefers_sight_then_lower_observer_uuid(contact_kind, reverse_order, first_visual):
+    first = PerceivedContact(position=(0, 0), visual=first_visual)
+    second = PerceivedContact(position=(4, 0), visual=True)
+    changed_field = 'entity_contacts_changed' if contact_kind == 'entity' else 'object_contacts_changed'
+    rows = [delta(FIRST, initial=True, **{changed_field: {SUBJECT: first}}),
+            delta(SECOND, initial=True, **{changed_field: {SUBJECT: second}})]
+    current, changes = check([rows[::-1] if reverse_order else rows])
+    contacts = current.view.entities if contact_kind == 'entity' else current.view.objects
+    changed = changes[0].entities if contact_kind == 'entity' else changes[0].objects
+    expected = first if first_visual else second
+    assert contacts == {SUBJECT: expected}
+    assert changed == {SUBJECT: (None, ComposedContact(expected, frozenset({FIRST, SECOND})))}

@@ -12,8 +12,9 @@ census to candidate 2, `86f4639c303f7d07ed3a9d510c6f2fc89eae656f`. Their source
 copies remain under `candidate-3` and `candidate-2`; each snapshot has its own
 `.source-revision` marker.
 The trusted base remains `f065ed5b03105bf08ed5873d5053bf1914c02724`.
-The latest committed cost change is C9,
-`a7ff476beb74020de9dc86c8bcc4af855af913fe`, following C8
+C10 (`2e388add483c7aa5d2d7c1230a960fd797cde3c2`) reuses settled contact
+before-values; the next isolated change selects after-values in one pass.
+C9 is `a7ff476beb74020de9dc86c8bcc4af855af913fe`, following C8
 `4e445288e3917878281b65d13c15f65d8c110ec8`, C7
 `afa3bc90b3412ac2629e92ab42fea97dd8420a97` and C6
 `2edb6f5e3843ea7322f0138b2c3b51a67d1badd4` under `candidate-6`. C5 remains
@@ -185,6 +186,29 @@ summed as independent samples. Native session creation is lower in that one
 pair, with no speed-gate claim. Initial projection construction is now the
 profiling target; no client/schema change or gameplay shortcut is part of it.
 Evidence is in `fireball-cost-diagnosis/startup-components-*.json`.
+
+### C10 contact reuse and the next selector change
+
+The complete `contact-before-worker-cost-2` nine-job comparison measures
+base/C9/C10 Fireball at 161.84/169.84/168.88 ms (within base's 17.10 ms spread),
+startup at 1,353.55/1,647.76/1,634.87 ms and whole-fixture process CPU at
+2,490.87/2,747.83/2,789.66 ms. It demonstrates no material startup or whole-CPU
+win from C10; the roughly 12% CPU gap is still open. An earlier incomplete
+attempt is retained separately and provides no acceptance.
+
+A same-input diagnostic verifies every old/new output and measures initial
+before-contact capture at 74.72→7.45 ms CPU across 12,477 calls. The after-contact
+selector still costs 75.42 ms across 12,844 calls; a one-pass prototype takes
+57.69 ms with identical results. These injected, old-first clocks explain local
+work and do not override the whole-fixture result.
+
+The next isolated change implements that selector without new state or changed
+contact rules. Both reviews are clear. Eight explicit sight-priority/UUID-tie/
+observation-order cases for entities and objects pass against C9 first; all 55
+selected composition, audience, summon, optical, retirement and replay tests
+pass on the change. A real Gallery differential against C9's original selector
+and settlement function matches all 66 complete settlement states and changes,
+with a complete game log. Whole-fixture timing of this change is pending.
 
 ## Candidate 5 memory evidence
 
