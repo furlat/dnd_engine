@@ -1348,7 +1348,7 @@ class ElectricFloor(AreaCondition):
             return
         damage = Damage(name=self.name, source_entity_uuid=self.uuid, target_entity_uuid=entity.uuid,
             damage_dice=4, dice_numbers=1, damage_type=DamageType.LIGHTNING,
-            damage_bonus=parts(ModifiableValue(source_entity_uuid=self.uuid, base=0, name="Electric floor damage")))
+            damage_bonus=parts(ModifiableValue(use_register=False, source_entity_uuid=self.uuid, base=0, name="Electric floor damage")))
         roll = damage.get_dice(AttackOutcome.HIT).roll
         entity.receive_damage(roll.total, DamageType.LIGHTNING, self.uuid, damage_rolls=[roll], damages=[damage],
             parent_event=parent_event.uuid, effect_id=self.content_ref.identity_key, independent_resolution=True)

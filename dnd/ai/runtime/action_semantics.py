@@ -54,7 +54,7 @@ from dnd.ai.contracts.semantics import (
     WorldEffectShape,
     unknown_action_semantics,
 )
-from dnd.core.base_actions import ActionCategory, AvailableActionInfo, TargetType
+from dnd.core.base_actions import ActionCategory, AvailableActionMetadata, TargetType
 
 
 SemanticBuilder = Callable[[], ActionSemantics]
@@ -233,7 +233,7 @@ def clear_action_semantics_cache() -> None:
     _action_semantics_for_input.cache_clear()
 
 
-def action_semantics_for_available_action(row: AvailableActionInfo) -> ActionSemantics:
+def action_semantics_for_available_action(row: AvailableActionMetadata) -> ActionSemantics:
     """Build typed meaning from one engine discovery row.
 
     The registered template identity selects an action family. Structured fields
@@ -1799,7 +1799,7 @@ def _resource_effects(data: _SemanticInput) -> tuple[ResourceEffect, ...]:
     return tuple(effects)
 
 
-def _semantic_input(row: AvailableActionInfo) -> _SemanticInput:
+def _semantic_input(row: AvailableActionMetadata) -> _SemanticInput:
     """Freeze the structured fields that determine a row's semantic contract."""
     if row.costs:
         costs = tuple(

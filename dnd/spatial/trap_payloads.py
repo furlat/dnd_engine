@@ -51,7 +51,7 @@ def apply_trap_payload(entity: Entity, payload: TrapPayload, *, source_uuid: UUI
                        damage_save: DamageSaveContext | None = None) -> None:
     """Apply authored consequences after the owning mechanism resolves avoidance."""
     for component in payload.damages:
-        bonus = ModifiableValue(source_entity_uuid=source_uuid,
+        bonus = ModifiableValue(use_register=False, source_entity_uuid=source_uuid,
             base=0, name="Trap damage")
         damage = Damage(name=name, source_entity_uuid=source_uuid, target_entity_uuid=entity.uuid,
             damage_dice=component.dice_sides, dice_numbers=component.dice_count,

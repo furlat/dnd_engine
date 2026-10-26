@@ -27,6 +27,7 @@ import sys
 import time
 from uuid import uuid4
 
+from devtools.performance.native_arena_log import capture_arena, finish_arena_log, start_arena_log
 from dnd.actions import Move
 from dnd.actions_functional import execute_available_action, setup_standard_actions
 from dnd.content.items.authored_item_builders import build_authored_item
@@ -48,14 +49,22 @@ from tests.manual.spell_regression_support import create_spell_regression_actor,
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 
-def run_sample(rows: list[str], counts: list[int], factions: str, seed: int) -> dict:
+def run_sample(rows: list[str], counts: list[int], factions: str, seed: int, *, log_native: bool = False) -> dict:
     SERVER_CONTENT_SYSTEM_RUNTIME.install(bootstrap_content_system())
+
+    arena = None
+    measurements = []
 
     def ms(fn) -> float:
         gc.collect()
         start = time.perf_counter()
         fn()
-        return (time.perf_counter() - start) * 1000
+        native_ms = (time.perf_counter() - start) * 1000
+        if arena is not None:
+            logging = capture_arena(arena)
+            measurements.append({'native_ms': native_ms, **logging,
+                'logged_total_ms': (time.perf_counter() - start) * 1000})
+        return native_ms
 
     def search(entity) -> None:
         entity.action_economy.reset_all_costs()
@@ -90,6 +99,8 @@ def run_sample(rows: list[str], counts: list[int], factions: str, seed: int) -> 
                 entity = create_spell_regression_actor(f"O{index}", position, faction, wisdom=wisdom)
                 setup_standard_actions(entity)
                 observers.append(entity)
+            arena = start_arena_log(f'traps/{factions}/{count}', log_native)
+            measurements = []
             row = {"refresh_first": ms(lambda: Entity.update_all_entities_senses(max_distance=200)),
                    "refresh_again": ms(lambda: Entity.update_all_entities_senses(max_distance=200)),
                    "refresh_steady": ms(lambda: Entity.update_all_entities_senses(max_distance=200))}
@@ -106,6 +117,8 @@ def run_sample(rows: list[str], counts: list[int], factions: str, seed: int) -> 
                     cause = cause.phase_to(phase)
                 row["fire_one"] = ms(lambda: finite[0].fire(parent_event=cause))
             row["remembered"] = sum(len(o.senses.spatial_effects) for o in observers)
+            row['logging'] = finish_arena_log(arena, measurements,
+                [key for key in row if key != 'remembered'])
             out[f"traps/{factions}/{count}"] = row
 
     if "dense_search" in rows:
@@ -116,8 +129,12 @@ def run_sample(rows: list[str], counts: list[int], factions: str, seed: int) -> 
         searcher = create_spell_regression_actor("Searcher", (10, 10), "heroes", wisdom=8)
         setup_standard_actions(searcher)
         Entity.update_all_entities_senses(max_distance=60)
+        arena = start_arena_log('dense_search', log_native)
+        measurements = []
         with fixed_dice_faces(*([20] * 4)):
-            out["dense_search"] = {"search": ms(lambda: search(searcher))}
+            row = {"search": ms(lambda: search(searcher))}
+        row['logging'] = finish_arena_log(arena, measurements, ['search'])
+        out['dense_search'] = row
 
     if "room" in rows:
         cells = [(x, y) for x in range(6, 14) for y in range(6, 14)]
@@ -162,19 +179,24 @@ def run_sample(rows: list[str], counts: list[int], factions: str, seed: int) -> 
                     if info.template_name.split("__")[0] == "Loot All" and info.valid_targets:
                         looter.action_economy.reset_all_costs()
                         execute_available_action(looter, info, info.valid_targets[0])
+        arena = start_arena_log('room', log_native)
+        measurements = []
         row = {"looting": ms(looting)}
         caster.action_economy.reset_all_costs()
         with fixed_dice_faces(*([4] * 400)):
             row["fireball"] = ms(lambda: Fireball(source_entity_uuid=caster.uuid, end_position=(10, 10),
                                                   cast_at_level=5).apply())
         row["senses_after"] = ms(lambda: Entity.update_all_entities_senses(max_distance=120))
+        row['logging'] = finish_arena_log(arena, measurements, list(row))
         out["room"] = row
     return out
 
 
-def sample_in_process(root: str, args: argparse.Namespace, factions: str, seed: int) -> dict:
-    command = [sys.executable, os.path.abspath(__file__), "--sample", "--rows", args.rows,
+def sample_in_process(root: str, args: argparse.Namespace, factions: str, seed: int, *, log_native: bool = False) -> dict:
+    command = [sys.executable, str(Path(root) / "devtools/performance/hidden_knowledge_timing.py"), "--sample", "--rows", args.rows,
                "--counts", args.counts, "--factions", factions, "--seed", str(seed)]
+    if args.log_native and os.path.abspath(root) == ROOT:
+        command.append('--log-native')
     env = dict(os.environ, PYTHONPATH=root)
     result = subprocess.run(command, cwd=root, env=env, capture_output=True, text=True, check=False)
     if result.returncode != 0:
@@ -191,11 +213,12 @@ def main() -> None:
     parser.add_argument("--output", type=Path, help="retain raw timing samples")
     parser.add_argument("--base", default=None, help="a second checkout to time, interleaved with this one")
     parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--log-native", action="store_true", help="measure production objective logging after each native component")
     parser.add_argument("--sample", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args()
     rows, counts = args.rows.split(","), [int(value) for value in args.counts.split(",")]
     if args.sample:
-        print(json.dumps(run_sample(rows, counts, args.factions, args.seed)))
+        print(json.dumps(run_sample(rows, counts, args.factions, args.seed, log_native=args.log_native)))
         return
     roots = {"new": ROOT} | ({"base": os.path.abspath(args.base)} if args.base else {})
     samples: dict[str, list[dict]] = {name: [] for name in roots}
@@ -214,7 +237,7 @@ def main() -> None:
             data = [sample[key] for sample in samples[name] if key in sample]
             if not data:
                 continue
-            summary = {field: statistics.median(row.get(field, 0.0) for row in data) for field in data[0]}
+            summary = {field: statistics.median(row.get(field, 0.0) for row in data) for field in data[0] if field != 'logging'}
             print(f"{key:22s} {name:4s} " + ", ".join(
                 f"{field} {value:.0f}" if field == "remembered" else f"{field} {value:.1f}"
                 for field, value in summary.items()))

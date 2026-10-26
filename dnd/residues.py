@@ -135,7 +135,7 @@ def _damage_entrant(profile: ResidueProfile, payload: ResidueDamage, tile: Tile,
         damage_dice=payload.dice_sides,
         dice_numbers=payload.dice_count,
         damage_type=payload.damage_type,
-        damage_bonus=parts(ModifiableValue(
+        damage_bonus=parts(ModifiableValue(use_register=False,
             source_entity_uuid=tile.uuid,
             base=0,
             name=f"{profile.name} Damage",

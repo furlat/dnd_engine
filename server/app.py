@@ -1,6 +1,7 @@
 """HTTP/SSE adapter. The only game decisions are native worker requests."""
 import asyncio
-from contextlib import asynccontextmanager
+from collections.abc import AsyncGenerator
+from contextlib import aclosing, asynccontextmanager
 from uuid import UUID, uuid4
 
 from fastapi import FastAPI, Request
@@ -74,6 +75,19 @@ class QueryResponse(StreamingResponse):
             owner.release_delivery(self.host, self.size)
 
 
+class SpoolResponse(StreamingResponse):
+    """Close the current file chunk and release its credit on socket failure."""
+    def __init__(self, chunks: AsyncGenerator[bytes, None], *, media_type: str, headers: dict[str, str]):
+        self.chunks = chunks
+        super().__init__(chunks, media_type=media_type, headers=headers)
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        try:
+            await super().__call__(scope, receive, send)
+        finally:
+            await self.chunks.aclose()
+
+
 def create_app(config: ServerConfig, *, limits: ServiceLimits | None = None) -> FastAPI:
     service = hosting.create_service(config, limits or ServiceLimits())
     initial_host = service.games[config.game_id]
@@ -133,22 +147,23 @@ def create_app(config: ServerConfig, *, limits: ServiceLimits | None = None) -> 
     async def unavailable(_request: Request, _error: RecordUnavailable):
         return encoded(wire.ErrorResumeUnavailable(earliest_cursor=None), 410)
 
-    async def readable(host: owner.Host, seat: owner.Seat, sequence: int) -> None:
+    async def readable(host: owner.Host, seat: owner.Seat, sequence: int, *,
+                       position: int | None = None) -> tuple[int, int]:
         if host.history_expired:
             raise RecordUnavailable('Public history retention expired')
-        await asyncio.to_thread(require_record, host.recording, seat.seat_id, sequence)
+        return await asyncio.to_thread(require_record, host.recording, seat.seat_id, sequence, position=position)
 
-    async def record_chunks(host: owner.Host, seat: owner.Seat, sequence: int):
+    async def record_chunks(host: owner.Host, seat: owner.Seat, location: tuple[int, int]):
         if host.history_expired:
             raise RecordUnavailable('Public history retention expired')
-        length = host.recording.audiences[seat.seat_id].offsets[sequence][1]
+        _, length = location
         offset = 0
         while offset < length:
             # Credits cover only 64 KiB chunks, not a game lock or whole record.
             size = min(65536, length - offset)
             await owner.wait_delivery(host, size)
             try:
-                chunk = await asyncio.to_thread(read_chunk, host.recording, seat.seat_id, sequence, offset, 65536)
+                chunk = await asyncio.to_thread(read_chunk, host.recording, seat.seat_id, location, offset, 65536)
                 offset += len(chunk)
                 yield chunk
             finally:
@@ -181,12 +196,13 @@ def create_app(config: ServerConfig, *, limits: ServiceLimits | None = None) -> 
     @app.get('/api/v1/games/{game_id}/initialization', responses={200: result_schema('InitializationResponse')})
     async def initialization(request: Request, game_id: str):
         host, seat, attachment = attached(request, game_id)
-        await readable(host, seat, 0)
+        location = await readable(host, seat, 0)
         async def initial_bytes():
-            async for chunk in record_chunks(host, seat, 0):
-                yield chunk
+            async with aclosing(record_chunks(host, seat, location)) as chunks:
+                async for chunk in chunks:
+                    yield chunk
             attachment.highest_sent = max(attachment.highest_sent, 0)
-        return StreamingResponse(initial_bytes(), media_type='application/json', headers={'Cache-Control': 'no-store'})
+        return SpoolResponse(initial_bytes(), media_type='application/json', headers={'Cache-Control': 'no-store'})
 
     @app.post('/api/v1/games/{game_id}/ack', responses={200: result_schema('AckResponse')})
     async def acknowledge(request: Request, game_id: str, body: wire.AckRequest):
@@ -237,13 +253,14 @@ def create_app(config: ServerConfig, *, limits: ServiceLimits | None = None) -> 
             raise owner.ApiFailure(wire.ErrorInvalidCursor())
         owner.check_cursor(host, seat, owner.cursor(host, seat, after))
         assert seat.publication is not None
-        await readable(host, seat, seat.publication.cursor.sequence)
+        previous = await readable(host, seat, after)
         stream_id = uuid4()
         attachment.stream_id = stream_id
         await owner.changed(host)
 
         async def stream():
             sent = after
+            position = previous[0] + previous[1] + 4
             status = owner.snapshot(host, seat)
             assert status.published_cursor is not None
             ready = wire.StreamReady(protocol=wire.protocol_identity(), after=owner.cursor(host, seat, after),
@@ -259,16 +276,22 @@ def create_app(config: ServerConfig, *, limits: ServiceLimits | None = None) -> 
                     # The exact file prefix is the backfill and live queue. No duplicate subscription buffer.
                     sequence = sent + 1
                     try:
-                        await readable(host, seat, sequence)
+                        location = await readable(host, seat, sequence, position=position)
                     except RecordUnavailable:
                         yield b'event: error\ndata: ' + wire.ErrorResumeUnavailable(earliest_cursor=None).model_dump_json().encode() + b'\n\n'
                         return
                     yield b'id: ' + str(sequence).encode() + b'\nevent: operation\ndata: '
-                    async for chunk in record_chunks(host, seat, sequence):
-                        yield chunk
+                    try:
+                        async with aclosing(record_chunks(host, seat, location)) as chunks:
+                            async for chunk in chunks:
+                                yield chunk
+                    except RecordUnavailable:
+                        # A partial SSE frame must never acquire its terminator or cursor.
+                        return
                     attachment.highest_sent = max(attachment.highest_sent, sequence)
                     yield b'\n\n'
                     sent = sequence
+                    position += location[1] + 4
                     if seat.attachment is not attachment or attachment.stream_id != stream_id:
                         break
                 current = owner.snapshot(host, seat)
@@ -288,7 +311,7 @@ def create_app(config: ServerConfig, *, limits: ServiceLimits | None = None) -> 
                 if heartbeat:
                     yield b'event: status\ndata: ' + wire.StreamStatus(status=owner.snapshot(host, seat)).model_dump_json().encode() + b'\n\n'
 
-        return StreamingResponse(stream(), media_type='text/event-stream', headers={
+        return SpoolResponse(stream(), media_type='text/event-stream', headers={
             'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no'})
 
     app.openapi = lambda: document(app)

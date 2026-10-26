@@ -94,6 +94,7 @@ class SpatialCondition(BaseCondition):
     movement_expenditure_extra: float = Field(default=0, ge=0,
         description="Owned movement expenditure independent of difficult-terrain immunity.")
     _removal_publication: SpatialRemovalPublication | None = PrivateAttr(default=None)
+    _published_removal_ids: tuple[UUID, ...] = PrivateAttr(default=())
 
     def movement_extra_cost_at(self, position: Tuple[int, int], mode: MovementMode) -> float:
         return (self.movement_expenditure_extra
@@ -385,6 +386,7 @@ class SpatialCondition(BaseCondition):
     def _commit_activation_footprint(self, parent_event: Event) -> None:
         """Swap preflighted Tile membership before installing mechanics."""
         self._removal_publication = None
+        self._published_removal_ids = ()
         if self._activation_positions is None:
             raise RuntimeError("Spatial condition has no prepared footprint")
         self._commit_displaced_footprints()
@@ -886,6 +888,8 @@ class SpatialCondition(BaseCondition):
         return True
 
     def publish_runtime_owner_removal(self, effect: Event) -> None:
+        if effect.uuid in self._published_removal_ids:
+            return
         publication = self._removal_publication
         if publication is None or effect.uuid not in (publication.effect.uuid, publication.condition_effect.uuid):
             raise ValueError("Spatial removal publication does not match its commitment")
@@ -913,6 +917,8 @@ class SpatialCondition(BaseCondition):
             errors.append(error)
         if errors:
             raise BaseExceptionGroup("Committed spatial removal publication failed", errors)
+        self._published_removal_ids = (publication.effect.uuid, publication.condition_effect.uuid)
+        self._removal_publication = None
 
     def publish_removal_effect(
         self,
@@ -1424,6 +1430,7 @@ class AreaCondition(SpatialCondition):
             value = ModifiableValue.get(value_uuid)
             if value is not None:
                 remove_modifier(value, modifier_uuid)
+            NumericalModifier.unregister(modifier_uuid)
             tracked = self.modifers_uuids.get(value_uuid)
             if tracked is not None:
                 self.modifers_uuids[value_uuid] = [

@@ -1,21 +1,24 @@
 """One capture/projection path for local play, the network owner and headless probes."""
 
 from bisect import bisect_left
+from collections.abc import Mapping
 from dataclasses import dataclass, replace
 
-from dnd.core.events import ControllerAssignmentChangedEvent, EventPhase, EventQueue
+from dnd.core.events import ControllerAssignmentChangedEvent, EventPhase, SensoryUpdateEvent
 from dnd.player.capture import (CaptureCheckpoint, Disposition, capture_context, capture_interval, capture_lineages,
     seat_log_entry)
 from dnd.player.content import UIContentManifest
 from dnd.core.content.descriptors import ContentDescriptor, ContentVisibility
 from dnd.player.content_composition import (ContentCatalog, index_content_catalog, observed_content_additions,
     startup_content)
-from dnd.player.audience import assign_control, perceived_entities, resolve_audience
+from dnd.player.audience import PlayerAudience, assign_control, perceived_entities, resolve_audience
 from dnd.player.facts import CombatLogAppend, PlayerInitialization, PlayerLineage, PlayerState, PlayerUpdate
 from dnd.player.projection import (ProjectionState, SeatLogInputs, SessionProjection, begin_projections,
-    known_connector_uuids, project_hud, project_lineages, project_log_appends)
-from dnd.player.session import Operation, Session
+    begin_current_projection, fold_current_sheets, known_connector_uuids, project_hud, project_lineages, project_log_appends)
+from dnd.player.session import Operation, Session, advance_controller
 from dnd.player.reduction import reduce_initialization, reduce_operation
+from dnd.player.retirement import retire_settled_history
+from dnd.player.history import HistoryRecord, live_history
 
 
 @dataclass(slots=True)
@@ -31,29 +34,29 @@ class AudienceRuntime:
     capture: CaptureCheckpoint
     session: SessionProjection
     content_catalog: ContentCatalog
+    native_session: Session | None = None
     # An AI seat folds here; external seats fold the returned packets at their client.
     folded_state: PlayerState | None = None
 
 
-def initialize_audiences(session: Session, catalog: UIContentManifest
-                         ) -> tuple[dict[str, AudienceRuntime], dict[str, PlayerInitialization]]:
-    """Each seat's initialization, before the session's first operation: its HUD is the projection of
-    the startup sheet publication (one per actor), which only a fresh session's history holds."""
+def initialize_recorded_audiences(audiences: Mapping[str, PlayerAudience], ai_seats: frozenset[str],
+                                  battlefield_id: str, catalog: UIContentManifest, history: HistoryRecord
+                                  ) -> tuple[dict[str, AudienceRuntime], dict[str, PlayerInitialization]]:
+    """Initialize every seat from one recorded startup, with the same shared folds."""
     runtimes = {}
     initializations = {}
-    if session.seats.keys() & session.ai_seats.keys():
-        raise ValueError("External and AI seats require distinct identities")
-    audiences = session.seats | session.ai_seats
     content_catalog = index_content_catalog(catalog)
-    end_cursor = EventQueue.event_cursor()
-    checkpoint = CaptureCheckpoint(EventQueue.generation_id())
-    context = capture_context(checkpoint, end_cursor=end_cursor)
+    end_cursor = history.end_cursor
+    checkpoint = CaptureCheckpoint(history.generation)
+    context = capture_context(checkpoint, end_cursor=end_cursor, history=history)
     shared = SessionProjection()
     startups = {seat: capture_interval(name="encounter startup", start_cursor=0,
         end_cursor=end_cursor, observer_uuid=audience.observers[0],
-        audience=audience, battlefield_id=session.battlefield.definition.battlefield_id,
+        audience=audience, battlefield_id=battlefield_id,
         context=context) for seat, audience in audiences.items()}
     projected = dict(zip(startups, begin_projections(shared, tuple(startups.values())), strict=True))
+    for startup in startups.values():
+        fold_current_sheets(shared, (event for _, event in startup.admitted))
     for seat, audience in audiences.items():
         startup = startups[seat]
         projection, initial = projected[seat]
@@ -65,11 +68,31 @@ def initialize_audiences(session: Session, catalog: UIContentManifest
             for row in startup_content(content_catalog, initial))
         runtime = AudienceRuntime(projection, checkpoint, shared, content_catalog)
         runtimes[seat] = runtime
-        if seat in session.ai_seats:
+        if seat in ai_seats:
             runtime.folded_state = reduce_initialization(initial, content_additions=seat_content(runtime))
-        else:
-            initializations[seat] = initial
+        initializations[seat] = initial
     return runtimes, initializations
+
+def initialize_audiences(session: Session, catalog: UIContentManifest
+                         ) -> tuple[dict[str, AudienceRuntime], dict[str, PlayerInitialization]]:
+    """Compose live controller bindings around the shared recorded startup path."""
+    if session.seats.keys() & session.ai_seats.keys():
+        raise ValueError("External and AI seats require distinct identities")
+    runtimes, initializations = initialize_recorded_audiences(session.seats | session.ai_seats,
+        frozenset(session.ai_seats), session.battlefield.definition.battlefield_id, catalog, live_history())
+    for runtime in runtimes.values():
+        runtime.native_session = session
+    for controller in session.ai_controllers:
+        runtime = runtimes[controller.assignment_id]
+        controller.bind_seat(lambda runtime=runtime: read_ai_seat(runtime))
+    return runtimes, {seat: value for seat, value in initializations.items() if seat in session.seats}
+
+
+
+def read_ai_seat(runtime: AudienceRuntime) -> PlayerState:
+    if runtime.folded_state is None:
+        raise RuntimeError("AI seat has not been initialized")
+    return runtime.folded_state
 
 
 @dataclass(frozen=True, slots=True)
@@ -90,15 +113,17 @@ def seat_capture_inputs(runtime: AudienceRuntime) -> SeatCaptureInputs:
         content_ids=frozenset(runtime.content_catalog.identity_content_ids[key] for key in sent.content))
 
 
-def capture_application_operation(runtimes: dict[str, AudienceRuntime], operation: Operation,
-                                  catalog: UIContentManifest) -> dict[str, PlayerUpdate]:
-    """Capture all seats, immediately fold AI updates, and return external updates only."""
+def capture_recorded_operation(runtimes: dict[str, AudienceRuntime], operation: Operation,
+                               catalog: UIContentManifest, *, history: HistoryRecord,
+                               ai_seats: Mapping[str, PlayerAudience]
+                               ) -> tuple[dict[str, PlayerUpdate], dict[str, PlayerInitialization]]:
+    """Capture and project one recorded operation for every seat, including current-state AI admission."""
     checkpoint = next(iter(runtimes.values())).capture
     shared = next(iter(runtimes.values())).session
     if any(runtime.capture is not checkpoint or runtime.session is not shared for runtime in runtimes.values()):
         raise ValueError("Every seat of a session shares its one capture fold and projection")
     order_before = checkpoint.initiative
-    context = capture_context(checkpoint, operation.roots)
+    context = capture_context(checkpoint, operation.roots, end_cursor=operation.end_cursor, history=history)
     results = {}
     replacement_catalog = None
     # What each seat's client knew before the operation, and each root captured for it.
@@ -176,11 +201,68 @@ def capture_application_operation(runtimes: dict[str, AudienceRuntime], operatio
             combat_log_appends=appends, content_additions=additions)
         if runtime.folded_state is not None:
             runtime.folded_state = reduce_operation(runtime.folded_state, update)
-        else:
-            results[seat] = update
-    return results
+        results[seat] = update
+    objective = sorted((row for root in context.groups for row in context.graphs[root.uuid].indexed),
+        key=lambda row: row[0])
+    fold_current_sheets(shared, (event for _, event in objective))
+    # Only committed, still-live orphan assignments open here, after every
+    # operation root (including faction and sheet changes) reached the folds.
+    for seat in tuple(runtimes):
+        if runtimes[seat].folded_state is not None and seat not in ai_seats:
+            del runtimes[seat]
+    initializations = {}
+    for seat, audience in ai_seats.items():
+        if seat in runtimes:
+            continue
+        observer = audience.observers[0]
+        observations = []
+        for _, event in objective:
+            if (isinstance(event, SensoryUpdateEvent) and event.observer_uuid == observer
+                    and event.phase is EventPhase.COMPLETION and not event.canceled):
+                if event.initial:
+                    observations.clear()
+                observations.append(event)
+        projection, initial = begin_current_projection(shared, checkpoint.generation,
+            audience, tuple(observations), checkpoint.initiative)
+        content_catalog = replacement_catalog or index_content_catalog(catalog)
+        projection.static_sent.content.update(row.ref.identity_key for row in startup_content(content_catalog, initial))
+        runtime = AudienceRuntime(projection, checkpoint, shared, content_catalog)
+        runtime.folded_state = reduce_initialization(initial, content_additions=seat_content(runtime))
+        runtimes[seat] = runtime
+        initializations[seat] = initial
+    return results, initializations
+
+
+def capture_application_operation(runtimes: dict[str, AudienceRuntime], operation: Operation,
+                                  catalog: UIContentManifest, *, retire_history: bool = True,
+                                  history: HistoryRecord | None = None) -> dict[str, PlayerUpdate]:
+    """Apply the recorded path, then bind live orphan controllers and retire native ownership."""
+    first = next(iter(runtimes.values()))
+    owner = first.native_session
+    if owner is None:
+        raise ValueError("Live capture requires its composed session owner")
+    previous = set(runtimes)
+    results, _ = capture_recorded_operation(runtimes, operation, catalog, history=history or live_history(),
+        ai_seats=owner.ai_seats)
+    for seat in runtimes.keys() - previous:
+        runtime = runtimes[seat]
+        runtime.native_session = owner
+        owner.orphan_controllers[seat].bind_seat(lambda runtime=runtime: read_ai_seat(runtime))
+    if retire_history:
+        retire_settled_history(owner, first.capture, first.session,
+            tuple(runtime.projection for runtime in runtimes.values()))
+    return {seat: value for seat, value in results.items() if seat in owner.seats}
 
 
 def seat_content(runtime: AudienceRuntime) -> tuple[ContentDescriptor, ...]:
     """The content descriptors the seat holds, in identity order (its startup records carry them)."""
     return tuple(runtime.content_catalog.descriptors[key] for key in sorted(runtime.projection.static_sent.content))
+
+
+def run_controller_turn(session: Session, runtimes: dict[str, AudienceRuntime], catalog: UIContentManifest):
+    """Headless whole-turn runner with the same capture boundary as worker Advance."""
+    def advance():
+        operation = advance_controller(session)
+        capture_application_operation(runtimes, operation, catalog)
+        return operation.roots
+    return session.encounter.run_turn(advance=advance)

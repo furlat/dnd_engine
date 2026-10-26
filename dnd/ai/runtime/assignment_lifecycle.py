@@ -7,8 +7,6 @@ from enum import Enum
 from typing import Final
 from uuid import UUID
 
-from dnd.controller import TurnContext
-from dnd.entity import Entity
 
 
 DEFAULT_MAXIMUM_DECISIONS_PER_TURN: Final = 32
@@ -85,23 +83,8 @@ class AIDecisionBudget:
         self.consecutive_canceled_actions = 0
 
 
-def assignment_turn_key(
-    entity: Entity,
-    context: TurnContext,
-) -> tuple[str, UUID | tuple[int, int]]:
-    """Build the authoritative turn identity used by every AI executor."""
-    return (str(entity.uuid), context.turn_execution_id or (context.round_number, context.turn_index))
 
 
-def validate_assignment_ownership(
-    controlled_entity_uuids: tuple[UUID, ...],
-    entities: list[Entity],
-) -> None:
-    """Require encounter controller ownership to match an assignment exactly."""
-    if {entity.uuid for entity in entities} != set(controlled_entity_uuids):
-        raise ValueError(
-            "encounter controller ownership does not match AI assignment",
-        )
 
 
 __all__ = [

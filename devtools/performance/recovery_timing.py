@@ -58,6 +58,25 @@ def summarize(report):
                     values.setdefault(key, []).append(op['total_ms'])
     report['summary'] = {key: {'median_ms': median(samples), 'spread_ms': max(samples) - min(samples),
         'samples': samples} for key, samples in values.items()}
+    comparisons = {}
+    if 'base' in report['roots']:
+        for key in sorted({key.rsplit('/', 1)[0] for key in values}):
+            base = report['summary'].get(f'{key}/base')
+            new = report['summary'].get(f'{key}/new')
+            if base is None or new is None or min(len(base['samples']), len(new['samples'])) < 3:
+                comparisons[key] = {'status': 'insufficient_samples'}
+                continue
+            spread = max(base['spread_ms'], new['spread_ms'])
+            delta = new['median_ms'] - base['median_ms']
+            comparisons[key] = {'status': 'regression' if delta > spread else 'passed',
+                'base_median_ms': base['median_ms'], 'new_median_ms': new['median_ms'],
+                'delta_ms': delta, 'allowed_spread_ms': spread,
+                'base_samples': len(base['samples']), 'new_samples': len(new['samples'])}
+    report['comparisons'] = comparisons
+    report['comparison_rule'] = ('At least three successful samples per source; new median minus base median '
+        'must not exceed the larger within-source max-minus-min spread. Failures remain separate.')
+    report['timing_gate_passed'] = (bool(comparisons) and not report['failures']
+        and all(row['status'] == 'passed' for row in comparisons.values()))
 
 
 def main():
@@ -91,7 +110,11 @@ def main():
                         command = [sys.executable, '-m', 'devtools.performance.gallery_crowd',
                             '--case', case, '--seats', seats, '--ai-side', ai, '--mode', 'ordinary',
                             '--turns', str(args.turns), '--name', stem]
-                        env = dict(os.environ, PYTHONPATH=str(source), PYTHONHASHSEED='0')
+                        env = dict(os.environ, PYTHONPATH=str(source), PYTHONHASHSEED='0',
+                            DND_GAME_LOG_DIRECTORY=str(args.output.resolve() / 'logs' / stem))
+                        provenance = source / '.source-revision'
+                        if provenance.exists():
+                            env['DND_BUILD_REVISION'] = provenance.read_text().strip()
                         result = subprocess.run(command, cwd=source, env=env, capture_output=True, text=True)
                         (args.output / f'{stem}.log').write_text(result.stdout + result.stderr)
                         raw = source / '.runtime/single-pass/gallery_crowd' / f'{stem}.json'
@@ -106,7 +129,7 @@ def main():
                         (args.output / 'result.json').write_text(json.dumps(report, indent=2) + '\n')
     summarize(report)
     (args.output / 'result.json').write_text(json.dumps(report, indent=2) + '\n')
-    if report['failures']:
+    if report['failures'] or (args.base and not report['timing_gate_passed']):
         raise SystemExit(1)
 
 

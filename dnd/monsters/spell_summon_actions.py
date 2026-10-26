@@ -630,7 +630,7 @@ class NativeSaveBurst(BaseAction):
                     dice_numbers=packet.dice_count,
                     damage_type=DamageType(packet.damage_type),
                     effect_origin=origin,
-                    damage_bonus=parts(ModifiableValue(
+                    damage_bonus=parts(ModifiableValue(use_register=False,
                         source_entity_uuid=self.source_entity_uuid,
                         base=packet.flat_bonus,
                     )),
@@ -1089,7 +1089,7 @@ class ElementalContactBurst(BaseAction):
                         damage_dice=8,
                         dice_numbers=3,
                         damage_type=DamageType.COLD,
-                        damage_bonus=parts(ModifiableValue(
+                        damage_bonus=parts(ModifiableValue(use_register=False,
                             source_entity_uuid=actor.uuid, base=0
                         )),
                         effect_origin=technique_origin(effect),
@@ -1114,7 +1114,7 @@ class ElementalContactBurst(BaseAction):
         def hit(attack_event):
             return attack_event
 
-        attack = NaturalAttack(
+        attack = NaturalAttack(use_register=False,
             source_entity_uuid=actor.uuid,
             target_entity_uuid=target.uuid,
             costs=[],
@@ -1153,7 +1153,7 @@ class ElementalContactBurst(BaseAction):
                     damage_dice=4,
                     dice_numbers=0,
                     damage_type=DamageType.BLUDGEONING,
-                    damage_bonus=parts(ModifiableValue(
+                    damage_bonus=parts(ModifiableValue(use_register=False,
                         source_entity_uuid=actor.uuid, base=5
                     )),
                     attack_magical=True,
@@ -1204,6 +1204,7 @@ class ElementalContactBurst(BaseAction):
         finally:
             if handler is not None:
                 EventQueue.remove_event_handler(handler)
+                handler.remove_from_register()
         return effect
 
     def _finalize_aoe(self, event):
@@ -1414,7 +1415,7 @@ class MyrmidonBurrow(ElementalWarp):
             and actor is not None
             and actor.position == self.end_position
         ):
-            landing = MyrmidonLanding(source_entity_uuid=actor.uuid, end_position=actor.position, costs=[])
+            landing = MyrmidonLanding(use_register=False, source_entity_uuid=actor.uuid, end_position=actor.position, costs=[])
             bind_runtime_action_before_admission(landing, current_binding=landing.behavior_binding,
                 runtime_owner_uuid=actor.uuid)
             actor.perform(landing, landing.current_selection(), parent_event=effect)
@@ -1493,7 +1494,8 @@ class HealingVapours(NativeSaveBurst):
             return effect
         if owns_fact(actor, "Poisoned"):
             condition = BaseCondition(
-                source_entity_uuid=actor.uuid, target_entity_uuid=target.uuid
+                source_entity_uuid=actor.uuid, target_entity_uuid=target.uuid,
+                use_register=False, duration=Duration(use_register=False),
             )
             condition_damage(
                 condition, target, effect, count=2, die=8, damage_type=DamageType.POISON
@@ -1504,7 +1506,7 @@ class HealingVapours(NativeSaveBurst):
                 target_entity_uuid=target.uuid,
                 healing_dice=8,
                 dice_numbers=2,
-                healing_bonus=parts(ModifiableValue(
+                healing_bonus=parts(ModifiableValue(use_register=False,
                     source_entity_uuid=actor.uuid, base=0
                 )),
             )
@@ -1973,7 +1975,7 @@ class DrainingKiss(BaseAction):
                         damage_dice=10,
                         dice_numbers=5,
                         damage_type=DamageType.PSYCHIC,
-                        damage_bonus=parts(ModifiableValue(
+                        damage_bonus=parts(ModifiableValue(use_register=False,
                             source_entity_uuid=self.source_entity_uuid, base=5
                         )),
                     )
@@ -2061,7 +2063,7 @@ class ElementalMultiattackBonus(BaseCondition):
                         source_position=actor.position,
                         source_event_lineage_uuid=str(boundary.lineage_uuid),
                     ),
-                    damage_bonus=parts(ModifiableValue(
+                    damage_bonus=parts(ModifiableValue(use_register=False,
                         source_entity_uuid=actor.uuid, base=0
                     )),
                 )
@@ -2520,7 +2522,7 @@ class MyrmidonStrikeDice(BaseCondition):
                     source_position=actor.position,
                     source_event_lineage_uuid=str(boundary.lineage_uuid),
                 ),
-                damage_bonus=parts(ModifiableValue(
+                damage_bonus=parts(ModifiableValue(use_register=False,
                     source_entity_uuid=actor.uuid, base=0
                 )),
                 attack_magical=True,

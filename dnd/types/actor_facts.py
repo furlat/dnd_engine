@@ -18,6 +18,7 @@ from dnd.types.event_facts import WorldTileState
 from dnd.types.actor import ConditionState, EntityStatsState, TemporaryHitPointsGrant, SpatialDisposition
 from dnd.types.world import OccupancyLayer
 from dnd.types.summoning import SummonOrigin
+from dnd.core.effect_types import EffectOrigin
 from dnd.types.item_parts import ItemStateChanges, VisualItem
 
 
@@ -37,6 +38,7 @@ class ConditionFact:
     resulting_tile: WorldTileState | None = None
     resulting_item: ItemPresentationState | None = None
     consumed: bool = False
+    effect_origin: EffectOrigin | None = None
 
 
 @dataclass(frozen=True, slots=True)

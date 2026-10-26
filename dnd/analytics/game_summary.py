@@ -6,7 +6,7 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from math import sqrt
-from typing import Callable, Iterable, Optional, Sequence, TypeVar
+from typing import Callable, Iterable, Mapping, Optional, Sequence, TypeVar
 from uuid import UUID
 
 from dnd.actions import AttackEvent, JumpEvent, MovementEvent, SpellEvent
@@ -57,6 +57,7 @@ from dnd.core.events import (
     EncounterStartEvent,
     Event,
     EventPhase,
+    EventType,
     ForcedMovementEvent,
     HealEvent,
     HealRollResultEvent,
@@ -601,6 +602,7 @@ def reduce_game_summary(
     event_history: Sequence[Event],
     combat_logs: Sequence[CombatLogEntry],
     evidence: GameSummaryEvidenceV1,
+    condition_semantics: Mapping[UUID, str] | None = None,
 ) -> GameSummaryV2:
     """Reduce typed objective evidence into a canonical terminal summary.
 
@@ -615,6 +617,7 @@ def reduce_game_summary(
         event_history: Typed event phase versions through the terminal cursor.
         combat_logs: Typed top-level combat logs through the terminal cursor.
         evidence: Cursor and completeness declarations from the worker.
+        condition_semantics: Recorded semantic keys for detached condition event headers.
 
     Returns:
         Immutable GameSummaryV2 with a canonical SHA-256 digest.
@@ -647,6 +650,7 @@ def reduce_game_summary(
             statistics_for,
             effect_for_event,
             is_accounting_action,
+            condition_semantics,
         )
     _reduce_roll_evidence(terminal_events, statistics_for)
 
@@ -972,6 +976,7 @@ def _reduce_terminal_event(
     statistics_for: "StatisticsResolver",
     effect_for_event: Callable[[Event], str],
     is_accounting_action: Callable[[ActionEvent], bool],
+    condition_semantics: Mapping[UUID, str] | None,
 ) -> None:
     """Apply one terminal typed event to mutable aggregates.
 
@@ -980,6 +985,7 @@ def _reduce_terminal_event(
         statistics_for: Resolver for roster and unattributed aggregates.
         effect_for_event: Resolver for nearest typed action or effect identity.
         is_accounting_action: Predicate excluding per-target convolution children.
+        condition_semantics: Recorded semantic keys for detached condition event headers.
     """
     source_stats = statistics_for(event.source_entity_uuid)
     target_stats = statistics_for(event.target_entity_uuid)
@@ -1022,12 +1028,17 @@ def _reduce_terminal_event(
     elif isinstance(event, ForcedMovementEvent) and event.phase == EventPhase.COMPLETION:
         target_stats.movement.forced_events += 1
         target_stats.movement.forced_feet += max(0, event.actual_distance)
-    if isinstance(event, ConditionApplicationEvent) and event.phase == EventPhase.COMPLETION:
-        condition_key = _condition_key(event.condition)
-        _increment(target_stats.conditions_applied, condition_key)
-    if isinstance(event, ConditionRemovalEvent) and event.phase == EventPhase.COMPLETION:
-        condition_key = _condition_key(event.condition)
-        _increment(target_stats.conditions_removed, condition_key)
+    if event.phase == EventPhase.COMPLETION:
+        condition_key = None
+        if isinstance(event, (ConditionApplicationEvent, ConditionRemovalEvent)):
+            condition_key = _condition_key(event.condition)
+        elif (event.event_type in (EventType.CONDITION_APPLICATION, EventType.CONDITION_REMOVAL)
+                and condition_semantics is not None):
+            condition_key = condition_semantics.get(event.uuid)
+        if condition_key is not None:
+            destination = (target_stats.conditions_applied if event.event_type is EventType.CONDITION_APPLICATION
+                           else target_stats.conditions_removed)
+            _increment(destination, condition_key)
     if (isinstance(event, ItemResourceChangeEvent) and event.phase == EventPhase.COMPLETION
             and event.resource_change is ItemResourceChange.CONSUME):
         _increment(source_stats.item_charges_spent, event.item_id, event.amount)

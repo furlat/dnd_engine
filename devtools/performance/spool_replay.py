@@ -53,14 +53,14 @@ def retained_recording(directory: Path, seats: tuple[str, ...]) -> Recording:
     for seat in seats:
         path = directory / (sha256(seat.encode()).hexdigest() + '.frames')
         data = path.read_bytes()
-        offsets, position = [], 0
+        record_count, position = 0, 0
         while position + 4 <= len(data):
             size, = struct.unpack('!I', data[position:position + 4])
             if position + 4 + size > len(data):
                 break
-            offsets.append((position, size))
+            record_count += 1
             position += 4 + size
-        audiences[seat] = AudienceSpool(path, path.open('r+b'), offsets, position)
+        audiences[seat] = AudienceSpool(path, path.open('r+b'), record_count, position)
     return Recording(directory, seat_oracle.SPOOL_QUOTA, audiences)
 
 

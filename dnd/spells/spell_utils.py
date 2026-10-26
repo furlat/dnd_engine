@@ -293,7 +293,7 @@ def condition_damage(owner: BaseCondition, target: Entity, boundary: Event, *,
     source = owner.source_entity_uuid or target.uuid
     damage = Damage(name=owner.get_display_name(), source_entity_uuid=source,
         target_entity_uuid=target.uuid, dice_numbers=count, damage_dice=die, damage_type=damage_type,
-        damage_bonus=parts(ModifiableValue(source_entity_uuid=source, base=0)),
+        damage_bonus=parts(ModifiableValue(use_register=False, source_entity_uuid=source, base=0)),
         effect_origin=owner.effect_origin)
     roll = roll_spell_damage(damage, parent_event=boundary, effect_origin=owner.effect_origin, attack_outcome=AttackOutcome.HIT, crit_extra_dice=0)
     target.receive_damage(roll.total, damage_type, source, damages=[damage], damage_rolls=[roll],

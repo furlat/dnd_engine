@@ -1138,6 +1138,7 @@ class BaseCondition(BaseObject):
                 raise ValueError(f"Trying to remove value with UUID {value_uuid} not found")
             for modifier_uuid in modifiers_uuids:
                 remove_modifier(value, modifier_uuid)
+                BaseObject.unregister(modifier_uuid)
         return True
 
     def add_linked_condition(self, target_block_uuid: UUID, condition_uuid: UUID) -> None:
@@ -1209,6 +1210,7 @@ class BaseCondition(BaseObject):
             return False
         for handler_uuid in self.spatial_handler_uuids:
             EventQueue.remove_spatial_handler(handler_uuid)
+            BaseObject.unregister(handler_uuid)
         self.spatial_handler_uuids.clear()
         return True
 

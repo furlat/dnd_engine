@@ -31,7 +31,6 @@ from dnd.core.events import (
     MechanismInstallEvent, TraversalConnectorChangeEvent,
     Event,
     EventPhase,
-    EventQueue,
     ExposedFlameEvent,
     ForcedMovementEvent,
     PortalTransferEvent, MechanismActivationEvent, StandOfferEvent,
@@ -60,6 +59,7 @@ from dnd.player.audience import PlayerAudience, assign_control, resolve_audience
 
 from dnd.player.event_record import RecordedCombatLog, RecordedEvent
 from dnd.player.sheet_facts import sheet_fact
+from dnd.player.history import HistoryRecord, history_child_links, history_since, live_history
 from dnd.types.actor_sheet import ActorSheetChange
 from dnd.player.facts import PlayerLogEntry
 from dnd.actor_projection import actor_fact_change, actor_fact_owner
@@ -152,6 +152,8 @@ class CaptureCheckpoint:
     trees: dict[UUID, list[UUID]] = field(default_factory=dict)
     pending: dict[UUID, dict[UUID, ActorFactChange | None]] = field(default_factory=dict)
     initiative: tuple[UUID, ...] = ()
+    # Bounded alias of the last capture batch, used by objective-log detachment.
+    latest_records: dict[UUID, ActorFactChange | None] = field(default_factory=dict)
 
 
 @dataclass(frozen=True, slots=True)
@@ -276,6 +278,7 @@ def capture_interval(
     battlefield_id: str,
     audience: PlayerAudience | None = None,
     context: CaptureContext | None = None,
+    history: HistoryRecord | None = None,
 ) -> IntervalEnvelope:
     """Synchronously copy one exact already-committed EventQueue interval.
 
@@ -283,19 +286,18 @@ def capture_interval(
     this capture reads the history from its start.
     """
     audience = resolve_audience(observer_uuid, audience)
-    generation = EventQueue.generation_id()
-    cursor = EventQueue.event_cursor()
+    history = context.history if context is not None else history or live_history()
+    generation = history.generation
+    cursor = history.end_cursor
     if not 0 <= start_cursor <= end_cursor <= cursor:
         raise ValueError("invalid EventQueue interval cursors")
     indexed = tuple(
         (index, event)
-        for index, event in EventQueue.iter_events_since(start_cursor)
+        for index, event in history_since(history, start_cursor)
         if index < end_cursor
     )
     if tuple(index for index, _ in indexed) != tuple(range(start_cursor, end_cursor)):
         raise RuntimeError("EventQueue interval is partial or duplicated")
-    if generation != EventQueue.generation_id():
-        raise RuntimeError("EventQueue generation changed during capture")
 
     admitted: list[tuple[int, Event]] = []
     admitted_original: list[tuple[int, Event]] = []
@@ -306,13 +308,13 @@ def capture_interval(
         is_admitted = (sheet is not None and audience.controls(sheet.actor_uuid)) or any(
             _admitted(event, observer_uuid=identity, battlefield_id=battlefield_id) for identity in audience.observers)
         if is_admitted:
-            admitted.append((index, _retained_event(event, audience, end_cursor=end_cursor)))
+            admitted.append((index, _retained_event(event, audience, end_cursor=end_cursor, history=history)))
             admitted_original.append((index, event))
             entry = seat_log_entry(event.combat_log, audience)
             if entry is not None:
                 logs[event.uuid] = entry
 
-    records = (context or capture_context(CaptureCheckpoint(generation), end_cursor=end_cursor)).records
+    records = (context or capture_context(CaptureCheckpoint(generation), end_cursor=end_cursor, history=history)).records
     bodies = context.bodies if context is not None else {}
     completed = tuple((index, event) for index, event in indexed if event.phase is EventPhase.COMPLETION)
     return IntervalEnvelope(
@@ -325,11 +327,11 @@ def capture_interval(
         battlefield_id=battlefield_id,
         objective_rows=tuple(_objective_row(index, event) for index, event in indexed),
         admitted=tuple(admitted),
-        conditions=tuple(fact for _, event in admitted_original if (fact := _condition_fact(event)) is not None),
+        conditions=tuple(fact for _, event in admitted_original if (fact := _history_condition(history, event)) is not None),
         logs=logs,
-        world_interval=WorldInterval(events=tuple((index, _cached_body(event, None, True, bodies, end_cursor=end_cursor))
+        world_interval=WorldInterval(events=tuple((index, _cached_body(event, None, True, bodies, end_cursor=end_cursor, history=history))
                 for index, event in completed),
-            conditions=tuple(fact for _, event in completed if (fact := _condition_fact(event)) is not None),
+            conditions=tuple(fact for _, event in completed if (fact := _history_condition(history, event)) is not None),
             actor_fact_changes=_actor_fact_changes(records, (event for _, event in completed)),
             notices=_notices(event for _, event in completed)),
     )
@@ -414,33 +416,34 @@ def seat_log_entry(log: CombatLogEntry | None, audience: PlayerAudience, *,
 
 def _retained_event(event: Event, audience: PlayerAudience, *, omit_sensory_payload: bool = False,
                     bodies: dict[tuple[UUID, bool, bool | None], Event] | None = None,
-                    end_cursor: int | None = None) -> Event:
+                    end_cursor: int | None = None, history: HistoryRecord | None = None) -> Event:
     """The seat's retained event: the shared detached body (its combat log is the seat's `logs` entry)."""
     controls = _controller_redaction(event, audience)
-    return _cached_body(event, controls, omit_sensory_payload, bodies, end_cursor=end_cursor)
+    return _cached_body(event, controls, omit_sensory_payload, bodies, end_cursor=end_cursor, history=history)
 
 
 def _cached_body(event: Event, controls: bool | None, omit_sensory_payload: bool,
                  bodies: dict[tuple[UUID, bool, bool | None], Event] | None, *,
-                 end_cursor: int | None = None) -> Event:
+                 end_cursor: int | None = None, history: HistoryRecord | None = None) -> Event:
     """A version's retained body, built once per capture for its redaction and sensory payload choice."""
     key = (event.uuid, omit_sensory_payload, controls)
     body = bodies.get(key) if bodies is not None else None
     if body is None:
-        body = _retained_body(event, controls, omit_sensory_payload=omit_sensory_payload, end_cursor=end_cursor)
+        body = _retained_body(event, controls, omit_sensory_payload=omit_sensory_payload,
+            end_cursor=end_cursor, history=history or live_history())
         if bodies is not None:
             bodies[key] = body
     return body
 
 
 def _retained_body(event: Event, controls: bool | None, *, omit_sensory_payload: bool,
-                   end_cursor: int | None = None) -> Event:
+                   end_cursor: int | None = None, history: HistoryRecord) -> Event:
     """The selected event families' seat body, without constructing registered models (no combat log).
 
     Stored versions are frozen values (P7b): the body shares the version's payload by reference and
     carries its child links as of this capture.
     """
-    children, lineage_children = EventQueue.child_links(event, end_cursor=end_cursor)
+    children, lineage_children = history_child_links(history, event, end_cursor=end_cursor)
     common = {"use_register": False, "context": None, "combat_log": None,
               "children_events": children, "lineage_children_events": lineage_children}
     match event:
@@ -536,7 +539,12 @@ def _condition_fact(event: Event) -> ConditionFact | None:
         resulting_ac=event.resulting_ac, resulting_tile=event.resulting_tile,
         resulting_item=event.resulting_item,
         consumed=isinstance(event, ConditionRemovalEvent) and event.consumed,
+        effect_origin=event.get_effect_origin(),
     )
+
+
+def _history_condition(history: HistoryRecord, event: Event) -> ConditionFact | None:
+    return _condition_fact(event) if history.conditions is None else history.conditions[event.uuid]
 
 
 def recorded_actor_change(changes: Mapping[UUID, ActorFactChange], event: Event) -> ActorFactChange | None:
@@ -553,13 +561,14 @@ def _actor_fact_changes(records: Mapping[UUID, ActorFactChange | None], events: 
     return {event.uuid: change for event in events if (change := records.get(event.uuid)) is not None}
 
 
-def advance_capture(checkpoint: CaptureCheckpoint, end: int) -> dict[UUID, ActorFactChange | None]:
+def advance_capture(checkpoint: CaptureCheckpoint, end: int, *, history: HistoryRecord | None = None) -> dict[UUID, ActorFactChange | None]:
     """Read versions up to `end` once for every audience: their records and those of roots completing here."""
-    if checkpoint.generation != EventQueue.generation_id():
+    history = history or live_history()
+    if checkpoint.generation != history.generation:
         raise ValueError("capture checkpoint belongs to another EventQueue generation")
     root_of, trees, pending = checkpoint.root_of, checkpoint.trees, checkpoint.pending
     records: dict[UUID, ActorFactChange | None] = {}
-    for index, event in EventQueue.iter_events_since(checkpoint.cursor):
+    for index, event in history_since(history, checkpoint.cursor):
         if index >= end:
             break
         completed = event.phase is EventPhase.COMPLETION and not event.canceled
@@ -571,7 +580,8 @@ def advance_capture(checkpoint: CaptureCheckpoint, end: int) -> dict[UUID, Actor
                 root_of[lineage] = root
                 trees.setdefault(root, []).append(lineage)
         if not event.canceled:
-            change = actor_fact_change(event, _condition_fact(event)) if completed else None
+            change = ((actor_fact_change(event, _history_condition(history, event))
+                if history.actor_changes is None else history.actor_changes[event.uuid]) if completed else None)
             records[event.uuid] = change
             if root is not None:
                 pending.setdefault(root, {})[event.uuid] = change
@@ -585,6 +595,7 @@ def advance_capture(checkpoint: CaptureCheckpoint, end: int) -> dict[UUID, Actor
                 root_of.pop(member, None)
             records.update(pending.pop(lineage, {}))
         checkpoint.cursor = index + 1
+    checkpoint.latest_records = records
     return records
 
 
@@ -611,6 +622,7 @@ class CaptureContext:
 
     generation: UUID
     end_cursor: int
+    history: HistoryRecord
     roots: tuple[UUID, ...] = ()
     groups: tuple[Event, ...] = ()
     graphs: dict[UUID, "LineageGraph"] = field(default_factory=dict)
@@ -633,7 +645,7 @@ class LineageGraph:
 
 
 def capture_context(checkpoint: CaptureCheckpoint, roots: tuple[Event, ...] = (), *,
-                    end_cursor: int | None = None) -> CaptureContext:
+                    end_cursor: int | None = None, history: HistoryRecord | None = None) -> CaptureContext:
     """The roots' walk groups and their graphs, then one advance of the shared fold past their last version (or
     to `end_cursor`).
 
@@ -642,8 +654,9 @@ def capture_context(checkpoint: CaptureCheckpoint, roots: tuple[Event, ...] = ()
     the seats', the clients') takes their changes in the order they happened. A group is named by its root
     completing last; a root overlapping no other is its own group.
     """
-    context = CaptureContext(EventQueue.generation_id(),
-        EventQueue.event_cursor() if end_cursor is None else end_cursor,
+    history = history or live_history()
+    context = CaptureContext(history.generation,
+        history.end_cursor if end_cursor is None else end_cursor, history,
         roots=tuple(dict.fromkeys(root.uuid for root in roots)))
     graphs: dict[UUID, LineageGraph] = {}
     named: dict[UUID, Event] = {}
@@ -667,11 +680,11 @@ def capture_context(checkpoint: CaptureCheckpoint, roots: tuple[Event, ...] = ()
     for group in members:
         root = max(group, key=completions.__getitem__)
         context.graphs[root] = graphs[root] if len(group) == 1 else _merged_graph(
-            tuple(graphs[identity] for identity in group))
+            tuple(graphs[identity] for identity in group), history)
     context = replace(context, groups=tuple(named[identity] for identity in context.roots if identity in context.graphs))
     end = end_cursor if end_cursor is not None else max(
         (graph.indexed[-1][0] + 1 for graph in context.graphs.values()), default=checkpoint.cursor)
-    context.records.update(advance_capture(checkpoint, end))
+    context.records.update(advance_capture(checkpoint, end, history=history))
     for graph in context.graphs.values():
         # Each version is captured from its own record: the shared fold never reads history again.
         for index, event in graph.indexed:
@@ -681,13 +694,14 @@ def capture_context(checkpoint: CaptureCheckpoint, roots: tuple[Event, ...] = ()
 
 
 def _lineage_versions(context: CaptureContext, identity: UUID) -> tuple[tuple[int, Event], ...]:
-    return tuple((index, event) for event in EventQueue.get_events_by_lineage(identity)
-        if (index := EventQueue.get_event_index(event.uuid)) is not None and index < context.end_cursor)
+    return tuple((index, event) for event in context.history.lineages.get(identity, ())
+        if (index := context.history.indexes.get(event.uuid)) is not None and index < context.end_cursor)
 
 
 def capture_lineages(
     roots: tuple[Event, ...], *, observer_uuid: UUID, audience: PlayerAudience | None = None,
     context: CaptureContext | None = None, omit_foreign_sensory_payloads: bool = False,
+    history: HistoryRecord | None = None,
 ) -> tuple[CompletedLineage, ...]:
     """Project each audience from the same original operation evidence.
 
@@ -695,7 +709,8 @@ def capture_lineages(
     """
     audience = resolve_audience(observer_uuid, audience)
     if context is None:
-        context = capture_context(CaptureCheckpoint(EventQueue.generation_id()), roots)
+        history = history or live_history()
+        context = capture_context(CaptureCheckpoint(history.generation), roots, history=history)
     elif tuple(dict.fromkeys(root.uuid for root in roots)) != context.roots:
         raise ValueError("A capture context captures the roots it was built from")
     result = []
@@ -718,7 +733,7 @@ def _lineage_graph(root: Event, context: CaptureContext) -> LineageGraph:
         if event.phase not in (EventPhase.COMPLETION, EventPhase.CANCEL):
             raise ValueError("lineage requires terminal root and child facts")
         versions[event.lineage_uuid] = _lineage_versions(context, event.lineage_uuid)
-        children_events, lineage_children = EventQueue.child_links(event, end_cursor=context.end_cursor)
+        children_events, lineage_children = history_child_links(context.history, event, end_cursor=context.end_cursor)
         if event.phase is EventPhase.CANCEL or lineage_children is not event.lineage_children_events:
             # Cancellation keeps raw parent/child version references; it does
             # not run completion's stable-lineage normalization. Resolve those
@@ -727,7 +742,7 @@ def _lineage_graph(root: Event, context: CaptureContext) -> LineageGraph:
             # them, so cold consumers receive the same complete causal graph.
             children = []
             for identity in dict.fromkeys(lineage_children + children_events):
-                child = EventQueue.get_event_by_uuid(identity)
+                child = context.history.by_uuid.get(identity)
                 if child is None:
                     raise ValueError("lineage is missing a required child")
                 child_versions = _lineage_versions(context, child.lineage_uuid)
@@ -750,13 +765,13 @@ def _lineage_graph(root: Event, context: CaptureContext) -> LineageGraph:
                            key=lambda row: row[0]))
     if not indexed or root.uuid not in {event.uuid for _, event in indexed}:
         raise ValueError("lineage root is absent from the current EventQueue")
-    return _graph(nodes, indexed)
+    return _graph(nodes, indexed, context.history)
 
 
-def _graph(nodes: dict[UUID, Event], indexed: tuple[tuple[int, Event], ...]) -> LineageGraph:
+def _graph(nodes: dict[UUID, Event], indexed: tuple[tuple[int, Event], ...], history: HistoryRecord) -> LineageGraph:
     conditions = tuple(fact for _, event in indexed
                        if event.uuid == nodes[event.lineage_uuid].uuid
-                       and (fact := _condition_fact(event)) is not None)
+                       and (fact := _history_condition(history, event)) is not None)
     return LineageGraph(nodes, indexed, conditions,
                         tuple(_objective_row(index, event) for index, event in indexed),
                         {event.uuid: event.combat_log for event in nodes.values() if event.combat_log is not None},
@@ -769,14 +784,14 @@ def _notices(events: Iterable[Event]) -> dict[UUID, tuple[UUID, frozenset[UUID]]
             if isinstance(event, SensoryUpdateEvent) and event.concealed_noticed}
 
 
-def _merged_graph(graphs: tuple[LineageGraph, ...]) -> LineageGraph:
+def _merged_graph(graphs: tuple[LineageGraph, ...], history: HistoryRecord) -> LineageGraph:
     """One walk group's graph: its roots' lineages and versions together, in source order."""
     nodes: dict[UUID, Event] = {}
     for graph in graphs:
         nodes.update(graph.nodes)
     if len(nodes) != sum(len(graph.nodes) for graph in graphs):
         raise ValueError("Two roots share a lineage")
-    return _graph(nodes, tuple(sorted((row for graph in graphs for row in graph.indexed), key=lambda row: row[0])))
+    return _graph(nodes, tuple(sorted((row for graph in graphs for row in graph.indexed), key=lambda row: row[0])), history)
 
 
 def _capture_lineage(
@@ -784,8 +799,6 @@ def _capture_lineage(
     omit_foreign_sensory_payloads: bool = False,
 ) -> tuple[CompletedLineage, PlayerAudience]:
     generation = context.generation
-    if generation != EventQueue.generation_id():
-        raise RuntimeError("EventQueue generation changed during lineage capture")
     graph = context.graphs[root.uuid]
     nodes, indexed, conditions = graph.nodes, graph.indexed, graph.conditions
     # Source versions are selected from original evidence before admission.
@@ -811,10 +824,10 @@ def _capture_lineage(
             if omit:
                 omitted_sensory.add(event.uuid)
             retained_rows.append(_retained_event(nodes[event.lineage_uuid], audience, omit_sensory_payload=omit,
-                bodies=context.bodies, end_cursor=context.end_cursor))
+                bodies=context.bodies, end_cursor=context.end_cursor, history=context.history))
         elif event.uuid in observed_source_ids:
             observed_sources.append(_retained_event(event, audience, bodies=context.bodies,
-                end_cursor=context.end_cursor))
+                end_cursor=context.end_cursor, history=context.history))
     retained = tuple(retained_rows)
     retained_root = next(event for event in retained if event.uuid == root.uuid)
     condition_ids = {fact.event_uuid for fact in conditions}
@@ -823,8 +836,6 @@ def _capture_lineage(
         for event in retained
         if type(event) is Event and event.uuid not in condition_ids
     )
-    if generation != EventQueue.generation_id():
-        raise RuntimeError("EventQueue generation changed during lineage capture")
     return CompletedLineage(
         generation=generation,
         observer_uuid=observer_uuid,

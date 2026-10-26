@@ -694,6 +694,11 @@ def _apply_nodes(result: PlayerState, nodes: tuple[PlayerNode, ...], versions: V
                 elif not row.canceled and row.fact is not None:
                     apply_committed_player_fact(result, row.fact, values, source_cursor=row.occurrence,
                         occurrences=occurrences)
+                    if isinstance(row.fact, TurnFact):
+                        if row.fact.event_type is EventType.TURN_START:
+                            result.current_turn_execution_id = row.turn_execution_id
+                        elif row.fact.event_type in (EventType.TURN_END, EventType.ENCOUNTER_END):
+                            result.current_turn_execution_id = None
 
 
 def node_lineages(nodes: Sequence[PlayerNode], versions: VersionRows) -> tuple[int, ...]:
@@ -884,9 +889,10 @@ def reduce_operation(target: PlayerState, update: PlayerUpdate) -> PlayerState:
         _apply_lineage(result, lineage)
     if update.hud is not None:
         apply_hud(result, update.hud)
-    for index, row in enumerate(update.combat_log_appends, len(result.combat_log_appends)):
+    for index, row in enumerate(update.combat_log_appends, result.next_log_index):
         if (row.generation != result.generation or row.observer_uuid != result.observer_uuid
                 or row.operation_end_cursor > result.reducer_cursor or row.encounter_log_index != index):
             raise ValueError("Standalone log append is out of order or belongs to another audience")
-    result.combat_log_appends += update.combat_log_appends
+    result.next_log_index += len(update.combat_log_appends)
+    result.combat_log_appends = update.combat_log_appends
     return result

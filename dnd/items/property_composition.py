@@ -46,7 +46,7 @@ def _unseen_strike(event: Event, source_entity_uuid: UUID, *, item_uuid: UUID,
     damage = Damage(name=property.name, source_entity_uuid=source_entity_uuid,
         target_entity_uuid=event.target_entity_uuid, damage_dice=property.die,
         dice_numbers=property.count, damage_type=property.damage_type,
-        damage_bonus=parts(ModifiableValue(source_entity_uuid=source_entity_uuid,
+        damage_bonus=parts(ModifiableValue(use_register=False, source_entity_uuid=source_entity_uuid,
             base=0,
             name=f"{property.name} Damage Bonus")))
     return event.append_damage_roll(damage, damage.get_dice(event.attack_outcome).roll,

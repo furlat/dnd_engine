@@ -164,7 +164,7 @@ class SunderHeretical(BaseAction):
                 damage_dice=10,
                 dice_numbers=8,
                 damage_type=DamageType.RADIANT,
-                damage_bonus=parts(ModifiableValue(
+                damage_bonus=parts(ModifiableValue(use_register=False,
                     source_entity_uuid=actor.uuid, base=0
                 )),
                 effect_origin=effect.get_effect_origin(),

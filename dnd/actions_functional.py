@@ -778,7 +778,7 @@ def execute_drop(entity: Entity, item_uuid: UUID, position: Optional[Tuple[int, 
         Resulting event, or `None` if execution failed.
     """
     drop_pos = position if position is not None else entity.position
-    action = Drop(
+    action = Drop(use_register=False,
         source_entity_uuid=entity.uuid,
         item_uuid=item_uuid,
         end_position=drop_pos,

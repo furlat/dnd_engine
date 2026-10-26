@@ -328,7 +328,7 @@ class _DrinkHealingPotionAction(_PotionDrinkAction):
         amount = self.heal_amount
         if self.healing_dice_count:
             healing=Healing(source_entity_uuid=entity.uuid,target_entity_uuid=entity.uuid,healing_dice=4,
-                dice_numbers=self.healing_dice_count,healing_bonus=parts(ModifiableValue(source_entity_uuid=entity.uuid,base=self.heal_amount)))
+                dice_numbers=self.healing_dice_count,healing_bonus=parts(ModifiableValue(use_register=False, source_entity_uuid=entity.uuid,base=self.heal_amount)))
             amount=fire_heal_roll_result(entity.uuid,entity.uuid,healing,execution_event,"Healing Potion").total
         entity.receive_healing(
             amount,

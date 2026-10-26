@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from contextlib import nullcontext
 from dataclasses import dataclass
 from typing import Callable, Optional
 
@@ -12,10 +11,6 @@ from dnd.action_timing import (
 )
 from dnd.actions import MovementEvent
 from dnd.actions_functional import execute_available_action, is_free_aim
-from dnd.core.action_execution import (
-    MovementContinuationGuard,
-    movement_continuation_scope,
-)
 from dnd.core.base_actions import AvailableActionInfo, AvailableTarget
 from dnd.core.events import Event
 from dnd.entity import Entity
@@ -34,7 +29,6 @@ class ActionDispatchResult:
 
     event: Optional[Event]
     movement_termination_reason: Optional[str] = None
-    movement_revalidation_reason: Optional[str] = None
 
     @property
     def canceled(self) -> bool:
@@ -50,7 +44,6 @@ def dispatch_available_action(
     extra_target_uuids: tuple[str, ...] = (),
     extra_target_positions: tuple[tuple[int, int], ...] = (),
     prefer_safe: bool = True,
-    movement_guard: Optional[MovementContinuationGuard] = None,
     record_timing: Optional[ActionDispatchTimingRecorder] = None,
     cast_at_level: Optional[int] = None,
 ) -> ActionDispatchResult:
@@ -67,27 +60,21 @@ def dispatch_available_action(
             "Discovered action belongs to a different actor"
         )
 
-    continuation_scope = (
-        movement_continuation_scope(movement_guard)
-        if movement_guard is not None
-        else nullcontext()
-    )
     timing_token = (
         set_action_timing_recorder(record_timing)
         if record_timing is not None
         else None
     )
     try:
-        with continuation_scope:
-            event = execute_available_action(
-                entity,
-                action_info,
-                target,
-                extra_target_uuids=list(extra_target_uuids) or None,
-                extra_target_positions=list(extra_target_positions) or None,
-                prefer_safe=prefer_safe,
-                cast_at_level=cast_at_level,
-            )
+        event = execute_available_action(
+            entity,
+            action_info,
+            target,
+            extra_target_uuids=list(extra_target_uuids) or None,
+            extra_target_positions=list(extra_target_positions) or None,
+            prefer_safe=prefer_safe,
+            cast_at_level=cast_at_level,
+        )
     finally:
         if timing_token is not None:
             reset_action_timing_recorder(timing_token)
@@ -97,5 +84,4 @@ def dispatch_available_action(
     return ActionDispatchResult(
         event=event,
         movement_termination_reason=event.termination_reason.value,
-        movement_revalidation_reason=event.controller_revalidation_reason,
     )

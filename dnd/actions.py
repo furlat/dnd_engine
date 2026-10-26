@@ -82,11 +82,8 @@ from dnd.core.spell_execution import (
 )
 from dnd.core.saving_throw_types import SavingThrowEffectTag
 from dnd.core.action_execution import (
-    MovementContinuationDecision,
     MovementProvocationPolicy,
-    MovementStepBoundary,
     MovementTerminationReason,
-    revalidate_after_committed_movement_step,
 )
 from dnd.core.traversal_connectors import (
     ConnectorActionCostType,
@@ -331,7 +328,7 @@ def resolve_paid_entry_retreats(source: Entity, *, since_cursor: int, parent_eve
             continue
         source.materialize_navigation(max_distance=20)
         retreat = Move(source_entity_uuid=source.uuid, end_position=request.destination,
-            path=[source.position, request.destination], prefer_safe=False)
+            path=[source.position, request.destination], prefer_safe=False, use_register=False)
         source.perform(retreat, retreat.current_selection(), parent_event=parent_event)
     # The original path stays interrupted even if the retreat removed its fear.
     return bool(requests)
@@ -344,7 +341,7 @@ def resolve_fall_damage(target: Entity, *, drop_feet: int, source_entity_uuid: U
     if not dice_count:
         return 0
     damage = Damage(name="Fall", source_entity_uuid=source_entity_uuid, target_entity_uuid=target.uuid, damage_dice=6, dice_numbers=dice_count,
-        damage_bonus=parts(ModifiableValue(source_entity_uuid=source_entity_uuid, base=0)), damage_type=DamageType.BLUDGEONING)
+        damage_bonus=parts(ModifiableValue(source_entity_uuid=source_entity_uuid, base=0, use_register=False)), damage_type=DamageType.BLUDGEONING)
     roll = damage.get_dice(AttackOutcome.HIT).roll
     applied = 0
 
@@ -898,7 +895,6 @@ class Move(BaseAction):
         traversed_movement_cost = 0
         interrupted_by_condition = False
         termination_reason = MovementTerminationReason.COMPLETED
-        controller_revalidation_reason: Optional[str] = None
         transition_check_seconds = 0.0
         step_post_seconds = 0.0
         update_position_seconds = 0.0
@@ -1063,32 +1059,6 @@ class Move(BaseAction):
                     )
                     break
 
-                continuation = revalidate_after_committed_movement_step(
-                    MovementStepBoundary(
-                        actor_uuid=source_entity.uuid,
-                        movement_event_uuid=effect_event.uuid,
-                        movement_lineage_uuid=effect_event.lineage_uuid,
-                        step_event_uuid=processed_step.uuid,
-                        from_position=from_pos,
-                        to_position=to_pos,
-                        objective_position=source_entity.position,
-                        step_movement_cost=step_cost_feet,
-                        traversed_path=tuple(traversed_path),
-                        movement_spent=traversed_movement_cost,
-                        movement_remaining=(
-                            source_entity.action_economy.movement_remaining(self.movement_mode)
-                        ),
-                        source_event_cursor_start=step_source_cursor_start,
-                        source_event_cursor_end=EventQueue.event_cursor(),
-                    )
-                )
-                if continuation.decision is MovementContinuationDecision.INTERRUPT:
-                    controller_revalidation_reason = continuation.reason
-                    if to_pos != execution_event.end_position:
-                        termination_reason = (
-                            MovementTerminationReason.SUBJECTIVE_REVALIDATION
-                        )
-                    break
 
         finally:
             record_action_elapsed("movement.transition_checks_ms", transition_check_seconds)
@@ -1118,13 +1088,6 @@ class Move(BaseAction):
             "path": traversed_path,
             "costs": completion_costs,
             "termination_reason": termination_reason,
-            "controller_revalidation": controller_revalidation_reason is not None,
-            "controller_revalidation_reason": controller_revalidation_reason,
-            "outcome_code": (
-                "movement.subjective_revalidation"
-                if controller_revalidation_reason is not None
-                else effect_event.outcome_code
-            ),
         }
 
         if source_entity.position == execution_event.start_position:

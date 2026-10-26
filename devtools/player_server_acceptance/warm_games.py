@@ -88,7 +88,7 @@ async def run(args):
     source_root = Path(__file__).resolve().parents[2]
     source_paths = sorted((source_root / 'server').glob('*.py')) + [source_root / path for path in (
         'dnd/runtime_reset.py', 'dnd/player/session.py', 'dnd/ai/runtime/action_semantics.py',
-        'dnd/ai/runtime/decision_epoch.py', 'dnd/core/base_actions.py', 'dnd/core/base_conditions.py')]
+        'dnd/ai/seat_policy.py', 'dnd/core/base_actions.py', 'dnd/core/base_conditions.py')]
     (args.output / 'source.json').write_text(json.dumps({str(path.relative_to(source_root)): 
         sha256(path.read_bytes()).hexdigest() for path in source_paths}, indent=2))
     cases = [(f'ordinary-{i:02}', 'two_sides', None) for i in range(args.games)]

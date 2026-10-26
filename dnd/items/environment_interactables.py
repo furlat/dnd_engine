@@ -183,7 +183,7 @@ class DoorObject(UsableItem):
                 return []
             return [
                 self.bind_dynamic_use_action(
-                    CloseDoorAction(
+                    CloseDoorAction(use_register=False,
                         source_entity_uuid=user_entity_uuid,
                         source_item_uuid=self.uuid,
                         template=True,
@@ -192,7 +192,7 @@ class DoorObject(UsableItem):
             ]
         return [
             self.bind_dynamic_use_action(
-                OpenDoorAction(
+                OpenDoorAction(use_register=False,
                     source_entity_uuid=user_entity_uuid,
                     source_item_uuid=self.uuid,
                     template=True,
@@ -395,7 +395,7 @@ class ControlLever(UsableItem):
     def get_use_actions(self, user_entity_uuid: UUID) -> List[BaseAction]:
         if not self.is_active:
             return []
-        return [self.bind_dynamic_use_action(ToggleLeverAction(
+        return [self.bind_dynamic_use_action(ToggleLeverAction(use_register=False,
             source_entity_uuid=user_entity_uuid,
             source_item_uuid=self.uuid,
             template=True,
@@ -621,7 +621,7 @@ class StorageChest(UsableItem):
             })) for template in self.use_action_templates if isinstance(template, LootAllAction)]
         else:
             lid_action = CloseChestAction if self.is_open else OpenChestAction
-            actions = [self.bind_dynamic_use_action(lid_action(
+            actions = [self.bind_dynamic_use_action(lid_action(use_register=False,
                 source_entity_uuid=user_entity_uuid,
                 source_item_uuid=self.uuid,
                 template=True,
@@ -629,7 +629,7 @@ class StorageChest(UsableItem):
             if self.is_open and self.chest_inventory.items and not self.contents_gated():
                 actions.extend(super().get_use_actions(user_entity_uuid))
         if self.has_accessible_contents() and self.contents_visible_to(user_entity_uuid):
-            actions.extend(self.bind_dynamic_use_action(LootItemAction(
+            actions.extend(self.bind_dynamic_use_action(LootItemAction(use_register=False,
                 source_entity_uuid=user_entity_uuid, source_item_uuid=self.uuid,
                 loot_item_uuid=child.uuid, name=f"Loot {child.name}", template=True,
             )) for child in self.chest_inventory.items.values() if child.is_pickable)

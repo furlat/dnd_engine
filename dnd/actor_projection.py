@@ -242,4 +242,5 @@ def condition_fact(event: Event, *, source_index: int | None = None) -> Conditio
         resulting_tile=event.resulting_tile,
         resulting_item=event.resulting_item,
         consumed=isinstance(event, ConditionRemovalEvent) and event.consumed,
+        effect_origin=event.get_effect_origin(),
     )

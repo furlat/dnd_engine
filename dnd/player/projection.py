@@ -27,7 +27,7 @@ from dnd.core.combat_log import CombatLogEntry, CombatLogEntryType
 from dnd.core.presentation_geometry import ConePresentationGeometry, LinePresentationGeometry, CubePresentationGeometry
 from dnd.core.concealment_types import KnowerKey
 from dnd.core.condition_types import ConditionCategory
-from dnd.core.effect_types import ResolutionRef
+from dnd.core.effect_types import EffectOrigin, ResolutionRef
 from dnd.core.content.runtime import HandlerDispatchOutcome
 from dnd.core.events import (
     ControllerAssignmentChangedEvent,
@@ -286,8 +286,8 @@ def _effect_content(effect: PerceivedSpatialEffect) -> SpatialEffectContent:
     return SpatialEffectContent(content_ref=effect.content_ref, name=effect.name, description=effect.description)
 
 
-def _settlement_fact(change: ComposedChange, view: SensesSnapshot, state: "ProjectionState", walk: "SeatWalk"
-                     ) -> SensoryFact | None:
+def _settlement_fact(change: ComposedChange, view: SensesSnapshot, state: "ProjectionState",
+                     table: SensoryTable, pending_static: StaticSent) -> SensoryFact | None:
     """The seat's composed perception change at one settlement (plan §3.1), its rows appended to the walk's
     table; None when nothing the seat is shown changed.
 
@@ -297,12 +297,11 @@ def _settlement_fact(change: ComposedChange, view: SensesSnapshot, state: "Proje
     the audience's `observers[i]`). An effect's duration is shown only to the seat owning it, so a non-owner's
     duration tick sends nothing. Retired cells (plan §8, found-effect memory) name only effects the seat was sent, outside their
     perceived cells after the settlement."""
-    table = walk.table
     bits = {member: 1 << index for index, member in enumerate(state.audience.observers)}
 
     def members(owners: frozenset[UUID]) -> int:
         return sum(bits[member] for member in owners)
-    owned, sent, pending = state.owned_spatial_effects, state.static_sent.spatial_content, walk.pending.spatial_content
+    owned, sent, pending = state.owned_spatial_effects, state.static_sent.spatial_content, pending_static.spatial_content
     entity_changed, entity_removed, object_changed, object_removed = [], [], [], []
     for contacts, changed, removed in ((change.entities, entity_changed, entity_removed),
                                        (change.objects, object_changed, object_removed)):
@@ -1308,6 +1307,33 @@ def _fold_version(session: "SessionProjection", folded: dict[UUID, AppliedWorldF
     """
     if event.uuid in folded:
         raise ValueError("A session folds each version once")
+    if not event.canceled and event.phase is EventPhase.COMPLETION:
+        if isinstance(event, WorldInitializedEvent):
+            session.world_description = PlayerWorld(battlefield_id=event.battlefield_id,
+                battlefield_name=event.battlefield_name, bounds=event.bounds, width=event.width, height=event.height)
+        if condition is not None:
+            if event.event_type is EventType.CONDITION_APPLICATION:
+                session.condition_applications[condition.condition_uuid] = session.versions[event.uuid]
+                if condition.effect_origin is not None:
+                    session.condition_origins[condition.condition_uuid] = condition.effect_origin
+            elif event.event_type is EventType.CONDITION_REMOVAL:
+                session.condition_applications.pop(condition.condition_uuid, None)
+                session.condition_origins.pop(condition.condition_uuid, None)
+        if isinstance(event, TurnEvent):
+            session.round_number = event.round_number
+            session.current_turn = (TurnFact(event_type=event.event_type, entity_uuid=event.entity_uuid,
+                round_number=event.round_number) if event.event_type is EventType.TURN_START else None)
+            session.current_turn_execution_id = event.turn_execution_id if session.current_turn is not None else None
+        elif isinstance(event, RoundEvent):
+            session.round_number = event.round_number
+        elif isinstance(event, EncounterEvent) and event.event_type is EventType.ENCOUNTER_END:
+            session.current_turn = None
+            session.current_turn_execution_id = None
+        if isinstance(event, SpatialEffectChangeEvent):
+            if event.operation is SpatialEffectChangeOperation.REMOVED:
+                session.effect_owners.pop(event.spatial_effect_uuid, None)
+            elif event.source_entity_uuid is not None:
+                session.effect_owners[event.spatial_effect_uuid] = event.source_entity_uuid
     folded[event.uuid] = applied = apply_world_fact(session.world, event, condition)
     if applied is not None:
         forget_written(session.tile_digests, applied)
@@ -1432,7 +1458,7 @@ def _leave_event(walk: SeatWalk, group: WalkGroup, state: "ProjectionState", wor
             before = composition.view.visible
             change = apply_settlement(composition, observer, state.observer_uuid, (), removed=removed)
             assert composition.view is not None
-            sensory = _settlement_fact(change, composition.view, state, walk)
+            sensory = _settlement_fact(change, composition.view, state, walk.table, walk.pending)
             _publish_world(walk, group, state, world, digests, event, applied, folded, before,
                 sensed=SensedWorld(frozenset(change.objects), frozenset(change.effects)), found=found)
         audience_fact = AudienceFact(audience=observer, sensory=sensory)
@@ -1455,7 +1481,7 @@ def _leave_event(walk: SeatWalk, group: WalkGroup, state: "ProjectionState", wor
             change = apply_settlement(composition, observer, state.observer_uuid, settlement)
             view = composition.view
             if view is not None:
-                sensory_fact = _settlement_fact(change, view, state, walk)
+                sensory_fact = _settlement_fact(change, view, state, walk.table, walk.pending)
                 for identity in entering:
                     contact = view.entities.get(identity)
                     if contact is not None and identity not in actors:
@@ -1881,6 +1907,16 @@ class SessionProjection:
     versions: dict[UUID, int] = field(default_factory=dict)
     lineages: dict[UUID, int] = field(default_factory=dict)
     world: WorldFacts = field(default_factory=WorldFacts)
+    world_description: PlayerWorld | None = None
+    # Current recorded values needed when an orphan opens its first seat. These
+    # contain no event objects and no earlier seat's knowledge.
+    sheets: dict[UUID, SheetChanges] = field(default_factory=dict)
+    current_turn: TurnFact | None = None
+    current_turn_execution_id: UUID | None = None
+    round_number: int = 0
+    effect_owners: dict[UUID, UUID] = field(default_factory=dict)
+    condition_origins: dict[UUID, EffectOrigin] = field(default_factory=dict)
+    condition_applications: dict[UUID, int] = field(default_factory=dict)
     # The digest of each tile's current value, filled by the publications, forgotten by `_fold_version`'s writes.
     tile_digests: TileDigests = field(default_factory=TileDigests)
     actors: dict[UUID, ActorState] = field(default_factory=dict)
@@ -1926,6 +1962,7 @@ class ProjectionState:
     spatial_commit_cursors: dict[UUID, int] = field(default_factory=dict)
     next_occurrence: int = 0
     next_log_append: int = 0
+    retired_public_cursor: int = 0
     # The world objects the seat observes now, and the containers whose contents it sees now.
     observed_objects: set[UUID] = field(default_factory=set)
     granted_containers: set[UUID] = field(default_factory=set)
@@ -2031,8 +2068,8 @@ def project_log_appends(state: ProjectionState, appends: tuple[CombatLogAppend, 
         # Public occurrences increase in insertion order, including late
         # disclosures of older native events. The first qualifying occurrence
         # backwards is the conservative gate; current updates usually hit first.
-        return next((local + 1 for native, local in reversed(state.public_cursors.items())
-                     if native < native_cursor), 0)
+        return max(state.retired_public_cursor, next((local + 1
+            for native, local in reversed(state.public_cursors.items()) if native < native_cursor), 0))
 
     if any(row.generation != state.generation or row.observer_uuid != state.observer_uuid for row in appends):
         raise ValueError("Log appends belong to another audience or generation")
@@ -2128,6 +2165,94 @@ def _emit_initialization(group: WalkGroup, state: ProjectionState, initializatio
         world=world, nodes=nodes, version_rows=rows, end_cursor=state.next_occurrence,
         bodies=bodies, world_updates=updates, audience=state.audience, sensory_rows=sensory_rows,
         resolutions=resolution_rows)
+
+
+def fold_current_sheets(session: SessionProjection, events: Iterable[Event]) -> None:
+    """Keep current sheet after-values from recorded facts before seat redaction."""
+    for event in events:
+        if event.canceled or event.phase is not EventPhase.COMPLETION:
+            continue
+        if (fact := sheet_fact(event)) is not None:
+            held = session.sheets.setdefault(fact.actor_uuid, {})
+            held.update(fact.changes)
+            if fact.resource_values:
+                values = {row.key: row for row in fact.resource_values}
+                held["resources"] = tuple(replace(row, current=value.current, maximum=value.maximum)
+                    if (value := values.get(row.key)) is not None else row for row in held["resources"])
+        if (isinstance(event, SpatialChangeEvent) and event.terminal_release is not None
+                and event.change_type is SpatialChangeType.ENTITY_LEFT):
+            session.sheets.pop(event.entity_uuid, None)
+
+
+def begin_current_projection(session: SessionProjection, generation: UUID, audience: PlayerAudience,
+                             observations: tuple[SensoryUpdateEvent, ...], initiative: tuple[UUID, ...]
+                             ) -> tuple[ProjectionState, PlayerInitialization]:
+    """Open an orphan seat from current recorded facts and its committed observer refresh.
+
+    No event history is walked and no former seat is copied. The same disclosure
+    functions used for entering bodies, world and senses build its first packet.
+    """
+    if len(audience.observers) != 1 or audience.controlled != audience.observers:
+        raise ValueError("A new orphan seat belongs to one creature")
+    observer = audience.observers[0]
+    if (session.world_description is None or observer not in session.actors
+            or not observations or not observations[0].initial):
+        raise ValueError("An orphan seat requires current world, body and initial observation facts")
+    state = ProjectionState(generation, observer, audience)
+    state.owned_spatial_effects.update((identity, owner) for identity, owner in session.effect_owners.items()
+        if audience.controls(owner))
+    change = apply_settlement(state.audience_composition, audience, observer, observations)
+    view = state.audience_composition.view
+    assert view is not None
+    pending = StaticSent()
+    table = SensoryTable()
+    sensory = _settlement_fact(change, view, state, table, pending)
+    assert sensory is not None
+    # Initialization occurrences number this fresh seat's values, never native
+    # history. Its next real update starts after these two initial records.
+    nodes = (PlayerNode(occurrence=0, phase=EventPhase.COMPLETION, fact=sensory),)
+    perceived = frozenset(audience.controlled).union(view.entities)
+    current = session.current_turn
+    turn = (current if current is not None and current.entity_uuid in perceived else
+        TurnFact(event_type=EventType.ROUND_START, entity_uuid=None, round_number=session.round_number))
+    turn_id = session.current_turn_execution_id if turn is current else None
+    nodes += (PlayerNode(occurrence=1, phase=EventPhase.COMPLETION, fact=turn, turn_execution_id=turn_id),)
+    if turn_id is not None:
+        state.disclosed_turns.add(turn_id)
+    nodes, sensory_rows = _sensory_rows(nodes, table, 1)
+    bodies = []
+    for identity in dict.fromkeys((*audience.controlled, *view.entities)):
+        actor = session.actors.get(identity)
+        if actor is None:
+            continue
+        visual = audience.controls(identity) or view.entities[identity].visual
+        body = entering_body(0, actor, audience, visual=visual, birth=True,
+            sent=state.static_sent, pending=pending, loadout_ids=session.loadout_ids)
+        bodies.append(body)
+        pending.actor_births.add(identity)
+        pending.item_looks.update(row.item_uuid for row in body.items if row.look is not None)
+        pending.item_profiles.update(row.item_uuid for row in body.items if row.profile is not None)
+        pending.visual_loadouts.add(body.body.visual_loadout_id)
+        if body_stampable(body):
+            state.body_stamps[identity] = body_digest(body)
+    stamps = StampChanges()
+    world = seat_world_update(session.world, 0, (), EMPTY_CELLS, view,
+        state.audience_composition.perception, audience,
+        SensedWorld(frozenset(view.objects), frozenset(view.spatial_effects)),
+        observed=state.observed_objects, granted=state.granted_containers,
+        sent=state.static_sent, pending=pending, digests=session.tile_digests,
+        stamps=SeatStamps(state.world_stamps, stamps), found=_found(session, audience))
+    merge_static_sent(state.static_sent, pending)
+    merge_world_stamps(state.world_stamps, stamps)
+    state.next_occurrence = 2
+    hud = PlayerHUDPatch(initiative=tuple(identity for identity in initiative if identity in perceived),
+        sheets=tuple(SheetPatch(actor_uuid=identity, changes=dict(session.sheets[identity]))
+            for identity in audience.controlled))
+    return state, PlayerInitialization(generation=generation, observer_uuid=observer,
+        world=session.world_description, audience=audience, nodes=nodes,
+        version_rows=VersionRows(occurrences=(0, 1), lineages=(0, 1)), end_cursor=2,
+        bodies=tuple(bodies), world_updates=(world,) if world is not None else (),
+        sensory_rows=sensory_rows, hud=hud)
 
 
 def begin_projection(session: SessionProjection, initialization: IntervalEnvelope
@@ -2270,3 +2395,65 @@ def project_lineage(session: SessionProjection, state: ProjectionState, lineage:
                     ) -> PlayerLineage | None:
     """One seat's `project_lineages`."""
     return project_lineages(session, (state,), (lineage,))[0]
+
+
+def prune_projection_history(session: SessionProjection, states: Iterable[ProjectionState], before: int) -> None:
+    """Release retired source mappings except identities still used by current facts.
+
+    Inputs are projection-owned values only. Conditions, devices, held item effects
+    and summons keep their own application/cast references while they are live.
+    """
+    cursors = set(session.condition_applications.values())
+    lineages: set[UUID] = set()
+    for origin in session.condition_origins.values():
+        if origin.source_event_lineage_uuid is not None:
+            try:
+                lineages.add(UUID(origin.source_event_lineage_uuid))
+            except ValueError:
+                pass  # Older authored origins may carry a descriptive source key.
+    items = []
+    for actor in session.actors.values():
+        if actor.summon_origin is not None:
+            lineages.add(actor.summon_origin.cast_lineage_uuid)
+        for condition in actor.conditions:
+            if condition.state is not None:
+                if condition.state.applied_source_event_cursor is not None:
+                    cursors.add(condition.state.applied_source_event_cursor - 1)
+                lineages.update(slot.cast_lineage_uuid for slot in condition.state.concentration_slots
+                    if slot.cast_lineage_uuid is not None)
+        items.extend(actor.items)
+    for obj in session.world.objects.values():
+        items.append(obj.item)
+        items.extend(obj.contained_items or ())
+    for item in items:
+        cursors.update(effect.applied_source_event_cursor - 1 for effect in item.item_effects
+            if effect.applied_source_event_cursor is not None)
+        lineages.update(slot.cast_lineage_uuid for slot in item.concentration_slots if slot.cast_lineage_uuid is not None)
+    session.lineages = {identity: index for identity, index in session.lineages.items()
+        if index >= before or identity in lineages}
+    cursors.update(session.lineages.values())
+    session.versions = {identity: index for identity, index in session.versions.items()
+        if index >= before or index in cursors}
+    session.walked.intersection_update(session.versions)
+    session.known_hidden = {identity: knowers for identity, knowers in session.known_hidden.items()
+        if identity in session.world.camouflaged_by_holder}
+    live_effects = session.effect_owners.keys()
+    for state in states:
+        state.retired_public_cursor = max(state.retired_public_cursor,
+            max((local + 1 for native, local in state.public_cursors.items() if native < before), default=0))
+        state.public_cursors = {native: local for native, local in state.public_cursors.items()
+            if native >= before or native in cursors}
+        state.public_versions = {identity: local for identity, local in state.public_versions.items()
+            if identity in session.versions}
+        state.public_lineages = {native: local for native, local in state.public_lineages.items()
+            if native in cursors}
+        state.disclosed_lineages.intersection_update(state.public_lineages)
+        state.disclosed_turns.intersection_update((session.current_turn_execution_id,))
+        state.spatial_commit_cursors = {identity: cursor for identity, cursor in state.spatial_commit_cursors.items()
+            if identity in session.actors}
+        remembered = set(live_effects)
+        for member in state.audience_composition.perception.members.values():
+            remembered.update(member.spatial_effects)
+        state.static_sent.spatial_content.intersection_update(remembered)
+        state.owned_spatial_effects = {identity: owner for identity, owner in state.owned_spatial_effects.items()
+            if identity in remembered}

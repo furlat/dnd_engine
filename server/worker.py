@@ -2,6 +2,7 @@
 from collections import Counter
 from contextlib import redirect_stdout
 from dataclasses import dataclass
+from copy import deepcopy
 import gc
 from hashlib import sha256
 import random
@@ -13,22 +14,27 @@ from pydantic import BaseModel
 
 from dnd.content_system.bootstrap import bootstrap_content_system
 from dnd.content_system.runtime import SERVER_CONTENT_SYSTEM_RUNTIME
-from dnd.actions_functional import free_aim_target
 from dnd.controller import ControllerExecutionMode
+from dnd.actor_sheets import evaluate_actor_sheet
+from dnd.analytics.models import EntitySnapshotV1, GameSummaryEvidenceV1, TerminalCursorV1
+from dnd.core.life_types import LifeState
 from dnd.core.events import EventQueue
 from dnd.core.content.descriptors import ContentVisibility
 from dnd.encounter import EncounterState, TurnState, conscious_factions
 from dnd.player.application import AudienceRuntime, capture_application_operation, initialize_audiences, seat_content
 from dnd.player.commands import ActionSelection, CommandRejected
+from dnd.player.game_log import (LogHeader, LogBatch, LogEnd, OperationBoundary, SeatRecord, SeatCursor, detach_interval)
+from dnd.player.retirement import retire_settled_history
 from dnd.player.content import UIContentManifest
 from dnd.player.content_composition import ui_content_manifest
-from dnd.player.selection import selection_target_pool
 from dnd.player.session import (Session, advance_controller, close_session, create_authored_session, create_session,
     _player_choices_for_transport, encoded_player_choices, end_player_turn, equip_player_item, execute_player_action,
-    preview_player_selection, toggle_player_handler, unequip_player_item, prepare_player_spells, study_player_spell_mastery)
+    preview_player_selection, preview_player_choice, execute_player_choice, toggle_player_handler, unequip_player_item, prepare_player_spells, study_player_spell_mastery)
 from dnd.runtime_reset import reset_engine_runtime
 from dnd.scenarios.encounter_catalog import encounter_recipe
 from server.framing import MAX_PACKET_BYTES, read_packet, write_packet
+from server.game_log_config import game_code_revision
+from server.game_log_writer import GameLogWriter, start_game_log, submit_batch, finish_game_log, close_game_log
 from server.protocol import (BoundaryState, ChoicesResponse, ContentResponse, InitializationResponse, Lifecycle,
     PlayerCursor, PlayerOperation, PreviewResponse, protocol_identity)
 from server.worker_protocol import (Advance, Choices, Close, Command, EndGame, Preview, Publication, Reply,
@@ -41,6 +47,69 @@ class Runtime:
     catalog: UIContentManifest
     audiences: dict[str, AudienceRuntime]
     publications: dict[str, Publication]
+    game_log: GameLogWriter | None = None
+    log_cursor: int = 0
+    log_batch: int = 0
+    objective_log_cursor: int = 0
+    log_catalog: UIContentManifest | None = None
+
+
+def log_seats(session: Session) -> tuple[SeatRecord, ...]:
+    return tuple(SeatRecord(seat_id=seat, audience=audience, ai=ai)
+        for ai, seats in ((False, session.seats), (True, session.ai_seats))
+        for seat, audience in seats.items())
+
+
+def summary_entities(session: Session) -> tuple[EntitySnapshotV1, ...]:
+    return tuple(EntitySnapshotV1(entity_uuid=actor.uuid, name=actor.name,
+        side_id=actor.faction or str(actor.uuid), normal_hit_points=actor.get_normal_hp(),
+        maximum_hit_points=actor.get_max_hp(), temporary_hit_points=actor.health.temporary_hit_points.normalized_score,
+        life_state=actor.health.life_state, is_defeated=actor.health.life_state is LifeState.DEAD,
+        position=actor.position, condition_semantic_keys=tuple(sorted(
+            condition.get_semantic_key() for condition in actor.active_conditions_by_uuid.values())),
+        resources={row.key: row.current for row in evaluate_actor_sheet(actor).resources})
+        for actor in session.game.entities.values())
+
+
+def finish_runtime_log(runtime: Runtime) -> None:
+    writer = runtime.game_log
+    if writer is None or writer.stopping.is_set():
+        return
+    evidence = GameSummaryEvidenceV1(terminal_cursor=TerminalCursorV1(
+        event_cursor=runtime.log_cursor, combat_log_cursor=runtime.session.encounter.combat_log_cursor))
+    finish_game_log(writer, LogEnd(final_cursor=runtime.log_cursor, complete=True,
+        final_entities=summary_entities(runtime.session), evidence=evidence))
+
+
+def record_runtime_operation(runtime: Runtime, operation, publications, request) -> None:
+    writer = runtime.game_log
+    if writer is not None:
+        end = operation.end_cursor
+        copies = {}
+        boundary_record = OperationBoundary(start_cursor=operation.start_cursor, end_cursor=end,
+            roots=tuple(EventQueue.get_event_index(root.uuid) for root in operation.roots),
+            command_number=request.request.command_number if isinstance(request, Command) else None,
+            command_seat=request.seat_id if isinstance(request, Command) else None,
+            publications=tuple(SeatCursor(seat_id=row.seat_id, sequence=row.cursor.sequence,
+                source_cursor=end) for row in publications) + tuple(
+                SeatCursor(seat_id=seat, sequence=runtime.log_batch, source_cursor=end)
+                for seat in runtime.session.ai_seats), seats=log_seats(runtime.session),
+            catalog=runtime.catalog if runtime.catalog is not runtime.log_catalog else None,
+            objective_logs=tuple((runtime.objective_log_cursor + offset, deepcopy(entry, copies))
+                for offset, entry in enumerate(runtime.session.encounter.get_combat_log(
+                    requested_generation=EventQueue.generation_id(), since=runtime.objective_log_cursor))),
+            original_logs=deepcopy(operation.original_logs, copies),
+            original_log_cursors=operation.original_log_cursors)
+        submit_batch(writer, LogBatch(batch=runtime.log_batch, versions=detach_interval(runtime.log_cursor, end,
+                next(iter(runtime.audiences.values())).capture.latest_records, copies=copies),
+                                     boundary=boundary_record))
+        runtime.log_cursor = end
+        runtime.log_catalog = runtime.catalog
+        runtime.objective_log_cursor = runtime.session.encounter.combat_log_cursor
+        runtime.log_batch += 1
+    first = next(iter(runtime.audiences.values()))
+    retire_settled_history(runtime.session, first.capture, first.session,
+        tuple(row.projection for row in runtime.audiences.values()), handed_off_cursor=runtime.log_cursor)
 
 
 def boundary(session: Session, seat: str, revision: str) -> BoundaryState:
@@ -106,7 +175,25 @@ def start(request: Start) -> tuple[Runtime, Reply, tuple[BaseModel, ...]]:
             records.append(InitializationResponse(protocol=protocol_identity(), cursor=cursor,
                 content_revision=content_revision, content_additions=seat_content(audiences[seat]),
                 initialization=initial))
-        return Runtime(session, catalog, audiences, publications), Reply(publications=tuple(publications.values()),
+        runtime = Runtime(session, catalog, audiences, publications)
+        cursor = EventQueue.event_cursor()
+        code_commit = game_code_revision()
+        header = LogHeader(game_id=request.game_id, game_epoch=request.game_epoch, encounter_uuid=session.encounter.uuid,
+            generation=EventQueue.generation_id(), code_commit=code_commit,
+            battlefield_id=session.battlefield.definition.battlefield_id, catalog=catalog,
+            seats=log_seats(session), initial_entities=summary_entities(session))
+        writer = start_game_log(header)
+        runtime.game_log = writer
+        session.game.add_close_callback(lambda _event: close_game_log(writer))
+        submit_batch(writer, LogBatch(batch=0, startup=True, versions=detach_interval(0, cursor, next(iter(audiences.values())).capture.latest_records),
+            boundary=OperationBoundary(start_cursor=0, end_cursor=cursor, roots=(), seats=header.seats,
+                objective_logs=tuple(enumerate(deepcopy(session.encounter.combat_log))),
+                publications=tuple(SeatCursor(seat_id=row.seat_id, sequence=0, source_cursor=cursor)
+                    for row in publications.values()))))
+        runtime.log_cursor, runtime.log_batch = cursor, 1
+        runtime.objective_log_cursor = session.encounter.combat_log_cursor
+        runtime.log_catalog = catalog
+        return runtime, Reply(publications=tuple(publications.values()),
             encounter_name=session.encounter.name, needs_advance=needs_advance(session), has_response=True), tuple(records)
     except BaseException:
         close_session(session)
@@ -131,27 +218,6 @@ def authorize(runtime: Runtime, seat: str, actor: UUID, revision: str, *, outsid
         raise CommandRejected('not_your_turn')
 
 
-def retained_selection(runtime: Runtime, seat: str, actor: UUID, generation: int, selection: ActionSelection):
-    cache = runtime.session.discovery
-    choices = cache.original
-    if (cache.seat_id != seat or cache.generation != generation or cache.revision != cache.discovery_revision
-            or cache.cursor != EventQueue.event_cursor() or choices is None or choices.entity_uuid != actor):
-        raise CommandRejected('stale_discovery')
-    if not 0 <= selection.action_index < len(choices.all_actions):
-        raise CommandRejected('invalid_selection')
-    row = choices.all_actions[selection.action_index]
-    if row.position_region is not None and not selection.target_indices:
-        # A free aim: the first position is the aim, validated when previewed or executed.
-        if not selection.extra_target_positions:
-            raise CommandRejected('invalid_selection')
-        return row, (free_aim_target(row, selection.extra_target_positions[0]),), selection.extra_target_positions[1:]
-    pool = {target.index: target for target in selection_target_pool(
-        runtime.session.game.entities[actor], row, selection.target_indices)}
-    if any(index < 0 or index not in pool for index in selection.target_indices):
-        raise CommandRejected('invalid_selection')
-    return row, tuple(pool[index] for index in selection.target_indices), selection.extra_target_positions
-
-
 def dispatch(runtime: Runtime, request: Request) -> tuple[Reply, tuple[BaseModel, ...], BaseModel | None]:
     session = runtime.session
     if isinstance(request, (Start, EndGame, Close)):
@@ -168,12 +234,10 @@ def dispatch(runtime: Runtime, request: Request) -> tuple[Reply, tuple[BaseModel
         return Reply(has_response=True), (), response
     if isinstance(request, Preview):
         query = request.request
-        row, selected, extra_positions = retained_selection(runtime, request.seat_id, query.actor_uuid,
-            query.discovery_generation, query.selection)
         response = PreviewResponse(**runtime.publications[request.seat_id].cursor.model_dump(exclude={'sequence'}),
             state_revision=query.state_revision, request=query,
-            preview=preview_player_selection(session, query.actor_uuid, row, selected, extra_positions,
-                prefer_safe=query.selection.prefer_safe, cast_at_level=query.selection.cast_at_level))
+            preview=preview_player_choice(session, request.seat_id, query.actor_uuid,
+                query.discovery_generation, query.selection))
         return Reply(has_response=True), (), response
     if isinstance(request, Advance):
         operation = advance_controller(session)
@@ -183,14 +247,8 @@ def dispatch(runtime: Runtime, request: Request) -> tuple[Reply, tuple[BaseModel
         command = request.request
         match command.intent:
             case intent if intent.kind == 'execute_selection':
-                row, selected, extra_positions = retained_selection(runtime, request.seat_id, command.actor_uuid,
+                operation = execute_player_choice(session, request.seat_id, command.actor_uuid,
                     intent.discovery_generation, intent.selection)
-                if not selected or any(target.target_uuid is None for target in selected[1:]):
-                    raise CommandRejected('invalid_selection')
-                operation = execute_player_action(session, command.actor_uuid, row, selected[0],
-                    extra_target_uuids=tuple(target.target_uuid for target in selected[1:]),
-                    extra_target_positions=extra_positions,
-                    prefer_safe=intent.selection.prefer_safe, cast_at_level=intent.selection.cast_at_level)
             case intent if intent.kind == 'prepare_spells':
                 operation = prepare_player_spells(session, command.actor_uuid, intent.selection)
             case intent if intent.kind == 'study_spell_mastery':
@@ -207,7 +265,7 @@ def dispatch(runtime: Runtime, request: Request) -> tuple[Reply, tuple[BaseModel
                 operation = toggle_player_handler(session, command.actor_uuid, intent.handler.handler_uuid, intent.handler.enabled)
             case _:
                 raise AssertionError('Unreachable command variant')
-    updates = capture_application_operation(runtime.audiences, operation, runtime.catalog)
+    updates = capture_application_operation(runtime.audiences, operation, runtime.catalog, retire_history=False)
     records = []
     publications = []
     for seat, update in updates.items():
@@ -233,6 +291,7 @@ def dispatch(runtime: Runtime, request: Request) -> tuple[Reply, tuple[BaseModel
         records.append(record)
     for publication in publications:
         runtime.publications[publication.seat_id] = publication
+    record_runtime_operation(runtime, operation, publications, request)
     return Reply(publications=tuple(publications), needs_advance=needs_advance(session)), tuple(records), None
 
 
@@ -293,11 +352,14 @@ def main() -> None:
                 response = encoded = None
                 try:
                     if isinstance(request, Close):
+                        if runtime is not None:
+                            finish_runtime_log(runtime)
                         break
                     if isinstance(request, EndGame):
                         if runtime is None or any(publication.cursor.game_epoch != request.game_epoch
                                 for publication in runtime.publications.values()):
                             raise ValueError('EndGame does not own the active native world')
+                        finish_runtime_log(runtime)
                         close_session(runtime.session)
                         runtime = None
                         reset_engine_runtime()
@@ -340,6 +402,8 @@ def main() -> None:
                 collect_between_requests()
         finally:
             if runtime is not None:
+                if runtime.session.encounter.state is EncounterState.ENDED:
+                    finish_runtime_log(runtime)
                 close_session(runtime.session)
 
 

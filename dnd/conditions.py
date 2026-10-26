@@ -36,9 +36,9 @@ from dnd.core.content.registration import (
 )
 from dnd.core.content.runtime import RuntimeBehaviorKind
 from dnd.entity import Entity
-from dnd.types.actor import ConditionState
+from dnd.types.actor import ConditionState, EntityStatsState
 from dnd.blocks.base_item import BaseItem, ItemLocationStateEvent
-from dnd.core.item_types import ItemConcentrationSlot, ItemLocation
+from dnd.core.item_types import ItemConcentrationSlot, ItemLocation, ItemPresentationState
 from dnd.types.residue_fear import PaidEntryRetreat, ResidueFearOrigin
 from typing import Callable, Dict, Any, Optional, List, Literal, Set, Tuple, TypeVar, cast
 from dnd.core.creature_types import DamageType
@@ -2008,7 +2008,9 @@ class Concentrating(BaseCondition):
 
     _active_slot_uuid: Optional[UUID] = PrivateAttr(default=None)
     _prepared_transfer: PreparedConcentrationTransfer | None = PrivateAttr(default=None)
-    _last_publication_uuid: UUID | None = PrivateAttr(default=None)
+    _last_condition_state: ConditionState | None = PrivateAttr(default=None)
+    _last_owner_stats: EntityStatsState | None = PrivateAttr(default=None)
+    _last_owner_item: ItemPresentationState | None = PrivateAttr(default=None)
 
     def prepares_own_replacement(self) -> bool:
         return True
@@ -2173,23 +2175,25 @@ class Concentrating(BaseCondition):
                 isinstance(event, (ConditionApplicationEvent, ConditionStateChangedEvent))
                 and event.condition_state is not None
                 and event.condition_state.condition_uuid == self.uuid):
-            self._last_publication_uuid = event.uuid
+            if isinstance(event, ItemLocationStateEvent):
+                self._last_owner_item = event.item_state
+                self._last_condition_state = self._last_owner_stats = None
+            else:
+                self._last_condition_state = event.condition_state
+                self._last_owner_stats = event.resulting_stats
+                self._last_owner_item = event.resulting_item if isinstance(event, ConditionApplicationEvent) else None
 
     def publish_owner_state(self, parent_event: Event | None) -> None:
         """Compare with this owner's one exact last committed publication."""
         owner = BaseBlock.get(self.target_entity_uuid) if self.target_entity_uuid else None
         if owner is None or owner.active_conditions_by_uuid.get(self.uuid) is not self:
             return
-        previous = EventQueue.get_event_by_uuid(self._last_publication_uuid) if self._last_publication_uuid else None
         if isinstance(owner, BaseItem) and owner.tile_uuid is not None:
-            prior = previous.item_state if isinstance(previous, ItemLocationStateEvent) else (
-                previous.resulting_item if isinstance(previous, ConditionApplicationEvent) else None)
-            if prior != owner.to_item_presentation_state():
+            if self._last_owner_item != owner.to_item_presentation_state():
                 owner.publish_location_state(ItemLocation.FLOOR, parent_event=parent_event)
         elif isinstance(owner, Entity):
             state, stats = self.snapshot_state(), owner.snapshot_entity_stats()
-            if isinstance(previous, (ConditionApplicationEvent, ConditionStateChangedEvent)) and (
-                    previous.condition_state == state and previous.resulting_stats == stats):
+            if self._last_condition_state == state and self._last_owner_stats == stats:
                 return
             publication = ConditionStateChangedEvent(
                 source_entity_uuid=self.source_entity_uuid, target_entity_uuid=owner.uuid,

@@ -3,10 +3,7 @@
 from __future__ import annotations
 
 from enum import Enum
-from functools import lru_cache
-from hashlib import sha256
-import json
-from typing import Hashable, Mapping, Optional, Tuple, Union, cast
+from typing import Mapping, Optional, Tuple, Union
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -900,91 +897,3 @@ def unknown_action_semantics() -> ActionSemantics:
         ),
         tags=frozenset({ActionTag.UNKNOWN}),
     )
-
-
-def action_semantics_ref(semantics: ActionSemantics) -> str:
-    """Return a deterministic reference for one complete semantic contract.
-
-    Args:
-        semantics: Contract to address inside a decision-epoch semantic catalog.
-
-    Returns:
-        Stable family-and-digest reference suitable for affordance rows.
-    """
-    return _cached_action_semantics_ref(cast(Hashable, semantics))
-
-
-@lru_cache(maxsize=2048)
-def _cached_action_semantics_ref(semantics: Hashable) -> str:
-    """Hash one immutable semantic value and reuse its content address."""
-    typed_semantics = cast(ActionSemantics, semantics)
-    return action_semantics_payload_ref(typed_semantics.model_dump(mode="json"))
-
-
-def clear_action_semantics_ref_cache() -> None:
-    """Clear interned semantic content addresses between runtime worlds."""
-    _cached_action_semantics_ref.cache_clear()
-
-
-def action_semantics_payload_ref(payload: Mapping[str, object]) -> str:
-    """Return the content address for a serialized action semantic contract.
-
-    Args:
-        payload: JSON-compatible semantic contract payload.
-
-    Returns:
-        Stable family-and-digest reference without constructing another model.
-    """
-    canonical_payload = cast(
-        dict[str, object],
-        _canonicalize_semantic_payload(dict(payload)),
-    )
-    tags = canonical_payload.get("tags", [])
-    if not isinstance(tags, (list, tuple, set, frozenset)):
-        raise ValueError("Action semantic tags must be a collection")
-    canonical_payload["tags"] = sorted(str(tag) for tag in tags)
-    canonical = json.dumps(canonical_payload, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
-    digest = sha256(canonical.encode("ascii")).hexdigest()[:16]
-    semantic_id = str(canonical_payload.get("semantic_id", "action.unknown"))
-    semantic_version_value = canonical_payload.get("semantic_version", 1)
-    if type(semantic_version_value) is not int:
-        raise ValueError("Action semantic version must be an integer")
-    semantic_version = semantic_version_value
-    return f"{semantic_id}@v{semantic_version}:{digest}"
-
-
-_UNORDERED_SEMANTIC_FIELDS = frozenset({
-    "action_categories",
-    "active_condition_semantic_keys",
-    "affected_relationships",
-    "condition_semantic_keys",
-    "required_cost_resource_ids",
-    "required_tags",
-    "resistance_damage_types",
-    "tags",
-    "target_allocations",
-    "weapon_slots",
-})
-
-
-def _canonicalize_semantic_payload(value: object, field_name: Optional[str] = None) -> object:
-    """Normalize unordered semantic collections without reordering effect sequences.
-
-    Pydantic serializes ``set`` and ``frozenset`` fields as JSON arrays. Their
-    process-dependent iteration order must therefore be restored from the
-    ActionSemantics schema before content addressing.
-    """
-    if isinstance(value, Mapping):
-        return {
-            str(key): _canonicalize_semantic_payload(item, str(key))
-            for key, item in value.items()
-        }
-    if isinstance(value, (list, tuple, set, frozenset)):
-        items = [_canonicalize_semantic_payload(item) for item in value]
-        if field_name in _UNORDERED_SEMANTIC_FIELDS:
-            return sorted(
-                items,
-                key=lambda item: json.dumps(item, sort_keys=True, separators=(",", ":")),
-            )
-        return items
-    return value

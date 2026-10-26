@@ -1482,7 +1482,7 @@ class BlackTentaclesZone(RestrainingAreaCondition):
         damage_bonus = (
             caster.get_spell_damage_bonus()
             if isinstance(caster, Entity)
-            else parts(ModifiableValue(
+            else parts(ModifiableValue(use_register=False,
                 source_entity_uuid=self.source_entity_uuid,
                 base=0,
                 name="Spell Damage",
@@ -1776,7 +1776,7 @@ class CloudkillZone(AreaCondition):
         damage_bonus = (
             caster.get_spell_damage_bonus()
             if caster is not None
-            else parts(ModifiableValue(
+            else parts(ModifiableValue(use_register=False,
                 source_entity_uuid=self.source_entity_uuid,
                 base=0,
                 name="Spell Damage",
@@ -2174,7 +2174,7 @@ class SpiritGuardiansZone(MembershipAreaCondition):
         damage_bonus = (
             caster.get_spell_damage_bonus()
             if caster is not None
-            else parts(ModifiableValue(
+            else parts(ModifiableValue(use_register=False,
                 source_entity_uuid=self.source_entity_uuid,
                 base=0,
                 name="Spell Damage",
@@ -3056,7 +3056,7 @@ class InsectPlagueZone(AreaCondition):
         damage_bonus = (
             caster.get_spell_damage_bonus()
             if caster is not None
-            else parts(ModifiableValue(
+            else parts(ModifiableValue(use_register=False,
                 source_entity_uuid=self.source_entity_uuid,
                 base=0,
                 name="Spell Damage",
@@ -3285,7 +3285,7 @@ class IncendiaryCloudZone(AreaCondition):
         damage_bonus = (
             caster.get_spell_damage_bonus()
             if caster is not None
-            else parts(ModifiableValue(
+            else parts(ModifiableValue(use_register=False,
                 source_entity_uuid=self.source_entity_uuid,
                 base=0,
                 name="Spell Damage",
@@ -4162,7 +4162,7 @@ class DimensionDoor(SpellAction):
         caster = participants[0]
         damage = Damage(source_entity_uuid=caster.uuid, target_entity_uuid=caster.uuid,
             dice_numbers=4, damage_dice=6, damage_type=DamageType.FORCE,
-            damage_bonus=parts(ModifiableValue(source_entity_uuid=caster.uuid, base=0)))
+            damage_bonus=parts(ModifiableValue(use_register=False, source_entity_uuid=caster.uuid, base=0)))
         roll = roll_spell_damage(damage, parent_event=effect, effect_origin=self.effect_origin, attack_outcome=AttackOutcome.HIT, crit_extra_dice=0)
         for actor in participants:
             actor.receive_damage(amount=roll.total, damage_type=DamageType.FORCE,
@@ -4544,6 +4544,7 @@ class HeroesFeastBuff(BaseCondition):
         if target is not None and self.modifier_uuid is not None:
             previous = target.get_normal_hp()
             remove_modifier(target.health.max_hit_points_bonus, self.modifier_uuid)
+            NumericalModifier.unregister(self.modifier_uuid)
             self.modifers_uuids.pop(target.health.max_hit_points_bonus.uuid, None)
             self.modifier_uuid = None
             target.health.preserve_normal_hit_points(previous, maximum_hp=target.get_max_hp())
@@ -4688,7 +4689,7 @@ class EatFromFeast(BaseAction):
         if effect.canceled:
             return effect
         roll = Dice(count=2, value=10, roll_type=RollType.HEAL,
-            bonus=read_value(parts(ModifiableValue(source_entity_uuid=entity.uuid, base=0, name="Feast HP")),
+            bonus=read_value(parts(ModifiableValue(use_register=False, source_entity_uuid=entity.uuid, base=0, name="Feast HP")),
                              ValueRead(entity.uuid))).roll
         source = HeroesFeastSource(source_entity_uuid=self.caster_uuid, target_entity_uuid=entity.uuid,
             feast_uuid=feast.uuid, hp_bonus=roll.total, effect_origin=feast.effect_origin)
@@ -4885,7 +4886,7 @@ class EnsnaringStrikeEffect(Restrained):
         def tick(boundary: Event,_: UUID):
             damage=Damage(name=self.name,source_entity_uuid=self.source_entity_uuid,target_entity_uuid=target.uuid,
                 damage_dice=6,dice_numbers=self.dice_count,damage_type=DamageType.PIERCING,
-                damage_bonus=parts(ModifiableValue(source_entity_uuid=self.source_entity_uuid,base=0)),effect_origin=self.effect_origin)
+                damage_bonus=parts(ModifiableValue(use_register=False, source_entity_uuid=self.source_entity_uuid,base=0)),effect_origin=self.effect_origin)
             roll=roll_spell_damage(damage, parent_event=boundary, effect_origin=self.effect_origin, attack_outcome=AttackOutcome.HIT, crit_extra_dice=0)
             target.receive_damage(roll.total,DamageType.PIERCING,self.source_entity_uuid,parent_event=boundary.uuid,
                 damages=[damage],damage_rolls=[roll],effect_origin=self.effect_origin,

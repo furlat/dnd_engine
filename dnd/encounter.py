@@ -413,6 +413,7 @@ class Encounter(BaseObject):
         default_factory=list,
         description="Unified combat-log entries captured for the encounter.",
     )
+    _combat_log_retained_start: int = PrivateAttr(default=0)
     combat_log_generation_uuid: Optional[UUID] = Field(
         default=None,
         description="EventQueue generation owning every combat-log index.",
@@ -531,8 +532,6 @@ class Encounter(BaseObject):
         if (self.state is not EncounterState.ACTIVE or (after_uuid is not None and after_uuid not in self.combatants)
                 or after_uuid in self._pending_leaves or entity.uuid in self.combatants):
             raise ValueError("Live join requires a present anchor and a new combatant")
-        if external_owner_uuid is not None and controller.execution_mode is not ControllerExecutionMode.EXTERNAL:
-            raise ValueError("Only an external assignment may borrow a caster's control")
         anchor = self.combatants[after_uuid] if after_uuid is not None else None
         combatant = CombatantState(source_entity_uuid=entity.uuid, entity_uuid=entity.uuid,
             controller_uuid=controller.uuid, external_owner_uuid=external_owner_uuid,
@@ -598,7 +597,7 @@ class Encounter(BaseObject):
         try:
             assignment = publish_controller_assignment(prepared.entity.uuid, None, prepared.controller, None,
                 prepared.combatant.external_owner_uuid, prepared.parent_event)
-            if initialize_observer and prepared.combatant.external_owner_uuid is not None:
+            if initialize_observer:
                 spatial_senses_system.publish_observer_refresh(prepared.entity.uuid,
                     published_senses(prepared.entity.senses), initial=True, parent_event=assignment)
         except BaseException as error:
@@ -720,9 +719,8 @@ class Encounter(BaseObject):
         combatant = self.combatants.get(entity_uuid)
         if combatant is None:
             raise ValueError(f"Entity {entity_uuid} is not in this encounter")
-        if external_owner_uuid is not None and (controller is None
-                or controller.execution_mode is not ControllerExecutionMode.EXTERNAL):
-            raise ValueError("Only an external assignment may borrow a caster's control")
+        if external_owner_uuid is not None and controller is None:
+            raise ValueError("Borrowed control requires a controller")
         previous_controller_uuid = combatant.controller_uuid
         previous_controller = combatant.controller
         previous_owner = combatant.external_owner_uuid
@@ -737,7 +735,7 @@ class Encounter(BaseObject):
             entity.is_player_companion=True
         assignment = publish_controller_assignment(entity_uuid, previous_controller, controller, previous_owner,
             external_owner_uuid, parent_event)
-        if external_owner_uuid is not None and entity is not None and entity.is_deployed:
+        if controller is not None and entity is not None and entity.is_deployed:
             spatial_senses_system.publish_observer_refresh(entity_uuid,
                 published_senses(entity.senses), initial=True, parent_event=assignment)
         return previous_controller_uuid
@@ -1268,11 +1266,24 @@ class Encounter(BaseObject):
             raise RuntimeError(
                 "encounter combat log belongs to a stale EventQueue generation"
             )
+        index = self.combat_log_cursor
         self.combat_log.append(event.combat_log)
-        index = len(self.combat_log) - 1
         for listener in list(self.__class__._combat_log_listeners):
             listener(self, index, event.combat_log, event)
         return index
+
+    @property
+    def combat_log_cursor(self) -> int:
+        """Absolute index of the next objective log entry."""
+        return self._combat_log_retained_start + len(self.combat_log)
+
+    def retire_combat_log_before(self, before: int) -> None:
+        """Release the captured and handed-off prefix; old range reads then fail."""
+        if not self._combat_log_retained_start <= before <= self.combat_log_cursor:
+            raise ValueError("Combat-log retirement cursor is outside retained history")
+        count = before - self._combat_log_retained_start
+        del self.combat_log[:count]
+        self._combat_log_retained_start = before
 
     def get_combat_log(
         self,
@@ -1281,7 +1292,7 @@ class Encounter(BaseObject):
         since: int = 0,
     ) -> List[CombatLogEntry]:
         """
-        Get combat log entries since given index.
+        Get retained combat log entries since an absolute index.
 
         Args:
             requested_generation: EventQueue generation owning the indexes.
@@ -1303,7 +1314,9 @@ class Encounter(BaseObject):
             or generation_uuid != owned_generation
         ):
             raise RuntimeError("combat-log generation does not match")
-        selected = self.combat_log[since:]
+        if since < self._combat_log_retained_start:
+            raise ValueError("Combat-log cursor precedes retained history")
+        selected = self.combat_log[since - self._combat_log_retained_start:]
         if (
             EventQueue.generation_id() != requested_generation
             or self.combat_log_generation_uuid != owned_generation
@@ -1335,16 +1348,17 @@ class Encounter(BaseObject):
             raise RuntimeError("combat-log generation does not match")
 
         if through is None:
-            through = len(self.combat_log)
+            through = self.combat_log_cursor
         if (
             type(through) is not int
             or through < since
-            or through > len(self.combat_log)
+            or through > self.combat_log_cursor
+            or since < self._combat_log_retained_start
         ):
             raise ValueError("combat-log end index is outside the stored range")
 
         selected = tuple(enumerate(
-            self.combat_log[since:through],
+            self.combat_log[since - self._combat_log_retained_start:through - self._combat_log_retained_start],
             start=since,
         ))
         projected = tuple(
@@ -1475,7 +1489,7 @@ class Encounter(BaseObject):
             if controller:
                 controller.on_encounter_end(entities)
 
-    def run_turn(self) -> Optional[TurnEndEvent]:
+    def run_turn(self, *, advance: Callable[[], tuple[Event, ...]] | None = None) -> Optional[TurnEndEvent]:
         """
         Execute a complete turn for the current entity.
 
@@ -1490,6 +1504,18 @@ class Encounter(BaseObject):
         """
         if self.state != EncounterState.ACTIVE:
             raise ValueError(f"Cannot run turn in state {self.state}")
+
+        controller = self.get_current_controller()
+        if controller is not None and controller.execution_mode is ControllerExecutionMode.DEFERRED_AUTONOMOUS:
+            if advance is None:
+                raise RuntimeError('Deferred turns require the session operation-and-capture driver')
+            actor = self.get_current_entity()
+            while self.state is EncounterState.ACTIVE and self.get_current_entity() is actor:
+                roots = advance()
+                for event in roots:
+                    if isinstance(event, TurnEndEvent) and event.entity_uuid == actor.uuid:
+                        return event
+            return None
 
         if self.turn_state != TurnState.IN_PROGRESS:
             turn_start = self.start_turn()
@@ -1547,7 +1573,7 @@ class Encounter(BaseObject):
         Returns:
             AdvanceResult with status and context for the caller
         """
-        log_start = len(self.combat_log)
+        log_start = self.combat_log_cursor
 
         while True:
             result = self.advance_one_controller_boundary()
@@ -1562,7 +1588,7 @@ class Encounter(BaseObject):
         instead so they can yield between decisions without changing the
         encounter's deterministic turn semantics.
         """
-        log_start = len(self.combat_log)
+        log_start = self.combat_log_cursor
         while True:
             result = self.advance_one_controller_action_boundary()
             if result.status != "autonomous_action_completed":
@@ -1587,7 +1613,7 @@ class Encounter(BaseObject):
         recovered actor keeps the decision; an incapacitated one completes its lifecycle without waiting
         for a meaningless click.
         """
-        log_start = len(self.combat_log)
+        log_start = self.combat_log_cursor
         self.finish_combatant_leaves()
         if self.state is EncounterState.ACTIVE and self._departed_turn_successor:
             self._advance_turn_slot()
@@ -1784,7 +1810,7 @@ class Encounter(BaseObject):
         step: ControllerStepResult,
     ) -> AdvanceResult:
         """Commit one already-executed deferred AI step against exact ownership."""
-        log_start = len(self.combat_log)
+        log_start = self.combat_log_cursor
         entity = self.get_current_entity()
         controller = self.get_current_controller()
         if self.state is not EncounterState.ACTIVE:

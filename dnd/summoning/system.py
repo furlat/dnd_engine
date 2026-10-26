@@ -1,14 +1,13 @@
 """Explicit world binding for temporary creatures using native composition owners."""
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from uuid import UUID, uuid4
 
 from dnd.actions import PreparedSpellConcentration, SpellAction, SpellEvent
-from dnd.ai.runtime.controller import NativeAIController
-from dnd.ai.runtime.knowledge_system import AIKnowledgeSystem
 from dnd.content_system.creature_bindings import CREATURE_RUNTIME_BINDINGS
 from dnd.content_system.installed_creature_materialization import materialize_installed_creature
-from dnd.controller import Controller, ControllerExecutionMode
+from dnd.controller import Controller
 from dnd.core.base_block import BaseBlock, ConditionRemovalReceipt, PreparedInitialConditions, PreparedConditionApplication
 from dnd.core.base_conditions import BaseCondition, ConditionRemovalEvent, Duration
 from dnd.core.condition_types import DurationType, InvoluntarySustainLoss, SustainLossCause
@@ -37,7 +36,7 @@ class SummonMembership:
     existence: Summoned
     control: SummonControl | None
     controller: Controller | None
-    owned_ai: NativeAIController | None = None
+    owned_ai: Controller | None = None
 
 
 @dataclass(slots=True)
@@ -56,11 +55,11 @@ class PreparedSummon:
 class SummoningSystem:
     """One explicit game/encounter owner; creatures themselves remain ordinary data."""
 
-    def __init__(self, game: Game, encounter: Encounter, ai_knowledge: AIKnowledgeSystem) -> None:
+    def __init__(self, game: Game, encounter: Encounter, spawn_controller: Callable[[Entity], Controller]) -> None:
         self.uuid = uuid4()
         self.game = game
         self.encounter = encounter
-        self.ai_knowledge = ai_knowledge
+        self.spawn_controller = spawn_controller
         self.memberships: dict[UUID, SummonMembership] = {}
         self._committed_casts: set[UUID] = set()
         self._closed = False
@@ -68,7 +67,7 @@ class SummoningSystem:
         self._group_events: list[Event] = []
         self._preparing_retirement: set[UUID] = set()
         self._condition_members: dict[UUID, SummonMembership] = {}
-        self._control_transitions: dict[UUID, NativeAIController] = {}
+        self._control_transitions: dict[UUID, Controller] = {}
         self._control_failures: dict[UUID, BaseException] = {}
         self._pending_control_losses: dict[UUID, DamageAppliedEvent] = {}
         self._system_name = f"summoning:{id(game)}"
@@ -193,7 +192,6 @@ class SummoningSystem:
             deployment_role=CreatureDeploymentRole(role_id="summoning.creature"),
             possession_mode=CreaturePossessionMode.STRUCTURE_AND_INTRINSICS_ONLY)
         add_stand_when_healed_handler(entity)
-        owned_ai: NativeAIController | None = None
         initial: PreparedInitialConditions | None = None
         join: PreparedCombatantJoin | None = None
         concentration: PreparedSpellConcentration | None = None
@@ -225,13 +223,8 @@ class SummoningSystem:
             caster_controller = self.encounter.get_controller_for(caster.uuid)
             if caster_controller is None:
                 raise ValueError("Summoning requires a usable caster controller")
-            if caster_controller.execution_mode is ControllerExecutionMode.EXTERNAL:
-                controller = caster_controller
-                external_owner = caster.uuid
-            else:
-                owned_ai = self._create_owned_ai(entity)
-                controller = owned_ai
-                external_owner = None
+            controller = caster_controller
+            external_owner = caster.uuid
             deployment = self.game.prepare_deployment(entity, selection.target_position, parent_event=event)
             join = self.encounter.prepare_combatant_join(entity, controller, after_uuid=caster.uuid,
                 external_owner_uuid=external_owner, promote_companion=False, parent_event=event)
@@ -274,7 +267,7 @@ class SummoningSystem:
                 raise ValueError("Concentration replacement no longer has valid destinations")
             if concentration is not None and selection.target_position in concentration.condition.prepared_removal_occupancies():
                 raise ValueError("Summon destination conflicts with concentration cleanup")
-            return PreparedSummon(SummonMembership(entity, existence, control, controller, owned_ai),
+            return PreparedSummon(SummonMembership(entity, existence, control, controller),
                 initial, birth, deployment, join, concentration, independent_owner,shared_resistance)
         except BaseException as error:
             errors: list[BaseException] = []
@@ -292,13 +285,6 @@ class SummoningSystem:
                     self.encounter.cancel_combatant_join(join)
                 except BaseException as cleanup_error:
                     errors.append(cleanup_error)
-            if owned_ai is not None:
-                try:
-                    owned_ai.close()
-                except BaseException as cleanup_error:
-                    errors.append(cleanup_error)
-                finally:
-                    owned_ai.remove_from_register()
             if initial is not None:
                 for application in reversed(initial.applications):
                     try:
@@ -378,12 +364,6 @@ class SummoningSystem:
                         errors.append(error)
         except BaseException as error:
             errors.append(error)
-        if (prepared.committed and member.entity.uuid in self.memberships and member.entity.has_runtime_agency()
-                and member.owned_ai is not None):
-            try:
-                member.owned_ai.start([member.entity])
-            except BaseException as error:
-                errors.append(error)
         if errors:
             raise BaseExceptionGroup("Summon birth publication failed after commitment", errors)
 
@@ -410,7 +390,7 @@ class SummoningSystem:
                     or condition_uuid in self._control_transitions or condition_uuid in self._control_failures):
                 return True
             try:
-                self._control_transitions[condition_uuid] = self._create_owned_ai(member.entity)
+                self._control_transitions[condition_uuid] = self.spawn_controller(member.entity)
             except BaseException as error:
                 if involuntary_loss is None:
                     return False
@@ -449,7 +429,7 @@ class SummoningSystem:
         controller = self._control_transitions.pop(condition_uuid, None)
         if controller is not None:
             try:
-                controller.close()
+                controller.on_encounter_end([])
             finally:
                 controller.remove_from_register()
         prepared = self._retirements.pop(condition_uuid, None)
@@ -503,7 +483,7 @@ class SummoningSystem:
                 failure = None
                 if member.owned_ai is None:
                     try:
-                        incoming = self._create_owned_ai(member.entity)
+                        incoming = self.spawn_controller(member.entity)
                     except BaseException as error:
                         failure = error
                 self._release_control(member, damage, incoming, failure, errors)
@@ -547,7 +527,7 @@ class SummoningSystem:
                         if prepared.entity.committed:
                             try:
                                 if member.owned_ai is not None:
-                                    member.owned_ai.close()
+                                    member.owned_ai.on_encounter_end([])
                             except BaseException as error:
                                 errors.append(error)
                             if member.owned_ai is not None:
@@ -581,7 +561,7 @@ class SummoningSystem:
             raise BaseExceptionGroup("Committed summon departures failed to publish", errors)
 
     def _release_control(self, member: SummonMembership, parent: Event | None,
-                         incoming: NativeAIController | None, failure: BaseException | None,
+                         incoming: Controller | None, failure: BaseException | None,
                          errors: list[BaseException]) -> None:
         if member.owned_ai is None:
             member.owned_ai = incoming
@@ -599,7 +579,7 @@ class SummoningSystem:
             errors.append(error)
         if incoming is not None and member.entity.has_runtime_agency():
             try:
-                incoming.start([member.entity])
+                incoming.on_encounter_start([member.entity])
             except BaseException as error:
                 errors.append(error)
         if self.encounter.state is EncounterState.ACTIVE:
@@ -611,13 +591,6 @@ class SummoningSystem:
         return member.entity.remove_condition_by_uuid(member.existence.uuid,
             parent_event=parent_event, terminal_release=release)
 
-    def _create_owned_ai(self, entity: Entity) -> NativeAIController:
-        if self.ai_knowledge.generation != EventQueue.generation_id():
-            raise ValueError("Summon AI knowledge belongs to an earlier runtime generation")
-        return NativeAIController.create(source_entity_uuid=entity.uuid,
-            game_id=str(self.uuid), assignment_id=str(entity.uuid),
-            controlled_entity_uuids=(entity.uuid,), knowledge=self.ai_knowledge)
-
     def rebind_encounter(self, encounter: Encounter) -> None:
         """Join a later active encounter without recreating surviving creatures."""
         if self._closed or self.encounter.state is EncounterState.ACTIVE:
@@ -626,7 +599,7 @@ class SummoningSystem:
             raise ValueError("Rebind requires an already-composed active encounter")
         if encounter is self.encounter:
             return
-        joins: list[tuple[SummonMembership, Controller, NativeAIController | None, PreparedCombatantJoin]] = []
+        joins: list[tuple[SummonMembership, Controller, Controller | None, PreparedCombatantJoin]] = []
         try:
             for member in self.memberships.values():
                 controlled = member.control is None or member.control.applied
@@ -637,11 +610,11 @@ class SummoningSystem:
                 if controlled and caster_controller is None:
                     raise ValueError("Controlled survivor requires a usable caster controller")
                 owned_ai = None
-                if caster_controller is not None and caster_controller.execution_mode is ControllerExecutionMode.EXTERNAL:
+                if caster_controller is not None:
                     controller = caster_controller
                     external_owner = anchor
                 else:
-                    owned_ai = self._create_owned_ai(member.entity)
+                    owned_ai = self.spawn_controller(member.entity)
                     controller = owned_ai
                     external_owner = None
                 try:
@@ -650,7 +623,7 @@ class SummoningSystem:
                 except BaseException:
                     if owned_ai is not None:
                         try:
-                            owned_ai.close()
+                            owned_ai.on_encounter_end([])
                         finally:
                             owned_ai.remove_from_register()
                     raise
@@ -662,7 +635,7 @@ class SummoningSystem:
                 encounter.cancel_combatant_join(join)
                 if owned_ai is not None:
                     try:
-                        owned_ai.close()
+                        owned_ai.on_encounter_end([])
                     finally:
                         owned_ai.remove_from_register()
             raise
@@ -674,7 +647,7 @@ class SummoningSystem:
                 errors.append(error)
             if member.owned_ai is not None:
                 try:
-                    member.owned_ai.close()
+                    member.owned_ai.on_encounter_end([])
                 except BaseException as error:
                     errors.append(error)
                 finally:
@@ -690,7 +663,7 @@ class SummoningSystem:
                 errors.append(error)
             if owned_ai is not None:
                 try:
-                    owned_ai.start([member.entity])
+                    owned_ai.on_encounter_start([member.entity])
                 except BaseException as error:
                     errors.append(error)
         if errors:
@@ -734,12 +707,12 @@ class SummoningSystem:
         for member in tuple(self.memberships.values()):
             if member.owned_ai is not None:
                 try:
-                    member.owned_ai.close()
+                    member.owned_ai.on_encounter_end([])
                 finally:
                     member.owned_ai.remove_from_register()
         for controller in self._control_transitions.values():
             try:
-                controller.close()
+                controller.on_encounter_end([])
             finally:
                 controller.remove_from_register()
         self._control_transitions.clear()
@@ -758,6 +731,7 @@ class SummoningSystem:
         self._committed_casts.clear()
 
 
-def bind_summoning(game: Game, encounter: Encounter, ai_knowledge: AIKnowledgeSystem) -> SummoningSystem:
-    """Bind only after native world, content and encounter composition; summons' assignments open in `ai_knowledge`."""
-    return SummoningSystem(game, encounter, ai_knowledge)
+def bind_summoning(game: Game, encounter: Encounter,
+                   spawn_controller: Callable[[Entity], Controller]) -> SummoningSystem:
+    """Bind after native composition; control loss asks the application for a controller."""
+    return SummoningSystem(game, encounter, spawn_controller)

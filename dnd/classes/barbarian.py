@@ -1103,7 +1103,7 @@ def retaliation_processor(event: Event, source_entity_uuid: UUID) -> Optional[Ev
     if weapon is None:
         return None
 
-    attack = Attack(
+    attack = Attack(use_register=False,
         source_entity_uuid=source_entity_uuid,
         target_entity_uuid=event.source_entity_uuid,
         weapon_slot=WeaponSlot.MELEE_MAIN,

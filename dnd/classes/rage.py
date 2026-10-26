@@ -15,7 +15,7 @@ from dnd.types.actor import ConditionState
 from dnd.core.condition_types import ConditionCategory
 from dnd.core.base_conditions import BaseCondition
 from dnd.core.base_block import BaseBlock
-from dnd.core.base_object import BaseObject, empty_list
+from dnd.core.base_object import empty_list
 from dnd.core.base_actions import (
     BaseAction, ActionEvent, Cost, TargetType, BaseCost
 )
@@ -478,34 +478,6 @@ class Raging(BaseCondition):
                 cast(Rage | Frenzy, template).active_raging_condition_uuid = None
         return super()._remove(event)
 
-    def remove_condition_modifiers(self) -> bool:
-        """Detach and unregister this Raging instance's exact modifiers."""
-        owned = tuple(
-            modifier
-            for modifier_uuids in self.modifers_uuids.values()
-            for modifier_uuid in modifier_uuids
-            for modifier in (BaseObject.get(modifier_uuid),)
-            if modifier is not None
-        )
-        removed = super().remove_condition_modifiers()
-        if removed:
-            for modifier in owned:
-                modifier.remove_from_register()
-        return removed
-
-    def remove_event_handlers(self) -> bool:
-        """Detach and unregister this Raging instance's exact handlers."""
-        owned = tuple(
-            handler
-            for handler_uuid in self.event_handlers_uuids
-            for handler in (BaseObject.get(handler_uuid),)
-            if handler is not None
-        )
-        removed = super().remove_event_handlers()
-        if removed:
-            for handler in owned:
-                handler.remove_from_register()
-        return removed
 
 
 class Rage(BaseAction):

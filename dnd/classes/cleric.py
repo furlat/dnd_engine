@@ -12,7 +12,7 @@ from dnd.actions import (
 from dnd.classes.divine import Turned, turn_creature, turning_targets
 from dnd.core.base_actions import BaseAction, Cost, TargetType
 from dnd.core.creature_types import CreatureType, DamageType
-from dnd.core.dice import AttackOutcome, Dice
+from dnd.core.dice import AttackOutcome
 from dnd.core.effect_types import EffectOrigin, EffectOriginKind
 from dnd.core.events import (
     Damage,
@@ -171,9 +171,8 @@ def supreme_healing(event, source_uuid):
     ):
         return None
     roll = event.final_roll
-    dice = Dice.get(roll.dice_uuid)
-    if dice is not None and isinstance(roll.results, list):
-        results = [dice.value] * len(roll.results)
+    if roll.die_size is not None and isinstance(roll.results, list):
+        results = [roll.die_size] * len(roll.results)
         return event.replace_roll(
             roll.model_copy(
                 update={"results": results, "total": sum(results) + roll.bonus}
@@ -204,7 +203,7 @@ def divine_strike(event, source_uuid):
         damage_dice=8,
         dice_numbers=2 if level >= 14 else 1,
         damage_type=DamageType.RADIANT,
-        damage_bonus=parts(ModifiableValue(
+        damage_bonus=parts(ModifiableValue(use_register=False,
             source_entity_uuid=source_uuid, base=0
         )),
         effect_origin=EffectOrigin(
@@ -248,7 +247,7 @@ def destroy_undead(event, source_uuid):
             dice_numbers=4,
             damage_type=DamageType.RADIANT,
             effect_origin=origin,
-            damage_bonus=parts(ModifiableValue(
+            damage_bonus=parts(ModifiableValue(use_register=False,
                 source_entity_uuid=source_uuid, base=0
             )),
         )

@@ -1,140 +1,87 @@
-"""Encounter controller backed by one in-process native AI assignment."""
+"""Deferred AI controller: reads its player seat and acts through the session."""
 
-from __future__ import annotations
-
+from collections.abc import Callable
 from typing import ClassVar
 from uuid import UUID
 
 from pydantic import Field, PrivateAttr
 
 from dnd.ai.instrumentation import AIInstrumentation
-from dnd.ai.policies.basic import (
-    BASIC_POLICY_ID,
-    CanonicalPolicyRegistry,
-    register_basic_policy,
-)
+from dnd.ai.policies.basic import BASIC_POLICY_ID
 from dnd.ai.registry import PolicyRegistry
 from dnd.ai.runtime.assignment import NativeAIAssignment
-from dnd.ai.runtime.knowledge_system import AIKnowledgeSystem
-from dnd.controller import (
-    Controller,
-    ControllerExecutionMode,
-    ControllerStepResult,
-    TurnContext,
-)
+from dnd.ai.seat_policy import SeatDecisionInput, register_seat_basic_policy
+from dnd.controller import Controller, ControllerExecutionMode, ControllerStepResult, TurnContext
 from dnd.entity import Entity
+from dnd.player.commands import ActionSelection
+from dnd.player.facts import PlayerState
 
 
 class NativeAIController(Controller):
-    """Autonomous controller using a logic-only policy in the server process."""
-
-    _execution_mode: ClassVar[ControllerExecutionMode] = (
-        ControllerExecutionMode.AUTONOMOUS
-    )
-
-    name: str = Field(default="Native AI", description="Display controller name.")
-    controller_type: str = Field(
-        default="native_ai",
-        description="Stable native in-process controller identity.",
-    )
-    game_id: str = Field(description="Game identity used for diagnostics.")
-    assignment_id: str = Field(description="Stable side assignment identity.")
-    controlled_entity_uuids: tuple[UUID, ...] = Field(
-        description="Entities sharing one policy and memory assignment."
-    )
-    policy_id: str = Field(default=BASIC_POLICY_ID)
+    _execution_mode: ClassVar[ControllerExecutionMode] = ControllerExecutionMode.DEFERRED_AUTONOMOUS
+    name: str = 'Native AI'
+    controller_type: str = 'native_ai'
+    game_id: str
+    assignment_id: str
+    policy_id: str = BASIC_POLICY_ID
     maximum_decisions_per_turn: int | None = Field(default=None, ge=1)
-
     _instrumentation: AIInstrumentation | None = PrivateAttr(default=None)
     _assignment: NativeAIAssignment | None = PrivateAttr(default=None)
+    _read_seat: Callable[[], PlayerState] | None = PrivateAttr(default=None)
 
     @classmethod
-    def create(
-        cls,
-        *,
-        source_entity_uuid: UUID,
-        game_id: str,
-        assignment_id: str,
-        controlled_entity_uuids: tuple[UUID, ...],
-        knowledge: AIKnowledgeSystem,
-        policy_id: str = BASIC_POLICY_ID,
-        registry: CanonicalPolicyRegistry | None = None,
-        instrumentation: AIInstrumentation | None = None,
-        maximum_decisions_per_turn: int | None = None,
-    ) -> "NativeAIController":
-        """Create one side-owned native controller; its assignment's knowledge lives in `knowledge`."""
-        controller = cls(
-            source_entity_uuid=source_entity_uuid,
-            game_id=game_id,
-            assignment_id=assignment_id,
-            controlled_entity_uuids=controlled_entity_uuids,
-            policy_id=policy_id,
-            maximum_decisions_per_turn=maximum_decisions_per_turn,
-        )
+    def create(cls, *, source_entity_uuid: UUID, game_id: str, assignment_id: str,
+               policy_id: str = BASIC_POLICY_ID,
+               registry: PolicyRegistry[SeatDecisionInput, ActionSelection | None] | None = None,
+               instrumentation: AIInstrumentation | None = None,
+               maximum_decisions_per_turn: int | None = None) -> 'NativeAIController':
+        controller = cls(source_entity_uuid=source_entity_uuid, game_id=game_id,
+            assignment_id=assignment_id, policy_id=policy_id,
+            maximum_decisions_per_turn=maximum_decisions_per_turn)
         controller._instrumentation = instrumentation or AIInstrumentation()
-        controller._assignment = NativeAIAssignment(
-            game_id=game_id,
-            assignment_id=assignment_id,
-            controlled_entity_uuids=controlled_entity_uuids,
-            policy_id=policy_id,
-            registry=registry or _default_policy_registry(),
-            instrumentation=controller._instrumentation,
-            knowledge=knowledge,
-            knowledge_key=controller.uuid,
-            maximum_decisions_per_turn=maximum_decisions_per_turn,
-        )
+        if registry is None:
+            registry = PolicyRegistry()
+            register_seat_basic_policy(registry)
+        controller._assignment = NativeAIAssignment(game_id=game_id, assignment_id=assignment_id,
+            source_entity_uuid=source_entity_uuid, policy_id=policy_id, registry=registry,
+            instrumentation=controller._instrumentation, maximum_decisions_per_turn=maximum_decisions_per_turn)
         return controller
 
     @property
     def assignment(self) -> NativeAIAssignment:
-        """Return the assignment made by `create`."""
-        return self._require_assignment()
+        if self._assignment is None:
+            raise RuntimeError('Native AI controllers are made by NativeAIController.create')
+        return self._assignment
 
     @property
     def instrumentation(self) -> AIInstrumentation:
-        """Return core-owned instrumentation used by this assignment."""
         assert self._instrumentation is not None
         return self._instrumentation
 
+    def bind_seat(self, read: Callable[[], PlayerState]) -> None:
+        self._read_seat = read
+
+    def seat_state(self) -> PlayerState:
+        if self._read_seat is None:
+            raise RuntimeError('Native AI needs an initialized player seat before deciding')
+        return self._read_seat()
+
     def start(self, entities: list[Entity]) -> None:
-        """Start assignment ownership explicitly and idempotently."""
-        self._require_assignment().start(entities)
+        self.assignment.start()
 
     def close(self) -> None:
-        """Close assignment ownership idempotently."""
-        assignment = self._assignment
-        if assignment is not None:
-            assignment.close()
+        self._read_seat = None
+        if self._assignment is not None:
+            self._assignment.close()
 
     def on_encounter_start(self, entities: list[Entity]) -> None:
-        """Start after the encounter has committed controller ownership."""
         self.start(entities)
 
     def on_encounter_end(self, entities: list[Entity]) -> None:
-        """Close the assignment: its policy memory and projection end, and its knowledge leaves the AI knowledge system."""
-        del entities
         self.close()
 
-    def execute_next_action(
-        self,
-        entity: Entity,
-        context: TurnContext,
-    ) -> ControllerStepResult:
-        """Delegate the full execution pipeline to the assignment runtime."""
-        return self._require_assignment().execute_next_action(entity, context)
+    def execute_next_action(self, entity: Entity, context: TurnContext) -> ControllerStepResult:
+        raise RuntimeError('Deferred AI decisions run through the player session command')
 
     def can_continue_turn(self, entity: Entity, context: TurnContext) -> bool:
-        """Let the assignment's bounded decision loop choose when to stop."""
-        del entity, context
         return True
-
-    def _require_assignment(self) -> NativeAIAssignment:
-        if self._assignment is None:
-            raise RuntimeError("native AI controllers are made only by NativeAIController.create")
-        return self._assignment
-
-
-def _default_policy_registry() -> CanonicalPolicyRegistry:
-    registry: CanonicalPolicyRegistry = PolicyRegistry()
-    register_basic_policy(registry)
-    return registry

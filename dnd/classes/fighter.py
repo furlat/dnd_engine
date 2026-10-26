@@ -72,6 +72,9 @@ def create_modified_dice_roll(original: DiceRoll, new_results: List[int]) -> Dic
     """
     return DiceRoll(
         dice_uuid=original.dice_uuid,
+        die_size=original.die_size,
+        effective_dice_count=original.effective_dice_count,
+        random_faces_rolled=original.random_faces_rolled,
         roll_type=original.roll_type,
         results=new_results,
         total=sum(new_results) + original.bonus,
@@ -774,7 +777,7 @@ class SecondWind(BaseAction):
         healing_dice = Dice(
             count=1,
             value=10,
-            bonus=read_value(parts(ModifiableValue(
+            bonus=read_value(parts(ModifiableValue(use_register=False,
                 source_entity_uuid=self.source_entity_uuid,
                 base=self.fighter_level,
                 name="Fighter Level"

@@ -132,7 +132,7 @@ class WizardRecoveryState(BaseCondition):
                 value=12,
                 roll_type=RollType.DAMAGE,
                 attack_outcome=AttackOutcome.HIT,
-                bonus=read_value(parts(ModifiableValue(
+                bonus=read_value(parts(ModifiableValue(use_register=False,
                     source_entity_uuid=actor.uuid, base=0
                 )), ValueRead(actor.uuid)),
             )
@@ -317,9 +317,8 @@ def maximize_selected_spell(event, source_uuid):
     ):
         return None
     roll = event.final_roll
-    dice = Dice.get(roll.dice_uuid)
-    if dice is not None and isinstance(roll.results, list):
-        results = [dice.value] * len(roll.results)
+    if roll.die_size is not None and isinstance(roll.results, list):
+        results = [roll.die_size] * len(roll.results)
         return event.replace_roll(
             roll.model_copy(
                 update={"results": results, "total": sum(results) + roll.bonus}

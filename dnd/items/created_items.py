@@ -47,7 +47,7 @@ class EatGoodberry(BaseAction):
         if actor is None:
             return effect.cancel(status_message="Berry user is absent")
         healing=Healing(source_entity_uuid=actor.uuid,target_entity_uuid=actor.uuid,healing_dice=4,dice_numbers=1,
-            healing_bonus=parts(ModifiableValue(source_entity_uuid=actor.uuid,base=0)))
+            healing_bonus=parts(ModifiableValue(use_register=False, source_entity_uuid=actor.uuid,base=0)))
         roll=fire_heal_roll_result(actor.uuid,actor.uuid,healing,effect,"Goodberry")
         actor.receive_healing(roll.total,actor.uuid,source_description="Goodberry",parent_event=effect.uuid)
         return effect

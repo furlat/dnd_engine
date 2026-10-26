@@ -197,7 +197,7 @@ class SpikeGrowthZone(AreaCondition):
                 raise ValueError(f"Invalid damage dice: {damage_dice!r}")
             count, value = int(count_text), int(value_text)
             caster = Entity.get(source_uuid)
-            dmg_bonus = caster.get_spell_damage_bonus() if caster else parts(ModifiableValue(
+            dmg_bonus = caster.get_spell_damage_bonus() if caster else parts(ModifiableValue(use_register=False,
                 source_entity_uuid=source_uuid, base=0, name="Spell Damage"
             ))
             damage_obj = Damage(
@@ -1278,7 +1278,7 @@ class EnhanceAbilityEffect(BaseCondition):
             healing = Healing(
                 source_entity_uuid=self.source_entity_uuid,
                 healing_dice=6, dice_numbers=2,
-                healing_bonus=parts(ModifiableValue(
+                healing_bonus=parts(ModifiableValue(use_register=False,
                     source_entity_uuid=self.source_entity_uuid, base=0, name="Bear's Endurance"
                 ))
             )
@@ -1602,7 +1602,7 @@ def _resolve_telekinetic_transfer(caster: Entity, target: Entity,
             (8, 4, DamageType.FORCE), (6, 2, DamageType.BLUDGEONING))
         for sides, count, damage_type in packets:
             damage = Damage(name="Telekinesis impact", source_entity_uuid=caster.uuid, target_entity_uuid=target.uuid, damage_dice=sides, dice_numbers=count,
-                damage_bonus=parts(ModifiableValue(source_entity_uuid=caster.uuid, base=0)), damage_type=damage_type)
+                damage_bonus=parts(ModifiableValue(use_register=False, source_entity_uuid=caster.uuid, base=0)), damage_type=damage_type)
             roll = roll_spell_damage(damage, parent_event=parent, effect_origin=None, attack_outcome=AttackOutcome.HIT, crit_extra_dice=0)
             target.receive_damage(roll.total, damage_type, source_entity_uuid=caster.uuid,
                 damage_rolls=[roll], damages=[damage], parent_event=landing.uuid,
@@ -1859,7 +1859,7 @@ class Regenerate(SpellAction):
             source_entity_uuid=caster.uuid,
             healing_dice=8,
             dice_numbers=4,
-            healing_bonus=parts(ModifiableValue(
+            healing_bonus=parts(ModifiableValue(use_register=False,
                 source_entity_uuid=caster.uuid,
                 base=15,
                 name="Regenerate Healing"
@@ -2438,7 +2438,7 @@ class ExhaleDragonsBreath(SpellAction):
             return effect
         damage=Damage(name="Dragon's Breath",source_entity_uuid=caster.uuid,target_entity_uuid=target.uuid,
             damage_type=self.spell_damage_type,damage_dice=6,dice_numbers=1+self.cast_at_level,
-            damage_bonus=parts(ModifiableValue(source_entity_uuid=caster.uuid,base=0)))
+            damage_bonus=parts(ModifiableValue(use_register=False, source_entity_uuid=caster.uuid,base=0)))
         roll=roll_spell_damage(damage, parent_event=event, effect_origin=self.effect_origin, attack_outcome=AttackOutcome.HIT, crit_extra_dice=0)
         return deliver_spell_damage(effect,target,damage,roll,amount=roll.total//2 if saved else roll.total,
             damage_save=DamageSaveContext(ability="dexterity", success=saved, success_fraction=0.5))

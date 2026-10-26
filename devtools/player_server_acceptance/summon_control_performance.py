@@ -22,10 +22,11 @@ from dnd.action_timing import (reset_action_count_recorder, reset_action_timing_
 from dnd.actions_functional import register_spell
 from dnd.blocks.sensory import spatial_senses_system
 from dnd.controller import ControllerExecutionMode
+from dnd.encounter import TurnState
 from dnd.core.dice import fixed_dice_faces
 from dnd.core.events import EntityCreatedEvent, EventQueue, SensoryUpdateEvent, StepMovementEvent
 from dnd.player.commands import ActionSelection
-from dnd.player.session import close_session
+from devtools.performance.runtime_log_status import close_timing_runtime
 from dnd.spells.summoning import ConjureAnimals, ConjureFey, SpiritualWeapon
 from dnd.types.character_progression import CharacterClass, PreparedSpellSelection
 from devtools.player_server_acceptance.fixtures import combat_configuration
@@ -109,6 +110,18 @@ def population(runtime):
 def measure(runtime, request):
     before = EventQueue.event_cursor()
     capture_ms = 0.0
+    event_counts = {'birth_events': 0, 'movement_step_events': 0, 'sensory_events': 0}
+    observers = set()
+
+    def count_event(event):
+        if isinstance(event, EntityCreatedEvent):
+            event_counts['birth_events'] += 1
+        if isinstance(event, StepMovementEvent):
+            event_counts['movement_step_events'] += 1
+        if isinstance(event, SensoryUpdateEvent):
+            event_counts['sensory_events'] += 1
+            observers.add(event.observer_uuid)
+
     original_capture = worker.capture_application_operation
 
     def timed_capture(*args, **kwargs):
@@ -118,6 +131,9 @@ def measure(runtime, request):
         capture_ms += (perf_counter() - started) * 1000
         return result
 
+    # Identical observer instrumentation in both trees; retirement may already
+    # have discarded these versions when dispatch returns.
+    EventQueue.add_on_event_callback(count_event)
     worker.capture_application_operation = timed_capture
     started = perf_counter()
     try:
@@ -125,6 +141,7 @@ def measure(runtime, request):
     finally:
         elapsed = (perf_counter() - started) * 1000
         worker.capture_application_operation = original_capture
+        EventQueue.remove_on_event_callback(count_event)
     if reply.rejection is not None:
         raise RuntimeError(f'Rejected benchmark operation: {reply.rejection}')
     started = perf_counter()
@@ -136,17 +153,7 @@ def measure(runtime, request):
         'native_and_dispatch_other_ms': elapsed - capture_ms, 'encode_ms': encode_ms,
         'total_execution_ms': elapsed + encode_ms, 'events': EventQueue.event_cursor() - before,
         'public_records': len(records), 'bytes': sum(map(len, encoded)), 'largest_packet_bytes': max(map(len, encoded)),
-        'birth_events': 0, 'movement_step_events': 0, 'sensory_events': 0, 'sensory_observers_updated': 0}
-    observers = set()
-    for _, event in EventQueue.iter_events_since(before):
-        if isinstance(event, EntityCreatedEvent):
-            result['birth_events'] += 1
-        if isinstance(event, StepMovementEvent):
-            result['movement_step_events'] += 1
-        if isinstance(event, SensoryUpdateEvent):
-            result['sensory_events'] += 1
-            observers.add(event.observer_uuid)
-    result['sensory_observers_updated'] = len(observers)
+        **event_counts, 'sensory_observers_updated': len(observers)}
     del reply, records, encoded
     started = perf_counter()
     collected, cycles = worker.collect_between_requests()
@@ -217,10 +224,22 @@ def first_summon_step(runtime, summon_ids):
         if actor is not None and actor.uuid in summon_ids:
             controller = runtime.session.encounter.get_controller_for(actor.uuid)
             if controller.execution_mode is not ControllerExecutionMode.EXTERNAL:
-                _, result = measure(runtime, Advance())
-                result['support'] = 'native_automatic_step'
-                result['entry_steps'] = entry_steps
-                return result
+                calls = []
+                for _ in range(180):
+                    _, timing = measure(runtime, Advance())
+                    calls.append(timing)
+                    current = runtime.session.encounter.get_current_entity()
+                    if (current is None or current.uuid != actor.uuid
+                            or runtime.session.encounter.turn_state is TurnState.ENDED):
+                        break
+                else:
+                    raise RuntimeError('Autonomous summon did not finish its turn')
+                fields = ('dispatch_ms', 'capture_ms', 'native_and_dispatch_other_ms',
+                    'encode_ms', 'total_execution_ms', 'post_reply_gc_ms', 'events', 'bytes',
+                    'sensory_events', 'sensory_observers_updated')
+                return {field: sum(row[field] for row in calls) for field in fields} | {
+                    'support': 'native_automatic_turn', 'advance_calls': calls,
+                    'entry_steps': entry_steps}
             while worker.needs_advance(runtime.session):
                 advance(Advance())
             choices, discovery = discover(runtime)
@@ -256,9 +275,10 @@ def first_summon_step(runtime, summon_ids):
     raise RuntimeError('Summon did not receive a turn')
 
 
-def run_case(case, diagnostic=False):
+def run_case(case, diagnostic=False, *, finish_log=False):
     started = perf_counter()
     runtime = create(case)
+    result = None
     setup_ms = (perf_counter() - started) * 1000
     phases, counts = {}, {}
     timing_token = set_action_timing_recorder(lambda phase, start: phases.setdefault(phase, []).append((perf_counter() - start) * 1000)) if diagnostic else None
@@ -312,7 +332,9 @@ def run_case(case, diagnostic=False):
         if timing_token is not None:
             reset_action_timing_recorder(timing_token)
             reset_action_count_recorder(count_token)
-        close_session(runtime.session)
+        logging = close_timing_runtime(runtime, finish_log=finish_log)
+        if result is not None:
+            result['logging'] = logging
         del runtime
         gc.unfreeze()
         gc.collect()
@@ -345,6 +367,7 @@ def main():
     parser.add_argument('--label', default='baseline')
     parser.add_argument('--case', choices=CASES, action='append')
     parser.add_argument('--no-diagnostic', action='store_true')
+    parser.add_argument('--finish-log', action='store_true', help='finish and check the candidate objective log outside clocks')
     args = parser.parse_args()
     gc.disable()
     gc.collect()
@@ -359,19 +382,20 @@ def main():
             'setup': 'excluded scene/character composition and advancement to designated caster',
             'builds': 'real level-11 creator Wizard and Cleric; Animals/Fey documented register_spell scenario grants because creator has no Druid/Warlock class; multiple scene also grants Spiritual Weapon to permit two paid casts in one caster turn without killing the small opposing party between casters; split and crowded use existing specialized level-7 generic_caster roster fixture',
             'dice': 'seed 2; measured scenario operations use fixed face 2',
+            'event_counts': 'temporary event callback during dispatch, identical in both trees, removed before encoding',
             'native_observers': 'retained_native_entities counts native game registry entries, not living observer index membership; registered_native_observers is the actual spatial_senses_system observer table size; sensory_observers_updated counts actual emitted SensoryUpdateEvent observer UUIDs',
             'diagnostic': 'separate instrumented fresh scene; phase timings may nest and must not be summed as total'}, 'cases': {}}
     for case in args.case or CASES:
         print(f'{case}: warmup', flush=True)
-        warmup = run_case(case)
+        warmup = run_case(case, finish_log=args.finish_log)
         samples = []
         for number in range(args.samples):
             print(f'{case}: sample {number + 1}/{args.samples}', flush=True)
-            samples.append(run_case(case))
+            samples.append(run_case(case, finish_log=args.finish_log))
         report['cases'][case] = {'warmup_excluded': warmup, 'samples': samples, 'summary': summary(samples)}
         if not args.no_diagnostic:
             print(f'{case}: diagnostic (excluded)', flush=True)
-            report['cases'][case]['diagnostic_excluded'] = run_case(case, diagnostic=True)
+            report['cases'][case]['diagnostic_excluded'] = run_case(case, diagnostic=True, finish_log=args.finish_log)
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(json.dumps(report, indent=2) + '\n')
     print(f'Saved {args.output}', flush=True)

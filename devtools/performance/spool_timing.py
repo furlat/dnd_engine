@@ -19,7 +19,7 @@ from dnd.player.reduction import reduce_initialization, reduce_operation
 from server import connection
 from server.protocol import CommandRequest, EndTurnIntent, InitializationResponse, PlayerOperation
 from server.recording import close_recording, commit_records, open_recording, read_record
-from server.worker_protocol import Advance, Command, Start
+from server.worker_protocol import Advance, Command, EndGame, Start
 
 
 async def measure(output: Path, exchanges: int, repeats: int, mode: str) -> dict:
@@ -28,6 +28,7 @@ async def measure(output: Path, exchanges: int, repeats: int, mode: str) -> dict
     recording = open_recording(output / 'spool', seats, config.spool_limit_bytes)
     process = await connection.launch()
     publications = {}
+    game_epoch = uuid4()
     rows = []
     spool_ms = []
     original_to_thread = asyncio.to_thread
@@ -56,7 +57,7 @@ async def measure(output: Path, exchanges: int, repeats: int, mode: str) -> dict
 
     asyncio.to_thread = timed_to_thread
     try:
-        reply = await exchange(Start(game_id='spool-timing', game_epoch=uuid4(),
+        reply = await exchange(Start(game_id='spool-timing', game_epoch=game_epoch,
             audience_ids={seat: uuid4() for seat in seats}, encounter_id=None,
             recipe=config.recipe, assignments=config.assignments, test_seed=2))
         for number in range(1, exchanges + 1):
@@ -80,12 +81,20 @@ async def measure(output: Path, exchanges: int, repeats: int, mode: str) -> dict
                 state = reduce_initialization(initial.initialization, content_additions=initial.content_additions)
                 count += 1
                 size += len(raw)
+                position = len(raw) + 4
                 for sequence in range(1, publications[seat].cursor.sequence + 1):
-                    raw = read_record(recording, seat, sequence)
+                    raw = read_record(recording, seat, sequence, position=position)
                     state = reduce_operation(state, PlayerOperation.model_validate_json(raw))
                     count += 1
                     size += len(raw)
+                    position += len(raw) + 4
             reconnect.append({'ms': (perf_counter() - started) * 1000, 'records': count, 'bytes': size})
+        # Finish the native diagnostic after all measured work. Closing stdin
+        # alone is an abort, and cannot provide a complete objective log.
+        ended, staged, _ = await connection.exchange(process, EndGame(game_epoch=game_epoch), recording)
+        commit_records(recording, staged)
+        if ended.ended_epoch != game_epoch:
+            raise AssertionError('Worker did not finish the measured game')
         summaries = {}
         for kind in sorted({row['kind'] for row in rows}):
             samples = [row for row in rows if row['kind'] == kind]
@@ -94,7 +103,8 @@ async def measure(output: Path, exchanges: int, repeats: int, mode: str) -> dict
                 for field in ('exchange_ms', 'spool_ms')}
         return {'rows': rows, 'summary': summaries, 'reconnect': reconnect,
                 'source': str(Path(__file__).resolve().parents[2]), 'load': os.getloadavg(),
-                'configuration': mode, 'workload': 'Four goblins; real EndTurn/Advance exchanges, no spell commands', 'reconnect_scope': 'Disk read, decode and reference fold; route correctness is checked separately'}
+                'configuration': mode, 'requested_exchanges': exchanges, 'measured_exchanges': len(rows) - 1,
+                'ended_epoch': str(game_epoch), 'workload': 'Four goblins; real EndTurn/Advance exchanges, no spell commands', 'reconnect_scope': 'Disk read, decode and reference fold; route correctness is checked separately'}
     finally:
         asyncio.to_thread = original_to_thread
         await connection.close(process)

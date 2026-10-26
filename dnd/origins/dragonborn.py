@@ -203,7 +203,7 @@ class DragonbornBreathWeapon(BaseAction):
             target_entity_uuid=target.uuid,
             damage_dice=6,
             dice_numbers=self.damage_dice_count,
-            damage_bonus=parts(ModifiableValue(
+            damage_bonus=parts(ModifiableValue(use_register=False,
                 source_entity_uuid=source.uuid,
                 base=0,
                 name="Dragonborn Breath Weapon damage bonus",

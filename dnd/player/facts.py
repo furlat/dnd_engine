@@ -1560,11 +1560,15 @@ class PlayerState:
     # Every item instance the seat has seen, by uuid.
     items: dict[UUID, PlayerItem] = field(default_factory=dict)
     current_actor_uuid: UUID | None = None
+    # The current disclosed turn, retained for turn-local consumer memory.
+    current_turn_execution_id: UUID | None = None
     round_number: int = 0
     hud_snapshot: PlayerHUDSnapshot | None = None
     audience: PlayerAudience | None = None
     content: tuple[ContentDescriptor, ...] = ()
+    # Latest received batch only; continuity uses the monotonic next index.
     combat_log_appends: tuple[CombatLogAppend, ...] = ()
+    next_log_index: int = 0
     # Schema 16 (composed perception, plan §3.1, Q1 (a)): the members perceiving each contact and effect the seat
     # perceives now, bit i the audience's `observers[i]`. An object contact's members are its contact row's: the
     # members observing a world object are the world rows' (`object_members`, E3-world).

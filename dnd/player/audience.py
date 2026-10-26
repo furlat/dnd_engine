@@ -728,3 +728,24 @@ class SeatAssignment:
     seat_id: str
     controlled: tuple[tuple[str, str], ...]
     observers: tuple[tuple[str, str], ...] | None = None
+
+
+def audience_light_revisions(compositions: tuple[AudienceComposition, ...]) -> tuple[set[UUID], set[UUID]]:
+    """Emitter rows and removal revisions held by member snapshots and composed views."""
+    held: set[UUID] = set()
+    removed: set[UUID] = set()
+    for composition in compositions:
+        snapshots = (*composition.perception.members.values(), *((composition.view,) if composition.view else ()))
+        for senses in snapshots:
+            held.update(senses.light_sources)
+            removed.update(senses.light_source_removals)
+    return held, removed
+
+
+def prune_audience_light_revisions(compositions: tuple[AudienceComposition, ...], retired: frozenset[UUID]) -> None:
+    """Release globally settled removal markers from the seat-owned snapshots."""
+    for composition in compositions:
+        snapshots = (*composition.perception.members.values(), *((composition.view,) if composition.view else ()))
+        for senses in snapshots:
+            for identity in retired:
+                senses.light_source_removals.pop(identity, None)

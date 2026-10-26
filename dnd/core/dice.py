@@ -5,10 +5,7 @@ from contextlib import contextmanager
 from enum import Enum
 from functools import cached_property
 from typing import (
-    Any,
     Callable,
-    ClassVar,
-    Dict,
     Iterator,
     List,
     Literal,
@@ -21,7 +18,6 @@ from uuid import UUID, uuid4
 
 from pydantic import BaseModel, Field, computed_field, model_validator
 
-from dnd.core.base_object import PASSIVE_EVENT_REPLAY
 
 from dnd.core.values import (
     AdvantageStatus,
@@ -94,8 +90,6 @@ class RollType(str, Enum):
 class DiceRoll(BaseModel):
     """Stores one concrete roll result and the modifier state used for it."""
 
-    _registry: ClassVar[Dict[UUID, 'DiceRoll']] = {}
-
     roll_uuid: UUID = Field(
         default_factory=uuid4,
         description="Unique identifier for this concrete roll result.",
@@ -166,27 +160,10 @@ class DiceRoll(BaseModel):
         description="Attack outcome associated with damage rolls, when applicable.",
     )
 
-    def model_post_init(self, __context: Any) -> None:
-        if __context is not PASSIVE_EVENT_REPLAY:
-            self.__class__._registry[self.roll_uuid] = self
-
-    @classmethod
-    def get(cls, uuid: UUID) -> Optional['DiceRoll']:
-        """Return the registered roll result for a UUID.
-
-        Args:
-            uuid: Roll result UUID to look up.
-
-        Returns:
-            The matching roll result, or ``None`` when no result is registered.
-        """
-        return cls._registry.get(uuid)
 
 
 class Dice(BaseModel):
     """Describes a dice expression and produces one cached ``DiceRoll``."""
-
-    _registry: ClassVar[Dict[UUID, 'Dice']] = {}
 
     uuid: UUID = Field(
         default_factory=uuid4,
@@ -217,21 +194,6 @@ class Dice(BaseModel):
         default=0,
         description="Extra critical-hit dice added after doubling the base dice count.",
     )
-
-    def model_post_init(self, __context: Any) -> None:
-        self.__class__._registry[self.uuid] = self
-
-    @classmethod
-    def get(cls, uuid: UUID) -> Optional['Dice']:
-        """Return the registered dice expression for a UUID.
-
-        Args:
-            uuid: Dice expression UUID to look up.
-
-        Returns:
-            The matching dice expression, or ``None`` when no expression is registered.
-        """
-        return cls._registry.get(uuid)
 
     @model_validator(mode="after")
     def check_attack_outcome(self) -> Self:

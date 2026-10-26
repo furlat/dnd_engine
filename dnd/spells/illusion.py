@@ -1466,7 +1466,7 @@ class PhantasmalForceEffect(BaseCondition):
             else:
                 damage=Damage(name=self.name,source_entity_uuid=caster.uuid,target_entity_uuid=target.uuid,
                     damage_dice=6,dice_numbers=1,damage_type=self.damage_type,
-                    damage_bonus=parts(ModifiableValue(source_entity_uuid=caster.uuid,base=0)),effect_origin=self.effect_origin)
+                    damage_bonus=parts(ModifiableValue(use_register=False, source_entity_uuid=caster.uuid,base=0)),effect_origin=self.effect_origin)
                 roll=roll_spell_damage(damage, parent_event=boundary, effect_origin=self.effect_origin, attack_outcome=AttackOutcome.HIT, crit_extra_dice=0)
                 target.receive_damage(roll.total,self.damage_type,caster.uuid,parent_event=boundary.uuid,
                     damages=[damage],damage_rolls=[roll],effect_origin=self.effect_origin,

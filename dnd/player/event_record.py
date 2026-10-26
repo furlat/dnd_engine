@@ -23,11 +23,14 @@ from dnd.blocks.equipment import (
 )
 from dnd.core.base_actions import ActionEvent
 from dnd.spells.abjuration import CounterspellReactionEvent
+from dnd.origins.dragonborn import DragonbornBreathWeaponEvent
 from dnd.core.base_conditions import ConditionStateChangedEvent
 from dnd.core.base_object import PASSIVE_EVENT_REPLAY
 from dnd.core.combat_log import CombatLogEntry
 from dnd.core.content.runtime import EffectiveHandlerPresentation
 from dnd.core.events import (
+    SummonAdmissionEvent, EntityLevelAddedEvent, EntityLevelRemovedEvent, _EntityLevelFact,
+    FireExposureEvent, WindExposureEvent, DiceRollResultEvent,
     ControllerAssignmentChangedEvent,
     SpellMasteryStudiedEvent, ConditionMembershipCommittedEvent, RestResourcesRecoveredEvent, PermanentFeatureUsedEvent, ActionApplicationCommittedEvent, MaximumHitPointReductionEvent, EffectApplicationEvent, ActionCostsCommittedEvent, RestCompletedEvent, SpellbookChangedEvent, SpellPreparationChangedEvent, HealingAppliedEvent, SpellDamageRollResultEvent,
     AreaReachEvent, AttackD20RollResultEvent, D20Event, D20RollResultEvent, DamageAppliedEvent,
@@ -47,9 +50,11 @@ from dnd.core.events import (
 # must first acquire a retained capture contract; they cannot decode by importing
 # arbitrary classes named by a file. Technical headers remain ordinary Event.
 EVENT_MODELS = {f"{model.__module__}.{model.__qualname__}": model for model in (
+    SummonAdmissionEvent, EntityLevelAddedEvent, EntityLevelRemovedEvent, _EntityLevelFact,
+    FireExposureEvent, WindExposureEvent, DiceRollResultEvent,
     EffectApplicationEvent, ActionCostsCommittedEvent, RestCompletedEvent, SpellbookChangedEvent, SpellPreparationChangedEvent, HealingAppliedEvent, SpellDamageRollResultEvent,
     ControllerAssignmentChangedEvent, Event, ActionEvent, SpellMasteryStudiedEvent, ConditionMembershipCommittedEvent, RestResourcesRecoveredEvent, PermanentFeatureUsedEvent, ActionApplicationCommittedEvent, MaximumHitPointReductionEvent, AreaReachEvent, WorldInitializedEvent, WorldModifiedEvent, EntityCreatedEvent, EntityFactionChangedEvent, ConditionStateChangedEvent,
-    AttackEvent, SpellEvent, MovementEvent, JumpEvent, TraverseConnectorEvent, ShoveEvent, CounterspellReactionEvent,
+    AttackEvent, SpellEvent, MovementEvent, JumpEvent, TraverseConnectorEvent, ShoveEvent, CounterspellReactionEvent, DragonbornBreathWeaponEvent,
     EquipmentEvent, WeaponEquipEvent, WeaponUnequipEvent, ArmorEquipEvent,
     ArmorUnequipEvent, ShieldEquipEvent, ShieldUnequipEvent, ItemLocationStateEvent,
     ItemResourceChangeEvent, ItemHoldingsReleasedEvent, ItemDestructionEvent, ExposedFlameEvent,

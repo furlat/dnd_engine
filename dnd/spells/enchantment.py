@@ -2735,7 +2735,7 @@ class Feeblemind(SpellAction):
         if effect.canceled: return effect
         damage = Damage(source_entity_uuid=caster.uuid, target_entity_uuid=target.uuid, dice_numbers=4,
             damage_dice=6, damage_type=DamageType.PSYCHIC,
-            damage_bonus=parts(ModifiableValue(source_entity_uuid=caster.uuid, base=0)))
+            damage_bonus=parts(ModifiableValue(use_register=False, source_entity_uuid=caster.uuid, base=0)))
         effect = deliver_spell_damage(effect, target, damage, roll_spell_damage(damage, parent_event=event, effect_origin=self.effect_origin, attack_outcome=AttackOutcome.HIT, crit_extra_dice=0))
         if effect.canceled or saved or not target.is_active: return effect
         return self.apply_owned_condition(effect, FeeblemindEffect(source_entity_uuid=caster.uuid,

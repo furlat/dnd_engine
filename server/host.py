@@ -10,6 +10,8 @@ from uuid import UUID, uuid4
 from server import connection, protocol as wire, workers
 from server.config import ServerConfig
 from server.framing import MAX_PACKET_BYTES
+from server.game_log_archive import archive_player_spools
+from server.game_log_config import GAME_LOG_DIRECTORY
 from server.recording import Recording, close_recording, commit_records, expire_recording, has_capacity, open_recording
 from server.worker_protocol import Advance, Choices, Command, Preview, Publication, Reply, Request, Start
 
@@ -90,6 +92,7 @@ class Host:
     retired: bool = False
     native_done: asyncio.Event = field(default_factory=asyncio.Event)
     acquiring: bool = False
+    archive_task: asyncio.Task[bool] | None = None
 
 
 def create_host(config: ServerConfig, worker_set: workers.Workers | None = None) -> Host:
@@ -330,6 +333,7 @@ async def retain_final_prefix(host: Host) -> None:
     """Retain immutable final records after the native process has closed."""
     if host.retained_until is None:
         host.retained_until = monotonic() + TERMINAL_RETENTION_SECONDS
+    await finish_spool_archive(host)
     while not host.closing:
         remaining = host.retained_until - monotonic()
         if remaining <= 0:
@@ -342,6 +346,25 @@ async def retain_final_prefix(host: Host) -> None:
             await asyncio.wait_for(host.work.wait(), remaining)
         except TimeoutError:
             continue
+
+
+def retire_recording(host: Host) -> None:
+    if host.retired:
+        return
+    close_recording(host.recording)
+    host.retired = True
+    host.archive_task = asyncio.create_task(asyncio.to_thread(
+        archive_player_spools, host.recording, host.epoch, GAME_LOG_DIRECTORY), name='archive-player-spools')
+    host.native_done.set()
+
+
+async def finish_spool_archive(host: Host) -> None:
+    if host.archive_task is not None:
+        try:
+            await asyncio.shield(host.archive_task)
+        except asyncio.CancelledError:
+            await host.archive_task
+            raise
 
 
 async def _exchange(host: Host, request: Request) -> tuple[Reply, bytes | None]:
@@ -502,12 +525,12 @@ async def run(host: Host) -> None:
                     wire.IndeterminateReceipt(**identity(host, seat), command_number=request.command_number,
                         incident_id=host.failure or uuid4()))
                 host.pending = None
-            host.retired = True
-            host.native_done.set()
-            close_recording(host.recording)
+            retire_recording(host)
             await changed(host)
     if not host.closing:
         await retain_final_prefix(host)
+    else:
+        await finish_spool_archive(host)
 
 
 def stop_input(host: Host) -> None:
@@ -524,9 +547,7 @@ async def end_game(host: Host) -> None:
     stop_input(host)
     await changed(host)
     if host.task is None:
-        host.retired = True
-        host.native_done.set()
-        close_recording(host.recording)
+        retire_recording(host)
         host.task = asyncio.create_task(retain_final_prefix(host), name='retired-game-prefix')
         return
     if host.acquiring:
@@ -560,3 +581,4 @@ async def shutdown(host: Host) -> None:
                 incident_id=uuid4()))
         host.pending = None
     close_recording(host.recording)
+    await finish_spool_archive(host)

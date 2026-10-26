@@ -3321,3 +3321,20 @@ def _replace_paths_dirty(value: PublishedSenses) -> PublishedSenses:
 
 
 spatial_senses_system = SpatialSensesSystem()
+
+
+def native_light_revisions(observers: tuple[Senses, ...]) -> tuple[set[UUID], set[UUID]]:
+    """Emitter rows and removal revisions held by current native observers, suspended ones included."""
+    held: set[UUID] = set()
+    removed: set[UUID] = set()
+    for senses in observers:
+        held.update(senses.light_sources)
+        removed.update(senses.light_source_removals)
+    return held, removed
+
+
+def prune_native_light_revisions(observers: tuple[Senses, ...], retired: frozenset[UUID]) -> None:
+    """Release only removal markers whose emitter is absent from every current owner."""
+    for senses in observers:
+        for identity in retired:
+            senses.light_source_removals.pop(identity, None)

@@ -1082,6 +1082,7 @@ class ActionEconomy(BaseBlock):
             value = self._get_value_for_cost_type(cost_type)
             for modifier in self.get_cost_modifiers(cost_type):
                 remove_modifier(value, modifier.uuid, Channel.SELF_STATIC, Kind.VALUE)
+                modifier.remove_from_register()
 
     def reset_spell_slot_costs(self) -> None:
         """Reset spell slot costs (restore all spell slots).

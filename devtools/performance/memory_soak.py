@@ -1,9 +1,10 @@
-"""Fixed-world memory baseline through native turns, seat capture and delivery.
+"""Fixed-world candidate memory run through native turns, seat capture and delivery.
 
 Two human-controlled actors walk a repeating route and Dodge. Fog, Blinded and
 light sources expire or are replaced through their ordinary lifetimes. There
-are no rests, slot replenishment, health resets or history pruning. This is a
-memory diagnostic, not a timing lane or a gameplay-parity qualification.
+are no rests, slot replenishment or health resets. The current worker logs and
+retires each operation. The writer drains before memory samples; this is a
+memory diagnostic, not a timing lane or a replay-parity qualification.
 """
 
 import argparse
@@ -12,6 +13,7 @@ import gc
 import json
 import os
 from pathlib import Path
+import subprocess
 import sys
 from time import perf_counter
 import tracemalloc
@@ -36,6 +38,7 @@ from devtools.performance.gallery_crowd import (Driver, SeatClients, deliver, in
     publish)
 from devtools.performance.memory_owners import owner_census
 from server import worker
+from server.game_log_config import GAME_LOG_DIRECTORY
 from server.protocol import EndTurnIntent, protocol_identity
 from server.recording import close_recording, commit_records, open_recording, stage_record
 from server.worker_protocol import Start
@@ -78,8 +81,12 @@ def settle(driver, recording):
 
 def publish_native(driver, start):
     operation = session._operation(driver.runtime.session, start)
-    updates = application.capture_application_operation(driver.runtime.audiences, operation, driver.runtime.catalog)
-    driver.pending.extend(publish(driver.runtime, updates))
+    updates = application.capture_application_operation(driver.runtime.audiences, operation, driver.runtime.catalog,
+        retire_history=False)
+    records = publish(driver.runtime, updates)
+    worker.record_runtime_operation(driver.runtime, operation,
+        tuple(driver.runtime.publications[seat] for seat, _ in records), None)
+    driver.pending.extend(records)
 
 
 def action(driver, value):
@@ -120,6 +127,8 @@ def run(directory, warmup, rounds):
         initialize_clients(clients, reply.publications, records)
         del reply, records
         settle(driver, recording)
+        assert runtime.game_log is not None
+        runtime.game_log.batches.join()
         grid = get_map()
         actors = {actor.name: actor for actor in runtime.session.game.entities.values()}
         caster = actors['caster']
@@ -185,6 +194,8 @@ def run(directory, warmup, rounds):
                     driver.command(seat, identity, EndTurnIntent())
                     settle(driver, recording)
                 assert len(runtime.session.game.entities) == 2
+                # Memory-only normalization: never used for latency qualification.
+                runtime.game_log.batches.join()
                 census = owner_census(driver, recording)
                 row = {'round': number, 'measured': number > warmup,
                     'round_ms': (perf_counter() - round_started) * 1000,
@@ -193,39 +204,98 @@ def run(directory, warmup, rounds):
                 output.write(json.dumps(row) + '\n')
                 output.flush()
                 print(json.dumps({'round': number, 'traced_live_mib': census['traced_live_bytes'] / MIB,
-                    'events': census['queue']['events']['entries']}), flush=True)
+                    'events': census['queue']['events']['entries'],
+                    'retained_start': census['queue']['retained_start'],
+                    'pending_lineages': len(census['queue']['unfinished_lineages']),
+                    'retired_index_entries': sum(census['queue']['retired_index_entries'].values())}), flush=True)
                 del census, row, outcomes
+        worker.finish_runtime_log(runtime)
         return perf_counter() - started
     finally:
         tracemalloc.stop()
         if runtime is not None:
             session.close_session(runtime.session)
+            writer = runtime.game_log
+            if writer is not None:
+                (directory / 'logging.json').write_text(json.dumps({'path': str(writer.path),
+                    'finished': writer.finished.is_set(), 'first_lost_batch': writer.first_lost_batch,
+                    'failure': writer.failure, 'has_end': writer.end is not None,
+                    'disk_bytes': writer.path.stat().st_size if writer.path.exists() else None,
+                    'complete': writer.finished.is_set() and writer.end is not None
+                        and writer.first_lost_batch is None and writer.failure is None}, indent=2) + '\n')
         reset_engine_runtime()
         close_recording(recording)
         gc.unfreeze()
         gc.enable()
 
 
+def phase_owner_counts(owners):
+    counts = {f'queue.{key}': owners['queue'][key]['entries'] for key in (
+        'events', 'uuid', 'indexes', 'lineage', 'children', 'type', 'phase', 'source', 'target',
+        'presentations', 'contained_grants', 'handlers', 'handler_order', 'handler_triggers',
+        'handler_simple_triggers', 'handler_sources', 'spatial_handlers', 'spatial_handler_sources',
+        'handler_positions', 'spatial_handler_positions')}
+    counts.update({f'queue.{key}.references': owners['queue'][key]['references'] for key in (
+        'lineage', 'children', 'type', 'phase', 'source', 'target', 'handler_triggers',
+        'handler_simple_triggers', 'handler_sources', 'spatial_handler_sources', 'spatial_handler_positions')})
+    counts.update({f'registry.{group}.{kind}': value['count']
+        for group, values in owners['registries'].items() for kind, value in values['types'].items()})
+    counts.update({f'event_family.{kind}': value for kind, value in owners['event_families'].items()})
+    counts.update({f'projection.shared.{key}': value['entries']
+        for key, value in owners['projection_shared'].items()})
+    counts.update({f'projection.{seat}.{key}': value['entries']
+        for seat, values in owners['projection_seats'].items() for key, value in values.items()})
+    counts.update({f'capture.{key}': owners['capture'][key]['entries']
+        for key in ('root_of', 'trees', 'pending', 'latest_records')})
+    counts.update({f'lights.{key}': value for key, value in owners['lights'].items()})
+    counts.update({f'harness.{key}': owners['harness'][key] for key in ('clients', 'pending', 'setup_rows')})
+    counts.update({f'client.{seat}.latest_log_batch': value['entries']
+        for seat, value in owners['harness']['client_latest_log_batch'].items()})
+    counts.update({f'ai.{seat}.{key}': value['entries']
+        for seat, values in owners['ai'].items() for key, value in values.items()})
+    counts.update({f'game.{key}': owners['game'][key] for key in ('actors', 'active_conditions')})
+    counts['game.combat_log'] = owners['game']['combat_log']['entries']
+    if owners['game']['committed_summon_casts'] is not None:
+        counts['game.committed_summon_casts'] = owners['game']['committed_summon_casts']['entries']
+    counts.update({f'spool.{seat}.metadata_bytes': value['metadata_shallow_bytes']
+        for seat, value in owners['host_recording'].items()})
+    counts.update({f'log.{key}': owners['game_log'][key]
+        for key in ('queued_batches', 'unfinished_writes', 'in_flight_writes', 'queued_versions',
+            'queued_objective_logs', 'queue_container_bytes')})
+    return counts
+
+
 def summarize(directory, warmup, elapsed):
     count = sx = sy = sxx = sxy = 0
     first = last = None
     phases, world_changes, owner_changes = {}, {}, {}
+    comparisons = 0
+    invalid_indexes, pending_seen, logging_failures = {}, {}, {}
     with (directory / 'rounds.jsonl').open() as source:
         for line in source:
             row = json.loads(line)
             if row['round'] <= warmup:
                 continue
             owners = row['owners']
-            counts = {f'queue.{key}': value['entries'] for key, value in owners['queue'].items()
-                if key != 'source_cursor'}
-            counts.update({f'registry.{group}.{kind}': value['count']
-                for group, values in owners['registries'].items() for kind, value in values['types'].items()})
-            reference = phases.setdefault(row['round'] % 6, (row['actors'], counts))
+            counts = phase_owner_counts(owners)
+            for key, value in owners['queue']['retired_index_entries'].items():
+                if value:
+                    invalid_indexes[f'{row["round"]}.{key}'] = value
+            for pending in owners['queue']['unfinished_lineages']:
+                identity = pending['lineage']
+                pending_seen.setdefault(identity, {'first_round': row['round']})
+                pending_seen[identity].update(pending, last_round=row['round'])
+            if owners['game_log']['failure'] is not None:
+                logging_failures[str(row['round'])] = owners['game_log']['failure']
+            phase = row['round'] % 6
+            comparisons += int(phase in phases)
+            reference = phases.setdefault(phase, (row['actors'], counts))
             if row['actors'] != reference[0]:
                 world_changes[str(row['round'])] = row['actors']
             for key in counts.keys() | reference[1].keys():
                 if counts.get(key, 0) != reference[1].get(key, 0):
-                    owner_changes[key] = {'first': reference[1].get(key, 0), 'last': counts.get(key, 0)}
+                    owner_changes[f'{row["round"] % 6}.{key}'] = {
+                        'first': reference[1].get(key, 0), 'last': counts.get(key, 0), 'round': row['round']}
             x, y = row['round'], owners['traced_live_bytes']
             point = {'round': x, 'traced_live_bytes': y, 'rss_bytes': row['rss_bytes'],
                 'events': owners['queue']['events']['entries']}
@@ -238,14 +308,22 @@ def summarize(directory, warmup, elapsed):
             sxx += x*x
             sxy += x*y
     slope = (count*sxy - sx*sy) / (count*sxx - sx*sx) if count > 1 else 0
+    logging = json.loads((directory / 'logging.json').read_text())
+    stable = not world_changes and not owner_changes and not invalid_indexes
     result = {'measured_rounds': count, 'warmup_rounds': warmup, 'instrumented_seconds': elapsed,
         'traced_slope_mib_per_round': slope / MIB, 'budget_mib_per_round': 1,
-        'within_future_retirement_budget': slope <= MIB,
-        'matching_phase_world_stable': not world_changes, 'world_changes': world_changes,
-        'matching_phase_queue_and_registry_counts_stable': not owner_changes, 'owner_changes': owner_changes,
+        'within_retirement_budget': slope <= MIB,
+        'matching_phase_comparisons': comparisons,
+        'matching_phase_world_stable': not world_changes if comparisons else None, 'world_changes': world_changes,
+        'matching_phase_owner_counts_stable': not owner_changes if comparisons else None, 'owner_changes': owner_changes,
+        'retired_indexes_clean': not invalid_indexes, 'retired_index_entries': invalid_indexes,
+        'pending_lineages': list(pending_seen.values()), 'logging': logging, 'logging_failures': logging_failures,
+        'memory_gate_passed': count >= 50 and stable and slope <= MIB and logging['complete'] and not logging_failures,
         'phase_comparison': 'round modulo 6: two-position route and three-round Blinded cycle',
         'first': first, 'last': last,
-        'scope': 'Baseline only. No retirement or replay parity is implemented or qualified.'}
+        'scope': 'Current candidate with logging and operation retirement enabled. Log queue drains before each '
+            'memory sample; per-round times include that diagnostic wait and are not latency evidence. '
+            'Direct worker plus real delivery spool; no Host archive task. Replay parity is a separate gate.'}
     (directory / 'summary.json').write_text(json.dumps(result, indent=2) + '\n')
     assert not world_changes, world_changes
     return result
@@ -260,10 +338,21 @@ def main():
     if args.warmup < 3 or args.rounds < 1:
         parser.error('Use at least three warmup rounds and one measured round')
     args.output.mkdir(parents=True, exist_ok=False)
+    source_root = Path(__file__).resolve().parents[2]
+    repository = subprocess.run(['git', 'rev-parse', '--show-toplevel'], cwd=source_root,
+        text=True, capture_output=True)
+    is_checkout = repository.returncode == 0 and Path(repository.stdout.strip()).resolve() == source_root
+    revision = (subprocess.check_output(['git', 'describe', '--always', '--dirty'],
+        cwd=source_root, text=True).strip() if is_checkout else None)
     (args.output / 'run.json').write_text(json.dumps({'warmup_rounds': args.warmup,
         'measured_rounds': args.rounds, 'native_seed': 7, 'identities': 'fresh UUIDs',
         'python_hash_seed': os.environ.get('PYTHONHASHSEED'), 'python': sys.version,
         'executable': sys.executable, 'command': sys.argv, 'source': str(Path(__file__).resolve()),
+        'source_revision': revision,
+        'source_provenance': 'working checkout' if is_checkout else 'source copy; snapshot provenance belongs to its creator',
+        'mode': 'candidate', 'logging': 'on', 'retirement': 'worker operation boundary',
+        'game_log_directory': str(GAME_LOG_DIRECTORY),
+        'writer_drain': 'batches.join at startup and before each round memory census; memory diagnostic only',
         'trace': 'one frame; starts after startup; includes clients, host spool and diagnostic harness',
         'collection': 'worker request collection and freeze; no extra per-round collection',
         'timing': 'instrumented diagnostic only; not a latency qualification'}, indent=2) + '\n')
@@ -271,6 +360,9 @@ def main():
     summary = summarize(args.output, args.warmup, elapsed)
     print(json.dumps({key: value for key, value in summary.items()
         if key not in ('world_changes', 'owner_changes')}), flush=True)
+    if (not summary['logging']['complete'] or not summary['retired_indexes_clean']
+            or (args.rounds >= 50 and not summary['memory_gate_passed'])):
+        raise SystemExit(1)
 
 
 if __name__ == '__main__':

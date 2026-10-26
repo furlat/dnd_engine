@@ -166,7 +166,7 @@ def replay_stream(directory: Path) -> dict[str, Any]:
         'controlled': sorted(controlled), 'facts': dict(sorted(counts.items())), 'terminal': True,
         'state_sha256': sha256(state_bytes).hexdigest(), 'transcript_sha256': transcript.hexdigest(),
         'combat_log_text_sha256': logs.hexdigest(),
-        'catalog_entries': len(state.content), 'standalone_log_entries': len(state.combat_log_appends),
+        'catalog_entries': len(state.content), 'standalone_log_entries': state.next_log_index,
         'actors': [{'uuid': str(actor.uuid), 'name': actor.name, 'controlled': str(actor.uuid) in controlled,
             'normal_hp': actor.normal_hp, 'maximum_hp': actor.maximum_hp, 'life_state': actor.life_state.value,
             'present': actor.present, 'position': actor.last_visual_position, 'faction': actor.faction}

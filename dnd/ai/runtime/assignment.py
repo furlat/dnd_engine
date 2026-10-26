@@ -1,372 +1,116 @@
-"""Lifecycle and execution ownership for one native AI side assignment."""
-
-from __future__ import annotations
+"""One AI side's policy, bounded turn memory and authoritative feedback."""
 
 from collections import deque
-from typing import Final
 from uuid import UUID
 
-from dnd.ai.contracts.control import (
-    DecisionEpochReason,
-)
-from dnd.ai.contracts.decision import PolicyIntent
-from dnd.ai.contracts.observation import SubjectiveWorldState
-from dnd.ai.feedback import (
-    NativeAIDecisionFeedback,
-    NativeAIDecisionOutcome,
-)
-from dnd.ai.instrumentation import (
-    AIExecutionPhase,
-    AIInstrumentation,
-    AIInstrumentationContext,
-)
-from dnd.ai.policies.basic import CanonicalPolicyRegistry
-from dnd.ai.registry import BoundPolicy
+from dnd.ai.feedback import NativeAIDecisionFeedback, NativeAIDecisionOutcome
+from dnd.ai.instrumentation import AIExecutionPhase, AIInstrumentation, AIInstrumentationContext
+from dnd.ai.registry import PolicyRegistry
 from dnd.ai.runner import InstrumentedPolicyRunner
-from dnd.ai.runtime.execution import (
-    AIDecisionValidationError,
-    resolve_policy_intent,
-)
 from dnd.ai.runtime.assignment_lifecycle import (
-    AIAssignmentState,
-    AIDecisionBudget,
-    DEFAULT_MAXIMUM_CONSECUTIVE_CANCELED_ACTIONS,
+    AIAssignmentState, AIDecisionBudget, DEFAULT_MAXIMUM_CONSECUTIVE_CANCELED_ACTIONS,
     DEFAULT_MAXIMUM_DECISIONS_PER_TURN,
-    assignment_turn_key,
-    validate_assignment_ownership,
 )
-from dnd.ai.runtime.knowledge_system import (
-    AIKnowledgeSystem,
-    close_assignment_knowledge,
-    open_assignment_knowledge,
-)
-from dnd.ai.runtime.state_projection import (
-    AIDecisionState,
-    SubjectiveAIStateProjector,
-)
-from dnd.controller import ControllerStepResult, TurnContext
-from dnd.entity import Entity
+from dnd.ai.seat_policy import SeatDecisionInput, selection_key
+from dnd.player.commands import ActionSelection
+from dnd.player.facts import PlayerState
 
 
-DEFAULT_FEEDBACK_RETENTION: Final = 128
+DEFAULT_FEEDBACK_RETENTION = 128
 
 
 class NativeAIAssignment:
-    """Own one fresh policy, memory, projector, and bounded decision loop."""
+    """Policy execution only; the session supplies the seat's actual facts and menu."""
 
-    def __init__(
-        self,
-        *,
-        game_id: str,
-        assignment_id: str,
-        controlled_entity_uuids: tuple[UUID, ...],
-        policy_id: str,
-        registry: CanonicalPolicyRegistry,
-        instrumentation: AIInstrumentation,
-        knowledge: AIKnowledgeSystem,
-        knowledge_key: UUID,
-        maximum_decisions_per_turn: int | None = None,
-        maximum_consecutive_canceled_actions: int = (
-            DEFAULT_MAXIMUM_CONSECUTIVE_CANCELED_ACTIONS
-        ),
-        feedback_retention: int = DEFAULT_FEEDBACK_RETENTION,
-    ) -> None:
-        if not game_id:
-            raise ValueError("game_id must not be empty")
-        if not assignment_id:
-            raise ValueError("assignment_id must not be empty")
-        if not controlled_entity_uuids:
-            raise ValueError("native AI assignment must control at least one entity")
-        if len(controlled_entity_uuids) != len(set(controlled_entity_uuids)):
-            raise ValueError("controlled_entity_uuids contains duplicates")
-        maximum = (
-            DEFAULT_MAXIMUM_DECISIONS_PER_TURN
-            if maximum_decisions_per_turn is None
-            else maximum_decisions_per_turn
-        )
-        if feedback_retention < 1:
-            raise ValueError("feedback_retention must be positive")
-
+    def __init__(self, *, game_id: str, assignment_id: str, source_entity_uuid: UUID,
+                 policy_id: str, registry: PolicyRegistry[SeatDecisionInput, ActionSelection | None],
+                 instrumentation: AIInstrumentation, maximum_decisions_per_turn: int | None = None,
+                 maximum_consecutive_canceled_actions: int = DEFAULT_MAXIMUM_CONSECUTIVE_CANCELED_ACTIONS,
+                 feedback_retention: int = DEFAULT_FEEDBACK_RETENTION):
         self.game_id = game_id
         self.assignment_id = assignment_id
-        self.controlled_entity_uuids = tuple(
-            sorted(controlled_entity_uuids, key=str)
-        )
-        self.policy_id = policy_id
-        self.maximum_decisions_per_turn = maximum
-        self.maximum_consecutive_canceled_actions = (
-            maximum_consecutive_canceled_actions
-        )
         self._instrumentation = instrumentation
-        self._knowledge = knowledge
-        self._knowledge_key = knowledge_key
         self._state = AIAssignmentState.CREATED
         self._budget = AIDecisionBudget(
-            maximum_decisions_per_turn=maximum,
-            maximum_consecutive_canceled_actions=(
-                maximum_consecutive_canceled_actions
-            ),
-        )
-        self._feedback: deque[NativeAIDecisionFeedback] = deque(
-            maxlen=feedback_retention
-        )
-
-        descriptor = registry.require_descriptor(policy_id)
-        initialization_context = AIInstrumentationContext(
-            game_id=game_id,
-            assignment_id=assignment_id,
-            actor_uuid=str(self.controlled_entity_uuids[0]),
-            decision_id="assignment-initialization",
-            policy=descriptor,
-        )
-        with instrumentation.measure(
-            context=initialization_context,
-            phase=AIExecutionPhase.ASSIGNMENT_INITIALIZATION,
-        ):
-            self._binding: BoundPolicy[
-                SubjectiveWorldState,
-                PolicyIntent,
-            ] = registry.create_binding(
-                policy_id,
-                instrumentation=instrumentation,
-                instrumentation_context=initialization_context,
-            )
-            self._projector = SubjectiveAIStateProjector(
-                assignment_id=assignment_id,
-                controlled_entity_uuids=self.controlled_entity_uuids,
-                knowledge=knowledge,
-                knowledge_key=knowledge_key,
-            )
-            self._runner: InstrumentedPolicyRunner[
-                SubjectiveWorldState,
-                PolicyIntent,
-            ] = InstrumentedPolicyRunner(instrumentation)
+            maximum_decisions_per_turn or DEFAULT_MAXIMUM_DECISIONS_PER_TURN,
+            maximum_consecutive_canceled_actions)
+        self._feedback = deque(maxlen=feedback_retention)
+        self._context = AIInstrumentationContext(game_id=game_id, assignment_id=assignment_id,
+            actor_uuid=str(source_entity_uuid), decision_id='assignment-initialization',
+            policy=registry.require_descriptor(policy_id))
+        with instrumentation.measure(context=self._context, phase=AIExecutionPhase.ASSIGNMENT_INITIALIZATION):
+            self._binding = registry.create_binding(policy_id, instrumentation=instrumentation,
+                instrumentation_context=self._context)
+        self._runner = InstrumentedPolicyRunner(instrumentation)
+        self._row_id: str | None = None
+        self._epoch_id: str | None = None
+        self._limited = False
 
     @property
-    def state(self) -> AIAssignmentState:
-        """Return the explicit assignment lifecycle state."""
+    def state(self):
         return self._state
 
     @property
-    def world(self) -> SubjectiveWorldState | None:
-        """Return the latest retained subjective state."""
-        return self._projector.world
-
-    @property
     def feedback(self) -> tuple[NativeAIDecisionFeedback, ...]:
-        """Return a stable bounded decision-feedback snapshot."""
         return tuple(self._feedback)
 
     @property
-    def policy_binding(
-        self,
-    ) -> BoundPolicy[SubjectiveWorldState, PolicyIntent]:
-        """Expose assignment-owned policy/memory identity for diagnostics."""
+    def policy_binding(self):
         return self._binding
 
-    def start(self, entities: list[Entity]) -> None:
-        """Start once after exact encounter ownership has been established; its knowledge opens here."""
+    def start(self) -> None:
         if self._state is AIAssignmentState.CLOSED:
-            raise RuntimeError("native AI assignment is closed")
-        validate_assignment_ownership(self.controlled_entity_uuids, entities)
-        if self._state is AIAssignmentState.CREATED:
-            open_assignment_knowledge(self._knowledge, self._knowledge_key, self.controlled_entity_uuids)
+            raise RuntimeError('Native AI assignment is closed')
         self._state = AIAssignmentState.STARTED
 
     def close(self) -> None:
-        """Close idempotently and time teardown outside custom policy code."""
         if self._state is AIAssignmentState.CLOSED:
             return
-        context = AIInstrumentationContext(
-            game_id=self.game_id,
-            assignment_id=self.assignment_id,
-            actor_uuid=str(self.controlled_entity_uuids[0]),
-            decision_id="assignment-teardown",
-            policy=self._binding.descriptor,
-        )
-        with self._instrumentation.measure(
-            context=context,
-            phase=AIExecutionPhase.ASSIGNMENT_TEARDOWN,
-        ):
+        with self._instrumentation.measure(context=self._context, phase=AIExecutionPhase.ASSIGNMENT_TEARDOWN):
             self._state = AIAssignmentState.CLOSED
             self._budget.close_turn()
-            close_assignment_knowledge(self._knowledge, self._knowledge_key)
 
-    def execute_next_action(
-        self,
-        entity: Entity,
-        context: TurnContext,
-    ) -> ControllerStepResult:
-        """Project, decide, validate, dispatch, and reduce one policy decision."""
-        if self._state is AIAssignmentState.CREATED:
-            raise RuntimeError("native AI assignment has not started")
-        if self._state is AIAssignmentState.CLOSED:
-            return ControllerStepResult(end_turn=True)
-        if entity.uuid not in self.controlled_entity_uuids:
-            raise ValueError("actor is not owned by this native AI assignment")
+    def begin_decision(self, state: PlayerState) -> AIInstrumentationContext:
+        """Reserve one decision before timing the shared menu and Preview calls."""
+        if self._state is not AIAssignmentState.STARTED:
+            raise RuntimeError('Native AI assignment is not started')
+        actor = state.current_actor_uuid
+        if actor is None or not state.viewing_audience.controls(actor):
+            raise ValueError('AI seat does not own this disclosed turn')
+        self._budget.reset_for_turn((str(actor), state.current_turn_execution_id
+            or (state.round_number, 0)))
+        self._limited = self._budget.limit_reached
+        sequence = self._budget.next_sequence() if self._limited else self._budget.begin_decision()
+        self._context = AIInstrumentationContext(game_id=self.game_id, assignment_id=self.assignment_id,
+            actor_uuid=str(actor), decision_id=f'{self.assignment_id}:{sequence}', policy=self._binding.descriptor)
+        self._epoch_id = None
+        self._row_id = None
+        return self._context
 
-        self._budget.reset_for_turn(assignment_turn_key(entity, context))
-        if self._budget.limit_reached:
-            self._record_limit_feedback(entity)
-            return ControllerStepResult(end_turn=True)
+    def decide(self, value: SeatDecisionInput) -> ActionSelection | None:
+        self._epoch_id = str(value.choices.discovery_generation)
+        if self._limited:
+            return None
+        with self._instrumentation.measure(context=self._context, phase=AIExecutionPhase.MEMORY_REDUCTION):
+            self._binding.reduce_state(value)
+        decision = self._runner.decide(binding=self._binding, state=value, context=self._context)
+        if decision is not None:
+            self._row_id = selection_key(value.choices, decision)
+        return decision
 
-        decision_sequence = self._budget.begin_decision()
-        instrumentation_context = AIInstrumentationContext(
-            game_id=self.game_id,
-            assignment_id=self.assignment_id,
-            actor_uuid=str(entity.uuid),
-            decision_id=f"{self.assignment_id}:{decision_sequence}",
-            policy=self._binding.descriptor,
-        )
-        try:
-            with self._instrumentation.measure(
-                context=instrumentation_context,
-                phase=AIExecutionPhase.DECISION_TOTAL,
-            ):
-                return self._execute_instrumented(
-                    entity=entity,
-                    turn_context=context,
-                    instrumentation_context=instrumentation_context,
-                )
-        except Exception as error:
-            outcome = (
-                NativeAIDecisionOutcome.REJECTED
-                if isinstance(error, AIDecisionValidationError)
-                else NativeAIDecisionOutcome.FAILED
-            )
-            self._instrumentation.emit_event(
-                context=instrumentation_context,
-                event="native_ai_decision_failed",
-                attributes={"error_type": type(error).__name__},
-            )
-            self._reduce_feedback(
-                NativeAIDecisionFeedback(
-                    decision_id=instrumentation_context.decision_id,
-                    actor_uuid=str(entity.uuid),
-                    epoch_id=(
-                        self._projector.world.current_epoch.epoch_id
-                        if self._projector.world is not None
-                        and self._projector.world.current_epoch is not None
-                        else None
-                    ),
-                    row_id=(
-                        error.row_id
-                        if isinstance(error, AIDecisionValidationError)
-                        else None
-                    ),
-                    outcome=outcome,
-                    error_type=type(error).__name__,
-                    error_message=str(error),
-                ),
-                instrumentation_context,
-            )
-            return ControllerStepResult(end_turn=True)
-
-    def _execute_instrumented(
-        self,
-        *,
-        entity: Entity,
-        turn_context: TurnContext,
-        instrumentation_context: AIInstrumentationContext,
-    ) -> ControllerStepResult:
-        with self._instrumentation.measure(
-            context=instrumentation_context,
-            phase=AIExecutionPhase.STATE_PROJECTION,
-        ):
-            decision_state = self._projector.project_decision(
-                entity,
-                turn_context,
-                reason=(
-                    DecisionEpochReason.TURN_START
-                    if self._budget.turn_decisions == 1
-                    else DecisionEpochReason.ACTION_COMPLETED
-                ),
-            )
-        with self._instrumentation.measure(
-            context=instrumentation_context,
-            phase=AIExecutionPhase.MEMORY_REDUCTION,
-        ):
-            self._reduce_pre_decision_memory(decision_state)
-
-        decision = self._runner.decide(
-            binding=self._binding,
-            state=decision_state.world,
-            context=instrumentation_context,
-        )
-        resolution = resolve_policy_intent(
-            entity=entity,
-            turn_context=turn_context,
-            state=decision_state,
-            intent=decision,
-            instrumentation=self._instrumentation,
-            instrumentation_context=instrumentation_context,
-            project_world=lambda: self._projector.project_world(
-                entity,
-                turn_context,
-            ),
-        )
-        self._reduce_feedback(resolution.feedback, instrumentation_context)
-        if self._budget.record_resolution(
-            action_canceled=resolution.action_canceled,
-        ):
-            return ControllerStepResult(
-                event=resolution.step.event,
-                end_turn=True,
-            )
-        return resolution.step
-
-    def _reduce_pre_decision_memory(
-        self,
-        state: AIDecisionState,
-    ) -> None:
-        """Core reducer seam; policy memory remains assignment-local."""
-        if state.world.current_epoch is None:
-            raise ValueError("projected native AI state has no decision epoch")
-        self._binding.reduce_state(state.world)
-
-    def _reduce_feedback(
-        self,
-        feedback: NativeAIDecisionFeedback,
-        context: AIInstrumentationContext,
-    ) -> None:
-        with self._instrumentation.measure(
-            context=context,
-            phase=AIExecutionPhase.FEEDBACK_REDUCTION,
-        ):
+    def resolve(self, outcome: NativeAIDecisionOutcome, *, event_uuid: UUID | None = None,
+                error: Exception | None = None) -> bool:
+        """Record the shared command's result; return whether its cancellation budget ended the turn."""
+        if self._limited:
+            outcome = NativeAIDecisionOutcome.LIMIT_REACHED
+        feedback = NativeAIDecisionFeedback(decision_id=self._context.decision_id,
+            actor_uuid=self._context.actor_uuid, epoch_id=self._epoch_id, row_id=self._row_id,
+            outcome=outcome, event_uuid=str(event_uuid) if event_uuid is not None else None,
+            error_type=type(error).__name__ if error is not None else None,
+            error_message=str(error) if error is not None else None)
+        with self._instrumentation.measure(context=self._context, phase=AIExecutionPhase.FEEDBACK_REDUCTION):
             self._binding.reduce_feedback(feedback)
             self._feedback.append(feedback)
-        self._instrumentation.emit_event(
-            context=context,
-            event="native_ai_decision_resolved",
-            attributes={
-                "outcome": feedback.outcome.value,
-                "row_id": feedback.row_id or "",
-            },
-        )
-
-    def _record_limit_feedback(self, entity: Entity) -> None:
-        decision_id = (
-            f"{self.assignment_id}:{self._budget.next_sequence()}"
-        )
-        context = AIInstrumentationContext(
-            game_id=self.game_id,
-            assignment_id=self.assignment_id,
-            actor_uuid=str(entity.uuid),
-            decision_id=decision_id,
-            policy=self._binding.descriptor,
-        )
-        self._reduce_feedback(
-            NativeAIDecisionFeedback(
-                decision_id=decision_id,
-                actor_uuid=str(entity.uuid),
-                epoch_id=(
-                    self._projector.world.current_epoch.epoch_id
-                    if self._projector.world is not None
-                    and self._projector.world.current_epoch is not None
-                    else None
-                ),
-                row_id=None,
-                outcome=NativeAIDecisionOutcome.LIMIT_REACHED,
-            ),
-            context,
-        )
+        self._instrumentation.emit_event(context=self._context, event='native_ai_decision_resolved',
+            attributes={'outcome': outcome.value, 'row_id': self._row_id or ''})
+        return self._budget.record_resolution(action_canceled=outcome is NativeAIDecisionOutcome.CANCELED)

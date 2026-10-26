@@ -4,8 +4,9 @@ For the current memory and game-log work, follow the
 [revised plan](agent_docs/plans/MEMORY_AND_GAME_LOG_PLAN_2026-10-26.md).
 Stage 0 was completed on 26 October: `codex/memory-and-game-log` starts at the
 trusted `f065ed5b03`, with a first checkpoint containing documents only.
-Stage 1 measurements are running from an isolated copy of the trusted base.
-Stage 2a shadow AI seats are under validation; later stages are not qualified.
+Stage 1 and shadow measurements use isolated source copies; failed baseline samples are being audited.
+Stages 2b–6 have implementation and focused tests; full qualification is in progress.
+Full parity, memory, timing and default-suite qualification remain open.
 No rejected implementation was carried into this branch. The plan records the human's decisions and the remaining decision gates.
 
 The rejected `feature/astra-memorygrowth` work, including its uncommitted

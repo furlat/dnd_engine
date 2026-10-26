@@ -7,8 +7,8 @@ Each actor whose groups changed gets one `ActorSheetEvent` carrying only the cha
 actor's first publication carries all of them.
 
 The publisher's one kept value is `PublishedSheets`: per actor, the sheet its last sheet event
-established, named by that event. It is replaced at the actor's next publication, lives as long as
-the session holding it, and is refused in another event generation or when its event is not stored.
+established. It is replaced at the actor's next publication, lives as long as
+the session holding it, and is refused in another event generation.
 """
 
 from dataclasses import dataclass, field
@@ -27,9 +27,7 @@ UNCHANGED = ActorSheetChange()
 
 @dataclass(frozen=True, slots=True)
 class PublishedSheet:
-    """The sheet an actor's last sheet event established, named by that event."""
-
-    event_uuid: UUID
+    """The current sheet established by the actor's last committed publication."""
     sheet: ActorSheetState
 
 
@@ -94,14 +92,12 @@ def publish_actor_sheets(published: PublishedSheets, game: Game, actor_uuids: tu
         raise RuntimeError("Published sheets belong to an earlier event generation")
     for identity in actor_uuids:
         previous = published.by_actor.get(identity)
-        if previous is not None and EventQueue.get_event_by_uuid(previous.event_uuid) is None:
-            raise RuntimeError("A published sheet names an event this queue does not hold")
         sheet = evaluate_actor_sheet(game.entities[identity])
         change = _whole(sheet) if previous is None else _changed(previous.sheet, sheet)
         if change == UNCHANGED:
             continue
-        event = ActorSheetEvent(source_entity_uuid=identity, change=change, phase=EventPhase.COMPLETION)
-        published.by_actor[identity] = PublishedSheet(event.uuid, sheet)
+        ActorSheetEvent(source_entity_uuid=identity, change=change, phase=EventPhase.COMPLETION)
+        published.by_actor[identity] = PublishedSheet(sheet)
 
 
 def forget_actor_sheet(published: PublishedSheets, actor_uuid: UUID) -> None:

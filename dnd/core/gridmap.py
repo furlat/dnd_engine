@@ -5668,6 +5668,13 @@ class GridMap:
         """Current optical version, retained after an emitter is extinguished."""
         return self._light_source_revisions.get(identity, 0)
 
+    def retire_light_source_revisions(self, held: set[UUID], removals: set[UUID]) -> frozenset[UUID]:
+        """Drop extinct emitter revisions after every observer released its source row."""
+        retired = frozenset((self._light_source_revisions.keys() | removals) - self._light_sources.keys() - held)
+        for identity in retired:
+            self._light_source_revisions.pop(identity, None)
+        return retired
+
     def light_source_rows(self) -> List[Tuple[UUID, Optional[UUID], int, Tuple[Any, ...]]]:
         """Each active emitter's observer-independent descriptor values, with its anchor.
 

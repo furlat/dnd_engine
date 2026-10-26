@@ -111,7 +111,7 @@ class FalseLife(SpellAction):
         if not caster:
             return execution_event.cancel(status_message="Caster not found")
 
-        bonus_value = ModifiableValue(
+        bonus_value = ModifiableValue(use_register=False,
             source_entity_uuid=caster.uuid,
             base=self.get_temp_hp_bonus(),
             name="False Life Bonus"
@@ -1766,6 +1766,7 @@ class HarmEffect(BaseCondition):
         if target is not None and self.modifier_uuid is not None:
             previous_hp = target.get_normal_hp()
             remove_modifier(target.health.max_hit_points_bonus, self.modifier_uuid)
+            NumericalModifier.unregister(self.modifier_uuid)
             self.modifers_uuids.clear()
             self.modifier_uuid = None
             target.health.preserve_normal_hit_points(previous_hp, maximum_hp=target.get_max_hp())
@@ -1897,7 +1898,7 @@ class Harm(SpellAction):
             target_entity_uuid=target.uuid,
             damage_dice=6,
             dice_numbers=14,
-            damage_bonus=parts(ModifiableValue(
+            damage_bonus=parts(ModifiableValue(use_register=False,
                 source_entity_uuid=caster.uuid,
                 base=0,
                 name="Harm Damage",

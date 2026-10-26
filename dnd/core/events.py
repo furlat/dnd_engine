@@ -1370,6 +1370,7 @@ class EventQueue:
     _events_by_source: Dict[UUID, List[Event]] = defaultdict(list)
     _events_by_target: Dict[UUID, List[Event]] = defaultdict(list)
     _all_events: List[Event] = []
+    _retained_start: int = 0
     _generation_uuid: UUID = uuid4()
     _active_turn_execution_id: Optional[UUID] = None
 
@@ -1625,7 +1626,6 @@ class EventQueue:
     def _run_handler(cls, handler: BaseHandler, event: Event) -> Optional[Event]:
         """Run one handler now and publish passive effect evidence."""
         before_cursor = cls.event_cursor()
-        before_event_index = len(cls._all_events)
         with runtime_behavior_provider(handler.behavior_binding):
             result = handler(event)
         emitted_event_count = cls.event_cursor() - before_cursor
@@ -1675,7 +1675,7 @@ class EventQueue:
             presented = result if result is not None else event
             emitted_lineages = tuple(dict.fromkeys(
                 emitted.lineage_uuid
-                for emitted in cls._all_events[before_event_index:]
+                for _, emitted in cls.iter_events_since(before_cursor)
             ))
             presentations = (
                 *cls._dispatched_presentations.get(presented.uuid, presented.effective_handler_presentations),
@@ -1952,7 +1952,95 @@ class EventQueue:
     @classmethod
     def event_cursor(cls) -> int:
         """Return the raw append cursor for the event stream."""
-        return len(cls._all_events)
+        return cls._retained_start + len(cls._all_events)
+
+    @classmethod
+    def retained_start(cls) -> int:
+        """The first source index still owned by the native queue."""
+        return cls._retained_start
+
+    @classmethod
+    def unfinished_lineages(cls) -> Tuple[Tuple[UUID, int], ...]:
+        """Unfinished retained lineages and their first source indexes, for diagnostics."""
+        return tuple((identity, cls._event_indexes_by_uuid[versions[0].uuid])
+            for identity, versions in cls._events_by_lineage.items()
+            if versions[-1].phase not in (EventPhase.COMPLETION, EventPhase.CANCEL))
+
+    @classmethod
+    def retirement_limit(cls, before: int) -> int:
+        """Clamp a prefix boundary to whole, completed causal components.
+
+        Each lineage and each retained parent/child edge spans an interval.
+        Overlapping intervals cannot be split by a prefix deletion. Unfinished
+        lineages pin their component until they reach a terminal phase.
+        """
+        if not cls._retained_start <= before <= cls.event_cursor():
+            raise ValueError("Retirement cursor is outside retained history")
+        starts = {identity: cls._event_indexes_by_uuid[versions[0].uuid]
+            for identity, versions in cls._events_by_lineage.items()}
+        ends = {identity: cls._event_indexes_by_uuid[versions[-1].uuid] + 1
+            for identity, versions in cls._events_by_lineage.items()}
+        floor = min((index for _, index in cls.unfinished_lineages()), default=before)
+        floor = min(before, floor)
+        intervals = [(starts[identity], end) for identity, end in ends.items()]
+        for event in cls._all_events:
+            parent = event.parent_lineage
+            if parent is None and event.parent_event in cls._events_by_uuid:
+                parent = cls._events_by_uuid[event.parent_event].lineage_uuid
+            if parent in starts:
+                intervals.append((min(starts[parent], starts[event.lineage_uuid]),
+                    max(ends[parent], ends[event.lineage_uuid])))
+        left = right = cls._retained_start
+        for start, end in sorted(intervals):
+            if start < right:
+                right = max(right, end)
+            else:
+                if left < floor < right:
+                    return left
+                left, right = start, end
+        return left if left < floor < right else floor
+
+    @classmethod
+    def retire_before(cls, before: int) -> int:
+        """Release one settled prefix from every queue index; return its new start.
+
+        The caller owns capture and recording admission. This primitive additionally
+        refuses active native work and never cuts an unfinished causal component.
+        """
+        if (cls._event_batch_depth.get() or cls._pending_event_batch.get()
+                or cls._open_group.get() is not None or cls._preflight_depth.get()
+                or cls._pre_completion_running):
+            raise RuntimeError("Event history retirement requires a settled operation")
+        floor = cls.retirement_limit(before)
+        count = floor - cls._retained_start
+        if not count:
+            return floor
+        retired = cls._all_events[:count]
+        touched = (
+            (cls._events_by_lineage, {event.lineage_uuid for event in retired}),
+            (cls._events_by_type, {event.event_type for event in retired}),
+            (cls._events_by_phase, {event.phase for event in retired}),
+            (cls._events_by_source, {event.source_entity_uuid for event in retired}),
+            (cls._events_by_target, {event.target_entity_uuid for event in retired if event.target_entity_uuid}),
+        )
+        for index, keys in touched:
+            for key in keys:
+                rows = index[key]
+                rows[:] = [event for event in rows if cls._event_indexes_by_uuid[event.uuid] >= floor]
+                if not rows:
+                    del index[key]
+        for identity, children in tuple(cls._lineage_children.items()):
+            children[:] = [child for child in children if cls._event_indexes_by_uuid[child] >= floor]
+            if not children or identity not in cls._events_by_lineage:
+                del cls._lineage_children[identity]
+        for event in retired:
+            cls._events_by_uuid.pop(event.uuid)
+            cls._event_indexes_by_uuid.pop(event.uuid)
+            cls._dispatched_presentations.pop(event.uuid, None)
+        del cls._all_events[:count]
+        cls._retained_start = floor
+        cls._contained_grants.clear()
+        return floor
 
     @classmethod
     def generation_id(cls) -> UUID:
@@ -1966,10 +2054,11 @@ class EventQueue:
 
     @classmethod
     def iter_events_since(cls, since: int) -> Iterator[Tuple[int, 'Event']]:
-        """Yield raw events with their zero-based event-stream indexes."""
-        start = max(0, since)
-        for index in range(start, len(cls._all_events)):
-            yield index, cls._all_events[index]
+        """Yield the retained tail at absolute stream indexes, without copying it."""
+        if since < cls._retained_start:
+            raise ValueError(f"Event cursor {since} precedes retained history {cls._retained_start}")
+        for offset in range(since - cls._retained_start, len(cls._all_events)):
+            yield cls._retained_start + offset, cls._all_events[offset]
 
     @classmethod
     def get_event_index(cls, event_uuid: UUID) -> Optional[int]:
@@ -2495,7 +2584,7 @@ class EventQueue:
         if event.target_entity_uuid:
             cls._events_by_target[event.target_entity_uuid].append(event)
 
-        cls._event_indexes_by_uuid[event.uuid] = len(cls._all_events)
+        cls._event_indexes_by_uuid[event.uuid] = cls.event_cursor()
         cls._all_events.append(event)
         pending_batch = cls._pending_event_batch.get()
         if pending_batch is not None:
@@ -2932,6 +3021,7 @@ class EventQueue:
         """Clear all event, handler, and callback registries."""
         cls._generation_uuid = uuid4()
         cls._all_events.clear()
+        cls._retained_start = 0
         cls._events_by_uuid.clear()
         cls._event_indexes_by_uuid.clear()
         cls._events_by_type.clear()
@@ -2977,7 +3067,7 @@ class EventQueue:
     @classmethod
     def get_events_chronological(cls, start_time: Optional[datetime] = None,
                                end_time: Optional[datetime] = None) -> List[Event]:
-        """Return events in chronological order, optionally within a time range.
+        """Return retained events in chronological order, optionally within a time range.
 
         Args:
             start_time: Optional inclusive lower timestamp bound.
@@ -3002,7 +3092,7 @@ class EventQueue:
 
     @classmethod
     def get_event_history(cls, event_uuid: UUID) -> List[Event]:
-        """Return all stored versions in the lineage containing `event_uuid`.
+        """Return retained versions in the lineage containing `event_uuid`.
 
         Args:
             event_uuid: UUID of any event version in the lineage.
@@ -3019,22 +3109,22 @@ class EventQueue:
 
     @classmethod
     def get_events_by_type(cls, event_type: EventType) -> List[Event]:
-        """Return all events indexed under an event type."""
+        """Return retained events indexed under an event type."""
         return cls._events_by_type.get(event_type, [])
 
     @classmethod
     def get_events_by_phase(cls, event_phase: EventPhase) -> List[Event]:
-        """Return all events indexed under an event phase."""
+        """Return retained events indexed under an event phase."""
         return cls._events_by_phase.get(event_phase, [])
 
     @classmethod
     def get_events_by_source(cls, source_entity_uuid: UUID) -> List[Event]:
-        """Return all events indexed under a source entity UUID."""
+        """Return retained events indexed under a source entity UUID."""
         return cls._events_by_source.get(source_entity_uuid, [])
 
     @classmethod
     def get_events_by_target(cls, target_entity_uuid: UUID) -> List[Event]:
-        """Return all events indexed under a target entity UUID."""
+        """Return retained events indexed under a target entity UUID."""
         return cls._events_by_target.get(target_entity_uuid, [])
 
     @classmethod
@@ -4828,6 +4918,7 @@ class Range(BaseModel):
 
 class Damage(BaseObject):
     """Damage dice specification plus damage type."""
+    use_register: bool = False
     attack_magical: bool | None = None
     effect_origin: EffectOrigin | None = None
 
@@ -4877,6 +4968,7 @@ class Damage(BaseObject):
 
 class Healing(BaseObject):
     """Healing specification — analogous to Damage but for healing rolls."""
+    use_register: bool = False
     name: str = Field(default="Healing", description="Name of the healing")
     healing_dice: Literal[4, 6, 8, 10, 12, 20] = Field(
         description="Number of sides on the healing dice (e.g., 8 for d8)"

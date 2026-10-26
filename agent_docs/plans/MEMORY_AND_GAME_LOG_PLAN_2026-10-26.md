@@ -1,8 +1,10 @@
 # One view for everyone, memory that does not grow, and the game on disk
 
 Date: 2026-10-26.
-Status: stage 0 complete. Stage 1 baselines and stage 2a shadow validation are in progress.
-Later stages are not qualified. Baseline processes use an isolated trusted-base copy, so preparatory work cannot alter their source.
+Status: stage 0 complete. Baseline and shadow measurements are being completed and audited.
+Stages 2b–6 have implementation and focused behavior evidence; full qualification is in progress.
+Later stages are not qualified: full parity, memory, timing and default-suite gates remain open.
+Baseline processes use an isolated trusted-base copy, so implementation cannot alter their production source.
 - The second revision followed the anti-slop and anti-OOP reviews.
 - The third revision (26 Oct) closes the five gaps from Codex's review in the simplest form that works:
   - the AI folds its updates immediately;
@@ -423,3 +425,66 @@ Still open:
 - No host-restart resume.
 - No snapshot/resume of live games.
 - No new rules beyond decisions 1–4.
+
+
+## Implementation evidence in progress (26 October)
+
+The preserved baseline source is `.runtime/memory-game-log/trusted-base` (production from
+`f065ed5b03`); shadow measurements use the separate `ebb6f90d9e` snapshot. Tool-only baseline
+repairs and original errors are recorded in `.runtime/memory-game-log/baseline-harness-fixes.json`.
+The 342-sample remaining Gallery matrix had three failed samples, including a native anchored-zone
+failure. A failed sample supplies no passing timing evidence. Baseline/shadow retries run serially.
+
+Implemented, with qualification still pending:
+
+- AI turns capture their start before deciding; policy inputs are the seat state, Choices and the
+  approved Preview calls. Commands use the same session admission/execution. The old knowledge,
+  epoch/observation and movement-guard paths are deleted. Existing policy/registry/instrumentation
+  behavior and mixed native test coverage were retained or ported. Shared command admission accepts
+  ordered multi-target custom-policy selections; feedback naming cannot reject them.
+- Ordinary summons share caster control. An orphan opens from current recorded facts and fresh
+  perception, with its own hostile faction. Veto/departure paths release it. The dedicated test now
+  proves this after the original cast has left native history.
+- Temporary native owners are released precisely; Dice/DiceRoll no longer have registries. The
+  related selected suite passed 410 tests. Independent code reviews do not qualify timing or every
+  constructor through runtime evidence.
+- Queue indexes use absolute retained cursors; retirement follows capture and log handoff. The
+  native encounter's top-level combat-log list also required a retained-start counter and retirement:
+  it otherwise kept each round despite the bounded client fold. Its existing range readers retain
+  absolute indexes and reject retired reads.
+- The spool retains counts/bytes and streams forward after one reconnect scan. Selected transport
+  and spool cases passed 34 tests across the initial run and targeted retries; six focused cases
+  passed again after publication ordering was corrected. Finished external spools are copied off-thread
+  to the permanent game directory; copy completeness is explicit and original expiry is unchanged.
+- Objective log detachment runs before retirement; the bounded writer performs JSON/compression/I/O.
+  It records operation boundaries, all objective logs, standalone-log cursors, catalog and seat metadata,
+  plus native versions and their capture-owned facts. Disk/full-queue loss does not stop play. These
+  records are being validated through replay; they are not yet qualified as complete across all cases.
+
+Focused retirement comparisons with logging on matched native events/logs, AI updates, actor/condition
+state and external packet bytes for summon retirement and an AI turn. Artifacts are under
+`.runtime/memory-game-log/stage4-parity`. The condition-specific tests include delayed fireball,
+Spare the Dying, Multiattack and a trap with their original event history removed.
+
+The first broad default-suite run was interrupted after 1,786 passing tests and 19 expected failures
+because its one failure exposed duplicate actor-fact production in log detachment. That duplication
+has been removed: the logger receives the capture checkpoint's latest bounded fact batch. This is
+not a passing default-suite result; the complete suite must run again after integration settles.
+
+No timing regression has been waived. No client, SDK or protocol file has been changed or pushed.
+
+Stage 6 now passes live-versus-replayed seat state and game-summary checks with native registries
+cleared, including a hostile orphan initialized after its cast history has retired. Capture and replay
+read the same plain history record. Child-index membership is recorded explicitly rather than inferred
+from an old parent; replay prunes its own retained prefix. Summary is an explicit offline whole-log pass.
+The combined focused checks passed 33 tests. Independent review identified and verified fixes for
+end-record validation, orphan initialization packets and causal child-index reconstruction.
+
+The second broad run reached 6,868 passing tests and 19 expected failures, then stopped at 20 failures.
+These include obsolete native-history reads in player tests, which are being ported to recorded evidence
+or evidence captured before retirement. This is not a passing default-suite result.
+
+The shadow-only matrix completed 60 samples. Five metrics exceeded the measured spread; this records
+the cost of running both paths and does not qualify the migrated implementation. The raw results and
+recomputed comparison are under `.runtime/memory-game-log/stage2a-timing`. All original baseline errors
+remain recorded; their unchanged Gallery fixtures passed subsequent reruns.

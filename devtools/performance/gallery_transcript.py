@@ -13,6 +13,10 @@ Identities drawn by the standard action templates added after the E0 baselines (
     PYTHONHASHSEED=0 PYTHONPATH=<tree> python devtools/performance/gallery_transcript.py record <tree> <out.json> \
         --case fireball --mode ordinary --name <stem> [--seats faction|character|batch:N]
 
+Set GALLERY_RETIREMENT=off or on for the memory plan's retained-history comparison;
+use a separate DND_GAME_LOG_DIRECTORY per run. These transcripts also retain AI
+updates and actor/condition snapshots and are never timing or memory evidence.
+
 Every argument after the output path goes to the tree's own `gallery_crowd.py`, including its seat layout
 (`--seats`, default `faction`): record both trees of a comparison with the same layout. With `--oracle DIR` the
 recording is also the oracle run whose O3 views later runs compare against: its identities repeat across runs. A tree whose harness
@@ -135,10 +139,47 @@ def record(tree: Path, out: Path) -> None:
 
     operations = []
     published = []
+    captured_events = []
+    captured_logs = []
+    ai_updates = []
+    capture_start = None
+    actor_state = {}
+    log_read_cursor = 0
+    retirement = os.environ.get('GALLERY_RETIREMENT', 'on')
+    if retirement not in ('on', 'off'):
+        raise ValueError('GALLERY_RETIREMENT must be on or off')
+    if retirement == 'off':
+        gallery.worker.retire_settled_history = lambda *args, **kwargs: None
     capture = gallery.application.capture_application_operation
 
+    reduce_ai = gallery.application.reduce_operation
+
+    def reduced(state, update):
+        ai_updates.append(update.model_dump_json())
+        return reduce_ai(state, update)
+
+    gallery.application.reduce_operation = reduced
+
     def captured(*args, **kwargs):
+        nonlocal log_read_cursor
+        # Freeze native evidence while its owning queue indexes still exist.
+        # This diagnostic transcript can grow; it is never a timing/memory lane.
+        if capture_start is not None:
+            captured_events.extend(dump_event(event) for _, event in EventQueue.iter_events_since(
+                max(capture_start, args[1].start_cursor)))
+            encounter = next(iter(args[0].values())).native_session.encounter
+            captured_logs.extend(entry.model_dump(mode='json') for entry in encounter.get_combat_log(
+                requested_generation=EventQueue.generation_id(), since=log_read_cursor))
+            log_read_cursor = encounter.combat_log_cursor
+        if retirement == 'off':
+            kwargs['retire_history'] = False
         updates = capture(*args, **kwargs)
+        owner = next(iter(args[0].values())).native_session
+        actor_state.clear()
+        actor_state.update((str(identity), {'position': actor.position, 'hp': actor.get_normal_hp(),
+            'conditions': [condition.snapshot_state().model_dump(mode='json')
+                for condition in actor.active_conditions.values()]})
+            for identity, actor in owner.game.entities.items())
         published.append({str(seat): update.model_dump_json() for seat, update in
                           sorted(updates.items(), key=lambda item: str(item[0]))})
         return updates
@@ -149,9 +190,14 @@ def record(tree: Path, out: Path) -> None:
     run = gallery.Measurement.run
 
     def measured(self, operation):
+        nonlocal capture_start, log_read_cursor
         start = EventQueue.event_cursor()
+        capture_start = start
+        captured_events.clear()
+        captured_logs.clear()
+        ai_updates.clear()
         encounter = Encounter.get_active()
-        log_start = len(encounter.combat_log) if encounter else 0
+        log_read_cursor = encounter.combat_log_cursor if encounter else 0
         published.clear()
         try:
             return run(self, operation)
@@ -159,11 +205,13 @@ def record(tree: Path, out: Path) -> None:
             encounter = Encounter.get_active()
             operations.append({
                 'versions': EventQueue.event_cursor() - start,
-                'events': [dump_event(event) for _, event in EventQueue.iter_events_since(start)],
-                'combat_log': [entry.model_dump(mode='json') for entry in
-                               (encounter.combat_log[log_start:] if encounter else [])],
+                'events': list(captured_events),
+                'ai_updates': list(ai_updates),
+                'actor_state': dict(actor_state),
+                'combat_log': list(captured_logs),
                 'published': list(published),
             })
+            capture_start = None
 
     gallery.Measurement.run = measured
     os.environ['GALLERY_IDENTITIES'] = 'seeded'  # an oracle run's manifest: its identities repeat across recordings

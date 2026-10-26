@@ -9,12 +9,15 @@ from dataclasses import dataclass, field, replace
 from collections import OrderedDict
 from uuid import UUID, uuid4
 
-from dnd.action_dispatch import dispatch_available_action
-from dnd.actions_functional import (get_available_actions, get_extra_position_options, is_free_aim,
+from dnd.action_dispatch import ActionDispatchResult, dispatch_available_action
+from dnd.actions_functional import (get_available_actions, get_extra_position_options, is_free_aim, free_aim_target,
     preview_available_selection, secondary_candidates, selection_admission_error)
 from dnd.ai.runtime.controller import NativeAIController
-from dnd.ai.runtime.knowledge_system import AIKnowledgeSystem, bind_ai_knowledge, unbind_ai_knowledge
-from dnd.ai.runtime.decision_epoch import clear_epoch_value_caches
+from dnd.ai.feedback import NativeAIDecisionOutcome
+from dnd.ai.instrumentation import AIExecutionPhase
+from dnd.ai.policies.basic import BASIC_POLICY_ID
+from dnd.ai.seat_policy import SeatDecisionInput, preview_selections
+from dnd.ai.runtime.action_semantics import clear_action_semantics_cache
 from dnd.content.characters.premades import (
     FIGHTER_PREMADE_ID, SORCERER_PREMADE_ID, create_premade_character,
 )
@@ -24,20 +27,21 @@ from dnd.types.character_progression import PreparedSpellSelection
 from dnd.content.characters.builds import CharacterBuild, create_character, resolve_character_build
 from dnd.content_system.creature_materialization import materialize_creature
 from dnd.content_system.runtime import SERVER_CONTENT_SYSTEM_RUNTIME
-from dnd.controller import CodexController, ControllerExecutionMode, HumanController
+from dnd.controller import CodexController, ControllerExecutionMode, ControllerStepResult, HumanController
 from dnd.core.base_actions import AvailableActionInfo, AvailableActionsResult, AvailableTarget, TargetType
 from dnd.core.equipment_types import EquipmentSlot
 from dnd.blocks.equipment import EquippableItem
 from dnd.actor_sheets import PublishedSheets, forget_actor_sheet, publish_actor_sheets
 from dnd.player.audience import PlayerAudience, SeatAssignment, assign_control
-from dnd.player.commands import CommandRejected
+from dnd.player.commands import ActionSelection, CommandRejected
+from dnd.player.selection import selection_target_pool
 from dnd.player.choices import PlayerChoices, PlayerSelectionPreview
 from dnd.player.choice_projection import project_choices, project_selection_preview
 from dnd.core.combat_log import CombatLogEntry
 from typing import Callable
 from dnd.core.content.encounters import EncounterRecipe, RosterControllerKind
 from dnd.core.content.materialization import CreatureDeploymentRole, CreaturePossessionMode
-from dnd.core.events import ControllerAssignmentChangedEvent, EntityCreatedEvent, Event, EventPhase, EventQueue, EventType
+from dnd.core.events import ControllerAssignmentChangedEvent, Event, EventPhase, EventQueue, EventType
 from dnd.encounter import AdvanceResult, Encounter, EncounterState, TurnState
 from dnd.entity import Entity
 from dnd.game import Game
@@ -84,7 +88,7 @@ class LogCapture:
 
 @dataclass(frozen=True, slots=True)
 class Session:
-    """One native world with external seats and shadow seats for its AI sides."""
+    """One native world with external and AI player seats."""
 
     game: Game
     encounter: Encounter
@@ -92,14 +96,13 @@ class Session:
     # Initial external party only. Current authority is held by seats.
     player_uuids: tuple[UUID, ...]
     ai_controllers: tuple[NativeAIController, ...]
-    births: tuple[EntityCreatedEvent, ...]
-    ai_knowledge: AIKnowledgeSystem
     summoning: SummoningSystem | None = None
     # The sheet publisher's record (dnd/actor_sheets.py), published by `publish_sheets` only.
     sheets: PublishedSheets = field(default_factory=PublishedSheets)
     discovery: DiscoveryCache = field(default_factory=DiscoveryCache)
     seats: dict[str, PlayerAudience] = field(default_factory=dict)
     ai_seats: dict[str, PlayerAudience] = field(default_factory=dict)
+    orphan_controllers: dict[str, NativeAIController] = field(default_factory=dict)
     logs: LogCapture = field(default_factory=LogCapture)
     control_listener: Callable[[Event], None] | None = None
 
@@ -119,6 +122,7 @@ class Operation:
     original_logs: tuple[tuple[int, CombatLogEntry], ...] = ()
     # A cursor includes exactly the native events stored before the log callback.
     original_log_cursors: tuple[tuple[int, int], ...] = ()
+    action_result: ActionDispatchResult | None = None
 
 
 def publish_sheets(session: Session) -> None:
@@ -129,7 +133,8 @@ def publish_sheets(session: Session) -> None:
         if identity in session.game.entities)))
 
 
-def _start_session(session: Session) -> Session:
+def _start_session(session: Session,
+                   ai_controller_factory: Callable[..., NativeAIController] = NativeAIController.create) -> Session:
     """Bind the session's log capture and publish its first sheets."""
     for controller in session.ai_controllers:
         controlled = tuple(identity for identity, combatant in session.encounter.combatants.items()
@@ -150,6 +155,15 @@ def _start_session(session: Session) -> Session:
         if not isinstance(event, ControllerAssignmentChangedEvent):
             return
         changed = False
+        # A prepared controller owns no seat until its assignment commits. Canceled
+        # preparations are released by summoning without leaving application state.
+        for seat, controller in tuple(session.orphan_controllers.items()):
+            if (controller.uuid == event.previous_controller_uuid
+                    and controller.source_entity_uuid == event.entity_uuid
+                    and event.controller_uuid != controller.uuid):
+                del session.orphan_controllers[seat]
+                del session.ai_seats[seat]
+                changed = True
         for seats in (session.seats, session.ai_seats):
             for seat, audience in seats.items():
                 updated = assign_control(audience, event.entity_uuid,
@@ -157,6 +171,17 @@ def _start_session(session: Session) -> Session:
                 if updated is not audience:
                     seats[seat] = updated
                     changed = True
+        if (event.execution_mode is ControllerExecutionMode.DEFERRED_AUTONOMOUS
+                and event.new_external_owner_uuid is None
+                and all(controller.uuid != event.controller_uuid for controller in session.ai_controllers)):
+            # Deferred assignments in this composition are made by its AI factory.
+            controller = NativeAIController.get(event.controller_uuid)
+            if controller is None:
+                raise RuntimeError("Committed AI assignment has no controller")
+            seat = controller.assignment_id
+            session.orphan_controllers[seat] = controller
+            session.ai_seats[seat] = PlayerAudience((event.entity_uuid,), (event.entity_uuid,))
+            changed = True
         if changed:
             if not any(audience.controls(event.entity_uuid)
                     for seats in (session.seats, session.ai_seats) for audience in seats.values()):
@@ -165,8 +190,12 @@ def _start_session(session: Session) -> Session:
             discovery.previews.clear()
     EventQueue.add_on_event_callback(control_changed,
         event_types={EventType.CONTROLLER_ASSIGNMENT_CHANGED}, phases={EventPhase.COMPLETION})
+    def spawn_controller(entity: Entity) -> NativeAIController:
+        return ai_controller_factory(source_entity_uuid=entity.uuid, game_id=str(session.encounter.uuid),
+            assignment_id=f"{session.encounter.uuid}:orphan:{entity.uuid}", policy_id=BASIC_POLICY_ID)
+    summoning = bind_summoning(session.game, session.encounter, spawn_controller)
     publish_sheets(session)
-    return replace(session, control_listener=control_changed)
+    return replace(session, control_listener=control_changed, summoning=summoning)
 
 
 def create_session(
@@ -217,21 +246,17 @@ def create_session(
         game.deploy_entity(actor, actor.position)
     Entity.update_all_entities_senses()
     encounter = Encounter(name="Goblin skirmish", source_entity_uuid=uuid4())
-    ai_knowledge = bind_ai_knowledge()
     enemy_controller = NativeAIController.create(
         source_entity_uuid=enemies[0].uuid,
         game_id=str(encounter.uuid), assignment_id=f"{encounter.uuid}:enemies",
-        controlled_entity_uuids=tuple(enemy.uuid for enemy in enemies), knowledge=ai_knowledge,
     )
     for player in players:
         encounter.add_combatant(player, HumanController(source_entity_uuid=player.uuid))
     for enemy in enemies:
         encounter.add_combatant(enemy, enemy_controller)
     encounter.start_encounter()
-    births = tuple(event for _, event in EventQueue.iter_events_since(0)
-                   if isinstance(event, EntityCreatedEvent) and event.entity_uuid in game.entities)
-    return _start_session(Session(game, encounter, battlefield, tuple(player.uuid for player in players), (enemy_controller,), births,
-                   ai_knowledge, bind_summoning(game, encounter, ai_knowledge), seats={"party": PlayerAudience(
+    return _start_session(Session(game, encounter, battlefield, tuple(player.uuid for player in players), (enemy_controller,),
+                   seats={"party": PlayerAudience(
                        tuple(player.uuid for player in players), tuple(player.uuid for player in players))}))
 
 
@@ -240,7 +265,8 @@ def _create_authored_session(encounter_id: str) -> Session:
 
 
 def create_authored_session(recipe: EncounterRecipe, *,
-                            seat_assignments: tuple[SeatAssignment, ...] | None = None) -> Session:
+                            seat_assignments: tuple[SeatAssignment, ...] | None = None,
+                            ai_controller_factory: Callable[..., NativeAIController] = NativeAIController.create) -> Session:
     """Resolve existing member controller overrides, then bind external seats."""
     # Seat admission depends only on authored addresses. Reject it before
     # materialization can publish births, deploy objects or consume dice.
@@ -278,7 +304,7 @@ def create_authored_session(recipe: EncounterRecipe, *,
             raise ValueError("Seat observers must name distinct existing roster members")
         seat_ids.add(seat.seat_id)
         owned.update(addresses)
-    if owned != external_addresses or not seat_ids:
+    if owned != external_addresses or (not seat_ids and not ai_addresses):
         raise ValueError("Every externally driven member requires exactly one seat")
 
     game = Game()
@@ -291,12 +317,11 @@ def create_authored_session(recipe: EncounterRecipe, *,
             for address in (seat.observers if seat.observers is not None else seat.controlled)))
         for seat in assignments}
     controllers = []
-    ai_knowledge = bind_ai_knowledge()
     for (slot_id, policy), addresses in ai_addresses.items():
         actors = [assembled.entities_by_member_address[address] for address in addresses]
-        controller = NativeAIController.create(source_entity_uuid=actors[0].uuid,
+        controller = ai_controller_factory(source_entity_uuid=actors[0].uuid,
             game_id=str(encounter.uuid), assignment_id=f"{encounter.uuid}:{slot_id}:{policy}",
-            controlled_entity_uuids=tuple(actor.uuid for actor in actors), knowledge=ai_knowledge, policy_id=policy)
+            policy_id=policy)
         controllers.append(controller)
         for actor in actors:
             encounter.set_controller_for(actor.uuid, controller)
@@ -306,16 +331,14 @@ def create_authored_session(recipe: EncounterRecipe, *,
             else HumanController(source_entity_uuid=actor.uuid))
         encounter.set_controller_for(actor.uuid, external_controller)
     encounter.start_encounter()
-    births = tuple(event for _, event in EventQueue.iter_events_since(0)
-        if isinstance(event, EntityCreatedEvent) and event.entity_uuid in game.entities)
     return _start_session(Session(game, encounter, assembled.battlefield,
-        tuple(actor.uuid for actor in external.values()), tuple(controllers), births,
-        ai_knowledge, bind_summoning(game, encounter, ai_knowledge), seats=seats))
+        tuple(actor.uuid for actor in external.values()), tuple(controllers), seats=seats), ai_controller_factory)
 
 
 def _current_player(session: Session, actor_uuid: UUID) -> Entity:
     encounter = session.encounter
-    controlled = any(audience.controls(actor_uuid) for audience in session.seats.values())
+    controlled = any(audience.controls(actor_uuid) for seats in (session.seats, session.ai_seats)
+        for audience in seats.values())
     if encounter.state is EncounterState.ENDED and controlled:
         actor = session.game.entities.get(actor_uuid)
         if actor is not None and actor.active_encounter_uuid is None:
@@ -327,8 +350,8 @@ def _current_player(session: Session, actor_uuid: UUID) -> Entity:
             or not controlled
             or actor is None or actor.uuid != actor_uuid
             or controller is None
-            or controller.execution_mode is not ControllerExecutionMode.EXTERNAL):
-        raise CommandRejected("the selected actor does not own the current external turn")
+            or controller.execution_mode not in (ControllerExecutionMode.EXTERNAL, ControllerExecutionMode.DEFERRED_AUTONOMOUS)):
+        raise CommandRejected("the selected actor does not own the current seat turn")
     return actor
 
 
@@ -337,8 +360,10 @@ def _player_choices_for_transport(session: Session, actor_uuid: UUID, *, force_a
     """Worker-owned snapshot, encoded immediately; public callers use rich copies."""
     actor = _current_player(session, actor_uuid)
     cache = session.discovery
-    seat_id = seat_id or next(key for key, audience in session.seats.items() if audience.controls(actor_uuid))
-    if seat_id not in session.seats or not session.seats[seat_id].controls(actor_uuid):
+    seat_id = seat_id or next(key for seats in (session.seats, session.ai_seats)
+        for key, audience in seats.items() if audience.controls(actor_uuid))
+    audience = session.seats.get(seat_id) or session.ai_seats.get(seat_id)
+    if audience is None or not audience.controls(actor_uuid):
         raise CommandRejected("This actor is not controlled by this seat")
     if (cache.compact is not None and cache.compact.entity_uuid == actor_uuid
             and cache.seat_id == seat_id and cache.force_attack == force_attack
@@ -421,6 +446,46 @@ def _retained_row(session: Session, action: AvailableActionInfo) -> AvailableAct
     return cache.original.all_actions[action.discovery_index]
 
 
+def selected_player_action(session: Session, seat: str, actor: UUID, generation: int, selection: ActionSelection):
+    cache = session.discovery
+    choices = cache.original
+    if (cache.seat_id != seat or cache.generation != generation or cache.revision != cache.discovery_revision
+            or cache.cursor != EventQueue.event_cursor() or choices is None or choices.entity_uuid != actor):
+        raise CommandRejected('stale_discovery')
+    if not 0 <= selection.action_index < len(choices.all_actions):
+        raise CommandRejected('invalid_selection')
+    row = choices.all_actions[selection.action_index]
+    if row.position_region is not None and not selection.target_indices:
+        # A free aim: the first position is the aim, validated when previewed or executed.
+        if not selection.extra_target_positions:
+            raise CommandRejected('invalid_selection')
+        return row, (free_aim_target(row, selection.extra_target_positions[0]),), selection.extra_target_positions[1:]
+    pool = {target.index: target for target in selection_target_pool(
+        session.game.entities[actor], row, selection.target_indices)}
+    if any(index < 0 or index not in pool for index in selection.target_indices):
+        raise CommandRejected('invalid_selection')
+    return row, tuple(pool[index] for index in selection.target_indices), selection.extra_target_positions
+
+
+
+def preview_player_choice(session: Session, seat: str, actor: UUID, generation: int,
+                          selection: ActionSelection) -> PlayerSelectionPreview:
+    row, selected, positions = selected_player_action(session, seat, actor, generation, selection)
+    return preview_player_selection(session, actor, row, selected, positions,
+        prefer_safe=selection.prefer_safe, cast_at_level=selection.cast_at_level)
+
+
+def execute_player_choice(session: Session, seat: str, actor: UUID, generation: int,
+                          selection: ActionSelection) -> Operation:
+    row, selected, positions = selected_player_action(session, seat, actor, generation, selection)
+    if not selected or any(target.target_uuid is None for target in selected[1:]):
+        raise CommandRejected('invalid_selection')
+    return execute_player_action(session, actor, row, selected[0],
+        extra_target_uuids=tuple(target.target_uuid for target in selected[1:]),
+        extra_target_positions=positions, prefer_safe=selection.prefer_safe,
+        cast_at_level=selection.cast_at_level)
+
+
 def preview_player_selection(session: Session, actor_uuid: UUID, action: AvailableActionInfo,
                              selected: tuple[AvailableTarget, ...] = (),
                              positions: tuple[tuple[int, int], ...] = (), *,
@@ -472,9 +537,11 @@ def _operation(session: Session, start_cursor: int, boundary: AdvanceResult | No
     end_cursor = EventQueue.event_cursor()
     session.discovery.revision += 1
     session.discovery.previews.clear()
-    roots = tuple(event for index, event in EventQueue.iter_events_since(start_cursor)
-                  if index <= end_cursor and event.parent_lineage is None
-                  and event.phase in (EventPhase.COMPLETION, EventPhase.CANCEL))
+    terminal = {event.lineage_uuid: (index, event)
+        for index, event in EventQueue.iter_events_since(start_cursor)
+        if index <= end_cursor and event.parent_lineage is None
+        and event.phase in (EventPhase.COMPLETION, EventPhase.CANCEL)}
+    roots = tuple(event for _, event in sorted(terminal.values(), key=lambda row: row[0]))
     originals = tuple(session.logs.log_appends)
     session.logs.log_appends.clear()
     log_cursors = tuple(session.logs.log_cursors)
@@ -512,7 +579,7 @@ def execute_player_action(
     if reason is not None:
         raise CommandRejected(reason)
     start = EventQueue.event_cursor()
-    dispatch_available_action(
+    dispatched = dispatch_available_action(
         actor, action_info=original, target=retained,
         extra_target_uuids=tuple(str(identity) for identity in extra_target_uuids),
         extra_target_positions=extra_target_positions,
@@ -520,7 +587,7 @@ def execute_player_action(
         cast_at_level=cast_at_level,
     )
     session.encounter.check_deaths()
-    return _operation(session, start)
+    return replace(_operation(session, start), action_result=dispatched)
 
 
 def player_position_options(
@@ -616,8 +683,59 @@ def end_player_turn(session: Session, actor_uuid: UUID) -> Operation:
 
 def advance_controller(session: Session) -> Operation:
     """Run one engine decision or expose its existing external/end boundary."""
+    encounter = session.encounter
+    controller = encounter.get_current_controller()
+    if (encounter.state is EncounterState.ACTIVE and encounter.turn_state is TurnState.IN_PROGRESS
+            and isinstance(controller, NativeAIController)):
+        return _advance_ai_seat(session, controller)
     start = EventQueue.event_cursor()
-    return _operation(session, start, session.encounter.advance_one_controller_action_boundary())
+    return _operation(session, start, encounter.advance_one_controller_action_boundary())
+
+
+def _advance_ai_seat(session: Session, controller: NativeAIController) -> Operation:
+    """The turn start has already been captured; choose and use the ordinary seat command."""
+    encounter = session.encounter
+    actor = encounter.get_current_entity()
+    assert actor is not None
+    state = controller.seat_state()
+    if (state.current_actor_uuid != actor.uuid
+            or state.current_turn_execution_id != encounter.current_turn_execution_id):
+        raise RuntimeError('Capture the AI turn start before requesting its decision')
+    context = controller.assignment.begin_decision(state)
+    with controller.instrumentation.measure(context=context, phase=AIExecutionPhase.DECISION_TOTAL):
+        with controller.instrumentation.measure(context=context, phase=AIExecutionPhase.STATE_PROJECTION):
+            choices = _player_choices_for_transport(session, actor.uuid, seat_id=controller.assignment_id)
+            previews = {selection: preview_player_choice(session, controller.assignment_id, actor.uuid,
+                choices.discovery_generation, selection) for selection in preview_selections(choices)}
+        start = EventQueue.event_cursor()
+        try:
+            selection = controller.assignment.decide(SeatDecisionInput(state, choices, previews))
+            if selection is None:
+                controller.assignment.resolve(NativeAIDecisionOutcome.END_TURN)
+                return end_player_turn(session, actor.uuid)
+            with controller.instrumentation.measure(context=context, phase=AIExecutionPhase.ACTION_EXECUTION):
+                operation = execute_player_choice(session, controller.assignment_id, actor.uuid,
+                    choices.discovery_generation, selection)
+        except CommandRejected as error:
+            controller.assignment.resolve(NativeAIDecisionOutcome.REJECTED, error=error)
+            return end_player_turn(session, actor.uuid)
+        result = operation.action_result
+        assert result is not None
+        event = result.event
+        canceled = result.canceled
+        ended = controller.assignment.resolve(NativeAIDecisionOutcome.CANCELED if canceled
+            else NativeAIDecisionOutcome.EXECUTED, event_uuid=event.uuid if event is not None else None)
+        if (encounter.state is not EncounterState.ACTIVE or encounter.get_current_entity() is not actor
+                or encounter.turn_state is not TurnState.IN_PROGRESS):
+            return operation
+        boundary = encounter.resolve_deferred_controller_step(entity_uuid=actor.uuid,
+            controller_uuid=controller.uuid, step=ControllerStepResult(event=event, end_turn=ended))
+        if EventQueue.event_cursor() == operation.end_cursor:
+            return replace(operation, boundary=boundary)
+        tail = _operation(session, operation.end_cursor, boundary)
+        return Operation(start, tail.end_cursor, operation.roots + tail.roots, boundary,
+            operation.original_logs + tail.original_logs,
+            operation.original_log_cursors + tail.original_log_cursors, action_result=result)
 
 
 def close_session(session: Session) -> None:
@@ -626,8 +744,7 @@ def close_session(session: Session) -> None:
         EventQueue.remove_on_event_callback(session.control_listener)
     if session.logs.log_listener is not None:
         Encounter.remove_combat_log_listener(session.logs.log_listener)
-    for controller in session.ai_controllers:
+    for controller in (*session.ai_controllers, *session.orphan_controllers.values()):
         controller.close()
     session.game.close()
-    unbind_ai_knowledge(session.ai_knowledge)
-    clear_epoch_value_caches()
+    clear_action_semantics_cache()

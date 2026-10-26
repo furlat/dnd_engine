@@ -82,7 +82,7 @@ from dnd.blocks.equipment import ArmorEquipEvent
 from dnd.blocks.action_economy import ActionEconomyChannelCost
 from dnd.core.equipment_types import UnarmoredAc
 
-from dnd.core.dice import RollType, AttackOutcome, Dice, roll_die_face
+from dnd.core.dice import RollType, AttackOutcome, roll_die_face
 from dnd.core.combat_log import CombatLogEntry, CombatLogEntryType, SpellInterruptionLogData
 from dnd.core.saving_throw_types import DamageSaveContext
 from dnd.entity import Entity, PreparedSpatialReturn
@@ -3022,9 +3022,8 @@ class BeaconOfHopeEffect(BaseCondition):
                 die_count = len(roll.results)
                 original = event.original_roll
                 if isinstance(original.results, list) and len(original.results) > 0:
-                    dice = Dice.get(roll.dice_uuid)
-                    if dice:
-                        max_per_die = dice.value
+                    if roll.die_size is not None:
+                        max_per_die = roll.die_size
                         new_results = [max_per_die] * die_count
                         new_total = sum(new_results) + roll.bonus
                         new_roll = roll.model_copy(update={
@@ -3426,7 +3425,7 @@ class GlyphOfWardingZone(AreaCondition):
                     damage_type=DamageType[self.payload.upper()]
                     damage=Damage(name="Glyph of Warding",source_entity_uuid=caster.uuid,target_entity_uuid=target.uuid,
                         damage_dice=8,dice_numbers=self.dice_count,damage_type=damage_type,effect_origin=self.effect_origin,
-                        damage_bonus=parts(ModifiableValue(source_entity_uuid=caster.uuid,base=0)))
+                        damage_bonus=parts(ModifiableValue(use_register=False, source_entity_uuid=caster.uuid,base=0)))
                     roll=roll_spell_damage(damage, parent_event=event, effect_origin=self.effect_origin, attack_outcome=AttackOutcome.HIT, crit_extra_dice=0)
                     target.receive_damage(roll.total//2 if saved else roll.total,damage_type,caster.uuid,parent_event=event.uuid,
                         damage_save=DamageSaveContext(ability="dexterity", success=saved, success_fraction=0.5),

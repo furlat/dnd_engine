@@ -9,7 +9,6 @@ import sys
 import tracemalloc
 
 from dnd.core.base_object import BaseObject
-from dnd.core.dice import Dice, DiceRoll
 from dnd.core.events import EventQueue
 from dnd.core.gridmap import get_map
 from dnd.core.values import ModifiableValue
@@ -52,6 +51,47 @@ def event_shells():
         'by_category': dict(sizes)}
 
 
+def retired_index_entries():
+    """Count references outside the actual retained list, including dangling keys."""
+    live = {event.uuid: EventQueue.retained_start() + offset
+        for offset, event in enumerate(EventQueue._all_events)}
+    lineages = {event.lineage_uuid for event in EventQueue._all_events}
+    counts = {
+        'uuid': sum(identity not in live for identity in EventQueue._events_by_uuid),
+        'indexes': sum(live.get(identity) != index
+            for identity, index in EventQueue._event_indexes_by_uuid.items()),
+        'missing_uuid': sum(identity not in EventQueue._events_by_uuid for identity in live),
+        'missing_indexes': sum(identity not in EventQueue._event_indexes_by_uuid for identity in live),
+        'presentations': sum(identity not in live for identity in EventQueue._dispatched_presentations),
+        'child_keys': sum(identity not in lineages for identity in EventQueue._lineage_children),
+        'children': sum(identity not in live
+            for rows in EventQueue._lineage_children.values() for identity in rows),
+    }
+    for name, index in (('lineage', EventQueue._events_by_lineage), ('type', EventQueue._events_by_type),
+            ('phase', EventQueue._events_by_phase), ('source', EventQueue._events_by_source),
+            ('target', EventQueue._events_by_target)):
+        counts[name] = sum(event.uuid not in live for rows in index.values() for event in rows)
+    return counts
+
+
+def log_owner(writer):
+    if writer is None:
+        return None
+    with writer.batches.mutex:
+        queued = len(writer.batches.queue)
+        counts = {'queued_batches': queued, 'unfinished_writes': writer.batches.unfinished_tasks,
+            'in_flight_writes': writer.batches.unfinished_tasks - queued,
+            'queued_versions': sum(len(batch.versions) for batch in writer.batches.queue),
+            'queued_objective_logs': sum(len(batch.boundary.objective_logs) for batch in writer.batches.queue),
+            'queue_capacity': writer.batches.maxsize,
+            'queue_container_bytes': sys.getsizeof(writer.batches.queue)}
+    with writer.lock:
+        counts.update(first_lost_batch=writer.first_lost_batch, failure=writer.failure)
+    counts.update(stopping=writer.stopping.is_set(), finished=writer.finished.is_set(),
+        disk_bytes=writer.path.stat().st_size if writer.path.exists() else None)
+    return counts
+
+
 def owner_census(driver, recording=None):
     """Read scalar diagnostics without retaining native objects or snapshots.
 
@@ -88,6 +128,15 @@ def owner_census(driver, recording=None):
         'event_families': dict(Counter(type(event).__name__ for event in EventQueue._all_events)),
         'queue': {
             'source_cursor': EventQueue.event_cursor(),
+            'retained_start': EventQueue.retained_start(),
+            'unfinished_lineages': [
+                {'lineage': str(identity), 'first_index': index,
+                 'last_index': EventQueue.get_event_index(EventQueue._events_by_lineage[identity][-1].uuid),
+                 'event_type': EventQueue._events_by_lineage[identity][-1].event_type.value,
+                 'phase': EventQueue._events_by_lineage[identity][-1].phase.value,
+                 'age_versions': EventQueue.event_cursor() - index}
+                for identity, index in EventQueue.unfinished_lineages()],
+            'retired_index_entries': retired_index_entries(),
             'events': container(EventQueue._all_events),
             'uuid': container(EventQueue._events_by_uuid),
             'indexes': container(EventQueue._event_indexes_by_uuid),
@@ -98,32 +147,43 @@ def owner_census(driver, recording=None):
             'source': list_index(EventQueue._events_by_source),
             'target': list_index(EventQueue._events_by_target),
             'presentations': container(EventQueue._dispatched_presentations),
+            'contained_grants': container(EventQueue._contained_grants),
             'handlers': container(EventQueue._event_handlers),
+            'handler_order': container(EventQueue._event_handler_order),
+            'handler_triggers': list_index(EventQueue._event_handlers_by_trigger),
+            'handler_simple_triggers': list_index(EventQueue._event_handlers_by_simple_trigger),
+            'handler_sources': list_index(EventQueue._event_handlers_by_source_entity_uuid),
             'spatial_handlers': container(EventQueue._spatial_handlers),
+            'spatial_handler_sources': list_index(EventQueue._spatial_handlers_by_source_entity_uuid),
+            'handler_positions': container(EventQueue._handler_positions),
+            'spatial_handler_positions': {
+                'entries': sum(len(positions) for positions in EventQueue._spatial_handlers_by_position.values()),
+                'references': sum(len(rows) for positions in EventQueue._spatial_handlers_by_position.values()
+                    for rows in positions.values())},
         },
         'registries': {'objects': registry(BaseObject._registry),
-            'values': registry(ModifiableValue._registry),
-            'dice': registry(Dice._registry), 'rolls': registry(DiceRoll._registry)},
+            'values': registry(ModifiableValue._registry)},
         'projection_shared': {
             'versions': container(shared.versions), 'lineages': container(shared.lineages),
             'walked': container(shared.walked), 'actors': container(shared.actors),
             'names': container(shared.names), 'loadout_ids': container(shared.loadout_ids),
-            'known_hidden': container(shared.known_hidden)},
+            'known_hidden': container(shared.known_hidden),
+            'condition_origins': container(shared.condition_origins),
+            'condition_applications': container(shared.condition_applications),
+            'effect_owners': container(shared.effect_owners), 'sheets': container(shared.sheets)},
         'projection_seats': seats,
         'capture': {'cursor': capture.cursor, 'root_of': container(capture.root_of),
-            'trees': container(capture.trees), 'pending': container(capture.pending)},
-        'ai': {str(key): {'source_cursor': knowledge.source_cursor,
-            'open_events': container(knowledge.open_events),
-            'actors': container(knowledge.actors), 'senses': container(knowledge.senses),
-            'known_entities': container(knowledge.known_entities),
-            'known_objects': container(knowledge.known_objects),
-            'known_tiles': container(knowledge.known_tiles)}
-            for key, knowledge in runtime.session.ai_knowledge.knowledge.items()},
+            'trees': container(capture.trees), 'pending': container(capture.pending),
+            'latest_records': container(capture.latest_records)},
+        'ai': {controller.assignment_id: {
+            'feedback': container(controller.assignment.feedback),
+            'actors': container(controller.seat_state().actors),
+            'latest_log_batch': container(controller.seat_state().combat_log_appends)}
+            for controller in (*runtime.session.ai_controllers, *runtime.session.orphan_controllers.values())},
         'game': {'actors': len(runtime.session.game.entities),
             'active_conditions': sum(len(actor.active_conditions_by_uuid)
                 for actor in runtime.session.game.entities.values()),
             'combat_log': container(runtime.session.encounter.combat_log),
-            'births': container(runtime.session.births),
             'committed_summon_casts': None if runtime.session.summoning is None
                 else container(runtime.session.summoning._committed_casts)},
         'lights': {'active_sources': len(get_map()._light_sources),
@@ -132,17 +192,17 @@ def owner_census(driver, recording=None):
                 for actor in runtime.session.game.entities.values()),
             'seat_removals': sum(len(senses.light_source_removals)
                 for audience in runtime.audiences.values()
-                for senses in audience.projection.audience_composition.perception.members.values()),
-            'ai_removals': sum(len(senses.light_source_removals)
-                for knowledge in runtime.session.ai_knowledge.knowledge.values()
-                for senses in knowledge.senses.values())},
+                for senses in audience.projection.audience_composition.perception.members.values())},
         'host_recording': None if recording is None else {
-            seat: {**container(spool.offsets),
-                'offset_tuple_bytes': sum(sys.getsizeof(row) for row in spool.offsets),
+            seat: {'record_count': spool.record_count,
+                'metadata_shallow_bytes': sys.getsizeof(spool) + sys.getsizeof(spool.record_count)
+                    + sys.getsizeof(spool.committed_bytes),
                 'disk_bytes': spool.committed_bytes}
             for seat, spool in recording.audiences.items()},
+        'game_log': log_owner(runtime.game_log),
+        'host_archive': {'scope': 'Direct worker harness; no Host or end-game copy task is instantiated.'},
         'harness': {'clients': len(driver.clients.states), 'pending': len(driver.pending),
             'setup_rows': len(driver.setup_rows),
-            'client_log_appends': {seat: container(state.combat_log_appends)
+            'client_latest_log_batch': {seat: container(state.combat_log_appends)
                 for seat, state in driver.clients.states.items()}},
     }

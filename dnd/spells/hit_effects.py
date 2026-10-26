@@ -64,7 +64,7 @@ def install_hit_rider(owner: BaseCondition,*,dice_count: int,die_size: Literal[4
         component=Damage(name=owner.get_display_name(),source_entity_uuid=caster.uuid,
             target_entity_uuid=event.target_entity_uuid,damage_dice=die_size,dice_numbers=dice_count,
             damage_type=damage_type or event.damage_packets[0].damage.damage_type,effect_origin=owner.effect_origin,
-            damage_bonus=parts(ModifiableValue(source_entity_uuid=caster.uuid,base=0)))
+            damage_bonus=parts(ModifiableValue(use_register=False, source_entity_uuid=caster.uuid,base=0)))
         roll=component.get_dice(event.attack_outcome).roll
         return event.append_damage_roll(component,roll,owner.get_display_name(),"Native attack-hit spell component")
     handler=EventHandler(name=owner.get_display_name(),source_entity_uuid=caster.uuid,

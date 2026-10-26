@@ -231,7 +231,7 @@ def _rebuke_processor(
     damage = Damage(source_entity_uuid=caster.uuid,target_entity_uuid=attacker.uuid,
         name="Hellish Rebuke",dice_numbers=2 + max(0, cast_rank - 1),
         damage_dice=10,damage_type=DamageType.FIRE,effect_origin=origin,
-        damage_bonus=parts(ModifiableValue(
+        damage_bonus=parts(ModifiableValue(use_register=False,
             source_entity_uuid=caster.uuid,
             base=0,
             name="Hellish Rebuke damage",

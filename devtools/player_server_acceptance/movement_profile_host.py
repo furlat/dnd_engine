@@ -117,10 +117,10 @@ async def run(args):
         return result
 
     original_chunk = app.read_chunk
-    def chunk(spool, seat, sequence, offset, size):
+    def chunk(spool, seat, location, offset, size):
         started = perf_counter_ns()
-        result = original_chunk(spool, seat, sequence, offset, size)
-        emit('recording.read_stream_chunk', started, seat=seat, sequence=sequence,
+        result = original_chunk(spool, seat, location, offset, size)
+        emit('recording.read_stream_chunk', started, seat=seat, position=location[0],
             offset=offset, bytes=len(result))
         return result
 

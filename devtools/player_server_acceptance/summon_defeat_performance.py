@@ -11,7 +11,7 @@ from uuid import uuid4
 
 from dnd.core.dice import fixed_dice_faces
 from dnd.core.life_types import LifeState
-from dnd.player.session import close_session
+from devtools.performance.runtime_log_status import close_timing_runtime
 from devtools.player_server_acceptance.summon_control_performance import (
     await_actor, cast, choose, discover, execute, population, summary,
 )
@@ -23,7 +23,7 @@ from server.worker_protocol import Start
 CASES = ('ordinary_damage', 'defeat_one', 'defeat_two')
 
 
-def run_case(case):
+def run_case(case, *, finish_log=False):
     started = perf_counter()
     config = summoner_duel_configuration(Path('/unused'), seed=7)
     runtime, _, _ = worker.start(Start(game_id='summon-defeat-timing', game_epoch=uuid4(),
@@ -32,6 +32,7 @@ def run_case(case):
     caster_uuid, = runtime.session.seats['amber'].controlled
     attacker_uuid, = runtime.session.seats['blue'].controlled
     caster = runtime.session.game.entities[caster_uuid]
+    result = None
     try:
         await_actor(runtime, caster_uuid)
         with fixed_dice_faces(*([2] * 1000)):
@@ -60,7 +61,9 @@ def run_case(case):
             raise RuntimeError(f'Expected {expected}, got {caster.health.life_state}: {result}')
         return result
     finally:
-        close_session(runtime.session)
+        logging = close_timing_runtime(runtime, finish_log=finish_log)
+        if result is not None:
+            result['logging'] = logging
         gc.unfreeze()
         gc.collect()
         gc.freeze()
@@ -71,6 +74,7 @@ def main():
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--label', required=True)
     parser.add_argument('--samples', type=int, default=3)
+    parser.add_argument('--finish-log', action='store_true')
     args = parser.parse_args()
     gc.disable()
     gc.collect()
@@ -88,11 +92,11 @@ def main():
             'excludes': 'network transport, client rendering, agent reasoning and startup/import latency'}, 'cases': {}}
     for case in CASES:
         print(f'{case}: warmup', flush=True)
-        warmup = run_case(case)
+        warmup = run_case(case, finish_log=args.finish_log)
         samples = []
         for number in range(args.samples):
             print(f'{case}: sample {number + 1}/{args.samples}', flush=True)
-            samples.append(run_case(case))
+            samples.append(run_case(case, finish_log=args.finish_log))
         report['cases'][case] = {'warmup_excluded': warmup, 'samples': samples,
             'summary': summary(samples)}
         args.output.parent.mkdir(parents=True, exist_ok=True)

@@ -21,7 +21,6 @@ from dnd.types.world_placement import CARDINAL_DELTAS, WorldPlacementKind, place
 class WorldFacts:
     """Current cold world values; boundary membership indexes those same objects."""
 
-    world: WorldInitializedEvent | None = None
     tiles: dict[tuple[int, int], WorldTileState] = field(default_factory=dict)
     objects: dict[UUID, WorldObjectState] = field(default_factory=dict)
     connectors: dict[UUID, WorldConnectorState] = field(default_factory=dict)
@@ -228,7 +227,6 @@ def apply_world_fact(
         return _applied(written)
     match event:
         case WorldInitializedEvent():
-            world.world = event
             world.tiles = {row.position: row for row in event.tiles}
             written.replaced.update(world.tiles)
             world.objects.clear()

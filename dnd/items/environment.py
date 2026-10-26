@@ -343,7 +343,7 @@ class DirectionalDoor(UsableItem):
         if self.is_open:
             return [
                 self.bind_dynamic_use_action(
-                    CloseDirectionalDoorAction(
+                    CloseDirectionalDoorAction(use_register=False,
                         source_entity_uuid=user_entity_uuid,
                         source_item_uuid=self.uuid,
                         template=True,
@@ -352,7 +352,7 @@ class DirectionalDoor(UsableItem):
             ]
         return [
             self.bind_dynamic_use_action(
-                OpenDirectionalDoorAction(
+                OpenDirectionalDoorAction(use_register=False,
                     source_entity_uuid=user_entity_uuid,
                     source_item_uuid=self.uuid,
                     template=True,

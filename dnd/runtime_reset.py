@@ -9,7 +9,6 @@ from dnd.core.base_conditions import SpellProtectionRegistry
 from dnd.core.base_object import BaseObject
 from dnd.core.content.runtime import reset_runtime_behavior_context
 from dnd.core.events import EventQueue
-from dnd.core.dice import Dice, DiceRoll
 from dnd.core.gridmap import GridMap, get_map
 from dnd.core.values import ModifiableValue
 from dnd.encounter import Encounter
@@ -53,8 +52,6 @@ def reset_engine_runtime(
     BaseBlock.ground_hazard_holders.clear()
     BaseBlock.concealment_hosts.clear()
     ModifiableValue._registry.clear()
-    Dice._registry.clear()
-    DiceRoll._registry.clear()
     Entity._entity_registry.clear()
     Controller.clear_registry()
     Encounter.clear_registry()

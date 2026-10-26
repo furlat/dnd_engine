@@ -28,6 +28,7 @@ from dnd.core.events import EventQueue
 from dnd.core.navigation import route_count
 from dnd.player.commands import ActionSelection
 from dnd.player.session import close_session
+from devtools.performance.runtime_log_status import close_timing_runtime
 from devtools.player_server_acceptance.fixtures import configuration
 from server.protocol import ChoicesRequest, CommandRequest, EndTurnIntent, ExecuteSelectionIntent, PreviewRequest
 from server.worker import Runtime, dispatch, needs_advance, start
@@ -201,22 +202,47 @@ def throughput(args) -> dict[str, Any]:
                 'native_history': EventQueue.event_cursor()})
     gc.callbacks.append(record_gc)
     started = perf_counter()
+    completed_iterations = 0
+    episodes = []
+    episode_start = 0
+    episode_startup = startup
     try:
-        for number in range(1, args.samples + 1):
-            if all(publication.boundary.lifecycle == 'terminal' for publication in runtime.publications.values()):
-                break
-            rows.extend(step(runtime, number, move=True))
+        while (len(rows) < args.samples if args.repeat_encounters else completed_iterations < args.samples):
+            lifecycles = {seat: publication.boundary.lifecycle
+                for seat, publication in runtime.publications.items()}
+            if all(state in ('terminal', 'outside_encounter') for state in lifecycles.values()):
+                if not args.repeat_encounters:
+                    break
+                if len(rows) == episode_start:
+                    raise RuntimeError('Fresh encounter ended without any measured exchange')
+                episodes.append({'startup': episode_startup, 'exchanges': len(rows) - episode_start,
+                    'final_lifecycles': lifecycles,
+                    'logging': close_timing_runtime(runtime, finish_log=args.finish_log)})
+                runtime, episode_startup = create(args.configuration, args.output)
+                episode_start = len(rows)
+            completed_iterations += 1
+            measured = step(runtime, completed_iterations, move=True)
+            for row in measured:
+                row['episode'] = len(episodes)
+            rows.extend(measured)
         by_kind = {kind: summary([row['total_execution_ms'] for row in rows if row['kind'] == kind])
             for kind in sorted({row['kind'] for row in rows})}
         return {'kind': 'throughput', 'configuration': args.configuration, 'startup': startup,
-            'elapsed_seconds': perf_counter() - started, 'requested_iterations': args.samples,
+            'elapsed_seconds': perf_counter() - started, 'requested_iterations': None if args.repeat_encounters else args.samples,
+            'requested_exchanges': args.samples if args.repeat_encounters else None,
+            'completed_iterations': completed_iterations, 'measured_exchanges': len(rows),
+            'repeat_encounters': args.repeat_encounters, 'episodes': episodes,
+            'workload': 'complete ordinary Choices/Preview/Command steps; target may be exceeded by a final complete step',
             'native_operations': sum(row['new_events'] > 0 for row in rows),
             'final_history': EventQueue.event_cursor(), 'execution_and_encode_by_kind': by_kind,
             'rows': rows, 'collections': collections, 'rss_current_bytes': resident_bytes(),
             'environment': ENVIRONMENT}
     finally:
         gc.callbacks.remove(record_gc)
-        close_session(runtime.session)
+        episodes.append({'startup': episode_startup, 'exchanges': len(rows) - episode_start,
+            'final_lifecycles': {seat: publication.boundary.lifecycle
+                for seat, publication in runtime.publications.items()},
+            'logging': close_timing_runtime(runtime, finish_log=args.finish_log)})
 
 
 def paths(args) -> dict[str, Any]:
@@ -383,6 +409,8 @@ def main() -> None:
     parser.add_argument('--interval', type=float, default=5)
     parser.add_argument('--histories', nargs='+', type=int, default=[100, 1000, 10000])
     parser.add_argument('--samples', type=int, default=100)
+    parser.add_argument('--repeat-encounters', action='store_true', help='throughput: accumulate at least samples exchanges across fresh ordinary encounters')
+    parser.add_argument('--finish-log', action='store_true', help='finish candidate objective logs outside measured operations')
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
     result = {'retention': retention, 'history': history, 'startup': startup, 'startups': startups,

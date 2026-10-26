@@ -604,9 +604,12 @@ def publish_setup(driver, cursor, kind='setup'):
     """The harness's own world edits since `cursor` reach every seat as one unmeasured operation."""
     runtime = driver.runtime
     receive_pending(driver)
-    updates = application.capture_application_operation(runtime.audiences, session._operation(runtime.session, cursor),
-        runtime.catalog)
-    return after_operation(driver, kind, publish(runtime, updates))
+    operation = session._operation(runtime.session, cursor)
+    updates = application.capture_application_operation(runtime.audiences, operation, runtime.catalog,
+        retire_history=False)
+    records = publish(runtime, updates)
+    worker.record_runtime_operation(runtime, operation, tuple(runtime.publications[seat] for seat, _ in records), None)
+    return after_operation(driver, kind, records)
 
 
 def measured_operation(driver, mode, kind, action_factory, faces=()):
@@ -631,25 +634,30 @@ def measured_operation(driver, mode, kind, action_factory, faces=()):
         marks['native'] = perf_counter()
         result = session._operation(runtime.session, cursor)
         marks['operation'] = perf_counter()
-        updates = application.capture_application_operation(runtime.audiences, result, runtime.catalog)
+        completed = Counter(event.event_type.value for _, event in EventQueue.iter_events_since(cursor)
+            if event.phase.value == 'completion' and not event.canceled)
+        updates = application.capture_application_operation(runtime.audiences, result, runtime.catalog,
+            retire_history=False)
         marks['published'] = perf_counter()
         encoded = {seat: len(update.model_dump_json().encode('utf-8')) for seat, update in updates.items()}
         marks['encoded'] = perf_counter()
-        return outcome, encoded, updates
+        records = publish(runtime, updates)
+        worker.record_runtime_operation(runtime, result, tuple(runtime.publications[seat] for seat, _ in records), None)
+        marks['logged'] = perf_counter()
+        return outcome, encoded, records, completed
 
-    outcome, encoded, updates = measurement.run(operation)
+    outcome, encoded, records, completed = measurement.run(operation)
     measurement.collect_after()
     if outcome is None or outcome.canceled or outcome.phase.value != 'completion':
         reason = outcome.status_message if outcome is not None else 'no outcome'
         raise AssertionError(f'{kind}: the action failed to complete ({reason})')
-    seats = after_operation(driver, kind, publish(runtime, updates))
+    seats = after_operation(driver, kind, records)
     after = actor_states(runtime)
-    completed = Counter(event.event_type.value for _, event in EventQueue.iter_events_since(cursor)
-        if event.phase.value == 'completion' and not event.canceled)
     span = lambda first, second: (marks[second] - marks[first]) * 1000
     return {'kind': kind, 'construction_ms': span('start', 'constructed'), 'native_ms': span('constructed', 'native'),
         'operation_ms': span('native', 'operation'), 'publication_ms': span('operation', 'published'),
-        'encoding_ms': span('published', 'encoded'), 'total_ms': span('start', 'encoded'),
+        'encoding_ms': span('published', 'encoded'), 'game_log_ms': span('encoded', 'logged'),
+        'total_ms': span('start', 'logged'),
         'event_versions': EventQueue.event_cursor() - cursor, 'completed_facts': dict(completed.most_common()),
         'encoded_bytes': encoded,
         'outcome': outcome.model_dump(mode='json', include={'name', 'total_targets', 'total_damage'}),
@@ -1003,6 +1011,7 @@ def agreement_case(accepts, godmode, recipe_options=None):
                 if _row_key(row) == key and row.can_afford and row.valid_targets), None)
 
         def restart():
+            worker.finish_runtime_log(driver.runtime)
             session.close_session(driver.runtime.session)
             fresh, _ = begin_world(godmode, recipe_options or {}, driver.clients.layout)
             driver.runtime, driver.clients, driver.pending = fresh.runtime, fresh.clients, []
@@ -1333,7 +1342,17 @@ def run(args):
             write_memory_census(driver, 'final', driver.runtime.session.encounter.round_number)
             if driver.clients.oracle is not None:
                 finish_oracle(driver, next(iter(driver.runtime.publications.values())).cursor.game_epoch)
+            if report['status'] == 'passed':
+                worker.finish_runtime_log(driver.runtime)
             session.close_session(driver.runtime.session)
+            writer = driver.runtime.game_log
+            report['game_log'] = {'path': str(writer.path), 'batches': driver.runtime.log_batch,
+                'complete': writer.end is not None and writer.first_lost_batch is None,
+                'first_lost_batch': writer.first_lost_batch, 'failure': writer.failure,
+                'bytes': writer.path.stat().st_size if writer.path.exists() else 0}
+            if report['status'] == 'passed' and not report['game_log']['complete']:
+                report['status'] = 'failed'
+                report['error'] = f'Objective game log incomplete: {writer.failure}'
         if args.memory_owners:
             tracemalloc.stop()
         args.output.parent.mkdir(parents=True, exist_ok=True)

@@ -41,7 +41,6 @@ from dnd.core.content.registry import (
     ContentRegistryBuilder,
     FrozenContentRegistry,
 )
-from dnd.core.dice import Dice, DiceRoll
 from dnd.core.events import EventQueue
 from dnd.core.gridmap import GridMap
 from dnd.core.values import ModifiableValue
@@ -89,6 +88,7 @@ _EVENT_QUEUE_STATE_ATTRIBUTES = (
     "_events_by_source",
     "_events_by_target",
     "_all_events",
+    "_retained_start",
     "_generation_uuid",
     "_active_turn_execution_id",
     "_event_handlers",
@@ -872,8 +872,6 @@ def _engine_runtime_attribute_specs(
         (BaseBlock, "_attachments"),
         (BaseBlock, "_attachment_support"),
         (ModifiableValue, "_registry"),
-        (DiceRoll, "_registry"),
-        (Dice, "_registry"),
         (Entity, "_entity_registry"),
         (SpellProtectionRegistry, "_protections"),
         *(
@@ -889,6 +887,7 @@ def _require_cold_engine_runtime() -> None:
     event_queue_cold_values: dict[str, object] = {
         "_combat_log_callback": None,
         "_handler_dispatch_cursor": 0,
+        "_retained_start": 0,
         "_identified_entity_observer_computer": None,
         "_perceiver_computer": None,
         "_revealed_computer": None,

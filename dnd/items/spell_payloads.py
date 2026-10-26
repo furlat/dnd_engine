@@ -145,7 +145,7 @@ def payload_blast(
                 dice_numbers=dice_count,
                 damage_type=damage_type,
                 effect_origin=emitted,
-                damage_bonus=parts(ModifiableValue(
+                damage_bonus=parts(ModifiableValue(use_register=False,
                     source_entity_uuid=source_uuid, base=0
                 )),
             )

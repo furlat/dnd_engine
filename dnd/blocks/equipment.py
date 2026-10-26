@@ -1374,7 +1374,7 @@ class Equipment(BaseBlock):
                     ability = dexterity
                     ability_bonus = dexterity_bonus
         if natural_weapon is not None and natural_weapon.fixed_damage_bonus is not None:
-            ability_bonus = parts(ModifiableValue(source_entity_uuid=self.source_entity_uuid,
+            ability_bonus = parts(ModifiableValue(use_register=False, source_entity_uuid=self.source_entity_uuid,
                 name="Intrinsic damage bonus",base=natural_weapon.fixed_damage_bonus))
         combined_bonus = composed((*parts(unarmed_damage_bonus, self.damage_bonus, self.melee_damage_bonus),
                                    *ability_bonus))

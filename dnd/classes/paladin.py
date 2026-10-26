@@ -180,7 +180,7 @@ def create_divine_smite_processor(slot_level: int):
 
         entity.action_economy.consume(spell_slot_cost_type(slot_level), 1)
 
-        smite_damage_bonus = ModifiableValue(
+        smite_damage_bonus = ModifiableValue(use_register=False,
             source_entity_uuid=source_entity_uuid, name="Divine Smite Damage Bonus"
         )
         smite_damage = Damage(
@@ -709,7 +709,7 @@ def improved_divine_smite(event, source_uuid):
             magical=True,
             source_id="class_feature.paladin.improved_divine_smite",
         ),
-        damage_bonus=parts(ModifiableValue(
+        damage_bonus=parts(ModifiableValue(use_register=False,
             source_entity_uuid=source_uuid, base=0
         )),
     )

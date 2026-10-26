@@ -104,7 +104,7 @@ class SimpleToxinExposure(BaseCondition):
             if self.contributions_active():
                 damage=Damage(name="Simple Toxin",source_entity_uuid=self.source_entity_uuid,target_entity_uuid=target.uuid,
                     damage_dice=4,dice_numbers=1,damage_type=DamageType.POISON,effect_origin=self.effect_origin,
-                    damage_bonus=parts(ModifiableValue(source_entity_uuid=self.source_entity_uuid,base=0)))
+                    damage_bonus=parts(ModifiableValue(use_register=False, source_entity_uuid=self.source_entity_uuid,base=0)))
                 roll=damage.get_dice(AttackOutcome.HIT).roll
                 target.receive_damage(roll.total,DamageType.POISON,self.source_entity_uuid,parent_event=boundary.uuid,
                     damages=[damage],damage_rolls=[roll],effect_origin=self.effect_origin,

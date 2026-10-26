@@ -93,7 +93,7 @@ class HealingIncenseZone(AreaCondition):
                 target_entity_uuid=target.uuid,
                 healing_dice=4,
                 dice_numbers=1,
-                healing_bonus=parts(ModifiableValue(
+                healing_bonus=parts(ModifiableValue(use_register=False,
                     source_entity_uuid=holder.uuid, base=0
                 )),
             )

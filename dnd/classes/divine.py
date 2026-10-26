@@ -212,7 +212,7 @@ class Turned(BaseCondition):
                 )
             )
         if not candidates:
-            dodge = Dodge(
+            dodge = Dodge(use_register=False,
                 source_entity_uuid=target.uuid,
                 behavior_binding=BehaviorBinding(
                     behavior_id="action.dodge",
@@ -223,7 +223,7 @@ class Turned(BaseCondition):
             )
             target.perform(dodge, dodge.current_selection(), parent_event=event)
             return None
-        dash = Dash(
+        dash = Dash(use_register=False,
             source_entity_uuid=target.uuid,
             behavior_binding=BehaviorBinding(
                 behavior_id="action.dash",
@@ -235,7 +235,7 @@ class Turned(BaseCondition):
         result = target.perform(dash, dash.current_selection(), parent_event=event)
         if result is not None and not result.canceled:
             *_, destination, path = max(candidates)
-            flight = Move(source_entity_uuid=target.uuid, end_position=destination, path=path)
+            flight = Move(use_register=False, source_entity_uuid=target.uuid, end_position=destination, path=path)
             target.perform(flight, flight.current_selection(), parent_event=event)
 
 

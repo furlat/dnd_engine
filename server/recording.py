@@ -1,6 +1,7 @@
-"""Exact public bytes. Uncommitted tail writes never enter the delivery index."""
-from dataclasses import dataclass, field
+"""Exact public bytes. Readers see only the committed length-prefixed file."""
+from dataclasses import dataclass
 from hashlib import sha256
+import os
 from pathlib import Path
 import shutil
 import struct
@@ -17,7 +18,7 @@ class RecordUnavailable(OSError):
 class AudienceSpool:
     path: Path
     file: BinaryIO
-    offsets: list[tuple[int, int]] = field(default_factory=list)
+    record_count: int = 0
     committed_bytes: int = 0
 
 
@@ -53,7 +54,7 @@ def has_capacity(recording: Recording) -> bool:
 
 def stage_record(recording: Recording, seat: str, sequence: int, payload: bytes) -> tuple[int, int]:
     spool = recording.audiences[seat]
-    if sequence != len(spool.offsets) or len(payload) > MAX_PACKET_BYTES:
+    if sequence != spool.record_count or len(payload) > MAX_PACKET_BYTES:
         raise ValueError('Unexpected public sequence or oversized record')
     position = spool.committed_bytes
     if position + len(payload) + 4 > recording.quota_per_audience:
@@ -72,8 +73,8 @@ def commit_records(recording: Recording, staged: dict[str, tuple[int, int]]) -> 
             raise ValueError('Recording commit does not follow its retained prefix')
     for seat, location in staged.items():
         spool = recording.audiences[seat]
-        spool.offsets.append(location)
         spool.committed_bytes = location[0] + location[1] + 4
+        spool.record_count += 1
 
 
 def discard_tails(recording: Recording) -> None:
@@ -81,15 +82,9 @@ def discard_tails(recording: Recording) -> None:
         spool.file.truncate(spool.committed_bytes)
 
 
-def read_record(recording: Recording, seat: str, sequence: int) -> bytes:
-    spool = recording.audiences[seat]
-    position, size = spool.offsets[sequence]
-    with spool.path.open('rb') as source:
-        source.seek(position + 4)
-        result = source.read(size)
-    if len(result) != size:
-        raise EOFError('Committed public record is truncated')
-    return result
+def read_record(recording: Recording, seat: str, sequence: int, *, position: int | None = None) -> bytes:
+    location = require_record(recording, seat, sequence, position=position)
+    return read_chunk(recording, seat, location, 0, location[1])
 
 
 def close_recording(recording: Recording) -> None:
@@ -102,27 +97,51 @@ def expire_recording(recording: Recording) -> None:
     close_recording(recording)
     for spool in recording.audiences.values():
         spool.path.unlink(missing_ok=True)
-        spool.offsets.clear()
+        spool.record_count = 0
+        spool.committed_bytes = 0
     recording.directory.rmdir()
 
 
-def require_record(recording: Recording, seat: str, sequence: int) -> None:
+def require_record(recording: Recording, seat: str, sequence: int, *,
+                   position: int | None = None) -> tuple[int, int]:
+    """Locate a retained frame, scanning once unless a stream knows its position."""
     spool = recording.audiences[seat]
-    if not 0 <= sequence < len(spool.offsets):
+    if not 0 <= sequence < spool.record_count:
         raise RecordUnavailable('Public sequence is not retained')
-    position, length = spool.offsets[sequence]
+    committed_bytes = spool.committed_bytes
+    remaining = sequence if position is None else 0
+    position = 0 if position is None else position
     try:
-        if spool.path.stat().st_size < position + length + 4:
-            raise RecordUnavailable('Committed public record is truncated')
+        with spool.path.open('rb') as source:
+            if os.fstat(source.fileno()).st_size < committed_bytes:
+                raise RecordUnavailable('Committed public record is truncated')
+            while True:
+                if not 0 <= position <= committed_bytes - 4:
+                    raise RecordUnavailable('Public frame is outside the committed prefix')
+                source.seek(position)
+                header = source.read(4)
+                if len(header) != 4:
+                    raise RecordUnavailable('Committed public record is truncated')
+                length, = struct.unpack('!I', header)
+                if length > MAX_PACKET_BYTES or position + length + 4 > committed_bytes:
+                    raise RecordUnavailable('Invalid public record length')
+                if remaining == 0:
+                    return position, length
+                position += length + 4
+                remaining -= 1
+    except RecordUnavailable:
+        raise
     except OSError as error:
         raise RecordUnavailable('Public recording is unavailable') from error
 
 
-def read_chunk(recording: Recording, seat: str, sequence: int, offset: int, size: int) -> bytes:
+def read_chunk(recording: Recording, seat: str, location: tuple[int, int], offset: int, size: int) -> bytes:
     spool = recording.audiences[seat]
-    if not 0 <= sequence < len(spool.offsets):
-        raise RecordUnavailable('Public sequence is not retained')
-    position, length = spool.offsets[sequence]
+    position, length = location
+    if position < 0 or position + length + 4 > spool.committed_bytes:
+        raise RecordUnavailable('Public frame is outside the committed prefix')
+    if offset < 0 or size < 0:
+        raise ValueError('Negative public record offset or chunk size')
     count = min(size, length - offset)
     if count < 0:
         raise ValueError('Record offset beyond committed payload')
