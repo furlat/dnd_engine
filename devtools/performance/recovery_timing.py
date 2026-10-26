@@ -25,26 +25,31 @@ def cases(root):
 
 
 def summarize(report):
-    values, signatures = {}, {}
+    values, signatures, incomparable = {}, {}, {}
     for row in report['samples']:
         operations = row['data'].get('operations', [])
         case = row['lane'].split('/')[0]
-        signature = tuple(op['kind'] for op in operations if 'total_ms' in op)
+        kinds = tuple(op['kind'] for op in operations if 'total_ms' in op)
+        signature = tuple((op['kind'], op.get('semantic_signature'))
+            for op in operations if 'total_ms' in op)
         if row['data']['status'] != 'passed':
             continue
         if case not in ('long_game', 'ai_decision'):
             expected = signatures.setdefault(row['lane'], signature)
             if signature != expected:
-                report['failures'].append({'lane': row['lane'], 'tree': row['tree'],
-                    'error': f'Operation coverage changed: {expected} -> {signature}'})
-        if case.startswith('choices_') and signature != ('choices_miss', 'choices_hit', 'preview', 'command'):
+                mismatch = {'tree': row['tree'], 'sample': row['sample'],
+                    'expected': expected, 'actual': signature}
+                incomparable.setdefault(row['lane'], []).append(mismatch)
+                report['failures'].append({'lane': row['lane'], **mismatch,
+                    'error': 'Operation coverage or semantic workload changed'})
+        if case.startswith('choices_') and kinds != ('choices_miss', 'choices_hit', 'preview', 'command'):
             report['failures'].append({'lane': row['lane'], 'tree': row['tree'],
-                'error': f'Choices lane did not exercise Preview and Command: {signature}'})
+                'error': f'Choices lane did not exercise Preview and Command: {kinds}'})
         if case in ('long_game', 'ai_decision'):
             if case == 'ai_decision':
                 values.setdefault(f'{row["lane"]}/turn_total/{row["tree"]}', []).append(
                     sum(op['total_ms'] for op in operations if 'total_ms' in op))
-            for kind in dict.fromkeys(signature):
+            for kind in dict.fromkeys(kinds):
                 times = [op['total_ms'] for op in operations if op['kind'] == kind and 'total_ms' in op]
                 key = f'{row["lane"]}/{kind}/{row["tree"]}'
                 values.setdefault(key, []).append(sum(times) / len(times))
@@ -61,6 +66,10 @@ def summarize(report):
     comparisons = {}
     if 'base' in report['roots']:
         for key in sorted({key.rsplit('/', 1)[0] for key in values}):
+            lane = key.rsplit('/', 1)[0]
+            if lane in incomparable:
+                comparisons[key] = {'status': 'noncomparable_workload'}
+                continue
             base = report['summary'].get(f'{key}/base')
             new = report['summary'].get(f'{key}/new')
             if base is None or new is None or min(len(base['samples']), len(new['samples'])) < 3:
@@ -73,8 +82,10 @@ def summarize(report):
                 'delta_ms': delta, 'allowed_spread_ms': spread,
                 'base_samples': len(base['samples']), 'new_samples': len(new['samples'])}
     report['comparisons'] = comparisons
+    report['workload_mismatches'] = incomparable
     report['comparison_rule'] = ('At least three successful samples per source; new median minus base median '
-        'must not exceed the larger within-source max-minus-min spread. Failures remain separate.')
+        'must not exceed the larger within-source max-minus-min spread. Operation coverage and any supplied '
+        'semantic signatures must match; mismatched workloads cannot pass. Failures remain separate.')
     report['timing_gate_passed'] = (bool(comparisons) and not report['failures']
         and all(row['status'] == 'passed' for row in comparisons.values()))
 

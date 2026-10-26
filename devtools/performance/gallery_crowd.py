@@ -693,6 +693,60 @@ def measured_request(driver, mode, kind, request):
         **seats, **measurement.report()}
 
 
+def measured_turn_to_input(driver, mode):
+    """One EndTurn and all automatic requests until the next external input or encounter end.
+
+    Initial input preparation is setup; every subsequent Advance belongs to this measured block.
+    Inner request spans describe its work. Only the outer span is the complete timing metric.
+    """
+    runtime = driver.runtime
+    encounter = runtime.session.encounter
+    setup_start = EventQueue.event_cursor()
+    seat, actor_uuid = driver.input_seat()
+    setup_end = EventQueue.event_cursor()
+    before = {'seat': seat, 'actor': runtime.session.game.entities[actor_uuid].name,
+        'round': encounter.round_number}
+    requests, advanced_actors = [], []
+
+    def request(kind, call):
+        actor = encounter.get_current_entity()
+        identity = {'actor': actor.name if actor is not None else None, 'round': encounter.round_number}
+        if kind == 'advance' and (not advanced_actors or advanced_actors[-1] != identity):
+            advanced_actors.append(identity)
+        cursor = EventQueue.event_cursor()
+        turn_state = encounter.turn_state.value
+        started = perf_counter()
+        call()
+        elapsed = (perf_counter() - started) * 1000
+        next_actor = encounter.get_current_entity()
+        requests.append({'kind': kind, **identity, 'total_ms': elapsed,
+            'turn_state_before': turn_state, 'turn_state_after': encounter.turn_state.value,
+            'next_actor': next_actor.name if next_actor is not None else None,
+            'next_round': encounter.round_number,
+            'event_versions': EventQueue.event_cursor() - cursor})
+
+    def complete():
+        request('end_turn', lambda: driver.command(seat, actor_uuid, EndTurnIntent()))
+        while worker.needs_advance(runtime.session):
+            request('advance', lambda: driver.dispatch(Advance()))
+            if len(requests) >= 10000:
+                raise AssertionError('Automatic play did not return to external input')
+
+    _, row = measured_request(driver, mode, 'end_turn_and_next_start', complete)
+    after = {'round': encounter.round_number,
+        'inputs': {seat: runtime.session.game.entities[publication.boundary.input_actor_uuid].name
+            for seat, publication in runtime.publications.items()
+            if publication.boundary.input_actor_uuid is not None},
+        'lifecycles': {seat: publication.boundary.lifecycle
+            for seat, publication in runtime.publications.items()}}
+    row.update({'round': encounter.round_number, 'requests': requests,
+        'automatic_advances': len(requests) - 1,
+        'semantic_signature': {'before': before, 'advanced_actors': advanced_actors, 'after': after},
+        'unmeasured_input_preparation': {'start_cursor': setup_start, 'end_cursor': setup_end,
+            'event_versions': setup_end - setup_start}})
+    return row
+
+
 def _uuid_named(runtime, name):
     return next(identity for identity, entity in runtime.session.game.entities.items() if entity.name == name)
 
@@ -792,11 +846,7 @@ def sequence_case(*steps, setup=None):
             if kind in ('end_turn', 'end_round'):
                 round_number = encounter.round_number
                 for _ in range(64):
-                    seat, input_uuid = driver.input_seat()
-                    _, row = measured_request(driver, mode, 'end_turn_and_next_start',
-                        lambda: driver.command(seat, input_uuid, EndTurnIntent()))
-                    row['round'] = encounter.round_number
-                    operations.append(row)
+                    operations.append(measured_turn_to_input(driver, mode))
                     if kind == 'end_turn' or encounter.round_number != round_number:
                         break
                 else:

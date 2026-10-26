@@ -11,6 +11,10 @@ Candidate 2 passes named and 24-turn Gallery parity and the full default suite (
 Candidate 3, `f20a2382c4`, includes the reviewed orphan-seat discovery-cache cleanup and passes the expanded fixed-world soak.
 Its standalone Gallery run removes the large history growth but exposes a remaining temporary AdvantageModifier registration leak during fear evaluation. Candidate 5 (`ab0dae9c1a`) includes the reviewed inline attack/reaction and spell-slot-restoration ownership fixes plus complete-block timing tooling. It passes the expanded fixed-world soak, standalone Gallery ownership census, all named/Gallery parity and replay checks, and the full default suite (7,721 passed, 21 expected failures). Final paired timing is running; performance acceptance remains open.
 The first paired timing candidate also fails; no regression has been waived.
+The human stopped the broad C5 timing run after the 400-trap first-refresh regression
+and requested a focused cost-reduction iteration. Preserve the completed qualification
+evidence, profile the actual cost, change one cause, and verify the same workload and
+log/replay correctness before returning to the full matrix.
 No rejected implementation was carried into this branch. The plan records the human's decisions and the remaining decision gates.
 
 The rejected `feature/astra-memorygrowth` work, including its uncommitted

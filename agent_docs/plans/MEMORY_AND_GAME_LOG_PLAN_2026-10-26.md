@@ -768,3 +768,38 @@ non-Gallery jobs and 732 Gallery jobs covering all 31 cases in both seat and AI
 modes (AI-decision/off is inapplicable). `qualification-final-5-status.json`
 records progress and preserves failures. Timing acceptance remains open; no
 regression or non-comparable workload has been waived.
+
+### Human-directed cost iteration
+
+The human explicitly stopped the broad timing run after the first-refresh result
+with 400 traps (six factions): 1,030 ms versus 234 ms at base. The completed first
+two groups have 43/86 hidden-knowledge and 40/100 hidden-object regressions;
+their twelve jobs passed functionally. The partial run remains under
+`qualification-other-5`; unfinished samples do not qualify anything. The launcher
+and its active child were stopped. No Gallery timing job started.
+
+The requested process is now a committed checkpoint followed by a tight
+profile → targeted change → exact-workload measurement → log/replay correctness
+loop. Count game-thread cost and total CPU, not just the apparent request latency.
+The human supplied feedback proposing serialization to bytes instead of deep-copy
+handoff, payload-size analysis, and logging-off diagnostic attribution. Evaluate
+these on real batches before choosing a change; moving cost to Start alone is
+not an improvement. No timing regression is waived by this instruction.
+
+The first isolated six-faction/400-trap probe records first-refresh wall times
+of 200 ms at base, 236 ms on C5 without logging, and 993 ms with logging. Waiting
+for the startup writer solely as a diagnostic brings that refresh to 225 ms;
+the excluded wait itself takes 527 ms and is not a performance pass. The startup
+batch has about 6,440 event versions / 13 MB of JSON. A writer-only cold profile
+finds 644 ms in JSON serialization versus 18 ms in compression. Native senses
+and navigation code are unchanged from base, and this arena has no AI seats or
+projection retirement. Evidence is under `trap-refresh-diagnosis`. Concurrent
+cProfile output mixes Python 3.13 threads and is not used for attribution;
+the isolated writer profile holds the main thread waiting.
+
+Before Gallery starts, its two EndTurn/EndRound timing cases also require the
+reviewed diagnostic correction: include every automatic Advance through the
+next external input in the measured block. The tooling records raw inner
+requests and rejects mismatched semantic workloads. Both source reviews and
+lightweight aggregation checks pass, but real paired functional probes remain
+pending. This checkpoint does not claim that unrun tool gate has passed.
