@@ -17,8 +17,9 @@ The latest committed cost change is C8,
 `afa3bc90b3412ac2629e92ab42fea97dd8420a97` and C6
 `2edb6f5e3843ea7322f0138b2c3b51a67d1badd4` under `candidate-6`. C5 remains
 the completed functional checkpoint; its full suite, memory and parity evidence
-does not qualify the later cost changes. The active work corrects the Gallery
-measurement bootstrap and attributes startup cost before further algorithm changes.
+does not qualify the later cost changes. Corrected C8 measurements still fail
+against the trusted base. The active fourth iteration simplifies batch assembly;
+its focused tests and whole-fixture performance result are pending.
 
 ## Qualification status
 
@@ -47,13 +48,13 @@ metrics; those results remain recorded and are not waived by the changes here.
 **Gallery cost limitation:** the first `logging_cost.py` bypassed
 `worker.run_process` and called `gallery_crowd.run` directly. The real Gallery
 CLI enters through the worker, which collects/freezes the import graph and
-disables automatic GC. C6/C7/C8 whole-fixture Gallery costs therefore use a
+disables automatic GC. The earlier C6/C7/C8 whole-fixture Gallery runs use a
 different collection policy and are diagnostic, not production-qualified.
 The raw results below remain unchanged. The trap fixture, isolated serializer
 call counts, log equality and replay correctness are separate evidence. The
-corrected tool includes the real bootstrap inside its whole-fixture clock;
-corrected comparisons are pending, and no further production algorithm change
-or broad timing run precedes that check.
+corrected tool includes the real bootstrap inside its whole-fixture clock.
+Its completed C8 comparison below still fails the trusted-base cost gate.
+The broad matrix remains stopped.
 
 The human stopped the broad C5 run after the six-faction/400-trap first refresh
 took 1,030 ms against 234 ms at the trusted base. Its completed hidden-knowledge
@@ -145,7 +146,25 @@ normalization. A real Gallery run preserves all JSON values and decoded records
 across header, three batches and ending. Those correctness results remain valid.
 The initial `fragment-codec-cost` comparison is diagnostic for Gallery and shows
 no whole-CPU win: its median rises about 2.4% despite reduced operation/logging
-cost. Corrected comparisons and startup attribution remain pending.
+cost. The corrected comparison is recorded below.
+
+### Corrected C8 cost and flat-assembly iteration
+
+`worker-entry-base-check` completes three fresh trusted-base/C8 Fireball pairs
+through the actual worker entry. Median operation time is 163.51→178.36 ms,
+startup 1,389.56→1,630.20 ms and whole-fixture process CPU
+2,406.83→2,751.82 ms. These increases exceed their observed within-source
+spreads: the timing gate still fails and the CPU gap is not waived. All six jobs
+complete functionally; that does not establish performance acceptance.
+
+GC callbacks confirm that the earlier direct-entry startup diagnostic incurred
+a 263.82 ms generation-2 collection of zero objects. No reducer change is based
+on that harness artifact. Iteration 4 instead simplifies batch assembly in
+`game_log.py`, removing three intermediate helpers. Under the actual worker
+bootstrap, its prototype preserves exact bytes for all three real batches;
+five encoding-only pairs reduce CPU for the startup batch 54.59→44.72 ms and
+for the Fireball batch 29.14→22.30 ms. This is codec evidence, not whole-fixture qualification.
+The 26 focused tests are running; fresh production cost measurements are pending.
 
 ## Candidate 5 memory evidence
 
@@ -543,9 +562,10 @@ Candidates 3, 4 and 5 pass their fixed-world soaks; C3 and C4's separate Gallery
 owner audits failed for the recorded causes. C5 passes its standalone Gallery
 owner proof. Its partial timing failure remains open. C6–C8 retain their focused
 correctness evidence; their earlier whole-fixture Gallery timings are diagnostic
-because they bypassed the real worker bootstrap. Corrected comparisons and
-startup attribution are pending. No broad matrix is running, and C5's functional
-results are not transferred to these later changes. Trusted-base performance
-acceptance remains open.
+because they bypassed the real worker bootstrap. The corrected C8 comparison
+still fails against the trusted base. Flat-assembly iteration 4 is in progress,
+with focused tests and production cost evidence pending. No broad matrix is
+running, and C5's functional results are not transferred to these later changes.
+Trusted-base performance acceptance remains open.
 Results stay tied to their actual source; failed or noncomparable gates remain
 open until resolved or explicitly waived by the human.

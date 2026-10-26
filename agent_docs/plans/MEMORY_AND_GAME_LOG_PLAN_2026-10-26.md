@@ -794,8 +794,9 @@ not an improvement. No timing regression is waived by this instruction.
 `gallery_crowd.run` directly. Gallery's real CLI instead installs that entry as
 `worker.main` and invokes `worker.run_process`, which collects and freezes the
 import graph and disables automatic GC. The omitted bootstrap leaves a different
-collection policy active. Accordingly, the C6/C7/C8 whole-fixture Gallery cost
-results below remain diagnostic and do not qualify production performance.
+collection policy active. Accordingly, the initial C6/C7/C8 whole-fixture Gallery
+cost results remain diagnostic and do not qualify production performance. The
+corrected C8 comparison is recorded after iteration 3 below.
 Their raw results are preserved; no numbers are silently replaced. This defect
 does not concern the native trap fixture or invalidate the isolated serializer
 call counts, log-value equivalence, or replay correctness evidence. The corrected
@@ -943,4 +944,46 @@ lower operation/logging times. Startup attribution is ongoing; a profiler's
 apparent allocation hotspot must not be treated as an algorithmic cause before
 checking collection callbacks and the correct worker entry. No further
 production algorithm change or broad timing restart is justified by those raw
-Gallery numbers. Corrected worker-bootstrap comparisons remain pending.
+Gallery numbers. The corrected worker-bootstrap comparison is recorded next.
+
+The corrected `worker-entry-base-check` completes three fresh trusted-base/C8
+Fireball pairs through the actual worker entry, with bootstrap, setup, play and
+writer drain inside the whole-fixture clock. All six jobs complete functionally.
+The measured cost gate still **fails**:
+
+| Median cost, milliseconds | Trusted base | C8 |
+| --- | ---: | ---: |
+| Fireball operation | 163.51 | 178.36 |
+| Startup | 1,389.56 | 1,630.20 |
+| Whole-fixture process CPU | 2,406.83 | 2,751.82 |
+| Whole-fixture main-thread CPU | 2,406.83 | 2,700.12 |
+| Whole-fixture wall time | 2,429.97 | 2,814.46 |
+
+The operation, startup and process-CPU increases exceed their observed
+within-source spreads; the CPU gap is not waived. Separately, GC callbacks in
+the earlier direct-entry diagnostic confirm a 263.82 ms generation-2 collection
+that collects zero objects (`fireball-cost-diagnosis/ai-initialization-gc.json`).
+That collection explains part of the misleading attribution in the old harness;
+it is not evidence for a reducer change. The production reducer is unchanged by
+this investigation.
+
+#### Cost iteration 4: assemble one flat batch payload
+
+A prototype under the actual worker bootstrap emits exactly the same bytes for
+all three real Gallery batches. Five interleaved encoding-only pairs reduce
+median CPU for the startup batch from 54.59→44.72 ms and for the Fireball batch
+from 29.14→22.30 ms (`fireball-cost-diagnosis/flat-components.json`). These are
+repeated codec measurements on the same batches, not fresh whole-game samples
+or proof that the remaining base regression is resolved.
+
+The production edit is limited to flat assembly in `dnd/player/game_log.py`,
+removing three intermediate assembly helpers. It retains the same fragment
+reuse, JSON bytes, writer ownership and replay contract. The 26-test focused
+run is active; its result and fresh whole-fixture cost measurements are pending.
+The overall plan remains in progress and the broad matrix remains stopped.
+
+The flat-assembly implementation passes all 26 focused encoding, writer, replay
+and archive tests in 36.55 seconds (`flat-codec-focused.log`). Exact production
+diff review is clear, including byte order, empty rows, borrowed-value lifetime
+and the malformed-recursion failure boundary. Fresh production comparisons
+against C8 and the trusted base follow with the corrected worker bootstrap.
