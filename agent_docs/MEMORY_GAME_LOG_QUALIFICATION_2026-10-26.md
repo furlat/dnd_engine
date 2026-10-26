@@ -12,9 +12,12 @@ census to candidate 2, `86f4639c303f7d07ed3a9d510c6f2fc89eae656f`. Their source
 copies remain under `candidate-3` and `candidate-2`; each snapshot has its own
 `.source-revision` marker.
 The trusted base remains `f065ed5b03105bf08ed5873d5053bf1914c02724`.
-The active cost iteration is C6, `2edb6f5e3843ea7322f0138b2c3b51a67d1badd4`,
-under `candidate-6`. C5 remains the completed functional checkpoint; its full
-suite, memory and parity evidence does not qualify the later C6 implementation.
+The latest committed cost change is C7,
+`afa3bc90b3412ac2629e92ab42fea97dd8420a97`, following C6
+`2edb6f5e3843ea7322f0138b2c3b51a67d1badd4` under `candidate-6`. C5 remains
+the completed functional checkpoint; its full suite, memory and parity evidence
+does not qualify the later cost changes. Fragment reuse is the next separate
+iteration, currently in progress.
 
 ## Qualification status
 
@@ -93,8 +96,8 @@ following medians in milliseconds:
 
 This establishes improvement against C5 for these two fixtures, with Gallery's
 higher startup, main-thread CPU and synchronous logging cost counted explicitly.
-It does not establish no regression against the trusted base. The next focused
-step is profiling residual C6 Fireball cost against that base. The earlier
+It does not establish no regression against the trusted base. Subsequent
+profiling found the duplicate event serialization addressed by C7 below. The earlier
 `byte-handoff-cost-1` launch exited 2 before the tool export was ready and supplies
 no valid measurement.
 
@@ -103,6 +106,25 @@ Gallery EndTurn/EndRound tooling correction must also complete its real paired
 functional probes before those timing lanes run: the measured block must include
 every automatic Advance through the next external input. Source review and
 lightweight aggregation checks alone do not qualify that unrun gate.
+
+### C7 concrete serializer and next fragment iteration
+
+The union adapter encoded each of Fireball's 571 event versions twice. Selecting
+the already-known record's concrete serializer makes 571 calls with identical
+JSON values. C7 passes 16 focused codec, coverage, replay and archive tests.
+Three fresh C6/C7 Fireball pairs finish successfully with complete logs in
+`concrete-codec-cost`. Their medians fall from 118.77→67.55 ms for logging,
+253.55→200.52 ms for the full operation, 3,800.76→3,523.25 ms for whole-fixture
+process CPU, and 2,706.46→2,243.80 ms for startup. Whole-fixture main-thread CPU
+falls 3,752.69→3,468.76 ms and wall time 3,891.07→3,618.45 ms; setup and writer
+drain remain included. `comparison.json` was corrected for a scalar-filter bug
+using the retained raw measurements, without rerunning them. These are C6/C7
+comparisons, not trusted-base acceptance or broad C7 qualification.
+
+Iteration 3 is implementing identity-only reuse of already encoded private-grant
+and combat-log fragments within one synchronous batch. Every occurrence remains
+in the unchanged JSON format; no value-key construction or cross-batch cache is
+introduced. Its correctness/replay checks and real cost measurements are pending.
 
 ## Candidate 5 memory evidence
 
@@ -498,10 +520,10 @@ mismatch are in `harness-block-proof/functional-proof.json`.
 Candidates 2, 4 and 5 have completed their default suites and named/Gallery parity.
 Candidates 3, 4 and 5 pass their fixed-world soaks; C3 and C4's separate Gallery
 owner audits failed for the recorded causes. C5 passes its standalone Gallery
-owner proof. Its partial timing failure remains open. Current work is the
-human-directed C6 cost iteration, with focused correctness evidence and the
-twelve completed targeted comparison jobs showing improvement against C5.
-Residual Fireball cost against the trusted base is the next profiling target.
-No broad matrix is running, and C5's functional results are not transferred to C6.
+owner proof. Its partial timing failure remains open. C6 and C7 have focused
+correctness evidence and targeted comparisons against their preceding source.
+Current work is the separate within-batch fragment-reuse iteration; its evidence
+is pending. No broad matrix is running, and C5's functional results are not
+transferred to these later changes. Trusted-base performance acceptance remains open.
 Results stay tied to their actual source; failed or noncomparable gates remain
 open until resolved or explicitly waived by the human.

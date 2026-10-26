@@ -5,6 +5,7 @@ native schemas in passive mode; it never reconstructs executable value graphs.
 The presentation capture owns detaching those graphs before encoding.
 """
 
+from dataclasses import dataclass, field
 import json
 from typing import Annotated, Any
 from uuid import UUID
@@ -75,6 +76,63 @@ EVENT_MODELS[ITEM_RESOURCE_WIRE_TYPE] = EVENT_MODELS.pop(
 LOG = TypeAdapter(CombatLogEntry | None)
 HANDLERS = TypeAdapter(tuple[EffectiveHandlerPresentation, ...])
 GRANTS = TypeAdapter(dict[str, frozenset[str]])
+JSON_OBJECT = TypeAdapter(dict[str, Any])
+STRINGS = TypeAdapter(list[str])
+
+
+@dataclass(slots=True)
+class EventJSONFragments:
+    """Identity memo owned by one synchronous encoding of unchanged passive values.
+
+    Retaining each source prevents its identity from being reused while cached.
+    Neither this memo nor its sources cross the byte handoff or survive the call.
+    """
+
+    grants: dict[int, tuple[dict[str, frozenset[str]], bytes]] = field(default_factory=dict)
+    logs: dict[int, tuple[CombatLogEntry, bytes]] = field(default_factory=dict)
+
+
+def append_recorded_json_fields(body: bytes, fields: tuple[tuple[bytes, bytes], ...]) -> bytes:
+    """Append non-overlapping, already encoded fields to a typed JSON object."""
+    pieces = [body[:-1]]
+    separator = b',' if len(body) > 2 else b''
+    for name, value in fields:
+        pieces.extend((separator, name, value))
+        separator = b','
+    pieces.append(b'}')
+    return b''.join(pieces)
+
+
+def _grant_json(value: dict[str, frozenset[str]], fragments: EventJSONFragments) -> bytes:
+    if value == {}:
+        return b'{}'
+    held = fragments.grants.get(id(value))
+    if held is not None:
+        return held[1]
+    encoded = GRANTS.dump_json(value, warnings='error')
+    fragments.grants[id(value)] = (value, encoded)
+    return encoded
+
+
+def encode_recorded_log_json(entry: CombatLogEntry | None, fragments: EventJSONFragments) -> bytes:
+    """Encode every private log fact, reusing only bytes from this same call."""
+    if entry is None:
+        return b'null'
+    held = fragments.logs.get(id(entry))
+    if held is not None:
+        return held[1]
+    body = entry.model_dump_json(exclude={'sub_entries'}).encode('utf-8')
+    encoded = append_recorded_json_fields(body, (
+        (b'"perceiver_uuids":', STRINGS.dump_json(sorted(entry.perceiver_uuids))),
+        (b'"revealed_entity_uuids":', STRINGS.dump_json(sorted(entry.revealed_entity_uuids))),
+        (b'"identified_entity_observer_uuids":', _grant_json(entry.identified_entity_observer_uuids, fragments)),
+        (b'"located_entity_observer_uuids":', _grant_json(entry.located_entity_observer_uuids, fragments)),
+        (b'"located_position_observer_uuids":', _grant_json(entry.located_position_observer_uuids, fragments)),
+        (b'"sub_entries":', b'[' + b','.join(encode_recorded_log_json(child, fragments)
+            for child in entry.sub_entries) + b']'),
+    ))
+    fragments.logs[id(entry)] = (entry, encoded)
+    return encoded
 
 
 def _encode_recorded_log(entry: CombatLogEntry | None) -> dict[str, Any] | None:
@@ -171,6 +229,26 @@ def encode_event(event: Event) -> dict[str, Any]:
     for name in event._recorded_omissions - event.model_fields_set:
         payload.pop(name, None)
     return payload
+
+
+def encode_event_json(event: Event, fragments: EventJSONFragments) -> bytes:
+    """Encode the existing event format directly, preserving legacy omission rules."""
+    if event._recorded_omissions:
+        return JSON_OBJECT.dump_json(encode_event(event), warnings='error')
+    wire_type = (ITEM_RESOURCE_WIRE_TYPE if isinstance(event, ItemResourceChangeEvent)
+                 else f'{type(event).__module__}.{type(event).__qualname__}')
+    if wire_type not in EVENT_MODELS:
+        raise ValueError(f'event has no retained recording contract: {wire_type}')
+    body = event.model_dump_json(warnings='error').encode('utf-8')
+    return append_recorded_json_fields(body, (
+        (b'"wire_type":', json.dumps(wire_type, ensure_ascii=False).encode('utf-8')),
+        (b'"combat_log":', encode_recorded_log_json(event.combat_log, fragments)),
+        (b'"identified_entity_observer_uuids":', _grant_json(event.identified_entity_observer_uuids, fragments)),
+        (b'"located_entity_observer_uuids":', _grant_json(event.located_entity_observer_uuids, fragments)),
+        (b'"located_position_observer_uuids":', _grant_json(event.located_position_observer_uuids, fragments)),
+        (b'"effective_handler_presentations":', HANDLERS.dump_json(
+            event.effective_handler_presentations, warnings='error')),
+    ))
 
 
 def decode_event(value: Any) -> Event:

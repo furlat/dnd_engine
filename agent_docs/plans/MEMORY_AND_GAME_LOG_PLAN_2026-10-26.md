@@ -868,3 +868,53 @@ The concrete-model change passes the 16 focused game-log, coverage, replay and
 archive tests in 62.79 seconds (`concrete-codec-focused-corrected.log`). The first
 invocation used the wrong archive-test directory and collected no tests; it is
 retained separately and is not counted. Anti-OOP/ownership review is clear.
+
+The concrete-serializer change is committed as C7,
+`afa3bc90b3412ac2629e92ab42fea97dd8420a97`. Three fresh interleaved Fireball
+pairs compare C6 `2edb6f5e3843ea7322f0138b2c3b51a67d1badd4` with C7; all six
+jobs exit 0 and report complete logs, no writer failure and no lost batch.
+Evidence is under `.runtime/memory-game-log/concrete-codec-cost`. The initial
+summary's scalar-filter bug was corrected from the retained raw results;
+the measurements were not rerun or replaced.
+
+| Fireball median cost, milliseconds | C6 | C7 |
+| --- | ---: | ---: |
+| Logging portion | 118.77 | 67.55 |
+| Complete operation | 253.55 | 200.52 |
+| Startup | 2,706.46 | 2,243.80 |
+| Whole-fixture process CPU | 3,800.76 | 3,523.25 |
+| Whole-fixture main-thread CPU | 3,752.69 | 3,468.76 |
+| Whole-fixture wall time | 3,891.07 | 3,618.45 |
+
+Whole-fixture costs include setup, play and writer drain, excluding imports.
+These samples compare C6 with C7; neither this comparison nor the focused
+correctness tests establish no regression against the trusted base. The broad
+matrix remains stopped.
+
+#### Cost iteration 3: reuse identical fragments within one batch
+
+The next authorized change reuses encoded private-grant and combat-log fragments
+by object identity during one synchronous `LogBatch` encoding. Every original
+occurrence remains in the same JSON format. There is no value-key construction
+or cache surviving the batch. The scope is the existing `event_record` and
+`game_log` encoding path; writer ownership and saved replay semantics stay the
+same. This iteration is separate from C7 and is in progress. Its focused
+correctness/replay checks and exact-workload performance measurements are pending;
+the earlier fragment prototype is not production acceptance evidence.
+
+The fragment implementation preserves every repeated occurrence while reusing
+only its JSON bytes. The six new encoding-contract cases first pass against C7;
+then all 22 encoding, writer, replay and archive tests pass against the new code
+in 38.27 seconds. A real Gallery Fireball run compares every JSON value and the
+validated record against C7's concrete-model encoder at each handoff: header,
+three batches (including the 15,586,277-byte Fireball batch), and ending all match,
+without duplicate keys. That instrumented run is correctness evidence only.
+Independent review found an empty-map shortcut could normalize malformed values;
+it is corrected to retain the prior serializer's behavior, with focused coverage.
+
+The final malformed-input checks preserve rejection of empty lists/booleans,
+retain the old null representation, and convert a recursive log's error to the
+same caught encoding-failure category. All ten focused encoding cases pass;
+the independent implementation review is clear. The shared writer/replay tests
+already passed above. Production timing now compares C7 with this iteration on
+the same Fireball and 400-trap workloads, serially with complete startup/drain CPU.

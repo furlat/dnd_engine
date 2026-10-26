@@ -31,7 +31,8 @@ from dnd.player.audience import PlayerAudience
 from dnd.player.capture import _condition_fact
 from dnd.player.compatibility import recorded_combat_log
 from dnd.player.content import UIContentManifest
-from dnd.player.event_record import EVENT_MODELS, RecordedEvent, encode_recorded_log
+from dnd.player.event_record import (EVENT_MODELS, EventJSONFragments, RecordedEvent,
+    append_recorded_json_fields, encode_event_json, encode_recorded_log, encode_recorded_log_json)
 from dnd.types.actor_facts import ActorFactChange, ConditionFact
 
 
@@ -245,11 +246,41 @@ def detach_interval(start_cursor: int, end_cursor: int,
     return deepcopy(prepare_interval(start_cursor, end_cursor, recorded_changes), copies)
 
 
+def _version_json(version: NativeVersion, fragments: EventJSONFragments) -> bytes:
+    body = version.model_dump_json(exclude={'event'}).encode('utf-8')
+    return append_recorded_json_fields(body, ((b'"event":', encode_event_json(version.event, fragments)),))
+
+
+def _indexed_logs_json(rows: tuple[tuple[int, CombatLogEntry], ...], fragments: EventJSONFragments) -> bytes:
+    return b'[' + b','.join(b'[' + str(index).encode('ascii') + b','
+        + encode_recorded_log_json(entry, fragments) + b']' for index, entry in rows) + b']'
+
+
+def _boundary_json(boundary: OperationBoundary, fragments: EventJSONFragments) -> bytes:
+    body = boundary.model_dump_json(exclude={'objective_logs', 'original_logs'}).encode('utf-8')
+    return append_recorded_json_fields(body, (
+        (b'"objective_logs":', _indexed_logs_json(boundary.objective_logs, fragments)),
+        (b'"original_logs":', _indexed_logs_json(boundary.original_logs, fragments)),
+    ))
+
+
 def encode_log_record(record: LogRecord) -> bytes:
-    """Freeze all borrowed record values before native play can mutate them."""
-    # The concrete model is already known. The union serializer retries a batch
-    # and runs its event serializers twice; the model emits the same JSON once.
-    return record.model_dump_json().encode('utf-8')
+    """Freeze all borrowed values; identity fragments live only for this encoding."""
+    if not isinstance(record, LogBatch):
+        # Header, end and gap already have one concrete serializer.
+        return record.model_dump_json().encode('utf-8')
+    fragments = EventJSONFragments()
+    try:
+        body = record.model_dump_json(exclude={'versions', 'boundary'}).encode('utf-8')
+        return append_recorded_json_fields(body, (
+            (b'"versions":', b'[' + b','.join(_version_json(version, fragments)
+                for version in record.versions) + b']'),
+            (b'"boundary":', _boundary_json(record.boundary, fragments)),
+        ))
+    except RecursionError as exc:
+        # Match the former Pydantic callback boundary: a malformed log loses
+        # this batch through the writer's encoding-failure path, not the game.
+        raise ValueError('Recursive objective log data') from exc
 
 
 def write_log_bytes(destination: BinaryIO, payload: bytes) -> None:
