@@ -1,0 +1,118 @@
+"""Real worker exchanges, delivery-spool share, and reconnect read/fold cost.
+
+The only instrumentation wraps asyncio.to_thread around the existing stage_record
+call; it includes thread scheduling, write and flush. No write is bypassed. Raw
+per-exchange samples are retained so the spool share can be compared with spread.
+"""
+
+import argparse
+import asyncio
+import json
+import os
+from pathlib import Path
+from statistics import median
+from time import perf_counter
+from uuid import uuid4
+
+from devtools.player_server_acceptance.fixtures import configuration
+from dnd.player.reduction import reduce_initialization, reduce_operation
+from server import connection
+from server.protocol import CommandRequest, EndTurnIntent, InitializationResponse, PlayerOperation
+from server.recording import close_recording, commit_records, open_recording, read_record
+from server.worker_protocol import Advance, Command, Start
+
+
+async def measure(output: Path, exchanges: int, repeats: int, mode: str) -> dict:
+    config = configuration(mode, output)
+    seats = tuple(row.seat_id for row in config.assignments)
+    recording = open_recording(output / 'spool', seats, config.spool_limit_bytes)
+    process = await connection.launch()
+    publications = {}
+    rows = []
+    spool_ms = []
+    original_to_thread = asyncio.to_thread
+
+    async def timed_to_thread(function, *args, **kwargs):
+        started = perf_counter()
+        try:
+            return await original_to_thread(function, *args, **kwargs)
+        finally:
+            if function is connection.stage_record:
+                spool_ms.append((perf_counter() - started) * 1000)
+
+    async def exchange(request):
+        spool_ms.clear()
+        started = perf_counter()
+        reply, staged, _ = await connection.exchange(process, request, recording)
+        elapsed = (perf_counter() - started) * 1000
+        if reply.rejection or reply.query_error:
+            raise AssertionError(reply.rejection or reply.query_error)
+        commit_records(recording, staged)
+        publications.update((row.seat_id, row) for row in reply.publications)
+        rows.append({'kind': request.kind, 'exchange_ms': elapsed,
+                     'spool_ms': sum(spool_ms), 'writes': len(spool_ms),
+                     'payload_bytes': sum(size for _, size in staged.values())})
+        return reply
+
+    asyncio.to_thread = timed_to_thread
+    try:
+        reply = await exchange(Start(game_id='spool-timing', game_epoch=uuid4(),
+            audience_ids={seat: uuid4() for seat in seats}, encounter_id=None,
+            recipe=config.recipe, assignments=config.assignments, test_seed=2))
+        for number in range(1, exchanges + 1):
+            if reply.needs_advance:
+                reply = await exchange(Advance())
+                continue
+            active = next((row for row in publications.values()
+                           if row.boundary.input_actor_uuid is not None), None)
+            if active is None:
+                break
+            reply = await exchange(Command(seat_id=active.seat_id, request=CommandRequest(
+                command_number=number, actor_uuid=active.boundary.input_actor_uuid,
+                state_revision=active.state_revision, intent=EndTurnIntent())))
+        reconnect = []
+        for _ in range(repeats):
+            started = perf_counter()
+            count = size = 0
+            for seat in seats:
+                raw = read_record(recording, seat, 0)
+                initial = InitializationResponse.model_validate_json(raw)
+                state = reduce_initialization(initial.initialization, content_additions=initial.content_additions)
+                count += 1
+                size += len(raw)
+                for sequence in range(1, publications[seat].cursor.sequence + 1):
+                    raw = read_record(recording, seat, sequence)
+                    state = reduce_operation(state, PlayerOperation.model_validate_json(raw))
+                    count += 1
+                    size += len(raw)
+            reconnect.append({'ms': (perf_counter() - started) * 1000, 'records': count, 'bytes': size})
+        summaries = {}
+        for kind in sorted({row['kind'] for row in rows}):
+            samples = [row for row in rows if row['kind'] == kind]
+            summaries[kind] = {field: {'median': median(row[field] for row in samples),
+                'spread': max(row[field] for row in samples) - min(row[field] for row in samples)}
+                for field in ('exchange_ms', 'spool_ms')}
+        return {'rows': rows, 'summary': summaries, 'reconnect': reconnect,
+                'source': str(Path(__file__).resolve().parents[2]), 'load': os.getloadavg(),
+                'configuration': mode, 'workload': 'Four goblins; real EndTurn/Advance exchanges, no spell commands', 'reconnect_scope': 'Disk read, decode and reference fold; route correctness is checked separately'}
+    finally:
+        asyncio.to_thread = original_to_thread
+        await connection.close(process)
+        close_recording(recording)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--exchanges', type=int, default=100)
+    parser.add_argument('--repeats', type=int, default=3)
+    parser.add_argument('--configuration', choices=('mixed', 'two_sides'), default='two_sides')
+    args = parser.parse_args()
+    args.output.mkdir(parents=True, exist_ok=False)
+    result = asyncio.run(measure(args.output, args.exchanges, args.repeats, args.configuration))
+    (args.output / 'result.json').write_text(json.dumps(result, indent=2) + '\n')
+    print(json.dumps({'summary': result['summary'], 'reconnect': result['reconnect']}))
+
+
+if __name__ == '__main__':
+    main()

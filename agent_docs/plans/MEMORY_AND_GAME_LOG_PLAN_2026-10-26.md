@@ -1,7 +1,8 @@
 # One view for everyone, memory that does not grow, and the game on disk
 
 Date: 2026-10-26.
-Status: stage 0 complete on 26 October. Stages 1–7 have not started.
+Status: stage 0 complete. Stage 1 baselines and stage 2a shadow validation are in progress.
+Later stages are not qualified. Baseline processes use an isolated trusted-base copy, so preparatory work cannot alter their source.
 - The second revision followed the anti-slop and anti-OOP reviews.
 - The third revision (26 Oct) closes the five gaps from Codex's review in the simplest form that works:
   - the AI folds its updates immediately;
@@ -371,6 +372,7 @@ Seeded Gallery game, 24 turns, 30 actors ([measurements](../MEMORY_GROWTH_MEASUR
 - `summon_control_performance.py` and `summon_defeat_performance.py`.
 - `player_server_acceptance/performance.py`.
 - The reconnect lane.
+- The fighter Choices case uses Gallery ally 1 in both AI modes, preserving the same measured actor and the whole blue side's control. It must execute Choices, Preview and Command. `ai_decision/off` is explicitly inapplicable because there is no AI; `turn_start` still runs both modes. The AI decision lane measures a complete turn, including every turn-start boundary. Long-game comparisons use total wall time and grouped request costs, not arbitrary request indexes.
 - From stage 5 on, every lane also runs with logging on.
 
 **Pass rule**
@@ -402,10 +404,13 @@ Taken by the human on 26 October:
    - the test files of the deleted AI knowledge path (about 23, listed in 2a). Tests of AI behaviour are rewritten onto the seat.
 7. **The AI acts through the same session command as a seat.** The AI-only dispatch is deleted.
 
-Still open:
+Also decided by the human during implementation on 26 October:
 
-- Logging always on, or a per-session setting.
-- Game log retention: indefinitely, N days, or a disk cap.
+8. Always log games.
+9. Keep completed game logs until manually deleted. The existing 24-hour reconnect spool expiry is unchanged.
+10. The AI requests the same player Preview call for AoE affected-target scoring, including friendly-fire checks. Include that cost in decision timings.
+
+Still open:
 - Each policy input that `PlayerChoices` lacks, as listed by stage 2a.
 - Waiving any lane the timing gate fails. The known candidate is the AI caster step.
 

@@ -1,0 +1,114 @@
+"""Stage timing matrix: fresh processes, paired trees interleaved per sample.
+
+All raw Gallery reports are kept. ai_decision/off is undefined (no AI exists),
+so that cell is explicitly N/A; turn_start covers both controller settings.
+The two agreement checks are correctness cases outside the 31 timing cases.
+"""
+
+import argparse
+import ast
+import json
+import os
+from pathlib import Path
+from statistics import median
+import subprocess
+import sys
+
+
+def cases(root):
+    tree = ast.parse((root / 'devtools/performance/gallery_crowd.py').read_text())
+    for statement in tree.body:
+        if isinstance(statement, ast.Assign) and any(
+                isinstance(target, ast.Name) and target.id == 'CASES' for target in statement.targets):
+            return [key.value for key in statement.value.keys if not key.value.startswith('agreement')]
+    raise ValueError('Gallery CASES missing')
+
+
+def summarize(report):
+    values, signatures = {}, {}
+    for row in report['samples']:
+        operations = row['data'].get('operations', [])
+        case = row['lane'].split('/')[0]
+        signature = tuple(op['kind'] for op in operations if 'total_ms' in op)
+        if row['data']['status'] != 'passed':
+            continue
+        if case not in ('long_game', 'ai_decision'):
+            expected = signatures.setdefault(row['lane'], signature)
+            if signature != expected:
+                report['failures'].append({'lane': row['lane'], 'tree': row['tree'],
+                    'error': f'Operation coverage changed: {expected} -> {signature}'})
+        if case.startswith('choices_') and signature != ('choices_miss', 'choices_hit', 'preview', 'command'):
+            report['failures'].append({'lane': row['lane'], 'tree': row['tree'],
+                'error': f'Choices lane did not exercise Preview and Command: {signature}'})
+        if case in ('long_game', 'ai_decision'):
+            if case == 'ai_decision':
+                values.setdefault(f'{row["lane"]}/turn_total/{row["tree"]}', []).append(
+                    sum(op['total_ms'] for op in operations if 'total_ms' in op))
+            for kind in dict.fromkeys(signature):
+                times = [op['total_ms'] for op in operations if op['kind'] == kind and 'total_ms' in op]
+                key = f'{row["lane"]}/{kind}/{row["tree"]}'
+                values.setdefault(key, []).append(sum(times) / len(times))
+            for op in operations:
+                if 'wall_ms' in op:
+                    values.setdefault(f'{row["lane"]}/wall/{row["tree"]}', []).append(op['wall_ms'])
+        else:
+            for index, op in enumerate(operations):
+                if 'total_ms' in op:
+                    key = f'{row["lane"]}/{index}:{op["kind"]}/{row["tree"]}'
+                    values.setdefault(key, []).append(op['total_ms'])
+    report['summary'] = {key: {'median_ms': median(samples), 'spread_ms': max(samples) - min(samples),
+        'samples': samples} for key, samples in values.items()}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--base', type=Path)
+    parser.add_argument('--source', type=Path, help='tree to measure (default: this checkout)')
+    parser.add_argument('--rounds', type=int, default=3)
+    parser.add_argument('--case', action='append')
+    parser.add_argument('--seats', nargs='+', default=['faction', 'character'])
+    parser.add_argument('--ai-side', nargs='+', default=['off', 'on'])
+    parser.add_argument('--turns', type=int, default=50)
+    args = parser.parse_args()
+    root = args.source.resolve() if args.source else Path(__file__).resolve().parents[2]
+    roots = {'new': root}
+    if args.base:
+        roots = {'base': args.base.resolve(), **roots}
+    args.output.mkdir(parents=True, exist_ok=False)
+    report = {'roots': {label: str(path) for label, path in roots.items()},
+              'samples': [], 'not_applicable': [], 'failures': [], 'summary': {}}
+    for case in args.case or cases(root):
+        for seats in args.seats:
+            for ai in args.ai_side:
+                lane = f'{case}/{seats}/{ai}'
+                if case == 'ai_decision' and ai == 'off':
+                    report['not_applicable'].append({'lane': lane, 'reason': 'No AI decision exists with AI disabled'})
+                    continue
+                for sample in range(args.rounds):
+                    for label, source in roots.items():
+                        stem = f'{args.output.name}-{label}-{case}-{seats}-{ai}-{sample}'
+                        command = [sys.executable, '-m', 'devtools.performance.gallery_crowd',
+                            '--case', case, '--seats', seats, '--ai-side', ai, '--mode', 'ordinary',
+                            '--turns', str(args.turns), '--name', stem]
+                        env = dict(os.environ, PYTHONPATH=str(source), PYTHONHASHSEED='0')
+                        result = subprocess.run(command, cwd=source, env=env, capture_output=True, text=True)
+                        (args.output / f'{stem}.log').write_text(result.stdout + result.stderr)
+                        raw = source / '.runtime/single-pass/gallery_crowd' / f'{stem}.json'
+                        data = json.loads(raw.read_text()) if raw.exists() else {'status': 'missing_report'}
+                        row = {'lane': lane, 'tree': label, 'sample': sample, 'command': command,
+                               'load': os.getloadavg(), 'returncode': result.returncode, 'data': data}
+                        report['samples'].append(row)
+                        if result.returncode or data['status'] != 'passed':
+                            report['failures'].append({'lane': lane, 'tree': label, 'sample': sample,
+                                'error': data.get('error', result.stderr[-1000:])})
+                        print(f'{lane} {label} {sample}: {data["status"]}', flush=True)
+                        (args.output / 'result.json').write_text(json.dumps(report, indent=2) + '\n')
+    summarize(report)
+    (args.output / 'result.json').write_text(json.dumps(report, indent=2) + '\n')
+    if report['failures']:
+        raise SystemExit(1)
+
+
+if __name__ == '__main__':
+    main()

@@ -16,6 +16,7 @@ Without --base it times only this checkout. Rows (milliseconds unless noted):
   looting round before it and the senses refresh after it.
 """
 import argparse
+from pathlib import Path
 import gc
 import json
 import os
@@ -187,6 +188,7 @@ def main() -> None:
     parser.add_argument("--counts", default="0,10,50,100,200,400")
     parser.add_argument("--factions", default="one,six", help="traps rows: one shared faction, six factions, or both")
     parser.add_argument("--rounds", type=int, default=5)
+    parser.add_argument("--output", type=Path, help="retain raw timing samples")
     parser.add_argument("--base", default=None, help="a second checkout to time, interleaved with this one")
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--sample", action="store_true", help=argparse.SUPPRESS)
@@ -203,6 +205,9 @@ def main() -> None:
             for factions in args.factions.split(","):
                 merged |= sample_in_process(root, args, factions, round_index)
             samples[name].append(merged)
+    if args.output:
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(json.dumps(samples, indent=2) + "\n")
     print(f"load {os.getloadavg()[0]:.1f}, {args.rounds} rounds, medians")
     for key in samples["new"][0]:
         for name in roots:

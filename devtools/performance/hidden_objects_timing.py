@@ -7,7 +7,9 @@ own) and N keys on random cells, hidden (DC 11-18) or plain: a first full refres
 second, a third, a 4-cell move and an action listing, and the objects the observers perceive.
 """
 import argparse
+from pathlib import Path
 import gc
+import json
 import os
 import random
 import statistics
@@ -69,6 +71,7 @@ def main() -> None:
     parser.add_argument("--counts", default="0,10,50,100,200")
     parser.add_argument("--factions", default="one,six")
     parser.add_argument("--rounds", type=int, default=5)
+    parser.add_argument("--output", type=Path, help="retain raw timing samples")
     args = parser.parse_args()
     SERVER_CONTENT_SYSTEM_RUNTIME.install(bootstrap_content_system())
     counts, factions = [int(value) for value in args.counts.split(",")], args.factions.split(",")
@@ -78,6 +81,9 @@ def main() -> None:
             for count in counts:
                 for hidden in (False, True):
                     rows.setdefault((mode, count, hidden), []).append(sample(count, hidden, mode, round_index))
+    if args.output:
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(json.dumps({f"{mode}/{count}/{hidden}": values for (mode, count, hidden), values in rows.items()}, indent=2) + "\n")
     print(f"load {os.getloadavg()[0]:.1f}, {args.rounds} rounds, medians")
     for (mode, count, hidden), data in rows.items():
         summary = {field: statistics.median(row[field] for row in data) for field in data[0]}

@@ -37,6 +37,7 @@ import os
 from pathlib import Path
 import pstats
 import sys
+import tracemalloc
 from random import Random
 from time import perf_counter
 from uuid import uuid4, uuid5
@@ -81,6 +82,7 @@ from dnd.types.event_facts import EventPhase
 from dnd.types.controls import ActivationLink
 from dnd.types.traps import TrapState
 from devtools.performance import seat_oracle
+from devtools.performance.memory_owners import owner_census
 from server import worker
 from server.protocol import (ChoicesRequest, CommandRequest, EndTurnIntent, ExecuteSelectionIntent,
     InitializationResponse, PlayerOperation, PreviewRequest, protocol_identity)
@@ -397,6 +399,7 @@ class Driver:
         self.pending = []
         self.setup_rows = []  # the byte reports of the harness's unmeasured setup publications
         self.command_number = 0
+        self.memory_output = None
 
     def dispatch(self, request):
         reply, records, response = worker.dispatch(self.runtime, request)
@@ -868,9 +871,11 @@ def ai_turn_case(runtime, driver, mode, caster_uuid):
         _, row = measured_request(driver, mode, 'ai_decision', lambda: driver.dispatch(Advance()))
         row.update({'actor': actor.name, 'turn_already_started': turn_started})
         operations.append(row)
-        if (len(operations) == 4 or encounter.get_current_entity().uuid != actor.uuid
+        if (encounter.get_current_entity().uuid != actor.uuid
                 or encounter.turn_state is not TurnState.IN_PROGRESS):
             return operations
+        if len(operations) >= 64:
+            raise AssertionError('AI turn did not finish within 64 operation boundaries')
 
 
 def crowd(*indices):
@@ -1055,6 +1060,19 @@ def memory_census(kind, started_round, found, cycles, elapsed, seat_clients):
         'includes_seat_clients': seat_clients}
 
 
+def write_memory_census(driver, kind, round_number):
+    """Opt-in scalar output outside measured spans; keep no census in the driver."""
+    if driver.memory_output is None:
+        return
+    started = perf_counter()
+    owners = owner_census(driver)
+    row = {'kind': kind, 'round': round_number, 'owners': owners,
+        'owner_census_ms': (perf_counter() - started) * 1000,
+        'rss_mb': int(Path('/proc/self/statm').read_text().split()[1]) * os.sysconf('SC_PAGE_SIZE') / 2**20}
+    with driver.memory_output.open('a') as output:
+        output.write(json.dumps(row) + '\n')
+
+
 def long_game_case(turns):
     """Seeded play for `turns` human turns. Each turn makes up to three Choices → Preview → Command rounds with a
     random affordable row and target, then ends the turn; the native AI plays every other turn. At each round end
@@ -1094,6 +1112,7 @@ def long_game_case(turns):
                 found, cycles = worker.collect_frozen_cycles()
                 operations.append(memory_census('round_check', round_before, found, cycles,
                     (perf_counter() - started) * 1000, len(driver.clients.states)))
+                write_memory_census(driver, 'round', round_before)
             return True, response
 
         stop = f'{turns} human turns'
@@ -1172,7 +1191,7 @@ CASES = {
     'sleet_storm': (False, sequence_case(cast('spell.sleet_storm', aim=FIREBALL_AIM), DROP_CONCENTRATION)),
     'ice_storm': (False, sequence_case(cast('spell.ice_storm', aim=ICE_STORM_AIM))),
     'choices_caster': (True, choices_case(lambda slot, actor: actor.name == CASTER_NAME, 'spell.fireball', FIREBALL_AIM)),
-    'choices_fighter': (False, choices_case(lambda slot, actor: slot == 'blue', 'action.attack', CASTER)),
+    'choices_fighter': (False, choices_case(lambda slot, actor: actor.name == 'Gallery ally 1', 'action.attack', FIREBALL_AIM)),
     # P3 gate rows (P0b-2), by index pattern (§1).
     'circle_of_death': (False, sequence_case(cast('spell.circle_of_death', aim=(46, 20)))),
     'holy_aura': (False, sequence_case(cast('spell.holy_aura', targets=ALLY_NAMES))),
@@ -1273,19 +1292,31 @@ def finish_oracle(driver, game_epoch):
         'publications': {seat: publication.model_dump(mode='json') for seat, publication in runtime.publications.items()},
         # The restore check of O2: each seat's live digest stamps.
         'world_stamps': {seat: seat_oracle.stamp_data(audience.projection.world_stamps)
-                         for seat, audience in runtime.audiences.items()}},
+                         for seat, audience in runtime.audiences.items() if seat in runtime.publications}},
         driver.clients.states)
 
 
 def run(args):
     godmode, case, *variant = CASES[args.case]
-    recipe_options = variant[0] if variant else {}
+    recipe_options = dict(variant[0]) if variant else {}
+    if args.ai_side != 'default':
+        recipe_options['blue_ai'] = args.ai_side == 'on'
+    if args.case == 'long_game':
+        case = long_game_case(args.turns)
     report = {'status': 'running', 'case': args.case, 'mode': args.mode, 'godmode': godmode,
         'recipe_options': recipe_options, 'seats': args.seats, 'oracle': str(args.oracle) if args.oracle else None,
-        'timing_qualified': args.mode == 'ordinary' and args.oracle is None, 'python': sys.version, 'operations': []}
+        'timing_qualified': args.mode == 'ordinary' and args.oracle is None and not args.memory_owners,
+        'memory_owners': args.memory_owners, 'python': sys.version, 'operations': []}
     driver = None
+    if args.memory_owners:
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        tracemalloc.start(1)
     try:
         driver, report['startup_ms'] = begin_world(godmode, recipe_options, args.seats, args.oracle)
+        if args.memory_owners:
+            driver.memory_output = args.output.with_suffix('.memory.jsonl')
+            report['memory_output'] = str(driver.memory_output)
+            write_memory_census(driver, 'startup', driver.runtime.session.encounter.round_number)
         report['seat_slots'] = driver.clients.slots
         caster_uuid, report['setup'], report['setup_ms'] = prepare_published(driver)
         report['operations'] = case(driver.runtime, driver, args.mode, caster_uuid)
@@ -1299,9 +1330,12 @@ def run(args):
         raise
     finally:
         if driver is not None:
+            write_memory_census(driver, 'final', driver.runtime.session.encounter.round_number)
             if driver.clients.oracle is not None:
                 finish_oracle(driver, next(iter(driver.runtime.publications.values())).cursor.game_epoch)
             session.close_session(driver.runtime.session)
+        if args.memory_owners:
+            tracemalloc.stop()
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(json.dumps(report, indent=2, default=str))
         print(json.dumps({'status': report['status'], 'case': args.case, 'mode': args.mode, 'seats': args.seats,
@@ -1319,6 +1353,11 @@ def entry():
     parser.add_argument('--name', required=True, help='report file stem under .runtime/single-pass/gallery_crowd')
     parser.add_argument('--seats', type=seat_layout, default='faction',
         help='seat layout: faction (G1), character (G2) or batch:N (G3 with N=5); default faction')
+    parser.add_argument('--ai-side', choices=('default', 'off', 'on'), default='default',
+        help='override the blue side controller for paired memory-plan timings')
+    parser.add_argument('--turns', type=int, default=50, help='human turns in the long_game case')
+    parser.add_argument('--memory-owners', action='store_true',
+        help='trace allocations and write startup/round/final owner counts (not timing-qualified)')
     parser.add_argument('--oracle', type=Path, default=None,
         help='new directory for the O1 report, O3 views and the O2 spool (not timing-qualified)')
     args = parser.parse_args()
@@ -1329,6 +1368,8 @@ def entry():
     args.output = OUTPUT / f'{args.name}.json'
     if args.output.exists():
         raise FileExistsError(args.output)
+    if args.memory_owners and args.output.with_suffix('.memory.jsonl').exists():
+        raise FileExistsError(args.output.with_suffix('.memory.jsonl'))
     worker.main = partial(run, args)
     worker.run_process()
 
