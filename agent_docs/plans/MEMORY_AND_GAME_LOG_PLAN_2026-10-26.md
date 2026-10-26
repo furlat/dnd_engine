@@ -1279,6 +1279,15 @@ order. Median thread CPU is 63.343→55.160 ms, and every paired difference is
 positive. Both variants produce identical 12,953,606-byte batches. These are
 injected preparation clocks, not whole-fixture qualification. The approximately
 8 ms saving does not clear the remaining startup/CPU or summon timing failures.
-Before adoption, obtain anti-slop/anti-OOP review; then run the record/replay
-contracts and fresh whole-trap base/C13/new comparisons. C13's full qualification
-remains attributed to C13; any later source gets its own focused evidence.
+The hoist is implemented in the C14 checkpoint. Anti-slop, anti-OOP and plan
+reviews are clear; all 24 selected log coverage, encoding, failure-path and
+disk-replay tests pass. The first selected run exposed a pre-existing assertion
+that compared serialized order of set-valued observation grants after decoding.
+It reproduces on unchanged C13; the corrected assertion compares those three
+grant memberships as sets and preserves all other fields and list ordering.
+The corrected contract passes 1,000 identity cases against C13 as well.
+The human requested integration and commitment of all pending fixes at this
+checkpoint. Fresh whole-trap base/C13/C14 comparisons remain pending, and no
+timing regression is waived. C13's full qualification remains attributed to C13;
+C14 has the focused evidence above. No SDK/client/protocol change or handoff is
+required; the protocol remains version 1 / player schema 20.

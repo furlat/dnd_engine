@@ -790,3 +790,32 @@ independently recomputes the soak slope and matching-phase counts. It exits zero
 The long-lived outer shell session reported exit 143 when reaped after completion;
 all five recorded stage processes exited zero, the pipeline's final status is
 complete, and the separate raw-artifact audit above independently passes.
+
+### C14 integration checkpoint: repeated condition-record field lookup
+
+The only production change after C13 binds `rule.model.model_fields` once inside
+the existing normalization branch of `prepare_version`. It preserves the filter,
+field order, update precedence, validation and passive context. The focused
+400-trap profile identifies 63,600 descriptor accesses for 1,600 condition
+versions. The same-input prototype (`trap-preparation-c13/result.json`) lowers
+median preparation thread CPU from 63.343 to 55.160 ms over four alternating
+pairs; every pair improves and the full 12,953,606-byte startup batch remains
+identical. This is a local diagnostic saving, not whole-fixture qualification.
+
+All 24 selected log coverage, encoding, failure-path and replay tests pass in
+28.69 seconds (`field-hoist-tests-final/{results.xml,logs}` and its sibling stdout).
+Anti-slop, anti-OOP and plan reviews are clear. The first selected run's sole
+failure was an existing test comparing the order of decoded `FrozenSet` grant
+members. It fails on unchanged C13 on attempt 6; the corrected assertion, which
+normalizes only the three observation-grant mappings, passes 1,000 identity
+cases against that same source. Original encoder equality and all other fields
+and list ordering remain exact. Evidence is in `field-hoist-tests/c13-*.txt`.
+An intermediate rerun stopped after six test markers with no result and no live
+process; the complete final rerun above supplies the result.
+
+The human requested committing all pending fixes here. Fresh whole-trap
+base/C13/C14 comparisons remain pending. The earlier startup/CPU and summon
+regressions stay failed and unwaived; C13's full suite/soak/Gallery qualification
+is not relabelled as a C14 run. No SDK or server protocol files differ from the
+trusted base. The client contract remains protocol 1 / player schema 20, with
+the same recorded schema digest; no client handoff or migration is needed.

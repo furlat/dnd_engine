@@ -205,8 +205,9 @@ def prepare_version(index: int, event: Event, *, actor_change: ActorFactChange |
     if rule.model is type(event):
         body = event.model_copy(update=updates)
     else:
+        fields = rule.model.model_fields
         body = rule.model.model_validate({name: value for name, value in event.__dict__.items()
-            if name in rule.model.model_fields} | updates, context=PASSIVE_EVENT_REPLAY)
+            if name in fields} | updates, context=PASSIVE_EVENT_REPLAY)
     body._effective_handler_presentations = event.effective_handler_presentations
     condition = _condition_fact(event)
     semantic = event.condition.get_semantic_key() if rule.condition_semantic else None

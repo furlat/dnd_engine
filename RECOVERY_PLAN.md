@@ -31,9 +31,13 @@ C13's fresh full suite passes (7,754 passed, 21 expected failures), as do its
 replay jobs. Independent artifact reviews and physical audits of all 16 logs pass.
 Gallery's changing world grows 26.42 MiB traced and 243.75 MiB RSS from startup;
 the fixed-world soak has 44 stable phase comparisons. Performance remains unqualified.
-The next measured cost candidate hoists a repeated condition-record field lookup;
-its same-input prototype saves about 8 ms, preserves every recorded byte and
-does not by itself close the remaining timing gaps.
+The subsequent C14 checkpoint hoists a repeated condition-record field lookup;
+its same-input prototype saves about 8 ms and preserves every recorded byte.
+All 24 focused log/replay tests and the source reviews pass; an existing
+set-order assertion is corrected without changing its recorded-value contract.
+The human requested integration and commitment here. Fresh whole-trap pairs
+remain pending, so C14 does not close or waive the remaining timing gaps.
+No client/SDK/protocol change or client handoff is required.
 No rejected implementation was carried into this branch. The plan records the human's decisions and the remaining decision gates.
 
 The rejected `feature/astra-memorygrowth` work, including its uncommitted

@@ -40,6 +40,18 @@ def encode_and_read(record):
     return values, restored
 
 
+def comparable_observation_grants(value):
+    """Only observation-grant membership is unordered after decoding."""
+    if isinstance(value, dict):
+        return {name: ({identity: frozenset(observers) for identity, observers in child.items()}
+            if name in ('identified_entity_observer_uuids', 'located_entity_observer_uuids',
+                        'located_position_observer_uuids') else comparable_observation_grants(child))
+            for name, child in value.items()}
+    if isinstance(value, list):
+        return [comparable_observation_grants(child) for child in value]
+    return value
+
+
 def event_batch(*events):
     versions = tuple(NativeVersion(index=index,
         native_type=f'{type(event).__module__}.{type(event).__qualname__}', event=event)
@@ -105,7 +117,8 @@ def test_objective_encoding_preserves_private_evidence_and_record_metadata():
         assert nested['located_position_observer_uuids'] == {'1,2': [str(observer)]}
     assert restored.versions[0].condition == condition
     assert restored.versions[0].actor_change == change
-    assert encode_event(restored.versions[0].event) == row['event']
+    assert comparable_observation_grants(encode_event(restored.versions[0].event)) == \
+        comparable_observation_grants(row['event'])
 
 
 @pytest.mark.parametrize('family', ['spatial_hint', 'wind'])
