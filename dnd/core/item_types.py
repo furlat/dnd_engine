@@ -14,6 +14,7 @@ from dnd.core.creature_types import DamageType
 from dnd.core.equipment_types import EquipmentSlot
 from dnd.types.world_placement import BoundaryStructure, WorldPlacementSpec
 from dnd.types.residues import ObjectResidueState
+from dnd.types.surface_appearance import FaceAppearances
 from dnd.types.traps import TrapState
 from dnd.types.physical_access import ContactPassage
 from dnd.types.spell_suppression import SpellSuppression
@@ -217,6 +218,7 @@ class ItemPresentationState(BaseModel):
     supported_by_uuid: Optional[UUID] = None
     contact_passage: ContactPassage = ContactPassage.STRUCTURAL
     surface_residues: tuple[ObjectResidueState, ...] = ()
+    face_appearances: FaceAppearances = Field(default=(), exclude_if=lambda rows: not rows)
     linked_spatial_condition_uuid: Optional[UUID] = None
     is_open: Optional[bool] = None
     is_engaged: Optional[bool] = None

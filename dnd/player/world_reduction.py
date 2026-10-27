@@ -25,7 +25,8 @@ from dnd.player.world_columns import join_floor_item, unpack_object_rows, unpack
 from dnd.types.event_facts import WorldTileState, tile_own_condition_names
 from dnd.types.residues import ObjectResidueState, TileResidueState
 from dnd.types.spell_suppression import SpellSuppression
-from dnd.types.world import LightLevel
+from dnd.types.surface_appearance import FaceAppearance
+from dnd.types.world import CardinalDirection, LightLevel
 from dnd.types.world_placement import placement_support_cells
 
 
@@ -109,6 +110,19 @@ def _merged_faces(held: FloorItem | None, row: tuple[ObjectResidueState, ...],
     return tuple(kept[identity] for identity in sorted(kept, key=str))
 
 
+def _merged_appearances(held: FloorItem | None, rows: tuple[FaceAppearance, ...],
+                        observed: frozenset[CardinalDirection]) -> tuple[FaceAppearance, ...]:
+    """Replace the faces seen now and retain the other faces' last appearances."""
+    if not rows and (held is None or not held.face_appearances):
+        return ()
+    kept = {row.face: row for row in held.face_appearances if row.face not in observed} if held else {}
+    for row in rows:
+        if row.face not in observed:
+            raise ValueError("An object row's appearances lie on its observed faces")
+        kept[row.face] = row
+    return tuple(kept[face] for face in sorted(kept, key=lambda face: face.value))
+
+
 def _merged_suppressions(held: FloorItem | None, row: tuple[SpellSuppression, ...]) -> tuple[SpellSuppression, ...]:
     """The row's perceived providers, then the held rows of the other providers."""
     perceived = {suppression.provider_uuid for suppression in row}
@@ -128,8 +142,11 @@ def _object(memory: PlayerState, row: ObjectRow, observers: int) -> None:
     if placement is None:
         raise ValueError("An object's first row requires its placement")
     item = join_floor_item(look, row.state, memory.static.boundary_structures)
+    observed = frozenset(row.observed_faces)
     item = replace(item, surface_residues=_merged_faces(held.item if held is not None else None,
-            item.surface_residues, frozenset(row.observed_faces)),
+            item.surface_residues, observed),
+        face_appearances=_merged_appearances(held.item if held is not None else None,
+            item.face_appearances, observed),
         construction_suppressions=_merged_suppressions(held.item if held is not None else None,
             item.construction_suppressions))
     memory.objects[identity] = PlayerObject(placement=placement, item=item,

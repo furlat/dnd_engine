@@ -27,3 +27,19 @@ def test_a_lock_row_cannot_carry_its_dc_or_key():
 
 def test_a_found_container_trap_reads_as_a_sighting_on_its_container():
     assert decode('SpatialEffectSighting', json.dumps(FOUND_NEEDLE).encode()) == FOUND_NEEDLE
+
+
+def test_surface_and_disclosed_face_appearances_survive_sdk_admission():
+    appearance = {'appearance_key': 'triskelion.floor.gray-marble-0', 'decorations': [
+        {'appearance_key': 'triskelion.stencil.blood_soak', 'anchor_offset': [0.2, -0.1], 'quarter_turns': 1}]}
+    surface = {'base_material': 'stone', 'appearance': appearance, 'layers': [
+        {'material': 'fabric', 'coverage': 'threshold', 'appearance': {
+            'appearance_key': 'triskelion.covering.blue', 'quarter_turns': 2}}]}
+    assert decode('TileSurface', json.dumps(surface).encode()) == surface
+    row = {**LOCKED_CHEST, 'face_appearances': [{'face': 'west', 'appearance': {
+        'appearance_key': 'triskelion.wall_lining.white_plaster'}}]}
+    assert decode('ObjectState', json.dumps(row).encode()) == row
+    for invalid in ('large_strip', 'walkable'):
+        wrong = {**surface, 'layers': [{**surface['layers'][0], 'coverage': invalid}]}
+        with pytest.raises(ProtocolError):
+            decode('TileSurface', json.dumps(wrong).encode())

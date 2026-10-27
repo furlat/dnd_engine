@@ -106,10 +106,17 @@ from dnd.items.spell_items import (
 )
 from dnd.spells.conjuration import build_heroes_feast_object
 from dnd.items.torches import build_torch
+from dnd.items.visual_variants import ItemVisualVariantParameters
 from dnd.core.modifiers import AdvantageStatus
 
 
-ItemBuilder = Callable[[UUID, int], BaseItem]
+ItemBuilder = Callable[[UUID, int, ItemVisualVariantParameters | None], BaseItem]
+
+
+def _fixed_appearance(variant: ItemVisualVariantParameters | None) -> None:
+    if variant is not None and (variant.visual_variant_id is not None
+            or variant.display_name is not None or variant.face_appearances):
+        raise ValueError("This item recipe does not admit appearance parameters")
 
 
 def build_assassin_dagger(source_entity_uuid: UUID) -> Weapon:
@@ -292,14 +299,18 @@ def materialize_item_definition(
 def _fixed_definition_builder(
     definition: AuthoredItemDefinition,
 ) -> ItemBuilder:
-    def build(source_entity_uuid: UUID, quantity: int = 1) -> BaseItem:
+    def build(source_entity_uuid: UUID, quantity: int = 1,
+              variant: ItemVisualVariantParameters | None = None) -> BaseItem:
+        _fixed_appearance(variant)
         return _build_fixed_item(definition, source_entity_uuid, quantity)
 
     return build
 
 
 def _weapon_definition_builder(definition: WeaponDefinition) -> ItemBuilder:
-    def build(source_entity_uuid: UUID, quantity: int = 1) -> BaseItem:
+    def build(source_entity_uuid: UUID, quantity: int = 1,
+              variant: ItemVisualVariantParameters | None = None) -> BaseItem:
+        _fixed_appearance(variant)
         if quantity != 1:
             raise ValueError(f"{definition.item_id} is not a stackable item")
         return materialize_item_definition(definition, source_entity_uuid, quantity=quantity)
@@ -308,7 +319,9 @@ def _weapon_definition_builder(definition: WeaponDefinition) -> ItemBuilder:
 
 
 def _wearable_definition_builder(definition: WearableDefinition) -> ItemBuilder:
-    def build(source_entity_uuid: UUID, quantity: int = 1) -> BaseItem:
+    def build(source_entity_uuid: UUID, quantity: int = 1,
+              variant: ItemVisualVariantParameters | None = None) -> BaseItem:
+        _fixed_appearance(variant)
         if quantity != 1:
             raise ValueError(f"{definition.item_id} is not a stackable item")
         return materialize_item_definition(definition, source_entity_uuid, quantity=quantity)
@@ -319,7 +332,9 @@ def _wearable_definition_builder(definition: WearableDefinition) -> ItemBuilder:
 def _static_blocker_definition_builder(
     definition: StaticBlockerDefinition,
 ) -> ItemBuilder:
-    def build(source_entity_uuid: UUID, quantity: int = 1) -> BaseItem:
+    def build(source_entity_uuid: UUID, quantity: int = 1,
+              variant: ItemVisualVariantParameters | None = None) -> BaseItem:
+        _fixed_appearance(variant)
         if quantity != 1:
             raise ValueError(f"{definition.item_id} is not a stackable item")
         return WorldItem(
@@ -351,7 +366,9 @@ def _single_item_builder(
     item_id: str,
     builder: Callable[[UUID], BaseItem],
 ) -> ItemBuilder:
-    def build(source_entity_uuid: UUID, quantity: int = 1) -> BaseItem:
+    def build(source_entity_uuid: UUID, quantity: int = 1,
+              variant: ItemVisualVariantParameters | None = None) -> BaseItem:
+        _fixed_appearance(variant)
         if quantity != 1:
             raise ValueError(f"{item_id} is not a stackable item")
         return builder(source_entity_uuid)
@@ -359,9 +376,22 @@ def _single_item_builder(
     return build
 
 
+def _variant_item_builder(item_id: str,
+                          builder: Callable[[UUID, ItemVisualVariantParameters | None], BaseItem]) -> ItemBuilder:
+    """Adapt a selected constructor in the same direct builder table."""
+    def build(source_entity_uuid: UUID, quantity: int = 1,
+              variant: ItemVisualVariantParameters | None = None) -> BaseItem:
+        if quantity != 1:
+            raise ValueError(f"{item_id} is not a stackable item")
+        return builder(source_entity_uuid, variant)
+    return build
+
+
 def _poison_stack_builder(builder: Callable[[UUID], BaseItem]) -> ItemBuilder:
     """Initial finite poison supplies use the item's existing stack lifecycle."""
-    def build(source_entity_uuid: UUID, quantity: int = 1) -> BaseItem:
+    def build(source_entity_uuid: UUID, quantity: int = 1,
+              variant: ItemVisualVariantParameters | None = None) -> BaseItem:
+        _fixed_appearance(variant)
         item = builder(source_entity_uuid)
         if not 1 <= quantity <= item.max_stack:
             raise ValueError(f"{item.item_id} quantity must be between 1 and {item.max_stack}")
@@ -370,7 +400,9 @@ def _poison_stack_builder(builder: Callable[[UUID], BaseItem]) -> ItemBuilder:
     return build
 
 
-def _build_goodberry(source_entity_uuid: UUID,quantity: int=1) -> BaseItem:
+def _build_goodberry(source_entity_uuid: UUID, quantity: int = 1,
+                     variant: ItemVisualVariantParameters | None = None) -> BaseItem:
+    _fixed_appearance(variant)
     if quantity!=1:
         raise ValueError("Individual goodberries retain exact UUIDs")
     return build_goodberry(source_entity_uuid)
@@ -379,28 +411,30 @@ def _build_goodberry(source_entity_uuid: UUID,quantity: int=1) -> BaseItem:
 def _build_healing_potion(
     source_entity_uuid: UUID,
     quantity: int = 1,
+    variant: ItemVisualVariantParameters | None = None,
 ) -> BaseItem:
+    _fixed_appearance(variant)
     return build_healing_potion(
         source_entity_uuid,
         stack_count=quantity,
     )
 
 
-def _build_directional_wall(_source_entity_uuid: UUID) -> BaseItem:
-    return build_directional_wall()
+def _build_directional_wall(_source_entity_uuid: UUID, variant: ItemVisualVariantParameters | None) -> BaseItem:
+    return build_directional_wall(variant=variant)
 
 
 def _build_cliff_face(_source_entity_uuid: UUID) -> BaseItem:
     return build_cliff_face()
 
 
-def _build_directional_door(_source_entity_uuid: UUID) -> BaseItem:
-    return build_directional_door()
+def _build_directional_door(_source_entity_uuid: UUID, variant: ItemVisualVariantParameters | None) -> BaseItem:
+    return build_directional_door(variant=variant)
 
 
 def _door_profile_builder(item_id: str) -> ItemBuilder:
-    return _single_item_builder(item_id, lambda source: build_authored_door(
-        item_id, source_entity_uuid=source))
+    return _variant_item_builder(item_id, lambda source, variant: build_authored_door(
+        item_id, source_entity_uuid=source, variant=variant))
 
 
 def _chest_definition_builder(definition: AuthoredItemDefinition) -> ItemBuilder:
@@ -428,8 +462,8 @@ def _ground_hardware_builder(item_id: str) -> ItemBuilder:
 
 
 def _world_prop_builder(item_id: str) -> ItemBuilder:
-    return _single_item_builder(item_id, lambda source: build_world_prop(
-        item_id, source_entity_uuid=source))
+    return _variant_item_builder(item_id, lambda source, variant: build_world_prop(
+        item_id, source_entity_uuid=source, variant=variant))
 
 
 def _liquid_barrel_builder(item_id: str) -> ItemBuilder:
@@ -455,12 +489,12 @@ def _build_fireball_cannon(_source_entity_uuid: UUID) -> BaseItem:
 def _window_component_builder(family: str, *, insert: bool) -> ItemBuilder:
     definition = WINDOW_DEFINITIONS[family].insert if insert else WINDOW_DEFINITIONS[family].wall
     assert definition is not None
-    return _single_item_builder(definition.item_id, lambda source: build_window_component(
-        family, insert=insert, source_entity_uuid=source))
+    return _variant_item_builder(definition.item_id, lambda source, variant: build_window_component(
+        family, insert=insert, source_entity_uuid=source, variant=variant))
 
 
 def _solid_wall_builder(item_id: str) -> ItemBuilder:
-    return _single_item_builder(item_id, lambda source: build_solid_wall(item_id, source))
+    return _variant_item_builder(item_id, lambda source, variant: build_solid_wall(item_id, source, variant=variant))
 
 
 def _spell_wearable_builder(definition: SpellWearableDefinition) -> ItemBuilder:
@@ -470,7 +504,9 @@ def _spell_wearable_builder(definition: SpellWearableDefinition) -> ItemBuilder:
         "spell.resistance": Resistance,
     }[definition.action_id]
 
-    def build(actor_uuid: UUID, quantity: int = 1) -> BaseItem:
+    def build(actor_uuid: UUID, quantity: int = 1,
+              variant: ItemVisualVariantParameters | None = None) -> BaseItem:
+        _fixed_appearance(variant)
         if quantity != 1:
             raise ValueError("A wearable is one physical possession")
         action = action_type(source_entity_uuid=actor_uuid, template=True,
@@ -594,13 +630,13 @@ DIRECT_ITEM_BUILDERS: Mapping[str, ItemBuilder] = MappingProxyType({
     "environment.arcane_machine_gun": _single_item_builder(
         "environment.arcane_machine_gun", build_arcane_machine_gun,
     ),
-    "environment.directional_wall": _single_item_builder(
+    "environment.directional_wall": _variant_item_builder(
         "environment.directional_wall", _build_directional_wall,
     ),
     "environment.cliff_face": _single_item_builder(
         "environment.cliff_face", _build_cliff_face,
     ),
-    "environment.directional_door": _single_item_builder(
+    "environment.directional_door": _variant_item_builder(
         "environment.directional_door", _build_directional_door,
     ),
     "environment.wall_torch": _single_item_builder(
@@ -613,8 +649,8 @@ DIRECT_ITEM_BUILDERS: Mapping[str, ItemBuilder] = MappingProxyType({
     "treasure.hunting_tapestry": _single_item_builder("treasure.hunting_tapestry", build_hunting_tapestry),
     EMPTY_WATERSKIN_ID: _single_item_builder(EMPTY_WATERSKIN_ID, lambda source: build_waterskin(source)),
     FULL_WATERSKIN_ID: _single_item_builder(FULL_WATERSKIN_ID, lambda source: build_waterskin(source, full=True)),
-    TRAP_DISARM_TOOLKIT_ID: build_trap_disarm_toolkit,
-    THIEVES_TOOLS_ID: build_thieves_tools,
+    TRAP_DISARM_TOOLKIT_ID: _single_item_builder(TRAP_DISARM_TOOLKIT_ID, build_trap_disarm_toolkit),
+    THIEVES_TOOLS_ID: _single_item_builder(THIEVES_TOOLS_ID, build_thieves_tools),
     KEY_ID: _single_item_builder(KEY_ID, build_key),
     "environment.trap_lever": _single_item_builder(
         "environment.trap_lever", _build_trap_lever,
@@ -638,6 +674,7 @@ def build_authored_item(
     source_entity_uuid: UUID,
     *,
     quantity: int = 1,
+    variant: ItemVisualVariantParameters | None = None,
 ) -> BaseItem:
     """Construct one migrated item through the sole direct builder table."""
     if item_id in {"consumable.arrow.ember", "consumable.arrow.frost",
@@ -647,7 +684,7 @@ def build_authored_item(
         builder = DIRECT_ITEM_BUILDERS[item_id]
     except KeyError as exc:
         raise KeyError(f"unknown migrated item {item_id!r}") from exc
-    return builder(source_entity_uuid, quantity)
+    return builder(source_entity_uuid, quantity, variant)
 
 
 __all__ = [

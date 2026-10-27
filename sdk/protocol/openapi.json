@@ -4941,6 +4941,37 @@
         "type": "object",
         "additionalProperties": false
       },
+      "Column_Annotated_tuple_FaceAppearance___________AfterValidator__": {
+        "description": "One field of a group of rows: the values of the rows `rows` selects, in row order. `rows` left out selects\nevery row; a column with no value is left out of its group, and each row it skips holds the field's default.",
+        "properties": {
+          "rows": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RowBits"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "values": {
+            "items": {
+              "items": {
+                "$ref": "#/components/schemas/FaceAppearance"
+              },
+              "type": "array"
+            },
+            "title": "Values",
+            "type": "array"
+          }
+        },
+        "required": [
+          "values"
+        ],
+        "type": "object",
+        "additionalProperties": false
+      },
       "Column_CardinalDirection_": {
         "description": "One field of a group of rows: the values of the rows `rows` selects, in row order. `rows` left out selects\nevery row; a column with no value is left out of its group, and each row it skips holds the field's default.",
         "properties": {
@@ -9801,6 +9832,24 @@
         "title": "ExpiredReceipt",
         "type": "object"
       },
+      "FaceAppearance": {
+        "additionalProperties": false,
+        "description": "The authored appearance of one cardinal face, clipped to that face.",
+        "properties": {
+          "face": {
+            "$ref": "#/components/schemas/CardinalDirection"
+          },
+          "appearance": {
+            "$ref": "#/components/schemas/SurfaceAppearance"
+          }
+        },
+        "required": [
+          "face",
+          "appearance"
+        ],
+        "title": "FaceAppearance",
+        "type": "object"
+      },
       "FactionFact": {
         "properties": {
           "kind": {
@@ -10007,6 +10056,14 @@
               "$ref": "#/components/schemas/ObjectResidueState"
             },
             "title": "Surface Residues",
+            "type": "array"
+          },
+          "face_appearances": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/FaceAppearance"
+            },
+            "title": "Face Appearances",
             "type": "array"
           },
           "current_hit_points": {
@@ -13774,6 +13831,17 @@
             ],
             "default": null
           },
+          "face_appearances": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Column_Annotated_tuple_FaceAppearance___________AfterValidator__"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
           "current_hit_points": {
             "anyOf": [
               {
@@ -14348,6 +14416,14 @@
               "$ref": "#/components/schemas/ObjectResidueState"
             },
             "title": "Surface Residues",
+            "type": "array"
+          },
+          "face_appearances": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/FaceAppearance"
+            },
+            "title": "Face Appearances",
             "type": "array"
           },
           "current_hit_points": {
@@ -17478,8 +17554,8 @@
             "maximum": 9007199254740991
           },
           "player_schema_version": {
-            "const": 20,
-            "default": 20,
+            "const": 21,
+            "default": 21,
             "title": "Player Schema Version",
             "type": "integer",
             "minimum": -9007199254740991,
@@ -22116,17 +22192,126 @@
         "title": "SummonManifestation",
         "type": "string"
       },
+      "SurfaceAppearance": {
+        "additionalProperties": false,
+        "description": "Passive finish and permanent decoration; no collision or effect owner.",
+        "properties": {
+          "appearance_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Appearance Key"
+          },
+          "quarter_turns": {
+            "default": 0,
+            "enum": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "title": "Quarter Turns",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "decorations": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/SurfaceDecoration"
+            },
+            "title": "Decorations",
+            "type": "array"
+          }
+        },
+        "title": "SurfaceAppearance",
+        "type": "object"
+      },
+      "SurfaceDecoration": {
+        "additionalProperties": false,
+        "description": "A finite authored patch, clipped to this receiver's cell or wall face.\n\nNeighboring receivers may carry the same patch with a different local\nanchor offset. They expose disjoint fragments, not repeated whole patches.\nRotation is counterclockwise in quarter turns around the authored contact.",
+        "properties": {
+          "appearance_key": {
+            "minLength": 1,
+            "title": "Appearance Key",
+            "type": "string"
+          },
+          "anchor_offset": {
+            "default": [
+              0.0,
+              0.0
+            ],
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Anchor Offset",
+            "type": "array"
+          },
+          "quarter_turns": {
+            "default": 0,
+            "enum": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "title": "Quarter Turns",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "appearance_key"
+        ],
+        "title": "SurfaceDecoration",
+        "type": "object"
+      },
       "SurfaceLayer": {
         "additionalProperties": false,
-        "description": "One ordered semantic layer above a Tile base material.",
+        "description": "One ordered semantic layer above a Tile base material.\n\nCoverage is appearance only: full-cell, a centred 0.6-cell strip, or a\nfull-cell covering with a 0.6-cell port at local north. The appearance's\nquarter turns orient the strip/port; neighbours determine edge decoration.",
         "properties": {
           "material": {
             "$ref": "#/components/schemas/Material"
+          },
+          "coverage": {
+            "default": "full",
+            "enum": [
+              "full",
+              "narrow_strip",
+              "threshold"
+            ],
+            "title": "Coverage",
+            "type": "string"
           },
           "description": {
             "default": "",
             "title": "Description",
             "type": "string"
+          },
+          "appearance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SurfaceAppearance"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
           }
         },
         "required": [
@@ -22430,7 +22615,7 @@
       },
       "TileSurface": {
         "additionalProperties": false,
-        "description": "Immutable semantic composition of one support Tile.",
+        "description": "Immutable semantic composition of one support Tile.\n\nLayers are ordered above the base. Permanent decorations in the surface\nappearance are above those layers, clipped to this tile only.",
         "properties": {
           "base_material": {
             "$ref": "#/components/schemas/Material"
@@ -22447,6 +22632,17 @@
             "default": "",
             "title": "Description",
             "type": "string"
+          },
+          "appearance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SurfaceAppearance"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
           }
         },
         "required": [

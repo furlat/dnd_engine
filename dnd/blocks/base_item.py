@@ -34,6 +34,7 @@ from dnd.core.equipment_types import EquipmentSlot
 from dnd.types.world import CardinalDirection, SpatialChannel
 from dnd.types.physical_access import ContactPassage, PhysicalAccess
 from dnd.types.world_placement import BoundaryStructure, WorldObjectPlacement, WorldPlacementSpec
+from dnd.types.surface_appearance import FaceAppearances
 from dnd.core.item_types import (
     EquippedVisualPolicy,
     EquippedSourceRequirement,
@@ -241,6 +242,7 @@ class BaseItem(BaseBlock):
         default=None,
         description="Renderer sub-item variant id under visual_item_name.",
     )
+    face_appearances: FaceAppearances = Field(default=(), exclude_if=lambda rows: not rows)
     equipped_visual_policy: EquippedVisualPolicy = Field(
         default=EquippedVisualPolicy.VISIBLE,
         description="Whether this item renders as a separate equipment layer while equipped.",
@@ -351,6 +353,7 @@ class BaseItem(BaseBlock):
             stack_id=self.stack_id,
             visual_item_name=self.visual_item_name or self.name,
             visual_variant_id=self.visual_variant_id,
+            face_appearances=self.face_appearances,
             item_effects=tuple(effect for condition in self.active_conditions_by_uuid.values()
                 if (effect := condition.snapshot_item_effect()) is not None),
             equipped_visual_policy=self.equipped_visual_policy,

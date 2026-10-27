@@ -22,6 +22,8 @@ from dnd.core.events import (
     ItemDestructionEvent,
 )
 from dnd.items.concealment import install_concealment
+from dnd.items.visual_variants import ItemVisualVariantParameters
+from dnd.content.items.wall_appearances import WALL_LININGS, checked_boundary_variant
 from dnd.items.environment import (
     DIRECTIONAL_CHANNELS,
     DirectionalDoor,
@@ -176,23 +178,32 @@ def solid_wall_name(item_id: str) -> str:
     return f"Fantasy {item_id.rsplit('_', 1)[1].upper()} Wall"
 
 
-def build_solid_wall(item_id: str, source_entity_uuid: UUID) -> DirectionalWall:
+def build_solid_wall(item_id: str, source_entity_uuid: UUID, *,
+                     variant: ItemVisualVariantParameters | None = None) -> DirectionalWall:
     """Compose an already admitted solid skin on the ordinary wall lifecycle."""
     material = SOLID_WALL_MATERIALS[item_id]
+    selected = checked_boundary_variant(item_id, WALL_LININGS, variant)
     return DirectionalWall(source_entity_uuid=source_entity_uuid, item_id=item_id,
-        name=solid_wall_name(item_id), material=material,
+        name=selected.display_name or solid_wall_name(item_id), material=material,
+        visual_item_name=solid_wall_name(item_id) if selected.display_name else None, visual_variant_id=selected.visual_variant_id,
+        face_appearances=selected.face_appearances,
         armor_class=OBJECT_ARMOR_CLASS_BY_MATERIAL[material])
 
 
 def build_secret_door(item_id: str = "environment.door.secret_stone", *, dc: int = 15,
                       swing: DoorSwing = DoorSwing.OUTWARD,
-                      looks_like: str = "environment.wall.fantasy_a1") -> DirectionalDoor:
+                      looks_like: str = "environment.wall.fantasy_a1",
+                      variant: ItemVisualVariantParameters | None = None,
+                      camouflage_variant: ItemVisualVariantParameters | None = None) -> DirectionalDoor:
     """A door set flush in a wall: closed, a party that hasn't noticed or searched it out is shown the wall it is
     set in (its look, name and glyph, and a wall's structure of the door's own channels), nothing else."""
-    door = build_authored_door(item_id, swing=swing)
+    material = SOLID_WALL_MATERIALS[looks_like]
+    shown = checked_boundary_variant(looks_like, WALL_LININGS, camouflage_variant)
+    door = build_authored_door(item_id, swing=swing, variant=variant)
     install_concealment(door, ConcealedAspect.CAMOUFLAGE, dc, shows=Camouflage(item_id=looks_like,
-        name=solid_wall_name(looks_like), map_char=WALL_MAP_CHAR,
-        boundary_structure=wall_structure(SOLID_WALL_MATERIALS[looks_like], door.blocked_channels)))
+        name=shown.display_name or solid_wall_name(looks_like), map_char=WALL_MAP_CHAR,
+        visual_variant_id=shown.visual_variant_id, face_appearances=shown.face_appearances,
+        boundary_structure=wall_structure(material, door.blocked_channels)))
     return door
 
 
@@ -201,12 +212,16 @@ def build_directional_wall(
     display_name: str = "Directional Wall",
     blocked_channels: tuple[WorldEdgeChannel, ...] = DIRECTIONAL_CHANNELS,
     material: Material = Material.STONE,
+    variant: ItemVisualVariantParameters | None = None,
 ) -> DirectionalWall:
     """Construct one breakable directional wall from direct topology facts."""
+    selected = checked_boundary_variant("environment.directional_wall", WALL_LININGS, variant)
     return DirectionalWall(
         source_entity_uuid=uuid4(),
         item_id="environment.directional_wall",
-        name=display_name,
+        name=selected.display_name or display_name,
+        visual_item_name=display_name if selected.display_name else None, visual_variant_id=selected.visual_variant_id,
+        face_appearances=selected.face_appearances,
         blocked_channels=blocked_channels,
         material=material,
         armor_class=OBJECT_ARMOR_CLASS_BY_MATERIAL[material],
@@ -232,12 +247,16 @@ def build_directional_door(
     display_name: str = "Directional Door",
     blocked_channels: tuple[WorldEdgeChannel, ...] = DIRECTIONAL_CHANNELS,
     is_open: bool = False,
+    variant: ItemVisualVariantParameters | None = None,
 ) -> DirectionalDoor:
     """Construct one fixed directional door from direct topology facts."""
+    selected = checked_boundary_variant("environment.directional_door", (), variant)
     return DirectionalDoor(
         source_entity_uuid=uuid4(),
         item_id="environment.directional_door",
-        name=display_name,
+        name=selected.display_name or display_name,
+        visual_item_name=display_name if selected.display_name else None, visual_variant_id=selected.visual_variant_id,
+        face_appearances=selected.face_appearances,
         blocked_channels=blocked_channels,
         is_open=is_open,
         armor_class=OBJECT_ARMOR_CLASS_BY_MATERIAL[Material.WOOD],
@@ -382,9 +401,11 @@ def build_spell_device(
 
 def build_authored_door(item_id: str, *, swing: DoorSwing = DoorSwing.OUTWARD,
                         is_open: bool = False, destruction_outcome: Literal["clear", "jammed"] = "clear",
-                        hit_points: int | None = None, source_entity_uuid: UUID | None = None) -> DirectionalDoor:
+                        hit_points: int | None = None, source_entity_uuid: UUID | None = None,
+                        variant: ItemVisualVariantParameters | None = None) -> DirectionalDoor:
     """Compose a family through the existing boundary, use and damage contracts."""
     profile = DOOR_PROFILES[item_id]
+    selected = checked_boundary_variant(item_id, profile.visual_variants, variant)
     if destruction_outcome not in ("clear", "jammed"):
         raise ValueError("Door destruction outcome must be clear or jammed")
     if destruction_outcome == "jammed" and not profile.supports_jammed_remnant:
@@ -397,7 +418,9 @@ def build_authored_door(item_id: str, *, swing: DoorSwing = DoorSwing.OUTWARD,
         health=BaseItem.create_item_health(owner, hp),
         armor_class=(profile.armor_class if profile.armor_class is not None
                      else OBJECT_ARMOR_CLASS_BY_MATERIAL[profile.material]),
-        name=profile.name, material=profile.material, mechanism=profile.mechanism,
+        name=selected.display_name or profile.name, material=profile.material, mechanism=profile.mechanism,
+        visual_item_name=profile.name if selected.display_name else None, visual_variant_id=selected.visual_variant_id,
+        face_appearances=selected.face_appearances,
         swing=swing, is_open=is_open, vertical_extent_steps=profile.vertical_extent_steps,
         blocked_channels=profile.closed_channels, is_targetable=True,
         destruction_profile=ItemDestructionProfile(

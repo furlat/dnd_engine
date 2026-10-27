@@ -114,7 +114,7 @@ def split_floor_item(item: FloorItem) -> tuple[ObjectLook, ObjectState]:
             bright_radius_feet=item.bright_radius_feet, dim_radius_feet=item.dim_radius_feet,
             stack_count=item.stack_count, is_pickable=item.is_pickable, item_effects=item.item_effects,
             blocks_propagation=item.blocks_propagation, is_engaged=item.is_engaged,
-            surface_residues=item.surface_residues, current_hit_points=item.current_hit_points,
+            surface_residues=item.surface_residues, face_appearances=item.face_appearances, current_hit_points=item.current_hit_points,
             concentration_slots=item.concentration_slots, remnant_state=item.remnant_state,
             integrity=item.integrity, destruction_outcome=item.destruction_outcome,
             construction_geometry=item.construction_geometry, construction_suppressions=item.construction_suppressions))
@@ -135,7 +135,7 @@ def join_floor_item(look: ObjectLook, state: ObjectState, structures: Mapping[st
         dim_radius_feet=state.dim_radius_feet, stack_count=state.stack_count, is_pickable=state.is_pickable,
         item_effects=state.item_effects, blocks_propagation=state.blocks_propagation,
         contact_passage=look.contact_passage, supported_by_uuid=look.supported_by_uuid, is_engaged=state.is_engaged,
-        surface_residues=state.surface_residues, current_hit_points=state.current_hit_points,
+        surface_residues=state.surface_residues, face_appearances=state.face_appearances, current_hit_points=state.current_hit_points,
         maximum_hit_points=look.maximum_hit_points, concentration_capacity=look.concentration_capacity,
         concentration_slots=state.concentration_slots, door_mechanism=look.door_mechanism, door_swing=look.door_swing,
         remnant_state=state.remnant_state, integrity=state.integrity, destruction_outcome=state.destruction_outcome,
@@ -254,6 +254,8 @@ def pack_object_rows(rows: Sequence[ObjectRow]) -> ObjectColumns | None:
             count),
         is_engaged=_column([(i, state.is_engaged) for i, state in enumerate(states) if state.is_engaged is not None],
             count),
+        face_appearances=_column([(i, state.face_appearances) for i, state in enumerate(states)
+            if state.face_appearances], count),
         surface_residues=_column([(i, state.surface_residues) for i, state in enumerate(states)
             if state.surface_residues], count),
         current_hit_points=_column([(i, state.current_hit_points) for i, state in enumerate(states)
@@ -306,6 +308,7 @@ def unpack_object_rows(columns: ObjectColumns | None) -> tuple[ObjectRow, ...]:
                                 _held(columns.item_effects, count))
     propagation, engaged, residues = (_held(columns.blocks_propagation, count), _held(columns.is_engaged, count),
                                       _held(columns.surface_residues, count))
+    appearances = _held(columns.face_appearances, count)
     hit_points, slots, remnant = (_held(columns.current_hit_points, count), _held(columns.concentration_slots, count),
                                   _held(columns.remnant_state, count))
     integrity, outcome = _held(columns.integrity, count), _held(columns.destruction_outcome, count)
@@ -317,7 +320,7 @@ def unpack_object_rows(columns: ObjectColumns | None) -> tuple[ObjectRow, ...]:
             bright_radius_feet=bright.get(index), dim_radius_feet=dim.get(index), stack_count=stack.get(index, 1),
             is_pickable=pickable.get(index, True), item_effects=effects.get(index, ()),
             blocks_propagation=propagation.get(index, False), is_engaged=engaged.get(index),
-            surface_residues=residues.get(index, ()), current_hit_points=hit_points.get(index),
+            surface_residues=residues.get(index, ()), face_appearances=appearances.get(index, ()), current_hit_points=hit_points.get(index),
             concentration_slots=slots.get(index, ()), remnant_state=remnant.get(index),
             integrity=integrity.get(index, ItemIntegrity.INTACT), destruction_outcome=outcome.get(index),
             construction_geometry=geometry.get(index), construction_suppressions=suppressions.get(index, ())))

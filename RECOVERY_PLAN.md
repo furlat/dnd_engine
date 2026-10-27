@@ -55,8 +55,9 @@ The human authorized implementation of the backend-only plan against `012005b62a
 physical profiles and mounting, static architecture, and the remaining cabinet/
 cresset assemblies. B0 is complete: Aegis Spark/Necrotic Bless removed, ordinary
 Bless/Bane granted to the skeleton warlock, 7,753 tests passed with 21 expected
-failures. B1–B6 are in progress; implementation and qualification are recorded
-per slice in the plan.
+failures. B1/B2 appearance authoring and player schema 21 are qualified;
+B3–B6 physical/stateful assemblies and final qualification remain in progress.
+Implementation and evidence are recorded per slice in the plan.
 The human also added removal of Aegis Spark and Necrotic Bless, including their
 exclusive definitions, grants and special cases; the same plan records this as
 B0. Necrotic Bless's skeleton-warlock grant is to be replaced by ordinary Bless

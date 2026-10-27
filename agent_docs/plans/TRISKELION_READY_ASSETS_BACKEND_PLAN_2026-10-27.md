@@ -401,3 +401,42 @@ remains fixed. Wide floor decorations use existing TileSurface records clipped
 to each receiver, sharing an authored contact/rotation instead of creating
 entities or revealing an unseen anchor tile. The focused baseline tool covers
 sparse, visible-prop and remote-prop scenes before integration.
+
+
+B1/B2 implementation is now in the main checkout: all selected floor finishes,
+fitted covering palettes/shapes and permanent dressing; independent wall-face
+finishes; typed variants through the existing item factory; deer-head and green
+curtain selections. Static floor patches are clipped to actual receivers. Old
+webs require actual wall-foot contacts; fungal joints require the matching
+exposed ceramic tile and orientation. Native tile replacement retains physical
+parameters and creates the required new identity. Wall appearances are disclosed
+only on observed faces after camouflage, with unseen face memory retained.
+
+The first focused batch passed 107 checks after correcting a test to use the
+shared placement method. The native timing fixture caught an undefined selector
+in the generic door constructor; that production bug is corrected and included
+in the default-factory regressions. Review also caught original boundary labels
+being frozen after breakage; ordinary destroyed labels are preserved again.
+Python SDK/backend checks passed 130; TypeScript SDK checks passed 86. The wire
+uses player schema 21 (protocol 1); schema/types/identity files were regenerated.
+`ObjectLook` never carries undisclosed faces. The protocol README documents
+receiver clipping, covering shapes, and observed-face replacement semantics.
+No Godot file changed.
+
+The fixed nine-case timing comparison initially showed about 1–2 ms extra in
+remote-prop door operations, spread across native/publication/logging rather
+than more events or larger seat packets. Three fresh alternating baseline/
+candidate pairs in identical isolated source locations did not reproduce that
+broad gap: whole-fixture CPU median 489.44→483.89ms; Open 13.17→11.37ms;
+Close 8.62→9.09ms with overlapping ranges 8.09–9.11 and 8.43–9.20ms. This is focused
+content evidence, not qualification of the earlier memory work's open gates.
+Raw baseline, candidate and paired records are committed in
+[the measurement record](../measurements/TRISKELION_CONTENT_B1_B2_2026-10-27.json).
+
+The broader B1/B2 native/window/architecture/bootstrap batch passed 278 with one
+factory failure: two single tool constructors had missed the new variant
+adapter. Both now use the existing single-item adapter; the full public-item
+construction check and 19 boundary tests pass (20 checks, 2.31 s). No changed
+expectation concealed this failure. Anti-slop review found no blocker; the
+anti-OOP audit supplied the default-label correction above. B1/B2 are qualified
+for this checkpoint; B3–B6 remain in progress.

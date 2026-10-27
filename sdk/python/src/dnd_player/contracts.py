@@ -1449,7 +1449,7 @@ class PreviewRequest(TypedDict):
 
 class ProtocolIdentity(TypedDict):
     protocol_version: NotRequired[Literal[1]]
-    player_schema_version: NotRequired[Literal[20]]
+    player_schema_version: NotRequired[Literal[21]]
     schema_digest: str
 
 
@@ -1872,9 +1872,10 @@ type SummonDepartureCause = Literal[
 type SummonManifestation = Literal['spell_construct', 'natural', 'fey_spirit', 'fiend']
 
 
-class SurfaceLayer(TypedDict):
-    material: Material
-    description: NotRequired[str]
+class SurfaceDecoration(TypedDict):
+    appearance_key: str
+    anchor_offset: NotRequired[list[float]]
+    quarter_turns: NotRequired[Literal[0, 1, 2, 3]]
 
 
 type TargetEffectDisposition = Literal['beneficial', 'harmful', 'neutral']
@@ -1919,12 +1920,6 @@ class TileStatic(TypedDict):
     position: list[PositionItem]
     tile_uuid: str
     look: str
-
-
-class TileSurface(TypedDict):
-    base_material: Material
-    layers: NotRequired[list[SurfaceLayer]]
-    description: NotRequired[str]
 
 
 class ToggleHandler(TypedDict):
@@ -2874,6 +2869,19 @@ class StatusResponse(TypedDict):
     status: StatusSnapshot
 
 
+class SurfaceAppearance(TypedDict):
+    appearance_key: NotRequired[str | None]
+    quarter_turns: NotRequired[Literal[0, 1, 2, 3]]
+    decorations: NotRequired[list[SurfaceDecoration]]
+
+
+class SurfaceLayer(TypedDict):
+    material: Material
+    coverage: NotRequired[Literal['full', 'narrow_strip', 'threshold']]
+    description: NotRequired[str]
+    appearance: NotRequired[SurfaceAppearance | None]
+
+
 class TemporaryHitPointsFact(TypedDict):
     kind: NotRequired[Literal['temporary_hit_points']]
     entity_uuid: str
@@ -2886,10 +2894,11 @@ class TileFieldUpdate(TypedDict):
     changes: WorldTileChanges
 
 
-class TileLook(TypedDict):
-    look_id: str
-    surface: TileSurface
-    name: str
+class TileSurface(TypedDict):
+    base_material: Material
+    layers: NotRequired[list[SurfaceLayer]]
+    description: NotRequired[str]
+    appearance: NotRequired[SurfaceAppearance | None]
 
 
 class UnequipItem(TypedDict):
@@ -3069,6 +3078,11 @@ class ContributionRow(TypedDict):
 class EquipIntent(TypedDict):
     kind: NotRequired[Literal['equip']]
     item: EquipItem
+
+
+class FaceAppearance(TypedDict):
+    face: CardinalDirection
+    appearance: SurfaceAppearance
 
 
 class PlayerAction(TypedDict):
@@ -3277,6 +3291,12 @@ class SpellSuppression(TypedDict):
     anchor_elevation_steps: NotRequired[int | None]
 
 
+class TileLook(TypedDict):
+    look_id: str
+    surface: TileSurface
+    name: str
+
+
 class UnequipIntent(TypedDict):
     kind: NotRequired[Literal['unequip']]
     item: UnequipItem
@@ -3308,6 +3328,11 @@ class ChoicesResponse(TypedDict):
     correlation_id: str
     force_attack: bool
     choices: PlayerChoices
+
+
+class ColumnAnnotatedTupleFaceAppearanceAfterValidator(TypedDict):
+    rows: NotRequired[RowBits | None]
+    values: list[list[FaceAppearance]]
 
 
 class ColumnConstructionGeometry(TypedDict):
@@ -3381,6 +3406,7 @@ class FloorItem(TypedDict):
     supported_by_uuid: NotRequired[str | None]
     is_engaged: NotRequired[bool | None]
     surface_residues: NotRequired[list[ObjectResidueState]]
+    face_appearances: NotRequired[list[FaceAppearance]]
     current_hit_points: NotRequired[int | None]
     maximum_hit_points: NotRequired[int | None]
     concentration_capacity: NotRequired[int]
@@ -3496,6 +3522,9 @@ class ObjectColumns(TypedDict):
     blocks_propagation: NotRequired[ColumnBool | None]
     is_engaged: NotRequired[ColumnBool | None]
     surface_residues: NotRequired[ColumnTupleObjectResidueState | None]
+    face_appearances: NotRequired[
+        ColumnAnnotatedTupleFaceAppearanceAfterValidator | None
+    ]
     current_hit_points: NotRequired[ColumnInt | None]
     concentration_slots: NotRequired[ColumnTupleItemConcentrationSlot | None]
     remnant_state: NotRequired[ColumnItemRemnantState | None]
@@ -3536,6 +3565,7 @@ class ObjectState(TypedDict):
     blocks_propagation: NotRequired[bool]
     is_engaged: NotRequired[bool | None]
     surface_residues: NotRequired[list[ObjectResidueState]]
+    face_appearances: NotRequired[list[FaceAppearance]]
     current_hit_points: NotRequired[int | None]
     concentration_slots: NotRequired[list[ItemConcentrationSlot]]
     remnant_state: NotRequired[ItemRemnantState | None]

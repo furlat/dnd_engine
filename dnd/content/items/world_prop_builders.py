@@ -19,7 +19,7 @@ from dnd.core.concealment_types import ConcealedAspect
 from dnd.items.concealment import install_concealment
 from dnd.items.shoving import SHOVEABLE_TAG
 from dnd.items.water_fixtures import DRY_TAP_TAG, WATER_PUMP_TAG
-from dnd.items.visual_variants import ItemVisualVariantParameters
+from dnd.items.visual_variants import ItemVisualVariantParameters, checked_item_variant
 from dnd.spatial.area_conditions import AreaCondition
 from dnd.types.materials import Material
 from dnd.types.spatial_effects import SpatialEffectLayer, SpatialEffectOccupancyPolicy
@@ -1016,7 +1016,7 @@ WORLD_PROP_PROFILES = MappingProxyType({
         name="Mounted antlers", description="Antlers and deer heads lining the wall.",
         destroyed_name="Broken trophies", destroyed_description="Fallen antlers against the wall.",
         footprint_offsets=((0, 0),), material=Material.FABRIC, hit_points=5,
-        blocks_movement=False, occupies_bands=False,
+        blocks_movement=False, occupies_bands=False, visual_variants=("deer_head",),
     ),
     "environment.furniture.framed_painting": WorldPropProfile(
         name="Framed painting", description="A framed painting on the wall.",
@@ -1129,10 +1129,7 @@ def _profile_tags(profile: WorldPropProfile) -> list[str]:
 
 def _checked_variant(item_id: str, profile: WorldPropProfile,
                      variant: ItemVisualVariantParameters | None) -> ItemVisualVariantParameters:
-    variant = variant or ItemVisualVariantParameters()
-    if variant.visual_variant_id is not None and variant.visual_variant_id not in profile.visual_variants:
-        raise ValueError(f"{item_id} has no visual variant {variant.visual_variant_id!r}")
-    return variant
+    return checked_item_variant(item_id, profile.visual_variants, variant)
 
 
 def _container_body(item_id: str, profile: WorldPropProfile, variant: ItemVisualVariantParameters, *,

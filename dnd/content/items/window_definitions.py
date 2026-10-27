@@ -24,6 +24,8 @@ class WindowDefinition:
     height_steps: int = 2
     wall_armor_class: int | None = None
     insert_armor_class: int | None = None
+    wall_visual_variants: tuple[str, ...] = ()
+    insert_visual_variants: tuple[str, ...] = ()
 
 
 def _grilled_window(code: str, *, material: Material = Material.STONE, maximum_size: Size = Size.MEDIUM) -> WindowDefinition:

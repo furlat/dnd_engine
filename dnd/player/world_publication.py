@@ -43,6 +43,7 @@ from dnd.types.cells import EMPTY_CELLS, CellMask, cell_in
 from dnd.types.event_facts import (AppliedWorldFact, WorldConnectorState, WorldTileChanges, WorldTileState,
     tile_own_condition_names, tile_residue_names)
 from dnd.types.residues import ObjectResidueState, TileResidueState
+from dnd.types.surface_appearance import FaceAppearance
 from dnd.types.senses import SensesSnapshot
 from dnd.types.world import CardinalDirection
 from dnd.types.world_placement import WorldObjectPlacement, boundary_sides, placement_support_cells
@@ -79,7 +80,8 @@ def observed_remnant(state: ItemRemnantState | None, known: Collection[UUID]) ->
         identity for identity in state.intact_supported_items if identity in known)})
 
 
-def floor_item(item: ItemPresentationState, residues: tuple[ObjectResidueState, ...]) -> FloorItem:
+def floor_item(item: ItemPresentationState, residues: tuple[ObjectResidueState, ...],
+               face_appearances: tuple[FaceAppearance, ...] = ()) -> FloorItem:
     return FloorItem(item_uuid=item.item_uuid, item_id=item.item_id, name=item.name,
         visual_item_name=item.visual_item_name, visual_variant_id=item.visual_variant_id,
         stack_count=item.stack_count, is_pickable=item.is_pickable, item_effects=item.item_effects,
@@ -91,7 +93,7 @@ def floor_item(item: ItemPresentationState, residues: tuple[ObjectResidueState, 
         very_bright_radius_feet=item.very_bright_radius_feet,
         bright_radius_feet=item.bright_radius_feet,
         dim_radius_feet=item.dim_radius_feet,
-        surface_residues=residues, current_hit_points=item.current_hit_points, maximum_hit_points=item.maximum_hit_points,
+        surface_residues=residues, face_appearances=face_appearances, current_hit_points=item.current_hit_points, maximum_hit_points=item.maximum_hit_points,
         concentration_capacity=item.concentration_capacity, concentration_slots=item.concentration_slots,
         door_mechanism=item.door_mechanism, door_swing=item.door_swing, remnant_state=item.remnant_state,
         integrity=item.integrity, destruction_outcome=item.destruction_outcome,
@@ -125,6 +127,7 @@ def disclosed_floor_item(world: WorldFacts, view: SensesSnapshot, identity: UUID
     if shows is not None and camouflaged(obj.item, found):
         return FloorItem(item_uuid=identity, item_id=shows.item_id, name=shows.name, visual_item_name=shows.name,
             visual_variant_id=shows.visual_variant_id, map_char=shows.map_char,
+            face_appearances=tuple(row for row in shows.face_appearances if row.face in faces),
             boundary_structure=shows.boundary_structure, is_open=None, is_lit=None,
             is_pickable=obj.item.is_pickable, blocks_propagation=obj.item.blocks_propagation,
             contact_passage=obj.item.contact_passage,
@@ -139,7 +142,8 @@ def disclosed_floor_item(world: WorldFacts, view: SensesSnapshot, identity: UUID
                     if cell_in(view.visible, position)))}))
     item = obj.item.model_copy(update={"remnant_state": observed_remnant(obj.item.remnant_state, known),
         "construction_suppressions": tuple(suppressions)})
-    return floor_item(item, tuple(residues[key] for key in sorted(residues, key=str)))
+    return floor_item(item, tuple(residues[key] for key in sorted(residues, key=str)),
+                      tuple(row for row in item.face_appearances if row.face in faces))
 
 
 def disclosed_world_object(world: WorldFacts, view: SensesSnapshot, identity: UUID,

@@ -32,6 +32,7 @@ from dnd.core.life_types import LifeState, LifeStateChangeReason, RemainsDisposi
 from dnd.core.presentation_geometry import AoEPresentationGeometry, WallAssemblyPresentationGeometry
 from dnd.types.residues import BodyReleaseResult, ObjectResidueState, ResidueContribution
 from dnd.types.materials import TileSurface
+from dnd.types.surface_appearance import FaceAppearances
 from dnd.types.cells import (EMPTY_CELLS, EMPTY_VALUES, NO_ROWS, PACKED, CellMask, CellMaskField, CellValues,
     CellValuesField, RowBits, RowBitsField, no_cells)
 from dnd.types.senses import PerceivedSpatialEffect, SenseMode, SensesSnapshot, SensesType, VolumeSurfaceSight
@@ -1078,6 +1079,7 @@ class FloorItem:
     supported_by_uuid: UUID | None = None
     is_engaged: bool | None = None
     surface_residues: tuple[ObjectResidueState, ...] = ()
+    face_appearances: Annotated[FaceAppearances, Field(exclude_if=_no_rows)] = ()
     current_hit_points: int | None = None
     maximum_hit_points: int | None = None
     concentration_capacity: int = 0
@@ -1252,6 +1254,7 @@ class ObjectState:
     blocks_propagation: Annotated[bool, Field(exclude_if=_unflagged)] = False
     is_engaged: Annotated[bool | None, Field(exclude_if=_unset)] = None
     surface_residues: Annotated[tuple[ObjectResidueState, ...], Field(exclude_if=_no_rows)] = ()
+    face_appearances: Annotated[FaceAppearances, Field(exclude_if=_no_rows)] = ()
     current_hit_points: Annotated[int | None, Field(exclude_if=_unset)] = None
     concentration_slots: Annotated[tuple[ItemConcentrationSlot, ...], Field(exclude_if=_no_rows)] = ()
     remnant_state: Annotated[ItemRemnantState | None, Field(exclude_if=_unset)] = None
@@ -1375,6 +1378,7 @@ class ObjectColumns:
     blocks_propagation: Sparse[bool] = None
     is_engaged: Sparse[bool] = None
     surface_residues: Sparse[tuple[ObjectResidueState, ...]] = None
+    face_appearances: Sparse[FaceAppearances] = None
     current_hit_points: Sparse[int] = None
     concentration_slots: Sparse[tuple[ItemConcentrationSlot, ...]] = None
     remnant_state: Sparse[ItemRemnantState] = None

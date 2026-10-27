@@ -29,7 +29,7 @@ export type Kind = "health";
 export type Status = "ok";
 export type Kind1 = "bootstrap";
 export type ProtocolVersion = 1;
-export type PlayerSchemaVersion = 20;
+export type PlayerSchemaVersion = 21;
 export type SchemaDigest = string;
 export type GameId = string;
 export type GameEpoch = string;
@@ -1110,6 +1110,17 @@ export type ContactPassage2 = "structural" | "clear" | "blocked" | "light_weapon
 export type SupportedByUuid2 = string | null;
 export type IsEngaged2 = boolean | null;
 export type SurfaceResidues2 = ObjectResidueState[];
+export type AppearanceKey = string | null;
+export type QuarterTurns = 0 | 1 | 2 | 3;
+export type AppearanceKey1 = string;
+/**
+ * @minItems 2
+ * @maxItems 2
+ */
+export type AnchorOffset = [number, number];
+export type QuarterTurns1 = 0 | 1 | 2 | 3;
+export type Decorations = SurfaceDecoration[];
+export type FaceAppearances = FaceAppearance[];
 export type CurrentHitPoints2 = number | null;
 export type MaximumHitPoints1 = number | null;
 export type ConcentrationCapacity1 = number;
@@ -2144,6 +2155,7 @@ export type Width1 = number;
 export type Height1 = number;
 export type Bits1 = string;
 export type LookId = string;
+export type Coverage = "full" | "narrow_strip" | "threshold";
 export type Description5 = string;
 export type Layers1 = SurfaceLayer[];
 export type Description6 = string;
@@ -2253,9 +2265,10 @@ export type Values4 = boolean[];
 export type Values5 = number[];
 export type Values6 = ItemEffectPresentationState[][];
 export type Values7 = ObjectResidueState[][];
-export type Values8 = ItemConcentrationSlot[][];
-export type Values9 = ItemRemnantState[];
-export type Values10 = ItemIntegrity[];
+export type Values8 = FaceAppearance[][];
+export type Values9 = ItemConcentrationSlot[][];
+export type Values10 = ItemRemnantState[];
+export type Values11 = ItemIntegrity[];
 export type ConstructionGeometry3 =
   | SpherePresentationGeometry
   | ConePresentationGeometry
@@ -2264,14 +2277,14 @@ export type ConstructionGeometry3 =
   | CylinderPresentationGeometry
   | WallPresentationGeometry
   | WallAssemblyPresentationGeometry;
-export type Values11 = ConstructionGeometry3[];
-export type Values12 = SpellSuppression[][];
+export type Values12 = ConstructionGeometry3[];
+export type Values13 = SpellSuppression[][];
 export type Position12 = [number, number][];
 export type TopHeightSteps1 = number[];
-export type Values13 = CardinalDirection[];
-export type Values14 = string[];
-export type Values15 = WorldObjectSupport[][];
-export type Values16 = [number, number, number][][];
+export type Values14 = CardinalDirection[];
+export type Values15 = string[];
+export type Values16 = WorldObjectSupport[][];
+export type Values17 = [number, number, number][][];
 export type ObjectsUnchanged = string[];
 export type ObjectsRemoved = string[];
 export type ContainerUuid = string;
@@ -2291,6 +2304,7 @@ export type ItemEffects2 = ItemEffectPresentationState[];
 export type BlocksPropagation4 = boolean;
 export type IsEngaged3 = boolean | null;
 export type SurfaceResidues3 = ObjectResidueState[];
+export type FaceAppearances1 = FaceAppearance[];
 export type CurrentHitPoints3 = number | null;
 export type ConcentrationSlots4 = ItemConcentrationSlot[];
 /**
@@ -2372,7 +2386,7 @@ export type FlexibleAbilityBonuses = [
   number
 ][];
 export type ChoiceId = string;
-export type Values17 = string[];
+export type Values18 = string[];
 export type Choices = OriginChoiceSelection[];
 export type StepId = string;
 export type CharacterLevel = number;
@@ -2387,7 +2401,7 @@ export type CharacterSubclass =
   | "subclass.paladin.oath_of_devotion"
   | "subclass.wizard.school_of_evocation";
 export type ChoiceId1 = string;
-export type Values18 = string[];
+export type Values19 = string[];
 export type Choices1 = ClassChoiceSelection[];
 export type ClassLevels = AppliedClassLevel[];
 export type Abilities = ["strength" | "dexterity" | "constitution" | "intelligence" | "wisdom" | "charisma", number][];
@@ -4665,6 +4679,7 @@ export interface FloorItem {
   supported_by_uuid?: SupportedByUuid2;
   is_engaged?: IsEngaged2;
   surface_residues?: SurfaceResidues2;
+  face_appearances?: FaceAppearances;
   current_hit_points?: CurrentHitPoints2;
   maximum_hit_points?: MaximumHitPoints1;
   concentration_capacity?: ConcentrationCapacity1;
@@ -4678,6 +4693,33 @@ export interface FloorItem {
   construction_geometry?: ConstructionGeometry2;
   construction_suppressions?: ConstructionSuppressions2;
   known_to_creator?: KnownToCreator2;
+}
+/**
+ * The authored appearance of one cardinal face, clipped to that face.
+ */
+export interface FaceAppearance {
+  face: CardinalDirection;
+  appearance: SurfaceAppearance;
+}
+/**
+ * Passive finish and permanent decoration; no collision or effect owner.
+ */
+export interface SurfaceAppearance {
+  appearance_key?: AppearanceKey;
+  quarter_turns?: QuarterTurns;
+  decorations?: Decorations;
+}
+/**
+ * A finite authored patch, clipped to this receiver's cell or wall face.
+ *
+ * Neighboring receivers may carry the same patch with a different local
+ * anchor offset. They expose disjoint fragments, not repeated whole patches.
+ * Rotation is counterclockwise in quarter turns around the authored contact.
+ */
+export interface SurfaceDecoration {
+  appearance_key: AppearanceKey1;
+  anchor_offset?: AnchorOffset;
+  quarter_turns?: QuarterTurns1;
 }
 /**
  * A witnessed discharge with independently disclosed origin and footprint.
@@ -5454,18 +5496,28 @@ export interface TileLook {
 }
 /**
  * Immutable semantic composition of one support Tile.
+ *
+ * Layers are ordered above the base. Permanent decorations in the surface
+ * appearance are above those layers, clipped to this tile only.
  */
 export interface TileSurface {
   base_material: Material;
   layers?: Layers1;
   description?: Description6;
+  appearance?: SurfaceAppearance | null;
 }
 /**
  * One ordered semantic layer above a Tile base material.
+ *
+ * Coverage is appearance only: full-cell, a centred 0.6-cell strip, or a
+ * full-cell covering with a 0.6-cell port at local north. The appearance's
+ * quarter turns orient the strip/port; neighbours determine edge decoration.
  */
 export interface SurfaceLayer {
   material: Material;
+  coverage?: Coverage;
   description?: Description5;
+  appearance?: SurfaceAppearance | null;
 }
 /**
  * A tile's fixed part, sent once per tile uuid: no writer changes it for one uuid (a replaced tile has a new
@@ -5639,6 +5691,7 @@ export interface ObjectColumns {
   blocks_propagation?: ColumnBool_ | null;
   is_engaged?: ColumnBool_ | null;
   surface_residues?: ColumnTuple_ObjectResidueState__________ | null;
+  face_appearances?: Column_AnnotatedTuple_FaceAppearance___________AfterValidator__ | null;
   current_hit_points?: ColumnInt_ | null;
   concentration_slots?: ColumnTuple_ItemConcentrationSlot__________ | null;
   remnant_state?: Column_ItemRemnantState_ | null;
@@ -5717,7 +5770,7 @@ export interface ColumnTuple_ObjectResidueState__________ {
  * One field of a group of rows: the values of the rows `rows` selects, in row order. `rows` left out selects
  * every row; a column with no value is left out of its group, and each row it skips holds the field's default.
  */
-export interface ColumnTuple_ItemConcentrationSlot__________ {
+export interface Column_AnnotatedTuple_FaceAppearance___________AfterValidator__ {
   rows?: RowBits4 | null;
   values: Values8;
 }
@@ -5725,7 +5778,7 @@ export interface ColumnTuple_ItemConcentrationSlot__________ {
  * One field of a group of rows: the values of the rows `rows` selects, in row order. `rows` left out selects
  * every row; a column with no value is left out of its group, and each row it skips holds the field's default.
  */
-export interface Column_ItemRemnantState_ {
+export interface ColumnTuple_ItemConcentrationSlot__________ {
   rows?: RowBits4 | null;
   values: Values9;
 }
@@ -5733,7 +5786,7 @@ export interface Column_ItemRemnantState_ {
  * One field of a group of rows: the values of the rows `rows` selects, in row order. `rows` left out selects
  * every row; a column with no value is left out of its group, and each row it skips holds the field's default.
  */
-export interface Column_ItemIntegrity_ {
+export interface Column_ItemRemnantState_ {
   rows?: RowBits4 | null;
   values: Values10;
 }
@@ -5741,7 +5794,7 @@ export interface Column_ItemIntegrity_ {
  * One field of a group of rows: the values of the rows `rows` selects, in row order. `rows` left out selects
  * every row; a column with no value is left out of its group, and each row it skips holds the field's default.
  */
-export interface Column_ConstructionGeometry_ {
+export interface Column_ItemIntegrity_ {
   rows?: RowBits4 | null;
   values: Values11;
 }
@@ -5749,9 +5802,17 @@ export interface Column_ConstructionGeometry_ {
  * One field of a group of rows: the values of the rows `rows` selects, in row order. `rows` left out selects
  * every row; a column with no value is left out of its group, and each row it skips holds the field's default.
  */
-export interface ColumnTuple_SpellSuppression__________ {
+export interface Column_ConstructionGeometry_ {
   rows?: RowBits4 | null;
   values: Values12;
+}
+/**
+ * One field of a group of rows: the values of the rows `rows` selects, in row order. `rows` left out selects
+ * every row; a column with no value is left out of its group, and each row it skips holds the field's default.
+ */
+export interface ColumnTuple_SpellSuppression__________ {
+  rows?: RowBits4 | null;
+  values: Values13;
 }
 /**
  * The `ObjectPlacement`s of an update's object rows, as columns over the rows `rows` selects (left out:
@@ -5775,7 +5836,7 @@ export interface PlacementColumns {
  */
 export interface Column_CardinalDirection_ {
   rows?: RowBits4 | null;
-  values: Values13;
+  values: Values14;
 }
 /**
  * One field of a group of rows: the values of the rows `rows` selects, in row order. `rows` left out selects
@@ -5783,7 +5844,7 @@ export interface Column_CardinalDirection_ {
  */
 export interface Column_UUID_ {
   rows?: RowBits4 | null;
-  values: Values14;
+  values: Values15;
 }
 /**
  * One field of a group of rows: the values of the rows `rows` selects, in row order. `rows` left out selects
@@ -5791,7 +5852,7 @@ export interface Column_UUID_ {
  */
 export interface ColumnTuple_WorldObjectSupport__________ {
   rows?: RowBits4 | null;
-  values: Values15;
+  values: Values16;
 }
 /**
  * One field of a group of rows: the values of the rows `rows` selects, in row order. `rows` left out selects
@@ -5799,7 +5860,7 @@ export interface ColumnTuple_WorldObjectSupport__________ {
  */
 export interface ColumnTupleTupleInt_Int_Int___________ {
   rows?: RowBits4 | null;
-  values: Values16;
+  values: Values17;
 }
 /**
  * A container's whole contents, on gaining sight of them (looks once, through `object_looks`).
@@ -5833,6 +5894,7 @@ export interface ObjectState {
   blocks_propagation?: BlocksPropagation4;
   is_engaged?: IsEngaged3;
   surface_residues?: SurfaceResidues3;
+  face_appearances?: FaceAppearances1;
   current_hit_points?: CurrentHitPoints3;
   concentration_slots?: ConcentrationSlots4;
   remnant_state?: ItemRemnantState | null;
@@ -5924,7 +5986,7 @@ export interface AppliedOriginState {
  */
 export interface OriginChoiceSelection {
   choice_id: ChoiceId;
-  values: Values17;
+  values: Values18;
 }
 /**
  * One ordered class-level step installed on an Entity.
@@ -5942,7 +6004,7 @@ export interface AppliedClassLevel {
  */
 export interface ClassChoiceSelection {
   choice_id: ChoiceId1;
-  values: Values18;
+  values: Values19;
 }
 /**
  * One spendable channel or resource row of a sheet; its label is fixed by its key.

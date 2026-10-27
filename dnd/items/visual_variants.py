@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
+from collections.abc import Collection
+
 from pydantic import BaseModel, ConfigDict, Field
+
+from dnd.types.surface_appearance import FaceAppearances
 
 
 class ItemVisualVariantParameters(BaseModel):
@@ -12,3 +16,16 @@ class ItemVisualVariantParameters(BaseModel):
 
     visual_variant_id: str | None = Field(default=None, min_length=1)
     display_name: str | None = Field(default=None, min_length=1)
+    face_appearances: FaceAppearances = Field(default=(), exclude_if=lambda rows: not rows)
+
+
+def checked_item_variant(item_id: str, admitted: Collection[str],
+                         variant: ItemVisualVariantParameters | None, *,
+                         faces: bool = False) -> ItemVisualVariantParameters:
+    """Validate a recipe's appearance before any runtime owner is constructed."""
+    result = variant or ItemVisualVariantParameters()
+    if result.visual_variant_id is not None and result.visual_variant_id not in admitted:
+        raise ValueError(f"{item_id} has no visual variant {result.visual_variant_id!r}")
+    if result.face_appearances and not faces:
+        raise ValueError(f"{item_id} does not admit independently finished boundary faces")
+    return result

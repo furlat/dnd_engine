@@ -13,7 +13,8 @@ from dnd.player.facts import ObjectColumns, ObjectLook, ObjectPlacement, ObjectR
 from dnd.types.physical_access import ContactPassage
 from dnd.types.residues import ObjectResidueState
 from dnd.types.spell_suppression import SpellSuppression
-from dnd.types.materials import Material
+from dnd.types.materials import Material, SurfaceAppearance
+from dnd.types.surface_appearance import FaceAppearance
 from dnd.types.world import CardinalDirection, WorldEdgeChannel
 from dnd.types.world_placement import BoundaryStructure, BoundaryStructureKind, WorldObjectSupport
 
@@ -48,6 +49,8 @@ def test_an_item_with_every_field_set_round_trips():
         blocks_propagation=True, contact_passage=ContactPassage.STRUCTURAL, supported_by_uuid=uuid4(),
         is_engaged=True, surface_residues=(ObjectResidueState(condition_uuid=uuid4(), residue_id="residue.blood",
             description="Blood", faces=(CardinalDirection.NORTH,)),),
+        face_appearances=(FaceAppearance(face=CardinalDirection.WEST,
+            appearance=SurfaceAppearance(appearance_key="triskelion.wall_lining.white_plaster")),),
         current_hit_points=4, maximum_hit_points=9, concentration_capacity=1,
         door_mechanism=next(iter(DoorMechanism)),
         door_swing=next(iter(DoorSwing)), remnant_state=ItemRemnantState(door_open=True),
@@ -76,6 +79,8 @@ def test_object_rows_round_trip_through_their_columns():
         blocks_propagation=True, is_engaged=False,
         surface_residues=(ObjectResidueState(condition_uuid=uuid4(), residue_id="residue.blood", description="Blood",
             faces=(CardinalDirection.NORTH,)),),
+        face_appearances=(FaceAppearance(face=CardinalDirection.WEST,
+            appearance=SurfaceAppearance(appearance_key="triskelion.wall_lining.white_plaster")),),
         current_hit_points=0,
         concentration_slots=(ItemConcentrationSlot(slot_uuid=uuid4(), spell_name="Light"),),
         remnant_state=ItemRemnantState(door_open=True), integrity=ItemIntegrity.DESTROYED,

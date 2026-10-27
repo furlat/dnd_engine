@@ -18,6 +18,7 @@ class DoorProfile:
     vertical_extent_steps: int = 2
     closed_channels: tuple[WorldEdgeChannel, ...] = tuple(WorldEdgeChannel)
     armor_class: int | None = None
+    visual_variants: tuple[str, ...] = ()
 
 
 DOOR_PROFILES = MappingProxyType({
@@ -33,13 +34,15 @@ DOOR_PROFILES = MappingProxyType({
         for index in (7, 9)},
     **{f"environment.door.indoor_door_{style}": DoorProfile(
         f"{style.replace('_', ' ').title()} indoor door", Material.WOOD,
-        DoorMechanism.SINGLE_HINGED, 18, supports_jammed_remnant=False)
+        DoorMechanism.SINGLE_HINGED, 18, supports_jammed_remnant=False,
+        visual_variants=("triskelion_91_left", "triskelion_91_right") if style == "elegant" else ())
         for style in ("shabby", "shabby_plain", "shabby_battens", "shabby_patched",
                       "elegant", "elegant_three_panel")},
     # A curtain across an alcove (R49's hides a manikin): it hides what is behind and lets anyone
     # through; it draws aside with no swing.
     "environment.door.alcove_curtain": DoorProfile("Curtain", Material.FABRIC, DoorMechanism.LIFT, 3,
-        supports_jammed_remnant=False, closed_channels=(WorldEdgeChannel.OPTICAL,)),
+        supports_jammed_remnant=False, closed_channels=(WorldEdgeChannel.OPTICAL,),
+        visual_variants=("concealed_green_bulging",)),
     # A stone door set flush in a wall: to those who haven't found it, closed and intact, it is the wall it is set
     # in (`build_secret_door`).
     "environment.door.secret_stone": DoorProfile("Secret stone door", Material.STONE, DoorMechanism.SINGLE_HINGED,

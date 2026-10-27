@@ -1,14 +1,37 @@
 # Production player contract
 
 `player-api-v1.schema.json` is exported directly from existing native/player type
-owners and the finite `server/protocol.py` envelopes. It has 19 public roots,
-380 shared definitions and 1,928 field-ledger rows. `protocol-identity.json` binds
-protocol 1 and player schema 18 to the exact canonical schema digest in `protocol-identity.json`.
+owners and the finite `server/protocol.py` envelopes. Its generated field ledger lists the current public roots,
+shared definitions and source owners. `protocol-identity.json` binds
+protocol 1 and player schema 21 to the exact canonical schema digest in `protocol-identity.json`.
 
 - `openapi.json`: actual HTTP paths, request/response types, identity headers,
   finite errors and SSE record types. Also served at the running host's `/openapi.json`.
 - `field-ledger.json`: each reachable field, required/default shape and source owner.
 - The Python and TypeScript packages carry the same schema and digest.
+
+## Authored surfaces and wall faces (schema 21)
+
+`TileSurface.appearance` and `SurfaceLayer.appearance` select a finish with
+`appearance_key`, `quarter_turns` (counterclockwise, default 0), and finite
+`decorations`. Each decoration carries its design key, local `anchor_offset`
+and quarter-turn rotation. Draw only its fragment inside the receiving tile or
+wall face; adjacent records can name different fragments of the same patch.
+Surface decorations sit above the ordered physical layers. Layer `coverage`
+defaults to `full`; `narrow_strip` is centred and 0.6 cell wide, and `threshold`
+is a full-cell covering with a 0.6-cell port at local north. These values change
+appearance only; physical materials, support, movement and hazards remain their
+ordinary facts. Replacing a tile appearance uses a new tile UUID.
+
+`ObjectState.face_appearances` (and its sparse `ObjectColumns` column) carries
+`{face, appearance}` for disclosed cardinal faces. It is deliberately absent
+from static `ObjectLook`: that record must not reveal an unseen room's finish.
+For each object row, replace the appearances on its `observed_faces`, including
+clearing a seen face omitted from the appearances, and keep remembered unseen
+faces. Camouflage is applied before disclosure. Empty appearance fields are
+omitted. The backend reference fold implements these rules; both SDKs decode
+the regenerated values. Protocol stays 1; the schema identity becomes 21.
+No Godot renderer changes are included in this backend work.
 
 ## Caster defeat (schema 18)
 

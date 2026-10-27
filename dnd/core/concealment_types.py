@@ -8,7 +8,9 @@ from enum import Enum
 from typing import Iterable, Optional, Union
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, model_validator
+from dnd.types.surface_appearance import FaceAppearances
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from dnd.types.abilities import SkillName
 from dnd.types.world_placement import BoundaryStructure
@@ -38,6 +40,7 @@ class Camouflage(BaseModel):
 
     item_id: str
     visual_variant_id: Optional[str] = None
+    face_appearances: FaceAppearances = Field(default=(), exclude_if=lambda rows: not rows)
     name: str
     map_char: str
     boundary_structure: Optional[BoundaryStructure] = None
