@@ -336,6 +336,10 @@ class BaseItem(BaseBlock):
         participates in this engine contract.
         """
         camouflaged = self.concealment_holder(ConcealedAspect.CAMOUFLAGE)
+        visual_variant = self.visual_variant_id
+        for condition in self.active_conditions.values():
+            if (derived := condition.snapshot_item_visual_variant()) is not None:
+                visual_variant = derived
         return ItemPresentationState(
             item_uuid=self.uuid,
             item_id=self.item_id,
@@ -352,7 +356,7 @@ class BaseItem(BaseBlock):
             is_targetable=self.is_targetable,
             stack_id=self.stack_id,
             visual_item_name=self.visual_item_name or self.name,
-            visual_variant_id=self.visual_variant_id,
+            visual_variant_id=visual_variant,
             face_appearances=self.face_appearances,
             item_effects=tuple(effect for condition in self.active_conditions_by_uuid.values()
                 if (effect := condition.snapshot_item_effect()) is not None),

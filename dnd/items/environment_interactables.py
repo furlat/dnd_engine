@@ -335,7 +335,9 @@ class ToggleLeverAction(BaseAction):
         target = lever.get_linked_item()
         if target is None:
             return "Linked item not found"
-        desired_value = lever.link.engaged_value if not lever.is_engaged else not lever.link.engaged_value
+        if not lever.container_accessible():
+            return "Open the container first"
+        desired_value = lever.link.engaged_value if lever.request_only or not lever.is_engaged else not lever.link.engaged_value
         if control_value(target) != desired_value and not target.get_use_actions(self.source_entity_uuid):
             return "Linked item cannot change state"
         return None
@@ -347,13 +349,16 @@ class ToggleLeverAction(BaseAction):
         target = lever.get_linked_item()
         if target is None:
             return execution_event.cancel(status_message="Linked item not found")
-        next_engaged = not lever.is_engaged
+        next_engaged = lever.request_only or not lever.is_engaged
         desired_value = lever.link.engaged_value if next_engaged else not lever.link.engaged_value
         effect = execution_event.phase_to(EventPhase.EFFECT)
         if effect.canceled:
             return effect
-        if not lever.is_active:
+        if not lever.is_active or not lever.container_accessible():
             return effect.cancel(status_message="Lever is unavailable")
+        target = lever.get_linked_item()
+        if target is None:
+            return effect.cancel(status_message="Linked item not found")
         if control_value(target) != desired_value:
             actions = target.get_use_actions(self.source_entity_uuid)
             if not actions:
@@ -380,6 +385,14 @@ class ControlLever(UsableItem):
     is_pickable: bool = False
     is_engaged: bool = False
     link: LeverLink
+    request_only: bool = False
+    requires_open_container_uuid: UUID | None = None
+
+    def container_accessible(self) -> bool:
+        if self.requires_open_container_uuid is None:
+            return True
+        container = BaseBlock.get(self.requires_open_container_uuid)
+        return isinstance(container, StorageChest) and container.is_active and container.is_open
 
     def get_linked_item(self) -> WallTorch | DirectionalDoor | None:
         return linked_item(self.link)
@@ -393,7 +406,7 @@ class ControlLever(UsableItem):
         )
 
     def get_use_actions(self, user_entity_uuid: UUID) -> List[BaseAction]:
-        if not self.is_active:
+        if not self.is_active or not self.container_accessible():
             return []
         return [self.bind_dynamic_use_action(ToggleLeverAction(use_register=False,
             source_entity_uuid=user_entity_uuid,

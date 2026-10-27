@@ -483,3 +483,58 @@ appear in the ordinary UI inventory; actual arch capture/seat encoding/replay
 preserves its identity and placement. The combined B4/cabinet/ordinary control/
 paired-door draft qualification passes 71 checks in 2.04 seconds, including 20
 architecture checks. Main-checkout final qualification follows in B6.
+
+
+B5 is integrated. The cabinet's body, lid, false back and concealed actuators
+retain their ordinary owners. Real seat publication hides all undiscovered
+mechanism owners. Closing checks the exact restored body volume after admission
+callbacks; body geometry settles before boundary EFFECT observers. Review
+reproduced and corrected both late-occupant races and a false-back disclosure.
+Opening the lid alone does not open the passage. Original ControlLever and
+paired-door behavior remain covered.
+
+Cresset presence/lit appearance derives from its exact WallTorch; accepted
+holder destruction converts it to one portable floor torch before publishing.
+Ordinary Take remains vetoable, preserves state on rejection, and transfers
+light to the carrier. Drop→pickup→move→extinguish and supporting-wall breakage
+are covered. Joint construction leaves no partially placed assembly. Accepted
+state and light facts are completed even if an EFFECT observer raises. An
+arbitrary injected condition-removal refusal retains native refusal policy
+and reports an error; no general forced-cleanup policy was added.
+Final isolated cresset qualification: 67 passed in 2.56 seconds.
+
+Main integration passed 110 native checks. Two new worker fixtures initially
+used an out-of-reach door and a DC already met by the trained fighter's passive
+Perception; correcting those inputs produced 2 passes in 12.08 seconds. They
+exercise actual Choices→Command paired-door opening, permitted wall faces,
+surface replacement, glass/rubble, Search discovery, cabinet passage, torch
+light/take/destruction, delivered seat reduction and cold disk-only replay.
+The delivered JSON packets are retained for SDK validation. Final default
+suite, reconnect/SDK qualification and content timing check are in progress.
+
+
+B4 bridge qualification correction: the initial bridge checks were insufficient.
+The gap-facing retaining-wall test proved bank blocking but did not distinguish
+lower volume from ordinary H2 gameplay sight. Native `world_edge_contribution_allows`
+uses vertical intervals only for movement; optical/propagation blocking is XY-only.
+Thus the same boundary makes H2 deck→landing sight/propagation false while H2
+walking remains true. Center/tile blockers have the same dimensional limit.
+Following B4's explicit fallback, both bridge assemblies are unsupported. The
+attempted constructor, three bridge-only passive owner IDs and false qualification
+cases are removed. No new solver or approximation is introduced. Five source
+component rows are marked `backend_unsupported_native_limit`; the native probe is
+`measurements/TRISKELION_BRIDGE_LIMIT_2026-10-27.json`. Arches, beams and spiral
+stairs remain in scope and implemented. Earlier bridge-pass claims above are
+superseded by this finding, not accepted as physical qualification.
+
+
+Final B5 review also corrected exact component-retirement validation and
+attempt-all cleanup after a child publication exception; both failures were
+reproduced through native retirement and the cabinet's 13 cases now pass.
+Combined-art component roles use existing visual_variant_id values
+(cabinet_false_back, cabinet_hook, cabinet_jug, cresset_installed_torch), avoiding
+generic duplicate art without adding relationships or schema fields. Worker
+checks confirm these role facts only after permitted disclosure. The final
+worker/cabinet/cresset batch passes 39 checks in 15.49 seconds, including real
+spool cursor reconnect and complete disk-log replay. The remaining supported
+architecture batch passes 14 checks; bridge qualification remains rejected.

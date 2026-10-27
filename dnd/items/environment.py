@@ -276,6 +276,8 @@ class DirectionalDoor(UsableItem):
     swing: DoorSwing = DoorSwing.OUTWARD
     paired_door_uuid: Optional[UUID] = Field(default=None, exclude=True, repr=False,
         description="Exact other ordinary leaf operated by this door's Open/Close actions.")
+    closure_clearance_uuid: Optional[UUID] = Field(default=None, exclude=True, repr=False,
+        description="Exact assembly body whose restored volume must be clear before closing.")
     blocked_channels: tuple[WorldEdgeChannel, ...] = Field(
         default_factory=lambda: DIRECTIONAL_CHANNELS,
         description="Spatial channels blocked at the placed boundary side while closed.",
@@ -398,6 +400,24 @@ class DirectionalDoor(UsableItem):
         """Explicitly close the door."""
         self._request_open(False, parent_event)
 
+    def closure_is_clear(self) -> bool:
+        """Check one composed body's real occupants after all admission callbacks."""
+        identity = self.closure_clearance_uuid
+        if identity is None:
+            return True
+        grid = get_map()
+        placement = grid.get_object_placement(identity)
+        if placement is None or any(grid.get_entities_at(cell) for cell in placement.positions):
+            return False
+        for x, y, height in placement.removed_bands:
+            tile = grid.get_tile(x, y)
+            if tile is None:
+                return False
+            band = dict(tile.get_center_object_bands()).get(height)
+            if band is not None and band.occupant_uuid not in (None, identity):
+                return False
+        return True
+
     def _set_open(self, value: bool, parent_event: UUID | None, *,
                   leaves: tuple["DirectionalDoor", ...] | None = None) -> bool:
         """Admit the selected native leaves, commit both, then publish their facts."""
@@ -426,6 +446,7 @@ class DirectionalDoor(UsableItem):
                     or leaf.get_boundary_structure() != structure
                     or grid.get_object_placement(leaf.uuid) != placement
                     or (value and leaf.is_held_shut())
+                    or (not value and not leaf.closure_is_clear())
                     for leaf, previous, structure, placement in changes):
                 return False
             accepted = True
@@ -444,6 +465,15 @@ class DirectionalDoor(UsableItem):
         # Publication failures retain committed state and do not suppress the
         # other leaf's fact. A callback cannot turn a committed pair into rollback.
         errors: list[BaseException] = []
+        for event in admitted:
+            leaf = BaseBlock.get(event.object_uuid)
+            body = (BaseBlock.get(leaf.closure_clearance_uuid)
+                if isinstance(leaf, DirectionalDoor) and leaf.closure_clearance_uuid is not None else None)
+            if body is not None:
+                try:
+                    body.on_world_placement_committed(event)
+                except BaseException as error:
+                    errors.append(error)
         for event in admitted:
             try:
                 grid.publish_object_boundary_structure(event)

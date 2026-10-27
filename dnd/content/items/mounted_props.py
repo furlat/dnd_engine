@@ -5,7 +5,7 @@ from uuid import UUID
 from dnd.blocks.base_item import BaseItem, WorldItem
 from dnd.content.items.world_prop_builders import build_display_prop, build_world_prop
 from dnd.core.base_block import BaseBlock
-from dnd.core.gridmap import get_map
+from dnd.core.gridmap import PreparedObjectPlacement, get_map
 from dnd.items.environment_interactables import StorageChest
 from dnd.types.world import CardinalDirection
 from dnd.types.world_placement import (
@@ -13,8 +13,8 @@ from dnd.types.world_placement import (
 )
 
 
-def place_mounted_item(item: BaseItem, wall_uuid: UUID) -> WorldObjectPlacement:
-    """Keep the exact wall parent and place the one-cell body on its receiving floor.
+def prepare_mounted_item(item: BaseItem, wall_uuid: UUID) -> PreparedObjectPlacement:
+    """Admit the exact wall parent and one-cell body on its receiving floor.
 
     The published parent supplies the intact artwork's wall contact; the CENTER
     placement supplies the real floor for remnants and dropped contents. It is
@@ -48,8 +48,16 @@ def place_mounted_item(item: BaseItem, wall_uuid: UUID) -> WorldObjectPlacement:
             CardinalDirection.NORTH: CardinalDirection.WEST,
             CardinalDirection.WEST: CardinalDirection.SOUTH,
             CardinalDirection.SOUTH: CardinalDirection.EAST}[direction]
-    return item.place_on_grid(floor_position, base_height_steps=placement.base_height_steps,
+    prepared = grid.prepare_object_placement(item.uuid, floor_position, base_height_steps=placement.base_height_steps,
         orientation=orientation)
+    if prepared is None:
+        raise ValueError('Mounted item placement was rejected')
+    return prepared
+
+
+def place_mounted_item(item: BaseItem, wall_uuid: UUID) -> WorldObjectPlacement:
+    """Place the item after its wall and actual adjacent floor admit it."""
+    return get_map().commit_object_placement(prepare_mounted_item(item, wall_uuid))
 
 
 def place_wall_rack(wall_uuid: UUID, *, look: str | None = None, capacity: int = 1,

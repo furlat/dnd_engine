@@ -1033,7 +1033,7 @@ WORLD_PROP_PROFILES = MappingProxyType({
         blocks_movement=False, occupies_bands=False,
     ),
     "environment.furniture.cresset": WorldPropProfile(
-        name="Iron cresset", description="An empty wrought-iron holder for a torch.",
+        name="Iron cresset", description="A wrought-iron holder for a torch.",
         destroyed_name="Bent cresset", destroyed_description="Bent iron against the wall.",
         footprint_offsets=((0, 0),), material=Material.METAL, hit_points=10,
         blocks_movement=False, occupies_bands=False,

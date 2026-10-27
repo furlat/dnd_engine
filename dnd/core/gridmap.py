@@ -31,7 +31,7 @@ from dnd.core.base_object import BaseObject
 from dnd.core.condition_types import HazardFilter
 from dnd.core.concealment_types import ConcealedAspect, Concealment, knows
 from dnd.core.creature_types import Size
-from dnd.core.item_types import ItemPresentationProvider, ItemPresentationState
+from dnd.core.item_types import ItemIntegrity, ItemPresentationProvider, ItemPresentationState
 from dnd.core.positioning import PositionCommitError
 from dnd.core.base_tiles import (
     release_tile_owned_movement_graph,
@@ -44,7 +44,7 @@ from dnd.core.base_tiles import (
     validate_tile_owned_movement_graph,
     validate_tile_creation_inputs,
 )
-from dnd.core.events import Event, SpatialChangeEvent, SpatialChangeType, EventPhase, EventQueue, EventType, SensesUpdateHint, TileElevationChangeEvent, TraversalConnectorChangeEvent
+from dnd.core.events import Event, ItemDestructionEvent, SpatialChangeEvent, SpatialChangeType, EventPhase, EventQueue, EventType, SensesUpdateHint, TileElevationChangeEvent, TraversalConnectorChangeEvent
 from dnd.core.traversal_connectors import (
     TraversalConnector,
     TraversalConnectorChangeOperation,
@@ -3830,6 +3830,50 @@ class GridMap:
             return None
         return prepared
 
+    def prepare_destruction_replacement(
+        self, previous_uuid: UUID, replacement_uuid: UUID, destruction: ItemDestructionEvent,
+    ) -> tuple[PreparedObjectPlacement, List[Tuple[BaseBlock, WorldObjectPlacement, Optional[Event]]]]:
+        """Prepare an exact nonblocking replacement after its holder already broke.
+
+        The composition checks its exact holder association. This spatial seam
+        admits only the destroyed holder's unchanged, existing receiving floor;
+        it grants no condition retirement or other ownership permission.
+        """
+        accepted = EventQueue.get_event_by_uuid(destruction.uuid)
+        if (not isinstance(accepted, ItemDestructionEvent) or accepted.canceled
+                or accepted.item_uuid != destruction.item_uuid
+                or accepted.phase not in (EventPhase.EFFECT, EventPhase.COMPLETION)):
+            raise ValueError("Replacement requires an accepted holder destruction")
+        holder = BaseBlock.get(accepted.item_uuid)
+        holder_placement = self._object_placements.get(accepted.item_uuid)
+        holder_state = holder.snapshot_item_state() if holder is not None else None
+        previous = self._object_placements.get(previous_uuid)
+        old, new = BaseBlock.get(previous_uuid), BaseBlock.get(replacement_uuid)
+        if (holder_state is None or holder_state.integrity is not ItemIntegrity.DESTROYED
+                or holder_placement is None or previous is None or old is None or new is None
+                or len({accepted.item_uuid, previous_uuid, replacement_uuid}) != 3
+                or replacement_uuid in self._object_placements
+                or holder_placement.position != previous.position
+                or holder_placement.tile_uuid != previous.tile_uuid
+                or holder_placement.base_height_steps != previous.base_height_steps):
+            raise ValueError("Replacement requires its destroyed holder and exact receiving floor")
+        if any(item.get_boundary_structure() is not None or item.blocks_walking()
+                or item.blocks_optics_at_center() or item.blocks_propagation() for item in (old, new)):
+            raise ValueError("Destruction replacement must be nonblocking")
+        candidate = self._object_placement_candidate(replacement_uuid, previous.position,
+            base_height_steps=previous.base_height_steps, orientation=previous.orientation)
+        if (previous.kind is not WorldPlacementKind.CENTER or previous.occupies_bands
+                or previous.removed_bands or len(previous.covered_supports) != 1
+                or candidate != previous.model_copy(update={"object_uuid": replacement_uuid})):
+            raise ValueError("Destruction replacement must preserve the exact one-cell support and extent")
+        departure = SpatialChangeEvent.object_removed(previous.position, previous_uuid, previous,
+            parent_event=accepted.uuid).model_copy(update={"phase": EventPhase.EFFECT})
+        arrival = SpatialChangeEvent.object_placed(candidate.position, replacement_uuid, candidate,
+            object_name=new.name, object_map_char=new.get_map_char(),
+            parent_event=accepted.uuid).model_copy(update={"phase": EventPhase.EFFECT})
+        return (PreparedObjectPlacement(new, candidate, arrival if self._events_enabled else None),
+            [(old, previous, departure if self._events_enabled else None)])
+
     @staticmethod
     def cancel_object_placement(prepared: PreparedObjectPlacement, reason: str) -> None:
         if prepared.effect is not None and not prepared.effect.canceled:
@@ -5672,6 +5716,11 @@ class GridMap:
             )
 
         return source.uuid
+
+    def get_light_source_affected_positions(self, light_uuid: UUID) -> frozenset[Tuple[int, int]]:
+        """Return the exact current footprint of one light contribution."""
+        source = self._light_sources.get(light_uuid)
+        return frozenset(source.affected_tiles) if source is not None else frozenset()
 
     def _light_height(self, source: LightSourceData) -> int:
         placement = self.get_object_placement(source.anchor_uuid) if source.anchor_uuid is not None else None

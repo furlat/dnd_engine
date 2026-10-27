@@ -7,7 +7,7 @@ from uuid import UUID
 
 from pydantic import Field
 
-from dnd.blocks.base_item import UsableItem
+from dnd.blocks.base_item import BaseItem, PreparedItemRetirement, UsableItem
 from dnd.core.action_types import ActionSelection
 from dnd.core.base_actions import ActionEvent, BaseAction, Cost, TargetType
 from dnd.core.base_block import BaseBlock
@@ -28,12 +28,29 @@ from dnd.core.content.registration import (
     behavior_identity,
 )
 from dnd.core.content.runtime import RuntimeBehaviorKind
-from dnd.core.events import Event, EventPhase, EventQueue, ExposedFlameEvent
+from dnd.core.events import Event, EventPhase, EventQueue, ExposedFlameEvent, ItemDestructionEvent, SpatialChangeEvent
 from dnd.types.discovery import ActorScan
 from dnd.core.gridmap import get_map
 from dnd.core.item_types import ItemLocation, ItemPresentationState
 from dnd.entity import Entity
 from dnd.core.base_object import empty_list
+
+
+def _publish_torch_light(change: SpatialChangeEvent | None) -> None:
+    """Finish the already committed light fact even when an EFFECT observer fails."""
+    if change is None:
+        return
+    try:
+        get_map().publish_committed_spatial_event(change)
+    except BaseException as failure:
+        versions = EventQueue.get_events_by_lineage(change.lineage_uuid)
+        if versions and versions[-1].phase is not EventPhase.COMPLETION:
+            try:
+                versions[-1].phase_to(EventPhase.COMPLETION)
+            except BaseException as completion_failure:
+                raise BaseExceptionGroup("Torch light publication failed",
+                    [failure, completion_failure]) from failure
+        raise
 
 
 def _torch_action_identity(
@@ -298,62 +315,60 @@ class Torch(UsableItem):
         self,
         carrier_entity_uuid: UUID,
         parent_event: Optional[UUID] = None,
+        *, publish_event: bool = True,
     ) -> None:
-        """Create the temporary carrier-anchored light for this torch."""
+        """Light this torch at its accepted carrier or its own floor placement."""
         if self.is_lit:
             return
-        self.is_lit = True
         grid = get_map()
-        entity = Entity.get(carrier_entity_uuid)
-        if entity is None:
+        placement = grid.get_object_placement(self.uuid)
+        entity = Entity.get(carrier_entity_uuid) if placement is None else None
+        if placement is None and entity is None:
             return
-        publish_event = entity.creation_committed
+        position = placement.position if placement is not None else entity.position
+        anchor = self.uuid if placement is not None else entity.uuid
+        publish_event = publish_event and (placement is not None or entity.creation_committed)
+        self.is_lit = True
         self._light_source_uuid = grid.add_light_source(
-            position=entity.position,
+            position=position,
             very_bright_radius_feet=self.very_bright_radius_feet,
             bright_radius_feet=self.bright_radius_feet,
             dim_radius_feet=self.dim_radius_feet,
-            appearance="torch",
-            anchor_uuid=carrier_entity_uuid,
-            parent_event=parent_event,
-            publish_event=publish_event,
+            appearance="torch", anchor_uuid=anchor,
+            parent_event=parent_event, publish_event=publish_event,
         )
         if not publish_event:
             return
         flame_event = ExposedFlameEvent(
-            source_entity_uuid=carrier_entity_uuid,
-            target_entity_uuid=self.uuid,
-            item_uuid=self.uuid,
-            position=entity.position,
-            parent_event=parent_event,
+            source_entity_uuid=carrier_entity_uuid, target_entity_uuid=self.uuid,
+            item_uuid=self.uuid, position=position, parent_event=parent_event,
             phase=EventPhase.DECLARATION,
         )
         effect = flame_event.phase_to(EventPhase.EFFECT)
         self.publish_location_state(
-            ItemLocation.INVENTORY, owner_uuid=carrier_entity_uuid,
-            container_uuid=self.stored_in_uuid, parent_event=effect,
+            ItemLocation.FLOOR if placement is not None else ItemLocation.INVENTORY,
+            owner_uuid=None if placement is not None else carrier_entity_uuid,
+            container_uuid=self.stored_in_uuid, world_placement=placement, parent_event=effect,
         )
         effect.phase_to(EventPhase.COMPLETION)
 
     def extinguish(self, parent_event: Optional[UUID] = None) -> None:
-        """Remove this torch's temporary light."""
+        """Remove this torch's exact light at its carrier or floor placement."""
         if not self.is_lit:
             return
         self.is_lit = False
+        grid = get_map()
         if self._light_source_uuid is not None:
-            get_map().remove_light_source(
-                self._light_source_uuid,
-                parent_event=parent_event,
-            )
+            grid.remove_light_source(self._light_source_uuid, parent_event=parent_event)
             self._light_source_uuid = None
-
+        placement = grid.get_object_placement(self.uuid)
         owner = Entity.get(self.owner_uuid) if self.owner_uuid is not None else None
-        if owner is not None and owner.creation_committed:
+        if placement is not None or owner is not None and owner.creation_committed:
             self.publish_location_state(
-                ItemLocation.INVENTORY, owner_uuid=self.owner_uuid,
-                container_uuid=self.stored_in_uuid,
-                parent_event=(EventQueue.get_event_by_uuid(parent_event)
-                    if parent_event is not None else None),
+                ItemLocation.FLOOR if placement is not None else ItemLocation.INVENTORY,
+                owner_uuid=self.owner_uuid, container_uuid=self.stored_in_uuid,
+                world_placement=placement,
+                parent_event=EventQueue.get_event_by_uuid(parent_event) if parent_event is not None else None,
             )
 
     def is_exposed_flame(self) -> bool:
@@ -546,15 +561,11 @@ class TakeWallTorchAction(BaseAction):
         if not isinstance(entity, Entity) or not isinstance(fixture, WallTorch) or not fixture.removable:
             return execution_event.cancel(status_message="Wall torch not found")
         effect = execution_event.phase_to(EventPhase.EFFECT)
-        burning = fixture.is_lit
-        carried = build_torch(entity.uuid)
-        if not entity.loot_item(carried, parent_event=effect):
-            carried.remove_from_register()
-            return effect.cancel(status_message="No room to carry the torch")
-        fixture.put_out(parent_event=effect.uuid)
-        fixture.retire(parent_event=effect)
-        if burning:
-            carried.ignite(entity.uuid, parent_event=effect.uuid)
+        if effect.canceled:
+            return effect
+        carried = fixture.release_torch(carrier=entity, parent_event=effect)
+        if carried is None:
+            return effect.cancel(status_message="Torch transfer was refused")
         return effect.with_updates(status_message=f"{entity.name} takes the torch")
 
 
@@ -596,6 +607,8 @@ class WallTorch(UsableItem):
         description="Whether the wall torch currently has a light source.",
     )
     removable: bool = Field(default=False, description="Whether a creature can lift it out as a carried torch.")
+    holder_uuid: UUID | None = Field(default=None,
+        description="Exact composed holder to republish after this torch changes.")
     _light_source_uuid: Optional[UUID] = None
 
     def to_item_presentation_state(
@@ -625,6 +638,112 @@ class WallTorch(UsableItem):
                 source_entity_uuid=user_entity_uuid, source_item_uuid=self.uuid, use_register=False)))
         return actions
 
+    def release_torch(self, *, parent_event: Event, carrier: Entity | None = None,
+                      position: tuple[int, int] | None = None,
+                      destroyed_holder: ItemDestructionEvent | None = None) -> Torch | None:
+        """Admit the destination and this fixture's retirement, then transfer once."""
+        if (carrier is None) == (position is None):
+            raise ValueError("A released torch needs exactly one carrier or floor destination")
+        grid = get_map()
+        if not self.is_active or grid.get_object_placement(self.uuid) is None:
+            return None
+        portable = build_torch(carrier.uuid if carrier is not None else self.source_entity_uuid)
+        drop = None
+        retirement = None
+        admitted = False
+        try:
+            if carrier is not None and not carrier.inventory.can_add(portable):
+                return None
+            if destroyed_holder is not None:
+                if carrier is not None or self.holder_uuid != destroyed_holder.item_uuid:
+                    raise ValueError("Committed drop requires this torch's destroyed holder")
+                drop, removals = grid.prepare_destruction_replacement(self.uuid, portable.uuid, destroyed_holder)
+                blocks = self.owned_block_tree()
+                conditions = BaseBlock.prepare_owned_condition_removals(blocks, parent_event=parent_event)
+                if conditions is None:
+                    raise RuntimeError("Cresset torch condition cleanup refused after holder destruction")
+                retirement = PreparedItemRetirement(self, parent_event, conditions, blocks, (), removals)
+            elif position is not None:
+                drop = grid.prepare_object_placement(portable.uuid, position, parent_event.uuid)
+                if drop is None:
+                    return None
+            if retirement is None:
+                retirement = self.prepare_retirement(parent_event)
+            if retirement is None:
+                return None
+            if (not self.is_active or grid.get_object_placement(self.uuid) is None
+                    or any(grid.get_object_placement(item.uuid) != previous
+                        for item, previous, _ in retirement.floor_removals)
+                    or not BaseBlock.validate_prepared_condition_removals(retirement.conditions.entries)
+                    or carrier is not None and not carrier.inventory.can_add(portable)
+                    or drop is not None and not grid.validate_prepared_object_placement(drop)):
+                return None
+            burning = self.is_lit
+            old_light_positions = (grid.get_light_source_affected_positions(self._light_source_uuid)
+                if self._light_source_uuid is not None else frozenset())
+            destination = carrier.position if carrier is not None else position
+            assert destination is not None
+            radius = max((portable.bright_radius_feet + portable.dim_radius_feet) // 5, 1)
+            affected = old_light_positions | {(x, y)
+                for x in range(destination[0] - radius, destination[0] + radius + 1)
+                for y in range(destination[1] - radius, destination[1] + radius + 1)} if burning else frozenset()
+            previous_light = {point: tile.resolved_light_level for point in affected
+                if (tile := grid.get_tile(*point)) is not None}
+            # An unplaced, unowned portable item has no prior-location admission.
+            # Commit its canonical inventory membership before publishing either side.
+            addition = carrier.inventory.add_item_with_result(portable, parent_event=parent_event.uuid) if carrier else None
+            if addition is not None and not addition.succeeded:
+                return None
+            admitted = True
+            self.commit_retirement(retirement, publish=False)
+            self.is_lit = False
+            self._light_source_uuid = None
+            if drop is not None:
+                grid.commit_object_sections((drop,), publish=False)
+                portable.synchronize_floor_placement(drop.placement)
+            else:
+                portable.loot(carrier.uuid, carrier.inventory.uuid)
+            if burning:
+                portable.ignite(carrier.uuid if carrier is not None else self.source_entity_uuid,
+                    parent_event=parent_event.uuid, publish_event=False)
+            assert retirement.publication is not None
+            retirement.publication.light_changes = ()
+            light_change = grid.snapshot_light_change([point for point, before in previous_light.items()
+                if (tile := grid.get_tile(*point)) is not None and tile.resolved_light_level != before],
+                parent_event=parent_event.uuid,
+                source_positions=set(old_light_positions | (grid.get_light_source_affected_positions(
+                    portable._light_source_uuid) if portable._light_source_uuid is not None else frozenset())))
+            # Both physical owners and the final light field are settled before
+            # callbacks. One failed observer cannot suppress the other facts.
+            errors = []
+            for publish in (
+                lambda: self.publish_retirement(retirement),
+                lambda: grid.publish_object_sections((drop,)) if drop is not None else None,
+                lambda: _publish_torch_light(light_change),
+                lambda: self._publish_holder(parent_event),
+                lambda: carrier._publish_inventory_add_result(portable, addition, parent_event=parent_event)
+                    if carrier is not None else portable.publish_location_state(ItemLocation.FLOOR, parent_event=parent_event),
+            ):
+                try:
+                    publish()
+                except BaseException as error:
+                    errors.append(error)
+            if errors:
+                raise BaseExceptionGroup("Torch release publication failed", errors)
+            return portable
+        finally:
+            if not admitted:
+                if retirement is not None:
+                    self.cancel_retirement(retirement)
+                if drop is not None:
+                    grid.cancel_object_placement(drop, "Torch release was refused")
+                portable.release_runtime_ownership()
+
+    def _publish_holder(self, parent_event: Event | None = None) -> None:
+        holder = BaseBlock.get(self.holder_uuid) if self.holder_uuid is not None else None
+        if isinstance(holder, BaseItem) and get_map().get_object_placement(holder.uuid) is not None:
+            holder.publish_location_state(ItemLocation.FLOOR, parent_event=parent_event)
+
     def light(
         self,
         parent_event: Optional[UUID] = None,
@@ -652,7 +771,13 @@ class WallTorch(UsableItem):
             return current
         if not self.is_active:
             return current.cancel(status_message="Torch is destroyed")
-        light_source_uuid = get_map().add_light_source(
+        grid = get_map()
+        radius = max((self.bright_radius_feet + self.dim_radius_feet) // 5, 1)
+        previous_light = {(x, y): tile.resolved_light_level
+            for x in range(position[0] - radius, position[0] + radius + 1)
+            for y in range(position[1] - radius, position[1] + radius + 1)
+            if (tile := grid.get_tile(x, y)) is not None}
+        self._light_source_uuid = grid.add_light_source(
             position=position,
             very_bright_radius_feet=self.very_bright_radius_feet,
             bright_radius_feet=self.bright_radius_feet,
@@ -660,17 +785,35 @@ class WallTorch(UsableItem):
             appearance="torch",
             anchor_uuid=self.uuid,
             parent_event=current.uuid,
+            publish_event=False,
         )
-        self._light_source_uuid = light_source_uuid
         self.is_lit = True
-        current = current.phase_to(EventPhase.EFFECT)
-        if current.canceled:
-            self.put_out(parent_event=current.uuid)
-            return current
-        self.publish_location_state(
-            ItemLocation.FLOOR, world_placement=placement, parent_event=current,
-        )
-        return current.phase_to(EventPhase.COMPLETION)
+        change = grid.snapshot_light_change([point for point, before in previous_light.items()
+            if (tile := grid.get_tile(*point)) is not None and tile.resolved_light_level != before],
+            parent_event=current.uuid, source_positions=set(grid.get_light_source_affected_positions(self._light_source_uuid)))
+        errors = []
+        try:
+            _publish_torch_light(change)
+        except BaseException as error:
+            errors.append(error)
+        try:
+            current = current.phase_to(EventPhase.EFFECT)
+            if current.canceled:
+                self.put_out(parent_event=current.uuid)
+                return current
+        except BaseException as error:
+            errors.append(error)
+        for publish in (lambda: self.publish_location_state(ItemLocation.FLOOR,
+                            world_placement=placement, parent_event=current),
+                        lambda: self._publish_holder(current)):
+            try:
+                publish()
+            except BaseException as error:
+                errors.append(error)
+        completion = current.phase_to(EventPhase.COMPLETION)
+        if errors:
+            raise BaseExceptionGroup("Wall torch light publication failed", errors)
+        return completion
 
     def put_out(self, parent_event: Optional[UUID] = None) -> None:
         """Remove this fixture's fixed light source."""
@@ -690,6 +833,7 @@ class WallTorch(UsableItem):
                 if parent_event is not None else None
             ),
         )
+        self._publish_holder(EventQueue.get_event_by_uuid(parent_event) if parent_event is not None else None)
 
     def _on_destroy(self, parent_event: Optional[Event]) -> None:
         self.put_out(parent_event=parent_event.uuid if parent_event is not None else None)

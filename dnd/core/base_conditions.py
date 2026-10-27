@@ -765,6 +765,10 @@ class BaseCondition(BaseObject):
     def snapshot_duration(self) -> ConditionDurationSummary:
         return self.duration.snapshot_summary()
 
+    def snapshot_item_visual_variant(self) -> str | None:
+        """A composed fixture may derive its look from its exact live component."""
+        return None
+
     def snapshot_item_effect(self) -> ItemEffectPresentationState | None:
         """Only conditions with an accepted item effect expose this membership."""
         return None
