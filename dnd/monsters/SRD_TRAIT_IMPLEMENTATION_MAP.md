@@ -713,8 +713,7 @@ Trait:
 
 Nearest existing behavior:
 
-- Bless and Necrotic Bless in `dnd/spells/enchantment.py` and
-  `dnd/spells/necromancy.py`.
+- Bless in `dnd/spells/enchantment.py`.
 - Mark Target concentration/linkage in `dnd/monsters/skeleton_abilities.py`.
 - resource system in `dnd/blocks/action_economy.py`.
 

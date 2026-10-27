@@ -406,9 +406,18 @@ LEGACY_CASES = (
             "test_mm_invisible_extra",
             "test_bane_invisible",
             "test_bless_nonvisible_ally",
-            "test_necrotic_bless_invisible",
             "test_mm_visible_targets",
         )
+    ),
+
+    _row(
+        "examples/test_invisible_targeting.py",
+        "test_necrotic_bless_invisible",
+        R,
+        None,
+        "Necrotic Bless was removed at the human's request on 27 October 2026. "
+        "Its targeting case is retired; native Bless, Bane and Magic Missile "
+        "still verify unperceived-target rejection and cost preservation.",
     ),
 
     # Perception threshold changes and their observable subjective/log effects.

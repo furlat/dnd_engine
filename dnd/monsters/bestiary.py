@@ -29,7 +29,7 @@ from dnd.actions_functional import register_spell
 from dnd.spells.illusion import Invisibility, GreaterInvisibility
 from dnd.spells.evocation import EldritchBlast
 from dnd.spells.abjuration import register_shield_reaction
-from dnd.spells.necromancy import NecroticBless
+from dnd.spells.enchantment import Bane, Bless
 from dnd.monsters.skeleton_abilities import MarkTargetAction
 
 GOBLIN_NIMBLE_HIDE_ACTION = "Nimble Escape: Hide"
@@ -865,7 +865,8 @@ def create_skeleton_warlock(
     register_spell(entity, EldritchBlast, caster_level=1)
     register_spell(entity, BurningHands, caster_level=1)
     register_spell(entity, Thunderwave, caster_level=1)
-    register_spell(entity, NecroticBless, caster_level=1)
+    register_spell(entity, Bless, caster_level=1)
+    register_spell(entity, Bane, caster_level=1)
 
     register_shield_reaction(entity)
 

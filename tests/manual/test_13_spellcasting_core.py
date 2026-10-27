@@ -23,9 +23,9 @@ from dnd.core.base_actions import (
 from dnd.core.combat_log import (CombatLogEntry, CombatLogEntryType, ConditionRemovedLogData, MultiEntityLogData,
     SpellDamageLogData, summarize_target_entries)
 from dnd.core.dice import AttackOutcome, fixed_dice_faces
-from dnd.core.creature_types import CreatureType
 from dnd.entity import Entity, EntityConfig
 from dnd.runtime_reset import reset_engine_runtime
+from dnd.spells.enchantment import Bane, Bless
 from tests.engine.support import create_test_entity
 from tests.spell_test_exports import (
     BurningHands,
@@ -37,7 +37,6 @@ from tests.spell_test_exports import (
     GuidingBolt,
     Haste,
     MagicMissile,
-    NecroticBless,
     ScorchingRay,
     Thunderwave,
 )
@@ -222,84 +221,77 @@ def test_close_area_spells_disclose_save_damage_and_upcast_scaling() -> None:
     assert thunder_profile.damage_rolls[0].die_size == 8
 
 
-def test_necrotic_bless_declares_conditional_target_effects() -> None:
-    """Mixed ally/enemy effects are engine-owned rule data, not name policy."""
+def test_bless_and_bane_declare_their_target_effects() -> None:
+    """Native support and debuff profiles disclose their actual resolution."""
     reset_spell_tutorial_state()
     caster = create_spell_actor(
-        "Necromancer",
+        "Cleric",
         (1, 1),
-        "monsters",
-        spell_slots={2: 1},
+        "heroes",
+        spell_slots={1: 1},
     )
 
-    profile = NecroticBless(
-        source_entity_uuid=caster.uuid,
-        cast_at_level=2,
-    ).get_target_effect_profile()
+    blessing_profile = Bless(source_entity_uuid=caster.uuid).get_target_effect_profile()
+    bane_profile = Bane(source_entity_uuid=caster.uuid).get_target_effect_profile()
 
-    assert profile is not None
-    assert profile.semantic_id == "spell.necrotic_bless"
-    assert len(profile.branches) == 2
-    blessing = next(
-        branch
-        for branch in profile.branches
-        if branch.disposition is TargetEffectDisposition.BENEFICIAL
-    )
-    bane = next(
-        branch
-        for branch in profile.branches
-        if branch.disposition is TargetEffectDisposition.HARMFUL
-    )
-    assert blessing.included_creature_types == frozenset({"undead"})
+    assert blessing_profile is not None
+    assert blessing_profile.semantic_id == "support.bless"
+    blessing, = blessing_profile.branches
+    assert blessing.disposition is TargetEffectDisposition.BENEFICIAL
+    assert blessing.included_creature_types == frozenset()
     assert blessing.excluded_creature_types == frozenset()
     assert blessing.resolution is OutcomeResolution.AUTOMATIC
     assert blessing.condition_fact_ids == ("selected_target.condition.bless",)
+
+    assert bane_profile is not None
+    assert bane_profile.semantic_id == "control.bane"
+    bane, = bane_profile.branches
+    assert bane.disposition is TargetEffectDisposition.HARMFUL
     assert bane.included_creature_types == frozenset()
-    assert bane.excluded_creature_types == frozenset({"undead"})
+    assert bane.excluded_creature_types == frozenset()
     assert bane.resolution is OutcomeResolution.SAVING_THROW
     assert bane.save_ability == "charisma"
     assert bane.save_dc == caster.spell_save_dc()
     assert bane.condition_fact_ids == ("selected_target.condition.bane",)
 
 
-def test_necrotic_bless_combat_log_preserves_each_target_identity() -> None:
-    """Mixed target logs identify every living and undead recipient."""
+def test_bless_combat_log_preserves_each_target_identity() -> None:
+    """A multi-target spell log identifies each recipient in selection order."""
     reset_spell_tutorial_state()
     caster = create_spell_actor(
-        "Necromancer",
+        "Cleric",
         (1, 1),
-        "monsters",
-        spell_slots={2: 1},
+        "heroes",
+        spell_slots={1: 1},
     )
-    living_target = create_spell_actor("Living Target", (2, 1), "heroes")
-    undead_ally = create_spell_actor("Undead Ally", (1, 2), "monsters")
-    undead_ally.creature_type = CreatureType.UNDEAD
+    first_ally = create_spell_actor("First Ally", (2, 1), "heroes")
+    second_ally = create_spell_actor("Second Ally", (1, 2), "heroes")
     Entity.update_all_entities_senses(max_distance=30)
 
-    with fixed_dice_faces(1):
-        event = NecroticBless(
-            source_entity_uuid=caster.uuid,
-            target_entity_uuid=living_target.uuid,
-            extra_target_entity_uuids=[undead_ally.uuid],
-            cast_at_level=2,
-        ).apply()
+    event = Bless(
+        source_entity_uuid=caster.uuid,
+        target_entity_uuid=first_ally.uuid,
+        extra_target_entity_uuids=[second_ally.uuid],
+        cast_at_level=1,
+    ).apply()
 
     assert isinstance(event, SpellEvent)
+    assert not event.canceled
     assert event.combat_log is not None
     assert event.combat_log.data.target_names == [
-        "Living Target",
-        "Undead Ally",
+        "First Ally",
+        "Second Ally",
     ]
     assert [entry.target_uuid for entry in event.combat_log.sub_entries] == [
-        str(living_target.uuid),
-        str(undead_ally.uuid),
+        str(first_ally.uuid),
+        str(second_ally.uuid),
     ]
     assert [
         event.combat_log.sub_entries[index].target_uuid
         for index in event.combat_log.data.target_entry_indices
     ] == [
-        str(living_target.uuid),
-        str(undead_ally.uuid),
+        str(first_ally.uuid),
+        str(second_ally.uuid),
     ]
 
 

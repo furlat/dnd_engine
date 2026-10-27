@@ -4,8 +4,8 @@ This lane has no executable tests. Its final catalog cold-start probe was
 removed on 2026-10-19 because `server.spell_catalog` and its obsolete server
 package have been retired. The active native-and-extension cold-start contract is
 covered by `tests/architecture/test_spell_catalog_composition.py`, which
-checks native Fire Bolt and extension Aegis Spark through the current content
-bootstrap in a fresh process.
+checks retained native spells and the absence of retired Aegis Spark/Necrotic
+Bless through the current content bootstrap in a fresh process.
 
 The persistent-character
 equipment-mutation and scenario-deployment files were deleted on 2026-10-17:

@@ -297,7 +297,6 @@ SPELL_CONTENT_IDENTITY_SPECS: tuple[SpellContentIdentitySpec, ...] = (
     SpellContentIdentitySpec("Invisibility", illusion.Invisibility, SRD_SPELL_PACK_ID, "spell.invisibility", "illusion", 2, 157, 420),
     SpellContentIdentitySpec("Darkness", conjuration.Darkness, SRD_SPELL_PACK_ID, "spell.darkness", "evocation", 2, 133, 430),
     SpellContentIdentitySpec("Mirror Image", illusion.MirrorImage, SRD_SPELL_PACK_ID, "spell.mirror_image", "illusion", 2, 165, 440),
-    SpellContentIdentitySpec("Necrotic Bless", necromancy.NecroticBless, NEURODRAGON_SPELL_PACK_ID, "spell.necrotic_bless", "necromancy", 2, None, 450),
     SpellContentIdentitySpec("Darkvision", transmutation.DarkvisionSpell, SRD_SPELL_PACK_ID, "spell.darkvision", "transmutation", 2, 133, 460),
     SpellContentIdentitySpec("See Invisibility", divination.SeeInvisibility, SRD_SPELL_PACK_ID, "spell.see_invisibility", "divination", 2, 177, 470),
     SpellContentIdentitySpec("Gust of Wind", evocation.GustOfWind, SRD_SPELL_PACK_ID, "spell.gust_of_wind", "evocation", 2, 152, 480),
@@ -640,10 +639,6 @@ SPELL_CATALOG_METADATA_SPECS: tuple[
     )),
     (illusion.MirrorImage, _catalog(
         'mirror_image', '3 duplicates, +3 AC each, lost on evade', 'self', 'self', 0, 'self',
-    )),
-    (necromancy.NecroticBless, _catalog(
-        'necrotic_bless', '4 targets: undead get +1d4, others CHA save or -1d4', 'multi_entity', 'ranged', 30, 'none',
-        saves=_saving_throws('charisma'), concentration=True, multi_target=_multi_target(1, 4, False), tags=('concentration',),
     )),
     (transmutation.DarkvisionSpell, _catalog(
         'darkvision', 'Grant 60ft darkvision to a willing creature for 8 hours', 'entity', 'touch', 5, 'touch',

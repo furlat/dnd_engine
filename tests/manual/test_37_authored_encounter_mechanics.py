@@ -264,7 +264,7 @@ def test_skeleton_anti_aoe_split_starts_monsters_outside_fireball_cluster() -> N
     assert "Fireball" in action_template_names(arena.hero)
     assert "Mark Target" in action_template_names(archer)
     assert any(isinstance(action, MarkTargetAction) for action in archer.registered_actions)
-    assert {"Eldritch Blast", "Necrotic Bless"} <= action_template_names(warlock)
+    assert {"Eldritch Blast", "Bless", "Bane"} <= action_template_names(warlock)
 
 
 def test_caster_crossfire_opens_door_and_mixes_frontline_ranged_and_spell_pressure() -> None:
@@ -505,7 +505,7 @@ def test_ranged_loadout_kiting_ring_keeps_ranged_gear_and_terrain_pressure() -> 
     assert equipped_item_name(captain, WeaponSlot.RANGED_MAIN) == "Longbow"
     assert equipped_item_name(captain, WeaponSlot.MELEE_MAIN) == "Shortsword"
     assert {"Nimble Escape: Hide", "Nimble Escape: Disengage"} <= action_template_names(goblin_archer)
-    assert {"Eldritch Blast", "Thunderwave", "Necrotic Bless"} <= action_template_names(warlock)
+    assert {"Eldritch Blast", "Thunderwave", "Bless", "Bane"} <= action_template_names(warlock)
     assert water_tile is not None
     assert water_tile.blocks_walking()
     assert difficult_tile is not None

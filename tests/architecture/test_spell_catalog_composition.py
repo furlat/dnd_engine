@@ -19,7 +19,12 @@ from dnd.spells.catalog_content import SPELL_CONTENT_IDENTITY_BY_NAME
 loaded = bootstrap_content_system(pack_roots=())
 assert len(loaded.registry.declarations) > 0
 assert "Fire Bolt" in SPELL_CONTENT_IDENTITY_BY_NAME
-assert any(row.ref.content_id == "spell.aegis_spark" for row in loaded.registry.declarations.values())
+retired = {"spell.aegis_spark", "condition.aegis_spark", "class_feature.aegis_training", "spell.necrotic_bless"}
+assert not retired.intersection(row.ref.content_id for row in loaded.registry.declarations.values())
+from dnd.content_system.spell_catalog_composition import SPELL_CATALOG_COMPOSITION_BY_NAME
+assert "Aegis Spark" not in SPELL_CATALOG_COMPOSITION_BY_NAME
+assert "Necrotic Bless" not in SPELL_CATALOG_COMPOSITION_BY_NAME
+assert {"Bless", "Bane"} <= SPELL_CATALOG_COMPOSITION_BY_NAME.keys()
 """
     result = subprocess.run(
         [sys.executable, "-c", script],

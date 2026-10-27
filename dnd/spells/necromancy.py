@@ -1,6 +1,6 @@
 """Necromancy spells - manipulating life force and death.
 
-Contains: Blight, BlindnessDeafness, FalseLife, ChillTouch, NecroticBless, Eyebite, BestowCurse
+Contains: Blight, BlindnessDeafness, FalseLife, ChillTouch, Eyebite, BestowCurse
 """
 from dnd.core.spell_damage import roll_spell_damage, finalize_spell_damage_roll
 from typing import Literal, Optional, List, Set, Tuple, cast as type_cast
@@ -66,7 +66,6 @@ from dnd.spells.spell_utils import line_of_sight_error, seen_recipients_error, s
 from dnd.core.base_actions import Cost, BaseCost, BaseAction, ActionCategory, ActionEvent
 from dnd.conditions import Blinded, Deafened, Frightened, Concentrating, ConcentrationActionMarker, apply_shared_sensory_condition, apply_frightened_disadvantage
 from dnd.creature_transforms import apply_unconscious_transform
-from dnd.spells.enchantment import BaneEffect, BlessEffect
 from dnd.spells.content_metadata import srd_action_identity
 from dnd.blocks.skills import SKILL_TO_ABILITY
 
@@ -705,159 +704,6 @@ class BlindnessDeafness(SpellAction):
         return effect_event.with_updates(
             status_message=f"{target.name} is {self.effect_type.capitalize()} by Blindness/Deafness"
         )
-
-
-class NecroticBless(SpellAction):
-    """Apply Bless to undead targets or Bane to living targets.
-
-    This homebrew spell targets up to four creatures. Undead targets receive
-    BlessEffect without a save. Other targets must pass a Charisma save or
-    receive BaneEffect.
-    """
-    creates = (*SpellAction.creates, BaneEffect, BlessEffect)
-    name: str = Field(default="Necrotic Bless", description="Spell name.")
-    description: str = Field(
-        default="4 targets: undead get +1d4, others CHA save or -1d4",
-        description="Rules-facing summary of the undead and non-undead effects.",
-    )
-    spell_level: int = Field(default=2, description="Base spell level.")
-    spell_school: str = Field(default="necromancy", description="Spell school.")
-    concentration: bool = Field(default=True, description="Whether the spell requires concentration.")
-    target_type: TargetType = Field(default=TargetType.MULTI_ENTITY, description="Multi-creature target mode.")
-    spell_range: Range = Field(
-        default_factory=lambda: Range(type=RangeType.RANGE, normal=30),
-        description="Maximum range for each target.",
-    )
-    allow_same_target: bool = Field(default=False, description="Whether repeated targets are allowed.")
-    valid_target_filter: str = Field(default="all", description="Action discovery target filter.")
-    include_self: bool = Field(default=True, description="Whether action discovery includes the caster.")
-
-    def get_multi_target_count(self) -> Optional[int]:
-        """Return the fixed maximum number of targets."""
-        return 4
-
-    def get_target_effect_profile(self) -> Optional[ActionTargetEffectProfile]:
-        """Declare the creature-type branches used for target allocation.
-
-        Args:
-            actor: Spellcaster discovering this action.
-
-        Returns:
-            Conditional Bless and Bane effects with the actor's current save DC.
-        """
-        actor = Entity.get(self.source_entity_uuid)
-        if actor is None:
-            return None
-        return ActionTargetEffectProfile(
-            semantic_id="spell.necrotic_bless",
-            branches=(
-                ActionTargetEffectBranchProfile(
-                    effect_id="support.bless",
-                    disposition=TargetEffectDisposition.BENEFICIAL,
-                    included_creature_types=frozenset({CreatureType.UNDEAD.value}),
-                    resolution=OutcomeResolution.AUTOMATIC,
-                    condition_fact_ids=("selected_target.condition.bless",),
-                    condition_semantic_keys=frozenset({
-                        "dnd.spells.enchantment.BlessEffect",
-                    }),
-                ),
-                ActionTargetEffectBranchProfile(
-                    effect_id="control.bane",
-                    disposition=TargetEffectDisposition.HARMFUL,
-                    excluded_creature_types=frozenset({CreatureType.UNDEAD.value}),
-                    resolution=OutcomeResolution.SAVING_THROW,
-                    save_ability="charisma",
-                    save_dc=actor.spell_save_dc(spellcasting_source_id=self.spellcasting_source_id),
-                    condition_fact_ids=("selected_target.condition.bane",),
-                    condition_semantic_keys=frozenset({
-                        "dnd.spells.enchantment.BaneEffect",
-                    }),
-                ),
-            ),
-        )
-
-    def get_all_targets(self) -> List[UUID]:
-        """Return unique selected targets trimmed to four creatures."""
-        targets: List[UUID] = []
-        if self.target_entity_uuid:
-            targets.append(self.target_entity_uuid)
-        for extra in self.extra_target_entity_uuids:
-            if extra not in targets:
-                targets.append(extra)
-        return targets[:4]
-
-    def rule_error(self, scan: ActorScan, selection: ActionSelection) -> Optional[str]:
-        """At most four creatures."""
-        return target_count_error(self, selection, 4)
-
-    def _apply(self, execution_event: SpellEvent) -> Optional[SpellEvent]:
-        """Resolve one target during multi-target convolution."""
-        caster = Entity.get(self.source_entity_uuid)
-        target = Entity.get(execution_event.target_entity_uuid) if execution_event.target_entity_uuid else None
-
-        if not caster or not target:
-            return execution_event.cancel(status_message="Caster or target not found")
-
-        dc = caster.spell_save_dc(spellcasting_source_id=self.spellcasting_source_id)
-
-        concentration = self.ensure_concentration(execution_event)
-
-        is_undead = target.creature_type == CreatureType.UNDEAD
-
-        if is_undead:
-            bless_effect = BlessEffect(
-                source_entity_uuid=caster.uuid,
-                target_entity_uuid=target.uuid,
-                tags={ConditionTag.MAGICAL},
-            )
-            target.add_condition(bless_effect, parent_event=execution_event)
-            if bless_effect.applied:
-                concentration.add_linked_condition(target.uuid, bless_effect.uuid)
-
-            effect_event = execution_event.phase_to(
-                new_phase=EventPhase.EFFECT,
-                target_entity_name=target.name,
-                status_message=f"Necrotic Bless - {target.name} (undead) is blessed",
-            )
-            return effect_event.with_updates(
-                status_message=f"Necrotic Bless - {target.name} (undead) is blessed",
-            )
-        else:
-            save_request = caster.create_saving_throw_request(
-                target_entity_uuid=target.uuid,
-                ability_name="charisma",
-                dc=dc,
-                parent_event=execution_event.uuid,
-            )
-            _, save_roll, success = target.saving_throw(save_request)
-
-            effect_event = execution_event.phase_to(
-                new_phase=EventPhase.EFFECT,
-                save_ability="charisma",
-                save_dc=dc,
-                save_success=success,
-                save_roll=save_roll,
-                target_entity_name=target.name,
-                status_message=f"CHA save: {save_roll.total} vs DC {dc} - {'Success' if success else 'Failure'}",
-            )
-
-            if success:
-                return effect_event.with_updates(
-                    status_message=f"Necrotic Bless - {target.name} resists",
-                )
-
-            bane_effect = BaneEffect(
-                source_entity_uuid=caster.uuid,
-                target_entity_uuid=target.uuid,
-                tags={ConditionTag.MAGICAL},
-            )
-            target.add_condition(bane_effect, parent_event=effect_event)
-            if bane_effect.applied:
-                concentration.add_linked_condition(target.uuid, bane_effect.uuid)
-
-            return effect_event.with_updates(
-                status_message=f"Necrotic Bless - {target.name} is baned",
-            )
 
 
 class SickenedCondition(BaseCondition):

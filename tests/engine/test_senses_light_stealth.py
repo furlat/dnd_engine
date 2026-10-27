@@ -46,7 +46,6 @@ from dnd.spells.conjuration import DarknessZone, FogCloudZone
 from dnd.spells.divination import SeeInvisibilityEffect
 from dnd.spells.enchantment import Bane, Bless
 from dnd.spells.evocation import Fireball, MagicMissile
-from dnd.spells.necromancy import NecroticBless
 from dnd.spatial.area_conditions import AreaCondition
 from dnd.types.spatial_effects import (
     SpatialEffectLayer,
@@ -1635,7 +1634,6 @@ def test_eb_12_029_invisible_collision_stops_repaths_and_preserves_invisibility(
         "magic_missile_extra",
         "bane_extra",
         "bless_extra",
-        "necrotic_bless_extra",
         "magic_missile_visible_control",
     ),
 )
@@ -1726,14 +1724,6 @@ def test_eb_12_030_multi_entity_spells_reject_unperceived_explicit_targets(
             cast_at_level=1,
         )
         slot_level = 1
-    elif case == "necrotic_bless_extra":
-        action = NecroticBless(
-            source_entity_uuid=caster.uuid,
-            target_entity_uuid=visible_ally.uuid,
-            extra_target_entity_uuids=[invisible_enemy.uuid],
-            cast_at_level=2,
-        )
-        slot_level = 2
     else:
         action = MagicMissile(
             source_entity_uuid=caster.uuid,

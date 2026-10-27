@@ -34,7 +34,7 @@ from dnd.spells.conjuration import (
     CallLightning,
     CallLightningStrike,
 )
-from dnd.spells.enchantment import PowerWordStun, TestBless as AllyFilterSpell
+from dnd.spells.enchantment import Bane, PowerWordStun, TestBless as AllyFilterSpell
 from dnd.spells.evocation import (
     BurningHands,
     Fireball,
@@ -49,7 +49,7 @@ from dnd.spells.evocation import (
     Thunderwave,
 )
 from dnd.spells.illusion import Blur, Fear, HypnoticPattern, Invisibility
-from dnd.spells.necromancy import BlindnessDeafness, NecroticBless
+from dnd.spells.necromancy import BlindnessDeafness
 from dnd.spells.transmutation import ExpeditiousRetreat, JumpSpell
 from dnd.core.values import (
     ValueRead,
@@ -707,29 +707,22 @@ def test_multi_target_ally_filter_is_unique_bounded_and_atomic() -> None:
     assert "ally" in mixed.status_message.lower()
 
 
-def test_necrotic_bless_executes_undead_failure_and_success_branches() -> None:
-    """Creature type and each independent save own the actual applied effects."""
+def test_bane_links_only_failed_saves_and_cleans_up_with_concentration() -> None:
+    """Independent saves determine which recipients receive linked effects."""
     reset_spell_regression_arena(16, 10)
     caster = create_spell_regression_actor(
-        "Necrotic Bless Caster",
+        "Bane Caster",
         (2, 4),
         "monsters",
-        spell_slots={2: 1},
-        creature_type=CreatureType.UNDEAD,
-    )
-    undead = create_spell_regression_actor(
-        "Necrotic Blessed Undead",
-        (3, 4),
-        "monsters",
-        creature_type=CreatureType.UNDEAD,
+        spell_slots={1: 1},
     )
     failed = create_spell_regression_actor(
-        "Necrotic Baned Living",
+        "Baned Enemy",
         (4, 4),
         "heroes",
     )
     passed = create_spell_regression_actor(
-        "Necrotic Resisting Living",
+        "Resisting Enemy",
         (5, 4),
         "heroes",
     )
@@ -738,17 +731,16 @@ def test_necrotic_bless_executes_undead_failure_and_success_branches() -> None:
     Entity.update_all_entities_senses(max_distance=80)
 
     with fixed_dice_faces(10, 10):
-        result = NecroticBless(
+        result = Bane(
             source_entity_uuid=caster.uuid,
-            target_entity_uuid=undead.uuid,
-            extra_target_entity_uuids=[failed.uuid, passed.uuid],
-            cast_at_level=2,
+            target_entity_uuid=failed.uuid,
+            extra_target_entity_uuids=[passed.uuid],
+            cast_at_level=1,
         ).apply()
 
     assert isinstance(result, SpellEvent)
     assert not result.canceled
-    assert result.total_targets == 3
-    assert has_condition(undead, "Bless")
+    assert result.total_targets == 2
     assert has_condition(failed, "Bane")
     assert not has_condition(passed, "Bane")
     assert has_condition(caster, "Concentrating")
@@ -756,15 +748,13 @@ def test_necrotic_bless_executes_undead_failure_and_success_branches() -> None:
     assert {
         linked_condition_uuid
         for _, linked_condition_uuid in concentration.linked_conditions
-    } == {
-        undead.active_conditions["Bless"].uuid,
-        failed.active_conditions["Bane"].uuid,
-    }
+    } == {failed.active_conditions["Bane"].uuid}
 
     caster.remove_condition("Concentrating")
 
-    assert not has_condition(undead, "Bless")
+    assert not has_condition(caster, "Concentrating")
     assert not has_condition(failed, "Bane")
+    assert not has_condition(passed, "Bane")
 
 
 def test_sunbeam_initial_and_repeat_line_share_concentration_owned_action() -> None:

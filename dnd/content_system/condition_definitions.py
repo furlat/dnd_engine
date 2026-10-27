@@ -25,7 +25,6 @@ import dnd.classes.paladin as paladin
 import dnd.classes.wizard as wizard
 import dnd.classes.rage as rage
 import dnd.conditions as conditions
-import dnd.extensions.aegis_spark as aegis_spark
 import dnd.extensions.field_focus as field_focus
 import dnd.items.consumables as consumables
 import dnd.monsters.circus_fighter_conditions as circus_conditions
@@ -246,12 +245,6 @@ CONDITION_BEHAVIOR_IDENTITY_SPECS: tuple[
     _srd(conditions.GreaterInvisibilityEffect, ContentDefinitionKind.CONDITION, "condition.spell.greater_invisibility"),
 
     # Original extension and item-owned condition behaviors.
-    _original(
-        aegis_spark.AegisSparkEffect,
-        ContentDefinitionKind.CONDITION,
-        "condition.aegis_spark",
-    ),
-    _original(aegis_spark.AegisTrainingFeature, ContentDefinitionKind.CLASS_FEATURE, "class_feature.aegis_training", visibility=ContentVisibility.DEVELOPER),
     _original(field_focus.FieldFocus, ContentDefinitionKind.CONDITION, "condition.field_focus"),
     _original(
         consumables._FireWeaponCoatCondition,
@@ -507,7 +500,6 @@ _GRANTED_ACTION_TYPES_BY_CONDITION: Mapping[
     rage.Frenzied: (rage.FrenziedStrike,),
     rage.FrenzyFeature: (rage.Frenzy,),
     rage.RageFeature: (rage.Rage, rage.EndRage),
-    aegis_spark.AegisTrainingFeature: (aegis_spark.AegisSpark,),
     monster_traits.RampageAvailable: (monster_traits.NaturalAttack,),
     conjuration.WebRestrained: (conjuration.EscapeWebAction,),
     jaws.JawRestrained: (jaws.ForceJawOpen, jaws.SlipFreeOfJaw),

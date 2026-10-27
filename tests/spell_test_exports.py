@@ -28,7 +28,7 @@ from dnd.spells.evocation import (
     ScorchingRay,
     Thunderwave,
 )
-from dnd.spells.necromancy import ChillTouch, FingerOfDeath, NecroticBless
+from dnd.spells.necromancy import ChillTouch, FingerOfDeath
 from dnd.spells.transmutation import Haste
 
 

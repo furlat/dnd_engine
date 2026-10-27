@@ -1,14 +1,17 @@
 """Engine semantic tests for monsters and preset actors."""
 
+import pytest
+
 from uuid import uuid4
 
-from dnd.actions_functional import execute_use_action, get_available_actions
+from dnd.actions_functional import execute_by_index, execute_use_action, get_available_actions
 from dnd.blocks.base_item import UsableItem
 from dnd.blocks.equipment import Weapon
 from dnd.conditions import Exhaustion, Hidden, InvisibilityEffect, Invisible, Poisoned
 from dnd.core.base_block import BaseBlock, SenseMode, SensesType
 from dnd.core.base_object import BaseObject
 from dnd.core.equipment_types import WeaponSlot
+from dnd.core.dice import fixed_dice_faces
 from dnd.core.events import EventQueue
 from dnd.core.gridmap import get_map
 from dnd.core.creature_types import CreatureType, DamageType
@@ -469,7 +472,37 @@ def test_eb_17_002_specialized_skeleton_presets_wire_equipment_items_and_actions
     assert warlock.action_economy.spell_slot_value(2).normalized_score == 1
     assert equipped_item_name(warlock, WeaponSlot.MELEE_MAIN) == "Arcane Staff"
     assert "Scroll of Invisibility" in inventory_item_names(warlock)
-    assert {"Eldritch Blast", "Burning Hands", "Thunderwave", "Necrotic Bless"} <= action_template_names(warlock)
+    assert {"Eldritch Blast", "Burning Hands", "Thunderwave", "Bless", "Bane"} <= action_template_names(warlock)
+    assert "Necrotic Bless" not in action_template_names(warlock)
+
+
+@pytest.mark.parametrize("spell_name", ["Bless", "Bane"])
+def test_skeleton_warlock_casts_standard_support_and_debuff(spell_name: str) -> None:
+    """Granted native spells select allies/enemies and spend ordinary resources."""
+    reset_monster_state(8, 6)
+    warlock = deploy(create_skeleton_warlock(position=(1, 1), faction="monsters"))
+    ally = deploy(create_skeleton(position=(2, 1), faction="monsters"))
+    enemy = deploy(create_goblin(position=(3, 1), faction="heroes"))
+    Entity.update_all_entities_senses()
+    available = get_available_actions(warlock)
+    spell = next(row for row in available.all_actions
+                 if row.behavior_id == f"spell.{spell_name.lower()}" and row.cast_at_level == 1)
+    targets = {target.target_uuid for target in spell.valid_targets}
+    recipient = ally if spell_name == "Bless" else enemy
+    assert recipient.uuid in targets
+    assert (enemy.uuid if spell_name == "Bless" else ally.uuid) not in targets
+    before = warlock.action_economy.spell_slot_value(1).normalized_score
+    target_index = next(target.index for target in spell.valid_targets
+                        if target.target_uuid == recipient.uuid)
+    with fixed_dice_faces(1):
+        event = execute_by_index(warlock, spell.template_name, target_index, available=available)
+    assert event is not None and not event.canceled
+    assert spell_name in recipient.active_conditions
+    assert warlock.action_economy.spell_slot_value(1).normalized_score == before - 1
+    assert warlock.action_economy.actions.normalized_score == 0
+    assert "Concentrating" in warlock.active_conditions
+    warlock.remove_condition("Concentrating")
+    assert spell_name not in recipient.active_conditions
 
 
 def test_eb_17_003_mark_target_creates_concentration_link_and_cleans_target_state() -> None:

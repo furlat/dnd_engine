@@ -3,6 +3,12 @@
 Status: planning and source/code inspection only, 23 October 2026. No gameplay
 implementation, migration, merge or performance qualification has been performed.
 
+Current-state note, 27 October: this is the original planning record. The
+[closed content push](CONTENT_PUSH_OPUS_PLAN_2026-10-23.md) supersedes its capability
+and decision gaps, including the later removal of hallucinations. For the current
+backend-only ready-assets audit, use the
+[27 October plan](TRISKELION_READY_ASSETS_BACKEND_PLAN_2026-10-27.md).
+
 ## 1. Requested outcome and evidence boundary
 
 Study the Outer Ward floor's required backend content, identify conditions and

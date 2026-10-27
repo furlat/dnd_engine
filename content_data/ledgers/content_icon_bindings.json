@@ -1,6 +1,6 @@
 {
   "asset_index_digest": "3bd799f4ad12eb9d097f1a9c44790a2d0d0e75a8ee8b83e85ababce79aada632",
-  "binding_digest": "20d4f07d7d49d0c518f57f6a79935429fa7812dc9550fdc43282bae00e3f6f0a",
+  "binding_digest": "e3eced60ba0b30b6b25f04beda223f71d748afb5e886af8b4e1a2c22dbe2bed0",
   "definitions": [
     {
       "asset_sha256": "540da9d7cb94419501c0c8c47d73ca05d826d8d70e2f18c6adae5e13e4c92892",
@@ -295,20 +295,6 @@
       "evidence_kind": "intentional_non_icon_presentation",
       "evidence_token": "portrait_sprite_owned_presentation:background:content.neurodragon:background:background.adventurer@2",
       "icon_key": null
-    },
-    {
-      "asset_sha256": "4d4e14646f789b1d5a29357ce8e21de258fda996525c0e8ac85417e818187552",
-      "content_ref": {
-        "content_id": "condition.aegis_spark",
-        "content_version": 1,
-        "definition_contract_hash": "230bf50e06127e60dc2313fe14d54ffa41e2c983769dd21428adc9f4082cc1fa",
-        "definition_kind": "condition",
-        "pack_id": "content.neurodragon"
-      },
-      "decision": "bind",
-      "evidence_kind": "human_reviewed",
-      "evidence_token": "reviewed_content_ref_to_manifest_asset:content.neurodragon:condition:condition.aegis_spark@1->spell.aegis-spark",
-      "icon_key": "spell.aegis-spark"
     },
     {
       "asset_sha256": "27509f6ebfb4c799e93600d4915f55c63708f852e5ed2d5c7b4d82ab59fecc57",
@@ -1863,34 +1849,6 @@
       "evidence_kind": "human_reviewed",
       "evidence_token": "reviewed_content_ref_to_manifest_asset:content.neurodragon:item:weapon.double_bladed_sword@1->item.double-bladed-sword",
       "icon_key": "item.double-bladed-sword"
-    },
-    {
-      "asset_sha256": "4d4e14646f789b1d5a29357ce8e21de258fda996525c0e8ac85417e818187552",
-      "content_ref": {
-        "content_id": "spell.aegis_spark",
-        "content_version": 1,
-        "definition_contract_hash": "e4d439f0a9828e38cd3ff0522ba3e140b0d419f4c24de2900d8c3a8e7349cb00",
-        "definition_kind": "spell",
-        "pack_id": "content.neurodragon"
-      },
-      "decision": "bind",
-      "evidence_kind": "human_reviewed",
-      "evidence_token": "reviewed_content_ref_to_manifest_asset:content.neurodragon:spell:spell.aegis_spark@1->spell.aegis-spark",
-      "icon_key": "spell.aegis-spark"
-    },
-    {
-      "asset_sha256": "148171f3d386fc202268269ff48ad6dd20c186623c91772a66f4306fec984445",
-      "content_ref": {
-        "content_id": "spell.necrotic_bless",
-        "content_version": 1,
-        "definition_contract_hash": "e4d439f0a9828e38cd3ff0522ba3e140b0d419f4c24de2900d8c3a8e7349cb00",
-        "definition_kind": "spell",
-        "pack_id": "content.neurodragon"
-      },
-      "decision": "bind",
-      "evidence_kind": "backend_spell_catalog",
-      "evidence_token": "backend_spell_catalog::necrotic_bless",
-      "icon_key": "spell.necrotic-bless"
     },
     {
       "asset_sha256": "71ee96377b21b6c2db9b26199a8426ef6045dac92f8d44acb846426ba6375ece",

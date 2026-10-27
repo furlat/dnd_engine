@@ -17,7 +17,7 @@ CASE_MAP = (
 
 @dataclass(frozen=True)
 class LegacyCoverage:
-    selector: str
+    selector: str | None
     status: str
     rationale: str
 
@@ -415,11 +415,15 @@ def _special(old_selector: str) -> LegacyCoverage | None:
                 "test_eb_15_005_multi_target_concentration_links_each_effect",
                 deterministic,
             )
-        if name.startswith("test_necrotic_bless"):
-            return _kept(
-                "tests/manual/test_remaining_spell_legacy_contract.py::"
-                "test_necrotic_bless_executes_undead_failure_and_success_branches",
-                deterministic,
+        if name in {"test_necrotic_bless_dual_effect", "test_necrotic_bless_save_success"}:
+            return LegacyCoverage(
+                selector=None,
+                status="retired",
+                rationale=(
+                    "Necrotic Bless was removed at the human's request on 27 October 2026. "
+                    "Its mixed undead/living behavior is retired; ordinary Bless and Bane "
+                    "retain their own targeting, saves and concentration coverage."
+                ),
             )
 
     if path == "examples/test_concentration.py":
@@ -1004,6 +1008,9 @@ def test_spell_spatial_manifest_accounts_for_all_375_owned_cases() -> None:
     assert {
         row.status
         for row in SPELL_SPATIAL_LEGACY_CASES.values()
-    } == {"strengthened", "stale"}
-    assert all(row.selector for row in SPELL_SPATIAL_LEGACY_CASES.values())
+    } == {"strengthened", "stale", "retired"}
+    assert all(
+        row.selector is None if row.status == "retired" else bool(row.selector)
+        for row in SPELL_SPATIAL_LEGACY_CASES.values()
+    )
     assert all(row.rationale for row in SPELL_SPATIAL_LEGACY_CASES.values())

@@ -22,7 +22,6 @@ import dnd.items.divine_rewards as divine_rewards
 import dnd.classes.paladin as paladin
 import dnd.classes.wizard as wizard
 import dnd.classes.rage as rage
-import dnd.extensions.aegis_spark as aegis_spark
 import dnd.extensions.field_focus as field_focus
 import dnd.items.consumables as consumables
 import dnd.items.container_traps as container_traps
@@ -202,14 +201,6 @@ ACTION_BEHAVIOR_IDENTITY_SPECS: tuple[ActionBehaviorIdentitySpec, ...] = (
     _srd(rage.Frenzy, "action.class.barbarian.frenzy", "Frenzy", "Enter a frenzied rage.", root_owned=True),
     _srd(rage.Rage, "action.class.barbarian.rage", "Rage", "Spend a rage use to enter a primal rage.", root_owned=True),
     # Original extension, item, environment, and maintained fixture actions.
-    _original(
-        aegis_spark.AegisSpark,
-        "spell.aegis_spark",
-        "Aegis Spark",
-        "Project a short-lived defensive ward onto self or an ally.",
-        definition_kind=ContentDefinitionKind.SPELL,
-        runtime_behavior_kind=RuntimeBehaviorKind.SPELL,
-    ),
     _original(field_focus.DeployFieldFocus, "action.item.field_kit.deploy", "Deploy Field Focus", "Deploy the carried field focus at a selected position."),
     _original(consumables._ApplyWeaponCoatAction, "action.item.weapon_coat.apply", "Coat Main Hand", "Apply the carried weapon coating to the active main-hand weapon."),
     _original(consumables._DrinkGreaterInvisibilityPotionAction, "action.item.potion_greater_invisibility.drink", "Drink Greater Invisibility Potion", "Drink the potion to gain its greater-invisibility effect."),

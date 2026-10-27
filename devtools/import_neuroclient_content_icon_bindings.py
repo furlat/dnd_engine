@@ -157,14 +157,6 @@ _HUMAN_REVIEWED_BINDINGS = {
         "weapon.double_bladed_sword@1"
     ): "item.double-bladed-sword",
     (
-        "content.neurodragon:condition:"
-        "condition.aegis_spark@1"
-    ): "spell.aegis-spark",
-    (
-        "content.neurodragon:spell:"
-        "spell.aegis_spark@1"
-    ): "spell.aegis-spark",
-    (
         "content.srd_5_1_cc:action:"
         "action.core.drop@1"
     ): "action.drop",

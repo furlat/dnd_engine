@@ -138,12 +138,6 @@ BUILT_IN_CONTENT_ICON_BINDINGS: dict[
         None,
         None,
     ),
-    'content.neurodragon:condition:condition.aegis_spark@1#230bf50e06127e60dc2313fe14d54ffa41e2c983769dd21428adc9f4082cc1fa': (
-        '230bf50e06127e60dc2313fe14d54ffa41e2c983769dd21428adc9f4082cc1fa',
-        'bind',
-        'spell.aegis-spark',
-        '4d4e14646f789b1d5a29357ce8e21de258fda996525c0e8ac85417e818187552',
-    ),
     'content.neurodragon:condition:condition.consumable.weapon_coat.concentration_fire@1#230bf50e06127e60dc2313fe14d54ffa41e2c983769dd21428adc9f4082cc1fa': (
         '230bf50e06127e60dc2313fe14d54ffa41e2c983769dd21428adc9f4082cc1fa',
         'bind',
@@ -809,18 +803,6 @@ BUILT_IN_CONTENT_ICON_BINDINGS: dict[
         'bind',
         'item.double-bladed-sword',
         '85826f6ab71a8b473556e101c5b3b0d42a34f71b6803849c87a03defffe08980',
-    ),
-    'content.neurodragon:spell:spell.aegis_spark@1#e4d439f0a9828e38cd3ff0522ba3e140b0d419f4c24de2900d8c3a8e7349cb00': (
-        'e4d439f0a9828e38cd3ff0522ba3e140b0d419f4c24de2900d8c3a8e7349cb00',
-        'bind',
-        'spell.aegis-spark',
-        '4d4e14646f789b1d5a29357ce8e21de258fda996525c0e8ac85417e818187552',
-    ),
-    'content.neurodragon:spell:spell.necrotic_bless@1#e4d439f0a9828e38cd3ff0522ba3e140b0d419f4c24de2900d8c3a8e7349cb00': (
-        'e4d439f0a9828e38cd3ff0522ba3e140b0d419f4c24de2900d8c3a8e7349cb00',
-        'bind',
-        'spell.necrotic-bless',
-        '148171f3d386fc202268269ff48ad6dd20c186623c91772a66f4306fec984445',
     ),
     'content.neurodragon:starting_equipment_package:starting_apparel.common_clothes@1#dfdeeaf56b76136a5385be374cfd8635668a73247d4ee1ecd757baeda912f605': (
         'dfdeeaf56b76136a5385be374cfd8635668a73247d4ee1ecd757baeda912f605',

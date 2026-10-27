@@ -7,7 +7,6 @@ import pytest
 
 from dnd.actions import Attack, SpellAction, SpellEvent
 from dnd.content.items.authored_item_builders import build_authored_item
-from dnd.core.creature_types import CreatureType
 from dnd.core.dice import fixed_dice_faces
 from dnd.core.equipment_types import WeaponSlot
 from dnd.core.events import Event, EventPhase, SavingThrowD20RollResultEvent
@@ -15,9 +14,8 @@ from dnd.entity import Entity
 from dnd.spells.abjuration import Sanctuary
 from dnd.spells.conjuration import AcidSplash, Entangle, PoisonSpray, Web
 from dnd.spells.effect_ids import SANCTUARY_INTERRUPTION_OUTCOME_CODE
-from dnd.spells.enchantment import CharmPerson, HoldPerson, PowerWordStun
+from dnd.spells.enchantment import Bane, CharmPerson, HoldPerson, PowerWordStun
 from dnd.spells.evocation import CureWounds, Fireball, FireBolt, MagicMissile, ScorchingRay
-from dnd.spells.necromancy import NecroticBless
 from dnd.spells.transmutation import EnlargeReduce
 from tests.engine.support import set_hp
 from tests.manual.spell_regression_support import (
@@ -27,11 +25,10 @@ from tests.manual.spell_regression_support import (
 )
 
 
-def _arena(*, creature_type: CreatureType = CreatureType.HUMANOID) -> tuple[Entity, Entity]:
+def _arena() -> tuple[Entity, Entity]:
     reset_spell_regression_arena(14, 9)
     warded = create_spell_regression_actor(
         "Warded", (4, 3), "protected", spell_slots={1: 4, 2: 2, 3: 2},
-        creature_type=creature_type,
     )
     attacker = create_spell_regression_actor(
         "Attacker", (5, 3), "hostile", spell_slots={1: 3, 2: 3, 3: 3, 8: 1},
@@ -63,12 +60,14 @@ def _ward_saves(event: Event, attacker: Entity) -> list[SavingThrowD20RollResult
                  and child.ability_name == "wisdom"}.values())
 
 
-@pytest.mark.parametrize("spell_type", [FireBolt, PoisonSpray, HoldPerson, CharmPerson, PowerWordStun])
+@pytest.mark.parametrize("spell_type", [FireBolt, PoisonSpray, HoldPerson, CharmPerson, PowerWordStun, Bane])
 @pytest.mark.parametrize("saves", [False, True])
 def test_selected_harmful_spell_is_gated_before_costs(spell_type: type[SpellAction], saves: bool) -> None:
     warded, attacker = _arena()
     force_save_result(attacker, "wisdom", succeeds=saves)
     force_save_result(warded, "wisdom", succeeds=False)
+    if spell_type is Bane:
+        force_save_result(warded, "charisma", succeeds=False)
     set_hp(warded, 100)  # Power Word Stun has its own genuine HP threshold.
     before = _resources(attacker)
     hp_before = warded.get_hp()
@@ -87,6 +86,8 @@ def test_selected_harmful_spell_is_gated_before_costs(spell_type: type[SpellActi
         assert attacker.action_economy.actions.normalized_score == before[0] - 1
         if spell_type in (FireBolt, PoisonSpray):
             assert warded.get_hp() < hp_before
+        elif spell_type is Bane:
+            assert "Bane" in warded.active_conditions
         else:
             assert any(c.get_display_name() in ("Paralyzed", "Charmed", "Stunned") for c in warded.active_conditions_by_uuid.values())
     else:
@@ -96,6 +97,7 @@ def test_selected_harmful_spell_is_gated_before_costs(spell_type: type[SpellActi
         assert _resources(attacker) == before
         assert warded.get_hp() == hp_before
         assert not any(c.get_display_name() in ("Paralyzed", "Charmed", "Stunned") for c in warded.active_conditions_by_uuid.values())
+        assert "Bane" not in warded.active_conditions
 
 
 @pytest.mark.parametrize("saves", [False, True])
@@ -193,31 +195,6 @@ def test_empty_harmful_zone_does_not_break_sanctuary() -> None:
     result = Entangle(source_entity_uuid=caster.uuid, end_position=(11, 7)).apply()
     assert result is not None and result.phase is EventPhase.COMPLETION
     assert "Sanctuary" in caster.active_conditions
-
-
-@pytest.mark.parametrize("creature_type,blocked", [(CreatureType.UNDEAD, False), (CreatureType.HUMANOID, True)])
-def test_mixed_necrotic_bless_uses_recipient_branch(creature_type: CreatureType, blocked: bool) -> None:
-    warded, attacker = _arena(creature_type=creature_type)
-    force_save_result(attacker, "wisdom", succeeds=False)
-    before = _resources(attacker)
-    with fixed_dice_faces(*([10] * 10)):
-        result = NecroticBless(source_entity_uuid=attacker.uuid, target_entity_uuid=warded.uuid).apply()
-    assert result is not None and result.canceled is blocked
-    if blocked:
-        assert _resources(attacker) == before and len(_ward_saves(result, attacker)) == 1
-    else:
-        assert not _ward_saves(result, attacker)
-        assert "Bless" in warded.active_conditions
-        assert attacker.action_economy.actions.normalized_score == 0
-
-
-def test_blessing_enemy_undead_does_not_break_own_ward() -> None:
-    caster, _enemy = _arena()
-    undead = create_spell_regression_actor("Enemy undead", (4, 4), "hostile", creature_type=CreatureType.UNDEAD)
-    Entity.update_all_entities_senses()
-    result = NecroticBless(source_entity_uuid=caster.uuid, target_entity_uuid=undead.uuid).apply()
-    assert result is not None and result.phase is EventPhase.COMPLETION
-    assert "Bless" in undead.active_conditions and "Sanctuary" in caster.active_conditions
 
 
 @pytest.mark.parametrize("mode", ["enlarge", "reduce"])

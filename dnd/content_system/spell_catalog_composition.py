@@ -13,11 +13,7 @@ from types import MappingProxyType
 from typing import cast
 
 from dnd.actions import SpellAction
-from dnd.content_system.action_definitions import (
-    ACTION_BEHAVIOR_DECLARATIONS_BY_CLASS,
-)
 from dnd.core.content.registration import ContentDeclaration
-from dnd.extensions.aegis_spark import AegisSpark
 from dnd.spells.catalog_content import (
     SPELL_CATALOG_METADATA_BY_CLASS,
     SPELL_CONTENT_DECLARATIONS_BY_CLASS,
@@ -25,7 +21,6 @@ from dnd.spells.catalog_content import (
 )
 from dnd.spells.content_metadata import (
     SpellCatalogMetadata,
-    attach_spell_catalog_metadata,
 )
 from dnd.spells.reaction_spell_content import (
     LEARNED_REACTION_SPELL_SPECS,
@@ -77,39 +72,6 @@ _NATIVE_ROWS: tuple[SpellCatalogCompositionRow, ...] = tuple(
     for spec in SPELL_CONTENT_IDENTITY_SPECS
 )
 
-_AEGIS_SPARK_METADATA = SpellCatalogMetadata(
-    catalog_id="aegis_spark",
-    description="Ward yourself or a visible ally with +2 Armor Class",
-    target_type="entity",
-    range_type="ranged",
-    range_ft=30,
-    delivery="none",
-    projectile_type=None,
-    aoe=None,
-    damage_types=(),
-    healing=False,
-    attack_roll=False,
-    saving_throws=(),
-    concentration=False,
-    ritual=False,
-    verbal=True,
-    somatic=None,
-    material=None,
-    classes=(),
-    subclasses=(),
-    multi_target=None,
-    recommended_asset_tags=("abjuration", "ward"),
-)
-attach_spell_catalog_metadata(AegisSpark, _AEGIS_SPARK_METADATA)
-_AEGIS_SPARK_ROW = SpellCatalogCompositionRow(
-    display_name="Aegis Spark",
-    spell_type=AegisSpark,
-    declaration=ACTION_BEHAVIOR_DECLARATIONS_BY_CLASS[AegisSpark],
-    metadata=_AEGIS_SPARK_METADATA,
-    school="abjuration",
-    level=0,
-    catalog_order=125,
-)
 _INFERNAL_ROWS: tuple[SpellCatalogCompositionRow, ...] = (
     SpellCatalogCompositionRow(
         display_name="Thaumaturgy",
@@ -154,7 +116,6 @@ SPELL_CATALOG_COMPOSITION_ROWS: tuple[
 ] = tuple(sorted(
     (
         *_NATIVE_ROWS,
-        _AEGIS_SPARK_ROW,
         *_INFERNAL_ROWS,
         *_LEARNED_REACTION_ROWS,
     ),
@@ -185,12 +146,6 @@ if len(SPELL_CATALOG_COMPOSITION_BY_CLASS) != sum(
     for row in SPELL_CATALOG_COMPOSITION_ROWS
 ):
     raise ValueError("Spell catalog composition contains duplicate classes")
-if (
-    _AEGIS_SPARK_ROW.declaration.ref.definition_kind.value != "spell"
-    or _AEGIS_SPARK_ROW.declaration.runtime_behavior_kind is None
-    or _AEGIS_SPARK_ROW.declaration.runtime_behavior_kind.value != "spell"
-):
-    raise ValueError("Aegis Spark catalog row lost its exact spell declaration")
 
 
 __all__ = [

@@ -1382,8 +1382,10 @@ def test_frozen_icon_snapshot_differs_only_by_explicit_retirements() -> None:
     retired_multiattacks = {identity.split(":")[2].removesuffix("@1") for identity in RETIRED_MULTIATTACK_CONFIGURATIONS}
     retired = [row for row in frozen["definitions"]
                if row["content_ref"]["content_id"] in {"condition.grappled",
-                   "condition.spell.antimagic_field.zone", "spell.antimagic_field", *retired_multiattacks}]
-    assert len(retired) == 3 + len(retired_multiattacks)
+                   "condition.spell.antimagic_field.zone", "spell.antimagic_field",
+                   "condition.aegis_spark", "spell.aegis_spark", "spell.necrotic_bless",
+                   *retired_multiattacks}]
+    assert len(retired) == 6 + len(retired_multiattacks)
     retained = [row for row in frozen["definitions"] if row not in retired]
     added = [row for row in current["definitions"]
              if row["content_ref"]["content_id"] in {"condition.spell.charm_person.effect", "action.monster.multiattack"}]

@@ -49,18 +49,29 @@ census, event ledger and
 [old plan](agent_docs/plans/ASTRA_MEMORY_GROWTH_PLAN_2026-10-25.md)
 are retained as historical evidence; they do not qualify the fresh implementation.
 
-For the human-requested study of Triskelion backend content, see the
-[content implementation plan](agent_docs/plans/TRISKELION_BACKEND_CONTENT_PLAN_2026-10-23.md)
-and [complete content inventory](agent_docs/TRISKELION_BACKEND_CONTENT_INVENTORY_2026-10-23.md),
-with the [5e conversion pass](agent_docs/TRISKELION_5E_CONVERSIONS_2026-10-23.md).
-The human explicitly includes hallucinations and excludes any multi-Z system
-in this work. Use separate floor battlemaps and native within-map heights,
-stairs, water/swimming and supported falls; no fluid simulation is required.
-This is a planning-only pass against the current checkout. The stopped Triskelion
-worktree's documentation supplies source requirements; its implementation is not
-adopted. The plan ranks reskins, native data composition, bounded local behavior,
-unresolved conversions and excluded new systems. Gameplay implementation and
-timing qualification have not started; new hot-path systems are excluded.
+For the backend work needed by the ready Triskelion assets, follow the
+[27 October backend plan](agent_docs/plans/TRISKELION_READY_ASSETS_BACKEND_PLAN_2026-10-27.md).
+The human authorized implementation of the backend-only plan against `012005b62a`: appearance authoring,
+physical profiles and mounting, static architecture, and the remaining cabinet/
+cresset assemblies. B0 is complete: Aegis Spark/Necrotic Bless removed, ordinary
+Bless/Bane granted to the skeleton warlock, 7,753 tests passed with 21 expected
+failures. B1–B6 are in progress; implementation and qualification are recorded
+per slice in the plan.
+The human also added removal of Aegis Spark and Necrotic Bless, including their
+exclusive definitions, grants and special cases; the same plan records this as
+B0. Necrotic Bless's skeleton-warlock grant is to be replaced by ordinary Bless
+and Bane for their respective support/enemy roles. The plan records the settled
+fireplace, window, cabinet and cresset rules and per-slice evidence.
+The [closed content push](agent_docs/plans/CONTENT_PUSH_OPUS_PLAN_2026-10-23.md)
+records the content already implemented through 24 October, including searchable
+props, locks, display depletion, curtains and local hazards. Its closing record
+supersedes the older plan's missing-capability claims and records hallucinations
+removed at the human's request. Room composition and new engine systems remain
+outside this asset follow-up. The [older inventory plan](agent_docs/plans/TRISKELION_BACKEND_CONTENT_PLAN_2026-10-23.md),
+[complete source inventory](agent_docs/TRISKELION_BACKEND_CONTENT_INVENTORY_2026-10-23.md)
+and [5e conversion pass](agent_docs/TRISKELION_5E_CONVERSIONS_2026-10-23.md)
+remain historical source context; they do not reauthorize superseded choices.
+No code from the stopped Triskelion worktree is adopted.
 
 The death/invisibility repairs are implemented in the current checkout:
 per-creature zero-HP policy, terminal defeat publication, and caster reveal before

@@ -1,22 +1,14 @@
 """Test-only actors and scenes for extension behavior regressions."""
 
-from uuid import uuid4
-
-from dnd.blocks.abilities import AbilityConfig, AbilityScoresConfig
-from dnd.blocks.action_economy import ActionEconomyConfig
 from dnd.blocks.base_item import UsableItem
-from dnd.blocks.health import HealthConfig, HitDiceConfig
-from dnd.blocks.spellcasting import SpellcastingConfig
 from dnd.core.base_actions import AvailableActionInfo
-from dnd.entity import Entity, EntityConfig
-from dnd.extensions.aegis_spark import AegisTrainingFeature
+from dnd.entity import Entity
 from dnd.extensions.field_focus import (
     DeployFieldFocus,
     build_field_kit,
 )
 from dnd.game import Game
 from dnd.monsters.bestiary import create_goblin as _create_goblin
-from tests.engine.support import create_test_entity
 
 
 def create_goblin(*args, **kwargs) -> Entity:
@@ -25,59 +17,6 @@ def create_goblin(*args, **kwargs) -> Entity:
     entity.compose_entity()
     Game().deploy_entity(entity, entity.position)
     return entity
-
-
-def create_spell_feature_actor(
-    name: str,
-    position: tuple[int, int],
-    faction: str,
-) -> Entity:
-    actor_id = uuid4()
-    return create_test_entity(
-        source_id=actor_id,
-        name=name,
-        config=EntityConfig(
-            ability_scores=AbilityScoresConfig(
-                strength=AbilityConfig(ability_score=10),
-                dexterity=AbilityConfig(ability_score=12),
-                constitution=AbilityConfig(ability_score=12),
-                intelligence=AbilityConfig(ability_score=16),
-                wisdom=AbilityConfig(ability_score=10),
-                charisma=AbilityConfig(ability_score=10),
-            ),
-            action_economy=ActionEconomyConfig(),
-            health=HealthConfig(
-                hit_dices=[
-                    HitDiceConfig(
-                        hit_dice_value=8,
-                        hit_dice_count=3,
-                        mode="maximums",
-                    ),
-                ],
-            ),
-            proficiency_bonus=2,
-            spellcasting=SpellcastingConfig(
-                spellcasting_ability="intelligence",
-            ),
-            position=position,
-            faction=faction,
-        ),
-    )
-
-
-def create_aegis_scene() -> tuple[Entity, Entity, Entity]:
-    caster = create_spell_feature_actor("Aegis Warden", (1, 1), "heroes")
-    ally = create_spell_feature_actor("Shield Ally", (3, 1), "heroes")
-    enemy = create_spell_feature_actor("Training Dummy", (5, 1), "monsters")
-    caster.add_condition(
-        AegisTrainingFeature(
-            source_entity_uuid=caster.uuid,
-            target_entity_uuid=caster.uuid,
-            caster_level=5,
-        ),
-    )
-    Entity.update_all_entities_senses(max_distance=30)
-    return caster, ally, enemy
 
 
 def create_field_medic(
