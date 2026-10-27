@@ -440,3 +440,33 @@ construction check and 19 boundary tests pass (20 checks, 2.31 s). No changed
 expectation concealed this failure. Anti-slop review found no blocker; the
 anti-OOP audit supplied the default-label correction above. B1/B2 are qualified
 for this checkpoint; B3–B6 remain in progress.
+
+
+B3 is implemented and qualified: 499 focused native checks pass in 19.90 s in the
+main checkout (draft run 499/12.32 s). All four fireplace variants leave height 2
+passable difficult rubble on their original supports. Window97 uses a glass
+insert (existing glass AC 13, insert HP 12), transparent to optics and blocking
+movement/propagation until the whole insert breaks. The retained masonry uses
+the existing SMALL aperture rule; this is a coarse native rule for the supplied
+0.53-cell opening, not an actor-to-mesh clearance certification.
+
+Door91 consists of two ordinary elegant wooden leaves with exact reciprocal
+references. Its existing Open/Close actions admit both leaves before either
+changes; both commit before any boundary EFFECT observer runs. Locked leaves,
+root-action veto, either leaf's boundary veto and admission mutation leave both
+unchanged. Publication callback errors retain the accepted pair and publish both
+facts. Breaking one leaf does not restore or damage it when using the other.
+The native boundary prepare/commit/publication split also fixes ordinary doors'
+previous change-before-veto behavior. The per-leaf artwork remains unqualified.
+
+Rack/cresset mounting records the exact intact WALL parent and places the
+nonblocking one-cell body on the actual adjacent coplanar floor. Parent breakage
+uses the existing attachment cascade. Real rack loot/depletion and destruction
+conserve stock on that floor. The floor cell is the drop/remnant receiver, not
+a replacement artwork pivot: intact drawing uses the published wall parent.
+Cresset source normal +X and rack source normal −Y have explicit rotations.
+B5 will add the installed torch; no reinsertion is included.
+
+B3 evidence: paired-door, mounting, debris, structural-profile, existing window,
+window-attack and environment-destruction checks; log
+`/tmp/triskelion-backend-2026-10-27/b3-main-qualification.log`.

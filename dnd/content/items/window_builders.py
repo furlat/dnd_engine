@@ -32,12 +32,11 @@ def build_window_component(
         profile.insert_visual_variants if insert else profile.wall_visual_variants, variant)
     material = profile.insert_material if insert else profile.wall_material
     armor_class = profile.insert_armor_class if insert else profile.wall_armor_class
-    channels = (tuple(WorldEdgeChannel) if insert and profile.insert_blocks_optics
-                else (WorldEdgeChannel.MOVEMENT,))
+    channels = profile.insert_blocked_channels if insert else (WorldEdgeChannel.MOVEMENT,)
     return WorldItem(
         source_entity_uuid=source_entity_uuid, supported_by_uuid=supported_by_uuid,
         item_id=definition.item_id, name=selected.display_name or definition.name, description=definition.description,
-        visual_item_name=definition.visual_item_name or (definition.name if selected.display_name else None),
+        visual_item_name=definition.visual_item_name or (definition.name if selected.display_name is not None else None),
         visual_variant_id=selected.visual_variant_id or definition.visual_variant_id,
         face_appearances=selected.face_appearances,
         tags=list(definition.tags), is_pickable=False, is_targetable=True,

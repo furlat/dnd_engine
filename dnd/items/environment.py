@@ -11,7 +11,7 @@ from dnd.core.action_types import ActionSelection
 from dnd.core.base_actions import BaseAction, ActionEvent, Cost, TargetType
 from dnd.core.base_block import BaseBlock
 from dnd.core.item_types import DoorMechanism, DoorSwing, ItemDestructionProfile, ItemIntegrity
-from dnd.core.events import Event, EventPhase
+from dnd.core.events import Event, EventPhase, SpatialChangeEvent
 from dnd.core.gridmap import get_map
 from dnd.types.discovery import ActorScan
 from dnd.types.materials import Material
@@ -157,7 +157,7 @@ class OpenDirectionalDoorAction(BaseAction):
             return "Door not found"
         if door.is_open:
             return "Door already open"
-        if door.is_held_shut():
+        if any(leaf.is_held_shut() for leaf in door.action_leaves()):
             return "Locked"
         return None
 
@@ -175,8 +175,11 @@ class OpenDirectionalDoorAction(BaseAction):
         door = BaseBlock.get(self.source_item_uuid)
         if not isinstance(door, DirectionalDoor) or not door.is_active:
             return execution_event.cancel(status_message="Door not found")
-        door.request_open(True, parent_event=execution_event)
-        effect = execution_event.phase_to(EventPhase.EFFECT, status_message="Door opened")
+        effect = execution_event.phase_to(EventPhase.EFFECT)
+        if effect.canceled:
+            return effect
+        if not door._set_open(True, effect.uuid, leaves=door.action_leaves()):
+            return effect.cancel(status_message="Door opening rejected")
         return effect.with_updates(status_message="Door opened")
 
 
@@ -219,8 +222,11 @@ class CloseDirectionalDoorAction(BaseAction):
         door = BaseBlock.get(self.source_item_uuid)
         if not isinstance(door, DirectionalDoor) or not door.is_active:
             return execution_event.cancel(status_message="Door not found")
-        door.request_open(False, parent_event=execution_event)
-        effect = execution_event.phase_to(EventPhase.EFFECT, status_message="Door closed")
+        effect = execution_event.phase_to(EventPhase.EFFECT)
+        if effect.canceled:
+            return effect
+        if not door._set_open(False, effect.uuid, leaves=door.action_leaves()):
+            return effect.cancel(status_message="Door closing rejected")
         return effect.with_updates(status_message="Door closed")
 
 
@@ -268,6 +274,8 @@ class DirectionalDoor(UsableItem):
     vertical_extent_steps: int = Field(default=2, ge=1, frozen=True)
     mechanism: DoorMechanism = DoorMechanism.SINGLE_HINGED
     swing: DoorSwing = DoorSwing.OUTWARD
+    paired_door_uuid: Optional[UUID] = Field(default=None, exclude=True, repr=False,
+        description="Exact other ordinary leaf operated by this door's Open/Close actions.")
     blocked_channels: tuple[WorldEdgeChannel, ...] = Field(
         default_factory=lambda: DIRECTIONAL_CHANNELS,
         description="Spatial channels blocked at the placed boundary side while closed.",
@@ -329,6 +337,14 @@ class DirectionalDoor(UsableItem):
             blocked_channels=() if self.is_open else self.blocked_channels,
         )
 
+    def action_leaves(self) -> tuple["DirectionalDoor", ...]:
+        """Resolve only the authored pair; destroyed or retired leaves stay untouched."""
+        if self.paired_door_uuid is not None:
+            other = BaseBlock.get(self.paired_door_uuid)
+            if isinstance(other, DirectionalDoor) and other.is_active:
+                return self, other
+        return (self,)
+
     def get_use_actions(self, user_entity_uuid: UUID) -> List[BaseAction]:
         """Build use-action templates available from the door's current state.
 
@@ -372,8 +388,7 @@ class DirectionalDoor(UsableItem):
             return True
         if value and self.is_held_shut():
             return False
-        self._set_open(value, parent_event)
-        return True
+        return self._set_open(value, parent_event)
 
     def open(self, parent_event: Optional[UUID] = None) -> None:
         """Explicitly open the door."""
@@ -383,27 +398,57 @@ class DirectionalDoor(UsableItem):
         """Explicitly close the door."""
         self._request_open(False, parent_event)
 
-    def _set_open(self, value: bool, parent_event: UUID | None) -> None:
+    def _set_open(self, value: bool, parent_event: UUID | None, *,
+                  leaves: tuple["DirectionalDoor", ...] | None = None) -> bool:
+        """Admit the selected native leaves, commit both, then publish their facts."""
         if not self.is_active:
-            return
-        previous_structure = self.get_boundary_structure()
-        previous_value = self.is_open
-        self.is_open = value
-        # An open secret door is plain to see: whoever sees it open knows it from then on. The record is
-        # written before the change publishes, so the observers settling it see the door open.
-        hidden = tuple((holder, holder.concealment) for holder in self.concealment_holders()
-                       if holder.concealment is not None and holder.concealment.aspect in SEEN_WHEN_OPEN)
-        if hidden:
-            get_map().record_concealment(tuple((holder, with_plain_view(record, value)) for holder, record in hidden))
+            return False
+        selected = leaves or (self,)
+        if value and any(leaf.is_held_shut() for leaf in selected if leaf.is_active):
+            return False
+        grid = get_map()
+        changes = tuple((leaf, leaf.is_open, leaf.get_boundary_structure(), grid.get_object_placement(leaf.uuid))
+            for leaf in selected if leaf.is_active and leaf.is_open is not value)
+        admitted: list[SpatialChangeEvent] = []
+        accepted = False
         try:
-            get_map().update_object_boundary_structure(
-                self.uuid,
-                self.get_boundary_structure(),
-                previous_structure=previous_structure,
-                parent_event=parent_event,
-            )
-        except Exception:
-            self.is_open = previous_value
+            for leaf, _, structure, placement in changes:
+                if placement is None:
+                    continue
+                proposed = structure.model_copy(update={"blocked_channels": () if value else leaf.blocked_channels})
+                event = grid.prepare_object_boundary_structure(leaf.uuid, proposed,
+                    is_open=value, parent_event=parent_event)
+                if event is None:
+                    return False
+                admitted.append(event)
+            # Admission handlers can change another leaf or its receiver.
+            if any(not leaf.is_active or leaf.is_open is not previous
+                    or leaf.get_boundary_structure() != structure
+                    or grid.get_object_placement(leaf.uuid) != placement
+                    or (value and leaf.is_held_shut())
+                    for leaf, previous, structure, placement in changes):
+                return False
+            accepted = True
+        finally:
+            if not accepted:
+                for event in admitted:
+                    event.cancel(status_message="Door change admission failed")
+        for leaf, _, _, _ in changes:
+            leaf.is_open = value
+            hidden = tuple((holder, holder.concealment) for holder in leaf.concealment_holders()
+                if holder.concealment is not None and holder.concealment.aspect in SEEN_WHEN_OPEN)
             if hidden:
-                get_map().record_concealment(hidden)
-            raise
+                grid.record_concealment(tuple((holder, with_plain_view(record, value)) for holder, record in hidden))
+        for event in admitted:
+            grid.commit_object_boundary_structure(event)
+        # Publication failures retain committed state and do not suppress the
+        # other leaf's fact. A callback cannot turn a committed pair into rollback.
+        errors: list[BaseException] = []
+        for event in admitted:
+            try:
+                grid.publish_object_boundary_structure(event)
+            except BaseException as error:
+                errors.append(error)
+        if errors:
+            raise BaseExceptionGroup("Committed door publication failed", errors)
+        return True

@@ -56,7 +56,8 @@ physical profiles and mounting, static architecture, and the remaining cabinet/
 cresset assemblies. B0 is complete: Aegis Spark/Necrotic Bless removed, ordinary
 Bless/Bane granted to the skeleton warlock, 7,753 tests passed with 21 expected
 failures. B1/B2 appearance authoring and player schema 21 are qualified;
-B3–B6 physical/stateful assemblies and final qualification remain in progress.
+B3 physical profiles, mounting and paired-door admission are qualified (499 checks).
+B4/B5 architecture and stateful assemblies, plus B6 final qualification, remain in progress.
 Implementation and evidence are recorded per slice in the plan.
 The human also added removal of Aegis Spark and Necrotic Bless, including their
 exclusive definitions, grants and special cases; the same plan records this as

@@ -7,6 +7,7 @@ from typing import Mapping
 from dnd.content.items.authored_item_definitions import AuthoredItemDefinition
 from dnd.core.creature_types import Size
 from dnd.types.materials import Material
+from dnd.types.world import WorldEdgeChannel
 
 
 @dataclass(frozen=True, slots=True)
@@ -19,7 +20,7 @@ class WindowDefinition:
     wall_hit_points: int = 27
     insert_material: Material = Material.WOOD
     insert_hit_points: int = 12
-    insert_blocks_optics: bool = False
+    insert_blocked_channels: tuple[WorldEdgeChannel, ...] = (WorldEdgeChannel.MOVEMENT,)
     maximum_size: Size = Size.MEDIUM
     height_steps: int = 2
     wall_armor_class: int | None = None
@@ -48,6 +49,26 @@ def _grilled_window(code: str, *, material: Material = Material.STONE, maximum_s
 
 
 WINDOW_DEFINITIONS: Mapping[str, WindowDefinition] = MappingProxyType({
+    # Source Window97 has a 0.53-cell opening after the full insert breaks. SMALL
+    # is the existing coarse aperture rule, not a certified fit to the artwork.
+    # Glass and the three internal bars are one damage target; the outer oak
+    # frame belongs to the retained masonry wall.
+    "environment.window.triskelion_97": WindowDefinition(
+        wall=AuthoredItemDefinition(
+            item_id="environment.window.triskelion_97.wall",
+            name="Window 97 masonry frame",
+            description="A stone window surround with its fixed outer oak frame and sill.",
+            tags=("environment", "window_frame"),
+        ),
+        insert=AuthoredItemDefinition(
+            item_id="environment.window.triskelion_97.insert",
+            name="Window 97 glazed insert",
+            description="Six glass panes and three internal wooden bars form one fixed, breakable insert.",
+            tags=("environment", "window_insert", "fixed_glass"),
+        ),
+        insert_material=Material.GLASS, insert_hit_points=12, maximum_size=Size.SMALL,
+        insert_blocked_channels=(WorldEdgeChannel.MOVEMENT, WorldEdgeChannel.PROPAGATION),
+    ),
     "environment.window.fantasy_a4": _grilled_window("a4", maximum_size=Size.SMALL),
     "environment.window.fantasy_a5": _grilled_window("a5", maximum_size=Size.SMALL),
     "environment.window.fantasy_c4": _grilled_window("c4", material=Material.WOOD),
@@ -66,7 +87,7 @@ WINDOW_DEFINITIONS: Mapping[str, WindowDefinition] = MappingProxyType({
     ),
     "environment.window.fantasy_g8": _grilled_window("g8", material=Material.WOOD),
     "environment.window.fantasy_g9": WindowDefinition(
-        wall_material=Material.WOOD, wall_hit_points=18, insert_blocks_optics=True,
+        wall_material=Material.WOOD, wall_hit_points=18, insert_blocked_channels=tuple(WorldEdgeChannel),
         wall=AuthoredItemDefinition(
             item_id="environment.window.fantasy_g9.wall",
             name="Shuttered window wall G9",

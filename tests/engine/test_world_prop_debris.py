@@ -64,7 +64,7 @@ def test_registered_furniture_breaks_once_and_preserves_its_physical_identity(ga
     assert not prop.blocks_walking() and not prop.blocks_optics_at_center() and not prop.blocks_propagation()
     after = get_map().get_object_placement(prop.uuid)
     assert after is not None and after.positions == placement.positions and not after.occupies_bands
-    assert after.top_height_steps - after.base_height_steps == 1
+    assert after.top_height_steps - after.base_height_steps == profile.destroyed_vertical_extent_steps
     assert all(get_map().is_walkable_for(*point) for point in placement.positions)
     assert all(get_map().get_tile(*point) is tile for point, tile in tiles.items())
     assert all(walking_cost(point) == (2 if profile.difficult_debris else 1) for point in placement.positions)

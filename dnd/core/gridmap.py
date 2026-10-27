@@ -83,6 +83,8 @@ from dnd.types.physical_access import PhysicalAccess, contact_passage_allows
 from dnd.types.summoning import TerminalOwnerRelease
 from dnd.types.world_placement import (
     BoundaryStructure,
+    BoundaryStructureKind,
+    CARDINAL_DELTAS,
     placement_support_cells,
     WorldObjectPlacement,
     WorldObjectSupport,
@@ -3486,12 +3488,25 @@ class GridMap:
             parent_placement = (pending_placements or {}).get(parent_uuid) or self._object_placements.get(parent_uuid)
             if (parent is None or parent_placement is None
                     or (obj.is_active and not parent.is_active)
-                    or spec.kind is not WorldPlacementKind.BOUNDARY
                     or parent_placement.kind is not WorldPlacementKind.BOUNDARY
-                    or parent_placement.position != position
-                    or parent_placement.boundary_direction is not boundary_direction
                     or parent_placement.base_height_steps != base_height_steps):
-                raise ValueError("attached item must share its parent's placed boundary")
+                raise ValueError("attached item requires its parent's placed boundary and base")
+            if spec.kind is WorldPlacementKind.BOUNDARY:
+                if (parent_placement.position != position
+                        or parent_placement.boundary_direction is not boundary_direction):
+                    raise ValueError("attached item must share its parent's placed boundary")
+            else:
+                structure = parent.get_boundary_structure()
+                assert parent_placement.boundary_direction is not None
+                dx, dy = CARDINAL_DELTAS[parent_placement.boundary_direction]
+                receiving_floor = (parent_placement.position[0] + dx, parent_placement.position[1] + dy)
+                if (structure is None or structure.structure is not BoundaryStructureKind.WALL
+                        or position != receiving_floor or tile.height != base_height_steps
+                        or orientation is None
+                        or spec.footprint_offsets != ((0, 0),) or spec.occupies_bands
+                        or obj.blocks_walking() or obj.blocks_optics_at_center() or obj.blocks_propagation()
+                        or base_height_steps + spec.vertical_extent_steps > parent_placement.top_height_steps):
+                    raise ValueError("wall mount requires a nonblocking body on its real adjacent floor")
         previous = self._object_placements.get(object_uuid)
         if previous is not None and (
             previous.position != position or previous.boundary_direction is not boundary_direction
@@ -4291,69 +4306,75 @@ class GridMap:
                                     parent_event=parent_event)
         return True
 
-    def update_object_boundary_structure(
-        self,
-        object_uuid: UUID,
-        structure: BoundaryStructure,
-        *,
-        previous_structure: Optional[BoundaryStructure] = None,
-        parent_event: Optional[UUID] = None,
-    ) -> None:
-        """Publish one committed boundary-structure change in place."""
+    def prepare_object_boundary_structure(
+        self, object_uuid: UUID, structure: BoundaryStructure, *,
+        is_open: bool, parent_event: Optional[UUID] = None,
+    ) -> Optional[SpatialChangeEvent]:
+        """Admit a door's exact boundary change before its owner mutates state."""
         placement = self._object_placements.get(object_uuid)
-        if placement is None:
-            return
         provider = BaseBlock.get(object_uuid)
-        if (
-            provider is None
-            or placement.kind is not WorldPlacementKind.BOUNDARY
-        ):
-            raise ValueError(
-                "boundary structure requires a placed boundary provider"
-            )
-        if previous_structure is None:
-            raise ValueError(
-                "a placed boundary structure change requires its previous value"
-            )
-        if provider.get_boundary_structure() != structure:
-            raise ValueError(
-                "boundary structure must match the provider's current state"
-            )
-        changed_world_channels = tuple(
-            channel
-            for channel in WorldEdgeChannel
-            if (
-                (channel in previous_structure.blocked_channels)
-                != (channel in structure.blocked_channels)
-            )
-        )
-        changed_channels = edge_revision_channels(changed_world_channels)
-        self._bump_object_revisions(object_uuid, changed_channels, placement.positions)
+        if provider is None or placement is None or placement.kind is not WorldPlacementKind.BOUNDARY:
+            raise ValueError("boundary structure requires a placed boundary provider")
+        previous = provider.get_boundary_structure()
+        if previous is None:
+            raise ValueError("boundary provider has no current structure")
+        changed = tuple(channel for channel in WorldEdgeChannel
+            if (channel in previous.blocked_channels) != (channel in structure.blocked_channels))
+        channels = edge_revision_channels(changed)
+        assert placement.boundary_direction is not None
+        declaration = SpatialChangeEvent.object_changed(
+            placement.position, object_uuid,
+            blocks_optics_changed=SpatialChannel.OPTICAL in channels,
+            blocks_propagation_changed=SpatialChannel.PROPAGATION in channels,
+            blocks_walking_changed=SpatialChannel.MOVEMENT in channels,
+            placement=placement, previous_placement=placement, parent_event=parent_event,
+            object_name=provider.name, object_map_char=provider.get_map_char(),
+            object_blocks_movement=provider.blocks_walking(),
+            object_blocks_optics=provider.blocks_optics_at_center(),
+            object_blocks_propagation=provider.blocks_propagation(),
+            object_is_open=is_open, object_boundary_structure=structure,
+            directional_position=placement.position,
+            directional_directions=[placement.boundary_direction.value], directional_channels=list(changed))
+        if not self._events_enabled:
+            return declaration.model_copy(update={"phase": EventPhase.EXECUTION})
+        admitted = EventQueue.publish_declaration(declaration)
+        if admitted.canceled:
+            return None
+        admitted = admitted.phase_to(EventPhase.EXECUTION)
+        if admitted.canceled:
+            return None
+        if (admitted.object_uuid != object_uuid or admitted.placement != placement
+                or admitted.object_boundary_structure != structure or admitted.object_is_open is not is_open
+                or admitted.directional_channels != list(changed)):
+            admitted.cancel(status_message="Door boundary proposal changed during admission")
+            return None
+        return admitted
+
+    def commit_object_boundary_structure(self, admitted: SpatialChangeEvent) -> None:
+        """Commit invalidation after the admitted door state changes, without callbacks."""
+        provider = BaseBlock.get(admitted.object_uuid)
+        if (provider is None or self._object_placements.get(admitted.object_uuid) != admitted.placement
+                or provider.get_boundary_structure() != admitted.object_boundary_structure
+                or provider.get_spatial_open_state() is not admitted.object_is_open):
+            raise RuntimeError("admitted door boundary changed before commit")
+        assert admitted.object_uuid is not None and admitted.placement is not None
+        assert admitted.directional_channels is not None
+        self._bump_object_revisions(admitted.object_uuid, edge_revision_channels(admitted.directional_channels),
+            admitted.placement.positions)
+
+    def publish_object_boundary_structure(self, admitted: SpatialChangeEvent) -> None:
+        """Observe a committed door change; EFFECT reactions cannot veto it."""
         if not self._events_enabled:
             return
-        assert placement.boundary_direction is not None
-        self.publish_spatial_event(
-            SpatialChangeEvent.object_changed(
-                placement.position,
-                object_uuid,
-                blocks_optics_changed=SpatialChannel.OPTICAL in changed_channels,
-                blocks_propagation_changed=SpatialChannel.PROPAGATION in changed_channels,
-                blocks_walking_changed=SpatialChannel.MOVEMENT in changed_channels,
-                placement=placement,
-                previous_placement=placement,
-                parent_event=parent_event,
-                object_name=provider.name,
-                object_map_char=provider.get_map_char(),
-                object_blocks_movement=provider.blocks_walking(),
-                object_blocks_optics=provider.blocks_optics_at_center(),
-                object_blocks_propagation=provider.blocks_propagation(),
-                object_is_open=provider.get_spatial_open_state(),
-                object_boundary_structure=structure,
-                directional_position=placement.position,
-                directional_directions=[placement.boundary_direction.value],
-                directional_channels=list(changed_world_channels),
-            )
-        )
+        effect = admitted.model_copy(update={"use_register": False}).phase_to(EventPhase.EFFECT)
+        try:
+            EventQueue.publish_committed_phase(effect)
+        finally:
+            self._settle_object_presence_before_completion(effect)
+            self._recompute_lights_before_spatial_completion(effect)
+            completed = effect.model_copy(update={"use_register": False}).phase_to(
+                EventPhase.COMPLETION, **self._spatial_world_after_values(effect))
+            EventQueue.register_completion_sequence((completed.model_copy(update={"use_register": True}),))
 
     def remove_object_section(self, object_uuid: UUID, volume: ObjectSectionVolume,
                               parent_event: Event) -> bool:

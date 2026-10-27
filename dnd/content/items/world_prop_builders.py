@@ -37,6 +37,7 @@ class WorldPropProfile:
     hit_points: int = 18
     difficult_debris: bool = False
     vertical_extent_steps: int = 1
+    destroyed_vertical_extent_steps: int = 1
     blocks_optics: bool = False
     blocks_propagation: bool = False
     blocks_movement: bool = True
@@ -1041,7 +1042,8 @@ WORLD_PROP_PROFILES = MappingProxyType({
         name="Fireplace", description="A masonry fireplace with a lintel and mantle.",
         destroyed_name="Collapsed fireplace", destroyed_description="Fallen masonry; difficult terrain.",
         footprint_offsets=((0, 0), (1, 0)), material=Material.STONE, hit_points=27,
-        difficult_debris=True, vertical_extent_steps=2, visual_variants=("large", "huge", "ornate", "grand"),
+        difficult_debris=True, vertical_extent_steps=2, destroyed_vertical_extent_steps=2,
+        visual_variants=("large", "huge", "ornate", "grand"),
         shoveable=False,
     ),
 })
@@ -1134,13 +1136,14 @@ def _checked_variant(item_id: str, profile: WorldPropProfile,
 
 def _container_body(item_id: str, profile: WorldPropProfile, variant: ItemVisualVariantParameters, *,
                     source_entity_uuid: UUID | None, is_open: bool,
-                    fill_looks: tuple[str, str, str] | None = None, display_capacity: int = 1) -> StorageChest:
+                    supported_by_uuid: UUID | None = None, fill_looks: tuple[str, str, str] | None = None, display_capacity: int = 1) -> StorageChest:
     """One profiled body that holds contents: the prop's name, footprint, blocking, material and debris."""
     placement = WorldPlacementSpec(kind=WorldPlacementKind.CENTER, occupies_bands=profile.occupies_bands,
         vertical_extent_steps=profile.vertical_extent_steps, footprint_offsets=profile.footprint_offsets)
     aftermath = WorldPlacementSpec(kind=WorldPlacementKind.CENTER, occupies_bands=False,
-        vertical_extent_steps=1, footprint_offsets=profile.footprint_offsets)
+        vertical_extent_steps=profile.destroyed_vertical_extent_steps, footprint_offsets=profile.footprint_offsets)
     body = StorageChest(source_entity_uuid=source_entity_uuid or uuid4(), item_id=item_id,
+        supported_by_uuid=supported_by_uuid,
         name=variant.display_name or profile.name, description=profile.description,
         visual_item_name=profile.name, visual_variant_id=variant.visual_variant_id,
         tags=[*_profile_tags(profile), "container"], is_targetable=True, is_open=is_open,
@@ -1175,7 +1178,8 @@ def build_searchable_prop(item_id: str, *, dc: int = 13,
 
 
 def build_display_prop(item_id: str, *, look: str | None = None, capacity: int = 1,
-                       source_entity_uuid: UUID | None = None) -> StorageChest:
+                       source_entity_uuid: UUID | None = None,
+                       supported_by_uuid: UUID | None = None) -> StorageChest:
     """One rack, stand or wall mount whose pieces are taken with the ordinary loot actions.
 
     Its art follows what is left: `<look>_full`, `<look>_partly_empty` and `<look>_empty` (or
@@ -1185,7 +1189,8 @@ def build_display_prop(item_id: str, *, look: str | None = None, capacity: int =
     _checked_variant(item_id, profile, ItemVisualVariantParameters(visual_variant_id=look) if look else None)
     prefix = f"{look}_" if look else ""
     return _container_body(item_id, profile, ItemVisualVariantParameters(), source_entity_uuid=source_entity_uuid,
-        is_open=True, fill_looks=(f"{prefix}full", f"{prefix}partly_empty", f"{prefix}empty"),
+        is_open=True, supported_by_uuid=supported_by_uuid,
+        fill_looks=(f"{prefix}full", f"{prefix}partly_empty", f"{prefix}empty"),
         display_capacity=capacity)
 
 
@@ -1193,6 +1198,7 @@ def build_world_prop(
     item_id: str, *, source_entity_uuid: UUID | None = None,
     hit_points: int | None = None, integrity: ItemIntegrity = ItemIntegrity.INTACT,
     defer_behaviors: bool = False, variant: ItemVisualVariantParameters | None = None,
+    supported_by_uuid: UUID | None = None,
 ) -> WorldItem:
     """Compose one selected physical profile, without placing or breaking it."""
     profile = WORLD_PROP_PROFILES[item_id]
@@ -1204,9 +1210,10 @@ def build_world_prop(
     placement = WorldPlacementSpec(kind=WorldPlacementKind.CENTER, occupies_bands=profile.occupies_bands,
         vertical_extent_steps=profile.vertical_extent_steps, footprint_offsets=profile.footprint_offsets)
     aftermath = WorldPlacementSpec(kind=WorldPlacementKind.CENTER, occupies_bands=False,
-        vertical_extent_steps=1, footprint_offsets=profile.footprint_offsets)
+        vertical_extent_steps=profile.destroyed_vertical_extent_steps, footprint_offsets=profile.footprint_offsets)
     item = WorldItem(
         source_entity_uuid=source, item_id=item_id, name=variant.display_name or profile.name,
+        supported_by_uuid=supported_by_uuid,
         visual_item_name=profile.name, visual_variant_id=variant.visual_variant_id,
         description=profile.description, tags=_profile_tags(profile),
         is_pickable=False, is_targetable=True, blocks_movement=profile.blocks_movement,
