@@ -16,6 +16,21 @@ the mounting/factory fixes also passed their broader 59-check batch. No known
 failure remains. The plan records the original failures and verification without
 claiming an uninterrupted green full run. Bridges remain unsupported below.
 
+## 28 October scope correction
+
+The remaining entries are **eight current-backend follow-ups** (waterfall311,
+platform113, web299, handprints300, Door92, Window99, skylight109 and floorboard175)
+and **three deferred spatial entries** (bridges42/43 and functional hatch115).
+This is a classification correction, not new implementation. The coverage ledger
+now distinguishes `partial`, `pending_backend` and `deferred_xyz`.
+
+Art fitting, complete waterfall artwork and optional playable undercroft/roof
+space do not block the bounded backend content. Existing window-style channel
+selection can express coarse openings; the previous solid-prism skylight proof
+was too narrow to justify a blanket rejection. True above/below play and vertical
+occlusion remain later XYZ work. The [plan's correction](plans/TRISKELION_EXTRA_ASSETS_BACKEND_PLAN_2026-10-27.md)
+supersedes the older complete-geometry and source-fit gates in this handoff.
+
 ## Additional implementation push: P4–P7
 
 The supported implementation is committed as `6735f041e5`. P8 qualification is

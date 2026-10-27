@@ -96,6 +96,12 @@ both SDK suites and 148-packet decoding. Inactive costs show no observed regress
 chain and warmed glass cycles have stable ownership. P8 evidence and the handoff
 record 35 implemented, 4 partial and 7 unsupported requirements. Portable props are
 inventory-only; no hand attachments or carrying system was added.
+On 28 October the human corrected the remaining scope: eight entries are ordinary
+backend follow-ups, not blocked on XYZ or asset-fit certification. Bridges42/43
+and functional hatch115 are deferred. The plan's latest correction separates
+bounded content from optional playable undercroft/roof space and height-aware
+occlusion. The ledger retains actual delivery status: 35 implemented, 4 partial,
+4 pending_backend, 3 deferred_xyz; no gameplay change is claimed by reclassification.
 Both SDKs are regenerated for schema23 (condition fixture and aperture frame).
 It uses the adventure as a baseline while permitting the
 human's requested gameplay extensions, including functional wall chains whose

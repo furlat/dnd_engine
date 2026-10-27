@@ -1,6 +1,6 @@
 # Triskelion additional content, ground conditions and functional chains
 
-Status: supported P0–P7 implementation committed; P8 qualification complete with named full-suite failures fixed and verified in focused batches. Coverage: 35 implemented, 4 partial, 7 unsupported.
+Status: delivered code remains qualified. The 28 October human scope correction classifies remaining work as 4 partial + 4 pending bounded backend items, and 3 deferred spatial items; 35 rows remain implemented.
 Baseline: `2ec064c4cf`, branch `codex/memory-and-game-log`, player schema 21.
 This follows the completed [ready-assets backend plan](TRISKELION_READY_ASSETS_BACKEND_PLAN_2026-10-27.md).
 
@@ -11,6 +11,48 @@ source holds, and qualifies the initial chain references. Implementation follows
 the phases below; no message has been sent to another chat by this agent.
 
 ## 1. Goal and human direction
+
+### 28 October correction: ordinary backend work versus later XYZ
+
+The human challenged the remaining blockers and asked for two practical groups.
+This supersedes earlier source-fit and full-geometry completion gates below;
+those paragraphs retain the history of the previous delivery, not authority to
+reimpose the same requirements. No gameplay implementation changes accompany
+this classification.
+
+**Finish with the current backend — eight entries:**
+
+| Entry | Remaining bounded work; no full XYZ dependency |
+| --- | --- |
+| Waterfall311 | Anchor the nonblocking appearance at the lip independently of the receiving floor/drop depth. A 40ft terrain drop and a 15ft source ribbon are different facts. The current exact-three-step admission is recipe code, not an engine height limit. Complete visual coverage is client/artwork work; falling/current physics is not required. |
+| Platform113 | Finish the ordinary raised deck assembly and its fascia/support presentation. The sixteen upper supports already supply the playable top. Do not require a playable undercroft or independent collision objects for every drawn post. |
+| Corner web299 | Author a passive corner decoration using adjoining wall faces. Exact F10 artwork fitting is not a prerequisite for backend appearance/disclosure. |
+| Handprints300 | Author wall-face palm/drag appearances using the existing decoration facts. A particular named wall material is not a gameplay prerequisite. |
+| Door92 | Extend the wide door's ordinary Open/Close and destruction consistently across its multiple boundary edges. Current one-Tile boundary ownership is real missing code, not an XYZ dependency. Do not infer additional independent-leaf controls or HP rules solely from asset decomposition. |
+| Window99 | Author the insert's elevated contact point and apply existing support-height reach rules, with an explicit high-sill traversal policy. This is bounded contact/placement work; exact body-height/vertical-ray simulation can wait. |
+| Floorboard175 | A discoverable/openable cover controls authoritative access to the actual chest and loot. Covered targets must reject known-target/stale commands as well as remain concealed. No second playable floor, fall simulation or detailed displaced-board simulation is required. |
+| Skylight109 | Author the static ring/open center and visual shaft using ordinary coarse opening/placement facts. The earlier all-opaque-prism test rejects that recipe, not skylights in general. The source carrier/H2 arrangement is diagnostic; do not require every diagnostic component to become an opaque native body. |
+
+**Defer with the later spatial/XYZ work — three entries:** bridges42/43, explicitly
+postponed by the human, and functional hatch115 between upper and lower space at
+the same XY. Bridges remain deferred by that direction; the failed solid-bank
+recipe is not proof that all coarse opening compositions are impossible.
+
+The deferred capabilities also include a playable undercroft below platform113,
+above/below roof play through skylight109, height-dependent sight/propagation and
+vertical targeting. They do not hold the bounded platform/skylight definitions.
+Static hatch artwork can be described separately; a usable through-floor route
+must have a real destination and support transition.
+
+Windows already select movement, optics and propagation independently. This is
+an existing way to author a coarse opening. It does not by itself make one solid
+surface block below a ray while admitting another ray above it; that is the real
+height-sensitive distinction to keep with later spatial work.
+
+Read-only anti-slop, anti-OOP and plan-adherence reviews checked this correction
+against the code and source intent. They found no reason to demand full XYZ for
+the eight bounded entries. No new asset-fit certification, carried-prop rendering,
+rooms, creature roster or general spatial solver is added to the current scope.
 
 27 October execution steering: the human requested an implementation push across
 remaining P4–P7, followed by combined qualification. Do not stop to run a separate
