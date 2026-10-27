@@ -33,6 +33,7 @@ from dnd.content.items.environment_item_builders import (
 )
 from dnd.content.items.ground_hardware_builders import GROUND_HARDWARE_PROFILES
 from dnd.content.items.world_prop_builders import WORLD_PROP_PROFILES
+from dnd.content.items.passive_architecture_builders import PASSIVE_ARCHITECTURE_PROFILES
 from dnd.content.items.trap_hardware_builders import TRAP_HARDWARE_PROFILES
 from dnd.content_system.builtin_inventory import BUILT_IN_DECLARATION_INVENTORY
 from dnd.content_system.runtime import SERVER_CONTENT_SYSTEM_RUNTIME
@@ -243,6 +244,7 @@ def test_cri_public_item_inventory_is_complete_and_direct() -> None:
         | set(TRAP_HARDWARE_PROFILES)
         | set(GROUND_HARDWARE_PROFILES)
         | set(WORLD_PROP_PROFILES)
+        | set(PASSIVE_ARCHITECTURE_PROFILES)
         | set(CONTAINER_PROFILES)
         | set(LIQUID_BARREL_PROFILES)
         | set(POWERED_WEARABLE_DEFINITIONS)

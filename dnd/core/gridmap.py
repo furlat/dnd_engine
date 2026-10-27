@@ -84,7 +84,7 @@ from dnd.types.summoning import TerminalOwnerRelease
 from dnd.types.world_placement import (
     BoundaryStructure,
     BoundaryStructureKind,
-    CARDINAL_DELTAS,
+    boundary_sides,
     placement_support_cells,
     WorldObjectPlacement,
     WorldObjectSupport,
@@ -3498,8 +3498,7 @@ class GridMap:
             else:
                 structure = parent.get_boundary_structure()
                 assert parent_placement.boundary_direction is not None
-                dx, dy = CARDINAL_DELTAS[parent_placement.boundary_direction]
-                receiving_floor = (parent_placement.position[0] + dx, parent_placement.position[1] + dy)
+                _, receiving_floor = boundary_sides(parent_placement)[1]
                 if (structure is None or structure.structure is not BoundaryStructureKind.WALL
                         or position != receiving_floor or tile.height != base_height_steps
                         or orientation is None
