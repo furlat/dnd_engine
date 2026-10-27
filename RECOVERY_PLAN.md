@@ -57,7 +57,13 @@ cresset assemblies. B0 is complete: Aegis Spark/Necrotic Bless removed, ordinary
 Bless/Bane granted to the skeleton warlock, 7,753 tests passed with 21 expected
 failures. B1/B2 appearance authoring and player schema 21 are qualified;
 B3 physical profiles, mounting and paired-door admission are qualified (499 checks).
-B4/B5 architecture and stateful assemblies, plus B6 final qualification, remain in progress.
+B4 arches/beams/spiral stairs and B5 cabinet/cresset assemblies are implemented.
+Both bridge assemblies remain unsupported: native optical/propagation blocking
+ignores wall height, so filled banks incorrectly block H2 deck sight. The rejected
+bridge recipe was removed under the plan's explicit fallback; no new solver or
+approximation was introduced. B6 worker/replay/spool/SDK checks pass; the final
+default suite is running. The 586-row coverage ledger and backend handoff record
+source artwork holds separately from backend support.
 Implementation and evidence are recorded per slice in the plan.
 The human also added removal of Aegis Spark and Necrotic Bless, including their
 exclusive definitions, grants and special cases; the same plan records this as

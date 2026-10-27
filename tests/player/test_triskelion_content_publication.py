@@ -1,0 +1,236 @@
+"""Authored content reaches actual seats and reproduces from a disk-only log.
+
+Boundary: native content/actions -> worker packets -> client fold -> cold replay.
+The emitted packets are also used by the SDK qualification, without live owners.
+"""
+
+import json
+from uuid import uuid4
+
+import pytest
+
+from devtools.performance.gallery_crowd import publish
+from devtools.performance.triskelion_content import recipe
+from dnd.actions_functional import execute_available_action, execute_use_action
+from dnd.content.items.cabinet_builders import place_cabinet_passage
+from dnd.content.items.cresset_builders import place_cresset
+from dnd.content.items.environment_item_builders import build_directional_wall
+from dnd.content.items.paired_doors import place_door91
+from dnd.content.items.window_builders import place_window
+from dnd.content.items.world_prop_builders import build_world_prop
+from dnd.content.surfaces import build_floor_surface
+from dnd.core.base_object import BaseObject
+from dnd.core.dice import fixed_dice_faces
+from dnd.core.events import EventQueue
+from dnd.core.gridmap import get_map
+from dnd.core.item_types import ItemIntegrity
+from dnd.items.visual_variants import ItemVisualVariantParameters
+from dnd.player.application import capture_application_operation
+from dnd.player.commands import ActionSelection
+from dnd.player.game_replay import replay_game_log
+from dnd.player.reduction import reduce_initialization
+from dnd.player.session import _operation, close_session
+from dnd.runtime_reset import reset_engine_runtime
+from dnd.types.materials import SurfaceAppearance
+from dnd.types.surface_appearance import FaceAppearance
+from dnd.types.world import CardinalDirection, LightLevel
+from dnd.world_authoring import set_world_tile_base_light
+from server import worker
+from server.game_log_writer import close_game_log
+from server.protocol import ChoicesRequest, CommandRequest, ExecuteSelectionIntent, InitializationResponse, PlayerOperation
+from server.recording import close_recording, commit_records, open_recording, read_record, stage_record
+from server.worker_protocol import Advance, Choices, Command, Start
+from tests.player.test_compact_choices import rows
+from tests.player.test_game_replay import STATE, fold_delivered, state_values
+from tests.player.test_surface_appearances import write_surface
+
+
+def delivered(context, records):
+    runtime, external, expected, packets = context
+    packets.extend(json.loads(record.model_dump_json()) for record in records)
+    fold_delivered(runtime, external, records)
+    expected.append(state_values(runtime, external))
+
+
+def settle(context, start):
+    runtime = context[0]
+    for entity in runtime.session.game.entities.values():
+        entity.update_entity_senses()
+    operation = _operation(runtime.session, start)
+    updates = capture_application_operation(runtime.audiences, operation, runtime.catalog, retire_history=False)
+    records = publish(runtime, updates)
+    worker.record_runtime_operation(runtime, operation,
+        tuple(runtime.publications[seat] for seat, _ in records), None)
+    delivered(context, tuple(record for _, record in records))
+
+
+def reconnect_from_spools(context, directory):
+    """Resume each real seat after a persisted prefix, using the host's spool reader."""
+    runtime, external, _, packets = context
+    audience_seats = {str(publication.cursor.audience_id): seat for seat, publication in runtime.publications.items()}
+    recording = open_recording(directory, tuple(runtime.publications), 64 * 1024 * 1024)
+    counts = {seat: 0 for seat in runtime.publications}
+    resumed = {}
+    try:
+        for packet in packets:
+            seat = audience_seats[packet['cursor']['audience_id']]
+            sequence = packet['cursor']['sequence']
+            commit_records(recording, {seat: stage_record(recording, seat, sequence, json.dumps(packet).encode())})
+            counts[seat] += 1
+        for seat, count in counts.items():
+            first = InitializationResponse.model_validate_json(read_record(recording, seat, 0))
+            resumed[seat] = reduce_initialization(first.initialization, content_additions=first.content_additions)
+            split = max(1, count // 2)
+            for sequence in range(1, split):
+                fold_delivered(runtime, resumed, (PlayerOperation.model_validate_json(read_record(recording, seat, sequence)),))
+            # Retain the consumer's state, reconnect without a saved file offset,
+            # and recover the remaining records from the committed cursor.
+            for sequence in range(split, count):
+                fold_delivered(runtime, resumed, (PlayerOperation.model_validate_json(read_record(recording, seat, sequence)),))
+        assert resumed == external
+    finally:
+        close_recording(recording)
+
+
+@pytest.fixture
+def seats(tmp_path, monkeypatch):
+    monkeypatch.setenv('DND_GAME_LOG_DIRECTORY', str(tmp_path / 'logs'))
+    runtime, reply, initial = worker.start(Start(game_id='triskelion-publication', game_epoch=uuid4(),
+        audience_ids={seat: uuid4() for seat in ('party', 'opponent')}, test_seed=0,
+        encounter_id=None, recipe=recipe(), assignments=None))
+    assert reply.rejection is None
+    external = {}
+    audience_seats = {publication.cursor.audience_id: seat for seat, publication in runtime.publications.items()}
+    for record in initial:
+        value = InitializationResponse.model_validate_json(record.model_dump_json())
+        external[audience_seats[value.cursor.audience_id]] = reduce_initialization(
+            value.initialization, content_additions=value.content_additions)
+    expected = [state_values(runtime, external)]
+    packets = [json.loads(record.model_dump_json()) for record in initial]
+    context = runtime, external, expected, packets
+    try:
+        while worker.needs_advance(runtime.session):
+            reply, records, _ = worker.dispatch(runtime, Advance())
+            assert reply.rejection is None
+            delivered(context, records)
+        start = EventQueue.event_cursor()
+        for x in range(9, 17):
+            for y in range(9, 17):
+                set_world_tile_base_light((x, y), level=LightLevel.BRIGHT_LIGHT, author_uuid=uuid4())
+        settle(context, start)
+        yield context
+        reconnect_from_spools(context, tmp_path / 'spools')
+        worker.finish_runtime_log(runtime)
+        close_game_log(runtime.game_log)
+        assert runtime.game_log.failure is None
+        path = runtime.game_log.path
+        (tmp_path / 'delivered.json').write_text(json.dumps(packets))
+    finally:
+        close_session(runtime.session)
+        reset_engine_runtime()
+    registry = dict(BaseObject._registry)
+    replayed = [{seat: STATE.dump_python(state, mode='json') for seat, state in frame.states.items()}
+        for frame in replay_game_log(path)]
+    assert replayed == expected
+    assert BaseObject._registry == registry and EventQueue.event_cursor() == 0
+
+
+def test_appearance_pair_glass_and_rubble_publish_and_replay(seats):
+    runtime, external, _, packets = seats
+    actor = runtime.session.game.entities[runtime.publications['party'].boundary.input_actor_uuid]
+    start = EventQueue.event_cursor()
+    finish = 'triskelion.floor.gray-marble-0'
+    write_surface(get_map(), (12, 11), build_floor_surface(finish, covering='triskelion.covering.blue'))
+    east = FaceAppearance(face=CardinalDirection.EAST,
+        appearance=SurfaceAppearance(appearance_key='triskelion.wall_lining.white_plaster'))
+    west = FaceAppearance(face=CardinalDirection.WEST,
+        appearance=SurfaceAppearance(appearance_key='triskelion.wall_lining.red_wallpaper'))
+    wall = build_directional_wall(variant=ItemVisualVariantParameters(face_appearances=(east, west)))
+    wall.place_on_grid((11, 12), boundary_direction=CardinalDirection.EAST)
+    first, second = place_door91((12, 12), CardinalDirection.EAST)
+    window = place_window('environment.window.triskelion_97', (13, 11), CardinalDirection.EAST)
+    fireplace = build_world_prop('environment.furniture.fireplace',
+        variant=ItemVisualVariantParameters(visual_variant_id='grand'))
+    fireplace.place_on_grid((10, 14))
+    settle(seats, start)
+    state = external['party']
+    assert state.tiles[12, 11].surface.appearance.appearance_key == finish
+    assert state.objects[wall.uuid].item.face_appearances == (east,)
+    party_id = str(runtime.publications['party'].cursor.audience_id)
+    party_packets = [packet for packet in packets if packet['cursor']['audience_id'] == party_id]
+    assert west.appearance.appearance_key not in json.dumps(party_packets)
+    assert first.uuid in state.objects and second.uuid in state.objects
+    # Discover and submit exactly the same single-leaf Open action as a client.
+    reply, records, response = worker.dispatch(runtime, Choices(seat_id='party', request=ChoicesRequest(
+        actor_uuid=actor.uuid, state_revision=runtime.publications['party'].state_revision,
+        force_attack=False, correlation_id=uuid4())))
+    assert reply.rejection is None and not records
+    discovered = response.choices
+    action = next(row for row in rows(discovered)
+        if row.source_item_uuid == first.uuid and row.template_name.startswith('Open Door'))
+    target, = discovered.target_sets[action.target_set]
+    reply, records, _ = worker.dispatch(runtime, Command(seat_id='party', request=CommandRequest(
+        command_number=1, actor_uuid=actor.uuid, state_revision=runtime.publications['party'].state_revision,
+        intent=ExecuteSelectionIntent(discovery_generation=discovered.discovery_generation,
+            selection=ActionSelection(action_index=action.discovery_index, target_indices=(target.index,))))))
+    assert reply.rejection is None and records
+    delivered(seats, records)
+    assert all(external['party'].objects[leaf.uuid].item.is_open for leaf in (first, second))
+    start = EventQueue.event_cursor()
+    assert window.insert is not None
+    window.insert.destroy()
+    fireplace.destroy()
+    settle(seats, start)
+    state = external['party']
+    assert state.objects[window.insert.uuid].item.integrity is ItemIntegrity.DESTROYED
+    assert state.objects[window.insert.uuid].item.boundary_structure.blocked_channels == ()
+    rubble = state.objects[fireplace.uuid]
+    assert rubble.item.integrity is ItemIntegrity.DESTROYED
+    assert rubble.placement.top_height_steps - rubble.placement.base_height_steps == 2
+    assert not rubble.placement.occupies_bands
+
+
+def test_cabinet_discovery_and_cresset_light_removal_publish_and_replay(seats):
+    runtime, external, _, _ = seats
+    actor = runtime.session.game.entities[runtime.publications['party'].boundary.input_actor_uuid]
+    start = EventQueue.event_cursor()
+    # This trained fighter can pass the recipe's default passive DC. Select a
+    # higher authored DC so this fixture exercises actual Search discovery.
+    cabinet = place_cabinet_passage((13, 12), discovery_dc=20)
+    assert 13 <= actor.get_passive_perception() < 20
+    wall = build_directional_wall()
+    wall.place_on_grid((11, 11), boundary_direction=CardinalDirection.EAST)
+    mounted = place_cresset(wall.uuid)
+    settle(seats, start)
+    assert cabinet.back.uuid not in external['party'].objects
+    assert cabinet.jug.uuid not in external['party'].objects
+    assert cabinet.hook.uuid not in external['party'].objects
+    assert external['party'].objects[mounted.holder.uuid].item.visual_variant_id == 'holding_unlit'
+    assert external['party'].objects[mounted.torch.uuid].item.visual_variant_id == 'cresset_installed_torch'
+    start = EventQueue.event_cursor()
+    search = next(row for row in actor.get_available_actions().all_actions if row.template_name == 'Search')
+    with fixed_dice_faces(20):
+        result = execute_available_action(actor, search, search.valid_targets[0])
+    assert result is not None and not result.canceled
+    settle(seats, start)
+    assert cabinet.jug.uuid in external['party'].objects
+    for item, role in ((cabinet.back, 'cabinet_false_back'), (cabinet.hook, 'cabinet_hook'), (cabinet.jug, 'cabinet_jug')):
+        assert external['party'].objects[item.uuid].item.visual_variant_id == role
+    start = EventQueue.event_cursor()
+    result = execute_use_action(actor, cabinet.jug.uuid, 'Toggle Lever')
+    assert result is not None and not result.canceled
+    settle(seats, start)
+    assert external['party'].objects[cabinet.body.uuid].item.visual_variant_id == 'white_mermaid_secret_open'
+    for action, expected_variant in (('Light Wall Torch', 'holding_lit'), ('Take Torch', 'empty')):
+        start = EventQueue.event_cursor()
+        result = execute_use_action(actor, mounted.torch.uuid, action)
+        assert result is not None and not result.canceled
+        settle(seats, start)
+        assert external['party'].objects[mounted.holder.uuid].item.visual_variant_id == expected_variant
+    assert mounted.torch.uuid not in external['party'].objects
+    start = EventQueue.event_cursor()
+    cabinet.body.destroy()
+    mounted.holder.destroy()
+    settle(seats, start)
+    assert external['party'].objects[cabinet.body.uuid].item.integrity is ItemIntegrity.DESTROYED
+    assert external['party'].objects[mounted.holder.uuid].item.integrity is ItemIntegrity.DESTROYED

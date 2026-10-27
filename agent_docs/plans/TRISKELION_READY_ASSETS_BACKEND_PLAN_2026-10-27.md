@@ -1,6 +1,7 @@
 # Triskelion backend work: ready assets and retired spells
 
-Status: implementation authorized on 27 October 2026; B0 qualified; B1–B6 in progress.
+Status: B0–B5 implemented and reviewed; bridge assemblies remain unsupported under
+the explicit B4 native-limit fallback. B6 final default-suite qualification is running.
 Baseline: `012005b62a`, `codex/memory-and-game-log`. The original audit made
 no gameplay edits or runtime qualification claims. Results are recorded below
 as each slice is implemented. A source match is not a gameplay qualification.
@@ -58,7 +59,7 @@ The CSV totals 586 rows; its wall-lining domain includes three empty-doorway par
 | 6 directed junctions + 3 empty-doorway parts | Existing boundary composition. Only an authored opening/assembly marker where placement intent is otherwise absent; B4. No new junction mechanics. |
 | 6 arch components | Explicit one-/two-cell assembly identity, anchor, orientation and span, with actual pier/clearance geometry; B4. |
 | 2 beam appearances | One finite beam family with clean/singed variants and real end receivers; B4. |
-| 5 timber/stone bridge components | Two authored crossing assemblies over native top supports; B4. |
+| 5 timber/stone bridge components | Unsupported: native height-independent sight/propagation cannot represent the required banks and deck; B4 fallback and evidence below. |
 | 5 permanent entrance dressings + 1 reused earth source | Static bone scatter, cobbles, leaves, pebbles, timber trash via B1; no new backend work for the existing earth selection. |
 | 1 GrayMold eruption row | Existing `spatial_effect.environment.gray_mold` and activation evidence; no new backend hazard. |
 | 10 spiral-stair source/receiver rows | Authored spiral selection using existing `presentation_key`; validate endpoints/support separately in B4. |
@@ -472,17 +473,18 @@ window-attack and environment-destruction checks; log
 `/tmp/triskelion-backend-2026-10-27/b3-main-qualification.log`.
 
 
-B4 is implemented through the existing item factory and finite placement recipes.
-Native checks prove open arch/doorway cells versus blocking piers, two exact F8
-beam bearings, the fixed H2 bridge deck and filled-bank profile, and actual
-spiral connector traversal. A review found missing bank faces toward the open
-span; the new ray checks reproduced that failure before correcting the perimeter.
-Walking on H2 and transverse rays through the gap remain clear. There is no
-playable underpass, multi-Z or full 3D optical claim. Eight passive owner IDs
-appear in the ordinary UI inventory; actual arch capture/seat encoding/replay
-preserves its identity and placement. The combined B4/cabinet/ordinary control/
-paired-door draft qualification passes 71 checks in 2.04 seconds, including 20
-architecture checks. Main-checkout final qualification follows in B6.
+B4's supported recipes use the existing item factory and finite placement:
+arches/doorways have blocking piers and clear opening cells, beams validate two
+exact F8 bearings, and spiral stairs use actual connector traversal. Five
+passive owner IDs appear in the ordinary UI inventory. Actual arch capture,
+seat encoding and replay preserve identity and placement.
+
+Historical draft evidence: 71 combined B4/cabinet/control/paired-door checks
+passed, including 20 architecture cases and an eight-owner inventory. That
+draft's bridge qualification was rejected by the later height-independent
+sight finding below. Its three bridge-only owners and false qualification
+cases were removed. Current supported architecture has 14 passing cases;
+those historical bridge passes do not qualify either bridge assembly.
 
 
 B5 is integrated. The cabinet's body, lid, false back and concealed actuators
@@ -509,8 +511,9 @@ Perception; correcting those inputs produced 2 passes in 12.08 seconds. They
 exercise actual Choices→Command paired-door opening, permitted wall faces,
 surface replacement, glass/rubble, Search discovery, cabinet passage, torch
 light/take/destruction, delivered seat reduction and cold disk-only replay.
-The delivered JSON packets are retained for SDK validation. Final default
-suite, reconnect/SDK qualification and content timing check are in progress.
+The delivered JSON packets are retained for SDK validation. Reconnect, SDK
+qualification and content timing diagnostics are completed below; the final
+default-suite result remains pending.
 
 
 B4 bridge qualification correction: the initial bridge checks were insufficient.
@@ -538,3 +541,33 @@ checks confirm these role facts only after permitted disclosure. The final
 worker/cabinet/cresset batch passes 39 checks in 15.49 seconds, including real
 spool cursor reconnect and complete disk-log replay. The remaining supported
 architecture batch passes 14 checks; bridge qualification remains rejected.
+
+
+B6 focused cost evidence is recorded in
+`measurements/TRISKELION_CONTENT_FINAL_2026-10-27.json`. The unchanged baseline
+fixture was run in alternating fresh /tmp source copies against B0 a9167a2338,
+with actual logging and whole-process CPU through writer drain. The first
+visible-100 samples showed approximately 2–3 ms higher request CPU/wall time.
+Event counts and delivered bytes were identical. Targeted profiles found no
+extra Move or FOV work; door preparation adds bounded checks. Instrumented
+game-thread/process/writer timings and repeated-operation blocks did not
+reproduce the broad gap: setup log payloads are exactly 2,178,200 bytes on both
+builds, and final visible-prop Open/Close medians overlap baseline. Warm Move
+medians were 12.41/13.48 ms at base and 11.62/13.18 ms at final in two independent
+blocks. Original slower samples are retained; no speed-up or broad performance
+acceptance is claimed. The earlier memory-work timing gates remain open.
+
+Final protocol export retains schema21 digest
+`6d1fee1c278b3e76911b2a945eaea6d2ea4037a139b1539835e119f987cbee97`.
+Python SDK tests pass114; TypeScript tests pass86. Actual worker packet decoding
+is checked separately from schema-shaped fixtures.
+
+
+The ongoing default run found two early audit failures: its expected public-item
+family set omitted the five new passive architecture profiles, and mounting
+recomputed a boundary's incident cell instead of calling `boundary_sides`.
+The family expectation now includes the new profiles; mounting reuses the
+canonical helper without changing geometry. The affected59 checks pass in
+6.51 seconds. Python and TypeScript each decode all21 final worker packets.
+At the human's request the handoff, coverage ledger and focused qualification
+are committed now so client integration can proceed; the full run continues.
