@@ -8,7 +8,7 @@ import pytest
 from dnd.blocks.base_item import BaseItem
 from dnd.content.items.authored_item_builders import build_authored_item
 from dnd.content.items.environment_item_builders import build_hearth_fire
-from dnd.content.items.world_prop_builders import build_world_prop
+from dnd.content.items.world_prop_builders import build_broken_chair, build_world_prop
 from dnd.core.creature_types import DamageType
 from dnd.entity import Entity, EntityConfig
 from dnd.core.gridmap import get_map
@@ -51,6 +51,23 @@ def test_a_prop_variant_reaches_the_client_under_its_body_and_unknown_variants_a
     with pytest.raises(ValueError):
         build_world_prop("environment.furniture.couch",
                          variant=ItemVisualVariantParameters(visual_variant_id="purple"))
+
+
+def test_long_plain_and_battered_tables_occupy_two_cells_and_leave_passable_remains(game):
+    for x, look in ((2, None), (5, "battered")):
+        table = build_authored_item("environment.furniture.plain_long_table", uuid4(),
+            variant=ItemVisualVariantParameters(visual_variant_id=look))
+        placement = table.place_on_grid((x, 2))
+        assert set(placement.positions) == {(x, 2), (x, 3)}
+        assert table.get_hp() == 18 and table.to_item_presentation_state().visual_variant_id == look
+        assert all(not get_map().is_walkable_for(*p) for p in placement.positions)
+        table.destroy()
+        assert all(get_map().is_walkable_for(*p) for p in placement.positions)
+    ruined = build_broken_chair()
+    ruined.place_on_grid((8, 2))
+    assert ruined.integrity is ItemIntegrity.DESTROYED and ruined.get_hp() == 0
+    assert ruined.to_item_presentation_state().visual_variant_id == "side_lying"
+    assert get_map().is_walkable_for(8, 2)
 
 
 @pytest.mark.parametrize(("item_id", "cells", "armor_class"), (

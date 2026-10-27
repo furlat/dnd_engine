@@ -36,8 +36,15 @@ WALL_DRESSINGS = frozenset(f"triskelion.wall_dressing.{design}" for design in (
     "ochre_grime_upper_left", "ochre_grime_upper_right", "ochre_grime_span", "soot_low_fire_front",
     "soot_upper_plume", "soot_side_scorch", "soot_span", "soot_broken_smoke", "old_silk_heavy_two_fans",
     "old_silk_light_one_fan", "white_blood_double_impact", "white_blood_high_impact", "white_blood_low_impact",
-    "white_blood_offset_splatter", "white_blood_span",
+    "white_blood_offset_splatter", "white_blood_span", "heavy_cobweb",
 ))
+
+# This elevated silk was fitted to this exact straight source and lining. The
+# separate F10 corner source has no admitted backend receiver yet.
+FITTED_WALL_DRESSINGS = MappingProxyType({
+    "triskelion.wall_dressing.heavy_cobweb": (
+        "environment.wall.fantasy_f8", "triskelion.wall_lining.painted_red_wood_panelling"),
+})
 
 
 def checked_boundary_variant(item_id: str, admitted: Collection[str],
@@ -51,4 +58,7 @@ def checked_boundary_variant(item_id: str, admitted: Collection[str],
         for decoration in appearance.decorations:
             if decoration.appearance_key not in WALL_DRESSINGS and decoration.appearance_key not in WALL_FRIEZES:
                 raise ValueError(f"Unknown wall dressing {decoration.appearance_key!r}")
+            fitted = FITTED_WALL_DRESSINGS.get(decoration.appearance_key)
+            if fitted is not None and (item_id, appearance.appearance_key) != fitted:
+                raise ValueError("This wall dressing requires its exact authored wall and lining")
     return selected

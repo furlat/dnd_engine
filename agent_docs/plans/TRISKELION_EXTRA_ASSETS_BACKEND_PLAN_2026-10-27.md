@@ -193,6 +193,22 @@ reconnect and cold objective-log replay. Physical and plan-adherence review foun
 no issue. No schema/SDK, renderer or animation change is included. The remaining
 P1 profiles/receiver authoring follows separately.
 
+P1 second batch adds Door93's actual side-specific bar and inventory-independent
+lock appearance; one two-cell plain/battered table body; rickety/battered furniture;
+a cold destroyed-chair recipe; and the exact mirrored-dresser handprint variant.
+The heavy web selects the painted redwood face of F8; invalid wall families are
+rejected. **26 native/cold checks and 32 combined native/publication checks pass**
+(22.45s and 42.06s). The latter includes spools and cold replay. A fixture initially
+placed the web behind the closed door; moving its receiver into the observer's
+visible cells corrected the test without weakening visibility.
+
+Source review retains two partial rows: corner299's nonplanar silk fits an F10
+body that is not admitted; two F1 faces cannot replace it. Wall handprints300
+have no qualified named wall receiver; only the literal mirrored-dresser top is
+admitted. Neither needs a new generic attachment system. Fountain314 reconciles
+to the existing nymph fountain's canonical static basin fill. All 19 P1 rows have
+an explicit disposition; the two source/receiver holds do not delay P2.
+
 ### P0 — Establish the working intake
 
 Use this checkout and the existing schema/SDK generation process. Carry all 46

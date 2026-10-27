@@ -145,6 +145,7 @@ WORLD_PROP_PROFILES = MappingProxyType({
         footprint_offsets=((0, 0),), material=Material.WOOD, hit_points=10,
         difficult_debris=False, vertical_extent_steps=1,
         blocks_optics=False, blocks_propagation=False,
+        visual_variants=("battered", "side_lying"),
     ),
     "environment.furniture.wooden_bench": WorldPropProfile(
         name='Wooden bench', description='A low wooden bench.',
@@ -423,6 +424,7 @@ WORLD_PROP_PROFILES = MappingProxyType({
         difficult_debris=False, vertical_extent_steps=1,
         blocks_optics=False, blocks_propagation=True,
         blocks_movement=True, occupies_bands=True,
+        visual_variants=("rickety",),
     ),
     'environment.furniture.red_covered_table': WorldPropProfile(
         name='Red covered table', description='Red covered table.',
@@ -741,7 +743,14 @@ WORLD_PROP_PROFILES = MappingProxyType({
     "environment.furniture.coffee_table": WorldPropProfile(
         name="Coffee table", description="A short, low table.",
         destroyed_name="Broken coffee table", destroyed_description="Splintered wood; the space is passable.",
-        footprint_offsets=((0, 0),), hit_points=10,
+        footprint_offsets=((0, 0),), hit_points=10, visual_variants=("battered",),
+    ),
+    "environment.furniture.plain_long_table": WorldPropProfile(
+        name="Plain long table", description="A plain wooden table spanning two floor cells.",
+        destroyed_name="Broken plain long table",
+        destroyed_description="Split boards and legs; the two floor cells are passable.",
+        footprint_offsets=((0, 0), (0, 1)), hit_points=18,
+        visual_variants=("battered",),
     ),
     "environment.furniture.worktable": WorldPropProfile(
         name="Worktable", description="A heavy work surface for tools and oils.",
@@ -806,7 +815,7 @@ WORLD_PROP_PROFILES = MappingProxyType({
         name="Dresser with mirror", description="A dresser with an attached mirror.",
         destroyed_name="Broken mirrored dresser", destroyed_description="Split wood and mirror shards; difficult terrain.",
         footprint_offsets=((0, 0),), difficult_debris=True, vertical_extent_steps=2,
-        visual_variants=("mirror_smashed",),
+        visual_variants=("mirror_smashed", "bloody_handprint"),
     ),
     "environment.furniture.armoire": WorldPropProfile(
         name="Armoire", description="A tall closed armoire with a solid back.",
@@ -1230,3 +1239,9 @@ def build_world_prop(
     if not defer_behaviors:
         settle_world_prop(item)
     return item
+
+
+def build_broken_chair(*, source_entity_uuid: UUID | None = None) -> WorldItem:
+    """The source's side-lying ruined chair starts destroyed, without a break event."""
+    return build_world_prop("environment.furniture.wooden_chair", source_entity_uuid=source_entity_uuid,
+        integrity=ItemIntegrity.DESTROYED, variant=ItemVisualVariantParameters(visual_variant_id="side_lying"))

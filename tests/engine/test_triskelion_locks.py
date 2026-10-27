@@ -3,6 +3,7 @@
 from uuid import uuid4
 
 from dnd.content.items.authored_item_builders import build_authored_item
+from dnd.content.items.barred_doors import place_barred_door
 from dnd.blocks.base_item import BaseItem
 from dnd.content.items.environment_item_builders import build_directional_door
 from dnd.content.items.world_prop_builders import build_searchable_prop
@@ -25,6 +26,23 @@ def locked_chest(position: tuple[int, int], **lock: object) -> StorageChest:
 
 def shown_effects(chest: StorageChest) -> list[str]:
     return [effect.display_name for effect in chest.to_item_presentation_state().item_effects]
+
+
+def test_door93_bar_appearance_follows_its_actual_side_specific_lock(arena):
+    owner = creature("Inside", (3, 2))
+    outside = creature("Outside", (4, 2))
+    door = place_barred_door((3, 2), CardinalDirection.EAST)
+    assert door.to_item_presentation_state().visual_variant_id == "barred"
+    assert row(outside, "Unlock") is None and row(outside, "Open Door") is None
+    act(owner, "Unlock", target=door)
+    assert door.to_item_presentation_state().visual_variant_id == "unbarred"
+    act(owner, "Open Door")
+    assert door.is_open
+    act(owner, "Close Door")
+    act(owner, "Lock", target=door)
+    assert door.to_item_presentation_state().visual_variant_id == "barred"
+    door.destroy()
+    assert door.to_item_presentation_state().visual_variant_id == "unbarred"
 
 
 def test_a_locked_chest_opens_only_after_its_own_key_unlocks_it(arena):

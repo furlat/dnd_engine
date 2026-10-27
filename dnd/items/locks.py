@@ -48,6 +48,14 @@ class Lock(BaseCondition):
     key_uuid: UUID | None = Field(default=None, description="The exact key item that works it.")
     bar_side: Literal["owner", "across"] | None = Field(
         default=None, description="For a bar: the side of the door's boundary it is worked from.")
+    state_looks: tuple[str, str] | None = Field(default=None,
+        description="Optional authored unlocked/locked appearances of this owner's hardware.")
+
+    def snapshot_item_visual_variant(self) -> str | None:
+        owner = BaseBlock.get(self.target_entity_uuid) if self.target_entity_uuid is not None else None
+        if self.state_looks is None or owner is None or not owner.is_active:
+            return None
+        return self.state_looks[int(self.locked)]
 
     def _apply(self, declaration_event: Event) -> Tuple[List[Tuple[UUID, UUID]], List[UUID], List[UUID], List[UUID], Optional[Event]]:
         owner = BaseBlock.get(self.target_entity_uuid) if self.target_entity_uuid else None
@@ -98,12 +106,14 @@ def lock_on(item: BaseItem) -> Lock | None:
 
 
 def install_lock(owner: BaseItem, *, lock_dc: int | None = 15, force_dc: int = 15,
-                 key: BaseItem | None = None, bar_side: Literal["owner", "across"] | None = None) -> Lock:
+                 key: BaseItem | None = None, bar_side: Literal["owner", "across"] | None = None,
+                 state_looks: tuple[str, str] | None = None) -> Lock:
     """Lock one closed door or container: with a key and a pick DC, or as a bar on one side of a door."""
     if owner.get_spatial_open_state():
         raise ValueError(f"{owner.name} must be closed to be locked")
     lock = Lock(source_entity_uuid=owner.uuid, target_entity_uuid=owner.uuid, lock_dc=lock_dc,
-                force_dc=force_dc, key_uuid=key.uuid if key is not None else None, bar_side=bar_side)
+                force_dc=force_dc, key_uuid=key.uuid if key is not None else None, bar_side=bar_side,
+                state_looks=state_looks)
     result = owner.add_condition(lock)
     if result is None or result.canceled or not lock.applied:
         raise RuntimeError(f"{owner.name} could not be locked")

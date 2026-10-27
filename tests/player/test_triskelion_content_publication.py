@@ -13,12 +13,13 @@ from devtools.performance.gallery_crowd import publish
 from devtools.performance.triskelion_content import recipe
 from dnd.actions_functional import execute_available_action, execute_use_action
 from dnd.content.items.authored_item_builders import build_authored_item
+from dnd.content.items.barred_doors import place_barred_door
 from dnd.content.items.cabinet_builders import place_cabinet_passage
 from dnd.content.items.cresset_builders import place_cresset
 from dnd.content.items.environment_item_builders import build_directional_wall
 from dnd.content.items.paired_doors import place_door91
 from dnd.content.items.window_builders import place_window
-from dnd.content.items.world_prop_builders import build_world_prop
+from dnd.content.items.world_prop_builders import build_broken_chair, build_world_prop
 from dnd.content.surfaces import build_floor_surface, floor_dressing_surfaces
 from dnd.core.base_object import BaseObject
 from dnd.core.dice import fixed_dice_faces
@@ -33,7 +34,7 @@ from dnd.player.game_replay import replay_game_log
 from dnd.player.reduction import reduce_initialization
 from dnd.player.session import _operation, close_session
 from dnd.runtime_reset import reset_engine_runtime
-from dnd.types.materials import SurfaceAppearance
+from dnd.types.materials import SurfaceAppearance, SurfaceDecoration
 from dnd.types.surface_appearance import FaceAppearance
 from dnd.types.world import CardinalDirection, LightLevel
 from dnd.world_authoring import project_world_tile, set_world_tile_base_light
@@ -185,6 +186,37 @@ def test_extra_static_looks_reach_seats_and_replay_with_ordinary_physics(seats):
         start = EventQueue.event_cursor()
         window.wall.retire()
         settle(seats, start)
+
+
+def test_extra_furniture_bar_and_fitted_web_publish_under_their_real_owners(seats):
+    runtime, external, _, _ = seats
+    start = EventQueue.event_cursor()
+    actor = runtime.session.game.entities[runtime.publications['party'].boundary.input_actor_uuid]
+    door = place_barred_door((12, 12), CardinalDirection.EAST)
+    table = build_authored_item('environment.furniture.plain_long_table', actor.uuid,
+        variant=ItemVisualVariantParameters(visual_variant_id='battered'))
+    table.place_on_grid((11, 13))
+    chair = build_broken_chair()
+    chair.place_on_grid((12, 13))
+    dresser = build_world_prop('environment.furniture.mirrored_dresser',
+        variant=ItemVisualVariantParameters(visual_variant_id='bloody_handprint'))
+    dresser.place_on_grid((10, 11))
+    web = FaceAppearance(face=CardinalDirection.WEST, appearance=SurfaceAppearance(
+        appearance_key='triskelion.wall_lining.painted_red_wood_panelling', decorations=(
+            SurfaceDecoration(appearance_key='triskelion.wall_dressing.heavy_cobweb'),)))
+    with pytest.raises(ValueError, match='exact authored wall'):
+        build_authored_item('environment.wall.fantasy_f1', actor.uuid,
+            variant=ItemVisualVariantParameters(face_appearances=(web,)))
+    wall = build_authored_item('environment.wall.fantasy_f8', actor.uuid,
+        variant=ItemVisualVariantParameters(face_appearances=(web,)))
+    wall.place_on_grid((12, 11), boundary_direction=CardinalDirection.EAST)
+    settle(seats, start)
+    state = external['party']
+    assert state.objects[door.uuid].item.visual_variant_id == 'barred'
+    assert set(state.objects[table.uuid].placement.positions) == {(11, 13), (11, 14)}
+    assert state.objects[chair.uuid].item.integrity is ItemIntegrity.DESTROYED
+    assert state.objects[dresser.uuid].item.visual_variant_id == 'bloody_handprint'
+    assert state.objects[wall.uuid].item.face_appearances == (web,)
 
 
 def test_appearance_pair_glass_and_rubble_publish_and_replay(seats):
