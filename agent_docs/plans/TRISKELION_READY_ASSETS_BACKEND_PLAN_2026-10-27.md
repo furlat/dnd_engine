@@ -470,3 +470,16 @@ B5 will add the installed torch; no reinsertion is included.
 B3 evidence: paired-door, mounting, debris, structural-profile, existing window,
 window-attack and environment-destruction checks; log
 `/tmp/triskelion-backend-2026-10-27/b3-main-qualification.log`.
+
+
+B4 is implemented through the existing item factory and finite placement recipes.
+Native checks prove open arch/doorway cells versus blocking piers, two exact F8
+beam bearings, the fixed H2 bridge deck and filled-bank profile, and actual
+spiral connector traversal. A review found missing bank faces toward the open
+span; the new ray checks reproduced that failure before correcting the perimeter.
+Walking on H2 and transverse rays through the gap remain clear. There is no
+playable underpass, multi-Z or full 3D optical claim. Eight passive owner IDs
+appear in the ordinary UI inventory; actual arch capture/seat encoding/replay
+preserves its identity and placement. The combined B4/cabinet/ordinary control/
+paired-door draft qualification passes 71 checks in 2.04 seconds, including 20
+architecture checks. Main-checkout final qualification follows in B6.

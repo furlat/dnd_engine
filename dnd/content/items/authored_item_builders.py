@@ -77,6 +77,7 @@ from dnd.content.items.window_builders import build_window_component
 from dnd.content.items.trap_hardware_builders import TRAP_HARDWARE_PROFILES, build_trap_hardware
 from dnd.content.items.ground_hardware_builders import GROUND_HARDWARE_PROFILES, build_ground_hardware
 from dnd.content.items.world_prop_builders import WORLD_PROP_PROFILES, build_world_prop
+from dnd.content.items.passive_architecture_builders import PASSIVE_ARCHITECTURE_PROFILES, build_passive_architecture
 from dnd.extensions.field_focus import build_field_kit
 from dnd.items.created_items import build_goodberry
 from dnd.items.divine_rewards import build_devotees_mace
@@ -520,7 +521,12 @@ def _spell_wearable_builder(definition: SpellWearableDefinition) -> ItemBuilder:
     return build
 
 
+def _passive_architecture_builder(item_id: str) -> ItemBuilder:
+    return _single_item_builder(item_id, lambda source: build_passive_architecture(item_id, source_entity_uuid=source))
+
+
 DIRECT_ITEM_BUILDERS: Mapping[str, ItemBuilder] = MappingProxyType({
+    **{item_id: _passive_architecture_builder(item_id) for item_id in PASSIVE_ARCHITECTURE_PROFILES},
     ROSTER_SILVER_LONGSWORD_DEFINITION.item_id: _weapon_definition_builder(ROSTER_SILVER_LONGSWORD_DEFINITION),
     **{item_id: _solid_wall_builder(item_id) for item_id in SOLID_WALL_MATERIALS},
     **{item_id: _weapon_definition_builder(definition) for item_id, definition in ROSTER_WEAPON_APPEARANCE_DEFINITIONS.items()},
