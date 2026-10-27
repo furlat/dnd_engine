@@ -604,7 +604,7 @@ class SpatialCondition(BaseCondition):
     def activate(
         self,
         *,
-        parent_event: Event,
+        parent_event: Event | None = None,
         replacing_condition_uuid: Optional[UUID] = None,
     ) -> Optional[Event]:
         """Activate the condition and publish its terminal after world commit."""
@@ -1060,10 +1060,13 @@ class AreaCondition(SpatialCondition):
     """Shared geometry and cell mechanics owned by one spatial condition."""
     crossing_channels: ClassVar[frozenset[CrossingChannel] | None] = frozenset()  # base predicate: blocks nothing
 
-    area: AoEShape = Field(default=Sphere(radius_feet=20), description="The zone's area, aimed from its anchor.")
+    area: AoEShape | None = Field(default=Sphere(radius_feet=20),
+        description="The zone's shape; None uses only explicitly authored cells.")
     area_aim_offset: Tuple[int, int] = Field(default=(0, 0),
         description="Aim relative to the anchor; the direction of a source-centered area.")
     adds_difficult_terrain: bool = False
+    terrain_offsets: Set[Tuple[int, int]] | None = Field(default=None,
+        description="Optional anchor-relative subset of the footprint carrying terrain cost.")
     sets_light_level: Optional[LightLevel] = None
     light_is_cap: bool = False
     dims_light: bool = Field(default=False, description="Lowers its cells' light one level, never stacking.")
@@ -1085,6 +1088,13 @@ class AreaCondition(SpatialCondition):
         )
         if observed is None:
             return None
+        if self.area is None:
+            # A finite authored patch uses its source anchor to register each
+            # visible fragment, just as a partly visible object's placement does.
+            # Its disclosed positions still contain only observed cells.
+            support = get_map().get_tile(*self.position)
+            return observed.model_copy(update={"anchor_position": self.position,
+                "anchor_elevation_steps": support.height if support is not None else None})
         # Geometry registers an observed volume without claiming its center cell
         # is visible. Ground fields retain only a previously established frame.
         anchor = self.position if self.layer is not SpatialEffectLayer.GROUND_SURFACE else observed.anchor_position
@@ -1104,12 +1114,16 @@ class AreaCondition(SpatialCondition):
 
     def area_aim(self, anchor: Tuple[int, int]) -> Tuple[int, int]:
         """Return the zone's aim when its area is anchored at ``anchor``."""
+        if self.area is None:
+            raise ValueError("An explicit-cell area has no shape-derived aim")
         if self.area_aim_offset == (0, 0) and not self.area.emanates_from_aim():
             raise ValueError("cone/line area conditions require a direction")
         return (anchor[0] + self.area_aim_offset[0], anchor[1] + self.area_aim_offset[1])
 
     def area_footprint(self, anchor: Tuple[int, int]) -> FrozenSet[Tuple[int, int]]:
         """Return the objective footprint of the zone's area anchored at ``anchor``."""
+        if self.area is None:
+            raise ValueError("An explicit-cell area requires nonempty authored cells")
         return objective_footprint(self.area, self.area_aim(anchor), anchor)
 
     def _compute_affected_positions(self) -> Set[Tuple[int, int]]:
@@ -1148,6 +1162,8 @@ class AreaCondition(SpatialCondition):
         parent_event: Event,
     ) -> bool:
         """Move an independently movable area and recompute its geometry."""
+        if self.area is None:
+            raise ValueError("An explicit-cell area cannot recompute a moving shape")
         if not self.is_active_spatial_condition() or position == self.position:
             return False
         previous_position = self.position
@@ -1375,6 +1391,9 @@ class AreaCondition(SpatialCondition):
         minimum_cost = max(self.minimum_walking_cost, 2 if self.adds_difficult_terrain else 1)
         if minimum_cost == 1:
             return []
+        if self.terrain_offsets is not None:
+            positions = positions & {(self.position[0] + x, self.position[1] + y)
+                for x, y in self.terrain_offsets}
         grid = get_map()
         owned: List[Tuple[UUID, UUID]] = []
         changed: List[KeyedTileChange] = []

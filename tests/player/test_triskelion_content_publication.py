@@ -11,6 +11,7 @@ import pytest
 
 from devtools.performance.gallery_crowd import publish
 from devtools.performance.triskelion_content import recipe
+from dnd.content.glass import install_glass_break, place_glass_shards
 from dnd.actions_functional import execute_available_action, execute_use_action
 from dnd.content.items.authored_item_builders import build_authored_item
 from dnd.content.items.barred_doors import place_barred_door
@@ -36,7 +37,7 @@ from dnd.player.session import _operation, close_session
 from dnd.runtime_reset import reset_engine_runtime
 from dnd.types.materials import SurfaceAppearance, SurfaceDecoration
 from dnd.types.surface_appearance import FaceAppearance
-from dnd.types.world import CardinalDirection, LightLevel
+from dnd.types.world import CardinalDirection, LightLevel, MovementMode
 from dnd.world_authoring import project_world_tile, set_world_tile_base_light
 from server import worker
 from server.game_log_writer import close_game_log
@@ -217,6 +218,55 @@ def test_extra_furniture_bar_and_fitted_web_publish_under_their_real_owners(seat
     assert state.objects[chair.uuid].item.integrity is ItemIntegrity.DESTROYED
     assert state.objects[dresser.uuid].item.visual_variant_id == 'bloody_handprint'
     assert state.objects[wall.uuid].item.face_appearances == (web,)
+
+
+@pytest.mark.parametrize("from_break", (False, True))
+def test_glass_terrain_publication_and_removal_survive_reconnect_and_cold_replay(seats, from_break):
+    runtime, external, _, _ = seats
+    actor = runtime.session.game.entities[runtime.publications['party'].boundary.input_actor_uuid]
+    start = EventQueue.event_cursor()
+    if from_break:
+        insert = place_window("environment.window.triskelion_97", (12, 14), CardinalDirection.NORTH).insert
+        install_glass_break(insert, (12, 13))
+        settle(seats, start)
+        start = EventQueue.event_cursor()
+        insert.destroy()
+        patch, = get_map().get_spatial_conditions()
+    else:
+        patch = place_glass_shards((12, 13), source_entity_uuid=actor.uuid)
+    settle(seats, start)
+    effects = external['party'].senses.spatial_effects
+    assert set(effects[patch.uuid].positions) == {(x, y) for x in (11, 12, 13) for y in (12, 13)}
+    assert effects[patch.uuid].anchor_position == (12, 13)
+    assert effects[patch.uuid].area_geometry is None
+    assert external['party'].tiles[12, 13].walking_cost == 2
+    start = EventQueue.event_cursor()
+    patch.deactivate()
+    settle(seats, start)
+    assert patch.uuid not in external['party'].senses.spatial_effects
+    assert external['party'].tiles[12, 13].walking_cost == 1
+
+
+def test_glass_edge_observation_keeps_registration_without_disclosing_hidden_terrain(seats):
+    runtime, external, _, _ = seats
+    actor = runtime.session.game.entities[runtime.publications['party'].boundary.input_actor_uuid]
+    start = EventQueue.event_cursor()
+    for position in ((12, 12), (13, 12)):
+        wall = build_directional_wall()
+        wall.place_on_grid(position, boundary_direction=CardinalDirection.NORTH)
+    settle(seats, start)
+    start = EventQueue.event_cursor()
+    patch = place_glass_shards((12, 13), source_entity_uuid=actor.uuid)
+    settle(seats, start)
+    shown = external['party'].senses.spatial_effects[patch.uuid]
+    assert shown.positions and not {(12, 13), (13, 13)}.intersection(shown.positions)
+    assert shown.anchor_position == (12, 13)
+    assert external['party'].tiles[12, 13].walking_cost == 1  # Retained old floor knowledge.
+    assert get_map().get_tile(12, 13).get_movement_cost(MovementMode.WALKING) == 2
+    start = EventQueue.event_cursor()
+    patch.deactivate()
+    settle(seats, start)
+    assert patch.uuid not in external['party'].senses.spatial_effects
 
 
 def test_appearance_pair_glass_and_rubble_publish_and_replay(seats):

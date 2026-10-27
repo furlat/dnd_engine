@@ -1,6 +1,6 @@
 # Triskelion additional content, ground conditions and functional chains
 
-Status: implementation authorized by the human on 27 October; P0 baseline and P1 underway.
+Status: implementation authorized by the human on 27 October; P0/P1/P2 qualified; P3 underway.
 Baseline: `2ec064c4cf`, branch `codex/memory-and-game-log`, player schema 21.
 This follows the completed [ready-assets backend plan](TRISKELION_READY_ASSETS_BACKEND_PLAN_2026-10-27.md).
 
@@ -208,6 +208,20 @@ have no qualified named wall receiver; only the literal mirrored-dresser top is
 admitted. Neither needs a new generic attachment system. Fountain314 reconciles
 to the existing nymph fountain's canonical static basin fill. All 19 P1 rows have
 an explicit disposition; the two source/receiver holds do not delay P2.
+
+P2 adds one finite `AreaCondition` glass owner: all six rotated source receivers
+are visible fragments, while the two authored core cells carry difficult terrain.
+An explicit-cell area has no inferred sphere; sparse visible fragments retain the
+source anchor without disclosing hidden terrain. Overlaps charge movement once,
+with no damage or trigger. Initial placement and selected fixed-object breaks use
+the same factory. Break deposits follow the accepted committed-placement seam;
+changed placement/support or rejected activation cannot undo destruction or
+schedule a retry. The independent floor patch survives remnant retirement.
+**13 glass checks pass in 19.55s**, including real walking, rejection, overlap,
+removal, partial visibility, accepted break, worker packets, reconnect and cold
+replay. **47 surrounding terrain/spatial/publication checks pass in 34.33s**.
+No public schema change. Logging-enabled content costs are qualified together at
+P8, including the active region; no new timing acceptance is claimed here.
 
 ### P0 — Establish the working intake
 

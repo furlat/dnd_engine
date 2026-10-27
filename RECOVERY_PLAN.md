@@ -86,7 +86,7 @@ No code from the stopped Triskelion worktree is adopted.
 
 For the human-requested follow-up covering the producer's remaining 46 ready-asset
 requirements, see the [additional-content plan](agent_docs/plans/TRISKELION_EXTRA_ASSETS_BACKEND_PLAN_2026-10-27.md).
-The human authorized implementation on 27 October; P0/P1 are underway.
+The human authorized implementation on 27 October; P0/P1/P2 are qualified; P3 is underway.
 It uses the adventure as a baseline while permitting the
 human's requested gameplay extensions, including functional wall chains whose
 attachment is owned and published by their bound condition. Glass terrain,
