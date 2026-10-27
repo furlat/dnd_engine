@@ -389,11 +389,11 @@ class GoldenGenerosity(BaseAction):
         chest.chest_inventory.install_initial_items(
             (
                 build_healing_potion(
-                    actor.uuid, stack_count=4, heal_amount=4, healing_dice_count=4
+                    chest.uuid, stack_count=4, heal_amount=4, healing_dice_count=4
                 ),
-                build_haste_potion(actor.uuid),
-                build_greater_invisibility_potion(actor.uuid),
-                build_true_seeing_potion(actor.uuid),
+                build_haste_potion(chest.uuid),
+                build_greater_invisibility_potion(chest.uuid),
+                build_true_seeing_potion(chest.uuid),
             )
         )
         for position in sorted(

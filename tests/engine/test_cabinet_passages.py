@@ -234,13 +234,20 @@ def test_back_effect_observers_see_already_committed_body_geometry(cabinet_world
     assert observations == [(True, False, ((6, 3, 0),)), (False, True, ())]
 
 
-@pytest.mark.parametrize("part", ("body", "back"))
+@pytest.mark.parametrize("part", ("body", "back", "retire_back"))
 def test_destruction_clears_native_passage(cabinet_world, part):
     _, actor, cabinet = cabinet_world
     body = cabinet.body if part == "body" else cabinet.back
-    body.destroy()
-    assert cabinet.back.integrity is ItemIntegrity.DESTROYED
+    if part == "retire_back":
+        assert cabinet.back.retire()
+    else:
+        body.destroy()
+        assert cabinet.back.integrity is ItemIntegrity.DESTROYED
     check_passage(actor, True)
+    if part != "body":
+        assert cabinet.body.to_item_presentation_state().visual_variant_id == "white_mermaid_secret_removed"
+        actor.update_entity_senses()
+        assert seat(actor).objects[cabinet.body.uuid].item.visual_variant_id == "white_mermaid_secret_removed"
 
 
 def test_retiring_body_cleans_exact_private_components(cabinet_world):

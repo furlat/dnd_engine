@@ -892,7 +892,7 @@ WORLD_PROP_PROFILES = MappingProxyType({
         destroyed_name="Broken wall pump", destroyed_description="Bent pipe against the wall.",
         footprint_offsets=((0, 0),), material=Material.METAL, hit_points=10,
         blocks_movement=False, occupies_bands=False,
-        water="dry",
+        water="dry", visual_variants=("dry", "dripping"),
     ),
     "environment.furniture.pump_faucet": WorldPropProfile(
         name="Pump faucet", description="A painted pump faucet on the wall.",
@@ -917,7 +917,7 @@ WORLD_PROP_PROFILES = MappingProxyType({
         name="Brass bathtub", description="A large ornamental brass bathtub.",
         destroyed_name="Dented bathtub", destroyed_description="Crumpled brass; difficult terrain.",
         footprint_offsets=((0, 0), (1, 0)), material=Material.METAL, hit_points=27, difficult_debris=True,
-        visual_variants=("huge",),
+        visual_variants=("huge", "dry", "dripping", "huge_dry", "huge_dripping"),
         shoveable=False,
     ),
     "environment.furniture.nymph_fountain": WorldPropProfile(

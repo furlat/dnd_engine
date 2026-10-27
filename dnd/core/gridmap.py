@@ -1766,6 +1766,10 @@ class GridMap:
         ignore_difficult_terrain: bool = False,
     ) -> Optional[int]:
         """Resolve an aperture's actual admission and ordinary terrain cost."""
+        if connector.owner_uuid is not None:
+            owner = BaseBlock.get(connector.owner_uuid)
+            if owner is None or not owner.is_active or self.get_object_placement(owner.uuid) is None:
+                return None
         aperture = connector.aperture
         if aperture is None:
             return connector.movement_cost_feet
@@ -1779,6 +1783,7 @@ class GridMap:
         frame = BaseBlock.get(aperture.frame_uuid)
         placement = self.get_object_placement(aperture.frame_uuid)
         if (frame is None or not frame.is_active or placement is None
+                or (aperture.requires_open and frame.get_spatial_open_state() is not True)
                 or tuple(Size).index(size) > tuple(Size).index(aperture.maximum_size)
                 or not self.connector_supports_are_current(connector)):
             return None
@@ -1802,7 +1807,7 @@ class GridMap:
     def remove_object_connectors(self, object_uuid: UUID, parent_event: Optional[UUID] = None) -> None:
         """An absent or destroyed frame cannot leave an active passage behind."""
         for connector in self.get_all_connectors():
-            if connector.aperture is not None and connector.aperture.frame_uuid == object_uuid:
+            if connector.owner_uuid == object_uuid or (connector.aperture is not None and connector.aperture.frame_uuid == object_uuid):
                 self.remove_connector(connector.uuid, parent_event=parent_event)
 
     def set_tile_elevation(
@@ -4049,17 +4054,68 @@ class GridMap:
         return tuple(PreparedObjectPlacement(admitted_objects[index],candidate,
             effects[index] if self._events_enabled else None) for index,candidate in enumerate(candidates))
 
-    def commit_object_sections(self, prepared: tuple[PreparedObjectPlacement, ...], *, publish: bool = True) -> Tuple[WorldObjectPlacement, ...]:
-        """Commit one admitted section batch before disclosing its completions."""
-        if not all(self.validate_prepared_object_placement(token) for token in prepared):
-            raise ValueError("Wall section changed during admission")
+    def commit_object_sections(self, prepared: tuple[PreparedObjectPlacement, ...], *, publish: bool = True,
+                               connector_definitions: tuple[TraversalConnectorDefinition, ...] = (),
+                               clear_receivers: tuple[tuple[int, int, int], ...] = ()) -> Tuple[WorldObjectPlacement, ...]:
+        """Admit all sections and their finite connectors, commit, then publish."""
+        if connector_definitions and not publish:
+            raise ValueError("A connected assembly publishes its complete commit")
+        connectors = []
+        effects = []
+        try:
+            for definition in connector_definitions:
+                if (definition.authored_id in self._connector_uuid_by_authored_id
+                        or any(row.authored_id == definition.authored_id for row in connectors)):
+                    raise ValueError("Duplicate assembly connector")
+                connector = self._build_connector(definition)
+                effect = (self._connector_change_effect(TraversalConnectorChangeOperation.REGISTER,
+                    connector_uuid=connector.uuid, authored_id=connector.authored_id,
+                    old_connector=None, new_connector=connector, parent_event=None) if self._events_enabled else None)
+                if self._events_enabled and effect is None:
+                    raise ValueError("Assembly connector registration was refused")
+                connectors.append(connector)
+                if effect is not None:
+                    effects.append(effect)
+            if any((tile := self.get_tile(x, y)) is None or tile.height != height
+                    or tile.get_movement_cost(MovementMode.WALKING) <= 0
+                    or self.get_entities_at((x, y)) or any(tile.get_center_object_bands())
+                    for x, y, height in clear_receivers):
+                raise ValueError("Assembly receiving space changed during admission")
+            if (not all(self.validate_prepared_object_placement(token) for token in prepared)
+                    or not all(self.connector_supports_are_current(row) for row in connectors)):
+                raise ValueError("Assembly changed during admission")
+            if any(row.authored_id in self._connector_uuid_by_authored_id
+                    or row.uuid in self._connectors_by_uuid for row in connectors):
+                raise ValueError("Assembly connector identity changed during admission")
+        except BaseException:
+            for effect in effects:
+                effect.cancel("Assembly admission failed")
+            raise
         for token in prepared:
-            obj,candidate=token.obj,token.placement
+            obj, candidate = token.obj, token.placement
             self._replace_placement_bands(candidate, add=True)
             self._object_placements[obj.uuid] = candidate
             self.refresh_object_known_source(obj)
             self._bump_object_revisions(obj.uuid, self._object_revision_channels(obj), candidate.positions)
-        if publish:self.publish_object_sections(prepared)
+        for connector in connectors:
+            self._index_connector(connector)
+            self._connector_revision += 1
+        if connectors:
+            for token in prepared:
+                token.obj.on_grid_object_placed(token.placement)
+        if publish:
+            errors = []
+            try:
+                self.publish_object_sections(prepared)
+            except BaseException as error:
+                errors.append(error)
+            for effect in effects:
+                try:
+                    self._complete_event_effect(effect)
+                except BaseException as error:
+                    errors.append(error)
+            if errors:
+                raise BaseExceptionGroup("Committed assembly publication failed", errors)
         return tuple(token.placement for token in prepared)
 
     def publish_object_sections(self, prepared: tuple[PreparedObjectPlacement, ...]) -> None:
@@ -4292,8 +4348,9 @@ class GridMap:
                                publish: bool = True) -> CommittedObjectRemovals:
         """Commit only the exact admitted placements, then publish after-values."""
         if not publish and (clear_object_location or any(
-                connector.aperture is not None and connector.aperture.frame_uuid in
-                {obj.uuid for obj, _, _ in prepared} for connector in self.get_all_connectors())):
+                connector.owner_uuid in {obj.uuid for obj, _, _ in prepared}
+                or (connector.aperture is not None and connector.aperture.frame_uuid in
+                {obj.uuid for obj, _, _ in prepared}) for connector in self.get_all_connectors())):
             raise ValueError("Unpublished object removal requires caller-owned location cleanup and no connectors")
         if any(self._object_placements.get(obj.uuid) != previous for obj, previous, _ in prepared):
             self.cancel_object_removals(prepared, "Construction changed after admission")

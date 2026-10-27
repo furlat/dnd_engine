@@ -37,6 +37,7 @@ import dnd.monsters.traits as monster_traits
 import dnd.spells.abjuration as abjuration
 import dnd.spells.conjuration as conjuration
 import dnd.spatial.jaws as jaws
+import dnd.items.wall_chains as chains
 import dnd.spells.enchantment as enchantment
 import dnd.spells.divination as divination
 import dnd.spells.evocation as evocation
@@ -251,6 +252,10 @@ ACTION_BEHAVIOR_IDENTITY_SPECS: tuple[ActionBehaviorIdentitySpec, ...] = (
     _srd(abjuration.FreedomOfMovementEscape, "action.spell.freedom_of_movement.escape", "Freedom of Movement Escape", "Spend movement to escape an eligible nonmagical restraint."),
     _srd(conjuration.CallLightningStrike, "action.spell.call_lightning.strike", "Call Lightning Strike", "Call another bolt from an active Call Lightning spell."),
     _srd(conjuration.EatFromFeast, "action.environment.heroes_feast.eat", "Eat from Feast", "Consume one serving from a Heroes' Feast."),
+    _original(chains.BindChains, "action.environment.chains.bind", "Bind with chains", "Contest binding at one mounted fixture."),
+    _original(chains.ReleaseChains, "action.environment.chains.release", "Release chains", "Release the fixture's exact prisoner."),
+    _original(chains.ForceChains, "action.environment.chains.force", "Force chains", "Use Athletics to escape one fixture."),
+    _original(chains.SlipChains, "action.environment.chains.slip", "Slip chains", "Use Acrobatics to escape one fixture."),
     _original(jaws.ForceJawOpen, "action.environment.escape_jaw.athletics", "Force jaws open", "Use an action and Athletics to escape one jaw."),
     _original(container_traps.DisarmTrap, "action.environment.trap.disarm", "Disarm Trap", "Use a Trap Disarm Toolkit and Sleight of Hand on a trap you have found."),
     _original(locks.Unlock, "action.environment.lock.unlock", "Unlock", "Unlock with the right key, or lift a bar from its side."),

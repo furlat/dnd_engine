@@ -6,11 +6,11 @@ from uuid import UUID
 from dnd.blocks.base_item import ItemResourceChangeEvent, ItemLocationStateEvent, ItemHoldingsReleasedEvent
 from dnd.core.base_conditions import ConditionApplicationEvent, ConditionRemovalEvent
 from dnd.core.events import (
-    Event, SpatialChangeEvent, SpatialChangeType, SpatialEffectChangeEvent, TileElevationChangeEvent,
+    Event, EventPhase, TraversalConnectorChangeEvent, SpatialChangeEvent, SpatialChangeType, SpatialEffectChangeEvent, TileElevationChangeEvent,
     WorldConnectorState, WorldInitializedEvent, WorldModifiedEvent, WorldObjectState,
     WorldTileState, EntityCreatedEvent, ControllerAssignmentChangedEvent,
 )
-from dnd.types.event_facts import AppliedWorldFact, KeyedTileChange, KeyedTileFields
+from dnd.types.event_facts import AppliedWorldFact, KeyedTileChange, KeyedTileFields, project_world_connector
 from dnd.core.item_types import ContainerState, ItemLocation, ItemPresentationState
 from dnd.types.world import CardinalDirection, LightLevel
 from dnd.types.actor_facts import ConditionFact
@@ -199,6 +199,8 @@ def world_event_positions(
             identity = event.object_uuid
             if isinstance(event.after, WorldObjectState):
                 positions.update(event.after.placement.positions)
+        case TraversalConnectorChangeEvent():
+            positions.update(event.get_affected_positions())
         case ItemLocationStateEvent():
             identity = event.item_state.item_uuid
             if event.world_placement is not None:
@@ -298,6 +300,17 @@ def apply_world_fact(
                 _put_container(world, row, written)
         case ControllerAssignmentChangedEvent():
             pass  # The changed control roots must refresh their contents grants.
+        case TraversalConnectorChangeEvent():
+            if (event.phase is not EventPhase.COMPLETION
+                    or (event.old_connector is None and event.new_connector is None)):
+                return None
+            previous = world.connectors.get(event.connector_uuid)
+            if event.new_connector is None:
+                world.connectors.pop(event.connector_uuid, None)
+            else:
+                world.connectors[event.connector_uuid] = project_world_connector(event.new_connector)
+            if world.connectors.get(event.connector_uuid) != previous:
+                written.connectors.append((event.connector_uuid, previous))
         case WorldModifiedEvent():
             if event.tile_position is not None:
                 if isinstance(event.after, WorldTileState):
@@ -310,6 +323,8 @@ def apply_world_fact(
                     _put_object(world, event.object_uuid, event.after, written, placed=True)
             elif event.connector_uuid is not None:
                 if isinstance(event.after, WorldConnectorState):
+                    if world.connectors.get(event.connector_uuid) == event.after:
+                        return None
                     world.connectors[event.connector_uuid] = event.after
                     written.connectors.append((event.connector_uuid, event.before
                         if isinstance(event.before, WorldConnectorState) else None))

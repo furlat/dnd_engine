@@ -35,6 +35,8 @@ from dnd.content.items.ground_hardware_builders import GROUND_HARDWARE_PROFILES
 from dnd.content.items.world_prop_builders import WORLD_PROP_PROFILES
 from dnd.content.items.passive_architecture_builders import PASSIVE_ARCHITECTURE_PROFILES
 from dnd.content.items.trap_hardware_builders import TRAP_HARDWARE_PROFILES
+from dnd.content.items.triskelion_supplies import CANISTER_CONTENTS, SUPPLIES
+from dnd.content.items.chain_builders import CHAIN_SIZES
 from dnd.content_system.builtin_inventory import BUILT_IN_DECLARATION_INVENTORY
 from dnd.content_system.runtime import SERVER_CONTENT_SYSTEM_RUNTIME
 from dnd.core.content.identities import ContentDefinitionKind
@@ -246,6 +248,9 @@ def test_cri_public_item_inventory_is_complete_and_direct() -> None:
         | set(WORLD_PROP_PROFILES)
         | set(PASSIVE_ARCHITECTURE_PROFILES)
         | set(CONTAINER_PROFILES)
+        | set(SUPPLIES)
+        | {f"environment.container.glass_canister_{key}" for key in CANISTER_CONTENTS}
+        | {f"environment.wall_chains.{key}" for key in CHAIN_SIZES}
         | set(LIQUID_BARREL_PROFILES)
         | set(POWERED_WEARABLE_DEFINITIONS)
         | set(ROSTER_WEAPON_DEFINITIONS) | set(ROSTER_EMBER_DEFINITIONS)

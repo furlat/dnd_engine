@@ -368,6 +368,14 @@ class BaseCondition(BaseObject):
     def on_owner_placement_committed(self, event: Event) -> None:
         """Settle owned consequences after the object's placement commits."""
 
+    def owner_open_error(self, opened: bool) -> str | None:
+        """Optional authored container admission before its lid changes."""
+        return None
+
+    def on_owner_open_changed(self, event: Event) -> None:
+        """Optional assembly synchronization after its owner's lid commits."""
+        return None
+
     def on_owner_opened(self, event: Event) -> None:
         """React after the owning container's committed open; the event's source opened it."""
 

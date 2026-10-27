@@ -7,9 +7,10 @@ from dnd.content.items.world_prop_builders import build_display_prop, build_worl
 from dnd.core.base_block import BaseBlock
 from dnd.core.gridmap import PreparedObjectPlacement, get_map
 from dnd.items.environment_interactables import StorageChest
+from dnd.items.visual_variants import ItemVisualVariantParameters
 from dnd.types.world import CardinalDirection
 from dnd.types.world_placement import (
-    BoundaryStructureKind, CARDINAL_DELTAS, WorldObjectPlacement, WorldPlacementKind,
+    BoundaryStructureKind, CARDINAL_DELTAS, OPPOSITE_DIRECTION, WorldObjectPlacement, WorldPlacementKind,
 )
 
 
@@ -21,8 +22,9 @@ def prepare_mounted_item(item: BaseItem, wall_uuid: UUID) -> PreparedObjectPlace
     not a replacement source pivot. Wall destruction and retirement retain the
     existing attached-item cascade. The caller owns an item rejected here.
     """
-    if item.item_id not in ('environment.furniture.wall_rack', 'environment.furniture.cresset'):
-        raise ValueError('This mounting recipe admits wall racks and cressets')
+    chains = item.item_id in ('environment.wall_chains.human', 'environment.wall_chains.golem')
+    if not chains and item.item_id not in ('environment.furniture.wall_rack', 'environment.furniture.cresset', 'environment.furniture.wall_pump'):
+        raise ValueError('This finite mounting recipe admits racks, cressets, wall pumps and wall chains')
     if item.supported_by_uuid != wall_uuid:
         raise ValueError('Mounted item must be constructed with its exact supporting wall')
     grid = get_map()
@@ -35,6 +37,11 @@ def prepare_mounted_item(item: BaseItem, wall_uuid: UUID) -> PreparedObjectPlace
         raise ValueError('Mount receiver must be a wall')
     direction = placement.boundary_direction
     assert direction is not None
+    if chains and (not isinstance(wall, BaseItem) or wall.item_id != 'environment.wall.fantasy_f8'
+            or not any(row.face is direction
+                and row.appearance.appearance_key == 'triskelion.wall_lining.painted_red_wood_panelling'
+                for row in wall.face_appearances)):
+        raise ValueError('Chains require the exact painted redwood F8 receiving face')
     dx, dy = CARDINAL_DELTAS[direction]
     floor_position = placement.position[0] + dx, placement.position[1] + dy
     floor = grid.get_tile(*floor_position)
@@ -48,6 +55,13 @@ def prepare_mounted_item(item: BaseItem, wall_uuid: UUID) -> PreparedObjectPlace
             CardinalDirection.NORTH: CardinalDirection.WEST,
             CardinalDirection.WEST: CardinalDirection.SOUTH,
             CardinalDirection.SOUTH: CardinalDirection.EAST}[direction]
+    if item.item_id == 'environment.furniture.wall_pump':
+        orientation = {CardinalDirection.EAST: CardinalDirection.SOUTH,
+            CardinalDirection.NORTH: CardinalDirection.EAST,
+            CardinalDirection.WEST: CardinalDirection.NORTH,
+            CardinalDirection.SOUTH: CardinalDirection.WEST}[direction]
+    if chains:
+        orientation = OPPOSITE_DIRECTION[direction]
     prepared = grid.prepare_object_placement(item.uuid, floor_position, base_height_steps=placement.base_height_steps,
         orientation=orientation)
     if prepared is None:
@@ -83,3 +97,16 @@ def place_empty_cresset(wall_uuid: UUID, *, source_entity_uuid: UUID | None = No
             raise RuntimeError('Rejected cresset could not be retired')
         raise
     return holder
+
+
+def place_wall_pump(wall_uuid: UUID, *, dripping: bool = True) -> WorldItem:
+    """The broken source pump remains dry as a resource, even when visibly dripping."""
+    item = build_world_prop("environment.furniture.wall_pump", supported_by_uuid=wall_uuid,
+        variant=ItemVisualVariantParameters(visual_variant_id="dripping" if dripping else "dry"))
+    try:
+        place_mounted_item(item, wall_uuid)
+    except BaseException:
+        if get_map().get_object_placement(item.uuid) is None:
+            item.retire()
+        raise
+    return item

@@ -10,8 +10,8 @@ from dnd.blocks.base_item import BaseItem, UsableItem
 from dnd.core.action_types import ActionSelection
 from dnd.core.base_actions import BaseAction, ActionEvent, Cost, TargetType
 from dnd.core.base_block import BaseBlock
-from dnd.core.item_types import DoorMechanism, DoorSwing, ItemDestructionProfile, ItemIntegrity
-from dnd.core.events import Event, EventPhase, SpatialChangeEvent
+from dnd.core.item_types import DoorMechanism, DoorSwing, ItemDestructionProfile, ItemIntegrity, ItemLocation
+from dnd.core.events import Event, EventPhase, EventType, SpatialChangeEvent
 from dnd.core.gridmap import get_map
 from dnd.types.discovery import ActorScan
 from dnd.types.materials import Material
@@ -278,6 +278,8 @@ class DirectionalDoor(UsableItem):
         description="Exact other ordinary leaf operated by this door's Open/Close actions.")
     closure_clearance_uuid: Optional[UUID] = Field(default=None, exclude=True, repr=False,
         description="Exact assembly body whose restored volume must be clear before closing.")
+    open_blocked_channels: tuple[WorldEdgeChannel, ...] = ()
+    closed_contact_passage: ContactPassage = ContactPassage.STRUCTURAL
     blocked_channels: tuple[WorldEdgeChannel, ...] = Field(
         default_factory=lambda: DIRECTIONAL_CHANNELS,
         description="Spatial channels blocked at the placed boundary side while closed.",
@@ -287,6 +289,7 @@ class DirectionalDoor(UsableItem):
         """Validate the provider's structural channels."""
         super().model_post_init(__context)
         _validate_channels(self.blocked_channels)
+        _validate_channels(self.open_blocked_channels)
         if self.health is None:
             self.health = self.create_item_health(self.uuid, 18)
         if self.destruction_profile is None:
@@ -321,6 +324,8 @@ class DirectionalDoor(UsableItem):
             profile = self.destruction_profile.placement_spec
             if profile is not None:
                 return profile
+        if self.world_placement_spec is not None:
+            return self.world_placement_spec
         return WorldPlacementSpec(
             kind=WorldPlacementKind.BOUNDARY,
             occupies_bands=True,
@@ -336,7 +341,8 @@ class DirectionalDoor(UsableItem):
         return BoundaryStructure(
             structure=BoundaryStructureKind.DOOR,
             material=self.material,
-            blocked_channels=() if self.is_open else self.blocked_channels,
+            blocked_channels=self.open_blocked_channels if self.is_open else self.blocked_channels,
+            contact_passage=ContactPassage.CLEAR if self.is_open and self.closed_contact_passage is not ContactPassage.STRUCTURAL else self.closed_contact_passage,
         )
 
     def action_leaves(self) -> tuple["DirectionalDoor", ...]:
@@ -400,6 +406,16 @@ class DirectionalDoor(UsableItem):
         """Explicitly close the door."""
         self._request_open(False, parent_event)
 
+    def on_world_placement_committed(self, event: Event) -> None:
+        super().on_world_placement_committed(event)
+        if (event.event_type is not EventType.SPATIAL_OBJECT_REMOVED
+                or self.closure_clearance_uuid is None or get_map().get_object_placement(self.uuid) is not None):
+            return
+        body = BaseBlock.get(self.closure_clearance_uuid)
+        if isinstance(body, BaseItem) and body.is_active and get_map().get_object_placement(body.uuid) is not None:
+            body.on_world_placement_committed(event)
+            body.publish_location_state(ItemLocation.FLOOR, parent_event=event)
+
     def closure_is_clear(self) -> bool:
         """Check one composed body's real occupants after all admission callbacks."""
         identity = self.closure_clearance_uuid
@@ -435,7 +451,9 @@ class DirectionalDoor(UsableItem):
             for leaf, _, structure, placement in changes:
                 if placement is None:
                     continue
-                proposed = structure.model_copy(update={"blocked_channels": () if value else leaf.blocked_channels})
+                proposed = structure.model_copy(update={
+                    "blocked_channels": leaf.open_blocked_channels if value else leaf.blocked_channels,
+                    "contact_passage": ContactPassage.CLEAR if value and leaf.closed_contact_passage is not ContactPassage.STRUCTURAL else leaf.closed_contact_passage})
                 event = grid.prepare_object_boundary_structure(leaf.uuid, proposed,
                     is_open=value, parent_event=parent_event)
                 if event is None:

@@ -29,7 +29,7 @@ export type Kind = "health";
 export type Status = "ok";
 export type Kind1 = "bootstrap";
 export type ProtocolVersion = 1;
-export type PlayerSchemaVersion = 22;
+export type PlayerSchemaVersion = 23;
 export type SchemaDigest = string;
 export type GameId = string;
 export type GameEpoch = string;
@@ -671,6 +671,7 @@ export type MetamagicMode = ("quickened" | "twinned" | "distant") | null;
 export type AffectedItemUuid = string | null;
 export type EnhancedAbility =
   ("strength" | "dexterity" | "constitution" | "intelligence" | "wisdom" | "charisma") | null;
+export type FixtureUuid = string | null;
 export type SlotUuid = string;
 export type CastLineageUuid = string | null;
 export type SpellId = string | null;
@@ -2331,6 +2332,7 @@ export type Upserted = ContainedItem[];
 export type Removed = string[];
 export type ContentsChanged = ContentsChange[];
 export type ConnectorUuid1 = string;
+export type FrameUuid = string | null;
 export type AuthoredId = string;
 export type PresentationKey = string;
 /**
@@ -4213,6 +4215,7 @@ export interface ConditionState {
   metamagic_mode?: MetamagicMode;
   affected_item_uuid?: AffectedItemUuid;
   enhanced_ability?: EnhancedAbility;
+  fixture_uuid?: FixtureUuid;
   concentration_slots?: ConcentrationSlots;
 }
 /**
@@ -5916,6 +5919,7 @@ export interface ContentsChange {
  */
 export interface WorldConnectorState {
   connector_uuid: ConnectorUuid1;
+  frame_uuid?: FrameUuid;
   authored_id: AuthoredId;
   kind: TraversalConnectorKind;
   presentation_key: PresentationKey;

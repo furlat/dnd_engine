@@ -74,6 +74,7 @@ class FloorDressingProfile:
 
 
 FLOOR_DRESSINGS = MappingProxyType({
+    "triskelion.water313.pump_puddle": FloorDressingProfile(1, 1),
     "triskelion.floor_dressing.damp_mould": FloorDressingProfile(2.2, 1.2, allowed_finishes=(
         "triskelion.floor.damp-dressed-stone-0", "triskelion.floor.damp-dressed-stone-1")),
     "triskelion.floor_dressing.old_web_edge": FloorDressingProfile(2.4, 1.6,

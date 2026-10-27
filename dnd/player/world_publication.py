@@ -441,19 +441,30 @@ def seat_world_update(world: WorldFacts, occurrence: int, applied: tuple[Applied
         granted.clear()
         granted.update(granted_after)
 
-    # Connectors: the entered cells' whole, then the ones written while perceived.
+    # An aperture's frame must itself be disclosed. Visible floor cells cannot
+    # reveal a concealed door; reacquiring its contact republishes its route.
+    def connector_seen(row: WorldConnectorState) -> bool:
+        return (all(cell_in(visible, point) for point in row.endpoints)
+            and (row.frame_uuid is None or row.frame_uuid in observed))
+
     connectors: dict[UUID, WorldConnectorState] = {}
-    if entered:
-        for row in world.connectors.values():
-            if entered.intersection(row.endpoints) and all(cell_in(visible, point) for point in row.endpoints):
-                connectors[row.connector_uuid] = row
     connectors_removed = []
+    if entered or whole or removed:
+        for row in world.connectors.values():
+            if ((entered.intersection(row.endpoints) or row.frame_uuid in whole)
+                    and connector_seen(row)):
+                connectors[row.connector_uuid] = row
+            elif (row.frame_uuid in removed
+                    and all(cell_in(before, point) and cell_in(visible, point) for point in row.endpoints)):
+                connectors_removed.append(row.connector_uuid)
     for record in applied:
         for identity, previous in record.connectors:
             current = world.connectors.get(identity)
-            if current is not None and all(cell_in(visible, point) for point in current.endpoints):
+            if current is not None and connector_seen(current):
                 connectors[identity] = current
             elif (previous is not None and identity not in connectors_removed
+                  and (previous.frame_uuid is None or previous.frame_uuid in observed
+                       or previous.frame_uuid in before_observed)
                   and all(cell_in(before, point) and cell_in(visible, point) for point in previous.endpoints)):
                 connectors.pop(identity, None)
                 connectors_removed.append(identity)

@@ -16,9 +16,22 @@ class PassiveArchitectureProfile:
     footprint: tuple[tuple[int, int], ...]
     solid: bool = False
     removed: tuple[tuple[int, int, int], ...] = ()
+    height: int = 1
+    walking_only: bool = False
 
 
 _PROFILES = (
+    PassiveArchitectureProfile("triskelion.door91.frame", "Door91 fixed masonry", "triskelion.door91.frame",
+        ((0, -1), (0, 0), (0, 1), (0, 2)), True,
+        ((0, 0, 0), (0, 0, 1), (0, 1, 0), (0, 1, 1))),
+    PassiveArchitectureProfile("triskelion.river110.arch", "River arch", "triskelion.river110.arch",
+        ((0, -1), (0, 0), (0, 1), (0, 2)), True,
+        ((0, 0, 0), (0, 0, 1), (0, 1, 0), (0, 1, 1))),
+    PassiveArchitectureProfile("triskelion.waterfall311.ribbon", "Waterfall ribbon",
+        "triskelion.waterfall311.ribbon", ((0, 0),), height=3),
+    PassiveArchitectureProfile("triskelion.auction114.flight", "Wooden stair flight",
+        "triskelion.auction114.flight", tuple((x, y) for x in range(2) for y in range(3)),
+        height=2, walking_only=True),
     PassiveArchitectureProfile("triskelion.open_arch.visual_v2_one_cell", "Open stone arch",
         "triskelion.open_arch.visual_v2_one_cell", ((0, -1), (0, 0), (0, 1)), True,
         ((0, 0, 0), (0, 0, 1))),
@@ -42,11 +55,11 @@ def build_passive_architecture(item_id: str, *, source_entity_uuid: UUID | None 
     profile = PASSIVE_ARCHITECTURE_PROFILES[item_id]
     return WorldItem(source_entity_uuid=source_entity_uuid or uuid4(), item_id=profile.item_id, name=profile.name,
         visual_item_name=profile.visual_item_name, is_pickable=False, is_usable=False, is_targetable=False,
-        include_in_available_object_actions=False, blocks_movement=profile.solid,
+        include_in_available_object_actions=False, blocks_movement=profile.solid or profile.walking_only,
         blocks_optics_field=profile.solid, blocks_propagation_field=profile.solid,
         removed_local_bands=profile.removed,
         world_placement_spec=WorldPlacementSpec(
             kind=WorldPlacementKind.CENTER,
-            occupies_bands=profile.solid,
-            vertical_extent_steps=2 if profile.solid else 1,
+            occupies_bands=profile.solid or profile.walking_only,
+            vertical_extent_steps=2 if profile.solid else profile.height,
             footprint_offsets=profile.footprint, removed_local_bands=profile.removed))

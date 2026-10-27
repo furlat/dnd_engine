@@ -3,12 +3,28 @@
 `player-api-v1.schema.json` is exported directly from existing native/player type
 owners and the finite `server/protocol.py` envelopes. Its generated field ledger lists the current public roots,
 shared definitions and source owners. `protocol-identity.json` binds
-protocol 1 and player schema 22 to the exact canonical schema digest in `protocol-identity.json`.
+protocol 1 and player schema 23 to the exact canonical schema digest in `protocol-identity.json`.
 
 - `openapi.json`: actual HTTP paths, request/response types, identity headers,
   finite errors and SSE record types. Also served at the running host's `/openapi.json`.
 - `field-ledger.json`: each reachable field, required/default shape and source owner.
 - The Python and TypeScript packages carry the same schema and digest.
+
+## Physical attachments and aperture disclosure (schema 23)
+
+`ConditionState.fixture_uuid` optionally identifies the wall-chain fixture of a
+`Bound by wall chains` condition. It is omitted while that fixture is outside the
+seat's current visual contacts, including when a controlled prisoner is blind.
+Replace the condition state on each body update: omission clears the attachment.
+The condition remains Restrained and may still offer Force/Slip chains. Never
+infer paralysis, a creature animation, or a hidden fixture from that condition.
+
+`WorldConnectorState.frame_uuid` optionally names an aperture's actual frame.
+A route is disclosed only when both endpoint cells and that frame are observed;
+visible floor cells alone cannot reveal a concealed wardrobe back. Reacquisition
+can resend the route, and disclosed removal uses ordinary `connectors_removed`.
+The relationship also survives the objective log and cold replay. Ordinary stairs
+without an aperture omit the field. This does not introduce a new command.
 
 ## Authored surfaces and wall faces (schema 21)
 

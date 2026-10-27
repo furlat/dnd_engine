@@ -74,6 +74,7 @@ class ApertureTraversal(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
     frame_uuid: UUID
+    requires_open: bool = Field(default=False, exclude_if=lambda value: not value)
     maximum_size: Size
     movement_cost_multiplier: StrictInt = Field(default=2, ge=1)
 
@@ -89,6 +90,8 @@ class TraversalConnectorDefinition(BaseModel):
     endpoint_positions: tuple[ConnectorPosition, ConnectorPosition]
     movement_cost_feet: StrictInt = Field(ge=0)
     aperture: ApertureTraversal | None = None
+    owner_uuid: UUID | None = Field(default=None, exclude_if=lambda value: value is None)
+    flight_run_cells: StrictInt | None = Field(default=None, ge=1, le=3, exclude_if=lambda value: value is None)
     action_cost_type: ConnectorActionCostType | None = None
     action_cost_amount: StrictInt = Field(default=0, ge=0)
     bidirectional: StrictBool
@@ -129,7 +132,12 @@ class TraversalConnectorDefinition(BaseModel):
             raise ValueError(
                 "typed connector action cost amount must be positive"
             )
-        if self.kind is not TraversalConnectorKind.PASSAGE:
+        if self.flight_run_cells is not None:
+            dx, dy = abs(first[0] - second[0]), abs(first[1] - second[1])
+            if (self.kind is not TraversalConnectorKind.VERTICAL_STAIRS or min(dx, dy) != 0
+                    or max(dx, dy) != self.flight_run_cells + 1):
+                raise ValueError("A finite flight joins landings just beyond its cardinal run")
+        elif self.kind is not TraversalConnectorKind.PASSAGE:
             if abs(first[0] - second[0]) + abs(first[1] - second[1]) != 1:
                 raise ValueError(
                     "vertical connector endpoints must be cardinal-adjacent"
@@ -183,6 +191,8 @@ class TraversalConnector(BaseModel):
     endpoints: tuple[TraversalConnectorEndpoint, TraversalConnectorEndpoint]
     movement_cost_feet: StrictInt = Field(ge=0)
     aperture: ApertureTraversal | None = None
+    owner_uuid: UUID | None = Field(default=None, exclude_if=lambda value: value is None)
+    flight_run_cells: StrictInt | None = Field(default=None, ge=1, le=3, exclude_if=lambda value: value is None)
     action_cost_type: ConnectorActionCostType | None = None
     action_cost_amount: StrictInt = Field(default=0, ge=0)
     bidirectional: StrictBool
@@ -212,6 +222,8 @@ class TraversalConnector(BaseModel):
             endpoints=endpoints,
             movement_cost_feet=definition.movement_cost_feet,
             aperture=definition.aperture,
+            owner_uuid=definition.owner_uuid,
+            flight_run_cells=definition.flight_run_cells,
             action_cost_type=definition.action_cost_type,
             action_cost_amount=definition.action_cost_amount,
             bidirectional=definition.bidirectional,
@@ -237,6 +249,8 @@ class TraversalConnector(BaseModel):
             ),
             movement_cost_feet=self.movement_cost_feet,
             aperture=self.aperture,
+            owner_uuid=self.owner_uuid,
+            flight_run_cells=self.flight_run_cells,
             action_cost_type=self.action_cost_type,
             action_cost_amount=self.action_cost_amount,
             bidirectional=self.bidirectional,

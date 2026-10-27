@@ -7082,12 +7082,36 @@
     }
   },
   {
+    "field": "ConditionState.fixture_uuid",
+    "schema_pointer": "/$defs/ConditionState/properties/fixture_uuid",
+    "owners": [
+      {
+        "file": "dnd/types/actor.py",
+        "line": 79
+      }
+    ],
+    "required": false,
+    "schema": {
+      "anyOf": [
+        {
+          "format": "uuid",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Fixture Uuid"
+    }
+  },
+  {
     "field": "ConditionState.concentration_slots",
     "schema_pointer": "/$defs/ConditionState/properties/concentration_slots",
     "owners": [
       {
         "file": "dnd/types/actor.py",
-        "line": 79
+        "line": 80
       }
     ],
     "required": false,
@@ -7790,7 +7814,7 @@
     "owners": [
       {
         "file": "dnd/core/traversal_connectors.py",
-        "line": 287
+        "line": 301
       }
     ],
     "required": true,
@@ -7804,7 +7828,7 @@
     "owners": [
       {
         "file": "dnd/core/traversal_connectors.py",
-        "line": 288
+        "line": 302
       }
     ],
     "required": true,
@@ -7819,7 +7843,7 @@
     "owners": [
       {
         "file": "dnd/core/traversal_connectors.py",
-        "line": 289
+        "line": 303
       }
     ],
     "required": true,
@@ -7833,7 +7857,7 @@
     "owners": [
       {
         "file": "dnd/core/traversal_connectors.py",
-        "line": 290
+        "line": 304
       }
     ],
     "required": true,
@@ -7848,7 +7872,7 @@
     "owners": [
       {
         "file": "dnd/core/traversal_connectors.py",
-        "line": 291
+        "line": 305
       }
     ],
     "required": true,
@@ -7865,7 +7889,7 @@
     "owners": [
       {
         "file": "dnd/core/traversal_connectors.py",
-        "line": 292
+        "line": 306
       }
     ],
     "required": true,
@@ -7882,7 +7906,7 @@
     "owners": [
       {
         "file": "dnd/core/traversal_connectors.py",
-        "line": 293
+        "line": 307
       }
     ],
     "required": true,
@@ -7899,7 +7923,7 @@
     "owners": [
       {
         "file": "dnd/core/traversal_connectors.py",
-        "line": 294
+        "line": 308
       }
     ],
     "required": false,
@@ -7921,7 +7945,7 @@
     "owners": [
       {
         "file": "dnd/core/traversal_connectors.py",
-        "line": 295
+        "line": 309
       }
     ],
     "required": false,
@@ -7939,7 +7963,7 @@
     "owners": [
       {
         "file": "dnd/core/traversal_connectors.py",
-        "line": 296
+        "line": 310
       }
     ],
     "required": true,
@@ -7954,7 +7978,7 @@
     "owners": [
       {
         "file": "dnd/core/traversal_connectors.py",
-        "line": 297
+        "line": 311
       }
     ],
     "required": true,
@@ -7968,7 +7992,7 @@
     "owners": [
       {
         "file": "dnd/core/traversal_connectors.py",
-        "line": 298
+        "line": 312
       }
     ],
     "required": true,
@@ -27483,8 +27507,8 @@
     ],
     "required": false,
     "schema": {
-      "const": 22,
-      "default": 22,
+      "const": 23,
+      "default": 23,
       "title": "Player Schema Version",
       "type": "integer",
       "minimum": -9007199254740991,
@@ -35899,7 +35923,7 @@
     "owners": [
       {
         "file": "dnd/types/actor.py",
-        "line": 87
+        "line": 88
       }
     ],
     "required": true,
@@ -35915,7 +35939,7 @@
     "owners": [
       {
         "file": "dnd/types/actor.py",
-        "line": 88
+        "line": 89
       }
     ],
     "required": false,
@@ -36589,7 +36613,7 @@
     "owners": [
       {
         "file": "dnd/core/traversal_connectors.py",
-        "line": 275
+        "line": 289
       }
     ],
     "required": true,
@@ -36605,7 +36629,7 @@
     "owners": [
       {
         "file": "dnd/core/traversal_connectors.py",
-        "line": 276
+        "line": 290
       }
     ],
     "required": true,
@@ -36622,7 +36646,7 @@
     "owners": [
       {
         "file": "dnd/core/traversal_connectors.py",
-        "line": 277
+        "line": 291
       }
     ],
     "required": true,
@@ -36639,7 +36663,7 @@
     "owners": [
       {
         "file": "dnd/core/traversal_connectors.py",
-        "line": 278
+        "line": 292
       }
     ],
     "required": true,
@@ -36668,7 +36692,7 @@
     "owners": [
       {
         "file": "dnd/core/traversal_connectors.py",
-        "line": 279
+        "line": 293
       }
     ],
     "required": true,
@@ -37831,12 +37855,36 @@
     }
   },
   {
+    "field": "WorldConnectorState.frame_uuid",
+    "schema_pointer": "/$defs/WorldConnectorState/properties/frame_uuid",
+    "owners": [
+      {
+        "file": "dnd/types/event_facts.py",
+        "line": 307
+      }
+    ],
+    "required": false,
+    "schema": {
+      "anyOf": [
+        {
+          "format": "uuid",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Frame Uuid"
+    }
+  },
+  {
     "field": "WorldConnectorState.authored_id",
     "schema_pointer": "/$defs/WorldConnectorState/properties/authored_id",
     "owners": [
       {
         "file": "dnd/types/event_facts.py",
-        "line": 307
+        "line": 308
       }
     ],
     "required": true,
@@ -37851,7 +37899,7 @@
     "owners": [
       {
         "file": "dnd/types/event_facts.py",
-        "line": 308
+        "line": 309
       }
     ],
     "required": true,
@@ -37865,7 +37913,7 @@
     "owners": [
       {
         "file": "dnd/types/event_facts.py",
-        "line": 309
+        "line": 310
       }
     ],
     "required": true,
@@ -37880,7 +37928,7 @@
     "owners": [
       {
         "file": "dnd/types/event_facts.py",
-        "line": 310
+        "line": 311
       }
     ],
     "required": true,
@@ -37933,7 +37981,7 @@
     "owners": [
       {
         "file": "dnd/types/event_facts.py",
-        "line": 311
+        "line": 312
       }
     ],
     "required": true,
@@ -37960,7 +38008,7 @@
     "owners": [
       {
         "file": "dnd/types/event_facts.py",
-        "line": 312
+        "line": 313
       }
     ],
     "required": true,
@@ -37989,7 +38037,7 @@
     "owners": [
       {
         "file": "dnd/types/event_facts.py",
-        "line": 313
+        "line": 314
       }
     ],
     "required": true,
@@ -38006,7 +38054,7 @@
     "owners": [
       {
         "file": "dnd/types/event_facts.py",
-        "line": 314
+        "line": 315
       }
     ],
     "required": false,
@@ -38028,7 +38076,7 @@
     "owners": [
       {
         "file": "dnd/types/event_facts.py",
-        "line": 315
+        "line": 316
       }
     ],
     "required": false,
@@ -38046,7 +38094,7 @@
     "owners": [
       {
         "file": "dnd/types/event_facts.py",
-        "line": 316
+        "line": 317
       }
     ],
     "required": true,
@@ -38061,7 +38109,7 @@
     "owners": [
       {
         "file": "dnd/types/event_facts.py",
-        "line": 317
+        "line": 318
       }
     ],
     "required": true,
@@ -38076,7 +38124,7 @@
     "owners": [
       {
         "file": "dnd/types/event_facts.py",
-        "line": 318
+        "line": 319
       }
     ],
     "required": true,

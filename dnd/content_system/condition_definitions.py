@@ -33,6 +33,7 @@ import dnd.monsters.traits as monster_traits
 import dnd.spells.abjuration as abjuration
 import dnd.spells.conjuration as conjuration
 import dnd.spatial.jaws as jaws
+import dnd.items.wall_chains as chains
 import dnd.spells.divination as divination
 import dnd.spells.enchantment as enchantment
 import dnd.spells.evocation as evocation
@@ -365,6 +366,8 @@ CONDITION_BEHAVIOR_IDENTITY_SPECS: tuple[
     _srd(conjuration.SpiritGuardiansSlowed, ContentDefinitionKind.CONDITION, "condition.spell.spirit_guardians.slowed"),
     _srd(conjuration.SpiritGuardiansZone, ContentDefinitionKind.CONDITION, "condition.spell.spirit_guardians.zone"),
     _srd(conjuration.StinkingCloudZone, ContentDefinitionKind.CONDITION, "condition.spell.stinking_cloud.zone"),
+    _original(chains.ChainFixture, ContentDefinitionKind.CONDITION, "condition.environment.chain_fixture"),
+    _original(chains.ChainBound, ContentDefinitionKind.CONDITION, "condition.environment.chain_bound"),
     _original(jaws.JawRestrained, ContentDefinitionKind.CONDITION, "condition.environment.jaw_restrained"),
     _original(container_traps.NeedleParalysis, ContentDefinitionKind.CONDITION, "condition.environment.needle_paralysis"),
     _original(conditions.Coughing, ContentDefinitionKind.CONDITION, "condition.environment.coughing"),
@@ -503,6 +506,7 @@ _GRANTED_ACTION_TYPES_BY_CONDITION: Mapping[
     monster_traits.RampageAvailable: (monster_traits.NaturalAttack,),
     conjuration.WebRestrained: (conjuration.EscapeWebAction,),
     jaws.JawRestrained: (jaws.ForceJawOpen, jaws.SlipFreeOfJaw),
+    chains.ChainBound: (chains.ForceChains, chains.SlipChains),
     transmutation.ExpeditiousRetreatEffect: (transmutation.BonusDash,),
 })
 

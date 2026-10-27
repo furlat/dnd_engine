@@ -154,3 +154,83 @@ def place_spiral_stairs(position: tuple[int, int], *, authored_id: str,
     if connector is None:
         raise ValueError("Spiral stair registration was canceled")
     return connector
+
+
+def place_river_arch(position: tuple[int, int], *,
+                     orientation: CardinalDirection = CardinalDirection.EAST) -> WorldItem:
+    """Two actual stone piers flank two swimming receivers; source shift is baked."""
+    grid = get_map()
+    origin = grid.get_tile(*position)
+    if origin is None:
+        raise ValueError("River arch requires its two water receivers")
+    for y in (-1, 2):
+        _floor(_offset(position, (0, y), orientation), origin.height)
+    for y in (0, 1):
+        tile = grid.get_tile(*_offset(position, (0, y), orientation))
+        if tile is None or tile.height != origin.height or tile.get_movement_cost(MovementMode.SWIMMING) <= 0:
+            raise ValueError("River arch opening requires coplanar swimming receivers")
+    item = build_passive_architecture("triskelion.river110.arch")
+    return _place(((item, position, origin.height, None),), orientation)[0]
+
+def place_timber_stairs(position: tuple[int, int], *, authored_id: str,
+                        orientation: CardinalDirection = CardinalDirection.EAST) -> WorldItem:
+    """One 2×3 H0/H2 flight, two lanes, 25-foot whole-flight transfers.
+
+    Its twelve fractional risers stay in the artwork; the occupied flight has no
+    intermediate stop. Source 15ft run/10ft rise plus landing transfers rounds up
+    to 25ft at the engine's 5ft movement granularity.
+    """
+    grid = get_map()
+    tile = grid.get_tile(*position)
+    if tile is None:
+        raise ValueError("Stairs require a lower receiver")
+    height = tile.height
+    cells = tuple(_offset(position, (x, y), orientation) for x in range(2) for y in range(3))
+    for cell in cells:
+        _floor(cell, height)
+        if grid.get_entities_at(cell) or any(grid.get_tile(*cell).get_center_object_bands()):
+            raise ValueError("Stair flight receivers must be clear")
+    endpoints = tuple((_offset(position, (lane, 3), orientation),
+                       _offset(position, (lane, -1), orientation)) for lane in range(2))
+    for lower, upper in endpoints:
+        _floor(lower, height)
+        _floor(upper, height + 2)
+    body = build_passive_architecture("triskelion.auction114.flight")
+    token = None
+    try:
+        token = grid.prepare_object_placement(body.uuid, position, base_height_steps=height, orientation=orientation)
+        if token is None:
+            raise ValueError("Stair flight placement refused")
+        definitions = tuple(TraversalConnectorDefinition(authored_id=f"{authored_id}.lane{lane}",
+            kind=TraversalConnectorKind.VERTICAL_STAIRS, presentation_key="triskelion.auction114.flight",
+            endpoint_positions=ends, flight_run_cells=3, owner_uuid=body.uuid,
+            movement_cost_feet=25, bidirectional=True, enabled=True,
+            provocation_policy=ConnectorProvocationPolicy.PROVOKES_SOURCE_EXIT)
+            for lane, ends in enumerate(endpoints))
+        grid.commit_object_sections((token,), connector_definitions=definitions,
+            clear_receivers=tuple((*cell, height) for cell in cells))
+    except BaseException:
+        if grid.get_object_placement(body.uuid) is None:
+            if token is not None:
+                grid.cancel_object_placement(token, "Stair flight rejected")
+            if not body.retire():
+                raise RuntimeError("Rejected stair flight could not retire")
+        raise
+    return body
+
+
+def place_waterfall_ribbon(lower_receiver: tuple[int, int], *,
+                           toward_lip: CardinalDirection = CardinalDirection.EAST) -> WorldItem:
+    """The finite H-3→H0 curtain on an existing lower receiver and adjacent lip.
+
+    The source origin is its top lip: align source H0 to placement.top_height_steps,
+    once. The three-step visual body supplies no floor, obstruction or falling rule.
+    """
+    grid = get_map()
+    lower = grid.get_tile(*lower_receiver)
+    dx, dy = CARDINAL_DELTAS[toward_lip]
+    lip = grid.get_tile(lower_receiver[0] + dx, lower_receiver[1] + dy)
+    if lower is None or lip is None or lip.height != lower.height + 3:
+        raise ValueError("Waterfall ribbon requires the existing H-3 receiver and H0 lip")
+    body = build_passive_architecture("triskelion.waterfall311.ribbon")
+    return _place(((body, lower_receiver, lower.height, None),), toward_lip)[0]

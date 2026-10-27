@@ -22,12 +22,12 @@ from dnd.core.events import (
 )
 from dnd.core.gridmap import get_map
 from dnd.core.traversal_connectors import (
-    TraversalConnector,
     TraversalConnectorDefinition,
 )
 from dnd.core.values import ModifiableValue
 from dnd.core.world_edges import ElevationSurfaceKind, SlopeAxis
 from dnd.spatial.area_conditions import SpatialCondition
+from dnd.types.event_facts import project_world_connector
 from dnd.types.materials import Material, TileSurface
 from dnd.types.spatial_effects import SpatialEffectAnchorKind
 from dnd.types.world import CardinalDirection
@@ -112,28 +112,6 @@ def project_world_object(
         item=item.to_item_presentation_state(),
         contained_items=contained_items,
         container_states=item.snapshot_container_states()[1:],
-    )
-
-
-def project_world_connector(
-    connector: TraversalConnector,
-) -> WorldConnectorState:
-    """Project one live connector without runtime integrity derivations."""
-    start, end = connector.endpoints
-    return WorldConnectorState(
-        connector_uuid=connector.uuid,
-        authored_id=connector.authored_id,
-        kind=connector.kind,
-        presentation_key=connector.presentation_key,
-        endpoints=(start.position, end.position),
-        support_tile_uuids=(start.support_tile_uuid, end.support_tile_uuid),
-        endpoint_elevations_feet=(start.elevation_feet, end.elevation_feet),
-        movement_cost_feet=connector.movement_cost_feet,
-        action_cost_type=connector.action_cost_type,
-        action_cost_amount=connector.action_cost_amount,
-        bidirectional=connector.bidirectional,
-        enabled=connector.enabled,
-        provocation_policy=connector.provocation_policy,
     )
 
 

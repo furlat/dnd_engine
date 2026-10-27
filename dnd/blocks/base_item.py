@@ -1422,6 +1422,14 @@ class UsableItem(BaseItem):
     Charges use `-1` for unlimited and `0` for depleted.
     """
 
+    world_placement_spec: WorldPlacementSpec | None = Field(default=None, frozen=True)
+
+    def get_world_placement_spec(self) -> WorldPlacementSpec:
+        if self.world_placement_spec is None or (self.integrity is ItemIntegrity.DESTROYED
+                and self.destruction_profile is not None):
+            return super().get_world_placement_spec()
+        return self.world_placement_spec.model_copy(update={"removed_local_bands": self.removed_local_bands})
+
     is_usable: bool = Field(default=True, description="Whether this item exposes use actions.")
     charges: int = Field(default=-1, description="Number of uses remaining (-1 = unlimited, 0 = depleted)")
     max_charges: int = Field(default=-1, description="Maximum charges (-1 = unlimited)")

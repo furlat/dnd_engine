@@ -713,6 +713,7 @@ def test_every_authored_world_starts_with_one_exact_cold_fact(
     }
     assert tuple(WorldConnectorState.model_fields) == (
         "connector_uuid",
+        "frame_uuid",
         "authored_id",
         "kind",
         "presentation_key",

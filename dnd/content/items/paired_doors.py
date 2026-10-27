@@ -3,11 +3,12 @@
 from uuid import UUID, uuid4
 
 from dnd.content.items.environment_item_builders import build_authored_door
+from dnd.content.items.passive_architecture_builders import build_passive_architecture
 from dnd.core.gridmap import get_map
 from dnd.core.item_types import DoorSwing
 from dnd.items.environment import DirectionalDoor
 from dnd.items.visual_variants import ItemVisualVariantParameters
-from dnd.types.world import CardinalDirection
+from dnd.types.world import CardinalDirection, MovementMode
 
 
 def place_door91(
@@ -15,12 +16,14 @@ def place_door91(
     source_entity_uuid: UUID | None = None, is_open: bool = False,
     swing: DoorSwing = DoorSwing.OUTWARD,
 ) -> tuple[DirectionalDoor, DirectionalDoor]:
-    """Place two adjacent one-cell doors; all placement admission precedes mutation.
+    """Place two ordinary leaves and their independent fixed complementary masonry.
 
     The second anchor is one cell counterclockwise along the opening. Both
     leaves retain ordinary wood defenses, separate health and clear remnants.
     Left/right selectors reserve the chosen appearances; artwork pose
-    qualification remains separate from these native boundary facts.
+    qualification remains separate from these native boundary facts. One four-cell
+    frame owner supplies the two solid outer piers and clear central opening; it
+    is not owned by either leaf and survives their opening/destruction/retirement.
     """
     dx, dy = {CardinalDirection.EAST: (1, 0), CardinalDirection.NORTH: (0, 1),
         CardinalDirection.WEST: (-1, 0), CardinalDirection.SOUTH: (0, -1)}[direction]
@@ -29,7 +32,17 @@ def place_door91(
     if any(grid.get_tile(x, y) is None or grid.get_tile(x + dx, y + dy) is None
             for x, y in anchors):
         raise ValueError('Door91 requires existing support on both sides of each leaf')
+    frame_cells = tuple((position[0] - dy * offset, position[1] + dx * offset) for offset in (-1, 0, 1, 2))
+    height = grid.get_tile(*position).height
+    receiving = set(frame_cells) | {(x + dx, y + dy) for x, y in anchors}
+    if any((tile := grid.get_tile(*cell)) is None or tile.height != height
+            or tile.get_movement_cost(MovementMode.WALKING) <= 0 for cell in receiving):
+        raise ValueError('Door91 fixed masonry requires coplanar walking receivers')
+    pier_cells = (frame_cells[0], frame_cells[-1])
+    if any(grid.get_entities_at(cell) or any(grid.get_tile(*cell).get_center_object_bands()) for cell in pier_cells):
+        raise ValueError('Door91 outer masonry receivers must be clear')
     owner = source_entity_uuid or uuid4()
+    frame = build_passive_architecture('triskelion.door91.frame', source_entity_uuid=owner)
     leaves = tuple(build_authored_door('environment.door.indoor_door_elegant',
         source_entity_uuid=owner, is_open=is_open, swing=swing,
         variant=ItemVisualVariantParameters(visual_variant_id=variant))
@@ -39,25 +52,33 @@ def place_door91(
     second.paired_door_uuid = first.uuid
     prepared = []
     try:
+        frame_token = grid.prepare_object_placement(frame.uuid, position, orientation=direction)
+        if frame_token is None:
+            raise ValueError('Door91 masonry placement was rejected')
+        prepared.append(frame_token)
         for leaf, anchor in zip(leaves, anchors, strict=True):
             token = grid.prepare_object_placement(leaf.uuid, anchor, boundary_direction=direction)
             if token is None:
                 raise ValueError('Door91 leaf placement was rejected')
             prepared.append(token)
-        if not all(grid.validate_prepared_object_placement(token) for token in prepared):
-            raise ValueError('Door91 placement changed during admission')
+        if any((tile := grid.get_tile(*cell)) is None or tile.height != height
+                or tile.get_movement_cost(MovementMode.WALKING) <= 0 for cell in receiving):
+            raise ValueError('Door91 receiving floors changed during admission')
+        placements = grid.commit_object_sections(tuple(prepared), publish=False,
+            clear_receivers=tuple((*cell, height) for cell in pier_cells))
     except Exception:
+        if grid.get_object_placement(frame.uuid) is not None:
+            raise
         for token in prepared:
             grid.cancel_object_placement(token, 'Door91 pair admission failed')
-        retired = tuple(leaf.retire() for leaf in leaves)
+        retired = tuple(item.retire() for item in (frame, *leaves))
         if not all(retired):
             raise RuntimeError('Rejected Door91 leaves could not be retired')
         raise
     # The existing finite-section commit installs every admitted boundary before
     # any completion is published. No rollback or temporary placed leaf is used.
     admitted = tuple(prepared)
-    placements = grid.commit_object_sections(admitted, publish=False)
-    for leaf, placement in zip(leaves, placements, strict=True):
-        leaf.synchronize_floor_placement(placement)
+    for item, placement in zip((frame, *leaves), placements, strict=True):
+        item.synchronize_floor_placement(placement)
     grid.publish_object_sections(admitted)
     return first, second

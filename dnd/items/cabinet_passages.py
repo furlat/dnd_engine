@@ -24,7 +24,11 @@ class CabinetPassage(BaseCondition):
     requires_intact_item: bool = False
     duration: Duration = Field(default_factory=lambda: Duration(duration=None, duration_type=DurationType.PERMANENT))
     back_uuid: UUID
-    actuator_uuids: tuple[UUID, UUID]
+    actuator_uuids: tuple[UUID, ...]
+    front_required: bool = False
+    closed_look: str = "white_mermaid"
+    passage_look: str = "white_mermaid_secret_open"
+    removed_look: str | None = None
     _retirements: list[PreparedItemRetirement] = PrivateAttr(default_factory=list)
 
     def _body(self) -> StorageChest | None:
@@ -35,11 +39,18 @@ class CabinetPassage(BaseCondition):
         back = BaseBlock.get(self.back_uuid)
         return back if isinstance(back, DirectionalDoor) else None
 
+    def _back_removed(self, body: StorageChest, back: DirectionalDoor | None) -> bool:
+        return (back is None or not back.is_active
+            or (get_map().get_object_placement(body.uuid) is not None
+                and get_map().get_object_placement(back.uuid) is None))
+
     def snapshot_item_visual_variant(self) -> str | None:
         body, back = self._body(), self._back()
         if body is None or not body.is_active:
             return None
-        return "white_mermaid_secret_open" if back is None or not back.is_active or back.is_open else "white_mermaid"
+        if self._back_removed(body, back):
+            return self.removed_look or self.passage_look
+        return self.passage_look if back.is_open else self.closed_look
 
     def _apply(self, event: Event):
         body, back = self._body(), self._back()
@@ -64,10 +75,13 @@ class CabinetPassage(BaseCondition):
         return event
 
     def _synchronize(self, event: Event) -> None:
+        # Component retirement is already committing the whole body removal.
+        if any(token.committed for token in self._retirements):
+            return
         body, back = self._body(), self._back()
         if body is None or not body.is_active:
             return
-        opened = back is None or not back.is_active or back.is_open
+        opened = (not self.front_required or body.is_open) and (self._back_removed(body, back) or back.is_open)
         previous = body.to_item_presentation_state()
         removed = ((0, 0, 0),) if opened else ()
         physical_change = (body.blocks_movement == opened or body.blocks_optics_field == opened
@@ -78,6 +92,21 @@ class CabinetPassage(BaseCondition):
             ContactPassage.HAND_AND_LIGHT_WEAPONS if body.is_open else ContactPassage.BLOCKED)
         if physical_change and get_map().get_object_placement(body.uuid) is not None:
             get_map().refresh_object_state(previous, body.to_item_presentation_state(), parent_event=event.uuid)
+
+    def owner_open_error(self, opened: bool) -> str | None:
+        if not self.front_required:
+            return None
+        body, back = self._body(), self._back()
+        grid = get_map()
+        if not opened and body is not None and body.position is not None and grid.get_entities_at(body.position):
+            return "Wardrobe passage is occupied"
+        if not opened and back is not None and not back.closure_is_clear():
+            return "Wardrobe passage is occupied"
+        return None
+
+    def on_owner_open_changed(self, event: Event) -> None:
+        if self.front_required:
+            self._synchronize(event)
 
     def on_owner_placement_committed(self, event: Event) -> None:
         body, back = self._body(), self._back()

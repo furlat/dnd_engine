@@ -422,7 +422,7 @@ def build_authored_door(item_id: str, *, swing: DoorSwing = DoorSwing.OUTWARD,
         visual_item_name=profile.name if selected.display_name else None, visual_variant_id=selected.visual_variant_id,
         face_appearances=selected.face_appearances,
         swing=swing, is_open=is_open, vertical_extent_steps=profile.vertical_extent_steps,
-        blocked_channels=profile.closed_channels, is_targetable=True,
+        blocked_channels=profile.closed_channels, closed_contact_passage=profile.contact_passage, is_targetable=True,
         destruction_profile=ItemDestructionProfile(
             name=f"Broken {profile.name}", outcome=destruction_outcome, placement_spec=WorldPlacementSpec(
                 kind=WorldPlacementKind.BOUNDARY, occupies_bands=True,

@@ -508,8 +508,8 @@ def _retained_body(event: Event, controls: bool | None, *, omit_sensory_payload:
         case WorldInitializedEvent() | WorldModifiedEvent() | TileElevationChangeEvent() | SpatialEffectChangeEvent() | SpatialEffectInteractionEvent() | SpatialChangeEvent() | MechanismInstallEvent():
             copied = event.model_copy(update=common)
         case TraversalConnectorChangeEvent():
-            # The connector's cold rows are its world fact's (WorldModifiedEvent); the live connectors stay native.
-            copied = event.model_copy(update={**common, "old_connector": None, "new_connector": None})
+            # Frozen connector values also cover direct composers and native lifetime changes.
+            copied = event.model_copy(update=common)
         case ActionEvent() if type(event) is ActionEvent:
             copied = event.model_copy(update=common)
         case EquipmentEvent() | ItemResourceChangeEvent() | ItemHoldingsReleasedEvent():

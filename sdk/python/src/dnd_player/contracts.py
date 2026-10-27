@@ -1449,7 +1449,7 @@ class PreviewRequest(TypedDict):
 
 class ProtocolIdentity(TypedDict):
     protocol_version: NotRequired[Literal[1]]
-    player_schema_version: NotRequired[Literal[22]]
+    player_schema_version: NotRequired[Literal[23]]
     schema_digest: str
 
 
@@ -2091,6 +2091,7 @@ type EndpointElevationsfoot = int
 
 class WorldConnectorState(TypedDict):
     connector_uuid: str
+    frame_uuid: NotRequired[str | None]
     authored_id: str
     kind: TraversalConnectorKind
     presentation_key: str
@@ -2425,6 +2426,7 @@ class ConditionState(TypedDict):
         ]
         | None
     ]
+    fixture_uuid: NotRequired[str | None]
     concentration_slots: NotRequired[list[ItemConcentrationSlot]]
 
 

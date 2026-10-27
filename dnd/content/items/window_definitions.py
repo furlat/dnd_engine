@@ -6,6 +6,7 @@ from typing import Mapping
 
 from dnd.content.items.authored_item_definitions import AuthoredItemDefinition
 from dnd.core.creature_types import Size
+from dnd.types.physical_access import ContactPassage
 from dnd.types.materials import Material
 from dnd.types.world import WorldEdgeChannel
 
@@ -25,6 +26,8 @@ class WindowDefinition:
     height_steps: int = 2
     wall_armor_class: int | None = None
     insert_armor_class: int | None = None
+    hinged: bool = False
+    insert_contact: ContactPassage = ContactPassage.BLOCKED
     wall_visual_variants: tuple[str, ...] = ()
     insert_visual_variants: tuple[str, ...] = ()
 
@@ -48,7 +51,28 @@ def _grilled_window(code: str, *, material: Material = Material.STONE, maximum_s
     )
 
 
+def _triskelion_window(number: int, *, hinged: bool = False, retained: bool = False) -> WindowDefinition:
+    return WindowDefinition(
+        wall=AuthoredItemDefinition(item_id=f"environment.window.triskelion_{number}.wall",
+            name=f"Window {number} frame", description="Retained masonry, outer frame and sill.",
+            tags=("environment", "window_frame")),
+        insert=AuthoredItemDefinition(item_id=f"environment.window.triskelion_{number}.insert",
+            name=f"Window {number} {'retained bars' if retained else 'glazed sash'}",
+            description=("Broken panes with retained bars; damaging this insert removes the remaining obstruction."
+                if retained else "An inward-opening glazed sash with one ordinary Open/Close state."),
+            tags=("environment", "window_insert")),
+        maximum_size=Size.SMALL, hinged=hinged,
+        insert_material=Material.METAL if number == 103 else Material.WOOD if retained else Material.GLASS,
+        insert_hit_points=10 if retained else 12,
+        insert_contact=ContactPassage.HAND_AND_LIGHT_WEAPONS if retained else ContactPassage.BLOCKED,
+        insert_blocked_channels=(WorldEdgeChannel.MOVEMENT,) if retained else
+            (WorldEdgeChannel.MOVEMENT, WorldEdgeChannel.PROPAGATION))
+
+
 WINDOW_DEFINITIONS: Mapping[str, WindowDefinition] = MappingProxyType({
+    "environment.window.triskelion_98": _triskelion_window(98, hinged=True),
+    "environment.window.triskelion_101": _triskelion_window(101, retained=True),
+    "environment.window.triskelion_103": _triskelion_window(103, retained=True),
     # Source Window97 has a 0.53-cell opening after the full insert breaks. SMALL
     # is the existing coarse aperture rule, not a certified fit to the artwork.
     # Glass and the three internal bars are one damage target; the outer oak

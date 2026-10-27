@@ -9,7 +9,7 @@ from dnd.types.materials import TileSurface
 from dnd.types.world import LightLevel
 from dnd.types.residues import TileResidueState
 from dnd.core.world_edges import ElevationSurfaceKind, SlopeAxis
-from dnd.core.traversal_connectors import ConnectorActionCostType, ConnectorProvocationPolicy, TraversalConnectorKind
+from dnd.core.traversal_connectors import ConnectorActionCostType, ConnectorProvocationPolicy, TraversalConnectorKind, TraversalConnector
 
 
 class EventType(str, Enum):
@@ -304,6 +304,7 @@ class WorldConnectorState(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     connector_uuid: UUID
+    frame_uuid: Optional[UUID] = Field(default=None, exclude_if=lambda value: value is None)
     authored_id: str
     kind: TraversalConnectorKind
     presentation_key: str
@@ -316,6 +317,29 @@ class WorldConnectorState(BaseModel):
     bidirectional: bool
     enabled: bool
     provocation_policy: ConnectorProvocationPolicy
+
+
+def project_world_connector(
+    connector: TraversalConnector,
+) -> WorldConnectorState:
+    """Project one live connector without runtime integrity derivations."""
+    start, end = connector.endpoints
+    return WorldConnectorState(
+        connector_uuid=connector.uuid,
+        frame_uuid=connector.aperture.frame_uuid if connector.aperture is not None else None,
+        authored_id=connector.authored_id,
+        kind=connector.kind,
+        presentation_key=connector.presentation_key,
+        endpoints=(start.position, end.position),
+        support_tile_uuids=(start.support_tile_uuid, end.support_tile_uuid),
+        endpoint_elevations_feet=(start.elevation_feet, end.elevation_feet),
+        movement_cost_feet=connector.movement_cost_feet,
+        action_cost_type=connector.action_cost_type,
+        action_cost_amount=connector.action_cost_amount,
+        bidirectional=connector.bidirectional,
+        enabled=connector.enabled,
+        provocation_policy=connector.provocation_policy,
+    )
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

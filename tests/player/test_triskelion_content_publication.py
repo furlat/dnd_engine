@@ -15,11 +15,16 @@ from dnd.content.glass import install_glass_break, place_glass_shards
 from dnd.actions_functional import execute_available_action, execute_use_action
 from dnd.content.items.authored_item_builders import build_authored_item
 from dnd.content.items.barred_doors import place_barred_door
-from dnd.content.items.cabinet_builders import place_cabinet_passage
+from dnd.content.items.cabinet_builders import place_cabinet_passage, place_wardrobe_passage
 from dnd.content.items.cresset_builders import place_cresset
+from dnd.content.items.chain_builders import place_wall_chains
+from dnd.conditions import Blinded, Incapacitated
 from dnd.content.items.environment_item_builders import build_directional_wall
 from dnd.content.items.paired_doors import place_door91
 from dnd.content.items.window_builders import place_window
+from dnd.content.items.static_architecture import place_timber_stairs
+from dnd.content.triskelion_terrain import river_surface
+from dnd.actions import TraverseConnector
 from dnd.content.items.world_prop_builders import build_broken_chair, build_world_prop
 from dnd.content.items.triskelion_supplies import build_glass_canister
 from dnd.content.items.environment_item_builders import build_storage_chest
@@ -46,6 +51,7 @@ from server.game_log_writer import close_game_log
 from server.protocol import ChoicesRequest, CommandRequest, ExecuteSelectionIntent, InitializationResponse, PlayerOperation
 from server.recording import close_recording, commit_records, open_recording, read_record, stage_record
 from server.worker_protocol import Advance, Choices, Command, Start
+from tests.engine.test_cabinet_passages import discover
 from tests.player.test_compact_choices import rows
 from tests.player.test_game_replay import STATE, fold_delivered, state_values
 from tests.player.test_surface_appearances import write_surface
@@ -354,7 +360,7 @@ def test_appearance_pair_glass_and_rubble_publish_and_replay(seats):
     wall = build_directional_wall(variant=ItemVisualVariantParameters(face_appearances=(east, west)))
     wall.place_on_grid((11, 12), boundary_direction=CardinalDirection.EAST)
     first, second = place_door91((12, 12), CardinalDirection.EAST)
-    window = place_window('environment.window.triskelion_97', (13, 11), CardinalDirection.EAST)
+    window = place_window('environment.window.triskelion_97', (14, 12), CardinalDirection.EAST)
     fireplace = build_world_prop('environment.furniture.fireplace',
         variant=ItemVisualVariantParameters(visual_variant_id='grand'))
     fireplace.place_on_grid((10, 14))
@@ -366,6 +372,7 @@ def test_appearance_pair_glass_and_rubble_publish_and_replay(seats):
     party_packets = [packet for packet in packets if packet['cursor']['audience_id'] == party_id]
     assert west.appearance.appearance_key not in json.dumps(party_packets)
     assert first.uuid in state.objects and second.uuid in state.objects
+    masonry = next(row for row in state.objects.values() if row.item.item_id == 'triskelion.door91.frame')
     # Discover and submit exactly the same single-leaf Open action as a client.
     reply, records, response = worker.dispatch(runtime, Choices(seat_id='party', request=ChoicesRequest(
         actor_uuid=actor.uuid, state_revision=runtime.publications['party'].state_revision,
@@ -394,6 +401,11 @@ def test_appearance_pair_glass_and_rubble_publish_and_replay(seats):
     assert rubble.item.integrity is ItemIntegrity.DESTROYED
     assert rubble.placement.top_height_steps - rubble.placement.base_height_steps == 2
     assert not rubble.placement.occupies_bands
+    start = EventQueue.event_cursor()
+    first.destroy()
+    second.retire()
+    settle(seats, start)
+    assert external['party'].objects[masonry.item.item_uuid].placement == masonry.placement
 
 
 def test_cabinet_discovery_and_cresset_light_removal_publish_and_replay(seats):
@@ -427,6 +439,14 @@ def test_cabinet_discovery_and_cresset_light_removal_publish_and_replay(seats):
     assert result is not None and not result.canceled
     settle(seats, start)
     assert external['party'].objects[cabinet.body.uuid].item.visual_variant_id == 'white_mermaid_secret_open'
+    start = EventQueue.event_cursor()
+    cabinet.back.destroy()
+    settle(seats, start)
+    assert external['party'].objects[cabinet.body.uuid].item.visual_variant_id == 'white_mermaid_secret_removed'
+    start = EventQueue.event_cursor()
+    assert cabinet.back.retire()
+    settle(seats, start)
+    assert external['party'].objects[cabinet.body.uuid].item.visual_variant_id == 'white_mermaid_secret_removed'
     for action, expected_variant in (('Light Wall Torch', 'holding_lit'), ('Take Torch', 'empty')):
         start = EventQueue.event_cursor()
         result = execute_use_action(actor, mounted.torch.uuid, action)
@@ -440,3 +460,128 @@ def test_cabinet_discovery_and_cresset_light_removal_publish_and_replay(seats):
     settle(seats, start)
     assert external['party'].objects[cabinet.body.uuid].item.integrity is ItemIntegrity.DESTROYED
     assert external['party'].objects[mounted.holder.uuid].item.integrity is ItemIntegrity.DESTROYED
+
+
+def chain_command(context, actor, prefix, number, target_uuid=None):
+    runtime = context[0]
+    reply, records, response = worker.dispatch(runtime, Choices(seat_id='party', request=ChoicesRequest(
+        actor_uuid=actor.uuid, state_revision=runtime.publications['party'].state_revision,
+        force_attack=False, correlation_id=uuid4())))
+    assert reply.rejection is None and not records
+    discovered = response.choices
+    action = next(row for row in rows(discovered) if row.template_name.startswith(prefix))
+    options = discovered.target_sets[action.target_set]
+    target = next(row for row in options if target_uuid is None
+        or discovered.subjects[row.subject].uuid == target_uuid)
+    reply, records, _ = worker.dispatch(runtime, Command(seat_id='party', request=CommandRequest(
+        command_number=number, actor_uuid=actor.uuid, state_revision=runtime.publications['party'].state_revision,
+        intent=ExecuteSelectionIntent(discovery_generation=discovered.discovery_generation,
+            selection=ActionSelection(action_index=action.discovery_index, target_indices=(target.index,))))))
+    assert reply.rejection is None and records
+    delivered(context, records)
+
+
+def test_chain_commands_attachment_privacy_reacquisition_and_replay(seats):
+    runtime, external, _, _ = seats
+    actor = runtime.session.game.entities[runtime.publications['party'].boundary.input_actor_uuid]
+    other = next(entity for entity in runtime.session.game.entities.values() if entity.uuid != actor.uuid)
+    start = EventQueue.event_cursor()
+    other.move((13, 12))
+    wall = build_authored_item('environment.wall.fantasy_f8', actor.uuid,
+        variant=ItemVisualVariantParameters(face_appearances=(FaceAppearance(face=CardinalDirection.EAST,
+            appearance=SurfaceAppearance(appearance_key='triskelion.wall_lining.painted_red_wood_panelling')),)))
+    wall.place_on_grid((12, 12), boundary_direction=CardinalDirection.EAST)
+    fixture = place_wall_chains(wall.uuid)
+    # Put the acting player beside the receiver, on its open side of the wall.
+    actor.move((13, 11))
+    incap = Incapacitated(source_entity_uuid=actor.uuid, target_entity_uuid=other.uuid)
+    other.add_condition(incap)
+    settle(seats, start)
+    chain_command(seats, actor, 'Bind with chains', 1, other.uuid)
+    def attachment(seat, entity):
+        return next(row for row in external[seat].actors[entity.uuid].conditions
+            if row.name == 'Bound by wall chains')
+    assert attachment('party', other).state.fixture_uuid == fixture.uuid
+    # The controlled prisoner stays known while blind; its hidden anchor is cleared.
+    start = EventQueue.event_cursor()
+    blind = Blinded(source_entity_uuid=actor.uuid, target_entity_uuid=other.uuid)
+    other.add_condition(blind)
+    settle(seats, start)
+    assert attachment('opponent', other).state.fixture_uuid is None
+    start = EventQueue.event_cursor()
+    other.remove_condition_by_uuid(blind.uuid)
+    settle(seats, start)
+    assert attachment('opponent', other).state.fixture_uuid == fixture.uuid
+    start = EventQueue.event_cursor()
+    actor.action_economy.reset_all_costs()
+    settle(seats, start)
+    chain_command(seats, actor, 'Release chains', 2)
+    assert not any(row.name == 'Bound by wall chains' for row in external['party'].actors[other.uuid].conditions)
+    assert external['party'].objects[fixture.uuid].item.visual_variant_id == 'human_matching_idle'
+    # Bind the controlled player, then escape through its actual client command.
+    start = EventQueue.event_cursor()
+    other.remove_condition_by_uuid(incap.uuid)
+    other.move((13, 11))
+    actor.move((13, 12))
+    actor.action_economy.reset_all_costs()
+    other.action_economy.reset_all_costs()
+    other.update_entity_senses()
+    action = next(row for row in other.get_available_actions().all_actions
+        if row.template_name.startswith('Bind with chains'))
+    option = next(row for row in action.valid_targets if row.target_uuid == actor.uuid)
+    with fixed_dice_faces(1, 20):
+        result = execute_available_action(other, action, option)
+    assert result is not None and not result.canceled
+    settle(seats, start)
+    with fixed_dice_faces(20):
+        chain_command(seats, actor, 'Force chains', 3)
+    assert not any(row.name == 'Bound by wall chains' for row in external['party'].actors[actor.uuid].conditions)
+
+
+def test_extra_assembly_push_reaches_worker_spool_and_cold_replay(seats):
+    runtime, external, _, _ = seats
+    actor = runtime.session.game.entities[runtime.publications['party'].boundary.input_actor_uuid]
+    start = EventQueue.event_cursor()
+    window = place_window('environment.window.triskelion_98', (13, 12), CardinalDirection.EAST)
+    wardrobe = place_wardrobe_passage((14, 14), discovery_dc=20)
+    river_surface((11, 14))
+    for x in (16, 17):
+        get_map().set_tile(x, 9, height=2)
+    stairs = place_timber_stairs((16, 10), authored_id='connector.publication.flight')
+    actor.move((13, 12))
+    settle(seats, start)
+    secret = next(row for row in get_map().get_all_connectors()
+        if row.aperture is not None and row.aperture.frame_uuid == wardrobe.back.uuid)
+    assert secret.uuid not in external['party'].connectors
+    # A hidden route's state changes must not disclose even a removal UUID.
+    start = EventQueue.event_cursor()
+    get_map().set_connector_enabled(secret.uuid, False)
+    get_map().set_connector_enabled(secret.uuid, True)
+    packet_start = len(seats[3])
+    settle(seats, start)
+    assert str(secret.uuid) not in json.dumps(seats[3][packet_start:])
+    chain_command(seats, actor, 'Open Door', 1)
+    assert external['party'].objects[window.insert.uuid].item.is_open
+    start = EventQueue.event_cursor()
+    actor.move((14, 13))
+    actor.update_entity_senses()
+    result = execute_use_action(actor, wardrobe.body.uuid, 'Open Chest')
+    assert result is not None and not result.canceled
+    discover(actor)
+    actor.action_economy.reset_all_costs()
+    result = execute_use_action(actor, wardrobe.hook.uuid, 'Toggle Lever')
+    assert result is not None and not result.canceled
+    settle(seats, start)
+    assert external['party'].connectors[secret.uuid].frame_uuid == wardrobe.back.uuid
+    assert external['party'].objects[wardrobe.body.uuid].item.is_open
+    assert external['party'].objects[wardrobe.body.uuid].item.visual_variant_id == 'wardrobe116.back_open'
+    assert external['party'].tiles[11, 14].walking_cost == 0
+    start = EventQueue.event_cursor()
+    actor.move((16, 13))
+    actor.action_economy.reset_all_costs()
+    actor.update_entity_senses()
+    route, = TraverseConnector(source_entity_uuid=actor.uuid, template=True).discovery_forms(actor.action_scan(subjective=True))
+    result = route.apply()
+    assert result is not None and not result.canceled and actor.position == (16, 9)
+    settle(seats, start)
+    assert external['party'].objects[stairs.uuid].placement.top_height_steps == 2

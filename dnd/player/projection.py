@@ -46,7 +46,7 @@ from dnd.types.summoning import SummonDepartureCause
 from dnd.player.audience import (AudienceComposition, ComposedChange, PlayerAudience, apply_settlement, assign_control, depart_contact,
     resolve_audience)
 
-from dnd.player.actor_projection import fold_birth, fold_completed_actors
+from dnd.player.actor_projection import ended_lifetime, fold_birth, fold_completed_actors
 from dnd.player.bodies import (ActorChangeViews, View, body_digest, body_stampable, change_fact, change_rows,
     change_views, entering_body, shown_items)
 from dnd.types.actor_facts import (ActorFactChange, ActorState, ChangeRow, ConditionFact, ConditionMember, ConditionRow,
@@ -1339,7 +1339,23 @@ def _fold_version(session: "SessionProjection", folded: dict[UUID, AppliedWorldF
     return applied
 
 
-def _fold_actors(actors: dict[UUID, ActorState], names: dict[UUID, str],
+def _index_fixture_actors(index: dict[UUID, set[UUID]], identity: UUID,
+                          before: ActorState | None, after: ActorState | None) -> None:
+    """Reverse lookup for publication only; retained condition state owns each reference."""
+    old = {row.state.fixture_uuid for row in before.conditions
+        if row.state is not None and row.state.fixture_uuid is not None} if before is not None else set()
+    new = {row.state.fixture_uuid for row in after.conditions
+        if row.state is not None and row.state.fixture_uuid is not None} if after is not None else set()
+    for fixture in old - new:
+        members = index[fixture]
+        members.discard(identity)
+        if not members:
+            del index[fixture]
+    for fixture in new - old:
+        index.setdefault(fixture, set()).add(identity)
+
+
+def _fold_actors(actors: dict[UUID, ActorState], names: dict[UUID, str], fixture_actors: dict[UUID, set[UUID]],
                  folded: Mapping[UUID, AppliedWorldFact | None], event: Event,
                  changes: Mapping[UUID, ActorFactChange], condition: ConditionFact | None) -> BodiesStep:
     """The session actors' one writer: a completed version's birth, recorded actor change (E2's record, the
@@ -1352,13 +1368,23 @@ def _fold_actors(actors: dict[UUID, ActorState], names: dict[UUID, str],
         return NO_BODIES_STEP
     if (born := fold_birth(actors, event)) is not None:
         names[born] = actors[born].name
+        _index_fixture_actors(fixture_actors, born, None, actors[born])
+    ended = ended_lifetime(event)
+    ending = actors.get(ended) if ended is not None else None
     change = recorded_actor_change(changes, event)
     if change is None:
         fold_completed_actors(actors, event, None)
+        if ended is not None:
+            _index_fixture_actors(fixture_actors, ended, ending, None)
         return NO_BODIES_STEP
     rows = change_rows(change, actors, consumed=condition is not None and condition.consumed)
     before = {row.actor_uuid: actors[row.actor_uuid] for row in rows}
+    owner_before = actors.get(change.owner_uuid)
     written = fold_completed_actors(actors, event, change)
+    if change.owner_uuid is not None and (change.conditions_set or change.conditions_removed):
+        _index_fixture_actors(fixture_actors, change.owner_uuid, owner_before, actors.get(change.owner_uuid))
+    if ended is not None and (ended != change.owner_uuid or not (change.conditions_set or change.conditions_removed)):
+        _index_fixture_actors(fixture_actors, ended, ending, None)
     return BodiesStep(change_views(rows, before, {identity: actors[identity] for identity in before
                                                   if identity in actors}), written)
 
@@ -1371,7 +1397,8 @@ def _enter_body(walk: SeatWalk, group: WalkGroup, state: "ProjectionState", acto
     if actor is None:
         return
     record = entering_body(group.indexes[event.uuid], actor, state.audience, visual=visual,
-        birth=identity not in walk.known, sent=state.static_sent, pending=walk.pending, loadout_ids=loadout_ids)
+        birth=identity not in walk.known, sent=state.static_sent, pending=walk.pending, loadout_ids=loadout_ids,
+        senses=state.audience_composition.view)
     digest = body_digest(record) if body_stampable(record) else None
     walk.known.add(identity)
     walk.names[str(identity)] = actor.name
@@ -1425,9 +1452,18 @@ def _publish_world(walk: SeatWalk, group: WalkGroup, state: "ProjectionState", w
         walk.updates.append(update)
 
 
+def _changed_fixture_actors(index: Mapping[UUID, set[UUID]], change: ComposedChange,
+                            changed: set[UUID]) -> None:
+    if not index:
+        return
+    for fixture, (before, after) in change.objects.items():
+        if (before is not None and before.contact.visual) != (after is not None and after.contact.visual):
+            changed.update(index.get(fixture, ()))
+
+
 def _leave_event(walk: SeatWalk, group: WalkGroup, state: "ProjectionState", world: WorldFacts,
                  digests: TileDigests, actors: Mapping[UUID, ActorState], loadout_ids: dict[VisualLoadout, str],
-                 event: Event,
+                 fixture_actors: Mapping[UUID, set[UUID]], event: Event,
                  applied: AppliedWorldFact | None,
                  folded: Mapping[UUID, AppliedWorldFact | None], step: BodiesStep,
                  found: frozenset[UUID], learned: frozenset[UUID]) -> None:
@@ -1435,6 +1471,7 @@ def _leave_event(walk: SeatWalk, group: WalkGroup, state: "ProjectionState", wor
     applied; `step`: the actors' change and rows): its senses, the bodies entering its view, its world update, its
     node. `folded` holds what each version the group folded so far applied."""
     observer = state.audience
+    changed_attachments: set[UUID] = set()
     audience_fact = None
     granted: tuple[UUID, ...] = ()
     if walk.audiences is not None and (after := walk.audiences[event.uuid]) is not observer:
@@ -1457,6 +1494,7 @@ def _leave_event(walk: SeatWalk, group: WalkGroup, state: "ProjectionState", wor
         if removed and composition.view is not None:
             before = composition.view.visible
             change = apply_settlement(composition, observer, state.observer_uuid, (), removed=removed)
+            _changed_fixture_actors(fixture_actors, change, changed_attachments)
             assert composition.view is not None
             sensory = _settlement_fact(change, composition.view, state, walk.table, walk.pending)
             _publish_world(walk, group, state, world, digests, event, applied, folded, before,
@@ -1479,6 +1517,7 @@ def _leave_event(walk: SeatWalk, group: WalkGroup, state: "ProjectionState", wor
                 for identity in member.entity_contacts_changed)
                 if not observer.controls(identity) and (identity not in held or identity not in walk.known))
             change = apply_settlement(composition, observer, state.observer_uuid, settlement)
+            _changed_fixture_actors(fixture_actors, change, changed_attachments)
             view = composition.view
             if view is not None:
                 sensory_fact = _settlement_fact(change, view, state, walk.table, walk.pending)
@@ -1488,6 +1527,7 @@ def _leave_event(walk: SeatWalk, group: WalkGroup, state: "ProjectionState", wor
                         walk.unborn.add(identity)
                     elif contact is not None:
                         _enter_body(walk, group, state, actors, loadout_ids, event, identity, contact.visual)
+                        changed_attachments.discard(identity)
         _publish_world(walk, group, state, world, digests, event, applied, folded, before, settlement,
                        found=found, learned=learned)
     elif not event.canceled and learned:
@@ -1495,6 +1535,11 @@ def _leave_event(walk: SeatWalk, group: WalkGroup, state: "ProjectionState", wor
         view = state.audience_composition.view
         _publish_world(walk, group, state, world, digests, event, None, folded,
                        view.visible if view is not None else EMPTY_CELLS, found=found, learned=learned)
+    after_view = state.audience_composition.view
+    for identity in changed_attachments:
+        contact = after_view.entities.get(identity) if after_view is not None else None
+        if observer.controls(identity) or contact is not None and contact.visual:
+            _enter_body(walk, group, state, actors, loadout_ids, event, identity, True)
     for identity in observer.controlled:
         # A controlled body is always perceived: it enters once the session holds it.
         if (identity not in walk.known or identity in granted) and identity in actors:
@@ -1920,6 +1965,7 @@ class SessionProjection:
     # The digest of each tile's current value, filled by the publications, forgotten by `_fold_version`'s writes.
     tile_digests: TileDigests = field(default_factory=TileDigests)
     actors: dict[UUID, ActorState] = field(default_factory=dict)
+    fixture_actors: dict[UUID, set[UUID]] = field(default_factory=dict)
     # Every born actor's name, never popped: the names a seat's combat log may show (its bodies').
     names: dict[UUID, str] = field(default_factory=dict)
     # The content id of every visual loadout a body entered with, by value (a memo: each value digested once).
@@ -2144,11 +2190,11 @@ def begin_projections(session: SessionProjection, initializations: tuple[Interva
         due = steps.get(index, ())
         for seat, row in due:
             _enter_event(walks[seat], states[seat], session.world, row, _found(session, states[seat].audience))
-        step = _fold_actors(session.actors, session.names, folded, event, changes, condition)
+        step = _fold_actors(session.actors, session.names, session.fixture_actors, folded, event, changes, condition)
         applied = _fold_version(session, folded, event, condition)
         for seat, row in due:
             _leave_event(walks[seat], group, states[seat], session.world, session.tile_digests,
-                         session.actors, session.loadout_ids, row, applied, folded, step,
+                         session.actors, session.loadout_ids, session.fixture_actors, row, applied, folded, step,
                          _found(session, states[seat].audience), frozenset())
     return tuple(_emit_initialization(group, state, initialization, walk, world)
         for state, initialization, walk, world in zip(states, initializations, walks, worlds, strict=True))
@@ -2227,7 +2273,7 @@ def begin_current_projection(session: SessionProjection, generation: UUID, audie
             continue
         visual = audience.controls(identity) or view.entities[identity].visual
         body = entering_body(0, actor, audience, visual=visual, birth=True,
-            sent=state.static_sent, pending=pending, loadout_ids=session.loadout_ids)
+            sent=state.static_sent, pending=pending, loadout_ids=session.loadout_ids, senses=view)
         bodies.append(body)
         pending.actor_births.add(identity)
         pending.item_looks.update((row.item_uuid, row.look) for row in body.items if row.look is not None)
@@ -2310,12 +2356,12 @@ def project_lineages(session: SessionProjection, states: tuple[ProjectionState, 
         condition = walks[0].facts.get(event.uuid)
         for walk, state in zip(walks, states):
             _enter_event(walk, state, session.world, walk.events[position], _found(session, state.audience))
-        step = _fold_actors(session.actors, session.names, folded, event, walks[0].actor_fact_changes, condition)
+        step = _fold_actors(session.actors, session.names, session.fixture_actors, folded, event, walks[0].actor_fact_changes, condition)
         applied = _fold_version(session, folded, event, condition)
         taught = _fold_notices(session, lineages[0].notices.get(event.uuid))
         for walk, state in zip(walks, states):
             _leave_event(walk, group, state, session.world, session.tile_digests, session.actors,
-                         session.loadout_ids, walk.events[position], applied, folded, step,
+                         session.loadout_ids, session.fixture_actors, walk.events[position], applied, folded, step,
                          _found(session, state.audience), _learned(session, taught, state.audience))
     return tuple(_emit_lineage(group, state, lineage, walk, start_cursor)
         for state, lineage, walk, start_cursor in zip(states, lineages, walks, start_cursors))

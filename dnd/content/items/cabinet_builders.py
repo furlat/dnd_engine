@@ -1,13 +1,16 @@
 """The finite white-mermaid cabinet: chest, false back, hook, and jug."""
 
 from dataclasses import dataclass
+from uuid import uuid4
 
 from dnd.content.items.environment_item_builders import build_authored_door, build_control_lever
 from dnd.content.items.world_prop_builders import build_searchable_prop
 from dnd.core.concealment_types import ConcealedAspect
 from dnd.core.base_block import BaseBlock
 from dnd.core.gridmap import get_map
-from dnd.core.item_types import ItemLocation
+from dnd.core.item_types import DoorSwing, ItemLocation
+from dnd.core.creature_types import Size
+from dnd.core.traversal_connectors import ApertureTraversal, ConnectorProvocationPolicy, TraversalConnectorDefinition, TraversalConnectorKind
 from dnd.items.cabinet_passages import CabinetPassage
 from dnd.items.concealment import install_concealment
 from dnd.items.environment import DirectionalDoor
@@ -15,7 +18,7 @@ from dnd.items.environment_interactables import ControlLever, StorageChest
 from dnd.items.visual_variants import ItemVisualVariantParameters
 from dnd.types.controls import ControlLink
 from dnd.types.physical_access import ContactPassage
-from dnd.types.world import CardinalDirection
+from dnd.types.world import CardinalDirection, MovementMode, WorldEdgeChannel
 from dnd.types.world_placement import CARDINAL_DELTAS
 
 
@@ -66,7 +69,8 @@ def place_cabinet_passage(position: tuple[int, int], *,
         for actuator in (hook, jug):
             install_concealment(actuator, ConcealedAspect.PRESENCE, discovery_dc)
         composition = CabinetPassage(source_entity_uuid=body.uuid, target_entity_uuid=body.uuid,
-            back_uuid=back.uuid, actuator_uuids=(hook.uuid, jug.uuid))
+            back_uuid=back.uuid, actuator_uuids=(hook.uuid, jug.uuid),
+            removed_look="white_mermaid_secret_removed")
         applied = body.add_condition(composition)
         if applied is None or applied.canceled or not composition.applied:
             raise ValueError("Cabinet composition was refused")
@@ -91,3 +95,76 @@ def place_cabinet_passage(position: tuple[int, int], *,
     grid.publish_object_sections(tuple(prepared))
     body.publish_location_state(ItemLocation.FLOOR)
     return CabinetAssembly(body, back, hook, jug)
+
+
+@dataclass(frozen=True, slots=True)
+class WardrobeAssembly:
+    body: StorageChest
+    back: DirectionalDoor
+    hook: ControlLever
+
+
+def place_wardrobe_passage(position: tuple[int, int], *,
+                           back_direction: CardinalDirection = CardinalDirection.NORTH,
+                           discovery_dc: int = 13) -> WardrobeAssembly:
+    """Independent fronts and hidden back; both must open for a Small passage.
+
+    Source's .542-cell width admits the existing Small coarse aperture policy.
+    The .126H floor/.131H sill are a sub-step threshold on three H0 receivers,
+    not a raised playable floor. Full-scale source geometry retains those values.
+    """
+    grid = get_map()
+    dx, dy = CARDINAL_DELTAS[back_direction]
+    front, rear = (position[0] - dx, position[1] - dy), (position[0] + dx, position[1] + dy)
+    tile = grid.get_tile(*position)
+    if tile is None or any((other := grid.get_tile(*cell)) is None or other.height != tile.height
+            or other.get_movement_cost(MovementMode.WALKING) <= 0 or grid.get_entities_at(cell)
+            or any(other.get_center_object_bands()) for cell in (front, position, rear)):
+        raise ValueError("Wardrobe requires three clear coplanar walking receivers")
+    body = build_searchable_prop("environment.furniture.wardrobe", dc=discovery_dc)
+    body.visual_variant_id = "wardrobe116.back_closed"
+    body.blocks_optics_field = body.blocks_propagation_field = True
+    body.contact_passage = ContactPassage.BLOCKED
+    back = build_authored_door("environment.door.wardrobe116.back", source_entity_uuid=body.uuid, swing=DoorSwing.INWARD)
+    back.open_blocked_channels = (WorldEdgeChannel.MOVEMENT,)
+    back.closure_clearance_uuid = body.uuid
+    hook = build_control_lever(ControlLink(target_item_uuid=back.uuid, target_kind="door"))
+    hook.name, hook.visual_variant_id = "Wardrobe hook", "wardrobe116.hook"
+    hook.request_only = True
+    hook.requires_open_container_uuid = body.uuid
+    prepared = []
+    try:
+        install_concealment(back, ConcealedAspect.PRESENCE, discovery_dc)
+        install_concealment(hook, ConcealedAspect.PRESENCE, discovery_dc)
+        composition = CabinetPassage(source_entity_uuid=body.uuid, target_entity_uuid=body.uuid,
+            back_uuid=back.uuid, actuator_uuids=(hook.uuid,), front_required=True,
+            closed_look="wardrobe116.back_closed", passage_look="wardrobe116.back_open",
+            removed_look="wardrobe116.back_removed")
+        result = body.add_condition(composition)
+        if result is None or result.canceled or not composition.applied:
+            raise ValueError("Wardrobe assembly was refused")
+        for item, boundary in ((body, None), (back, back_direction), (hook, None)):
+            token = grid.prepare_object_placement(item.uuid, position, boundary_direction=boundary,
+                orientation=back_direction)
+            if token is None:
+                raise ValueError("Wardrobe placement was refused")
+            prepared.append(token)
+        definition = TraversalConnectorDefinition(authored_id=f"connector.wardrobe.{uuid4().hex}",
+            kind=TraversalConnectorKind.PASSAGE, presentation_key="triskelion.wardrobe116.passage",
+            endpoint_positions=(position, rear), movement_cost_feet=0,
+            aperture=ApertureTraversal(frame_uuid=back.uuid, maximum_size=Size.SMALL, requires_open=True),
+            enabled=True, bidirectional=True, provocation_policy=ConnectorProvocationPolicy.PROVOKES_SOURCE_EXIT)
+        grid.commit_object_sections(tuple(prepared), connector_definitions=(definition,),
+            clear_receivers=tuple((*cell, tile.height) for cell in (front, position, rear)))
+    except BaseException:
+        if grid.get_object_placement(body.uuid) is not None:
+            raise
+        for token in prepared:
+            grid.cancel_object_placement(token, "Wardrobe placement rejected")
+        for item in (body, back, hook):
+            if BaseBlock.get(item.uuid) is item and not item.retire():
+                raise RuntimeError("Rejected wardrobe component could not retire")
+        raise
+    for token in prepared:
+        token.obj.synchronize_floor_placement(token.placement)
+    return WardrobeAssembly(body, back, hook)

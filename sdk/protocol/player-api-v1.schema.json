@@ -4329,6 +4329,19 @@
           "default": null,
           "title": "Enhanced Ability"
         },
+        "fixture_uuid": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Fixture Uuid"
+        },
         "concentration_slots": {
           "default": [],
           "items": {
@@ -15812,8 +15825,8 @@
           "maximum": 9007199254740991
         },
         "player_schema_version": {
-          "const": 22,
-          "default": 22,
+          "const": 23,
+          "default": 23,
           "title": "Player Schema Version",
           "type": "integer",
           "minimum": -9007199254740991,
@@ -21857,6 +21870,19 @@
           "format": "uuid",
           "title": "Connector Uuid",
           "type": "string"
+        },
+        "frame_uuid": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Frame Uuid"
         },
         "authored_id": {
           "title": "Authored Id",

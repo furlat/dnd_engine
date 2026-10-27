@@ -4,12 +4,15 @@ from dataclasses import dataclass
 from uuid import UUID, uuid4
 
 from dnd.blocks.base_item import BaseItem, WorldItem
+from dnd.content.glass import place_glass_shards
+from dnd.spatial.area_conditions import AreaCondition
+from dnd.items.environment import DirectionalDoor
 from dnd.items.visual_variants import ItemVisualVariantParameters
 from dnd.content.items.wall_appearances import checked_boundary_variant
 from dnd.content.items.window_definitions import WINDOW_DEFINITIONS, WindowDefinition
 from dnd.content.items.object_defenses import OBJECT_ARMOR_CLASS_BY_MATERIAL
 from dnd.core.gridmap import get_map
-from dnd.core.item_types import ItemDestructionProfile, ItemIntegrity
+from dnd.core.item_types import DoorSwing, ItemDestructionProfile, ItemIntegrity
 from dnd.core.traversal_connectors import (
     ApertureTraversal, ConnectorProvocationPolicy, TraversalConnectorDefinition,
     TraversalConnectorKind,
@@ -23,7 +26,7 @@ def build_window_component(
     family: str, *, insert: bool = False, source_entity_uuid: UUID,
     supported_by_uuid: UUID | None = None, destroyed: bool = False,
     variant: ItemVisualVariantParameters | None = None,
-) -> WorldItem:
+) -> WorldItem | DirectionalDoor:
     profile = WINDOW_DEFINITIONS[family]
     definition = profile.insert if insert else profile.wall
     if definition is None:
@@ -33,7 +36,7 @@ def build_window_component(
     material = profile.insert_material if insert else profile.wall_material
     armor_class = profile.insert_armor_class if insert else profile.wall_armor_class
     channels = profile.insert_blocked_channels if insert else (WorldEdgeChannel.MOVEMENT,)
-    return WorldItem(
+    arguments = dict(
         source_entity_uuid=source_entity_uuid, supported_by_uuid=supported_by_uuid,
         item_id=definition.item_id, name=selected.display_name or definition.name, description=definition.description,
         visual_item_name=definition.visual_item_name or (definition.name if selected.display_name is not None else None),
@@ -49,7 +52,7 @@ def build_window_component(
             occupies_bands=not insert, vertical_extent_steps=profile.height_steps),
         boundary_structure=BoundaryStructure(structure=BoundaryStructureKind.WALL,
             material=material, blocked_channels=channels,
-            contact_passage=ContactPassage.BLOCKED if insert else ContactPassage.HAND_AND_LIGHT_WEAPONS),
+            contact_passage=profile.insert_contact if insert else ContactPassage.HAND_AND_LIGHT_WEAPONS),
         destruction_profile=ItemDestructionProfile(
             name=f"Broken {definition.name.lower()}",
             description="Broken fragments remain without obstructing the passage.",
@@ -59,12 +62,17 @@ def build_window_component(
                 material=material, blocked_channels=(), contact_passage=ContactPassage.CLEAR)),
         integrity=ItemIntegrity.DESTROYED if destroyed else ItemIntegrity.INTACT,
     )
+    if insert and profile.hinged:
+        arguments.pop("boundary_structure")
+        return DirectionalDoor(**arguments, material=material, blocked_channels=channels,
+            closed_contact_passage=profile.insert_contact, swing=DoorSwing.INWARD)
+    return WorldItem(**arguments)
 
 
 @dataclass(frozen=True, slots=True)
 class WindowAssembly:
     wall: WorldItem
-    insert: WorldItem | None
+    insert: WorldItem | DirectionalDoor | None
 
 
 def place_window(
@@ -95,6 +103,11 @@ def place_window(
         # A window always connects two supports, even while its insert blocks crossing.
         if grid.get_tile(*destination) is None:
             raise ValueError("window requires a support on each side")
+        if profile.hinged:
+            # Inward source sweep stays in the owner-side receiver, at the sill.
+            if (grid.get_entities_at(position) or grid.get_tile(*position).height != grid.get_tile(*destination).height
+                    or any(grid.get_tile(*position).get_center_object_bands())):
+                raise ValueError("Hinged sash requires a clear coplanar inward receiver")
         connector = None if wall_destroyed else TraversalConnectorDefinition(
             authored_id=f"connector.window.{wall.uuid.hex}", kind=TraversalConnectorKind.PASSAGE,
             presentation_key="window", endpoint_positions=(position, destination),
@@ -108,6 +121,24 @@ def place_window(
         for item, placement in zip(components, placements, strict=True):
             item.synchronize_floor_placement(placement)
         return WindowAssembly(wall, insert)
-    except Exception:
-        wall.retire()
+    except BaseException:
+        if grid.get_object_placement(wall.uuid) is None and not wall.retire():
+            raise RuntimeError("Rejected window could not retire")
         raise
+
+
+def place_window_shards(assembly: WindowAssembly) -> AreaCondition:
+    """Author the independent floor deposit beside an already placed broken window.
+
+    Admission is separate from the retained insert: rejected floor terrain never
+    undoes an accepted window, and later window retirement does not erase shards.
+    """
+    source_key = {"environment.window.triskelion_101.wall": "glass293",
+        "environment.window.triskelion_103.wall": "window103"}[assembly.wall.item_id]
+    placement = get_map().get_object_placement(assembly.wall.uuid)
+    if placement is None:
+        raise ValueError("Window shards require the placed source frame")
+    quarter = {CardinalDirection.EAST: 0, CardinalDirection.NORTH: 1,
+        CardinalDirection.WEST: 2, CardinalDirection.SOUTH: 3}[placement.boundary_direction]
+    return place_glass_shards(placement.position, quarter_turns=quarter,
+        source_key=source_key, source_entity_uuid=assembly.wall.source_entity_uuid)

@@ -76,6 +76,7 @@ class ConditionState(BaseModel):
     metamagic_mode: MetamagicMode | None = None
     affected_item_uuid: UUID | None = None
     enhanced_ability: AbilityName | None = None
+    fixture_uuid: UUID | None = Field(default=None, exclude_if=lambda value: value is None)
     concentration_slots: tuple[ItemConcentrationSlot, ...] = ()
 
 

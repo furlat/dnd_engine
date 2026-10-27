@@ -433,7 +433,7 @@ class OpenChestAction(BaseAction):
             return "Chest cannot open"
         if chest.is_held_shut():
             return "Locked"
-        return None
+        return chest.open_error(True)
 
     def _apply(self, execution_event: ActionEvent) -> Optional[ActionEvent]:
         chest = BaseBlock.get(self.source_item_uuid) if self.source_item_uuid else None
@@ -441,7 +441,8 @@ class OpenChestAction(BaseAction):
             return execution_event.cancel(status_message="Chest not found")
         effect = execution_event.phase_to(EventPhase.EFFECT)
         if not effect.canceled:
-            chest.set_open(True, parent_event=effect)
+            if not chest.set_open(True, parent_event=effect):
+                return effect.cancel(status_message="Container opening was refused")
         return effect
 
 
@@ -461,7 +462,7 @@ class CloseChestAction(BaseAction):
         chest = BaseBlock.get(self.source_item_uuid) if self.source_item_uuid else None
         if not isinstance(chest, StorageChest) or not chest.has_lid or not chest.is_active or not chest.is_open:
             return "Chest cannot close"
-        return None
+        return chest.open_error(False)
 
     def _apply(self, execution_event: ActionEvent) -> Optional[ActionEvent]:
         chest = BaseBlock.get(self.source_item_uuid) if self.source_item_uuid else None
@@ -469,7 +470,8 @@ class CloseChestAction(BaseAction):
             return execution_event.cancel(status_message="Chest not found")
         effect = execution_event.phase_to(EventPhase.EFFECT)
         if not effect.canceled:
-            chest.set_open(False, parent_event=effect)
+            if not chest.set_open(False, parent_event=effect):
+                return effect.cancel(status_message="Container closure was refused")
         return effect
 
 
@@ -588,10 +590,6 @@ class StorageChest(UsableItem):
         default_factory=lambda: Inventory(source_entity_uuid=uuid4(), name="Chest Storage"),
         description="Inventory block containing nested chest contents.",
     )
-    world_placement_spec: WorldPlacementSpec | None = Field(
-        default=None, frozen=True,
-        description="Authored container footprint; None keeps the neutral one-cell placement.",
-    )
     fill_looks: Tuple[str, str, str] | None = Field(
         default=None, frozen=True,
         description="For a display (a rack, a stand, a wall mount): its art when full, partly emptied and empty.",
@@ -601,14 +599,14 @@ class StorageChest(UsableItem):
         description="When authored, only this stock contributes to the container's fill appearance.")
 
     def contact_error(self, user_entity_uuid: UUID, *, subjective: bool = False) -> str | None:
-        """Recheck actual holding or floor contact, including stale carried commands."""
+        """Recheck inventory ownership or floor contact, including stale inventory commands."""
         entity = Entity.get(user_entity_uuid)
         if entity is None:
             return "User is unavailable"
         if self.stored_in_uuid == entity.inventory.uuid and entity.inventory.items.get(self.uuid) is self:
             return None
         if get_map().get_object_placement(self.uuid) is None:
-            return "Container is not held by this user"
+            return "Container is not in this user's inventory"
         if get_map().manual_object_contact(user_entity_uuid, self.uuid, subjective=subjective) is None:
             return "Container is out of physical reach"
         return None
@@ -637,23 +635,26 @@ class StorageChest(UsableItem):
         if self.fill_looks is not None:
             self.publish_container_state(parent_event=parent_event)
 
-    def get_world_placement_spec(self) -> WorldPlacementSpec:
-        if self.world_placement_spec is None or (
-                self.integrity is ItemIntegrity.DESTROYED and self.destruction_profile is not None):
-            return super().get_world_placement_spec()
-        return self.world_placement_spec.model_copy(update={"removed_local_bands": self.removed_local_bands})
-
     def get_spatial_open_state(self) -> bool:
         return self.is_open
 
-    def set_open(self, is_open: bool, *, parent_event: Event) -> None:
-        if not self.has_lid or not self.is_active or self.is_open == is_open or (is_open and self.is_held_shut()):
-            return
+    def open_error(self, opened: bool) -> str | None:
+        return next((error for condition in self.active_conditions_by_uuid.values()
+            if (error := condition.owner_open_error(opened)) is not None), None)
+
+    def set_open(self, is_open: bool, *, parent_event: Event) -> bool:
+        if not self.has_lid or not self.is_active or (is_open and self.is_held_shut()) or self.open_error(is_open):
+            return False
+        if self.is_open == is_open:
+            return True
         self.is_open = is_open
+        for condition in tuple(self.active_conditions_by_uuid.values()):
+            condition.on_owner_open_changed(parent_event)
         self.publish_container_state(parent_event=parent_event)
         if is_open:
             for condition in tuple(self.active_conditions.values()):
                 condition.on_owner_opened(parent_event)
+        return True
 
     def get_use_actions(self, user_entity_uuid: UUID) -> List[BaseAction]:
         if not self.is_active:

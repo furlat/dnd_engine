@@ -153,6 +153,18 @@ def condition_member(fact: ConditionFact) -> ConditionMember:
         behavior_id=fact.behavior_id, state=fact.state)
 
 
+def fixture_visible(identity: UUID, senses: SensesSnapshot | None) -> bool:
+    contact = senses.objects.get(identity) if senses is not None else None
+    return contact is not None and contact.visual
+
+
+def disclosed_member(member: ConditionMember, senses: SensesSnapshot | None) -> ConditionMember:
+    """A physical attachment names only a fixture this seat currently sees."""
+    if member.state is None or member.state.fixture_uuid is None or fixture_visible(member.state.fixture_uuid, senses):
+        return member
+    return replace(member, state=member.state.model_copy(update={"fixture_uuid": None}))
+
+
 def _without_duration(member: ConditionMember) -> ConditionMember:
     """A membership as an observer holds it: its state without the duration."""
     if member.state is None or member.state.duration is None:
@@ -448,7 +460,9 @@ def change_fact(event: Event, views: tuple[ActorChangeViews, ...], audience: Pla
         viewed = change.controller if view is View.CONTROLLER else change.observer
         records.extend(item_record(item, view, sent=sent, pending=pending) for item in viewed.entering)
         if viewed.rows is not None:
-            actors.append(viewed.rows)
+            rows = tuple(replace(row, member=disclosed_member(row.member, senses))
+                if isinstance(row, ConditionRow) and row.member is not None else row for row in viewed.rows.rows)
+            actors.append(replace(viewed.rows, rows=rows))
     if not actors and not records:
         return None
     return ActorChangeFact(actors=tuple(actors), items=tuple(records))
@@ -472,15 +486,17 @@ def body_digest(record: BodyRecord) -> int:
 
 
 def entering_body(occurrence: int, actor: ActorState, audience: PlayerAudience, *, visual: bool, birth: bool,
-                  sent: StaticSent, pending: StaticSent, loadout_ids: dict[VisualLoadout, str]) -> BodyRecord:
+                  sent: StaticSent, pending: StaticSent, loadout_ids: dict[VisualLoadout, str],
+                  senses: SensesSnapshot | None = None) -> BodyRecord:
     """A body entering a seat's view, whole: every changeable field, its birth if the seat has none, its visual
     loadout by content id (its value if the seat has none of that id), the records of the items it shows.
     Occupancy is disclosed to its controller or a visual contact; INTERNAL memberships are never held.
     `loadout_ids` is the session's memo of content ids by value: each value is digested once."""
     view = View.CONTROLLER if audience.controls(actor.uuid) else View.OBSERVER
     controlled = view is View.CONTROLLER
-    conditions = tuple(condition_member(fact) if controlled else _without_duration(condition_member(fact))
-                       for fact in actor.conditions if fact.category is not ConditionCategory.INTERNAL)
+    conditions = tuple(disclosed_member(condition_member(fact) if controlled
+        else _without_duration(condition_member(fact)), senses)
+        for fact in actor.conditions if fact.category is not ConditionCategory.INTERNAL)
     loadout = visual_loadout(actor)
     identity = loadout_ids.get(loadout)
     if identity is None:

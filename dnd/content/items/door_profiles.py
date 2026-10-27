@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from types import MappingProxyType
 
 from dnd.core.item_types import DoorMechanism
+from dnd.types.physical_access import ContactPassage
 from dnd.types.materials import Material
 from dnd.types.world import WorldEdgeChannel
 
@@ -17,11 +18,17 @@ class DoorProfile:
     supports_jammed_remnant: bool = True
     vertical_extent_steps: int = 2
     closed_channels: tuple[WorldEdgeChannel, ...] = tuple(WorldEdgeChannel)
+    contact_passage: ContactPassage = ContactPassage.STRUCTURAL
     armor_class: int | None = None
     visual_variants: tuple[str, ...] = ()
 
 
 DOOR_PROFILES = MappingProxyType({
+    "environment.door.wardrobe116.back": DoorProfile("Wardrobe back", Material.WOOD,
+        DoorMechanism.SINGLE_HINGED, 18, supports_jammed_remnant=False),
+    "environment.door.triskelion_95": DoorProfile("Chewed wooden door", Material.WOOD,
+        DoorMechanism.SINGLE_HINGED, 10, supports_jammed_remnant=False,
+        closed_channels=(WorldEdgeChannel.MOVEMENT,), contact_passage=ContactPassage.HAND_AND_LIGHT_WEAPONS),
     **{f"environment.door.{pack}_a1": DoorProfile(
         f"{pack.title()} double door", Material.WOOD, DoorMechanism.DOUBLE_HINGED, 18)
         for pack in ("fantasy", "desert")},

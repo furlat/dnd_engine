@@ -61,6 +61,7 @@ from dnd.content.items.environment_item_builders import (
     build_trap_lever,
     build_wall_torch,
 )
+from dnd.content.items.chain_builders import build_chain_body
 from dnd.content.items.door_profiles import DOOR_PROFILES
 from dnd.content.items.authored_item_definitions import POWERED_WEARABLE_DEFINITIONS, SpellWearableDefinition
 from dnd.core.equipment_types import ArmorType
@@ -536,6 +537,10 @@ def _passive_architecture_builder(item_id: str) -> ItemBuilder:
 
 
 DIRECT_ITEM_BUILDERS: Mapping[str, ItemBuilder] = MappingProxyType({
+    "environment.wall_chains.human": _single_item_builder(
+        "environment.wall_chains.human", lambda source: build_chain_body("human", source)),
+    "environment.wall_chains.golem": _single_item_builder(
+        "environment.wall_chains.golem", lambda source: build_chain_body("golem", source)),
     **{item_id: _passive_architecture_builder(item_id) for item_id in PASSIVE_ARCHITECTURE_PROFILES},
     ROSTER_SILVER_LONGSWORD_DEFINITION.item_id: _weapon_definition_builder(ROSTER_SILVER_LONGSWORD_DEFINITION),
     **{item_id: _solid_wall_builder(item_id) for item_id in SOLID_WALL_MATERIALS},

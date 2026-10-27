@@ -25,7 +25,7 @@ from dnd.core.base_object import PASSIVE_EVENT_REPLAY
 from dnd.core.combat_log import CombatLogEntry
 from dnd.core.events import (D20Event, D20RollResultEvent, DiceRollResultEvent, DamageAppliedEvent, DamageRollResultEvent,
     Event, EventPhase, EventQueue, SpellDamageRollResultEvent,
-    TakeDamageEvent, TraversalConnectorChangeEvent)
+    TakeDamageEvent)
 from dnd.origins.dragonborn import DragonbornBreathWeaponEvent
 from dnd.player.audience import PlayerAudience
 from dnd.player.capture import _condition_fact
@@ -73,7 +73,6 @@ for _model, _clear, _empty in (
     (DamageAppliedEvent, (), ('damages',)),
     (DragonbornBreathWeaponEvent, (), ('damages',)),
     (ShoveEvent, ('shover_athletics',), ()),
-    (TraversalConnectorChangeEvent, ('old_connector', 'new_connector'), ()),
 ):
     _wire = f'{_model.__module__}.{_model.__qualname__}'
     EVENT_DETACHMENT[_wire] = replace(EVENT_DETACHMENT[_wire], clear=_clear, empty=_empty)
