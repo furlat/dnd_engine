@@ -10,7 +10,7 @@ from dnd.content.items.environment_item_builders import build_solid_wall
 from dnd.content.items.authored_item_builders import build_authored_item
 from dnd.content.items.passive_architecture_builders import PASSIVE_ARCHITECTURE_PROFILES
 from dnd.content.items.static_architecture import (
-    BRIDGE_SUPPORT_HEIGHTS, place_entrance_bridge, place_opening,
+    place_opening,
     place_overhead_beam, place_spiral_stairs,
 )
 from dnd.core.base_object import PASSIVE_EVENT_REPLAY
@@ -132,50 +132,6 @@ def test_beam_uses_two_real_wall_bearings_without_creating_a_floor(arena, singed
     assert grid.raycast_clear((5, 4), (5, 6), WorldEdgeChannel.PROPAGATION)
     with pytest.raises(ValueError, match="both matching"):
         place_overhead_beam((5, 5), (walls[0].uuid, uuid4()))
-
-
-@pytest.mark.parametrize("material", ("timber", "stone"))
-def test_fixed_bridge_walks_on_h2_and_preserves_open_gap_rays(arena, material):
-    grid = get_map()
-    anchor = (4, 3)
-    for (x, y), height in BRIDGE_SUPPORT_HEIGHTS.items():
-        grid.set_tile(anchor[0] + x, anchor[1] + y, height=height)
-    pieces = place_entrance_bridge(anchor, material=material)
-    owner = pieces[-1]
-    placement = grid.get_object_placement(owner.uuid)
-    assert placement.position == (5, 3) and placement.base_height_steps == 2
-    assert len(placement.covered_supports) == 8
-    assert not owner.blocks_walking() and not owner.blocks_optics_at_center() and not owner.blocks_propagation()
-    actor = walker(arena, (4, 3))
-    for y in (3, 4):
-        assert all(grid.can_transition((x, y), (x + 1, y), actor.uuid) for x in range(4, 7))
-    # The source's gap is x=1,2 relative to the left landing. H2 support
-    # does not silently fill its lower open volume in native XY optics/LOE.
-    for x in (5, 6):
-        assert grid.get_tile(x, 2).height == 0 and grid.get_tile(x, 5).height == 0
-        for channel in (WorldEdgeChannel.OPTICAL, WorldEdgeChannel.PROPAGATION):
-            assert grid.raycast_clear((x, 2), (x, 5), channel)
-    assert not grid.can_transition((5, 2), (5, 3))
-    for channel in (WorldEdgeChannel.OPTICAL, WorldEdgeChannel.PROPAGATION):
-        assert not grid.raycast_clear((5, 5), (3, 5), channel)
-        # The landing caps are filled banks too: their faces toward the deck
-        # must retain that volume instead of silently becoming hollow.
-        assert not grid.raycast_clear((5, 3), (4, 3), channel)
-        assert not grid.raycast_clear((6, 3), (7, 3), channel)
-    state = project_world_object(owner, placement)
-    assert WorldObjectState.model_validate_json(state.model_dump_json()) == state
-    if material == "stone":
-        assert state.item.visual_item_name == "triskelion.entrance.stone-assembly-v5-bank-visible"
-
-
-def test_bridge_rejects_a_changed_bank_profile_before_placing_any_piece(arena):
-    grid = get_map()
-    for (x, y), height in BRIDGE_SUPPORT_HEIGHTS.items():
-        grid.set_tile(4 + x, 3 + y, height=height)
-    grid.set_tile(1, 1, height=1)
-    with pytest.raises(ValueError, match="H2"):
-        place_entrance_bridge((4, 3), material="stone")
-    assert not grid.get_objects_at((4, 3))
 
 
 @pytest.mark.parametrize("direction", ("up", "down"))

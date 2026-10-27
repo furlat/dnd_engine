@@ -1,12 +1,11 @@
 """Finite Triskelion architecture composed from existing spatial primitives.
 
 These recipes author reusable parts, not rooms. They add no support layer:
-callers supply real floor Tiles before placing an arch, beam or bridge. The
-stone bridge's visual choice is tied to the fixed retained-bank layout below.
+callers supply real floor Tiles before placing an arch or beam. Bridge banks
+need height-aware optics/propagation and are outside the admitted recipes.
 """
 
 from collections.abc import Sequence
-from types import MappingProxyType
 from typing import Literal
 from uuid import UUID
 
@@ -20,15 +19,6 @@ from dnd.core.traversal_connectors import (
 )
 from dnd.types.world import CardinalDirection, MovementMode
 from dnd.types.world_placement import CARDINAL_DELTAS
-
-
-# Source entrance-bridges/BANK_VISIBILITY_PROFILE: 36 retained filled bank
-# cells; the four landing caps and four deck cells complete the H2 crossing.
-BRIDGE_BANK_CELLS = tuple((x, y) for x in (*range(-3, 1), *range(3, 7))
-                         for y in range(-2, 3) if (x, y) not in ((0, 0), (0, 1), (3, 0), (3, 1)))
-BRIDGE_WALKING_CELLS = tuple((x, y) for x in range(4) for y in range(2))
-BRIDGE_SUPPORT_HEIGHTS = MappingProxyType({position: 2
-    for position in (*BRIDGE_BANK_CELLS, *BRIDGE_WALKING_CELLS)})
 
 
 def _offset(position: tuple[int, int], local: tuple[int, int],
@@ -134,34 +124,6 @@ def place_overhead_beam(position: tuple[int, int], bearings: tuple[UUID, UUID], 
            else "triskelion.overhead_beam.clean_hewn_beam")
     item = build_passive_architecture(key)
     return _place(((item, position, height + 2, None),), orientation)[0]
-
-
-def place_entrance_bridge(position: tuple[int, int], *, material: Literal["timber", "stone"],
-                          orientation: CardinalDirection = CardinalDirection.EAST) -> tuple[WorldItem, ...]:
-    """Place the fixed two-cell-gap crossing over the authored H2 support recipe.
-
-    `position` is the source's left landing (0,0). All 44 support cells must
-    already exist. The 36 retained filled-bank cells are bounded by ordinary
-    retaining walls; no boundary or center volume fills the open deck gap.
-    The stone key selects only its v5 bank-dependent visual, never raw v3/v4.
-    """
-    if material not in ("timber", "stone"):
-        raise ValueError("Unknown entrance bridge material")
-    for local, height in BRIDGE_SUPPORT_HEIGHTS.items():
-        _floor(_offset(position, local, orientation), height)
-    bank_cells = set(BRIDGE_BANK_CELLS) | {(0, 0), (0, 1), (3, 0), (3, 1)}
-    pieces = []
-    for local in sorted(bank_cells):
-        for side, (dx, dy) in CARDINAL_DELTAS.items():
-            if (local[0] + dx, local[1] + dy) in bank_cells:
-                continue
-            wall = build_passive_architecture("environment.architecture.bridge_bank")
-            pieces.append((wall, _offset(position, local, orientation), 0, _direction(side, orientation)))
-    key = ("triskelion.entrance.stone_assembly_v5_bank_visible" if material == "stone"
-           else "triskelion.entrance.timber_supported_crossing")
-    owner = build_passive_architecture(key)
-    pieces.append((owner, _offset(position, (1, 0), orientation), 2, None))
-    return _place(pieces, orientation)
 
 
 def place_spiral_stairs(position: tuple[int, int], *, authored_id: str,

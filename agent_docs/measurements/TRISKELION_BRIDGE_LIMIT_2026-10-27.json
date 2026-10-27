@@ -1,0 +1,30 @@
+{
+  "source": "dnd/core/world_edges.py:world_edge_contribution_allows",
+  "supports": {
+    "deck": [
+      3,
+      2,
+      2
+    ],
+    "filled_landing": [
+      2,
+      2,
+      2
+    ]
+  },
+  "without_bank_face": {
+    "walking": true,
+    "optical": true,
+    "propagation": true
+  },
+  "bank_face_interval": [
+    0,
+    2
+  ],
+  "with_bank_face": {
+    "walking": true,
+    "optical": false,
+    "propagation": false
+  },
+  "decision": "Unsupported under the existing spatial contract: the same H0-H2 bank face blocks ordinary H2 deck/landing optical and propagation queries. No approximate bridge recipe is shipped and no solver is added."
+}
