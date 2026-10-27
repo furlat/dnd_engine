@@ -52,12 +52,16 @@ def test_fireplace_remains_reach_two_steps_without_blocking_or_replacing_floor(a
 
 
 @pytest.mark.parametrize("side", ((2, 2), (3, 2)))
-def test_window97_is_transparent_then_one_attack_clears_the_whole_insert(arena, side):
+@pytest.mark.parametrize("look", (None, "resin_smeared", "feasting_fighting", "red_green",
+    "green_nymphs", "snowy_peaks", "bathing_blue_nymphs", "dirty_unspecified"))
+def test_window97_is_transparent_then_one_attack_clears_the_whole_insert(arena, side, look):
     grid = get_map()
-    assembly = place_window("environment.window.triskelion_97", (2, 2), CardinalDirection.EAST)
+    assembly = place_window("environment.window.triskelion_97", (2, 2), CardinalDirection.EAST,
+        insert_variant=ItemVisualVariantParameters(visual_variant_id=look))
     insert = assembly.insert
     assert insert is not None
     facts = insert.to_item_presentation_state()
+    assert facts.visual_variant_id == look
     assert insert.armor_class == 13 and insert.get_hp() == 12
     assert facts.boundary_structure is not None and facts.boundary_structure.material is Material.GLASS
     assert set(facts.boundary_structure.blocked_channels) == {WorldEdgeChannel.MOVEMENT, WorldEdgeChannel.PROPAGATION}

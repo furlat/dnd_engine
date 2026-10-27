@@ -86,6 +86,21 @@ def test_all_selected_floor_designs_and_covering_palettes_are_constructible():
             assert covered.layers[-1].appearance.appearance_key == covering
 
 
+def test_loose_floor_dressing_is_passive_and_survives_seat_replay(floors):
+    keys = ("triskelion.floor_dressing.metal_tableware", "triskelion.floor_dressing.coins_and_tokens",
+        "triskelion.floor_dressing.droppings", "triskelion.floor_dressing.slime_trail")
+    positions = ((1, 1), (1, 2), (2, 1), (2, 2))
+    receivers = {p: project_world_tile(floors.get_tile(*p)) for p in positions}
+    for position, key in zip(positions, keys, strict=True):
+        surface, = floor_dressing_surfaces(receivers, key, position).values()
+        changed = write_surface(floors, position, surface)
+        assert changed.after.walking_cost == changed.before.walking_cost
+        assert not changed.after.condition_names and not changed.after.residues
+    replay, _ = decode_player_sequence(encode_player_sequence(project_sequence(
+        RecordedSequence(initialization=native_initial(floors, positions), lineages=()))))
+    assert tuple(replay.tiles[p].surface.appearance.decorations[0].appearance_key for p in positions) == keys
+
+
 def test_wide_patch_publishes_only_visible_receiver_fragment_and_does_not_repeat(floors):
     for position in tuple(floors.get_all_tiles()):
         write_surface(floors, position, build_floor_surface("triskelion.floor.damp-dressed-stone-0",

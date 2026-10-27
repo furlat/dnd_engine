@@ -185,6 +185,14 @@ the end of the selected test run; repetitions two/three did not. Imports are
 excluded and filesystem delays remain visible in wall time, so use component CPU
 and same-workload repetitions when investigating a candidate regression.
 
+P1 first batch: the twelve requirements94/96/291/292/294/297/100/104–108 now have
+authored selectors in the existing door, glass-insert and floor-dressing data.
+**34 selected checks pass in 45.28s**, including ordinary native door actions,
+glass attacks from both sides, passive terrain, actual worker packets, spool
+reconnect and cold objective-log replay. Physical and plan-adherence review found
+no issue. No schema/SDK, renderer or animation change is included. The remaining
+P1 profiles/receiver authoring follows separately.
+
 ### P0 — Establish the working intake
 
 Use this checkout and the existing schema/SDK generation process. Carry all 46

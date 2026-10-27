@@ -12,19 +12,21 @@ import pytest
 from devtools.performance.gallery_crowd import publish
 from devtools.performance.triskelion_content import recipe
 from dnd.actions_functional import execute_available_action, execute_use_action
+from dnd.content.items.authored_item_builders import build_authored_item
 from dnd.content.items.cabinet_builders import place_cabinet_passage
 from dnd.content.items.cresset_builders import place_cresset
 from dnd.content.items.environment_item_builders import build_directional_wall
 from dnd.content.items.paired_doors import place_door91
 from dnd.content.items.window_builders import place_window
 from dnd.content.items.world_prop_builders import build_world_prop
-from dnd.content.surfaces import build_floor_surface
+from dnd.content.surfaces import build_floor_surface, floor_dressing_surfaces
 from dnd.core.base_object import BaseObject
 from dnd.core.dice import fixed_dice_faces
 from dnd.core.events import EventQueue
 from dnd.core.gridmap import get_map
 from dnd.core.item_types import ItemIntegrity
 from dnd.items.visual_variants import ItemVisualVariantParameters
+from dnd.items.environment import CloseDirectionalDoorAction, OpenDirectionalDoorAction
 from dnd.player.application import capture_application_operation
 from dnd.player.commands import ActionSelection
 from dnd.player.game_replay import replay_game_log
@@ -34,7 +36,7 @@ from dnd.runtime_reset import reset_engine_runtime
 from dnd.types.materials import SurfaceAppearance
 from dnd.types.surface_appearance import FaceAppearance
 from dnd.types.world import CardinalDirection, LightLevel
-from dnd.world_authoring import set_world_tile_base_light
+from dnd.world_authoring import project_world_tile, set_world_tile_base_light
 from server import worker
 from server.game_log_writer import close_game_log
 from server.protocol import ChoicesRequest, CommandRequest, ExecuteSelectionIntent, InitializationResponse, PlayerOperation
@@ -133,6 +135,56 @@ def seats(tmp_path, monkeypatch):
         for frame in replay_game_log(path)]
     assert replayed == expected
     assert BaseObject._registry == registry and EventQueue.event_cursor() == 0
+
+
+def test_extra_static_looks_reach_seats_and_replay_with_ordinary_physics(seats):
+    runtime, external, _, _ = seats
+    actor = runtime.session.game.entities[runtime.publications['party'].boundary.input_actor_uuid]
+    start = EventQueue.event_cursor()
+    keys = ('metal_tableware', 'coins_and_tokens', 'droppings', 'slime_trail')
+    positions = ((11, 11), (12, 11), (13, 11), (13, 12))
+    receivers = {p: project_world_tile(get_map().get_tile(*p)) for p in positions}
+    for p, key in zip(positions, keys, strict=True):
+        surface = floor_dressing_surfaces(receivers, f'triskelion.floor_dressing.{key}', p)[p]
+        write_surface(get_map(), p, surface)
+    settle(seats, start)
+    for p, key in zip(positions, keys, strict=True):
+        assert external['party'].tiles[p].surface.appearance.decorations[0].appearance_key.endswith(key)
+    for look in ('iron_skull', 'burned_working'):
+        start = EventQueue.event_cursor()
+        door = build_authored_item('environment.door.indoor_door_shabby_plain', actor.uuid,
+            variant=ItemVisualVariantParameters(visual_variant_id=look))
+        door.place_on_grid((12, 12), boundary_direction=CardinalDirection.EAST)
+        settle(seats, start)
+        assert external['party'].objects[door.uuid].item.visual_variant_id == look
+        for action_type, expected in ((OpenDirectionalDoorAction, True), (CloseDirectionalDoorAction, False)):
+            start = EventQueue.event_cursor()
+            actor.action_economy.reset_all_costs()
+            result = action_type(source_entity_uuid=actor.uuid, source_item_uuid=door.uuid).apply()
+            assert result is not None and not result.canceled
+            settle(seats, start)
+            assert external['party'].objects[door.uuid].item.is_open is expected
+            assert get_map().can_transition((12, 12), (13, 12), actor.uuid) is expected
+        start = EventQueue.event_cursor()
+        door.retire()
+        settle(seats, start)
+    for look in ('resin_smeared', 'feasting_fighting', 'red_green', 'green_nymphs',
+                 'snowy_peaks', 'bathing_blue_nymphs', 'dirty_unspecified'):
+        start = EventQueue.event_cursor()
+        window = place_window('environment.window.triskelion_97', (12, 12), CardinalDirection.EAST,
+            insert_variant=ItemVisualVariantParameters(visual_variant_id=look))
+        settle(seats, start)
+        assert external['party'].objects[window.insert.uuid].item.visual_variant_id == look
+        assert get_map().can_optical_transition((12, 12), (13, 12))
+        assert not get_map().can_propagate_transition((12, 12), (13, 12))
+        start = EventQueue.event_cursor()
+        window.insert.destroy()
+        settle(seats, start)
+        assert external['party'].objects[window.insert.uuid].item.integrity is ItemIntegrity.DESTROYED
+        assert get_map().can_propagate_transition((12, 12), (13, 12))
+        start = EventQueue.event_cursor()
+        window.wall.retire()
+        settle(seats, start)
 
 
 def test_appearance_pair_glass_and_rubble_publish_and_replay(seats):

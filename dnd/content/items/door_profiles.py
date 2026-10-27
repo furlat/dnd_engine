@@ -36,7 +36,8 @@ DOOR_PROFILES = MappingProxyType({
         f"{style.replace('_', ' ').title()} indoor door", Material.WOOD,
         DoorMechanism.SINGLE_HINGED, 18, supports_jammed_remnant=False,
         visual_variants=(("triskelion_91_left", "triskelion_91_right") if style == "elegant"
-                         else ("cabinet_false_back",) if style == "shabby_plain" else ()))
+                         else ("cabinet_false_back", "iron_skull", "burned_working")
+                         if style == "shabby_plain" else ()))
         for style in ("shabby", "shabby_plain", "shabby_battens", "shabby_patched",
                       "elegant", "elegant_three_panel")},
     # A curtain across an alcove (R49's hides a manikin): it hides what is behind and lets anyone

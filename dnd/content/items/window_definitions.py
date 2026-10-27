@@ -68,6 +68,10 @@ WINDOW_DEFINITIONS: Mapping[str, WindowDefinition] = MappingProxyType({
         ),
         insert_material=Material.GLASS, insert_hit_points=12, maximum_size=Size.SMALL,
         insert_blocked_channels=(WorldEdgeChannel.MOVEMENT, WorldEdgeChannel.PROPAGATION),
+        # These source panes share the existing surround/aperture. Pigment and
+        # resin select appearance, preserving transparent optics and one insert.
+        insert_visual_variants=("resin_smeared", "feasting_fighting", "red_green",
+            "green_nymphs", "snowy_peaks", "bathing_blue_nymphs", "dirty_unspecified"),
     ),
     "environment.window.fantasy_a4": _grilled_window("a4", maximum_size=Size.SMALL),
     "environment.window.fantasy_a5": _grilled_window("a5", maximum_size=Size.SMALL),

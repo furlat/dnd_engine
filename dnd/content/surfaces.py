@@ -92,6 +92,10 @@ FLOOR_DRESSINGS = MappingProxyType({
     "triskelion.stencil.blood_soak": FloorDressingProfile(1, 1),
     "triskelion.stencil.mud_tracked": FloorDressingProfile(1.1, 1.9),
     "triskelion.entrance.bone-scatter": FloorDressingProfile(0.8, 0.8),
+    "triskelion.floor_dressing.metal_tableware": FloorDressingProfile(1, 1),
+    "triskelion.floor_dressing.coins_and_tokens": FloorDressingProfile(1, 1),
+    "triskelion.floor_dressing.droppings": FloorDressingProfile(1, 1),
+    "triskelion.floor_dressing.slime_trail": FloorDressingProfile(1, 1),
 })
 
 
