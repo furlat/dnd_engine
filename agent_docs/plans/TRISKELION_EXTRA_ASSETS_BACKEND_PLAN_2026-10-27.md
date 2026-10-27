@@ -1,0 +1,569 @@
+# Triskelion additional content, ground conditions and functional chains
+
+Status: implementation authorized by the human on 27 October; P0 baseline and P1 underway.
+Baseline: `2ec064c4cf`, branch `codex/memory-and-game-log`, player schema 21.
+This follows the completed [ready-assets backend plan](TRISKELION_READY_ASSETS_BACKEND_PLAN_2026-10-27.md).
+
+The [producer handoff](../TRISKELION_EXTRA_ASSETS_PRODUCER_HANDOFF_2026-10-27.md)
+records the original artwork requests and the subsequently supplied producer
+response. Its intake clears the canister empty/remnant and wardrobe through-passage
+source holds, and qualifies the initial chain references. Implementation follows
+the phases below; no message has been sent to another chat by this agent.
+
+## 1. Goal and human direction
+
+Add as much of the remaining reviewed artwork as the backend can support through
+real content, conditions and finite assemblies. Deliver small supported groups
+without waiting for unrelated spatial limitations. The human explicitly keeps
+this backend-only, asks us to read the adventure, and permits useful gameplay
+extensions beyond it. Functional chains that can bind characters and monsters
+are expressly wanted, with a future VFX handoff.
+
+The adventure supplies intent, inventory and described behavior. The source art
+supplies actual shapes, receivers and available appearances. Current code supplies
+capabilities. Keep those three kinds of evidence distinct. A new rule below is a
+proposed game-design choice, not something recovered from a source manifest.
+
+The human clarified that the chain attachment belongs in the condition's state.
+The condition owns its exact fixture and target; publish the necessary state for
+VFX. Do not create a parallel attachment registry or scene graph.
+
+This plan adds no rooms, campaign encounters, creature roster, artwork, client
+renderer or general movement/sensory/fluid/structural system. Small actions and
+conditions required by the selected content are in scope. A new engine-wide
+spatial capability is a separate proposal, not an automatic prerequisite for
+shipping the other content. Previously removed hallucinations and spells stay
+removed. Earlier memory-work performance gates remain separate.
+
+## 2. Sources and corrections established before implementation
+
+- [Producer index](http://127.0.0.1:8796/triskelion-environment-2026-10-23/production/extra-assets-index-2026-10-27/?scope=without_backend)
+  and its [46-row work list](</mnt/c/Users/tommaso/Documents/assets/fantasy-unified-catalog/triskelion-environment-2026-10-23/production/extra-assets-index-2026-10-27/BACKEND_WORK.csv>).
+  The index audited this exact baseline: 8 missing, 36 partial, 2 unsupported;
+  another 68 have counterparts and 2 joining kits are client-only. These count
+  original requirements, not the previous ledger's 586 source parts/frames.
+- Original supplied book page extracts are preserved under
+  [source-pages](</mnt/c/Users/tommaso/Documents/Dev/triskelion-recovery-20261023/backend-before/agent_docs/triskelion-outerward-floor-00/source-pages>).
+  Read these as source text only; no stopped-worktree implementation is adopted.
+- Current content owners: `dnd/content/surfaces.py`,
+  `dnd/content/items/{world_prop_builders,window_definitions,window_builders,paired_doors,static_architecture,cabinet_builders}.py`,
+  `dnd/items/{environment,environment_interactables,locks,concealment}.py`,
+  `dnd/spatial/{area_conditions,environmental_conditions,restraints,jaws}.py`.
+- The human supplied the [additional producer delivery](</mnt/c/Users/tommaso/Documents/assets/fantasy-unified-catalog/triskelion-environment-2026-10-23/production/additional-assets-ready-2026-10-27/HANDOFF.md>).
+  Its later `SOURCE_ADMISSIONS.json` and named independent reviews qualify the
+  source scope despite historical pending flags in author packets. Companion
+  inventories cover 41 of these 46 requirements; water-related198/310/311/313/314
+  retain their existing sources and backend work. Additional bridge render cuts
+  preserve the original physical owners and unresolved backend limitation.
+  Door93–96 motion is an exported candidate; Window98 motion remains a prototype.
+
+### Book evidence that changes the content design
+
+| Source | What it establishes | Plan consequence |
+| --- | --- | --- |
+| R53, page 15 | Smashed mirror glass covers the floor. No glass damage, save or movement rule is supplied. | A glass ground condition is an intentional addition. Proposed first rule: difficult terrain, no automatic injury. |
+| R12, page 8 | Rat nest of pillows, blankets, clothing and paper; droppings on the floor. Disease belongs to the rats' attacks. | Do not create a disease aura or invent nest treasure. Preserve a reusable pile body. |
+| R20, page 9 | Rags/dirt/garbage hide a living centipede. | Creature hiding uses actor concealment, not an animal inserted into container inventory. No creature spawn is part of this delivery. |
+| R41, page 13 | The monster's nest holds actual treasure. | A real searchable, lidless inventory is required for this form. Retain the source stock as an optional authored example, not the contents of every nest. |
+| R6/page 6 and R17/page 9 | Wall rings can hold prisoners; chains/manacles line the execution room. | Functional binding expands that premise as requested. The book supplies no bind/escape DC. |
+| R52/page 15 and R62/page 19 | Twisting an interior wardrobe hook or the cabinet jug opens the secret route between them. | The wardrobe must eventually support a real passage. A shallow hidden-compartment artwork state does not prove passage clearance. |
+| R38, page 12 | An unlocked small chest under a loose board contains 101 silver pieces. | Two separate owners and concealed access; floor-cavity geometry needs its own proof. |
+| R65, page 20 | Three sealed canisters hold grain alcohol, witch hazel and cotton; cotton hides a 75-gold moonstone. | Real container contents and hidden gem; no invented chemical effects. |
+| R5/page 6, R27/page 10, R62/page 19, R65/page 20 | Broken pumps can still drip; some taps are dry; one bath drips into a teapot, another does not work. | Preserve authored dry/dripping distinctions without turning all fixtures into working water sources. |
+| R24, pages 9–10 | The fountain has green foul water and a weak trickle. | Static basin fill can be the existing fountain's default art. Poison and fluid simulation are not implied. |
+| R7/page 6, R37/page 12, R68/page 20 | H2 auction platform and hatch; skylight connects to a garden above; approximately 10-foot-deep river and a 40-foot waterfall. | Preserve these facts while declaring which height/traversal aspects the current engine can actually represent. |
+
+R41's example stock is 62 copper, 32 silver and 8 gold pieces; 14 spoons, 10 butter
+knives, 4 forks, a crane brooch and a bloodstone bull's-eye lantern. The lantern's
+directional illumination remains an existing separate gap; adding its inventory
+identity does not implement that light behavior.
+
+Other audit corrections:
+
+- Door91's independent-leaf art is now delivered and reviewed within its original
+  complementary arch. Update the current handoff's old source hold when accepting
+  that delivery; surrounding receivers and client integration remain separate.
+- The long plain table122 and battered long table160 are genuinely two-cell
+  bodies. The producer's one-cell `small_wooden_table` match is insufficient.
+- Window108 contains a blue-nymph design and a separate dirty unspecified R65
+  design. The latter is not a dirty version of the nymphs.
+- Window101/103 retain bars/remnants. Window97's whole-insert destruction cannot
+  stand in for those initial states.
+- Glass293 is asymmetric around its source anchor, extending approximately
+  X[-0.5351,1.0964], Y[-0.5487,0.3958]. Preserve that anchor and all actual receiving
+  cells; do not reduce it to a centered one-cell patch.
+
+## 3. Complete coverage of the remaining 46 requirements
+
+Phases below are implementation order, not claims that every row is deliverable.
+`Proof` means a small native capability check before committing to its recipe.
+Each full source ID appears once here; multi-form rows remain one requirement.
+
+| Source ID | Content and concrete backend treatment | Phase |
+| --- | --- | --- |
+| triskelion-01-42 | Timber bridge: retain known bank/deck sight limitation and unsupported status. | P7 hold |
+| triskelion-01-43 | Stone bridge: same limitation; do not restore the rejected recipe. | P7 hold |
+| triskelion-02-92 | Four-cell doorway with two rigid two-cell leaves; prove multi-edge ownership per leaf. | P7 proof |
+| triskelion-02-93 | Barred-door appearance, real existing side-specific lock/bar and Open/Close. | P1 |
+| triskelion-02-94 | Skull appearance on the existing ordinary shabby wooden door. | P1 |
+| triskelion-02-95 | Chewed lower opening: admit actual retained door and a chosen coarse aperture rule. | P5 |
+| triskelion-02-96 | Burned-working appearance; retain existing door behavior and health. | P1 |
+| triskelion-02-98 | Hinged glass sash attached to the existing frame, with ordinary Open/Close and aperture. | P5 |
+| triskelion-02-99 | High small thick-glass window; explicit reach/sill/size qualification. | P5 proof |
+| triskelion-02-100 | Resin glass appearance through the fixed-glass profile. | P1 |
+| triskelion-02-101 | Initially broken panes, retained bars and floor shards; separate retained-insert profile. | P5 |
+| triskelion-02-103 | Initially broken stained glass, retained lead/bars, remnants and floor shards. | P5 |
+| triskelion-02-104 | Feasting/fighting stained-glass appearance. | P1 |
+| triskelion-02-105 | Red/green stained-glass appearance. | P1 |
+| triskelion-02-106 | Green-nymph stained-glass appearance. | P1 |
+| triskelion-02-107 | Mountain stained-glass appearance. | P1 |
+| triskelion-02-108 | Blue nymphs and separately admitted dirty unspecified glass. | P1 |
+| triskelion-02-109 | Finite skylight ring/aperture and optical-shaft selection; actual roof receiver proof. | P7 proof |
+| triskelion-02-110 | Existing two-cell arch composition with the river source selection; banks qualify separately. | P6 |
+| triskelion-02-113 | Real H2 platform deck/support recipe; distinguish supported upper deck from undercroft. | P7 proof |
+| triskelion-02-114 | Finite two-by-three timber flight between H0/H2 landings using whole-flight traversal. | P6 |
+| triskelion-02-115 | Physical platform hatch; same-XY support and open-state source gaps remain explicit. | P7 proof |
+| triskelion-02-116 | Cabinet already complete; add wardrobe-specific hook/back passage after clearance proof. | P5 |
+| triskelion-03-122 | Rickety one-cell selector plus ordinary two-cell plain table profile. | P1 |
+| triskelion-03-133 | Side-lying chair selected with actual destroyed integrity and passable remains. | P1 |
+| triskelion-03-160 | Battered chair/coffee-table selectors; battered form of the same two-cell table122. | P1 |
+| triskelion-04-175 | Loose-board/chest access composition; prove the negative-depth cavity separately. | P7 proof |
+| triskelion-04-184 | Small portable glass containers, real contents, independent lids and hidden moonstone. | P3 |
+| triskelion-05-198 | Dry/dripping bathtub parent selectors; no new water source. | P6 |
+| triskelion-07-248 | Functional wall-chain fixture, exact bound condition, bind/release/escape and VFX state. | P4 |
+| triskelion-09-287 | One-cell rat-nest body, correct materials; no default loot or disease. | P3 |
+| triskelion-09-288 | Two-by-two monster nest with real searchable lidless inventory. | P3 |
+| triskelion-09-289 | One-cell refuse body; existing actor Hide behavior is separate from optional item stock. | P3 |
+| triskelion-09-291 | One-cell tableware floor dressing. | P1 |
+| triskelion-09-292 | One-cell scattered-token/coin dressing; ordinary loot remains separate content. | P1 |
+| triskelion-09-293 | Persistent glass ground condition with finite art/terrain footprint and one lifetime. | P2 |
+| triskelion-09-294 | One-cell droppings dressing; no automatic disease. | P1 |
+| triskelion-09-295 | Dog accessories: passive ensemble plus ordinary removable paired-class items where art supports them. | P3 |
+| triskelion-09-297 | Slime-trail decoration; no inferred slippery/oil effect. | P1 |
+| triskelion-09-299 | Exact corner/heavy web appearances on qualified wall receivers. | P1 |
+| triskelion-09-300 | Wall handprints plus the separately fitted furniture-top selection. | P1 |
+| triskelion-10-310 | River surface: real swimming terrain and visual selection; depth/current remain distinct limits. | P6 |
+| triskelion-10-311 | Waterfall backdrop/drop selection on a finite observed receiver; no fictitious floor. | P6 proof |
+| triskelion-10-312 | Finite lowered dry trench tiles, independently of bridge support. | P6 |
+| triskelion-10-313 | Parent-attached drip and separate receiver puddle; mechanical Wet only if explicitly selected. | P6 |
+| triskelion-10-314 | Existing fountain default basin fill; add a selector only if an actual alternative is needed. | P1 |
+
+## 4. What conditions and other content are actually needed
+
+| Concern | Existing owner | Required addition or deliberate limit |
+| --- | --- | --- |
+| Glass underfoot | `AreaCondition`, ground surface, terrain cost and indexed observation | New content definition/recipe. Proposed difficult terrain; identity and footprint own art and mechanics together. |
+| Chain-bound creature | `SpatialRestraintSource`, shared `Restrained`, exact-source escape actions | New fixture composition and explicit Bind/Release actions. Persist fixture identity in the bound condition's published state. |
+| Nest/refuse search | `StorageChest`, contents concealment, Search Inside, Loot and destruction spill | Lidless content recipe with correct body/stock. Terrain is normal by default; any difficult-pile choice is explicit data with a linked existing area condition. |
+| Hidden creature in refuse | `Hide`/`Hidden` and ordinary actor perception | Qualify existing concealment in a small fixture. No actor stored as inventory or new monster-nest spawner. |
+| Canister contents | Ordinary inventory, `StorageChest`, `is_open`, contents concealment | Three content selections; portable-container discovery/publication needs a focused fix if current floor assumptions fail. |
+| Broken window | Existing insert integrity, boundary channels and aperture traversal | Explicit retained-bar initial profile and honest subsequent destruction. Glass patch can be composed once when requested. |
+| Wardrobe passage | Existing door, control, concealment and local body geometry | One-hook wardrobe recipe. Extract only genuinely shared cabinet admission/clearance behavior. |
+| Drips and foul water | Existing parent variants and surface decorations | Visual selection first. Existing `WetSurface` adds Wet plus freeze/electrify/vaporize interactions, so it is not a neutral decoration substitute. |
+| Other existing hazards | Fire, Wet, Ice, Oil, electrified water, GrayMold/Coughing | Reuse only where the selected content calls for their actual rules. No new disease, poison, hallucination or Web condition follows from dirty artwork alone. |
+
+These additions use existing ECS owners and ordinary composition functions.
+Do not introduce a class per prop, a second content registry, a general assembly
+framework, global prop scans or a new condition-tick loop.
+
+## 5. Implementation phases and acceptance
+
+Execution record: the [46-row ledger](../TRISKELION_EXTRA_ASSETS_BACKEND_COVERAGE_2026-10-27.csv)
+tracks every requirement. P0 starts from unchanged code at `2ec064c4cf` with the
+selected surface/window/content/cabinet/restraint/publication tests and the
+existing logging-enabled `devtools.performance.triskelion_content` fixture.
+P1 first boundary: ordinary content factories and native placement → observed
+appearance/state, preserving movement, optics and whole-insert destruction.
+Inputs are selected door/window variants and floor decorations; expected outputs
+are distinct disclosed designs with unchanged physical behavior and replay.
+
+P0 result: **79 selected tests passed in 58.11s**. The unchanged cost fixture's
+nine samples (three each sparse/visible100/remote100) passed with logging enabled;
+see [baseline report](../measurements/triskelion-extra-2026-10-27/baseline.json).
+Source and uv environment are recorded in each sample. First repetition overlapped
+the end of the selected test run; repetitions two/three did not. Imports are
+excluded and filesystem delays remain visible in wall time, so use component CPU
+and same-workload repetitions when investigating a candidate regression.
+
+### P0 — Establish the working intake
+
+Use this checkout and the existing schema/SDK generation process. Carry all 46
+rows into the follow-up coverage record with source selection, code path, state,
+validation and any remaining hold. Record original book facts and deliberate
+extensions. Do not edit producer/client files or regenerate unrelated catalogs.
+
+Confirm baseline using the relevant existing surface, item, window, cabinet,
+restraint and worker tests. Record one focused content-cost baseline using the
+existing fixture, with logging enabled. No broad benchmark matrix or repeated
+checksum exercise is needed for appearance-only changes.
+
+### P1 — Finish the appearances and ordinary profiles
+
+Ship the 12 straightforward requirement entries first: doors94/96, floor291/292/
+294/297, and fixed glass100/104–108. Add93 using the existing bar state; the bar is
+present only while barred, and its fixed ledges belong to the jamb. Preserve
+side-specific manual access. No separate bar entity or new lock action.
+
+For intact glass, explicitly retain the current transparent optical rule and
+whole-insert destruction policy. Source resin/stained opacity alone does not
+authorize a new vision algorithm. Source rest-state qualification does not
+qualify a new destruction animation.
+
+Extend the existing furniture data for122/133/160. Use one ordinary two-cell
+table profile shared by plain/battered looks, with explicit table defenses and
+passable broken remains; do not inherit a workbench's stronger HP/debris merely
+because its footprint matches. Worn furniture stays intact unless its authored
+starting state is destroyed. The broken chair must actually be destroyed.
+
+Admit299/300 with their real receivers: wall marks use observed wall faces,
+corner webs require their two walls, and the fitted tabletop handprint belongs
+to the specific furniture appearance. Do not project tabletop marks onto a
+floor or count a partly covered requirement as finished. Fountain314 can be
+reconciled as the existing canonical fountain's default static fill.
+
+Acceptance: actual factory/recipe construction selects the new data; native
+placement and ordinary actions preserve the old physics; permitted seat facts,
+replay and SDK decoding retain the selections. Opposite wall faces remain private.
+
+### P2 — Glass as an owned ground condition
+
+Proposed rule: visible, permanent difficult terrain on the authored floor cells,
+without automatic damage, saves, bleeding or footwear exceptions. The source
+book has no injury rule. This is a deliberate small extension supporting the
+human's tile-condition direction; additional injury can be added later as a
+separate reviewed rule.
+
+Use the existing ground-surface `AreaCondition` path and a glass content identity.
+Validate actual supports and source-local bounds/rotation. A sparse edge of a
+sprite touching a tile is not automatically proof that the whole tile deserves
+movement cost: author the affected cell set explicitly and keep it consistent
+with the chosen rendered patch. Preserve the source anchor.
+
+The condition owns terrain and appearance together. Removing or changing its
+footprint clears both. No independent permanent `SurfaceDecoration` survives it.
+For initial glass in a room, the recipe creates the patch directly. For selected
+breakable objects, create it only from an accepted break once; rejected damage,
+replay or reconnect must not create another patch. Do not globally add shards to
+every glass item or alter Window97's settled destruction policy.
+
+Acceptance: ordinary walking pays difficult-terrain cost once even with overlap;
+non-affected cells keep their costs; removal restores prior terrain; opposite
+visibility, disappearance/re-entry, cold replay and reconnect agree. Repeated
+creation/removal leaves no modifiers, handlers or descriptions behind. This does
+not add a new Sweep/Clean action unless separately wanted.
+
+### P3 — Piles, small portable content and real hidden stock
+
+Piles287/288/289 retain 1×1, 2×2 and 1×1 footprints and their low source bodies.
+Proposed default: passable, nonblocking normal terrain. The book describes no
+terrain penalty. Use actual mixed material/defense choices, not the default
+wooden blocking furniture profile. Rat/refuse forms may be passive or receive
+explicit authored item stock; neither has automatic treasure or disease.
+
+The monster-nest form uses a lidless ordinary container with Search Inside and
+real items. Existing display mode suppresses lid actions; preserve a fixed nest
+appearance if no depletion art exists. Do not invent full/partial/empty sprites.
+Use the established content Search default DC13 as an explicit adaptation where
+needed, not a quoted book rule. Searching or looting must conserve stock across
+destruction, moves and replay. Do not create the R20 centipede in this lane; test
+only the capability to hide a normal actor around the selected refuse if already
+supported. Any additional creature-concealment rule is recorded separately.
+
+Canister184 is one ordinary small glass container family, not the wearable back
+canister. Compose the three source contents with independent `is_open` and real
+inventory; use existing contents concealment for the cotton's moonstone. Public
+names, variants and closed descriptions cannot reveal the gem. No poison,
+healing or alcohol buff is inferred. Preserve the three source inventory/world
+appearances and small nonblocking dimensions. No new canister subclass.
+
+Derive filled/empty presentation from actual remaining inventory. The original
+three filled forms now have an additive producer delivery with qualified
+`empty-closed`, `empty-open`, two empty inventory appearances and a contents-free
+`broken-empty-remnant`. Select those actual states; the empty/remnant source hold
+is cleared. Do not keep showing removed cotton/liquid or store a second fill-state
+boolean. Preserve the original small body and the remnant's one-cell H0 receiver;
+all eight glass parts and the original lid are accounted for, independently of loot.
+
+Prove portability through actual pickup, carried Open/Close/Search/Loot, drop,
+nested storage and break/spill. Current `StorageChest.set_open` publishes FLOOR
+and `contents_visible_to` expects a floor contact: fix those existing seams if
+needed before claiming portable containers work. Opening the outer cabinet must
+not recursively disclose unopened/hidden inner contents. Glass destruction can
+use the P2 recipe where authored. The settled remnant is supplied; elapsed opening
+and destruction motion remain unqualified, separately from backend behavior.
+
+Dog accessories295 have a combined one-cell example and three paired-class
+selections. Provide the passive ensemble and ordinary pickup/loot units at the
+granularity the source actually supports. No separate six-item visual ownership
+claim from a combined image, dog AI or feeding system. More granular artwork is
+a VFX/art request if independently removable pieces are desired.
+
+Acceptance: native choices expose only accessible contents; exact item quantities
+and ownership survive transfer, nested reveal, rejected spill and replay. Existing
+containers, racks and inventory publication remain unchanged for ordinary cases.
+
+### P4 — Functional wall chains and condition-owned VFX state
+
+This is explicitly requested new content. Proposed first rules:
+
+- One fixture binds one exact creature in its adjacent receiving cell. Both
+  characters and monsters are eligible; apply native condition admission and
+  an authored cuff/fixture size range, without a humanoid-only filter.
+- Bind costs one action, requires actual hand access to fixture and target, and
+  contests the user's Athletics against the target's better Athletics/Acrobatics.
+  A tie leaves the target unbound. An incapacitated target needs no opposing
+  roll. Contested binding is otherwise the default: friendship or shared control
+  does not establish consent. A later explicit consent choice may waive the
+  contest; this phase adds no inferred willingness state. Revalidate both
+  identities, positions and occupancy at commit.
+- The bound source applies ordinary nonmagical `Restrained`: zero voluntary speed,
+  attack disadvantages and Dexterity-save disadvantage through the existing
+  condition. Hold Person/Monster apply `Paralyzed`, which also removes agency and
+  grants stronger attack consequences; copying that whole spell would be a
+  different gameplay choice. No concentration or automatic repeat saving throw.
+- Escape costs one action, choosing Athletics or Acrobatics against authored DC15.
+  An adjacent helper can Release with one action. Ordinary attacks can break the
+  fixture using an explicitly authored metal object profile. A lock/key extension
+  is optional later; it is not required for the first functioning fixture.
+- Destroying/retiring the fixture, terminal target removal, successful escape or
+  release removes only this source. A successful native displacement outside the
+  receiving cell ends the binding; this is the proposed simple release policy,
+  not a physical chain-length or pulling simulation. Other restraints survive.
+
+Compose a mounted physical fixture with one exact source condition and its target
+membership. Reuse `SpatialRestraintSource`, shared `Restrained` ownership and
+source-specific escape actions. `JawTrap` is a lifetime precedent, not a base for
+automatic capture, trap damage or invented trap states. There is no existing
+Grapple action to call; use ordinary skill-check primitives for the proposed bind.
+Install no actor-enter handler that captures someone merely walking past chains.
+
+The bound condition stores the owning fixture reference; the containing actor
+record already establishes the target. Extend its typed **published condition
+state** with the needed fixture reference, disclosed only when that observer may
+know the fixture. Derive it from the exact existing owner, with no second mutable
+attachment store. Event ancestry alone cannot restore this relationship after
+reconnect. Regenerate protocol and SDKs normally if the public shape changes;
+do not promise this phase is wire-neutral.
+Disclosure/reacquisition must update the permitted reference even when the
+underlying bound condition has not changed. Do not expose a hidden fixture to
+make the visual link convenient.
+
+VFX handoff: fixture/condition content identity, disclosed anchor reference,
+target actor, condition lifetime, bind success/failure, release/escape/break and
+visibility/reacquisition behavior. Define mount-local and actor attachment intent
+with the asset/VFX producer when rendering is undertaken. The backend does not
+author a chain simulation, bone animation or renderer. No other chat is contacted
+as part of this plan.
+
+Producer intake supplies fixture-local anchors and two straight-mounted reference
+poses: six-link human with 0.064-cell cuffs and ten-link golem with 0.264-cell cuffs.
+Both are clay bodies normalized to H1.42, not proof of production actor scale,
+all-monster fit or clearance during actions. Original idle uses six links and
+0.05-cell cuffs; matching idle derivatives are still needed for the selected
+occupied designs. Never change cuffs/link count on Bind or Release. Corner idle
+does not qualify corner occupancy, and named redwood receivers do not certify all
+walls. Measured rest-curve arcs must not become gameplay reach limits. These are
+VFX qualifications, not new condition owners or a universal fitting prerequisite.
+
+Acceptance: real Choices→Command bind/escape/release, blocked access, rejected
+admission, two attempted users, overlapping restraint sources, fixture destruction,
+displacement and terminal cleanup. A reconnect or newly observing seat can draw
+the correct attachment from retained condition state without guessing from logs;
+an unseen fixture is not disclosed. Repeated bind/release leaves no registrations.
+
+### P5 — Windows, damaged openings and wardrobe passage
+
+Window98: compose the existing frame, one glazed `DirectionalDoor` sash and the
+existing aperture connector. Closed glass blocks movement/propagation and allows
+sight; opening clears only the sash. Current doors hardcode band occupancy, while
+window inserts share the frame's boundary without occupying its bands. Add a
+narrow authored door-insert placement option and exact parent support; no glass
+subclass or new Open action. Validate the actual outward swing receiver.
+
+Window101/103: author explicit initial retained-insert profiles. Missing panes
+clear their glass obstruction while retained bars still determine passage/contact;
+outer frame and sill remain. Subsequent damage must remove the actual targeted
+remaining insert before an aperture is cleared. Compose the specified floor
+fragments through P2 with real neighboring support. Do not relabel the intact
+Window97 profile with `insert_destroyed=True` and lose the retained bars.
+The remaining insert starts active with an explicit material, HP and channel
+profile; its later destruction can use the existing clear-remnant outcome.
+No new multi-stage damage system is required for these authored starting states.
+
+Door95: source removes lower timber but keeps straps. Define the coarse size and
+hand-access rule from its measured opening; use the existing aperture connector
+and contact profile if they can express it. A changed look alone cannot prove
+crawling, sight through the gap or lower HP. The book supplies no numerical rule.
+Record the chosen coarse approximation and test actual allowed/denied users.
+
+Window99: the source aperture lies at H1.24–1.78 with width0.46 and thick panes.
+Existing aperture data has a maximum size, but no high-sill reach policy. First
+prove a bounded reach/height admission using current actor/support data; otherwise
+keep unsupported interactions unavailable until the contact proof passes.
+Current contact uses the insert's base height, and an attached insert shares its
+frame's base. Disabling traversal alone therefore does not establish correct
+melee/manual reach to the high glass.
+Do not grant Window97's ground-access Small passage by accident. Any extension to
+shared reach semantics needs its own narrow review and regression evidence.
+
+Wardrobe116: preserve the completed cabinet. Author the wardrobe's front
+doors/clothes and one concealed interior hook, exact back door and real route.
+Passage requires both front and back open: the front doors are physical
+obstructions, not merely an inventory-access state. Opening the wardrobe alone
+does not open the passage. Reuse the cabinet's
+admission/clearance/publication invariants, not its white-mermaid selector or
+two-actuator assumptions. The new producer passage derivative supplies three
+qualified endpoints while preserving the original shallow-compartment source.
+Its aperture is 0.542 cell wide and 1.132H high, with internal floor H0.12569 and
+rear sill H0.13128. Preserve those dimensions, back swing100° and front swings
+±105°, including the rear neighboring receiver. The missing source-clearance
+hold is cleared; native actor fit, sill traversal, front/back clearance and real
+route continuation remain to be proved. Source endpoints do not certify native
+traversal or elapsed opening/destruction motion.
+The three supplied combined states do not include front closed/back open. If
+independent closure reaches that state, qualify its independent component
+composition and obstruction; do not invent automatic back closure to avoid it.
+
+Acceptance: each opening's retained pieces, channels, size/height access and
+destruction agree with native movement and actions; hidden mechanism facts stay
+hidden. Ordinary windows/doors/cabinet remain covered. Atomic placement and action
+rejection leave no partial assembly or unearned clearance.
+
+### P6 — Water appearances and bounded terrain/traversal content
+
+Drips198/313 use authored dry/dripping parent variants and an exact floor receiver
+for puddles. Water inside a curved elevated tub is parent-local appearance, not
+floor dressing. The existing wall-pump recipe needs real wall mounting like the
+rack/cresset recipe; admitting that family must preserve its actual footprint.
+Keep the book's broken-but-dripping pump distinct from the working clean-water
+pump. No continuous water production or teapot-fill clock is implied.
+
+If interactive puddles are later selected, use existing WetSurface with its real
+Wet, freeze, electrify and vaporize behavior. The first delivery can publish the
+visual puddles without that added rules package; no new fluid system is needed.
+
+River110 arch uses the existing two-cell opening geometry with its measured source
+registration and actual piers. The current `place_opening` requires walking on
+every receiving tile, so add a finite river recipe that validates solid pier
+supports and swimming/water receivers in the two opening cells instead. Preserve
+the source translation exactly once; bed/bank depth is a separate qualification.
+River310 can author real water tiles with walking
+disabled and swimming enabled, plus the flow appearance. The engine has one
+support height per XY; this qualifies swimming at the surface, not a separately
+stored bed ten feet below, diving or current forces. Preserve the book's depth in
+content documentation without representing a second playable layer.
+
+Trench312 can have a finite patch of lowered dry tiles with ordinary elevation
+and transitions. Its reviewed kit is eight dry bed receivers; choose depth as
+authored data since the book does not specify it. Do not place a simultaneous
+bridge support above the same XY or claim this resolves the bridge bank issue.
+
+Stairs114 retain their full two-by-three source flights and twelve fractional
+risers. Use actual H0/H2 landings and ordinary whole-flight connector movement,
+with measured route cost and one lane per physical lane. The vertical-stair kind
+currently requires adjacent endpoints; a bounded flight recipe may extend that
+admission to its exact finite endpoint shape. This provides atomic whole-flight
+traversal, with no stops or per-tread triggers. Do not rescale the art or disguise
+the connection as an unrelated passage solely to bypass validation.
+
+Waterfall311 is primarily a backdrop. Prove a finite visible edge/receiver can
+select it through existing appearance/placement facts without creating support
+or blocking volume. If those facts cannot express a vertical backdrop honestly,
+retain that exact publication gap; do not invent a giant solid prop. The 40-foot
+book drop exceeds the reviewed H−3→H0 ribbon, approximately 15 feet. Deliver that
+qualified lip/ribbon without stretching it or claiming the complete drop.
+Neither the backdrop nor its source context implements falling/current damage.
+
+Acceptance: supported terrain changes real move/swim choices and costs; exact
+stair endpoints traverse and invalid landings fail atomically. Appearance-only
+water does not change mechanics. Hidden terrain and remote emitters are not leaked.
+
+### P7 — Resolve the remaining finite proofs without holding the whole delivery
+
+| Item | Small proof and stopping boundary |
+| --- | --- |
+| Door92 | Two rigid two-cell hinge groups across four edges, with one state/HP identity per real leaf. Current Door91 owns exactly two one-cell leaves. Prove bounded multi-edge ownership, admission, projection and destruction; four independent doors are not an acceptable substitution. If shared boundary ownership needs a larger engine change, record that exact proposal separately. |
+| Skylight109 | Validate the twenty-module ring and genuine 4×4 aperture, including the source's twenty H0→H2 carrier bodies, their actual bearings, footprints and under-ring ground clearance. Upper receivers alone are insufficient. Optical shaft is visual data, no new light or floor. No opaque ceiling sheet across the opening. Cross-floor garden access and general roofs/sky lighting remain outside this plan. |
+| Platform113 | Build the 16 real H2 deck/support tiles and authored approach proof. Demonstrate required sight/propagation at deck level before admitting side profiles. Same-XY H0 undercroft is not supported by that upper surface. Do not certify the complete platform/hatch from a top-only fixture. |
+| Hatch115 | Source supplies a closed lid only. Opening must remove the real top support/obstruction and have a truthful destination/fall policy. Current same-XY H0/H2 support conflict and missing opening art are explicit gaps; an ordinary vertical door is not a horizontal hatch. |
+| Floorboard175 | Two real owners and concealed access are straightforward; source requires a negative-depth chest cavity, replacement floor and neighboring board-rest support. Existing object placement already permits negative base height: first prove board-controlled reveal/contact to a below-floor chest using that capability, without inventing another playable floor. Validate the actual board-open support/access policy and receiver. A flat searchable board can be a separately described reduced representation, not silent completion. |
+| Bridges42/43 | Existing recorded proof already fails: required H0–H2 banks block H2 optical/propagation queries. Keep unsupported unless a separately reviewed spatial change or explicitly accepted approximation resolves it. Do not repeat the rejected implementation. |
+
+Run each proof once on a small real fixture. A failed proof yields a concrete
+gap and preserves independent completed content; it does not start a general
+solver rewrite or an indefinite experiment loop.
+
+### P8 — Qualification, commits and handoff
+
+Commit reviewable slices after their relevant checks, rather than one combined
+content/mechanics change. Follow HOW_TO_TEST.md: real input, observer-visible
+output and lifecycle evidence. Extend existing useful tests instead of asserting
+private helper layouts or writing one test per cosmetic key.
+
+For behavior slices: native action/placement rejection, destruction and removal;
+ordinary seat choices/commands; visibility and concealment; log capture and cold
+replay; reconnect; Python/TypeScript decoding. Regenerate public contracts only
+when the facts actually change, including the condition-state addition for chains.
+
+Measure cost with logging enabled: sparse and dense inactive content, one active
+glass region, repeated chain bind/release and ordinary move/Choices. Measure request
+and CPU cost, handler/modifier ownership after cleanup. If a lane slows, stop and
+profile that operation's cause; do not hide it in an aggregate or launch a broad
+unrelated timing run. Pure inactive decorations should add no per-turn work.
+
+At integration, run the default suite once, fix and rerun affected failures, and
+report full-run and focused-rerun results separately. Check the generated SDKs
+and actual delivered packets when the wire changes. Update all 46 dispositions
+with implemented/partial/blocked and exact outstanding work. Update the backend
+handoff and add the chain VFX section. Never equate a source count or catalog entry
+with gameplay completion.
+
+## 6. Design choices and limits to keep visible
+
+These are proposed defaults for this implementation plan, not recorded answers
+to the earlier premature questionnaire:
+
+- Glass: difficult terrain, no injury. Book is descriptive; the human suggested a
+  tile condition. Optional injury needs its own numerical rule.
+- Piles: passable normal terrain by default; real searchable contents where
+  authored, with no disease, automatic monsters or invented treasure.
+- Chains: functional physical restraint as requested; proposed contested Bind,
+  DC15 Escape and helper Release rules above. `Restrained` keeps the victim able
+  to act, unlike Hold's `Paralyzed`. Exact size/fit profile is authored explicitly.
+- Canisters: portable real containers; source contents are inert supplies and
+  actual hidden treasure. No chemistry effects.
+- Wet puddles, dangerous slime, active webs, currents and creature-spawning nests
+  are possible later content choices; appearance alone does not select them.
+- A window aperture size, high-sill access, a two-cell door owner, hatch fall
+  behavior and usable roof/underfloor layers must be qualified before claiming
+  those rows complete. They do not block the earlier slices.
+
+## 7. Reviews
+
+Required same-task reviewers:
+
+- **Anti-slop / physical review:** `cost_antislop`, checking source geometry,
+  smallest sufficient content changes, and explicit capability limits.
+- **Anti-OOP review:** `cost_antioop`, checking ECS ownership, existing composition,
+  condition-state publication, lifecycle and absence of duplicate systems.
+- **Plan adherence / source coverage:** `cost_plan_tracker`, checking all46 IDs,
+  book facts versus deliberate extensions, phase order and remaining decisions.
+
+All three reviewed the draft. Coverage review verified all 46 source IDs once
+each and found no scope omission. Anti-OOP review required explicit consent
+handling and inventory-derived canister depletion; both are incorporated.
+Physical review required high-window contact qualification, the skylight's actual
+carrier bodies and the waterfall's 15-foot art versus 40-foot book distinction;
+all are incorporated. The river recipe's water-receiver admission, retained-window
+insert profile and floorboard's existing negative-base placement are also explicit.
+No implementation or runtime qualification is claimed by these source reviews.
+During implementation the plan tracker remains active, as AGENTS.md requires.
+Reviews use code and supplied sources; no other chat is read or messaged.
+
+The producer-response intake was also reviewed by all three. Physical review
+required both wardrobe fronts and back to gate passage and qualification of the
+front-closed/back-open combination. Anti-OOP review identified matching idle
+artwork missing for both occupied cuff derivatives. Those corrections are above.
+Coverage review confirmed all 46 requirements remain, with 41 in the new companion
+inventories and five water-related entries retaining their existing sources.
+This was a document/source review, with no new runtime test or implementation claim.

@@ -1,0 +1,245 @@
+{
+  "status": "passed",
+  "fixture_version": 1,
+  "case": "sparse",
+  "source": "/mnt/c/Users/tommaso/Documents/Dev/dnd_engine",
+  "revision": "unknown",
+  "python": "3.13.12 (main, Mar  3 2026, 15:01:51) [Clang 21.1.4 ]",
+  "executable": "/home/tommaso/.cache/dnd-engine/venv/bin/python3",
+  "operations": [
+    {
+      "kind": "choices_cold",
+      "discovery_and_response": {
+        "wall_ms": 17.642275997786783,
+        "process_cpu_ms": 18.213191999999268
+      },
+      "seat_encoding": {
+        "wall_ms": 1.0071509896079078,
+        "process_cpu_ms": 1.0051810000000216
+      },
+      "total": {
+        "wall_ms": 18.64942698739469,
+        "process_cpu_ms": 19.21837299999929
+      },
+      "response_bytes": 90795,
+      "discovery_generation": 1,
+      "between_requests_gc": {
+        "wall_ms": 0.517995998961851,
+        "process_cpu_ms": 0.517441000000396
+      }
+    },
+    {
+      "kind": "choices_warm",
+      "discovery_and_response": {
+        "wall_ms": 0.06711400055792183,
+        "process_cpu_ms": 0.06642200000062104
+      },
+      "seat_encoding": {
+        "wall_ms": 0.015081008314155042,
+        "process_cpu_ms": 0.015040000000077214
+      },
+      "total": {
+        "wall_ms": 0.08219500887207687,
+        "process_cpu_ms": 0.08146200000069825
+      },
+      "response_bytes": 90795,
+      "discovery_generation": 1,
+      "between_requests_gc": {
+        "wall_ms": 0.008952993084676564,
+        "process_cpu_ms": 0.00898999999954242
+      }
+    },
+    {
+      "operation_capture": {
+        "wall_ms": 0.4438619944266975,
+        "process_cpu_ms": 0.44359899999957264
+      },
+      "seat_publication": {
+        "wall_ms": 3.326400008518249,
+        "process_cpu_ms": 3.322841000000132
+      },
+      "log_prepare_encode_enqueue_retire": {
+        "wall_ms": 1.2854209926445037,
+        "process_cpu_ms": 1.2959879999998591
+      },
+      "seat_encoding": {
+        "wall_ms": 0.15177299792412668,
+        "process_cpu_ms": 0.1502829999999733
+      },
+      "event_versions": 24,
+      "seat_bytes": {
+        "party": 5474
+      },
+      "kind": "move",
+      "construction": {
+        "wall_ms": 0.11053499474655837,
+        "process_cpu_ms": 0.12114299999943512
+      },
+      "native": {
+        "wall_ms": 7.352471991907805,
+        "process_cpu_ms": 7.601544000000793
+      },
+      "total": {
+        "wall_ms": 12.690039991866797,
+        "process_cpu_ms": 12.953667999999752
+      },
+      "between_requests_gc": {
+        "wall_ms": 0.24190900148823857,
+        "process_cpu_ms": 0.24162499999924592
+      }
+    },
+    {
+      "kind": "choices_after_move",
+      "discovery_and_response": {
+        "wall_ms": 15.99454099778086,
+        "process_cpu_ms": 16.342233999999678
+      },
+      "seat_encoding": {
+        "wall_ms": 0.7694079977227375,
+        "process_cpu_ms": 0.7673969999997254
+      },
+      "total": {
+        "wall_ms": 16.763948995503597,
+        "process_cpu_ms": 17.109630999999403
+      },
+      "response_bytes": 81951,
+      "discovery_generation": 2,
+      "between_requests_gc": {
+        "wall_ms": 0.5688670062227175,
+        "process_cpu_ms": 0.5681220000006704
+      }
+    },
+    {
+      "operation_capture": {
+        "wall_ms": 0.4213899956084788,
+        "process_cpu_ms": 0.4223389999999938
+      },
+      "seat_publication": {
+        "wall_ms": 3.148040996165946,
+        "process_cpu_ms": 3.143727000000318
+      },
+      "log_prepare_encode_enqueue_retire": {
+        "wall_ms": 1.1318860051687807,
+        "process_cpu_ms": 1.1437249999994847
+      },
+      "seat_encoding": {
+        "wall_ms": 0.18697199993766844,
+        "process_cpu_ms": 0.18664400000023562
+      },
+      "event_versions": 17,
+      "seat_bytes": {
+        "party": 4245
+      },
+      "kind": "open_door",
+      "construction": {
+        "wall_ms": 0.13111400767229497,
+        "process_cpu_ms": 0.14215299999964515
+      },
+      "native": {
+        "wall_ms": 9.435460990061983,
+        "process_cpu_ms": 9.727534000000482
+      },
+      "total": {
+        "wall_ms": 14.47593400371261,
+        "process_cpu_ms": 14.78491199999965
+      },
+      "between_requests_gc": {
+        "wall_ms": 0.16357899585273117,
+        "process_cpu_ms": 0.16344299999992984
+      }
+    },
+    {
+      "operation_capture": {
+        "wall_ms": 0.3516629949444905,
+        "process_cpu_ms": 0.3510579999996821
+      },
+      "seat_publication": {
+        "wall_ms": 3.0125460034469143,
+        "process_cpu_ms": 3.0098690000004424
+      },
+      "log_prepare_encode_enqueue_retire": {
+        "wall_ms": 1.163208988145925,
+        "process_cpu_ms": 1.1736759999996238
+      },
+      "seat_encoding": {
+        "wall_ms": 0.11738500325009227,
+        "process_cpu_ms": 0.1157819999999532
+      },
+      "event_versions": 17,
+      "seat_bytes": {
+        "party": 3652
+      },
+      "kind": "close_door",
+      "construction": {
+        "wall_ms": 0.188713995157741,
+        "process_cpu_ms": 0.1994339999997763
+      },
+      "native": {
+        "wall_ms": 7.3317640053574,
+        "process_cpu_ms": 7.824226000000323
+      },
+      "total": {
+        "wall_ms": 12.18058199447114,
+        "process_cpu_ms": 12.687996000000368
+      },
+      "between_requests_gc": {
+        "wall_ms": 0.15593798889312893,
+        "process_cpu_ms": 0.1557829999994098
+      }
+    }
+  ],
+  "initial_bytes": [
+    735254,
+    735550
+  ],
+  "startup": {
+    "wall_ms": 5348.811928997748,
+    "process_cpu_ms": 288.8186300000006
+  },
+  "scene": {
+    "props": 0,
+    "props_visible_to_actor": 0,
+    "prop_positions": [],
+    "publication": {
+      "operation_capture": {
+        "wall_ms": 0.45209299423731863,
+        "process_cpu_ms": 0.4499390000001213
+      },
+      "seat_publication": {
+        "wall_ms": 19.46998700441327,
+        "process_cpu_ms": 19.44447199999999
+      },
+      "log_prepare_encode_enqueue_retire": {
+        "wall_ms": 2.976229996420443,
+        "process_cpu_ms": 2.9854629999999105
+      },
+      "seat_encoding": {
+        "wall_ms": 0.20014999608974904,
+        "process_cpu_ms": 0.1992840000006879
+      },
+      "event_versions": 112,
+      "seat_bytes": {
+        "party": 3294,
+        "opponent": 3306
+      }
+    }
+  },
+  "setup": {
+    "wall_ms": 54.04964799527079,
+    "process_cpu_ms": 57.250420999999996
+  },
+  "log_finish_and_drain": {
+    "wall_ms": 107.74925499572419,
+    "process_cpu_ms": 1.1358929999998324
+  },
+  "game_log": {
+    "path": "/mnt/c/Users/tommaso/Documents/Dev/dnd_engine/agent_docs/measurements/triskelion-extra-2026-10-27/baseline-logs/3c927cfd-a4eb-4492-8668-0e99414f1296/objective.dndlog",
+    "bytes": 159318,
+    "batches": 6,
+    "complete": true
+  },
+  "whole_fixture": {
+    "wall_ms": 5602.490890989429,
+    "process_cpu_ms": 430.0526219999998
+  }
+}

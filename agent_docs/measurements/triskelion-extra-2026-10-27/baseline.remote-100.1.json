@@ -1,0 +1,646 @@
+{
+  "status": "passed",
+  "fixture_version": 1,
+  "case": "remote-100",
+  "source": "/mnt/c/Users/tommaso/Documents/Dev/dnd_engine",
+  "revision": "unknown",
+  "python": "3.13.12 (main, Mar  3 2026, 15:01:51) [Clang 21.1.4 ]",
+  "executable": "/home/tommaso/.cache/dnd-engine/venv/bin/python3",
+  "operations": [
+    {
+      "kind": "choices_cold",
+      "discovery_and_response": {
+        "wall_ms": 18.919265989097767,
+        "process_cpu_ms": 20.94500599999982
+      },
+      "seat_encoding": {
+        "wall_ms": 0.9613400034140795,
+        "process_cpu_ms": 0.9592610000002111
+      },
+      "total": {
+        "wall_ms": 19.880605992511846,
+        "process_cpu_ms": 21.904267000000033
+      },
+      "response_bytes": 90795,
+      "discovery_generation": 1,
+      "between_requests_gc": {
+        "wall_ms": 0.5883130070287734,
+        "process_cpu_ms": 0.5871619999995303
+      }
+    },
+    {
+      "kind": "choices_warm",
+      "discovery_and_response": {
+        "wall_ms": 0.06438700074795634,
+        "process_cpu_ms": 0.06366199999963129
+      },
+      "seat_encoding": {
+        "wall_ms": 0.017023994587361813,
+        "process_cpu_ms": 0.016990000000660643
+      },
+      "total": {
+        "wall_ms": 0.08141099533531815,
+        "process_cpu_ms": 0.08065200000029193
+      },
+      "response_bytes": 90795,
+      "discovery_generation": 1,
+      "between_requests_gc": {
+        "wall_ms": 0.009148003300651908,
+        "process_cpu_ms": 0.009149999999458203
+      }
+    },
+    {
+      "operation_capture": {
+        "wall_ms": 0.4497889894992113,
+        "process_cpu_ms": 0.44964900000010743
+      },
+      "seat_publication": {
+        "wall_ms": 3.5861180076608434,
+        "process_cpu_ms": 3.579387000000267
+      },
+      "log_prepare_encode_enqueue_retire": {
+        "wall_ms": 1.7016640049405396,
+        "process_cpu_ms": 1.7080159999993683
+      },
+      "seat_encoding": {
+        "wall_ms": 0.18356199143454432,
+        "process_cpu_ms": 0.1826540000005039
+      },
+      "event_versions": 24,
+      "seat_bytes": {
+        "party": 5474
+      },
+      "kind": "move",
+      "construction": {
+        "wall_ms": 0.10037799074780196,
+        "process_cpu_ms": 0.10793199999969971
+      },
+      "native": {
+        "wall_ms": 7.5050200102850795,
+        "process_cpu_ms": 7.65946900000003
+      },
+      "total": {
+        "wall_ms": 13.549516996135935,
+        "process_cpu_ms": 13.708786999999667
+      },
+      "between_requests_gc": {
+        "wall_ms": 0.2068590110866353,
+        "process_cpu_ms": 0.2065149999994631
+      }
+    },
+    {
+      "kind": "choices_after_move",
+      "discovery_and_response": {
+        "wall_ms": 13.499052001861855,
+        "process_cpu_ms": 13.851489999999522
+      },
+      "seat_encoding": {
+        "wall_ms": 0.70385099388659,
+        "process_cpu_ms": 0.7022650000001462
+      },
+      "total": {
+        "wall_ms": 14.202902995748445,
+        "process_cpu_ms": 14.553754999999668
+      },
+      "response_bytes": 81951,
+      "discovery_generation": 2,
+      "between_requests_gc": {
+        "wall_ms": 0.4312130040489137,
+        "process_cpu_ms": 0.4293490000000233
+      }
+    },
+    {
+      "operation_capture": {
+        "wall_ms": 0.3419959975872189,
+        "process_cpu_ms": 0.3415770000003704
+      },
+      "seat_publication": {
+        "wall_ms": 2.771697996649891,
+        "process_cpu_ms": 2.767050000000104
+      },
+      "log_prepare_encode_enqueue_retire": {
+        "wall_ms": 1.440015999833122,
+        "process_cpu_ms": 1.4463610000001736
+      },
+      "seat_encoding": {
+        "wall_ms": 0.12528800289146602,
+        "process_cpu_ms": 0.1240729999993917
+      },
+      "event_versions": 17,
+      "seat_bytes": {
+        "party": 4245
+      },
+      "kind": "open_door",
+      "construction": {
+        "wall_ms": 0.11680100578814745,
+        "process_cpu_ms": 0.12794199999976996
+      },
+      "native": {
+        "wall_ms": 8.928094001021236,
+        "process_cpu_ms": 9.05668900000034
+      },
+      "total": {
+        "wall_ms": 13.737810993916355,
+        "process_cpu_ms": 13.87649199999963
+      },
+      "between_requests_gc": {
+        "wall_ms": 0.22421800531446934,
+        "process_cpu_ms": 0.22464999999982638
+      }
+    },
+    {
+      "operation_capture": {
+        "wall_ms": 0.3161450003972277,
+        "process_cpu_ms": 0.3160869999998539
+      },
+      "seat_publication": {
+        "wall_ms": 2.172453998355195,
+        "process_cpu_ms": 2.1687860000003667
+      },
+      "log_prepare_encode_enqueue_retire": {
+        "wall_ms": 1.4221110031940043,
+        "process_cpu_ms": 1.4285799999997906
+      },
+      "seat_encoding": {
+        "wall_ms": 0.11439599620644003,
+        "process_cpu_ms": 0.11311300000027558
+      },
+      "event_versions": 17,
+      "seat_bytes": {
+        "party": 3652
+      },
+      "kind": "close_door",
+      "construction": {
+        "wall_ms": 0.15963600890245289,
+        "process_cpu_ms": 0.16764400000024438
+      },
+      "native": {
+        "wall_ms": 6.244752992643043,
+        "process_cpu_ms": 6.534332999999393
+      },
+      "total": {
+        "wall_ms": 10.441149002872407,
+        "process_cpu_ms": 10.739193000000036
+      },
+      "between_requests_gc": {
+        "wall_ms": 0.13615899661090225,
+        "process_cpu_ms": 0.1360130000005455
+      }
+    }
+  ],
+  "initial_bytes": [
+    735254,
+    735550
+  ],
+  "startup": {
+    "wall_ms": 5328.236920002382,
+    "process_cpu_ms": 275.6173829999993
+  },
+  "scene": {
+    "props": 100,
+    "props_visible_to_actor": 0,
+    "prop_positions": [
+      [
+        100,
+        100
+      ],
+      [
+        100,
+        101
+      ],
+      [
+        100,
+        102
+      ],
+      [
+        100,
+        103
+      ],
+      [
+        100,
+        104
+      ],
+      [
+        100,
+        105
+      ],
+      [
+        100,
+        106
+      ],
+      [
+        100,
+        107
+      ],
+      [
+        100,
+        108
+      ],
+      [
+        100,
+        109
+      ],
+      [
+        101,
+        100
+      ],
+      [
+        101,
+        101
+      ],
+      [
+        101,
+        102
+      ],
+      [
+        101,
+        103
+      ],
+      [
+        101,
+        104
+      ],
+      [
+        101,
+        105
+      ],
+      [
+        101,
+        106
+      ],
+      [
+        101,
+        107
+      ],
+      [
+        101,
+        108
+      ],
+      [
+        101,
+        109
+      ],
+      [
+        102,
+        100
+      ],
+      [
+        102,
+        101
+      ],
+      [
+        102,
+        102
+      ],
+      [
+        102,
+        103
+      ],
+      [
+        102,
+        104
+      ],
+      [
+        102,
+        105
+      ],
+      [
+        102,
+        106
+      ],
+      [
+        102,
+        107
+      ],
+      [
+        102,
+        108
+      ],
+      [
+        102,
+        109
+      ],
+      [
+        103,
+        100
+      ],
+      [
+        103,
+        101
+      ],
+      [
+        103,
+        102
+      ],
+      [
+        103,
+        103
+      ],
+      [
+        103,
+        104
+      ],
+      [
+        103,
+        105
+      ],
+      [
+        103,
+        106
+      ],
+      [
+        103,
+        107
+      ],
+      [
+        103,
+        108
+      ],
+      [
+        103,
+        109
+      ],
+      [
+        104,
+        100
+      ],
+      [
+        104,
+        101
+      ],
+      [
+        104,
+        102
+      ],
+      [
+        104,
+        103
+      ],
+      [
+        104,
+        104
+      ],
+      [
+        104,
+        105
+      ],
+      [
+        104,
+        106
+      ],
+      [
+        104,
+        107
+      ],
+      [
+        104,
+        108
+      ],
+      [
+        104,
+        109
+      ],
+      [
+        105,
+        100
+      ],
+      [
+        105,
+        101
+      ],
+      [
+        105,
+        102
+      ],
+      [
+        105,
+        103
+      ],
+      [
+        105,
+        104
+      ],
+      [
+        105,
+        105
+      ],
+      [
+        105,
+        106
+      ],
+      [
+        105,
+        107
+      ],
+      [
+        105,
+        108
+      ],
+      [
+        105,
+        109
+      ],
+      [
+        106,
+        100
+      ],
+      [
+        106,
+        101
+      ],
+      [
+        106,
+        102
+      ],
+      [
+        106,
+        103
+      ],
+      [
+        106,
+        104
+      ],
+      [
+        106,
+        105
+      ],
+      [
+        106,
+        106
+      ],
+      [
+        106,
+        107
+      ],
+      [
+        106,
+        108
+      ],
+      [
+        106,
+        109
+      ],
+      [
+        107,
+        100
+      ],
+      [
+        107,
+        101
+      ],
+      [
+        107,
+        102
+      ],
+      [
+        107,
+        103
+      ],
+      [
+        107,
+        104
+      ],
+      [
+        107,
+        105
+      ],
+      [
+        107,
+        106
+      ],
+      [
+        107,
+        107
+      ],
+      [
+        107,
+        108
+      ],
+      [
+        107,
+        109
+      ],
+      [
+        108,
+        100
+      ],
+      [
+        108,
+        101
+      ],
+      [
+        108,
+        102
+      ],
+      [
+        108,
+        103
+      ],
+      [
+        108,
+        104
+      ],
+      [
+        108,
+        105
+      ],
+      [
+        108,
+        106
+      ],
+      [
+        108,
+        107
+      ],
+      [
+        108,
+        108
+      ],
+      [
+        108,
+        109
+      ],
+      [
+        109,
+        100
+      ],
+      [
+        109,
+        101
+      ],
+      [
+        109,
+        102
+      ],
+      [
+        109,
+        103
+      ],
+      [
+        109,
+        104
+      ],
+      [
+        109,
+        105
+      ],
+      [
+        109,
+        106
+      ],
+      [
+        109,
+        107
+      ],
+      [
+        109,
+        108
+      ],
+      [
+        109,
+        109
+      ]
+    ],
+    "publication": {
+      "operation_capture": {
+        "wall_ms": 0.6605959933949634,
+        "process_cpu_ms": 0.6579640000001774
+      },
+      "seat_publication": {
+        "wall_ms": 48.46850900503341,
+        "process_cpu_ms": 49.80523399999992
+      },
+      "log_prepare_encode_enqueue_retire": {
+        "wall_ms": 13.697924994630739,
+        "process_cpu_ms": 13.687271999999417
+      },
+      "seat_encoding": {
+        "wall_ms": 0.24572599795646966,
+        "process_cpu_ms": 0.24380500000020788
+      },
+      "event_versions": 512,
+      "seat_bytes": {
+        "party": 3294,
+        "opponent": 3306
+      }
+    }
+  },
+  "setup": {
+    "wall_ms": 188.3687590016052,
+    "process_cpu_ms": 192.77800299999993
+  },
+  "log_finish_and_drain": {
+    "wall_ms": 108.66651899414137,
+    "process_cpu_ms": 1.1153820000000536
+  },
+  "game_log": {
+    "path": "/mnt/c/Users/tommaso/Documents/Dev/dnd_engine/agent_docs/measurements/triskelion-extra-2026-10-27/baseline-logs/72b985f9-dd2d-4e2f-825a-36cc3bb92a75/objective.dndlog",
+    "bytes": 232995,
+    "batches": 6,
+    "complete": true
+  },
+  "whole_fixture": {
+    "wall_ms": 5717.26826899976,
+    "process_cpu_ms": 550.5455599999998
+  }
+}

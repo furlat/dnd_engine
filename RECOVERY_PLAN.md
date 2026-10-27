@@ -84,6 +84,19 @@ and [5e conversion pass](agent_docs/TRISKELION_5E_CONVERSIONS_2026-10-23.md)
 remain historical source context; they do not reauthorize superseded choices.
 No code from the stopped Triskelion worktree is adopted.
 
+For the human-requested follow-up covering the producer's remaining 46 ready-asset
+requirements, see the [additional-content plan](agent_docs/plans/TRISKELION_EXTRA_ASSETS_BACKEND_PLAN_2026-10-27.md).
+The human authorized implementation on 27 October; P0/P1 are underway.
+It uses the adventure as a baseline while permitting the
+human's requested gameplay extensions, including functional wall chains whose
+attachment is owned and published by their bound condition. Glass terrain,
+ordinary content, assemblies and unresolved spatial limits have separate phases.
+The supplied producer response resolves the canister empty/remnant and wardrobe
+through-passage artwork holds and supplies bounded chain attachment references.
+The linked producer handoff records remaining fit/idle-state limits; source
+delivery does not qualify backend behavior. All 46 entries remain in scope.
+The completed 586-row delivery and its evidence remain intact.
+
 The death/invisibility repairs are implemented in the current checkout:
 per-creature zero-HP policy, terminal defeat publication, and caster reveal before
 area damage. See the [repair plan](agent_docs/plans/DEATH_INVISIBILITY_INVESTIGATION_2026-10-22.md)
