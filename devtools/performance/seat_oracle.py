@@ -70,12 +70,12 @@ from dnd.core.gridmap import get_map
 from dnd.core.life_types import LifeState
 from dnd.player.audience import AudiencePerception, PlayerAudience, composed_view
 from dnd.player.facts import (PlayerActor, PlayerCharacterSheet, PlayerItem, PlayerLightSource, PlayerObject,
-    PlayerState, SpatialEffectContent)
+    PlayerState, SpatialEffectContent, FloorItem)
 from dnd.player.bodies import entering_body
 from dnd.player.reduction import enter_body
 from dnd.player.static_sent import StaticSent
 from dnd.player.world_stamps import WorldStamps
-from dnd.player.world_publication import disclosed_world_object, object_observed
+from dnd.player.world_publication import disclosed_world_object, object_observed, container_granted, floor_item
 from dnd.player.session import Session
 from dnd.types.actor_facts import ActorState, ConditionMember
 from dnd.types.cells import CellMask, cell_in
@@ -83,7 +83,7 @@ from dnd.types.senses import PerceivedContact, PerceivedLightSource, PerceivedSp
 from dnd.types.world import CardinalDirection
 from dnd.types.world_placement import WorldObjectPlacement, boundary_sides, placement_support_cells
 from dnd.world_authoring import project_world_connector, project_world_object
-from dnd.world_facts import WorldFacts, _put_object, _Written, world_objects_at
+from dnd.world_facts import WorldFacts, _put_object, _put_container, _Written, world_objects_at
 from server.config import ServerConfig
 from server.recording import Recording, close_recording, commit_records, open_recording, stage_record
 
@@ -95,6 +95,7 @@ EXAMPLES = 3  # differences kept per class, seat and operation in the report
 STATE = TypeAdapter(PlayerState)
 TILE = TypeAdapter(WorldTileState)
 OBJECT = TypeAdapter(PlayerObject)
+CONTENTS = TypeAdapter(tuple[FloorItem, ...])
 CONNECTOR = TypeAdapter(WorldConnectorState)
 ACTOR = TypeAdapter(PlayerActor)
 ITEM = TypeAdapter(PlayerItem)
@@ -110,7 +111,7 @@ SHEET = TypeAdapter(PlayerCharacterSheet)
 # An object's members are exact only when its row is sent (D2): the client's `object_members` is "as of the
 # last row", so they are no current perceived value here.
 CATEGORIES = ('cells', 'seen', 'entities', 'object_contacts', 'effects', 'lights', 'tiles', 'objects',
-              'connectors', 'actors')
+              'connectors', 'actors', 'contents')
 # Values as of an event, not current state: what the client folds them into (the body) is compared instead.
 EVENT_TIME_CONDITION_FIELDS = ('event_uuid', 'resulting_max_hp', 'resulting_ac', 'resulting_stats',
                                'resulting_tile', 'resulting_item', 'consumed')
@@ -292,12 +293,39 @@ def _perceived_object(obj: PlayerObject, visible: set[Position], in_view: Collec
                                                                    if tuple(position) in visible)})
                         for row in obj.item.construction_suppressions
                         if (provider := effects.get(row.provider_uuid)) is not None and provider.area_geometry is not None)
-    contact = contacts.get(obj.item.item_uuid)
-    shown = (contact is not None and contact.visual
-             and (obj.item.is_open is True or obj.item.integrity is ItemIntegrity.DESTROYED))
     return replace(obj, item=replace(obj.item, surface_residues=residues, remnant_state=remnant,
-                                     construction_suppressions=protections),
-                   contained_items=obj.contained_items if shown else None)
+                                     construction_suppressions=protections))
+
+
+def _client_contents(state: PlayerState) -> dict[str, Any]:
+    """Accessible held contents, using only published membership and current access."""
+    senses = state.senses
+    pending = [obj.item for identity, obj in state.objects.items()
+        if senses is not None and (contact := senses.objects.get(identity)) is not None and contact.visual]
+    shown = {}
+    # Controlled roots have ItemState, whereas visible/nested bodies have FloorItem.
+    for identity in state.viewing_audience.controlled:
+        actor = state.actors.get(identity)
+        for item_uuid in (actor.controlled_items or ()) if actor is not None else ():
+            item = state.items.get(item_uuid)
+            if item is not None and item.state is not None and (item.state.is_open
+                    or item.state.integrity is ItemIntegrity.DESTROYED) and item_uuid in state.container_contents:
+                children = state.container_contents[item_uuid]
+                shown[str(item_uuid)] = CONTENTS.dump_python(children, mode='json')
+                pending.extend(children)
+    visited = set()
+    while pending:
+        item = pending.pop()
+        if item.item_uuid in visited:
+            continue
+        visited.add(item.item_uuid)
+        if (not item.is_open and item.integrity is not ItemIntegrity.DESTROYED
+                or item.item_uuid not in state.container_contents):
+            continue
+        children = state.container_contents[item.item_uuid]
+        shown[str(item.item_uuid)] = CONTENTS.dump_python(children, mode='json')
+        pending.extend(children)
+    return shown
 
 
 def _perceived_bodies(contacts: Mapping[UUID, PerceivedContact], audience: PlayerAudience
@@ -347,6 +375,7 @@ def client_view(state: PlayerState) -> View:
         'connectors': {str(row.connector_uuid): CONNECTOR.dump_python(row, mode='json')
                        for row in state.connectors.values() if all(tuple(point) in visible for point in row.endpoints)},
         'actors': actors,
+        'contents': _client_contents(state),
     }
 
 
@@ -380,6 +409,8 @@ def held_view(state: PlayerState) -> View:
         'connectors': {str(row.connector_uuid): CONNECTOR.dump_python(row, mode='json')
                        for row in state.connectors.values()},
         'actors': {str(identity): {'body': _body(actor, True)} for identity, actor in state.actors.items()},
+        'contents': {str(identity): CONTENTS.dump_python(items, mode='json')
+            for identity, items in state.container_contents.items()},
         'items': _items({str(identity): ITEM.dump_python(item, mode='json') for identity, item in state.items.items()}),
         'spatial_content': {str(identity): SPATIAL_CONTENT.dump_python(content, mode='json')
                             for identity, content in state.spatial_content.items()},
@@ -436,6 +467,9 @@ def live_world(session: Session) -> LiveWorld:
         if not isinstance(item, BaseItem):
             raise TypeError(f'Placed object {placement.object_uuid} is not a BaseItem')
         _put_object(world.objects, placement.object_uuid, project_world_object(item, placement), _Written())
+    for entity in session.game.entities.values():
+        for container in entity._entity_created_event().container_states:
+            _put_container(world.objects, container, _Written())
     return world
 
 
@@ -525,6 +559,9 @@ def live_view(world: LiveWorld, audience: PlayerAudience, client: PlayerState) -
                        for row in map(project_world_connector, get_map().get_all_connectors())
                        if all(tuple(point) in visible for point in row.endpoints)},
         'actors': actors,
+        'contents': {str(identity): CONTENTS.dump_python(tuple(floor_item(child, ()) for child in row.items),
+            mode='json') for identity, row in world.objects.containers.items()
+            if container_granted(world.objects, senses, audience, identity)},
     }
 
 

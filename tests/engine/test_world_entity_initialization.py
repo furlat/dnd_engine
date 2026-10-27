@@ -522,6 +522,8 @@ def _expected_entity_created_fields(entity: Entity) -> dict[str, object]:
             items_by_uuid[item_uuid].to_item_presentation_state()
             for item_uuid in sorted(items_by_uuid, key=str)
         ),
+        "container_states": tuple(row for item in items_by_uuid.values()
+            for row in item.snapshot_container_states()),
         "inventory_item_uuids": tuple(sorted(
             entity.inventory.items,
             key=str,
@@ -677,6 +679,7 @@ def test_every_authored_world_starts_with_one_exact_cold_fact(
         "placement",
         "item",
         "contained_items",
+        "container_states",
     )
     assert len(world.objects) == len(placements)
     objects_by_uuid = {row.placement.object_uuid: row for row in world.objects}

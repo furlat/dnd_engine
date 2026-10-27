@@ -111,6 +111,7 @@ def project_world_object(
         placement=placement,
         item=item.to_item_presentation_state(),
         contained_items=contained_items,
+        container_states=item.snapshot_container_states()[1:],
     )
 
 

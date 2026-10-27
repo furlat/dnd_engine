@@ -1099,8 +1099,6 @@ class FloorItem:
 class PlayerObject:
     placement: WorldObjectPlacement
     item: FloorItem
-    # Current observed contents only; None never means an observed empty chest.
-    contained_items: tuple[FloorItem, ...] | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -1552,6 +1550,8 @@ class PlayerState:
     world: PlayerWorld
     tiles: dict[tuple[int, int], WorldTileState] = field(default_factory=dict)
     objects: dict[UUID, PlayerObject] = field(default_factory=dict)
+    # Last disclosed contents by their actual container, whether placed or held.
+    container_contents: dict[UUID, tuple[FloorItem, ...]] = field(default_factory=dict)
     # Which of the audience's observers observe each held object (bit i: `observers[i]`), as last sent.
     object_members: dict[UUID, int] = field(default_factory=dict)
     connectors: dict[UUID, WorldConnectorState] = field(default_factory=dict)

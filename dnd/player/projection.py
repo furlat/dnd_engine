@@ -434,7 +434,7 @@ def _change_fact(event: Event, step: BodiesStep, observer: PlayerAudience, known
     """The seat's part of the event's rows; the looks and profiles it sends join the walk's `pending`."""
     fact = change_fact(event, step.views, observer, known, senses, sent=sent, pending=pending)
     if fact is not None:
-        pending.item_looks.update(record.item_uuid for record in fact.items if record.look is not None)
+        pending.item_looks.update((record.item_uuid, record.look) for record in fact.items if record.look is not None)
         pending.item_profiles.update(record.item_uuid for record in fact.items if record.profile is not None)
     return fact
 
@@ -1383,7 +1383,7 @@ def _enter_body(walk: SeatWalk, group: WalkGroup, state: "ProjectionState", acto
         return
     walk.bodies.append(record)
     walk.body_stamps[identity] = digest
-    walk.pending.item_looks.update(row.item_uuid for row in record.items if row.look is not None)
+    walk.pending.item_looks.update((row.item_uuid, row.look) for row in record.items if row.look is not None)
     walk.pending.item_profiles.update(row.item_uuid for row in record.items if row.profile is not None)
     walk.pending.visual_loadouts.add(record.body.visual_loadout_id)
 
@@ -1419,7 +1419,8 @@ def _publish_world(walk: SeatWalk, group: WalkGroup, state: "ProjectionState", w
         return
     update = seat_world_update(world, group.indexes[event.uuid], records, before, view, composition.perception,
         audience, sensed, observed=state.observed_objects, granted=state.granted_containers, sent=state.static_sent,
-        pending=walk.pending, digests=digests, stamps=SeatStamps(state.world_stamps, walk.stamps), found=found)
+        pending=walk.pending, digests=digests, stamps=SeatStamps(state.world_stamps, walk.stamps), found=found,
+        refresh_controlled=isinstance(event, ControllerAssignmentChangedEvent))
     if update is not None:
         walk.updates.append(update)
 
@@ -2229,7 +2230,7 @@ def begin_current_projection(session: SessionProjection, generation: UUID, audie
             sent=state.static_sent, pending=pending, loadout_ids=session.loadout_ids)
         bodies.append(body)
         pending.actor_births.add(identity)
-        pending.item_looks.update(row.item_uuid for row in body.items if row.look is not None)
+        pending.item_looks.update((row.item_uuid, row.look) for row in body.items if row.look is not None)
         pending.item_profiles.update(row.item_uuid for row in body.items if row.profile is not None)
         pending.visual_loadouts.add(body.body.visual_loadout_id)
         if body_stampable(body):
@@ -2240,7 +2241,7 @@ def begin_current_projection(session: SessionProjection, generation: UUID, audie
         SensedWorld(frozenset(view.objects), frozenset(view.spatial_effects)),
         observed=state.observed_objects, granted=state.granted_containers,
         sent=state.static_sent, pending=pending, digests=session.tile_digests,
-        stamps=SeatStamps(state.world_stamps, stamps), found=_found(session, audience))
+        stamps=SeatStamps(state.world_stamps, stamps), found=_found(session, audience), refresh_controlled=True)
     merge_static_sent(state.static_sent, pending)
     merge_world_stamps(state.world_stamps, stamps)
     state.next_occurrence = 2
@@ -2423,7 +2424,8 @@ def prune_projection_history(session: SessionProjection, states: Iterable[Projec
         items.extend(actor.items)
     for obj in session.world.objects.values():
         items.append(obj.item)
-        items.extend(obj.contained_items or ())
+    for container in session.world.containers.values():
+        items.extend(container.items)
     for item in items:
         cursors.update(effect.applied_source_event_cursor - 1 for effect in item.item_effects
             if effect.applied_source_event_cursor is not None)

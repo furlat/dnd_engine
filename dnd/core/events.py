@@ -88,7 +88,7 @@ from dnd.types.spatial_effects import (
     SpatialEffectLayer,
 )
 from dnd.core.equipment_types import WeaponSet, WeaponSlot
-from dnd.core.item_types import ItemPresentationState
+from dnd.core.item_types import ItemPresentationState, ContainerState
 from dnd.types.abilities import AbilityName, SavingThrowName, SkillName
 from dnd.types.actor_sheet import ActorSheetChange
 from dnd.types.character_progression import (
@@ -775,6 +775,7 @@ class WorldObjectState(BaseModel):
     item: ItemPresentationState
     # None is no storage capability; an empty tuple is an empty container.
     contained_items: Tuple[ItemPresentationState, ...] | None = None
+    container_states: tuple[ContainerState, ...] = ()
 
     @model_validator(mode="after")
     def validate_placement_identity(self) -> Self:
@@ -910,6 +911,7 @@ class EntityCreatedEvent(Event):
     entity_uuid: UUID
     summon_origin: SummonOrigin | None = None
     initial_condition_states: tuple[ConditionState, ...] = ()
+    container_states: tuple[ContainerState, ...] = ()
     entity_kind_id: str
     entity_name: str
     entity_description: Optional[str] = None
@@ -3906,6 +3908,7 @@ class SpatialChangeEvent(Event):
         default=None, description="Whether the addressed Tile exists after this commit.",
     )
     removed_object_volume: ObjectSectionVolume | None = None
+    container_states: tuple[ContainerState, ...] = ()
     object_state: Optional[ItemPresentationState] = Field(
         default=None, description="Complete item after-value at an actual world commit.",
     )

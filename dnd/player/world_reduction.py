@@ -149,8 +149,7 @@ def _object(memory: PlayerState, row: ObjectRow, observers: int) -> None:
             item.face_appearances, observed),
         construction_suppressions=_merged_suppressions(held.item if held is not None else None,
             item.construction_suppressions))
-    memory.objects[identity] = PlayerObject(placement=placement, item=item,
-        contained_items=held.contained_items if held is not None else None)
+    memory.objects[identity] = PlayerObject(placement=placement, item=item)
     memory.object_members[identity] = members
 
 
@@ -163,21 +162,18 @@ def _contained(static: StaticStore, row: ContainedItem) -> FloorItem:
 
 def _contents(memory: PlayerState, update: WorldUpdate) -> None:
     for row in update.contents:
-        held = memory.objects.get(row.container_uuid)
-        if held is None:
-            raise ValueError("Contents require their container")
-        memory.objects[row.container_uuid] = replace(held, contained_items=tuple(sorted(
-            (_contained(memory.static, item) for item in row.items), key=lambda item: str(item.item_uuid))))
+        memory.container_contents[row.container_uuid] = tuple(sorted(
+            (_contained(memory.static, item) for item in row.items), key=lambda item: str(item.item_uuid)))
     for row in update.contents_changed:
-        held = memory.objects.get(row.container_uuid)
-        if held is None or held.contained_items is None:
+        held = memory.container_contents.get(row.container_uuid)
+        if held is None:
             raise ValueError("A contents change requires contents the client holds")
-        items = {item.item_uuid: item for item in held.contained_items}
+        items = {item.item_uuid: item for item in held}
         for identity in row.removed:
             items.pop(identity, None)
         items.update((item.item_uuid, _contained(memory.static, item)) for item in row.upserted)
-        memory.objects[row.container_uuid] = replace(held, contained_items=tuple(
-            items[identity] for identity in sorted(items, key=str)))
+        memory.container_contents[row.container_uuid] = tuple(
+            items[identity] for identity in sorted(items, key=str))
 
 
 def _tiles(memory: PlayerState, update: WorldUpdate) -> None:

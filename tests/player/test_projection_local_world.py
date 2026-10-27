@@ -149,9 +149,9 @@ def test_hidden_move_keeps_old_placement_until_that_support_is_observed():
         changed,
         sensory(observer, visible_cells_added=[(1, 0)]),
     ))
-    assert states[0].objects[identity].contained_items[0].item_uuid == child.item_uuid
+    assert states[0].container_contents[identity][0].item_uuid == child.item_uuid
     # Leaving sight sends nothing: the client keeps the contents it last saw.
-    kept = states[1].objects[identity].contained_items
+    kept = states[1].container_contents[identity]
     assert kept is not None and kept[0].item_uuid == child.item_uuid
     assert states[2].objects[identity].placement.position == (1, 0)
     assert identity not in states[3].objects

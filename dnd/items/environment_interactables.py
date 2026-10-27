@@ -4,7 +4,7 @@ import random
 from dataclasses import replace
 from typing import Optional, List, Tuple, cast as type_cast
 from uuid import UUID, uuid4
-from pydantic import Field
+from pydantic import Field, PrivateAttr
 
 from dnd.core.base_actions import (
     cell_occupied,
@@ -21,7 +21,7 @@ from dnd.core.concealment_types import ConcealedAspect
 from dnd.core.events import Event, EventPhase
 from dnd.types.abilities import SkillName
 from dnd.core.gridmap import get_map
-from dnd.core.item_types import ItemDestructionProfile, ItemIntegrity, ItemLocation, ItemPresentationState
+from dnd.core.item_types import ContainerState, ItemDestructionProfile, ItemIntegrity, ItemLocation, ItemPresentationState
 from dnd.blocks.base_item import UsableItem
 from dnd.blocks.inventory import Inventory
 from dnd.entity import Entity
@@ -422,9 +422,14 @@ class OpenChestAction(BaseAction):
     target_type: TargetType = TargetType.SELF
     costs: List[Cost] = Field(default_factory=empty_list)
 
+    def source_item_error(self, *, subjective: bool = False) -> Optional[str]:
+        chest = BaseBlock.get(self.source_item_uuid) if self.source_item_uuid else None
+        return (chest.contact_error(self.source_entity_uuid, subjective=subjective)
+            if isinstance(chest, StorageChest) else "Chest not found")
+
     def rule_error(self, scan: ActorScan, selection: ActionSelection) -> Optional[str]:
         chest = BaseBlock.get(self.source_item_uuid) if self.source_item_uuid else None
-        if not isinstance(chest, StorageChest) or not chest.is_active or chest.is_open:
+        if not isinstance(chest, StorageChest) or not chest.has_lid or not chest.is_active or chest.is_open:
             return "Chest cannot open"
         if chest.is_held_shut():
             return "Locked"
@@ -447,9 +452,14 @@ class CloseChestAction(BaseAction):
     target_type: TargetType = TargetType.SELF
     costs: List[Cost] = Field(default_factory=empty_list)
 
+    def source_item_error(self, *, subjective: bool = False) -> Optional[str]:
+        chest = BaseBlock.get(self.source_item_uuid) if self.source_item_uuid else None
+        return (chest.contact_error(self.source_entity_uuid, subjective=subjective)
+            if isinstance(chest, StorageChest) else "Chest not found")
+
     def rule_error(self, scan: ActorScan, selection: ActionSelection) -> Optional[str]:
         chest = BaseBlock.get(self.source_item_uuid) if self.source_item_uuid else None
-        if not isinstance(chest, StorageChest) or not chest.is_active or not chest.is_open:
+        if not isinstance(chest, StorageChest) or not chest.has_lid or not chest.is_active or not chest.is_open:
             return "Chest cannot close"
         return None
 
@@ -505,8 +515,6 @@ class LootAllAction(BaseAction):
         for item in list(chest.chest_inventory.items.values()):
             if entity.loot_item(item, parent_event=execution_event):
                 looted += 1
-        if looted:
-            chest.contents_taken(parent_event=execution_event)
         effect = execution_event.phase_to(
             EventPhase.EFFECT, status_message=f"Looted {looted} items")
         return effect.with_updates(
@@ -517,7 +525,7 @@ class LootAllAction(BaseAction):
         chest = BaseBlock.get(self.source_item_uuid) if self.source_item_uuid else None
         if not isinstance(chest, StorageChest) or not chest.has_accessible_contents():
             return "Chest contents are unavailable"
-        return self.source_item_contact_error(subjective=subjective)
+        return chest.contact_error(self.source_entity_uuid, subjective=subjective)
 
 
 class LootItemAction(BaseAction):
@@ -544,7 +552,7 @@ class LootItemAction(BaseAction):
             return "Inventory cannot accept this item"
         if subjective and not chest.contents_visible_to(self.source_entity_uuid):
             return "Chest contents are not visible"
-        return self.source_item_contact_error(subjective=subjective)
+        return chest.contact_error(self.source_entity_uuid, subjective=subjective)
 
     def _apply(self, execution_event: ActionEvent) -> Optional[ActionEvent]:
         error = self.source_item_error()
@@ -557,15 +565,16 @@ class LootItemAction(BaseAction):
         name = child.name
         if not entity.loot_item(child, parent_event=execution_event):
             return execution_event.cancel(status_message="Item transfer was rejected")
-        chest.contents_taken(parent_event=execution_event)
         return execution_event.phase_to(EventPhase.EFFECT, status_message=f"Looted {name}")
 
 
 class StorageChest(UsableItem):
-    """A fixed container with an independent lid and optional looting/breakage."""
+    """One container, its actual inventory, and an optional independent lid."""
     creates = (OpenChestAction, CloseChestAction, LootItemAction)
 
     is_open: bool = False
+    has_lid: bool = Field(default=True, frozen=True)
+    _storage_announced: bool = PrivateAttr(default=False)
     destruction_profile: Optional[ItemDestructionProfile] = Field(
         default_factory=lambda: ItemDestructionProfile(name="Broken Chest"),
         description="The physical container remains available if a spill is rejected.",
@@ -588,22 +597,45 @@ class StorageChest(UsableItem):
         description="For a display (a rack, a stand, a wall mount): its art when full, partly emptied and empty.",
     )
     display_capacity: int = Field(default=1, ge=1, description="How many pieces a full display holds.")
+    fill_item_ids: frozenset[str] | None = Field(default=None, frozen=True,
+        description="When authored, only this stock contributes to the container's fill appearance.")
+
+    def contact_error(self, user_entity_uuid: UUID, *, subjective: bool = False) -> str | None:
+        """Recheck actual holding or floor contact, including stale carried commands."""
+        entity = Entity.get(user_entity_uuid)
+        if entity is None:
+            return "User is unavailable"
+        if self.stored_in_uuid == entity.inventory.uuid and entity.inventory.items.get(self.uuid) is self:
+            return None
+        if get_map().get_object_placement(self.uuid) is None:
+            return "Container is not held by this user"
+        if get_map().manual_object_contact(user_entity_uuid, self.uuid, subjective=subjective) is None:
+            return "Container is out of physical reach"
+        return None
+
+    def publish_container_state(self, *, parent_event: Event) -> None:
+        if self.tile_uuid is not None:
+            self.publish_location_state(ItemLocation.FLOOR, parent_event=parent_event)
+        elif self.stored_in_uuid is not None:
+            self.publish_location_state(ItemLocation.INVENTORY, owner_uuid=self.owner_uuid,
+                container_uuid=self.stored_in_uuid, parent_event=parent_event)
 
     def to_item_presentation_state(self, *, stack_count: Optional[int] = None) -> ItemPresentationState:
         state = super().to_item_presentation_state(stack_count=stack_count)
         if self.contents_gated():
             state = state.model_copy(update={"contents_concealed": True})
-        if self.fill_looks is None:
+        if self.fill_looks is None or not self.is_active:
             return state
-        held = len(self.chest_inventory.items)
+        held = sum(1 for item in self.chest_inventory.items.values()
+            if self.fill_item_ids is None or item.item_id in self.fill_item_ids)
         full, partly, empty = self.fill_looks
         look = full if held >= self.display_capacity else empty if held == 0 else partly
         return state.model_copy(update={"visual_variant_id": look})
 
-    def contents_taken(self, *, parent_event: Event) -> None:
+    def on_storage_changed(self, parent_event: Event) -> None:
         """A display shows what is left: republish its look once its contents change."""
         if self.fill_looks is not None:
-            self.publish_location_state(ItemLocation.FLOOR, parent_event=parent_event)
+            self.publish_container_state(parent_event=parent_event)
 
     def get_world_placement_spec(self) -> WorldPlacementSpec:
         if self.world_placement_spec is None or (
@@ -615,10 +647,10 @@ class StorageChest(UsableItem):
         return self.is_open
 
     def set_open(self, is_open: bool, *, parent_event: Event) -> None:
-        if not self.is_active or self.is_open == is_open or (is_open and self.is_held_shut()):
+        if not self.has_lid or not self.is_active or self.is_open == is_open or (is_open and self.is_held_shut()):
             return
         self.is_open = is_open
-        self.publish_location_state(ItemLocation.FLOOR, parent_event=parent_event)
+        self.publish_container_state(parent_event=parent_event)
         if is_open:
             for condition in tuple(self.active_conditions.values()):
                 condition.on_owner_opened(parent_event)
@@ -638,7 +670,7 @@ class StorageChest(UsableItem):
                 source_entity_uuid=user_entity_uuid,
                 source_item_uuid=self.uuid,
                 template=True,
-            ))] if self.fill_looks is None else []  # a display has no lid
+            ))] if self.has_lid else []
             if self.is_open and self.chest_inventory.items and not self.contents_gated():
                 actions.extend(super().get_use_actions(user_entity_uuid))
         if self.has_accessible_contents() and self.contents_visible_to(user_entity_uuid):
@@ -650,6 +682,9 @@ class StorageChest(UsableItem):
 
     def contents_visible_to(self, user_entity_uuid: UUID) -> bool:
         entity = Entity.get(user_entity_uuid)
+        if (entity is not None and self.stored_in_uuid == entity.inventory.uuid
+                and entity.inventory.items.get(self.uuid) is self):
+            return True
         contact = entity.senses.objects.get(self.uuid) if entity is not None else None
         return contact is not None and contact.visual
 
@@ -667,9 +702,24 @@ class StorageChest(UsableItem):
         """Expose contained items through the canonical item-storage capability."""
         return self.chest_inventory
 
+    def snapshot_container_states(self) -> tuple[ContainerState, ...]:
+        children = tuple(sorted(self.chest_inventory.items.values(), key=lambda item: str(item.uuid)))
+        return (ContainerState(item=self.to_item_presentation_state(),
+            items=tuple(item.to_item_presentation_state() for item in children), owner_uuid=self.owner_uuid),
+            *(row for child in children for row in child.snapshot_container_states()))
+
+    def location_container_states(self) -> tuple[ContainerState, ...]:
+        return () if self._storage_announced else self.snapshot_container_states()
+
+    def record_container_materialization(self) -> None:
+        if not self._storage_announced:
+            self._storage_announced = True
+            for child in self.chest_inventory.items.values():
+                child.record_container_materialization()
+
     def _on_destroy(self, parent_event: Optional[Event]) -> None:
         """Spill all contents onto the ground at chest's position."""
-        pos = self.position
+        pos = self.get_position()
         if pos is None:
             return
         for item_uuid in list(self.chest_inventory.items.keys()):

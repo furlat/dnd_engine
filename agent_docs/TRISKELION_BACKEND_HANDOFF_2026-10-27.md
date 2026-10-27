@@ -6,7 +6,7 @@ results are recorded in the plan. The [source reconciliation](TRISKELION_BACKEND
 lists all 586 audit rows, their construction paths, selectors, evidence and remaining
 client/source work. Its rows are source parts and frames, not 586 gameplay entities.
 
-Client adoption can proceed for the supported content and schema21 selectors.
+Client adoption can proceed for the supported content and schema 21 selectors.
 Focused native/worker/replay/reconnect checks pass; both SDKs decode the 21 actual
 worker packets. SDK suites pass 114 Python and 86 TypeScript checks. The full
 default run finished with 7,886 passed, three failures and 21 expected failures.
@@ -14,6 +14,58 @@ All three failures are corrected and pass together in a 30-check focused rerun;
 the mounting/factory fixes also passed their broader 59-check batch. No known
 failure remains. The plan records the original failures and verification without
 claiming an uninterrupted green full run. Bridges remain unsupported below.
+
+## Additional asset follow-up: P0–P3
+
+The [46-row additional plan](plans/TRISKELION_EXTRA_ASSETS_BACKEND_PLAN_2026-10-27.md)
+and [coverage ledger](TRISKELION_EXTRA_ASSETS_BACKEND_COVERAGE_2026-10-27.csv) now
+qualify P0–P3. P4–P8 remain in progress; this is not completion of all 46 rows.
+Use **protocol 1/player schema 22** for this checkpoint. Schema21 below describes
+the preceding delivery. No Godot files or artwork were changed.
+
+New portable forms are `environment.container.glass_canister_grain_alcohol`,
+`environment.container.glass_canister_witch_hazel` and
+`environment.container.glass_canister_cotton`. `is_open` chooses the lid endpoint;
+`visual_variant_id` is the named fill or `empty`, derived from actual supply stock.
+The optional cotton moonstone is real concealed stock and does not keep the
+canister visually full after cotton is taken. Destroyed integrity selects the
+supplied empty remnant; refused spill remains accessible logical stock, not
+visually embedded glass contents. Source elapsed opening/destruction animation
+remains unqualified. No chemistry, poison or healing action is implied.
+
+Consumer changes using existing packet fields:
+
+- Keep `WorldUpdate.contents`/`contents_changed` keyed by container UUID, even
+  without a floor object. A carried container can receive these rows.
+- Whole contents replace that container's direct stock; keyed changes modify it.
+  Closing or losing access retains last-disclosed memory, but does not grant
+  continued sight. Closed or hidden ancestors prevent nested disclosure. Pickup
+  must not erase known contents. Absent entry means never disclosed; empty means
+  observed empty.
+- Replace `ItemRecord.look` when present on an already known held item; omission
+  retains it. A refill or depletion can change the look while identity stays fixed.
+- Open/Close/Search Inside/Loot use ordinary advertised actions and commands.
+  No new command endpoint is required.
+
+Piles `rat_nest`, `monster_nest`, `garbage_pile` use the existing furniture namespace
+and 1×1/2×2/1×1 normal passable footprints. The monster nest is searchable and
+lidless with a fixed look, actual optional stock and no auto-spawn or invented
+loot. Refuse supplies no new cover/Hide rule. Dog artwork is either
+`triskelion.floor_dressing.dog_accessories` or three paired pickups
+`gear.dog_bowls_pair`, `gear.rawhides_pair`, `gear.dog_brushes_pair`; it is not six
+independent visual owners.
+
+P2 glass uses `spatial_effect.environment.glass_shards.q0` through `.q3`: use the
+published source anchor and orientation with the six fragment receivers; only
+two authored core cells impose difficult terrain, with no injury. Selected fixed
+object breaks opt in; Window97 does not globally start spawning glass. See the
+plan for P1 variants and the two explicitly partial wall-decoration rows.
+
+P3 qualification covers 142 surrounding checks,135 final-batch passes plus the
+corrected nested-resource fixture's passing rerun,86 TypeScript SDK checks, and
+112 actual packets from nine journals decoded in both SDKs. Those journals also
+pass reconnect and cold replay. Performance and the final integrated suite are
+P8 gates; none of the earlier memory-work timing gaps is waived here.
 
 ## Contract adoption
 

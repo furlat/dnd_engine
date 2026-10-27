@@ -3,7 +3,7 @@
 `player-api-v1.schema.json` is exported directly from existing native/player type
 owners and the finite `server/protocol.py` envelopes. Its generated field ledger lists the current public roots,
 shared definitions and source owners. `protocol-identity.json` binds
-protocol 1 and player schema 21 to the exact canonical schema digest in `protocol-identity.json`.
+protocol 1 and player schema 22 to the exact canonical schema digest in `protocol-identity.json`.
 
 - `openapi.json`: actual HTTP paths, request/response types, identity headers,
   finite errors and SSE record types. Also served at the running host's `/openapi.json`.
@@ -279,9 +279,20 @@ operation sequence. An initially failing qualifier was preserved: it had
 incorrectly treated a remembered, currently unseen tile as current darkness.
 No original packet or outcome was rewritten.
 
-`PlayerObject.contained_items` is available only for currently visually observed,
-accessible storage. `null` means unavailable or no storage; an empty array means
-observed empty. Closing a chest or losing its observation clears the contents.
+Container contents are keyed by container UUID independently of floor placement.
+`WorldUpdate.contents` replaces the disclosed direct stock; `contents_changed`
+updates those children. Either may name a carried container with no floor object
+row. The reference fold keeps these in `PlayerState.container_contents`: absence
+means never disclosed, an empty tuple means observed empty. Closing, concealment
+or loss of observation stops updates and retains last-disclosed stock. Show stock
+only through currently accessible open/broken ancestors. Pickup must not erase it.
+
+Schema22 also permits an existing held `ItemRecord.look` to be sent again when
+its appearance changes, such as a canister becoming empty or being refilled.
+Replace that look; omission retains the previously received look. Existing packet
+fields and endpoints are unchanged. A portable container uses ordinary source-item
+Open/Close/Search/Loot actions, with current holder/contact revalidated.
+
 Discovered `action.environment.storage_chest.loot` rows identify one child with
 `loot_item_uuid` and the chest with `source_item_uuid`. Submit the original row's
 discovery index and its admitted self target through ordinary preview/execute;

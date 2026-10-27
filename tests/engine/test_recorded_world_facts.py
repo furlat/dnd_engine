@@ -5,6 +5,8 @@ from uuid import UUID, uuid4
 import pytest
 from pydantic import TypeAdapter
 
+from dnd.blocks.base_item import UsableItem
+from dnd.content.items.environment_item_builders import build_storage_chest
 from dnd.blocks.sensory import capture_senses_snapshot
 from dnd.core.aoe import Sphere
 from dnd.actor_projection import condition_fact
@@ -165,3 +167,32 @@ def test_tile_condition_and_independent_area_hazards_publish_without_contact_cha
     area_world, _ = replay(area[0], observer_uuid)
     assert area_world.tiles[(2, 1)].condition_names == ()
     assert area_world.tiles[(2, 1)].walking_cost == 2
+
+
+def test_nested_container_resources_and_retirement_replay_from_recorded_membership():
+    reset_engine_runtime(grid_size=(4, 4))
+    observer = create_test_entity(name="Collector", config=EntityConfig(position=(1, 1)))
+    chest = build_storage_chest("Resource chest", include_loot_all_action=True)
+    inner = build_storage_chest("Small box", include_loot_all_action=True, is_pickable=True)
+    resource = UsableItem(source_entity_uuid=observer.uuid, item_id="test.stored_resource",
+        charges=2, max_charges=2, is_consumable=True)
+    assert inner.chest_inventory.add_item(resource)
+    assert chest.chest_inventory.add_item(inner)
+    chest.place_on_grid((1, 2))
+    parent = Event(event_type=EventType.BASE_ACTION, source_entity_uuid=observer.uuid)
+    resource.consume_charge_with_event(1, observer.uuid, parent)
+    before = recorded(observer.uuid)
+    assert not chest.retire() and not inner.retire()
+    resource.consume_charge_with_event(1, observer.uuid, parent)
+    spent = recorded(observer.uuid)
+    assert inner.retire() and chest.retire()
+    ended = recorded(observer.uuid)
+    observer_uuid, outer_uuid, inner_uuid = observer.uuid, chest.uuid, inner.uuid
+    reset_engine_runtime()
+    world, _ = replay(before, observer_uuid)
+    assert world.containers[inner_uuid].items[0].charges == 1
+    world, _ = replay(spent, observer_uuid)
+    assert world.containers[inner_uuid].items == ()
+    world, _ = replay(ended, observer_uuid)
+    assert outer_uuid not in world.containers and inner_uuid not in world.containers
+    assert not world.containers_by_item and not world.containers_by_owner

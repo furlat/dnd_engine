@@ -49,6 +49,21 @@ class WorldPropProfile:
 
 
 WORLD_PROP_PROFILES = MappingProxyType({
+    "environment.furniture.rat_nest": WorldPropProfile(
+        "Rat nest", "A low heap of pillows, blankets, discarded clothes and paper.",
+        "Scattered rat bedding", "Scattered fabric and paper remain on the floor.",
+        ((0, 0),), material=Material.FABRIC, hit_points=5, blocks_movement=False,
+        occupies_bands=False, shoveable=False),
+    "environment.furniture.monster_nest": WorldPropProfile(
+        "Monster nest", "A low two-by-two heap of fallen furniture, rugs, clothes and refuse.",
+        "Scattered nest", "Furniture scraps and fabric remain on the floor.",
+        ((0, 0), (0, 1), (1, 0), (1, 1)), material=Material.FABRIC, hit_points=10,
+        blocks_movement=False, occupies_bands=False, shoveable=False),
+    "environment.furniture.garbage_pile": WorldPropProfile(
+        "Garbage pile", "A low heap of dirt, discarded rags and refuse.",
+        "Scattered refuse", "Dirt and rag scraps remain on the floor.",
+        ((0, 0),), material=Material.EARTH, hit_points=5, blocks_movement=False,
+        occupies_bands=False, shoveable=False),
     "environment.furniture.bed": WorldPropProfile(
         name="Wooden bed", description="A wooden bed occupying two floor spaces.",
         destroyed_name="Broken wooden bed",
@@ -1145,7 +1160,8 @@ def _checked_variant(item_id: str, profile: WorldPropProfile,
 
 def _container_body(item_id: str, profile: WorldPropProfile, variant: ItemVisualVariantParameters, *,
                     source_entity_uuid: UUID | None, is_open: bool,
-                    supported_by_uuid: UUID | None = None, fill_looks: tuple[str, str, str] | None = None, display_capacity: int = 1) -> StorageChest:
+                    supported_by_uuid: UUID | None = None, fill_looks: tuple[str, str, str] | None = None,
+                    display_capacity: int = 1, has_lid: bool = True) -> StorageChest:
     """One profiled body that holds contents: the prop's name, footprint, blocking, material and debris."""
     placement = WorldPlacementSpec(kind=WorldPlacementKind.CENTER, occupies_bands=profile.occupies_bands,
         vertical_extent_steps=profile.vertical_extent_steps, footprint_offsets=profile.footprint_offsets)
@@ -1161,9 +1177,11 @@ def _container_body(item_id: str, profile: WorldPropProfile, variant: ItemVisual
         armor_class=(profile.armor_class if profile.armor_class is not None
                      else OBJECT_ARMOR_CLASS_BY_MATERIAL[profile.material]),
         world_placement_spec=placement, use_action_templates=[], fill_looks=fill_looks,
+        has_lid=has_lid,
         display_capacity=display_capacity,
         destruction_profile=ItemDestructionProfile(name=profile.destroyed_name,
             description=profile.destroyed_description, placement_spec=aftermath))
+    body.chest_inventory.source_entity_uuid = body.uuid
     body.use_action_templates.append(LootAllAction(source_entity_uuid=body.uuid, source_item_uuid=body.uuid,
         template=True, semantic_key="action.environment.storage_chest.loot_all"))
     body.health = body.create_item_health(body.uuid, profile.hit_points)
@@ -1200,7 +1218,19 @@ def build_display_prop(item_id: str, *, look: str | None = None, capacity: int =
     return _container_body(item_id, profile, ItemVisualVariantParameters(), source_entity_uuid=source_entity_uuid,
         is_open=True, supported_by_uuid=supported_by_uuid,
         fill_looks=(f"{prefix}full", f"{prefix}partly_empty", f"{prefix}empty"),
-        display_capacity=capacity)
+        display_capacity=capacity, has_lid=False)
+
+
+def build_searchable_pile(item_id: str = "environment.furniture.monster_nest", *,
+                          source_entity_uuid: UUID | None = None, dc: int = 13) -> StorageChest:
+    """A lidless pile with actual optional stock and one fixed source appearance."""
+    if item_id not in {"environment.furniture.rat_nest", "environment.furniture.monster_nest",
+                       "environment.furniture.garbage_pile"}:
+        raise ValueError("A searchable pile requires an authored pile body")
+    body = _container_body(item_id, WORLD_PROP_PROFILES[item_id], ItemVisualVariantParameters(),
+        source_entity_uuid=source_entity_uuid, is_open=True, has_lid=False)
+    install_concealment(body, ConcealedAspect.CONTENTS, dc)
+    return body
 
 
 def build_world_prop(

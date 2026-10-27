@@ -71,7 +71,7 @@ def test_one_all_close_reopen_survive_cold_serialization(cache_world):
     session = SessionProjection()
     projection, public = begin_projection(session, initial)
     state = reduce_initialization(public)
-    assert state.objects[chest.uuid].contained_items is None
+    assert state.container_contents.get(chest.uuid) is None
     assert rows(actor, chest) == []
     recorded = []
     expected_contents = [None]
@@ -86,7 +86,7 @@ def test_one_all_close_reopen_survive_cold_serialization(cache_world):
             packet = project_lineage(session, projection, lineage)
             assert packet is not None
             state = reduce_lineage(state, packet)
-            observed = state.objects[chest.uuid].contained_items
+            observed = state.container_contents.get(chest.uuid)
             assert (None if observed is None else {row.item_uuid for row in observed}) == contents
             assert set(state.actors[actor.uuid].controlled_items) == holdings
             expected_contents.append(contents)
@@ -124,7 +124,7 @@ def test_one_all_close_reopen_survive_cold_serialization(cache_world):
         states.append(state)
     assert len(states) == len(expected_contents)
     for state, contents, holdings in zip(states, expected_contents, expected_holdings, strict=True):
-        observed = state.objects[chest_uuid].contained_items
+        observed = state.container_contents.get(chest_uuid)
         assert (None if observed is None else {row.item_uuid for row in observed}) == contents
         assert set(state.actors[actor_uuid].controlled_items) == holdings
 
@@ -171,7 +171,7 @@ def test_full_stack_merge_removes_source_child_in_cold_view(cache_world):
     session = SessionProjection()
     projection, public = begin_projection(session, initialization(built, actor))
     state = reduce_initialization(public)
-    assert {row.item_uuid for row in state.objects[chest.uuid].contained_items} == {incoming.uuid}
+    assert {row.item_uuid for row in state.container_contents.get(chest.uuid)} == {incoming.uuid}
     chosen = next(row for row in rows(actor, chest) if row.loot_item_uuid == incoming.uuid)
     root = execute_available_action(actor, chosen, chosen.valid_targets[0])
     assert root is not None and not root.canceled
@@ -182,7 +182,7 @@ def test_full_stack_merge_removes_source_child_in_cold_view(cache_world):
     assert incoming.uuid not in chest.chest_inventory.items
     assert incoming.uuid not in actor.inventory.items
     assert held.stack_count == 5
-    assert state.objects[chest.uuid].contained_items == ()
+    assert state.container_contents.get(chest.uuid) == ()
     assert held.uuid in state.actors[actor.uuid].controlled_items and state.items[held.uuid].state.stack_count == 5
 
 
@@ -192,7 +192,7 @@ def test_losing_sight_keeps_last_contents_and_does_not_discover_private_items(ca
     session = SessionProjection()
     projection, public = begin_projection(session, initialization(built, actor))
     state = reduce_initialization(public)
-    seen = state.objects[chest.uuid].contained_items
+    seen = state.container_contents.get(chest.uuid)
     assert seen is not None and len(seen) == 5
     blinded = actor.add_condition(Blinded(source_entity_uuid=actor.uuid,
         target_entity_uuid=actor.uuid,
@@ -204,7 +204,7 @@ def test_losing_sight_keeps_last_contents_and_does_not_discover_private_items(ca
         assert packet is not None
         state = reduce_lineage(state, packet)
     # Leaving sight sends nothing: the client keeps the contents it saw, and nothing new is disclosed.
-    assert state.objects[chest.uuid].contained_items == seen
+    assert state.container_contents.get(chest.uuid) == seen
 
 
 def test_partial_loot_all_keeps_exact_remaining_contents_visible(cache_world):
@@ -214,13 +214,13 @@ def test_partial_loot_all_keeps_exact_remaining_contents_visible(cache_world):
     session = SessionProjection()
     projection, public = begin_projection(session, initialization(built, actor))
     state = reduce_initialization(public)
-    original = {row.item_uuid for row in state.objects[chest.uuid].contained_items}
+    original = {row.item_uuid for row in state.container_contents.get(chest.uuid)}
     root = use(actor, chest, "Loot All")
     for native in capture_lineages((root,), observer_uuid=actor.uuid):
         packet = project_lineage(session, projection, native)
         assert packet is not None
         state = reduce_lineage(state, packet)
-    remaining = {row.item_uuid for row in state.objects[chest.uuid].contained_items}
+    remaining = {row.item_uuid for row in state.container_contents.get(chest.uuid)}
     holdings = set(state.actors[actor.uuid].controlled_items)
     assert len(remaining) == 4 and len(holdings) == 1
     assert not remaining & holdings and remaining | holdings == original
@@ -248,8 +248,8 @@ def test_broken_retained_storage_is_disclosed_but_floor_item_is_not_storage(cach
     assert set(chest.chest_inventory.items) == children
     _, public = begin_projection(SessionProjection(), initialization(built, actor))
     state = reduce_initialization(public)
-    assert state.objects[floor.uuid].contained_items is None
-    assert {row.item_uuid for row in state.objects[chest.uuid].contained_items} == children
+    assert state.container_contents.get(floor.uuid) is None
+    assert {row.item_uuid for row in state.container_contents.get(chest.uuid)} == children
     choices = rows(actor, chest)
     assert {row.loot_item_uuid for row in choices} == children
     chosen = choices[0]

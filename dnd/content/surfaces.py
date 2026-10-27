@@ -96,6 +96,7 @@ FLOOR_DRESSINGS = MappingProxyType({
     "triskelion.floor_dressing.coins_and_tokens": FloorDressingProfile(1, 1),
     "triskelion.floor_dressing.droppings": FloorDressingProfile(1, 1),
     "triskelion.floor_dressing.slime_trail": FloorDressingProfile(1, 1),
+    "triskelion.floor_dressing.dog_accessories": FloorDressingProfile(1, 1),
 })
 
 

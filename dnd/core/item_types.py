@@ -243,6 +243,15 @@ def camouflaged(item: ItemPresentationState, found: Collection[UUID]) -> bool:
             and item.integrity is ItemIntegrity.INTACT and item.is_open is not True)
 
 
+class ContainerState(BaseModel):
+    """One cold container and its direct stock, independent of floor placement."""
+
+    model_config = ConfigDict(frozen=True)
+    item: ItemPresentationState
+    items: tuple[ItemPresentationState, ...] = ()
+    owner_uuid: UUID | None = None
+
+
 @runtime_checkable
 class ItemPresentationProvider(Protocol):
     """Structural leaf surface for capturing cold item presentation state."""

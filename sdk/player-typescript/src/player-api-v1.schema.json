@@ -15812,8 +15812,8 @@
           "maximum": 9007199254740991
         },
         "player_schema_version": {
-          "const": 21,
-          "default": 21,
+          "const": 22,
+          "default": 22,
           "title": "Player Schema Version",
           "type": "integer",
           "minimum": -9007199254740991,

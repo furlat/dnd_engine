@@ -319,6 +319,9 @@ class Inventory(BaseBlock):
         """Find all items with a given tag."""
         return [item for item in self.items.values() if tag in item.tags]
 
+    def contained_item_uuids(self) -> tuple[UUID, ...]:
+        return tuple(self.items)
+
     def remove_contained_item(self, item_uuid: UUID, *, parent_event: Event | None = None,
                               reason: ItemReleaseReason = ItemReleaseReason.TRANSFERRED) -> bool:
         """Remove item from inventory items dict."""

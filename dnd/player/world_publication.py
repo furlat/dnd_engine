@@ -106,9 +106,30 @@ def contents_granted(world: WorldFacts, view: SensesSnapshot, identity: UUID) ->
     hidden (an unsearched drawer, a false back)."""
     obj = world.objects[identity]
     contact = view.objects.get(identity)
-    return (obj.contained_items is not None and contact is not None and contact.visual
+    return (identity in world.containers and contact is not None and contact.visual
             and not obj.item.contents_concealed
             and (obj.item.is_open is True or obj.item.integrity is ItemIntegrity.DESTROYED))
+
+
+def container_granted(world: WorldFacts, view: SensesSnapshot, audience: PlayerAudience, identity: UUID) -> bool:
+    """Follow this exact container's accessible ancestors to sight or control."""
+    pending = [identity]
+    visited: set[UUID] = set()
+    while pending:
+        current = pending.pop()
+        if current in visited:
+            continue
+        visited.add(current)
+        container = world.containers.get(current)
+        if container is None or container.item.contents_concealed or not (container.item.is_open
+                or container.item.integrity is ItemIntegrity.DESTROYED):
+            continue
+        if container.owner_uuid in audience.controlled:
+            return True
+        if current in world.objects and contents_granted(world, view, current):
+            return True
+        pending.extend(world.containers_by_item.get(current, ()))
+    return False
 
 
 def disclosed_floor_item(world: WorldFacts, view: SensesSnapshot, identity: UUID, known: Collection[UUID],
@@ -150,10 +171,7 @@ def disclosed_world_object(world: WorldFacts, view: SensesSnapshot, identity: UU
                            known: Collection[UUID], found: Collection[UUID]) -> PlayerObject:
     """An observed object as the seat sees it now, with its contents when they are seen."""
     obj = world.objects[identity]
-    contents = (tuple(floor_item(child, ()) for child in obj.contained_items or ())
-                if contents_granted(world, view, identity) else None)
-    return PlayerObject(placement=obj.placement, item=disclosed_floor_item(world, view, identity, known, found),
-        contained_items=contents)
+    return PlayerObject(placement=obj.placement, item=disclosed_floor_item(world, view, identity, known, found))
 
 
 def object_members(world: WorldFacts, perception: AudiencePerception, audience: PlayerAudience,
@@ -270,7 +288,7 @@ def seat_world_update(world: WorldFacts, occurrence: int, applied: tuple[Applied
                       view: SensesSnapshot, perception: AudiencePerception, audience: PlayerAudience,
                       sensed: SensedWorld | None, *, observed: set[UUID], granted: set[UUID], sent: StaticSent,
                       pending: StaticSent, digests: TileDigests, stamps: SeatStamps,
-                      found: Collection[UUID]) -> WorldUpdate | None:
+                      found: Collection[UUID], refresh_controlled: bool = False) -> WorldUpdate | None:
     """One seat's world update at an occurrence, or None when it perceives no world change there.
 
     `applied` is what the occurrence wrote (for a member's sensory occurrence, what the changes it saw happen
@@ -373,11 +391,37 @@ def seat_world_update(world: WorldFacts, occurrence: int, applied: tuple[Applied
     observed.update(after)
 
     # Contents: whole when they become seen (or their container is sent whole), keyed while seen.
-    granted_after = {identity for identity in after if contents_granted(world, view, identity)}
+    dirty = {identity for identity in candidates if identity in world.containers or identity in granted}
+    for record in applied:
+        for owner, added, removed_items in record.contents:
+            dirty.add(owner)
+            dirty.update(identity for identity in (*added, *removed_items) if identity in world.containers or identity in granted)
+    if refresh_controlled:
+        dirty.update(granted)
+        dirty.update(identity for actor_uuid in audience.controlled
+            for identity in world.containers_by_owner.get(actor_uuid, ()))
+    granted_after = set(granted) if dirty else granted
+    checked: set[UUID] = set()
+    pending_containers = list(dirty)
+    while pending_containers:
+        identity = pending_containers.pop()
+        if identity in checked:
+            continue
+        checked.add(identity)
+        if container_granted(world, view, audience, identity):
+            granted_after.add(identity)
+        else:
+            granted_after.discard(identity)
+        container = world.containers.get(identity)
+        if container is None:
+            continue
+        pending_containers.extend(child.item_uuid for child in container.items
+            if child.item_uuid in world.containers)
     contents = []
-    for identity in sorted(granted_after - (granted - whole), key=str):
+    whole_contents = ((granted_after - granted) if dirty else set()) | (whole & granted_after)
+    for identity in sorted(whole_contents, key=str):
         contents.append(ContainerContents(container_uuid=identity, items=_contained(rows,
-            world.objects[identity].contained_items or (), sent, pending)))
+            world.containers[identity].items, sent, pending)))
     keyed_contents: dict[UUID, tuple[set[UUID], set[UUID]]] = {}
     for row in applied:
         for owner, added, removed_items in row.contents:
@@ -388,13 +432,14 @@ def seat_world_update(world: WorldFacts, occurrence: int, applied: tuple[Applied
     contents_changed = []
     for owner in sorted(keyed_contents, key=str):
         upserts, removals = keyed_contents[owner]
-        held = {child.item_uuid: child for child in world.objects[owner].contained_items or ()}
+        held = {child.item_uuid: child for child in world.containers[owner].items}
         contents_changed.append(ContentsChange(container_uuid=owner,
             upserted=_contained(rows, (held[identity] for identity in sorted(upserts & held.keys(), key=str)),
                 sent, pending),
             removed=tuple(sorted(removals - held.keys(), key=str))))
-    granted.difference_update(candidates)
-    granted.update(granted_after)
+    if granted_after is not granted:
+        granted.clear()
+        granted.update(granted_after)
 
     # Connectors: the entered cells' whole, then the ones written while perceived.
     connectors: dict[UUID, WorldConnectorState] = {}

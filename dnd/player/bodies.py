@@ -294,7 +294,7 @@ def change_rows(change: ActorFactChange, actors: Mapping[UUID, ActorState], *, c
             rows.extend(LayerRow(slot=slot) for slot, worn in owner.equipment if worn == item.item_uuid)
             if placed.slot is not None:
                 rows.append(LayerRow(slot=placed.slot, layer=_layer(item, placed.slot)))
-        if rows:
+        if rows or (placed is not None and copy is not None and item_look(copy) != item_look(placed.item)):
             result.append(ActorRows(actor_uuid=owner.uuid, rows=tuple(rows)))
     if (replaced := change.replaced_item) is not None:
         for identity, held in actors.items():
@@ -376,7 +376,10 @@ def _viewed(change: ActorRows, before: ActorState, after: ActorState | None, vie
     entering: tuple[ItemPresentationState, ...] = ()
     if after is not None:
         items = {item.item_uuid: item for item in after.items}
-        entering = tuple(items[identity] for identity in shown_items(after, view) if identity not in shown_before)
+        old_items = {item.item_uuid: item for item in before.items}
+        entering = tuple(items[identity] for identity in shown_items(after, view)
+            if identity not in shown_before or (items[identity] != old_items[identity]
+                and item_look(items[identity]) != item_look(old_items[identity])))
     return ViewedChange(ActorRows(actor_uuid=change.actor_uuid, rows=rows) if rows else None, entering)
 
 
@@ -410,8 +413,9 @@ def item_record(item: ItemPresentationState, view: View, *, sent: StaticSent, pe
     """An item entering a seat's view: its look and (its controller's) profile if not yet sent, its dynamic parts."""
     controlled = view is View.CONTROLLER
     identity = item.item_uuid
+    look = item_look(item)
     return ItemRecord(item_uuid=identity,
-        look=item_look(item) if identity not in sent.item_looks and identity not in pending.item_looks else None,
+        look=look if pending.item_looks.get(identity, sent.item_looks.get(identity)) != look else None,
         profile=item_profile(item) if controlled and identity not in sent.item_profiles
             and identity not in pending.item_profiles else None,
         state=item_state(item) if controlled else None, effects=_shown_effects(item.item_effects, view))

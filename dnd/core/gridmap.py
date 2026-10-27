@@ -3716,7 +3716,9 @@ class GridMap:
         if event.change_type in (SpatialChangeType.OBJECT_PLACED, SpatialChangeType.OBJECT_CHANGED):
             obj = BaseBlock.get(event.object_uuid) if event.object_uuid is not None else None
             if isinstance(obj, ItemPresentationProvider):
-                return {"object_state": obj.to_item_presentation_state()}
+                return {"object_state": obj.to_item_presentation_state(),
+                    "container_states": obj.snapshot_container_states()
+                    if event.change_type is SpatialChangeType.OBJECT_PLACED else ()}
         return {}
 
     def _recompute_lights_before_spatial_completion(self, effect: Event) -> None:

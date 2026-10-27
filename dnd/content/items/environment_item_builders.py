@@ -543,6 +543,9 @@ def build_storage_chest(
     footprint_offsets: tuple[tuple[int, int], ...] = ((0, 0),),
     description: str = "",
     tags: Sequence[str] = (),
+    is_pickable: bool = False,
+    fill_looks: tuple[str, str, str] | None = None,
+    fill_item_ids: frozenset[str] | None = None,
 ) -> StorageChest:
     """Construct one fixed container; callers own its exact contents."""
     placement = WorldPlacementSpec(kind=WorldPlacementKind.CENTER, occupies_bands=False,
@@ -557,9 +560,11 @@ def build_storage_chest(
         destruction_profile=ItemDestructionProfile(name=f"Broken {display_name}", placement_spec=placement),
         armor_class=OBJECT_ARMOR_CLASS_BY_MATERIAL[material],
         is_open=is_open,
+        is_pickable=is_pickable, fill_looks=fill_looks, fill_item_ids=fill_item_ids,
         use_action_templates=[],
         world_placement_spec=placement,
     )
+    chest.chest_inventory.source_entity_uuid = chest.uuid
     if include_loot_all_action:
         action = LootAllAction(
             source_entity_uuid=chest.uuid,

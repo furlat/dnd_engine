@@ -1401,6 +1401,8 @@ class Entity(BaseBlock):
                 items_by_uuid[item_uuid].to_item_presentation_state()
                 for item_uuid in sorted(items_by_uuid, key=str)
             ),
+            container_states=tuple(row for item in items_by_uuid.values()
+                for row in item.snapshot_container_states()),
             inventory_item_uuids=tuple(sorted(
                 self.inventory.items,
                 key=str,
@@ -2691,7 +2693,8 @@ class Entity(BaseBlock):
                         return None
                     drops.append((item, drop))
                 else:
-                    retirement = item.prepare_retirement(parent_event)
+                    retirement = item.prepare_retirement(parent_event, releasing_contents=frozenset(
+                        [entry.item.uuid for entry in retirements] + [child.uuid for child, _ in drops]))
                     if retirement is None:
                         return None
                     retirements.append(retirement)

@@ -8,10 +8,10 @@ from dnd.core.base_conditions import ConditionApplicationEvent, ConditionRemoval
 from dnd.core.events import (
     Event, SpatialChangeEvent, SpatialChangeType, SpatialEffectChangeEvent, TileElevationChangeEvent,
     WorldConnectorState, WorldInitializedEvent, WorldModifiedEvent, WorldObjectState,
-    WorldTileState,
+    WorldTileState, EntityCreatedEvent, ControllerAssignmentChangedEvent,
 )
 from dnd.types.event_facts import AppliedWorldFact, KeyedTileChange, KeyedTileFields
-from dnd.core.item_types import ItemLocation
+from dnd.core.item_types import ContainerState, ItemLocation, ItemPresentationState
 from dnd.types.world import CardinalDirection, LightLevel
 from dnd.types.actor_facts import ConditionFact
 from dnd.types.world_placement import CARDINAL_DELTAS, WorldPlacementKind, placement_support_cells
@@ -23,6 +23,8 @@ class WorldFacts:
 
     tiles: dict[tuple[int, int], WorldTileState] = field(default_factory=dict)
     objects: dict[UUID, WorldObjectState] = field(default_factory=dict)
+    containers: dict[UUID, ContainerState] = field(default_factory=dict)
+    containers_by_owner: dict[UUID, set[UUID]] = field(default_factory=dict)
     connectors: dict[UUID, WorldConnectorState] = field(default_factory=dict)
     boundaries: dict[tuple[tuple[int, int], CardinalDirection], set[UUID]] = field(default_factory=dict)
     # Query membership includes the opposite incident support of each boundary.
@@ -49,7 +51,6 @@ def _index_object(world: WorldFacts, identity: UUID, value: WorldObjectState, *,
         assert value.placement.boundary_direction is not None
         memberships.append((world.boundaries, ((value.placement.position, value.placement.boundary_direction),)))
     memberships.append((world.objects_by_position, placement_support_cells(value.placement)))
-    memberships.append((world.containers_by_item, tuple(item.item_uuid for item in value.contained_items or ())))
     memberships.append((world.remnants_by_item, value.item.remnant_state.intact_supported_items
         if value.item.remnant_state is not None else ()))
     memberships.append((world.constructions_by_provider, tuple(
@@ -106,6 +107,15 @@ def _put_object(world: WorldFacts, identity: UUID, value: WorldObjectState | Non
     if previous is not None:
         _index_object(world, identity, previous, remove=True)
     if value is not None:
+        for row in value.container_states:
+            _put_container(world, row, written)
+        if value.contained_items is not None:
+            _put_container(world, ContainerState(item=value.item, items=value.contained_items), written)
+        elif identity in world.containers:
+            _put_container(world, world.containers[identity].model_copy(update={"item": value.item,
+                "owner_uuid": None}), written)
+        if value.contained_items is not None or value.container_states:
+            value = value.model_copy(update={"contained_items": None, "container_states": ()})
         world.objects[identity] = value
         _index_object(world, identity, value, remove=False)
     written.objects.add(identity)
@@ -117,16 +127,55 @@ def _contents(written: _Written, owner: UUID) -> tuple[list[UUID], list[UUID]]:
     return written.contents.setdefault(owner, ([], []))
 
 
+def _put_container(world: WorldFacts, value: ContainerState, written: _Written) -> None:
+    identity = value.item.item_uuid
+    previous = world.containers.get(identity)
+    old = {item.item_uuid: item for item in previous.items} if previous is not None else {}
+    new = {item.item_uuid: item for item in value.items}
+    for item_uuid in old.keys() - new.keys():
+        owners = world.containers_by_item[item_uuid]
+        owners.discard(identity)
+        if not owners:
+            del world.containers_by_item[item_uuid]
+    for item_uuid in new.keys() - old.keys():
+        world.containers_by_item.setdefault(item_uuid, set()).add(identity)
+    if previous is not None and previous.owner_uuid is not None and previous.owner_uuid != value.owner_uuid:
+        owned = world.containers_by_owner[previous.owner_uuid]
+        owned.discard(identity)
+        if not owned:
+            del world.containers_by_owner[previous.owner_uuid]
+    if value.owner_uuid is not None:
+        world.containers_by_owner.setdefault(value.owner_uuid, set()).add(identity)
+    world.containers[identity] = value
+    added, removed = _contents(written, identity)
+    added.extend(key for key, item in new.items() if old.get(key) != item)
+    removed.extend(old.keys() - new.keys())
+
+
+def _put_contained_state(world: WorldFacts, item: ItemPresentationState, written: _Written) -> None:
+    for owner in tuple(world.containers_by_item.get(item.item_uuid, ())):
+        container = world.containers[owner]
+        _put_container(world, container.model_copy(update={"items": tuple(
+            item if child.item_uuid == item.item_uuid else child for child in container.items)}), written)
+    if item.item_uuid in world.containers:
+        _put_container(world, world.containers[item.item_uuid].model_copy(update={"item": item}), written)
+
+
+def _remove_container(world: WorldFacts, identity: UUID, written: _Written) -> None:
+    previous = world.containers.get(identity)
+    if previous is not None:
+        _put_container(world, previous.model_copy(update={"items": (), "owner_uuid": None}), written)
+        del world.containers[identity]
+
+
 def _remove_contained_item(world: WorldFacts, identity: UUID, written: _Written) -> bool:
     """Recorded membership identifies the source, including older owner stamps."""
     changed = False
     for owner in tuple(world.containers_by_item.get(identity, ())):
-        obj = world.objects[owner]
-        assert obj.contained_items is not None
-        retained = tuple(item for item in obj.contained_items if item.item_uuid != identity)
-        if retained != obj.contained_items:
-            _put_object(world, owner, obj.model_copy(update={"contained_items": retained}), written)
-            _contents(written, owner)[1].append(identity)
+        obj = world.containers[owner]
+        retained = tuple(item for item in obj.items if item.item_uuid != identity)
+        if retained != obj.items:
+            _put_container(world, obj.model_copy(update={"items": retained}), written)
             changed = True
     return changed
 
@@ -186,7 +235,8 @@ def world_event_positions(
         if (obj := world.objects.get(identity)) is not None:
             positions.update(obj.placement.positions)
         for owner in world.containers_by_item.get(identity, ()):
-            positions.update(world.objects[owner].placement.positions)
+            if (container_object := world.objects.get(owner)) is not None:
+                positions.update(container_object.placement.positions)
     return positions | {
         (x + dx, y + dy) for x, y in positions for dx, dy in CARDINAL_DELTAS.values()
     }
@@ -219,9 +269,10 @@ def apply_world_fact(
         _resulting_tile(world, condition.resulting_tile, written)
         return _applied(written)
     if condition is not None and condition.resulting_item is not None:
+        _put_contained_state(world, condition.resulting_item, written)
         previous = world.objects.get(condition.resulting_item.item_uuid)
         if previous is None:
-            return None
+            return _applied(written)
         _put_object(world, condition.resulting_item.item_uuid,
                     previous.model_copy(update={"item": condition.resulting_item}), written)
         return _applied(written)
@@ -230,6 +281,8 @@ def apply_world_fact(
             world.tiles = {row.position: row for row in event.tiles}
             written.replaced.update(world.tiles)
             world.objects.clear()
+            world.containers.clear()
+            world.containers_by_owner.clear()
             world.boundaries.clear()
             world.objects_by_position.clear()
             world.containers_by_item.clear()
@@ -240,6 +293,11 @@ def apply_world_fact(
                 _put_object(world, obj.item.item_uuid, obj, written)
             world.connectors = {row.connector_uuid: row for row in event.connectors}
             written.connectors.extend((row.connector_uuid, None) for row in event.connectors)
+        case EntityCreatedEvent():
+            for row in event.container_states:
+                _put_container(world, row, written)
+        case ControllerAssignmentChangedEvent():
+            pass  # The changed control roots must refresh their contents grants.
         case WorldModifiedEvent():
             if event.tile_position is not None:
                 if isinstance(event.after, WorldTileState):
@@ -259,18 +317,26 @@ def apply_world_fact(
                     written.connectors.append((event.connector_uuid, event.before
                         if isinstance(event.before, WorldConnectorState) else None))
         case ItemHoldingsReleasedEvent():
-            return _applied(written) if _remove_contained_item(world, event.item_uuid, written) else None
+            _remove_contained_item(world, event.item_uuid, written)
+            if (container := world.containers.get(event.item_uuid)) is not None:
+                _put_container(world, container.model_copy(update={"owner_uuid": None}), written)
+            return _applied(written)
         case ItemLocationStateEvent():
             identity = event.item_state.item_uuid
+            for row in event.container_states:
+                _put_container(world, row, written)
+            _put_contained_state(world, event.item_state, written)
+            if (container := world.containers.get(identity)) is not None:
+                _put_container(world, container.model_copy(update={"owner_uuid": event.owner_uuid
+                    if event.location is ItemLocation.INVENTORY else None}), written)
             _remove_contained_item(world, identity, written)
-            owner = world.objects.get(event.owner_uuid) if event.owner_uuid is not None else None
-            if (owner is not None and owner.contained_items is not None
+            owner = world.containers.get(event.owner_uuid) if event.owner_uuid is not None else None
+            if (owner is not None
                     and event.location is ItemLocation.INVENTORY):
-                _put_object(world, owner.item.item_uuid, owner.model_copy(update={
-                    "contained_items": tuple(sorted((*owner.contained_items, event.item_state),
+                _put_container(world, owner.model_copy(update={
+                    "items": tuple(sorted((*owner.items, event.item_state),
                         key=lambda item: str(item.item_uuid))),
                 }), written)
-                _contents(written, owner.item.item_uuid)[0].append(identity)
             if event.location is ItemLocation.FLOOR:
                 if event.world_placement is None:
                     raise ValueError("floor item fact requires its recorded placement")
@@ -281,23 +347,35 @@ def apply_world_fact(
                 ), written, placed=True)
             else:
                 _put_object(world, identity, None, written)
+            if event.location in (ItemLocation.DESTROYED, ItemLocation.MERGED):
+                _remove_container(world, identity, written)
         case ItemResourceChangeEvent():
             previous = world.objects.get(event.item_uuid)
-            if previous is None:
-                return None
-            value = None if event.item_destroyed else previous.model_copy(update={
-                "item": previous.item.model_copy(update={
-                    "charges": event.charges_after, "stack_count": event.stack_count_after,
-                }),
-            })
-            _put_object(world, event.item_uuid, value, written)
+            if event.item_destroyed:
+                _remove_contained_item(world, event.item_uuid, written)
+                _remove_container(world, event.item_uuid, written)
+            else:
+                for owner in tuple(world.containers_by_item.get(event.item_uuid, ())):
+                    container = world.containers[owner]
+                    _put_container(world, container.model_copy(update={"items": tuple(
+                        child.model_copy(update={"charges": event.charges_after,
+                            "stack_count": event.stack_count_after}) if child.item_uuid == event.item_uuid else child
+                        for child in container.items)}), written)
+            if previous is not None:
+                value = None if event.item_destroyed else previous.model_copy(update={
+                    "item": previous.item.model_copy(update={
+                        "charges": event.charges_after, "stack_count": event.stack_count_after,
+                    }),
+                })
+                _put_object(world, event.item_uuid, value, written)
         case ConditionApplicationEvent() | ConditionRemovalEvent():
             if event.resulting_tile is not None:
                 _resulting_tile(world, event.resulting_tile, written)
             elif event.resulting_item is not None:
+                _put_contained_state(world, event.resulting_item, written)
                 previous = world.objects.get(event.resulting_item.item_uuid)
                 if previous is None:
-                    return None
+                    return _applied(written)
                 _put_object(world, event.resulting_item.item_uuid,
                             previous.model_copy(update={"item": event.resulting_item}), written)
             else:
@@ -311,6 +389,8 @@ def apply_world_fact(
             world.tiles[event.position] = previous.model_copy(update=dict(fields))
             written.tile_fields.append((event.position, frozenset(fields)))
         case SpatialChangeEvent():
+            for row in event.container_states:
+                _put_container(world, row, written)
             if event.change_type is SpatialChangeType.TILES_CHANGED:
                 if not event.keyed_tile_changes:
                     return None

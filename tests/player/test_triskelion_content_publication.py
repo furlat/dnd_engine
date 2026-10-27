@@ -21,6 +21,8 @@ from dnd.content.items.environment_item_builders import build_directional_wall
 from dnd.content.items.paired_doors import place_door91
 from dnd.content.items.window_builders import place_window
 from dnd.content.items.world_prop_builders import build_broken_chair, build_world_prop
+from dnd.content.items.triskelion_supplies import build_glass_canister
+from dnd.content.items.environment_item_builders import build_storage_chest
 from dnd.content.surfaces import build_floor_surface, floor_dressing_surfaces
 from dnd.core.base_object import BaseObject
 from dnd.core.dice import fixed_dice_faces
@@ -267,6 +269,76 @@ def test_glass_edge_observation_keeps_registration_without_disclosing_hidden_ter
     patch.deactivate()
     settle(seats, start)
     assert patch.uuid not in external['party'].senses.spatial_effects
+
+
+def test_carried_canister_contents_search_and_loot_survive_private_reconnect_and_cold_replay(seats):
+    runtime, external, _, _ = seats
+    actor = runtime.session.game.entities[runtime.publications['party'].boundary.input_actor_uuid]
+    start = EventQueue.event_cursor()
+    jar = build_glass_canister("cotton", include_moonstone=True)
+    assert actor.loot_item(jar)
+    settle(seats, start)
+    assert jar.uuid in external['party'].actors[actor.uuid].controlled_items
+    assert jar.uuid not in external['party'].objects
+    assert jar.uuid not in external['party'].container_contents
+    start = EventQueue.event_cursor()
+    execute_use_action(actor, jar.uuid, "Open Chest")
+    settle(seats, start)
+    assert jar.uuid not in external['party'].container_contents
+    start = EventQueue.event_cursor()
+    search = next(row for row in actor.get_available_actions().all_actions if row.display_name == "Search Inside")
+    target = next(target for target in search.valid_targets if target.target_uuid == jar.uuid)
+    with fixed_dice_faces(20):
+        result = execute_available_action(actor, search, target)
+    assert result is not None and not result.canceled
+    settle(seats, start)
+    stock = {item.uuid for item in jar.chest_inventory.items.values()}
+    assert {item.item_uuid for item in external['party'].container_contents[jar.uuid]} == stock
+    assert jar.uuid not in external['opponent'].container_contents
+    start = EventQueue.event_cursor()
+    execute_use_action(actor, jar.uuid, "Loot All")
+    settle(seats, start)
+    assert external['party'].container_contents[jar.uuid] == ()
+    assert stock <= set(external['party'].actors[actor.uuid].controlled_items)
+    assert external['party'].items[jar.uuid].look.visual_variant_id == "empty"
+    cotton = next(item for item in actor.inventory.items.values() if item.item_id == "gear.cotton")
+    # Ordinary inventory transfer must update the fill without an Open/Close repair.
+    for target, expected in ((jar.chest_inventory, "cotton"), (actor.inventory, "empty")):
+        start = EventQueue.event_cursor()
+        source = actor.inventory if target is jar.chest_inventory else jar.chest_inventory
+        assert source.transfer_to(cotton.uuid, target)
+        settle(seats, start)
+        assert external['party'].items[jar.uuid].look.visual_variant_id == expected
+        assert {item.item_uuid for item in external['party'].container_contents[jar.uuid]} == (
+            {cotton.uuid} if expected == "cotton" else set())
+
+
+def test_open_outer_container_discloses_inner_body_before_inner_stock(seats):
+    runtime, external, _, _ = seats
+    actor = runtime.session.game.entities[runtime.publications['party'].boundary.input_actor_uuid]
+    start = EventQueue.event_cursor()
+    outer = build_storage_chest("Supplies chest", include_loot_all_action=True)
+    inner = build_glass_canister("grain_alcohol")
+    child, = inner.chest_inventory.items.values()
+    assert outer.chest_inventory.add_item(inner)
+    outer.place_on_grid((12, 13))
+    settle(seats, start)
+    assert outer.uuid not in external['party'].container_contents
+    assert inner.uuid not in external['party'].container_contents
+    start = EventQueue.event_cursor()
+    execute_use_action(actor, outer.uuid, "Open Chest")
+    settle(seats, start)
+    assert {item.item_uuid for item in external['party'].container_contents[outer.uuid]} == {inner.uuid}
+    assert inner.uuid not in external['party'].container_contents
+    start = EventQueue.event_cursor()
+    execute_use_action(actor, outer.uuid, "Loot All")
+    settle(seats, start)
+    assert external['party'].container_contents[outer.uuid] == ()
+    assert inner.uuid not in external['party'].container_contents
+    start = EventQueue.event_cursor()
+    execute_use_action(actor, inner.uuid, "Open Chest")
+    settle(seats, start)
+    assert {item.item_uuid for item in external['party'].container_contents[inner.uuid]} == {child.uuid}
 
 
 def test_appearance_pair_glass_and_rubble_publish_and_replay(seats):

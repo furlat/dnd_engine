@@ -90,9 +90,9 @@ def test_hidden_contents_are_never_sent_before_a_search_finds_them(cache_world):
     install_concealment(chest, ConcealedAspect.CONTENTS, 13)
     assert execute_use_action(actor, chest.uuid, "Open Chest") is not None
     session, projection, state = seat(built, actor)
-    assert state.objects[chest.uuid].contained_items is None  # open, in sight, and still nothing to see
+    assert state.container_contents.get(chest.uuid) is None  # open, in sight, and still nothing to see
     state = act(session, projection, state, actor, "Search Inside", chest)
-    contents = state.objects[chest.uuid].contained_items
+    contents = state.container_contents.get(chest.uuid)
     assert contents is not None and {row.item_uuid for row in contents} == set(chest.chest_inventory.items)
 
 

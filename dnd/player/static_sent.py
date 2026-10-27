@@ -8,6 +8,7 @@ from dataclasses import dataclass, field
 from uuid import UUID
 
 from dnd.player.facts import ObjectLook
+from dnd.types.item_parts import ItemLook
 
 
 @dataclass(slots=True)
@@ -26,7 +27,7 @@ class StaticSent:
     # Boundary structures the seat was sent, by content id.
     boundary_structures: set[str] = field(default_factory=set)
     # Held items whose look the seat was sent, and those whose profile (a controlled item's) it was sent, by item uuid.
-    item_looks: set[UUID] = field(default_factory=set)
+    item_looks: dict[UUID, ItemLook] = field(default_factory=dict)
     item_profiles: set[UUID] = field(default_factory=set)
     # Spatial effects whose static content (`SpatialEffectContent`) the seat was sent, by effect uuid.
     spatial_content: set[UUID] = field(default_factory=set)

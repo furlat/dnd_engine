@@ -64,6 +64,7 @@ class SearchInside(BaseAction):
     name: str = Field(default="Search Inside", description="Action name.")
     description: str = Field(default="Search this for anything tucked away", description="Player-facing summary.")
     target_type: TargetType = Field(default=TargetType.OBJECT, description="Targets the searchable body.")
+    include_owned_item_targets: bool = True
     costs: List[Cost] = Field(default_factory=lambda: [
         Cost(name="Search Cost", cost_type="actions", cost=1, evaluator=entity_action_economy_cost_evaluator)])
 

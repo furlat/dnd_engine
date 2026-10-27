@@ -76,7 +76,8 @@ from dnd.content.items.window_definitions import WINDOW_DEFINITIONS
 from dnd.content.items.window_builders import build_window_component
 from dnd.content.items.trap_hardware_builders import TRAP_HARDWARE_PROFILES, build_trap_hardware
 from dnd.content.items.ground_hardware_builders import GROUND_HARDWARE_PROFILES, build_ground_hardware
-from dnd.content.items.world_prop_builders import WORLD_PROP_PROFILES, build_world_prop
+from dnd.content.items.world_prop_builders import WORLD_PROP_PROFILES, build_world_prop, build_searchable_pile
+from dnd.content.items.triskelion_supplies import CANISTER_CONTENTS, SUPPLIES, build_glass_canister, build_supply
 from dnd.content.items.passive_architecture_builders import PASSIVE_ARCHITECTURE_PROFILES, build_passive_architecture
 from dnd.extensions.field_focus import build_field_kit
 from dnd.items.created_items import build_goodberry
@@ -467,6 +468,15 @@ def _world_prop_builder(item_id: str) -> ItemBuilder:
         item_id, source_entity_uuid=source, variant=variant))
 
 
+def _glass_canister_builder(contents: str) -> ItemBuilder:
+    return _single_item_builder(f"environment.container.glass_canister_{contents}",
+        lambda source: build_glass_canister(contents, source_entity_uuid=source))
+
+
+def _supply_builder(item_id: str) -> ItemBuilder:
+    return _single_item_builder(item_id, lambda source: build_supply(item_id, source))
+
+
 def _liquid_barrel_builder(item_id: str) -> ItemBuilder:
     return _single_item_builder(item_id, lambda source: build_liquid_barrel(item_id, source))
 
@@ -540,6 +550,11 @@ DIRECT_ITEM_BUILDERS: Mapping[str, ItemBuilder] = MappingProxyType({
     **{item_id: _trap_hardware_builder(item_id) for item_id in TRAP_HARDWARE_PROFILES},
     **{item_id: _ground_hardware_builder(item_id) for item_id in GROUND_HARDWARE_PROFILES},
     **{item_id: _world_prop_builder(item_id) for item_id in WORLD_PROP_PROFILES},
+    "environment.furniture.monster_nest": _single_item_builder("environment.furniture.monster_nest",
+        lambda source: build_searchable_pile(source_entity_uuid=source)),
+    **{f"environment.container.glass_canister_{contents}": _glass_canister_builder(contents)
+        for contents in CANISTER_CONTENTS},
+    **{item_id: _supply_builder(item_id) for item_id in SUPPLIES},
     **{item_id: _liquid_barrel_builder(item_id) for item_id in LIQUID_BARREL_PROFILES},
     **{
         item_id: _fixed_definition_builder(definition)

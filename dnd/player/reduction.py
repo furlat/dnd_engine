@@ -41,6 +41,7 @@ STATE_PRESENTATION_KINDS = frozenset({
 def copy_target(target: PlayerState) -> PlayerState:
     senses = target.senses
     return replace(target, tiles=dict(target.tiles), objects=dict(target.objects),
+        container_contents=dict(target.container_contents),
         object_members=dict(target.object_members), connectors=dict(target.connectors),
         static=StaticStore(tiles=dict(target.static.tiles), tile_looks=dict(target.static.tile_looks),
             residues=dict(target.static.residues),

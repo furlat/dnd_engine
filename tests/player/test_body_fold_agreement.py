@@ -285,7 +285,7 @@ def test_change_rows_reproduce_the_session_fold_for_the_fields_they_name(session
         identified_entity_observer_uuids={str(identity): frozenset(map(str, audience.observers))}),
         context=PASSIVE_EVENT_REPLAY)
     client = seat_view(audience, held)
-    sent = StaticSent(item_looks=set(client.items),
+    sent = StaticSent(item_looks={key: row.look for key, row in client.items.items()},
         item_profiles={key for key, row in client.items.items() if row.profile})
     fact = change_fact(header, change_views(change_rows(change, before), before, after), audience, {identity}, None,
         sent=sent, pending=StaticSent())

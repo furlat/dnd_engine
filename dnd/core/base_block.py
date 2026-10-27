@@ -10,7 +10,7 @@ from dnd.core.concealment_types import NOTICED_ON_OBJECTS, ConcealedAspect, know
 from dnd.core.condition_types import (
     HazardFilter, InvoluntarySustainLoss, SustainLossPolicy,
 )
-from dnd.core.item_types import ItemPresentationState, ItemReleaseReason
+from dnd.core.item_types import ContainerState, ItemPresentationState, ItemReleaseReason
 from dnd.core.content.runtime import (
     bind_runtime_behavior,
     bind_runtime_handler_before_admission,
@@ -770,6 +770,10 @@ class BaseBlock(BaseModel):
 
         return False
 
+    def contained_item_uuids(self) -> tuple[UUID, ...]:
+        """Exact direct storage membership; ordinary blocks contain no items."""
+        return ()
+
     def remove_contained_item(self, item_uuid: UUID, *, parent_event: Event | None = None,
                               reason: ItemReleaseReason = ItemReleaseReason.TRANSFERRED) -> bool:
         """Remove a contained item by UUID.
@@ -886,6 +890,13 @@ class BaseBlock(BaseModel):
     def snapshot_world_tile(self) -> Optional[WorldTileState]:
         """Only a Tile publishes evaluated terrain after-values."""
         return None
+
+    def on_storage_changed(self, parent_event: Event) -> None:
+        """A storage owner may publish an appearance derived from its current stock."""
+
+    def snapshot_container_states(self) -> tuple[ContainerState, ...]:
+        """Flat initial stock records; ordinary blocks have no storage."""
+        return ()
 
     def snapshot_item_state(self) -> Optional[ItemPresentationState]:
         """Only an item publishes an item after-value for condition changes."""

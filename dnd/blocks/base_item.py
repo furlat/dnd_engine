@@ -47,6 +47,7 @@ from dnd.core.item_types import (
     ItemLocation,
     ItemPresentationKind,
     ItemPresentationState,
+    ContainerState,
     ItemRarity,
     ItemResourceChange,
     ItemReleaseReason,
@@ -103,6 +104,7 @@ class ItemLocationStateEvent(Event):
         description="Cold item presentation/state required to materialize this item."
     )
     location: ItemLocation = Field(description="Authoritative item placement after the mutation.")
+    container_states: tuple[ContainerState, ...] = ()
     owner_uuid: Optional[UUID] = Field(
         default=None,
         description="Owning entity or container item UUID after the mutation.",
@@ -419,9 +421,13 @@ class BaseItem(BaseBlock):
             parent_event=parent_event,
             use_register=False,
         )
-        return declaration.phase_to(EventPhase.EXECUTION).phase_to(
+        completion = declaration.phase_to(EventPhase.EXECUTION).phase_to(
             EventPhase.EFFECT,
         ).phase_to(EventPhase.COMPLETION, use_register=True)
+        owner = BaseBlock.get(previous_owner_uuid)
+        if owner is not None:
+            owner.on_storage_changed(completion)
+        return completion
 
     def publish_location_state(
         self,
@@ -457,6 +463,7 @@ class BaseItem(BaseBlock):
             target_entity_uuid=owner_uuid,
             parent_event=parent_event.uuid if parent_event is not None else None,
             item_state=self.to_item_presentation_state(stack_count=stack_count),
+            container_states=self.location_container_states(),
             location=location,
             owner_uuid=owner_uuid,
             container_uuid=container_uuid,
@@ -482,6 +489,10 @@ class BaseItem(BaseBlock):
         finally:
             committed = EventQueue.get_event_by_uuid(completion.uuid)
             if committed is not None:
+                self.record_container_materialization()
+                owner = BaseBlock.get(owner_uuid) if owner_uuid is not None else None
+                if owner is not None:
+                    owner.on_storage_changed(committed)
                 for condition in tuple(self.active_conditions_by_uuid.values()):
                     condition.record_committed_publication(committed)
 
@@ -583,6 +594,12 @@ class BaseItem(BaseBlock):
         """Return this item's canonical contained-item storage, when present."""
         return None
 
+    def location_container_states(self) -> tuple[ContainerState, ...]:
+        return ()
+
+    def record_container_materialization(self) -> None:
+        pass
+
     def is_exposed_flame(self) -> bool:
         """Return whether this item currently presents an exposed flame."""
         return False
@@ -659,7 +676,7 @@ class BaseItem(BaseBlock):
         """
         if self.owner_uuid is not None:
             owner = BaseBlock.get(self.owner_uuid)
-            return owner.position if owner else None
+            return owner.get_position() if owner else None
         if self.tile_uuid is not None:
             return self.position
         return None
@@ -832,13 +849,17 @@ class BaseItem(BaseBlock):
         return self.intrinsic_owner_uuid == release.entity_uuid
 
     def prepare_retirement(self, parent_event: Event | None = None, *,
-                           terminal_release: TerminalOwnerRelease | None = None
+                           terminal_release: TerminalOwnerRelease | None = None,
+                           releasing_contents: frozenset[UUID] = frozenset()
                            ) -> PreparedItemRetirement | None:
         """Admit exact owned cleanup before changing item or container membership."""
         if BaseBlock.get(self.uuid) is not self:
             return None
         if terminal_release is not None and not self.permits_terminal_retirement(terminal_release):
             raise ValueError("Terminal item retirement requires its exact native owner")
+        storage = self.get_storage_block()
+        if storage is not None and any(identity not in releasing_contents for identity in storage.contained_item_uuids()):
+            return None
         blocks = self.owned_block_tree()
         conditions = BaseBlock.prepare_owned_condition_removals(blocks,
             parent_event=parent_event, terminal_release=terminal_release)
@@ -904,6 +925,9 @@ class BaseItem(BaseBlock):
             raise RuntimeError("Admitted item disappeared before retirement")
         if not publish and (self.owner_uuid is not None or self.stored_in_uuid is not None):
             raise ValueError("Unpublished item retirement supports unowned world objects only")
+        storage = self.get_storage_block()
+        if storage is not None and storage.contained_item_uuids():
+            raise RuntimeError("Container contents must leave before its admitted retirement")
         parent_event = prepared.parent_event
         previous_owner_uuid = self.owner_uuid
         previous_owner = BaseBlock.get(previous_owner_uuid) if previous_owner_uuid is not None else None
@@ -1129,14 +1153,16 @@ class BaseItem(BaseBlock):
         prepared = None
         accepted = False
         try:
-            for item in self.get_all_items() if storage is not None else ():
-                if storage is None or item.stored_in_uuid != storage.uuid:
-                    continue
-                drop = get_map().prepare_object_placement(item.uuid, self.position, parent_event.uuid)
+            for identity in storage.contained_item_uuids() if storage is not None else ():
+                item = BaseBlock.get(identity)
+                if not isinstance(item, BaseItem):
+                    raise ValueError("Container stock must identify a live item")
+                drop = get_map().prepare_object_placement(item.uuid, self.get_position(), parent_event.uuid)
                 if drop is None:
                     return False
                 contents.append((item, drop))
-            prepared = self.prepare_retirement(parent_event)
+            prepared = self.prepare_retirement(parent_event,
+                releasing_contents=frozenset(item.uuid for item, _ in contents))
             if prepared is None or not all(get_map().validate_prepared_object_placement(drop) for _, drop in contents):
                 return False
             accepted = True

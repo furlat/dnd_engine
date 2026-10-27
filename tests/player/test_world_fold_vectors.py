@@ -50,8 +50,8 @@ def client_world_view(memory: PlayerState) -> dict:
                                               for row in obj.item.surface_residues},
                                     "suppressions": {str(row.provider_uuid): [list(cell) for cell in row.positions]
                                                      for row in obj.item.construction_suppressions},
-                                    "contents": [str(item.item_uuid) for item in obj.contained_items]
-                                        if obj.contained_items is not None else None,
+                                    "contents": [str(item.item_uuid) for item in memory.container_contents[identity]]
+                                        if identity in memory.container_contents else None,
                                     "structure": obj.item.boundary_structure.model_dump(mode="json")
                                         if obj.item.boundary_structure is not None else None}
                     for identity, obj in memory.objects.items()},

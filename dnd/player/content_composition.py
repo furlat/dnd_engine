@@ -136,8 +136,8 @@ def admitted_content(catalog: UIContentManifest, state: PlayerState,
         known.update(_item_content(record.look, record.effects))
     known.update(row.item.item_id for row in state.objects.values())
     known.update(effect.behavior_id for row in state.objects.values() for effect in row.item.item_effects)
-    known.update(item.item_id for row in state.objects.values() for item in row.contained_items or ())
-    known.update(effect.behavior_id for row in state.objects.values() for item in row.contained_items or ()
+    known.update(item.item_id for items in state.container_contents.values() for item in items)
+    known.update(effect.behavior_id for items in state.container_contents.values() for item in items
         for effect in item.item_effects)
     if state.senses is not None:
         known.update(row.content_ref.content_id for row in state.senses.spatial_effects.values())

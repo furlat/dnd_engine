@@ -15,7 +15,7 @@ import pytest
 from dnd.actions import Attack
 from dnd.actions_functional import execute_available_action, execute_use_action, setup_standard_actions
 from dnd.actor_projection import condition_fact
-from dnd.blocks.base_item import BaseItem
+from dnd.blocks.base_item import BaseItem, ItemLocationStateEvent
 from dnd.blocks.health import HealthConfig, HitDiceConfig
 from dnd.content.items.authored_item_builders import build_authored_item
 from dnd.content.items.environment_item_builders import build_authored_door
@@ -67,20 +67,29 @@ def looks_stay_constant() -> Iterator[Counter[UUID]]:
     world = live_world()
     start = EventQueue.event_cursor()
     looks: dict[UUID, ObjectLook] = {}
-    for obj in world.objects.values():
-        for item in (obj.item, *(obj.contained_items or ())):
-            looks[item.item_uuid] = split_floor_item(floor_item(item, ()))[0]
+    initial = [obj.item for obj in world.objects.values()]
+    initial.extend(item for container in world.containers.values() for item in container.items)
+    for item in initial:
+        looks[item.item_uuid] = split_floor_item(floor_item(item, ()))[0]
     yield written
     for _, event in EventQueue.iter_events_since(start):
         if event.phase is not EventPhase.COMPLETION:
             continue
         applied = apply_world_fact(world, event, condition_fact(event))
-        for identity in applied.objects if applied is not None else ():
-            obj = world.objects.get(identity)
-            for item in (obj.item, *(obj.contained_items or ())) if obj is not None else ():
-                look = split_floor_item(floor_item(item, ()))[0]
-                assert looks.setdefault(item.item_uuid, look) == look, item.name
-                written[item.item_uuid] += 1
+        if applied is None:
+            continue
+        items = [world.objects[identity].item for identity in applied.objects if identity in world.objects]
+        for owner, added, _ in applied.contents:
+            container = world.containers.get(owner)
+            if container is not None:
+                items.append(container.item)
+                items.extend(item for item in container.items if item.item_uuid in added)
+        if isinstance(event, ItemLocationStateEvent):
+            items.append(event.item_state)
+        for item in items:
+            look = split_floor_item(floor_item(item, ()))[0]
+            assert looks.setdefault(item.item_uuid, look) == look, item.name
+            written[item.item_uuid] += 1
 
 
 @pytest.fixture

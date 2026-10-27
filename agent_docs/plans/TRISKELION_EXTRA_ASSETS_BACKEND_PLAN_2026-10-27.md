@@ -1,6 +1,6 @@
 # Triskelion additional content, ground conditions and functional chains
 
-Status: implementation authorized by the human on 27 October; P0/P1/P2 qualified; P3 underway.
+Status: implementation authorized by the human on 27 October; P0–P3 qualified; P4 underway.
 Baseline: `2ec064c4cf`, branch `codex/memory-and-game-log`, player schema 21.
 This follows the completed [ready-assets backend plan](TRISKELION_READY_ASSETS_BACKEND_PLAN_2026-10-27.md).
 
@@ -222,6 +222,39 @@ removal, partial visibility, accepted break, worker packets, reconnect and cold
 replay. **47 surrounding terrain/spatial/publication checks pass in 34.33s**.
 No public schema change. Logging-enabled content costs are qualified together at
 P8, including the active region; no new timing acceptance is claimed here.
+
+P3 adds portable grain-alcohol, witch-hazel and cotton canisters, optional real
+hidden moonstone stock, the three paired dog supplies and passive ensemble, and
+passable rat/monster/refuse piles. The monster nest is a fixed-look lidless
+searchable container; no default treasure, disease or creature spawn is added.
+Lids and inventory-derived fill are independent. Direct transfers/refills update
+filled/empty appearance without an extra lid action. Rejected spill preserves
+actual stock; a broken contents-free visual remnant is not a deletion of refused
+stock. Nested spills use the current carrier position. Ordinary retirement of
+stocked containers is rejected; existing admitted disintegration preserves or
+retires each child before removing its storage.
+
+The required portable-container seam keeps flat cold stock records with exact
+parent/owner indexes. Initial materialization seeds descendants; routine changes
+write only affected owners/items. Disclosure follows accessible open/unconcealed
+ancestors from sight or control, and closed/hidden contents remain private.
+Reference memory stores last-disclosed contents separately from floor placement.
+Held ItemRecord looks can be replaced when the fill changes, using the existing
+wire fields. **Player schema 22** marks these consumer semantics; both SDK exports
+and the [backend handoff](../TRISKELION_BACKEND_HANDOFF_2026-10-27.md) are updated.
+
+Qualification: **142 surrounding checks pass in 14.95s**, and the final combined
+native/publication/Python-SDK batch has 135 passes in 43.56s plus one test-fixture
+construction failure. That fixture was corrected and its complete nested-resource/
+retirement cold-replay test passes in 1.87s. Earlier refill evidence exposed and
+fixed the held-look sent-once assumption. **86 TypeScript SDK checks pass**; both
+SDKs decode all 112 actual packets from nine distinct worker journals. The worker
+fixtures also prove private contents, spool reconnect and disk-only replay.
+Reviewers cleared the bounded content, publication and lifetime corrections.
+P8 retains inactive-content and active-region cost measurement and the integrated
+default-suite gate. The garbage body adds no concealment benefit to an actor;
+ordinary Hide still needs its normal admissible surroundings, and the R20
+centipede/cover composition is not authored here.
 
 ### P0 — Establish the working intake
 
@@ -584,7 +617,7 @@ Required same-task reviewers:
   smallest sufficient content changes, and explicit capability limits.
 - **Anti-OOP review:** `cost_antioop`, checking ECS ownership, existing composition,
   condition-state publication, lifecycle and absence of duplicate systems.
-- **Plan adherence / source coverage:** `cost_plan_tracker`, checking all46 IDs,
+- **Plan adherence / source coverage:** `cost_plan_tracker`, checking all 46 IDs,
   book facts versus deliberate extensions, phase order and remaining decisions.
 
 All three reviewed the draft. Coverage review verified all 46 source IDs once
