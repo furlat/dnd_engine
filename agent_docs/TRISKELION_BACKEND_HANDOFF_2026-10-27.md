@@ -142,7 +142,7 @@ connector-removal veto can retain a stale record; the owner gate prevents its
 use. Cancellation-safe connector retirement remains a shared lifecycle limitation.
 
 `place_waterfall_ribbon` requires a lower receiver and adjacent lip three height
-steps above it. Select `triskelion.waterfall 311.ribbon` from the placement top,
+steps above it. Select `triskelion.waterfall311.ribbon` from the placement top,
 matching sourceH−3→0. It creates neither support nor blocking volume. This is the
 15-foot ribbon, not the book's full forty-foot drop or falling damage.
 

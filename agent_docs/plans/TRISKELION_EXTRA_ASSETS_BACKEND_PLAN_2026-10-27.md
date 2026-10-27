@@ -54,6 +54,12 @@ against the code and source intent. They found no reason to demand full XYZ for
 the eight bounded entries. No new asset-fit certification, carried-prop rendering,
 rooms, creature roster or general spatial solver is added to the current scope.
 
+The [28 October visual handoff](../TRISKELION_VISUAL_SCOPE_HANDOFF_2026-10-28.md)
+is prepared for the human to forward. It records existing producer deliveries and
+in-progress work, avoids duplicate requests, and asks for confirmation of the
+white-mermaid cabinet's actual passage clearance behind its retained shelves.
+The source/art question does not hold the eight backend follow-ups.
+
 27 October execution steering: the human requested an implementation push across
 remaining P4–P7, followed by combined qualification. Do not stop to run a separate
 suite for every asset. Only the plan's bounded feasibility proofs interrupt
