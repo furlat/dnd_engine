@@ -1,0 +1,405 @@
+{
+  "baseline": "2ec064c4cf",
+  "candidate": "6735f041e5",
+  "baseline_repetitions": [
+    2,
+    3
+  ],
+  "candidate_repetitions": [
+    1,
+    2,
+    3
+  ],
+  "notes": [
+    "Unchanged fixture; always-on logging; no concurrent tests.",
+    "Unrelated Blender rendering and desktop Git activity were present on the machine. Wall time is contention-sensitive.",
+    "Baseline first repetition excluded because it overlapped tests.",
+    "Candidate samples metadata revision may be unknown after the existing git-describe5s timeout; exact source commit recorded here."
+  ],
+  "rows": [
+    {
+      "case": "remote-100",
+      "kind": "choices_cold",
+      "base_cpu_ms": 27.06177650000008,
+      "candidate_cpu_ms": 19.359685000000404,
+      "base_cpu_range": [
+        22.343789999999863,
+        31.779763000000294
+      ],
+      "candidate_cpu_range": [
+        17.709082000000542,
+        19.632051000000317
+      ],
+      "base_wall_ms": 24.622962504508905,
+      "candidate_wall_ms": 17.351428003166802
+    },
+    {
+      "case": "remote-100",
+      "kind": "choices_warm",
+      "base_cpu_ms": 0.208934000000216,
+      "candidate_cpu_ms": 0.08187199999998285,
+      "base_cpu_range": [
+        0.11992200000054964,
+        0.29794599999988236
+      ],
+      "candidate_cpu_range": [
+        0.057630999999780386,
+        0.08197200000026328
+      ],
+      "base_wall_ms": 0.2087500033667311,
+      "candidate_wall_ms": 0.0827490002848208
+    },
+    {
+      "case": "remote-100",
+      "kind": "move",
+      "base_cpu_ms": 19.51890249999977,
+      "candidate_cpu_ms": 13.668986999999966,
+      "base_cpu_range": [
+        16.462559999999904,
+        22.575244999999633
+      ],
+      "candidate_cpu_range": [
+        11.884282999999662,
+        13.782850000000124
+      ],
+      "base_wall_ms": 19.357780496648047,
+      "candidate_wall_ms": 13.387847997364588
+    },
+    {
+      "case": "remote-100",
+      "kind": "choices_after_move",
+      "base_cpu_ms": 22.96566649999976,
+      "candidate_cpu_ms": 13.275231999999804,
+      "base_cpu_range": [
+        21.445827999999167,
+        24.48550500000035
+      ],
+      "candidate_cpu_range": [
+        12.205358999999305,
+        14.357771000000241
+      ],
+      "base_wall_ms": 22.451820004789624,
+      "candidate_wall_ms": 12.964895999175496
+    },
+    {
+      "case": "remote-100",
+      "kind": "open_door",
+      "base_cpu_ms": 21.754132500000356,
+      "candidate_cpu_ms": 14.076775000000374,
+      "base_cpu_range": [
+        20.79870000000028,
+        22.70956500000043
+      ],
+      "candidate_cpu_range": [
+        13.022438000000136,
+        14.547423999999864
+      ],
+      "base_wall_ms": 21.712611000111792,
+      "candidate_wall_ms": 14.022784002008848
+    },
+    {
+      "case": "remote-100",
+      "kind": "close_door",
+      "base_cpu_ms": 14.28246749999973,
+      "candidate_cpu_ms": 10.691761000000355,
+      "base_cpu_range": [
+        12.847278999999823,
+        15.717655999999636
+      ],
+      "candidate_cpu_range": [
+        10.238604000000429,
+        11.336224999999978
+      ],
+      "base_wall_ms": 13.814191501296591,
+      "candidate_wall_ms": 10.305390998837538
+    },
+    {
+      "case": "remote-100",
+      "kind": "whole_fixture",
+      "base_cpu_ms": 646.1555860000003,
+      "candidate_cpu_ms": 524.1384819999997,
+      "base_cpu_range": [
+        626.2692269999999,
+        666.0419450000009
+      ],
+      "candidate_cpu_range": [
+        495.65719300000046,
+        529.8128310000001
+      ],
+      "base_wall_ms": 4643.286371494469,
+      "candidate_wall_ms": 3058.4542480064556
+    },
+    {
+      "case": "remote-100",
+      "kind": "startup",
+      "base_cpu_ms": 302.6153985000004,
+      "candidate_cpu_ms": 276.5936990000002,
+      "base_cpu_range": [
+        289.6231080000007,
+        315.60768900000016
+      ],
+      "candidate_cpu_range": [
+        252.91906100000006,
+        279.3772609999996
+      ],
+      "base_wall_ms": 4201.066891000664,
+      "candidate_wall_ms": 2709.8194809950655
+    },
+    {
+      "case": "sparse",
+      "kind": "choices_cold",
+      "base_cpu_ms": 19.13986349999952,
+      "candidate_cpu_ms": 17.521743999999728,
+      "base_cpu_range": [
+        19.061353999999753,
+        19.21837299999929
+      ],
+      "candidate_cpu_range": [
+        16.35134799999971,
+        17.764553000000127
+      ],
+      "base_wall_ms": 18.53916548861889,
+      "candidate_wall_ms": 16.998373001115397
+    },
+    {
+      "case": "sparse",
+      "kind": "choices_warm",
+      "base_cpu_ms": 0.07901150000044765,
+      "candidate_cpu_ms": 0.06001100000041504,
+      "base_cpu_range": [
+        0.07656100000019705,
+        0.08146200000069825
+      ],
+      "candidate_cpu_range": [
+        0.05037200000046482,
+        0.071941999999936
+      ],
+      "base_wall_ms": 0.0791830025264062,
+      "candidate_wall_ms": 0.0607739930273965
+    },
+    {
+      "case": "sparse",
+      "kind": "move",
+      "base_cpu_ms": 12.790588999999741,
+      "candidate_cpu_ms": 11.329471999999896,
+      "base_cpu_range": [
+        12.627509999999731,
+        12.953667999999752
+      ],
+      "candidate_cpu_range": [
+        11.200835999999548,
+        11.988625999999947
+      ],
+      "base_wall_ms": 12.621631991351023,
+      "candidate_wall_ms": 11.163609990035184
+    },
+    {
+      "case": "sparse",
+      "kind": "choices_after_move",
+      "base_cpu_ms": 16.50081999999964,
+      "candidate_cpu_ms": 13.342184000000756,
+      "base_cpu_range": [
+        15.892008999999874,
+        17.109630999999403
+      ],
+      "candidate_cpu_range": [
+        13.045050999999752,
+        13.37454799999982
+      ],
+      "base_wall_ms": 16.11216299352236,
+      "candidate_wall_ms": 12.981149004190229
+    },
+    {
+      "case": "sparse",
+      "kind": "open_door",
+      "base_cpu_ms": 15.804043999999795,
+      "candidate_cpu_ms": 12.46451000000004,
+      "base_cpu_range": [
+        14.78491199999965,
+        16.82317599999994
+      ],
+      "candidate_cpu_range": [
+        12.164044000000374,
+        13.481556999999533
+      ],
+      "base_wall_ms": 15.316416007408407,
+      "candidate_wall_ms": 12.255166991963051
+    },
+    {
+      "case": "sparse",
+      "kind": "close_door",
+      "base_cpu_ms": 12.265062500000035,
+      "candidate_cpu_ms": 10.840775000000136,
+      "base_cpu_range": [
+        11.842128999999701,
+        12.687996000000368
+      ],
+      "candidate_cpu_range": [
+        9.36824199999986,
+        13.09724900000031
+      ],
+      "base_wall_ms": 11.734164996596519,
+      "candidate_wall_ms": 10.554548003710806
+    },
+    {
+      "case": "sparse",
+      "kind": "whole_fixture",
+      "base_cpu_ms": 425.7403380000002,
+      "candidate_cpu_ms": 378.06988199999927,
+      "base_cpu_range": [
+        421.4280540000006,
+        430.0526219999998
+      ],
+      "candidate_cpu_range": [
+        373.7001090000005,
+        401.1237370000007
+      ],
+      "base_wall_ms": 5016.352824495698,
+      "candidate_wall_ms": 3296.673559001647
+    },
+    {
+      "case": "sparse",
+      "kind": "startup",
+      "base_cpu_ms": 284.14039700000023,
+      "candidate_cpu_ms": 259.4658089999999,
+      "base_cpu_range": [
+        279.4621639999999,
+        288.8186300000006
+      ],
+      "candidate_cpu_range": [
+        250.59186299999948,
+        274.3590960000004
+      ],
+      "base_wall_ms": 4769.691531000717,
+      "candidate_wall_ms": 3074.9773440038553
+    },
+    {
+      "case": "visible-100",
+      "kind": "choices_cold",
+      "base_cpu_ms": 26.576327499999497,
+      "candidate_cpu_ms": 25.02739600000048,
+      "base_cpu_range": [
+        26.223927999999397,
+        26.928726999999597
+      ],
+      "candidate_cpu_range": [
+        24.799100000000074,
+        25.29043200000025
+      ],
+      "base_wall_ms": 24.331248001544736,
+      "candidate_wall_ms": 22.04745600465685
+    },
+    {
+      "case": "visible-100",
+      "kind": "choices_warm",
+      "base_cpu_ms": 0.09405749999968904,
+      "candidate_cpu_ms": 0.07014200000021731,
+      "base_cpu_range": [
+        0.08442199999958433,
+        0.10369299999979376
+      ],
+      "candidate_cpu_range": [
+        0.0636910000002544,
+        0.07865200000001238
+      ],
+      "base_wall_ms": 0.09435498941456899,
+      "candidate_wall_ms": 0.0708559964550659
+    },
+    {
+      "case": "visible-100",
+      "kind": "move",
+      "base_cpu_ms": 13.433387500000116,
+      "candidate_cpu_ms": 13.123865999999929,
+      "base_cpu_range": [
+        13.29287300000015,
+        13.573902000000082
+      ],
+      "candidate_cpu_range": [
+        12.537198000000416,
+        13.309065000000508
+      ],
+      "base_wall_ms": 13.285037501191255,
+      "candidate_wall_ms": 12.967668997589499
+    },
+    {
+      "case": "visible-100",
+      "kind": "choices_after_move",
+      "base_cpu_ms": 21.57878000000002,
+      "candidate_cpu_ms": 20.042638999999696,
+      "base_cpu_range": [
+        21.133906000000202,
+        22.023653999999837
+      ],
+      "candidate_cpu_range": [
+        19.062789000000357,
+        20.32992
+      ],
+      "base_wall_ms": 21.064105494588148,
+      "candidate_wall_ms": 19.774255008087493
+    },
+    {
+      "case": "visible-100",
+      "kind": "open_door",
+      "base_cpu_ms": 16.04380350000012,
+      "candidate_cpu_ms": 13.974671000000605,
+      "base_cpu_range": [
+        15.905582000000251,
+        16.18202499999999
+      ],
+      "candidate_cpu_range": [
+        13.14291100000009,
+        14.104331000000414
+      ],
+      "base_wall_ms": 15.753360996313859,
+      "candidate_wall_ms": 13.957029004814103
+    },
+    {
+      "case": "visible-100",
+      "kind": "close_door",
+      "base_cpu_ms": 12.775700500000209,
+      "candidate_cpu_ms": 11.004316999999375,
+      "base_cpu_range": [
+        12.311137000000194,
+        13.240264000000224
+      ],
+      "candidate_cpu_range": [
+        9.029398000000022,
+        13.507786000000799
+      ],
+      "base_wall_ms": 12.262849006219767,
+      "candidate_wall_ms": 10.590238001896068
+    },
+    {
+      "case": "visible-100",
+      "kind": "whole_fixture",
+      "base_cpu_ms": 735.4987545,
+      "candidate_cpu_ms": 664.5214279999996,
+      "base_cpu_range": [
+        726.0159550000003,
+        744.9815539999997
+      ],
+      "candidate_cpu_range": [
+        641.5417049999999,
+        681.9696899999999
+      ],
+      "base_wall_ms": 4752.814475505147,
+      "candidate_wall_ms": 3565.6646819988964
+    },
+    {
+      "case": "visible-100",
+      "kind": "startup",
+      "base_cpu_ms": 299.2658275000002,
+      "candidate_cpu_ms": 258.3084929999995,
+      "base_cpu_range": [
+        292.160945,
+        306.3707100000004
+      ],
+      "candidate_cpu_range": [
+        257.7294930000003,
+        259.19107899999983
+      ],
+      "base_wall_ms": 4215.780339502089,
+      "candidate_wall_ms": 3065.5660339980386
+    }
+  ]
+}

@@ -52,6 +52,39 @@ def chain_action(runtime, actor, fixture, target, name):
     return row
 
 
+def glass_cycle(runtime, actor):
+    rows, result = [], {}
+    before_glass = ownership()
+    before_values = set(ModifiableValue._registry)
+    before_objects = {key: type(value).__name__ for key, value in BaseObject._registry.items()}
+    cursor = EventQueue.event_cursor()
+    patch = place_glass_shards((14, 11))
+    finish_operation(runtime, cursor)
+    hp = actor.get_hp()
+    for phase in ('glass', 'cleared'):
+        for repeat in range(3):
+            actor.action_economy.reset_all_costs()
+            rows.append(measured_choices(runtime, actor, phase + '_choices'))
+            budget = actor.action_economy.movement_remaining()
+            rows.append(measured_action(runtime, phase + '_move', partial(Move,
+                source_entity_uuid=actor.uuid, end_position=(14, 11), use_register=False)))
+            assert actor.action_economy.movement_remaining() == budget - (10 if phase == 'glass' else 5)
+            rows.append(measured_action(runtime, phase + '_return', partial(Move,
+                source_entity_uuid=actor.uuid, end_position=(13, 11), use_register=False)))
+        if phase == 'glass':
+            cursor = EventQueue.event_cursor()
+            assert patch.deactivate()
+            finish_operation(runtime, cursor)
+    assert actor.get_hp() == hp
+    result['before'] = before_glass
+    result['after'] = ownership()
+    result['values_added'] = [dict(name=value.name, owner=str(value.source_entity_uuid),
+        base=value.base) for key, value in ModifiableValue._registry.items() if key not in before_values]
+    result['objects_removed'] = [kind for key, kind in before_objects.items() if key not in BaseObject._registry]
+    result["operations"] = rows
+    return result
+
+
 def sample(args):
     runtime = None
     report = {'status': 'running', 'revision': game_code_revision(), 'operations': [], 'released': [],
@@ -89,29 +122,12 @@ def sample(args):
             if cycle >= 3:
                 report['released'].append(ownership())
         assert all(row == report['released'][0] for row in report['released']), report['released']
-        before_glass = ownership()
-        cursor = EventQueue.event_cursor()
-        patch = place_glass_shards((14, 11))
-        finish_operation(runtime, cursor)
-        hp = actor.get_hp()
-        for phase in ('glass', 'cleared'):
-            for repeat in range(3):
-                actor.action_economy.reset_all_costs()
-                report['operations'].append(measured_choices(runtime, actor, phase + '_choices'))
-                budget = actor.action_economy.movement_remaining()
-                report['operations'].append(measured_action(runtime, phase + '_move', partial(Move,
-                    source_entity_uuid=actor.uuid, end_position=(14, 11), use_register=False)))
-                assert actor.action_economy.movement_remaining() == budget - (10 if phase == 'glass' else 5)
-                report['operations'].append(measured_action(runtime, phase + '_return', partial(Move,
-                    source_entity_uuid=actor.uuid, end_position=(13, 11), use_register=False)))
-            if phase == 'glass':
-                cursor = EventQueue.event_cursor()
-                assert patch.deactivate()
-                finish_operation(runtime, cursor)
-        assert actor.get_hp() == hp
-        report['glass_before'] = before_glass
-        report['glass_after'] = ownership()
-        assert report['glass_before'] == report['glass_after']
+        # Native tiles lazily promote scalar costs to owned values on first modification.
+        # Warm the complete movement/terrain cycle, then compare the same released phase.
+        report['glass_warmup'] = glass_cycle(runtime, actor)
+        report['glass'] = glass_cycle(runtime, actor)
+        assert report['glass']['before'] == report['glass']['after'], report['glass']
+        report['operations'].extend(report['glass'].pop('operations'))
         worker.finish_runtime_log(runtime)
         close_game_log(runtime.game_log)
         assert runtime.game_log.failure is None and runtime.game_log.first_lost_batch is None

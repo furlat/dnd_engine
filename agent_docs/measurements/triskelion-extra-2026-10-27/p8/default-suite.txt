@@ -1,0 +1,3347 @@
+............................................................................................F.......................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................x.x.x.x.x.x.x.x.x...x.x.x.x.x.............x.........x.x.x.x............................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................FFFFFFFFFFFFFFFFFFFF...............................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................x............................................FF..................................................................................................................................................................................................................................................F.................................................................................................................................................................................................................................................................F..................x...............................................................................................................................Exported and verified 6 files / 563 bytes to /tmp/pytest-of-tommaso/pytest-22/test_shared_depth_strip_stays_0/archive
+.Exported and verified 6 files / 563 bytes to /tmp/pytest-of-tommaso/pytest-22/test_all_poses_color_depth_and0/archive
+.Exported and verified 6 files / 563 bytes to /tmp/pytest-of-tommaso/pytest-22/test_environment_build_checks_0/archive
+.Exported and verified 12 files / 836 bytes to /tmp/pytest-of-tommaso/pytest-22/test_metadata_plan_keeps_clock0/archive
+.Exported and verified 12 files / 836 bytes to /tmp/pytest-of-tommaso/pytest-22/test_build_preserves_png_rgba_0/archive
+.Exported and verified 12 files / 836 bytes to /tmp/pytest-of-tommaso/pytest-22/test_build_rejects_changed_bin0/archive
+..........Installed 4 files (4 copied); existing caches/unlisted files preserved.
+.Installed 4 files (4 copied); existing caches/unlisted files preserved.
+.Installed 4 files (4 copied); existing caches/unlisted files preserved.
+.Installed 4 files (4 copied); existing caches/unlisted files preserved.
+..........
+=================================== FAILURES ===================================
+____________ test_cri_public_item_inventory_is_complete_and_direct _____________
+
+    def test_cri_public_item_inventory_is_complete_and_direct() -> None:
+        """All authored families and behavior items are fresh public constructions."""
+        public_ids = set(DIRECT_ITEM_BUILDERS)
+        expected = (
+            set(ACOLYTE_GEAR_DEFINITIONS)
+            | set(AUTHORED_WEAPON_DEFINITIONS)
+            | set(AUTHORED_WEARABLE_DEFINITIONS)
+            | set(STATIC_BLOCKER_DEFINITIONS)
+            | set(DOOR_PROFILES)
+            | set(TRAP_HARDWARE_PROFILES)
+            | set(GROUND_HARDWARE_PROFILES)
+            | set(WORLD_PROP_PROFILES)
+            | set(PASSIVE_ARCHITECTURE_PROFILES)
+            | set(CONTAINER_PROFILES)
+            | set(LIQUID_BARREL_PROFILES)
+            | set(POWERED_WEARABLE_DEFINITIONS)
+            | set(ROSTER_WEAPON_DEFINITIONS) | set(ROSTER_EMBER_DEFINITIONS)
+            | set(ROSTER_WEAPON_APPEARANCE_DEFINITIONS) | set(ROSTER_WEARABLE_APPEARANCE_DEFINITIONS)
+            | set(ROSTER_GEAR_DEFINITIONS) | set(ROSTER_CARRIED_DEFINITIONS) | set(ROSTER_INVENTORY_DEFINITIONS)
+            | {ROSTER_MAUL_DEFINITION.item_id, ROSTER_SILVER_LONGSWORD_DEFINITION.item_id}
+            | set(SOLID_WALL_MATERIALS)
+            | {"weapon.devotees_mace", "consumable.weapon_coat.assassin_poison"}
+            | {profile.wall.item_id for profile in WINDOW_DEFINITIONS.values()}
+            | {profile.insert.item_id for profile in WINDOW_DEFINITIONS.values() if profile.insert is not None}
+            | _BEHAVIOR_ITEM_IDS
+            | {"environment.directional_wall", "environment.cliff_face"}
+        )
+>       assert public_ids == expected
+E       AssertionError: assert {'apparel.arm...h_shoes', ...} == {'apparel.arm...h_shoes', ...}
+E         
+E         Extra items in the left set:
+E         'environment.wall_chains.golem'
+E         'treasure.moonstone'
+E         'environment.container.glass_canister_witch_hazel'
+E         'gear.grain_alcohol'
+E         'environment.wall_chains.human'...
+E         
+E         ...Full output truncated (8 lines hidden), use '-vv' to show
+
+tests/architecture/test_content_recovery_cri_direct_items.py:262: AssertionError
+_ test_every_authored_world_starts_with_one_exact_cold_fact[battlefield.lantern_crypt] _
+
+battlefield_id = 'battlefield.lantern_crypt'
+
+    @pytest.mark.parametrize(
+        "battlefield_id",
+        tuple(spec.battlefield_id for spec in BATTLEFIELDS),
+    )
+    def test_every_authored_world_starts_with_one_exact_cold_fact(
+        battlefield_id: str,
+    ) -> None:
+        """Every maintained builder exposes its exact cold topology as event zero."""
+        reset_engine_runtime()
+    
+        built = build_battlefield(battlefield_id)
+        events = _events()
+        world = events[0]
+        grid = get_map()
+    
+        assert isinstance(world, WorldInitializedEvent)
+        assert sum(isinstance(event, WorldInitializedEvent) for event in events) == 1
+        assert tuple(
+            field_name
+            for field_name in WorldInitializedEvent.model_fields
+            if field_name not in Event.model_fields
+        ) == (
+            "battlefield_id",
+            "battlefield_name",
+            "bounds",
+            "width",
+            "height",
+            "tiles",
+            "objects",
+            "connectors",
+        )
+        assert (
+            world.battlefield_id,
+            world.battlefield_name,
+            world.bounds,
+            world.width,
+            world.height,
+        ) == (
+            battlefield_id,
+            built.definition.title,
+            grid.bounds,
+            grid.width,
+            grid.height,
+        )
+    
+        tiles_by_position = grid.get_all_tiles()
+        assert tuple(WorldTileState.model_fields) == (
+            "tile_uuid",
+            "position",
+            "surface",
+            "name",
+            "blocks_optics",
+            "blocks_propagation",
+            "walking_cost",
+            "flying_cost",
+            "swimming_cost",
+            "burrowing_cost",
+            "elevation_steps",
+            "surface_kind",
+            "slope_axis",
+            "default_light",
+            "resolved_light",
+            "condition_names",
+            "residues",
+        )
+        assert len(world.tiles) == len(tiles_by_position)
+        for row in world.tiles:
+            tile = tiles_by_position[row.position]
+            assert row == WorldTileState(
+                tile_uuid=tile.uuid,
+                position=tile.position,
+                surface=tile.surface,
+                name=tile.name,
+                blocks_optics=tile.blocks_optics,
+                blocks_propagation=tile.blocks_propagation_field,
+                walking_cost=int(tile.get_movement_cost(MovementMode.WALKING)),
+                flying_cost=int(tile.get_movement_cost(MovementMode.FLYING)),
+                swimming_cost=int(tile.get_movement_cost(MovementMode.SWIMMING)),
+                burrowing_cost=int(tile.get_movement_cost(MovementMode.BURROWING)),
+                elevation_steps=tile.height,
+                surface_kind=tile.elevation_surface_kind,
+                slope_axis=tile.slope_axis,
+                default_light=tile.default_light,
+                resolved_light=tile.default_light,
+                condition_names=tuple(tile.active_conditions),
+                residues=(),
+            )
+    
+        placements = grid.iter_object_placements()
+        assert tuple(WorldObjectState.model_fields) == (
+            "placement",
+            "item",
+            "contained_items",
+            "container_states",
+        )
+        assert len(world.objects) == len(placements)
+        objects_by_uuid = {row.placement.object_uuid: row for row in world.objects}
+        for placement in placements:
+            item = BaseBlock.get(placement.object_uuid)
+            assert isinstance(item, BaseItem)
+            item_state = item.to_item_presentation_state()
+            if isinstance(item, WallTorch):
+                item_state = item_state.model_copy(update={"is_lit": False})
+            storage = item.get_storage_block()
+            contained_items = (
+                tuple(
+                    child.to_item_presentation_state()
+                    for child in sorted(
+                        storage.items.values(),
+                        key=lambda child: str(child.uuid),
+                    )
+                )
+                if isinstance(storage, Inventory)
+                else None
+            )
+            assert objects_by_uuid[item.uuid] == WorldObjectState(
+                placement=placement,
+                item=item_state,
+                contained_items=contained_items,
+            )
+    
+        connectors_by_uuid = {
+            connector.uuid: connector
+            for connector in grid.get_all_connectors()
+        }
+>       assert tuple(WorldConnectorState.model_fields) == (
+            "connector_uuid",
+            "frame_uuid",
+            "authored_id",
+            "kind",
+            "presentation_key",
+            "endpoints",
+            "support_tile_uuids",
+            "endpoint_elevations_feet",
+            "movement_cost_feet",
+            "action_cost_type",
+            "action_cost_amount",
+            "bidirectional",
+            "enabled",
+            "provocation_policy",
+        )
+E       AssertionError: assert ('connector_u...dpoints', ...) == ('connector_u...e_uuids', ...)
+E         
+E         At index 1 diff: 'frame_uuid' != 'authored_id'
+E         Left contains one more item: 'provocation_policy'
+E         Use -v to get more diff
+
+tests/engine/test_world_entity_initialization.py:714: AssertionError
+_ test_every_authored_world_starts_with_one_exact_cold_fact[battlefield.lantern_gallery] _
+
+battlefield_id = 'battlefield.lantern_gallery'
+
+    @pytest.mark.parametrize(
+        "battlefield_id",
+        tuple(spec.battlefield_id for spec in BATTLEFIELDS),
+    )
+    def test_every_authored_world_starts_with_one_exact_cold_fact(
+        battlefield_id: str,
+    ) -> None:
+        """Every maintained builder exposes its exact cold topology as event zero."""
+        reset_engine_runtime()
+    
+        built = build_battlefield(battlefield_id)
+        events = _events()
+        world = events[0]
+        grid = get_map()
+    
+        assert isinstance(world, WorldInitializedEvent)
+        assert sum(isinstance(event, WorldInitializedEvent) for event in events) == 1
+        assert tuple(
+            field_name
+            for field_name in WorldInitializedEvent.model_fields
+            if field_name not in Event.model_fields
+        ) == (
+            "battlefield_id",
+            "battlefield_name",
+            "bounds",
+            "width",
+            "height",
+            "tiles",
+            "objects",
+            "connectors",
+        )
+        assert (
+            world.battlefield_id,
+            world.battlefield_name,
+            world.bounds,
+            world.width,
+            world.height,
+        ) == (
+            battlefield_id,
+            built.definition.title,
+            grid.bounds,
+            grid.width,
+            grid.height,
+        )
+    
+        tiles_by_position = grid.get_all_tiles()
+        assert tuple(WorldTileState.model_fields) == (
+            "tile_uuid",
+            "position",
+            "surface",
+            "name",
+            "blocks_optics",
+            "blocks_propagation",
+            "walking_cost",
+            "flying_cost",
+            "swimming_cost",
+            "burrowing_cost",
+            "elevation_steps",
+            "surface_kind",
+            "slope_axis",
+            "default_light",
+            "resolved_light",
+            "condition_names",
+            "residues",
+        )
+        assert len(world.tiles) == len(tiles_by_position)
+        for row in world.tiles:
+            tile = tiles_by_position[row.position]
+            assert row == WorldTileState(
+                tile_uuid=tile.uuid,
+                position=tile.position,
+                surface=tile.surface,
+                name=tile.name,
+                blocks_optics=tile.blocks_optics,
+                blocks_propagation=tile.blocks_propagation_field,
+                walking_cost=int(tile.get_movement_cost(MovementMode.WALKING)),
+                flying_cost=int(tile.get_movement_cost(MovementMode.FLYING)),
+                swimming_cost=int(tile.get_movement_cost(MovementMode.SWIMMING)),
+                burrowing_cost=int(tile.get_movement_cost(MovementMode.BURROWING)),
+                elevation_steps=tile.height,
+                surface_kind=tile.elevation_surface_kind,
+                slope_axis=tile.slope_axis,
+                default_light=tile.default_light,
+                resolved_light=tile.default_light,
+                condition_names=tuple(tile.active_conditions),
+                residues=(),
+            )
+    
+        placements = grid.iter_object_placements()
+        assert tuple(WorldObjectState.model_fields) == (
+            "placement",
+            "item",
+            "contained_items",
+            "container_states",
+        )
+        assert len(world.objects) == len(placements)
+        objects_by_uuid = {row.placement.object_uuid: row for row in world.objects}
+        for placement in placements:
+            item = BaseBlock.get(placement.object_uuid)
+            assert isinstance(item, BaseItem)
+            item_state = item.to_item_presentation_state()
+            if isinstance(item, WallTorch):
+                item_state = item_state.model_copy(update={"is_lit": False})
+            storage = item.get_storage_block()
+            contained_items = (
+                tuple(
+                    child.to_item_presentation_state()
+                    for child in sorted(
+                        storage.items.values(),
+                        key=lambda child: str(child.uuid),
+                    )
+                )
+                if isinstance(storage, Inventory)
+                else None
+            )
+            assert objects_by_uuid[item.uuid] == WorldObjectState(
+                placement=placement,
+                item=item_state,
+                contained_items=contained_items,
+            )
+    
+        connectors_by_uuid = {
+            connector.uuid: connector
+            for connector in grid.get_all_connectors()
+        }
+>       assert tuple(WorldConnectorState.model_fields) == (
+            "connector_uuid",
+            "frame_uuid",
+            "authored_id",
+            "kind",
+            "presentation_key",
+            "endpoints",
+            "support_tile_uuids",
+            "endpoint_elevations_feet",
+            "movement_cost_feet",
+            "action_cost_type",
+            "action_cost_amount",
+            "bidirectional",
+            "enabled",
+            "provocation_policy",
+        )
+E       AssertionError: assert ('connector_u...dpoints', ...) == ('connector_u...e_uuids', ...)
+E         
+E         At index 1 diff: 'frame_uuid' != 'authored_id'
+E         Left contains one more item: 'provocation_policy'
+E         Use -v to get more diff
+
+tests/engine/test_world_entity_initialization.py:714: AssertionError
+_ test_every_authored_world_starts_with_one_exact_cold_fact[battlefield.storehouse_demo] _
+
+battlefield_id = 'battlefield.storehouse_demo'
+
+    @pytest.mark.parametrize(
+        "battlefield_id",
+        tuple(spec.battlefield_id for spec in BATTLEFIELDS),
+    )
+    def test_every_authored_world_starts_with_one_exact_cold_fact(
+        battlefield_id: str,
+    ) -> None:
+        """Every maintained builder exposes its exact cold topology as event zero."""
+        reset_engine_runtime()
+    
+        built = build_battlefield(battlefield_id)
+        events = _events()
+        world = events[0]
+        grid = get_map()
+    
+        assert isinstance(world, WorldInitializedEvent)
+        assert sum(isinstance(event, WorldInitializedEvent) for event in events) == 1
+        assert tuple(
+            field_name
+            for field_name in WorldInitializedEvent.model_fields
+            if field_name not in Event.model_fields
+        ) == (
+            "battlefield_id",
+            "battlefield_name",
+            "bounds",
+            "width",
+            "height",
+            "tiles",
+            "objects",
+            "connectors",
+        )
+        assert (
+            world.battlefield_id,
+            world.battlefield_name,
+            world.bounds,
+            world.width,
+            world.height,
+        ) == (
+            battlefield_id,
+            built.definition.title,
+            grid.bounds,
+            grid.width,
+            grid.height,
+        )
+    
+        tiles_by_position = grid.get_all_tiles()
+        assert tuple(WorldTileState.model_fields) == (
+            "tile_uuid",
+            "position",
+            "surface",
+            "name",
+            "blocks_optics",
+            "blocks_propagation",
+            "walking_cost",
+            "flying_cost",
+            "swimming_cost",
+            "burrowing_cost",
+            "elevation_steps",
+            "surface_kind",
+            "slope_axis",
+            "default_light",
+            "resolved_light",
+            "condition_names",
+            "residues",
+        )
+        assert len(world.tiles) == len(tiles_by_position)
+        for row in world.tiles:
+            tile = tiles_by_position[row.position]
+            assert row == WorldTileState(
+                tile_uuid=tile.uuid,
+                position=tile.position,
+                surface=tile.surface,
+                name=tile.name,
+                blocks_optics=tile.blocks_optics,
+                blocks_propagation=tile.blocks_propagation_field,
+                walking_cost=int(tile.get_movement_cost(MovementMode.WALKING)),
+                flying_cost=int(tile.get_movement_cost(MovementMode.FLYING)),
+                swimming_cost=int(tile.get_movement_cost(MovementMode.SWIMMING)),
+                burrowing_cost=int(tile.get_movement_cost(MovementMode.BURROWING)),
+                elevation_steps=tile.height,
+                surface_kind=tile.elevation_surface_kind,
+                slope_axis=tile.slope_axis,
+                default_light=tile.default_light,
+                resolved_light=tile.default_light,
+                condition_names=tuple(tile.active_conditions),
+                residues=(),
+            )
+    
+        placements = grid.iter_object_placements()
+        assert tuple(WorldObjectState.model_fields) == (
+            "placement",
+            "item",
+            "contained_items",
+            "container_states",
+        )
+        assert len(world.objects) == len(placements)
+        objects_by_uuid = {row.placement.object_uuid: row for row in world.objects}
+        for placement in placements:
+            item = BaseBlock.get(placement.object_uuid)
+            assert isinstance(item, BaseItem)
+            item_state = item.to_item_presentation_state()
+            if isinstance(item, WallTorch):
+                item_state = item_state.model_copy(update={"is_lit": False})
+            storage = item.get_storage_block()
+            contained_items = (
+                tuple(
+                    child.to_item_presentation_state()
+                    for child in sorted(
+                        storage.items.values(),
+                        key=lambda child: str(child.uuid),
+                    )
+                )
+                if isinstance(storage, Inventory)
+                else None
+            )
+            assert objects_by_uuid[item.uuid] == WorldObjectState(
+                placement=placement,
+                item=item_state,
+                contained_items=contained_items,
+            )
+    
+        connectors_by_uuid = {
+            connector.uuid: connector
+            for connector in grid.get_all_connectors()
+        }
+>       assert tuple(WorldConnectorState.model_fields) == (
+            "connector_uuid",
+            "frame_uuid",
+            "authored_id",
+            "kind",
+            "presentation_key",
+            "endpoints",
+            "support_tile_uuids",
+            "endpoint_elevations_feet",
+            "movement_cost_feet",
+            "action_cost_type",
+            "action_cost_amount",
+            "bidirectional",
+            "enabled",
+            "provocation_policy",
+        )
+E       AssertionError: assert ('connector_u...dpoints', ...) == ('connector_u...e_uuids', ...)
+E         
+E         At index 1 diff: 'frame_uuid' != 'authored_id'
+E         Left contains one more item: 'provocation_policy'
+E         Use -v to get more diff
+
+tests/engine/test_world_entity_initialization.py:714: AssertionError
+_ test_every_authored_world_starts_with_one_exact_cold_fact[battlefield.environment_controls] _
+
+battlefield_id = 'battlefield.environment_controls'
+
+    @pytest.mark.parametrize(
+        "battlefield_id",
+        tuple(spec.battlefield_id for spec in BATTLEFIELDS),
+    )
+    def test_every_authored_world_starts_with_one_exact_cold_fact(
+        battlefield_id: str,
+    ) -> None:
+        """Every maintained builder exposes its exact cold topology as event zero."""
+        reset_engine_runtime()
+    
+        built = build_battlefield(battlefield_id)
+        events = _events()
+        world = events[0]
+        grid = get_map()
+    
+        assert isinstance(world, WorldInitializedEvent)
+        assert sum(isinstance(event, WorldInitializedEvent) for event in events) == 1
+        assert tuple(
+            field_name
+            for field_name in WorldInitializedEvent.model_fields
+            if field_name not in Event.model_fields
+        ) == (
+            "battlefield_id",
+            "battlefield_name",
+            "bounds",
+            "width",
+            "height",
+            "tiles",
+            "objects",
+            "connectors",
+        )
+        assert (
+            world.battlefield_id,
+            world.battlefield_name,
+            world.bounds,
+            world.width,
+            world.height,
+        ) == (
+            battlefield_id,
+            built.definition.title,
+            grid.bounds,
+            grid.width,
+            grid.height,
+        )
+    
+        tiles_by_position = grid.get_all_tiles()
+        assert tuple(WorldTileState.model_fields) == (
+            "tile_uuid",
+            "position",
+            "surface",
+            "name",
+            "blocks_optics",
+            "blocks_propagation",
+            "walking_cost",
+            "flying_cost",
+            "swimming_cost",
+            "burrowing_cost",
+            "elevation_steps",
+            "surface_kind",
+            "slope_axis",
+            "default_light",
+            "resolved_light",
+            "condition_names",
+            "residues",
+        )
+        assert len(world.tiles) == len(tiles_by_position)
+        for row in world.tiles:
+            tile = tiles_by_position[row.position]
+            assert row == WorldTileState(
+                tile_uuid=tile.uuid,
+                position=tile.position,
+                surface=tile.surface,
+                name=tile.name,
+                blocks_optics=tile.blocks_optics,
+                blocks_propagation=tile.blocks_propagation_field,
+                walking_cost=int(tile.get_movement_cost(MovementMode.WALKING)),
+                flying_cost=int(tile.get_movement_cost(MovementMode.FLYING)),
+                swimming_cost=int(tile.get_movement_cost(MovementMode.SWIMMING)),
+                burrowing_cost=int(tile.get_movement_cost(MovementMode.BURROWING)),
+                elevation_steps=tile.height,
+                surface_kind=tile.elevation_surface_kind,
+                slope_axis=tile.slope_axis,
+                default_light=tile.default_light,
+                resolved_light=tile.default_light,
+                condition_names=tuple(tile.active_conditions),
+                residues=(),
+            )
+    
+        placements = grid.iter_object_placements()
+        assert tuple(WorldObjectState.model_fields) == (
+            "placement",
+            "item",
+            "contained_items",
+            "container_states",
+        )
+        assert len(world.objects) == len(placements)
+        objects_by_uuid = {row.placement.object_uuid: row for row in world.objects}
+        for placement in placements:
+            item = BaseBlock.get(placement.object_uuid)
+            assert isinstance(item, BaseItem)
+            item_state = item.to_item_presentation_state()
+            if isinstance(item, WallTorch):
+                item_state = item_state.model_copy(update={"is_lit": False})
+            storage = item.get_storage_block()
+            contained_items = (
+                tuple(
+                    child.to_item_presentation_state()
+                    for child in sorted(
+                        storage.items.values(),
+                        key=lambda child: str(child.uuid),
+                    )
+                )
+                if isinstance(storage, Inventory)
+                else None
+            )
+            assert objects_by_uuid[item.uuid] == WorldObjectState(
+                placement=placement,
+                item=item_state,
+                contained_items=contained_items,
+            )
+    
+        connectors_by_uuid = {
+            connector.uuid: connector
+            for connector in grid.get_all_connectors()
+        }
+>       assert tuple(WorldConnectorState.model_fields) == (
+            "connector_uuid",
+            "frame_uuid",
+            "authored_id",
+            "kind",
+            "presentation_key",
+            "endpoints",
+            "support_tile_uuids",
+            "endpoint_elevations_feet",
+            "movement_cost_feet",
+            "action_cost_type",
+            "action_cost_amount",
+            "bidirectional",
+            "enabled",
+            "provocation_policy",
+        )
+E       AssertionError: assert ('connector_u...dpoints', ...) == ('connector_u...e_uuids', ...)
+E         
+E         At index 1 diff: 'frame_uuid' != 'authored_id'
+E         Left contains one more item: 'provocation_policy'
+E         Use -v to get more diff
+
+tests/engine/test_world_entity_initialization.py:714: AssertionError
+_ test_every_authored_world_starts_with_one_exact_cold_fact[battlefield.environment_workshop] _
+
+battlefield_id = 'battlefield.environment_workshop'
+
+    @pytest.mark.parametrize(
+        "battlefield_id",
+        tuple(spec.battlefield_id for spec in BATTLEFIELDS),
+    )
+    def test_every_authored_world_starts_with_one_exact_cold_fact(
+        battlefield_id: str,
+    ) -> None:
+        """Every maintained builder exposes its exact cold topology as event zero."""
+        reset_engine_runtime()
+    
+        built = build_battlefield(battlefield_id)
+        events = _events()
+        world = events[0]
+        grid = get_map()
+    
+        assert isinstance(world, WorldInitializedEvent)
+        assert sum(isinstance(event, WorldInitializedEvent) for event in events) == 1
+        assert tuple(
+            field_name
+            for field_name in WorldInitializedEvent.model_fields
+            if field_name not in Event.model_fields
+        ) == (
+            "battlefield_id",
+            "battlefield_name",
+            "bounds",
+            "width",
+            "height",
+            "tiles",
+            "objects",
+            "connectors",
+        )
+        assert (
+            world.battlefield_id,
+            world.battlefield_name,
+            world.bounds,
+            world.width,
+            world.height,
+        ) == (
+            battlefield_id,
+            built.definition.title,
+            grid.bounds,
+            grid.width,
+            grid.height,
+        )
+    
+        tiles_by_position = grid.get_all_tiles()
+        assert tuple(WorldTileState.model_fields) == (
+            "tile_uuid",
+            "position",
+            "surface",
+            "name",
+            "blocks_optics",
+            "blocks_propagation",
+            "walking_cost",
+            "flying_cost",
+            "swimming_cost",
+            "burrowing_cost",
+            "elevation_steps",
+            "surface_kind",
+            "slope_axis",
+            "default_light",
+            "resolved_light",
+            "condition_names",
+            "residues",
+        )
+        assert len(world.tiles) == len(tiles_by_position)
+        for row in world.tiles:
+            tile = tiles_by_position[row.position]
+            assert row == WorldTileState(
+                tile_uuid=tile.uuid,
+                position=tile.position,
+                surface=tile.surface,
+                name=tile.name,
+                blocks_optics=tile.blocks_optics,
+                blocks_propagation=tile.blocks_propagation_field,
+                walking_cost=int(tile.get_movement_cost(MovementMode.WALKING)),
+                flying_cost=int(tile.get_movement_cost(MovementMode.FLYING)),
+                swimming_cost=int(tile.get_movement_cost(MovementMode.SWIMMING)),
+                burrowing_cost=int(tile.get_movement_cost(MovementMode.BURROWING)),
+                elevation_steps=tile.height,
+                surface_kind=tile.elevation_surface_kind,
+                slope_axis=tile.slope_axis,
+                default_light=tile.default_light,
+                resolved_light=tile.default_light,
+                condition_names=tuple(tile.active_conditions),
+                residues=(),
+            )
+    
+        placements = grid.iter_object_placements()
+        assert tuple(WorldObjectState.model_fields) == (
+            "placement",
+            "item",
+            "contained_items",
+            "container_states",
+        )
+        assert len(world.objects) == len(placements)
+        objects_by_uuid = {row.placement.object_uuid: row for row in world.objects}
+        for placement in placements:
+            item = BaseBlock.get(placement.object_uuid)
+            assert isinstance(item, BaseItem)
+            item_state = item.to_item_presentation_state()
+            if isinstance(item, WallTorch):
+                item_state = item_state.model_copy(update={"is_lit": False})
+            storage = item.get_storage_block()
+            contained_items = (
+                tuple(
+                    child.to_item_presentation_state()
+                    for child in sorted(
+                        storage.items.values(),
+                        key=lambda child: str(child.uuid),
+                    )
+                )
+                if isinstance(storage, Inventory)
+                else None
+            )
+            assert objects_by_uuid[item.uuid] == WorldObjectState(
+                placement=placement,
+                item=item_state,
+                contained_items=contained_items,
+            )
+    
+        connectors_by_uuid = {
+            connector.uuid: connector
+            for connector in grid.get_all_connectors()
+        }
+>       assert tuple(WorldConnectorState.model_fields) == (
+            "connector_uuid",
+            "frame_uuid",
+            "authored_id",
+            "kind",
+            "presentation_key",
+            "endpoints",
+            "support_tile_uuids",
+            "endpoint_elevations_feet",
+            "movement_cost_feet",
+            "action_cost_type",
+            "action_cost_amount",
+            "bidirectional",
+            "enabled",
+            "provocation_policy",
+        )
+E       AssertionError: assert ('connector_u...dpoints', ...) == ('connector_u...e_uuids', ...)
+E         
+E         At index 1 diff: 'frame_uuid' != 'authored_id'
+E         Left contains one more item: 'provocation_policy'
+E         Use -v to get more diff
+
+tests/engine/test_world_entity_initialization.py:714: AssertionError
+_ test_every_authored_world_starts_with_one_exact_cold_fact[battlefield.weather_review] _
+
+battlefield_id = 'battlefield.weather_review'
+
+    @pytest.mark.parametrize(
+        "battlefield_id",
+        tuple(spec.battlefield_id for spec in BATTLEFIELDS),
+    )
+    def test_every_authored_world_starts_with_one_exact_cold_fact(
+        battlefield_id: str,
+    ) -> None:
+        """Every maintained builder exposes its exact cold topology as event zero."""
+        reset_engine_runtime()
+    
+        built = build_battlefield(battlefield_id)
+        events = _events()
+        world = events[0]
+        grid = get_map()
+    
+        assert isinstance(world, WorldInitializedEvent)
+        assert sum(isinstance(event, WorldInitializedEvent) for event in events) == 1
+        assert tuple(
+            field_name
+            for field_name in WorldInitializedEvent.model_fields
+            if field_name not in Event.model_fields
+        ) == (
+            "battlefield_id",
+            "battlefield_name",
+            "bounds",
+            "width",
+            "height",
+            "tiles",
+            "objects",
+            "connectors",
+        )
+        assert (
+            world.battlefield_id,
+            world.battlefield_name,
+            world.bounds,
+            world.width,
+            world.height,
+        ) == (
+            battlefield_id,
+            built.definition.title,
+            grid.bounds,
+            grid.width,
+            grid.height,
+        )
+    
+        tiles_by_position = grid.get_all_tiles()
+        assert tuple(WorldTileState.model_fields) == (
+            "tile_uuid",
+            "position",
+            "surface",
+            "name",
+            "blocks_optics",
+            "blocks_propagation",
+            "walking_cost",
+            "flying_cost",
+            "swimming_cost",
+            "burrowing_cost",
+            "elevation_steps",
+            "surface_kind",
+            "slope_axis",
+            "default_light",
+            "resolved_light",
+            "condition_names",
+            "residues",
+        )
+        assert len(world.tiles) == len(tiles_by_position)
+        for row in world.tiles:
+            tile = tiles_by_position[row.position]
+            assert row == WorldTileState(
+                tile_uuid=tile.uuid,
+                position=tile.position,
+                surface=tile.surface,
+                name=tile.name,
+                blocks_optics=tile.blocks_optics,
+                blocks_propagation=tile.blocks_propagation_field,
+                walking_cost=int(tile.get_movement_cost(MovementMode.WALKING)),
+                flying_cost=int(tile.get_movement_cost(MovementMode.FLYING)),
+                swimming_cost=int(tile.get_movement_cost(MovementMode.SWIMMING)),
+                burrowing_cost=int(tile.get_movement_cost(MovementMode.BURROWING)),
+                elevation_steps=tile.height,
+                surface_kind=tile.elevation_surface_kind,
+                slope_axis=tile.slope_axis,
+                default_light=tile.default_light,
+                resolved_light=tile.default_light,
+                condition_names=tuple(tile.active_conditions),
+                residues=(),
+            )
+    
+        placements = grid.iter_object_placements()
+        assert tuple(WorldObjectState.model_fields) == (
+            "placement",
+            "item",
+            "contained_items",
+            "container_states",
+        )
+        assert len(world.objects) == len(placements)
+        objects_by_uuid = {row.placement.object_uuid: row for row in world.objects}
+        for placement in placements:
+            item = BaseBlock.get(placement.object_uuid)
+            assert isinstance(item, BaseItem)
+            item_state = item.to_item_presentation_state()
+            if isinstance(item, WallTorch):
+                item_state = item_state.model_copy(update={"is_lit": False})
+            storage = item.get_storage_block()
+            contained_items = (
+                tuple(
+                    child.to_item_presentation_state()
+                    for child in sorted(
+                        storage.items.values(),
+                        key=lambda child: str(child.uuid),
+                    )
+                )
+                if isinstance(storage, Inventory)
+                else None
+            )
+            assert objects_by_uuid[item.uuid] == WorldObjectState(
+                placement=placement,
+                item=item_state,
+                contained_items=contained_items,
+            )
+    
+        connectors_by_uuid = {
+            connector.uuid: connector
+            for connector in grid.get_all_connectors()
+        }
+>       assert tuple(WorldConnectorState.model_fields) == (
+            "connector_uuid",
+            "frame_uuid",
+            "authored_id",
+            "kind",
+            "presentation_key",
+            "endpoints",
+            "support_tile_uuids",
+            "endpoint_elevations_feet",
+            "movement_cost_feet",
+            "action_cost_type",
+            "action_cost_amount",
+            "bidirectional",
+            "enabled",
+            "provocation_policy",
+        )
+E       AssertionError: assert ('connector_u...dpoints', ...) == ('connector_u...e_uuids', ...)
+E         
+E         At index 1 diff: 'frame_uuid' != 'authored_id'
+E         Left contains one more item: 'provocation_policy'
+E         Use -v to get more diff
+
+tests/engine/test_world_entity_initialization.py:714: AssertionError
+_ test_every_authored_world_starts_with_one_exact_cold_fact[battlefield.visibility_open_range] _
+
+battlefield_id = 'battlefield.visibility_open_range'
+
+    @pytest.mark.parametrize(
+        "battlefield_id",
+        tuple(spec.battlefield_id for spec in BATTLEFIELDS),
+    )
+    def test_every_authored_world_starts_with_one_exact_cold_fact(
+        battlefield_id: str,
+    ) -> None:
+        """Every maintained builder exposes its exact cold topology as event zero."""
+        reset_engine_runtime()
+    
+        built = build_battlefield(battlefield_id)
+        events = _events()
+        world = events[0]
+        grid = get_map()
+    
+        assert isinstance(world, WorldInitializedEvent)
+        assert sum(isinstance(event, WorldInitializedEvent) for event in events) == 1
+        assert tuple(
+            field_name
+            for field_name in WorldInitializedEvent.model_fields
+            if field_name not in Event.model_fields
+        ) == (
+            "battlefield_id",
+            "battlefield_name",
+            "bounds",
+            "width",
+            "height",
+            "tiles",
+            "objects",
+            "connectors",
+        )
+        assert (
+            world.battlefield_id,
+            world.battlefield_name,
+            world.bounds,
+            world.width,
+            world.height,
+        ) == (
+            battlefield_id,
+            built.definition.title,
+            grid.bounds,
+            grid.width,
+            grid.height,
+        )
+    
+        tiles_by_position = grid.get_all_tiles()
+        assert tuple(WorldTileState.model_fields) == (
+            "tile_uuid",
+            "position",
+            "surface",
+            "name",
+            "blocks_optics",
+            "blocks_propagation",
+            "walking_cost",
+            "flying_cost",
+            "swimming_cost",
+            "burrowing_cost",
+            "elevation_steps",
+            "surface_kind",
+            "slope_axis",
+            "default_light",
+            "resolved_light",
+            "condition_names",
+            "residues",
+        )
+        assert len(world.tiles) == len(tiles_by_position)
+        for row in world.tiles:
+            tile = tiles_by_position[row.position]
+            assert row == WorldTileState(
+                tile_uuid=tile.uuid,
+                position=tile.position,
+                surface=tile.surface,
+                name=tile.name,
+                blocks_optics=tile.blocks_optics,
+                blocks_propagation=tile.blocks_propagation_field,
+                walking_cost=int(tile.get_movement_cost(MovementMode.WALKING)),
+                flying_cost=int(tile.get_movement_cost(MovementMode.FLYING)),
+                swimming_cost=int(tile.get_movement_cost(MovementMode.SWIMMING)),
+                burrowing_cost=int(tile.get_movement_cost(MovementMode.BURROWING)),
+                elevation_steps=tile.height,
+                surface_kind=tile.elevation_surface_kind,
+                slope_axis=tile.slope_axis,
+                default_light=tile.default_light,
+                resolved_light=tile.default_light,
+                condition_names=tuple(tile.active_conditions),
+                residues=(),
+            )
+    
+        placements = grid.iter_object_placements()
+        assert tuple(WorldObjectState.model_fields) == (
+            "placement",
+            "item",
+            "contained_items",
+            "container_states",
+        )
+        assert len(world.objects) == len(placements)
+        objects_by_uuid = {row.placement.object_uuid: row for row in world.objects}
+        for placement in placements:
+            item = BaseBlock.get(placement.object_uuid)
+            assert isinstance(item, BaseItem)
+            item_state = item.to_item_presentation_state()
+            if isinstance(item, WallTorch):
+                item_state = item_state.model_copy(update={"is_lit": False})
+            storage = item.get_storage_block()
+            contained_items = (
+                tuple(
+                    child.to_item_presentation_state()
+                    for child in sorted(
+                        storage.items.values(),
+                        key=lambda child: str(child.uuid),
+                    )
+                )
+                if isinstance(storage, Inventory)
+                else None
+            )
+            assert objects_by_uuid[item.uuid] == WorldObjectState(
+                placement=placement,
+                item=item_state,
+                contained_items=contained_items,
+            )
+    
+        connectors_by_uuid = {
+            connector.uuid: connector
+            for connector in grid.get_all_connectors()
+        }
+>       assert tuple(WorldConnectorState.model_fields) == (
+            "connector_uuid",
+            "frame_uuid",
+            "authored_id",
+            "kind",
+            "presentation_key",
+            "endpoints",
+            "support_tile_uuids",
+            "endpoint_elevations_feet",
+            "movement_cost_feet",
+            "action_cost_type",
+            "action_cost_amount",
+            "bidirectional",
+            "enabled",
+            "provocation_policy",
+        )
+E       AssertionError: assert ('connector_u...dpoints', ...) == ('connector_u...e_uuids', ...)
+E         
+E         At index 1 diff: 'frame_uuid' != 'authored_id'
+E         Left contains one more item: 'provocation_policy'
+E         Use -v to get more diff
+
+tests/engine/test_world_entity_initialization.py:714: AssertionError
+_ test_every_authored_world_starts_with_one_exact_cold_fact[battlefield.visibility_two_doors_open] _
+
+battlefield_id = 'battlefield.visibility_two_doors_open'
+
+    @pytest.mark.parametrize(
+        "battlefield_id",
+        tuple(spec.battlefield_id for spec in BATTLEFIELDS),
+    )
+    def test_every_authored_world_starts_with_one_exact_cold_fact(
+        battlefield_id: str,
+    ) -> None:
+        """Every maintained builder exposes its exact cold topology as event zero."""
+        reset_engine_runtime()
+    
+        built = build_battlefield(battlefield_id)
+        events = _events()
+        world = events[0]
+        grid = get_map()
+    
+        assert isinstance(world, WorldInitializedEvent)
+        assert sum(isinstance(event, WorldInitializedEvent) for event in events) == 1
+        assert tuple(
+            field_name
+            for field_name in WorldInitializedEvent.model_fields
+            if field_name not in Event.model_fields
+        ) == (
+            "battlefield_id",
+            "battlefield_name",
+            "bounds",
+            "width",
+            "height",
+            "tiles",
+            "objects",
+            "connectors",
+        )
+        assert (
+            world.battlefield_id,
+            world.battlefield_name,
+            world.bounds,
+            world.width,
+            world.height,
+        ) == (
+            battlefield_id,
+            built.definition.title,
+            grid.bounds,
+            grid.width,
+            grid.height,
+        )
+    
+        tiles_by_position = grid.get_all_tiles()
+        assert tuple(WorldTileState.model_fields) == (
+            "tile_uuid",
+            "position",
+            "surface",
+            "name",
+            "blocks_optics",
+            "blocks_propagation",
+            "walking_cost",
+            "flying_cost",
+            "swimming_cost",
+            "burrowing_cost",
+            "elevation_steps",
+            "surface_kind",
+            "slope_axis",
+            "default_light",
+            "resolved_light",
+            "condition_names",
+            "residues",
+        )
+        assert len(world.tiles) == len(tiles_by_position)
+        for row in world.tiles:
+            tile = tiles_by_position[row.position]
+            assert row == WorldTileState(
+                tile_uuid=tile.uuid,
+                position=tile.position,
+                surface=tile.surface,
+                name=tile.name,
+                blocks_optics=tile.blocks_optics,
+                blocks_propagation=tile.blocks_propagation_field,
+                walking_cost=int(tile.get_movement_cost(MovementMode.WALKING)),
+                flying_cost=int(tile.get_movement_cost(MovementMode.FLYING)),
+                swimming_cost=int(tile.get_movement_cost(MovementMode.SWIMMING)),
+                burrowing_cost=int(tile.get_movement_cost(MovementMode.BURROWING)),
+                elevation_steps=tile.height,
+                surface_kind=tile.elevation_surface_kind,
+                slope_axis=tile.slope_axis,
+                default_light=tile.default_light,
+                resolved_light=tile.default_light,
+                condition_names=tuple(tile.active_conditions),
+                residues=(),
+            )
+    
+        placements = grid.iter_object_placements()
+        assert tuple(WorldObjectState.model_fields) == (
+            "placement",
+            "item",
+            "contained_items",
+            "container_states",
+        )
+        assert len(world.objects) == len(placements)
+        objects_by_uuid = {row.placement.object_uuid: row for row in world.objects}
+        for placement in placements:
+            item = BaseBlock.get(placement.object_uuid)
+            assert isinstance(item, BaseItem)
+            item_state = item.to_item_presentation_state()
+            if isinstance(item, WallTorch):
+                item_state = item_state.model_copy(update={"is_lit": False})
+            storage = item.get_storage_block()
+            contained_items = (
+                tuple(
+                    child.to_item_presentation_state()
+                    for child in sorted(
+                        storage.items.values(),
+                        key=lambda child: str(child.uuid),
+                    )
+                )
+                if isinstance(storage, Inventory)
+                else None
+            )
+            assert objects_by_uuid[item.uuid] == WorldObjectState(
+                placement=placement,
+                item=item_state,
+                contained_items=contained_items,
+            )
+    
+        connectors_by_uuid = {
+            connector.uuid: connector
+            for connector in grid.get_all_connectors()
+        }
+>       assert tuple(WorldConnectorState.model_fields) == (
+            "connector_uuid",
+            "frame_uuid",
+            "authored_id",
+            "kind",
+            "presentation_key",
+            "endpoints",
+            "support_tile_uuids",
+            "endpoint_elevations_feet",
+            "movement_cost_feet",
+            "action_cost_type",
+            "action_cost_amount",
+            "bidirectional",
+            "enabled",
+            "provocation_policy",
+        )
+E       AssertionError: assert ('connector_u...dpoints', ...) == ('connector_u...e_uuids', ...)
+E         
+E         At index 1 diff: 'frame_uuid' != 'authored_id'
+E         Left contains one more item: 'provocation_policy'
+E         Use -v to get more diff
+
+tests/engine/test_world_entity_initialization.py:714: AssertionError
+_ test_every_authored_world_starts_with_one_exact_cold_fact[battlefield.visibility_doorway_open] _
+
+battlefield_id = 'battlefield.visibility_doorway_open'
+
+    @pytest.mark.parametrize(
+        "battlefield_id",
+        tuple(spec.battlefield_id for spec in BATTLEFIELDS),
+    )
+    def test_every_authored_world_starts_with_one_exact_cold_fact(
+        battlefield_id: str,
+    ) -> None:
+        """Every maintained builder exposes its exact cold topology as event zero."""
+        reset_engine_runtime()
+    
+        built = build_battlefield(battlefield_id)
+        events = _events()
+        world = events[0]
+        grid = get_map()
+    
+        assert isinstance(world, WorldInitializedEvent)
+        assert sum(isinstance(event, WorldInitializedEvent) for event in events) == 1
+        assert tuple(
+            field_name
+            for field_name in WorldInitializedEvent.model_fields
+            if field_name not in Event.model_fields
+        ) == (
+            "battlefield_id",
+            "battlefield_name",
+            "bounds",
+            "width",
+            "height",
+            "tiles",
+            "objects",
+            "connectors",
+        )
+        assert (
+            world.battlefield_id,
+            world.battlefield_name,
+            world.bounds,
+            world.width,
+            world.height,
+        ) == (
+            battlefield_id,
+            built.definition.title,
+            grid.bounds,
+            grid.width,
+            grid.height,
+        )
+    
+        tiles_by_position = grid.get_all_tiles()
+        assert tuple(WorldTileState.model_fields) == (
+            "tile_uuid",
+            "position",
+            "surface",
+            "name",
+            "blocks_optics",
+            "blocks_propagation",
+            "walking_cost",
+            "flying_cost",
+            "swimming_cost",
+            "burrowing_cost",
+            "elevation_steps",
+            "surface_kind",
+            "slope_axis",
+            "default_light",
+            "resolved_light",
+            "condition_names",
+            "residues",
+        )
+        assert len(world.tiles) == len(tiles_by_position)
+        for row in world.tiles:
+            tile = tiles_by_position[row.position]
+            assert row == WorldTileState(
+                tile_uuid=tile.uuid,
+                position=tile.position,
+                surface=tile.surface,
+                name=tile.name,
+                blocks_optics=tile.blocks_optics,
+                blocks_propagation=tile.blocks_propagation_field,
+                walking_cost=int(tile.get_movement_cost(MovementMode.WALKING)),
+                flying_cost=int(tile.get_movement_cost(MovementMode.FLYING)),
+                swimming_cost=int(tile.get_movement_cost(MovementMode.SWIMMING)),
+                burrowing_cost=int(tile.get_movement_cost(MovementMode.BURROWING)),
+                elevation_steps=tile.height,
+                surface_kind=tile.elevation_surface_kind,
+                slope_axis=tile.slope_axis,
+                default_light=tile.default_light,
+                resolved_light=tile.default_light,
+                condition_names=tuple(tile.active_conditions),
+                residues=(),
+            )
+    
+        placements = grid.iter_object_placements()
+        assert tuple(WorldObjectState.model_fields) == (
+            "placement",
+            "item",
+            "contained_items",
+            "container_states",
+        )
+        assert len(world.objects) == len(placements)
+        objects_by_uuid = {row.placement.object_uuid: row for row in world.objects}
+        for placement in placements:
+            item = BaseBlock.get(placement.object_uuid)
+            assert isinstance(item, BaseItem)
+            item_state = item.to_item_presentation_state()
+            if isinstance(item, WallTorch):
+                item_state = item_state.model_copy(update={"is_lit": False})
+            storage = item.get_storage_block()
+            contained_items = (
+                tuple(
+                    child.to_item_presentation_state()
+                    for child in sorted(
+                        storage.items.values(),
+                        key=lambda child: str(child.uuid),
+                    )
+                )
+                if isinstance(storage, Inventory)
+                else None
+            )
+            assert objects_by_uuid[item.uuid] == WorldObjectState(
+                placement=placement,
+                item=item_state,
+                contained_items=contained_items,
+            )
+    
+        connectors_by_uuid = {
+            connector.uuid: connector
+            for connector in grid.get_all_connectors()
+        }
+>       assert tuple(WorldConnectorState.model_fields) == (
+            "connector_uuid",
+            "frame_uuid",
+            "authored_id",
+            "kind",
+            "presentation_key",
+            "endpoints",
+            "support_tile_uuids",
+            "endpoint_elevations_feet",
+            "movement_cost_feet",
+            "action_cost_type",
+            "action_cost_amount",
+            "bidirectional",
+            "enabled",
+            "provocation_policy",
+        )
+E       AssertionError: assert ('connector_u...dpoints', ...) == ('connector_u...e_uuids', ...)
+E         
+E         At index 1 diff: 'frame_uuid' != 'authored_id'
+E         Left contains one more item: 'provocation_policy'
+E         Use -v to get more diff
+
+tests/engine/test_world_entity_initialization.py:714: AssertionError
+_ test_every_authored_world_starts_with_one_exact_cold_fact[battlefield.visibility_doorway_closed] _
+
+battlefield_id = 'battlefield.visibility_doorway_closed'
+
+    @pytest.mark.parametrize(
+        "battlefield_id",
+        tuple(spec.battlefield_id for spec in BATTLEFIELDS),
+    )
+    def test_every_authored_world_starts_with_one_exact_cold_fact(
+        battlefield_id: str,
+    ) -> None:
+        """Every maintained builder exposes its exact cold topology as event zero."""
+        reset_engine_runtime()
+    
+        built = build_battlefield(battlefield_id)
+        events = _events()
+        world = events[0]
+        grid = get_map()
+    
+        assert isinstance(world, WorldInitializedEvent)
+        assert sum(isinstance(event, WorldInitializedEvent) for event in events) == 1
+        assert tuple(
+            field_name
+            for field_name in WorldInitializedEvent.model_fields
+            if field_name not in Event.model_fields
+        ) == (
+            "battlefield_id",
+            "battlefield_name",
+            "bounds",
+            "width",
+            "height",
+            "tiles",
+            "objects",
+            "connectors",
+        )
+        assert (
+            world.battlefield_id,
+            world.battlefield_name,
+            world.bounds,
+            world.width,
+            world.height,
+        ) == (
+            battlefield_id,
+            built.definition.title,
+            grid.bounds,
+            grid.width,
+            grid.height,
+        )
+    
+        tiles_by_position = grid.get_all_tiles()
+        assert tuple(WorldTileState.model_fields) == (
+            "tile_uuid",
+            "position",
+            "surface",
+            "name",
+            "blocks_optics",
+            "blocks_propagation",
+            "walking_cost",
+            "flying_cost",
+            "swimming_cost",
+            "burrowing_cost",
+            "elevation_steps",
+            "surface_kind",
+            "slope_axis",
+            "default_light",
+            "resolved_light",
+            "condition_names",
+            "residues",
+        )
+        assert len(world.tiles) == len(tiles_by_position)
+        for row in world.tiles:
+            tile = tiles_by_position[row.position]
+            assert row == WorldTileState(
+                tile_uuid=tile.uuid,
+                position=tile.position,
+                surface=tile.surface,
+                name=tile.name,
+                blocks_optics=tile.blocks_optics,
+                blocks_propagation=tile.blocks_propagation_field,
+                walking_cost=int(tile.get_movement_cost(MovementMode.WALKING)),
+                flying_cost=int(tile.get_movement_cost(MovementMode.FLYING)),
+                swimming_cost=int(tile.get_movement_cost(MovementMode.SWIMMING)),
+                burrowing_cost=int(tile.get_movement_cost(MovementMode.BURROWING)),
+                elevation_steps=tile.height,
+                surface_kind=tile.elevation_surface_kind,
+                slope_axis=tile.slope_axis,
+                default_light=tile.default_light,
+                resolved_light=tile.default_light,
+                condition_names=tuple(tile.active_conditions),
+                residues=(),
+            )
+    
+        placements = grid.iter_object_placements()
+        assert tuple(WorldObjectState.model_fields) == (
+            "placement",
+            "item",
+            "contained_items",
+            "container_states",
+        )
+        assert len(world.objects) == len(placements)
+        objects_by_uuid = {row.placement.object_uuid: row for row in world.objects}
+        for placement in placements:
+            item = BaseBlock.get(placement.object_uuid)
+            assert isinstance(item, BaseItem)
+            item_state = item.to_item_presentation_state()
+            if isinstance(item, WallTorch):
+                item_state = item_state.model_copy(update={"is_lit": False})
+            storage = item.get_storage_block()
+            contained_items = (
+                tuple(
+                    child.to_item_presentation_state()
+                    for child in sorted(
+                        storage.items.values(),
+                        key=lambda child: str(child.uuid),
+                    )
+                )
+                if isinstance(storage, Inventory)
+                else None
+            )
+            assert objects_by_uuid[item.uuid] == WorldObjectState(
+                placement=placement,
+                item=item_state,
+                contained_items=contained_items,
+            )
+    
+        connectors_by_uuid = {
+            connector.uuid: connector
+            for connector in grid.get_all_connectors()
+        }
+>       assert tuple(WorldConnectorState.model_fields) == (
+            "connector_uuid",
+            "frame_uuid",
+            "authored_id",
+            "kind",
+            "presentation_key",
+            "endpoints",
+            "support_tile_uuids",
+            "endpoint_elevations_feet",
+            "movement_cost_feet",
+            "action_cost_type",
+            "action_cost_amount",
+            "bidirectional",
+            "enabled",
+            "provocation_policy",
+        )
+E       AssertionError: assert ('connector_u...dpoints', ...) == ('connector_u...e_uuids', ...)
+E         
+E         At index 1 diff: 'frame_uuid' != 'authored_id'
+E         Left contains one more item: 'provocation_policy'
+E         Use -v to get more diff
+
+tests/engine/test_world_entity_initialization.py:714: AssertionError
+_ test_every_authored_world_starts_with_one_exact_cold_fact[battlefield.standard_hazards_closed] _
+
+battlefield_id = 'battlefield.standard_hazards_closed'
+
+    @pytest.mark.parametrize(
+        "battlefield_id",
+        tuple(spec.battlefield_id for spec in BATTLEFIELDS),
+    )
+    def test_every_authored_world_starts_with_one_exact_cold_fact(
+        battlefield_id: str,
+    ) -> None:
+        """Every maintained builder exposes its exact cold topology as event zero."""
+        reset_engine_runtime()
+    
+        built = build_battlefield(battlefield_id)
+        events = _events()
+        world = events[0]
+        grid = get_map()
+    
+        assert isinstance(world, WorldInitializedEvent)
+        assert sum(isinstance(event, WorldInitializedEvent) for event in events) == 1
+        assert tuple(
+            field_name
+            for field_name in WorldInitializedEvent.model_fields
+            if field_name not in Event.model_fields
+        ) == (
+            "battlefield_id",
+            "battlefield_name",
+            "bounds",
+            "width",
+            "height",
+            "tiles",
+            "objects",
+            "connectors",
+        )
+        assert (
+            world.battlefield_id,
+            world.battlefield_name,
+            world.bounds,
+            world.width,
+            world.height,
+        ) == (
+            battlefield_id,
+            built.definition.title,
+            grid.bounds,
+            grid.width,
+            grid.height,
+        )
+    
+        tiles_by_position = grid.get_all_tiles()
+        assert tuple(WorldTileState.model_fields) == (
+            "tile_uuid",
+            "position",
+            "surface",
+            "name",
+            "blocks_optics",
+            "blocks_propagation",
+            "walking_cost",
+            "flying_cost",
+            "swimming_cost",
+            "burrowing_cost",
+            "elevation_steps",
+            "surface_kind",
+            "slope_axis",
+            "default_light",
+            "resolved_light",
+            "condition_names",
+            "residues",
+        )
+        assert len(world.tiles) == len(tiles_by_position)
+        for row in world.tiles:
+            tile = tiles_by_position[row.position]
+            assert row == WorldTileState(
+                tile_uuid=tile.uuid,
+                position=tile.position,
+                surface=tile.surface,
+                name=tile.name,
+                blocks_optics=tile.blocks_optics,
+                blocks_propagation=tile.blocks_propagation_field,
+                walking_cost=int(tile.get_movement_cost(MovementMode.WALKING)),
+                flying_cost=int(tile.get_movement_cost(MovementMode.FLYING)),
+                swimming_cost=int(tile.get_movement_cost(MovementMode.SWIMMING)),
+                burrowing_cost=int(tile.get_movement_cost(MovementMode.BURROWING)),
+                elevation_steps=tile.height,
+                surface_kind=tile.elevation_surface_kind,
+                slope_axis=tile.slope_axis,
+                default_light=tile.default_light,
+                resolved_light=tile.default_light,
+                condition_names=tuple(tile.active_conditions),
+                residues=(),
+            )
+    
+        placements = grid.iter_object_placements()
+        assert tuple(WorldObjectState.model_fields) == (
+            "placement",
+            "item",
+            "contained_items",
+            "container_states",
+        )
+        assert len(world.objects) == len(placements)
+        objects_by_uuid = {row.placement.object_uuid: row for row in world.objects}
+        for placement in placements:
+            item = BaseBlock.get(placement.object_uuid)
+            assert isinstance(item, BaseItem)
+            item_state = item.to_item_presentation_state()
+            if isinstance(item, WallTorch):
+                item_state = item_state.model_copy(update={"is_lit": False})
+            storage = item.get_storage_block()
+            contained_items = (
+                tuple(
+                    child.to_item_presentation_state()
+                    for child in sorted(
+                        storage.items.values(),
+                        key=lambda child: str(child.uuid),
+                    )
+                )
+                if isinstance(storage, Inventory)
+                else None
+            )
+            assert objects_by_uuid[item.uuid] == WorldObjectState(
+                placement=placement,
+                item=item_state,
+                contained_items=contained_items,
+            )
+    
+        connectors_by_uuid = {
+            connector.uuid: connector
+            for connector in grid.get_all_connectors()
+        }
+>       assert tuple(WorldConnectorState.model_fields) == (
+            "connector_uuid",
+            "frame_uuid",
+            "authored_id",
+            "kind",
+            "presentation_key",
+            "endpoints",
+            "support_tile_uuids",
+            "endpoint_elevations_feet",
+            "movement_cost_feet",
+            "action_cost_type",
+            "action_cost_amount",
+            "bidirectional",
+            "enabled",
+            "provocation_policy",
+        )
+E       AssertionError: assert ('connector_u...dpoints', ...) == ('connector_u...e_uuids', ...)
+E         
+E         At index 1 diff: 'frame_uuid' != 'authored_id'
+E         Left contains one more item: 'provocation_policy'
+E         Use -v to get more diff
+
+tests/engine/test_world_entity_initialization.py:714: AssertionError
+_ test_every_authored_world_starts_with_one_exact_cold_fact[battlefield.open_floor_bright] _
+
+battlefield_id = 'battlefield.open_floor_bright'
+
+    @pytest.mark.parametrize(
+        "battlefield_id",
+        tuple(spec.battlefield_id for spec in BATTLEFIELDS),
+    )
+    def test_every_authored_world_starts_with_one_exact_cold_fact(
+        battlefield_id: str,
+    ) -> None:
+        """Every maintained builder exposes its exact cold topology as event zero."""
+        reset_engine_runtime()
+    
+        built = build_battlefield(battlefield_id)
+        events = _events()
+        world = events[0]
+        grid = get_map()
+    
+        assert isinstance(world, WorldInitializedEvent)
+        assert sum(isinstance(event, WorldInitializedEvent) for event in events) == 1
+        assert tuple(
+            field_name
+            for field_name in WorldInitializedEvent.model_fields
+            if field_name not in Event.model_fields
+        ) == (
+            "battlefield_id",
+            "battlefield_name",
+            "bounds",
+            "width",
+            "height",
+            "tiles",
+            "objects",
+            "connectors",
+        )
+        assert (
+            world.battlefield_id,
+            world.battlefield_name,
+            world.bounds,
+            world.width,
+            world.height,
+        ) == (
+            battlefield_id,
+            built.definition.title,
+            grid.bounds,
+            grid.width,
+            grid.height,
+        )
+    
+        tiles_by_position = grid.get_all_tiles()
+        assert tuple(WorldTileState.model_fields) == (
+            "tile_uuid",
+            "position",
+            "surface",
+            "name",
+            "blocks_optics",
+            "blocks_propagation",
+            "walking_cost",
+            "flying_cost",
+            "swimming_cost",
+            "burrowing_cost",
+            "elevation_steps",
+            "surface_kind",
+            "slope_axis",
+            "default_light",
+            "resolved_light",
+            "condition_names",
+            "residues",
+        )
+        assert len(world.tiles) == len(tiles_by_position)
+        for row in world.tiles:
+            tile = tiles_by_position[row.position]
+            assert row == WorldTileState(
+                tile_uuid=tile.uuid,
+                position=tile.position,
+                surface=tile.surface,
+                name=tile.name,
+                blocks_optics=tile.blocks_optics,
+                blocks_propagation=tile.blocks_propagation_field,
+                walking_cost=int(tile.get_movement_cost(MovementMode.WALKING)),
+                flying_cost=int(tile.get_movement_cost(MovementMode.FLYING)),
+                swimming_cost=int(tile.get_movement_cost(MovementMode.SWIMMING)),
+                burrowing_cost=int(tile.get_movement_cost(MovementMode.BURROWING)),
+                elevation_steps=tile.height,
+                surface_kind=tile.elevation_surface_kind,
+                slope_axis=tile.slope_axis,
+                default_light=tile.default_light,
+                resolved_light=tile.default_light,
+                condition_names=tuple(tile.active_conditions),
+                residues=(),
+            )
+    
+        placements = grid.iter_object_placements()
+        assert tuple(WorldObjectState.model_fields) == (
+            "placement",
+            "item",
+            "contained_items",
+            "container_states",
+        )
+        assert len(world.objects) == len(placements)
+        objects_by_uuid = {row.placement.object_uuid: row for row in world.objects}
+        for placement in placements:
+            item = BaseBlock.get(placement.object_uuid)
+            assert isinstance(item, BaseItem)
+            item_state = item.to_item_presentation_state()
+            if isinstance(item, WallTorch):
+                item_state = item_state.model_copy(update={"is_lit": False})
+            storage = item.get_storage_block()
+            contained_items = (
+                tuple(
+                    child.to_item_presentation_state()
+                    for child in sorted(
+                        storage.items.values(),
+                        key=lambda child: str(child.uuid),
+                    )
+                )
+                if isinstance(storage, Inventory)
+                else None
+            )
+            assert objects_by_uuid[item.uuid] == WorldObjectState(
+                placement=placement,
+                item=item_state,
+                contained_items=contained_items,
+            )
+    
+        connectors_by_uuid = {
+            connector.uuid: connector
+            for connector in grid.get_all_connectors()
+        }
+>       assert tuple(WorldConnectorState.model_fields) == (
+            "connector_uuid",
+            "frame_uuid",
+            "authored_id",
+            "kind",
+            "presentation_key",
+            "endpoints",
+            "support_tile_uuids",
+            "endpoint_elevations_feet",
+            "movement_cost_feet",
+            "action_cost_type",
+            "action_cost_amount",
+            "bidirectional",
+            "enabled",
+            "provocation_policy",
+        )
+E       AssertionError: assert ('connector_u...dpoints', ...) == ('connector_u...e_uuids', ...)
+E         
+E         At index 1 diff: 'frame_uuid' != 'authored_id'
+E         Left contains one more item: 'provocation_policy'
+E         Use -v to get more diff
+
+tests/engine/test_world_entity_initialization.py:714: AssertionError
+_ test_every_authored_world_starts_with_one_exact_cold_fact[battlefield.standard_hazards_open] _
+
+battlefield_id = 'battlefield.standard_hazards_open'
+
+    @pytest.mark.parametrize(
+        "battlefield_id",
+        tuple(spec.battlefield_id for spec in BATTLEFIELDS),
+    )
+    def test_every_authored_world_starts_with_one_exact_cold_fact(
+        battlefield_id: str,
+    ) -> None:
+        """Every maintained builder exposes its exact cold topology as event zero."""
+        reset_engine_runtime()
+    
+        built = build_battlefield(battlefield_id)
+        events = _events()
+        world = events[0]
+        grid = get_map()
+    
+        assert isinstance(world, WorldInitializedEvent)
+        assert sum(isinstance(event, WorldInitializedEvent) for event in events) == 1
+        assert tuple(
+            field_name
+            for field_name in WorldInitializedEvent.model_fields
+            if field_name not in Event.model_fields
+        ) == (
+            "battlefield_id",
+            "battlefield_name",
+            "bounds",
+            "width",
+            "height",
+            "tiles",
+            "objects",
+            "connectors",
+        )
+        assert (
+            world.battlefield_id,
+            world.battlefield_name,
+            world.bounds,
+            world.width,
+            world.height,
+        ) == (
+            battlefield_id,
+            built.definition.title,
+            grid.bounds,
+            grid.width,
+            grid.height,
+        )
+    
+        tiles_by_position = grid.get_all_tiles()
+        assert tuple(WorldTileState.model_fields) == (
+            "tile_uuid",
+            "position",
+            "surface",
+            "name",
+            "blocks_optics",
+            "blocks_propagation",
+            "walking_cost",
+            "flying_cost",
+            "swimming_cost",
+            "burrowing_cost",
+            "elevation_steps",
+            "surface_kind",
+            "slope_axis",
+            "default_light",
+            "resolved_light",
+            "condition_names",
+            "residues",
+        )
+        assert len(world.tiles) == len(tiles_by_position)
+        for row in world.tiles:
+            tile = tiles_by_position[row.position]
+            assert row == WorldTileState(
+                tile_uuid=tile.uuid,
+                position=tile.position,
+                surface=tile.surface,
+                name=tile.name,
+                blocks_optics=tile.blocks_optics,
+                blocks_propagation=tile.blocks_propagation_field,
+                walking_cost=int(tile.get_movement_cost(MovementMode.WALKING)),
+                flying_cost=int(tile.get_movement_cost(MovementMode.FLYING)),
+                swimming_cost=int(tile.get_movement_cost(MovementMode.SWIMMING)),
+                burrowing_cost=int(tile.get_movement_cost(MovementMode.BURROWING)),
+                elevation_steps=tile.height,
+                surface_kind=tile.elevation_surface_kind,
+                slope_axis=tile.slope_axis,
+                default_light=tile.default_light,
+                resolved_light=tile.default_light,
+                condition_names=tuple(tile.active_conditions),
+                residues=(),
+            )
+    
+        placements = grid.iter_object_placements()
+        assert tuple(WorldObjectState.model_fields) == (
+            "placement",
+            "item",
+            "contained_items",
+            "container_states",
+        )
+        assert len(world.objects) == len(placements)
+        objects_by_uuid = {row.placement.object_uuid: row for row in world.objects}
+        for placement in placements:
+            item = BaseBlock.get(placement.object_uuid)
+            assert isinstance(item, BaseItem)
+            item_state = item.to_item_presentation_state()
+            if isinstance(item, WallTorch):
+                item_state = item_state.model_copy(update={"is_lit": False})
+            storage = item.get_storage_block()
+            contained_items = (
+                tuple(
+                    child.to_item_presentation_state()
+                    for child in sorted(
+                        storage.items.values(),
+                        key=lambda child: str(child.uuid),
+                    )
+                )
+                if isinstance(storage, Inventory)
+                else None
+            )
+            assert objects_by_uuid[item.uuid] == WorldObjectState(
+                placement=placement,
+                item=item_state,
+                contained_items=contained_items,
+            )
+    
+        connectors_by_uuid = {
+            connector.uuid: connector
+            for connector in grid.get_all_connectors()
+        }
+>       assert tuple(WorldConnectorState.model_fields) == (
+            "connector_uuid",
+            "frame_uuid",
+            "authored_id",
+            "kind",
+            "presentation_key",
+            "endpoints",
+            "support_tile_uuids",
+            "endpoint_elevations_feet",
+            "movement_cost_feet",
+            "action_cost_type",
+            "action_cost_amount",
+            "bidirectional",
+            "enabled",
+            "provocation_policy",
+        )
+E       AssertionError: assert ('connector_u...dpoints', ...) == ('connector_u...e_uuids', ...)
+E         
+E         At index 1 diff: 'frame_uuid' != 'authored_id'
+E         Left contains one more item: 'provocation_policy'
+E         Use -v to get more diff
+
+tests/engine/test_world_entity_initialization.py:714: AssertionError
+_ test_every_authored_world_starts_with_one_exact_cold_fact[battlefield.double_door_dark] _
+
+battlefield_id = 'battlefield.double_door_dark'
+
+    @pytest.mark.parametrize(
+        "battlefield_id",
+        tuple(spec.battlefield_id for spec in BATTLEFIELDS),
+    )
+    def test_every_authored_world_starts_with_one_exact_cold_fact(
+        battlefield_id: str,
+    ) -> None:
+        """Every maintained builder exposes its exact cold topology as event zero."""
+        reset_engine_runtime()
+    
+        built = build_battlefield(battlefield_id)
+        events = _events()
+        world = events[0]
+        grid = get_map()
+    
+        assert isinstance(world, WorldInitializedEvent)
+        assert sum(isinstance(event, WorldInitializedEvent) for event in events) == 1
+        assert tuple(
+            field_name
+            for field_name in WorldInitializedEvent.model_fields
+            if field_name not in Event.model_fields
+        ) == (
+            "battlefield_id",
+            "battlefield_name",
+            "bounds",
+            "width",
+            "height",
+            "tiles",
+            "objects",
+            "connectors",
+        )
+        assert (
+            world.battlefield_id,
+            world.battlefield_name,
+            world.bounds,
+            world.width,
+            world.height,
+        ) == (
+            battlefield_id,
+            built.definition.title,
+            grid.bounds,
+            grid.width,
+            grid.height,
+        )
+    
+        tiles_by_position = grid.get_all_tiles()
+        assert tuple(WorldTileState.model_fields) == (
+            "tile_uuid",
+            "position",
+            "surface",
+            "name",
+            "blocks_optics",
+            "blocks_propagation",
+            "walking_cost",
+            "flying_cost",
+            "swimming_cost",
+            "burrowing_cost",
+            "elevation_steps",
+            "surface_kind",
+            "slope_axis",
+            "default_light",
+            "resolved_light",
+            "condition_names",
+            "residues",
+        )
+        assert len(world.tiles) == len(tiles_by_position)
+        for row in world.tiles:
+            tile = tiles_by_position[row.position]
+            assert row == WorldTileState(
+                tile_uuid=tile.uuid,
+                position=tile.position,
+                surface=tile.surface,
+                name=tile.name,
+                blocks_optics=tile.blocks_optics,
+                blocks_propagation=tile.blocks_propagation_field,
+                walking_cost=int(tile.get_movement_cost(MovementMode.WALKING)),
+                flying_cost=int(tile.get_movement_cost(MovementMode.FLYING)),
+                swimming_cost=int(tile.get_movement_cost(MovementMode.SWIMMING)),
+                burrowing_cost=int(tile.get_movement_cost(MovementMode.BURROWING)),
+                elevation_steps=tile.height,
+                surface_kind=tile.elevation_surface_kind,
+                slope_axis=tile.slope_axis,
+                default_light=tile.default_light,
+                resolved_light=tile.default_light,
+                condition_names=tuple(tile.active_conditions),
+                residues=(),
+            )
+    
+        placements = grid.iter_object_placements()
+        assert tuple(WorldObjectState.model_fields) == (
+            "placement",
+            "item",
+            "contained_items",
+            "container_states",
+        )
+        assert len(world.objects) == len(placements)
+        objects_by_uuid = {row.placement.object_uuid: row for row in world.objects}
+        for placement in placements:
+            item = BaseBlock.get(placement.object_uuid)
+            assert isinstance(item, BaseItem)
+            item_state = item.to_item_presentation_state()
+            if isinstance(item, WallTorch):
+                item_state = item_state.model_copy(update={"is_lit": False})
+            storage = item.get_storage_block()
+            contained_items = (
+                tuple(
+                    child.to_item_presentation_state()
+                    for child in sorted(
+                        storage.items.values(),
+                        key=lambda child: str(child.uuid),
+                    )
+                )
+                if isinstance(storage, Inventory)
+                else None
+            )
+            assert objects_by_uuid[item.uuid] == WorldObjectState(
+                placement=placement,
+                item=item_state,
+                contained_items=contained_items,
+            )
+    
+        connectors_by_uuid = {
+            connector.uuid: connector
+            for connector in grid.get_all_connectors()
+        }
+>       assert tuple(WorldConnectorState.model_fields) == (
+            "connector_uuid",
+            "frame_uuid",
+            "authored_id",
+            "kind",
+            "presentation_key",
+            "endpoints",
+            "support_tile_uuids",
+            "endpoint_elevations_feet",
+            "movement_cost_feet",
+            "action_cost_type",
+            "action_cost_amount",
+            "bidirectional",
+            "enabled",
+            "provocation_policy",
+        )
+E       AssertionError: assert ('connector_u...dpoints', ...) == ('connector_u...e_uuids', ...)
+E         
+E         At index 1 diff: 'frame_uuid' != 'authored_id'
+E         Left contains one more item: 'provocation_policy'
+E         Use -v to get more diff
+
+tests/engine/test_world_entity_initialization.py:714: AssertionError
+_ test_every_authored_world_starts_with_one_exact_cold_fact[battlefield.arcane_device_bright] _
+
+battlefield_id = 'battlefield.arcane_device_bright'
+
+    @pytest.mark.parametrize(
+        "battlefield_id",
+        tuple(spec.battlefield_id for spec in BATTLEFIELDS),
+    )
+    def test_every_authored_world_starts_with_one_exact_cold_fact(
+        battlefield_id: str,
+    ) -> None:
+        """Every maintained builder exposes its exact cold topology as event zero."""
+        reset_engine_runtime()
+    
+        built = build_battlefield(battlefield_id)
+        events = _events()
+        world = events[0]
+        grid = get_map()
+    
+        assert isinstance(world, WorldInitializedEvent)
+        assert sum(isinstance(event, WorldInitializedEvent) for event in events) == 1
+        assert tuple(
+            field_name
+            for field_name in WorldInitializedEvent.model_fields
+            if field_name not in Event.model_fields
+        ) == (
+            "battlefield_id",
+            "battlefield_name",
+            "bounds",
+            "width",
+            "height",
+            "tiles",
+            "objects",
+            "connectors",
+        )
+        assert (
+            world.battlefield_id,
+            world.battlefield_name,
+            world.bounds,
+            world.width,
+            world.height,
+        ) == (
+            battlefield_id,
+            built.definition.title,
+            grid.bounds,
+            grid.width,
+            grid.height,
+        )
+    
+        tiles_by_position = grid.get_all_tiles()
+        assert tuple(WorldTileState.model_fields) == (
+            "tile_uuid",
+            "position",
+            "surface",
+            "name",
+            "blocks_optics",
+            "blocks_propagation",
+            "walking_cost",
+            "flying_cost",
+            "swimming_cost",
+            "burrowing_cost",
+            "elevation_steps",
+            "surface_kind",
+            "slope_axis",
+            "default_light",
+            "resolved_light",
+            "condition_names",
+            "residues",
+        )
+        assert len(world.tiles) == len(tiles_by_position)
+        for row in world.tiles:
+            tile = tiles_by_position[row.position]
+            assert row == WorldTileState(
+                tile_uuid=tile.uuid,
+                position=tile.position,
+                surface=tile.surface,
+                name=tile.name,
+                blocks_optics=tile.blocks_optics,
+                blocks_propagation=tile.blocks_propagation_field,
+                walking_cost=int(tile.get_movement_cost(MovementMode.WALKING)),
+                flying_cost=int(tile.get_movement_cost(MovementMode.FLYING)),
+                swimming_cost=int(tile.get_movement_cost(MovementMode.SWIMMING)),
+                burrowing_cost=int(tile.get_movement_cost(MovementMode.BURROWING)),
+                elevation_steps=tile.height,
+                surface_kind=tile.elevation_surface_kind,
+                slope_axis=tile.slope_axis,
+                default_light=tile.default_light,
+                resolved_light=tile.default_light,
+                condition_names=tuple(tile.active_conditions),
+                residues=(),
+            )
+    
+        placements = grid.iter_object_placements()
+        assert tuple(WorldObjectState.model_fields) == (
+            "placement",
+            "item",
+            "contained_items",
+            "container_states",
+        )
+        assert len(world.objects) == len(placements)
+        objects_by_uuid = {row.placement.object_uuid: row for row in world.objects}
+        for placement in placements:
+            item = BaseBlock.get(placement.object_uuid)
+            assert isinstance(item, BaseItem)
+            item_state = item.to_item_presentation_state()
+            if isinstance(item, WallTorch):
+                item_state = item_state.model_copy(update={"is_lit": False})
+            storage = item.get_storage_block()
+            contained_items = (
+                tuple(
+                    child.to_item_presentation_state()
+                    for child in sorted(
+                        storage.items.values(),
+                        key=lambda child: str(child.uuid),
+                    )
+                )
+                if isinstance(storage, Inventory)
+                else None
+            )
+            assert objects_by_uuid[item.uuid] == WorldObjectState(
+                placement=placement,
+                item=item_state,
+                contained_items=contained_items,
+            )
+    
+        connectors_by_uuid = {
+            connector.uuid: connector
+            for connector in grid.get_all_connectors()
+        }
+>       assert tuple(WorldConnectorState.model_fields) == (
+            "connector_uuid",
+            "frame_uuid",
+            "authored_id",
+            "kind",
+            "presentation_key",
+            "endpoints",
+            "support_tile_uuids",
+            "endpoint_elevations_feet",
+            "movement_cost_feet",
+            "action_cost_type",
+            "action_cost_amount",
+            "bidirectional",
+            "enabled",
+            "provocation_policy",
+        )
+E       AssertionError: assert ('connector_u...dpoints', ...) == ('connector_u...e_uuids', ...)
+E         
+E         At index 1 diff: 'frame_uuid' != 'authored_id'
+E         Left contains one more item: 'provocation_policy'
+E         Use -v to get more diff
+
+tests/engine/test_world_entity_initialization.py:714: AssertionError
+_ test_every_authored_world_starts_with_one_exact_cold_fact[battlefield.reveal_labyrinth_dark] _
+
+battlefield_id = 'battlefield.reveal_labyrinth_dark'
+
+    @pytest.mark.parametrize(
+        "battlefield_id",
+        tuple(spec.battlefield_id for spec in BATTLEFIELDS),
+    )
+    def test_every_authored_world_starts_with_one_exact_cold_fact(
+        battlefield_id: str,
+    ) -> None:
+        """Every maintained builder exposes its exact cold topology as event zero."""
+        reset_engine_runtime()
+    
+        built = build_battlefield(battlefield_id)
+        events = _events()
+        world = events[0]
+        grid = get_map()
+    
+        assert isinstance(world, WorldInitializedEvent)
+        assert sum(isinstance(event, WorldInitializedEvent) for event in events) == 1
+        assert tuple(
+            field_name
+            for field_name in WorldInitializedEvent.model_fields
+            if field_name not in Event.model_fields
+        ) == (
+            "battlefield_id",
+            "battlefield_name",
+            "bounds",
+            "width",
+            "height",
+            "tiles",
+            "objects",
+            "connectors",
+        )
+        assert (
+            world.battlefield_id,
+            world.battlefield_name,
+            world.bounds,
+            world.width,
+            world.height,
+        ) == (
+            battlefield_id,
+            built.definition.title,
+            grid.bounds,
+            grid.width,
+            grid.height,
+        )
+    
+        tiles_by_position = grid.get_all_tiles()
+        assert tuple(WorldTileState.model_fields) == (
+            "tile_uuid",
+            "position",
+            "surface",
+            "name",
+            "blocks_optics",
+            "blocks_propagation",
+            "walking_cost",
+            "flying_cost",
+            "swimming_cost",
+            "burrowing_cost",
+            "elevation_steps",
+            "surface_kind",
+            "slope_axis",
+            "default_light",
+            "resolved_light",
+            "condition_names",
+            "residues",
+        )
+        assert len(world.tiles) == len(tiles_by_position)
+        for row in world.tiles:
+            tile = tiles_by_position[row.position]
+            assert row == WorldTileState(
+                tile_uuid=tile.uuid,
+                position=tile.position,
+                surface=tile.surface,
+                name=tile.name,
+                blocks_optics=tile.blocks_optics,
+                blocks_propagation=tile.blocks_propagation_field,
+                walking_cost=int(tile.get_movement_cost(MovementMode.WALKING)),
+                flying_cost=int(tile.get_movement_cost(MovementMode.FLYING)),
+                swimming_cost=int(tile.get_movement_cost(MovementMode.SWIMMING)),
+                burrowing_cost=int(tile.get_movement_cost(MovementMode.BURROWING)),
+                elevation_steps=tile.height,
+                surface_kind=tile.elevation_surface_kind,
+                slope_axis=tile.slope_axis,
+                default_light=tile.default_light,
+                resolved_light=tile.default_light,
+                condition_names=tuple(tile.active_conditions),
+                residues=(),
+            )
+    
+        placements = grid.iter_object_placements()
+        assert tuple(WorldObjectState.model_fields) == (
+            "placement",
+            "item",
+            "contained_items",
+            "container_states",
+        )
+        assert len(world.objects) == len(placements)
+        objects_by_uuid = {row.placement.object_uuid: row for row in world.objects}
+        for placement in placements:
+            item = BaseBlock.get(placement.object_uuid)
+            assert isinstance(item, BaseItem)
+            item_state = item.to_item_presentation_state()
+            if isinstance(item, WallTorch):
+                item_state = item_state.model_copy(update={"is_lit": False})
+            storage = item.get_storage_block()
+            contained_items = (
+                tuple(
+                    child.to_item_presentation_state()
+                    for child in sorted(
+                        storage.items.values(),
+                        key=lambda child: str(child.uuid),
+                    )
+                )
+                if isinstance(storage, Inventory)
+                else None
+            )
+            assert objects_by_uuid[item.uuid] == WorldObjectState(
+                placement=placement,
+                item=item_state,
+                contained_items=contained_items,
+            )
+    
+        connectors_by_uuid = {
+            connector.uuid: connector
+            for connector in grid.get_all_connectors()
+        }
+>       assert tuple(WorldConnectorState.model_fields) == (
+            "connector_uuid",
+            "frame_uuid",
+            "authored_id",
+            "kind",
+            "presentation_key",
+            "endpoints",
+            "support_tile_uuids",
+            "endpoint_elevations_feet",
+            "movement_cost_feet",
+            "action_cost_type",
+            "action_cost_amount",
+            "bidirectional",
+            "enabled",
+            "provocation_policy",
+        )
+E       AssertionError: assert ('connector_u...dpoints', ...) == ('connector_u...e_uuids', ...)
+E         
+E         At index 1 diff: 'frame_uuid' != 'authored_id'
+E         Left contains one more item: 'provocation_policy'
+E         Use -v to get more diff
+
+tests/engine/test_world_entity_initialization.py:714: AssertionError
+_ test_every_authored_world_starts_with_one_exact_cold_fact[battlefield.field_cache_bright] _
+
+battlefield_id = 'battlefield.field_cache_bright'
+
+    @pytest.mark.parametrize(
+        "battlefield_id",
+        tuple(spec.battlefield_id for spec in BATTLEFIELDS),
+    )
+    def test_every_authored_world_starts_with_one_exact_cold_fact(
+        battlefield_id: str,
+    ) -> None:
+        """Every maintained builder exposes its exact cold topology as event zero."""
+        reset_engine_runtime()
+    
+        built = build_battlefield(battlefield_id)
+        events = _events()
+        world = events[0]
+        grid = get_map()
+    
+        assert isinstance(world, WorldInitializedEvent)
+        assert sum(isinstance(event, WorldInitializedEvent) for event in events) == 1
+        assert tuple(
+            field_name
+            for field_name in WorldInitializedEvent.model_fields
+            if field_name not in Event.model_fields
+        ) == (
+            "battlefield_id",
+            "battlefield_name",
+            "bounds",
+            "width",
+            "height",
+            "tiles",
+            "objects",
+            "connectors",
+        )
+        assert (
+            world.battlefield_id,
+            world.battlefield_name,
+            world.bounds,
+            world.width,
+            world.height,
+        ) == (
+            battlefield_id,
+            built.definition.title,
+            grid.bounds,
+            grid.width,
+            grid.height,
+        )
+    
+        tiles_by_position = grid.get_all_tiles()
+        assert tuple(WorldTileState.model_fields) == (
+            "tile_uuid",
+            "position",
+            "surface",
+            "name",
+            "blocks_optics",
+            "blocks_propagation",
+            "walking_cost",
+            "flying_cost",
+            "swimming_cost",
+            "burrowing_cost",
+            "elevation_steps",
+            "surface_kind",
+            "slope_axis",
+            "default_light",
+            "resolved_light",
+            "condition_names",
+            "residues",
+        )
+        assert len(world.tiles) == len(tiles_by_position)
+        for row in world.tiles:
+            tile = tiles_by_position[row.position]
+            assert row == WorldTileState(
+                tile_uuid=tile.uuid,
+                position=tile.position,
+                surface=tile.surface,
+                name=tile.name,
+                blocks_optics=tile.blocks_optics,
+                blocks_propagation=tile.blocks_propagation_field,
+                walking_cost=int(tile.get_movement_cost(MovementMode.WALKING)),
+                flying_cost=int(tile.get_movement_cost(MovementMode.FLYING)),
+                swimming_cost=int(tile.get_movement_cost(MovementMode.SWIMMING)),
+                burrowing_cost=int(tile.get_movement_cost(MovementMode.BURROWING)),
+                elevation_steps=tile.height,
+                surface_kind=tile.elevation_surface_kind,
+                slope_axis=tile.slope_axis,
+                default_light=tile.default_light,
+                resolved_light=tile.default_light,
+                condition_names=tuple(tile.active_conditions),
+                residues=(),
+            )
+    
+        placements = grid.iter_object_placements()
+        assert tuple(WorldObjectState.model_fields) == (
+            "placement",
+            "item",
+            "contained_items",
+            "container_states",
+        )
+        assert len(world.objects) == len(placements)
+        objects_by_uuid = {row.placement.object_uuid: row for row in world.objects}
+        for placement in placements:
+            item = BaseBlock.get(placement.object_uuid)
+            assert isinstance(item, BaseItem)
+            item_state = item.to_item_presentation_state()
+            if isinstance(item, WallTorch):
+                item_state = item_state.model_copy(update={"is_lit": False})
+            storage = item.get_storage_block()
+            contained_items = (
+                tuple(
+                    child.to_item_presentation_state()
+                    for child in sorted(
+                        storage.items.values(),
+                        key=lambda child: str(child.uuid),
+                    )
+                )
+                if isinstance(storage, Inventory)
+                else None
+            )
+            assert objects_by_uuid[item.uuid] == WorldObjectState(
+                placement=placement,
+                item=item_state,
+                contained_items=contained_items,
+            )
+    
+        connectors_by_uuid = {
+            connector.uuid: connector
+            for connector in grid.get_all_connectors()
+        }
+>       assert tuple(WorldConnectorState.model_fields) == (
+            "connector_uuid",
+            "frame_uuid",
+            "authored_id",
+            "kind",
+            "presentation_key",
+            "endpoints",
+            "support_tile_uuids",
+            "endpoint_elevations_feet",
+            "movement_cost_feet",
+            "action_cost_type",
+            "action_cost_amount",
+            "bidirectional",
+            "enabled",
+            "provocation_policy",
+        )
+E       AssertionError: assert ('connector_u...dpoints', ...) == ('connector_u...e_uuids', ...)
+E         
+E         At index 1 diff: 'frame_uuid' != 'authored_id'
+E         Left contains one more item: 'provocation_policy'
+E         Use -v to get more diff
+
+tests/engine/test_world_entity_initialization.py:714: AssertionError
+_ test_every_authored_world_starts_with_one_exact_cold_fact[battlefield.multi_object_dark] _
+
+battlefield_id = 'battlefield.multi_object_dark'
+
+    @pytest.mark.parametrize(
+        "battlefield_id",
+        tuple(spec.battlefield_id for spec in BATTLEFIELDS),
+    )
+    def test_every_authored_world_starts_with_one_exact_cold_fact(
+        battlefield_id: str,
+    ) -> None:
+        """Every maintained builder exposes its exact cold topology as event zero."""
+        reset_engine_runtime()
+    
+        built = build_battlefield(battlefield_id)
+        events = _events()
+        world = events[0]
+        grid = get_map()
+    
+        assert isinstance(world, WorldInitializedEvent)
+        assert sum(isinstance(event, WorldInitializedEvent) for event in events) == 1
+        assert tuple(
+            field_name
+            for field_name in WorldInitializedEvent.model_fields
+            if field_name not in Event.model_fields
+        ) == (
+            "battlefield_id",
+            "battlefield_name",
+            "bounds",
+            "width",
+            "height",
+            "tiles",
+            "objects",
+            "connectors",
+        )
+        assert (
+            world.battlefield_id,
+            world.battlefield_name,
+            world.bounds,
+            world.width,
+            world.height,
+        ) == (
+            battlefield_id,
+            built.definition.title,
+            grid.bounds,
+            grid.width,
+            grid.height,
+        )
+    
+        tiles_by_position = grid.get_all_tiles()
+        assert tuple(WorldTileState.model_fields) == (
+            "tile_uuid",
+            "position",
+            "surface",
+            "name",
+            "blocks_optics",
+            "blocks_propagation",
+            "walking_cost",
+            "flying_cost",
+            "swimming_cost",
+            "burrowing_cost",
+            "elevation_steps",
+            "surface_kind",
+            "slope_axis",
+            "default_light",
+            "resolved_light",
+            "condition_names",
+            "residues",
+        )
+        assert len(world.tiles) == len(tiles_by_position)
+        for row in world.tiles:
+            tile = tiles_by_position[row.position]
+            assert row == WorldTileState(
+                tile_uuid=tile.uuid,
+                position=tile.position,
+                surface=tile.surface,
+                name=tile.name,
+                blocks_optics=tile.blocks_optics,
+                blocks_propagation=tile.blocks_propagation_field,
+                walking_cost=int(tile.get_movement_cost(MovementMode.WALKING)),
+                flying_cost=int(tile.get_movement_cost(MovementMode.FLYING)),
+                swimming_cost=int(tile.get_movement_cost(MovementMode.SWIMMING)),
+                burrowing_cost=int(tile.get_movement_cost(MovementMode.BURROWING)),
+                elevation_steps=tile.height,
+                surface_kind=tile.elevation_surface_kind,
+                slope_axis=tile.slope_axis,
+                default_light=tile.default_light,
+                resolved_light=tile.default_light,
+                condition_names=tuple(tile.active_conditions),
+                residues=(),
+            )
+    
+        placements = grid.iter_object_placements()
+        assert tuple(WorldObjectState.model_fields) == (
+            "placement",
+            "item",
+            "contained_items",
+            "container_states",
+        )
+        assert len(world.objects) == len(placements)
+        objects_by_uuid = {row.placement.object_uuid: row for row in world.objects}
+        for placement in placements:
+            item = BaseBlock.get(placement.object_uuid)
+            assert isinstance(item, BaseItem)
+            item_state = item.to_item_presentation_state()
+            if isinstance(item, WallTorch):
+                item_state = item_state.model_copy(update={"is_lit": False})
+            storage = item.get_storage_block()
+            contained_items = (
+                tuple(
+                    child.to_item_presentation_state()
+                    for child in sorted(
+                        storage.items.values(),
+                        key=lambda child: str(child.uuid),
+                    )
+                )
+                if isinstance(storage, Inventory)
+                else None
+            )
+            assert objects_by_uuid[item.uuid] == WorldObjectState(
+                placement=placement,
+                item=item_state,
+                contained_items=contained_items,
+            )
+    
+        connectors_by_uuid = {
+            connector.uuid: connector
+            for connector in grid.get_all_connectors()
+        }
+>       assert tuple(WorldConnectorState.model_fields) == (
+            "connector_uuid",
+            "frame_uuid",
+            "authored_id",
+            "kind",
+            "presentation_key",
+            "endpoints",
+            "support_tile_uuids",
+            "endpoint_elevations_feet",
+            "movement_cost_feet",
+            "action_cost_type",
+            "action_cost_amount",
+            "bidirectional",
+            "enabled",
+            "provocation_policy",
+        )
+E       AssertionError: assert ('connector_u...dpoints', ...) == ('connector_u...e_uuids', ...)
+E         
+E         At index 1 diff: 'frame_uuid' != 'authored_id'
+E         Left contains one more item: 'provocation_policy'
+E         Use -v to get more diff
+
+tests/engine/test_world_entity_initialization.py:714: AssertionError
+_ test_every_authored_world_starts_with_one_exact_cold_fact[battlefield.open_floor_dark] _
+
+battlefield_id = 'battlefield.open_floor_dark'
+
+    @pytest.mark.parametrize(
+        "battlefield_id",
+        tuple(spec.battlefield_id for spec in BATTLEFIELDS),
+    )
+    def test_every_authored_world_starts_with_one_exact_cold_fact(
+        battlefield_id: str,
+    ) -> None:
+        """Every maintained builder exposes its exact cold topology as event zero."""
+        reset_engine_runtime()
+    
+        built = build_battlefield(battlefield_id)
+        events = _events()
+        world = events[0]
+        grid = get_map()
+    
+        assert isinstance(world, WorldInitializedEvent)
+        assert sum(isinstance(event, WorldInitializedEvent) for event in events) == 1
+        assert tuple(
+            field_name
+            for field_name in WorldInitializedEvent.model_fields
+            if field_name not in Event.model_fields
+        ) == (
+            "battlefield_id",
+            "battlefield_name",
+            "bounds",
+            "width",
+            "height",
+            "tiles",
+            "objects",
+            "connectors",
+        )
+        assert (
+            world.battlefield_id,
+            world.battlefield_name,
+            world.bounds,
+            world.width,
+            world.height,
+        ) == (
+            battlefield_id,
+            built.definition.title,
+            grid.bounds,
+            grid.width,
+            grid.height,
+        )
+    
+        tiles_by_position = grid.get_all_tiles()
+        assert tuple(WorldTileState.model_fields) == (
+            "tile_uuid",
+            "position",
+            "surface",
+            "name",
+            "blocks_optics",
+            "blocks_propagation",
+            "walking_cost",
+            "flying_cost",
+            "swimming_cost",
+            "burrowing_cost",
+            "elevation_steps",
+            "surface_kind",
+            "slope_axis",
+            "default_light",
+            "resolved_light",
+            "condition_names",
+            "residues",
+        )
+        assert len(world.tiles) == len(tiles_by_position)
+        for row in world.tiles:
+            tile = tiles_by_position[row.position]
+            assert row == WorldTileState(
+                tile_uuid=tile.uuid,
+                position=tile.position,
+                surface=tile.surface,
+                name=tile.name,
+                blocks_optics=tile.blocks_optics,
+                blocks_propagation=tile.blocks_propagation_field,
+                walking_cost=int(tile.get_movement_cost(MovementMode.WALKING)),
+                flying_cost=int(tile.get_movement_cost(MovementMode.FLYING)),
+                swimming_cost=int(tile.get_movement_cost(MovementMode.SWIMMING)),
+                burrowing_cost=int(tile.get_movement_cost(MovementMode.BURROWING)),
+                elevation_steps=tile.height,
+                surface_kind=tile.elevation_surface_kind,
+                slope_axis=tile.slope_axis,
+                default_light=tile.default_light,
+                resolved_light=tile.default_light,
+                condition_names=tuple(tile.active_conditions),
+                residues=(),
+            )
+    
+        placements = grid.iter_object_placements()
+        assert tuple(WorldObjectState.model_fields) == (
+            "placement",
+            "item",
+            "contained_items",
+            "container_states",
+        )
+        assert len(world.objects) == len(placements)
+        objects_by_uuid = {row.placement.object_uuid: row for row in world.objects}
+        for placement in placements:
+            item = BaseBlock.get(placement.object_uuid)
+            assert isinstance(item, BaseItem)
+            item_state = item.to_item_presentation_state()
+            if isinstance(item, WallTorch):
+                item_state = item_state.model_copy(update={"is_lit": False})
+            storage = item.get_storage_block()
+            contained_items = (
+                tuple(
+                    child.to_item_presentation_state()
+                    for child in sorted(
+                        storage.items.values(),
+                        key=lambda child: str(child.uuid),
+                    )
+                )
+                if isinstance(storage, Inventory)
+                else None
+            )
+            assert objects_by_uuid[item.uuid] == WorldObjectState(
+                placement=placement,
+                item=item_state,
+                contained_items=contained_items,
+            )
+    
+        connectors_by_uuid = {
+            connector.uuid: connector
+            for connector in grid.get_all_connectors()
+        }
+>       assert tuple(WorldConnectorState.model_fields) == (
+            "connector_uuid",
+            "frame_uuid",
+            "authored_id",
+            "kind",
+            "presentation_key",
+            "endpoints",
+            "support_tile_uuids",
+            "endpoint_elevations_feet",
+            "movement_cost_feet",
+            "action_cost_type",
+            "action_cost_amount",
+            "bidirectional",
+            "enabled",
+            "provocation_policy",
+        )
+E       AssertionError: assert ('connector_u...dpoints', ...) == ('connector_u...e_uuids', ...)
+E         
+E         At index 1 diff: 'frame_uuid' != 'authored_id'
+E         Left contains one more item: 'provocation_policy'
+E         Use -v to get more diff
+
+tests/engine/test_world_entity_initialization.py:714: AssertionError
+_ test_every_authored_world_starts_with_one_exact_cold_fact[battlefield.visual_vertical_seam] _
+
+battlefield_id = 'battlefield.visual_vertical_seam'
+
+    @pytest.mark.parametrize(
+        "battlefield_id",
+        tuple(spec.battlefield_id for spec in BATTLEFIELDS),
+    )
+    def test_every_authored_world_starts_with_one_exact_cold_fact(
+        battlefield_id: str,
+    ) -> None:
+        """Every maintained builder exposes its exact cold topology as event zero."""
+        reset_engine_runtime()
+    
+        built = build_battlefield(battlefield_id)
+        events = _events()
+        world = events[0]
+        grid = get_map()
+    
+        assert isinstance(world, WorldInitializedEvent)
+        assert sum(isinstance(event, WorldInitializedEvent) for event in events) == 1
+        assert tuple(
+            field_name
+            for field_name in WorldInitializedEvent.model_fields
+            if field_name not in Event.model_fields
+        ) == (
+            "battlefield_id",
+            "battlefield_name",
+            "bounds",
+            "width",
+            "height",
+            "tiles",
+            "objects",
+            "connectors",
+        )
+        assert (
+            world.battlefield_id,
+            world.battlefield_name,
+            world.bounds,
+            world.width,
+            world.height,
+        ) == (
+            battlefield_id,
+            built.definition.title,
+            grid.bounds,
+            grid.width,
+            grid.height,
+        )
+    
+        tiles_by_position = grid.get_all_tiles()
+        assert tuple(WorldTileState.model_fields) == (
+            "tile_uuid",
+            "position",
+            "surface",
+            "name",
+            "blocks_optics",
+            "blocks_propagation",
+            "walking_cost",
+            "flying_cost",
+            "swimming_cost",
+            "burrowing_cost",
+            "elevation_steps",
+            "surface_kind",
+            "slope_axis",
+            "default_light",
+            "resolved_light",
+            "condition_names",
+            "residues",
+        )
+        assert len(world.tiles) == len(tiles_by_position)
+        for row in world.tiles:
+            tile = tiles_by_position[row.position]
+            assert row == WorldTileState(
+                tile_uuid=tile.uuid,
+                position=tile.position,
+                surface=tile.surface,
+                name=tile.name,
+                blocks_optics=tile.blocks_optics,
+                blocks_propagation=tile.blocks_propagation_field,
+                walking_cost=int(tile.get_movement_cost(MovementMode.WALKING)),
+                flying_cost=int(tile.get_movement_cost(MovementMode.FLYING)),
+                swimming_cost=int(tile.get_movement_cost(MovementMode.SWIMMING)),
+                burrowing_cost=int(tile.get_movement_cost(MovementMode.BURROWING)),
+                elevation_steps=tile.height,
+                surface_kind=tile.elevation_surface_kind,
+                slope_axis=tile.slope_axis,
+                default_light=tile.default_light,
+                resolved_light=tile.default_light,
+                condition_names=tuple(tile.active_conditions),
+                residues=(),
+            )
+    
+        placements = grid.iter_object_placements()
+        assert tuple(WorldObjectState.model_fields) == (
+            "placement",
+            "item",
+            "contained_items",
+            "container_states",
+        )
+        assert len(world.objects) == len(placements)
+        objects_by_uuid = {row.placement.object_uuid: row for row in world.objects}
+        for placement in placements:
+            item = BaseBlock.get(placement.object_uuid)
+            assert isinstance(item, BaseItem)
+            item_state = item.to_item_presentation_state()
+            if isinstance(item, WallTorch):
+                item_state = item_state.model_copy(update={"is_lit": False})
+            storage = item.get_storage_block()
+            contained_items = (
+                tuple(
+                    child.to_item_presentation_state()
+                    for child in sorted(
+                        storage.items.values(),
+                        key=lambda child: str(child.uuid),
+                    )
+                )
+                if isinstance(storage, Inventory)
+                else None
+            )
+            assert objects_by_uuid[item.uuid] == WorldObjectState(
+                placement=placement,
+                item=item_state,
+                contained_items=contained_items,
+            )
+    
+        connectors_by_uuid = {
+            connector.uuid: connector
+            for connector in grid.get_all_connectors()
+        }
+>       assert tuple(WorldConnectorState.model_fields) == (
+            "connector_uuid",
+            "frame_uuid",
+            "authored_id",
+            "kind",
+            "presentation_key",
+            "endpoints",
+            "support_tile_uuids",
+            "endpoint_elevations_feet",
+            "movement_cost_feet",
+            "action_cost_type",
+            "action_cost_amount",
+            "bidirectional",
+            "enabled",
+            "provocation_policy",
+        )
+E       AssertionError: assert ('connector_u...dpoints', ...) == ('connector_u...e_uuids', ...)
+E         
+E         At index 1 diff: 'frame_uuid' != 'authored_id'
+E         Left contains one more item: 'provocation_policy'
+E         Use -v to get more diff
+
+tests/engine/test_world_entity_initialization.py:714: AssertionError
+_ test_a_door_keeps_its_look_through_open_close_damage_and_destruction[clear] __
+
+arena = <dnd.game.Game object at 0x70c6cc1dc170>, outcome = 'clear'
+
+    @pytest.mark.parametrize("outcome", ("clear", "jammed"))
+    def test_a_door_keeps_its_look_through_open_close_damage_and_destruction(arena, outcome):
+        attacker = armed_actor(arena, (4, 3))
+        door = build_authored_door("environment.door.fantasy_a1", destruction_outcome=outcome, hit_points=12)
+        door.place_on_grid((3, 3), boundary_direction=CardinalDirection.EAST, orientation=CardinalDirection.SOUTH)
+>       with looks_stay_constant() as written:
+             ^^^^^^^^^^^^^^^^^^^^^
+
+tests/player/test_object_look_static.py:134: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/home/tommaso/.local/share/uv/python/cpython-3.13.12-linux-x86_64-gnu/lib/python3.13/contextlib.py:148: in __exit__
+    next(self.gen)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    @contextmanager
+    def looks_stay_constant() -> Iterator[Counter[UUID]]:
+        """Run a scenario, then fold what it committed: every object's look stays the one it first had. Yields the
+        folded writes per uuid (counted on exit), so a scenario can show its subjects were written."""
+        written: Counter[UUID] = Counter()
+        world = live_world()
+        start = EventQueue.event_cursor()
+        looks: dict[UUID, ObjectLook] = {}
+        initial = [obj.item for obj in world.objects.values()]
+        initial.extend(item for container in world.containers.values() for item in container.items)
+        for item in initial:
+            looks[item.item_uuid] = split_floor_item(floor_item(item, ()))[0]
+        yield written
+        for _, event in EventQueue.iter_events_since(start):
+            if event.phase is not EventPhase.COMPLETION:
+                continue
+            applied = apply_world_fact(world, event, condition_fact(event))
+            if applied is None:
+                continue
+            items = [world.objects[identity].item for identity in applied.objects if identity in world.objects]
+            for owner, added, _ in applied.contents:
+                container = world.containers.get(owner)
+                if container is not None:
+                    items.append(container.item)
+                    items.extend(item for item in container.items if item.item_uuid in added)
+            if isinstance(event, ItemLocationStateEvent):
+                items.append(event.item_state)
+            for item in items:
+                look = split_floor_item(floor_item(item, ()))[0]
+>               assert looks.setdefault(item.item_uuid, look) == look, item.name
+E               AssertionError: Fantasy double door
+E               assert ObjectLook(it...creator=False) == ObjectLook(it...creator=False)
+E                 
+E                 Omitting 10 identical items, use -vv to show
+E                 Differing attributes:
+E                 ['contact_passage']
+E                 
+E                 Drill down into differing attribute contact_passage:
+E                   contact_passage: <ContactPassage.STRUCTURAL: 'structural'> != <ContactPassage.CLEAR: 'clear'>
+E                   - clear
+E                   + structural
+
+tests/player/test_object_look_static.py:91: AssertionError
+_ test_a_door_keeps_its_look_through_open_close_damage_and_destruction[jammed] _
+
+arena = <dnd.game.Game object at 0x70c6cccee150>, outcome = 'jammed'
+
+    @pytest.mark.parametrize("outcome", ("clear", "jammed"))
+    def test_a_door_keeps_its_look_through_open_close_damage_and_destruction(arena, outcome):
+        attacker = armed_actor(arena, (4, 3))
+        door = build_authored_door("environment.door.fantasy_a1", destruction_outcome=outcome, hit_points=12)
+        door.place_on_grid((3, 3), boundary_direction=CardinalDirection.EAST, orientation=CardinalDirection.SOUTH)
+>       with looks_stay_constant() as written:
+             ^^^^^^^^^^^^^^^^^^^^^
+
+tests/player/test_object_look_static.py:134: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/home/tommaso/.local/share/uv/python/cpython-3.13.12-linux-x86_64-gnu/lib/python3.13/contextlib.py:148: in __exit__
+    next(self.gen)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    @contextmanager
+    def looks_stay_constant() -> Iterator[Counter[UUID]]:
+        """Run a scenario, then fold what it committed: every object's look stays the one it first had. Yields the
+        folded writes per uuid (counted on exit), so a scenario can show its subjects were written."""
+        written: Counter[UUID] = Counter()
+        world = live_world()
+        start = EventQueue.event_cursor()
+        looks: dict[UUID, ObjectLook] = {}
+        initial = [obj.item for obj in world.objects.values()]
+        initial.extend(item for container in world.containers.values() for item in container.items)
+        for item in initial:
+            looks[item.item_uuid] = split_floor_item(floor_item(item, ()))[0]
+        yield written
+        for _, event in EventQueue.iter_events_since(start):
+            if event.phase is not EventPhase.COMPLETION:
+                continue
+            applied = apply_world_fact(world, event, condition_fact(event))
+            if applied is None:
+                continue
+            items = [world.objects[identity].item for identity in applied.objects if identity in world.objects]
+            for owner, added, _ in applied.contents:
+                container = world.containers.get(owner)
+                if container is not None:
+                    items.append(container.item)
+                    items.extend(item for item in container.items if item.item_uuid in added)
+            if isinstance(event, ItemLocationStateEvent):
+                items.append(event.item_state)
+            for item in items:
+                look = split_floor_item(floor_item(item, ()))[0]
+>               assert looks.setdefault(item.item_uuid, look) == look, item.name
+E               AssertionError: Fantasy double door
+E               assert ObjectLook(it...creator=False) == ObjectLook(it...creator=False)
+E                 
+E                 Omitting 10 identical items, use -vv to show
+E                 Differing attributes:
+E                 ['contact_passage']
+E                 
+E                 Drill down into differing attribute contact_passage:
+E                   contact_passage: <ContactPassage.STRUCTURAL: 'structural'> != <ContactPassage.CLEAR: 'clear'>
+E                   - clear
+E                   + structural
+
+tests/player/test_object_look_static.py:91: AssertionError
+________ test_extra_assembly_push_reaches_worker_spool_and_cold_replay _________
+
+seats = (Runtime(session=Session(game=<dnd.game.Game object at 0x70c6c2d6cfb0>, encounter=Encounter(name='Triskelion content c...dvancing', 'reason': None, ...}, 'combat_log_appends': [], 'command_number': None, 'content_additions': [], ...}, ...])
+
+        other.action_economy.reset_all_costs()
+        other.update_entity_senses()
+        action = next(row for row in other.get_available_actions().all_actions
+            if row.template_name.startswith('Bind with chains'))
+        option = next(row for row in action.valid_targets if row.target_uuid == actor.uuid)
+        with fixed_dice_faces(1, 20):
+            result = execute_available_action(other, action, option)
+        assert result is not None and not result.canceled
+        settle(seats, start)
+        with fixed_dice_faces(20):
+            chain_command(seats, actor, 'Force chains', 3)
+        assert not any(row.name == 'Bound by wall chains' for row in external['party'].actors[actor.uuid].conditions)
+    
+    
+    def test_extra_assembly_push_reaches_worker_spool_and_cold_replay(seats):
+        runtime, external, _, _ = seats
+        actor = runtime.session.game.entities[runtime.publications['party'].boundary.input_actor_uuid]
+        start = EventQueue.event_cursor()
+        window = place_window('environment.window.triskelion_98', (13, 12), CardinalDirection.EAST)
+        wardrobe = place_wardrobe_passage((14, 14), discovery_dc=20)
+        river_surface((11, 14))
+        for x in (16, 17):
+            get_map().set_tile(x, 9, height=2)
+        stairs = place_timber_stairs((16, 10), authored_id='connector.publication.flight')
+        actor.move((13, 12))
+        settle(seats, start)
+        secret = next(row for row in get_map().get_all_connectors()
+            if row.aperture is not None and row.aperture.frame_uuid == wardrobe.back.uuid)
+        assert secret.uuid not in external['party'].connectors
+        # A hidden route's state changes must not disclose even a removal UUID.
+        start = EventQueue.event_cursor()
+        get_map().set_connector_enabled(secret.uuid, False)
+        get_map().set_connector_enabled(secret.uuid, True)
+        packet_start = len(seats[3])
+>       settle(seats, start)
+               ^^^^^^^^^^^^^^
+E       KeyError: UUID('eee83e17-c307-4e1c-9a7a-8460648a163e')
+
+tests/player/test_triskelion_content_publication.py:561: KeyError
+___ test_generosity_creates_permanent_native_chest_with_exact_seven_potions ____
+
+game = <dnd.game.Game object at 0x70c6bf890110>
+
+    def test_generosity_creates_permanent_native_chest_with_exact_seven_potions(game):
+        actor = cleric(game)
+>       result = use(actor, GoldenGenerosity)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+/mnt/c/Users/tommaso/Documents/Dev/dnd_engine/tests/progression/test_divine_intervention.py:166: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/mnt/c/Users/tommaso/Documents/Dev/dnd_engine/tests/progression/test_divine_intervention.py:52: in use
+    .apply()
+     ^^^^^^^
+dnd/classes/divine_intervention.py:362: in apply
+    return super().apply(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+dnd/core/base_actions.py:2591: in apply
+    return self._apply_action(parent_event)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+dnd/core/base_actions.py:2694: in _apply_action
+    execution_event = self._apply_costs(execution_event)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+dnd/classes/divine_intervention.py:389: in _apply_costs
+    chest.chest_inventory.install_initial_items(
+dnd/blocks/inventory.py:249: in install_initial_items
+    self.validate_initial_items(candidates)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = Inventory(name='Chest Storage', description=None, uuid=UUID('fe7618f5-7b1c-455a-b8b6-6bf2d63622c5'), source_entity_uui...unity_names={}, values_dict_uuid_name={}, values_dict_name_uuid={}, blocks_dict_uuid_name={}, blocks_dict_name_uuid={})
+items = (_HealingPotion(name='Potion of Healing', description=None, uuid=UUID('de95950a-7daa-4fd5-875a-fd6021731e84'), source_...nity_names={}, values_dict_uuid_name={}, values_dict_name_uuid={}, blocks_dict_uuid_name={}, blocks_dict_name_uuid={}))
+
+    def validate_initial_items(self, items: Iterable[BaseItem]) -> None:
+        """Validate a complete unpublished inventory without mutating it."""
+        candidates = tuple(items)
+        seen_uuids = set(self.items)
+        seen_stack_ids = {
+            item.stack_id
+            for item in self.items.values()
+            if item.stack_id is not None
+        }
+        for item in candidates:
+            if item.intrinsic_owner_uuid is not None:
+                raise ValueError("Intrinsic anatomy cannot be installed in inventory")
+            if item.uuid in seen_uuids:
+                raise ValueError(f"duplicate initial item UUID {item.uuid}")
+            seen_uuids.add(item.uuid)
+            if item.source_entity_uuid != self.source_entity_uuid:
+>               raise ValueError(
+                    f"initial item {item.item_id} belongs to another entity",
+                )
+E               ValueError: initial item consumable.healing_potion belongs to another entity
+
+dnd/blocks/inventory.py:207: ValueError
+=============================== warnings summary ===============================
+tests/player/test_transport_review.py::test_stream_drains_terminal_publication_that_arrives_during_send
+  /home/tommaso/.cache/dnd-engine/venv/lib/python3.13/site-packages/pydantic/main.py:542: UserWarning: Pydantic serializer warnings:
+    PydanticSerializationUnexpectedValue(Expected `VersionRows` - serialized value may not be as expected [field_name='version_rows', input_value=(), input_type=tuple])
+    return self.__pydantic_serializer__.to_json(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/architecture/test_content_recovery_cri_direct_items.py::test_cri_public_item_inventory_is_complete_and_direct
+FAILED tests/engine/test_world_entity_initialization.py::test_every_authored_world_starts_with_one_exact_cold_fact[battlefield.lantern_crypt]
+FAILED tests/engine/test_world_entity_initialization.py::test_every_authored_world_starts_with_one_exact_cold_fact[battlefield.lantern_gallery]
+FAILED tests/engine/test_world_entity_initialization.py::test_every_authored_world_starts_with_one_exact_cold_fact[battlefield.storehouse_demo]
+FAILED tests/engine/test_world_entity_initialization.py::test_every_authored_world_starts_with_one_exact_cold_fact[battlefield.environment_controls]
+FAILED tests/engine/test_world_entity_initialization.py::test_every_authored_world_starts_with_one_exact_cold_fact[battlefield.environment_workshop]
+FAILED tests/engine/test_world_entity_initialization.py::test_every_authored_world_starts_with_one_exact_cold_fact[battlefield.weather_review]
+FAILED tests/engine/test_world_entity_initialization.py::test_every_authored_world_starts_with_one_exact_cold_fact[battlefield.visibility_open_range]
+FAILED tests/engine/test_world_entity_initialization.py::test_every_authored_world_starts_with_one_exact_cold_fact[battlefield.visibility_two_doors_open]
+FAILED tests/engine/test_world_entity_initialization.py::test_every_authored_world_starts_with_one_exact_cold_fact[battlefield.visibility_doorway_open]
+FAILED tests/engine/test_world_entity_initialization.py::test_every_authored_world_starts_with_one_exact_cold_fact[battlefield.visibility_doorway_closed]
+FAILED tests/engine/test_world_entity_initialization.py::test_every_authored_world_starts_with_one_exact_cold_fact[battlefield.standard_hazards_closed]
+FAILED tests/engine/test_world_entity_initialization.py::test_every_authored_world_starts_with_one_exact_cold_fact[battlefield.open_floor_bright]
+FAILED tests/engine/test_world_entity_initialization.py::test_every_authored_world_starts_with_one_exact_cold_fact[battlefield.standard_hazards_open]
+FAILED tests/engine/test_world_entity_initialization.py::test_every_authored_world_starts_with_one_exact_cold_fact[battlefield.double_door_dark]
+FAILED tests/engine/test_world_entity_initialization.py::test_every_authored_world_starts_with_one_exact_cold_fact[battlefield.arcane_device_bright]
+FAILED tests/engine/test_world_entity_initialization.py::test_every_authored_world_starts_with_one_exact_cold_fact[battlefield.reveal_labyrinth_dark]
+FAILED tests/engine/test_world_entity_initialization.py::test_every_authored_world_starts_with_one_exact_cold_fact[battlefield.field_cache_bright]
+FAILED tests/engine/test_world_entity_initialization.py::test_every_authored_world_starts_with_one_exact_cold_fact[battlefield.multi_object_dark]
+FAILED tests/engine/test_world_entity_initialization.py::test_every_authored_world_starts_with_one_exact_cold_fact[battlefield.open_floor_dark]
+FAILED tests/engine/test_world_entity_initialization.py::test_every_authored_world_starts_with_one_exact_cold_fact[battlefield.visual_vertical_seam]
+FAILED tests/player/test_object_look_static.py::test_a_door_keeps_its_look_through_open_close_damage_and_destruction[clear]
+FAILED tests/player/test_object_look_static.py::test_a_door_keeps_its_look_through_open_close_damage_and_destruction[jammed]
+FAILED tests/player/test_triskelion_content_publication.py::test_extra_assembly_push_reaches_worker_spool_and_cold_replay
+FAILED tests/progression/test_divine_intervention.py::test_generosity_creates_permanent_native_chest_with_exact_seven_potions
+25 failed, 7938 passed, 21 xfailed, 1 warning in 2299.62s (0:38:19)

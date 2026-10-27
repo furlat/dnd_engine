@@ -6,7 +6,8 @@ results are recorded in the plan. The [source reconciliation](TRISKELION_BACKEND
 lists all 586 audit rows, their construction paths, selectors, evidence and remaining
 client/source work. Its rows are source parts and frames, not 586 gameplay entities.
 
-Client adoption can proceed for the supported content and schema 21 selectors.
+The current additional push uses schema23 below. This opening qualification
+record describes the preceding schema21 delivery.
 Focused native/worker/replay/reconnect checks pass; both SDKs decode the 21 actual
 worker packets. SDK suites pass 114 Python and 86 TypeScript checks. The full
 default run finished with 7,886 passed, three failures and 21 expected failures.
@@ -15,11 +16,149 @@ the mounting/factory fixes also passed their broader 59-check batch. No known
 failure remains. The plan records the original failures and verification without
 claiming an uninterrupted green full run. Bridges remain unsupported below.
 
-## Additional asset follow-up: P0–P3
+## Additional implementation push: P4–P7
+
+The supported implementation is committed as `6735f041e5`. P8 qualification is
+complete: final content 80 checks, world/log 34 checks, SDK 114 Python / 86 TypeScript,
+and both decoders accepting 148 packets from 11 worker journals. The default run
+had 7,938 passes and 25 failures; all named failures have passing focused corrections.
+It was not rerun in full. Inactive costs show no observed regression; active chain
+and warmed glass cleanup remain stable. See the [cost evidence](measurements/triskelion-extra-2026-10-27/p8/COST_RESULTS.md).
+Use **protocol 1/player schema 23**, regenerated in both SDKs. This
+supersedes schema22 for the current checkout. No Godot or artwork files changed.
+
+Portable props are **inventory-only while carried**. Their item identity, stock
+and appearance facts support inventory display and world placement after a drop;
+they do not request hand attachments, holding poses or carried-prop rendering.
+The human explicitly excludes that graphical work. Existing weapon rendering is
+outside this request. Wall-chain condition attachments below are separate.
+
+### Chains and VFX
+
+`place_wall_chains(wall_uuid, profile="human" | "golem")` in
+`dnd/content/items/chain_builders.py` mounts on the exact painted-redwood F8 face
+and its neighboring floor. Human cuffs admit Small/Medium; golem cuffs admit
+Large. Those are authored gameplay sizes, not certification of arbitrary rigs.
+Bind with chains costs one action and contests Athletics against the target's
+better Athletics/Acrobatics; ties fail. Incapacitated targets have no opposition.
+Release chains costs a helper one action. The prisoner gets Force chains/Slip
+chains, DC15, through the existing physical-restraint actions. Movement away,
+fixture loss and terminal target retirement release this exact owned restraint;
+other independent restraints survive. It is Restrained, not Paralyzed.
+
+The bound condition publishes `ConditionState.fixture_uuid` only when the fixture
+is visually observed. Replace state on update: omitted UUID clears the rendered
+attachment even if the controlled prisoner remains known. The fixture uses
+`human_matching_idle` / `human_bound_reference`, or the corresponding `golem_`
+keys. Use the producer's matching idle and attachment references, not the old
+unmatched chain art. Cuff routing and deformation on actual creature rigs remain
+client/VFX work; no procedural chain solver is implied.
+
+### Openings and wardrobe
+
+- `place_window("environment.window.triskelion_98", position, direction)`:
+  real frame plus glass sash, inward80° source sweep, ordinary Open/Close.
+  Closed glass blocks movement/propagation and permits sight. Open/broken insert
+  admits the native Small aperture. Do not render the obsolete outward sweep.
+- Window101/103 use the corresponding `place_window` families with active
+  retained muntins/lead. Then call `place_window_shards(assembly)` to author the
+  independent floor deposit. 101 reuses the glass293 floor-only source (plain transparent Window101 glass): six actual
+  receivers, two difficult cells. 103 uses its own one-receiver ground selection;
+  attached fragments remain on the insert. No injury trigger. Floor admission
+  failure preserves the already accepted window; retirement preserves shards.
+- `place_door95` authors the retained chewed leaf with HP10 and a Tiny-only crawl
+  connector at double terrain cost, plus hand/light-weapon reach. Normal opening
+  clears the leaf. The jagged source ceilingH.144–.443 is approximated by the
+  native Tiny size gate, not an exact per-body clearance calculation.
+- `place_wardrobe_passage` adds the searchable wardrobe, concealed back and
+  interior hook. Open Chest admits the hook; discovery and Toggle Lever open the
+  back. Both front and back must be open to clear the body passage. Occupancy
+  rejects closure; destroying the body clears its components. The back retains
+  a Small aperture and normal walking cannot bypass it. Source .542-cell width,
+  1.132H opening and .126/.131H floor/sill remain in artwork; native supports are
+  three coplanar cells with a sub-step threshold approximation. Larger actors
+  may enter the cleared body cell, but cannot traverse the Small back aperture.
+  Front `is_open` and `wardrobe116.back_closed/back_open` select independent
+  components, including front-closed/back-open. The fixed/front_pair/back_hook
+  derivative now supplies that composition; the old combined-state art limit
+  is cleared. The earlier white-mermaid cabinet remains supported.
+
+Aperture connector `frame_uuid` is recorded and subjectively disclosed. The
+wardrobe route, including its removal UUID, is not published just because its
+floor cells are visible. Ordinary action discovery uses the same frame contacts.
+
+### Client delta added during qualification
+
+`place_door91` now admits one independent fixed masonry owner,
+`triskelion.door91.frame`, with both ordinary leaves. It uses the source's four
+local cells(0,−1),(0,0),(0,1),(0,2): solid H2 outer piers and clear central opening.
+Render frame_-1/0/1/2 from that owner's anchor/orientation, independently of leaf
+state; add no extra boundary-half-cell offset to the source module registration.
+The recipe validates all frame and leaf receiver floors at one height and clear
+outer piers, including changes during admission. Opening, destruction or retirement
+of either leaf preserves the masonry. Leaves retain existing swing behavior;
+the recipe still returns its two leaf objects and publishes the fixed owner as
+an ordinary world object. No generic assembly graph was added.
+
+The white-mermaid cabinet now derives `white_mermaid_secret_open` only for an
+intact open back, and `white_mermaid_secret_removed` for destroyed/absent back.
+The wardrobe analog is `wardrobe116.back_removed`. These are ordinary current
+body appearances, including after direct back retirement; fresh observation,
+reconnect and replay need no local transition history or private UUID association.
+Concealed controls retain ordinary disclosure. Independent component artwork is
+producer/client work; do not draw the intact swung back for the removed key.
+
+### Water and finite architecture
+
+`river_surface` authors one swimming surface (walking0/swimming1), key
+`triskelion.river310.surface`; source flow is −X at quarter0. There is no second
+playable bed, diving/current force or ten-foot depth simulation. `place_river_arch`
+uses solid piers and two real water receivers; its baked −.36328125X source offset
+must not be applied twice. `dry_trench` authors eight 4×2 lower dry supports,
+default depth2, key `triskelion.trench312.dry_lower_bed`; depth is an author choice.
+
+`place_timber_stairs` needs two H0 lower landings and two H2 upper landings around
+its unchanged 2×3 flight. At orientation EAST, lower endpoints are anchor+(0/1,3)
+and upper endpoints anchor+(0/1,−1). It creates two native vertical-stair routes
+costing25ft for the full flight; no intermediate stops/triggers. Source draw
+origin is min anchor+(.5,−2.5,0), with twelve fractional risers; do not add H2 a
+second time. Retiring the owner normally removes both connectors. A pre-existing
+connector-removal veto can retain a stale record; the owner gate prevents its
+use. Cancellation-safe connector retirement remains a shared lifecycle limitation.
+
+`place_waterfall_ribbon` requires a lower receiver and adjacent lip three height
+steps above it. Select `triskelion.waterfall 311.ribbon` from the placement top,
+matching sourceH−3→0. It creates neither support nor blocking volume. This is the
+15-foot ribbon, not the book's full forty-foot drop or falling damage.
+
+`place_wall_pump(wall_uuid, dripping=True)` mounts the broken dry-resource pump;
+visual dripping does not make it a working water supply. Source outward normal
+is+Y; the mounting recipe supplies its orientation. The independently authored
+`triskelion.water313.pump_puddle` floor dressing is1×1 on the exact receiving
+floor; use `floor_dressing_surfaces` before item placement and preserve the floor's
+physical data when writing it. Source impact is local(0,+.275,H0). Bathtub keys
+`dry/dripping` and `huge_dry/huge_dripping` select airborne and parent-local basin
+water. The basin receiver is curved at sourceH.1151, never floor dressing. These
+appearances add no Wet, continuous flow or fill clock.
+
+### Finite limits retained
+
+`platform_deck` supplies sixteen real H2 deck cells with deck_cell_a/b selection
+and clear deck-level optics. It does not implement undercroft, hatch or side
+supports. Door92 still needs one rigid leaf owning two edges. Window99 needs
+height-aware high-sill contact. Skylight109's carrier bodies fail the deck-height
+optical proof. Hatch115 lacks an open source and a valid same-XY lower destination.
+Floorboard175 can place a chest below zero, but still needs a real board-owned
+cover/reveal/contact and floor-support transition; the unguarded chest proof is
+not a completed cache. Both bridge bank/optics holds remain. The 46-row ledger
+records these independently of supported content and source delivery.
+
+## Earlier additional checkpoint: P0–P3
 
 The [46-row additional plan](plans/TRISKELION_EXTRA_ASSETS_BACKEND_PLAN_2026-10-27.md)
 and [coverage ledger](TRISKELION_EXTRA_ASSETS_BACKEND_COVERAGE_2026-10-27.csv) now
-qualify P0–P3. P4–P8 remain in progress; this is not completion of all 46 rows.
+qualified P0–P3 at that earlier checkpoint. The P4–P7 section above supersedes
+its implementation status; this historical record does not certify all46 rows.
 Use **protocol 1/player schema 22** for this checkpoint. Schema21 below describes
 the preceding delivery. No Godot files or artwork were changed.
 
@@ -30,8 +169,9 @@ New portable forms are `environment.container.glass_canister_grain_alcohol`,
 The optional cotton moonstone is real concealed stock and does not keep the
 canister visually full after cotton is taken. Destroyed integrity selects the
 supplied empty remnant; refused spill remains accessible logical stock, not
-visually embedded glass contents. Source elapsed opening/destruction animation
-remains unqualified. No chemistry, poison or healing action is implied.
+visually embedded glass contents. The latest producer admission supplies empty break13samples/1000ms and
+empty/filled lids7samples/500ms. Client elapsed-motion integration remains
+separate from the backend endpoint behavior; no filling/spilling animation is supplied. No chemistry, poison or healing action is implied.
 
 Consumer changes using existing packet fields:
 
@@ -67,7 +207,7 @@ corrected nested-resource fixture's passing rerun,86 TypeScript SDK checks, and
 pass reconnect and cold replay. Performance and the final integrated suite are
 P8 gates; none of the earlier memory-work timing gaps is waived here.
 
-## Contract adoption
+## Preceding delivery: schema 21 adoption
 
 Use **protocol 1, player schema 21**, with the generated schema and identity in
 `sdk/protocol/`. Python and TypeScript contracts are regenerated. A client pinned

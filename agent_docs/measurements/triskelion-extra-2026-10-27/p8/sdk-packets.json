@@ -1,0 +1,21 @@
+{
+  "revision": "6735f041e5",
+  "journals": 11,
+  "packets": 148,
+  "python": "passed",
+  "typescript": "passed",
+  "source": "Final real-worker deliveries; tests also assert reconnect and cold objective replay",
+  "local_journals": [
+    "/tmp/dnd-push-final-qualified/test_appearance_pair_glass_and0/delivered.json",
+    "/tmp/dnd-push-final-qualified/test_cabinet_discovery_and_cre0/delivered.json",
+    "/tmp/dnd-push-final-qualified/test_carried_canister_contents0/delivered.json",
+    "/tmp/dnd-push-final-qualified/test_chain_commands_attachment0/delivered.json",
+    "/tmp/dnd-push-final-qualified/test_extra_assembly_push_reach0/delivered.json",
+    "/tmp/dnd-push-final-qualified/test_extra_furniture_bar_and_f0/delivered.json",
+    "/tmp/dnd-push-final-qualified/test_extra_static_looks_reach_0/delivered.json",
+    "/tmp/dnd-push-final-qualified/test_glass_edge_observation_ke0/delivered.json",
+    "/tmp/dnd-push-final-qualified/test_glass_terrain_publication0/delivered.json",
+    "/tmp/dnd-push-final-qualified/test_glass_terrain_publication1/delivered.json",
+    "/tmp/dnd-push-final-qualified/test_open_outer_container_disc0/delivered.json"
+  ]
+}

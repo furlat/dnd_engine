@@ -1,6 +1,6 @@
 # Triskelion additional content, ground conditions and functional chains
 
-Status: implementation authorized by the human on 27 October; P0–P3 qualified; P4 underway.
+Status: supported P0–P7 implementation committed; P8 qualification complete with named full-suite failures fixed and verified in focused batches. Coverage: 35 implemented, 4 partial, 7 unsupported.
 Baseline: `2ec064c4cf`, branch `codex/memory-and-game-log`, player schema 21.
 This follows the completed [ready-assets backend plan](TRISKELION_READY_ASSETS_BACKEND_PLAN_2026-10-27.md).
 
@@ -11,6 +11,29 @@ source holds, and qualifies the initial chain references. Implementation follows
 the phases below; no message has been sent to another chat by this agent.
 
 ## 1. Goal and human direction
+
+27 October execution steering: the human requested an implementation push across
+remaining P4–P7, followed by combined qualification. Do not stop to run a separate
+suite for every asset. Only the plan's bounded feasibility proofs interrupt
+implementation; tests, SDK decoding, timing and integration checks are batched
+when the supported content is implemented. This supersedes per-slice test cadence,
+not the scope or correctness requirements.
+
+Human clarification during this push: portable props are inventory content.
+Pickup/drop/stock semantics do not authorize hand attachments, holding poses or
+carried-prop rendering. No such graphical work is requested or implemented.
+Keep this explicit in the client/producer handoff. Functional wall chains remain
+the separately authorized condition-owned fixture/VFX feature.
+
+The human also explicitly added the client's two 27 October delta requests:
+Door91's fixed complementary masonry must have a real independent placed owner,
+admitted with the ordinary leaves and validated against its outer pier floors;
+and the cabinet must publish a distinct destroyed/absent-back appearance instead
+of reusing the intact-open sprite. Preserve concealed controls and normal swing
+behavior. Use existing finite assembly and derived-appearance mechanisms, not a
+new assembly graph or protocol. Anti-OOP/plan-adherence reviewers confirm this
+bounded design; add grouped native and worker/replay checks after the current
+full-suite run. These are two additional repairs, not new46-row requirements.
 
 Add as much of the remaining reviewed artwork as the backend can support through
 real content, conditions and finite assemblies. Deliver small supported groups
@@ -55,7 +78,9 @@ removed. Earlier memory-work performance gates remain separate.
   inventories cover 41 of these 46 requirements; water-related198/310/311/313/314
   retain their existing sources and backend work. Additional bridge render cuts
   preserve the original physical owners and unresolved backend limitation.
-  Door93–96 motion is an exported candidate; Window98 motion remains a prototype.
+  Latest motion admissions supersede earlier prototype holds for Window98,
+  canister lids/break, wardrobe operation and matching chain idles; native
+  mechanics and client elapsed-motion integration remain separate gates.
 
 ### Book evidence that changes the content design
 
@@ -239,7 +264,7 @@ parent/owner indexes. Initial materialization seeds descendants; routine changes
 write only affected owners/items. Disclosure follows accessible open/unconcealed
 ancestors from sight or control, and closed/hidden contents remain private.
 Reference memory stores last-disclosed contents separately from floor placement.
-Held ItemRecord looks can be replaced when the fill changes, using the existing
+Inventory ItemRecord looks can be replaced when the fill changes, using the existing
 wire fields. **Player schema 22** marks these consumer semantics; both SDK exports
 and the [backend handoff](../TRISKELION_BACKEND_HANDOFF_2026-10-27.md) are updated.
 
@@ -247,7 +272,7 @@ Qualification: **142 surrounding checks pass in 14.95s**, and the final combined
 native/publication/Python-SDK batch has 135 passes in 43.56s plus one test-fixture
 construction failure. That fixture was corrected and its complete nested-resource/
 retirement cold-replay test passes in 1.87s. Earlier refill evidence exposed and
-fixed the held-look sent-once assumption. **86 TypeScript SDK checks pass**; both
+fixed the inventory-look sent-once assumption. **86 TypeScript SDK checks pass**; both
 SDKs decode all 112 actual packets from nine distinct worker journals. The worker
 fixtures also prove private contents, spool reconnect and disk-only replay.
 Reviewers cleared the bounded content, publication and lifetime corrections.
@@ -255,6 +280,175 @@ P8 retains inactive-content and active-region cost measurement and the integrate
 default-suite gate. The garbage body adds no concealment benefit to an actor;
 ordinary Hide still needs its normal admissible surroundings, and the R20
 centipede/cover composition is not authored here.
+
+### Account-switch checkpoint — 27 October 2026
+
+The human requested a stop and remaining-work summary for an account switch.
+P0–P3 are committed; HEAD is `8df1991401` on `codex/memory-and-game-log`.
+P4 is implemented in the working tree but **not committed or fully qualified**.
+Resume this checkout; do not reset or recreate the completed phases.
+
+P4 adds `dnd/items/wall_chains.py`, `dnd/content/items/chain_builders.py`,
+content catalog/factory entries, exact F8 painted-redwood mounting, one fixture's
+linked bound condition, Bind/Release/Force/Slip actions and optional published
+`ConditionState.fixture_uuid`. Human hardware admits Small/Medium; golem hardware
+admits Large as authored gameplay (the clay source does not prove production fit).
+A cold reverse index routes visibility updates only for affected fixtures;
+condition state owns the relationship. An unseen fixture reference is cleared,
+and reacquisition restores it without changing the native condition. Canceled
+binding cleans up its own already-admitted Restrained child. Helper Release does
+not reapply the initial cuff-size gate after the prisoner grows.
+
+Seven native chain checks pass (`/tmp/dnd-p4-native-final.txt`). The real worker
+Bind/Release/Escape, blind controlled-prisoner anchor loss/reacquisition, spool
+reconnect and cold replay case passes (`/tmp/dnd-p4-targeted.txt`; its earlier
+native callback failure is corrected in the seven-check rerun). The preceding
+13-check native/existing publication batch passed (`/tmp/dnd-p4-initial.txt`).
+Protocol exports and both generated SDKs now carry schema 23; all 86 TypeScript
+SDK checks pass (`/tmp/dnd-p4-ts-tests.txt`). The broader native/publication/schema/audience/Python-SDK batch completed during
+the stop checkpoint: **184 passed in 78.65s** (`/tmp/dnd-p4-regression.txt`),
+with journals at `/tmp/dnd-p4-qualified-journals`. Direct decoding of these
+new worker journals through both SDKs is still needed. Source diff whitespace
+check passes. Final P4 ledger/VFX handoff and commit remain. The anti-OOP review returned two
+specific fixes at the stop: (1) if target.add_condition raises before bound.applied,
+clear that exact reserved fixture link without unlinking an already-committed
+application; (2) avoid emitting a whole body twice when prisoner and fixture first
+enter sight at the same occurrence (normal entry plus attachment refresh). These
+are not yet fixed or retested. The tracker found no further source blocker; its
+older matching-idle hold statement is superseded by the source intake below.
+
+New producer `MOTION_DELIVERY.json` / `MOTION_ADMISSIONS.json` supersede older
+source holds in this document: matching human/golem idle chain banks are admitted;
+Window98 now has reviewed **inward 80-degree** operating motion; wardrobe116 has
+corrected operating geometry and unoccluded independent fixed/front-pair/back-hook
+banks, including the formerly missing front-closed/back-open combination.
+Reconcile the older phase/producer-handoff wording when resuming. Geometry and
+native access still require P5 proofs. The producer's untracked completion note
+is source intake; do not confuse it with backend completion.
+
+Remaining phases: P5 windows98/99/101/103, Door95 and wardrobe passage; P6 water,
+river arch, finite trench/stair/backdrop recipes; P7 bounded Door92/skylight/
+platform/hatch/floorboard proofs (42/43 bridges retain their recorded failure);
+P8 focused logging-enabled cost qualification, integrated suite, all 46 ledger
+statuses, SDK/consumer handoff and reviewable commits. Existing baseline logs
+under `agent_docs/measurements/triskelion-extra-2026-10-27/baseline-logs/` are local
+diagnostics and must not be included in commits. No client/artwork files changed.
+
+### Combined implementation push — P4–P7 (before final P8 fixes)
+
+At the human's request, the remaining supported code was implemented before
+running one combined behavior batch. New sources: chain fixtures/bound conditions,
+damaged openings, finite terrain; existing owners compose windows98/101/103,
+wardrobe116, river arch, mounted pumps, waterfall ribbon and two-lane stairs.
+There is no new general spatial solver, room, roster or artwork. The ledger now
+has 35 implemented, 4 partial and 7 unsupported requirements; implementation status
+is separate from final P8 qualification and client/source adoption.
+
+The reviewer caught a shared cabinet bug in the first batch: clearing all height
+bands removed the frame's hand contact and closure footprint. Keeping the original
+lower-band removal fixes cabinet and wardrobe access. The next combined batch
+completed90 passes, with two errors confined to newly written proof fixtures
+(a caller omitted actor-aware walking, and a test item omitted its required ID).
+Those are corrected for the default integrated run. This is not a claim that the
+first batch passed. Existing chain/native/worker/reconnect/cold-replay checks are
+included in the90.
+
+Review fixes also revalidate connector identities after admission callbacks and
+preserve a committed window on publication failure. `place_window_shards` is an
+explicit independent authoring operation: rejected floor admission cannot undo an
+accepted window. Window101 uses the P2 source; Window103 has its own finite source.
+Both survive later window retirement. Concealed wardrobe routes required an
+actual typed frame relationship in recorded connector facts. Schema23 therefore
+adds optional `WorldConnectorState.frame_uuid` alongside condition `fixture_uuid`.
+Publication requires observed frame and endpoint cells, including reacquisition;
+changes/removals cannot leak a never-disclosed route UUID. Native traversal already
+requires the frame's subjective contact. No hidden live lookup or parsing of IDs.
+Both SDKs were regenerated. TypeScript86 tests pass and both SDKs decode145 actual
+packets from 11 worker journals. The final secrecy regression and fresh full suite
+are running; these earlier packet totals do not certify an unrun case.
+
+Source corrections: Window98 swings inward80°, not outward. Wardrobe's corrected
+independent fixed/front_pair/back_hook delivery covers front-closed/back-open.
+Human and golem matching-idle chain references are delivered; arbitrary creature
+rig fit remains VFX work. Stairs retain2×3 extent and fractional risers, with two
+25ft whole-flight lanes and real H0/H2 supports. Their draw origin is separately
+recorded in the handoff. The waterfall is15ft source ribbon only. Trench defaults
+to authored depth2 with one reusable dry-bed selection. Platform qualifies its
+sixteen H2 deck tiles only; no lower undercroft/support/hatch claim.
+
+P7 stopping evidence is recorded per row: Door92's two-cell rigid leaf conflicts
+with single-Tile boundary ownership; high Window99 contact lacks a high-sill rule;
+skylight carriers still block H2 optics; hatch lacks open art and a valid same-XY
+lower destination. Negative floorboard chest placement works, but unguarded floor
+contact exposes it: actual board-owned cover/access/support behavior remains
+unimplemented. The bridges retain their existing optical failure. No failed proof
+was replaced by a cosmetic gameplay claim. Shared connector-removal veto can
+retain a stale unusable record after owner retirement; ordinary stair cleanup is
+covered, cancellation-safe cleanup is not claimed.
+
+Read-only anti-OOP, antislop/source and plan-adherence agents reviewed the push.
+Their actionable source findings were fixed. They ran no tests. Remaining P8:
+complete default suite and focused fixes, logging-enabled inactive/active cost
+qualification without overlapping tests, final ledger/evidence update and commits.
+
+### P8 qualification checkpoint — implementation `6735f041e5`
+
+The supported P4–P7 batch and the two requested client deltas are committed.
+Portable props remain inventory-only: no hand attachments, carrying poses or new
+holding system. The implementation uses existing pickup/drop and inventory.
+
+The default suite completed with **7,938 passed, 25 failed and 21 expected
+failures** (2,299.62s), not an uninterrupted green run. Twenty failures were the
+same outdated connector-field assertion, one was the authored-factory census,
+two were ordinary-door contact presentation (clear/jammed), one was the Divine
+Intervention chest's content owner, and one was the new wardrobe connector
+publication case. See the retained output for the exact names. The first correction batch had 137 passes and 2
+failures: direct cabinet-back retirement and the wardrobe route. Those exposed
+real missing behavior and were fixed, not dismissed as expectations.
+
+Direct composers now preserve frozen native connector values in capture and the
+objective log, and fold completed additions/changes/removals into the world.
+Concealed aperture frames still gate player disclosure. The pure projection has
+no runtime-owner lookup, and old stripped connector records remain ignored.
+Cabinet back retirement now reaches the body through the existing committed
+placement callback. Retiring the whole body suppresses reindexing while its
+already-admitted component retirement commits. This replaces an incorrect
+COMPLETION listener: that event phase deliberately does not dispatch handlers.
+
+Final grouped content qualification: **80 passed in 35.85s**, covering cabinet,
+Door91, openings/terrain, static architecture, ordinary-door looks and real worker
+publication/reconnect/cold replay. The preceding connector/world-authoring batch
+had 86 passes and 2 whole-cabinet retirement failures; those are fixed and covered
+in the final 80. **34 world-fold/log/archive/encoding checks passed in 25.53s**.
+Both SDK suites pass (Python 114, TypeScript 86), and both decode all **148 packets
+from 11 final worker journals**. The final worker tests also exercise concealed
+route updates, chain attachment loss/reacquisition and both requested client deltas.
+All previously reported default-suite failures now have passing focused checks;
+the full default suite was not repeated after those fixes.
+
+Evidence is retained under
+[`measurements/triskelion-extra-2026-10-27/p8`](../measurements/triskelion-extra-2026-10-27/p8).
+The default suite's repeated Git metadata timeout is environmental; selected
+reruns supplied a truthful DND_BUILD_REVISION label. That avoids metadata waits,
+not engine work. Cost qualification uses the original unchanged inactive fixture
+and a separate logging-enabled chain/glass probe, with no tests run alongside.
+Cost results are complete: all 18 inactive request CPU medians and all 3 whole-
+fixture CPU medians are below the recorded baseline. No inactive regression was
+observed. Chain Bind/Release medians are 26.448/24.596ms CPU including publication
+and logging; ten measured released phases have stable ownership. Glass Move is
+13.123 ms versus 12.946 ms after removal, with overlapping sample ranges. The complete
+glass/movement cycle is stable after warming native tile-cost promotion. The first
+unwarmed count assertion failed and its diagnostics are retained. No gameplay
+change was needed. All 10 cost logs have a complete final record. See the
+[P8 cost report](../measurements/triskelion-extra-2026-10-27/p8/COST_RESULTS.md).
+
+The requested implementation push landed as one reviewed code/SDK/test checkpoint,
+with qualification records following separately; it did not use the originally
+planned per-phase commit subdivision. Source reviews and the combined behavior
+checks above cover the resulting patch. No client/artwork files changed. Remaining
+work is the explicitly partial/unsupported content listed in the ledger and client
+schema/artwork/VFX adoption, rather than unfinished supported backend recipes.
+The earlier memory-work performance gates remain separate and unwaived.
 
 ### P0 — Establish the working intake
 
@@ -361,7 +555,9 @@ and `contents_visible_to` expects a floor contact: fix those existing seams if
 needed before claiming portable containers work. Opening the outer cabinet must
 not recursively disclose unopened/hidden inner contents. Glass destruction can
 use the P2 recipe where authored. The settled remnant is supplied; elapsed opening
-and destruction motion remain unqualified, separately from backend behavior.
+and destruction motion were initially unqualified. The later producer admission
+now covers empty break13samples/1000ms and empty/filled lids7samples/500ms;
+client elapsed-motion integration remains separate from backend behavior.
 
 Dog accessories295 have a combined one-cell example and three paired-class
 selections. Provide the passive ensemble and ordinary pickup/loot units at the
@@ -430,7 +626,7 @@ Producer intake supplies fixture-local anchors and two straight-mounted referenc
 poses: six-link human with 0.064-cell cuffs and ten-link golem with 0.264-cell cuffs.
 Both are clay bodies normalized to H1.42, not proof of production actor scale,
 all-monster fit or clearance during actions. Original idle uses six links and
-0.05-cell cuffs; matching idle derivatives are still needed for the selected
+0.05-cell cuffs; the later matching-idle delivery now supplies the selected
 occupied designs. Never change cuffs/link count on Bind or Release. Corner idle
 does not qualify corner occupancy, and named redwood receivers do not certify all
 walls. Measured rest-curve arcs must not become gameplay reach limits. These are
@@ -449,7 +645,7 @@ existing aperture connector. Closed glass blocks movement/propagation and allows
 sight; opening clears only the sash. Current doors hardcode band occupancy, while
 window inserts share the frame's boundary without occupying its bands. Add a
 narrow authored door-insert placement option and exact parent support; no glass
-subclass or new Open action. Validate the actual outward swing receiver.
+subclass or new Open action. Validate the actual inward swing receiver (latest producer correction: 80° inward).
 
 Window101/103: author explicit initial retained-insert profiles. Missing panes
 clear their glass obstruction while retained bars still determine passage/contact;
@@ -491,9 +687,9 @@ rear sill H0.13128. Preserve those dimensions, back swing100° and front swings
 hold is cleared; native actor fit, sill traversal, front/back clearance and real
 route continuation remain to be proved. Source endpoints do not certify native
 traversal or elapsed opening/destruction motion.
-The three supplied combined states do not include front closed/back open. If
-independent closure reaches that state, qualify its independent component
-composition and obstruction; do not invent automatic back closure to avoid it.
+The original three combined states omitted front closed/back open. The later
+independent fixed/front_pair/back_hook delivery clears that source hold. Qualify
+its independent composition and native obstruction; do not auto-close the back.
 
 Acceptance: each opening's retained pieces, channels, size/height access and
 destruction agree with native movement and actions; hidden mechanism facts stay
@@ -537,7 +733,7 @@ admission to its exact finite endpoint shape. This provides atomic whole-flight
 traversal, with no stops or per-tread triggers. Do not rescale the art or disguise
 the connection as an unrelated passage solely to bypass validation.
 
-Waterfall311 is primarily a backdrop. Prove a finite visible edge/receiver can
+Waterfall 311 is primarily a backdrop. Prove a finite visible edge/receiver can
 select it through existing appearance/placement facts without creating support
 or blocking volume. If those facts cannot express a vertical backdrop honestly,
 retain that exact publication gap; do not invent a giant solid prop. The 40-foot

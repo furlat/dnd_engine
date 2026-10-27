@@ -1,0 +1,54 @@
+..........FF............................................................................
+=================================== FAILURES ===================================
+______________ test_retiring_body_cleans_exact_private_components ______________
+  + Exception Group Traceback (most recent call last):
+  |   File "/mnt/c/users/tommaso/documents/dev/dnd_engine/tests/engine/test_cabinet_passages.py", line 255, in test_retiring_body_cleans_exact_private_components
+  |     assert cabinet.body.retire()
+  |            ~~~~~~~~~~~~~~~~~~~^^
+  |   File "/mnt/c/users/tommaso/documents/dev/dnd_engine/dnd/blocks/base_item.py", line 1051, in retire
+  |     self.commit_retirement(prepared)
+  |     ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  |   File "/mnt/c/users/tommaso/documents/dev/dnd_engine/dnd/blocks/base_item.py", line 1005, in commit_retirement
+  |     raise BaseExceptionGroup("Item retirement publication failed after commitment", errors)
+  | ExceptionGroup: Item retirement publication failed after commitment (1 sub-exception)
+  +-+---------------- 1 ----------------
+    | Traceback (most recent call last):
+    |   File "/mnt/c/users/tommaso/documents/dev/dnd_engine/dnd/blocks/base_item.py", line 943, in commit_retirement
+    |     publication.floor = grid.commit_object_removals(prepared.floor_removals,
+    |                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+    |         clear_object_location=False, publish=publish,
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |         parent_event=parent_event.uuid if parent_event is not None else None)
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/mnt/c/users/tommaso/documents/dev/dnd_engine/dnd/core/gridmap.py", line 4357, in commit_object_removals
+    |     raise RuntimeError("admitted object removal changed before commit")
+    | RuntimeError: admitted object removal changed before commit
+    +------------------------------------
+_______ test_child_moved_after_retirement_admission_keeps_all_components _______
+  + Exception Group Traceback (most recent call last):
+  |   File "/mnt/c/users/tommaso/documents/dev/dnd_engine/tests/engine/test_cabinet_passages.py", line 273, in test_child_moved_after_retirement_admission_keeps_all_components
+  |     assert cabinet.body.retire()
+  |            ~~~~~~~~~~~~~~~~~~~^^
+  |   File "/mnt/c/users/tommaso/documents/dev/dnd_engine/dnd/blocks/base_item.py", line 1051, in retire
+  |     self.commit_retirement(prepared)
+  |     ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  |   File "/mnt/c/users/tommaso/documents/dev/dnd_engine/dnd/blocks/base_item.py", line 1005, in commit_retirement
+  |     raise BaseExceptionGroup("Item retirement publication failed after commitment", errors)
+  | ExceptionGroup: Item retirement publication failed after commitment (1 sub-exception)
+  +-+---------------- 1 ----------------
+    | Traceback (most recent call last):
+    |   File "/mnt/c/users/tommaso/documents/dev/dnd_engine/dnd/blocks/base_item.py", line 943, in commit_retirement
+    |     publication.floor = grid.commit_object_removals(prepared.floor_removals,
+    |                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+    |         clear_object_location=False, publish=publish,
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |         parent_event=parent_event.uuid if parent_event is not None else None)
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/mnt/c/users/tommaso/documents/dev/dnd_engine/dnd/core/gridmap.py", line 4357, in commit_object_removals
+    |     raise RuntimeError("admitted object removal changed before commit")
+    | RuntimeError: admitted object removal changed before commit
+    +------------------------------------
+=========================== short test summary info ============================
+FAILED tests/engine/test_cabinet_passages.py::test_retiring_body_cleans_exact_private_components
+FAILED tests/engine/test_cabinet_passages.py::test_child_moved_after_retirement_admission_keeps_all_components
+2 failed, 86 passed in 41.99s

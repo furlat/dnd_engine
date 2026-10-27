@@ -86,7 +86,17 @@ No code from the stopped Triskelion worktree is adopted.
 
 For the human-requested follow-up covering the producer's remaining 46 ready-asset
 requirements, see the [additional-content plan](agent_docs/plans/TRISKELION_EXTRA_ASSETS_BACKEND_PLAN_2026-10-27.md).
-The human authorized implementation on 27 October; P0–P3 are qualified; P4 is underway.
+The human authorized implementation on 27 October; P0–P3 are qualified.
+The requested implementation push adds P4 chains and the supported P5–P7
+openings/wardrobe/terrain/stairs, with bounded spatial holds recorded per row.
+The supported implementation is committed as `6735f041e5`. The default run had
+7,938 passes, 25 failures and 21 expected failures; all named failures have passing
+focused corrections. Final grouped content 80 and world/log 34 checks pass, as do
+both SDK suites and 148-packet decoding. Inactive costs show no observed regression;
+chain and warmed glass cycles have stable ownership. P8 evidence and the handoff
+record 35 implemented, 4 partial and 7 unsupported requirements. Portable props are
+inventory-only; no hand attachments or carrying system was added.
+Both SDKs are regenerated for schema23 (condition fixture and aperture frame).
 It uses the adventure as a baseline while permitting the
 human's requested gameplay extensions, including functional wall chains whose
 attachment is owned and published by their bound condition. Glass terrain,

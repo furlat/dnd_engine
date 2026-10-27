@@ -1,0 +1,80 @@
+..........................................................................F..................................................F.............
+=================================== FAILURES ===================================
+_____________ test_destruction_clears_native_passage[retire_back] ______________
+
+cabinet_world = (<dnd.game.Game object at 0x7c4924473bf0>, Entity(name='Cabinet explorer', description=None, uuid=UUID('32738add-90d8-...ity_names={}, values_dict_uuid_name={}, values_dict_name_uuid={}, blocks_dict_uuid_name={}, blocks_dict_name_uuid={})))
+part = 'retire_back'
+
+    @pytest.mark.parametrize("part", ("body", "back", "retire_back"))
+    def test_destruction_clears_native_passage(cabinet_world, part):
+        _, actor, cabinet = cabinet_world
+        body = cabinet.body if part == "body" else cabinet.back
+        if part == "retire_back":
+            assert cabinet.back.retire()
+        else:
+            body.destroy()
+            assert cabinet.back.integrity is ItemIntegrity.DESTROYED
+>       check_passage(actor, True)
+
+tests/engine/test_cabinet_passages.py:246: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+actor = Entity(name='Cabinet explorer', description=None, uuid=UUID('32738add-90d8-429f-8e06-6938ef597f2f'), source_entity_uui...573421e9-45af-4533-89f3-aa19dbc70738'), 'Spellcasting': UUID('5e9de600-1c95-427a-9ee7-96a273fe654d')}, is_stable=False)
+opened = True
+
+    def check_passage(actor, opened):
+        grid = get_map()
+>       assert grid.can_transition((2, 3), (3, 3), actor.uuid) is opened
+E       AssertionError: assert False is True
+E        +  where False = can_transition((2, 3), (3, 3), UUID('32738add-90d8-429f-8e06-6938ef597f2f'))
+E        +    where can_transition = <dnd.core.gridmap.GridMap object at 0x7c4925b78550>.can_transition
+E        +    and   UUID('32738add-90d8-429f-8e06-6938ef597f2f') = Entity(name='Cabinet explorer', description=None, uuid=UUID('32738add-90d8-429f-8e06-6938ef597f2f'), source_entity_uui...573421e9-45af-4533-89f3-aa19dbc70738'), 'Spellcasting': UUID('5e9de600-1c95-427a-9ee7-96a273fe654d')}, is_stable=False).uuid
+
+tests/engine/test_cabinet_passages.py:82: AssertionError
+________ test_extra_assembly_push_reaches_worker_spool_and_cold_replay _________
+
+seats = (Runtime(session=Session(game=<dnd.game.Game object at 0x7c492347b890>, encounter=Encounter(name='Triskelion content c...dvancing', 'reason': None, ...}, 'combat_log_appends': [], 'command_number': None, 'content_additions': [], ...}, ...])
+
+    def test_extra_assembly_push_reaches_worker_spool_and_cold_replay(seats):
+        runtime, external, _, _ = seats
+        actor = runtime.session.game.entities[runtime.publications['party'].boundary.input_actor_uuid]
+        start = EventQueue.event_cursor()
+        window = place_window('environment.window.triskelion_98', (13, 12), CardinalDirection.EAST)
+        wardrobe = place_wardrobe_passage((14, 14), discovery_dc=20)
+        river_surface((11, 14))
+        for x in (16, 17):
+            get_map().set_tile(x, 9, height=2)
+        stairs = place_timber_stairs((16, 10), authored_id='connector.publication.flight')
+        actor.move((13, 12))
+        settle(seats, start)
+        secret = next(row for row in get_map().get_all_connectors()
+            if row.aperture is not None and row.aperture.frame_uuid == wardrobe.back.uuid)
+        assert secret.uuid not in external['party'].connectors
+        # A hidden route's state changes must not disclose even a removal UUID.
+        start = EventQueue.event_cursor()
+        get_map().set_connector_enabled(secret.uuid, False)
+        get_map().set_connector_enabled(secret.uuid, True)
+        packet_start = len(seats[3])
+        settle(seats, start)
+        assert str(secret.uuid) not in json.dumps(seats[3][packet_start:])
+        chain_command(seats, actor, 'Open Door', 1)
+        assert external['party'].objects[window.insert.uuid].item.is_open
+        start = EventQueue.event_cursor()
+        actor.move((14, 13))
+        actor.update_entity_senses()
+        result = execute_use_action(actor, wardrobe.body.uuid, 'Open Chest')
+        assert result is not None and not result.canceled
+        discover(actor)
+        actor.action_economy.reset_all_costs()
+        result = execute_use_action(actor, wardrobe.hook.uuid, 'Toggle Lever')
+        assert result is not None and not result.canceled
+        settle(seats, start)
+>       assert external['party'].connectors[secret.uuid].frame_uuid == wardrobe.back.uuid
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: UUID('a9f2a307-bf0f-48b2-bc85-5e3e206233d0')
+
+tests/player/test_triskelion_content_publication.py:575: KeyError
+=========================== short test summary info ============================
+FAILED tests/engine/test_cabinet_passages.py::test_destruction_clears_native_passage[retire_back]
+FAILED tests/player/test_triskelion_content_publication.py::test_extra_assembly_push_reaches_worker_spool_and_cold_replay
+2 failed, 137 passed in 32.43s

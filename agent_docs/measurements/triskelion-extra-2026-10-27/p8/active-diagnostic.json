@@ -1,0 +1,1367 @@
+{
+  "status": "failed",
+  "revision": "6735f041e5-probe-diagnostics",
+  "operations": [
+    {
+      "operation_capture": {
+        "wall_ms": 0.34703400160651654,
+        "process_cpu_ms": 0.34600700000009255
+      },
+      "seat_publication": {
+        "wall_ms": 2.209528989624232,
+        "process_cpu_ms": 2.2028070000006394
+      },
+      "log_prepare_encode_enqueue_retire": {
+        "wall_ms": 1.4796879986533895,
+        "process_cpu_ms": 1.4838719999996641
+      },
+      "seat_encoding": {
+        "wall_ms": 0.15483800962101668,
+        "process_cpu_ms": 0.15341299999960256
+      },
+      "event_versions": 24,
+      "seat_bytes": {
+        "party": 6130,
+        "opponent": 5985
+      },
+      "kind": "Bind with chains",
+      "discovery_and_native": {
+        "wall_ms": 19.350315997144207,
+        "process_cpu_ms": 19.81101400000007
+      },
+      "total": {
+        "wall_ms": 23.5586240014527,
+        "process_cpu_ms": 24.012733000000175
+      },
+      "cycle": 3
+    },
+    {
+      "operation_capture": {
+        "wall_ms": 0.36236600135453045,
+        "process_cpu_ms": 0.36140799999984097
+      },
+      "seat_publication": {
+        "wall_ms": 2.315460005775094,
+        "process_cpu_ms": 2.3081100000004184
+      },
+      "log_prepare_encode_enqueue_retire": {
+        "wall_ms": 1.4126250025583431,
+        "process_cpu_ms": 1.4166749999997563
+      },
+      "seat_encoding": {
+        "wall_ms": 0.13184999988880008,
+        "process_cpu_ms": 0.13053300000009926
+      },
+      "event_versions": 21,
+      "seat_bytes": {
+        "party": 4868,
+        "opponent": 4625
+      },
+      "kind": "Release chains",
+      "discovery_and_native": {
+        "wall_ms": 20.8761669928208,
+        "process_cpu_ms": 21.74726199999988
+      },
+      "total": {
+        "wall_ms": 25.116037999396212,
+        "process_cpu_ms": 25.98035799999998
+      },
+      "cycle": 3
+    },
+    {
+      "operation_capture": {
+        "wall_ms": 0.34741598938126117,
+        "process_cpu_ms": 0.3463169999999849
+      },
+      "seat_publication": {
+        "wall_ms": 2.267255011247471,
+        "process_cpu_ms": 2.2608289999999087
+      },
+      "log_prepare_encode_enqueue_retire": {
+        "wall_ms": 1.532859998405911,
+        "process_cpu_ms": 1.5374130000003206
+      },
+      "seat_encoding": {
+        "wall_ms": 0.16404999769292772,
+        "process_cpu_ms": 0.16270400000006902
+      },
+      "event_versions": 24,
+      "seat_bytes": {
+        "party": 6130,
+        "opponent": 5985
+      },
+      "kind": "Bind with chains",
+      "discovery_and_native": {
+        "wall_ms": 20.233654999174178,
+        "process_cpu_ms": 20.733599999999797
+      },
+      "total": {
+        "wall_ms": 24.562905993661843,
+        "process_cpu_ms": 25.056952999999993
+      },
+      "cycle": 4
+    },
+    {
+      "operation_capture": {
+        "wall_ms": 0.35081700480077416,
+        "process_cpu_ms": 0.34971700000063777
+      },
+      "seat_publication": {
+        "wall_ms": 2.831535995937884,
+        "process_cpu_ms": 2.823205999999523
+      },
+      "log_prepare_encode_enqueue_retire": {
+        "wall_ms": 1.603666998562403,
+        "process_cpu_ms": 1.605299000000393
+      },
+      "seat_encoding": {
+        "wall_ms": 0.1480350038036704,
+        "process_cpu_ms": 0.14652299999973195
+      },
+      "event_versions": 21,
+      "seat_bytes": {
+        "party": 4868,
+        "opponent": 4625
+      },
+      "kind": "Release chains",
+      "discovery_and_native": {
+        "wall_ms": 20.52777800417971,
+        "process_cpu_ms": 21.40995400000012
+      },
+      "total": {
+        "wall_ms": 25.48042600392364,
+        "process_cpu_ms": 26.351639999999676
+      },
+      "cycle": 4
+    },
+    {
+      "operation_capture": {
+        "wall_ms": 0.33621699549257755,
+        "process_cpu_ms": 0.33521699999994325
+      },
+      "seat_publication": {
+        "wall_ms": 2.2933349973754957,
+        "process_cpu_ms": 2.2866289999994294
+      },
+      "log_prepare_encode_enqueue_retire": {
+        "wall_ms": 1.6040430054999888,
+        "process_cpu_ms": 1.6087950000001072
+      },
+      "seat_encoding": {
+        "wall_ms": 0.17794700397644192,
+        "process_cpu_ms": 0.17712400000036155
+      },
+      "event_versions": 24,
+      "seat_bytes": {
+        "party": 6130,
+        "opponent": 5985
+      },
+      "kind": "Bind with chains",
+      "discovery_and_native": {
+        "wall_ms": 20.03247798711527,
+        "process_cpu_ms": 20.692364000000296
+      },
+      "total": {
+        "wall_ms": 24.462723988108337,
+        "process_cpu_ms": 25.11631900000033
+      },
+      "cycle": 5
+    },
+    {
+      "operation_capture": {
+        "wall_ms": 0.39490700874011964,
+        "process_cpu_ms": 0.3946780000001482
+      },
+      "seat_publication": {
+        "wall_ms": 2.1383159910328686,
+        "process_cpu_ms": 2.1308060000002627
+      },
+      "log_prepare_encode_enqueue_retire": {
+        "wall_ms": 1.7259890009881929,
+        "process_cpu_ms": 1.7295069999994084
+      },
+      "seat_encoding": {
+        "wall_ms": 0.14010800805408508,
+        "process_cpu_ms": 0.13870300000018432
+      },
+      "event_versions": 21,
+      "seat_bytes": {
+        "party": 4868,
+        "opponent": 4625
+      },
+      "kind": "Release chains",
+      "discovery_and_native": {
+        "wall_ms": 20.092247999855317,
+        "process_cpu_ms": 20.67982000000068
+      },
+      "total": {
+        "wall_ms": 24.508565998985432,
+        "process_cpu_ms": 25.08914400000073
+      },
+      "cycle": 5
+    },
+    {
+      "operation_capture": {
+        "wall_ms": 0.41497600614093244,
+        "process_cpu_ms": 0.4146990000002404
+      },
+      "seat_publication": {
+        "wall_ms": 2.3996469972189516,
+        "process_cpu_ms": 2.3914209999995606
+      },
+      "log_prepare_encode_enqueue_retire": {
+        "wall_ms": 1.7570150084793568,
+        "process_cpu_ms": 1.7632490000005774
+      },
+      "seat_encoding": {
+        "wall_ms": 0.1711839868221432,
+        "process_cpu_ms": 0.1696639999995142
+      },
+      "event_versions": 24,
+      "seat_bytes": {
+        "party": 6130,
+        "opponent": 5985
+      },
+      "kind": "Bind with chains",
+      "discovery_and_native": {
+        "wall_ms": 19.88878300471697,
+        "process_cpu_ms": 20.294155000000202
+      },
+      "total": {
+        "wall_ms": 24.653681000927463,
+        "process_cpu_ms": 25.05327799999968
+      },
+      "cycle": 6
+    },
+    {
+      "operation_capture": {
+        "wall_ms": 0.33501299913041294,
+        "process_cpu_ms": 0.33399700000025234
+      },
+      "seat_publication": {
+        "wall_ms": 2.223075003712438,
+        "process_cpu_ms": 2.2167169999995906
+      },
+      "log_prepare_encode_enqueue_retire": {
+        "wall_ms": 1.7055299977073446,
+        "process_cpu_ms": 1.7092960000004709
+      },
+      "seat_encoding": {
+        "wall_ms": 0.13638500240631402,
+        "process_cpu_ms": 0.13488299999941944
+      },
+      "event_versions": 21,
+      "seat_bytes": {
+        "party": 4868,
+        "opponent": 4625
+      },
+      "kind": "Release chains",
+      "discovery_and_native": {
+        "wall_ms": 20.03950299695134,
+        "process_cpu_ms": 20.64899199999992
+      },
+      "total": {
+        "wall_ms": 24.45480800815858,
+        "process_cpu_ms": 25.057837000000305
+      },
+      "cycle": 6
+    },
+    {
+      "operation_capture": {
+        "wall_ms": 0.3676250053104013,
+        "process_cpu_ms": 0.3674179999997307
+      },
+      "seat_publication": {
+        "wall_ms": 2.1667020046152174,
+        "process_cpu_ms": 2.159495999999983
+      },
+      "log_prepare_encode_enqueue_retire": {
+        "wall_ms": 1.7493889899924397,
+        "process_cpu_ms": 1.752847000000557
+      },
+      "seat_encoding": {
+        "wall_ms": 0.15341299877036363,
+        "process_cpu_ms": 0.15193299999971543
+      },
+      "event_versions": 24,
+      "seat_bytes": {
+        "party": 6130,
+        "opponent": 5985
+      },
+      "kind": "Bind with chains",
+      "discovery_and_native": {
+        "wall_ms": 21.741568998550065,
+        "process_cpu_ms": 22.665570000000024
+      },
+      "total": {
+        "wall_ms": 26.195685990387574,
+        "process_cpu_ms": 27.112435000000268
+      },
+      "cycle": 7
+    },
+    {
+      "operation_capture": {
+        "wall_ms": 0.4293450037948787,
+        "process_cpu_ms": 0.42906899999994863
+      },
+      "seat_publication": {
+        "wall_ms": 2.0738150051329285,
+        "process_cpu_ms": 2.0665940000004213
+      },
+      "log_prepare_encode_enqueue_retire": {
+        "wall_ms": 1.6043539944803342,
+        "process_cpu_ms": 1.6097449999996627
+      },
+      "seat_encoding": {
+        "wall_ms": 0.17396399925928563,
+        "process_cpu_ms": 0.17322300000000013
+      },
+      "event_versions": 21,
+      "seat_bytes": {
+        "party": 4868,
+        "opponent": 4625
+      },
+      "kind": "Release chains",
+      "discovery_and_native": {
+        "wall_ms": 17.75865099625662,
+        "process_cpu_ms": 17.944778999999578
+      },
+      "total": {
+        "wall_ms": 22.060707997297868,
+        "process_cpu_ms": 22.24169099999962
+      },
+      "cycle": 7
+    },
+    {
+      "operation_capture": {
+        "wall_ms": 0.32437600020784885,
+        "process_cpu_ms": 0.3234470000004208
+      },
+      "seat_publication": {
+        "wall_ms": 2.169703002437018,
+        "process_cpu_ms": 2.163516999999615
+      },
+      "log_prepare_encode_enqueue_retire": {
+        "wall_ms": 1.6543249948881567,
+        "process_cpu_ms": 1.6607450000005741
+      },
+      "seat_encoding": {
+        "wall_ms": 0.15096500283107162,
+        "process_cpu_ms": 0.14945299999968853
+      },
+      "event_versions": 24,
+      "seat_bytes": {
+        "party": 6130,
+        "opponent": 5985
+      },
+      "kind": "Bind with chains",
+      "discovery_and_native": {
+        "wall_ms": 19.204723997972906,
+        "process_cpu_ms": 19.659222000000476
+      },
+      "total": {
+        "wall_ms": 23.519285008660518,
+        "process_cpu_ms": 23.97023400000009
+      },
+      "cycle": 8
+    },
+    {
+      "operation_capture": {
+        "wall_ms": 0.38587101153098047,
+        "process_cpu_ms": 0.38559800000026456
+      },
+      "seat_publication": {
+        "wall_ms": 2.1813549974467605,
+        "process_cpu_ms": 2.1738459999998128
+      },
+      "log_prepare_encode_enqueue_retire": {
+        "wall_ms": 1.6293899971060455,
+        "process_cpu_ms": 1.6327650000000915
+      },
+      "seat_encoding": {
+        "wall_ms": 0.14986700261943042,
+        "process_cpu_ms": 0.1492330000001374
+      },
+      "event_versions": 21,
+      "seat_bytes": {
+        "party": 4868,
+        "opponent": 4625
+      },
+      "kind": "Release chains",
+      "discovery_and_native": {
+        "wall_ms": 18.947046002722345,
+        "process_cpu_ms": 19.53376799999962
+      },
+      "total": {
+        "wall_ms": 23.311732002184726,
+        "process_cpu_ms": 23.890920999999565
+      },
+      "cycle": 8
+    },
+    {
+      "operation_capture": {
+        "wall_ms": 0.3921930037904531,
+        "process_cpu_ms": 0.3918089999999097
+      },
+      "seat_publication": {
+        "wall_ms": 2.2638850059593096,
+        "process_cpu_ms": 2.2566130000001294
+      },
+      "log_prepare_encode_enqueue_retire": {
+        "wall_ms": 1.9430120009928942,
+        "process_cpu_ms": 1.944610999999874
+      },
+      "seat_encoding": {
+        "wall_ms": 0.15679099305998534,
+        "process_cpu_ms": 0.15546400000054916
+      },
+      "event_versions": 24,
+      "seat_bytes": {
+        "party": 6130,
+        "opponent": 5985
+      },
+      "kind": "Bind with chains",
+      "discovery_and_native": {
+        "wall_ms": 21.299206986441277,
+        "process_cpu_ms": 21.655565000000543
+      },
+      "total": {
+        "wall_ms": 26.074022985994816,
+        "process_cpu_ms": 26.421181999999988
+      },
+      "cycle": 9
+    },
+    {
+      "operation_capture": {
+        "wall_ms": 0.3471569943940267,
+        "process_cpu_ms": 0.34628800000024995
+      },
+      "seat_publication": {
+        "wall_ms": 2.1831810008734465,
+        "process_cpu_ms": 2.1765760000000967
+      },
+      "log_prepare_encode_enqueue_retire": {
+        "wall_ms": 1.7861920059658587,
+        "process_cpu_ms": 1.7887789999999626
+      },
+      "seat_encoding": {
+        "wall_ms": 0.13369099178817123,
+        "process_cpu_ms": 0.132491999999651
+      },
+      "event_versions": 21,
+      "seat_bytes": {
+        "party": 4868,
+        "opponent": 4625
+      },
+      "kind": "Release chains",
+      "discovery_and_native": {
+        "wall_ms": 18.664725008420646,
+        "process_cpu_ms": 19.060676999999693
+      },
+      "total": {
+        "wall_ms": 23.131333000492305,
+        "process_cpu_ms": 23.519523000000042
+      },
+      "cycle": 9
+    },
+    {
+      "operation_capture": {
+        "wall_ms": 0.34355500247329473,
+        "process_cpu_ms": 0.34251699999998664
+      },
+      "seat_publication": {
+        "wall_ms": 2.0852079906035215,
+        "process_cpu_ms": 2.0788400000002483
+      },
+      "log_prepare_encode_enqueue_retire": {
+        "wall_ms": 1.8984490016009659,
+        "process_cpu_ms": 1.9012900000001665
+      },
+      "seat_encoding": {
+        "wall_ms": 0.15782400441821665,
+        "process_cpu_ms": 0.15637299999937682
+      },
+      "event_versions": 24,
+      "seat_bytes": {
+        "party": 6130,
+        "opponent": 5985
+      },
+      "kind": "Bind with chains",
+      "discovery_and_native": {
+        "wall_ms": 20.078472007298842,
+        "process_cpu_ms": 20.772662999999802
+      },
+      "total": {
+        "wall_ms": 24.580277007771656,
+        "process_cpu_ms": 25.266924999999496
+      },
+      "cycle": 10
+    },
+    {
+      "operation_capture": {
+        "wall_ms": 0.3457319980952889,
+        "process_cpu_ms": 0.34495700000025664
+      },
+      "seat_publication": {
+        "wall_ms": 2.228728000773117,
+        "process_cpu_ms": 2.221828000000592
+      },
+      "log_prepare_encode_enqueue_retire": {
+        "wall_ms": 1.8294710025656968,
+        "process_cpu_ms": 1.8323489999998444
+      },
+      "seat_encoding": {
+        "wall_ms": 0.12789099127985537,
+        "process_cpu_ms": 0.12658200000004172
+      },
+      "event_versions": 21,
+      "seat_bytes": {
+        "party": 4868,
+        "opponent": 4625
+      },
+      "kind": "Release chains",
+      "discovery_and_native": {
+        "wall_ms": 20.833431990467943,
+        "process_cpu_ms": 21.817959999999914
+      },
+      "total": {
+        "wall_ms": 25.380305989529006,
+        "process_cpu_ms": 26.357426000000572
+      },
+      "cycle": 10
+    },
+    {
+      "operation_capture": {
+        "wall_ms": 0.357924000127241,
+        "process_cpu_ms": 0.3568669999998164
+      },
+      "seat_publication": {
+        "wall_ms": 2.1564490016316995,
+        "process_cpu_ms": 2.1500460000005717
+      },
+      "log_prepare_encode_enqueue_retire": {
+        "wall_ms": 1.992723991861567,
+        "process_cpu_ms": 1.9954829999999646
+      },
+      "seat_encoding": {
+        "wall_ms": 0.1558479998493567,
+        "process_cpu_ms": 0.1543630000000462
+      },
+      "event_versions": 24,
+      "seat_bytes": {
+        "party": 6130,
+        "opponent": 5985
+      },
+      "kind": "Bind with chains",
+      "discovery_and_native": {
+        "wall_ms": 20.712167999590747,
+        "process_cpu_ms": 21.324916000000194
+      },
+      "total": {
+        "wall_ms": 25.392975003342144,
+        "process_cpu_ms": 25.99763600000049
+      },
+      "cycle": 11
+    },
+    {
+      "operation_capture": {
+        "wall_ms": 0.3773220087168738,
+        "process_cpu_ms": 0.37692799999966553
+      },
+      "seat_publication": {
+        "wall_ms": 2.0496810029726475,
+        "process_cpu_ms": 2.0427640000004743
+      },
+      "log_prepare_encode_enqueue_retire": {
+        "wall_ms": 2.013404999161139,
+        "process_cpu_ms": 2.0161129999998195
+      },
+      "seat_encoding": {
+        "wall_ms": 0.12692798918578774,
+        "process_cpu_ms": 0.1257719999996354
+      },
+      "event_versions": 21,
+      "seat_bytes": {
+        "party": 4868,
+        "opponent": 4625
+      },
+      "kind": "Release chains",
+      "discovery_and_native": {
+        "wall_ms": 19.374825002159923,
+        "process_cpu_ms": 19.973968000000397
+      },
+      "total": {
+        "wall_ms": 23.957664001500234,
+        "process_cpu_ms": 24.549815000000308
+      },
+      "cycle": 11
+    },
+    {
+      "operation_capture": {
+        "wall_ms": 0.33580900344531983,
+        "process_cpu_ms": 0.33470699999949005
+      },
+      "seat_publication": {
+        "wall_ms": 2.2054080036468804,
+        "process_cpu_ms": 2.1988280000000415
+      },
+      "log_prepare_encode_enqueue_retire": {
+        "wall_ms": 1.9761159928748384,
+        "process_cpu_ms": 1.9765920000001103
+      },
+      "seat_encoding": {
+        "wall_ms": 0.15091100067365915,
+        "process_cpu_ms": 0.14946299999962775
+      },
+      "event_versions": 24,
+      "seat_bytes": {
+        "party": 6130,
+        "opponent": 5985
+      },
+      "kind": "Bind with chains",
+      "discovery_and_native": {
+        "wall_ms": 19.590187002904713,
+        "process_cpu_ms": 20.00419500000028
+      },
+      "total": {
+        "wall_ms": 24.2748469900107,
+        "process_cpu_ms": 24.679035000000127
+      },
+      "cycle": 12
+    },
+    {
+      "operation_capture": {
+        "wall_ms": 0.3912599931936711,
+        "process_cpu_ms": 0.39082799999956563
+      },
+      "seat_publication": {
+        "wall_ms": 1.9322350126458332,
+        "process_cpu_ms": 1.925631999999844
+      },
+      "log_prepare_encode_enqueue_retire": {
+        "wall_ms": 1.8129639938706532,
+        "process_cpu_ms": 1.8134090000003766
+      },
+      "seat_encoding": {
+        "wall_ms": 0.1558880030643195,
+        "process_cpu_ms": 0.15535399999944133
+      },
+      "event_versions": 21,
+      "seat_bytes": {
+        "party": 4868,
+        "opponent": 4625
+      },
+      "kind": "Release chains",
+      "discovery_and_native": {
+        "wall_ms": 19.980323006166145,
+        "process_cpu_ms": 20.449772000000088
+      },
+      "total": {
+        "wall_ms": 24.2893480026396,
+        "process_cpu_ms": 24.749794999999963
+      },
+      "cycle": 12
+    },
+    {
+      "kind": "glass_choices",
+      "discovery_and_response": {
+        "wall_ms": 20.322323995060287,
+        "process_cpu_ms": 20.68698400000013
+      },
+      "seat_encoding": {
+        "wall_ms": 1.4188839995767921,
+        "process_cpu_ms": 1.4129500000006345
+      },
+      "total": {
+        "wall_ms": 21.74120799463708,
+        "process_cpu_ms": 22.099934000000765
+      },
+      "response_bytes": 137536,
+      "discovery_generation": 1,
+      "between_requests_gc": {
+        "wall_ms": 1.3366310013225302,
+        "process_cpu_ms": 1.3320889999999252
+      }
+    },
+    {
+      "operation_capture": {
+        "wall_ms": 0.416606999351643,
+        "process_cpu_ms": 0.41575900000001553
+      },
+      "seat_publication": {
+        "wall_ms": 3.554862007149495,
+        "process_cpu_ms": 3.5430659999997616
+      },
+      "log_prepare_encode_enqueue_retire": {
+        "wall_ms": 2.4816349905449897,
+        "process_cpu_ms": 2.485219000000427
+      },
+      "seat_encoding": {
+        "wall_ms": 0.21268399723339826,
+        "process_cpu_ms": 0.21191399999942462
+      },
+      "event_versions": 25,
+      "seat_bytes": {
+        "party": 5590,
+        "opponent": 4863
+      },
+      "kind": "glass_move",
+      "construction": {
+        "wall_ms": 0.12992801202926785,
+        "process_cpu_ms": 0.12952199999993752
+      },
+      "native": {
+        "wall_ms": 7.066335994750261,
+        "process_cpu_ms": 7.0434409999995395
+      },
+      "total": {
+        "wall_ms": 13.880917002097704,
+        "process_cpu_ms": 13.845530999999411
+      },
+      "between_requests_gc": {
+        "wall_ms": 0.26016800256911665,
+        "process_cpu_ms": 0.2599749999996348
+      }
+    },
+    {
+      "operation_capture": {
+        "wall_ms": 0.5613969988189638,
+        "process_cpu_ms": 0.5601720000001364
+      },
+      "seat_publication": {
+        "wall_ms": 3.820889993221499,
+        "process_cpu_ms": 3.807940999999815
+      },
+      "log_prepare_encode_enqueue_retire": {
+        "wall_ms": 2.256836000015028,
+        "process_cpu_ms": 2.2577890000006207
+      },
+      "seat_encoding": {
+        "wall_ms": 0.17343800573144108,
+        "process_cpu_ms": 0.1719929999994818
+      },
+      "event_versions": 25,
+      "seat_bytes": {
+        "party": 5811,
+        "opponent": 4860
+      },
+      "kind": "glass_return",
+      "construction": {
+        "wall_ms": 0.11931100743822753,
+        "process_cpu_ms": 0.13188299999988828
+      },
+      "native": {
+        "wall_ms": 7.335097994655371,
+        "process_cpu_ms": 7.741475000000442
+      },
+      "total": {
+        "wall_ms": 14.281982003012672,
+        "process_cpu_ms": 14.685054000000086
+      },
+      "between_requests_gc": {
+        "wall_ms": 0.1902759977383539,
+        "process_cpu_ms": 0.18980400000057074
+      }
+    },
+    {
+      "kind": "glass_choices",
+      "discovery_and_response": {
+        "wall_ms": 20.917546993587166,
+        "process_cpu_ms": 21.30246499999977
+      },
+      "seat_encoding": {
+        "wall_ms": 1.2099330051569268,
+        "process_cpu_ms": 1.2049359999997122
+      },
+      "total": {
+        "wall_ms": 22.127479998744093,
+        "process_cpu_ms": 22.507400999999483
+      },
+      "response_bytes": 137536,
+      "discovery_generation": 2,
+      "between_requests_gc": {
+        "wall_ms": 0.6368769973050803,
+        "process_cpu_ms": 0.6349230000006756
+      }
+    },
+    {
+      "operation_capture": {
+        "wall_ms": 0.46162199578247964,
+        "process_cpu_ms": 0.4608299999997456
+      },
+      "seat_publication": {
+        "wall_ms": 3.6083279992453754,
+        "process_cpu_ms": 3.596387000000867
+      },
+      "log_prepare_encode_enqueue_retire": {
+        "wall_ms": 2.43056399631314,
+        "process_cpu_ms": 2.434402999999641
+      },
+      "seat_encoding": {
+        "wall_ms": 0.1733980025164783,
+        "process_cpu_ms": 0.17171399999948989
+      },
+      "event_versions": 25,
+      "seat_bytes": {
+        "party": 5548,
+        "opponent": 4863
+      },
+      "kind": "glass_move",
+      "construction": {
+        "wall_ms": 0.08081899431999773,
+        "process_cpu_ms": 0.08061200000053503
+      },
+      "native": {
+        "wall_ms": 6.160531003843062,
+        "process_cpu_ms": 6.140680999999759
+      },
+      "total": {
+        "wall_ms": 12.929500997415744,
+        "process_cpu_ms": 12.897407000000527
+      },
+      "between_requests_gc": {
+        "wall_ms": 0.2163559984182939,
+        "process_cpu_ms": 0.21670399999962342
+      }
+    },
+    {
+      "operation_capture": {
+        "wall_ms": 0.3645779943326488,
+        "process_cpu_ms": 0.36349800000046173
+      },
+      "seat_publication": {
+        "wall_ms": 3.610846004448831,
+        "process_cpu_ms": 3.5995069999996687
+      },
+      "log_prepare_encode_enqueue_retire": {
+        "wall_ms": 2.172936001443304,
+        "process_cpu_ms": 2.1734059999998223
+      },
+      "seat_encoding": {
+        "wall_ms": 0.1776120043359697,
+        "process_cpu_ms": 0.1767639999998849
+      },
+      "event_versions": 25,
+      "seat_bytes": {
+        "party": 5811,
+        "opponent": 4860
+      },
+      "kind": "glass_return",
+      "construction": {
+        "wall_ms": 0.09601099009159952,
+        "process_cpu_ms": 0.10653200000021457
+      },
+      "native": {
+        "wall_ms": 7.160606008255854,
+        "process_cpu_ms": 7.5171389999999505
+      },
+      "total": {
+        "wall_ms": 13.5989359987434,
+        "process_cpu_ms": 13.951736000000103
+      },
+      "between_requests_gc": {
+        "wall_ms": 0.17622699670027941,
+        "process_cpu_ms": 0.17575400000069408
+      }
+    },
+    {
+      "kind": "glass_choices",
+      "discovery_and_response": {
+        "wall_ms": 20.94477000355255,
+        "process_cpu_ms": 21.163614999999858
+      },
+      "seat_encoding": {
+        "wall_ms": 1.189934991998598,
+        "process_cpu_ms": 1.184485000000457
+      },
+      "total": {
+        "wall_ms": 22.134704995551147,
+        "process_cpu_ms": 22.348100000000315
+      },
+      "response_bytes": 137536,
+      "discovery_generation": 3,
+      "between_requests_gc": {
+        "wall_ms": 1.0787409992190078,
+        "process_cpu_ms": 1.0755629999996685
+      }
+    },
+    {
+      "operation_capture": {
+        "wall_ms": 0.4385530046420172,
+        "process_cpu_ms": 0.4371989999993886
+      },
+      "seat_publication": {
+        "wall_ms": 3.902668002410792,
+        "process_cpu_ms": 3.8903580000004823
+      },
+      "log_prepare_encode_enqueue_retire": {
+        "wall_ms": 2.80987199221272,
+        "process_cpu_ms": 2.8175309999998177
+      },
+      "seat_encoding": {
+        "wall_ms": 0.18674500461202115,
+        "process_cpu_ms": 0.1846140000001384
+      },
+      "event_versions": 25,
+      "seat_bytes": {
+        "party": 5548,
+        "opponent": 4863
+      },
+      "kind": "glass_move",
+      "construction": {
+        "wall_ms": 0.1278509880648926,
+        "process_cpu_ms": 0.12749299999992303
+      },
+      "native": {
+        "wall_ms": 7.56721300422214,
+        "process_cpu_ms": 7.542801999999682
+      },
+      "total": {
+        "wall_ms": 15.053793991683051,
+        "process_cpu_ms": 15.019066999999886
+      },
+      "between_requests_gc": {
+        "wall_ms": 0.22405201161745936,
+        "process_cpu_ms": 0.22342500000060994
+      }
+    },
+    {
+      "operation_capture": {
+        "wall_ms": 0.44878800690639764,
+        "process_cpu_ms": 0.44814900000034186
+      },
+      "seat_publication": {
+        "wall_ms": 3.6880109983030707,
+        "process_cpu_ms": 3.6754690000000423
+      },
+      "log_prepare_encode_enqueue_retire": {
+        "wall_ms": 2.4740039953030646,
+        "process_cpu_ms": 2.474231999999965
+      },
+      "seat_encoding": {
+        "wall_ms": 0.19056801102124155,
+        "process_cpu_ms": 0.1898449999995222
+      },
+      "event_versions": 25,
+      "seat_bytes": {
+        "party": 5811,
+        "opponent": 4860
+      },
+      "kind": "glass_return",
+      "construction": {
+        "wall_ms": 0.1558130024932325,
+        "process_cpu_ms": 0.16757900000019532
+      },
+      "native": {
+        "wall_ms": 8.301220994326286,
+        "process_cpu_ms": 8.654686999999939
+      },
+      "total": {
+        "wall_ms": 15.277541009709239,
+        "process_cpu_ms": 15.62706200000008
+      },
+      "between_requests_gc": {
+        "wall_ms": 0.2017960068769753,
+        "process_cpu_ms": 0.2012540000002616
+      }
+    },
+    {
+      "kind": "cleared_choices",
+      "discovery_and_response": {
+        "wall_ms": 20.18294800654985,
+        "process_cpu_ms": 20.511489000000438
+      },
+      "seat_encoding": {
+        "wall_ms": 1.1777320032706484,
+        "process_cpu_ms": 1.1731250000002191
+      },
+      "total": {
+        "wall_ms": 21.3606800098205,
+        "process_cpu_ms": 21.684614000000657
+      },
+      "response_bytes": 137564,
+      "discovery_generation": 4,
+      "between_requests_gc": {
+        "wall_ms": 0.8168179920176044,
+        "process_cpu_ms": 0.8135969999996107
+      }
+    },
+    {
+      "operation_capture": {
+        "wall_ms": 0.4633089993149042,
+        "process_cpu_ms": 0.46266000000017016
+      },
+      "seat_publication": {
+        "wall_ms": 3.510427995934151,
+        "process_cpu_ms": 3.498384000000243
+      },
+      "log_prepare_encode_enqueue_retire": {
+        "wall_ms": 2.6366560050519183,
+        "process_cpu_ms": 2.6407379999993097
+      },
+      "seat_encoding": {
+        "wall_ms": 0.1771809911588207,
+        "process_cpu_ms": 0.17575300000061134
+      },
+      "event_versions": 25,
+      "seat_bytes": {
+        "party": 5543,
+        "opponent": 4860
+      },
+      "kind": "cleared_move",
+      "construction": {
+        "wall_ms": 0.06561599730048329,
+        "process_cpu_ms": 0.06542199999959308
+      },
+      "native": {
+        "wall_ms": 5.583099991781637,
+        "process_cpu_ms": 5.564668999999967
+      },
+      "total": {
+        "wall_ms": 12.45039798959624,
+        "process_cpu_ms": 12.420806999999812
+      },
+      "between_requests_gc": {
+        "wall_ms": 0.20049199520144612,
+        "process_cpu_ms": 0.19995400000016872
+      }
+    },
+    {
+      "operation_capture": {
+        "wall_ms": 0.40409401117358357,
+        "process_cpu_ms": 0.4029179999998078
+      },
+      "seat_publication": {
+        "wall_ms": 4.027713992400095,
+        "process_cpu_ms": 4.015215999999988
+      },
+      "log_prepare_encode_enqueue_retire": {
+        "wall_ms": 2.781012997729704,
+        "process_cpu_ms": 2.7832110000005628
+      },
+      "seat_encoding": {
+        "wall_ms": 0.1928349956870079,
+        "process_cpu_ms": 0.19098399999961657
+      },
+      "event_versions": 25,
+      "seat_bytes": {
+        "party": 5811,
+        "opponent": 4860
+      },
+      "kind": "cleared_return",
+      "construction": {
+        "wall_ms": 0.09446601325180382,
+        "process_cpu_ms": 0.10533300000048484
+      },
+      "native": {
+        "wall_ms": 7.128765995730646,
+        "process_cpu_ms": 7.514406999999501
+      },
+      "total": {
+        "wall_ms": 14.64893801312428,
+        "process_cpu_ms": 15.030239000000556
+      },
+      "between_requests_gc": {
+        "wall_ms": 0.25826100318226963,
+        "process_cpu_ms": 0.2586060000000501
+      }
+    },
+    {
+      "kind": "cleared_choices",
+      "discovery_and_response": {
+        "wall_ms": 22.612954999203794,
+        "process_cpu_ms": 23.002903000000074
+      },
+      "seat_encoding": {
+        "wall_ms": 1.2924379989271984,
+        "process_cpu_ms": 1.2869480000006206
+      },
+      "total": {
+        "wall_ms": 23.905392998130992,
+        "process_cpu_ms": 24.289851000000695
+      },
+      "response_bytes": 137564,
+      "discovery_generation": 5,
+      "between_requests_gc": {
+        "wall_ms": 0.9863830055110157,
+        "process_cpu_ms": 0.9838310000001016
+      }
+    },
+    {
+      "operation_capture": {
+        "wall_ms": 0.4904219968011603,
+        "process_cpu_ms": 0.4898410000002684
+      },
+      "seat_publication": {
+        "wall_ms": 3.954480998800136,
+        "process_cpu_ms": 3.941214000000137
+      },
+      "log_prepare_encode_enqueue_retire": {
+        "wall_ms": 2.8286680026212707,
+        "process_cpu_ms": 2.8324999999993494
+      },
+      "seat_encoding": {
+        "wall_ms": 0.18824900325853378,
+        "process_cpu_ms": 0.1864740000003806
+      },
+      "event_versions": 25,
+      "seat_bytes": {
+        "party": 5543,
+        "opponent": 4860
+      },
+      "kind": "cleared_move",
+      "construction": {
+        "wall_ms": 0.09913199755828828,
+        "process_cpu_ms": 0.09878199999935333
+      },
+      "native": {
+        "wall_ms": 6.39716700243298,
+        "process_cpu_ms": 6.376735999999994
+      },
+      "total": {
+        "wall_ms": 13.975209003547207,
+        "process_cpu_ms": 13.940937999999292
+      },
+      "between_requests_gc": {
+        "wall_ms": 0.22606999846175313,
+        "process_cpu_ms": 0.2254150000000621
+      }
+    },
+    {
+      "operation_capture": {
+        "wall_ms": 0.41742000030353665,
+        "process_cpu_ms": 0.41617900000012753
+      },
+      "seat_publication": {
+        "wall_ms": 3.7591870059259236,
+        "process_cpu_ms": 3.747390000000017
+      },
+      "log_prepare_encode_enqueue_retire": {
+        "wall_ms": 3.0423449934460223,
+        "process_cpu_ms": 3.0438059999999822
+      },
+      "seat_encoding": {
+        "wall_ms": 0.2259900065837428,
+        "process_cpu_ms": 0.22452500000014197
+      },
+      "event_versions": 25,
+      "seat_bytes": {
+        "party": 5811,
+        "opponent": 4860
+      },
+      "kind": "cleared_return",
+      "construction": {
+        "wall_ms": 0.18502300372347236,
+        "process_cpu_ms": 0.14774499999958834
+      },
+      "native": {
+        "wall_ms": 7.09728299989365,
+        "process_cpu_ms": 7.523122000000271
+      },
+      "total": {
+        "wall_ms": 14.749815003597178,
+        "process_cpu_ms": 15.123066999999324
+      },
+      "between_requests_gc": {
+        "wall_ms": 0.24423199647571892,
+        "process_cpu_ms": 0.24366500000017055
+      }
+    },
+    {
+      "kind": "cleared_choices",
+      "discovery_and_response": {
+        "wall_ms": 21.01940799911972,
+        "process_cpu_ms": 21.323247000000656
+      },
+      "seat_encoding": {
+        "wall_ms": 1.1945209989789873,
+        "process_cpu_ms": 1.1896849999999404
+      },
+      "total": {
+        "wall_ms": 22.21392899809871,
+        "process_cpu_ms": 22.512932000000596
+      },
+      "response_bytes": 137564,
+      "discovery_generation": 6,
+      "between_requests_gc": {
+        "wall_ms": 0.9424409945495427,
+        "process_cpu_ms": 0.9382300000000399
+      }
+    },
+    {
+      "operation_capture": {
+        "wall_ms": 0.44176400115247816,
+        "process_cpu_ms": 0.44049899999976105
+      },
+      "seat_publication": {
+        "wall_ms": 3.8795430009486154,
+        "process_cpu_ms": 3.8673629999994574
+      },
+      "log_prepare_encode_enqueue_retire": {
+        "wall_ms": 3.0532029923051596,
+        "process_cpu_ms": 3.0597950000004204
+      },
+      "seat_encoding": {
+        "wall_ms": 0.24743301037233323,
+        "process_cpu_ms": 0.24589499999994047
+      },
+      "event_versions": 25,
+      "seat_bytes": {
+        "party": 5543,
+        "opponent": 4860
+      },
+      "kind": "cleared_move",
+      "construction": {
+        "wall_ms": 0.08976900426205248,
+        "process_cpu_ms": 0.0888010000004158
+      },
+      "native": {
+        "wall_ms": 6.158203992526978,
+        "process_cpu_ms": 6.1381019999995345
+      },
+      "total": {
+        "wall_ms": 13.889363006455824,
+        "process_cpu_ms": 13.857985999999656
+      },
+      "between_requests_gc": {
+        "wall_ms": 0.27339298685546964,
+        "process_cpu_ms": 0.2733959999998703
+      }
+    },
+    {
+      "operation_capture": {
+        "wall_ms": 0.44285799958743155,
+        "process_cpu_ms": 0.4415289999997185
+      },
+      "seat_publication": {
+        "wall_ms": 3.779396996833384,
+        "process_cpu_ms": 3.767391000000231
+      },
+      "log_prepare_encode_enqueue_retire": {
+        "wall_ms": 2.9026030097156763,
+        "process_cpu_ms": 2.903661999999585
+      },
+      "seat_encoding": {
+        "wall_ms": 0.18457700207363814,
+        "process_cpu_ms": 0.18290399999987272
+      },
+      "event_versions": 25,
+      "seat_bytes": {
+        "party": 5811,
+        "opponent": 4860
+      },
+      "kind": "cleared_return",
+      "construction": {
+        "wall_ms": 0.12489099754020572,
+        "process_cpu_ms": 0.1372230000002972
+      },
+      "native": {
+        "wall_ms": 7.926682999823242,
+        "process_cpu_ms": 8.341953999999596
+      },
+      "total": {
+        "wall_ms": 15.38030500523746,
+        "process_cpu_ms": 15.791833000000643
+      },
+      "between_requests_gc": {
+        "wall_ms": 0.25569200806785375,
+        "process_cpu_ms": 0.2557349999996461
+      }
+    }
+  ],
+  "released": [
+    {
+      "registered_objects": 161,
+      "modifiable_values": 262,
+      "handlers": 18,
+      "spatial_handlers": 0
+    },
+    {
+      "registered_objects": 161,
+      "modifiable_values": 262,
+      "handlers": 18,
+      "spatial_handlers": 0
+    },
+    {
+      "registered_objects": 161,
+      "modifiable_values": 262,
+      "handlers": 18,
+      "spatial_handlers": 0
+    },
+    {
+      "registered_objects": 161,
+      "modifiable_values": 262,
+      "handlers": 18,
+      "spatial_handlers": 0
+    },
+    {
+      "registered_objects": 161,
+      "modifiable_values": 262,
+      "handlers": 18,
+      "spatial_handlers": 0
+    },
+    {
+      "registered_objects": 161,
+      "modifiable_values": 262,
+      "handlers": 18,
+      "spatial_handlers": 0
+    },
+    {
+      "registered_objects": 161,
+      "modifiable_values": 262,
+      "handlers": 18,
+      "spatial_handlers": 0
+    },
+    {
+      "registered_objects": 161,
+      "modifiable_values": 262,
+      "handlers": 18,
+      "spatial_handlers": 0
+    },
+    {
+      "registered_objects": 161,
+      "modifiable_values": 262,
+      "handlers": 18,
+      "spatial_handlers": 0
+    },
+    {
+      "registered_objects": 161,
+      "modifiable_values": 262,
+      "handlers": 18,
+      "spatial_handlers": 0
+    }
+  ],
+  "scope": "Always-on objective log; real seat publication/encoding; three warm-up then ten measured chain cycles.",
+  "glass_before": {
+    "registered_objects": 161,
+    "modifiable_values": 262,
+    "handlers": 18,
+    "spatial_handlers": 0
+  },
+  "glass_after": {
+    "registered_objects": 160,
+    "modifiable_values": 264,
+    "handlers": 18,
+    "spatial_handlers": 0
+  },
+  "glass_values_added": [
+    {
+      "name": "Walking Cost",
+      "owner": "071695b1-4b96-4a84-8d8c-8a6ac89a28d9",
+      "base": 1
+    },
+    {
+      "name": "Walking Cost",
+      "owner": "0bbf309d-17dc-4ba8-ab47-a82ccc5751b0",
+      "base": 1
+    }
+  ],
+  "glass_objects_removed": [
+    "NumericalModifier"
+  ],
+  "error": "AssertionError: ",
+  "whole_fixture": {
+    "wall_ms": 1466.8271560076391,
+    "process_cpu_ms": 1368.8493039999994
+  }
+}
