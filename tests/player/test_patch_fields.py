@@ -1,7 +1,7 @@
 """A body or item record can carry every field of the value it sends.
 
-A field added to `PlayerActor` or `ItemPresentationState` without its record
-field or item component would never reach a seat.
+A field added to `PlayerActor` or `ItemPresentationState` needs its body,
+controlled-item or observed-world record to reach a seat.
 """
 
 from dataclasses import fields
@@ -12,8 +12,8 @@ from dnd.core.content.identities import ContentDefinitionKind, ContentRef
 from dnd.core.equipment_types import WeaponSet
 from dnd.core.item_types import ItemPresentationState
 from dnd.core.life_types import LifeState
-from dnd.player.facts import (ActorBirth, BodyRecord, BodyState, ItemLook, ItemProfile, ItemState, LightChanges,
-    LightRow, PlayerActor, PlayerCharacterSheet, PlayerItem, PlayerState, PlayerWorld, SheetChanges,
+from dnd.player.facts import (ActorBirth, BodyRecord, BodyState, FloorItem, ItemLook, ItemProfile, ItemState, LightChanges,
+    LightRow, ObjectColumns, ObjectState, PlayerActor, PlayerCharacterSheet, PlayerItem, PlayerState, PlayerWorld, SheetChanges,
     SightingChanges, SpatialEffectContent, SpatialEffectSighting, VisualLoadout)
 from dnd.player.audience import PlayerAudience
 from dnd.types.item_parts import ItemStateChanges
@@ -56,6 +56,12 @@ def test_item_components_partition_every_item_field():
     # The static look and profile, the controller's state, and the effects the seat's item record holds.
     components = [{row.name for row in fields(value)} for value in (ItemLook, ItemProfile, ItemState)]
     components.append({"item_effects"})
+    # Boundary finishes travel with observed faces in world state, not an equipped
+    # look or inventory profile that has no observed-face disclosure boundary.
+    world_faces = {"face_appearances"}
+    for value in (FloorItem, ObjectState, ObjectColumns):
+        assert world_faces <= {row.name for row in fields(value)}
+    components.append(world_faces)
     assert sum(len(names) for names in components) == len(set().union(*components))
     # Hidden contents and a hidden presence are the seat publication's own inputs, never sent.
     assert set().union(*components) == set(ItemPresentationState.model_fields) - {"item_uuid", "contents_concealed",

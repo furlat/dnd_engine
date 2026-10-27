@@ -1,7 +1,9 @@
 # Triskelion backend work: ready assets and retired spells
 
 Status: B0–B5 implemented and reviewed; bridge assemblies remain unsupported under
-the explicit B4 native-limit fallback. B6 final default-suite qualification is running.
+the explicit B4 native-limit fallback. B6 qualification is complete: the full run
+passed 7,886 checks; all three failures were corrected and passed their focused
+rerun. The 21 expected failures remain unchanged. Exact results are recorded below.
 Baseline: `012005b62a`, `codex/memory-and-game-log`. The original audit made
 no gameplay edits or runtime qualification claims. Results are recorded below
 as each slice is implemented. A source match is not a gameplay qualification.
@@ -571,3 +573,26 @@ canonical helper without changing geometry. The affected59 checks pass in
 6.51 seconds. Python and TypeScript each decode all21 final worker packets.
 At the human's request the handoff, coverage ledger and focused qualification
 are committed now so client integration can proceed; the full run continues.
+
+Final B6 qualification: the default suite completed with 7,886 passed, three
+failed and 21 expected failures in 1,667.73 seconds. The first two failures and
+their fixes are recorded above. The third was the item-field partition audit:
+it assumed every published item field belonged to inventory/equipment records,
+but the new boundary-face appearances intentionally travel through observed
+world state. The guard now requires that field in FloorItem, ObjectState and
+ObjectColumns and keeps exhaustive, disjoint coverage of the native item fields.
+No runtime or schema change was needed; putting unfiltered faces in an inventory
+profile would bypass their observed-face disclosure boundary.
+
+All three original failures, plus the patch-field, face/surface appearance and
+actual worker publication/replay/reconnect cases, pass together: 30 checks in
+11.82 seconds. The mounting fix's broader 59-check rerun is recorded above.
+These are a completed full run followed by focused verification of its fixes,
+not a claim that the original full run had no failures. No known failure remains.
+The sole full-run warning is the existing transport-review VersionRows fixture
+warning already present at B0. Logs are
+`/tmp/triskelion-backend-2026-10-27/final-default-suite.log` and
+`/tmp/triskelion-backend-2026-10-27/final-failure-rerun.log`.
+Supported backend content and schema 21 are ready for client adoption. The five
+bridge component rows remain unsupported, and the source-art holds in the handoff
+remain open; neither is concealed by the test result.

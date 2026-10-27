@@ -7,11 +7,13 @@ lists all 586 audit rows, their construction paths, selectors, evidence and rema
 client/source work. Its rows are source parts and frames, not 586 gameplay entities.
 
 Client adoption can proceed for the supported content and schema21 selectors.
-Focused native/worker/replay/reconnect checks pass; both SDKs decode the21 actual
-worker packets. SDK suites pass114 Python and86 TypeScript checks. The full
-default run is still finishing; its two early audit failures were corrected and
-the affected59 factory/mounting/cresset/architecture checks pass. Final suite
-results will be appended to the plan. Bridges remain unsupported as detailed below.
+Focused native/worker/replay/reconnect checks pass; both SDKs decode the 21 actual
+worker packets. SDK suites pass 114 Python and 86 TypeScript checks. The full
+default run finished with 7,886 passed, three failures and 21 expected failures.
+All three failures are corrected and pass together in a 30-check focused rerun;
+the mounting/factory fixes also passed their broader 59-check batch. No known
+failure remains. The plan records the original failures and verification without
+claiming an uninterrupted green full run. Bridges remain unsupported below.
 
 ## Contract adoption
 

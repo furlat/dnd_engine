@@ -62,7 +62,10 @@ Both bridge assemblies remain unsupported: native optical/propagation blocking
 ignores wall height, so filled banks incorrectly block H2 deck sight. The rejected
 bridge recipe was removed under the plan's explicit fallback; no new solver or
 approximation was introduced. B6 worker/replay/spool/SDK checks pass; the final
-default suite is running. The 586-row coverage ledger and backend handoff record
+default suite completed with 7,886 passed, three failures and 21 expected failures.
+All three failures are corrected and pass in the 30-check focused rerun; the
+mounting/factory fixes also pass their broader 59-check batch. No known failure
+remains. The 586-row coverage ledger and backend handoff record
 source artwork holds separately from backend support.
 Implementation and evidence are recorded per slice in the plan.
 The human also added removal of Aegis Spark and Necrotic Bless, including their
