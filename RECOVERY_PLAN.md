@@ -6,6 +6,10 @@ See [map authoring and procedural generation](agent_docs/research/MAP_AUTHORING_
 for the current code inventory, room/connector/furnishing algorithms, external
 research and proposed server interface. This is research only; its suggested
 implementation sequence is not yet an implemented or approved delivery plan.
+The subsequent [map discussion notes](agent_docs/research/MAP_AUTHORING_DISCUSSION_NOTES_2026-10-28.md)
+record the human's pivot back to XYZ on `feature/xyz3d` in a separate worktree.
+First compare structure/vision/light/AoE rules visually; no engine migration or
+spatial algorithm is selected by that request.
 
 For the current memory and game-log work, follow the
 [revised plan](agent_docs/plans/MEMORY_AND_GAME_LOG_PLAN_2026-10-26.md).

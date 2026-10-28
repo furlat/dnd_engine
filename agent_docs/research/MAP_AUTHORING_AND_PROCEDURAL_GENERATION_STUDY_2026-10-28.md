@@ -4,9 +4,13 @@
 
 **This is a study and proposed direction, not an implemented editor or authorization to implement every idea below.** No gameplay, server, SDK, client or artwork changes accompany it. Suggested API names, records, algorithms and acceptance examples are explicitly proposals. Existing capabilities are identified separately and tied to code.
 
+**Latest direction, 28 October:** the human paused the single-playable-height workaround and requested recovery of the XYZ plan, beginning with interactive structure/vision/light/AoE comparisons before choosing an implementation. [Discussion notes](MAP_AUTHORING_DISCUSSION_NOTES_2026-10-28.md) preserve the micro/meso/macro scope, one-edge support proposal, explored construction-panel alternative and this pivot. Section 1.1 records the earlier narrowed scope; its one-height compromise is now historical, not the XYZ requirement.
+
 ## 1. Recommendation
 
-Start with **a room authoring tool that can furnish a room**, then connect rooms. A useful first interaction is: draw a floor region, select library/storehouse/bedroom, choose openings, pin anything already placed, and ask for a valid arrangement. Save the resulting authored choices and launch them through the normal game pipeline.
+**Human refinement, 28 October: start smaller, with ground support and placement rules for walls, doors and windows.** Account for relative direction, placed orientation and the source asset's authored direction. Include elevated support and wall stacking while retaining one playable support per XY. Cliffs and stairs follow; room furnishing and dungeon generation are later consumers. Section 1.1 records this scope and supersedes the original room-first recommendation and the ordering in section 14.
+
+A later room tool can offer: draw a floor region, select library/storehouse/bedroom, choose openings, pin anything already placed, and ask for a valid arrangement. Save the resulting authored choices and launch them through the normal game pipeline. It is not the first delivery.
 
 We already own most of the mechanical building blocks: semantic floors and finishes, boundary walls and doors, native prop footprints, attached fixtures, stateful assemblies, elevation, explicit traversal, world edits and publication. The missing layer is reusable composition over these pieces, a durable map input document, and a server interface for editing and materializing it.
 
@@ -38,6 +42,39 @@ flowchart LR
 ```
 
 The arrows are composition dependencies. This does not propose a runtime graph engine or new classes for every box.
+
+### 1.1 Human-directed starting scope: supports and structural placement
+
+The human separated micro tools (brushes, placement, adjacency, autotiling), meso tools (rooms) and macro tools (dungeon layouts and connections). The first content set is **walls × doors × windows**. Cliffs and the stairs that reach their upper surfaces come afterward. No room or dungeon generator is needed to make the first tools useful. This is a scope clarification and design record, not an implementation or a claim that the checks below already exist.
+
+**Ground and playable surfaces.** The draft records the area with ground support at `z=0`. Initial authoring uses `z>=0`; this is an editor constraint, not a new engine-wide ban on negative heights. Existing native height units are five-foot steps. Keep foundation coverage distinct from the selected playable surface:
+
+- A coordinate can have no support, or one selected support elevation `h(x,y)>=0`.
+- A selected support at zero supplies ordinary ground-floor play.
+- A selected support above zero supplies the upper surface only. Its lower region is closed/non-playable, as requested; no lower playable Tile is instantiated at that XY.
+- The ground footprint may remain in the draft as foundation information after selecting an elevated surface. It is not a hidden second runtime Tile.
+- A tall room may keep its interior supports at zero while its walls rise through several height bands. Wall height does not create an intermediate floor.
+
+For example, a hall can have a ground-level aisle beside a raised platform. The platform's XY cells have upper supports; the aisle's XY cells retain ground supports. There is no accessible room beneath the platform. A future stair connects distinct lower and upper landing coordinates. Closing the lower platform region also needs consistent boundary construction: absence of a lower Tile alone is not a declaration of solid masonry or correct sight blocking.
+
+**Physical support is an authored relationship.** An elevated surface needs an explicit supported footprint and intended construction beneath/around it. A closed raised construction is a useful first case. A wall loop must not silently generate a floor across every enclosed cell. Likewise, `covered_supports` currently associates an object with existing Tiles; it does not prove a load-bearing structure. The exact permitted floor-span constructions remain a design choice. No load calculation, collapse simulation, arbitrary cantilever solver or second runtime support graph is requested.
+
+**Adjacency compares oriented pieces.** Record relative offset, owner side, placed rotation, source-facing convention, vertical interval and relevant joining/receiving faces. A wall run, corner, doorway and window section must fit in plan and elevation. Asset-local footprint and joining sides rotate together. Use admitted rotations and source variants; do not assume a cardinal field always names an asset's visual front, infer mounting from pixels, or substitute camera orientation for world orientation. Current cresset/rack source normals already differ and require different rotation mappings (`mounted_props.py:47`). An adjacency table can expose these relations without copying the physical profiles into another catalog.
+
+**Wall stacking.** A structural section has an existing edge/span and a half-open height interval `[base, top)`. A proposed stack check requires matching footprint/edge continuation, compatible orientation/faces and an intended receiver at its base. Contiguous sections such as `[0,2)` and `[2,4)` can form a taller wall without a second floor. Gaps and overlaps must be intentional parts of an opening recipe, not an accidental floating section. Above a door/window, upper masonry rests on the intended fixed construction; the movable leaf is not its structural receiver. Compatibility can be represented by small plain records and local checks over existing recipes.
+
+Current native admission already accepts non-overlapping wall bands, but it does not validate stack support. Ordinary wall sections are two steps high (`dnd/items/environment.py:116`). Do not repurpose `supported_by_uuid` for vertical stacks: the existing attachment path requires parent and child to share a base height (`dnd/core/gridmap.py:3500`). Destruction of a lower section does not imply that a new collapse mechanic has been approved.
+
+**Openings must work at their actual height.** A high window in a tall hall must not require inventing an upper walkable floor. A door intended for passage needs usable receiving surfaces; an upper facade window may have no traversable landing. Preserve the selected recipe's glass, grille, sash, sill and state behavior rather than equating every opening with a passage.
+
+Two concrete code gaps belong to this structural work:
+
+1. `place_window` currently has no independent base-height argument, requires supports on both sides, and uses assembly placement at the owner Tile's elevation (`dnd/content/items/window_builders.py:79`; `dnd/core/gridmap.py:3953`). Elevated facade openings need an explicit placement path that separates the structure from any usable passage. Do not satisfy that builder with fake floor Tiles.
+2. Walking considers boundary height intervals, but ordinary optical and propagation edge blocking does not (`dnd/core/world_edges.py:78`). A solid upper section above an open door can still block the lower opening in those channels. The bounded stacked-opening case needs correction/qualification during this work. The upper-volume sight helper explicitly leaves ordinary actor FOV unchanged (`dnd/core/gridmap.py:4975`). This is a specific engine gap, not a reason to demand full multi-floor addressing first.
+
+The initial useful result is a small ground patch with oriented wall runs/corners, correctly fitted doors/windows, and explicit support/stacking diagnostics. Raised closed patches and tall open interiors must obey the single-support rule. Then add cliffs and stair connections over the same support facts. Saveable unfinished drafts remain allowed; diagnostics govern successful build/play, not whether work can be saved.
+
+The anti-slop and anti-OOP reviewers checked this refinement against code. Their corrections above distinguish Tile ownership from structural support, retain negative-height capability outside this editor scope, avoid fake upper floors and attachment misuse, and include the actual elevated-opening gaps. No gameplay code or tests changed in this clarification.
 
 ## 2. What exists today
 
@@ -628,7 +665,7 @@ If the user pins a chest into the centre of the passage, the tool can propose re
 
 ## 14. What to build first, and what to postpone
 
-This is a proposed implementation sequence for discussion, not work performed in this study.
+This was the original room-first sequence for discussion, not work performed in this study. **The human's smaller structural-first scope in section 1.1 now takes precedence.** The room/document/server/furnishing progression below remains a later roadmap, not authorization to skip the ground, orientation and structural placement work.
 
 | Step | Concrete result | Existing pieces to reuse | Main proof |
 | --- | --- | --- | --- |
@@ -682,4 +719,4 @@ The repository-required **anti-OOP** and **anti-slop** reviewers independently i
 
 The report is based on code inspection and primary algorithm/product documentation. It does not claim a benchmark comparison between generators, a reproduced proprietary solver, or a new native validation pass. The worked layout and HTTP/data sketches are proposed examples. Existing code can be reused without importing old failed infrastructure or changing the completed content sprint.
 
-The most valuable next implementation is a complete, small loop: **draw a room → choose openings and purpose → furnish while preserving access → inspect native results → save → play**. The same document and compiler can then support larger graphs, different algorithms and richer visual tools.
+After the human-directed ground and structural placement work in section 1.1, a useful room-level loop is: **draw a room → choose openings and purpose → furnish while preserving access → inspect native results → save → play**. The same document and compiler can then support larger graphs, different algorithms and richer visual tools.
