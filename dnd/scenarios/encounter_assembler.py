@@ -41,6 +41,7 @@ from dnd.core.content.materialization import (
 from dnd.core.content.registration import get_content_declaration
 from dnd.core.events import EventQueue
 from dnd.core.gridmap import get_map
+from dnd.maps.authored_support import authored_support
 from dnd.core.modifiers import ResistanceModifier, ResistanceStatus
 from dnd.encounter import Encounter, setup_identity_grants
 from dnd.entity import Entity
@@ -91,7 +92,7 @@ class AssembledEncounter:
     entities_by_roster_slot: Mapping[str, tuple[Entity, ...]]
     entities_by_member_address: Mapping[tuple[str, str], Entity]
     controllers: Mapping[UUID, Controller]
-    notable_positions: Mapping[str, tuple[int, int]]
+    notable_positions: Mapping[str, tuple[int, int, int]]
 
     @property
     def entities(self) -> tuple[Entity, ...]:
@@ -142,7 +143,7 @@ def _materialize_member(
     *,
     recipe_slot,
     member,
-    position: tuple[int, int],
+    position: tuple[int, int, int],
 ) -> Entity:
     display_name = _display_name(recipe_slot, member)
     source = member.source
@@ -453,7 +454,9 @@ def assemble_encounter_recipe(
             ),
         )
 
-    positions, _ = resolve_encounter_positions(recipe)
+    authored, _ = resolve_encounter_positions(recipe)
+    positions = {slot: {member: authored_support(get_map(), point) for member, point in rows.items()}
+        for slot, rows in authored.items()}
     by_roster: dict[str, tuple[Entity, ...]] = {}
     by_address: dict[tuple[str, str], Entity] = {}
     by_role: dict[str, Entity] = {}
@@ -530,7 +533,7 @@ def assemble_encounter_recipe(
     notable_positions = {
         **battlefield.notable_positions,
         **{
-            row.label: row.position
+            row.label: authored_support(get_map(), row.position)
             for row in recipe.notable_positions
         },
     }

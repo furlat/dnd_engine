@@ -32,7 +32,7 @@ from dnd.items.spell_payloads import (
     TouchDelayedFireball,
 )
 from dnd.core.gridmap import PreparedObjectPlacement
-from dnd.core.view import cell_visible, visible_positions
+from dnd.core.planes import cell_visible, visible_positions
 from dnd.spells.wall_fields import BladeBarrierZone, WallDamageSpec, selection_field_geometry, selection_wall_support_error
 from dnd.core.action_types import ActionSelection, PositionPathSelection, EntityDestinationSelection
 from dnd.core.geometry import grid_distance_feet
@@ -3401,8 +3401,7 @@ class ChainLightning(SpellAction):
         if identity != caster.uuid and (seen is None or not seen.visual):
             return None
         tile, start = grid.get_tile(*target.position), grid.get_tile(*origin)
-        if tile is None or start is None or support_distance_feet(origin, start.height * 5,
-                target.position, tile.height * 5) > distance:
+        if tile is None or start is None or support_distance_feet(origin, target.position) > distance:
             return None
         if not grid.can_reach_between(origin, target.position, PhysicalAccess.PROJECTILE, caster.uuid,
                                       subjective=subjective):
@@ -4900,8 +4899,7 @@ class FireShieldEffect(BaseCondition):
                 return None
             attacker = Entity.get(attack.source_entity_uuid)
             owner = Entity.get(owner_uuid)
-            if attacker is None or owner is None or support_distance_feet(owner.position, get_map().get_support_elevation_feet(owner.position),
-                    attacker.position, get_map().get_support_elevation_feet(attacker.position)) > 5:
+            if attacker is None or owner is None or support_distance_feet(owner.position, attacker.position) > 5:
                 return None
             self.retaliated_lineages.add(attack.lineage_uuid)
             damage = Damage(source_entity_uuid=owner.uuid, target_entity_uuid=attacker.uuid,

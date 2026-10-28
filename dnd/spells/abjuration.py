@@ -62,6 +62,7 @@ from dnd.types.character_progression import OriginCapability
 from dnd.types.actor import ConditionState, PendingSpatialReturn, SpatialDisposition
 from dnd.types.abilities import AbilityName
 from dnd.types.spell_suppression import SpellSuppression
+from dnd.types.position import WorldPosition
 from dnd.core.creature_types import DamageType
 from dnd.core.modifiers import (
     ResistanceModifier,
@@ -1128,7 +1129,7 @@ class GlobeZone(AreaCondition):
     )
     content_ref: ContentRef = Field(default=GLOBE_ZONE_CONTENT_REF)
     has_visible_presence: bool = True
-    position: Tuple[int, int]
+    position: WorldPosition
     layer: SpatialEffectLayer = Field(default=SpatialEffectLayer.FIELD)
     occupancy_policy: SpatialEffectOccupancyPolicy = Field(
         default=SpatialEffectOccupancyPolicy.OVERLAPPING,
@@ -1137,6 +1138,10 @@ class GlobeZone(AreaCondition):
     max_blocked_level: int = Field(default=5, description="Highest base spell level blocked by the globe.")
 
     model_config = {"arbitrary_types_allowed": True}
+
+    def rekey_support_position(self, previous: WorldPosition, current: WorldPosition) -> None:
+        super().rekey_support_position(previous, current)
+        SpellProtectionRegistry.rekey_support_position(self.uuid, previous, current)
 
     def _apply(self, declaration_event: Event) -> Tuple[List[Tuple[UUID, UUID]], List[UUID], List[UUID], List[UUID], Event]:
         modifiers, handler_uuids, children, spatial_handlers, effect = super()._apply(
@@ -1506,8 +1511,7 @@ class Banishment(SpellAction):
                        else record is not None and record.visual)
             if not visible:
                 return "Caster cannot see a chosen creature"
-            distance = support_distance_feet(source.position, grid.get_support_elevation_feet(source.position),
-                target.position, grid.get_support_elevation_feet(target.position))
+            distance = support_distance_feet(source.position, target.position)
             if distance > self.effective_range:
                 return f"Target out of range ({distance}ft)"
         return None

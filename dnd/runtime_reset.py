@@ -61,7 +61,7 @@ def reset_engine_runtime(
     GridMap.reset()
     grid = get_map()
     if grid_size is not None:
-        grid.create_rectangle(0, 0, *grid_size)
+        grid.create_rectangle(0, 0, *grid_size, z=0)
     return grid
 
 

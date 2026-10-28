@@ -5,6 +5,8 @@ operation before executing another command; the renderer never receives this
 live session or its discovery templates.
 """
 
+from dnd.types.position import WorldPosition
+
 from dataclasses import dataclass, field, replace
 from collections import OrderedDict
 from uuid import UUID, uuid4
@@ -73,7 +75,7 @@ class DiscoveryCache:
     # Projected previews by (row, selected indices/coordinates, extra positions,
     # prefer_safe, include_aoe_effects, cast_at_level); frozen and never copied.
     previews: OrderedDict[
-        tuple[int, tuple[tuple[int, tuple[int, int] | None], ...], tuple[tuple[int, int], ...], bool, bool, int | None],
+        tuple[int, tuple[tuple[int, WorldPosition | None], ...], tuple[WorldPosition, ...], bool, bool, int | None],
         PlayerSelectionPreview] = field(default_factory=OrderedDict)
 
 
@@ -208,8 +210,8 @@ def create_session(
     *,
     encounter_id: str | None = None,
     battlefield_id: str = "battlefield.open_floor_bright",
-    player_positions: tuple[tuple[int, int], tuple[int, int]] = ((10, 10), (10, 12)),
-    enemy_positions: tuple[tuple[int, int], tuple[int, int]] = ((14, 10), (14, 12)),
+    player_positions: tuple[WorldPosition, WorldPosition] = ((10, 10, 0), (10, 12, 0)),
+    enemy_positions: tuple[WorldPosition, WorldPosition] = ((14, 10, 0), (14, 12, 0)),
     player_builds: tuple[CharacterBuild, ...] | None = None,
 ) -> Session:
     """Compose a new encounter, stopping before its first turn or AI decision.
@@ -494,7 +496,7 @@ def execute_player_choice(session: Session, seat: str, actor: UUID, generation: 
 
 def preview_player_selection(session: Session, actor_uuid: UUID, action: AvailableActionInfo,
                              selected: tuple[AvailableTarget, ...] = (),
-                             positions: tuple[tuple[int, int], ...] = (), *,
+                             positions: tuple[WorldPosition, ...] = (), *,
                              prefer_safe: bool = True, include_aoe_effects: bool = True,
                              cast_at_level: int | None = None) -> PlayerSelectionPreview:
     """The projected preview of one ordered selection, cached per discovery as its frozen projection."""
@@ -562,7 +564,7 @@ def execute_player_action(
     target: AvailableTarget,
     *,
     extra_target_uuids: tuple[UUID, ...] = (),
-    extra_target_positions: tuple[tuple[int, int], ...] = (),
+    extra_target_positions: tuple[WorldPosition, ...] = (),
     prefer_safe: bool = True,
     cast_at_level: int | None = None,
 ) -> Operation:
@@ -598,8 +600,8 @@ def execute_player_action(
 
 def player_position_options(
     session: Session, actor_uuid: UUID, action: AvailableActionInfo,
-    target: AvailableTarget, selected: tuple[tuple[int, int], ...] = (),
-) -> tuple[tuple[int, int], ...]:
+    target: AvailableTarget, selected: tuple[WorldPosition, ...] = (),
+) -> tuple[WorldPosition, ...]:
     """Disclose the engine-admitted next vertices for one current external choice."""
     actor = _current_player(session, actor_uuid)
     original = _retained_row(session, action)

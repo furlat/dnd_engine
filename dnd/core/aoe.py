@@ -30,7 +30,7 @@ from dnd.core.presentation_geometry import (
 )
 from dnd.types.spatial_effects import AreaPropagation
 
-Position = Tuple[int, int]
+from dnd.types.position import WorldPosition as Position
 FootprintIdentity = Tuple["AoEShape", Optional[Position], Tuple[object, ...]]
 
 
@@ -105,7 +105,7 @@ class Sphere(AoEShape):
         return self.radius_feet
 
     def positions_from(self, origin: Position, aim: Position) -> Set[Position]:
-        return circle_positions(origin, self.max_radius_tiles(), include_center=True)
+        return {(x, y, origin[2]) for x, y in circle_positions(origin[:2], self.max_radius_tiles(), include_center=True)}
 
     def presentation_from(self, origin: Position, aim: Position) -> AoEPresentationGeometry:
         return SpherePresentationGeometry(center=origin, radius_feet=self.radius_feet)
@@ -132,7 +132,7 @@ class Cone(AoEShape):
         return self._ray_key(aim, source_pos)
 
     def positions_from(self, origin: Position, aim: Position) -> Set[Position]:
-        return cone_positions(origin, aim, self.max_radius_tiles(), self.angle_degrees)
+        return {(x, y, origin[2]) for x, y in cone_positions(origin[:2], aim[:2], self.max_radius_tiles(), self.angle_degrees)}
 
     def presentation_from(self, origin: Position, aim: Position) -> AoEPresentationGeometry:
         return ConePresentationGeometry(origin=origin, direction=(aim[0] - origin[0], aim[1] - origin[1]),
@@ -160,7 +160,7 @@ class Line(AoEShape):
         return self._ray_key(aim, source_pos)
 
     def positions_from(self, origin: Position, aim: Position) -> Set[Position]:
-        return line_positions(origin, aim, self.max_radius_tiles(), max(1, self.width_feet // 5))
+        return {(x, y, origin[2]) for x, y in line_positions(origin[:2], aim[:2], self.max_radius_tiles(), max(1, self.width_feet // 5))}
 
     def presentation_from(self, origin: Position, aim: Position) -> AoEPresentationGeometry:
         return LinePresentationGeometry(origin=origin, direction=(aim[0] - origin[0], aim[1] - origin[1]),
@@ -187,10 +187,10 @@ class Cube(AoEShape):
         """Return the center, or the cardinal side an extended cube grows toward."""
         if self.centered:
             return super().footprint_target_key(aim, source_pos)
-        return ("axis", *cube_axis(source_pos, aim))
+        return ("axis", *cube_axis(source_pos[:2], aim[:2]))
 
     def positions_from(self, origin: Position, aim: Position) -> Set[Position]:
-        return rectangle_positions(origin, self.max_radius_tiles(), None if self.centered else aim, self.centered)
+        return {(x, y, origin[2]) for x, y in rectangle_positions(origin[:2], self.max_radius_tiles(), None if self.centered else aim[:2], self.centered)}
 
     def presentation_from(self, origin: Position, aim: Position) -> AoEPresentationGeometry:
         return CubePresentationGeometry(origin=origin,
@@ -223,7 +223,7 @@ class Cylinder(AoEShape):
         return self.radius_feet
 
     def positions_from(self, origin: Position, aim: Position) -> Set[Position]:
-        return circle_positions(origin, self.max_radius_tiles(), include_center=True)
+        return {(x, y, origin[2]) for x, y in circle_positions(origin[:2], self.max_radius_tiles(), include_center=True)}
 
     def presentation_from(self, origin: Position, aim: Position) -> AoEPresentationGeometry:
         return CylinderPresentationGeometry(center=origin, radius_feet=self.radius_feet,
@@ -261,7 +261,7 @@ def line_of_effect_reach(origin: Position, cells: AbstractSet[Position]) -> Froz
     The reach radius covers the farthest cell; a widened or rounded line
     ends slightly beyond its authored length.
     """
-    farthest = max(((x - origin[0]) ** 2 + (y - origin[1]) ** 2 for x, y in cells), default=0)
+    farthest = max(((x - origin[0]) ** 2 + (y - origin[1]) ** 2 for x, y, z in cells), default=0)
     return frozenset(get_map().compute_propagation_fov(origin, ceil(sqrt(farthest)))).intersection(cells)
 
 
@@ -275,7 +275,7 @@ def footprint_identity(shape: AoEShape, aim: Position, source_pos: Position) -> 
 
 def snapshot_aoe_aiming_geometry(shape: AoEShape, source_pos: Position) -> AoEAimingGeometry:
     """Describe native aiming at a reference aim one cell east of the source."""
-    reference = (source_pos[0] + 1, source_pos[1])
+    reference = (source_pos[0] + 1, source_pos[1], source_pos[2])
     return AoEAimingGeometry(geometry=shape.presentation_geometry(reference, source_pos),
         reference_target=reference, origin_mode="aim" if shape.emanates_from_aim() else "fixed",
         propagation=shape.propagation)

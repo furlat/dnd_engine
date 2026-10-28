@@ -1,4 +1,6 @@
 import time
+from dnd.types.position import WorldPosition
+
 from pydantic import BaseModel, Field, ConfigDict
 from typing import Any, ClassVar, Dict, Final, List, Optional, Protocol
 from uuid import UUID, uuid4
@@ -14,7 +16,7 @@ class ContributionOwner(Protocol):
     uuid: UUID
 
     def contributions_active(self) -> bool: ...
-    def allows_contribution_at(self, position: tuple[int, int] | None) -> bool: ...
+    def allows_contribution_at(self, position: WorldPosition | None) -> bool: ...
 
 
 class CreatesModels(Protocol):
@@ -151,9 +153,9 @@ class BaseObject(BaseModel):
     contribution_owner_uuid: UUID | None = Field(default=None, exclude=True,
         description="Existing runtime owner whose retained contributions gate this payload.")
 
-    contribution_position: tuple[int, int] | None = Field(default=None, exclude=True)
+    contribution_position: WorldPosition | None = Field(default=None, exclude=True)
 
-    def allows_contribution_at(self, position: tuple[int, int] | None) -> bool:
+    def allows_contribution_at(self, position: WorldPosition | None) -> bool:
         return self.contributions_active()
 
     def contributions_active(self) -> bool:

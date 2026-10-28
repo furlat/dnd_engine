@@ -1,5 +1,7 @@
 """Passive choices and provenance for temporary creature existence."""
 
+from dnd.types.position import WorldPosition
+
 from enum import Enum
 from types import MappingProxyType
 from uuid import UUID
@@ -67,7 +69,7 @@ class SummonSelection(BaseModel):
     family: SummonFamily
     form_id: str = Field(min_length=1)
     cast_at_level: int = Field(ge=1, le=9)
-    target_position: tuple[int, int]
+    target_position: WorldPosition
 
 
 class SummonRules(BaseModel):

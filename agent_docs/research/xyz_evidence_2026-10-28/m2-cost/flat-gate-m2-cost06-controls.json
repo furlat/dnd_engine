@@ -1,0 +1,4395 @@
+{
+  "roots": {
+    "base": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a",
+    "new": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine"
+  },
+  "identity_seed": 20261028,
+  "samples": [
+    {
+      "lane": "fireball/faction/on",
+      "tree": "base",
+      "sample": 0,
+      "command": [
+        "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.venv/bin/python3",
+        "-c",
+        "import random, runpy, uuid; generator = random.Random(20261028); uuid.uuid4 = lambda: uuid.UUID(int=generator.getrandbits(128), version=4); runpy.run_module(\"devtools.performance.gallery_crowd\", run_name=\"__main__\")",
+        "--case",
+        "fireball",
+        "--seats",
+        "faction",
+        "--ai-side",
+        "on",
+        "--mode",
+        "ordinary",
+        "--turns",
+        "50",
+        "--name",
+        "flat-gate-m2-cost06-controls-base-fireball-faction-on-0"
+      ],
+      "load": [
+        1.34375,
+        1.6142578125,
+        1.95263671875
+      ],
+      "returncode": 0,
+      "data": {
+        "status": "passed",
+        "case": "fireball",
+        "mode": "ordinary",
+        "godmode": false,
+        "recipe_options": {
+          "blue_ai": true
+        },
+        "seats": "faction",
+        "oracle": null,
+        "timing_qualified": true,
+        "memory_owners": false,
+        "python": "3.13.12 (main, Mar  3 2026, 15:01:51) [Clang 21.1.4 ]",
+        "operations": [
+          {
+            "kind": "spell.fireball",
+            "construction_ms": 0.13431900879368186,
+            "native_ms": 67.8384630009532,
+            "operation_ms": 6.3814789755269885,
+            "publication_ms": 48.397147009382024,
+            "encoding_ms": 1.025484991259873,
+            "game_log_ms": 34.12742601358332,
+            "total_ms": 157.90431899949908,
+            "event_versions": 571,
+            "completed_facts": {
+              "sensory_update": 30,
+              "cast_spell": 16,
+              "spell_damage_roll_result": 15,
+              "spatial_tile_changed": 15,
+              "take_damage": 15,
+              "action_application_committed": 15,
+              "condition_application": 14,
+              "save_d20_roll": 10,
+              "saving_throw": 10,
+              "condition_membership_committed": 10,
+              "damage_applied": 10,
+              "actor_sheet": 7,
+              "life_state_change": 6,
+              "item_location_state": 6,
+              "spatial_effect_changed": 5,
+              "spatial_object_changed": 5,
+              "item_destruction": 5,
+              "spatial_effect_interaction": 2,
+              "action_costs_committed": 1,
+              "condition_removal": 1,
+              "area_reached": 1,
+              "spatial_light_changed": 1
+            },
+            "encoded_bytes": {
+              "amber": 114642
+            },
+            "outcome": {
+              "name": "Fireball",
+              "total_targets": 15,
+              "total_damage": 416
+            },
+            "deaths": [
+              "Gallery crowd 1",
+              "Gallery crowd 2",
+              "Gallery crowd 3",
+              "Gallery crowd 4",
+              "Gallery crowd 5",
+              "Gallery crowd 6"
+            ],
+            "damaged": 10,
+            "arrived": [],
+            "departed": [],
+            "seat_bytes": {
+              "amber": {
+                "bytes": 115154,
+                "log_bytes": 41332,
+                "world_bytes": 29982
+              }
+            },
+            "largest_update": {
+              "seat": "amber",
+              "bytes": 115154,
+              "log_bytes": 41332,
+              "non_log_bytes": 73822,
+              "world_bytes": 29982
+            },
+            "largest_non_log": {
+              "seat": "amber",
+              "bytes": 73822
+            },
+            "client_fold_ms": {
+              "max": 3.4701410040725023,
+              "total": 3.4701410040725023,
+              "records": 1
+            },
+            "schema_builds": [],
+            "gc": {
+              "collections": {},
+              "ms": {},
+              "young_survivors": 0,
+              "collect_after_ms": 2.41,
+              "cycles_found": 0,
+              "cycle_types": {}
+            },
+            "harness_built": []
+          }
+        ],
+        "startup_ms": 1409.7968460118864,
+        "seat_slots": {
+          "amber": "amber"
+        },
+        "setup": {
+          "wall_torches_lit": 26,
+          "creatures": 30,
+          "caster": {
+            "name": "Expedition sorcerer",
+            "position": [
+              26,
+              10
+            ]
+          },
+          "oil_barrel": [
+            44,
+            11
+          ]
+        },
+        "setup_ms": 29.531751992180943,
+        "setup_publications": [
+          {
+            "seat_bytes": {
+              "amber": {
+                "bytes": 2959,
+                "log_bytes": 0,
+                "world_bytes": 482
+              }
+            },
+            "largest_update": {
+              "seat": "amber",
+              "bytes": 2959,
+              "log_bytes": 0,
+              "non_log_bytes": 2959,
+              "world_bytes": 482
+            },
+            "largest_non_log": {
+              "seat": "amber",
+              "bytes": 2959
+            },
+            "client_fold_ms": {
+              "max": 0.47540399827994406,
+              "total": 0.47540399827994406,
+              "records": 1
+            }
+          }
+        ],
+        "game_log": {
+          "path": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/flat-gate-m2-cost06-controls/logs/flat-gate-m2-cost06-controls-base-fireball-faction-on-0/0ba165ec-eff9-4249-956b-5ff2b97cebcf/objective.dndlog",
+          "batches": 3,
+          "complete": true,
+          "first_lost_batch": null,
+          "failure": null,
+          "bytes": 2298293
+        }
+      }
+    },
+    {
+      "lane": "fireball/faction/on",
+      "tree": "new",
+      "sample": 0,
+      "command": [
+        "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.venv/bin/python3",
+        "-c",
+        "import random, runpy, uuid; generator = random.Random(20261028); uuid.uuid4 = lambda: uuid.UUID(int=generator.getrandbits(128), version=4); runpy.run_module(\"devtools.performance.gallery_crowd\", run_name=\"__main__\")",
+        "--case",
+        "fireball",
+        "--seats",
+        "faction",
+        "--ai-side",
+        "on",
+        "--mode",
+        "ordinary",
+        "--turns",
+        "50",
+        "--name",
+        "flat-gate-m2-cost06-controls-new-fireball-faction-on-0"
+      ],
+      "load": [
+        1.396484375,
+        1.62109375,
+        1.953125
+      ],
+      "returncode": 0,
+      "data": {
+        "status": "passed",
+        "case": "fireball",
+        "mode": "ordinary",
+        "godmode": false,
+        "recipe_options": {
+          "blue_ai": true
+        },
+        "seats": "faction",
+        "oracle": null,
+        "timing_qualified": true,
+        "memory_owners": false,
+        "python": "3.13.12 (main, Mar  3 2026, 15:01:51) [Clang 21.1.4 ]",
+        "operations": [
+          {
+            "kind": "spell.fireball",
+            "construction_ms": 0.10938398190774024,
+            "native_ms": 66.753343999153,
+            "operation_ms": 4.114826995646581,
+            "publication_ms": 51.42437299946323,
+            "encoding_ms": 1.0528540005907416,
+            "game_log_ms": 33.62691300571896,
+            "total_ms": 157.08169498248026,
+            "event_versions": 571,
+            "completed_facts": {
+              "sensory_update": 30,
+              "cast_spell": 16,
+              "spell_damage_roll_result": 15,
+              "spatial_tile_changed": 15,
+              "take_damage": 15,
+              "action_application_committed": 15,
+              "condition_application": 14,
+              "save_d20_roll": 10,
+              "saving_throw": 10,
+              "condition_membership_committed": 10,
+              "damage_applied": 10,
+              "actor_sheet": 7,
+              "life_state_change": 6,
+              "item_location_state": 6,
+              "spatial_effect_changed": 5,
+              "spatial_object_changed": 5,
+              "item_destruction": 5,
+              "spatial_effect_interaction": 2,
+              "action_costs_committed": 1,
+              "condition_removal": 1,
+              "area_reached": 1,
+              "spatial_light_changed": 1
+            },
+            "encoded_bytes": {
+              "amber": 115480
+            },
+            "outcome": {
+              "name": "Fireball",
+              "total_targets": 15,
+              "total_damage": 416
+            },
+            "deaths": [
+              "Gallery crowd 1",
+              "Gallery crowd 2",
+              "Gallery crowd 3",
+              "Gallery crowd 4",
+              "Gallery crowd 5",
+              "Gallery crowd 6"
+            ],
+            "damaged": 10,
+            "arrived": [],
+            "departed": [],
+            "seat_bytes": {
+              "amber": {
+                "bytes": 115992,
+                "log_bytes": 41332,
+                "world_bytes": 30310
+              }
+            },
+            "largest_update": {
+              "seat": "amber",
+              "bytes": 115992,
+              "log_bytes": 41332,
+              "non_log_bytes": 74660,
+              "world_bytes": 30310
+            },
+            "largest_non_log": {
+              "seat": "amber",
+              "bytes": 74660
+            },
+            "client_fold_ms": {
+              "max": 3.853440983220935,
+              "total": 3.853440983220935,
+              "records": 1
+            },
+            "schema_builds": [],
+            "gc": {
+              "collections": {},
+              "ms": {},
+              "young_survivors": 0,
+              "collect_after_ms": 2.779,
+              "cycles_found": 0,
+              "cycle_types": {}
+            },
+            "harness_built": []
+          }
+        ],
+        "startup_ms": 2158.0305020033848,
+        "seat_slots": {
+          "amber": "amber"
+        },
+        "setup": {
+          "wall_torches_lit": 26,
+          "creatures": 30,
+          "caster": {
+            "name": "Expedition sorcerer",
+            "position": [
+              26,
+              10,
+              0
+            ]
+          },
+          "oil_barrel": [
+            44,
+            11
+          ]
+        },
+        "setup_ms": 29.807658022036776,
+        "setup_publications": [
+          {
+            "seat_bytes": {
+              "amber": {
+                "bytes": 2965,
+                "log_bytes": 0,
+                "world_bytes": 484
+              }
+            },
+            "largest_update": {
+              "seat": "amber",
+              "bytes": 2965,
+              "log_bytes": 0,
+              "non_log_bytes": 2965,
+              "world_bytes": 484
+            },
+            "largest_non_log": {
+              "seat": "amber",
+              "bytes": 2965
+            },
+            "client_fold_ms": {
+              "max": 0.5013560003135353,
+              "total": 0.5013560003135353,
+              "records": 1
+            }
+          }
+        ],
+        "game_log": {
+          "path": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/flat-gate-m2-cost06-controls/logs/flat-gate-m2-cost06-controls-new-fireball-faction-on-0/0ba165ec-eff9-4249-956b-5ff2b97cebcf/objective.dndlog",
+          "batches": 3,
+          "complete": true,
+          "first_lost_batch": null,
+          "failure": null,
+          "bytes": 2316105
+        }
+      }
+    },
+    {
+      "lane": "fireball/faction/on",
+      "tree": "base",
+      "sample": 1,
+      "command": [
+        "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.venv/bin/python3",
+        "-c",
+        "import random, runpy, uuid; generator = random.Random(20261028); uuid.uuid4 = lambda: uuid.UUID(int=generator.getrandbits(128), version=4); runpy.run_module(\"devtools.performance.gallery_crowd\", run_name=\"__main__\")",
+        "--case",
+        "fireball",
+        "--seats",
+        "faction",
+        "--ai-side",
+        "on",
+        "--mode",
+        "ordinary",
+        "--turns",
+        "50",
+        "--name",
+        "flat-gate-m2-cost06-controls-base-fireball-faction-on-1"
+      ],
+      "load": [
+        1.44482421875,
+        1.62744140625,
+        1.95361328125
+      ],
+      "returncode": 0,
+      "data": {
+        "status": "passed",
+        "case": "fireball",
+        "mode": "ordinary",
+        "godmode": false,
+        "recipe_options": {
+          "blue_ai": true
+        },
+        "seats": "faction",
+        "oracle": null,
+        "timing_qualified": true,
+        "memory_owners": false,
+        "python": "3.13.12 (main, Mar  3 2026, 15:01:51) [Clang 21.1.4 ]",
+        "operations": [
+          {
+            "kind": "spell.fireball",
+            "construction_ms": 0.11413998436182737,
+            "native_ms": 67.74630301515572,
+            "operation_ms": 4.821840993827209,
+            "publication_ms": 47.21349899773486,
+            "encoding_ms": 1.0663050052244216,
+            "game_log_ms": 34.96135299792513,
+            "total_ms": 155.92344099422917,
+            "event_versions": 571,
+            "completed_facts": {
+              "sensory_update": 30,
+              "cast_spell": 16,
+              "spell_damage_roll_result": 15,
+              "spatial_tile_changed": 15,
+              "take_damage": 15,
+              "action_application_committed": 15,
+              "condition_application": 14,
+              "save_d20_roll": 10,
+              "saving_throw": 10,
+              "condition_membership_committed": 10,
+              "damage_applied": 10,
+              "actor_sheet": 7,
+              "life_state_change": 6,
+              "item_location_state": 6,
+              "spatial_effect_changed": 5,
+              "spatial_object_changed": 5,
+              "item_destruction": 5,
+              "spatial_effect_interaction": 2,
+              "action_costs_committed": 1,
+              "condition_removal": 1,
+              "area_reached": 1,
+              "spatial_light_changed": 1
+            },
+            "encoded_bytes": {
+              "amber": 114642
+            },
+            "outcome": {
+              "name": "Fireball",
+              "total_targets": 15,
+              "total_damage": 416
+            },
+            "deaths": [
+              "Gallery crowd 1",
+              "Gallery crowd 2",
+              "Gallery crowd 3",
+              "Gallery crowd 4",
+              "Gallery crowd 5",
+              "Gallery crowd 6"
+            ],
+            "damaged": 10,
+            "arrived": [],
+            "departed": [],
+            "seat_bytes": {
+              "amber": {
+                "bytes": 115154,
+                "log_bytes": 41332,
+                "world_bytes": 29982
+              }
+            },
+            "largest_update": {
+              "seat": "amber",
+              "bytes": 115154,
+              "log_bytes": 41332,
+              "non_log_bytes": 73822,
+              "world_bytes": 29982
+            },
+            "largest_non_log": {
+              "seat": "amber",
+              "bytes": 73822
+            },
+            "client_fold_ms": {
+              "max": 4.103518993360922,
+              "total": 4.103518993360922,
+              "records": 1
+            },
+            "schema_builds": [],
+            "gc": {
+              "collections": {},
+              "ms": {},
+              "young_survivors": 0,
+              "collect_after_ms": 2.459,
+              "cycles_found": 0,
+              "cycle_types": {}
+            },
+            "harness_built": []
+          }
+        ],
+        "startup_ms": 1489.6468989900313,
+        "seat_slots": {
+          "amber": "amber"
+        },
+        "setup": {
+          "wall_torches_lit": 26,
+          "creatures": 30,
+          "caster": {
+            "name": "Expedition sorcerer",
+            "position": [
+              26,
+              10
+            ]
+          },
+          "oil_barrel": [
+            44,
+            11
+          ]
+        },
+        "setup_ms": 30.2043900010176,
+        "setup_publications": [
+          {
+            "seat_bytes": {
+              "amber": {
+                "bytes": 2959,
+                "log_bytes": 0,
+                "world_bytes": 482
+              }
+            },
+            "largest_update": {
+              "seat": "amber",
+              "bytes": 2959,
+              "log_bytes": 0,
+              "non_log_bytes": 2959,
+              "world_bytes": 482
+            },
+            "largest_non_log": {
+              "seat": "amber",
+              "bytes": 2959
+            },
+            "client_fold_ms": {
+              "max": 0.5208909860812128,
+              "total": 0.5208909860812128,
+              "records": 1
+            }
+          }
+        ],
+        "game_log": {
+          "path": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/flat-gate-m2-cost06-controls/logs/flat-gate-m2-cost06-controls-base-fireball-faction-on-1/0ba165ec-eff9-4249-956b-5ff2b97cebcf/objective.dndlog",
+          "batches": 3,
+          "complete": true,
+          "first_lost_batch": null,
+          "failure": null,
+          "bytes": 2297873
+        }
+      }
+    },
+    {
+      "lane": "fireball/faction/on",
+      "tree": "new",
+      "sample": 1,
+      "command": [
+        "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.venv/bin/python3",
+        "-c",
+        "import random, runpy, uuid; generator = random.Random(20261028); uuid.uuid4 = lambda: uuid.UUID(int=generator.getrandbits(128), version=4); runpy.run_module(\"devtools.performance.gallery_crowd\", run_name=\"__main__\")",
+        "--case",
+        "fireball",
+        "--seats",
+        "faction",
+        "--ai-side",
+        "on",
+        "--mode",
+        "ordinary",
+        "--turns",
+        "50",
+        "--name",
+        "flat-gate-m2-cost06-controls-new-fireball-faction-on-1"
+      ],
+      "load": [
+        1.4091796875,
+        1.61669921875,
+        1.9482421875
+      ],
+      "returncode": 0,
+      "data": {
+        "status": "passed",
+        "case": "fireball",
+        "mode": "ordinary",
+        "godmode": false,
+        "recipe_options": {
+          "blue_ai": true
+        },
+        "seats": "faction",
+        "oracle": null,
+        "timing_qualified": true,
+        "memory_owners": false,
+        "python": "3.13.12 (main, Mar  3 2026, 15:01:51) [Clang 21.1.4 ]",
+        "operations": [
+          {
+            "kind": "spell.fireball",
+            "construction_ms": 0.10381601168774068,
+            "native_ms": 63.877141976263374,
+            "operation_ms": 4.187096026726067,
+            "publication_ms": 46.62294898298569,
+            "encoding_ms": 1.075487001799047,
+            "game_log_ms": 34.4662890129257,
+            "total_ms": 150.33277901238762,
+            "event_versions": 571,
+            "completed_facts": {
+              "sensory_update": 30,
+              "cast_spell": 16,
+              "spell_damage_roll_result": 15,
+              "spatial_tile_changed": 15,
+              "take_damage": 15,
+              "action_application_committed": 15,
+              "condition_application": 14,
+              "save_d20_roll": 10,
+              "saving_throw": 10,
+              "condition_membership_committed": 10,
+              "damage_applied": 10,
+              "actor_sheet": 7,
+              "life_state_change": 6,
+              "item_location_state": 6,
+              "spatial_effect_changed": 5,
+              "spatial_object_changed": 5,
+              "item_destruction": 5,
+              "spatial_effect_interaction": 2,
+              "action_costs_committed": 1,
+              "condition_removal": 1,
+              "area_reached": 1,
+              "spatial_light_changed": 1
+            },
+            "encoded_bytes": {
+              "amber": 115480
+            },
+            "outcome": {
+              "name": "Fireball",
+              "total_targets": 15,
+              "total_damage": 416
+            },
+            "deaths": [
+              "Gallery crowd 1",
+              "Gallery crowd 2",
+              "Gallery crowd 3",
+              "Gallery crowd 4",
+              "Gallery crowd 5",
+              "Gallery crowd 6"
+            ],
+            "damaged": 10,
+            "arrived": [],
+            "departed": [],
+            "seat_bytes": {
+              "amber": {
+                "bytes": 115992,
+                "log_bytes": 41332,
+                "world_bytes": 30310
+              }
+            },
+            "largest_update": {
+              "seat": "amber",
+              "bytes": 115992,
+              "log_bytes": 41332,
+              "non_log_bytes": 74660,
+              "world_bytes": 30310
+            },
+            "largest_non_log": {
+              "seat": "amber",
+              "bytes": 74660
+            },
+            "client_fold_ms": {
+              "max": 3.474311000900343,
+              "total": 3.474311000900343,
+              "records": 1
+            },
+            "schema_builds": [],
+            "gc": {
+              "collections": {},
+              "ms": {},
+              "young_survivors": 0,
+              "collect_after_ms": 2.434,
+              "cycles_found": 0,
+              "cycle_types": {}
+            },
+            "harness_built": []
+          }
+        ],
+        "startup_ms": 2061.8158830038738,
+        "seat_slots": {
+          "amber": "amber"
+        },
+        "setup": {
+          "wall_torches_lit": 26,
+          "creatures": 30,
+          "caster": {
+            "name": "Expedition sorcerer",
+            "position": [
+              26,
+              10,
+              0
+            ]
+          },
+          "oil_barrel": [
+            44,
+            11
+          ]
+        },
+        "setup_ms": 29.55300302710384,
+        "setup_publications": [
+          {
+            "seat_bytes": {
+              "amber": {
+                "bytes": 2965,
+                "log_bytes": 0,
+                "world_bytes": 484
+              }
+            },
+            "largest_update": {
+              "seat": "amber",
+              "bytes": 2965,
+              "log_bytes": 0,
+              "non_log_bytes": 2965,
+              "world_bytes": 484
+            },
+            "largest_non_log": {
+              "seat": "amber",
+              "bytes": 2965
+            },
+            "client_fold_ms": {
+              "max": 0.44304400216788054,
+              "total": 0.44304400216788054,
+              "records": 1
+            }
+          }
+        ],
+        "game_log": {
+          "path": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/flat-gate-m2-cost06-controls/logs/flat-gate-m2-cost06-controls-new-fireball-faction-on-1/0ba165ec-eff9-4249-956b-5ff2b97cebcf/objective.dndlog",
+          "batches": 3,
+          "complete": true,
+          "first_lost_batch": null,
+          "failure": null,
+          "bytes": 2314644
+        }
+      }
+    },
+    {
+      "lane": "fireball/faction/on",
+      "tree": "base",
+      "sample": 2,
+      "command": [
+        "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.venv/bin/python3",
+        "-c",
+        "import random, runpy, uuid; generator = random.Random(20261028); uuid.uuid4 = lambda: uuid.UUID(int=generator.getrandbits(128), version=4); runpy.run_module(\"devtools.performance.gallery_crowd\", run_name=\"__main__\")",
+        "--case",
+        "fireball",
+        "--seats",
+        "faction",
+        "--ai-side",
+        "on",
+        "--mode",
+        "ordinary",
+        "--turns",
+        "50",
+        "--name",
+        "flat-gate-m2-cost06-controls-base-fireball-faction-on-2"
+      ],
+      "load": [
+        1.3759765625,
+        1.6064453125,
+        1.94287109375
+      ],
+      "returncode": 0,
+      "data": {
+        "status": "passed",
+        "case": "fireball",
+        "mode": "ordinary",
+        "godmode": false,
+        "recipe_options": {
+          "blue_ai": true
+        },
+        "seats": "faction",
+        "oracle": null,
+        "timing_qualified": true,
+        "memory_owners": false,
+        "python": "3.13.12 (main, Mar  3 2026, 15:01:51) [Clang 21.1.4 ]",
+        "operations": [
+          {
+            "kind": "spell.fireball",
+            "construction_ms": 0.13199099339544773,
+            "native_ms": 67.56898100138642,
+            "operation_ms": 4.323670989833772,
+            "publication_ms": 46.862962015438825,
+            "encoding_ms": 1.1176929983776063,
+            "game_log_ms": 37.9595129925292,
+            "total_ms": 157.96481099096127,
+            "event_versions": 571,
+            "completed_facts": {
+              "sensory_update": 30,
+              "cast_spell": 16,
+              "spell_damage_roll_result": 15,
+              "spatial_tile_changed": 15,
+              "take_damage": 15,
+              "action_application_committed": 15,
+              "condition_application": 14,
+              "save_d20_roll": 10,
+              "saving_throw": 10,
+              "condition_membership_committed": 10,
+              "damage_applied": 10,
+              "actor_sheet": 7,
+              "life_state_change": 6,
+              "item_location_state": 6,
+              "spatial_effect_changed": 5,
+              "spatial_object_changed": 5,
+              "item_destruction": 5,
+              "spatial_effect_interaction": 2,
+              "action_costs_committed": 1,
+              "condition_removal": 1,
+              "area_reached": 1,
+              "spatial_light_changed": 1
+            },
+            "encoded_bytes": {
+              "amber": 114642
+            },
+            "outcome": {
+              "name": "Fireball",
+              "total_targets": 15,
+              "total_damage": 416
+            },
+            "deaths": [
+              "Gallery crowd 1",
+              "Gallery crowd 2",
+              "Gallery crowd 3",
+              "Gallery crowd 4",
+              "Gallery crowd 5",
+              "Gallery crowd 6"
+            ],
+            "damaged": 10,
+            "arrived": [],
+            "departed": [],
+            "seat_bytes": {
+              "amber": {
+                "bytes": 115154,
+                "log_bytes": 41332,
+                "world_bytes": 29982
+              }
+            },
+            "largest_update": {
+              "seat": "amber",
+              "bytes": 115154,
+              "log_bytes": 41332,
+              "non_log_bytes": 73822,
+              "world_bytes": 29982
+            },
+            "largest_non_log": {
+              "seat": "amber",
+              "bytes": 73822
+            },
+            "client_fold_ms": {
+              "max": 3.575391980120912,
+              "total": 3.575391980120912,
+              "records": 1
+            },
+            "schema_builds": [],
+            "gc": {
+              "collections": {},
+              "ms": {},
+              "young_survivors": 0,
+              "collect_after_ms": 2.201,
+              "cycles_found": 0,
+              "cycle_types": {}
+            },
+            "harness_built": []
+          }
+        ],
+        "startup_ms": 1420.7310589845292,
+        "seat_slots": {
+          "amber": "amber"
+        },
+        "setup": {
+          "wall_torches_lit": 26,
+          "creatures": 30,
+          "caster": {
+            "name": "Expedition sorcerer",
+            "position": [
+              26,
+              10
+            ]
+          },
+          "oil_barrel": [
+            44,
+            11
+          ]
+        },
+        "setup_ms": 31.43811400514096,
+        "setup_publications": [
+          {
+            "seat_bytes": {
+              "amber": {
+                "bytes": 2959,
+                "log_bytes": 0,
+                "world_bytes": 482
+              }
+            },
+            "largest_update": {
+              "seat": "amber",
+              "bytes": 2959,
+              "log_bytes": 0,
+              "non_log_bytes": 2959,
+              "world_bytes": 482
+            },
+            "largest_non_log": {
+              "seat": "amber",
+              "bytes": 2959
+            },
+            "client_fold_ms": {
+              "max": 0.47495297621935606,
+              "total": 0.47495297621935606,
+              "records": 1
+            }
+          }
+        ],
+        "game_log": {
+          "path": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/flat-gate-m2-cost06-controls/logs/flat-gate-m2-cost06-controls-base-fireball-faction-on-2/0ba165ec-eff9-4249-956b-5ff2b97cebcf/objective.dndlog",
+          "batches": 3,
+          "complete": true,
+          "first_lost_batch": null,
+          "failure": null,
+          "bytes": 2300883
+        }
+      }
+    },
+    {
+      "lane": "fireball/faction/on",
+      "tree": "new",
+      "sample": 2,
+      "command": [
+        "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.venv/bin/python3",
+        "-c",
+        "import random, runpy, uuid; generator = random.Random(20261028); uuid.uuid4 = lambda: uuid.UUID(int=generator.getrandbits(128), version=4); runpy.run_module(\"devtools.performance.gallery_crowd\", run_name=\"__main__\")",
+        "--case",
+        "fireball",
+        "--seats",
+        "faction",
+        "--ai-side",
+        "on",
+        "--mode",
+        "ordinary",
+        "--turns",
+        "50",
+        "--name",
+        "flat-gate-m2-cost06-controls-new-fireball-faction-on-2"
+      ],
+      "load": [
+        1.345703125,
+        1.59619140625,
+        1.9375
+      ],
+      "returncode": 0,
+      "data": {
+        "status": "passed",
+        "case": "fireball",
+        "mode": "ordinary",
+        "godmode": false,
+        "recipe_options": {
+          "blue_ai": true
+        },
+        "seats": "faction",
+        "oracle": null,
+        "timing_qualified": true,
+        "memory_owners": false,
+        "python": "3.13.12 (main, Mar  3 2026, 15:01:51) [Clang 21.1.4 ]",
+        "operations": [
+          {
+            "kind": "spell.fireball",
+            "construction_ms": 0.11412199819460511,
+            "native_ms": 67.5166780129075,
+            "operation_ms": 4.1141480032820255,
+            "publication_ms": 46.38394800713286,
+            "encoding_ms": 1.0017500026151538,
+            "game_log_ms": 35.74002397363074,
+            "total_ms": 154.8706699977629,
+            "event_versions": 571,
+            "completed_facts": {
+              "sensory_update": 30,
+              "cast_spell": 16,
+              "spell_damage_roll_result": 15,
+              "spatial_tile_changed": 15,
+              "take_damage": 15,
+              "action_application_committed": 15,
+              "condition_application": 14,
+              "save_d20_roll": 10,
+              "saving_throw": 10,
+              "condition_membership_committed": 10,
+              "damage_applied": 10,
+              "actor_sheet": 7,
+              "life_state_change": 6,
+              "item_location_state": 6,
+              "spatial_effect_changed": 5,
+              "spatial_object_changed": 5,
+              "item_destruction": 5,
+              "spatial_effect_interaction": 2,
+              "action_costs_committed": 1,
+              "condition_removal": 1,
+              "area_reached": 1,
+              "spatial_light_changed": 1
+            },
+            "encoded_bytes": {
+              "amber": 115480
+            },
+            "outcome": {
+              "name": "Fireball",
+              "total_targets": 15,
+              "total_damage": 416
+            },
+            "deaths": [
+              "Gallery crowd 1",
+              "Gallery crowd 2",
+              "Gallery crowd 3",
+              "Gallery crowd 4",
+              "Gallery crowd 5",
+              "Gallery crowd 6"
+            ],
+            "damaged": 10,
+            "arrived": [],
+            "departed": [],
+            "seat_bytes": {
+              "amber": {
+                "bytes": 115992,
+                "log_bytes": 41332,
+                "world_bytes": 30310
+              }
+            },
+            "largest_update": {
+              "seat": "amber",
+              "bytes": 115992,
+              "log_bytes": 41332,
+              "non_log_bytes": 74660,
+              "world_bytes": 30310
+            },
+            "largest_non_log": {
+              "seat": "amber",
+              "bytes": 74660
+            },
+            "client_fold_ms": {
+              "max": 3.6328299902379513,
+              "total": 3.6328299902379513,
+              "records": 1
+            },
+            "schema_builds": [],
+            "gc": {
+              "collections": {},
+              "ms": {},
+              "young_survivors": 0,
+              "collect_after_ms": 2.458,
+              "cycles_found": 0,
+              "cycle_types": {}
+            },
+            "harness_built": []
+          }
+        ],
+        "startup_ms": 2058.9000119944103,
+        "seat_slots": {
+          "amber": "amber"
+        },
+        "setup": {
+          "wall_torches_lit": 26,
+          "creatures": 30,
+          "caster": {
+            "name": "Expedition sorcerer",
+            "position": [
+              26,
+              10,
+              0
+            ]
+          },
+          "oil_barrel": [
+            44,
+            11
+          ]
+        },
+        "setup_ms": 27.44729199912399,
+        "setup_publications": [
+          {
+            "seat_bytes": {
+              "amber": {
+                "bytes": 2965,
+                "log_bytes": 0,
+                "world_bytes": 484
+              }
+            },
+            "largest_update": {
+              "seat": "amber",
+              "bytes": 2965,
+              "log_bytes": 0,
+              "non_log_bytes": 2965,
+              "world_bytes": 484
+            },
+            "largest_non_log": {
+              "seat": "amber",
+              "bytes": 2965
+            },
+            "client_fold_ms": {
+              "max": 0.534513994352892,
+              "total": 0.534513994352892,
+              "records": 1
+            }
+          }
+        ],
+        "game_log": {
+          "path": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/flat-gate-m2-cost06-controls/logs/flat-gate-m2-cost06-controls-new-fireball-faction-on-2/0ba165ec-eff9-4249-956b-5ff2b97cebcf/objective.dndlog",
+          "batches": 3,
+          "complete": true,
+          "first_lost_batch": null,
+          "failure": null,
+          "bytes": 2319878
+        }
+      }
+    },
+    {
+      "lane": "caster_steps/faction/on",
+      "tree": "base",
+      "sample": 0,
+      "command": [
+        "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.venv/bin/python3",
+        "-c",
+        "import random, runpy, uuid; generator = random.Random(20261028); uuid.uuid4 = lambda: uuid.UUID(int=generator.getrandbits(128), version=4); runpy.run_module(\"devtools.performance.gallery_crowd\", run_name=\"__main__\")",
+        "--case",
+        "caster_steps",
+        "--seats",
+        "faction",
+        "--ai-side",
+        "on",
+        "--mode",
+        "ordinary",
+        "--turns",
+        "50",
+        "--name",
+        "flat-gate-m2-cost06-controls-base-caster_steps-faction-on-0"
+      ],
+      "load": [
+        1.3984375,
+        1.60302734375,
+        1.93798828125
+      ],
+      "returncode": 0,
+      "data": {
+        "status": "passed",
+        "case": "caster_steps",
+        "mode": "ordinary",
+        "godmode": false,
+        "recipe_options": {
+          "blue_ai": true
+        },
+        "seats": "faction",
+        "oracle": null,
+        "timing_qualified": true,
+        "memory_owners": false,
+        "python": "3.13.12 (main, Mar  3 2026, 15:01:51) [Clang 21.1.4 ]",
+        "operations": [
+          {
+            "kind": "move_to_27_10",
+            "construction_ms": 0.16814298578538,
+            "native_ms": 21.593329001916572,
+            "operation_ms": 3.611635009292513,
+            "publication_ms": 7.123338989913464,
+            "encoding_ms": 0.11716102017089725,
+            "game_log_ms": 2.4229429836850613,
+            "total_ms": 35.03654999076389,
+            "event_versions": 53,
+            "completed_facts": {
+              "sensory_update": 30,
+              "action_costs_committed": 1,
+              "spatial_entity_left": 1,
+              "spatial_light_changed": 1,
+              "spatial_entity_entered": 1,
+              "step_movement": 1,
+              "action_application_committed": 1,
+              "movement": 1,
+              "actor_sheet": 1
+            },
+            "encoded_bytes": {
+              "amber": 4428
+            },
+            "outcome": {
+              "name": "Move",
+              "total_targets": 0,
+              "total_damage": 0
+            },
+            "deaths": [],
+            "damaged": 0,
+            "arrived": [],
+            "departed": [],
+            "seat_bytes": {
+              "amber": {
+                "bytes": 4940,
+                "log_bytes": 1478,
+                "world_bytes": 121
+              }
+            },
+            "largest_update": {
+              "seat": "amber",
+              "bytes": 4940,
+              "log_bytes": 1478,
+              "non_log_bytes": 3462,
+              "world_bytes": 121
+            },
+            "largest_non_log": {
+              "seat": "amber",
+              "bytes": 3462
+            },
+            "client_fold_ms": {
+              "max": 0.6539979949593544,
+              "total": 0.6539979949593544,
+              "records": 1
+            },
+            "schema_builds": [],
+            "gc": {
+              "collections": {},
+              "ms": {},
+              "young_survivors": 0,
+              "collect_after_ms": 0.702,
+              "cycles_found": 0,
+              "cycle_types": {}
+            },
+            "harness_built": []
+          },
+          {
+            "kind": "move_to_28_10",
+            "construction_ms": 0.07975701009854674,
+            "native_ms": 20.82115301163867,
+            "operation_ms": 3.444114001467824,
+            "publication_ms": 7.354442001087591,
+            "encoding_ms": 0.150881998706609,
+            "game_log_ms": 2.4429789918940514,
+            "total_ms": 34.29332701489329,
+            "event_versions": 52,
+            "completed_facts": {
+              "sensory_update": 30,
+              "action_costs_committed": 1,
+              "spatial_entity_left": 1,
+              "spatial_light_changed": 1,
+              "spatial_entity_entered": 1,
+              "step_movement": 1,
+              "action_application_committed": 1,
+              "movement": 1
+            },
+            "encoded_bytes": {
+              "amber": 5471
+            },
+            "outcome": {
+              "name": "Move",
+              "total_targets": 0,
+              "total_damage": 0
+            },
+            "deaths": [],
+            "damaged": 0,
+            "arrived": [],
+            "departed": [],
+            "seat_bytes": {
+              "amber": {
+                "bytes": 5983,
+                "log_bytes": 1478,
+                "world_bytes": 1112
+              }
+            },
+            "largest_update": {
+              "seat": "amber",
+              "bytes": 5983,
+              "log_bytes": 1478,
+              "non_log_bytes": 4505,
+              "world_bytes": 1112
+            },
+            "largest_non_log": {
+              "seat": "amber",
+              "bytes": 4505
+            },
+            "client_fold_ms": {
+              "max": 1.476828008890152,
+              "total": 1.476828008890152,
+              "records": 1
+            },
+            "schema_builds": [],
+            "gc": {
+              "collections": {},
+              "ms": {},
+              "young_survivors": 0,
+              "collect_after_ms": 0.926,
+              "cycles_found": 0,
+              "cycle_types": {}
+            }
+          },
+          {
+            "kind": "move_to_27_10",
+            "construction_ms": 0.09518099250271916,
+            "native_ms": 23.13077700091526,
+            "operation_ms": 3.77679499797523,
+            "publication_ms": 8.97475698729977,
+            "encoding_ms": 0.13110300642438233,
+            "game_log_ms": 2.645119995577261,
+            "total_ms": 38.75373298069462,
+            "event_versions": 52,
+            "completed_facts": {
+              "sensory_update": 30,
+              "action_costs_committed": 1,
+              "spatial_entity_left": 1,
+              "spatial_light_changed": 1,
+              "spatial_entity_entered": 1,
+              "step_movement": 1,
+              "action_application_committed": 1,
+              "movement": 1
+            },
+            "encoded_bytes": {
+              "amber": 4502
+            },
+            "outcome": {
+              "name": "Move",
+              "total_targets": 0,
+              "total_damage": 0
+            },
+            "deaths": [],
+            "damaged": 0,
+            "arrived": [],
+            "departed": [],
+            "seat_bytes": {
+              "amber": {
+                "bytes": 5014,
+                "log_bytes": 1478,
+                "world_bytes": 129
+              }
+            },
+            "largest_update": {
+              "seat": "amber",
+              "bytes": 5014,
+              "log_bytes": 1478,
+              "non_log_bytes": 3536,
+              "world_bytes": 129
+            },
+            "largest_non_log": {
+              "seat": "amber",
+              "bytes": 3536
+            },
+            "client_fold_ms": {
+              "max": 0.8426099957432598,
+              "total": 0.8426099957432598,
+              "records": 1
+            },
+            "schema_builds": [],
+            "gc": {
+              "collections": {},
+              "ms": {},
+              "young_survivors": 0,
+              "collect_after_ms": 0.815,
+              "cycles_found": 0,
+              "cycle_types": {}
+            }
+          }
+        ],
+        "startup_ms": 1342.91676999419,
+        "seat_slots": {
+          "amber": "amber"
+        },
+        "setup": {
+          "wall_torches_lit": 26,
+          "creatures": 30,
+          "caster": {
+            "name": "Expedition sorcerer",
+            "position": [
+              26,
+              10
+            ]
+          },
+          "oil_barrel": [
+            44,
+            11
+          ]
+        },
+        "setup_ms": 28.813260985771194,
+        "setup_publications": [
+          {
+            "seat_bytes": {
+              "amber": {
+                "bytes": 2959,
+                "log_bytes": 0,
+                "world_bytes": 482
+              }
+            },
+            "largest_update": {
+              "seat": "amber",
+              "bytes": 2959,
+              "log_bytes": 0,
+              "non_log_bytes": 2959,
+              "world_bytes": 482
+            },
+            "largest_non_log": {
+              "seat": "amber",
+              "bytes": 2959
+            },
+            "client_fold_ms": {
+              "max": 0.4773230175487697,
+              "total": 0.4773230175487697,
+              "records": 1
+            }
+          }
+        ],
+        "game_log": {
+          "path": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/flat-gate-m2-cost06-controls/logs/flat-gate-m2-cost06-controls-base-caster_steps-faction-on-0/0ba165ec-eff9-4249-956b-5ff2b97cebcf/objective.dndlog",
+          "batches": 5,
+          "complete": true,
+          "first_lost_batch": null,
+          "failure": null,
+          "bytes": 1550755
+        }
+      }
+    },
+    {
+      "lane": "caster_steps/faction/on",
+      "tree": "new",
+      "sample": 0,
+      "command": [
+        "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.venv/bin/python3",
+        "-c",
+        "import random, runpy, uuid; generator = random.Random(20261028); uuid.uuid4 = lambda: uuid.UUID(int=generator.getrandbits(128), version=4); runpy.run_module(\"devtools.performance.gallery_crowd\", run_name=\"__main__\")",
+        "--case",
+        "caster_steps",
+        "--seats",
+        "faction",
+        "--ai-side",
+        "on",
+        "--mode",
+        "ordinary",
+        "--turns",
+        "50",
+        "--name",
+        "flat-gate-m2-cost06-controls-new-caster_steps-faction-on-0"
+      ],
+      "load": [
+        1.52685546875,
+        1.62646484375,
+        1.94384765625
+      ],
+      "returncode": 0,
+      "data": {
+        "status": "passed",
+        "case": "caster_steps",
+        "mode": "ordinary",
+        "godmode": false,
+        "recipe_options": {
+          "blue_ai": true
+        },
+        "seats": "faction",
+        "oracle": null,
+        "timing_qualified": true,
+        "memory_owners": false,
+        "python": "3.13.12 (main, Mar  3 2026, 15:01:51) [Clang 21.1.4 ]",
+        "operations": [
+          {
+            "kind": "move_to_27_10",
+            "construction_ms": 0.17499100067652762,
+            "native_ms": 21.70331499655731,
+            "operation_ms": 3.6692169960588217,
+            "publication_ms": 6.650735012954101,
+            "encoding_ms": 0.13190301251597703,
+            "game_log_ms": 2.4353819899260998,
+            "total_ms": 34.76554300868884,
+            "event_versions": 53,
+            "completed_facts": {
+              "sensory_update": 30,
+              "action_costs_committed": 1,
+              "spatial_entity_left": 1,
+              "spatial_light_changed": 1,
+              "spatial_entity_entered": 1,
+              "step_movement": 1,
+              "action_application_committed": 1,
+              "movement": 1,
+              "actor_sheet": 1
+            },
+            "encoded_bytes": {
+              "amber": 4531
+            },
+            "outcome": {
+              "name": "Move",
+              "total_targets": 0,
+              "total_damage": 0
+            },
+            "deaths": [],
+            "damaged": 0,
+            "arrived": [],
+            "departed": [],
+            "seat_bytes": {
+              "amber": {
+                "bytes": 5043,
+                "log_bytes": 1511,
+                "world_bytes": 145
+              }
+            },
+            "largest_update": {
+              "seat": "amber",
+              "bytes": 5043,
+              "log_bytes": 1511,
+              "non_log_bytes": 3532,
+              "world_bytes": 145
+            },
+            "largest_non_log": {
+              "seat": "amber",
+              "bytes": 3532
+            },
+            "client_fold_ms": {
+              "max": 0.6415820098482072,
+              "total": 0.6415820098482072,
+              "records": 1
+            },
+            "schema_builds": [],
+            "gc": {
+              "collections": {},
+              "ms": {},
+              "young_survivors": 0,
+              "collect_after_ms": 0.76,
+              "cycles_found": 0,
+              "cycle_types": {}
+            },
+            "harness_built": []
+          },
+          {
+            "kind": "move_to_28_10",
+            "construction_ms": 0.08815800538286567,
+            "native_ms": 22.689604986226186,
+            "operation_ms": 3.455965023022145,
+            "publication_ms": 7.070808991556987,
+            "encoding_ms": 0.14803398516960442,
+            "game_log_ms": 2.4955060216598213,
+            "total_ms": 35.94807701301761,
+            "event_versions": 52,
+            "completed_facts": {
+              "sensory_update": 30,
+              "action_costs_committed": 1,
+              "spatial_entity_left": 1,
+              "spatial_light_changed": 1,
+              "spatial_entity_entered": 1,
+              "step_movement": 1,
+              "action_application_committed": 1,
+              "movement": 1
+            },
+            "encoded_bytes": {
+              "amber": 5604
+            },
+            "outcome": {
+              "name": "Move",
+              "total_targets": 0,
+              "total_damage": 0
+            },
+            "deaths": [],
+            "damaged": 0,
+            "arrived": [],
+            "departed": [],
+            "seat_bytes": {
+              "amber": {
+                "bytes": 6116,
+                "log_bytes": 1511,
+                "world_bytes": 1164
+              }
+            },
+            "largest_update": {
+              "seat": "amber",
+              "bytes": 6116,
+              "log_bytes": 1511,
+              "non_log_bytes": 4605,
+              "world_bytes": 1164
+            },
+            "largest_non_log": {
+              "seat": "amber",
+              "bytes": 4605
+            },
+            "client_fold_ms": {
+              "max": 1.3285439927130938,
+              "total": 1.3285439927130938,
+              "records": 1
+            },
+            "schema_builds": [],
+            "gc": {
+              "collections": {},
+              "ms": {},
+              "young_survivors": 0,
+              "collect_after_ms": 0.74,
+              "cycles_found": 0,
+              "cycle_types": {}
+            }
+          },
+          {
+            "kind": "move_to_27_10",
+            "construction_ms": 0.09917400893755257,
+            "native_ms": 20.73570800712332,
+            "operation_ms": 3.6874910001643,
+            "publication_ms": 6.529887003125623,
+            "encoding_ms": 0.12209400301799178,
+            "game_log_ms": 2.4894149973988533,
+            "total_ms": 33.66376901976764,
+            "event_versions": 52,
+            "completed_facts": {
+              "sensory_update": 30,
+              "action_costs_committed": 1,
+              "spatial_entity_left": 1,
+              "spatial_light_changed": 1,
+              "spatial_entity_entered": 1,
+              "step_movement": 1,
+              "action_application_committed": 1,
+              "movement": 1
+            },
+            "encoded_bytes": {
+              "amber": 4605
+            },
+            "outcome": {
+              "name": "Move",
+              "total_targets": 0,
+              "total_damage": 0
+            },
+            "deaths": [],
+            "damaged": 0,
+            "arrived": [],
+            "departed": [],
+            "seat_bytes": {
+              "amber": {
+                "bytes": 5117,
+                "log_bytes": 1511,
+                "world_bytes": 153
+              }
+            },
+            "largest_update": {
+              "seat": "amber",
+              "bytes": 5117,
+              "log_bytes": 1511,
+              "non_log_bytes": 3606,
+              "world_bytes": 153
+            },
+            "largest_non_log": {
+              "seat": "amber",
+              "bytes": 3606
+            },
+            "client_fold_ms": {
+              "max": 0.7385530043393373,
+              "total": 0.7385530043393373,
+              "records": 1
+            },
+            "schema_builds": [],
+            "gc": {
+              "collections": {},
+              "ms": {},
+              "young_survivors": 0,
+              "collect_after_ms": 0.694,
+              "cycles_found": 0,
+              "cycle_types": {}
+            }
+          }
+        ],
+        "startup_ms": 2095.2982169983443,
+        "seat_slots": {
+          "amber": "amber"
+        },
+        "setup": {
+          "wall_torches_lit": 26,
+          "creatures": 30,
+          "caster": {
+            "name": "Expedition sorcerer",
+            "position": [
+              26,
+              10,
+              0
+            ]
+          },
+          "oil_barrel": [
+            44,
+            11
+          ]
+        },
+        "setup_ms": 30.33852600492537,
+        "setup_publications": [
+          {
+            "seat_bytes": {
+              "amber": {
+                "bytes": 2965,
+                "log_bytes": 0,
+                "world_bytes": 484
+              }
+            },
+            "largest_update": {
+              "seat": "amber",
+              "bytes": 2965,
+              "log_bytes": 0,
+              "non_log_bytes": 2965,
+              "world_bytes": 484
+            },
+            "largest_non_log": {
+              "seat": "amber",
+              "bytes": 2965
+            },
+            "client_fold_ms": {
+              "max": 0.4403520142659545,
+              "total": 0.4403520142659545,
+              "records": 1
+            }
+          }
+        ],
+        "game_log": {
+          "path": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/flat-gate-m2-cost06-controls/logs/flat-gate-m2-cost06-controls-new-caster_steps-faction-on-0/0ba165ec-eff9-4249-956b-5ff2b97cebcf/objective.dndlog",
+          "batches": 5,
+          "complete": true,
+          "first_lost_batch": null,
+          "failure": null,
+          "bytes": 1571501
+        }
+      }
+    },
+    {
+      "lane": "caster_steps/faction/on",
+      "tree": "base",
+      "sample": 1,
+      "command": [
+        "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.venv/bin/python3",
+        "-c",
+        "import random, runpy, uuid; generator = random.Random(20261028); uuid.uuid4 = lambda: uuid.UUID(int=generator.getrandbits(128), version=4); runpy.run_module(\"devtools.performance.gallery_crowd\", run_name=\"__main__\")",
+        "--case",
+        "caster_steps",
+        "--seats",
+        "faction",
+        "--ai-side",
+        "on",
+        "--mode",
+        "ordinary",
+        "--turns",
+        "50",
+        "--name",
+        "flat-gate-m2-cost06-controls-base-caster_steps-faction-on-1"
+      ],
+      "load": [
+        1.484375,
+        1.61572265625,
+        1.9384765625
+      ],
+      "returncode": 0,
+      "data": {
+        "status": "passed",
+        "case": "caster_steps",
+        "mode": "ordinary",
+        "godmode": false,
+        "recipe_options": {
+          "blue_ai": true
+        },
+        "seats": "faction",
+        "oracle": null,
+        "timing_qualified": true,
+        "memory_owners": false,
+        "python": "3.13.12 (main, Mar  3 2026, 15:01:51) [Clang 21.1.4 ]",
+        "operations": [
+          {
+            "kind": "move_to_27_10",
+            "construction_ms": 0.1761479943525046,
+            "native_ms": 22.10543298861012,
+            "operation_ms": 3.836709016468376,
+            "publication_ms": 7.701579976128414,
+            "encoding_ms": 0.13386801583692431,
+            "game_log_ms": 2.6865029940381646,
+            "total_ms": 36.6402409854345,
+            "event_versions": 53,
+            "completed_facts": {
+              "sensory_update": 30,
+              "action_costs_committed": 1,
+              "spatial_entity_left": 1,
+              "spatial_light_changed": 1,
+              "spatial_entity_entered": 1,
+              "step_movement": 1,
+              "action_application_committed": 1,
+              "movement": 1,
+              "actor_sheet": 1
+            },
+            "encoded_bytes": {
+              "amber": 4428
+            },
+            "outcome": {
+              "name": "Move",
+              "total_targets": 0,
+              "total_damage": 0
+            },
+            "deaths": [],
+            "damaged": 0,
+            "arrived": [],
+            "departed": [],
+            "seat_bytes": {
+              "amber": {
+                "bytes": 4940,
+                "log_bytes": 1478,
+                "world_bytes": 121
+              }
+            },
+            "largest_update": {
+              "seat": "amber",
+              "bytes": 4940,
+              "log_bytes": 1478,
+              "non_log_bytes": 3462,
+              "world_bytes": 121
+            },
+            "largest_non_log": {
+              "seat": "amber",
+              "bytes": 3462
+            },
+            "client_fold_ms": {
+              "max": 0.6954089913051575,
+              "total": 0.6954089913051575,
+              "records": 1
+            },
+            "schema_builds": [],
+            "gc": {
+              "collections": {},
+              "ms": {},
+              "young_survivors": 0,
+              "collect_after_ms": 0.853,
+              "cycles_found": 0,
+              "cycle_types": {}
+            },
+            "harness_built": []
+          },
+          {
+            "kind": "move_to_28_10",
+            "construction_ms": 0.09426099131815135,
+            "native_ms": 23.662267019972205,
+            "operation_ms": 3.576080984203145,
+            "publication_ms": 7.766005990561098,
+            "encoding_ms": 0.16482401406392455,
+            "game_log_ms": 2.580789994681254,
+            "total_ms": 37.84422899479978,
+            "event_versions": 52,
+            "completed_facts": {
+              "sensory_update": 30,
+              "action_costs_committed": 1,
+              "spatial_entity_left": 1,
+              "spatial_light_changed": 1,
+              "spatial_entity_entered": 1,
+              "step_movement": 1,
+              "action_application_committed": 1,
+              "movement": 1
+            },
+            "encoded_bytes": {
+              "amber": 5471
+            },
+            "outcome": {
+              "name": "Move",
+              "total_targets": 0,
+              "total_damage": 0
+            },
+            "deaths": [],
+            "damaged": 0,
+            "arrived": [],
+            "departed": [],
+            "seat_bytes": {
+              "amber": {
+                "bytes": 5983,
+                "log_bytes": 1478,
+                "world_bytes": 1112
+              }
+            },
+            "largest_update": {
+              "seat": "amber",
+              "bytes": 5983,
+              "log_bytes": 1478,
+              "non_log_bytes": 4505,
+              "world_bytes": 1112
+            },
+            "largest_non_log": {
+              "seat": "amber",
+              "bytes": 4505
+            },
+            "client_fold_ms": {
+              "max": 1.3966950064059347,
+              "total": 1.3966950064059347,
+              "records": 1
+            },
+            "schema_builds": [],
+            "gc": {
+              "collections": {},
+              "ms": {},
+              "young_survivors": 0,
+              "collect_after_ms": 0.814,
+              "cycles_found": 0,
+              "cycle_types": {}
+            }
+          },
+          {
+            "kind": "move_to_27_10",
+            "construction_ms": 0.08930498734116554,
+            "native_ms": 21.254941006191075,
+            "operation_ms": 3.5798170138150454,
+            "publication_ms": 7.03618599800393,
+            "encoding_ms": 0.1199109829030931,
+            "game_log_ms": 2.5413529947400093,
+            "total_ms": 34.62151298299432,
+            "event_versions": 52,
+            "completed_facts": {
+              "sensory_update": 30,
+              "action_costs_committed": 1,
+              "spatial_entity_left": 1,
+              "spatial_light_changed": 1,
+              "spatial_entity_entered": 1,
+              "step_movement": 1,
+              "action_application_committed": 1,
+              "movement": 1
+            },
+            "encoded_bytes": {
+              "amber": 4502
+            },
+            "outcome": {
+              "name": "Move",
+              "total_targets": 0,
+              "total_damage": 0
+            },
+            "deaths": [],
+            "damaged": 0,
+            "arrived": [],
+            "departed": [],
+            "seat_bytes": {
+              "amber": {
+                "bytes": 5014,
+                "log_bytes": 1478,
+                "world_bytes": 129
+              }
+            },
+            "largest_update": {
+              "seat": "amber",
+              "bytes": 5014,
+              "log_bytes": 1478,
+              "non_log_bytes": 3536,
+              "world_bytes": 129
+            },
+            "largest_non_log": {
+              "seat": "amber",
+              "bytes": 3536
+            },
+            "client_fold_ms": {
+              "max": 0.8576500113122165,
+              "total": 0.8576500113122165,
+              "records": 1
+            },
+            "schema_builds": [],
+            "gc": {
+              "collections": {},
+              "ms": {},
+              "young_survivors": 0,
+              "collect_after_ms": 0.785,
+              "cycles_found": 0,
+              "cycle_types": {}
+            }
+          }
+        ],
+        "startup_ms": 1449.5134849858005,
+        "seat_slots": {
+          "amber": "amber"
+        },
+        "setup": {
+          "wall_torches_lit": 26,
+          "creatures": 30,
+          "caster": {
+            "name": "Expedition sorcerer",
+            "position": [
+              26,
+              10
+            ]
+          },
+          "oil_barrel": [
+            44,
+            11
+          ]
+        },
+        "setup_ms": 30.391853011678904,
+        "setup_publications": [
+          {
+            "seat_bytes": {
+              "amber": {
+                "bytes": 2959,
+                "log_bytes": 0,
+                "world_bytes": 482
+              }
+            },
+            "largest_update": {
+              "seat": "amber",
+              "bytes": 2959,
+              "log_bytes": 0,
+              "non_log_bytes": 2959,
+              "world_bytes": 482
+            },
+            "largest_non_log": {
+              "seat": "amber",
+              "bytes": 2959
+            },
+            "client_fold_ms": {
+              "max": 0.5231960094533861,
+              "total": 0.5231960094533861,
+              "records": 1
+            }
+          }
+        ],
+        "game_log": {
+          "path": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/flat-gate-m2-cost06-controls/logs/flat-gate-m2-cost06-controls-base-caster_steps-faction-on-1/0ba165ec-eff9-4249-956b-5ff2b97cebcf/objective.dndlog",
+          "batches": 5,
+          "complete": true,
+          "first_lost_batch": null,
+          "failure": null,
+          "bytes": 1551908
+        }
+      }
+    },
+    {
+      "lane": "caster_steps/faction/on",
+      "tree": "new",
+      "sample": 1,
+      "command": [
+        "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.venv/bin/python3",
+        "-c",
+        "import random, runpy, uuid; generator = random.Random(20261028); uuid.uuid4 = lambda: uuid.UUID(int=generator.getrandbits(128), version=4); runpy.run_module(\"devtools.performance.gallery_crowd\", run_name=\"__main__\")",
+        "--case",
+        "caster_steps",
+        "--seats",
+        "faction",
+        "--ai-side",
+        "on",
+        "--mode",
+        "ordinary",
+        "--turns",
+        "50",
+        "--name",
+        "flat-gate-m2-cost06-controls-new-caster_steps-faction-on-1"
+      ],
+      "load": [
+        1.4453125,
+        1.60546875,
+        1.93310546875
+      ],
+      "returncode": 0,
+      "data": {
+        "status": "passed",
+        "case": "caster_steps",
+        "mode": "ordinary",
+        "godmode": false,
+        "recipe_options": {
+          "blue_ai": true
+        },
+        "seats": "faction",
+        "oracle": null,
+        "timing_qualified": true,
+        "memory_owners": false,
+        "python": "3.13.12 (main, Mar  3 2026, 15:01:51) [Clang 21.1.4 ]",
+        "operations": [
+          {
+            "kind": "move_to_27_10",
+            "construction_ms": 0.1903850061353296,
+            "native_ms": 24.012998008402064,
+            "operation_ms": 3.9830599853303283,
+            "publication_ms": 7.654242013813928,
+            "encoding_ms": 0.1391409896314144,
+            "game_log_ms": 2.769659011391923,
+            "total_ms": 38.74948501470499,
+            "event_versions": 53,
+            "completed_facts": {
+              "sensory_update": 30,
+              "action_costs_committed": 1,
+              "spatial_entity_left": 1,
+              "spatial_light_changed": 1,
+              "spatial_entity_entered": 1,
+              "step_movement": 1,
+              "action_application_committed": 1,
+              "movement": 1,
+              "actor_sheet": 1
+            },
+            "encoded_bytes": {
+              "amber": 4531
+            },
+            "outcome": {
+              "name": "Move",
+              "total_targets": 0,
+              "total_damage": 0
+            },
+            "deaths": [],
+            "damaged": 0,
+            "arrived": [],
+            "departed": [],
+            "seat_bytes": {
+              "amber": {
+                "bytes": 5043,
+                "log_bytes": 1511,
+                "world_bytes": 145
+              }
+            },
+            "largest_update": {
+              "seat": "amber",
+              "bytes": 5043,
+              "log_bytes": 1511,
+              "non_log_bytes": 3532,
+              "world_bytes": 145
+            },
+            "largest_non_log": {
+              "seat": "amber",
+              "bytes": 3532
+            },
+            "client_fold_ms": {
+              "max": 0.8016900101210922,
+              "total": 0.8016900101210922,
+              "records": 1
+            },
+            "schema_builds": [],
+            "gc": {
+              "collections": {},
+              "ms": {},
+              "young_survivors": 0,
+              "collect_after_ms": 0.894,
+              "cycles_found": 0,
+              "cycle_types": {}
+            },
+            "harness_built": []
+          },
+          {
+            "kind": "move_to_28_10",
+            "construction_ms": 0.11157998233102262,
+            "native_ms": 24.728243006393313,
+            "operation_ms": 3.726700000697747,
+            "publication_ms": 7.721186993876472,
+            "encoding_ms": 0.1695440150797367,
+            "game_log_ms": 2.691857982426882,
+            "total_ms": 39.14911198080517,
+            "event_versions": 52,
+            "completed_facts": {
+              "sensory_update": 30,
+              "action_costs_committed": 1,
+              "spatial_entity_left": 1,
+              "spatial_light_changed": 1,
+              "spatial_entity_entered": 1,
+              "step_movement": 1,
+              "action_application_committed": 1,
+              "movement": 1
+            },
+            "encoded_bytes": {
+              "amber": 5604
+            },
+            "outcome": {
+              "name": "Move",
+              "total_targets": 0,
+              "total_damage": 0
+            },
+            "deaths": [],
+            "damaged": 0,
+            "arrived": [],
+            "departed": [],
+            "seat_bytes": {
+              "amber": {
+                "bytes": 6116,
+                "log_bytes": 1511,
+                "world_bytes": 1164
+              }
+            },
+            "largest_update": {
+              "seat": "amber",
+              "bytes": 6116,
+              "log_bytes": 1511,
+              "non_log_bytes": 4605,
+              "world_bytes": 1164
+            },
+            "largest_non_log": {
+              "seat": "amber",
+              "bytes": 4605
+            },
+            "client_fold_ms": {
+              "max": 1.4353409933391958,
+              "total": 1.4353409933391958,
+              "records": 1
+            },
+            "schema_builds": [],
+            "gc": {
+              "collections": {},
+              "ms": {},
+              "young_survivors": 0,
+              "collect_after_ms": 0.883,
+              "cycles_found": 0,
+              "cycle_types": {}
+            }
+          },
+          {
+            "kind": "move_to_27_10",
+            "construction_ms": 0.09563000639900565,
+            "native_ms": 23.0623540119268,
+            "operation_ms": 3.851347981253639,
+            "publication_ms": 7.039293006528169,
+            "encoding_ms": 0.13117599883116782,
+            "game_log_ms": 2.722160017583519,
+            "total_ms": 36.9019610225223,
+            "event_versions": 52,
+            "completed_facts": {
+              "sensory_update": 30,
+              "action_costs_committed": 1,
+              "spatial_entity_left": 1,
+              "spatial_light_changed": 1,
+              "spatial_entity_entered": 1,
+              "step_movement": 1,
+              "action_application_committed": 1,
+              "movement": 1
+            },
+            "encoded_bytes": {
+              "amber": 4605
+            },
+            "outcome": {
+              "name": "Move",
+              "total_targets": 0,
+              "total_damage": 0
+            },
+            "deaths": [],
+            "damaged": 0,
+            "arrived": [],
+            "departed": [],
+            "seat_bytes": {
+              "amber": {
+                "bytes": 5117,
+                "log_bytes": 1511,
+                "world_bytes": 153
+              }
+            },
+            "largest_update": {
+              "seat": "amber",
+              "bytes": 5117,
+              "log_bytes": 1511,
+              "non_log_bytes": 3606,
+              "world_bytes": 153
+            },
+            "largest_non_log": {
+              "seat": "amber",
+              "bytes": 3606
+            },
+            "client_fold_ms": {
+              "max": 0.9087900107260793,
+              "total": 0.9087900107260793,
+              "records": 1
+            },
+            "schema_builds": [],
+            "gc": {
+              "collections": {},
+              "ms": {},
+              "young_survivors": 0,
+              "collect_after_ms": 0.879,
+              "cycles_found": 0,
+              "cycle_types": {}
+            }
+          }
+        ],
+        "startup_ms": 2185.006779996911,
+        "seat_slots": {
+          "amber": "amber"
+        },
+        "setup": {
+          "wall_torches_lit": 26,
+          "creatures": 30,
+          "caster": {
+            "name": "Expedition sorcerer",
+            "position": [
+              26,
+              10,
+              0
+            ]
+          },
+          "oil_barrel": [
+            44,
+            11
+          ]
+        },
+        "setup_ms": 32.172220991924405,
+        "setup_publications": [
+          {
+            "seat_bytes": {
+              "amber": {
+                "bytes": 2965,
+                "log_bytes": 0,
+                "world_bytes": 484
+              }
+            },
+            "largest_update": {
+              "seat": "amber",
+              "bytes": 2965,
+              "log_bytes": 0,
+              "non_log_bytes": 2965,
+              "world_bytes": 484
+            },
+            "largest_non_log": {
+              "seat": "amber",
+              "bytes": 2965
+            },
+            "client_fold_ms": {
+              "max": 0.5957829998806119,
+              "total": 0.5957829998806119,
+              "records": 1
+            }
+          }
+        ],
+        "game_log": {
+          "path": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/flat-gate-m2-cost06-controls/logs/flat-gate-m2-cost06-controls-new-caster_steps-faction-on-1/0ba165ec-eff9-4249-956b-5ff2b97cebcf/objective.dndlog",
+          "batches": 5,
+          "complete": true,
+          "first_lost_batch": null,
+          "failure": null,
+          "bytes": 1571339
+        }
+      }
+    },
+    {
+      "lane": "caster_steps/faction/on",
+      "tree": "base",
+      "sample": 2,
+      "command": [
+        "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.venv/bin/python3",
+        "-c",
+        "import random, runpy, uuid; generator = random.Random(20261028); uuid.uuid4 = lambda: uuid.UUID(int=generator.getrandbits(128), version=4); runpy.run_module(\"devtools.performance.gallery_crowd\", run_name=\"__main__\")",
+        "--case",
+        "caster_steps",
+        "--seats",
+        "faction",
+        "--ai-side",
+        "on",
+        "--mode",
+        "ordinary",
+        "--turns",
+        "50",
+        "--name",
+        "flat-gate-m2-cost06-controls-base-caster_steps-faction-on-2"
+      ],
+      "load": [
+        1.4091796875,
+        1.59521484375,
+        1.927734375
+      ],
+      "returncode": 0,
+      "data": {
+        "status": "passed",
+        "case": "caster_steps",
+        "mode": "ordinary",
+        "godmode": false,
+        "recipe_options": {
+          "blue_ai": true
+        },
+        "seats": "faction",
+        "oracle": null,
+        "timing_qualified": true,
+        "memory_owners": false,
+        "python": "3.13.12 (main, Mar  3 2026, 15:01:51) [Clang 21.1.4 ]",
+        "operations": [
+          {
+            "kind": "move_to_27_10",
+            "construction_ms": 0.20408901036716998,
+            "native_ms": 45.96759000560269,
+            "operation_ms": 4.443319980055094,
+            "publication_ms": 16.64144199457951,
+            "encoding_ms": 0.15309901209548116,
+            "game_log_ms": 3.220996994059533,
+            "total_ms": 70.63053699675947,
+            "event_versions": 53,
+            "completed_facts": {
+              "sensory_update": 30,
+              "action_costs_committed": 1,
+              "spatial_entity_left": 1,
+              "spatial_light_changed": 1,
+              "spatial_entity_entered": 1,
+              "step_movement": 1,
+              "action_application_committed": 1,
+              "movement": 1,
+              "actor_sheet": 1
+            },
+            "encoded_bytes": {
+              "amber": 4428
+            },
+            "outcome": {
+              "name": "Move",
+              "total_targets": 0,
+              "total_damage": 0
+            },
+            "deaths": [],
+            "damaged": 0,
+            "arrived": [],
+            "departed": [],
+            "seat_bytes": {
+              "amber": {
+                "bytes": 4940,
+                "log_bytes": 1478,
+                "world_bytes": 121
+              }
+            },
+            "largest_update": {
+              "seat": "amber",
+              "bytes": 4940,
+              "log_bytes": 1478,
+              "non_log_bytes": 3462,
+              "world_bytes": 121
+            },
+            "largest_non_log": {
+              "seat": "amber",
+              "bytes": 3462
+            },
+            "client_fold_ms": {
+              "max": 5.261559010250494,
+              "total": 5.261559010250494,
+              "records": 1
+            },
+            "schema_builds": [],
+            "gc": {
+              "collections": {},
+              "ms": {},
+              "young_survivors": 0,
+              "collect_after_ms": 0.626,
+              "cycles_found": 0,
+              "cycle_types": {}
+            },
+            "harness_built": []
+          },
+          {
+            "kind": "move_to_28_10",
+            "construction_ms": 0.16394100384786725,
+            "native_ms": 43.4047449962236,
+            "operation_ms": 4.247125994879752,
+            "publication_ms": 17.429286992410198,
+            "encoding_ms": 0.16661602421663702,
+            "game_log_ms": 3.0938549898564816,
+            "total_ms": 68.50557000143453,
+            "event_versions": 52,
+            "completed_facts": {
+              "sensory_update": 30,
+              "action_costs_committed": 1,
+              "spatial_entity_left": 1,
+              "spatial_light_changed": 1,
+              "spatial_entity_entered": 1,
+              "step_movement": 1,
+              "action_application_committed": 1,
+              "movement": 1
+            },
+            "encoded_bytes": {
+              "amber": 5471
+            },
+            "outcome": {
+              "name": "Move",
+              "total_targets": 0,
+              "total_damage": 0
+            },
+            "deaths": [],
+            "damaged": 0,
+            "arrived": [],
+            "departed": [],
+            "seat_bytes": {
+              "amber": {
+                "bytes": 5983,
+                "log_bytes": 1478,
+                "world_bytes": 1112
+              }
+            },
+            "largest_update": {
+              "seat": "amber",
+              "bytes": 5983,
+              "log_bytes": 1478,
+              "non_log_bytes": 4505,
+              "world_bytes": 1112
+            },
+            "largest_non_log": {
+              "seat": "amber",
+              "bytes": 4505
+            },
+            "client_fold_ms": {
+              "max": 4.747729981318116,
+              "total": 4.747729981318116,
+              "records": 1
+            },
+            "schema_builds": [],
+            "gc": {
+              "collections": {},
+              "ms": {},
+              "young_survivors": 0,
+              "collect_after_ms": 0.811,
+              "cycles_found": 0,
+              "cycle_types": {}
+            }
+          },
+          {
+            "kind": "move_to_27_10",
+            "construction_ms": 0.09570101974532008,
+            "native_ms": 46.22786398977041,
+            "operation_ms": 6.519818009110168,
+            "publication_ms": 17.983058001846075,
+            "encoding_ms": 0.14935698709450662,
+            "game_log_ms": 4.20929299434647,
+            "total_ms": 75.18509100191295,
+            "event_versions": 52,
+            "completed_facts": {
+              "sensory_update": 30,
+              "action_costs_committed": 1,
+              "spatial_entity_left": 1,
+              "spatial_light_changed": 1,
+              "spatial_entity_entered": 1,
+              "step_movement": 1,
+              "action_application_committed": 1,
+              "movement": 1
+            },
+            "encoded_bytes": {
+              "amber": 4502
+            },
+            "outcome": {
+              "name": "Move",
+              "total_targets": 0,
+              "total_damage": 0
+            },
+            "deaths": [],
+            "damaged": 0,
+            "arrived": [],
+            "departed": [],
+            "seat_bytes": {
+              "amber": {
+                "bytes": 5014,
+                "log_bytes": 1478,
+                "world_bytes": 129
+              }
+            },
+            "largest_update": {
+              "seat": "amber",
+              "bytes": 5014,
+              "log_bytes": 1478,
+              "non_log_bytes": 3536,
+              "world_bytes": 129
+            },
+            "largest_non_log": {
+              "seat": "amber",
+              "bytes": 3536
+            },
+            "client_fold_ms": {
+              "max": 3.462941007455811,
+              "total": 3.462941007455811,
+              "records": 1
+            },
+            "schema_builds": [],
+            "gc": {
+              "collections": {},
+              "ms": {},
+              "young_survivors": 0,
+              "collect_after_ms": 2.235,
+              "cycles_found": 0,
+              "cycle_types": {}
+            }
+          }
+        ],
+        "startup_ms": 1560.4305489978287,
+        "seat_slots": {
+          "amber": "amber"
+        },
+        "setup": {
+          "wall_torches_lit": 26,
+          "creatures": 30,
+          "caster": {
+            "name": "Expedition sorcerer",
+            "position": [
+              26,
+              10
+            ]
+          },
+          "oil_barrel": [
+            44,
+            11
+          ]
+        },
+        "setup_ms": 55.18764702719636,
+        "setup_publications": [
+          {
+            "seat_bytes": {
+              "amber": {
+                "bytes": 2959,
+                "log_bytes": 0,
+                "world_bytes": 482
+              }
+            },
+            "largest_update": {
+              "seat": "amber",
+              "bytes": 2959,
+              "log_bytes": 0,
+              "non_log_bytes": 2959,
+              "world_bytes": 482
+            },
+            "largest_non_log": {
+              "seat": "amber",
+              "bytes": 2959
+            },
+            "client_fold_ms": {
+              "max": 0.48992299707606435,
+              "total": 0.48992299707606435,
+              "records": 1
+            }
+          }
+        ],
+        "game_log": {
+          "path": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/flat-gate-m2-cost06-controls/logs/flat-gate-m2-cost06-controls-base-caster_steps-faction-on-2/0ba165ec-eff9-4249-956b-5ff2b97cebcf/objective.dndlog",
+          "batches": 5,
+          "complete": true,
+          "first_lost_batch": null,
+          "failure": null,
+          "bytes": 1548798
+        }
+      }
+    },
+    {
+      "lane": "caster_steps/faction/on",
+      "tree": "new",
+      "sample": 2,
+      "command": [
+        "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.venv/bin/python3",
+        "-c",
+        "import random, runpy, uuid; generator = random.Random(20261028); uuid.uuid4 = lambda: uuid.UUID(int=generator.getrandbits(128), version=4); runpy.run_module(\"devtools.performance.gallery_crowd\", run_name=\"__main__\")",
+        "--case",
+        "caster_steps",
+        "--seats",
+        "faction",
+        "--ai-side",
+        "on",
+        "--mode",
+        "ordinary",
+        "--turns",
+        "50",
+        "--name",
+        "flat-gate-m2-cost06-controls-new-caster_steps-faction-on-2"
+      ],
+      "load": [
+        1.3759765625,
+        1.5849609375,
+        1.92236328125
+      ],
+      "returncode": 0,
+      "data": {
+        "status": "passed",
+        "case": "caster_steps",
+        "mode": "ordinary",
+        "godmode": false,
+        "recipe_options": {
+          "blue_ai": true
+        },
+        "seats": "faction",
+        "oracle": null,
+        "timing_qualified": true,
+        "memory_owners": false,
+        "python": "3.13.12 (main, Mar  3 2026, 15:01:51) [Clang 21.1.4 ]",
+        "operations": [
+          {
+            "kind": "move_to_27_10",
+            "construction_ms": 0.19682900165207684,
+            "native_ms": 22.814274998381734,
+            "operation_ms": 3.696183004649356,
+            "publication_ms": 7.014717994024977,
+            "encoding_ms": 0.1584069977980107,
+            "game_log_ms": 3.0920110002625734,
+            "total_ms": 36.97242299676873,
+            "event_versions": 53,
+            "completed_facts": {
+              "sensory_update": 30,
+              "action_costs_committed": 1,
+              "spatial_entity_left": 1,
+              "spatial_light_changed": 1,
+              "spatial_entity_entered": 1,
+              "step_movement": 1,
+              "action_application_committed": 1,
+              "movement": 1,
+              "actor_sheet": 1
+            },
+            "encoded_bytes": {
+              "amber": 4531
+            },
+            "outcome": {
+              "name": "Move",
+              "total_targets": 0,
+              "total_damage": 0
+            },
+            "deaths": [],
+            "damaged": 0,
+            "arrived": [],
+            "departed": [],
+            "seat_bytes": {
+              "amber": {
+                "bytes": 5043,
+                "log_bytes": 1511,
+                "world_bytes": 145
+              }
+            },
+            "largest_update": {
+              "seat": "amber",
+              "bytes": 5043,
+              "log_bytes": 1511,
+              "non_log_bytes": 3532,
+              "world_bytes": 145
+            },
+            "largest_non_log": {
+              "seat": "amber",
+              "bytes": 3532
+            },
+            "client_fold_ms": {
+              "max": 0.7541869999840856,
+              "total": 0.7541869999840856,
+              "records": 1
+            },
+            "schema_builds": [],
+            "gc": {
+              "collections": {},
+              "ms": {},
+              "young_survivors": 0,
+              "collect_after_ms": 0.869,
+              "cycles_found": 0,
+              "cycle_types": {}
+            },
+            "harness_built": []
+          },
+          {
+            "kind": "move_to_28_10",
+            "construction_ms": 0.1078890054486692,
+            "native_ms": 23.157882009400055,
+            "operation_ms": 6.118146004155278,
+            "publication_ms": 7.873441994888708,
+            "encoding_ms": 0.17670300439931452,
+            "game_log_ms": 2.772850973997265,
+            "total_ms": 40.20691299228929,
+            "event_versions": 52,
+            "completed_facts": {
+              "sensory_update": 30,
+              "action_costs_committed": 1,
+              "spatial_entity_left": 1,
+              "spatial_light_changed": 1,
+              "spatial_entity_entered": 1,
+              "step_movement": 1,
+              "action_application_committed": 1,
+              "movement": 1
+            },
+            "encoded_bytes": {
+              "amber": 5604
+            },
+            "outcome": {
+              "name": "Move",
+              "total_targets": 0,
+              "total_damage": 0
+            },
+            "deaths": [],
+            "damaged": 0,
+            "arrived": [],
+            "departed": [],
+            "seat_bytes": {
+              "amber": {
+                "bytes": 6116,
+                "log_bytes": 1511,
+                "world_bytes": 1164
+              }
+            },
+            "largest_update": {
+              "seat": "amber",
+              "bytes": 6116,
+              "log_bytes": 1511,
+              "non_log_bytes": 4605,
+              "world_bytes": 1164
+            },
+            "largest_non_log": {
+              "seat": "amber",
+              "bytes": 4605
+            },
+            "client_fold_ms": {
+              "max": 1.5258890052791685,
+              "total": 1.5258890052791685,
+              "records": 1
+            },
+            "schema_builds": [],
+            "gc": {
+              "collections": {},
+              "ms": {},
+              "young_survivors": 0,
+              "collect_after_ms": 0.885,
+              "cycles_found": 0,
+              "cycle_types": {}
+            }
+          },
+          {
+            "kind": "move_to_27_10",
+            "construction_ms": 0.09338799281977117,
+            "native_ms": 22.38590401248075,
+            "operation_ms": 3.829219000181183,
+            "publication_ms": 7.080824987497181,
+            "encoding_ms": 0.13287601177580655,
+            "game_log_ms": 2.5705779844429344,
+            "total_ms": 36.09278998919763,
+            "event_versions": 52,
+            "completed_facts": {
+              "sensory_update": 30,
+              "action_costs_committed": 1,
+              "spatial_entity_left": 1,
+              "spatial_light_changed": 1,
+              "spatial_entity_entered": 1,
+              "step_movement": 1,
+              "action_application_committed": 1,
+              "movement": 1
+            },
+            "encoded_bytes": {
+              "amber": 4605
+            },
+            "outcome": {
+              "name": "Move",
+              "total_targets": 0,
+              "total_damage": 0
+            },
+            "deaths": [],
+            "damaged": 0,
+            "arrived": [],
+            "departed": [],
+            "seat_bytes": {
+              "amber": {
+                "bytes": 5117,
+                "log_bytes": 1511,
+                "world_bytes": 153
+              }
+            },
+            "largest_update": {
+              "seat": "amber",
+              "bytes": 5117,
+              "log_bytes": 1511,
+              "non_log_bytes": 3606,
+              "world_bytes": 153
+            },
+            "largest_non_log": {
+              "seat": "amber",
+              "bytes": 3606
+            },
+            "client_fold_ms": {
+              "max": 0.7981029921211302,
+              "total": 0.7981029921211302,
+              "records": 1
+            },
+            "schema_builds": [],
+            "gc": {
+              "collections": {},
+              "ms": {},
+              "young_survivors": 0,
+              "collect_after_ms": 0.76,
+              "cycles_found": 0,
+              "cycle_types": {}
+            }
+          }
+        ],
+        "startup_ms": 2130.3896760218777,
+        "seat_slots": {
+          "amber": "amber"
+        },
+        "setup": {
+          "wall_torches_lit": 26,
+          "creatures": 30,
+          "caster": {
+            "name": "Expedition sorcerer",
+            "position": [
+              26,
+              10,
+              0
+            ]
+          },
+          "oil_barrel": [
+            44,
+            11
+          ]
+        },
+        "setup_ms": 30.281828017905354,
+        "setup_publications": [
+          {
+            "seat_bytes": {
+              "amber": {
+                "bytes": 2965,
+                "log_bytes": 0,
+                "world_bytes": 484
+              }
+            },
+            "largest_update": {
+              "seat": "amber",
+              "bytes": 2965,
+              "log_bytes": 0,
+              "non_log_bytes": 2965,
+              "world_bytes": 484
+            },
+            "largest_non_log": {
+              "seat": "amber",
+              "bytes": 2965
+            },
+            "client_fold_ms": {
+              "max": 0.5192779935896397,
+              "total": 0.5192779935896397,
+              "records": 1
+            }
+          }
+        ],
+        "game_log": {
+          "path": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/flat-gate-m2-cost06-controls/logs/flat-gate-m2-cost06-controls-new-caster_steps-faction-on-2/0ba165ec-eff9-4249-956b-5ff2b97cebcf/objective.dndlog",
+          "batches": 5,
+          "complete": true,
+          "first_lost_batch": null,
+          "failure": null,
+          "bytes": 1571140
+        }
+      }
+    },
+    {
+      "lane": "choices_caster/faction/on",
+      "tree": "base",
+      "sample": 0,
+      "command": [
+        "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.venv/bin/python3",
+        "-c",
+        "import random, runpy, uuid; generator = random.Random(20261028); uuid.uuid4 = lambda: uuid.UUID(int=generator.getrandbits(128), version=4); runpy.run_module(\"devtools.performance.gallery_crowd\", run_name=\"__main__\")",
+        "--case",
+        "choices_caster",
+        "--seats",
+        "faction",
+        "--ai-side",
+        "on",
+        "--mode",
+        "ordinary",
+        "--turns",
+        "50",
+        "--name",
+        "flat-gate-m2-cost06-controls-base-choices_caster-faction-on-0"
+      ],
+      "load": [
+        1.47265625,
+        1.59912109375,
+        1.92333984375
+      ],
+      "returncode": 0,
+      "data": {
+        "status": "passed",
+        "case": "choices_caster",
+        "mode": "ordinary",
+        "godmode": true,
+        "recipe_options": {
+          "blue_ai": true
+        },
+        "seats": "faction",
+        "oracle": null,
+        "timing_qualified": true,
+        "memory_owners": false,
+        "python": "3.13.12 (main, Mar  3 2026, 15:01:51) [Clang 21.1.4 ]",
+        "operations": [
+          {
+            "kind": "choices_miss",
+            "total_ms": 141.75117600825615,
+            "event_versions": 0,
+            "response_bytes": 341534,
+            "seat_bytes": {},
+            "largest_update": null,
+            "largest_non_log": null,
+            "client_fold_ms": {
+              "max": 0.0,
+              "total": 0.0,
+              "records": 0
+            },
+            "schema_builds": [],
+            "gc": {
+              "collections": {},
+              "ms": {},
+              "young_survivors": 0,
+              "collect_after_ms": 15.336,
+              "cycles_found": 0,
+              "cycle_types": {}
+            },
+            "rows": 125,
+            "target_rows": 660,
+            "measured_behavior": "spell.fireball"
+          },
+          {
+            "kind": "choices_hit",
+            "total_ms": 0.10390699026174843,
+            "event_versions": 0,
+            "response_bytes": 341534,
+            "seat_bytes": {},
+            "largest_update": null,
+            "largest_non_log": null,
+            "client_fold_ms": {
+              "max": 0.0,
+              "total": 0.0,
+              "records": 0
+            },
+            "schema_builds": [],
+            "gc": {
+              "collections": {},
+              "ms": {},
+              "young_survivors": 0,
+              "collect_after_ms": 0.017,
+              "cycles_found": 0,
+              "cycle_types": {}
+            }
+          },
+          {
+            "kind": "preview",
+            "total_ms": 5.996374995447695,
+            "event_versions": 0,
+            "response_bytes": 1499,
+            "seat_bytes": {},
+            "largest_update": null,
+            "largest_non_log": null,
+            "client_fold_ms": {
+              "max": 0.0,
+              "total": 0.0,
+              "records": 0
+            },
+            "schema_builds": [],
+            "gc": {
+              "collections": {},
+              "ms": {},
+              "young_survivors": 0,
+              "collect_after_ms": 0.062,
+              "cycles_found": 0,
+              "cycle_types": {}
+            },
+            "can_confirm": true
+          },
+          {
+            "kind": "command",
+            "total_ms": 83.44811000279151,
+            "event_versions": 267,
+            "response_bytes": 0,
+            "seat_bytes": {
+              "amber": {
+                "bytes": 60643,
+                "log_bytes": 17402,
+                "world_bytes": 16619
+              }
+            },
+            "largest_update": {
+              "seat": "amber",
+              "bytes": 60643,
+              "log_bytes": 17402,
+              "non_log_bytes": 43241,
+              "world_bytes": 16619
+            },
+            "largest_non_log": {
+              "seat": "amber",
+              "bytes": 43241
+            },
+            "client_fold_ms": {
+              "max": 2.300426014699042,
+              "total": 2.300426014699042,
+              "records": 1
+            },
+            "schema_builds": [],
+            "gc": {
+              "collections": {},
+              "ms": {},
+              "young_survivors": 0,
+              "collect_after_ms": 2.951,
+              "cycles_found": 0,
+              "cycle_types": {}
+            }
+          }
+        ],
+        "startup_ms": 1579.612742003519,
+        "seat_slots": {
+          "amber": "amber"
+        },
+        "setup": {
+          "wall_torches_lit": 26,
+          "creatures": 30,
+          "caster": {
+            "name": "Expedition sorcerer",
+            "position": [
+              26,
+              10
+            ]
+          },
+          "oil_barrel": [
+            44,
+            11
+          ]
+        },
+        "setup_ms": 19.401269004447386,
+        "setup_publications": [
+          {
+            "seat_bytes": {
+              "amber": {
+                "bytes": 2959,
+                "log_bytes": 0,
+                "world_bytes": 482
+              }
+            },
+            "largest_update": {
+              "seat": "amber",
+              "bytes": 2959,
+              "log_bytes": 0,
+              "non_log_bytes": 2959,
+              "world_bytes": 482
+            },
+            "largest_non_log": {
+              "seat": "amber",
+              "bytes": 2959
+            },
+            "client_fold_ms": {
+              "max": 0.5132399965077639,
+              "total": 0.5132399965077639,
+              "records": 1
+            }
+          }
+        ],
+        "game_log": {
+          "path": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/flat-gate-m2-cost06-controls/logs/flat-gate-m2-cost06-controls-base-choices_caster-faction-on-0/0ba165ec-eff9-4249-956b-5ff2b97cebcf/objective.dndlog",
+          "batches": 98,
+          "complete": true,
+          "first_lost_batch": null,
+          "failure": null,
+          "bytes": 5621719
+        }
+      }
+    },
+    {
+      "lane": "choices_caster/faction/on",
+      "tree": "new",
+      "sample": 0,
+      "command": [
+        "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.venv/bin/python3",
+        "-c",
+        "import random, runpy, uuid; generator = random.Random(20261028); uuid.uuid4 = lambda: uuid.UUID(int=generator.getrandbits(128), version=4); runpy.run_module(\"devtools.performance.gallery_crowd\", run_name=\"__main__\")",
+        "--case",
+        "choices_caster",
+        "--seats",
+        "faction",
+        "--ai-side",
+        "on",
+        "--mode",
+        "ordinary",
+        "--turns",
+        "50",
+        "--name",
+        "flat-gate-m2-cost06-controls-new-choices_caster-faction-on-0"
+      ],
+      "load": [
+        1.3671875,
+        1.56884765625,
+        1.9072265625
+      ],
+      "returncode": 0,
+      "data": {
+        "status": "passed",
+        "case": "choices_caster",
+        "mode": "ordinary",
+        "godmode": true,
+        "recipe_options": {
+          "blue_ai": true
+        },
+        "seats": "faction",
+        "oracle": null,
+        "timing_qualified": true,
+        "memory_owners": false,
+        "python": "3.13.12 (main, Mar  3 2026, 15:01:51) [Clang 21.1.4 ]",
+        "operations": [
+          {
+            "kind": "choices_miss",
+            "total_ms": 140.73662398732267,
+            "event_versions": 0,
+            "response_bytes": 341522,
+            "seat_bytes": {},
+            "largest_update": null,
+            "largest_non_log": null,
+            "client_fold_ms": {
+              "max": 0.0,
+              "total": 0.0,
+              "records": 0
+            },
+            "schema_builds": [],
+            "gc": {
+              "collections": {},
+              "ms": {},
+              "young_survivors": 0,
+              "collect_after_ms": 15.378,
+              "cycles_found": 0,
+              "cycle_types": {}
+            },
+            "rows": 125,
+            "target_rows": 660,
+            "measured_behavior": "spell.fireball"
+          },
+          {
+            "kind": "choices_hit",
+            "total_ms": 0.10721301077865064,
+            "event_versions": 0,
+            "response_bytes": 341522,
+            "seat_bytes": {},
+            "largest_update": null,
+            "largest_non_log": null,
+            "client_fold_ms": {
+              "max": 0.0,
+              "total": 0.0,
+              "records": 0
+            },
+            "schema_builds": [],
+            "gc": {
+              "collections": {},
+              "ms": {},
+              "young_survivors": 0,
+              "collect_after_ms": 0.014,
+              "cycles_found": 0,
+              "cycle_types": {}
+            }
+          },
+          {
+            "kind": "preview",
+            "total_ms": 5.990473000565544,
+            "event_versions": 0,
+            "response_bytes": 1599,
+            "seat_bytes": {},
+            "largest_update": null,
+            "largest_non_log": null,
+            "client_fold_ms": {
+              "max": 0.0,
+              "total": 0.0,
+              "records": 0
+            },
+            "schema_builds": [],
+            "gc": {
+              "collections": {},
+              "ms": {},
+              "young_survivors": 0,
+              "collect_after_ms": 0.066,
+              "cycles_found": 0,
+              "cycle_types": {}
+            },
+            "can_confirm": true
+          },
+          {
+            "kind": "command",
+            "total_ms": 86.8758330179844,
+            "event_versions": 267,
+            "response_bytes": 0,
+            "seat_bytes": {
+              "amber": {
+                "bytes": 61163,
+                "log_bytes": 17402,
+                "world_bytes": 16835
+              }
+            },
+            "largest_update": {
+              "seat": "amber",
+              "bytes": 61163,
+              "log_bytes": 17402,
+              "non_log_bytes": 43761,
+              "world_bytes": 16835
+            },
+            "largest_non_log": {
+              "seat": "amber",
+              "bytes": 43761
+            },
+            "client_fold_ms": {
+              "max": 2.3307840165216476,
+              "total": 2.3307840165216476,
+              "records": 1
+            },
+            "schema_builds": [],
+            "gc": {
+              "collections": {},
+              "ms": {},
+              "young_survivors": 0,
+              "collect_after_ms": 3.327,
+              "cycles_found": 0,
+              "cycle_types": {}
+            }
+          }
+        ],
+        "startup_ms": 2263.38035101071,
+        "seat_slots": {
+          "amber": "amber"
+        },
+        "setup": {
+          "wall_torches_lit": 26,
+          "creatures": 30,
+          "caster": {
+            "name": "Expedition sorcerer",
+            "position": [
+              26,
+              10,
+              0
+            ]
+          },
+          "oil_barrel": [
+            44,
+            11
+          ]
+        },
+        "setup_ms": 22.51940598944202,
+        "setup_publications": [
+          {
+            "seat_bytes": {
+              "amber": {
+                "bytes": 2965,
+                "log_bytes": 0,
+                "world_bytes": 484
+              }
+            },
+            "largest_update": {
+              "seat": "amber",
+              "bytes": 2965,
+              "log_bytes": 0,
+              "non_log_bytes": 2965,
+              "world_bytes": 484
+            },
+            "largest_non_log": {
+              "seat": "amber",
+              "bytes": 2965
+            },
+            "client_fold_ms": {
+              "max": 0.524456991115585,
+              "total": 0.524456991115585,
+              "records": 1
+            }
+          }
+        ],
+        "game_log": {
+          "path": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/flat-gate-m2-cost06-controls/logs/flat-gate-m2-cost06-controls-new-choices_caster-faction-on-0/0ba165ec-eff9-4249-956b-5ff2b97cebcf/objective.dndlog",
+          "batches": 98,
+          "complete": true,
+          "first_lost_batch": null,
+          "failure": null,
+          "bytes": 5628441
+        }
+      }
+    },
+    {
+      "lane": "choices_caster/faction/on",
+      "tree": "base",
+      "sample": 1,
+      "command": [
+        "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.venv/bin/python3",
+        "-c",
+        "import random, runpy, uuid; generator = random.Random(20261028); uuid.uuid4 = lambda: uuid.UUID(int=generator.getrandbits(128), version=4); runpy.run_module(\"devtools.performance.gallery_crowd\", run_name=\"__main__\")",
+        "--case",
+        "choices_caster",
+        "--seats",
+        "faction",
+        "--ai-side",
+        "on",
+        "--mode",
+        "ordinary",
+        "--turns",
+        "50",
+        "--name",
+        "flat-gate-m2-cost06-controls-base-choices_caster-faction-on-1"
+      ],
+      "load": [
+        1.43359375,
+        1.57373046875,
+        1.904296875
+      ],
+      "returncode": 0,
+      "data": {
+        "status": "passed",
+        "case": "choices_caster",
+        "mode": "ordinary",
+        "godmode": true,
+        "recipe_options": {
+          "blue_ai": true
+        },
+        "seats": "faction",
+        "oracle": null,
+        "timing_qualified": true,
+        "memory_owners": false,
+        "python": "3.13.12 (main, Mar  3 2026, 15:01:51) [Clang 21.1.4 ]",
+        "operations": [
+          {
+            "kind": "choices_miss",
+            "total_ms": 144.04960299725644,
+            "event_versions": 0,
+            "response_bytes": 341534,
+            "seat_bytes": {},
+            "largest_update": null,
+            "largest_non_log": null,
+            "client_fold_ms": {
+              "max": 0.0,
+              "total": 0.0,
+              "records": 0
+            },
+            "schema_builds": [],
+            "gc": {
+              "collections": {},
+              "ms": {},
+              "young_survivors": 0,
+              "collect_after_ms": 16.586,
+              "cycles_found": 0,
+              "cycle_types": {}
+            },
+            "rows": 125,
+            "target_rows": 660,
+            "measured_behavior": "spell.fireball"
+          },
+          {
+            "kind": "choices_hit",
+            "total_ms": 0.10867300443351269,
+            "event_versions": 0,
+            "response_bytes": 341534,
+            "seat_bytes": {},
+            "largest_update": null,
+            "largest_non_log": null,
+            "client_fold_ms": {
+              "max": 0.0,
+              "total": 0.0,
+              "records": 0
+            },
+            "schema_builds": [],
+            "gc": {
+              "collections": {},
+              "ms": {},
+              "young_survivors": 0,
+              "collect_after_ms": 0.016,
+              "cycles_found": 0,
+              "cycle_types": {}
+            }
+          },
+          {
+            "kind": "preview",
+            "total_ms": 5.85062601021491,
+            "event_versions": 0,
+            "response_bytes": 1499,
+            "seat_bytes": {},
+            "largest_update": null,
+            "largest_non_log": null,
+            "client_fold_ms": {
+              "max": 0.0,
+              "total": 0.0,
+              "records": 0
+            },
+            "schema_builds": [],
+            "gc": {
+              "collections": {},
+              "ms": {},
+              "young_survivors": 0,
+              "collect_after_ms": 0.055,
+              "cycles_found": 0,
+              "cycle_types": {}
+            },
+            "can_confirm": true
+          },
+          {
+            "kind": "command",
+            "total_ms": 85.69007701589726,
+            "event_versions": 267,
+            "response_bytes": 0,
+            "seat_bytes": {
+              "amber": {
+                "bytes": 60643,
+                "log_bytes": 17402,
+                "world_bytes": 16619
+              }
+            },
+            "largest_update": {
+              "seat": "amber",
+              "bytes": 60643,
+              "log_bytes": 17402,
+              "non_log_bytes": 43241,
+              "world_bytes": 16619
+            },
+            "largest_non_log": {
+              "seat": "amber",
+              "bytes": 43241
+            },
+            "client_fold_ms": {
+              "max": 2.534144005039707,
+              "total": 2.534144005039707,
+              "records": 1
+            },
+            "schema_builds": [],
+            "gc": {
+              "collections": {},
+              "ms": {},
+              "young_survivors": 0,
+              "collect_after_ms": 2.525,
+              "cycles_found": 0,
+              "cycle_types": {}
+            }
+          }
+        ],
+        "startup_ms": 1550.940463988809,
+        "seat_slots": {
+          "amber": "amber"
+        },
+        "setup": {
+          "wall_torches_lit": 26,
+          "creatures": 30,
+          "caster": {
+            "name": "Expedition sorcerer",
+            "position": [
+              26,
+              10
+            ]
+          },
+          "oil_barrel": [
+            44,
+            11
+          ]
+        },
+        "setup_ms": 19.066941022174433,
+        "setup_publications": [
+          {
+            "seat_bytes": {
+              "amber": {
+                "bytes": 2959,
+                "log_bytes": 0,
+                "world_bytes": 482
+              }
+            },
+            "largest_update": {
+              "seat": "amber",
+              "bytes": 2959,
+              "log_bytes": 0,
+              "non_log_bytes": 2959,
+              "world_bytes": 482
+            },
+            "largest_non_log": {
+              "seat": "amber",
+              "bytes": 2959
+            },
+            "client_fold_ms": {
+              "max": 0.4959430079907179,
+              "total": 0.4959430079907179,
+              "records": 1
+            }
+          }
+        ],
+        "game_log": {
+          "path": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/flat-gate-m2-cost06-controls/logs/flat-gate-m2-cost06-controls-base-choices_caster-faction-on-1/0ba165ec-eff9-4249-956b-5ff2b97cebcf/objective.dndlog",
+          "batches": 98,
+          "complete": true,
+          "first_lost_batch": null,
+          "failure": null,
+          "bytes": 5614629
+        }
+      }
+    },
+    {
+      "lane": "choices_caster/faction/on",
+      "tree": "new",
+      "sample": 1,
+      "command": [
+        "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.venv/bin/python3",
+        "-c",
+        "import random, runpy, uuid; generator = random.Random(20261028); uuid.uuid4 = lambda: uuid.UUID(int=generator.getrandbits(128), version=4); runpy.run_module(\"devtools.performance.gallery_crowd\", run_name=\"__main__\")",
+        "--case",
+        "choices_caster",
+        "--seats",
+        "faction",
+        "--ai-side",
+        "on",
+        "--mode",
+        "ordinary",
+        "--turns",
+        "50",
+        "--name",
+        "flat-gate-m2-cost06-controls-new-choices_caster-faction-on-1"
+      ],
+      "load": [
+        1.3662109375,
+        1.55419921875,
+        1.89453125
+      ],
+      "returncode": 0,
+      "data": {
+        "status": "passed",
+        "case": "choices_caster",
+        "mode": "ordinary",
+        "godmode": true,
+        "recipe_options": {
+          "blue_ai": true
+        },
+        "seats": "faction",
+        "oracle": null,
+        "timing_qualified": true,
+        "memory_owners": false,
+        "python": "3.13.12 (main, Mar  3 2026, 15:01:51) [Clang 21.1.4 ]",
+        "operations": [
+          {
+            "kind": "choices_miss",
+            "total_ms": 140.596393001033,
+            "event_versions": 0,
+            "response_bytes": 341522,
+            "seat_bytes": {},
+            "largest_update": null,
+            "largest_non_log": null,
+            "client_fold_ms": {
+              "max": 0.0,
+              "total": 0.0,
+              "records": 0
+            },
+            "schema_builds": [],
+            "gc": {
+              "collections": {},
+              "ms": {},
+              "young_survivors": 0,
+              "collect_after_ms": 17.048,
+              "cycles_found": 0,
+              "cycle_types": {}
+            },
+            "rows": 125,
+            "target_rows": 660,
+            "measured_behavior": "spell.fireball"
+          },
+          {
+            "kind": "choices_hit",
+            "total_ms": 0.10741801816038787,
+            "event_versions": 0,
+            "response_bytes": 341522,
+            "seat_bytes": {},
+            "largest_update": null,
+            "largest_non_log": null,
+            "client_fold_ms": {
+              "max": 0.0,
+              "total": 0.0,
+              "records": 0
+            },
+            "schema_builds": [],
+            "gc": {
+              "collections": {},
+              "ms": {},
+              "young_survivors": 0,
+              "collect_after_ms": 0.014,
+              "cycles_found": 0,
+              "cycle_types": {}
+            }
+          },
+          {
+            "kind": "preview",
+            "total_ms": 6.283546012127772,
+            "event_versions": 0,
+            "response_bytes": 1599,
+            "seat_bytes": {},
+            "largest_update": null,
+            "largest_non_log": null,
+            "client_fold_ms": {
+              "max": 0.0,
+              "total": 0.0,
+              "records": 0
+            },
+            "schema_builds": [],
+            "gc": {
+              "collections": {},
+              "ms": {},
+              "young_survivors": 0,
+              "collect_after_ms": 0.094,
+              "cycles_found": 0,
+              "cycle_types": {}
+            },
+            "can_confirm": true
+          },
+          {
+            "kind": "command",
+            "total_ms": 88.05668502463959,
+            "event_versions": 267,
+            "response_bytes": 0,
+            "seat_bytes": {
+              "amber": {
+                "bytes": 61163,
+                "log_bytes": 17402,
+                "world_bytes": 16835
+              }
+            },
+            "largest_update": {
+              "seat": "amber",
+              "bytes": 61163,
+              "log_bytes": 17402,
+              "non_log_bytes": 43761,
+              "world_bytes": 16835
+            },
+            "largest_non_log": {
+              "seat": "amber",
+              "bytes": 43761
+            },
+            "client_fold_ms": {
+              "max": 2.325824025319889,
+              "total": 2.325824025319889,
+              "records": 1
+            },
+            "schema_builds": [],
+            "gc": {
+              "collections": {},
+              "ms": {},
+              "young_survivors": 0,
+              "collect_after_ms": 3.468,
+              "cycles_found": 0,
+              "cycle_types": {}
+            }
+          }
+        ],
+        "startup_ms": 2230.369707016507,
+        "seat_slots": {
+          "amber": "amber"
+        },
+        "setup": {
+          "wall_torches_lit": 26,
+          "creatures": 30,
+          "caster": {
+            "name": "Expedition sorcerer",
+            "position": [
+              26,
+              10,
+              0
+            ]
+          },
+          "oil_barrel": [
+            44,
+            11
+          ]
+        },
+        "setup_ms": 22.10528901196085,
+        "setup_publications": [
+          {
+            "seat_bytes": {
+              "amber": {
+                "bytes": 2965,
+                "log_bytes": 0,
+                "world_bytes": 484
+              }
+            },
+            "largest_update": {
+              "seat": "amber",
+              "bytes": 2965,
+              "log_bytes": 0,
+              "non_log_bytes": 2965,
+              "world_bytes": 484
+            },
+            "largest_non_log": {
+              "seat": "amber",
+              "bytes": 2965
+            },
+            "client_fold_ms": {
+              "max": 0.4650129994843155,
+              "total": 0.4650129994843155,
+              "records": 1
+            }
+          }
+        ],
+        "game_log": {
+          "path": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/flat-gate-m2-cost06-controls/logs/flat-gate-m2-cost06-controls-new-choices_caster-faction-on-1/0ba165ec-eff9-4249-956b-5ff2b97cebcf/objective.dndlog",
+          "batches": 98,
+          "complete": true,
+          "first_lost_batch": null,
+          "failure": null,
+          "bytes": 5639404
+        }
+      }
+    },
+    {
+      "lane": "choices_caster/faction/on",
+      "tree": "base",
+      "sample": 2,
+      "command": [
+        "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.venv/bin/python3",
+        "-c",
+        "import random, runpy, uuid; generator = random.Random(20261028); uuid.uuid4 = lambda: uuid.UUID(int=generator.getrandbits(128), version=4); runpy.run_module(\"devtools.performance.gallery_crowd\", run_name=\"__main__\")",
+        "--case",
+        "choices_caster",
+        "--seats",
+        "faction",
+        "--ai-side",
+        "on",
+        "--mode",
+        "ordinary",
+        "--turns",
+        "50",
+        "--name",
+        "flat-gate-m2-cost06-controls-base-choices_caster-faction-on-2"
+      ],
+      "load": [
+        1.2841796875,
+        1.5263671875,
+        1.8798828125
+      ],
+      "returncode": 0,
+      "data": {
+        "status": "passed",
+        "case": "choices_caster",
+        "mode": "ordinary",
+        "godmode": true,
+        "recipe_options": {
+          "blue_ai": true
+        },
+        "seats": "faction",
+        "oracle": null,
+        "timing_qualified": true,
+        "memory_owners": false,
+        "python": "3.13.12 (main, Mar  3 2026, 15:01:51) [Clang 21.1.4 ]",
+        "operations": [
+          {
+            "kind": "choices_miss",
+            "total_ms": 148.31072802189738,
+            "event_versions": 0,
+            "response_bytes": 341534,
+            "seat_bytes": {},
+            "largest_update": null,
+            "largest_non_log": null,
+            "client_fold_ms": {
+              "max": 0.0,
+              "total": 0.0,
+              "records": 0
+            },
+            "schema_builds": [],
+            "gc": {
+              "collections": {},
+              "ms": {},
+              "young_survivors": 0,
+              "collect_after_ms": 16.952,
+              "cycles_found": 0,
+              "cycle_types": {}
+            },
+            "rows": 125,
+            "target_rows": 660,
+            "measured_behavior": "spell.fireball"
+          },
+          {
+            "kind": "choices_hit",
+            "total_ms": 0.11506100418046117,
+            "event_versions": 0,
+            "response_bytes": 341534,
+            "seat_bytes": {},
+            "largest_update": null,
+            "largest_non_log": null,
+            "client_fold_ms": {
+              "max": 0.0,
+              "total": 0.0,
+              "records": 0
+            },
+            "schema_builds": [],
+            "gc": {
+              "collections": {},
+              "ms": {},
+              "young_survivors": 0,
+              "collect_after_ms": 0.016,
+              "cycles_found": 0,
+              "cycle_types": {}
+            }
+          },
+          {
+            "kind": "preview",
+            "total_ms": 6.039616011548787,
+            "event_versions": 0,
+            "response_bytes": 1499,
+            "seat_bytes": {},
+            "largest_update": null,
+            "largest_non_log": null,
+            "client_fold_ms": {
+              "max": 0.0,
+              "total": 0.0,
+              "records": 0
+            },
+            "schema_builds": [],
+            "gc": {
+              "collections": {},
+              "ms": {},
+              "young_survivors": 0,
+              "collect_after_ms": 0.064,
+              "cycles_found": 0,
+              "cycle_types": {}
+            },
+            "can_confirm": true
+          },
+          {
+            "kind": "command",
+            "total_ms": 87.95731101417914,
+            "event_versions": 267,
+            "response_bytes": 0,
+            "seat_bytes": {
+              "amber": {
+                "bytes": 60643,
+                "log_bytes": 17402,
+                "world_bytes": 16619
+              }
+            },
+            "largest_update": {
+              "seat": "amber",
+              "bytes": 60643,
+              "log_bytes": 17402,
+              "non_log_bytes": 43241,
+              "world_bytes": 16619
+            },
+            "largest_non_log": {
+              "seat": "amber",
+              "bytes": 43241
+            },
+            "client_fold_ms": {
+              "max": 2.2087550023570657,
+              "total": 2.2087550023570657,
+              "records": 1
+            },
+            "schema_builds": [],
+            "gc": {
+              "collections": {},
+              "ms": {},
+              "young_survivors": 0,
+              "collect_after_ms": 3.061,
+              "cycles_found": 0,
+              "cycle_types": {}
+            }
+          }
+        ],
+        "startup_ms": 1581.3702570158057,
+        "seat_slots": {
+          "amber": "amber"
+        },
+        "setup": {
+          "wall_torches_lit": 26,
+          "creatures": 30,
+          "caster": {
+            "name": "Expedition sorcerer",
+            "position": [
+              26,
+              10
+            ]
+          },
+          "oil_barrel": [
+            44,
+            11
+          ]
+        },
+        "setup_ms": 18.89971102355048,
+        "setup_publications": [
+          {
+            "seat_bytes": {
+              "amber": {
+                "bytes": 2959,
+                "log_bytes": 0,
+                "world_bytes": 482
+              }
+            },
+            "largest_update": {
+              "seat": "amber",
+              "bytes": 2959,
+              "log_bytes": 0,
+              "non_log_bytes": 2959,
+              "world_bytes": 482
+            },
+            "largest_non_log": {
+              "seat": "amber",
+              "bytes": 2959
+            },
+            "client_fold_ms": {
+              "max": 0.5209580122027546,
+              "total": 0.5209580122027546,
+              "records": 1
+            }
+          }
+        ],
+        "game_log": {
+          "path": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/flat-gate-m2-cost06-controls/logs/flat-gate-m2-cost06-controls-base-choices_caster-faction-on-2/0ba165ec-eff9-4249-956b-5ff2b97cebcf/objective.dndlog",
+          "batches": 98,
+          "complete": true,
+          "first_lost_batch": null,
+          "failure": null,
+          "bytes": 5617028
+        }
+      }
+    },
+    {
+      "lane": "choices_caster/faction/on",
+      "tree": "new",
+      "sample": 2,
+      "command": [
+        "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.venv/bin/python3",
+        "-c",
+        "import random, runpy, uuid; generator = random.Random(20261028); uuid.uuid4 = lambda: uuid.UUID(int=generator.getrandbits(128), version=4); runpy.run_module(\"devtools.performance.gallery_crowd\", run_name=\"__main__\")",
+        "--case",
+        "choices_caster",
+        "--seats",
+        "faction",
+        "--ai-side",
+        "on",
+        "--mode",
+        "ordinary",
+        "--turns",
+        "50",
+        "--name",
+        "flat-gate-m2-cost06-controls-new-choices_caster-faction-on-2"
+      ],
+      "load": [
+        1.28857421875,
+        1.5166015625,
+        1.87109375
+      ],
+      "returncode": 0,
+      "data": {
+        "status": "passed",
+        "case": "choices_caster",
+        "mode": "ordinary",
+        "godmode": true,
+        "recipe_options": {
+          "blue_ai": true
+        },
+        "seats": "faction",
+        "oracle": null,
+        "timing_qualified": true,
+        "memory_owners": false,
+        "python": "3.13.12 (main, Mar  3 2026, 15:01:51) [Clang 21.1.4 ]",
+        "operations": [
+          {
+            "kind": "choices_miss",
+            "total_ms": 148.29897999879904,
+            "event_versions": 0,
+            "response_bytes": 341522,
+            "seat_bytes": {},
+            "largest_update": null,
+            "largest_non_log": null,
+            "client_fold_ms": {
+              "max": 0.0,
+              "total": 0.0,
+              "records": 0
+            },
+            "schema_builds": [],
+            "gc": {
+              "collections": {},
+              "ms": {},
+              "young_survivors": 0,
+              "collect_after_ms": 18.282,
+              "cycles_found": 0,
+              "cycle_types": {}
+            },
+            "rows": 125,
+            "target_rows": 660,
+            "measured_behavior": "spell.fireball"
+          },
+          {
+            "kind": "choices_hit",
+            "total_ms": 0.10501497308723629,
+            "event_versions": 0,
+            "response_bytes": 341522,
+            "seat_bytes": {},
+            "largest_update": null,
+            "largest_non_log": null,
+            "client_fold_ms": {
+              "max": 0.0,
+              "total": 0.0,
+              "records": 0
+            },
+            "schema_builds": [],
+            "gc": {
+              "collections": {},
+              "ms": {},
+              "young_survivors": 0,
+              "collect_after_ms": 0.014,
+              "cycles_found": 0,
+              "cycle_types": {}
+            }
+          },
+          {
+            "kind": "preview",
+            "total_ms": 6.2574670009780675,
+            "event_versions": 0,
+            "response_bytes": 1599,
+            "seat_bytes": {},
+            "largest_update": null,
+            "largest_non_log": null,
+            "client_fold_ms": {
+              "max": 0.0,
+              "total": 0.0,
+              "records": 0
+            },
+            "schema_builds": [],
+            "gc": {
+              "collections": {},
+              "ms": {},
+              "young_survivors": 0,
+              "collect_after_ms": 0.069,
+              "cycles_found": 0,
+              "cycle_types": {}
+            },
+            "can_confirm": true
+          },
+          {
+            "kind": "command",
+            "total_ms": 88.26550701633096,
+            "event_versions": 267,
+            "response_bytes": 0,
+            "seat_bytes": {
+              "amber": {
+                "bytes": 61163,
+                "log_bytes": 17402,
+                "world_bytes": 16835
+              }
+            },
+            "largest_update": {
+              "seat": "amber",
+              "bytes": 61163,
+              "log_bytes": 17402,
+              "non_log_bytes": 43761,
+              "world_bytes": 16835
+            },
+            "largest_non_log": {
+              "seat": "amber",
+              "bytes": 43761
+            },
+            "client_fold_ms": {
+              "max": 2.1305480040609837,
+              "total": 2.1305480040609837,
+              "records": 1
+            },
+            "schema_builds": [],
+            "gc": {
+              "collections": {},
+              "ms": {},
+              "young_survivors": 0,
+              "collect_after_ms": 2.851,
+              "cycles_found": 0,
+              "cycle_types": {}
+            }
+          }
+        ],
+        "startup_ms": 2288.2552510127425,
+        "seat_slots": {
+          "amber": "amber"
+        },
+        "setup": {
+          "wall_torches_lit": 26,
+          "creatures": 30,
+          "caster": {
+            "name": "Expedition sorcerer",
+            "position": [
+              26,
+              10,
+              0
+            ]
+          },
+          "oil_barrel": [
+            44,
+            11
+          ]
+        },
+        "setup_ms": 21.8501889903564,
+        "setup_publications": [
+          {
+            "seat_bytes": {
+              "amber": {
+                "bytes": 2965,
+                "log_bytes": 0,
+                "world_bytes": 484
+              }
+            },
+            "largest_update": {
+              "seat": "amber",
+              "bytes": 2965,
+              "log_bytes": 0,
+              "non_log_bytes": 2965,
+              "world_bytes": 484
+            },
+            "largest_non_log": {
+              "seat": "amber",
+              "bytes": 2965
+            },
+            "client_fold_ms": {
+              "max": 0.5182870081625879,
+              "total": 0.5182870081625879,
+              "records": 1
+            }
+          }
+        ],
+        "game_log": {
+          "path": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/flat-gate-m2-cost06-controls/logs/flat-gate-m2-cost06-controls-new-choices_caster-faction-on-2/0ba165ec-eff9-4249-956b-5ff2b97cebcf/objective.dndlog",
+          "batches": 98,
+          "complete": true,
+          "first_lost_batch": null,
+          "failure": null,
+          "bytes": 5639286
+        }
+      }
+    }
+  ],
+  "not_applicable": [],
+  "failures": [],
+  "summary": {
+    "fireball/faction/on/0:spell.fireball/base": {
+      "median_ms": 157.90431899949908,
+      "spread_ms": 2.041369996732101,
+      "samples": [
+        157.90431899949908,
+        155.92344099422917,
+        157.96481099096127
+      ]
+    },
+    "fireball/faction/on/0:spell.fireball/new": {
+      "median_ms": 154.8706699977629,
+      "spread_ms": 6.748915970092639,
+      "samples": [
+        157.08169498248026,
+        150.33277901238762,
+        154.8706699977629
+      ]
+    },
+    "caster_steps/faction/on/0:move_to_27_10/base": {
+      "median_ms": 36.6402409854345,
+      "spread_ms": 35.59398700599559,
+      "samples": [
+        35.03654999076389,
+        36.6402409854345,
+        70.63053699675947
+      ]
+    },
+    "caster_steps/faction/on/1:move_to_28_10/base": {
+      "median_ms": 37.84422899479978,
+      "spread_ms": 34.21224298654124,
+      "samples": [
+        34.29332701489329,
+        37.84422899479978,
+        68.50557000143453
+      ]
+    },
+    "caster_steps/faction/on/2:move_to_27_10/base": {
+      "median_ms": 38.75373298069462,
+      "spread_ms": 40.56357801891863,
+      "samples": [
+        38.75373298069462,
+        34.62151298299432,
+        75.18509100191295
+      ]
+    },
+    "caster_steps/faction/on/0:move_to_27_10/new": {
+      "median_ms": 36.97242299676873,
+      "spread_ms": 3.98394200601615,
+      "samples": [
+        34.76554300868884,
+        38.74948501470499,
+        36.97242299676873
+      ]
+    },
+    "caster_steps/faction/on/1:move_to_28_10/new": {
+      "median_ms": 39.14911198080517,
+      "spread_ms": 4.25883597927168,
+      "samples": [
+        35.94807701301761,
+        39.14911198080517,
+        40.20691299228929
+      ]
+    },
+    "caster_steps/faction/on/2:move_to_27_10/new": {
+      "median_ms": 36.09278998919763,
+      "spread_ms": 3.2381920027546585,
+      "samples": [
+        33.66376901976764,
+        36.9019610225223,
+        36.09278998919763
+      ]
+    },
+    "choices_caster/faction/on/0:choices_miss/base": {
+      "median_ms": 144.04960299725644,
+      "spread_ms": 6.559552013641223,
+      "samples": [
+        141.75117600825615,
+        144.04960299725644,
+        148.31072802189738
+      ]
+    },
+    "choices_caster/faction/on/1:choices_hit/base": {
+      "median_ms": 0.10867300443351269,
+      "spread_ms": 0.011154013918712735,
+      "samples": [
+        0.10390699026174843,
+        0.10867300443351269,
+        0.11506100418046117
+      ]
+    },
+    "choices_caster/faction/on/2:preview/base": {
+      "median_ms": 5.996374995447695,
+      "spread_ms": 0.18899000133387744,
+      "samples": [
+        5.996374995447695,
+        5.85062601021491,
+        6.039616011548787
+      ]
+    },
+    "choices_caster/faction/on/3:command/base": {
+      "median_ms": 85.69007701589726,
+      "spread_ms": 4.509201011387631,
+      "samples": [
+        83.44811000279151,
+        85.69007701589726,
+        87.95731101417914
+      ]
+    },
+    "choices_caster/faction/on/0:choices_miss/new": {
+      "median_ms": 140.73662398732267,
+      "spread_ms": 7.702586997766048,
+      "samples": [
+        140.73662398732267,
+        140.596393001033,
+        148.29897999879904
+      ]
+    },
+    "choices_caster/faction/on/1:choices_hit/new": {
+      "median_ms": 0.10721301077865064,
+      "spread_ms": 0.0024030450731515884,
+      "samples": [
+        0.10721301077865064,
+        0.10741801816038787,
+        0.10501497308723629
+      ]
+    },
+    "choices_caster/faction/on/2:preview/new": {
+      "median_ms": 6.2574670009780675,
+      "spread_ms": 0.2930730115622282,
+      "samples": [
+        5.990473000565544,
+        6.283546012127772,
+        6.2574670009780675
+      ]
+    },
+    "choices_caster/faction/on/3:command/new": {
+      "median_ms": 88.05668502463959,
+      "spread_ms": 1.3896739983465523,
+      "samples": [
+        86.8758330179844,
+        88.05668502463959,
+        88.26550701633096
+      ]
+    }
+  },
+  "comparisons": {
+    "caster_steps/faction/on/0:move_to_27_10": {
+      "status": "passed",
+      "base_median_ms": 36.6402409854345,
+      "new_median_ms": 36.97242299676873,
+      "delta_ms": 0.33218201133422554,
+      "allowed_spread_ms": 35.59398700599559,
+      "base_samples": 3,
+      "new_samples": 3
+    },
+    "caster_steps/faction/on/1:move_to_28_10": {
+      "status": "passed",
+      "base_median_ms": 37.84422899479978,
+      "new_median_ms": 39.14911198080517,
+      "delta_ms": 1.3048829860053957,
+      "allowed_spread_ms": 34.21224298654124,
+      "base_samples": 3,
+      "new_samples": 3
+    },
+    "caster_steps/faction/on/2:move_to_27_10": {
+      "status": "passed",
+      "base_median_ms": 38.75373298069462,
+      "new_median_ms": 36.09278998919763,
+      "delta_ms": -2.660942991496995,
+      "allowed_spread_ms": 40.56357801891863,
+      "base_samples": 3,
+      "new_samples": 3
+    },
+    "choices_caster/faction/on/0:choices_miss": {
+      "status": "passed",
+      "base_median_ms": 144.04960299725644,
+      "new_median_ms": 140.73662398732267,
+      "delta_ms": -3.3129790099337697,
+      "allowed_spread_ms": 6.559552013641223,
+      "base_samples": 3,
+      "new_samples": 3
+    },
+    "choices_caster/faction/on/1:choices_hit": {
+      "status": "passed",
+      "base_median_ms": 0.10867300443351269,
+      "new_median_ms": 0.10721301077865064,
+      "delta_ms": -0.0014599936548620462,
+      "allowed_spread_ms": 0.011154013918712735,
+      "base_samples": 3,
+      "new_samples": 3
+    },
+    "choices_caster/faction/on/2:preview": {
+      "status": "regression",
+      "base_median_ms": 5.996374995447695,
+      "new_median_ms": 6.2574670009780675,
+      "delta_ms": 0.26109200553037226,
+      "allowed_spread_ms": 0.18899000133387744,
+      "base_samples": 3,
+      "new_samples": 3
+    },
+    "choices_caster/faction/on/3:command": {
+      "status": "passed",
+      "base_median_ms": 85.69007701589726,
+      "new_median_ms": 88.05668502463959,
+      "delta_ms": 2.3666080087423325,
+      "allowed_spread_ms": 4.509201011387631,
+      "base_samples": 3,
+      "new_samples": 3
+    },
+    "fireball/faction/on/0:spell.fireball": {
+      "status": "passed",
+      "base_median_ms": 157.90431899949908,
+      "new_median_ms": 154.8706699977629,
+      "delta_ms": -3.033649001736194,
+      "allowed_spread_ms": 2.041369996732101,
+      "base_samples": 3,
+      "new_samples": 3
+    }
+  },
+  "workload_mismatches": {},
+  "comparison_rule": "At least three successful samples per source; new median minus base median must not exceed the baseline max-minus-min spread; candidate noise cannot enlarge its allowance. Operation coverage and any supplied semantic signatures must match; mismatched workloads cannot pass. Failures remain separate.",
+  "timing_gate_passed": false
+}

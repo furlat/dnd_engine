@@ -1,5 +1,7 @@
 """Single-process owner for entities deployed into the world."""
 
+from dnd.types.position import WorldPosition, PlanarPosition
+
 from dataclasses import dataclass
 from typing import Callable, Optional
 from uuid import UUID
@@ -15,7 +17,7 @@ from dnd.core.gridmap import get_map
 class PreparedDeployment:
     game: 'Game'
     entity: Entity
-    position: tuple[int, int]
+    position: WorldPosition
     parent_event: Event | None
     committed: bool = False
     published: bool = False
@@ -45,7 +47,7 @@ class Game:
         if callback in self._close_callbacks:
             self._close_callbacks.remove(callback)
 
-    def prepare_deployment(self, entity: Entity, position: tuple[int, int], *,
+    def prepare_deployment(self, entity: Entity, position: WorldPosition, *,
                            parent_event: Event | None = None) -> PreparedDeployment:
         """Admit new presence without committing birth or occupancy."""
         token = PreparedDeployment(self, entity, position, parent_event)
@@ -85,7 +87,7 @@ class Game:
         prepared.published = True
         prepared.entity._publish_world_attachment(prepared.position, parent_event=prepared.parent_event)
 
-    def deploy_entity(self, entity: Entity, position: tuple[int, int]) -> None:
+    def deploy_entity(self, entity: Entity, position: WorldPosition) -> None:
         """Deploy one unowned Entity at an admitted Tile."""
         existing = self.entities.get(entity.uuid)
         if existing is not None and existing is not entity:

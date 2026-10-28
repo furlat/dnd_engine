@@ -299,8 +299,7 @@ def _movement(log: CombatLogEntry, data: CombatLogData, source: str, target: str
                      and child.data.committed and child.data.trajectory is MovementTrajectory.PATH]
     remapped: dict[int, CombatLogEntry] = {}
     for index, (child, step) in enumerate(visible_steps):
-        observed_distance += support_distance_feet(step.from_position, step.from_elevation_feet,
-                                                   step.to_position, step.to_elevation_feet)
+        observed_distance += support_distance_feet(step.from_position, step.to_position)
         observed_cost += step.movement_cost
         if segments and segments[-1][-1] == step.from_position:
             segments[-1].append(step.to_position)

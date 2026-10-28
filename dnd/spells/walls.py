@@ -18,7 +18,7 @@ from dnd.core.creature_types import DamageType
 from dnd.core.dice import AttackOutcome
 from dnd.core.events import Damage, Event, EventHandler, EventPhase, EventType, Range, RangeType, SpatialChangeEvent, Trigger
 from dnd.core.gridmap import get_map
-from dnd.core.view import cell_visible
+from dnd.core.planes import cell_visible
 from dnd.core.presentation_geometry import WallPresentationGeometry, WallRing, WallSegment
 from dnd.core.wall_geometry import wall_shell_cells, wall_side_cells
 from dnd.core.saving_throw_types import DamageSaveContext
@@ -27,6 +27,7 @@ from dnd.spatial.area_conditions import AreaCondition, SpatialCondition
 from dnd.spatial.ignition import ignite_surface_contacts
 from dnd.types.discovery import ActorScan, ScanRecord
 from dnd.types.physical_access import PhysicalAccess
+from dnd.types.position import WorldPosition
 from dnd.types.senses import PerceivedSpatialEffect
 from dnd.types.spatial_effects import SpatialDamageSource, SpatialEffectLayer, SpatialEffectOccupancyPolicy, SpatialEffectTriggerKind
 from dnd.types.world import MovementMode, OccupancyLayer, SpatialChannel
@@ -59,8 +60,8 @@ class WallOfFireZone(AreaCondition):
     blocks_physical_optics: bool = True
     geometry: WallPresentationGeometry
     hot_side: HotSide
-    flame_positions: set[tuple[int, int]] = Field(default_factory=empty_set)
-    heat_positions: set[tuple[int, int]] = Field(default_factory=empty_set)
+    flame_positions: set[WorldPosition] = Field(default_factory=empty_set)
+    heat_positions: set[WorldPosition] = Field(default_factory=empty_set)
     damage_dice_count: int = Field(default=5, ge=5)
     spell_dc: int
     duration: Duration = Field(default_factory=lambda: Duration(duration=10, duration_type=DurationType.ROUNDS))
@@ -68,6 +69,13 @@ class WallOfFireZone(AreaCondition):
         SpatialEffectTriggerKind.APPEAR, SpatialEffectTriggerKind.ENTER, SpatialEffectTriggerKind.TURN_END,
     })
     first_per_turn_trigger_kinds: frozenset[SpatialEffectTriggerKind] = frozenset({SpatialEffectTriggerKind.ENTER})
+
+    def rekey_support_position(self, previous: WorldPosition, current: WorldPosition) -> None:
+        super().rekey_support_position(previous, current)
+        if previous in self.flame_positions:
+            self.flame_positions = (self.flame_positions - {previous}) | {current}
+        if previous in self.heat_positions:
+            self.heat_positions = (self.heat_positions - {previous}) | {current}
 
     def resolve_condition_footprint(self) -> set[tuple[int, int]]:
         grid = get_map()

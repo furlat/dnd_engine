@@ -19,6 +19,7 @@ from dnd.core.world_edges import ElevationSurfaceKind, SlopeAxis
 from dnd.player.facts import (Column, FloorItem, ObjectColumns, ObjectLook, ObjectPlacement, ObjectRow, ObjectState,
     PlacementColumns, TileColumns, TileLook, TileStatic)
 from dnd.types.cells import RowBits
+from dnd.types.position import WorldPosition, PlanarPosition
 from dnd.types.materials import TileSurface
 from dnd.types.event_facts import WorldTileState
 from dnd.types.world import LightLevel
@@ -36,13 +37,12 @@ def _byte(value: int, name: str) -> int:
     return value
 
 
-def pack_tile_columns(tiles: Mapping[tuple[int, int], WorldTileState]) -> TileColumns | None:
+def pack_tile_columns(tiles: Mapping[PlanarPosition, WorldTileState]) -> TileColumns | None:
     """The tiles' changeable scalars as columns over their cells; None for no tile."""
     if not tiles:
         return None
     cells = mask_from_positions(tiles)
     rows = [tiles[position] for position in mask_positions(cells)]
-    elevations = tuple(row.elevation_steps for row in rows)
     return TileColumns(cells=cells,
         walking_cost=bytes(_byte(row.walking_cost, "walking cost") for row in rows),
         flying_cost=bytes(_byte(row.flying_cost, "flying cost") for row in rows),
@@ -51,8 +51,7 @@ def pack_tile_columns(tiles: Mapping[tuple[int, int], WorldTileState]) -> TileCo
         flags=bytes(int(row.blocks_optics) | int(row.blocks_propagation) << 1
             | SURFACE_KINDS.index(row.surface_kind) << 2 | SLOPE_AXES.index(row.slope_axis) << 4 for row in rows),
         default_light=bytes(row.default_light.value for row in rows),
-        resolved_light=bytes(row.resolved_light.value for row in rows),
-        elevation_steps=elevations if any(elevations) else ())
+        resolved_light=bytes(row.resolved_light.value for row in rows))
 
 
 def _content_id(text: str) -> str:
@@ -65,15 +64,14 @@ def tile_look_id(surface: TileSurface, name: str) -> str:
     return _content_id(f"{surface.model_dump_json()}\n{name}")
 
 
-def unpack_tile_columns(columns: TileColumns, statics: Mapping[tuple[int, int], TileStatic],
-                        looks: Mapping[str, TileLook]) -> dict[tuple[int, int], WorldTileState]:
+def unpack_tile_columns(z: int, columns: TileColumns, statics: Mapping[WorldPosition, TileStatic],
+                        looks: Mapping[str, TileLook]) -> dict[WorldPosition, WorldTileState]:
     """The tiles the columns describe, each joined with its cell's static row and that row's look; no conditions
     or residues yet."""
-    positions = mask_positions(columns.cells)
+    positions = [(x, y, z) for x, y in mask_positions(columns.cells)]
     count = len(positions)
     if any(len(column) != count for column in (columns.walking_cost, columns.flying_cost, columns.swimming_cost,
-            columns.burrowing_cost, columns.flags, columns.default_light, columns.resolved_light)) or (
-            columns.elevation_steps and len(columns.elevation_steps) != count):
+            columns.burrowing_cost, columns.flags, columns.default_light, columns.resolved_light)):
         raise ValueError("Tile columns hold one value per cell")
     tiles = {}
     for index, position in enumerate(positions):
@@ -88,7 +86,7 @@ def unpack_tile_columns(columns: TileColumns, statics: Mapping[tuple[int, int], 
             name=look.name, blocks_optics=bool(flags & 1), blocks_propagation=bool(flags >> 1 & 1),
             walking_cost=columns.walking_cost[index], flying_cost=columns.flying_cost[index],
             swimming_cost=columns.swimming_cost[index], burrowing_cost=columns.burrowing_cost[index],
-            elevation_steps=columns.elevation_steps[index] if columns.elevation_steps else 0,
+            elevation_steps=z,
             surface_kind=SURFACE_KINDS[flags >> 2 & 3], slope_axis=SLOPE_AXES[flags >> 4 & 3],
             default_light=LightLevel(columns.default_light[index]),
             resolved_light=LightLevel(columns.resolved_light[index]))
@@ -155,7 +153,7 @@ def pack_placement(placement: WorldObjectPlacement, held_anchor: UUID | None) ->
         orientation=placement.orientation, removed_bands=placement.removed_bands)
 
 
-def unpack_placement(identity: UUID, row: ObjectPlacement, statics: Mapping[tuple[int, int], TileStatic]
+def unpack_placement(identity: UUID, row: ObjectPlacement, statics: Mapping[WorldPosition, TileStatic]
                      ) -> WorldObjectPlacement:
     """The placement of the object `identity` from its wire row and the client's static tile rows."""
     tile_uuid = row.tile_uuid

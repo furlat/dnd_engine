@@ -1,5 +1,7 @@
 """Concrete action implementations for combat, movement, spells, and objects."""
 
+from dnd.types.position import WorldPosition, PlanarPosition
+
 import time
 from dataclasses import dataclass, replace
 from types import MappingProxyType
@@ -50,7 +52,7 @@ from dnd.spells.content_metadata import get_spell_catalog_metadata
 from dnd.types.summoning import SummonApplication
 from dnd.types.discovery import ActorScan
 from dnd.core.elevation import support_distance_feet
-from dnd.core.navigation import has_route, remember_blocked_cell, remember_blocked_sides, route
+from dnd.core.navigation import NO_CELLS_LAYER, NO_SIDES_LAYER, has_route, remember_blocked_cell, remember_blocked_sides, route, route_cost, route_connector_commands
 from dnd.core.equipment_types import WeaponSet, WeaponSlot
 from dnd.core.effect_types import EffectOrigin
 from dnd.core.action_types import ActionAffordance, ActionSelection, ActionVariantFacet, CostSource, RestrictedActionKind
@@ -100,7 +102,7 @@ from dnd.core.gridmap import ConcealmentHolder, get_map
 from dnd.core.concealment_types import (
     NOTICED_ON_OBJECTS, ConcealedAspect, Concealment, knower_key, knows, with_failure, with_knowers,
 )
-from dnd.core.view import cell_visible, visible_positions
+from dnd.core.planes import cell_visible, visible_positions
 from dnd.core.geometry import grid_distance_feet, position_in_sector
 from dnd.core.presentation_geometry import AoEPresentationGeometry
 from dnd.core.naming import normalize_spell_id
@@ -367,6 +369,8 @@ def commit_forced_movement(target: Entity, event: ForcedMovementEvent, *,
         return event
     grid = get_map()
     start = target.position
+    if start != event.start_position:
+        return event.cancel(status_message="Transfer origin changed before departure")
     start_height = grid.get_support_elevation_feet(start)
     endpoint = start
     path = [start]
@@ -377,29 +381,23 @@ def commit_forced_movement(target: Entity, event: ForcedMovementEvent, *,
     entry_cursor = EventQueue.event_cursor()
     if kind in (LandingKind.CONTROLLED, LandingKind.IMPACT):
         admitted = grid.admit_airborne_transfer(start, event.end_position, target.uuid)
-        if admitted is None:
+        if admitted is None or not target.can_end_movement_at(event.end_position):
             return event.cancel(status_message="Landing is no longer available")
         admitted_distance = max(0, min(event.actual_distance, event.intended_distance))
-        path = [start]
-        for position in admitted[1:]:
-            if support_distance_feet(start, start_height, position,
-                    grid.get_support_elevation_feet(position)) > admitted_distance:
-                break
-            path.append(position)
-        destination = path[-1]
+        destination = event.end_position
+        if support_distance_feet(start, destination) > admitted_distance:
+            return event.cancel(status_message="Transfer interrupted before departure")
         if start != destination:
-            # AIR contact at the origin leaves ground effects; no intermediate
-            # ground cells are entered, and the destination is entered once.
-            Entity.update_entity_position(target, start, parent_event=event.uuid,
-                occupancy_layer=OccupancyLayer.AIR)
-            if target.position != start:
-                return event.cancel(status_message="Transfer interrupted before departure")
             Entity.update_entity_position(target, destination, parent_event=event.uuid,
                 occupancy_layer=OccupancyLayer.GROUND)
+            path.append(destination)
             endpoint = destination
     else:
         for _ in range(event.actual_distance // 5):
-            next_pos = (endpoint[0] + event.direction[0], endpoint[1] + event.direction[1])
+            next_pos = grid.forced_step_destination(endpoint, event.direction)
+            if next_pos is None:
+                blocked, blocked_by = True, "No support below destination"
+                break
             admitted_kind = grid.admit_forced_step(endpoint, next_pos, target.uuid)
             if admitted_kind is None or not target.can_end_movement_at(next_pos):
                 blocked, blocked_by = True, grid.identify_blocker_at(next_pos, target.uuid)
@@ -421,7 +419,7 @@ def commit_forced_movement(target: Entity, event: ForcedMovementEvent, *,
     end_height = grid.get_support_elevation_feet(endpoint)
     finite_transfer = kind in (LandingKind.CONTROLLED, LandingKind.IMPACT)
     result = event.with_updates(start_position=start, end_position=endpoint,
-        actual_distance=(support_distance_feet(start, start_height, endpoint, end_height)
+        actual_distance=(support_distance_feet(start, endpoint)
                          if finite_transfer else (len(path) - 1) * 5), disclosed_path=tuple(path),
         start_elevation_feet=start_height, end_elevation_feet=end_height,
         drop_feet=max(0, start_height - end_height) if finite_transfer else drop_feet, landing_kind=kind,
@@ -447,13 +445,15 @@ class MovementEvent(ActionEvent):
     movement_mode: Optional[MovementMode] = None
     start_layer: Optional[OccupancyLayer] = None
     end_layer: Optional[OccupancyLayer] = None
-    start_position: Tuple[int, int] = Field(description="Position occupied before movement starts.")
-    end_position: Tuple[int, int] = Field(description="Intended or actual final movement position.")
-    requested_end_position: Optional[Tuple[int, int]] = Field(
+    start_position: WorldPosition = Field(description="Position occupied before movement starts.")
+    end_position: WorldPosition = Field(description="Intended or actual final movement position.")
+    requested_end_position: Optional[WorldPosition] = Field(
         default=None,
         description="Destination requested before any partial-path termination.",
     )
-    path: Optional[List[Tuple[int, int]]] = Field(default=None, description="Grid path used by the movement.")
+    path: Optional[List[WorldPosition]] = Field(default=None, description="Grid path used by the movement.")
+    connector_legs: Dict[int, TraversalConnectorCommand] = Field(default_factory=dict,
+        exclude_if=lambda value: not value)
     trajectory: MovementTrajectory = Field(
         default=MovementTrajectory.PATH,
         description="Typed trajectory used for each committed movement step.",
@@ -471,7 +471,7 @@ class MovementEvent(ActionEvent):
         description="Typed subjective change that required controller revalidation.",
     )
 
-    def get_affected_positions(self) -> Set[Tuple[int, int]]:
+    def get_affected_positions(self) -> Set[WorldPosition]:
         """Return movement positions relevant to spatial handlers."""
         positions = {self.start_position, self.end_position}
         if self.path:
@@ -567,8 +567,10 @@ class Move(BaseAction):
     description: str = Field(default="Move to a position", description="Movement action description.")
     target_type: TargetType = Field(default=TargetType.POSITION_PATH, description="Move targets a path-reachable position.")
     action_category: ActionCategory = Field(default=ActionCategory.MOVEMENT, description="Movement action category.")
-    end_position: Optional[Tuple[int, int]] = Field(default=None, description="Requested movement destination.")
-    path: Optional[List[Tuple[int, int]]] = Field(default=None, description="Resolved path from source to destination.")
+    end_position: Optional[WorldPosition] = Field(default=None, description="Requested movement destination.")
+    path: Optional[List[WorldPosition]] = Field(default=None, description="Resolved path from source to destination.")
+    connector_legs: Dict[int, TraversalConnectorCommand] = Field(default_factory=dict,
+        exclude_if=lambda value: not value)
     use_movement_cost: bool = Field(default=True, description="Whether movement costs are generated from the path.")
     movement_allowance_feet: int | None = Field(default=None, ge=0,
         description="Independent granted movement budget; steps retain ordinary reactions and terrain costs.")
@@ -598,19 +600,21 @@ class Move(BaseAction):
         overrides["prefer_safe"] = selection.prefer_safe
         if selection.positions:
             overrides["path"] = self._route_to(selection.positions[0], prefer_safe=selection.prefer_safe)
+            overrides["connector_legs"] = self._commands_for_path(overrides["path"])
         return overrides
 
-    def _route_to(self, end_position: Tuple[int, int], *, prefer_safe: bool) -> Optional[List[Tuple[int, int]]]:
+    def _route_to(self, end_position: WorldPosition, *, prefer_safe: bool) -> Optional[List[WorldPosition]]:
         mover = Entity.get(self.source_entity_uuid)
         if mover is None:
             return None
         safe = route(mover.senses.safe_paths, end_position) if self.movement_mode is MovementMode.WALKING else None
-        if (prefer_safe and safe is not None and mover.movement_path_cost_feet(safe, MovementMode.WALKING)
+        if (prefer_safe and safe is not None and route_cost(mover.senses.safe_paths, end_position)
                 <= mover.action_economy.movement_remaining()):
             return safe
         if self.movement_mode is MovementMode.WALKING:
             return route(mover.senses.paths, end_position)
         return route(get_map().compute_paths(mover.position, requesting_entity_uuid=mover.uuid,
+            max_distance=mover.action_economy.movement_remaining(self.movement_mode) / 5,
             movement_mode=self.movement_mode, subjective=True), end_position)
 
     def _setup_costs_from_path(self) -> None:
@@ -618,11 +622,17 @@ class Move(BaseAction):
         if self.path is not None and self.use_movement_cost:
             grid = get_map()
             total_cost = 0
+            connector_feet = 0
 
             source_entity = Entity.get(self.source_entity_uuid)
             ign_terrain = source_entity.ignore_difficult_terrain if source_entity else False
 
-            for from_position, to_position in zip(self.path, self.path[1:]):
+            for index, (from_position, to_position) in enumerate(zip(self.path, self.path[1:]), 1):
+                command = self.connector_legs.get(index)
+                connector = self._matching_connector(command) if command is not None else None
+                if connector is not None:
+                    connector_feet += connector.movement_cost_feet
+                    continue
                 total_cost += self._get_step_cost_units(
                     grid,
                     from_position,
@@ -632,7 +642,7 @@ class Move(BaseAction):
                     self.movement_mode,
                 )
 
-            feet_cost = int(total_cost * 5)
+            feet_cost = int(total_cost * 5) + connector_feet
             self.costs.append(
                 Cost(
                     name="Movement Cost",
@@ -645,8 +655,8 @@ class Move(BaseAction):
     @staticmethod
     def _get_step_cost_units(
         grid,
-        from_position: Tuple[int, int],
-        to_position: Tuple[int, int],
+        from_position: WorldPosition,
+        to_position: WorldPosition,
         source_entity: Optional[Entity],
         ignore_difficult_terrain: bool,
         movement_mode: MovementMode,
@@ -684,8 +694,33 @@ class Move(BaseAction):
         """Resolve the movement path from current senses data."""
         if self.path is None and self.end_position is not None:
             self.path = self._path_to(self.end_position)
+        if not self.connector_legs:
+            self.connector_legs = self._commands_for_path(self.path)
 
-    def _path_to(self, end_position: Tuple[int, int]) -> Optional[List[Tuple[int, int]]]:
+    def _commands_for_path(self, path: Optional[List[WorldPosition]]) -> Dict[int, TraversalConnectorCommand]:
+        mover = Entity.get(self.source_entity_uuid)
+        if mover is None or not path or self.movement_mode is not MovementMode.WALKING:
+            return {}
+        for routes in (mover.senses.safe_paths, mover.senses.paths):
+            if routes.tree.connector_legs and route(routes, path[-1]) == path:
+                return route_connector_commands(routes, path[-1])
+        return {}
+
+    @staticmethod
+    def _matching_connector(command: TraversalConnectorCommand) -> Optional[TraversalConnector]:
+        connector = get_map().get_connector(command.connector_uuid)
+        if (connector is None or not connector.enabled or connector.revision != command.connector_revision
+                or connector.objective_digest != command.connector_digest
+                or connector.action_cost_type is not None):
+            return None
+        first, second = connector.endpoints
+        if ((command.source_position, command.destination_position) == (first.position, second.position)
+                or connector.bidirectional and
+                (command.source_position, command.destination_position) == (second.position, first.position)):
+            return connector
+        return None
+
+    def _path_to(self, end_position: WorldPosition) -> Optional[List[WorldPosition]]:
         """The mover's known path to one destination, without binding it."""
         source_entity = Entity.get(self.source_entity_uuid)
         if source_entity is None:
@@ -696,18 +731,20 @@ class Move(BaseAction):
             return route(source_entity.senses.paths, end_position)
         return route(get_map().compute_paths(
             source_entity.position,
+            max_distance=source_entity.action_economy.movement_remaining(self.movement_mode) / 5,
             requesting_entity_uuid=source_entity.uuid,
             movement_mode=self.movement_mode,
             subjective=True,
         ), end_position)
 
-    def set_target_position(self, position: Tuple[int, int]) -> None:
+    def set_target_position(self, position: WorldPosition) -> None:
         """Set target position and compute path/costs for validation.
 
         Overrides base implementation to also compute path and costs,
         so that pre_validate() can properly check movement affordability.
         """
         self.path = None
+        self.connector_legs = {}
         self.costs = []
 
         super().set_target_position(position)
@@ -726,6 +763,7 @@ class Move(BaseAction):
             "template": False,
             "use_register": False,
             "path": None,
+            "connector_legs": {},
             "costs": [],
         }
         update_dict.update(overrides)
@@ -741,10 +779,11 @@ class Move(BaseAction):
 
     @staticmethod
     def path_error(
-        path: Optional[List[Tuple[int, int]]],
-        end_position: Tuple[int, int],
+        path: Optional[List[WorldPosition]],
+        end_position: WorldPosition,
         source_entity_uuid: UUID,
         movement_mode: MovementMode = MovementMode.WALKING,
+        connector_legs: Optional[Dict[int, TraversalConnectorCommand]] = None,
     ) -> Optional[str]:
         """Why a path cannot carry the mover to one destination, or None when it can.
 
@@ -771,8 +810,17 @@ class Move(BaseAction):
             return "Invalid path end"
         if not source_entity.can_end_movement_at(end_position, subjective=True):
             return "Movement destination is occupied"
-        for from_pos, to_pos in zip(path, path[1:]):
-            if (max(abs(from_pos[0] - to_pos[0]), abs(from_pos[1] - to_pos[1])) != 1
+        for index, (from_pos, to_pos) in enumerate(zip(path, path[1:]), 1):
+            command = connector_legs.get(index) if connector_legs else None
+            if command is not None:
+                if (movement_mode is not MovementMode.WALKING or Move._matching_connector(command) is None
+                        or command.source_position != from_pos or command.destination_position != to_pos):
+                    return 'Selected stair route is no longer available'
+                continue
+            if movement_mode is MovementMode.FLYING:
+                if grid.admit_airborne_transfer(from_pos, to_pos, source_entity.uuid, subjective=True) is None:
+                    return f"Invalid flight landing at {to_pos}"
+            elif (max(abs(from_pos[0] - to_pos[0]), abs(from_pos[1] - to_pos[1])) != 1
                     or not grid.can_transition(from_pos, to_pos, source_entity.uuid, movement_mode, subjective=True)):
                 return f"Invalid {movement_mode.value} transition at position {to_pos}"
         return None
@@ -790,7 +838,7 @@ class Move(BaseAction):
         if self.end_position is None:
             return None
 
-        end_position: Tuple[int, int] = self.end_position
+        end_position: WorldPosition = self.end_position
 
         path = self.path
         if path is None and self.movement_mode == MovementMode.WALKING and has_route(source_entity.senses.paths, end_position):
@@ -799,6 +847,7 @@ class Move(BaseAction):
             grid = get_map()
             path = route(grid.compute_paths(
                 source_entity.position,
+                max_distance=source_entity.action_economy.movement_remaining(self.movement_mode) / 5,
                 requesting_entity_uuid=source_entity.uuid,
                 movement_mode=self.movement_mode,
                 subjective=True,
@@ -810,8 +859,14 @@ class Move(BaseAction):
             if not has_movement_cost:
                 grid = get_map()
                 total_cost = 0
+                connector_feet = 0
 
-                for from_position, to_position in zip(path, path[1:]):
+                for index, (from_position, to_position) in enumerate(zip(path, path[1:]), 1):
+                    command = self.connector_legs.get(index)
+                    connector = self._matching_connector(command) if command is not None else None
+                    if connector is not None:
+                        connector_feet += connector.movement_cost_feet
+                        continue
                     total_cost += self._get_step_cost_units(
                         grid,
                         from_position,
@@ -821,7 +876,7 @@ class Move(BaseAction):
                         self.movement_mode,
                     )
 
-                feet_cost = int(total_cost * 5)
+                feet_cost = int(total_cost * 5) + connector_feet
                 costs.append(Cost(name="Movement Cost", cost_type="movement", cost=feet_cost, evaluator=MovementCostAvailable(self.movement_mode)))
 
         return MovementEvent(
@@ -836,6 +891,7 @@ class Move(BaseAction):
             end_position=end_position,
             requested_end_position=end_position,
             path=path,
+            connector_legs=self.connector_legs,
             costs=[BaseCost(name=cost.name, cost_type=cost.cost_type, cost=cost.cost,
                 resource_name=cost.resource_name, resource_cost=cost.resource_cost) for cost in costs],
             use_register=use_register,
@@ -848,7 +904,8 @@ class Move(BaseAction):
             return "Choose a destination"
         end_position = selection.positions[0]
         path = self.path if self.path is not None else self._path_to(end_position)
-        return Move.path_error(path, end_position, self.source_entity_uuid, self.movement_mode)
+        return Move.path_error(path, end_position, self.source_entity_uuid, self.movement_mode,
+            self.connector_legs or self._commands_for_path(path))
 
     def _apply(self, execution_event: MovementEvent) -> MovementEvent:
         """Apply the movement action using cell-by-cell movement.
@@ -908,23 +965,58 @@ class Move(BaseAction):
                 to_pos = path[i]
                 step_source_cursor_start = EventQueue.event_cursor()
 
+                command = self.connector_legs.get(i)
+                if command is not None:
+                    connector = self._matching_connector(command)
+                    if connector is None or source_entity.position != from_pos:
+                        termination_reason = MovementTerminationReason.INVALID_PATH
+                        break
+                    remaining_grant = (None if self.movement_allowance_feet is None else
+                        self.movement_allowance_feet - traversed_movement_cost)
+                    traversal = TraverseConnector(source_entity_uuid=source_entity.uuid, use_register=False,
+                        movement_allowance_feet=remaining_grant)
+                    discovery = traversal._traversal(source_entity, connector)
+                    if discovery is None or discovery.command != command:
+                        termination_reason = MovementTerminationReason.INVALID_PATH
+                        break
+                    traversal.connector_traversal = discovery
+                    traversal.costs = ([] if remaining_grant is not None else
+                        traversal._variant_costs(connector, discovery.movement_cost_feet))
+                    result = traversal.apply(effect_event)
+                    actual_end_position = source_entity.position
+                    if result is None or result.canceled or result.end_position != to_pos:
+                        termination_reason = MovementTerminationReason.STEP_CANCELED
+                        interrupted_by_condition = True
+                        break
+                    traversed_path.append(to_pos)
+                    traversed_movement_cost += discovery.movement_cost_feet
+                    if actual_end_position != to_pos or not source_entity.can_take_actions():
+                        termination_reason = MovementTerminationReason.POSITION_DIVERGED
+                        interrupted_by_condition = True
+                        break
+                    continue
+
                 phase_started = time.perf_counter()
-                endpoint_occupied = (i == total_path_length - 1
+                flying = self.movement_mode is MovementMode.FLYING
+                endpoint_occupied = ((flying or i == total_path_length - 1)
                     and not source_entity.can_end_movement_at(to_pos))
-                if endpoint_occupied or not grid.can_transition(from_pos, to_pos, source_entity.uuid, self.movement_mode):
+                clear = (grid.admit_airborne_transfer(from_pos, to_pos, source_entity.uuid) is not None if flying
+                         else grid.can_transition(from_pos, to_pos, source_entity.uuid, self.movement_mode))
+                if endpoint_occupied or not clear:
                     transition_check_seconds += time.perf_counter() - phase_started
-                    if grid.can_transition(from_pos, to_pos, source_entity.uuid, self.movement_mode, subjective=True):
-                        cell_blocked = endpoint_occupied or not grid.is_walkable_for(to_pos[0], to_pos[1], source_entity.uuid, self.movement_mode)
+                    if not flying and grid.can_transition(from_pos, to_pos, source_entity.uuid, self.movement_mode, subjective=True):
+                        cell_blocked = endpoint_occupied or not grid.is_walkable_for(to_pos[0], to_pos[1], to_pos[2], source_entity.uuid, self.movement_mode)
                         directions = []
                         from_tile = grid.get_tile(*from_pos)
                         if from_tile:
                             directions = list(from_tile.directions_toward(to_pos))
                         senses = source_entity.senses
                         if cell_blocked:
-                            senses.collision_blocked = remember_blocked_cell(senses.collision_blocked, to_pos)
+                            senses.collision_blocked[to_pos[2]] = remember_blocked_cell(
+                                senses.collision_blocked.get(to_pos[2], NO_CELLS_LAYER), to_pos[:2])
                         elif directions:
-                            senses.directional_collision_blocked = remember_blocked_sides(
-                                senses.directional_collision_blocked, from_pos, directions)
+                            senses.directional_collision_blocked[from_pos[2]] = remember_blocked_sides(
+                                senses.directional_collision_blocked.get(from_pos[2], NO_SIDES_LAYER), from_pos[:2], directions)
                         collision_event = SpatialChangeEvent.movement_collision(
                             position=to_pos, mover_uuid=source_entity.uuid,
                             parent_event=effect_event.uuid,
@@ -958,6 +1050,7 @@ class Move(BaseAction):
                     termination_reason = MovementTerminationReason.INSUFFICIENT_MOVEMENT
                     break
 
+                dropping = (self.movement_mode is MovementMode.WALKING and grid.is_drop_step(from_pos, to_pos))
                 step_event = StepMovementEvent(
                     source_entity_uuid=self.source_entity_uuid,
                     source_entity_name=source_entity.name,
@@ -966,7 +1059,7 @@ class Move(BaseAction):
                     path_index=i,
                     total_path_length=total_path_length,
                     movement_cost=step_cost_feet,
-                    trajectory=execution_event.trajectory,
+                    trajectory=MovementTrajectory.DIRECT_ARC if flying or dropping else execution_event.trajectory,
                     movement_mode=self.movement_mode,
                     from_layer=source_entity.occupancy_layer,
                     to_layer=source_entity.occupancy_layer,
@@ -1001,8 +1094,12 @@ class Move(BaseAction):
                     break
 
                 phase_started = time.perf_counter()
-                if ((i == total_path_length - 1 and not source_entity.can_end_movement_at(to_pos))
-                        or not grid.can_transition(from_pos, to_pos, source_entity.uuid, self.movement_mode)):
+                clear = (grid.admit_airborne_transfer(from_pos, to_pos, source_entity.uuid) is not None if flying
+                         else grid.can_transition(from_pos, to_pos, source_entity.uuid, self.movement_mode))
+                if (source_entity.position != from_pos
+                        or ((flying or i == total_path_length - 1) and not source_entity.can_end_movement_at(to_pos))
+                        or (flying and source_entity.action_economy.current_speed(MovementMode.FLYING) <= 0)
+                        or not clear):
                     transition_check_seconds += time.perf_counter() - phase_started
                     termination_reason = MovementTerminationReason.COLLISION
                     processed_step.phase_to(
@@ -1028,6 +1125,9 @@ class Move(BaseAction):
 
                 phase_started = time.perf_counter()
                 Entity.update_entity_position(source_entity, to_pos, parent_event=processed_step.uuid)
+                if dropping:
+                    resolve_fall_damage(source_entity, drop_feet=(from_pos[2] - to_pos[2]) * 5,
+                        source_entity_uuid=source_entity.uuid, parent_event=processed_step)
                 actual_end_position = source_entity.position
                 traversed_path.append(to_pos)
                 traversed_movement_cost += step_cost_feet
@@ -1170,10 +1270,10 @@ class TraverseConnectorEvent(ActionEvent):
     connector_digest: str = Field(pattern=r"^[0-9a-f]{64}$")
     connector_provocation_policy: ConnectorProvocationPolicy
     connector_bidirectional: StrictBool
-    start_position: Tuple[StrictInt, StrictInt]
-    requested_end_position: Tuple[StrictInt, StrictInt]
-    end_position: Tuple[StrictInt, StrictInt]
-    objective_end_position: Tuple[StrictInt, StrictInt]
+    start_position: Tuple[StrictInt, StrictInt, StrictInt]
+    requested_end_position: Tuple[StrictInt, StrictInt, StrictInt]
+    end_position: Tuple[StrictInt, StrictInt, StrictInt]
+    objective_end_position: Tuple[StrictInt, StrictInt, StrictInt]
     start_elevation_feet: StrictInt
     requested_end_elevation_feet: StrictInt
     end_elevation_feet: StrictInt
@@ -1184,19 +1284,14 @@ class TraverseConnectorEvent(ActionEvent):
         default=MovementTerminationReason.COMPLETED,
     )
 
-    def get_affected_positions(self) -> Set[Tuple[int, int]]:
+    def get_affected_positions(self) -> Set[WorldPosition]:
         return {self.start_position, self.requested_end_position}
 
     def generate_combat_log(self) -> CombatLogEntry:
         """Generate the committed connector transfer from carried facts."""
         source_name = self.source_entity_name or "Unknown"
         path = [self.start_position, self.end_position]
-        distance_feet = support_distance_feet(
-            self.start_position,
-            self.start_elevation_feet,
-            self.end_position,
-            self.end_elevation_feet,
-        )
+        distance_feet = support_distance_feet(self.start_position, self.end_position)
         compact = (
             f"{md_color(source_name, 'cyan')} traverses "
             f"{md_color(self.connector_presentation_key, 'yellow')} to "
@@ -1250,11 +1345,13 @@ class TraverseConnector(BaseAction):
     action_category: ActionCategory = Field(default=ActionCategory.MOVEMENT)
     costs: List[Cost] = Field(default_factory=empty_list)
     connector_traversal: Optional[ConnectorTraversalDiscovery] = None
+    movement_allowance_feet: int | None = Field(default=None, ge=0,
+        description='Remaining independent movement grant when this is a leg of a granted Move.')
 
     @staticmethod
     def _oriented_connector(
         connector: TraversalConnector,
-        source_position: Tuple[int, int],
+        source_position: WorldPosition,
     ) -> Optional[Tuple[TraversalConnectorEndpoint, TraversalConnectorEndpoint]]:
         first, second = connector.endpoints
         if source_position == first.position:
@@ -1285,13 +1382,13 @@ class TraverseConnector(BaseAction):
     @staticmethod
     def _destination_status(
         entity: Entity,
-        destination: Tuple[int, int],
+        destination: WorldPosition,
     ) -> ConnectorDestinationStatus:
         if not cell_visible(entity.senses.cells, destination):
             return ConnectorDestinationStatus.UNKNOWN
         if get_map().is_walkable_for(
             destination[0],
-            destination[1],
+            destination[1], destination[2],
             entity.uuid,
             subjective=True,
         ):
@@ -1510,14 +1607,17 @@ class TraverseConnector(BaseAction):
                 amount=effect.action_cost_amount,
                 name="Connector Action Cost",
             ))
-        if effect.movement_cost_feet > 0:
+        if self.movement_allowance_feet is not None and effect.movement_cost_feet > self.movement_allowance_feet:
+            return self._stop_effect(effect, source, MovementTerminationReason.INSUFFICIENT_MOVEMENT)
+        if effect.movement_cost_feet > 0 and self.movement_allowance_feet is None:
             channel_costs.append(ActionEconomyChannelCost(
                 cost_type="movement",
                 amount=effect.movement_cost_feet,
                 name="Connector Movement Cost",
             ))
 
-        if not grid.is_walkable_for(destination[0], destination[1], source.uuid):
+        if (not grid.is_walkable_for(destination[0], destination[1], destination[2], source.uuid)
+                or not source.can_end_movement_at(destination)):
             return self._stop_effect(
                 effect, source, MovementTerminationReason.COLLISION
             )
@@ -1529,6 +1629,7 @@ class TraverseConnector(BaseAction):
                 effect, source, MovementTerminationReason.INSUFFICIENT_MOVEMENT
             )
 
+        entry_cursor = EventQueue.event_cursor()
         step = StepMovementEvent(
             source_entity_uuid=source.uuid,
             source_entity_name=source.name,
@@ -1564,8 +1665,10 @@ class TraverseConnector(BaseAction):
         if (
             self._current_connector(source, subjective=False) is None
             or not grid.is_walkable_for(
-                destination[0], destination[1], source.uuid
+                destination[0], destination[1], destination[2], source.uuid
             )
+            or not source.can_end_movement_at(destination)
+            or not all(source.action_economy.can_afford(cost.cost_type, cost.amount) for cost in channel_costs)
         ):
             processed_step.phase_to(EventPhase.COMPLETION, committed=False)
             return self._stop_effect(
@@ -1591,6 +1694,8 @@ class TraverseConnector(BaseAction):
             resolved_speed_feet=resolved_speed_feet,
             status_message=f"Connector transfer arrived at {destination}",
         )
+        resolve_paid_entry_retreats(source, since_cursor=entry_cursor, parent_event=effect)
+        source.materialize_navigation_after_movement(MovementMode.WALKING)
         return cast(TraverseConnectorEvent, effect.with_updates(
             end_position=destination,
             objective_end_position=source.position,
@@ -1606,7 +1711,7 @@ class AttackEvent(ActionEvent):
 
     name: str = Field(default="Attack", description="Human-readable attack event label.")
     target_kind: Literal["creature", "object"] = "creature"
-    target_position: Optional[tuple[int, int]] = None
+    target_position: Optional[WorldPosition] = None
     target_base_height_steps: Optional[int] = None
     attack_source_kind: Literal["equipped", "unarmed", "natural"] = "equipped"
     natural_weapon: Optional[NaturalWeaponSpec] = None
@@ -1912,7 +2017,7 @@ def weapon_attack_range(
 def weapon_reach(
     source: Entity, weapon_slot: WeaponSlot, natural: Optional[NaturalWeaponSpec],
     target_uuid: Optional[UUID], name: str, shield_attack: Optional[ShieldAttackSpec] = None,
-) -> Tuple[Optional[str], Optional[Range], Optional[Tuple[int, int]], bool, Optional[ObjectContact]]:
+) -> Tuple[Optional[str], Optional[Range], Optional[WorldPosition], bool, Optional[ObjectContact]]:
     """One weapon's reach to one target: (error, weapon range, attacked position, long range, object contact).
 
     Ranged attacks inside normal range are allowed; between normal and long
@@ -3091,9 +3196,9 @@ class Search(BaseAction):
         """Hidden things this searcher may still find, in seen cells within reach of the search."""
         grid = get_map()
         reach = self.search_feet // 5
-        x, y = entity.position
+        x, y, z = entity.position
         near: dict[UUID, ConcealmentHolder] = {}
-        for position in ((x + dx, y + dy) for dx in range(-reach, reach + 1) for dy in range(-reach, reach + 1)):
+        for position in ((x + dx, y + dy, z) for dx in range(-reach, reach + 1) for dy in range(-reach, reach + 1)):
             if not cell_visible(entity.senses.cells, position) or entity.senses.get_feet_distance(position) > self.search_feet:
                 continue
             tile = grid.get_tile(*position)
@@ -3391,13 +3496,13 @@ class JumpEvent(ActionEvent):
     movement_mode: Optional[MovementMode] = None
     start_layer: Optional[OccupancyLayer] = None
     end_layer: Optional[OccupancyLayer] = None
-    start_position: Tuple[int, int] = Field(description="Position occupied before the jump starts.")
-    end_position: Tuple[int, int] = Field(description="Intended or actual landing position.")
-    requested_end_position: Optional[Tuple[int, int]] = Field(
+    start_position: WorldPosition = Field(description="Position occupied before the jump starts.")
+    end_position: WorldPosition = Field(description="Intended or actual landing position.")
+    requested_end_position: Optional[WorldPosition] = Field(
         default=None,
         description="Landing position requested before any partial jump.",
     )
-    objective_end_position: Optional[Tuple[int, int]] = Field(
+    objective_end_position: Optional[WorldPosition] = Field(
         default=None,
         description="Position occupied after the last committed jump step.",
     )
@@ -3405,13 +3510,13 @@ class JumpEvent(ActionEvent):
     requested_end_elevation_feet: StrictInt = Field(default=0)
     end_elevation_feet: StrictInt = Field(default=0)
     jump_distance: int = Field(default=0, description="Jump distance in feet.")
-    path: Optional[List[Tuple[int, int]]] = Field(default=None, description="Straight-line airborne cell path.")
+    path: Optional[List[WorldPosition]] = Field(default=None, description="Straight-line airborne cell path.")
     trajectory: MovementTrajectory = Field(
         default=MovementTrajectory.DIRECT_ARC,
         description="Typed trajectory used for each committed jump step.",
     )
 
-    def get_affected_positions(self) -> Set[Tuple[int, int]]:
+    def get_affected_positions(self) -> Set[WorldPosition]:
         """Return jump path positions relevant to spatial handlers."""
         positions = {self.start_position, self.end_position}
         if self.path:
@@ -3497,7 +3602,7 @@ class Jump(BaseAction):
         ),
         description="Subjective landing prerequisites for jump discovery.",
     )
-    end_position: Optional[Tuple[int, int]] = Field(default=None, description="Requested landing position.")
+    end_position: Optional[WorldPosition] = Field(default=None, description="Requested landing position.")
     costs: List[Cost] = Field(default_factory=lambda: [
         Cost(name="Jump Cost", cost_type="bonus_actions", cost=1, evaluator=entity_action_economy_cost_evaluator)
     ], description="Action economy costs required by Jump.")
@@ -3537,7 +3642,7 @@ class Jump(BaseAction):
             return Range(type=RangeType.REACH, normal=15)
         return Range(type=RangeType.REACH, normal=entity.jump_distance_feet())
 
-    def get_valid_positions(self) -> List[Tuple[int, int]]:
+    def get_valid_positions(self) -> List[WorldPosition]:
         """Get valid landing positions for jump.
 
         Valid if:
@@ -3555,7 +3660,7 @@ class Jump(BaseAction):
         max_range = action_range.normal if action_range else 15
         movement_available = entity.action_economy.movement_remaining()
         grid = get_map()
-        valid: List[Tuple[int, int]] = []
+        valid: List[WorldPosition] = []
 
         for pos in visible_positions(entity.senses.cells):
             if pos == entity.senses.position:
@@ -3568,10 +3673,10 @@ class Jump(BaseAction):
             if distance > movement_available:
                 continue
 
-            if not grid.is_walkable_for(pos[0], pos[1], entity.uuid):
+            if not grid.is_walkable_for(pos[0], pos[1], pos[2], entity.uuid):
                 continue
 
-            if not grid.raycast_clear(entity.position, pos, channel=WorldEdgeChannel.PROPAGATION):
+            if grid.admit_airborne_transfer(entity.position, pos, entity.uuid, subjective=True) is None:
                 continue
 
             valid.append(pos)
@@ -3579,36 +3684,10 @@ class Jump(BaseAction):
         return valid
 
     def get_disclosed_movement_path(
-        self,
-        start_position: Tuple[int, int],
-        end_position: Tuple[int, int],
-    ) -> Optional[List[Tuple[int, int]]]:
-        """Return the straight-line cells traversed by jump execution."""
-        start = start_position
-        end = end_position
-        x0, y0 = start
-        x1, y1 = end
-        path: List[Tuple[int, int]] = []
-
-        dx = abs(x1 - x0)
-        dy = abs(y1 - y0)
-        sx = 1 if x0 < x1 else -1
-        sy = 1 if y0 < y1 else -1
-        err = dx - dy
-
-        while True:
-            path.append((x0, y0))
-            if x0 == x1 and y0 == y1:
-                break
-            e2 = 2 * err
-            if e2 > -dy:
-                err -= dy
-                x0 += sx
-            if e2 < dx:
-                err += dx
-                y0 += sy
-
-        return path
+        self, start_position: WorldPosition, end_position: WorldPosition,
+    ) -> Optional[List[WorldPosition]]:
+        """A jump commits one transfer between two actual supports."""
+        return [start_position, end_position]
 
     def _create_declaration_event(self, parent_event: Optional[Event] = None, use_register: bool = True) -> Optional[JumpEvent]:
         """Create the declaration event for the jump action."""
@@ -3619,7 +3698,7 @@ class Jump(BaseAction):
         if self.end_position is None:
             return None
 
-        end_position: Tuple[int, int] = self.end_position
+        end_position: WorldPosition = self.end_position
         distance = source_entity.senses.get_feet_distance(end_position)
 
         line_path = self.get_disclosed_movement_path(
@@ -3680,21 +3759,14 @@ class Jump(BaseAction):
         if distance > max_range:
             return f"Position {end_pos} out of jump range ({distance}ft > {max_range}ft)"
 
-        if not grid.is_walkable_for(end_pos[0], end_pos[1], source_entity.uuid, subjective=scan.subjective):
-            return f"Position {end_pos} not walkable or occupied"
-
-        if not grid.raycast_clear(source_entity.position, end_pos, channel=WorldEdgeChannel.PROPAGATION):
+        if grid.admit_airborne_transfer(source_entity.position, end_pos, source_entity.uuid,
+                                       subjective=scan.subjective) is None:
             return f"Path to {end_pos} is blocked"
 
         return None
 
     def _apply(self, execution_event: JumpEvent) -> JumpEvent:
-        """Apply the jump - step through path cells firing StepMovementEvents.
-
-        Like Move, iterates cell-by-cell so opportunity attacks and reactions
-        can fire at each step. Unlike Move, intermediate cells are NOT checked
-        for walkability (the entity is airborne). Movement is consumed per-step.
-        """
+        """Take-off reactions, one supported commit, then landing reactions."""
         source_entity = Entity.get(self.source_entity_uuid)
         if not source_entity:
             return execution_event.cancel(status_message="Entity not found")
@@ -3719,7 +3791,7 @@ class Jump(BaseAction):
                 to_pos = path[i]
                 step_source_cursor_start = EventQueue.event_cursor()
 
-                step_cost_feet = 5
+                step_cost_feet = support_distance_feet(from_pos, to_pos)
                 remaining_movement = source_entity.action_economy.movement_remaining()
                 if remaining_movement < step_cost_feet:
                     break
@@ -3735,8 +3807,7 @@ class Jump(BaseAction):
                     trajectory=execution_event.trajectory,
                     movement_mode=MovementMode.WALKING,
                     from_layer=source_entity.occupancy_layer,
-                    to_layer=(OccupancyLayer.GROUND if i == total_path_length - 1
-                              else OccupancyLayer.AIR),
+                    to_layer=OccupancyLayer.GROUND,
                     disclosed_path=(from_pos, to_pos),
                     from_elevation_feet=grid.get_support_elevation_feet(
                         from_pos
@@ -3761,31 +3832,21 @@ class Jump(BaseAction):
                     )
                     break
 
-                if source_entity.occupancy_layer is OccupancyLayer.GROUND:
-                    Entity.update_entity_position(
-                        source_entity, source_entity.position,
-                        parent_event=processed_step.uuid, occupancy_layer=OccupancyLayer.AIR,
-                    )
-                    if (not source_entity.can_take_actions()
-                            or source_entity.action_economy.movement_remaining() < step_cost_feet):
-                        interrupted_by_condition = True
-                        processed_step.phase_to(EventPhase.COMPLETION, committed=False)
-                        break
+                if (source_entity.position != from_pos
+                        or source_entity.action_economy.movement_remaining() < step_cost_feet
+                        or step_cost_feet > source_entity.jump_distance_feet()
+                        or grid.admit_airborne_transfer(from_pos, to_pos, source_entity.uuid) is None):
+                    interrupted_by_condition = True
+                    processed_step.phase_to(EventPhase.COMPLETION, committed=False)
+                    break
 
                 resolved_speed_feet = source_entity.action_economy.current_speed()
                 source_entity.action_economy.consume("movement", step_cost_feet)
-                Entity.update_entity_position(
-                    source_entity, to_pos, parent_event=processed_step.uuid,
-                    occupancy_layer=OccupancyLayer.AIR,
-                )
-                if i == total_path_length - 1:
-                    Entity.update_entity_position(
-                        source_entity, to_pos, parent_event=processed_step.uuid,
-                        occupancy_layer=OccupancyLayer.GROUND,
-                    )
-                    resolve_fall_damage(source_entity,
-                        drop_feet=execution_event.start_elevation_feet - grid.get_support_elevation_feet(to_pos),
-                        source_entity_uuid=source_entity.uuid, parent_event=processed_step)
+                Entity.update_entity_position(source_entity, to_pos, parent_event=processed_step.uuid,
+                    occupancy_layer=OccupancyLayer.GROUND)
+                resolve_fall_damage(source_entity,
+                    drop_feet=execution_event.start_elevation_feet - grid.get_support_elevation_feet(to_pos),
+                    source_entity_uuid=source_entity.uuid, parent_event=processed_step)
                 actual_end_position = source_entity.position
                 traversed_path.append(to_pos)
 
@@ -3804,20 +3865,6 @@ class Jump(BaseAction):
                 if not source_entity.can_take_actions():
                     break
 
-            # A partial jump settles at its actual committed endpoint. Earlier
-            # airborne cell entries are never reinterpreted as ground contact.
-            if source_entity.occupancy_layer is OccupancyLayer.AIR:
-                settlement_cursor = EventQueue.event_cursor()
-                landing_position = source_entity.position
-                Entity.update_entity_position(
-                    source_entity, landing_position, parent_event=effect_event.uuid,
-                    occupancy_layer=OccupancyLayer.GROUND,
-                )
-                resolve_fall_damage(source_entity,
-                    drop_feet=execution_event.start_elevation_feet - grid.get_support_elevation_feet(landing_position),
-                    source_entity_uuid=source_entity.uuid, parent_event=effect_event)
-                if resolve_paid_entry_retreats(source_entity, since_cursor=settlement_cursor, parent_event=effect_event):
-                    interrupted_by_condition = True
             actual_end_position = source_entity.position
             effect_event = effect_event.with_updates(end_layer=source_entity.occupancy_layer)
 
@@ -3831,7 +3878,7 @@ class Jump(BaseAction):
                             actual_end_position
                         ),
                         path=traversed_path,
-                        jump_distance=(len(traversed_path) - 1) * 5,
+                        jump_distance=support_distance_feet(execution_event.start_position, traversed_path[-1]),
                     )
                 return effect_event.cancel(status_message=f"Failed to jump")
             elif source_entity.position != execution_event.end_position:
@@ -3843,7 +3890,7 @@ class Jump(BaseAction):
                         actual_end_position
                     ),
                     path=traversed_path,
-                    jump_distance=(len(traversed_path) - 1) * 5,
+                    jump_distance=support_distance_feet(execution_event.start_position, traversed_path[-1]),
                 )
 
             return effect_event.with_updates(
@@ -3853,7 +3900,7 @@ class Jump(BaseAction):
                     actual_end_position
                 ),
                 path=traversed_path,
-                jump_distance=(len(traversed_path) - 1) * 5,
+                jump_distance=support_distance_feet(execution_event.start_position, traversed_path[-1]),
             )
         finally:
             source_entity.materialize_navigation(max_distance=20)
@@ -3899,13 +3946,13 @@ class ShoveEvent(ActionEvent):
     dice_roll: Optional[DiceRoll] = Field(default=None, description="Shover's Athletics check roll")
     contest_success: Optional[bool] = Field(default=None, description="Whether the shove contest succeeded.")
     push_distance: int = Field(default=0, description="Distance actually pushed in feet.")
-    push_direction: Tuple[int, int] = Field(default=(0, 0), description="Push direction as grid delta.")
-    end_position: Optional[Tuple[int, int]] = Field(default=None, description="Target's final position after push.")
+    push_direction: PlanarPosition = Field(default=(0, 0), description="Push direction as grid delta.")
+    end_position: Optional[WorldPosition] = Field(default=None, description="Target's final position after push.")
     knocked_prone: bool = Field(default=False, description="Whether target was knocked prone instead of pushed.")
     blocked_by: Optional[str] = Field(default=None, description="Obstacle or entity that blocked the push.")
     is_ally: bool = Field(default=False, description="Whether target is an ally and auto-succeeds.")
 
-    def get_affected_positions(self) -> Set[Tuple[int, int]]:
+    def get_affected_positions(self) -> Set[WorldPosition]:
         """Return final shove position relevant to spatial handlers."""
         positions = super().get_affected_positions()
         if self.end_position:
@@ -4054,7 +4101,7 @@ class Shove(BaseAction):
         return distance_cells * ENGINE_GRID_CELL_FEET
 
     @staticmethod
-    def get_push_direction(source_pos: Tuple[int, int], target_pos: Tuple[int, int]) -> Tuple[int, int]:
+    def get_push_direction(source_pos: WorldPosition, target_pos: WorldPosition) -> PlanarPosition:
         """Calculate push direction as unit vector from source to target.
 
         Args:
@@ -4076,11 +4123,11 @@ class Shove(BaseAction):
 
     @staticmethod
     def calculate_final_position(
-        start: Tuple[int, int],
-        direction: Tuple[int, int],
+        start: WorldPosition,
+        direction: PlanarPosition,
         distance_feet: int,
         target_uuid: 'UUID'
-    ) -> Tuple[Tuple[int, int], int, bool, Optional[str]]:
+    ) -> Tuple[WorldPosition, int, bool, Optional[str]]:
         """Calculate where target lands after being pushed.
 
         Walks cells in push direction until:
@@ -4108,7 +4155,10 @@ class Shove(BaseAction):
         blocked_by: Optional[str] = None
 
         for _ in range(cells_to_move):
-            next_pos = (current[0] + direction[0], current[1] + direction[1])
+            next_pos = grid.forced_step_destination(current, direction)
+            if next_pos is None:
+                blocked, blocked_by = True, "No support below destination"
+                break
 
             landing = grid.admit_forced_step(current, next_pos, target_uuid)
             if landing is None or (target is not None and not target.can_end_movement_at(next_pos)):
@@ -4298,7 +4348,7 @@ class SpellEvent(ActionEvent):
     summon_application: SummonApplication | None = None
     magical_transfer: bool = False
     authored_spell_id: str | None = None
-    target_position: Optional[tuple[int, int]] = None
+    target_position: Optional[WorldPosition] = None
     target_base_height_steps: Optional[int] = None
     name: str = Field(default="Spell Cast", description="A spell cast event")
     event_type: EventType = Field(default=EventType.CAST_SPELL, description="The type of event")
@@ -4316,12 +4366,12 @@ class SpellEvent(ActionEvent):
     cast_origin: Literal["actor", "source_item"] = Field(
         default="actor", description="Whether this cast originates from its actor or placed source item.",
     )
-    effect_source_position: Optional[Tuple[int, int]] = Field(
+    effect_source_position: Optional[WorldPosition] = Field(
         default=None, description="Immutable spell emission position, including a placed device's origin.",
     )
     suppressions: tuple[SpellSuppression, ...] = ()
     area_propagation: AreaPropagation = "line_of_effect"
-    source_position: Optional[Tuple[int, int]] = Field(
+    source_position: Optional[WorldPosition] = Field(
         default=None,
         description="Caster position captured when the spell was declared.",
     )
@@ -4928,7 +4978,7 @@ class SpellAction(BaseAction):
             return self.alt_range
         return self.spell_range.normal
 
-    def _object_recipient_contact(self, source: Entity, target: BaseItem) -> Tuple[Optional[str], Optional[Tuple[int, int]]]:
+    def _object_recipient_contact(self, source: Entity, target: BaseItem) -> Tuple[Optional[str], Optional[WorldPosition]]:
         """(error, contact position) of one object this spell would target."""
         if (self.effective_target_type is not TargetType.CREATURE_OR_OBJECT or not (
                 target.is_active if self.object_target_policy == "active" else target.is_breakable())):
@@ -4962,7 +5012,7 @@ class SpellAction(BaseAction):
         """Return spell range with alt_range override for position filtering."""
         return Range(type=self.spell_range.type, normal=self.effective_range, long=self.spell_range.long)
 
-    def get_target_origin(self) -> Optional[Tuple[int, int]]:
+    def get_target_origin(self) -> Optional[WorldPosition]:
         if self.cast_origin == "actor":
             return super().get_target_origin()
         return get_map().get_object_position(self.source_item_uuid) if self.source_item_uuid is not None else None
@@ -4980,7 +5030,7 @@ class SpellAction(BaseAction):
             return "Operator must stand beside the spell source item"
         return None
 
-    def target_position_error(self, position: Tuple[int, int]) -> Optional[str]:
+    def target_position_error(self, position: WorldPosition) -> Optional[str]:
         error = self._source_item_targeting_error() or super().target_position_error(position)
         if error is not None or self.target_sector_degrees is None:
             return error
@@ -5753,12 +5803,12 @@ class Drop(BaseAction):
     def get_range(self) -> Optional[Range]:
         return Range(type=RangeType.REACH, normal=5)
 
-    def get_valid_positions(self) -> List[Tuple[int, int]]:
+    def get_valid_positions(self) -> List[WorldPosition]:
         """Return own and visible adjacent positions within 5 feet."""
         entity = Entity.get(self.source_entity_uuid)
         if entity is None:
             return []
-        valid: List[Tuple[int, int]] = [entity.position]
+        valid: List[WorldPosition] = [entity.position]
         for pos in visible_positions(entity.senses.cells):
             if pos == entity.position:
                 continue

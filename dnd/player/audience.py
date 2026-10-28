@@ -15,7 +15,9 @@ import numpy as np
 
 from dnd.core.cells import Box, cell_layers, mask_box, mask_union, pack_layers, pack_mask, pack_values, union_box
 from dnd.core.sensory_fold import apply_current_senses, prepare_sensory_delta
-from dnd.types.cells import EMPTY_CELLS, EMPTY_VALUES, CellMask, CellValues, cell_in
+from dnd.types.cells import EMPTY_CELLS, EMPTY_VALUES, PlaneMask, PlaneValues
+from dnd.core.planes import mask_on_plane, values_on_plane, plane_contains as cell_in, union_planes
+from dnd.types.position import WorldPosition
 from dnd.types.senses import PerceivedContact, PerceivedLightSource, PerceivedSpatialEffect, SensoryDelta, SensesSnapshot
 
 
@@ -220,10 +222,10 @@ def _member_order(perception: AudiencePerception) -> tuple[UUID, ...]:
     return tuple(sorted(perception.members, key=lambda value: value.int))
 
 
-def _stack(members: Iterable[SensesSnapshot], box: Box) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+def _stack(members: Iterable[SensesSnapshot], box: Box, z: int) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Each member's visible cells, light and hazard over a box, one layer per member."""
-    rows = [(seen, *layers) for seen, layers in (cell_layers(senses.visible, (senses.effective_light_levels,
-        senses.hazardous_cells), box) for senses in members)]
+    rows = [(seen, *layers) for seen, layers in (cell_layers(mask_on_plane(senses.visible, z), (values_on_plane(senses.effective_light_levels, z),
+        values_on_plane(senses.hazardous_cells, z)), box) for senses in members)]
     seen, lights, hazards = (np.stack(layer) for layer in zip(*rows))
     return seen, lights, hazards
 
@@ -244,23 +246,29 @@ def _ranked(seen: np.ndarray, lights: np.ndarray, hazards: np.ndarray
             np.take_along_axis(hazards, owner, axis=0)[0] * visible, owner[0].astype(np.uint16))
 
 
-def _composed_view_cells(perception: AudiencePerception) -> tuple[CellMask, CellValues, CellValues]:
-    box = union_box(*(mask_box(senses.visible) for senses in perception.members.values()))
-    if box is None:
-        return EMPTY_CELLS, EMPTY_VALUES, EMPTY_VALUES
-    visible, light, hazard, _ = _ranked(*_stack((perception.members[identity] for identity in _member_order(perception)), box))
-    cells, (light_values, hazard_values) = pack_layers(box[0], box[1], visible, light, hazard)
-    return cells, light_values, hazard_values
+def _composed_view_cells(perception: AudiencePerception) -> tuple[tuple[PlaneMask, ...], tuple[PlaneValues, ...], tuple[PlaneValues, ...]]:
+    masks, lights, hazards = [], [], []
+    members = [perception.members[identity] for identity in _member_order(perception)]
+    for z in sorted({plane.z for member in members for plane in member.visible}):
+        box = union_box(*(mask_box(mask_on_plane(member.visible, z)) for member in members))
+        if box is None:
+            continue
+        visible, light, hazard, _ = _ranked(*_stack(members, box, z))
+        cells, (light_values, hazard_values) = pack_layers(box[0], box[1], visible, light, hazard)
+        if cells.width:
+            masks.append(PlaneMask(z, cells))
+            lights.append(PlaneValues(z, light_values))
+            hazards.append(PlaneValues(z, hazard_values))
+    return tuple(masks), tuple(lights), tuple(hazards)
 
 
-def _cover(current: "AudienceComposition", box: Box) -> None:
+def _cover(current: "AudienceCellPlane", box: Box, count: int) -> None:
     """Grow the member layers' window to cover a box; cells outside every member's view are unseen."""
     window = current.window
     grown = union_box(window, box)
     assert grown is not None
     if grown == window:
         return
-    count = len(current.order)
     shape = (count, grown[2] - grown[0] + 1, grown[3] - grown[1] + 1)
     seen, lights, hazards = np.zeros(shape, dtype=bool), np.zeros(shape, dtype=np.uint8), np.zeros(shape, dtype=np.uint8)
     shown, shown_light, shown_hazard, shown_owner = (np.zeros(shape[1:], dtype=bool), np.zeros(shape[1:], dtype=np.uint8),
@@ -276,94 +284,84 @@ def _cover(current: "AudienceComposition", box: Box) -> None:
 
 
 def _restack(current: "AudienceComposition") -> None:
-    """Every member's layer and the composed cells over the members' window, in uuid order."""
-    perception = current.perception
-    current.order = _member_order(perception)
-    members = [perception.members[identity] for identity in current.order]
-    current.window = union_box(*(mask_box(senses.visible) for senses in members))
-    if current.window is None:
-        shape = (len(members), 0, 0)
-        current.seen = np.zeros(shape, dtype=bool)
-        current.lights, current.hazards = (np.zeros(shape, dtype=np.uint8) for _ in range(2))
-        current.shown = np.zeros((0, 0), dtype=bool)
-        current.shown_light, current.shown_hazard = (np.zeros((0, 0), dtype=np.uint8) for _ in range(2))
-        current.shown_owner = np.zeros((0, 0), dtype=np.uint16)
-        return
-    current.seen, current.lights, current.hazards = _stack(members, current.window)
-    current.shown, current.shown_light, current.shown_hazard, current.shown_owner = _ranked(
-        current.seen, current.lights, current.hazards)
+    current.order = _member_order(current.perception)
+    members = [current.perception.members[identity] for identity in current.order]
+    current.planes = {}
+    for z in sorted({plane.z for member in members for plane in member.visible}):
+        box = union_box(*(mask_box(mask_on_plane(member.visible, z)) for member in members))
+        if box is None:
+            continue
+        plane = AudienceCellPlane(window=box)
+        plane.seen, plane.lights, plane.hazards = _stack(members, box, z)
+        plane.shown, plane.shown_light, plane.shown_hazard, plane.shown_owner = _ranked(
+            plane.seen, plane.lights, plane.hazards)
+        current.planes[z] = plane
 
 
-def _fold_view_cells(current: "AudienceComposition", observer: UUID, before: SensesSnapshot | None,
-                     member: SensesSnapshot, box: Box | None, *, hazards_only: bool) -> None:
-    """Fold one member's changed cells into its layer and the composed view.
-
-    Only cells in `box` (around those where this member's observation
-    changed) can change in the view; they are recomposed from every member's
-    layer. A hazard never changes a cell's owner, so when only hazards moved
-    the member's new hazards show where it owns the cell. A new member
-    renumbers the layers, so its first observation restacks every member.
-    """
+def _packed_view(current: "AudienceComposition", changed: set[int]) -> None:
     view = current.view
     assert view is not None
-    if before is None or observer not in current.order:
-        _restack(current)
-    else:
-        if box is None:
-            return
-        _cover(current, box)
-        window = current.window
-        assert window is not None
-        index = current.order.index(observer)
-        part = (slice(box[0] - window[0], box[2] - window[0] + 1), slice(box[1] - window[1], box[3] - window[1] + 1))
-        current.seen[index][part], (current.lights[index][part], current.hazards[index][part]) = cell_layers(
-            member.visible, (member.effective_light_levels, member.hazardous_cells), box)
-        if hazards_only:
-            shown = current.shown_hazard[part]
-            composed_hazard = np.where(current.shown[part] & (current.shown_owner[part] == index),
-                                       current.hazards[index][part], shown)
-            if np.array_equal(shown, composed_hazard):
-                return
-            current.shown_hazard[part] = composed_hazard
+    masks = {plane.z: plane.cells for plane in view.visible}
+    lights = {plane.z: plane.values for plane in view.effective_light_levels}
+    hazards = {plane.z: plane.values for plane in view.hazardous_cells}
+    for z in changed:
+        plane = current.planes.get(z)
+        if plane is None or plane.window is None:
+            masks.pop(z, None); lights.pop(z, None); hazards.pop(z, None)
+            continue
+        cells, (light, hazard) = pack_layers(plane.window[0], plane.window[1],
+            plane.shown, plane.shown_light, plane.shown_hazard)
+        if cells.width:
+            masks[z], lights[z], hazards[z] = cells, light, hazard
         else:
-            composed = _ranked(current.seen[:, part[0], part[1]], current.lights[:, part[0], part[1]],
-                               current.hazards[:, part[0], part[1]])
-            held = (current.shown[part], current.shown_light[part], current.shown_hazard[part], current.shown_owner[part])
-            if all(np.array_equal(old, new) for old, new in zip(held[:3], composed[:3])):
-                current.shown_owner[part] = composed[3]
-                return  # The view shows these cells as it did.
-            current.shown[part], current.shown_light[part], current.shown_hazard[part], current.shown_owner[part] = composed
-    window = current.window
-    if window is None:
-        current.view = replace(view, visible=EMPTY_CELLS, effective_light_levels=EMPTY_VALUES, hazardous_cells=EMPTY_VALUES)
-        return
-    cells, (light, hazard) = pack_layers(window[0], window[1], current.shown, current.shown_light, current.shown_hazard)
-    current.view = replace(view, visible=cells, effective_light_levels=light, hazardous_cells=hazard)
+            masks.pop(z, None); lights.pop(z, None); hazards.pop(z, None)
+    current.view = replace(view, visible=tuple(PlaneMask(z, masks[z]) for z in sorted(masks)),
+        effective_light_levels=tuple(PlaneValues(z, lights[z]) for z in sorted(lights)),
+        hazardous_cells=tuple(PlaneValues(z, hazards[z]) for z in sorted(hazards)))
 
 
-def _remove_member_cells(current: "AudienceComposition", observer: UUID, member: SensesSnapshot) -> None:
-    """Remove one cached layer and recompose only the cells it could contribute."""
-    if observer not in current.order:
-        return
-    index = current.order.index(observer)
-    current.order = tuple(identity for identity in current.order if identity != observer)
-    current.seen, current.lights, current.hazards = (
-        np.delete(layer, index, axis=0) for layer in (current.seen, current.lights, current.hazards))
-    current.shown_owner -= (current.shown_owner > index).astype(np.uint16)
-    box, window, view = mask_box(member.visible), current.window, current.view
-    if box is None or window is None or view is None:
-        return
-    part = (slice(box[0] - window[0], box[2] - window[0] + 1),
-            slice(box[1] - window[1], box[3] - window[1] + 1))
-    if current.order:
-        composed = _ranked(current.seen[:, part[0], part[1]], current.lights[:, part[0], part[1]],
-                           current.hazards[:, part[0], part[1]])
-        current.shown[part], current.shown_light[part], current.shown_hazard[part], current.shown_owner[part] = composed
-    else:
-        current.shown[part] = False
-        current.shown_light[part] = current.shown_hazard[part] = current.shown_owner[part] = 0
-    cells, (light, hazard) = pack_layers(window[0], window[1], current.shown, current.shown_light, current.shown_hazard)
-    current.view = replace(view, visible=cells, effective_light_levels=light, hazardous_cells=hazard)
+def _settle_member_cells(current: "AudienceComposition", updates: dict[UUID, dict[int, Box]],
+                         rerank: set[int]) -> set[int]:
+    """Patch final member rows, then compose each touched plane window once."""
+    boxes: dict[int, Box] = {}
+    for observer, windows in updates.items():
+        index = current.order.index(observer)
+        member = current.perception.members[observer]
+        for z, box in windows.items():
+            plane = current.planes.setdefault(z, AudienceCellPlane())
+            _cover(plane, box, len(current.order))
+            window = plane.window
+            assert window is not None
+            part = (slice(box[0] - window[0], box[2] - window[0] + 1),
+                    slice(box[1] - window[1], box[3] - window[1] + 1))
+            plane.seen[index][part], (plane.lights[index][part], plane.hazards[index][part]) = cell_layers(
+                mask_on_plane(member.visible, z), (values_on_plane(member.effective_light_levels, z),
+                values_on_plane(member.hazardous_cells, z)), box)
+            boxes[z] = union_box(boxes.get(z), box)
+    changed: set[int] = set()
+    for z, box in boxes.items():
+        plane = current.planes[z]
+        window = plane.window
+        assert window is not None
+        part = (slice(box[0] - window[0], box[2] - window[0] + 1),
+                slice(box[1] - window[1], box[3] - window[1] + 1))
+        if z not in rerank:
+            hazard = np.take_along_axis(plane.hazards[:, part[0], part[1]],
+                plane.shown_owner[part][None], axis=0)[0] * plane.shown[part]
+            if np.array_equal(plane.shown_hazard[part], hazard):
+                continue
+            plane.shown_hazard[part] = hazard
+        else:
+            composed = _ranked(plane.seen[:, part[0], part[1]], plane.lights[:, part[0], part[1]],
+                               plane.hazards[:, part[0], part[1]])
+            # Ownership can change without changing any published value.
+            plane.shown_owner[part] = composed[3]
+            held = (plane.shown[part], plane.shown_light[part], plane.shown_hazard[part])
+            if all(np.array_equal(old, new) for old, new in zip(held, composed[:3])):
+                continue
+            plane.shown[part], plane.shown_light[part], plane.shown_hazard[part] = composed[:3]
+        changed.add(z)
+    return changed
 
 
 def _visible_part(row: PerceivedSpatialEffect, senses: SensesSnapshot) -> PerceivedSpatialEffect | None:
@@ -477,19 +475,16 @@ def composed_view(perception: AudiencePerception, observer_uuid: UUID) -> Senses
     names = {identity for senses in members.values() for identity in (*senses.light_sources, *senses.light_source_removals)}
     lights, removals = update_light_sources(perception, names, {}, {})
     return replace(anchor, light_sources=lights, light_source_removals=removals, visible=visible,
-        seen=EMPTY_CELLS, paths_dirty=False, entities=entities, objects=objects,
+        seen=(), paths_dirty=False, entities=entities, objects=objects,
         effective_light_levels=light, hazardous_cells=hazards, spatial_effects=effects)
 
 
 @dataclass(slots=True)
-class AudienceComposition:
-    """One seat's composition: its members' snapshots, the composed view and the indexes that keep it."""
+class AudienceCellPlane:
+    """Existing member/composed arrays for one explicit Z plane."""
 
-    perception: AudiencePerception = field(default_factory=AudiencePerception)
-    view: SensesSnapshot | None = None
     # Every member's cells as layers over one window that only grows: members in
     # uuid order; seen, light and hazard per cell (the composition's working arrays).
-    order: tuple[UUID, ...] = ()
     window: Box | None = None
     seen: np.ndarray = field(default_factory=lambda: np.zeros((0, 0, 0), dtype=bool))
     lights: np.ndarray = field(default_factory=lambda: np.zeros((0, 0, 0), dtype=np.uint8))
@@ -499,6 +494,16 @@ class AudienceComposition:
     shown_light: np.ndarray = field(default_factory=lambda: np.zeros((0, 0), dtype=np.uint8))
     shown_hazard: np.ndarray = field(default_factory=lambda: np.zeros((0, 0), dtype=np.uint8))
     shown_owner: np.ndarray = field(default_factory=lambda: np.zeros((0, 0), dtype=np.uint16))
+
+
+@dataclass(slots=True)
+class AudienceComposition:
+    """One seat's composition: its members' snapshots, the composed view and the indexes that keep it."""
+
+    perception: AudiencePerception = field(default_factory=AudiencePerception)
+    view: SensesSnapshot | None = None
+    order: tuple[UUID, ...] = ()
+    planes: dict[int, AudienceCellPlane] = field(default_factory=dict)
     # The members holding each entity contact, object contact and effect row.
     entity_members: dict[UUID, set[UUID]] = field(default_factory=dict)
     object_members: dict[UUID, set[UUID]] = field(default_factory=dict)
@@ -531,7 +536,7 @@ class ComposedEffect:
     members: frozenset[UUID]
 
 
-Position = tuple[int, int]
+Position = WorldPosition
 
 
 @dataclass(frozen=True, slots=True)
@@ -544,10 +549,10 @@ class ComposedChange:
     """
 
     initial: bool
-    visible_added: CellMask
-    visible_removed: CellMask
-    light_changed: CellValues
-    hazards_changed: CellValues
+    visible_added: tuple[PlaneMask, ...]
+    visible_removed: tuple[PlaneMask, ...]
+    light_changed: tuple[PlaneValues, ...]
+    hazards_changed: tuple[PlaneValues, ...]
     entities: Mapping[UUID, tuple[ComposedContact | None, ComposedContact | None]]
     objects: Mapping[UUID, tuple[ComposedContact | None, ComposedContact | None]]
     effects: Mapping[UUID, tuple[ComposedEffect | None, ComposedEffect | None]]
@@ -561,24 +566,30 @@ class ComposedChange:
 
 
 def _cells_change(before: SensesSnapshot | None, after: SensesSnapshot
-                  ) -> tuple[CellMask, CellMask, CellValues, CellValues]:
-    """The composed cells added and removed, and the light and hazard after-values where a cell was added or its
-    value changed."""
+                  ) -> tuple[tuple[PlaneMask, ...], tuple[PlaneMask, ...], tuple[PlaneValues, ...], tuple[PlaneValues, ...]]:
     if (before is not None and before.visible is after.visible and before.effective_light_levels
             is after.effective_light_levels and before.hazardous_cells is after.hazardous_cells):
-        return EMPTY_CELLS, EMPTY_CELLS, EMPTY_VALUES, EMPTY_VALUES
-    held = before.visible if before is not None else EMPTY_CELLS
-    box = union_box(mask_box(held), mask_box(after.visible))
-    if box is None:
-        return EMPTY_CELLS, EMPTY_CELLS, EMPTY_VALUES, EMPTY_VALUES
-    if before is not None:
-        old, (old_light, old_hazard) = cell_layers(held, (before.effective_light_levels, before.hazardous_cells), box)
-    else:
-        old, (old_light, old_hazard) = cell_layers(EMPTY_CELLS, (EMPTY_VALUES, EMPTY_VALUES), box)
-    new, (new_light, new_hazard) = cell_layers(after.visible, (after.effective_light_levels, after.hazardous_cells), box)
-    return (pack_mask(box[0], box[1], new & ~old), pack_mask(box[0], box[1], old & ~new),
-            pack_values(box[0], box[1], new & (~old | (old_light != new_light)), new_light),
-            pack_values(box[0], box[1], new & (~old | (old_hazard != new_hazard)), new_hazard))
+        return (), (), (), ()
+    added, removed, lights, hazards = [], [], [], []
+    held = before.visible if before is not None else ()
+    for z in sorted({plane.z for plane in (*held, *after.visible)}):
+        old_mask, new_mask = mask_on_plane(held, z), mask_on_plane(after.visible, z)
+        box = union_box(mask_box(old_mask), mask_box(new_mask))
+        if box is None:
+            continue
+        old, (old_light, old_hazard) = cell_layers(old_mask,
+            (values_on_plane(before.effective_light_levels, z), values_on_plane(before.hazardous_cells, z))
+            if before is not None else (EMPTY_VALUES, EMPTY_VALUES), box)
+        new, (new_light, new_hazard) = cell_layers(new_mask,
+            (values_on_plane(after.effective_light_levels, z), values_on_plane(after.hazardous_cells, z)), box)
+        add, remove = pack_mask(box[0], box[1], new & ~old), pack_mask(box[0], box[1], old & ~new)
+        light = pack_values(box[0], box[1], new & (~old | (old_light != new_light)), new_light)
+        hazard = pack_values(box[0], box[1], new & (~old | (old_hazard != new_hazard)), new_hazard)
+        if add.width: added.append(PlaneMask(z, add))
+        if remove.width: removed.append(PlaneMask(z, remove))
+        if light.cells.width: lights.append(PlaneValues(z, light))
+        if hazard.cells.width: hazards.append(PlaneValues(z, hazard))
+    return tuple(added), tuple(removed), tuple(lights), tuple(hazards)
 
 
 def apply_settlement(current: AudienceComposition, audience: PlayerAudience, observer_uuid: UUID,
@@ -598,6 +609,9 @@ def apply_settlement(current: AudienceComposition, audience: PlayerAudience, obs
     light_names: set[UUID] = set()
     reset_lights: set[UUID] = set()
     retired: dict[UUID, set[Position]] = {}
+    cell_updates: dict[UUID, dict[int, Box]] = {}
+    rerank: set[int] = set()
+    restack = False
     initial = any(event.initial for event in events)
     for observer in removed:
         member = perception.members.get(observer)
@@ -618,20 +632,29 @@ def apply_settlement(current: AudienceComposition, audience: PlayerAudience, obs
             for identity in identities:
                 _membership(index, identity, observer, False)
         del perception.members[observer]
-        _remove_member_cells(current, observer, member)
+        restack = True
     for event in events:
         if not audience.observes(event.observer_uuid):
             raise ValueError("Sensory observation does not belong to this audience")
         observer = event.observer_uuid
         before = perception.members.get(observer)
+        restack |= before is None or observer not in current.order
         if event.initial and before is not None:
             reset_lights.update(before.light_sources, before.light_source_removals)
         prepared = prepare_sensory_delta(observer, before, event)
         added, lost = event.visible_cells_added, event.visible_cells_removed
         # The box of the cells this observation can change for its own member, and so in the view.
-        cells = union_box(mask_box(added), mask_box(lost), mask_box(event.effective_light_levels_changed.cells),
-            mask_box(event.hazardous_cells_changed.cells),
-            mask_box(before.visible) if event.initial and before is not None else None)
+        cells = {}
+        for masks in (added, lost, before.visible if event.initial and before is not None else ()):
+            for plane in masks:
+                box = union_box(cells.get(plane.z), mask_box(plane.cells))
+                if box is not None:
+                    cells[plane.z] = box
+        for values in (event.effective_light_levels_changed, event.hazardous_cells_changed):
+            for plane in values:
+                box = union_box(cells.get(plane.z), mask_box(plane.values.cells))
+                if box is not None:
+                    cells[plane.z] = box
         entities = {*event.entity_contacts_changed, *event.entity_contacts_removed}
         objects = {*event.object_contacts_changed, *event.object_contacts_removed}
         effects = {*event.spatial_effects_changed, *event.spatial_effects_removed}
@@ -647,9 +670,9 @@ def apply_settlement(current: AudienceComposition, audience: PlayerAudience, obs
                     objects = {identity for identity in objects
                         if before.objects.get(identity) != event.object_contacts_changed.get(identity)}
                 effects.update(before.spatial_effects)
-            elif added.width or lost.width:
+            elif added or lost:
                 # A member's changed sight changes its rows' visible parts on those cells.
-                sight = mask_union(added, lost)
+                sight = union_planes(added, lost)
                 effects.update(identity for identity, row in before.spatial_effects.items()
                                if any(cell_in(sight, position) for position in row.positions))
         # A first touch still has its previous holder index: only members naming this identity change it.
@@ -680,12 +703,26 @@ def apply_settlement(current: AudienceComposition, audience: PlayerAudience, obs
                     retired.setdefault(identity, set()).update(gone)
         light_names.update(event.light_sources_changed, event.light_sources_removed)
         if current.view is None:
-            current.view = replace(member, visible=EMPTY_CELLS, seen=EMPTY_CELLS, paths_dirty=False, entities={}, objects={},
-                effective_light_levels=EMPTY_VALUES, hazardous_cells=EMPTY_VALUES, spatial_effects={},
+            current.view = replace(member, visible=(), seen=(), paths_dirty=False, entities={}, objects={},
+                effective_light_levels=(), hazardous_cells=(), spatial_effects={},
                 light_sources={}, light_source_removals={})
-        _fold_view_cells(current, observer, before, member, cells, hazards_only=not (event.initial or added.width
-            or lost.width or event.effective_light_levels_changed.cells.width))
+        if not restack and cells:
+            pending = cell_updates.setdefault(observer, {})
+            for z, box in cells.items():
+                pending[z] = union_box(pending.get(z), box)
+            if event.initial or added or lost or event.effective_light_levels_changed:
+                rerank.update(cells)
 
+    # A settlement publishes only its final view. Membership changes rebuild
+    # once from final snapshots; otherwise keep the existing rows and windows.
+    if restack:
+        changed_planes = set(current.planes)
+        _restack(current)
+        changed_planes.update(current.planes)
+    else:
+        changed_planes = _settle_member_cells(current, cell_updates, rerank)
+    if changed_planes:
+        _packed_view(current, changed_planes)
     view = current.view
     assert view is not None
     entities_after, objects_after, effects_after = dict(view.entities), dict(view.objects), dict(view.spatial_effects)

@@ -1,6 +1,8 @@
 """Strict cold values for object placement and authored boundaries."""
 
 from enum import StrEnum
+
+from dnd.types.position import WorldPosition
 from typing import Self
 from uuid import UUID
 
@@ -64,7 +66,7 @@ class WorldObjectSupport(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
-    position: tuple[StrictInt, StrictInt]
+    position: tuple[StrictInt, StrictInt, StrictInt]
     tile_uuid: UUID
 
 
@@ -75,7 +77,7 @@ class WorldObjectPlacement(BaseModel):
 
     object_uuid: UUID
     tile_uuid: UUID
-    position: tuple[StrictInt, StrictInt]
+    position: tuple[StrictInt, StrictInt, StrictInt]
     kind: WorldPlacementKind
     occupies_bands: bool
     boundary_direction: CardinalDirection | None = None
@@ -86,12 +88,12 @@ class WorldObjectPlacement(BaseModel):
     removed_bands: tuple[tuple[StrictInt, StrictInt, StrictInt], ...] = ()
 
     @property
-    def positions(self) -> tuple[tuple[int, int], ...]:
+    def positions(self) -> tuple[WorldPosition, ...]:
         return tuple(support.position for support in self.covered_supports if self.band_heights(support.position))
 
-    def band_heights(self, position: tuple[int, int]) -> tuple[int, ...]:
+    def band_heights(self, position: WorldPosition) -> tuple[int, ...]:
         return tuple(height for height in range(self.base_height_steps, self.top_height_steps)
-                     if (*position, height) not in self.removed_bands)
+                     if (position[0], position[1], height) not in self.removed_bands)
 
     @model_validator(mode="after")
     def validate_shape(self) -> Self:
@@ -105,11 +107,13 @@ class WorldObjectPlacement(BaseModel):
             raise ValueError("covered support positions must be unique")
         if WorldObjectSupport(position=self.position, tile_uuid=self.tile_uuid) not in self.covered_supports:
             raise ValueError("covered supports must contain the canonical anchor")
+        if any(support.position[2] != self.position[2] for support in self.covered_supports):
+            raise ValueError("an object footprint must share its anchor support height")
         if self.top_height_steps <= self.base_height_steps:
             raise ValueError(
                 "top_height_steps must be greater than base_height_steps"
             )
-        supports = {support.position for support in self.covered_supports}
+        supports = {support.position[:2] for support in self.covered_supports}
         if len(set(self.removed_bands)) != len(self.removed_bands) or any(
                 (x, y) not in supports or not self.base_height_steps <= height < self.top_height_steps
                 for x, y, height in self.removed_bands):
@@ -130,7 +134,7 @@ class WorldObjectPlacement(BaseModel):
         return self
 
 
-def boundary_sides(placement: WorldObjectPlacement) -> tuple[tuple[CardinalDirection, tuple[int, int]], ...]:
+def boundary_sides(placement: WorldObjectPlacement) -> tuple[tuple[CardinalDirection, WorldPosition], ...]:
     """A boundary's two faces, each with the cell it is seen from: the face opposite its direction from its own
     cell, and its direction's face from the opposite incident cell. A center object has none.
 
@@ -143,10 +147,10 @@ def boundary_sides(placement: WorldObjectPlacement) -> tuple[tuple[CardinalDirec
     dx, dy = CARDINAL_DELTAS[direction]
     return tuple(side for support in placement.covered_supports for side in (
         (OPPOSITE_DIRECTION[direction], support.position),
-        (direction, (support.position[0] + dx, support.position[1] + dy))))
+        (direction, (support.position[0] + dx, support.position[1] + dy, support.position[2]))))
 
 
-def placement_support_cells(placement: WorldObjectPlacement) -> frozenset[tuple[int, int]]:
+def placement_support_cells(placement: WorldObjectPlacement) -> frozenset[WorldPosition]:
     """The cells an object touches: its banded supports and, for a boundary, the opposite incident support
     (its far side's cell in `boundary_sides`).
 

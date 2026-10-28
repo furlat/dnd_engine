@@ -1,5 +1,7 @@
 """Dependency-neutral values shared by perception components and events."""
 
+from dnd.types.position import WorldPosition
+
 from dnd.core.condition_types import ConditionDurationSummary
 
 from collections.abc import Mapping, Sequence, Set
@@ -10,7 +12,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from dnd.types.cells import EMPTY_VALUES, CellMask, CellValues
+from dnd.types.cells import PlaneMasks, ValuePlanes
 from dnd.core.content.identities import ContentRef
 from dnd.core.creature_types import DamageType
 from dnd.core.presentation_geometry import AoEPresentationGeometry, WallAssemblyPresentationGeometry
@@ -63,7 +65,7 @@ class PerceivedContact(BaseModel):
 
     model_config = ConfigDict(frozen=True)
 
-    position: tuple[int, int] = Field(description="Observed grid position.")
+    position: WorldPosition = Field(description="Observed grid position.")
     visual: bool = Field(description="Whether a visual route establishes this contact.")
     special_senses: tuple[SensesType, ...] = Field(
         default=(),
@@ -81,7 +83,7 @@ class VolumeSurfaceSight(BaseModel):
     """
 
     model_config = ConfigDict(frozen=True)
-    position: tuple[int, int]
+    position: WorldPosition
     lower_height_planes: tuple[tuple[float, float, float], ...] = Field(min_length=1)
 
 
@@ -95,7 +97,7 @@ class PerceivedSpatialEffect(BaseModel):
     content_ref: ContentRef
     name: str
     description: str
-    positions: tuple[tuple[int, int], ...]
+    positions: tuple[WorldPosition, ...]
     owner_revision: int | None = Field(default=None, ge=0)
     apparent_presence: bool = False
     trap_state: TrapState | None = None
@@ -107,13 +109,13 @@ class PerceivedSpatialEffect(BaseModel):
     presence_mode: DraconicPresenceMode | None = None
     sustainer_item_uuid: UUID | None = None
     concentration_slot_uuid: UUID | None = None
-    anchor_position: tuple[int, int] | None = None
+    anchor_position: WorldPosition | None = None
     anchor_elevation_steps: int | None = None
     area_geometry: AoEPresentationGeometry | None = None
     construction_sections: tuple[WallAssemblyPresentationGeometry, ...] = ()
     area_propagation: AreaPropagation | None = None  # Absent in historical recordings.
     deposit_source: MaterialDepositSource | None = None
-    visible_volume_positions: tuple[tuple[int, int], ...] = ()
+    visible_volume_positions: tuple[WorldPosition, ...] = ()
     upper_volume_surfaces: tuple[VolumeSurfaceSight, ...] = ()
     suppressions: tuple[SpellSuppression, ...] = ()
 
@@ -127,7 +129,7 @@ class PerceivedLightSource(BaseModel):
     model_config = ConfigDict(frozen=True)
     source_uuid: UUID
     revision: int = Field(ge=0)
-    position: tuple[int, int]
+    position: WorldPosition
     base_height_steps: int
     very_bright_radius_feet: int
     bright_radius_feet: int
@@ -141,13 +143,13 @@ class PerceivedLightSource(BaseModel):
 class SensesView(Protocol):
     """Minimal perception surface exposed upward by an observing block."""
 
-    position: tuple[int, int]
+    position: WorldPosition
     cells: Any  # the published cells, a dnd.core.view.PerceivedCells (numpy stays out of dnd/types)
     entities: Mapping[UUID, PerceivedContact]
     objects: Mapping[UUID, PerceivedContact]
     spatial_effects: Mapping[UUID, PerceivedSpatialEffect]
 
-    def get_feet_distance(self, position: tuple[int, int]) -> int:
+    def get_feet_distance(self, position: WorldPosition) -> int:
         """Return grid distance to one position in rules feet."""
         ...
 
@@ -162,15 +164,15 @@ class SensoryDelta(Protocol):
     @property
     def initial(self) -> bool: ...
     @property
-    def observer_position(self) -> tuple[int, int]: ...
+    def observer_position(self) -> WorldPosition: ...
     @property
     def observer_position_changed(self) -> bool: ...
     @property
-    def visible_cells_added(self) -> CellMask: ...
+    def visible_cells_added(self) -> PlaneMasks: ...
     @property
-    def visible_cells_removed(self) -> CellMask: ...
+    def visible_cells_removed(self) -> PlaneMasks: ...
     @property
-    def seen_cells_added(self) -> CellMask: ...
+    def seen_cells_added(self) -> PlaneMasks: ...
     @property
     def entity_contacts_changed(self) -> Mapping[UUID, PerceivedContact]: ...
     @property
@@ -180,9 +182,9 @@ class SensoryDelta(Protocol):
     @property
     def object_contacts_removed(self) -> Set[UUID]: ...
     @property
-    def effective_light_levels_changed(self) -> CellValues: ...
+    def effective_light_levels_changed(self) -> ValuePlanes: ...
     @property
-    def hazardous_cells_changed(self) -> CellValues: ...
+    def hazardous_cells_changed(self) -> ValuePlanes: ...
     @property
     def spatial_effects_changed(self) -> Mapping[UUID, PerceivedSpatialEffect]: ...
     @property
@@ -215,18 +217,18 @@ class SensesSnapshot:
     `hazardous_cells` 1 for each visible cell known hazardous, else 0.
     """
 
-    position: tuple[int, int]
-    visible: CellMask
-    seen: CellMask
+    position: WorldPosition
+    visible: PlaneMasks
+    seen: PlaneMasks
     entities: dict[UUID, PerceivedContact]
     objects: dict[UUID, PerceivedContact]
-    effective_light_levels: CellValues
+    effective_light_levels: ValuePlanes
     paths_dirty: bool
     passive_perception: int
     sense_modes_key: SenseModesKey
     sense_modes: tuple[SenseMode, ...]
     visual_access: int
-    hazardous_cells: CellValues = EMPTY_VALUES
+    hazardous_cells: ValuePlanes = ()
     spatial_effects: dict[UUID, PerceivedSpatialEffect] = field(default_factory=dict)
     light_sources: dict[UUID, PerceivedLightSource] = field(default_factory=dict)
     light_source_removals: dict[UUID, int] = field(default_factory=dict)

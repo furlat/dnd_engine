@@ -1,5 +1,7 @@
 """Passive native facts for a body release and persistent tile residue."""
 
+from dnd.types.position import WorldPosition
+
 from dataclasses import dataclass, field
 from uuid import UUID
 from typing import Literal
@@ -38,7 +40,7 @@ class BodyReleaseRegion(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     ellipse: ResidueEllipse
-    positions: tuple[tuple[int, int], ...]
+    positions: tuple[WorldPosition, ...]
     elevation_steps: int
 
 
@@ -48,9 +50,9 @@ class BodyReleaseResult(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     release_id: str
-    position: tuple[int, int]
+    position: WorldPosition
     occupancy_layer: OccupancyLayer
-    deposited_position: tuple[int, int] | None = None
+    deposited_position: WorldPosition | None = None
     pattern: Literal["piercing", "slashing", "blunt"] | None = None
     critical_hit: bool = False
     regions: tuple[BodyReleaseRegion, ...] = ()
@@ -81,7 +83,7 @@ class ResidueFieldState:
 
     uuid: UUID
     residue_id: str
-    cells: set[tuple[int, int]] = field(default_factory=set)
+    cells: set[WorldPosition] = field(default_factory=set)
     entry_handler_uuid: UUID | None = None
 
 

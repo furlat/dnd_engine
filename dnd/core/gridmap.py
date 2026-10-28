@@ -15,16 +15,17 @@ from dataclasses import dataclass
 import numpy as np
 from pydantic import BaseModel, Field
 
+from dnd.core.planes import split_planes, world_positions_list, NO_WORLD_POSITIONS
+from dnd.types.position import PlanarPosition, WorldPosition
 from dnd.types.event_facts import GroupEntryKind, LandingKind, KeyedResidueChange, KeyedTileChange, KeyedTileFields
 from dnd.core.geometry import grid_distance_feet, supercover_line
-from dnd.core.view import (CARDINAL_DIRECTIONS, CARDINAL_STEPS, EDGE_SHIFTS, NO_POSITIONS, OPPOSITE_CARDINAL, Box,
-    CellLayer, boxes_intersect, cell_visible, cells_layer, compact_window_groups, covering_box, embed, entered_by,
-    layer_value, layer_window, positions_list, wall_visibility)
+from dnd.core.view import (CARDINAL_DIRECTIONS, CARDINAL_STEPS, EDGE_SHIFTS, OPPOSITE_CARDINAL, Box, CellLayer, boxes_intersect, cells_layer, compact_window_groups, covering_box, embed, entered_by, layer_value, layer_window, wall_visibility)
+from dnd.core.planes import cell_visible
 from dnd.core.elevation import support_distance_feet
 from dnd.core.effect_types import ObjectSectionVolume
 from dnd.core.shadowcast import compute_fov
 from dnd.core.navigation import (CARDINAL_COUNT, DIAGONAL_EPSILON, NO_CELLS_LAYER, NO_SIDES_LAYER, STEP_BITS,
-    STEP_INDEX, STEPS, PathQuery, PathSearch, Routes, flat_offsets, frozen_array, layer_key, lone_search, padded,
+    STEP_INDEX, STEPS, PathQuery, PathSearch, PathTree, Routes, flat_offsets, frozen_array, layer_key, lone_search, padded,
     path_tree, reached_routes, remembered_cells, route, search_box, side_bit)
 from dnd.core.base_block import BaseBlock, MovementMode, LightLevel
 from dnd.core.base_object import BaseObject
@@ -46,6 +47,8 @@ from dnd.core.base_tiles import (
 )
 from dnd.core.events import Event, ItemDestructionEvent, SpatialChangeEvent, SpatialChangeType, EventPhase, EventQueue, EventType, SensesUpdateHint, TileElevationChangeEvent, TraversalConnectorChangeEvent
 from dnd.core.traversal_connectors import (
+    TraversalConnectorCommand,
+    TraversalConnectorKind,
     TraversalConnector,
     TraversalConnectorChangeOperation,
     TraversalConnectorDefinition,
@@ -63,6 +66,7 @@ from dnd.core.world_edges import (
 )
 from dnd.types.world import (
     EDGE_CHANNEL_REVISIONS,
+    cell_key,
     CardinalDirection,
     OccupancyLayer,
     SpatialChannel,
@@ -125,12 +129,12 @@ _READ_OFFSETS = np.array([(dx, dy) for dx in range(-TRANSITION_READ_REACH, TRANS
                           for dy in range(-TRANSITION_READ_REACH, TRANSITION_READ_REACH + 1)], dtype=np.int64)
 
 
-def cells_and_neighbors(positions: Collection[Tuple[int, int]]) -> Set[Tuple[int, int]]:
+def cells_and_neighbors(positions: Collection[WorldPosition]) -> Set[WorldPosition]:
     """The cells and their cardinal neighbors."""
-    return {(x + dx, y + dy) for x, y in positions for dx, dy in ((0, 0), *CARDINAL_STEPS)}
+    return {(x + dx, y + dy, z) for x, y, z in positions for dx, dy in ((0, 0), *CARDINAL_STEPS)}
 
 
-def sight_read_box(origin: Tuple[int, int], radius: Optional[float]) -> Optional[CellBox]:
+def sight_read_box(origin: WorldPosition, radius: Optional[float]) -> Optional[CellBox]:
     """Every cell an optical/propagation solve from ``origin`` within ``radius`` can read.
 
     Both solvers only visit cells in the radius' bounding box (the shadowcast's
@@ -145,7 +149,7 @@ def sight_read_box(origin: Tuple[int, int], radius: Optional[float]) -> Optional
             math.ceil(origin[1] + radius) + TRANSITION_READ_REACH)
 
 
-def path_read_box(start: Tuple[int, int], max_distance: Optional[int]) -> Optional[CellBox]:
+def path_read_box(start: WorldPosition, max_distance: Optional[int]) -> Optional[CellBox]:
     """Every cell a path search from ``start`` within ``max_distance`` units can read.
 
     Every admitted step costs at least one unit, so an expanded cell lies within
@@ -165,23 +169,23 @@ def union_box(first: CellBox, second: Optional[CellBox]) -> CellBox:
     return (min(first[0], second[0]), min(first[1], second[1]), max(first[2], second[2]), max(first[3], second[3]))
 
 
-def cells_box(positions: Iterable[Tuple[int, int]]) -> Optional[CellBox]:
+def cells_box(positions: Iterable[WorldPosition]) -> Optional[CellBox]:
     """The bounding box of some cells; None for no cell."""
     xs, ys = [], []
-    for x, y in positions:
+    for x, y, z in positions:
         xs.append(x)
         ys.append(y)
     return (min(xs), min(ys), max(xs), max(ys)) if xs else None
 
 
-def box_reads_any(box: Optional[CellBox], changed: CellBox, positions: Collection[Tuple[int, int]]) -> bool:
+def box_reads_any(box: Optional[CellBox], changed: CellBox, positions: Collection[WorldPosition]) -> bool:
     """Whether a read box (None: unbounded) holds one of the changed cells bounded by ``changed``."""
     if box is None:
         return True
     min_x, min_y, max_x, max_y = box
     if min_x > changed[2] or max_x < changed[0] or min_y > changed[3] or max_y < changed[1]:
         return False
-    return any(min_x <= x <= max_x and min_y <= y <= max_y for x, y in positions)
+    return any(min_x <= x <= max_x and min_y <= y <= max_y for x, y, z in positions)
 
 
 class SightEntry(NamedTuple):
@@ -204,7 +208,7 @@ class WallFovRequest(NamedTuple):
     window (the map bounds within the distance)."""
 
     index: int
-    origin: Tuple[int, int]
+    origin: WorldPosition
     radius_squared: float
     window: CellBox
 
@@ -214,7 +218,7 @@ def sight_reaches(held: Optional[float], wanted: Optional[float]) -> bool:
     return held is None or (wanted is not None and held >= wanted)
 
 
-def sight_within(entry: SightEntry, origin: Tuple[int, int], max_distance: Optional[float]) -> np.ndarray:
+def sight_within(entry: SightEntry, origin: WorldPosition, max_distance: Optional[float]) -> np.ndarray:
     """A kept sight answer cut to ``max_distance`` (which it reaches: `sight_reaches`), read-only."""
     if max_distance == entry.distance:
         return entry.cells
@@ -231,7 +235,7 @@ class PathEntry(NamedTuple):
 
 
 def drop_reading_entries(cache: Union[Dict[Any, SightEntry], Dict[Any, PropagationEntry], Dict[Any, PathEntry]],
-                         positions: Collection[Tuple[int, int]], counter: str) -> None:
+                         positions: Collection[WorldPosition], counter: str) -> None:
     """Drop the cache entries whose read box holds a changed cell."""
     changed = cells_box(positions)
     if changed is None:
@@ -335,7 +339,7 @@ class SpatialConditionOwner(Protocol):
     ) -> bool: ...
 
     def blocks_walking_at(
-        self, position: Tuple[int, int],
+        self, position: WorldPosition,
         requesting_entity_uuid: Optional[UUID] = None,
         mode: MovementMode = MovementMode.WALKING,
     ) -> bool: ...
@@ -344,30 +348,35 @@ class SpatialConditionOwner(Protocol):
 
     def contributions_active(self) -> bool: ...
 
-    def blocks_physical_optics_at(self, position: Tuple[int, int]) -> bool: ...
+    def blocks_physical_optics_at(self, position: WorldPosition) -> bool: ...
 
     def get_spatial_observation(
-        self, positions: Set[Tuple[int, int]], *, observer_uuid: UUID,
+        self, positions: Set[WorldPosition], *, observer_uuid: UUID,
     ) -> Optional[PerceivedSpatialEffect]: ...
 
-    def movement_extra_cost_at(self, position: Tuple[int, int], mode: MovementMode) -> float: ...
+    def movement_extra_cost_at(self, position: WorldPosition, mode: MovementMode) -> float: ...
 
-    def blocks_crossing_between(self, start: Tuple[int, int], end: Tuple[int, int],
+    def blocks_crossing_between(self, start: WorldPosition, end: WorldPosition,
                                 channel: CrossingChannel, requester_uuid: Optional[UUID],
                                 mode: MovementMode, terminal_provider_uuid: Optional[UUID] = None) -> bool: ...
 
-    def missile_deflection_contact(self, start: Tuple[int, int], end: Tuple[int, int], missile_size: str) -> Optional[Tuple[float, float]]: ...
+    def missile_deflection_contact(self, start: WorldPosition, end: WorldPosition, missile_size: str) -> Optional[Tuple[float, float]]: ...
 
     def spatial_channels(self) -> frozenset[SpatialChannel]: ...
 
+    @property
+    def crossing_channels(self) -> Optional[frozenset[CrossingChannel]]: ...
+
     def snapshot_mechanism_state(self) -> Optional[TrapState]: ...
+
+    def rekey_support_position(self, previous: WorldPosition, current: WorldPosition) -> None: ...
 
 
 class LightSourceData(BaseModel):
     """Tracks a light source and its affected tiles."""
 
     uuid: UUID = Field(default_factory=uuid4, description="Light source identity.")
-    position: Tuple[int, int] = Field(description="Current position of the light source")
+    position: WorldPosition = Field(description="Current position of the light source")
     revision: int = 0
     base_height_steps: int = 0
     appearance: Literal["torch", "neutral"] = "neutral"
@@ -375,7 +384,7 @@ class LightSourceData(BaseModel):
     bright_radius_feet: int = Field(description="Radius of bright light in feet (extends beyond very bright)")
     dim_radius_feet: int = Field(description="Radius of dim light in feet (extends beyond bright)")
     anchor_uuid: Optional[UUID] = Field(default=None, description="BaseBlock this light is attached to (follows its movement)")
-    affected_tiles: Dict[Tuple[int, int], LightLevel] = Field(default_factory=dict, description="pos -> level applied")
+    affected_tiles: Dict[WorldPosition, LightLevel] = Field(default_factory=dict, description="pos -> level applied")
     is_active: bool = Field(default=True, description="Whether this light currently illuminates tiles.")
     sunlight: bool = Field(default=False, description="Whether this source's illumination counts as sunlight.")
     contribution_owner_uuid: Optional[UUID] = Field(default=None, description="Optional condition owner gating this light's contribution.")
@@ -395,9 +404,9 @@ class GridMap:
     _instance: Optional['GridMap'] = None
 
     def __init__(self):
-        self._tiles: Dict[Tuple[int, int], Tile] = {}
-        self._tiles_by_uuid: Dict[UUID, Tuple[int, int]] = {}
-        self._support_columns: Dict[Tuple[int, int], List[Tuple[int, int]]] = {}
+        self._tiles: Dict[WorldPosition, Tile] = {}
+        self._tiles_by_uuid: Dict[UUID, WorldPosition] = {}
+        self._support_columns: Dict[PlanarPosition, List[WorldPosition]] = {}
 
         self._min_x: int = 0
         self._max_x: int = 0
@@ -406,7 +415,7 @@ class GridMap:
         self._bounds_dirty: bool = True
 
         self._object_placements: Dict[UUID, WorldObjectPlacement] = {}
-        self._boundary_placements_by_position: DefaultDict[Tuple[int, int], Set[UUID]] = defaultdict(set)
+        self._boundary_placements_by_position: DefaultDict[WorldPosition, Set[UUID]] = defaultdict(set)
         self._objects_by_declared_source: DefaultDict[UUID, Set[UUID]] = defaultdict(set)
         self._declared_source_by_object: Dict[UUID, Tuple[UUID, int]] = {}
         self._next_object_placement_order = 0
@@ -416,7 +425,7 @@ class GridMap:
         self._local_crossing_owners: DefaultDict[CrossingChannel, Set[UUID]] = defaultdict(set)
         self._spatial_condition_positions: Dict[
             UUID,
-            Set[Tuple[int, int]],
+            Set[WorldPosition],
         ] = {}
         self._spatial_condition_layers: Dict[
             UUID,
@@ -425,16 +434,16 @@ class GridMap:
         self._connectors_by_uuid: Dict[UUID, TraversalConnector] = {}
         self._connector_uuid_by_authored_id: Dict[str, UUID] = {}
         self._connector_uuids_by_endpoint: DefaultDict[
-            Tuple[int, int],
+            WorldPosition,
             List[UUID],
         ] = defaultdict(list)
 
-        self._optical_candidate_cells: DefaultDict[Tuple[int, int], Set[Tuple[int, int]]] = defaultdict(set)
+        self._optical_candidate_cells: DefaultDict[PlanarPosition, Set[WorldPosition]] = defaultdict(set)
         self._boundary_candidate_cells: DefaultDict[
-            Tuple[int, int], Dict[Tuple[int, int], Dict[CardinalDirection, Tuple[UUID, ...]]]
+            PlanarPosition, Dict[WorldPosition, Dict[CardinalDirection, Tuple[UUID, ...]]]
         ] = defaultdict(dict)
         self._contact_candidate_cells: DefaultDict[
-            Tuple[int, int], Dict[Tuple[int, int], Tuple[Tuple[UUID, ...], Tuple[UUID, ...]]]
+            PlanarPosition, Dict[WorldPosition, Tuple[Tuple[UUID, ...], Tuple[UUID, ...]]]
         ] = defaultdict(dict)
 
         self._light_sources: Dict[UUID, LightSourceData] = {}
@@ -443,18 +452,18 @@ class GridMap:
         # Cell grids over a box covering every Tile (plan §6b "World grids"), written at
         # their commits: Tile presence, resolved objective light, and each emitter's lit
         # cells as one bit of a slot word.
-        self._cell_exists = CellLayer(0, 0, np.zeros((0, 0), dtype=bool))
-        self._cell_light = CellLayer(0, 0, np.zeros((0, 0), dtype=np.uint8))
-        self._cell_light_slots = CellLayer(0, 0, np.zeros((0, 0, 1), dtype=np.uint64))
+        self._cell_exists: Dict[int, CellLayer] = {}
+        self._cell_light: Dict[int, CellLayer] = {}
+        self._cell_light_slots: Dict[int, CellLayer] = {}
         self._light_slot_of: Dict[UUID, int] = {}
         # Each optical obscurement owner's cells as OBSCUREMENT_BITS, written at its
         # membership commit, and the combined bits of the active owners derived in the
         # same write. Activity is the owner graph's live rule (`contributions_active`):
         # the activity each owner was last derived with is kept, and a flip re-derives
         # that owner's box (`settle_obscurement_activity`).
-        self._obscurement_layers: Dict[UUID, CellLayer] = {}
+        self._obscurement_layers: Dict[UUID, Dict[int, CellLayer]] = {}
         self._obscurement_active: Dict[UUID, bool] = {}
-        self._cell_obscurement = CellLayer(0, 0, np.zeros((0, 0), dtype=np.uint8))
+        self._cell_obscurement: Dict[int, CellLayer] = {}
         # The objective transit facts the wall FOV reads (plan §6b), over the cell box,
         # per channel (layout at EDGES_SETTLED). A write of the channel over some cells rewrites
         # their center bits and unsettles every edge answer reading them (`_write_transits`); the
@@ -462,16 +471,16 @@ class GridMap:
         # Edge answers are settled when a solve or a scalar reader first reads them
         # (`_settled_edge`): the predicates price wall geometry, and most written edges are
         # never read on the channel that wrote them.
-        self._transit: Dict[WorldEdgeChannel, CellLayer] = {
-            channel: CellLayer(0, 0, np.zeros((0, 0), dtype=np.uint16)) for channel in TRANSIT_CHANNELS}
+        self._transit: Dict[WorldEdgeChannel, Dict[int, CellLayer]] = {
+            channel: {} for channel in TRANSIT_CHANNELS}
         # Advanced by every write that changes the Tile/obscurement or light grid; a settlement keyed
         # on them reads this map (perception forgets its fields when the map is replaced).
         self._sight_grid_revision = 0
         self._light_grid_revision = 0
         # Each spatial condition's committed footprint as a bool layer and as cell
         # coordinates (same commit as its cells).
-        self._condition_footprints: Dict[UUID, CellLayer] = {}
-        self._condition_footprint_cells: Dict[UUID, Tuple[np.ndarray, np.ndarray]] = {}
+        self._condition_footprints: Dict[UUID, Dict[int, CellLayer]] = {}
+        self._condition_footprint_cells: Dict[UUID, Dict[int, Tuple[np.ndarray, np.ndarray]]] = {}
 
         self._events_enabled: bool = True
         self._pending_events: List['SpatialChangeEvent'] = []
@@ -487,18 +496,18 @@ class GridMap:
         # Query caches (plan P5). Every entry keeps the box of cells its solve
         # can read; a write drops exactly the entries whose box holds a changed
         # cell (`_bump_spatial_revisions`, `invalidate_occupancy_paths`).
-        self._fov_cache: OrderedDict[Tuple[Tuple[int, int], bool], SightEntry] = OrderedDict()
+        self._fov_cache: OrderedDict[Tuple[WorldPosition, bool], SightEntry] = OrderedDict()
         self._propagation_fov_cache: OrderedDict[
-            Tuple[Tuple[int, int], Optional[float]], PropagationEntry,
+            Tuple[WorldPosition, Optional[float]], PropagationEntry,
         ] = OrderedDict()
         # Placed boundaries blocking each structural channel, kept at every placement write.
         self._directional_blocking_owners: Dict[WorldEdgeChannel, Set[UUID]] = {
             channel: set() for channel in WorldEdgeChannel}
         # Monotonic traversal (movement topology and occupancy) counters per spatial chunk,
         # never reset (`traversal_stamp`).
-        self._traversal_chunk_revisions: DefaultDict[Tuple[int, int], int] = defaultdict(int)
-        self._pending_light_positions: Set[Tuple[int, int]] = set()
-        self._pending_light_sources: Set[Tuple[int, int]] = set()
+        self._traversal_chunk_revisions: DefaultDict[PlanarPosition, int] = defaultdict(int)
+        self._pending_light_positions: Set[WorldPosition] = set()
+        self._pending_light_sources: Set[WorldPosition] = set()
         self._pending_light_parent: Optional[UUID] = None
         self._path_cache: OrderedDict[Tuple[Any, ...], PathEntry] = OrderedDict()
         EventQueue.add_on_event_callback(
@@ -619,55 +628,62 @@ class GridMap:
         self._events_enabled = False
 
     @staticmethod
-    def _spatial_chunk(position: Tuple[int, int]) -> Tuple[int, int]:
+    def _spatial_chunk(position: WorldPosition) -> PlanarPosition:
         return position[0] // SPATIAL_CHUNK_SIZE, position[1] // SPATIAL_CHUNK_SIZE
 
     # ------------------------------------------------------------ cell grids (plan §6b)
 
-    def _cover_cells(self, box: Box) -> None:
+    def _cover_cells(self, z: int, box: Box) -> None:
         """Grow the cell grids to cover an inclusive box (never shrinks)."""
-        current = self._cell_exists
+        if z not in self._cell_exists:
+            self._cell_exists[z] = CellLayer(0, 0, np.zeros((0, 0), dtype=bool))
+            self._cell_light[z] = CellLayer(0, 0, np.zeros((0, 0), dtype=np.uint8))
+            self._cell_obscurement[z] = CellLayer(0, 0, np.zeros((0, 0), dtype=np.uint8))
+            self._cell_light_slots[z] = CellLayer(0, 0, np.zeros((0, 0, 1), dtype=np.uint64))
+            for channel in TRANSIT_CHANNELS:
+                self._transit[channel][z] = CellLayer(0, 0, np.zeros((0, 0), dtype=np.uint16))
+        current = self._cell_exists[z]
         if current.values.size and all(current.box[i] <= box[i] for i in (0, 1)) and all(
                 current.box[i] >= box[i] for i in (2, 3)):
             return
         target = box if not current.values.size else union_box(current.box, box)
         target = (target[0] - CELL_GRID_MARGIN, target[1] - CELL_GRID_MARGIN,
                   target[2] + CELL_GRID_MARGIN, target[3] + CELL_GRID_MARGIN)
-        self._cell_exists = CellLayer(target[0], target[1], embed(current, target, np.dtype(bool)))
-        self._cell_light = CellLayer(target[0], target[1], embed(self._cell_light, target, np.dtype(np.uint8)))
-        self._cell_obscurement = CellLayer(target[0], target[1],
-                                           embed(self._cell_obscurement, target, np.dtype(np.uint8)))
+        self._cell_exists[z] = CellLayer(target[0], target[1], embed(current, target, np.dtype(bool)))
+        self._cell_light[z] = CellLayer(target[0], target[1], embed(self._cell_light[z], target, np.dtype(np.uint8)))
+        self._cell_obscurement[z] = CellLayer(target[0], target[1],
+                                           embed(self._cell_obscurement[z], target, np.dtype(np.uint8)))
         for channel in TRANSIT_CHANNELS:
-            self._transit[channel] = CellLayer(target[0], target[1],
-                                               embed(self._transit[channel], target, np.dtype(np.uint16)))
+            self._transit[channel][z] = CellLayer(target[0], target[1],
+                                               embed(self._transit[channel][z], target, np.dtype(np.uint16)))
         self._bump_sight_grids()
         self._bump_light_grid()
-        slots = self._cell_light_slots
+        slots = self._cell_light_slots[z]
         words = np.zeros((target[2] - target[0] + 1, target[3] - target[1] + 1, slots.values.shape[2]), dtype=np.uint64)
         if slots.values.size:
             sx0, sy0, sx1, sy1 = slots.box
             words[sx0 - target[0]:sx1 - target[0] + 1, sy0 - target[1]:sy1 - target[1] + 1] = slots.values
-        self._cell_light_slots = CellLayer(target[0], target[1], words)
+        self._cell_light_slots[z] = CellLayer(target[0], target[1], words)
 
-    def _write_cells(self, positions: Iterable[Tuple[int, int]]) -> None:
-        """Write Tile presence and resolved light of cells from their Tiles; a changed value
-        advances its grid's revision."""
-        exists, light = self._cell_exists, self._cell_light
-        width, height = exists.values.shape
+    def _write_cells(self, positions: Iterable[WorldPosition]) -> None:
+        """Write exact Tile presence/light into its existing planar arrays."""
         exists_changed = light_changed = False
-        for x, y in positions:
-            tile = self._tiles.get((x, y))
-            i, j = x - exists.x0, y - exists.y0
-            if not (0 <= i < width and 0 <= j < height):
-                continue  # outside the box no cell holds a Tile
-            present = tile is not None
-            level = tile.resolved_light_level.value if tile is not None else 0
-            if exists.values[i, j] != present:
-                exists.values[i, j] = present
-                exists_changed = True
-            if light.values[i, j] != level:
-                light.values[i, j] = level
-                light_changed = True
+        for z, cells in split_planes(positions).items():
+            exists, light = self._cell_exists[z], self._cell_light[z]
+            width, height = exists.values.shape
+            for x, y in cells:
+                tile = self._tiles.get((x, y, z))
+                i, j = x - exists.x0, y - exists.y0
+                if not (0 <= i < width and 0 <= j < height):
+                    continue
+                present = tile is not None
+                level = tile.resolved_light_level.value if tile is not None else 0
+                if exists.values[i, j] != present:
+                    exists.values[i, j] = present
+                    exists_changed = True
+                if light.values[i, j] != level:
+                    light.values[i, j] = level
+                    light_changed = True
         if exists_changed:
             self._bump_sight_grids()
         if light_changed:
@@ -690,50 +706,54 @@ class GridMap:
         return self._light_grid_revision
 
     @property
-    def cell_exists(self) -> CellLayer:
+    def cell_exists(self) -> Dict[int, CellLayer]:
         """Tile presence over the cell box (read-only: GridMap writes it at Tile commits)."""
         return self._cell_exists
 
     @property
-    def cell_light(self) -> CellLayer:
+    def cell_light(self) -> Dict[int, CellLayer]:
         """Resolved objective LightLevel over the cell box (written at every illumination commit)."""
         return self._cell_light
 
-    def _set_light_footprint(self, source: LightSourceData, affected: Dict[Tuple[int, int], LightLevel]) -> None:
-        """Assign an emitter's lit cells and its slot bit in the cell grid."""
-        slots = self._cell_light_slots
+    def _set_light_footprint(self, source: LightSourceData, affected: Dict[WorldPosition, LightLevel]) -> None:
+        """One emitter slot, written only to the receiver planes it lights."""
         slot = self._light_slot_of.get(source.uuid)
         if slot is None:
             used = set(self._light_slot_of.values())
             slot = next(index for index in range(len(used) + 1) if index not in used)
             self._light_slot_of[source.uuid] = slot
-            if slot // 64 >= slots.values.shape[2]:
-                grown = np.zeros(slots.values.shape[:2] + (slot // 64 + 1,), dtype=np.uint64)
-                grown[:, :, :slots.values.shape[2]] = slots.values
-                slots = self._cell_light_slots = CellLayer(slots.x0, slots.y0, grown)
         word, bit = slot // 64, np.uint64(1) << np.uint64(slot % 64)
-        for x, y in source.affected_tiles.keys() - affected.keys():
-            slots.values[x - slots.x0, y - slots.y0, word] &= ~bit
-        for x, y in affected.keys() - source.affected_tiles.keys():
-            slots.values[x - slots.x0, y - slots.y0, word] |= bit
+        for added, changed in ((False, source.affected_tiles.keys() - affected.keys()),
+                               (True, affected.keys() - source.affected_tiles.keys())):
+            for z, cells in split_planes(changed).items():
+                slots = self._cell_light_slots[z]
+                if word >= slots.values.shape[2]:
+                    grown = np.zeros(slots.values.shape[:2] + (word + 1,), dtype=np.uint64)
+                    grown[:, :, :slots.values.shape[2]] = slots.values
+                    slots = self._cell_light_slots[z] = CellLayer(slots.x0, slots.y0, grown)
+                for x, y in cells:
+                    if added:
+                        slots.values[x - slots.x0, y - slots.y0, word] |= bit
+                    else:
+                        slots.values[x - slots.x0, y - slots.y0, word] &= ~bit
         source.affected_tiles = affected
 
     def _release_light_slot(self, source: LightSourceData) -> None:
         self._set_light_footprint(source, {})
         self._light_slot_of.pop(source.uuid, None)
 
-    def light_slot_words(self, box: Box) -> np.ndarray:
+    def light_slot_words(self, z: int, box: Box) -> np.ndarray:
         """The lit-slot words of a non-empty box inside the cell box, (width, height, words) uint64, as a
         read-only view: bit `slot % 64` of word `slot // 64` is set where that emitter lights the cell
         (no words while no emitter holds a slot)."""
-        slots = self._cell_light_slots
+        slots = self._cell_light_slots[z]
         if not self._light_slot_of:
             return np.zeros((box[2] - box[0] + 1, box[3] - box[1] + 1, 0), dtype=np.uint64)
         words = slots.values[box[0] - slots.x0:box[2] - slots.x0 + 1, box[1] - slots.y0:box[3] - slots.y0 + 1].view()
         words.flags.writeable = False
         return words
 
-    def contact_cells_in_box(self, box: Box) -> List[Tuple[Tuple[int, int], Tuple[Tuple[UUID, ...], Tuple[UUID, ...]]]]:
+    def contact_cells_in_box(self, box: Box) -> List[Tuple[WorldPosition, Tuple[Tuple[UUID, ...], Tuple[UUID, ...]]]]:
         """Occupied cells in an inclusive box with their str-ordered entities and center objects."""
         min_x, min_y, max_x, max_y = box
         return [(position, row)
@@ -742,7 +762,7 @@ class GridMap:
                 for position, row in self._contact_candidate_cells.get((cx, cy), {}).items()
                 if min_x <= position[0] <= max_x and min_y <= position[1] <= max_y]
 
-    def boundary_sides_in_box(self, box: Box) -> List[Tuple[Tuple[int, int], CardinalDirection, Tuple[UUID, ...]]]:
+    def boundary_sides_in_box(self, box: Box) -> List[Tuple[WorldPosition, CardinalDirection, Tuple[UUID, ...]]]:
         """Occupied boundary sides owned by Tiles in an inclusive box, with their str-ordered objects."""
         min_x, min_y, max_x, max_y = box
         return [(position, direction, identities)
@@ -752,22 +772,22 @@ class GridMap:
                 if min_x <= position[0] <= max_x and min_y <= position[1] <= max_y
                 for direction, identities in sides.items() if identities]
 
-    def contact_cells_at(self, positions: Iterable[Tuple[int, int]],
-                         ) -> List[Tuple[Tuple[int, int], Tuple[Tuple[UUID, ...], Tuple[UUID, ...]]]]:
+    def contact_cells_at(self, positions: Iterable[WorldPosition],
+                         ) -> List[Tuple[WorldPosition, Tuple[Tuple[UUID, ...], Tuple[UUID, ...]]]]:
         """Those of these cells that are occupied, with their str-ordered entities and center objects."""
         cells = self._contact_candidate_cells
         return [(position, row) for position in positions
                 if (row := cells.get(self._spatial_chunk(position), {}).get(position)) is not None]
 
-    def boundary_sides_at(self, positions: Iterable[Tuple[int, int]],
-                          ) -> List[Tuple[Tuple[int, int], CardinalDirection, Tuple[UUID, ...]]]:
+    def boundary_sides_at(self, positions: Iterable[WorldPosition],
+                          ) -> List[Tuple[WorldPosition, CardinalDirection, Tuple[UUID, ...]]]:
         """The occupied boundary sides owned by these cells, with their str-ordered objects."""
         boundaries = self._boundary_candidate_cells
         return [(position, direction, identities) for position in positions
                 for direction, identities in boundaries.get(self._spatial_chunk(position), {}).get(position, {}).items()
                 if identities]
 
-    def boundary_side_objects(self, position: Tuple[int, int], direction: CardinalDirection) -> Tuple[UUID, ...]:
+    def boundary_side_objects(self, position: WorldPosition, direction: CardinalDirection) -> Tuple[UUID, ...]:
         """The str-ordered objects on one owner Tile's side."""
         sides = self._boundary_candidate_cells.get(self._spatial_chunk(position), {}).get(position)
         return sides.get(direction, ()) if sides is not None else ()
@@ -805,8 +825,8 @@ class GridMap:
     def commit_entity_presence(
         self,
         entity_uuid: UUID,
-        old_position: Optional[Tuple[int, int]],
-        new_position: Optional[Tuple[int, int]],
+        old_position: Optional[WorldPosition],
+        new_position: Optional[WorldPosition],
     ) -> None:
         """Commit one Entity's suspension (new is None) or restoration (old is None).
 
@@ -835,7 +855,7 @@ class GridMap:
         self,
         event: 'SpatialChangeEvent',
         channels: frozenset[SpatialChannel],
-        positions: Collection[Tuple[int, int]],
+        positions: Collection[WorldPosition],
     ) -> Optional['SpatialChangeEvent']:
         """Invalidate an object's changed blocking channels, then publish its change."""
         self._bump_spatial_revisions(channels, set(positions))
@@ -852,14 +872,14 @@ class GridMap:
                    for chunk_x in range(box[0] // SPATIAL_CHUNK_SIZE, box[2] // SPATIAL_CHUNK_SIZE + 1)
                    for chunk_y in range(box[1] // SPATIAL_CHUNK_SIZE, box[3] // SPATIAL_CHUNK_SIZE + 1))
 
-    def _advance_traversal(self, positions: Collection[Tuple[int, int]]) -> None:
+    def _advance_traversal(self, positions: Collection[WorldPosition]) -> None:
         for chunk in {self._spatial_chunk(position) for position in positions}:
             self._traversal_chunk_revisions[chunk] += 1
 
     def record_concealment(self, writes: Sequence[Tuple[ConcealmentHolder, Concealment]]) -> None:
         """Replace concealing conditions' records (who knows them) and invalidate, once, the paths reading
         their cells: a known hazard changes which routes avoid it. The one writer of `concealment`."""
-        cells: Set[Tuple[int, int]] = set()
+        cells: Set[WorldPosition] = set()
         for holder, record in writes:
             learned = holder.concealment is None or record.known_by != holder.concealment.known_by
             holder.concealment = record
@@ -880,7 +900,7 @@ class GridMap:
             self._advance_traversal(cells)
             drop_reading_entries(self._path_cache, cells, "cache.drop.path")
 
-    def invalidate_occupancy_paths(self, positions: Collection[Tuple[int, int]]) -> None:
+    def invalidate_occupancy_paths(self, positions: Collection[WorldPosition]) -> None:
         """Invalidate the paths and observers reading cells whose entity blocking changed."""
         if not positions:
             return
@@ -888,7 +908,7 @@ class GridMap:
         self._advance_traversal(positions)
         drop_reading_entries(self._path_cache, positions, "cache.drop.path")
 
-    def invalidate_allegiance(self, position: Optional[Tuple[int, int]]) -> None:
+    def invalidate_allegiance(self, position: Optional[WorldPosition]) -> None:
         """One creature changed faction.
 
         Its own searches key its faction; other searches read it at its cell
@@ -917,7 +937,7 @@ class GridMap:
             self.invalidate_occupancy_paths(event.get_affected_positions())
 
     def _bump_spatial_revisions(
-        self, channels: frozenset[SpatialChannel], positions: Collection[Tuple[int, int]],
+        self, channels: frozenset[SpatialChannel], positions: Collection[WorldPosition],
     ) -> None:
         """Advance channel revisions and drop the cached queries that read the changed cells.
 
@@ -951,20 +971,20 @@ class GridMap:
                       for identity in self._boundary_placements_by_position.get(position, ())}
             self._refresh_directional_blocker_owners(directional_channels, owners)
 
-    def _write_transits(self, channel: WorldEdgeChannel, positions: Collection[Tuple[int, int]]) -> None:
-        """Rewrite the channel's center bits at changed cells, and unsettle every outgoing edge
-        answer of a cell within TRANSITION_READ_REACH of one (the answers that read them)."""
-        layer = self._transit[channel]
-        width, height = layer.values.shape
-        cells = np.array(list(positions), dtype=np.int64).reshape(-1, 2) - (layer.x0, layer.y0)
-        for i, j in cells[(cells[:, 0] >= 0) & (cells[:, 0] < width) & (cells[:, 1] >= 0) & (cells[:, 1] < height)]:
-            blocks = self._center_predicate(channel, (layer.x0 + int(i), layer.y0 + int(j)))
-            layer.values[i, j] = (int(layer.values[i, j]) & ~CENTER_BLOCKS) | (CENTER_BLOCKS if blocks else 0)
-        near = (cells[:, None, :] + _READ_OFFSETS[None, :, :]).reshape(-1, 2)
-        inside = (near[:, 0] >= 0) & (near[:, 0] < width) & (near[:, 1] >= 0) & (near[:, 1] < height)
-        layer.values[near[inside, 0], near[inside, 1]] &= UNSETTLE_EDGES
+    def _write_transits(self, channel: WorldEdgeChannel, positions: Collection[WorldPosition]) -> None:
+        """Write centre bits and unsettle nearby edges in each changed plane."""
+        for z, positions_xy in split_planes(positions).items():
+            layer = self._transit[channel][z]
+            width, height = layer.values.shape
+            cells = np.array(positions_xy, dtype=np.int64).reshape(-1, 2) - (layer.x0, layer.y0)
+            for i, j in cells[(cells[:, 0] >= 0) & (cells[:, 0] < width) & (cells[:, 1] >= 0) & (cells[:, 1] < height)]:
+                blocks = self._center_predicate(channel, (layer.x0 + int(i), layer.y0 + int(j), z))
+                layer.values[i, j] = (int(layer.values[i, j]) & ~CENTER_BLOCKS) | (CENTER_BLOCKS if blocks else 0)
+            near = (cells[:, None, :] + _READ_OFFSETS[None, :, :]).reshape(-1, 2)
+            inside = (near[:, 0] >= 0) & (near[:, 0] < width) & (near[:, 1] >= 0) & (near[:, 1] < height)
+            layer.values[near[inside, 0], near[inside, 1]] &= UNSETTLE_EDGES
 
-    def _write_structured_edges(self, cells: Collection[Tuple[int, int]]) -> None:
+    def _write_structured_edges(self, cells: Collection[WorldPosition]) -> None:
         """Rewrite the structured bits of these cells' outgoing edges, in both channels, from the
         boundary sides and the local crossing owners now on the map. A change of a cell's sides
         or owners changes its own edges and its neighbors' edges toward it
@@ -976,22 +996,22 @@ class GridMap:
             local = self._local_crossing_owners.get(channel, set())
             owners = {cell for cell in read if local and (tile := self._tiles.get(cell)) is not None
                       and tile.get_spatial_condition_uuids() & local}
-            layer = self._transit[channel]
-            width, height = layer.values.shape
             for cell in cells:
+                layer = self._transit[channel][cell[2]]
+                width, height = layer.values.shape
                 i, j = cell[0] - layer.x0, cell[1] - layer.y0
                 if not (0 <= i < width and 0 <= j < height):
                     continue
                 structured = 0
                 for direction, (dx, dy) in enumerate(CARDINAL_STEPS):
-                    neighbor = (cell[0] + dx, cell[1] + dy)
+                    neighbor = (cell[0] + dx, cell[1] + dy, cell[2])
                     if (sides[cell] & (1 << direction) or sides[neighbor] & (1 << OPPOSITE_CARDINAL[direction])
                             or cell in owners or neighbor in owners):
                         structured |= 1 << (EDGE_STRUCTURED_SHIFT + direction)
                 layer.values[i, j] = (int(layer.values[i, j]) & ~STRUCTURED_EDGES) | structured
 
     def _write_crossing_owner(self, condition_uuid: UUID, crossing_channels: Optional[frozenset[CrossingChannel]],
-                              footprint: Collection[Tuple[int, int]]) -> None:
+                              footprint: Collection[WorldPosition]) -> None:
         """Record which channels a condition's crossing predicate can block: None for any segment
         anywhere (a global owner), else only segments touching its footprint; frozenset() for none
         (removal). Runs after the condition's Tile references over ``footprint`` (its previous and
@@ -1014,14 +1034,15 @@ class GridMap:
                 self._local_crossing_owners[channel].add(condition_uuid)
         if was_global or crossing_channels is None:
             for channel in TRANSIT_CHANNELS:
-                self._transit[channel].values[...] &= UNSETTLE_EDGES
+                for layer in self._transit[channel].values():
+                    layer.values[...] &= UNSETTLE_EDGES
             self._fov_cache.clear()
             self._propagation_fov_cache.clear()
         if was_local or (crossing_channels is not None and any(channel in crossing_channels
                                                                for channel in TRANSIT_CHANNELS)):
             self._write_structured_edges(cells_and_neighbors(footprint))
 
-    def _bump_all_spatial_revisions(self, positions: Collection[Tuple[int, int]]) -> None:
+    def _bump_all_spatial_revisions(self, positions: Collection[WorldPosition]) -> None:
         """Advance every spatial channel revision over these cells and drop the queries reading them."""
         self._bump_spatial_revisions(frozenset({
             SpatialChannel.MOVEMENT, SpatialChannel.OPTICAL,
@@ -1066,6 +1087,7 @@ class GridMap:
         self,
         x: int,
         y: int,
+        z: int,
         *,
         blocks_optics: bool = False,
         blocks_propagation: bool = False,
@@ -1076,7 +1098,6 @@ class GridMap:
         flying_cost: int = 1,
         swimming_cost: int = 0,
         burrowing_cost: int = 0,
-        height: int = 0,
         elevation_surface_kind: ElevationSurfaceKind = ElevationSurfaceKind.ORDINARY,
         slope_axis: Optional[SlopeAxis] = None,
         default_light: LightLevel = LightLevel.BRIGHT_LIGHT,
@@ -1090,7 +1111,7 @@ class GridMap:
         Otherwise creates a new Tile object with the given parameters.
         Returns the stored tile.
         """
-        position = (x, y)
+        position = (x, y, z)
         if tile is None:
             validate_tile_creation_inputs(
                 position,
@@ -1098,7 +1119,6 @@ class GridMap:
                 blocks_propagation=blocks_propagation,
                 name=name,
                 sprite_name=sprite_name,
-                height=height,
                 surface=surface,
                 walking_cost=walking_cost,
                 flying_cost=flying_cost,
@@ -1139,7 +1159,7 @@ class GridMap:
                 else default_light
             )
             new_support = (
-                height,
+                z,
                 elevation_surface_kind,
                 slope_axis,
             )
@@ -1219,7 +1239,6 @@ class GridMap:
                 flying_cost=flying_cost,
                 swimming_cost=swimming_cost,
                 burrowing_cost=burrowing_cost,
-                height=height,
                 elevation_surface_kind=elevation_surface_kind,
                 slope_axis=slope_axis,
                 default_light=default_light,
@@ -1232,7 +1251,7 @@ class GridMap:
             self._seed_replacement_tile_light(tile, old_illuminations, old_caps, old_dimmers)
         self._tiles[position] = tile
         self._tiles_by_uuid[tile.uuid] = position
-        self._cover_cells((x, y, x, y))
+        self._cover_cells(z, (x, y, x, y))
         self._write_cells((position,))
         self._index_support_position(position)
         self._refresh_optical_candidate_cells({position})
@@ -1267,7 +1286,7 @@ class GridMap:
 
         return tile
 
-    def validate_tile_detachment(self, position: Tuple[int, int]) -> Tile:
+    def validate_tile_detachment(self, position: WorldPosition) -> Tile:
         """Reject detachment while another live owner references the Tile."""
         tile = self._tiles.get(position)
         if tile is None:
@@ -1336,7 +1355,7 @@ class GridMap:
             "Directional boundaries require placed boundary structures"
         )
 
-    def _neighbor_for_direction(self, position: Tuple[int, int], direction: str) -> List[Tuple[int, int]]:
+    def _neighbor_for_direction(self, position: WorldPosition, direction: str) -> List[WorldPosition]:
         delta = {
             "north": (0, 1),
             "south": (0, -1),
@@ -1345,17 +1364,18 @@ class GridMap:
         }.get(direction)
         if delta is None:
             return []
-        return [(position[0] + delta[0], position[1] + delta[1])]
+        return [(position[0] + delta[0], position[1] + delta[1], position[2])]
 
     def remove_tile(
         self,
         x: int,
         y: int,
+        z: int,
         fire_event: bool = True,
         parent_event: Optional[UUID] = None,
     ) -> bool:
         """Remove a free Tile after its detailed change is accepted."""
-        position = (x, y)
+        position = (x, y, z)
         tile = self._tiles.get(position)
         if tile is None:
             return False
@@ -1400,11 +1420,17 @@ class GridMap:
         release_tile_owned_movement_graph(tile)
         return True
 
-    def get_tile(self, x: int, y: int) -> Optional[Tile]:
+    def get_tile(self, x: int, y: int, z: int) -> Optional[Tile]:
         """Get tile at position, or None if no tile exists."""
-        return self._tiles.get((x, y))
+        return self._tiles.get((x, y, z))
 
-    def _index_support_position(self, position: Tuple[int, int]) -> None:
+    def supports_at(self, x: int, y: int) -> Tuple[Tile, ...]:
+        """Existing supports in one XY column, ordered by their exact Z."""
+        column = self._support_columns.get((x, y // SPATIAL_CHUNK_SIZE), ())
+        start, end = bisect_left(column, (x, y)), bisect_left(column, (x, y + 1))
+        return tuple(self._tiles[position] for position in column[start:end])
+
+    def _index_support_position(self, position: WorldPosition) -> None:
         """Index committed support in bounded, ordered column segments."""
         key = (position[0], position[1] // SPATIAL_CHUNK_SIZE)
         support = self._support_columns.setdefault(key, [])
@@ -1423,13 +1449,13 @@ class GridMap:
 
     def get_support_elevation_feet(
         self,
-        position: Tuple[int, int],
+        position: WorldPosition,
     ) -> int:
         """Return the exact support elevation at one live Tile position."""
         tile = self._tiles.get(position)
         if tile is None:
             raise ValueError(f"support Tile not found at {position}")
-        return tile.height * 5
+        return position[2] * 5
 
     def _build_connector(
         self,
@@ -1738,7 +1764,7 @@ class GridMap:
 
     def get_connectors_at(
         self,
-        position: Tuple[int, int],
+        position: WorldPosition,
     ) -> Tuple[TraversalConnector, ...]:
         return tuple(
             self._connectors_by_uuid[connector_uuid]
@@ -1761,7 +1787,7 @@ class GridMap:
         )
 
     def connector_movement_cost(
-        self, connector: TraversalConnector, source: Tuple[int, int],
+        self, connector: TraversalConnector, source: WorldPosition,
         requester_uuid: UUID, size: Size, *, subjective: bool = False,
         ignore_difficult_terrain: bool = False,
     ) -> Optional[int]:
@@ -1812,7 +1838,7 @@ class GridMap:
 
     def set_tile_elevation(
         self,
-        position: Tuple[int, int],
+        position: WorldPosition,
         *,
         height: int,
         surface_kind: ElevationSurfaceKind,
@@ -1880,17 +1906,39 @@ class GridMap:
             if effect is not None:
                 effect.cancel(str(error))
             return False
-        tile.height = height
+        destination = (position[0], position[1], height)
+        if destination != position:
+            del self._tiles[position]
+            self._tiles[destination] = tile
+            self._tiles_by_uuid[tile.uuid] = destination
+            tile.position = destination
+            column = self._support_columns[(position[0], position[1] // SPATIAL_CHUNK_SIZE)]
+            column.remove(position)
+            self._index_support_position(destination)
+            self._cover_cells(height, (*position[:2], *position[:2]))
+            self._rekey_tile_dependents(tile, position, destination)
+            self._write_cells((position, destination))
+            self._refresh_optical_candidate_cells({position, destination})
+            for changed in (position, destination):
+                self._refresh_boundary_candidate_cell(changed)
+                self._refresh_contact_candidate_cell(changed)
         tile.elevation_surface_kind = surface_kind
         tile.slope_axis = slope_axis
-        self._bump_spatial_revisions(frozenset({SpatialChannel.MOVEMENT}), {position})
+        self._bump_all_spatial_revisions({position, destination})
+        if destination != position:
+            for source in tuple(self._light_sources.values()):
+                if source.position == position:
+                    self.move_light_source(source.uuid, destination,
+                        parent_event=effect.uuid if effect is not None else parent_event)
         if effect is not None:
             self._complete_event_effect(effect)
+        else:
+            self.recompute_lights_at_positions({position, destination}, publish=False)
         return True
 
     def validate_tile_elevation_change(
         self,
-        position: Tuple[int, int],
+        position: WorldPosition,
         *,
         height: int,
         surface_kind: ElevationSurfaceKind,
@@ -1901,15 +1949,17 @@ class GridMap:
         tile = self._tiles.get(position)
         if tile is None:
             raise ValueError(f"cannot set elevation on missing Tile {position}")
+        destination = (position[0], position[1], height)
+        if destination != position and destination in self._tiles:
+            raise ValueError(f"support already exists at {destination}")
         if height != tile.height and tile.get_entity_uuids():
             raise ValueError("cannot change support height while a creature occupies it")
         if height != tile.height and any(
-            position in placement.positions
-            and placement.kind is WorldPlacementKind.CENTER
+            any(support.tile_uuid == tile.uuid for support in placement.covered_supports)
             for placement in self._object_placements.values()
         ):
             raise ValueError(
-                "cannot change support height while center objects are placed"
+                "cannot change support height while objects are placed"
             )
         if height != tile.height and self._connector_uuids_by_endpoint.get(
             position
@@ -1919,11 +1969,34 @@ class GridMap:
             )
         return tile
 
-    def has_tile(self, x: int, y: int) -> bool:
-        """Check if a tile exists at position."""
-        return (x, y) in self._tiles
+    def _rekey_tile_dependents(self, tile: Tile, previous: WorldPosition, current: WorldPosition) -> None:
+        """Rename retained ownership after admission; never remove/reapply its mechanics."""
+        for condition in tile.active_conditions_by_uuid.values():
+            condition.rekey_support_position(previous, current)
+        for condition in self._spatial_conditions.values():
+            condition.rekey_support_position(previous, current)
+            positions = self._spatial_condition_positions[condition.uuid]
+            if previous in positions:
+                positions = (positions - {previous}) | {current}
+                self._spatial_condition_positions[condition.uuid] = positions
+                self._write_condition_footprint(condition, positions, {previous, current}, condition.crossing_channels)
+        for field in self._residue_fields.values():
+            if previous in field.cells:
+                field.cells = (field.cells - {previous}) | {current}
+        EventQueue.rekey_spatial_position(previous, current)
+        # The Tile carries its current illumination. Rename the receiver in
+        # each emitter before recomputation so that contribution can be removed.
+        for source in self._light_sources.values():
+            if previous in source.affected_tiles:
+                affected = dict(source.affected_tiles)
+                affected[current] = affected.pop(previous)
+                self._set_light_footprint(source, affected)
 
-    def is_walkable(self, x: int, y: int, mode: MovementMode = MovementMode.WALKING) -> bool:
+    def has_tile(self, x: int, y: int, z: int) -> bool:
+        """Check if a tile exists at position."""
+        return (x, y, z) in self._tiles
+
+    def is_walkable(self, x: int, y: int, z: int, mode: MovementMode = MovementMode.WALKING) -> bool:
         """
         Check if position is walkable based on tile movement cost.
 
@@ -1932,7 +2005,7 @@ class GridMap:
 
         Does NOT consider entity occupancy - use is_walkable_for() for that.
         """
-        tile = self._tiles.get((x, y))
+        tile = self._tiles.get((x, y, z))
         if tile is None:
             return False
         return not tile.blocks_walking(mode=mode)
@@ -1943,7 +2016,7 @@ class GridMap:
         condition: SpatialConditionOwner,
         layer: SpatialEffectLayer,
         occupancy_policy: SpatialEffectOccupancyPolicy,
-        positions: Set[Tuple[int, int]],
+        positions: Set[WorldPosition],
         crossing_channels: Optional[frozenset[CrossingChannel]] = None,
     ) -> None:
         """Commit one independent condition's complete Tile footprint.
@@ -1983,19 +2056,24 @@ class GridMap:
                 condition.uuid,
                 layer,
             )
-        self._refresh_optical_candidate_cells(previous_positions | normalized)
-        self._write_crossing_owner(condition.uuid, crossing_channels, previous_positions | normalized)
-        footprint = self._condition_footprints[condition.uuid] = cells_layer(normalized, True)
-        cell_xs, cell_ys = np.nonzero(footprint.values)
-        self._condition_footprint_cells[condition.uuid] = (cell_xs + footprint.x0, cell_ys + footprint.y0)
-        self._write_condition_obscurement(condition, normalized)
+        self._write_condition_footprint(condition, normalized, previous_positions | normalized, crossing_channels)
         channels = condition.spatial_channels()
         self._bump_spatial_revisions(channels, previous_positions | normalized)
         if SpatialChannel.OPTICAL in channels:
-            # Physical optics are light geometry (plan §4): the sources whose
-            # lit-area solve read these cells are re-lit. Footprint commits run
-            # inside their install/move group, which publishes the light fact.
+            # Footprint commits run inside their install/move group, which publishes light.
             self.recompute_lights_at_positions(previous_positions | normalized)
+
+    def _write_condition_footprint(self, condition: SpatialConditionOwner, normalized: Set[WorldPosition],
+                                   changed: Set[WorldPosition], crossing_channels: Optional[frozenset[CrossingChannel]]) -> None:
+        self._refresh_optical_candidate_cells(changed)
+        self._write_crossing_owner(condition.uuid, crossing_channels, changed)
+        footprints = self._condition_footprints[condition.uuid] = {
+            z: cells_layer(cells, True) for z, cells in split_planes(normalized).items()}
+        footprint_cells = self._condition_footprint_cells[condition.uuid] = {}
+        for z, footprint in footprints.items():
+            cell_xs, cell_ys = np.nonzero(footprint.values)
+            footprint_cells[z] = (cell_xs + footprint.x0, cell_ys + footprint.y0)
+        self._write_condition_obscurement(condition, normalized)
 
     def residue_field(self, residue_id: str) -> Optional[ResidueFieldState]:
         """This map's one field for a material, if any of it was deposited."""
@@ -2066,7 +2144,7 @@ class GridMap:
         condition: SpatialConditionOwner,
         layer: SpatialEffectLayer,
         occupancy_policy: SpatialEffectOccupancyPolicy,
-        positions: Set[Tuple[int, int]],
+        positions: Set[WorldPosition],
     ) -> None:
         """Validate a complete independent footprint without mutation."""
         normalized = set(positions)
@@ -2117,7 +2195,8 @@ class GridMap:
         obscurement = self._obscurement_layers.pop(condition_uuid, None)
         self._obscurement_active.pop(condition_uuid, None)
         if obscurement is not None:
-            self._derive_obscurement(obscurement.box)
+            for z, layer in obscurement.items():
+                self._derive_obscurement(z, layer.box)
         self._condition_footprints.pop(condition_uuid, None)
         self._condition_footprint_cells.pop(condition_uuid, None)
         self._refresh_optical_candidate_cells(positions)
@@ -2137,7 +2216,7 @@ class GridMap:
     def get_spatial_condition_positions(
         self,
         condition_uuid: UUID,
-    ) -> Set[Tuple[int, int]]:
+    ) -> Set[WorldPosition]:
         """Return the authoritative footprint for one condition."""
         return set(self._spatial_condition_positions.get(condition_uuid, set()))
 
@@ -2154,7 +2233,7 @@ class GridMap:
 
     def get_spatial_condition_uuids_at(
         self,
-        position: Tuple[int, int],
+        position: WorldPosition,
         *,
         layer: Optional[SpatialEffectLayer] = None,
     ) -> Set[UUID]:
@@ -2170,7 +2249,7 @@ class GridMap:
 
     def get_spatial_conditions_at(
         self,
-        position: Tuple[int, int],
+        position: WorldPosition,
         *,
         layer: Optional[SpatialEffectLayer] = None,
     ) -> List[SpatialConditionOwner]:
@@ -2196,22 +2275,22 @@ class GridMap:
             for condition_uuid in sorted(self._spatial_conditions, key=str)
         ]
 
-    def is_position_hazardous_for(self, x: int, y: int,
+    def is_position_hazardous_for(self, x: int, y: int, z: int,
                                   entity_uuid: Optional[UUID] = None, *,
                                   occupancy_layer: OccupancyLayer = OccupancyLayer.GROUND) -> bool:
         """Return whether tile or placed-object hazards affect an entity."""
-        tile = self.get_tile(x, y)
+        tile = self.get_tile(x, y, z)
         if tile is not None and tile.is_hazardous_for(entity_uuid, occupancy_layer=occupancy_layer):
             return True
 
-        for obj_uuid in self.get_objects_at((x, y)):
+        for obj_uuid in self.get_objects_at((x, y, z)):
             obj = BaseBlock.get(obj_uuid)
             if obj is not None and obj.is_hazardous_for(entity_uuid, occupancy_layer=occupancy_layer):
                 return True
 
         # A spatial condition's hazard rule is objective; a hidden one threatens only those who know it.
         requester = BaseBlock.get(entity_uuid) if entity_uuid is not None else None
-        for condition in self.get_spatial_conditions_at((x, y)):
+        for condition in self.get_spatial_conditions_at((x, y, z)):
             if condition.is_hazardous_for(entity_uuid, occupancy_layer=occupancy_layer) and (
                     requester is None or knows(condition.concealment, requester.faction, requester.uuid)):
                 return True
@@ -2234,7 +2313,7 @@ class GridMap:
         # A hazardous material's field carries its one entry handler.
         return any(field.entry_handler_uuid is not None for field in self._residue_fields.values())
 
-    def is_walkable_for(self, x: int, y: int, requesting_entity_uuid: Optional[UUID] = None,
+    def is_walkable_for(self, x: int, y: int, z: int, requesting_entity_uuid: Optional[UUID] = None,
                         mode: MovementMode = MovementMode.WALKING,
                         walk_in_danger: bool = True,
                         subjective: bool = False,
@@ -2249,10 +2328,10 @@ class GridMap:
         Uses polymorphic dispatch: BaseBlock.get(uuid).blocks_walking() routes
         to Entity, Tile, or future item overrides. GridMap stays type-unaware.
         """
-        if not self.is_walkable(x, y, mode):
+        if not self.is_walkable(x, y, z, mode):
             return False
 
-        for entity_uuid in self.get_entities_at((x, y)):
+        for entity_uuid in self.get_entities_at((x, y, z)):
             block = BaseBlock.get(entity_uuid)
             if block is not None and block.blocks_walking(requesting_entity_uuid, mode):
                 if subjective and requesting_entity_uuid is not None:
@@ -2262,7 +2341,7 @@ class GridMap:
                         continue
                 return False
 
-        for obj_uuid in self.get_center_objects_at((x, y)):
+        for obj_uuid in self.get_center_objects_at((x, y, z)):
             block = BaseBlock.get(obj_uuid)
             if block is not None and block.blocks_walking(requesting_entity_uuid, mode):
                 if subjective and requesting_entity_uuid is not None:
@@ -2272,52 +2351,54 @@ class GridMap:
                         continue
                 return False
 
-        for condition in self.get_spatial_conditions_at((x, y)):
+        for condition in self.get_spatial_conditions_at((x, y, z)):
             if condition.blocks_walking_at(
-                (x, y),
+                (x, y, z),
                 requesting_entity_uuid,
                 mode,
             ):
                 return False
 
         if not walk_in_danger:
-            if self.is_position_hazardous_for(x, y, requesting_entity_uuid):
+            if self.is_position_hazardous_for(x, y, z, requesting_entity_uuid):
                 return False
 
-        if layer_value(collision_blocked, (x, y)):
+        if layer_value(collision_blocked, (x, y, z)):
             return False
 
         return True
 
-    def is_blocking_optics(self, x: int, y: int) -> bool:
+    def is_blocking_optics(self, x: int, y: int, z: int) -> bool:
         """Return whether a Tile center blocks ordinary light and sight.
 
         Every input (tile, center objects, conditions at this cell) changes only
         with an optical bump over this cell, which rewrites the kept answer.
         """
-        return self._center_blocks_at(WorldEdgeChannel.OPTICAL, (x, y))
+        return self._center_blocks_at(WorldEdgeChannel.OPTICAL, (x, y, z))
 
-    def _center_blocks_at(self, channel: WorldEdgeChannel, position: Tuple[int, int]) -> bool:
+    def _center_blocks_at(self, channel: WorldEdgeChannel, position: WorldPosition) -> bool:
         """The channel's written center bit; a cell without a Tile blocks (the transit grids
         share the cell box of `_cell_exists`)."""
-        exists, layer = self._cell_exists, self._transit[channel]
+        exists, layer = self._cell_exists.get(position[2]), self._transit[channel].get(position[2])
+        if exists is None or layer is None:
+            return True
         i, j = position[0] - layer.x0, position[1] - layer.y0
         width, height = layer.values.shape
         if not (0 <= i < width and 0 <= j < height) or not exists.values[i, j]:
             return True
         return bool(layer.values[i, j] & CENTER_BLOCKS)
 
-    def _center_predicate(self, channel: WorldEdgeChannel, position: Tuple[int, int]) -> bool:
+    def _center_predicate(self, channel: WorldEdgeChannel, position: WorldPosition) -> bool:
         if channel is WorldEdgeChannel.OPTICAL:
             return self._center_blocks_optics(*position)
         return self.is_blocking_propagation(*position)
 
-    def _settled_edge(self, channel: WorldEdgeChannel, start: Tuple[int, int], direction: int) -> bool:
+    def _settled_edge(self, channel: WorldEdgeChannel, start: WorldPosition, direction: int) -> bool:
         """Whether the channel's transition from ``start`` across its edge CARDINAL_STEPS[direction]
         blocks: the settled answer, else its predicate's, settled in the transit grid."""
         step = CARDINAL_STEPS[direction]
-        end = (start[0] + step[0], start[1] + step[1])
-        layer = self._transit[channel]
+        end = (start[0] + step[0], start[1] + step[1], start[2])
+        layer = self._transit[channel][start[2]]
         i, j = start[0] - layer.x0, start[1] - layer.y0
         width, height = layer.values.shape
         if not (0 <= i < width and 0 <= j < height):
@@ -2330,27 +2411,27 @@ class GridMap:
         layer.values[i, j] = (bits & ~blocked_bit) | (1 << direction) | (blocked_bit if blocked else 0)
         return blocked
 
-    def _transition_allows(self, channel: WorldEdgeChannel, start: Tuple[int, int], end: Tuple[int, int]) -> bool:
+    def _transition_allows(self, channel: WorldEdgeChannel, start: WorldPosition, end: WorldPosition) -> bool:
         if channel is WorldEdgeChannel.OPTICAL:
             return self.can_optical_transition(start, end)
         return self.can_propagate_transition(start, end)
 
-    def _center_blocks_optics(self, x: int, y: int) -> bool:
-        tile = self._tiles.get((x, y))
+    def _center_blocks_optics(self, x: int, y: int, z: int) -> bool:
+        tile = self._tiles.get((x, y, z))
         if tile is None or tile.blocks_optics_at_center():
             return True
-        for obj_uuid in self.get_center_objects_at((x, y)):
+        for obj_uuid in self.get_center_objects_at((x, y, z)):
             block = BaseBlock.get(obj_uuid)
             if block is not None and block.blocks_optics_at_center():
                 return True
         if any(
-            condition.blocks_physical_optics_at((x, y))
-            for condition in self.get_spatial_conditions_at((x, y))
+            condition.blocks_physical_optics_at((x, y, z))
+            for condition in self.get_spatial_conditions_at((x, y, z))
         ):
             return True
         return False
 
-    def get_directional_block_map(self, position: Tuple[int, int]) -> Dict[WorldEdgeChannel, Dict[str, bool]]:
+    def get_directional_block_map(self, position: WorldPosition) -> Dict[WorldEdgeChannel, Dict[str, bool]]:
         """Derive canonical side blockers from live ordered world edges."""
         result: Dict[WorldEdgeChannel, Dict[str, bool]] = {
             channel: {direction: False for direction in DIRECTIONS}
@@ -2365,7 +2446,7 @@ class GridMap:
             "west": (-1, 0),
         }
         for direction, delta in deltas.items():
-            neighbor = (position[0] + delta[0], position[1] + delta[1])
+            neighbor = (position[0] + delta[0], position[1] + delta[1], position[2])
             if neighbor not in self._tiles:
                 for channel in WorldEdgeChannel:
                     result[channel][direction] = True
@@ -2379,7 +2460,7 @@ class GridMap:
 
     def get_subjective_directional_block_map(
         self,
-        position: Tuple[int, int],
+        position: WorldPosition,
         requesting_entity_uuid: UUID,
         movement_mode: MovementMode = MovementMode.WALKING,
     ) -> Dict[WorldEdgeChannel, Dict[str, bool]]:
@@ -2394,7 +2475,7 @@ class GridMap:
             "west": (-1, 0),
         }
         for direction, delta in deltas.items():
-            neighbor = (position[0] + delta[0], position[1] + delta[1])
+            neighbor = (position[0] + delta[0], position[1] + delta[1], position[2])
             if neighbor not in self._tiles:
                 continue
             result[WorldEdgeChannel.MOVEMENT][direction] = not self._world_edge_channel_allows(
@@ -2406,7 +2487,7 @@ class GridMap:
             )
         return result
 
-    def _remembered_transition_allows(self, from_pos: Tuple[int, int], to_pos: Tuple[int, int],
+    def _remembered_transition_allows(self, from_pos: WorldPosition, to_pos: WorldPosition,
                                       blocked: CellLayer) -> bool:
         """Whether no directional collision is remembered on the sides of `from_pos` this step crosses
         (`side_bit` of each side in the layer)."""
@@ -2421,41 +2502,41 @@ class GridMap:
         sides = layer_value(blocked, from_pos)
         return all(not sides & side_bit(CardinalDirection(direction)) for direction in directions)
 
-    def _transition_cell_allows(self, position: Tuple[int, int], channel: WorldEdgeChannel,
+    def _transition_cell_allows(self, position: WorldPosition, channel: WorldEdgeChannel,
                                 requester_uuid: Optional[UUID] = None,
                                 movement_mode: MovementMode = MovementMode.WALKING,
                                 walk_in_danger: bool = True,
                                 subjective: bool = False,
                                 collision_blocked: CellLayer = NO_CELLS_LAYER,
-                                movement_cell_cache: Optional[Dict[Tuple[int, int], bool]] = None) -> bool:
+                                movement_cell_cache: Optional[Dict[WorldPosition, bool]] = None) -> bool:
         if channel is WorldEdgeChannel.MOVEMENT:
             if movement_cell_cache is not None:
                 cached = movement_cell_cache.get(position)
                 if cached is not None:
                     return cached
             if requester_uuid is None:
-                result = self.is_walkable(position[0], position[1], movement_mode)
+                result = self.is_walkable(*position, movement_mode)
             else:
                 result = self.is_walkable_for(
-                    position[0], position[1], requester_uuid, movement_mode,
+                    *position, requester_uuid, movement_mode,
                     walk_in_danger, subjective, collision_blocked,
                 )
             if movement_cell_cache is not None:
                 movement_cell_cache[position] = result
             return result
         if channel is WorldEdgeChannel.PROPAGATION:
-            return not self.is_blocking_propagation(position[0], position[1])
+            return not self.is_blocking_propagation(*position)
         if channel is WorldEdgeChannel.OPTICAL:
-            return not self.is_blocking_optics(position[0], position[1])
+            return not self.is_blocking_optics(*position)
         raise ValueError(f"Unsupported transition channel: {channel}")
 
-    def _cardinal_transition_sides_allow(self, from_pos: Tuple[int, int], to_pos: Tuple[int, int],
+    def _cardinal_transition_sides_allow(self, from_pos: WorldPosition, to_pos: WorldPosition,
                                          channel: WorldEdgeChannel,
                                          requester_uuid: Optional[UUID] = None,
                                          movement_mode: MovementMode = MovementMode.WALKING,
                                          subjective: bool = False,
                                          directional_collision_blocked: CellLayer = NO_SIDES_LAYER,
-                                         side_cache: Optional[Dict[Tuple[Tuple[int, int], Tuple[int, int]], bool]] = None) -> bool:
+                                         side_cache: Optional[Dict[Tuple[WorldPosition, WorldPosition], bool]] = None) -> bool:
         dx = abs(to_pos[0] - from_pos[0])
         dy = abs(to_pos[1] - from_pos[1])
         if dx + dy != 1:
@@ -2525,8 +2606,8 @@ class GridMap:
 
     def _elevation_transition_allows(
         self,
-        from_pos: Tuple[int, int],
-        to_pos: Tuple[int, int],
+        from_pos: WorldPosition,
+        to_pos: WorldPosition,
         movement_mode: MovementMode,
     ) -> bool:
         """Apply the 2D support-height rule to one cardinal movement leg."""
@@ -2550,7 +2631,7 @@ class GridMap:
             transition_axis(from_pos, to_pos),
         )
 
-    def spatial_crossing_allows(self, start: Tuple[int, int], end: Tuple[int, int],
+    def spatial_crossing_allows(self, start: WorldPosition, end: WorldPosition,
                                 channel: CrossingChannel, requester_uuid: Optional[UUID] = None,
                                 mode: MovementMode = MovementMode.WALKING, *,
                                 subjective: bool = False, terminal_provider_uuid: Optional[UUID] = None) -> bool:
@@ -2561,8 +2642,9 @@ class GridMap:
         if local_owners:
             # Include corner-touching cells as well as the native ray cells.
             # Crossing predicates remain authoritative for admitted owners.
-            cells = {nearby for x, y in supercover_line(start, end)
-                for nearby in ((x, y), (x-1, y), (x+1, y), (x, y-1), (x, y+1))}
+            cells = {(nx, ny, z) for x, y in supercover_line(start[:2], end[:2])
+                for nx, ny in ((x, y), (x-1, y), (x+1, y), (x, y-1), (x, y+1))
+                for z in (range(min(start[2], end[2]), max(start[2], end[2]) + 1))}
             for position in cells:
                 tile = self._tiles.get(position)
                 if tile is not None:
@@ -2575,7 +2657,7 @@ class GridMap:
                 return False
         return True
 
-    def missile_interceptor(self, start: Tuple[int, int], end: Tuple[int, int], missile_size: str) -> Optional[Tuple[UUID, Tuple[float, float]]]:
+    def missile_interceptor(self, start: WorldPosition, end: WorldPosition, missile_size: str) -> Optional[Tuple[UUID, Tuple[float, float]]]:
         contacts = [(owner.uuid, contact) for owner in self.get_spatial_conditions()
                     if (contact := owner.missile_deflection_contact(start, end, missile_size)) is not None]
         return min(contacts, key=lambda row: ((row[1][0] - start[0]) ** 2 + (row[1][1] - start[1]) ** 2,
@@ -2589,7 +2671,7 @@ class GridMap:
             return min(terrain, 1)
         return terrain
 
-    def movement_cell_cost_units(self, position: Tuple[int, int], movement_mode: MovementMode,
+    def movement_cell_cost_units(self, position: WorldPosition, movement_mode: MovementMode,
                                  *, ignore_difficult_terrain: bool = False) -> float:
         """Terrain plus independent expenditure; identical effects do not compound (the search reads the same
         rule as arrays, `_search_paths`)."""
@@ -2605,8 +2687,8 @@ class GridMap:
 
     def movement_edge_cost_units(
         self,
-        from_pos: Tuple[int, int],
-        to_pos: Tuple[int, int],
+        from_pos: WorldPosition,
+        to_pos: WorldPosition,
         movement_mode: MovementMode,
         *,
         ignore_difficult_terrain: bool = False,
@@ -2616,19 +2698,12 @@ class GridMap:
         to_tile = self._tiles.get(to_pos)
         if from_tile is None or to_tile is None:
             raise ValueError("movement edge cost requires both support Tiles")
-        terrain_multiplier = self.movement_cell_cost_units(to_pos, movement_mode,
+        if movement_mode is MovementMode.FLYING:
+            return support_distance_feet(from_pos, to_pos) / 5
+        return self.movement_cell_cost_units(to_pos, movement_mode,
             ignore_difficult_terrain=ignore_difficult_terrain)
-        if movement_mode is not MovementMode.FLYING:
-            return terrain_multiplier
-        base_leg_feet = support_distance_feet(
-            from_pos,
-            from_tile.height * 5,
-            to_pos,
-            to_tile.height * 5,
-        )
-        return (base_leg_feet / 5) * terrain_multiplier
 
-    def _diagonal_transition_allows(self, from_pos: Tuple[int, int], to_pos: Tuple[int, int],
+    def _diagonal_transition_allows(self, from_pos: WorldPosition, to_pos: WorldPosition,
                                     channel: WorldEdgeChannel,
                                     requester_uuid: Optional[UUID] = None,
                                     movement_mode: MovementMode = MovementMode.WALKING,
@@ -2636,8 +2711,8 @@ class GridMap:
                                     subjective: bool = False,
                                     collision_blocked: CellLayer = NO_CELLS_LAYER,
                                     directional_collision_blocked: CellLayer = NO_SIDES_LAYER,
-                                    side_cache: Optional[Dict[Tuple[Tuple[int, int], Tuple[int, int]], bool]] = None,
-                                    movement_cell_cache: Optional[Dict[Tuple[int, int], bool]] = None) -> bool:
+                                    side_cache: Optional[Dict[Tuple[WorldPosition, WorldPosition], bool]] = None,
+                                    movement_cell_cache: Optional[Dict[WorldPosition, bool]] = None) -> bool:
         dx = to_pos[0] - from_pos[0]
         dy = to_pos[1] - from_pos[1]
         if abs(dx) != 1 or abs(dy) != 1:
@@ -2652,7 +2727,7 @@ class GridMap:
             ):
                 return False
 
-        bridges = ((from_pos[0] + dx, from_pos[1]), (from_pos[0], from_pos[1] + dy))
+        bridges = ((from_pos[0] + dx, from_pos[1], from_pos[2]), (from_pos[0], from_pos[1] + dy, from_pos[2]))
         for bridge in bridges:
             if bridge not in self._tiles:
                 continue
@@ -2690,15 +2765,15 @@ class GridMap:
                 return True
         return False
 
-    def can_transition(self, from_pos: Tuple[int, int], to_pos: Tuple[int, int],
+    def can_transition(self, from_pos: WorldPosition, to_pos: WorldPosition,
                        requesting_entity_uuid: Optional[UUID] = None,
                        movement_mode: MovementMode = MovementMode.WALKING,
                        walk_in_danger: bool = True,
                        subjective: bool = False,
                        collision_blocked: CellLayer = NO_CELLS_LAYER,
                        directional_collision_blocked: CellLayer = NO_SIDES_LAYER,
-                       side_cache: Optional[Dict[Tuple[Tuple[int, int], Tuple[int, int]], bool]] = None,
-                       movement_cell_cache: Optional[Dict[Tuple[int, int], bool]] = None) -> bool:
+                       side_cache: Optional[Dict[Tuple[WorldPosition, WorldPosition], bool]] = None,
+                       movement_cell_cache: Optional[Dict[WorldPosition, bool]] = None) -> bool:
         """Return whether movement can cross from one adjacent tile to another."""
         if not self.spatial_crossing_allows(from_pos, to_pos, WorldEdgeChannel.MOVEMENT,
             requesting_entity_uuid, movement_mode, subjective=subjective):
@@ -2709,6 +2784,14 @@ class GridMap:
             return False
         if from_pos not in self._tiles or to_pos not in self._tiles:
             return False
+        if (movement_mode is MovementMode.WALKING and to_pos[2] < from_pos[2]
+                and not self._elevation_transition_allows(from_pos, to_pos, movement_mode)):
+            return (self.is_drop_step(from_pos, to_pos)
+                and self._remembered_transition_allows(from_pos, to_pos, directional_collision_blocked)
+                and self._transition_cell_allows(to_pos, WorldEdgeChannel.MOVEMENT, requesting_entity_uuid,
+                    movement_mode, walk_in_danger, subjective, collision_blocked, movement_cell_cache)
+                and self.admit_airborne_transfer(from_pos, to_pos, requesting_entity_uuid,
+                                                subjective=subjective) is not None)
         if abs(to_pos[0] - from_pos[0]) == 1 and abs(to_pos[1] - from_pos[1]) == 1:
             if not self._diagonal_transition_allows(
                 from_pos, to_pos, WorldEdgeChannel.MOVEMENT, requesting_entity_uuid, movement_mode,
@@ -2755,7 +2838,26 @@ class GridMap:
             movement_mode,
         )
 
-    def admit_forced_step(self, start: Tuple[int, int], end: Tuple[int, int],
+    def forced_step_destination(self, start: WorldPosition, direction: PlanarPosition) -> WorldPosition | None:
+        """First support at or below the displaced column; never skip a blocked landing."""
+        x, y = start[0] + direction[0], start[1] + direction[1]
+        same = self._tiles.get((x, y, start[2]))
+        if same is not None:
+            return same.position
+        # Preserve an ordinary authored progressive step before looking for a drop.
+        above = self._tiles.get((x, y, start[2] + 1))
+        if above is not None and self._elevation_transition_allows(start, above.position, MovementMode.WALKING):
+            return above.position
+        return next((tile.position for tile in reversed(self.supports_at(x, y)) if tile.position[2] < start[2]), None)
+
+    def is_drop_step(self, start: WorldPosition, end: WorldPosition) -> bool:
+        """A cardinal step off a ledge reaches its first lower support."""
+        dx, dy = end[0] - start[0], end[1] - start[1]
+        return (end[2] < start[2] and abs(dx) + abs(dy) == 1
+            and not self._elevation_transition_allows(start, end, MovementMode.WALKING)
+            and self.forced_step_destination(start, (dx, dy)) == end)
+
+    def admit_forced_step(self, start: WorldPosition, end: WorldPosition,
                           requester_uuid: UUID) -> LandingKind | None:
         """Admit a normal push step or a supported downward ledge contact.
 
@@ -2763,39 +2865,150 @@ class GridMap:
         structural edges and land on an existing, unoccupied ground support.
         """
         if self.can_transition(start, end, requester_uuid):
-            return LandingKind.GROUND
+            return LandingKind.FALL if self.is_drop_step(start, end) else LandingKind.GROUND
         if start not in self._tiles or end not in self._tiles:
             return None
         if self.get_support_elevation_feet(end) >= self.get_support_elevation_feet(start):
             return None
-        if (self.can_transition(start, end, requester_uuid, MovementMode.FLYING)
-                and self.is_walkable_for(*end, requester_uuid)):
+        if self.admit_airborne_transfer(start, end, requester_uuid) is not None:
             return LandingKind.FALL
         return None
 
-    def admit_airborne_transfer(self, start: Tuple[int, int], end: Tuple[int, int],
-                                requester_uuid: UUID) -> Tuple[Tuple[int, int], ...] | None:
-        """Admit a finite transfer with one supported ground destination.
+    def admit_airborne_transfer(self, start: WorldPosition, end: WorldPosition,
+                                requester_uuid: UUID | None, *, subjective: bool = False,
+                                ) -> Tuple[WorldPosition, ...] | None:
+        """One supported transfer through the native one-step BODY contact band.
 
-        Existing flying edge checks reject walls and rails; this does not infer
-        vertical clearance over obstacles or search for a different landing.
+        Project XY once and read the existing owner bands along that corridor.
+        A selected endpoint slab is ground contact when approached from another
+        column; it is never a hole for a same-XY vertical transfer. This is a
+        conservative transfer approximation, not a ballistic trajectory or a
+        six-foot sight test. No intermediate cell becomes an actor location.
         """
-        if start not in self._tiles or not self.is_walkable_for(*end, requester_uuid):
+        if start not in self._tiles or not self.is_walkable_for(*end, requester_uuid, subjective=subjective):
             return None
-        path = tuple(supercover_line(start, end))
-        highest_support = max(self.get_support_elevation_feet(start), self.get_support_elevation_feet(end))
-        if any(position not in self._tiles or self.get_support_elevation_feet(position) > highest_support
-               for position in path):
+        requester = BaseBlock.get(requester_uuid) if requester_uuid is not None else None
+        senses = requester.get_senses() if subjective and requester is not None else None
+        if any(identity != requester_uuid and (senses is None or identity in senses.entities)
+               and (occupant := BaseBlock.get(identity)) is not None and occupant.blocks_walking()
+               for identity in self.get_entities_at(end)):
             return None
-        if not all(self.can_transition(first, second, requester_uuid, MovementMode.FLYING)
-                   for first, second in zip(path, path[1:])):
+        if not self.spatial_crossing_allows(start, end, WorldEdgeChannel.MOVEMENT,
+                requester_uuid, MovementMode.FLYING, subjective=subjective):
             return None
-        return path
+        if not self.spatial_crossing_allows(start, end, PhysicalAccess.BODY,
+                requester_uuid, MovementMode.FLYING, subjective=subjective):
+            return None
+        return ((start, end) if self._support_contact_clear(start, end, PhysicalAccess.BODY,
+            requester_uuid, senses.objects.keys() if senses is not None else None) else None)
+
+    def _support_contact_clear(self, start: WorldPosition, end: WorldPosition,
+                               access: PhysicalAccess, requester_uuid: UUID | None,
+                               known_objects: AbstractSet[UUID] | None,
+                               terminal_provider_uuid: UUID | None = None) -> bool:
+        """Contact through existing owner bands; endpoints and conditions are admitted by the caller."""
+        ray = supercover_line(start[:2], end[:2])
+        dx, dy, dz = end[0] - start[0], end[1] - start[1], end[2] - start[2]
+        squared = dx * dx + dy * dy
+        flat = not dz and len(self._cell_exists) == 1 and access is PhysicalAccess.BODY
+        mode = MovementMode.FLYING if access is PhysicalAccess.BODY else MovementMode.WALKING
+        columns: Dict[PlanarPosition, Tuple[Tile, ...]] = {}
+        bands: Dict[PlanarPosition, Tuple[float, float]] = {}
+
+        def body_band(cell: PlanarPosition) -> Tuple[float, float]:
+            if cell not in bands:
+                if not dz:
+                    bands[cell] = start[2], start[2] + 1
+                elif squared:
+                    progress = ((cell[0] - start[0]) * dx + (cell[1] - start[1]) * dy) / squared
+                    half_cell = (abs(dx) + abs(dy)) / (2 * squared)
+                    first = start[2] + dz * max(0., progress - half_cell)
+                    last = start[2] + dz * min(1., progress + half_cell)
+                    bands[cell] = min(first, last), max(first, last) + 1
+                else:
+                    bands[cell] = min(start[2], end[2]), max(start[2], end[2]) + 1
+                columns[cell] = self.supports_at(*cell)
+            return bands[cell]
+
+        def providers_allow(identities: Set[UUID], *, boundary: bool) -> bool:
+            for identity in identities:
+                if identity == terminal_provider_uuid or (known_objects is not None and identity not in known_objects):
+                    continue
+                provider = BaseBlock.get(identity)
+                if provider is None:
+                    continue
+                structure = provider.get_boundary_structure() if boundary else None
+                if access is PhysicalAccess.PROJECTILE:
+                    if (WorldEdgeChannel.PROPAGATION in structure.blocked_channels if structure is not None
+                            else provider.blocks_propagation()):
+                        return False
+                    continue
+                policy = structure.contact_passage if structure is not None else provider.get_contact_passage()
+                blocked = (WorldEdgeChannel.MOVEMENT in structure.blocked_channels if structure is not None
+                           else provider.blocks_walking(requester_uuid, mode))
+                if not contact_passage_allows(policy, access, blocks_movement=blocked):
+                    return False
+            return True
+
+        def cell_allows(cell: PlanarPosition) -> bool:
+            if flat:
+                position = (cell[0], cell[1], start[2])
+                tile = self._tiles.get(position)
+                if tile is None:
+                    return True
+                if tile.blocks_walking(mode=mode):
+                    return False
+                if any(self._spatial_conditions[identity].blocks_walking_at(position, requester_uuid, mode)
+                       for identity in tile.get_spatial_condition_uuids()):
+                    return False
+                return providers_allow(tile.get_center_object_uuids(start[2]), boundary=False)
+            low, high = body_band(cell)
+            identities: Set[UUID] = set()
+            for tile in columns[cell]:
+                if low < tile.position[2] < high and not (squared and tile.position in (start, end)):
+                    return False
+                for height in range(math.floor(low), math.ceil(high)):
+                    identities.update(tile.get_center_object_uuids(height))
+                if low < tile.position[2] + 1 and high > tile.position[2]:
+                    if (tile.blocks_walking(mode=mode) if access is PhysicalAccess.BODY else tile.blocks_propagation()):
+                        return False
+                    if access is not PhysicalAccess.PROJECTILE and any(condition.blocks_walking_at(tile.position, requester_uuid, mode)
+                           for condition in self.get_spatial_conditions_at(tile.position)):
+                        return False
+            return providers_allow(identities, boundary=False)
+
+        def side_allows(first: PlanarPosition, second: PlanarPosition) -> bool:
+            direction = self._transition_direction(first, second)
+            identities: Set[UUID] = set()
+            for cell, side in ((first, direction), (second, self._opposite_direction(direction))):
+                if flat:
+                    tile = self._tiles.get((cell[0], cell[1], start[2]))
+                    if tile is not None:
+                        identities.update(tile.get_boundary_object_uuids(side, start[2]))
+                    continue
+                low, high = body_band(cell)
+                for tile in columns[cell]:
+                    for height in range(math.floor(low), math.ceil(high)):
+                        identities.update(tile.get_boundary_object_uuids(side, height))
+            return providers_allow(identities, boundary=True)
+
+        if not cell_allows(ray[0]):
+            return False
+        for first, second in zip(ray, ray[1:]):
+            if not cell_allows(second):
+                return False
+            if first[0] != second[0] and first[1] != second[1]:
+                for corner in ((first[0], second[1]), (second[0], first[1])):
+                    if not (cell_allows(corner) and side_allows(first, corner) and side_allows(corner, second)):
+                        return False
+            elif not side_allows(first, second):
+                return False
+        return True
 
     def can_optical_transition(
         self,
-        from_pos: Tuple[int, int],
-        to_pos: Tuple[int, int],
+        from_pos: WorldPosition,
+        to_pos: WorldPosition,
     ) -> bool:
         """Return whether ordinary light and sight cross one adjacent edge."""
         if abs(to_pos[0] - from_pos[0]) == 1 and abs(to_pos[1] - from_pos[1]) == 1:
@@ -2810,7 +3023,7 @@ class GridMap:
             WorldEdgeChannel.OPTICAL,
         )
 
-    def can_propagate_transition(self, from_pos: Tuple[int, int], to_pos: Tuple[int, int],
+    def can_propagate_transition(self, from_pos: WorldPosition, to_pos: WorldPosition,
                                  requester_uuid: Optional[UUID] = None,
                                  subjective: bool = False) -> bool:
         if abs(to_pos[0] - from_pos[0]) == 1 and abs(to_pos[1] - from_pos[1]) == 1:
@@ -2824,7 +3037,7 @@ class GridMap:
             subjective=subjective,
         )
 
-    def identify_blocker_at(self, position: Tuple[int, int],
+    def identify_blocker_at(self, position: WorldPosition,
                             requesting_entity_uuid: Optional[UUID] = None,
                             mode: MovementMode = MovementMode.WALKING) -> str:
         """Identify what's blocking movement at a position.
@@ -2897,7 +3110,7 @@ class GridMap:
         return (self._min_x, self._min_y, self._max_x, self._max_y)
 
     @property
-    def size(self) -> Tuple[int, int]:
+    def size(self) -> PlanarPosition:
         """Grid size as (width, height)."""
         return (self.width, self.height)
 
@@ -2908,6 +3121,7 @@ class GridMap:
         width: int,
         height: int,
         *,
+        z: int,
         blocks_optics: bool = False,
         blocks_propagation: bool = False,
         name: str = "Floor",
@@ -2920,7 +3134,7 @@ class GridMap:
     ) -> None:
         """Commit a rectangle, then publish Tile facts outside catalog aggregation."""
         positions = {
-            (tx, ty)
+            (tx, ty, z)
             for tx in range(x, x + width)
             for ty in range(y, y + height)
         }
@@ -2930,11 +3144,11 @@ class GridMap:
         events_were_enabled = self._events_enabled
         self.disable_events()
         if width > 0 and height > 0:
-            self._cover_cells((x, y, x + width - 1, y + height - 1))
+            self._cover_cells(z, (x, y, x + width - 1, y + height - 1))
         try:
             for tx in range(x, x + width):
                 for ty in range(y, y + height):
-                    old_tile = self._tiles.get((tx, ty))
+                    old_tile = self._tiles.get((tx, ty, z))
                     old_illuminations, old_caps = tile_light_contributions(old_tile) if old_tile is not None else ({}, {})
                     old_dimmers = tile_light_dimmers(old_tile) if old_tile is not None else frozenset()
                     if old_tile:
@@ -2942,7 +3156,7 @@ class GridMap:
                         BaseBlock.unregister(old_tile.uuid)
 
                     tile = Tile.create(
-                        position=(tx, ty),
+                        position=(tx, ty, z),
                         blocks_optics=blocks_optics,
                         blocks_propagation=blocks_propagation,
                         name=name,
@@ -2954,10 +3168,10 @@ class GridMap:
                         default_light=default_light,
                     )
                     self._seed_replacement_tile_light(tile, old_illuminations, old_caps, old_dimmers)
-                    self._tiles[(tx, ty)] = tile
-                    self._tiles_by_uuid[tile.uuid] = (tx, ty)
-                    self._write_cells(((tx, ty),))
-                    self._index_support_position((tx, ty))
+                    self._tiles[(tx, ty, z)] = tile
+                    self._tiles_by_uuid[tile.uuid] = (tx, ty, z)
+                    self._write_cells(((tx, ty, z),))
+                    self._index_support_position((tx, ty, z))
             self._bounds_dirty = True
         finally:
             self._bump_all_spatial_revisions(positions)
@@ -2981,7 +3195,7 @@ class GridMap:
 
     @staticmethod
     def validate_entity_position(
-        position: Optional[Tuple[int, int]],
+        position: Optional[WorldPosition],
         *,
         allow_none: bool = True,
     ) -> None:
@@ -2991,19 +3205,19 @@ class GridMap:
                 return
             raise ValueError("entity position cannot be None")
         if not GridMap.is_exact_position(position):
-            raise ValueError("entity position must be an exact tuple[int, int]")
+            raise ValueError("entity position must be an exact tuple[int, int, int]")
 
     @staticmethod
-    def is_exact_position(position: Optional[Tuple[int, int]]) -> bool:
-        """Whether a position is one exact objective coordinate: a tuple of two ints."""
-        return (type(position) is tuple and len(position) == 2
-                and type(position[0]) is int and type(position[1]) is int)
+    def is_exact_position(position: Optional[WorldPosition]) -> bool:
+        """Whether a position is one exact objective coordinate: a tuple of three ints."""
+        return (type(position) is tuple and len(position) == 3
+                and type(position[0]) is int and type(position[1]) is int and type(position[2]) is int)
 
     def commit_entity_membership(
         self,
         entity_uuid: UUID,
-        expected_old_position: Optional[Tuple[int, int]],
-        new_position: Optional[Tuple[int, int]],
+        expected_old_position: Optional[WorldPosition],
+        new_position: Optional[WorldPosition],
     ) -> None:
         """Atomically replace one Entity UUID across authoritative Tiles."""
         if not self._events_enabled:
@@ -3089,8 +3303,8 @@ class GridMap:
     def publish_entity_membership(
         self,
         entity_uuid: UUID,
-        old_position: Optional[Tuple[int, int]],
-        new_position: Optional[Tuple[int, int]],
+        old_position: Optional[WorldPosition],
+        new_position: Optional[WorldPosition],
         *,
         parent_event: Optional[UUID] = None,
         previous_occupancy_layer: Optional[OccupancyLayer] = None,
@@ -3141,7 +3355,7 @@ class GridMap:
                 )
             )
 
-    def get_entity_position(self, entity_uuid: UUID) -> Optional[Tuple[int, int]]:
+    def get_entity_position(self, entity_uuid: UUID) -> Optional[WorldPosition]:
         """Return a coordinate only for a present Tile member."""
         block = BaseBlock.get(entity_uuid)
         if block is None:
@@ -3154,7 +3368,7 @@ class GridMap:
             return None
         return position
 
-    def _refresh_contact_candidate_cell(self, position: Tuple[int, int]) -> None:
+    def _refresh_contact_candidate_cell(self, position: WorldPosition) -> None:
         """Replace ordered contact membership after the native cell commit."""
         tile = self._tiles.get(position)
         chunk = self._spatial_chunk(position)
@@ -3170,7 +3384,7 @@ class GridMap:
 
     def _entity_cells_in_bounds(
         self, bounds: Tuple[int, int, int, int],
-    ) -> List[Tuple[Tuple[int, int], Tuple[UUID, ...]]]:
+    ) -> List[Tuple[WorldPosition, Tuple[UUID, ...]]]:
         """Occupied cells in inclusive bounds with their str-ordered entities, by position; one chunk walk."""
         min_x, min_y, max_x, max_y = bounds
         return sorted(((position, row[0])
@@ -3185,14 +3399,14 @@ class GridMap:
         ordered by (position, str(uuid)); visits only overlapping chunks."""
         return tuple(identity for _, entities in self._entity_cells_in_bounds(bounds) for identity in entities)
 
-    def get_entities_within(self, center: Tuple[int, int], radius_feet: int) -> Tuple[UUID, ...]:
+    def get_entities_within(self, center: WorldPosition, radius_feet: int) -> Tuple[UUID, ...]:
         """Tile occupants whose cell is within `radius_feet` by range admission's metric, same order."""
         reach = radius_feet // 5
         cells = self._entity_cells_in_bounds((center[0] - reach, center[1] - reach, center[0] + reach, center[1] + reach))
         return tuple(identity for position, entities in cells
                      if grid_distance_feet(center, position) <= radius_feet for identity in entities)
 
-    def get_entities_at(self, position: Tuple[int, int]) -> Set[UUID]:
+    def get_entities_at(self, position: WorldPosition) -> Set[UUID]:
         """Return a defensive UUID snapshot from one authoritative Tile."""
         self.validate_entity_position(position, allow_none=False)
         tile = self._tiles.get(position)
@@ -3203,7 +3417,7 @@ class GridMap:
         return entity_uuids
 
     @staticmethod
-    def _validate_entity_membership(position: Tuple[int, int], entity_uuids: Collection[UUID]) -> None:
+    def _validate_entity_membership(position: WorldPosition, entity_uuids: Collection[UUID]) -> None:
         for entity_uuid in entity_uuids:
             block = BaseBlock.get(entity_uuid)
             if block is None or block.get_position() != position:
@@ -3237,7 +3451,7 @@ class GridMap:
         return tuple(sorted(self._objects_by_declared_source.get(observer_uuid, ()),
             key=lambda identity: self._declared_source_by_object[identity][1]))
 
-    def get_all_object_positions(self) -> Dict[UUID, Tuple[int, int]]:
+    def get_all_object_positions(self) -> Dict[UUID, WorldPosition]:
         """Return a derived UUID-to-position snapshot."""
         return {
             object_uuid: placement.position
@@ -3245,7 +3459,7 @@ class GridMap:
         }
 
     def can_reach_between(
-        self, start: Tuple[int, int], end: Tuple[int, int],
+        self, start: WorldPosition, end: WorldPosition,
         access: PhysicalAccess, requester_uuid: UUID, *, subjective: bool = False,
         knowledge_observer_uuid: Optional[UUID] = None,
         terminal_provider_uuid: Optional[UUID] = None,
@@ -3270,7 +3484,7 @@ class GridMap:
         def known(identity: UUID) -> bool:
             return not subjective or senses is None or identity in senses.objects
 
-        def cell_allows(position: Tuple[int, int]) -> bool:
+        def cell_allows(position: WorldPosition) -> bool:
             if position not in self._tiles:
                 return False
             if self._tiles[position].blocks_propagation():
@@ -3295,7 +3509,7 @@ class GridMap:
             return not any(condition.blocks_walking_at(position, requester_uuid)
                            for condition in self.get_spatial_conditions_at(position))
 
-        def side_allows(first: Tuple[int, int], second: Tuple[int, int]) -> bool:
+        def side_allows(first: WorldPosition, second: WorldPosition) -> bool:
             if first not in self._tiles or second not in self._tiles:
                 return False
             exit_direction = self._transition_direction(first, second)
@@ -3327,12 +3541,15 @@ class GridMap:
 
         if start == end:
             return True
-        ray = supercover_line(start, end)
+        if start[2] != end[2]:
+            return self._support_contact_clear(start, end, access, requester_uuid,
+                senses.objects.keys() if subjective and senses is not None else None, terminal_provider_uuid)
+        ray = [(x, y, start[2]) for x, y in supercover_line(start[:2], end[:2])]
         for first, second in zip(ray, ray[1:]):
             if not cell_allows(second):
                 return False
             if first[0] != second[0] and first[1] != second[1]:
-                for bridge in ((first[0], second[1]), (second[0], first[1])):
+                for bridge in ((first[0], second[1], first[2]), (second[0], first[1], first[2])):
                     if not (cell_allows(bridge) and side_allows(first, bridge)
                             and side_allows(bridge, second)):
                         return False
@@ -3344,8 +3561,8 @@ class GridMap:
         self, requester_uuid: UUID, object_uuid: UUID, *,
         access: PhysicalAccess = PhysicalAccess.HAND,
         subjective: bool = False,
-        origin: Optional[Tuple[int, int]] = None,
-    ) -> Optional[Tuple[int, int]]:
+        origin: Optional[WorldPosition] = None,
+    ) -> Optional[WorldPosition]:
         """Use the object's native contact range from its registered surface."""
         provider = BaseBlock.get(object_uuid)
         if provider is None:
@@ -3355,9 +3572,9 @@ class GridMap:
             range_feet=reach, access=access, subjective=subjective, origin=origin)
 
     def manual_object_contact_origins(
-        self, requester_uuid: UUID, object_uuid: UUID, origins: AbstractSet[Tuple[int, int]], *,
+        self, requester_uuid: UUID, object_uuid: UUID, origins: AbstractSet[WorldPosition], *,
         subjective: bool = False,
-    ) -> Tuple[Tuple[int, int], ...]:
+    ) -> Tuple[WorldPosition, ...]:
         """The origins, sorted, from which `manual_object_contact` finds a surface.
 
         Only origins within the object's reach, by grid distance, of a cell of
@@ -3372,11 +3589,11 @@ class GridMap:
         steps = reach // 5
         offsets = [(dx, dy) for dx in range(-steps, steps + 1) for dy in range(-steps, steps + 1)
                    if grid_distance_feet((0, 0), (dx, dy)) <= reach]
-        near = {(x + dx, y + dy) for x, y in placement_support_cells(placement) for dx, dy in offsets}
+        near = {(x + dx, y + dy, z) for x, y, z in placement_support_cells(placement) for dx, dy in offsets}
         return tuple(sorted(origin for origin in near.intersection(origins) if self.manual_object_contact(
             requester_uuid, object_uuid, subjective=subjective, origin=origin) is not None))
 
-    def object_contact_beyond(self, object_uuid: UUID, origin: Tuple[int, int], feet: int) -> bool:
+    def object_contact_beyond(self, object_uuid: UUID, origin: WorldPosition, feet: int) -> bool:
         """Whether every cell of the placed object's contact surface is farther than ``feet`` from ``origin``.
 
         `attack_object_contact` from ``origin`` then finds no contact within
@@ -3385,14 +3602,14 @@ class GridMap:
         """
         placement = self._object_placements.get(object_uuid)
         return placement is not None and all(
-            grid_distance_feet(origin, position) > feet for position in placement_support_cells(placement))
+            support_distance_feet(origin, position) > feet for position in placement_support_cells(placement))
 
     def attack_object_contact(
         self, requester_uuid: UUID, object_uuid: UUID, *,
         range_feet: int, access: PhysicalAccess,
         subjective: bool = False,
-        origin: Optional[Tuple[int, int]] = None,
-    ) -> Optional[Tuple[int, int]]:
+        origin: Optional[WorldPosition] = None,
+    ) -> Optional[WorldPosition]:
         """Find a reachable footprint surface without walking into the target.
 
         The result is geometry, not an observation grant. Discovery must still
@@ -3424,9 +3641,8 @@ class GridMap:
                              if position == contact.position or position == origin
                              or (senses is not None and cell_visible(senses.cells, position))}
 
-        def distance(position: Tuple[int, int]) -> int:
-            return support_distance_feet(origin, source_tile.height * 5,
-                                         position, target_height_feet)
+        def distance(position: WorldPosition) -> int:
+            return support_distance_feet(origin, position)
 
         for position in sorted(positions, key=lambda point: (distance(point), point)):
             if position not in self._tiles or distance(position) > range_feet:
@@ -3437,10 +3653,10 @@ class GridMap:
         return None
 
     def area_object_contacts(
-        self, reached_positions: AbstractSet[Tuple[int, int]], *,
-        geometric_positions: AbstractSet[Tuple[int, int]],
-        origin: Tuple[int, int],
-    ) -> Dict[UUID, Tuple[int, int]]:
+        self, reached_positions: AbstractSet[WorldPosition], *,
+        geometric_positions: AbstractSet[WorldPosition],
+        origin: WorldPosition,
+    ) -> Dict[UUID, WorldPosition]:
         """Return actual object surfaces contacted by a finite reached area.
 
         Boundary objects can belong to the unreached neighbor, so both native
@@ -3448,7 +3664,7 @@ class GridMap:
         does not expose boundaries beyond it. Eligibility and damage remain
         with the action; this query never changes the map or expands its area.
         """
-        contacts: Dict[UUID, Tuple[int, int]] = {}
+        contacts: Dict[UUID, WorldPosition] = {}
         for position in sorted(reached_positions & geometric_positions):
             if position not in self._tiles:
                 continue
@@ -3457,7 +3673,7 @@ class GridMap:
             if position != origin and self.is_blocking_propagation(*position):
                 continue
             for dx, dy in ((-1, 0), (0, -1), (0, 1), (1, 0)):
-                neighbor = (position[0] + dx, position[1] + dy)
+                neighbor = (position[0] + dx, position[1] + dy, position[2])
                 if neighbor not in geometric_positions or neighbor not in self._tiles:
                     continue
                 edge = self.get_world_edge(position, neighbor)
@@ -3468,7 +3684,7 @@ class GridMap:
     def _object_placement_candidate(
         self,
         object_uuid: UUID,
-        position: Tuple[int, int],
+        position: WorldPosition,
         *,
         boundary_direction: Optional[CardinalDirection] = None,
         base_height_steps: Optional[int] = None,
@@ -3478,10 +3694,10 @@ class GridMap:
         """Build and validate one complete placement candidate."""
         if (
             type(position) is not tuple
-            or len(position) != 2
+            or len(position) != 3
             or any(type(value) is not int for value in position)
         ):
-            raise TypeError("object position must be an exact two-integer tuple")
+            raise TypeError("object position must be an exact three-integer tuple")
         tile = self._tiles.get(position)
         if tile is None:
             raise ValueError(f"cannot place object on missing Tile {position}")
@@ -3545,7 +3761,7 @@ class GridMap:
                 dx, dy = -dx, -dy
             elif orientation is CardinalDirection.NORTH:
                 dx, dy = -dy, dx
-            covered_position = (position[0] + dx, position[1] + dy)
+            covered_position = (position[0] + dx, position[1] + dy, position[2])
             support = self._tiles.get(covered_position)
             if support is None:
                 raise ValueError(f"cannot place object on missing Tile {covered_position}")
@@ -3619,7 +3835,7 @@ class GridMap:
     def validate_object_placement(
         self,
         object_uuid: UUID,
-        position: Tuple[int, int],
+        position: WorldPosition,
         *,
         boundary_direction: Optional[CardinalDirection] = None,
         base_height_steps: Optional[int] = None,
@@ -3725,7 +3941,9 @@ class GridMap:
             return {"keyed_tile_changes": tuple(self._keyed_tile_change_after(change)
                 for change in event.keyed_tile_changes if change.position in self._tiles)}
         if event.change_type is SpatialChangeType.TILE_CHANGED:
-            tile = self._tiles.get(event.position)
+            position = ((event.position[0], event.position[1], event.new_height_steps)
+                        if isinstance(event, TileElevationChangeEvent) else event.position)
+            tile = self._tiles.get(position)
             if tile is None:
                 return {"tile_present": False, "tile_state": None}
             return {
@@ -3755,7 +3973,7 @@ class GridMap:
         )
 
     def _bump_object_revisions(self, object_uuid: UUID, channels: frozenset[SpatialChannel],
-                               positions: Collection[Tuple[int, int]]) -> None:
+                               positions: Collection[WorldPosition]) -> None:
         """Invalidate existing blocker caches."""
         self._bump_spatial_revisions(channels, positions)
         # A retained boundary can have no occupied bands. Its placement identity
@@ -3799,7 +4017,7 @@ class GridMap:
     def prepare_object_placement(
         self,
         object_uuid: UUID,
-        position: Tuple[int, int],
+        position: WorldPosition,
         parent_event: Optional[UUID] = None,
         *,
         boundary_direction: Optional[CardinalDirection] = None,
@@ -3938,7 +4156,7 @@ class GridMap:
         return candidate
 
     def place_object(
-        self, object_uuid: UUID, position: Tuple[int, int],
+        self, object_uuid: UUID, position: WorldPosition,
         parent_event: Optional[UUID] = None, *,
         boundary_direction: Optional[CardinalDirection] = None,
         base_height_steps: Optional[int] = None,
@@ -3962,7 +4180,7 @@ class GridMap:
         return self.commit_object_placement(prepared)
 
     def place_object_assembly(
-        self, object_uuids: Tuple[UUID, ...], position: Tuple[int, int],
+        self, object_uuids: Tuple[UUID, ...], position: WorldPosition,
         boundary_direction: CardinalDirection, *,
         connector_definition: Optional[TraversalConnectorDefinition] = None,
     ) -> Tuple[WorldObjectPlacement, ...]:
@@ -4035,7 +4253,7 @@ class GridMap:
             self._complete_event_effect(effect)
         return tuple(pending.values())
 
-    def prepare_object_sections(self, sections: Tuple[Tuple[UUID, Tuple[int, int]], ...],
+    def prepare_object_sections(self, sections: Tuple[Tuple[UUID, WorldPosition], ...],
                               *, parent_event: Optional[UUID] = None) -> tuple[PreparedObjectPlacement, ...]:
         """Admit a wall's independent roots before publishing any placed section."""
         if not sections or len({identity for identity, _ in sections}) != len(sections):
@@ -4090,9 +4308,9 @@ class GridMap:
                 connectors.append(connector)
                 if effect is not None:
                     effects.append(effect)
-            if any((tile := self.get_tile(x, y)) is None or tile.height != height
+            if any((tile := self.get_tile(x, y, height)) is None
                     or tile.get_movement_cost(MovementMode.WALKING) <= 0
-                    or self.get_entities_at((x, y)) or any(tile.get_center_object_bands())
+                    or self.get_entities_at((x, y, height)) or any(tile.get_center_object_bands())
                     for x, y, height in clear_receivers):
                 raise ValueError("Assembly receiving space changed during admission")
             if (not all(self.validate_prepared_object_placement(token) for token in prepared)
@@ -4140,14 +4358,14 @@ class GridMap:
                 except BaseException as error:errors.append(error)
         if errors:raise BaseExceptionGroup("Wall section publication failed",errors)
 
-    def place_object_sections(self, sections: Tuple[Tuple[UUID, Tuple[int, int]], ...],
+    def place_object_sections(self, sections: Tuple[Tuple[UUID, WorldPosition], ...],
                               *, parent_event: Optional[UUID] = None) -> Tuple[WorldObjectPlacement, ...]:
         return self.commit_object_sections(self.prepare_object_sections(sections,parent_event=parent_event))
 
     def move_object(
         self,
         object_uuid: UUID,
-        position: Tuple[int, int],
+        position: WorldPosition,
         parent_event: Optional[UUID] = None,
         *,
         boundary_direction: Optional[CardinalDirection] = None,
@@ -4499,8 +4717,8 @@ class GridMap:
         provider = BaseBlock.get(object_uuid)
         if previous is None or provider is None:
             return False
-        removed = tuple((x, y, height) for x, y in previous.positions
-            for height in previous.band_heights((x, y)) if volume.contains_band((x, y), height))
+        removed = tuple((x, y, height) for x, y, z in previous.positions
+            for height in previous.band_heights((x, y, z)) if volume.contains_band((x, y), height))
         if not removed:
             return False
         candidate = previous.model_copy(update={"removed_bands": (*previous.removed_bands, *removed)})
@@ -4581,7 +4799,7 @@ class GridMap:
         ).with_updates(object_state=current)
         self.publish_committed_spatial_event(event)
 
-    def get_objects_at(self, position: Tuple[int, int]) -> Set[UUID]:
+    def get_objects_at(self, position: WorldPosition) -> Set[UUID]:
         """Return objects from the exact Tile's local center and side bands."""
         tile = self._tiles.get(position)
         if tile is None:
@@ -4592,17 +4810,17 @@ class GridMap:
             object_uuids.update(identities)
         return object_uuids
 
-    def get_boundary_objects_facing(self, position: Tuple[int, int]) -> Set[UUID]:
+    def get_boundary_objects_facing(self, position: WorldPosition) -> Set[UUID]:
         """The boundary objects on neighbouring Tiles' sides toward this cell: the far side of a boundary, seen
         from here (`get_objects_at` holds this Tile's own sides). `placement_support_cells` decides the cells."""
-        x, y = position
+        x, y, z = position
         return {identity for owner, _, identities in self.boundary_sides_in_box((x - 1, y - 1, x + 1, y + 1))
                 if owner != position for identity in identities
                 if position in placement_support_cells(self._object_placements[identity])}
 
     def get_center_objects_at(
         self,
-        position: Tuple[int, int],
+        position: WorldPosition,
         height: Optional[int] = None,
     ) -> Set[UUID]:
         """Return exact center-band members on one Tile."""
@@ -4613,7 +4831,7 @@ class GridMap:
 
     def get_boundary_objects_at(
         self,
-        position: Tuple[int, int],
+        position: WorldPosition,
         direction: CardinalDirection,
         height: Optional[int] = None,
     ) -> Set[UUID]:
@@ -4624,7 +4842,7 @@ class GridMap:
         return tile.get_boundary_object_uuids(direction, height)
 
     def has_boundary_objects_at(
-        self, position: Tuple[int, int], direction: CardinalDirection,
+        self, position: WorldPosition, direction: CardinalDirection,
         height: Optional[int] = None,
     ) -> bool:
         """Read the current Tile side without copying its provider identities."""
@@ -4645,7 +4863,7 @@ class GridMap:
             for object_uuid in sorted(self._object_placements, key=str)
         )
 
-    def get_object_position(self, object_uuid: UUID) -> Optional[Tuple[int, int]]:
+    def get_object_position(self, object_uuid: UUID) -> Optional[WorldPosition]:
         """Get an object's grid position, or None if not placed."""
         placement = self._object_placements.get(object_uuid)
         return placement.position if placement is not None else None
@@ -4664,8 +4882,8 @@ class GridMap:
 
     @staticmethod
     def _transition_direction(
-        source: Tuple[int, int],
-        destination: Tuple[int, int],
+        source: WorldPosition,
+        destination: WorldPosition,
     ) -> CardinalDirection:
         """Return the source-owned side crossed by one cardinal transition."""
         delta = (
@@ -4686,7 +4904,7 @@ class GridMap:
 
     def _boundary_contributions(
         self,
-        position: Tuple[int, int],
+        position: WorldPosition,
         direction: CardinalDirection,
     ) -> Tuple[WorldEdgeStructuralContribution, ...]:
         """Derive one exact owner-Tile side layer from placed providers."""
@@ -4721,8 +4939,8 @@ class GridMap:
 
     def get_world_edge(
         self,
-        source: Tuple[int, int],
-        destination: Tuple[int, int],
+        source: WorldPosition,
+        destination: WorldPosition,
     ) -> WorldEdgeView:
         """Derive one ordered edge from the two incident Tile-side layers."""
         key = AdjacentEdgeKey.between(source, destination)
@@ -4761,7 +4979,7 @@ class GridMap:
             ),
         )
 
-    def _refresh_boundary_candidate_cell(self, position: Tuple[int, int]) -> None:
+    def _refresh_boundary_candidate_cell(self, position: WorldPosition) -> None:
         """Index native side membership after its owning Tile bands settle."""
         tile = self._tiles.get(position)
         chunk = self._spatial_chunk(position)
@@ -4779,7 +4997,7 @@ class GridMap:
 
     def get_boundary_route_layers(
         self,
-        source: Tuple[int, int],
+        source: WorldPosition,
         direction: CardinalDirection,
         channel: WorldEdgeChannel,
     ) -> Tuple[Tuple[UUID, ...], Tuple[UUID, ...]]:
@@ -4800,7 +5018,7 @@ class GridMap:
             CardinalDirection.EAST: (1, 0),
             CardinalDirection.WEST: (-1, 0),
         }[direction]
-        destination = (source[0] + delta[0], source[1] + delta[1])
+        destination = (source[0] + delta[0], source[1] + delta[1], source[2])
         if destination not in self._tiles:
             return exit_layer, ()
         entry_direction = self._opposite_direction(direction)
@@ -4847,11 +5065,13 @@ class GridMap:
 
     def _transition_clear(
         self,
-        start: Tuple[int, int],
-        end: Tuple[int, int],
+        start: WorldPosition,
+        end: WorldPosition,
         channel: WorldEdgeChannel,
     ) -> bool:
-        path = supercover_line(start, end)
+        if start[2] != end[2]:
+            return False
+        path = [(x, y, start[2]) for x, y in supercover_line(start[:2], end[:2])]
         if not path:
             return False
         for index in range(1, len(path)):
@@ -4860,11 +5080,11 @@ class GridMap:
             if channel is WorldEdgeChannel.OPTICAL:
                 if not self.can_optical_transition(prev, current):
                     return False
-                blocks_cell = self.is_blocking_optics(current[0], current[1])
+                blocks_cell = self.is_blocking_optics(*current)
             elif channel is WorldEdgeChannel.PROPAGATION:
                 if not self.can_propagate_transition(prev, current):
                     return False
-                blocks_cell = self.is_blocking_propagation(current[0], current[1])
+                blocks_cell = self.is_blocking_propagation(*current)
             else:
                 raise ValueError(f"Unsupported raycast channel: {channel}")
 
@@ -4874,8 +5094,8 @@ class GridMap:
 
     def raycast_clear(
         self,
-        start: Tuple[int, int],
-        end: Tuple[int, int],
+        start: WorldPosition,
+        end: WorldPosition,
         channel: WorldEdgeChannel = WorldEdgeChannel.OPTICAL,
     ) -> bool:
         """Public transition-aware line check for physical topology."""
@@ -4883,7 +5103,7 @@ class GridMap:
 
     def _compute_directional_fovs(
         self,
-        requests: Sequence[Tuple[Tuple[int, int], Optional[float]]],
+        requests: Sequence[Tuple[WorldPosition, Optional[float]]],
         channel: WorldEdgeChannel,
     ) -> List[np.ndarray]:
         """For each (origin, max_distance), the Tiles the channel's native ray reaches from the origin
@@ -4905,7 +5125,7 @@ class GridMap:
         total_started = time.perf_counter() if timing else 0.0
         if self._bounds_dirty:
             self._update_bounds()
-        answers: List[np.ndarray] = [NO_POSITIONS for _ in requests]
+        answers: List[np.ndarray] = [NO_WORLD_POSITIONS for _ in requests]
         asked: List[WallFovRequest] = []
         for index, (origin, max_distance) in enumerate(requests):
             if origin not in self._tiles:
@@ -4916,24 +5136,28 @@ class GridMap:
             if window[0] <= window[2] and window[1] <= window[3]:
                 asked.append(WallFovRequest(index, origin, max_distance * max_distance if max_distance is not None
                                             else math.inf, window))
-        for group in compact_window_groups([request.window for request in asked]):
-            members = [asked[member] for member in group]
-            for request, answer in zip(members, self._solve_directional_group(members, channel)):
-                answers[request.index] = answer
+        planes: Dict[int, List[WallFovRequest]] = {}
+        for request in asked:
+            planes.setdefault(request.origin[2], []).append(request)
+        for z, plane in planes.items():
+            for group in compact_window_groups([request.window for request in plane]):
+                members = [plane[member] for member in group]
+                for request, answer in zip(members, self._solve_directional_group(z, members, channel)):
+                    answers[request.index] = answer
         if timing:
             record_action_count("grid.directional_fov.origins", len(asked))
             record_action_timing("grid.directional_fov.total_ms", total_started)
         return answers
 
-    def _solve_directional_group(self, asked: Sequence[WallFovRequest],
+    def _solve_directional_group(self, z: int, asked: Sequence[WallFovRequest],
                                  channel: WorldEdgeChannel) -> List[np.ndarray]:
         """One group of `_compute_directional_fovs`, solved over the box covering its windows: each
         request's answer, in order."""
         timing = action_timing_enabled()
         box = covering_box([request.window for request in asked])
-        exists = layer_window(self._cell_exists, box)
+        exists = layer_window(self._cell_exists[z], box)
         # A view of the grid: it holds the answers `_settled_edge` writes below.
-        transit = layer_window(self._transit[channel], box)
+        transit = layer_window(self._transit[channel][z], box)
         # A global crossing owner may block any edge; otherwise only structured edges can.
         structured = (np.full(transit.shape, ALL_EDGES, dtype=np.uint16) if self._global_crossing_owners
                       else (transit >> EDGE_STRUCTURED_SHIFT) & ALL_EDGES)
@@ -4951,14 +5175,14 @@ class GridMap:
         edge_step_x, edge_step_y = CARDINAL_STEP_X[edge_direction], CARDINAL_STEP_Y[edge_direction]
         edge_opaque = opaque[edge_x, edge_y]
         unsettled = np.ones(edge_x.size, dtype=bool)
-        solves: List[Tuple[Tuple[int, int], CellBox, np.ndarray]] = []
+        solves: List[Tuple[PlanarPosition, CellBox, np.ndarray]] = []
         for _, origin, radius_squared, window in asked:
             dx = np.arange(window[0] - origin[0], window[2] - origin[0] + 1)
             dy = np.arange(window[1] - origin[1], window[3] - origin[1] + 1)
             wx, wy = window[0] - box[0], window[1] - box[1]
             targets = (exists[wx:wx + dx.size, wy:wy + dy.size]
                        & ((dx * dx)[:, None] + (dy * dy)[None, :] <= radius_squared))
-            solves.append((origin, window, targets))
+            solves.append((origin[:2], window, targets))
             if not edge_x.size:
                 continue
             # A route from this origin steps away from it (east from its column on, west up to it, ...),
@@ -4970,7 +5194,7 @@ class GridMap:
                       & ((off_x + edge_step_x) ** 2 + (off_y + edge_step_y) ** 2 <= radius_squared))
             for i, j, direction in zip(edge_x[needed].tolist(), edge_y[needed].tolist(),
                                        edge_direction[needed].tolist()):
-                self._settled_edge(channel, (box[0] + i, box[1] + j), direction)
+                self._settled_edge(channel, (box[0] + i, box[1] + j, z), direction)
             unsettled &= ~needed
         blocked = (transit >> EDGE_BLOCKED_SHIFT) & structured & (transit & EDGES_SETTLED)
         clear = wall_visibility(CellLayer(box[0], box[1], ~exists | opaque), CellLayer(box[0], box[1], blocked), solves)
@@ -4979,11 +5203,11 @@ class GridMap:
                                                                     for _, _, targets in solves))
             record_action_count("grid.directional_fov.settled_predicates", int(np.count_nonzero(~unsettled)))
             record_action_count("grid.directional_fov.visible_targets", sum(len(rows_x) for rows_x, _ in clear))
-        return [frozen_array(np.column_stack((rows_x + request.window[0], rows_y + request.window[1])))
+        return [frozen_array(np.column_stack((rows_x + request.window[0], rows_y + request.window[1], np.full(rows_x.size, z, dtype=np.int64))))
                 for request, (rows_x, rows_y) in zip(asked, clear)]
 
     def upper_volume_sight_planes(
-        self, origin: Tuple[int, int], destination: Tuple[int, int],
+        self, origin: WorldPosition, destination: WorldPosition,
     ) -> Tuple[Tuple[float, float, float], ...]:
         """Clearance over finite optical boundaries, from existing support height.
 
@@ -4991,14 +5215,14 @@ class GridMap:
         opaque; ordinary ground/actor FOV is unchanged. Include boundary ends
         crossed by any corner ray to conservatively cover the whole target cell.
         """
-        route = supercover_line(origin, destination)
+        route = [(x, y, origin[2]) for x, y in supercover_line(origin[:2], destination[:2])]
         support = self.get_tile(*origin)
         if support is None or any(self.is_blocking_optics(*cell) for cell in route[1:]):
             return ()
         providers: Set[UUID] = set()
         for cell in route:
             for dx, dy in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)):
-                nearby = cell[0] + dx, cell[1] + dy
+                nearby = cell[0] + dx, cell[1] + dy, cell[2]
                 for identities in self._boundary_candidate_cells.get(self._spatial_chunk(nearby), {}).get(
                         nearby, {}).values():
                     providers.update(identities)
@@ -5037,22 +5261,22 @@ class GridMap:
 
     def compute_fov(
         self,
-        origin: Tuple[int, int],
+        origin: WorldPosition,
         max_distance: Optional[float] = None,
-    ) -> List[Tuple[int, int]]:
+    ) -> List[WorldPosition]:
         """`compute_fovs` for one (origin, max_distance)."""
         return self.compute_fovs(((origin, max_distance),))[0]
 
     def compute_fovs(
         self,
-        requests: Sequence[Tuple[Tuple[int, int], Optional[float]]],
-    ) -> List[List[Tuple[int, int]]]:
+        requests: Sequence[Tuple[WorldPosition, Optional[float]]],
+    ) -> List[List[WorldPosition]]:
         """`compute_fov_cells` as position tuples."""
-        return [positions_list(cells) for cells in self.compute_fov_cells(requests)]
+        return [world_positions_list(cells) for cells in self.compute_fov_cells(requests)]
 
     def compute_fov_cells(
         self,
-        requests: Sequence[Tuple[Tuple[int, int], Optional[float]]],
+        requests: Sequence[Tuple[WorldPosition, Optional[float]]],
     ) -> List[np.ndarray]:
         """The cells visible from each origin within its max distance (None: unbounded), as read-only
         (n, 2) int64 positions: x-major on a map with an optical boundary, else in shadowcast order.
@@ -5065,12 +5289,12 @@ class GridMap:
         timing = action_timing_enabled()
         # The solver is a global choice; a result is reused only under the one that made it.
         directional = self._has_directional_blockers(WorldEdgeChannel.OPTICAL)
-        farthest: Dict[Tuple[int, int], Optional[float]] = {}
+        farthest: Dict[WorldPosition, Optional[float]] = {}
         for origin, max_distance in requests:
             so_far = farthest.get(origin, max_distance)
             farthest[origin] = None if so_far is None or max_distance is None else max(so_far, max_distance)
-        entries: Dict[Tuple[int, int], SightEntry] = {}
-        fresh: List[Tuple[Tuple[int, int], Optional[float]]] = []
+        entries: Dict[WorldPosition, SightEntry] = {}
+        fresh: List[Tuple[WorldPosition, Optional[float]]] = []
         for origin, max_distance in farthest.items():
             cache_started = time.perf_counter() if timing else 0.0
             cached = self._fov_cache.get((origin, directional))
@@ -5087,11 +5311,27 @@ class GridMap:
             solved = self._compute_directional_fovs(fresh, WorldEdgeChannel.OPTICAL)
         else:
             solved = []
+            optical_planes = {}
             for origin, max_distance in fresh:
-                visible_positions: List[Tuple[int, int]] = []
-                compute_fov(origin, self.is_blocking_optics, lambda x, y: visible_positions.append((x, y)),
-                            max_distance)
-                solved.append(frozen_array(np.array(visible_positions, dtype=np.int64).reshape(-1, 2)))
+                visible_positions: List[WorldPosition] = []
+                z = origin[2]
+                if z not in optical_planes:
+                    exists, transit = self._cell_exists.get(z), self._transit[WorldEdgeChannel.OPTICAL].get(z)
+                    if exists is None or transit is None:
+                        optical_planes[z] = (0, 0, np.ones((0, 0), dtype=bool))
+                    else:
+                        optical_planes[z] = (transit.x0, transit.y0,
+                            ~exists.values | ((transit.values & CENTER_BLOCKS) != 0))
+                x0, y0, blocked = optical_planes[z]
+                width, height = blocked.shape
+
+                def blocks(x: int, y: int) -> bool:
+                    i, j = x - x0, y - y0
+                    return not (0 <= i < width and 0 <= j < height) or blocked[i, j]
+
+                compute_fov(origin[:2], blocks,
+                            lambda x, y: visible_positions.append((x, y, z)), max_distance)
+                solved.append(frozen_array(np.array(visible_positions, dtype=np.int64).reshape(-1, 3)))
         for (origin, max_distance), cells in zip(fresh, solved):
             entry = entries[origin] = SightEntry(sight_read_box(origin, max_distance), max_distance, cells)
             self._fov_cache[(origin, directional)] = entry
@@ -5100,17 +5340,17 @@ class GridMap:
                 self._fov_cache.popitem(last=False)
         return [sight_within(entries[origin], origin, max_distance) for origin, max_distance in requests]
 
-    def compute_light_fov(self, origin: Tuple[int, int], max_distance: Optional[float] = None) -> List[Tuple[int, int]]:
+    def compute_light_fov(self, origin: WorldPosition, max_distance: Optional[float] = None) -> List[WorldPosition]:
         """Compute ordinary light reach through the shared optical topology."""
         return self.compute_fov(origin, max_distance)
 
-    def compute_paths(self, start: Tuple[int, int], max_distance: Optional[int] = None,
+    def compute_paths(self, start: WorldPosition, max_distance: Optional[int] = None,
                       requesting_entity_uuid: Optional[UUID] = None,
                       movement_mode: MovementMode = MovementMode.WALKING,
                       walk_in_danger: bool = True,
                       subjective: bool = False,
-                      collision_blocked: CellLayer = NO_CELLS_LAYER,
-                      directional_collision_blocked: CellLayer = NO_SIDES_LAYER,
+                      collision_blocked: Optional[Dict[int, CellLayer]] = None,
+                      directional_collision_blocked: Optional[Dict[int, CellLayer]] = None,
                       ignore_difficult_terrain: bool = False
                       ) -> Routes:
         """Every cell reachable from start, with its cost and tree path (`path_search`'s reached routes)."""
@@ -5118,13 +5358,13 @@ class GridMap:
                                 subjective, collision_blocked, directional_collision_blocked,
                                 ignore_difficult_terrain).reached
 
-    def path_search(self, start: Tuple[int, int], max_distance: Optional[int] = None,
+    def path_search(self, start: WorldPosition, max_distance: Optional[int] = None,
                     requesting_entity_uuid: Optional[UUID] = None,
                     movement_mode: MovementMode = MovementMode.WALKING,
                     walk_in_danger: bool = True,
                     subjective: bool = False,
-                    collision_blocked: CellLayer = NO_CELLS_LAYER,
-                    directional_collision_blocked: CellLayer = NO_SIDES_LAYER,
+                    collision_blocked: Optional[Dict[int, CellLayer]] = None,
+                    directional_collision_blocked: Optional[Dict[int, CellLayer]] = None,
                     ignore_difficult_terrain: bool = False
                     ) -> PathSearch:
         """Search every reachable position from start, keeping its query and the inputs it read.
@@ -5148,6 +5388,10 @@ class GridMap:
         if self._bounds_dirty:
             self._update_bounds()
 
+        if movement_mode is MovementMode.FLYING and max_distance is None:
+            raise ValueError("Flight navigation requires a movement budget")
+        collision_blocked = collision_blocked or {}
+        directional_collision_blocked = directional_collision_blocked or {}
         timing = action_timing_enabled()
         cache_key = (
             start,
@@ -5157,9 +5401,10 @@ class GridMap:
             walk_in_danger,
             subjective,
             ignore_difficult_terrain,
+            self._connector_revision,
             self._path_requester_signature(requesting_entity_uuid, subjective),
-            layer_key(collision_blocked),
-            layer_key(directional_collision_blocked),
+            tuple((z, layer_key(v)) for z, v in sorted(collision_blocked.items())),
+            tuple((z, layer_key(v)) for z, v in sorted(directional_collision_blocked.items())),
             self._min_x,
             self._min_y,
             self._max_x,
@@ -5179,30 +5424,69 @@ class GridMap:
                           directional_collision_blocked)
         start_tile = self.get_tile(*start)
         if (start_tile is None or start_tile.get_movement_cost(movement_mode) <= 0
-                or (max_distance is not None and max_distance < 1)):
+                or (max_distance is not None and max_distance < 1 and not self._connectors_by_uuid)):
             # Every step costs at least one unit: the search reaches only its start.
             search = lone_search(start, query)
         else:
             started = time.perf_counter() if timing else 0.0
-            search = self._search_paths(start, max_distance, query, ignore_difficult_terrain)
+            search = (self._search_stacked_paths(start, max_distance, query, ignore_difficult_terrain)
+                      if len(self._cell_exists) > 1 or movement_mode is MovementMode.FLYING else
+                      self._search_paths(start, max_distance, query, ignore_difficult_terrain))
             if timing:
                 record_action_timing("grid.compute_paths.search_ms", started)
-        self._path_cache[cache_key] = PathEntry(path_read_box(start, max_distance), search)
+        self._path_cache[cache_key] = PathEntry(
+            None if self._connectors_by_uuid and movement_mode is MovementMode.WALKING
+            else path_read_box(start, max_distance), search)
         if len(self._path_cache) > PATH_CACHE_QUERIES:
             self._path_cache.popitem(last=False)
         return search
 
-    def answer_steps(self, query: PathQuery, sources: Sequence[Tuple[int, int]], targets: Sequence[Tuple[int, int]],
-                     side_cache: Optional[Dict[Tuple[Tuple[int, int], Tuple[int, int]], bool]] = None,
-                     cell_cache: Optional[Dict[Tuple[int, int], bool]] = None) -> List[bool]:
+    def answer_steps(self, query: PathQuery, sources: Sequence[WorldPosition], targets: Sequence[WorldPosition],
+                     side_cache: Optional[Dict[Tuple[WorldPosition, WorldPosition], bool]] = None,
+                     cell_cache: Optional[Dict[WorldPosition, bool]] = None) -> List[bool]:
         """`can_transition` for each (source, target) step, asked as the search `query` asks."""
         return [self.can_transition(source, target, query.requester_uuid, query.mode, query.walk_in_danger,
-                                    query.subjective, query.collision_blocked,
-                                    directional_collision_blocked=query.directional_collision_blocked,
+                                    query.subjective, query.collision_blocked.get(target[2], NO_CELLS_LAYER),
+                                    directional_collision_blocked=query.directional_collision_blocked.get(source[2], NO_SIDES_LAYER),
                                     side_cache=side_cache, movement_cell_cache=cell_cache)
                 for source, target in zip(sources, targets)]
 
-    def _search_paths(self, start: Tuple[int, int], max_distance: Optional[int], query: PathQuery,
+    def _path_plane_inputs(self, z: int, box: CellBox, query: PathQuery,
+                           ignore_difficult_terrain: bool):
+        """Existing planar terrain/occupancy/edge preparation, selected by support Z."""
+        x0, y0, width, height = padded(box)
+        mode = query.mode
+        exists = np.zeros((width, height), dtype=bool)
+        exists[1:-1, 1:-1] = embed(self._cell_exists[z], box, np.dtype(bool))
+        terrain = np.zeros((width, height), dtype=np.float64)
+        heights = np.full((width, height), z, dtype=np.int64)
+        tiles = self._tiles
+        tile_i, tile_j = np.nonzero(exists)
+        for i, j in zip(tile_i.tolist(), tile_j.tolist()):
+            tile = tiles[(x0 + i, y0 + j, z)]
+            terrain[i, j] = self._terrain_units(tile, mode, ignore_difficult_terrain)
+        walk = terrain > 0
+        extra = np.full((width, height), -np.inf)
+        footprint_cells: List[WorldPosition] = []
+        for identity, planes in self._condition_footprint_cells.items():
+            if z not in planes:
+                continue
+            cell_xs, cell_ys = planes[z]
+            inside = (cell_xs >= box[0]) & (cell_xs <= box[2]) & (cell_ys >= box[1]) & (cell_ys <= box[3])
+            if not inside.any():
+                continue
+            owner = self._spatial_conditions[identity]
+            for x, y in zip(cell_xs[inside].tolist(), cell_ys[inside].tolist()):
+                footprint_cells.append((x, y, z))
+                if walk[x - x0, y - y0]:
+                    extra[x - x0, y - y0] = max(extra[x - x0, y - y0], owner.movement_extra_cost_at((x, y, z), mode))
+        step_cost = np.where(walk, terrain + np.where(np.isneginf(extra), 0.0, extra), terrain)
+        enter = self._enterable_cells(z, x0, y0, walk, footprint_cells, query)
+        allowed, settled = self._movement_edge_answers(z, x0, y0, exists, heights, enter,
+                                                       query.directional_collision_blocked.get(z, NO_SIDES_LAYER))
+        return x0, y0, width, height, exists, step_cost, enter, allowed, settled
+
+    def _search_paths(self, start: WorldPosition, max_distance: Optional[int], query: PathQuery,
                       ignore_difficult_terrain: bool) -> PathSearch:
         """Build the search's cell and edge inputs as arrays over its box (`search_box`), then search.
 
@@ -5213,42 +5497,17 @@ class GridMap:
         breadth-first, else weighted.
         """
         box = search_box(start, max_distance, (self._min_x, self._min_y, self._max_x, self._max_y))
-        x0, y0, width, height = padded(box)
-        mode = query.mode
-        exists = np.zeros((width, height), dtype=bool)
-        exists[1:-1, 1:-1] = embed(self._cell_exists, box, np.dtype(bool))
-        terrain = np.zeros((width, height), dtype=np.float64)
-        heights = np.zeros((width, height), dtype=np.int64)
-        tiles = self._tiles
-        tile_i, tile_j = np.nonzero(exists)
-        for i, j in zip(tile_i.tolist(), tile_j.tolist()):
-            tile = tiles[(x0 + i, y0 + j)]
-            terrain[i, j] = self._terrain_units(tile, mode, ignore_difficult_terrain)
-            heights[i, j] = tile.height
-        walk = terrain > 0
-        extra = np.full((width, height), -np.inf)
-        footprint_cells: List[Tuple[int, int]] = []
-        for identity, (cell_xs, cell_ys) in self._condition_footprint_cells.items():
-            inside = (cell_xs >= box[0]) & (cell_xs <= box[2]) & (cell_ys >= box[1]) & (cell_ys <= box[3])
-            if not inside.any():
-                continue
-            owner = self._spatial_conditions[identity]
-            for x, y in zip(cell_xs[inside].tolist(), cell_ys[inside].tolist()):
-                footprint_cells.append((x, y))
-                if walk[x - x0, y - y0]:
-                    extra[x - x0, y - y0] = max(extra[x - x0, y - y0], owner.movement_extra_cost_at((x, y), mode))
-        step_cost = np.where(walk, terrain + np.where(np.isneginf(extra), 0.0, extra), terrain)
-        enter = self._enterable_cells(x0, y0, walk, footprint_cells, query)
-        allowed, settled = self._movement_edge_answers(x0, y0, exists, heights, enter,
-                                                       query.directional_collision_blocked)
-        side_cache: Dict[Tuple[Tuple[int, int], Tuple[int, int]], bool] = {}
-        cell_cache: Dict[Tuple[int, int], bool] = {}
+        z = start[2]
+        x0, y0, width, height, exists, step_cost, enter, allowed, settled = self._path_plane_inputs(
+            z, box, query, ignore_difficult_terrain)
+        side_cache: Dict[Tuple[WorldPosition, WorldPosition], bool] = {}
+        cell_cache: Dict[WorldPosition, bool] = {}
 
         def settle(cell: int, directions: List[int]) -> List[bool]:
             """The answers of structured steps out of one cell (`answer_steps`)."""
-            source = (x0 + cell // height, y0 + cell % height)
+            source = (x0 + cell // height, y0 + cell % height, z)
             return self.answer_steps(query, [source] * len(directions),
-                                     [(source[0] + STEPS[d][0], source[1] + STEPS[d][1]) for d in directions],
+                                     [(source[0] + STEPS[d][0], source[1] + STEPS[d][1], z) for d in directions],
                                      side_cache, cell_cache)
 
         enterable = np.append(enter.ravel(), False)
@@ -5263,6 +5522,159 @@ class GridMap:
                                                settle, max_distance)
         return PathSearch(query, reached_routes(path_tree(start, x0, y0, width, height, cost, pred, order)),
                           frozen_array(costs), frozen_array(allowed), frozen_array(settled))
+
+    def _search_stacked_paths(self, start: WorldPosition, max_distance: Optional[int], query: PathQuery,
+                              ignore_difficult_terrain: bool) -> PathSearch:
+        """The existing planar edges plus progressive steps and authored stair legs.
+
+        Only this search allocates multiple planes. Plane offsets are local to
+        its arrays; support coordinates and connector commands retain identity.
+        A named stair can be cheaper than its XY span, so such queries read the
+        map bounds instead of treating movement budget as a spatial bound.
+        """
+        bounds = (self._min_x, self._min_y, self._max_x, self._max_y)
+        box = (bounds if self._connectors_by_uuid and query.mode is MovementMode.WALKING
+               else search_box(start, max_distance, bounds))
+        x0, y0, width, height = padded(box)
+        plane_size = width * height
+        planes = {z: index * plane_size for index, z in enumerate(sorted(self._cell_exists))}
+        size = len(planes) * plane_size
+        enter = np.zeros(size + 1, dtype=bool)
+        costs = np.zeros(size + 1)
+        allowed = np.zeros(size + 1, dtype=np.uint8)
+        settled = np.zeros(size + 1, dtype=np.uint8)
+        for z, offset in planes.items():
+            _, _, _, _, _, terrain, walk, answers, known = self._path_plane_inputs(
+                z, box, query, ignore_difficult_terrain)
+            enter[offset:offset + plane_size] = walk.ravel()
+            costs[offset:offset + plane_size] = terrain.ravel()
+            allowed[offset:offset + plane_size] = answers[:-1]
+            settled[offset:offset + plane_size] = known[:-1]
+
+        def flat(position: WorldPosition) -> int:
+            return planes[position[2]] + (position[0] - x0) * height + position[1] - y0
+
+        levels = tuple(planes)
+        origin = flat(start)
+        # Feet remain exact, including authored connector costs not divisible by five.
+        cost = np.full(size + 1, -1, dtype=np.int64)
+        priorities = np.full(size + 1, np.inf)
+        pred = np.full(size + 1, size, dtype=np.int64)
+        cost[origin] = priorities[origin] = 0
+        order = [origin]
+        queue = [(0., origin)]
+        done: Set[int] = set()
+        connector_legs: Dict[int, TraversalConnectorCommand] = {}
+        side_cache: Dict[Tuple[WorldPosition, WorldPosition], bool] = {}
+        cell_cache: Dict[WorldPosition, bool] = {}
+        landing_cache: Dict[WorldPosition, bool] = {}
+        requester = BaseBlock.get(query.requester_uuid) if query.requester_uuid is not None else None
+        senses = requester.get_senses() if query.subjective and requester is not None else None
+
+        def landing_clear(position: WorldPosition) -> bool:
+            clear = landing_cache.get(position)
+            if clear is None:
+                clear = not any(identity != query.requester_uuid
+                    and (not query.subjective or senses is None or identity in senses.entities)
+                    and (block := BaseBlock.get(identity)) is not None and block.blocks_walking()
+                    for identity in self.get_entities_at(position))
+                landing_cache[position] = clear
+            return clear
+
+        offsets = flat_offsets(height).tolist()
+        hop_cells = np.flatnonzero(enter) if query.mode is MovementMode.FLYING else np.zeros(0, dtype=np.int64)
+        hop_x = x0 + (hop_cells % plane_size) // height
+        hop_y = y0 + hop_cells % height
+        hop_z = np.array(levels, dtype=np.int64)[hop_cells // plane_size]
+        while queue:
+            priority, cell = heapq.heappop(queue)
+            if cell in done:
+                continue
+            done.add(cell)
+            local = cell % plane_size
+            source = x0 + local // height, y0 + local % height, levels[cell // plane_size]
+            edges: List[Tuple[int, float, float, Optional[TraversalConnectorCommand]]] = []
+            known, answers = int(settled[cell]), int(allowed[cell])
+            for direction, offset in (() if query.mode is MovementMode.FLYING else enumerate(offsets)):
+                target = cell + offset
+                if not enter[target]:
+                    continue
+                if not known >> direction & 1:
+                    destination = source[0] + STEPS[direction][0], source[1] + STEPS[direction][1], source[2]
+                    answer = self.answer_steps(query, [source], [destination], side_cache, cell_cache)[0]
+                    known |= 1 << direction
+                    answers |= answer << direction
+                if answers >> direction & 1:
+                    edges.append((target, int(costs[target] * 5), DIAGONAL_EPSILON if direction >= CARDINAL_COUNT else 0., None))
+            allowed[cell], settled[cell] = answers, known
+            if query.mode is MovementMode.WALKING:
+                for dx, dy in STEPS[:CARDINAL_COUNT]:
+                    for tile in self.supports_at(source[0] + dx, source[1] + dy):
+                        destination = tile.position
+                        if destination[2] == source[2] or (abs(destination[2] - source[2]) > 1
+                                and not self.is_drop_step(source, destination)):
+                            continue
+                        if not (box[0] <= destination[0] <= box[2] and box[1] <= destination[1] <= box[3]):
+                            continue
+                        target = flat(destination)
+                        if enter[target] and self.answer_steps(query, [source], [destination], side_cache, cell_cache)[0]:
+                            edges.append((target, int(costs[target] * 5), 0., None))
+                for connector in self.get_connectors_at(source):
+                    if (not connector.enabled or connector.action_cost_type is not None
+                            or connector.kind is not TraversalConnectorKind.VERTICAL_STAIRS
+                            or connector.aperture is not None or not self.connector_supports_are_current(connector)):
+                        continue
+                    first, second = connector.endpoints
+                    if source == first.position:
+                        destination = second.position
+                    elif connector.bidirectional:
+                        destination = first.position
+                    else:
+                        continue
+                    target = flat(destination)
+                    if not enter[target] or not landing_clear(destination):
+                        continue
+                    feet = self.connector_movement_cost(connector, source, query.requester_uuid, Size.MEDIUM,
+                        subjective=query.subjective, ignore_difficult_terrain=ignore_difficult_terrain)
+                    if feet is None:
+                        continue
+                    command = TraversalConnectorCommand(connector_uuid=connector.uuid,
+                        connector_revision=connector.revision, connector_digest=connector.objective_digest,
+                        source_position=source, destination_position=destination)
+                    edges.append((target, feet, 0., command))
+            elif query.mode is MovementMode.FLYING:
+                # Score support candidates together; trace only hops that could
+                # improve a route within this flyer's remaining budget.
+                assert max_distance is not None
+                distances = np.maximum(np.sqrt((hop_x - source[0]) ** 2 + (hop_y - source[1]) ** 2).astype(np.int64),
+                                       np.abs(hop_z - source[2])) * 5
+                possible = ((distances > 0) & (distances + cost[cell] <= round(max_distance * 5))
+                            & (distances + priority < priorities[hop_cells]))
+                for row in np.flatnonzero(possible).tolist():
+                    target = int(hop_cells[row])
+                    if target in done:
+                        continue
+                    destination = int(hop_x[row]), int(hop_y[row]), int(hop_z[row])
+                    if (landing_clear(destination) and self.admit_airborne_transfer(source, destination,
+                            query.requester_uuid, subjective=query.subjective) is not None):
+                        edges.append((target, int(distances[row]), 0., None))
+            for target, units, preference, command in edges:
+                total = cost[cell] + units
+                candidate = priority + units + preference
+                if (target in done or (max_distance is not None and total > round(max_distance * 5))
+                        or candidate >= priorities[target]):
+                    continue
+                if cost[target] < 0:
+                    order.append(target)
+                cost[target], priorities[target], pred[target] = total, candidate, cell
+                if command is None:
+                    connector_legs.pop(target, None)
+                else:
+                    connector_legs[target] = command
+                heapq.heappush(queue, (candidate, target))
+        tree = PathTree(start, x0, y0, width, height, frozen_array(cost), frozen_array(pred),
+            frozen_array(np.array(order, dtype=np.int64)), planes, connector_legs)
+        return PathSearch(query, reached_routes(tree), frozen_array(costs), frozen_array(allowed), frozen_array(settled))
 
     @staticmethod
     def _breadth_first(origin: int, size: int, offsets: np.ndarray, enterable: np.ndarray, allowed: np.ndarray,
@@ -5365,7 +5777,7 @@ class GridMap:
         pred[found] = [predecessors[cell] for cell in order]
         return cost, pred, found
 
-    def _enterable_cells(self, x0: int, y0: int, walk: np.ndarray, footprint_cells: Collection[Tuple[int, int]],
+    def _enterable_cells(self, z: int, x0: int, y0: int, walk: np.ndarray, footprint_cells: Collection[WorldPosition],
                          query: PathQuery) -> np.ndarray:
         """`is_walkable_for` over a padded box at (x0, y0) (`walk`: its Tiles' walkability; the ring is never
         enterable).
@@ -5378,21 +5790,21 @@ class GridMap:
         box = (x0 + 1, y0 + 1, x0 + width - 2, y0 + height - 2)
         enter = walk.copy()
         if query.requester_uuid is not None:
-            candidates = {position for position, _ in self.contact_cells_in_box(box)}
+            candidates = {position for position, _ in self.contact_cells_in_box(box) if position[2] == z}
             candidates.update(footprint_cells)
             if not query.walk_in_danger:
-                candidates.update(self._hazard_cells_in_box(box))
-            candidates.update(remembered_cells(query.collision_blocked, box))
-            for x, y in candidates:
+                candidates.update(self._hazard_cells_in_box(z, box))
+            candidates.update((x, y, z) for x, y in remembered_cells(query.collision_blocked.get(z, NO_CELLS_LAYER), box))
+            for x, y, _ in candidates:
                 if walk[x - x0, y - y0]:
-                    enter[x - x0, y - y0] = self.is_walkable_for(x, y, query.requester_uuid, query.mode,
+                    enter[x - x0, y - y0] = self.is_walkable_for(x, y, z, query.requester_uuid, query.mode,
                                                                  query.walk_in_danger, query.subjective,
-                                                                 query.collision_blocked)
+                                                                 query.collision_blocked.get(z, NO_CELLS_LAYER))
         enter[[0, -1], :] = False
         enter[:, [0, -1]] = False
         return enter
 
-    def _movement_edge_answers(self, x0: int, y0: int, exists: np.ndarray, heights: np.ndarray, enter: np.ndarray,
+    def _movement_edge_answers(self, z: int, x0: int, y0: int, exists: np.ndarray, heights: np.ndarray, enter: np.ndarray,
                                remembered_sides: CellLayer) -> Tuple[np.ndarray, np.ndarray]:
         """`can_transition` for the eight `STEPS` out of every cell of a padded box at (x0, y0), where it is
         decided by the cells' Tile presence and enterability: (allowed, settled) flat edge bytes (plus OFF).
@@ -5408,10 +5820,12 @@ class GridMap:
         padded_box = (x0, y0, x0 + width - 1, y0 + height - 1)
         side = np.zeros((width, height), dtype=np.uint8)
         for position, direction, _ in self.boundary_sides_in_box(padded_box):
+            if position[2] != z:
+                continue
             side[position[0] - x0, position[1] - y0] |= np.uint8(side_bit(direction))
         owner_cells = np.zeros((width + 2, height + 2), dtype=bool)
         for identity in self._local_crossing_owners.get(WorldEdgeChannel.MOVEMENT, ()):
-            footprint = self._condition_footprints.get(identity)
+            footprint = self._condition_footprints.get(identity, {}).get(z)
             if footprint is not None:
                 owner_cells |= embed(footprint, (x0 - 1, y0 - 1, x0 + width, y0 + height), np.dtype(bool))
         near = (owner_cells[1:-1, 1:-1] | owner_cells[:-2, 1:-1] | owner_cells[2:, 1:-1]
@@ -5447,37 +5861,37 @@ class GridMap:
         allowed &= settled
         return np.append(allowed.ravel(), np.uint8(0)), np.append(settled.ravel(), np.uint8(0))
 
-    def hazard_cells(self, box: CellBox, entity_uuid: Optional[UUID]) -> CellLayer:
+    def hazard_cells(self, z: int, box: CellBox, entity_uuid: Optional[UUID]) -> CellLayer:
         """`is_position_hazardous_for` over a box, as a bool layer: read only at cells some hazard owner covers
         (`hazard_owners`), the only cells it can hold."""
         values = np.zeros((box[2] - box[0] + 1, box[3] - box[1] + 1), dtype=bool)
-        for x, y in self._hazard_cells_in_box(box):
-            values[x - box[0], y - box[1]] = self.is_position_hazardous_for(x, y, entity_uuid)
+        for x, y, _ in self._hazard_cells_in_box(z, box):
+            values[x - box[0], y - box[1]] = self.is_position_hazardous_for(x, y, z, entity_uuid)
         return CellLayer(box[0], box[1], frozen_array(values))
 
-    def _hazard_cells_in_box(self, box: CellBox) -> Set[Tuple[int, int]]:
+    def _hazard_cells_in_box(self, z: int, box: CellBox) -> Set[WorldPosition]:
         """The cells of a box some hazard owner covers."""
-        _, xs, ys, _, _, _ = self.hazard_owners()
+        _, xs, ys, _, _, _ = self.hazard_owners(z)
         inside = (xs >= box[0]) & (xs <= box[2]) & (ys >= box[1]) & (ys <= box[3])
-        return set(zip(xs[inside].tolist(), ys[inside].tolist()))
+        return {(x, y, z) for x, y in zip(xs[inside].tolist(), ys[inside].tolist())}
 
-    def walkable_cells(self, layer: CellLayer) -> CellLayer:
+    def walkable_cells(self, z: int, layer: CellLayer) -> CellLayer:
         """`is_walkable` (walking) at the cells of a bool layer, as a bool layer over its box."""
         values = np.zeros(layer.values.shape, dtype=bool)
         xs, ys = np.nonzero(layer.values)
         is_walkable = self.is_walkable
-        values[xs, ys] = [is_walkable(x, y) for x, y in zip((xs + layer.x0).tolist(), (ys + layer.y0).tolist())]
+        values[xs, ys] = [is_walkable(x, y, z) for x, y in zip((xs + layer.x0).tolist(), (ys + layer.y0).tolist())]
         return CellLayer(layer.x0, layer.y0, frozen_array(values))
 
-    def get_path(self, start: Tuple[int, int], end: Tuple[int, int],
+    def get_path(self, start: WorldPosition, end: WorldPosition,
                  max_distance: Optional[int] = None,
-                 requesting_entity_uuid: Optional[UUID] = None) -> Optional[List[Tuple[int, int]]]:
+                 requesting_entity_uuid: Optional[UUID] = None) -> Optional[List[WorldPosition]]:
         """Get path from start to end, or None if no path exists."""
         return route(self.compute_paths(start, max_distance, requesting_entity_uuid), end)
 
     def set_tile_base_light(
         self,
-        position: Tuple[int, int],
+        position: WorldPosition,
         level: LightLevel,
         parent_event: Optional[UUID] = None,
     ) -> bool:
@@ -5498,7 +5912,7 @@ class GridMap:
                 tile.uuid,
                 parent_event=parent_event,
                 new_light_level=preview.value,
-                light_level_map={f"{position[0]},{position[1]}": preview.value},
+                light_level_map={cell_key(position): preview.value},
             )
             declaration = cast(
                 SpatialChangeEvent,
@@ -5530,14 +5944,14 @@ class GridMap:
     def apply_light_modifier(
         self,
         source_uuid: UUID,
-        positions: Set[Tuple[int, int]],
+        positions: Set[WorldPosition],
         level: LightLevel,
         *,
         cap: bool = False,
         parent_event: Optional[UUID] = None,
-    ) -> Set[Tuple[int, int]]:
+    ) -> Set[WorldPosition]:
         """Apply one source-owned illumination or cap to existing Tiles."""
-        changed: Set[Tuple[int, int]] = set()
+        changed: Set[WorldPosition] = set()
         for position in positions:
             tile = self._tiles.get(position)
             if tile is None:
@@ -5558,10 +5972,10 @@ class GridMap:
     def apply_light_dimmer(
         self,
         source_uuid: UUID,
-        positions: Set[Tuple[int, int]],
+        positions: Set[WorldPosition],
         *,
         parent_event: Optional[UUID] = None,
-    ) -> Set[Tuple[int, int]]:
+    ) -> Set[WorldPosition]:
         """Lower existing Tiles' light one step for one source; dimmers never stack."""
         changed = {position for position in positions
                    if (tile := self._tiles.get(position)) is not None and tile._add_illumination_dimmer(source_uuid)}
@@ -5571,12 +5985,12 @@ class GridMap:
     def remove_light_modifier(
         self,
         source_uuid: UUID,
-        positions: Set[Tuple[int, int]],
+        positions: Set[WorldPosition],
         parent_event: Optional[UUID] = None,
         *, publish: bool = True,
-    ) -> Set[Tuple[int, int]]:
+    ) -> Set[WorldPosition]:
         """Remove one source-owned illumination fact from existing Tiles."""
-        changed: Set[Tuple[int, int]] = set()
+        changed: Set[WorldPosition] = set()
         for position in positions:
             tile = self._tiles.get(position)
             if tile is not None and tile._remove_light_modifier(source_uuid):
@@ -5587,7 +6001,7 @@ class GridMap:
             self._bump_spatial_revisions(frozenset({SpatialChannel.ILLUMINATION}), changed)
         return changed
 
-    def _refresh_optical_candidate_cells(self, positions: Collection[Tuple[int, int]]) -> None:
+    def _refresh_optical_candidate_cells(self, positions: Collection[WorldPosition]) -> None:
         """Index the cells holding a spatial condition reference (a negative membership test)."""
         for position in positions:
             tile = self._tiles.get(position)
@@ -5602,23 +6016,25 @@ class GridMap:
     # ------------------------------------------------------------ optical obscurement (plan §6b)
 
     def _write_condition_obscurement(self, condition: SpatialConditionOwner,
-                                     positions: Collection[Tuple[int, int]]) -> None:
-        """Replace a condition's obscurement layer at its membership commit (suppressed cells excluded)."""
+                                     positions: Collection[WorldPosition]) -> None:
+        """Replace one owner's per-plane footprints, excluding suppressed cells."""
         value = condition.optical_obscurement_value()
         suppressed = {cell for suppression in condition.spatial_suppressions for cell in suppression.positions}
         cells = [position for position in positions if position not in suppressed] if value is not None else []
-        old = self._obscurement_layers.pop(condition.uuid, None)
+        old = self._obscurement_layers.pop(condition.uuid, {})
         self._obscurement_active.pop(condition.uuid, None)
+        new = {}
         if cells and value is not None:
-            layer = self._obscurement_layers[condition.uuid] = cells_layer(cells, OBSCUREMENT_BITS[value])
+            new = self._obscurement_layers[condition.uuid] = {
+                z: cells_layer(plane, OBSCUREMENT_BITS[value]) for z, plane in split_planes(cells).items()}
             self._obscurement_active[condition.uuid] = condition.contributions_active()
-            self._derive_obscurement(layer.box if old is None else union_box(old.box, layer.box))
-        elif old is not None:
-            self._derive_obscurement(old.box)
+        for z in old.keys() | new.keys():
+            box = union_box(old[z].box, new[z].box) if z in old and z in new else (new[z] if z in new else old[z]).box
+            self._derive_obscurement(z, box)
 
-    def _derive_obscurement(self, box: Box) -> None:
-        """Re-derive the combined obscurement bits over a box from the active owners' layers."""
-        grid = self._cell_obscurement
+    def _derive_obscurement(self, z: int, box: Box) -> None:
+        """Re-derive changed cells from active owners on this plane."""
+        grid = self._cell_obscurement[z]
         if not grid.values.size:
             return
         x0, y0 = max(box[0], grid.x0), max(box[1], grid.y0)
@@ -5627,8 +6043,9 @@ class GridMap:
             return
         clipped = (x0, y0, x1, y1)
         combined = np.zeros((x1 - x0 + 1, y1 - y0 + 1), dtype=np.uint8)
-        for owner_uuid, layer in self._obscurement_layers.items():
-            if self._obscurement_active[owner_uuid] and boxes_intersect(layer.box, clipped):
+        for owner_uuid, planes in self._obscurement_layers.items():
+            layer = planes.get(z)
+            if layer is not None and self._obscurement_active[owner_uuid] and boxes_intersect(layer.box, clipped):
                 combined |= embed(layer, clipped, np.dtype(np.uint8))
         region = grid.values[x0 - grid.x0:x1 - grid.x0 + 1, y0 - grid.y0:y1 - grid.y0 + 1]
         if not np.array_equal(region, combined):
@@ -5636,28 +6053,29 @@ class GridMap:
             self._bump_sight_grids()
 
     def settle_obscurement_activity(self) -> None:
-        """Re-derive the boxes of the owners whose activity changed since their last write."""
-        for owner_uuid, layer in self._obscurement_layers.items():
+        """Re-derive the planes of owners whose activity changed."""
+        for owner_uuid, planes in self._obscurement_layers.items():
             active = self._spatial_conditions[owner_uuid].contributions_active()
             if active is not self._obscurement_active[owner_uuid]:
                 self._obscurement_active[owner_uuid] = active
-                self._derive_obscurement(layer.box)
+                for z, layer in planes.items():
+                    self._derive_obscurement(z, layer.box)
 
-    def obscurement_layers(self) -> Tuple[Tuple[UUID, CellLayer], ...]:
-        """Each contributing owner's obscurement layer, as of the last settled activity."""
-        return tuple((owner_uuid, layer) for owner_uuid, layer in self._obscurement_layers.items()
-                     if self._obscurement_active[owner_uuid])
+    def obscurement_layers(self, z: int) -> Tuple[Tuple[UUID, CellLayer], ...]:
+        """Contributing owner layers on one receiver plane."""
+        return tuple((owner_uuid, planes[z]) for owner_uuid, planes in self._obscurement_layers.items()
+                     if z in planes and self._obscurement_active[owner_uuid])
 
     @property
-    def cell_obscurement(self) -> CellLayer:
-        """The active owners' combined OBSCUREMENT_BITS over the cell box, as of the last settled activity."""
+    def cell_obscurement(self) -> Dict[int, CellLayer]:
+        """Combined obscurement by plane, after activity settlement."""
         return self._cell_obscurement
 
-    def condition_footprint(self, condition_uuid: UUID) -> Optional[CellLayer]:
-        """A spatial condition's committed footprint as a bool layer."""
-        return self._condition_footprints.get(condition_uuid)
+    def condition_footprint(self, condition_uuid: UUID, z: int) -> Optional[CellLayer]:
+        """One condition's committed footprint on the requested plane."""
+        return self._condition_footprints.get(condition_uuid, {}).get(z)
 
-    def hazard_owners(self) -> Tuple[Tuple[SpatialConditionOwner | BaseBlock, ...], np.ndarray, np.ndarray, np.ndarray,
+    def hazard_owners(self, z: int) -> Tuple[Tuple[SpatialConditionOwner | BaseBlock, ...], np.ndarray, np.ndarray, np.ndarray,
                                      Tuple[Tuple[ConcealmentHolder, ...], ...], np.ndarray]:
         """Every owner whose hazard rule `is_position_hazardous_for` reads, with the cells it covers.
 
@@ -5674,15 +6092,19 @@ class GridMap:
         hidden: List[Tuple[ConcealmentHolder, ...]] = []
         xs: List[np.ndarray] = []
         ys: List[np.ndarray] = []
-        for identity, (cell_xs, cell_ys) in self._condition_footprint_cells.items():
+        for identity, planes in self._condition_footprint_cells.items():
+            if z not in planes:
+                continue
+            cell_xs, cell_ys = planes[z]
             condition = self._spatial_conditions[identity]
             owners.append(condition)
             hidden.append((condition,) if condition.concealment is not None else ())
             xs.append(cell_xs)
             ys.append(cell_ys)
+        spatial = len(owners)
         # Tiles and placed objects: those under a hazardous residue (the field's cells) and the
         # ground-hazard holders BaseBlock keeps at its condition membership commits.
-        blocks: Dict[UUID, Tuple[BaseBlock, Collection[Tuple[int, int]]]] = {}
+        blocks: Dict[UUID, Tuple[BaseBlock, Collection[WorldPosition]]] = {}
         for field in self._residue_fields.values():
             if field.entry_handler_uuid is not None:
                 for cell in field.cells:
@@ -5702,6 +6124,9 @@ class GridMap:
                 blocks[identity] = (block, placement.positions if placement.boundary_direction is None
                                     else (placement.position,))
         for block, cells in blocks.values():
+            cells = tuple(cell for cell in cells if cell[2] == z)
+            if not cells:
+                continue
             owners.append(block)
             hidden.append(tuple(condition for condition in block.concealment_holders()
                                 if condition.concealment is not None
@@ -5712,12 +6137,11 @@ class GridMap:
             empty = np.zeros(0, dtype=np.int64)
             return (), empty, empty, empty, (), np.zeros(0, dtype=bool)
         owner_of = np.repeat(np.arange(len(owners), dtype=np.int64), [len(cell_xs) for cell_xs in xs])
-        spatial = len(self._condition_footprint_cells)
         self_hidden = np.array([index < spatial and bool(rows) for index, rows in enumerate(hidden)], dtype=bool)
         return (tuple(owners), np.concatenate(xs).astype(np.int64), np.concatenate(ys).astype(np.int64), owner_of,
                 tuple(hidden), self_hidden)
 
-    def concealed_object_hosts(self) -> Tuple[Tuple[BaseBlock, ...], np.ndarray, np.ndarray, np.ndarray]:
+    def concealed_object_hosts(self, z: int) -> Tuple[Tuple[BaseBlock, ...], np.ndarray, np.ndarray, np.ndarray]:
         """Every placed object whose presence or actions a condition hides (`BaseBlock.concealment_hosts`), with
         its cells: the owners and, concatenated, their cells' x, y and owner index (as `hazard_owners`)."""
         hosts: List[BaseBlock] = []
@@ -5728,7 +6152,9 @@ class GridMap:
             block = BaseBlock.get(identity)
             if placement is None or block is None:
                 continue
-            cells = tuple(placement_support_cells(placement))  # a boundary is seen from either side
+            cells = tuple(cell for cell in placement_support_cells(placement) if cell[2] == z)
+            if not cells:
+                continue
             hosts.append(block)
             xs.append(np.array([cell[0] for cell in cells], dtype=np.int64))
             ys.append(np.array([cell[1] for cell in cells], dtype=np.int64))
@@ -5738,12 +6164,12 @@ class GridMap:
         owner_of = np.repeat(np.arange(len(hosts), dtype=np.int64), [len(cell_xs) for cell_xs in xs])
         return tuple(hosts), np.concatenate(xs), np.concatenate(ys), owner_of
 
-    def optical_obscurement_bits_at(self, position: Tuple[int, int]) -> int:
+    def optical_obscurement_bits_at(self, position: WorldPosition) -> int:
         """The OBSCUREMENT_BITS covering one cell, from every contributing owner."""
         self.settle_obscurement_activity()
-        return layer_value(self._cell_obscurement, position)
+        return layer_value(self._cell_obscurement[position[2]], position[:2])
 
-    def add_light_source(self, position: Tuple[int, int], bright_radius_feet: int,
+    def add_light_source(self, position: WorldPosition, bright_radius_feet: int,
                          dim_radius_feet: int, anchor_uuid: Optional[UUID] = None,
                          very_bright_radius_feet: int = 0,
                          parent_event: Optional[UUID] = None,
@@ -5790,7 +6216,7 @@ class GridMap:
 
         return source.uuid
 
-    def get_light_source_affected_positions(self, light_uuid: UUID) -> frozenset[Tuple[int, int]]:
+    def get_light_source_affected_positions(self, light_uuid: UUID) -> frozenset[WorldPosition]:
         """Return the exact current footprint of one light contribution."""
         source = self._light_sources.get(light_uuid)
         return frozenset(source.affected_tiles) if source is not None else frozenset()
@@ -5836,7 +6262,7 @@ class GridMap:
                 source.anchor_uuid is not None and self.get_entity_position(source.anchor_uuid) is not None)))
         return rows
 
-    def is_sunlit(self, position: Tuple[int, int]) -> bool:
+    def is_sunlit(self, position: WorldPosition) -> bool:
         """Read active sunlight through the existing occluded light footprint."""
         return any(source.sunlight and self._is_light_effectively_active(source)
                    and position in source.affected_tiles for source in self._light_sources.values())
@@ -5844,7 +6270,7 @@ class GridMap:
     def get_light_source_position(
         self,
         light_uuid: UUID,
-    ) -> Optional[Tuple[int, int]]:
+    ) -> Optional[WorldPosition]:
         """Return the objective coordinate of one existing light source."""
         source = self._light_sources.get(light_uuid)
         return source.position if source is not None else None
@@ -5940,7 +6366,7 @@ class GridMap:
             else:
                 self._apply_light_source(source, parent_event=parent_event)
 
-    def move_light_source(self, light_uuid: UUID, new_position: Tuple[int, int],
+    def move_light_source(self, light_uuid: UUID, new_position: WorldPosition,
                           parent_event: Optional[UUID] = None) -> None:
         """Move a light source to a new position using delta computation.
 
@@ -5965,7 +6391,7 @@ class GridMap:
             record_action_timing("grid.move_light_source.compute_tiles_ms", started)
 
         started = time.perf_counter() if timing else 0.0
-        changed_positions: List[Tuple[int, int]] = []
+        changed_positions: List[WorldPosition] = []
         all_positions = set(old_affected) | set(new_affected)
         for pos in all_positions:
             old_level = old_affected.get(pos)
@@ -6024,7 +6450,7 @@ class GridMap:
         return max((source.bright_radius_feet + source.dim_radius_feet) // 5, 1)
 
     def _compute_light_tiles(self, source: LightSourceData,
-                             position: Optional[Tuple[int, int]] = None) -> Dict[Tuple[int, int], LightLevel]:
+                             position: Optional[WorldPosition] = None) -> Dict[WorldPosition, LightLevel]:
         """Compute which tiles a light source would affect and at what level.
 
         Pure computation — does NOT modify any tiles.
@@ -6033,13 +6459,13 @@ class GridMap:
         pos = position or source.position
         return self._light_levels(source, pos, self.compute_fovs(((pos, self._light_radius_tiles(source)),))[0])
 
-    def _light_levels(self, source: LightSourceData, pos: Tuple[int, int],
-                      visible_positions: List[Tuple[int, int]]) -> Dict[Tuple[int, int], LightLevel]:
+    def _light_levels(self, source: LightSourceData, pos: WorldPosition,
+                      visible_positions: List[WorldPosition]) -> Dict[WorldPosition, LightLevel]:
         """The level a source at ``pos`` lights each Tile of its light FOV (``visible_positions``) at."""
         record_action_count("light.source_fov", 1)
         bright_radius_tiles = source.bright_radius_feet / 5
         very_bright_radius_tiles = source.very_bright_radius_feet / 5 if source.very_bright_radius_feet > 0 else 0
-        result: Dict[Tuple[int, int], LightLevel] = {}
+        result: Dict[WorldPosition, LightLevel] = {}
         for tile_pos in visible_positions:
             if tile_pos not in self._tiles:
                 continue
@@ -6066,7 +6492,7 @@ class GridMap:
         source_changed = previous != source.affected_tiles or source.revision == 0
         if source_changed:
             self._revise_light_source(source)
-        changed_positions: List[Tuple[int, int]] = []
+        changed_positions: List[WorldPosition] = []
         for pos, level in source.affected_tiles.items():
             tile = self._tiles.get(pos)
             if tile is not None:
@@ -6080,10 +6506,10 @@ class GridMap:
 
     def _remove_light_source_tiles(self, source: LightSourceData,
                                    parent_event: Optional[UUID] = None,
-                                   publish_event: bool = True) -> List[Tuple[int, int]]:
+                                   publish_event: bool = True) -> List[WorldPosition]:
         """Remove illumination from all tiles affected by this light source.
         Suppresses per-tile events and fires a single senses update after."""
-        changed_positions: List[Tuple[int, int]] = []
+        changed_positions: List[WorldPosition] = []
         for pos in source.affected_tiles:
             tile = self._tiles.get(pos)
             if tile:
@@ -6103,9 +6529,9 @@ class GridMap:
 
     def _fire_light_batch_events(
         self,
-        changed_positions: List[Tuple[int, int]],
+        changed_positions: List[WorldPosition],
         parent_event: Optional[UUID] = None,
-        *, source_positions: Optional[Set[Tuple[int, int]]] = None,
+        *, source_positions: Optional[Set[WorldPosition]] = None,
     ) -> None:
         """Publish one complete event for an atomic light-field delta.
 
@@ -6150,9 +6576,9 @@ class GridMap:
         if event is not None:
             self.publish_committed_spatial_event(event)
 
-    def snapshot_light_change(self, changed_positions: List[Tuple[int, int]], *,
+    def snapshot_light_change(self, changed_positions: List[WorldPosition], *,
                               parent_event: Optional[UUID] = None,
-                              source_positions: Optional[Set[Tuple[int, int]]] = None) -> Optional[SpatialChangeEvent]:
+                              source_positions: Optional[Set[WorldPosition]] = None) -> Optional[SpatialChangeEvent]:
         """Retain actual level changes, or an optical-only source notification.
 
         A constant MAX field does not run LIGHT_CHANGED gameplay handlers.
@@ -6179,7 +6605,7 @@ class GridMap:
         if representative_tile is None:
             return
         level_map = {
-            f"{position[0]},{position[1]}": tile.resolved_light_level.value
+            cell_key(position): tile.resolved_light_level.value
             for position in sorted(set(changed_positions))
             if (tile := self._tiles.get(position)) is not None
         }
@@ -6271,15 +6697,15 @@ class GridMap:
             parent_event=effect.uuid,
         )
 
-    def recompute_lights_at_position(self, position: Tuple[int, int],
+    def recompute_lights_at_position(self, position: WorldPosition,
                                      parent_event: Optional[UUID] = None) -> None:
         """Recompute lights affected by one changed cell."""
         self.recompute_lights_at_positions({position}, parent_event=parent_event)
 
     def recompute_lights_at_positions(
-        self, positions: Set[Tuple[int, int]], parent_event: Optional[UUID] = None,
+        self, positions: Set[WorldPosition], parent_event: Optional[UUID] = None,
         *, publish: bool = True,
-    ) -> set[Tuple[int, int]]:
+    ) -> set[WorldPosition]:
         """Recompute once each source whose lit-area solve read a changed cell; publish one light fact.
 
         A source's lit area is a deterministic optical solve from its position
@@ -6288,8 +6714,8 @@ class GridMap:
         solves are one batch (`compute_fovs`): the loop below writes Tile illumination,
         light slots and source revisions only, which neither a solve nor the selection reads.
         """
-        all_changed: set[Tuple[int, int]] = set()
-        moved_lit_areas: set[Tuple[int, int]] = set()
+        all_changed: set[WorldPosition] = set()
+        moved_lit_areas: set[WorldPosition] = set()
         changed_box = cells_box(positions)
         if changed_box is None:
             return all_changed
@@ -6302,7 +6728,7 @@ class GridMap:
             old_affected = dict(source.affected_tiles)
             new_affected = self._light_levels(source, source.position, visible_positions)
 
-            changed_positions: List[Tuple[int, int]] = []
+            changed_positions: List[WorldPosition] = []
             all_positions = set(old_affected) | set(new_affected)
             for pos in all_positions:
                 old_level = old_affected.get(pos)
@@ -6345,18 +6771,18 @@ class GridMap:
         return all_changed
 
     def is_blocking_propagation(
-        self, x: int, y: int, *, observer_uuid: Optional[UUID] = None,
+        self, x: int, y: int, z: int, *, observer_uuid: Optional[UUID] = None,
     ) -> bool:
         """Check if position blocks AoE propagation (physical barriers only).
 
         Propagation is independent from optical opacity.
         """
-        tile = self._tiles.get((x, y))
+        tile = self._tiles.get((x, y, z))
         if tile is None or tile.blocks_propagation():
             return True
         observer = BaseBlock.get(observer_uuid) if observer_uuid is not None else None
         senses = observer.get_senses() if observer is not None else None
-        for obj_uuid in self.get_center_objects_at((x, y)):
+        for obj_uuid in self.get_center_objects_at((x, y, z)):
             if senses is not None and obj_uuid not in senses.objects:
                 continue
             block = BaseBlock.get(obj_uuid)
@@ -6364,12 +6790,12 @@ class GridMap:
                 return True
         return False
 
-    def compute_propagation_fov(self, origin: Tuple[int, int],
-                                max_distance: Optional[float] = None) -> List[Tuple[int, int]]:
+    def compute_propagation_fov(self, origin: WorldPosition,
+                                max_distance: Optional[float] = None) -> List[WorldPosition]:
         """`compute_propagation_fov_cells` as position tuples."""
-        return positions_list(self.compute_propagation_fov_cells(origin, max_distance))
+        return world_positions_list(self.compute_propagation_fov_cells(origin, max_distance))
 
-    def compute_propagation_fov_cells(self, origin: Tuple[int, int],
+    def compute_propagation_fov_cells(self, origin: WorldPosition,
                                       max_distance: Optional[float] = None) -> np.ndarray:
         """Return the cells an area's line of effect reaches from ``origin``, as read-only (n, 2)
         int64 positions, x-major.
@@ -6396,8 +6822,8 @@ class GridMap:
         return cells
 
     def connected_propagation_positions(
-        self, origin: Tuple[int, int], geometric: Set[Tuple[int, int]],
-    ) -> Set[Tuple[int, int]]:
+        self, origin: WorldPosition, geometric: Set[WorldPosition],
+    ) -> Set[WorldPosition]:
         """Spread within one footprint using the current objective topology.
 
         Adjacent footprints share the existing revision-invalidated edge and
@@ -6415,7 +6841,7 @@ class GridMap:
             if current != origin and self._center_blocks_at(WorldEdgeChannel.PROPAGATION, current):
                 continue
             for direction, (dx, dy) in enumerate(CARDINAL_STEPS):
-                neighbor = (current[0] + dx, current[1] + dy)
+                neighbor = (current[0] + dx, current[1] + dy, current[2])
                 if neighbor not in remaining:
                     continue
                 if not self._settled_edge(WorldEdgeChannel.PROPAGATION, current, direction):
@@ -6465,15 +6891,15 @@ class GridMap:
         self._light_sources.clear()
         self._light_source_revisions.clear()
         self._block_light_suppressions.clear()
-        self._cell_exists = CellLayer(0, 0, np.zeros((0, 0), dtype=bool))
-        self._cell_light = CellLayer(0, 0, np.zeros((0, 0), dtype=np.uint8))
-        self._cell_light_slots = CellLayer(0, 0, np.zeros((0, 0, 1), dtype=np.uint64))
+        self._cell_exists: Dict[int, CellLayer] = {}
+        self._cell_light: Dict[int, CellLayer] = {}
+        self._cell_light_slots: Dict[int, CellLayer] = {}
         self._light_slot_of.clear()
         self._obscurement_layers.clear()
         self._obscurement_active.clear()
-        self._cell_obscurement = CellLayer(0, 0, np.zeros((0, 0), dtype=np.uint8))
+        self._cell_obscurement: Dict[int, CellLayer] = {}
         for channel in TRANSIT_CHANNELS:
-            self._transit[channel] = CellLayer(0, 0, np.zeros((0, 0), dtype=np.uint16))
+            self._transit[channel].clear()
         self._bump_sight_grids()
         self._bump_light_grid()
         self._condition_footprints.clear()
@@ -6499,7 +6925,7 @@ class GridMap:
         for owners in self._directional_blocking_owners.values():
             owners.clear()
 
-    def get_all_tiles(self) -> Dict[Tuple[int, int], Tile]:
+    def get_all_tiles(self) -> Dict[WorldPosition, Tile]:
         """Get all tiles (for serialization/debugging)."""
         return self._tiles.copy()
 

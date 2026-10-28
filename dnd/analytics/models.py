@@ -61,7 +61,7 @@ class EntitySnapshotV1(FrozenSummaryModel):
         ),
     )
     is_defeated: bool = Field(description="Whether the engine considers the combatant defeated.")
-    position: Optional[tuple[int, int]] = Field(default=None, description="Objective grid position when retained.")
+    position: Optional[tuple[int, int, int]] = Field(default=None, description="Objective grid position when retained.")
     condition_semantic_keys: tuple[str, ...] = Field(
         default_factory=tuple,
         description="Sorted semantic identities of active conditions.",

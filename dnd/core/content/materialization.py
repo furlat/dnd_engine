@@ -52,7 +52,7 @@ class CreatureBuildContext(BaseModel):
     requested_ref: ContentRef
     display_name: str = Field(min_length=1)
     faction: str | None = None
-    position: tuple[int, int]
+    position: tuple[int, int, int]
     deployment_role: CreatureDeploymentRole
     possession_mode: CreaturePossessionMode
 

@@ -1,0 +1,173 @@
+{
+ "classes": {},
+ "operations": [
+  {
+   "operation": 0,
+   "kind": "setup",
+   "differences": 0,
+   "seats": {
+    "amber": {
+     "differences": 0,
+     "classes": {},
+     "examples": {}
+    }
+   }
+  },
+  {
+   "operation": 1,
+   "kind": "case_setup",
+   "differences": 0,
+   "seats": {
+    "amber": {
+     "differences": 0,
+     "classes": {},
+     "examples": {}
+    }
+   }
+  },
+  {
+   "operation": 2,
+   "kind": "move_to_21_6",
+   "differences": 0,
+   "seats": {
+    "amber": {
+     "differences": 0,
+     "classes": {},
+     "examples": {}
+    }
+   }
+  },
+  {
+   "operation": 3,
+   "kind": "move_to_20_6",
+   "differences": 0,
+   "seats": {
+    "amber": {
+     "differences": 0,
+     "classes": {},
+     "examples": {}
+    }
+   }
+  },
+  {
+   "operation": 4,
+   "kind": "move_to_19_6",
+   "differences": 0,
+   "seats": {
+    "amber": {
+     "differences": 0,
+     "classes": {},
+     "examples": {}
+    }
+   }
+  },
+  {
+   "operation": 5,
+   "kind": "move_to_18_5",
+   "differences": 0,
+   "seats": {
+    "amber": {
+     "differences": 0,
+     "classes": {},
+     "examples": {}
+    }
+   }
+  },
+  {
+   "operation": 6,
+   "kind": "move_to_18_4",
+   "differences": 0,
+   "seats": {
+    "amber": {
+     "differences": 0,
+     "classes": {},
+     "examples": {}
+    }
+   }
+  },
+  {
+   "operation": 7,
+   "kind": "door_close",
+   "differences": 0,
+   "seats": {
+    "amber": {
+     "differences": 0,
+     "classes": {},
+     "examples": {}
+    }
+   }
+  },
+  {
+   "operation": 8,
+   "kind": "door_open",
+   "differences": 0,
+   "seats": {
+    "amber": {
+     "differences": 0,
+     "classes": {},
+     "examples": {}
+    }
+   }
+  },
+  {
+   "operation": 9,
+   "kind": "move_to_18_5",
+   "differences": 0,
+   "seats": {
+    "amber": {
+     "differences": 0,
+     "classes": {},
+     "examples": {}
+    }
+   }
+  },
+  {
+   "operation": 10,
+   "kind": "move_to_19_6",
+   "differences": 0,
+   "seats": {
+    "amber": {
+     "differences": 0,
+     "classes": {},
+     "examples": {}
+    }
+   }
+  },
+  {
+   "operation": 11,
+   "kind": "move_to_20_6",
+   "differences": 0,
+   "seats": {
+    "amber": {
+     "differences": 0,
+     "classes": {},
+     "examples": {}
+    }
+   }
+  },
+  {
+   "operation": 12,
+   "kind": "move_to_21_6",
+   "differences": 0,
+   "seats": {
+    "amber": {
+     "differences": 0,
+     "classes": {},
+     "examples": {}
+    }
+   }
+  },
+  {
+   "operation": 13,
+   "kind": "move_to_22_6",
+   "differences": 0,
+   "seats": {
+    "amber": {
+     "differences": 0,
+     "classes": {},
+     "examples": {}
+    }
+   }
+  }
+ ]
+}

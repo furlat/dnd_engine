@@ -5,6 +5,7 @@ display payloads near the event data that produced them.
 """
 
 from enum import Enum
+from dnd.types.position import WorldPosition, PlanarPosition
 from typing import Annotated, Any, Dict, FrozenSet, List, Literal, Optional, Self, Set, Tuple
 from uuid import UUID
 
@@ -15,9 +16,9 @@ from dnd.types.spatial_effects import SpatialEffectChangeOperation, SpatialEffec
 from dnd.core.traversal_connectors import ConnectorProvocationPolicy, TraversalConnectorKind
 
 
-def position_evidence_key(position: Tuple[int, int]) -> str:
+def position_evidence_key(position: WorldPosition) -> str:
     """Return the canonical internal key for one event-time grid position."""
-    return f"{position[0]},{position[1]}"
+    return f"{position[0]},{position[1]},{position[2]}"
 
 
 class CombatLogEntryType(str, Enum):
@@ -267,12 +268,12 @@ class _MovementLogFields(BaseModel):
 
     entity_name: str = Field(description="Display name of the moving entity.")
     entity_uuid: str = Field(description="UUID string of the moving entity.")
-    start_position: Tuple[int, int] = Field(description="Starting grid position.")
-    end_position: Tuple[int, int] = Field(description="Ending grid position.")
-    path: List[Tuple[int, int]] = Field(default_factory=list, description="Path cells traversed by the movement.")
+    start_position: WorldPosition = Field(description="Starting grid position.")
+    end_position: WorldPosition = Field(description="Ending grid position.")
+    path: List[WorldPosition] = Field(default_factory=list, description="Path cells traversed by the movement.")
     distance_feet: int = Field(default=0, description="Movement distance in feet.")
     movement_cost: int = Field(default=0, description="Action-economy movement cost in feet.")
-    requested_end_position: Optional[Tuple[int, int]] = Field(
+    requested_end_position: Optional[WorldPosition] = Field(
         default=None,
         description="Originally requested destination before partial termination.",
     )
@@ -440,7 +441,7 @@ class EntitySpottedLogData(BaseModel):
     observer_uuid: str = Field(description="UUID string of the observer.")
     target_name: str = Field(description="Display name of the spotted entity.")
     target_uuid: str = Field(description="UUID string of the spotted entity.")
-    target_position: tuple[int, int] | None = Field(description="Admitted grid position, or unknown.")
+    target_position: WorldPosition | None = Field(description="Admitted grid position, or unknown.")
     passive_perception: int = Field(description="Passive Perception score that detected the entity.")
     stealth_dc: int = Field(description="Stealth DC that was beaten.")
 
@@ -463,7 +464,7 @@ class HazardDetectedLogData(BaseModel):
     observer_name: str = Field(description="Display name of the observer.")
     observer_uuid: str = Field(description="UUID string of the observer.")
     hazard_name: str = Field(description="Display name of the detected hazard.")
-    position: tuple[int, int] | None = Field(description="Admitted hazard position, or unknown.")
+    position: WorldPosition | None = Field(description="Admitted hazard position, or unknown.")
     passive_perception: int = Field(description="Passive Perception score that detected the hazard.")
     stealth_dc: int = Field(description="Stealth DC that was beaten.")
 
@@ -596,7 +597,7 @@ class MultiEntityLogData(BaseModel):
         json_schema_extra={"uniqueItems": True},
     )
     aoe_shape: Optional[str] = Field(default=None, description="Area-of-effect shape label, if applicable.")
-    aoe_center: Optional[Tuple[int, int]] = Field(default=None, description="Area-of-effect origin or center, if applicable.")
+    aoe_center: Optional[WorldPosition] = Field(default=None, description="Area-of-effect origin or center, if applicable.")
 
 
 class MovementLogData(_MovementLogFields):
@@ -606,7 +607,7 @@ class MovementLogData(_MovementLogFields):
 class JumpMovementLogData(_MovementLogFields):
     kind: Literal["jump_movement"] = "jump_movement"
     movement_type: Literal["jump"] = "jump"
-    objective_end_position: tuple[int, int]
+    objective_end_position: WorldPosition
     start_elevation_feet: int
     requested_end_elevation_feet: int
     end_elevation_feet: int
@@ -615,7 +616,7 @@ class JumpMovementLogData(_MovementLogFields):
 class ConnectorMovementLogData(_MovementLogFields):
     kind: Literal["connector_movement"] = "connector_movement"
     movement_type: Literal["connector"] = "connector"
-    objective_end_position: tuple[int, int]
+    objective_end_position: WorldPosition
     start_elevation_feet: int
     requested_end_elevation_feet: int
     end_elevation_feet: int
@@ -677,8 +678,8 @@ class ShoveLogData(BaseModel):
     max_shove_weight: int
     contest_success: bool | None
     push_distance: int
-    push_direction: tuple[int, int]
-    end_position: tuple[int, int] | None
+    push_direction: PlanarPosition
+    end_position: WorldPosition | None
     knocked_prone: bool
     blocked_by: str | None
     is_ally: bool
@@ -688,12 +689,12 @@ class StepMovementLogData(BaseModel):
     model_config = ConfigDict(extra="forbid")
     kind: Literal["step_movement"] = "step_movement"
     type: Literal["step_movement"] = "step_movement"
-    from_position: tuple[int, int]
-    to_position: tuple[int, int]
+    from_position: WorldPosition
+    to_position: WorldPosition
     path_index: int = Field(ge=0)
     movement_cost: float
     trajectory: MovementTrajectory
-    disclosed_path: tuple[tuple[int, int], ...]
+    disclosed_path: tuple[WorldPosition, ...]
     from_elevation_feet: int
     to_elevation_feet: int
     provocation_policy: MovementProvocationPolicy
@@ -705,13 +706,13 @@ class ForcedMovementLogData(BaseModel):
     kind: Literal["forced_movement"] = "forced_movement"
     type: Literal["forced_movement"] = "forced_movement"
     cause: str
-    direction: tuple[int, int]
+    direction: PlanarPosition
     intended_distance: int
     actual_distance: int
     blocked: bool
     blocked_by: str | None
-    start_position: tuple[int, int] | None
-    end_position: tuple[int, int] | None
+    start_position: WorldPosition | None
+    end_position: WorldPosition | None
 
 
 class ObservedMovementLogData(BaseModel):
@@ -722,11 +723,11 @@ class ObservedMovementLogData(BaseModel):
     entity_uuid: str
     movement_type: str | None = None
     observation_complete: bool
-    observed_path_segments: tuple[tuple[tuple[int, int], ...], ...]
+    observed_path_segments: tuple[tuple[WorldPosition, ...], ...]
     observed_distance_feet: float
-    start_position: tuple[int, int] | None = None
-    end_position: tuple[int, int] | None = None
-    path: tuple[tuple[int, int], ...] = ()
+    start_position: WorldPosition | None = None
+    end_position: WorldPosition | None = None
+    path: tuple[WorldPosition, ...] = ()
     distance_feet: float | None = None
     movement_cost: float | None = None
 
@@ -751,7 +752,7 @@ class SpatialChangeLogData(BaseModel):
     operation: SpatialEffectChangeOperation
     content_identity: str
     layer: SpatialEffectLayer
-    affected_positions: tuple[tuple[int, int], ...]
+    affected_positions: tuple[WorldPosition, ...]
 
 
 class SpatialInteractionLogData(BaseModel):
@@ -759,7 +760,7 @@ class SpatialInteractionLogData(BaseModel):
     kind: Literal["spatial_interaction"] = "spatial_interaction"
     operation: SpatialEffectInteractionOperation
     intensity: Literal["minor", "moderate", "strong"]
-    affected_positions: tuple[tuple[int, int], ...]
+    affected_positions: tuple[WorldPosition, ...]
     source_item_id: str | None
 
 

@@ -1,5 +1,7 @@
 """One direct authored build and composition path for player characters."""
 
+from dnd.types.position import WorldPosition, PlanarPosition
+
 from dataclasses import dataclass
 from typing import cast
 from uuid import UUID, uuid4
@@ -257,7 +259,7 @@ def prepare_character(
     *,
     runtime_entity_uuid: UUID | None = None,
     faction: str | None = None,
-    position: tuple[int, int] | None = None,
+    position: WorldPosition | None = None,
 ) -> Entity:
     """Build a direct character before its caller commits composition."""
     resolved = resolve_character_build(build)
@@ -336,7 +338,7 @@ def create_character(
     *,
     runtime_entity_uuid: UUID | None = None,
     faction: str | None = None,
-    position: tuple[int, int] | None = None,
+    position: WorldPosition | None = None,
 ) -> Entity:
     """Compose one direct character and publish its sole birth fact."""
     entity = prepare_character(

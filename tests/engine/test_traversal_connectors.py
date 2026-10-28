@@ -35,13 +35,12 @@ from dnd.actions import TraverseConnector, TraverseConnectorEvent
 def _connector_grid() -> GridMap:
     reset_combat_state()
     grid = GridMap.get_instance()
-    for position, height in (((0, 0), 0), ((1, 0), 1)):
+    for position in ((0, 0, 0), (1, 0, 1)):
         grid.set_tile(
             *position,
             tile=Tile.create(
                 position,
                 surface=TileSurface(base_material=Material.STONE),
-                height=height,
             ),
         )
     return grid
@@ -52,7 +51,7 @@ def _ladder(*, enabled: bool = True) -> TraversalConnectorDefinition:
         authored_id="connector.test.ladder",
         kind=TraversalConnectorKind.LADDER,
         presentation_key="ladder",
-        endpoint_positions=((0, 0), (1, 0)),
+        endpoint_positions=((0, 0, 0), (1, 0, 1)),
         movement_cost_feet=10,
         bidirectional=True,
         enabled=enabled,
@@ -69,8 +68,8 @@ def test_connector_registration_state_changes_and_removal_are_exact() -> None:
     assert connector is not None
     assert grid.get_connector(connector.uuid) == connector
     assert grid.get_connector_by_authored_id(connector.authored_id) == connector
-    assert grid.get_connectors_at((0, 0)) == (connector,)
-    assert grid.get_connectors_at((1, 0)) == (connector,)
+    assert grid.get_connectors_at((0, 0, 0)) == (connector,)
+    assert grid.get_connectors_at((1, 0, 1)) == (connector,)
     assert connector.endpoints[0].elevation_feet == 0
     assert connector.endpoints[1].elevation_feet == 5
 
@@ -82,8 +81,8 @@ def test_connector_registration_state_changes_and_removal_are_exact() -> None:
 
     assert grid.remove_connector(connector.uuid)
     assert grid.get_connector(connector.uuid) is None
-    assert grid.get_connectors_at((0, 0)) == ()
-    assert grid.get_connectors_at((1, 0)) == ()
+    assert grid.get_connectors_at((0, 0, 0)) == ()
+    assert grid.get_connectors_at((1, 0, 1)) == ()
 
     completions = [
         event
@@ -131,7 +130,7 @@ def test_connector_veto_and_support_guard_leave_no_partial_index() -> None:
     assert connector is not None
     with pytest.raises(ValueError, match="connector is anchored"):
         grid.set_tile_elevation(
-            (1, 0),
+            (1, 0, 1),
             height=2,
             surface_kind=ElevationSurfaceKind.ORDINARY,
             slope_axis=None,
@@ -155,7 +154,7 @@ def test_connector_variant_commits_one_exact_transfer_and_cost() -> None:
     assert connector is not None
     actor = strong_entity(
         "Climber",
-        (0, 0),
+        (0, 0, 0),
         "heroes",
         setup_actions=False,
     )
@@ -176,11 +175,11 @@ def test_connector_variant_commits_one_exact_transfer_and_cost() -> None:
 
     assert isinstance(result, TraverseConnectorEvent)
     assert result.phase is EventPhase.COMPLETION
-    assert result.end_position == (1, 0)
-    assert result.objective_end_position == (1, 0)
+    assert result.end_position == (1, 0, 1)
+    assert result.objective_end_position == (1, 0, 1)
     assert result.start_elevation_feet == 0
     assert result.end_elevation_feet == 5
-    assert actor.position == (1, 0)
+    assert actor.position == (1, 0, 1)
     assert actor.action_economy.movement_remaining() == movement_before - 10
     completed_steps = [
         event
@@ -192,7 +191,7 @@ def test_connector_variant_commits_one_exact_transfer_and_cost() -> None:
     step = completed_steps[0]
     assert step.committed
     assert step.trajectory is MovementTrajectory.CONNECTOR_TRANSFER
-    assert step.disclosed_path == ((0, 0), (1, 0))
+    assert step.disclosed_path == ((0, 0, 0), (1, 0, 1))
     assert step.from_elevation_feet == 0
     assert step.to_elevation_feet == 5
     assert step.provocation_policy is MovementProvocationPolicy.ORDINARY_EXIT
@@ -203,7 +202,7 @@ def test_connector_step_veto_spends_nothing_and_leaves_actor_at_source() -> None
     assert grid.register_connector(_ladder()) is not None
     actor = strong_entity(
         "Stopped climber",
-        (0, 0),
+        (0, 0, 0),
         "heroes",
         setup_actions=False,
     )
@@ -234,14 +233,14 @@ def test_connector_step_veto_spends_nothing_and_leaves_actor_at_source() -> None
     assert isinstance(result, TraverseConnectorEvent)
     assert result.phase is EventPhase.COMPLETION
     assert result.termination_reason.value == "step_canceled"
-    assert actor.position == (0, 0)
+    assert actor.position == (0, 0, 0)
     assert actor.action_economy.movement_remaining() == movement_before
     with pytest.raises(ValidationError):
         TraversalConnectorDefinition(
             authored_id="connector.test.bad",
             kind=TraversalConnectorKind.LADDER,
             presentation_key="ladder",
-            endpoint_positions=((0, 0), (2, 0)),
+            endpoint_positions=((0, 0, 0), (2, 0, 1)),
             movement_cost_feet=5,
             bidirectional=True,
             enabled=True,

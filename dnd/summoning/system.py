@@ -17,7 +17,7 @@ from dnd.core.creature_types import CreatureType
 from dnd.core.events import DamageAppliedEvent, Event, EventHandler, EventPhase, EventQueue, EventType, LifeStateChangeEvent, OpenGroup, SummonAdmissionEvent, Trigger
 from dnd.core.life_types import LifeState
 from dnd.core.gridmap import get_map
-from dnd.core.view import cell_visible
+from dnd.core.planes import cell_visible
 from dnd.encounter import Encounter, EncounterState, PreparedCombatantJoin
 from dnd.reactions import add_stand_when_healed_handler
 from dnd.entity import Entity, PreparedBirth

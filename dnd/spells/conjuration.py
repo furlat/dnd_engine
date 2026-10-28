@@ -95,7 +95,7 @@ from dnd.core.events import SavingThrowEvent
 from dnd.core.aoe import AoEShape, Cube, Cylinder
 from dnd.core.base_block import BaseBlock, LightLevel
 from dnd.core.gridmap import CrossingChannel, get_map
-from dnd.core.view import cell_visible, visible_positions
+from dnd.core.planes import cell_visible, visible_positions
 from dnd.entity import Entity
 from dnd.types.world import OccupancyLayer, SpatialChannel
 from dnd.conditions import Concentrating, ConcentrationActionMarker, Prone
@@ -549,7 +549,7 @@ class MistyStep(SpellAction):
         grid = get_map()
         if cell_occupied(scan, target_pos):
             return f"Destination {target_pos} is occupied"
-        if not grid.is_walkable_for(target_pos[0], target_pos[1], self.source_entity_uuid, subjective=scan.subjective):
+        if not grid.is_walkable_for(target_pos[0], target_pos[1], target_pos[2], self.source_entity_uuid, subjective=scan.subjective):
             return f"Destination {target_pos} is not accessible"
         return None
 
@@ -4089,8 +4089,7 @@ class DimensionDoor(SpellAction):
         if caster is None:
             raise ValueError("Caster is unavailable")
         grid = get_map()
-        return support_distance_feet(caster.position, grid.get_support_elevation_feet(caster.position),
-            position, grid.get_support_elevation_feet(position) if grid.has_tile(*position) else 0)
+        return support_distance_feet(caster.position, position)
 
     def get_valid_positions(self) -> List[Tuple[int, int]]:
         # Coordinates within the authored map envelope remain selectable even
@@ -4154,8 +4153,7 @@ class DimensionDoor(SpellAction):
             if point != destination and grid.has_tile(*point)
             and not (grid.get_entities_at(point) - {companion.uuid})
             and grid.is_walkable_for(*point, companion.uuid)
-            and support_distance_feet(destination, grid.get_support_elevation_feet(destination),
-                point, grid.get_support_elevation_feet(point)) <= 5), None)
+            and support_distance_feet(destination, point) <= 5), None)
         return (destination, other) if other is not None else ()
 
     def _mishap(self, effect: SpellEvent, participants: tuple[Entity, ...]) -> SpellEvent:
@@ -4301,8 +4299,7 @@ class GuardianOfFaithZone(AreaCondition):
             (self.position[0] + dx, self.position[1] + dy) for dx, dy in GUARDIAN_FOOTPRINT_OFFSETS)
         candidates = {(x + dx, y + dy) for x, y in occupied
             for dx in range(-2, 3) for dy in range(-2, 3) if grid.has_tile(x + dx, y + dy)}
-        return {cell for cell in candidates if any(support_distance_feet(origin,
-            grid.get_support_elevation_feet(origin), cell, grid.get_support_elevation_feet(cell)) <= 10
+        return {cell for cell in candidates if any(support_distance_feet(origin, cell) <= 10
             for origin in occupied)}
 
     def spatial_channels(self) -> frozenset[SpatialChannel]:

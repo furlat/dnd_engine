@@ -18,12 +18,12 @@ from dnd.core.values import Channel, Kind, add_modifier
 def reset_spell_regression_arena(width: int, height: int) -> None:
     """Reset every runtime registry and create one rectangular floor map."""
     reset_combat_state()
-    get_map().create_rectangle(0, 0, width, height)
+    get_map().create_rectangle(0, 0, width, height, z=0)
 
 
 def create_spell_regression_actor(
     name: str,
-    position: tuple[int, int],
+    position: tuple[int, int, int],
     faction: str,
     *,
     spell_slots: dict[int, int] | None = None,

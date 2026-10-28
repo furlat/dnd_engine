@@ -63,7 +63,7 @@ class CharacterBuild:
     character_body_id: str = CHARACTER_BODY_ID
     description: str = "Direct player character"
     faction: str | None = None
-    position: tuple[int, int] = (0, 0)
+    position: tuple[int, int, int] = (0, 0, 0)
     weight: int = 150
 
 

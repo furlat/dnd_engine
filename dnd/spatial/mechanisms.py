@@ -24,6 +24,8 @@ from dnd.types.senses import PerceivedSpatialEffect
 from dnd.types.spatial_effects import SpatialEffectChangeOperation, SpatialEffectLayer, SpatialEffectOccupancyPolicy
 from dnd.types.traps import TrapDamage, TrapPayload, TrapState
 from dnd.types.world import OccupancyLayer
+from dnd.types.position import WorldPosition
+
 from dnd.actions import Move
 from dnd.conditions import Prone, Poisoned
 
@@ -94,7 +96,7 @@ class FiniteTrap(SpatialCondition):
             raise ValueError("Finite trap direction must be a cardinal unit vector")
         return self
 
-    def get_spatial_observation(self, positions: set[tuple[int, int]], *,
+    def get_spatial_observation(self, positions: set[WorldPosition], *,
                                observer_uuid: UUID) -> PerceivedSpatialEffect | None:
         state = {TrapState.READY: "Ready for a control signal.",
                  TrapState.ACTIVATED: "Activated; reset is required before another discharge.",
@@ -128,19 +130,19 @@ class FiniteTrap(SpatialCondition):
             return self.fire(parent_event=parent_event).committed
         return self._set_mode(state, parent_event=parent_event)
 
-    def _occupants(self, position: tuple[int, int]) -> tuple[Entity, ...]:
+    def _occupants(self, position: WorldPosition) -> tuple[Entity, ...]:
         return tuple(entity for identity in sorted(get_map().get_entities_at(position), key=str)
                      if isinstance((entity := Entity.get(identity)), Entity)
                      and self.affects_occupancy_layer(entity.occupancy_layer))
 
-    def _resolve_geometry(self) -> tuple[tuple[tuple[int, int], ...], tuple[Entity, ...]]:
+    def _resolve_geometry(self) -> tuple[tuple[WorldPosition, ...], tuple[Entity, ...]]:
         grid = get_map()
         dx, dy = self.direction
         if isinstance(self.geometry, LaneGeometry):
-            positions: list[tuple[int, int]] = []
+            positions: list[WorldPosition] = []
             current = self.position
             for _ in range(self.geometry.range_feet // 5):
-                following = current[0] + dx, current[1] + dy
+                following = current[0] + dx, current[1] + dy, current[2]
                 if (not grid.has_tile(*following)
                         or not grid.can_propagate_transition(current, following)
                         or grid.is_blocking_propagation(*following)):
@@ -152,7 +154,7 @@ class FiniteTrap(SpatialCondition):
                 current = following
             return tuple(positions), ()
         candidate = {(self.position[0] + forward * dx - right * dy,
-                      self.position[1] + forward * dy + right * dx)
+                      self.position[1] + forward * dy + right * dx, self.position[2])
                      for forward, right in self.geometry.offsets}
         reached = line_of_effect_reach(self.position, candidate)
         area_positions = tuple(sorted(position for position in reached if not grid.is_blocking_propagation(*position)))
@@ -214,7 +216,7 @@ class FiniteTrap(SpatialCondition):
         return event.phase_to(EventPhase.COMPLETION, committed=True)
 
 
-def materialize_finite_trap(position: tuple[int, int], *, geometry: LaneGeometry | AreaGeometry,
+def materialize_finite_trap(position: WorldPosition, *, geometry: LaneGeometry | AreaGeometry,
                             direction: tuple[int, int] = (1, 0), payload: TrapPayload | None = None,
                             avoidance: TrapSave | None = None, content_ref: ContentRef = DART_LAUNCHER_CONTENT_REF,
                             name: str = "Trap mechanism", trap_state: TrapState = TrapState.READY,

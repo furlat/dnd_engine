@@ -71,14 +71,14 @@ class StandardArenaObjects:
 
 def create_standard_arena_floor(grid: GridMap) -> None:
     """Create the standard 15x15 arena floor."""
-    grid.create_rectangle(ARENA_ORIGIN[0], ARENA_ORIGIN[1], ARENA_WIDTH, ARENA_HEIGHT)
+    grid.create_rectangle(ARENA_ORIGIN[0], ARENA_ORIGIN[1], ARENA_WIDTH, ARENA_HEIGHT, z=0)
 
 
 def place_standard_directional_barrier(grid: GridMap) -> StandardBarrierObjects:
     """Place the standard arena directional wall strip and door."""
     walls = []
     for position in WALL_POSITIONS:
-        grid.set_tile(position[0], position[1], name="Floor")
+        grid.set_tile(position[0], position[1], 0, name="Floor")
         wall = build_directional_wall(
             blocked_channels=STANDARD_BLOCKING_CHANNELS,
         )
@@ -88,7 +88,7 @@ def place_standard_directional_barrier(grid: GridMap) -> StandardBarrierObjects:
         )
         walls.append(wall)
 
-    grid.set_tile(DOOR_POSITION[0], DOOR_POSITION[1], name="Floor")
+    grid.set_tile(DOOR_POSITION[0], DOOR_POSITION[1], 0, name="Floor")
     door = build_directional_door(
         display_name="Door",
         blocked_channels=STANDARD_BLOCKING_CHANNELS,
@@ -105,7 +105,7 @@ def place_standard_directional_barrier(grid: GridMap) -> StandardBarrierObjects:
 def darken_arena(grid: GridMap) -> None:
     """Set every current arena tile to darkness."""
     for position in grid.get_all_tiles():
-        grid.set_tile_base_light(position, LightLevel.DARKNESS)
+        grid.set_tile_base_light((*position, 0), LightLevel.DARKNESS)
 
 
 def build_dark_standard_barrier_fixture(grid: GridMap) -> StandardBarrierObjects:
@@ -125,6 +125,7 @@ def build_standard_arena_environment(grid: GridMap) -> StandardArenaObjects:
         grid.set_tile(
             position[0],
             position[1],
+            0,
             walking_cost=0,
             swimming_cost=1,
             name="Water",
@@ -133,29 +134,29 @@ def build_standard_arena_environment(grid: GridMap) -> StandardArenaObjects:
     spike_condition_uuid = uuid4()
 
     for position in DIFFICULT_TERRAIN_POSITIONS:
-        tile = difficult_terrain_factory(position)
-        grid.set_tile(position[0], position[1], tile=tile, fire_event=False)
+        tile = difficult_terrain_factory((*position, 0))
+        grid.set_tile(position[0], position[1], 0, tile=tile, fire_event=False)
 
     darken_arena(grid)
 
     wall_torches_list = []
     for position in WALL_TORCH_POSITIONS:
         wall_torch = build_wall_torch()
-        wall_torch.mount(position, lit=False)
+        wall_torch.mount((*position, 0), lit=False)
         wall_torches_list.append(wall_torch)
     wall_torches = tuple(wall_torches_list)
 
     healing_potion_uuids = []
     for position in HEALING_POTION_POSITIONS:
         potion = build_healing_potion(uuid4(), heal_amount=10)
-        potion.place_on_grid(position)
+        potion.place_on_grid((*position, 0))
         healing_potion_uuids.append(potion.uuid)
 
     lever = build_trap_lever(
         trap_condition_uuid=spike_condition_uuid,
         charges=1,
     )
-    lever.place_on_grid(TRAP_LEVER_POSITION)
+    lever.place_on_grid((*TRAP_LEVER_POSITION, 0))
 
     return StandardArenaObjects(
         barrier=barrier,

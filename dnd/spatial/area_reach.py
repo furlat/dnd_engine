@@ -18,7 +18,7 @@ from dnd.core.gridmap import get_map
 from dnd.core.item_types import ItemIntegrity
 from dnd.types.world import WorldEdgeChannel
 
-Position = Tuple[int, int]
+from dnd.types.position import WorldPosition as Position
 
 
 @dataclass(frozen=True)

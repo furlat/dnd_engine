@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Callable, cast
 from uuid import NAMESPACE_URL, UUID, uuid4, uuid5
 
@@ -30,6 +30,7 @@ from dnd.core.content.battlefields import (
     LightLevelName,
 )
 from dnd.core.gridmap import GridMap, get_map
+from dnd.maps.authored_support import authored_support
 from dnd.core.base_block import BaseBlock, LightLevel
 from dnd.core.base_conditions import BaseCondition
 from dnd.core.base_tiles import Tile
@@ -554,7 +555,7 @@ def _build_visual_vertical_seam(
             )
             grid.set_tile(
                 x,
-                y,
+                y, stair_height if stair_height is not None else 2 if is_terrace else 0,
                 name=(
                     "Water"
                     if is_water
@@ -563,7 +564,6 @@ def _build_visual_vertical_seam(
                     else "Earth"
                 ),
                 surface=surface,
-                height=stair_height if stair_height is not None else 2 if is_terrace else 0,
                 elevation_surface_kind=(ElevationSurfaceKind.STAIRS
                                         if stair_height is not None else ElevationSurfaceKind.ORDINARY),
                 slope_axis=SlopeAxis.NORTH_SOUTH if stair_height is not None else None,
@@ -587,7 +587,7 @@ def _build_visual_vertical_seam(
             blocked_channels=STANDARD_BLOCKING_CHANNELS,
             material=material,
         )
-        wall.place_on_grid(position, boundary_direction=direction)
+        wall.place_on_grid(authored_support(get_map(), position), boundary_direction=direction)
         object_uuids[key] = wall.uuid
 
     for x in range(24, 32):
@@ -627,7 +627,7 @@ def _build_visual_vertical_seam(
         blocked_channels=STANDARD_BLOCKING_CHANNELS,
         is_open=False,
     )
-    door.place_on_grid((31, 31), boundary_direction=CardinalDirection.EAST)
+    door.place_on_grid(authored_support(get_map(), (31, 31)), boundary_direction=CardinalDirection.EAST)
     object_uuids["door"] = door.uuid
 
     for x in range(35, 43):
@@ -663,7 +663,7 @@ def _build_visual_vertical_seam(
         )
 
     standing_torch = build_standing_torch()
-    standing_torch.mount((29, 32), lit=False)
+    standing_torch.mount(authored_support(get_map(), (29, 32)), lit=False)
     object_uuids["standing_torch"] = standing_torch.uuid
     return BuiltBattlefield(
         definition=definition,
@@ -724,7 +724,7 @@ def _build_lantern_crypt(
         cells |= {(x,y) for x in range(21,24) for y in range(5,8)}
         cells |= {(x,y) for x in range(24,72) for y in range(2,38)}
     for x,y in sorted(cells):
-        grid.set_tile(x,y,name="Crypt flagstones",surface=TileSurface(base_material=Material.STONE),
+        grid.set_tile(x,y, 0,name="Crypt flagstones",surface=TileSurface(base_material=Material.STONE),
             default_light=LightLevel.DARKNESS)
     objects: dict[str,UUID]={}
     # Place the outer shell exactly on exposed cell boundaries, not on a
@@ -735,7 +735,7 @@ def _build_lantern_crypt(
         for direction,(dx,dy) in directions:
             if (x+dx,y+dy) not in cells:
                 wall=build_directional_wall(display_name="Crypt wall",blocked_channels=STANDARD_BLOCKING_CHANNELS)
-                wall.place_on_grid((x,y),boundary_direction=direction)
+                wall.place_on_grid(authored_support(get_map(), (x,y)),boundary_direction=direction)
     # These source walls have thickness inside their owner cell. Keep each
     # partition on the same side as its adjoining room walls; the opposite
     # owner blocks the same native edge but offsets the visible masonry.
@@ -744,30 +744,30 @@ def _build_lantern_crypt(
         for y in range(5,8):
             if y==6:
                 door=build_directional_door(display_name="Crypt passage" if key=="passage_door" else "Burial hall door")
-                door.place_on_grid((column,y),boundary_direction=direction)
+                door.place_on_grid(authored_support(get_map(), (column,y)),boundary_direction=direction)
                 objects[key]=door.uuid
             else:
                 wall=build_directional_wall(display_name="Crypt wall",blocked_channels=STANDARD_BLOCKING_CHANNELS)
-                wall.place_on_grid((column,y),boundary_direction=direction)
+                wall.place_on_grid(authored_support(get_map(), (column,y)),boundary_direction=direction)
     for x in range(4,8):
         if x==5:
             door=build_directional_door(display_name="Vault door")
-            door.place_on_grid((x,8),boundary_direction=CardinalDirection.NORTH)
+            door.place_on_grid(authored_support(get_map(), (x,8)),boundary_direction=CardinalDirection.NORTH)
             objects["vault_door"]=door.uuid
         else:
             wall=build_directional_wall(display_name="Vault wall",blocked_channels=STANDARD_BLOCKING_CHANNELS)
-            wall.place_on_grid((x,8),boundary_direction=CardinalDirection.NORTH)
+            wall.place_on_grid(authored_support(get_map(), (x,8)),boundary_direction=CardinalDirection.NORTH)
     for key,position,name,amount in (("supplies",(3,3),"Expedition supplies",8),("cache",(6,11),"Sealed cache",16)):
         chest=build_storage_chest(name,include_loot_all_action=True,is_open=False)
         chest.chest_inventory.source_entity_uuid=chest.uuid
         chest.chest_inventory.add_item(build_healing_potion(chest.uuid,heal_amount=amount))
-        chest.place_on_grid(position)
+        chest.place_on_grid(authored_support(get_map(), position))
         objects[key]=chest.uuid
     for index,position in enumerate(((2,3),(6,3),(10,5),(13,3),(19,3),(19,9),(6,12))):
         torch=build_wall_torch()
         torch.bright_radius_feet=15
         torch.dim_radius_feet=15
-        torch.mount(position,lit=False)
+        torch.mount(authored_support(get_map(), position),lit=False)
         objects[f"torch_{index}"]=torch.uuid
     # Both statues face the burial hall centre at (16, 6), independent of
     # camera rotation or the current positions of its occupants.
@@ -786,12 +786,12 @@ def _build_lantern_crypt(
         ("vault_crates","environment.furniture.barrel_cluster",(4,12)),
     ):
         item=build_world_prop(item_id,defer_behaviors=True)
-        item.place_on_grid(position, orientation=statue_facings.get(key))
+        item.place_on_grid(authored_support(get_map(), position), orientation=statue_facings.get(key))
         objects[key]=item.uuid
     trap_uuid=uuid4()
     lever=build_trap_lever(trap_uuid)
     lever.name="Vault trap lever"
-    lever.place_on_grid((6,7))
+    lever.place_on_grid(authored_support(get_map(), (6,7)))
     objects["trap_lever"]=lever.uuid
     notable_positions={"entry":(3,5),"supplies":(3,3),"vault_trap":(5,10),
         "cache":(6,11),"passage":(8,6),"burial_hall":(12,6)}
@@ -811,11 +811,11 @@ def _furnish_lantern_gallery(objects: dict[str, UUID]) -> None:
         for y in range(5,8):
             if y == 6:
                 door=build_directional_door(display_name="Gallery passage" if column==20 else "Lantern gallery door")
-                door.place_on_grid((column,y),boundary_direction=direction)
+                door.place_on_grid(authored_support(get_map(), (column,y)),boundary_direction=direction)
                 objects[key]=door.uuid
             else:
                 wall=build_directional_wall(display_name="Gallery portal wall",blocked_channels=STANDARD_BLOCKING_CHANNELS)
-                wall.place_on_grid((column,y),boundary_direction=direction)
+                wall.place_on_grid(authored_support(get_map(), (column,y)),boundary_direction=direction)
 
     furniture: list[tuple[str, str, tuple[int,int], CardinalDirection]] = []
     for y in (12,28):
@@ -849,7 +849,7 @@ def _furnish_lantern_gallery(objects: dict[str, UUID]) -> None:
         furniture.append((key,kind,position,facing))
     for key,kind,position,facing in furniture:
         item=build_world_prop("environment.furniture."+kind,defer_behaviors=True)
-        item.place_on_grid(position,orientation=facing)
+        item.place_on_grid(authored_support(get_map(), position),orientation=facing)
         objects[key]=item.uuid
 
     for key,name,position in (
@@ -861,7 +861,7 @@ def _furnish_lantern_gallery(objects: dict[str, UUID]) -> None:
         chest=build_storage_chest(name,include_loot_all_action=True,is_open=False)
         chest.chest_inventory.source_entity_uuid=chest.uuid
         chest.chest_inventory.add_item(build_healing_potion(chest.uuid,heal_amount=8))
-        chest.place_on_grid(position)
+        chest.place_on_grid(authored_support(get_map(), position))
         objects[key]=chest.uuid
 
     torch_positions = [(x,y) for x in (26,34,42,50,58,66,70) for y in (2,37)]
@@ -871,7 +871,7 @@ def _furnish_lantern_gallery(objects: dict[str, UUID]) -> None:
         torch=build_wall_torch()
         torch.bright_radius_feet=15
         torch.dim_radius_feet=15
-        torch.mount((x,y),lit=False)
+        torch.mount(authored_support(get_map(), (x,y)),lit=False)
         objects[f"gallery_torch_{x}_{y}"]=torch.uuid
 
 
@@ -883,28 +883,28 @@ def _build_storehouse_demo(definition: BattlefieldDefinition, grid: GridMap) -> 
     """One small playable room using ordinary doors, loot, lights and furniture."""
     for x in range(definition.width):
         for y in range(definition.height):
-            grid.set_tile(x, y, name="Wooden Floor", surface=TileSurface(base_material=Material.WOOD),
+            grid.set_tile(x, y, 0, name="Wooden Floor", surface=TileSurface(base_material=Material.WOOD),
                           default_light=LightLevel.DARKNESS)
     objects: dict[str, UUID] = {}
     door = build_directional_door(display_name="Storehouse Door")
-    door.place_on_grid((6, 4), boundary_direction=CardinalDirection.WEST)
+    door.place_on_grid(authored_support(get_map(), (6, 4)), boundary_direction=CardinalDirection.WEST)
     objects["door"] = door.uuid
     for y in range(definition.height):
         if y != 4:
             wall = build_directional_wall(blocked_channels=STANDARD_BLOCKING_CHANNELS)
-            wall.place_on_grid((6, y), boundary_direction=CardinalDirection.WEST)
+            wall.place_on_grid(authored_support(get_map(), (6, y)), boundary_direction=CardinalDirection.WEST)
     lever = build_control_lever(LeverLink(target_item_uuid=door.uuid, target_kind="door"))
     lever.name = "Door Lever"
-    lever.place_on_grid((3, 4))
+    lever.place_on_grid(authored_support(get_map(), (3, 4)))
     objects["lever"] = lever.uuid
     chest = build_storage_chest("Supply Chest", include_loot_all_action=True, is_open=False)
     chest.chest_inventory.source_entity_uuid = chest.uuid
     chest.chest_inventory.add_item(build_healing_potion(chest.uuid, heal_amount=8))
-    chest.place_on_grid((2, 3))
+    chest.place_on_grid(authored_support(get_map(), (2, 3)))
     objects["chest"] = chest.uuid
     for key, position in (("entry_torch", (4, 1)), ("store_torch", (10, 1))):
         torch = build_wall_torch()
-        torch.mount(position, lit=False)
+        torch.mount(authored_support(get_map(), position), lit=False)
         objects[key] = torch.uuid
     for key, item_id, position in (
         ("bed", "environment.furniture.bed", (1, 7)),
@@ -912,7 +912,7 @@ def _build_storehouse_demo(definition: BattlefieldDefinition, grid: GridMap) -> 
         ("crates", "environment.furniture.crate_stack", (10, 7)),
     ):
         item = build_world_prop(item_id, defer_behaviors=True)
-        item.place_on_grid(position)
+        item.place_on_grid(authored_support(get_map(), position))
         objects[key] = item.uuid
     return BuiltBattlefield(definition=definition, environment=None,
         notable_positions={"entry": (2, 4), "door": (6, 4), "lever": (3, 4), "chest": (2, 3)},
@@ -921,10 +921,10 @@ def _build_storehouse_demo(definition: BattlefieldDefinition, grid: GridMap) -> 
 
 def _build_environment_workshop(definition: BattlefieldDefinition, grid: GridMap) -> BuiltBattlefield:
     """A bright workbench and dark light-testing floor with real fixtures."""
-    grid.create_rectangle(0, 0, definition.width, definition.height, default_light=LightLevel.DARKNESS)
+    grid.create_rectangle(0, 0, definition.width, definition.height, z=0, default_light=LightLevel.DARKNESS)
     for x in range(definition.width):
         for y in range(3):
-            grid.set_tile_base_light((x, y), LightLevel.BRIGHT_LIGHT)
+            grid.set_tile_base_light(authored_support(get_map(), (x, y)), LightLevel.BRIGHT_LIGHT)
     fixtures = {
         "standing_torch": (build_standing_torch(), (6, 5)),
         "wall_torch": (build_wall_torch(), (6, 8)),
@@ -934,16 +934,16 @@ def _build_environment_workshop(definition: BattlefieldDefinition, grid: GridMap
     fixtures["second_torch"][0].dim_radius_feet = 20
     objects: dict[str, UUID] = {}
     for key, (fixture, position) in fixtures.items():
-        fixture.place_on_grid(position)
+        fixture.place_on_grid(authored_support(get_map(), position))
         # The fixture remains findable when unlit; neighboring actor cells are dark.
-        grid.set_tile_base_light(position, LightLevel.DIM_LIGHT)
+        grid.set_tile_base_light(authored_support(get_map(), position), LightLevel.DIM_LIGHT)
         objects[key] = fixture.uuid
     for y in (5, 8):
         for x in (8, 9):
-            grid.set_tile_base_light((x, y), LightLevel.DIM_LIGHT)
+            grid.set_tile_base_light(authored_support(get_map(), (x, y)), LightLevel.DIM_LIGHT)
     linked_trap_uuid, other_trap_uuid = uuid4(), uuid4()
     lever = build_trap_lever(linked_trap_uuid)
-    lever.place_on_grid((3, 1))
+    lever.place_on_grid(authored_support(get_map(), (3, 1)))
     objects["lever"] = lever.uuid
     return BuiltBattlefield(
         definition=definition, environment=None,
@@ -955,27 +955,27 @@ def _build_environment_workshop(definition: BattlefieldDefinition, grid: GridMap
 
 def _build_environment_controls(definition: BattlefieldDefinition, grid: GridMap) -> BuiltBattlefield:
     """A workbench and two light rooms with authored controls and one loot chest."""
-    grid.create_rectangle(0, 0, definition.width, definition.height, default_light=LightLevel.DARKNESS)
+    grid.create_rectangle(0, 0, definition.width, definition.height, z=0, default_light=LightLevel.DARKNESS)
     for x in range(8):
         for y in range(3):
-            grid.set_tile_base_light((x, y), LightLevel.BRIGHT_LIGHT)
+            grid.set_tile_base_light(authored_support(get_map(), (x, y)), LightLevel.BRIGHT_LIGHT)
     objects: dict[str, UUID] = {}
     for key, position in (("light", (6, 5)), ("hidden_light", (10, 5)), ("second_light", (6, 1))):
         light = build_standing_torch()
         light.bright_radius_feet = light.dim_radius_feet = 5 if key == "second_light" else 20
-        light.place_on_grid(position)
-        grid.set_tile_base_light(position, LightLevel.DIM_LIGHT)
+        light.place_on_grid(authored_support(get_map(), position))
+        grid.set_tile_base_light(authored_support(get_map(), position), LightLevel.DIM_LIGHT)
         objects[key] = light.uuid
     for position in ((3, 5), (3, 7), (6, 6), (10, 6)):
-        grid.set_tile_base_light(position, LightLevel.DIM_LIGHT)
+        grid.set_tile_base_light(authored_support(get_map(), position), LightLevel.DIM_LIGHT)
     for y in range(definition.height):
         if y == 4:
             door = build_directional_door(display_name="Store Door", is_open=False)
-            door.place_on_grid((8, y), boundary_direction=CardinalDirection.WEST)
+            door.place_on_grid(authored_support(get_map(), (8, y)), boundary_direction=CardinalDirection.WEST)
             objects["door"] = door.uuid
         else:
             wall = build_directional_wall(blocked_channels=STANDARD_BLOCKING_CHANNELS)
-            wall.place_on_grid((8, y), boundary_direction=CardinalDirection.WEST)
+            wall.place_on_grid(authored_support(get_map(), (8, y)), boundary_direction=CardinalDirection.WEST)
     for key, target, position, engaged in (
         ("light_control", "light", (3, 5), True),
         ("hidden_light_control", "hidden_light", (3, 7), True),
@@ -985,12 +985,12 @@ def _build_environment_controls(definition: BattlefieldDefinition, grid: GridMap
         lever = build_control_lever(LeverLink(target_item_uuid=objects[target],
             target_kind="door" if target == "door" else "light"),
             is_engaged=engaged)
-        lever.place_on_grid(position)
+        lever.place_on_grid(authored_support(get_map(), position))
         objects[key] = lever.uuid
     chest = build_storage_chest("Store Chest", include_loot_all_action=True, is_open=False)
     chest.chest_inventory.source_entity_uuid = chest.uuid
     chest.chest_inventory.add_item(build_healing_potion(chest.uuid, heal_amount=8))
-    chest.place_on_grid((3, 2))
+    chest.place_on_grid(authored_support(get_map(), (3, 2)))
     objects["chest"] = chest.uuid
     return BuiltBattlefield(definition=definition, environment=None,
         notable_positions={"door": (8, 4), "chest": (3, 2)}, object_uuids=objects)
@@ -998,7 +998,7 @@ def _build_environment_controls(definition: BattlefieldDefinition, grid: GridMap
 
 def _build_visibility_open_range(definition: BattlefieldDefinition, grid: GridMap) -> BuiltBattlefield:
     """An open field extending beyond the native twenty-tile optical radius."""
-    grid.create_rectangle(0, 0, definition.width, definition.height)
+    grid.create_rectangle(0, 0, definition.width, definition.height, z=0)
     return _empty_runtime(definition)
 
 
@@ -1009,11 +1009,11 @@ def _build_visibility_two_doors(definition: BattlefieldDefinition, grid: GridMap
     for y in range(3, 12):
         if y in (5, 9):
             door = build_directional_door(display_name="Aperture", blocked_channels=STANDARD_BLOCKING_CHANNELS, is_open=True)
-            door.place_on_grid((7, y), boundary_direction=CardinalDirection.WEST)
+            door.place_on_grid(authored_support(get_map(), (7, y)), boundary_direction=CardinalDirection.WEST)
             identities[f"door-{y}"] = door.uuid
         else:
             wall = build_directional_wall(blocked_channels=STANDARD_BLOCKING_CHANNELS)
-            wall.place_on_grid((7, y), boundary_direction=CardinalDirection.WEST)
+            wall.place_on_grid(authored_support(get_map(), (7, y)), boundary_direction=CardinalDirection.WEST)
     return BuiltBattlefield(definition=definition, environment=None,
                             notable_positions={"first_door": (7, 5), "second_door": (7, 9)},
                             object_uuids=identities)
@@ -1052,7 +1052,7 @@ def _place_directional_barrier(
     door: DirectionalDoor | None = None
     for y in range(3, 12):
         position = (column, y)
-        grid.set_tile(column, y, name="Floor")
+        grid.set_tile(column, y, 0, name="Floor")
         if y == door_y:
             door = build_directional_door(
                 display_name=f"{label} Door",
@@ -1060,7 +1060,7 @@ def _place_directional_barrier(
                 is_open=False,
             )
             door.place_on_grid(
-                position,
+                authored_support(get_map(), position),
                 boundary_direction=CardinalDirection.WEST,
             )
         else:
@@ -1069,7 +1069,7 @@ def _place_directional_barrier(
                 blocked_channels=STANDARD_BLOCKING_CHANNELS,
             )
             wall.place_on_grid(
-                position,
+                authored_support(get_map(), position),
                 boundary_direction=CardinalDirection.WEST,
             )
             walls.append(wall)
@@ -1136,9 +1136,9 @@ def _build_arcane_device_bright(
     """Build the bright open floor with a Fireball cannon and healing potion."""
     create_standard_arena_floor(grid)
     cannon = build_fireball_cannon(charges=2)
-    cannon.place_on_grid((7, 7))
+    cannon.place_on_grid(authored_support(get_map(), (7, 7)))
     potion = build_healing_potion(uuid4(), heal_amount=12)
-    potion.place_on_grid((6, 7))
+    potion.place_on_grid(authored_support(get_map(), (6, 7)))
     return BuiltBattlefield(
         definition=definition,
         environment=None,
@@ -1183,7 +1183,7 @@ def _build_field_cache_bright(
     """Build the bright floor with the complete field-cache chest."""
     create_standard_arena_floor(grid)
     chest = _create_cache("Validation Field Cache", heal_amount=14, include_full_loadout=True)
-    chest.place_on_grid((5, 7))
+    chest.place_on_grid(authored_support(get_map(), (5, 7)))
     return BuiltBattlefield(
         definition=definition,
         environment=None,
@@ -1200,11 +1200,11 @@ def _build_multi_object_dark(
     environment = build_standard_arena_environment(grid)
     environment.barrier.door.open()
     wall_torch = build_wall_torch()
-    wall_torch.mount((4, 10), lit=False)
+    wall_torch.mount(authored_support(get_map(), (4, 10)), lit=False)
     cannon = build_fireball_cannon(charges=2)
-    cannon.place_on_grid((6, 11))
+    cannon.place_on_grid(authored_support(get_map(), (6, 11)))
     chest = _create_cache("Validation Control Cache", heal_amount=12, include_full_loadout=False)
-    chest.place_on_grid((5, 10))
+    chest.place_on_grid(authored_support(get_map(), (5, 10)))
     return BuiltBattlefield(
         definition=definition,
         environment=environment,
@@ -1244,7 +1244,7 @@ _ELEVATION_PROVING_CONNECTORS = (
         authored_id="connector.proving.ladder",
         kind=TraversalConnectorKind.LADDER,
         presentation_key="traversal.ladder",
-        endpoint_positions=((1, 12), (2, 12)),
+        endpoint_positions=((1, 12, 0), (2, 12, 1)),
         movement_cost_feet=10,
         action_cost_type=None,
         action_cost_amount=0,
@@ -1258,7 +1258,7 @@ _ELEVATION_PROVING_CONNECTORS = (
         authored_id="connector.proving.rope",
         kind=TraversalConnectorKind.ROPE,
         presentation_key="traversal.rope",
-        endpoint_positions=((3, 12), (4, 12)),
+        endpoint_positions=((3, 12, 0), (4, 12, 1)),
         movement_cost_feet=10,
         action_cost_type=ConnectorActionCostType.ACTIONS,
         action_cost_amount=1,
@@ -1272,7 +1272,7 @@ _ELEVATION_PROVING_CONNECTORS = (
         authored_id="connector.proving.lift",
         kind=TraversalConnectorKind.LIFT,
         presentation_key="traversal.lift",
-        endpoint_positions=((5, 12), (6, 12)),
+        endpoint_positions=((5, 12, 0), (6, 12, 2)),
         movement_cost_feet=5,
         action_cost_type=ConnectorActionCostType.BONUS_ACTIONS,
         action_cost_amount=1,
@@ -1286,7 +1286,7 @@ _ELEVATION_PROVING_CONNECTORS = (
         authored_id="connector.proving.vertical_stairs",
         kind=TraversalConnectorKind.VERTICAL_STAIRS,
         presentation_key="traversal.vertical_stairs",
-        endpoint_positions=((7, 12), (8, 12)),
+        endpoint_positions=((7, 12, 0), (8, 12, 1)),
         movement_cost_feet=10,
         action_cost_type=None,
         action_cost_amount=0,
@@ -1300,7 +1300,7 @@ _ELEVATION_PROVING_CONNECTORS = (
         authored_id="connector.proving.passage",
         kind=TraversalConnectorKind.PASSAGE,
         presentation_key="traversal.passage",
-        endpoint_positions=((1, 13), (12, 13)),
+        endpoint_positions=((1, 13, 0), (12, 13, 2)),
         movement_cost_feet=15,
         action_cost_type=ConnectorActionCostType.ACTIONS,
         action_cost_amount=1,
@@ -1321,7 +1321,7 @@ def _build_elevation_proving_ground(
     create_standard_arena_floor(grid)
     for position, height, surface_kind, slope_axis in _ELEVATION_PROVING_ROWS:
         if not grid.set_tile_elevation(
-            position,
+            authored_support(get_map(), position),
             height=height,
             surface_kind=surface_kind,
             slope_axis=slope_axis,
@@ -1426,6 +1426,10 @@ def build_battlefield(battlefield_id: str) -> BuiltBattlefield:
     grid.disable_events()
     try:
         built = builder(definition, grid)
+        built = replace(built,
+            notable_positions={key: authored_support(grid, position) for key, position in built.notable_positions.items()},
+            spike_traps=tuple((identity, tuple(authored_support(grid, position) for position in positions))
+                for identity, positions in built.spike_traps))
         world_event = _world_initialized_event(built, grid)
         _validate_cold_world(built, grid, world_event)
     except Exception:

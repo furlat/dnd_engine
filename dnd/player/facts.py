@@ -10,12 +10,13 @@ from dataclasses import dataclass, field
 from typing import Annotated, Generic, Literal, TypedDict, TypeVar
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator, with_config
+from pydantic import StrictInt, BaseModel, ConfigDict, Field, model_validator, with_config
 from pydantic.dataclasses import dataclass as packed_dataclass
 from pydantic.config import JsonDict
 from dnd.player.compatibility import upgrade_spell_fact
 from dnd.player.audience import PlayerAudience, resolve_audience
 
+from dnd.types.position import WorldPosition, PlanarPosition
 from dnd.types.appearance import AppearanceConfig
 from dnd.types.world import MovementProvocationPolicy
 from dnd.core.action_types import AvailableHandlerInfo
@@ -34,7 +35,7 @@ from dnd.types.residues import BodyReleaseResult, ObjectResidueState, ResidueCon
 from dnd.types.materials import TileSurface
 from dnd.types.surface_appearance import FaceAppearances
 from dnd.types.cells import (EMPTY_CELLS, EMPTY_VALUES, NO_ROWS, PACKED, CellMask, CellMaskField, CellValues,
-    CellValuesField, RowBits, RowBitsField, no_cells)
+    CellValuesField, RowBits, RowBitsField, no_cells, PlaneMasks)
 from dnd.types.senses import PerceivedSpatialEffect, SenseMode, SensesSnapshot, SensesType, VolumeSurfaceSight
 from dnd.core.condition_types import ConditionDurationSummary
 from dnd.types.class_features import DraconicPresenceMode
@@ -242,7 +243,7 @@ class PlayerActor:
     life_state: LifeState
     armor_class: int
     conditions: tuple[ConditionMember, ...] = ()
-    last_visual_position: tuple[int, int] | None = None
+    last_visual_position: WorldPosition | None = None
     # A controlled actor's inventory, in order; its records are in `PlayerState.items`.
     controlled_items: tuple[UUID, ...] | None = None
     occupancy_layer: OccupancyLayer | None = None
@@ -349,7 +350,7 @@ class AttackFact:
     intercepted_by_condition_uuid: Annotated[UUID | None, Field(exclude_if=_unset)] = None
     projectile_deflection_position: Annotated[tuple[float, float] | None, Field(exclude_if=_unset)] = None
     target_kind: Literal["creature", "object"] = "creature"
-    target_position: Annotated[tuple[int, int] | None, Field(exclude_if=_unset)] = None
+    target_position: Annotated[WorldPosition | None, Field(exclude_if=_unset)] = None
     target_base_height_steps: Annotated[int | None, Field(exclude_if=_unset)] = None
     attack_source_kind: Literal["equipped", "unarmed", "natural"] = "equipped"
 
@@ -375,14 +376,14 @@ class SpellFact:
     target_entity_uuid: UUID | None
     behavior_id: Annotated[str | None, Field(exclude_if=_unset)] = None
     name: Annotated[str | None, Field(exclude_if=_unset)] = None
-    source_position: Annotated[tuple[int, int] | None, Field(exclude_if=_unset)] = None
+    source_position: Annotated[WorldPosition | None, Field(exclude_if=_unset)] = None
     declared_target_entity_uuids: Annotated[tuple[UUID, ...], Field(exclude_if=_no_rows)] = ()
     propagation: Annotated[EffectPropagationLink | None, Field(exclude_if=_unset)] = None
     attack_outcome: Annotated[AttackOutcome | None, Field(exclude_if=_unset)] = None
     cast_origin: Annotated[Literal["actor", "source_item"] | None, Field(exclude_if=_unset)] = None
     source_item_uuid: Annotated[UUID | None, Field(exclude_if=_unset)] = None
     effect_id: Annotated[str | None, Field(exclude_if=_unset)] = None
-    aoe_position: Annotated[tuple[int, int] | None, Field(exclude_if=_unset)] = None
+    aoe_position: Annotated[WorldPosition | None, Field(exclude_if=_unset)] = None
     prismatic_roll: Annotated[int | None, Field(ge=1, le=8, exclude_if=_unset)] = None
     prismatic_colors: Annotated[tuple[Annotated[int, Field(ge=1, le=7)], ...], Field(exclude_if=_no_rows)] = ()
     # Native spell damage types, including the selected type on a miss.
@@ -390,11 +391,11 @@ class SpellFact:
     area_geometry: Annotated[AoEPresentationGeometry | None, Field(exclude_if=_unset)] = None
     # A disclosed subset of the native result, never a physical blast mask.
     # None means no recorded result; () is a resolved result with no granted cells.
-    resolved_area_positions: Annotated[tuple[tuple[int, int], ...] | None, Field(exclude_if=_unset)] = None
+    resolved_area_positions: Annotated[tuple[WorldPosition, ...] | None, Field(exclude_if=_unset)] = None
     suppressions: Annotated[tuple[SpellSuppression, ...], Field(exclude_if=_no_rows)] = ()
     area_propagation: Annotated[AreaPropagation | None, Field(exclude_if=_unset)] = None
     target_kind: Literal["creature", "object"] = "creature"
-    target_position: Annotated[tuple[int, int] | None, Field(exclude_if=_unset)] = None
+    target_position: Annotated[WorldPosition | None, Field(exclude_if=_unset)] = None
     target_base_height_steps: Annotated[int | None, Field(exclude_if=_unset)] = None
 
     @model_validator(mode="before")
@@ -409,7 +410,7 @@ class AreaReachFact:
 
     kind: Literal["area_reach"] = "area_reach"
     stage_index: int
-    newly_reached_positions: tuple[tuple[int, int], ...]
+    newly_reached_positions: tuple[WorldPosition, ...]
     previous_reach_lineage: int | None
     prerequisite_destruction_lineages: tuple[int, ...]
 
@@ -420,10 +421,10 @@ class MovementFact:
     source_entity_uuid: UUID
     trajectory: MovementTrajectory
     # Root geometry is present only for a fully permitted atomic trajectory.
-    start_position: Annotated[tuple[int, int] | None, Field(exclude_if=_unset)] = None
-    end_position: Annotated[tuple[int, int] | None, Field(exclude_if=_unset)] = None
-    requested_end_position: Annotated[tuple[int, int] | None, Field(exclude_if=_unset)] = None
-    path: Annotated[tuple[tuple[int, int], ...], Field(exclude_if=_no_rows)] = ()
+    start_position: Annotated[WorldPosition | None, Field(exclude_if=_unset)] = None
+    end_position: Annotated[WorldPosition | None, Field(exclude_if=_unset)] = None
+    requested_end_position: Annotated[WorldPosition | None, Field(exclude_if=_unset)] = None
+    path: Annotated[tuple[WorldPosition, ...], Field(exclude_if=_no_rows)] = ()
     start_elevation_feet: Annotated[int | None, Field(exclude_if=_unset)] = None
     end_elevation_feet: Annotated[int | None, Field(exclude_if=_unset)] = None
     movement_mode: Annotated[MovementMode | None, Field(exclude_if=_unset)] = None
@@ -436,11 +437,11 @@ class MovementFact:
 class StepFact:
     kind: Literal["step"] = "step"
     source_entity_uuid: UUID
-    from_position: tuple[int, int]
-    to_position: tuple[int, int]
+    from_position: WorldPosition
+    to_position: WorldPosition
     from_elevation_feet: int
     to_elevation_feet: int
-    disclosed_path: tuple[tuple[int, int], ...]
+    disclosed_path: tuple[WorldPosition, ...]
     trajectory: MovementTrajectory
     provocation_policy: MovementProvocationPolicy
     committed: bool
@@ -455,10 +456,10 @@ class ForcedMovementFact:
     kind: Literal["forced_movement"] = "forced_movement"
     source_entity_uuid: UUID | None
     target_entity_uuid: UUID
-    start_position: tuple[int, int]
-    end_position: tuple[int, int]
+    start_position: WorldPosition
+    end_position: WorldPosition
     actual_distance: int
-    disclosed_path: Annotated[tuple[tuple[int, int], ...], Field(exclude_if=_no_rows)] = ()
+    disclosed_path: Annotated[tuple[WorldPosition, ...], Field(exclude_if=_no_rows)] = ()
     start_elevation_feet: Annotated[int | None, Field(exclude_if=_unset)] = None
     end_elevation_feet: Annotated[int | None, Field(exclude_if=_unset)] = None
     drop_feet: int = 0
@@ -470,8 +471,8 @@ class PortalTransferFact:
     kind: Literal["portal_transfer"] = "portal_transfer"
     target_entity_uuid: UUID
     portal_uuid: UUID | None
-    start_position: tuple[int, int] | None
-    end_position: tuple[int, int] | None
+    start_position: WorldPosition | None
+    end_position: WorldPosition | None
     committed: bool
     portal_content_id: Annotated[str | None, Field(exclude_if=_unset)] = None
 
@@ -582,7 +583,7 @@ class SpatialFact:
     kind: Literal["spatial"] = "spatial"
     change_type: SpatialChangeType
     entity_uuid: UUID | None
-    position: tuple[int, int]
+    position: WorldPosition
     object_uuid: Annotated[UUID | None, Field(exclude_if=_unset)] = None
     commit_occurrence: Annotated[int | None, Field(exclude_if=_unset)] = None
     previous_occupancy_layer: Annotated[OccupancyLayer | None, Field(exclude_if=_unset)] = None
@@ -636,7 +637,7 @@ class ActionFact:
     target_entity_uuid: UUID | None
     behavior_id: str | None
     name: str | None
-    target_position: Annotated[tuple[int, int] | None, Field(exclude_if=_unset)] = None
+    target_position: Annotated[WorldPosition | None, Field(exclude_if=_unset)] = None
     source_item_uuid: Annotated[UUID | None, Field(exclude_if=_unset)] = None
     reaction: Annotated[ActionReaction | None, Field(exclude_if=_unset)] = None
     font_conversion: Annotated[FontConversion | None, Field(exclude_if=_unset)] = None
@@ -657,7 +658,7 @@ class SpatialEffectContent:
 # (Named, so the schema names the columns of it.)
 type MemberBits = Annotated[int, Field(ge=1)]
 # An upper volume surface's key: its cell and planes (`VolumeSurfaceSight`).
-VolumeSurfaceKey = tuple[tuple[int, int], tuple[tuple[float, float, float], ...]]
+VolumeSurfaceKey = tuple[WorldPosition, tuple[tuple[float, float, float], ...]]
 
 
 class SpatialEffectSighting(BaseModel):
@@ -670,24 +671,24 @@ class SpatialEffectSighting(BaseModel):
 
     model_config = ConfigDict(frozen=True)
     duration: ConditionDurationSummary | None = Field(default=None, exclude_if=_unset)
-    positions: CellMask
+    positions: PlaneMasks
     apparent_presence: bool = Field(default=False, exclude_if=_unflagged)
     trap_state: TrapState | None = Field(default=None, exclude_if=_unset)
     pressed: bool | None = Field(default=None, exclude_if=_unset)
-    direction: tuple[int, int] | None = Field(default=None, exclude_if=_unset)
+    direction: PlanarPosition | None = Field(default=None, exclude_if=_unset)
     anchor_item_uuid: UUID | None = Field(default=None, exclude_if=_unset)
     anchor_entity_uuid: UUID | None = Field(default=None, exclude_if=_unset)
     energy_type: DamageType | None = Field(default=None, exclude_if=_unset)
     presence_mode: DraconicPresenceMode | None = Field(default=None, exclude_if=_unset)
     sustainer_item_uuid: UUID | None = Field(default=None, exclude_if=_unset)
     concentration_slot_uuid: UUID | None = Field(default=None, exclude_if=_unset)
-    anchor_position: tuple[int, int] | None = Field(default=None, exclude_if=_unset)
+    anchor_position: WorldPosition | None = Field(default=None, exclude_if=_unset)
     anchor_elevation_steps: int | None = Field(default=None, exclude_if=_unset)
     area_geometry: AoEPresentationGeometry | None = Field(default=None, exclude_if=_unset)
     construction_sections: tuple[WallAssemblyPresentationGeometry, ...] = Field(default=(), exclude_if=_no_rows)
     area_propagation: AreaPropagation | None = Field(default=None, exclude_if=_unset)
     deposit_source: MaterialDepositSource | None = Field(default=None, exclude_if=_unset)
-    visible_volume_positions: CellMaskField = EMPTY_CELLS
+    visible_volume_positions: Annotated[PlaneMasks, Field(exclude_if=_no_rows)] = ()
     upper_volume_surfaces: tuple[VolumeSurfaceSight, ...] = Field(default=(), exclude_if=_no_rows)
     suppressions: tuple[SpellSuppression, ...] = Field(default=(), exclude_if=_no_rows)
 
@@ -702,14 +703,14 @@ class SightingChanges(TypedDict, total=False):
     apparent_presence: bool
     trap_state: TrapState | None
     pressed: bool | None
-    direction: tuple[int, int] | None
+    direction: PlanarPosition | None
     anchor_item_uuid: UUID | None
     anchor_entity_uuid: UUID | None
     energy_type: DamageType | None
     presence_mode: DraconicPresenceMode | None
     sustainer_item_uuid: UUID | None
     concentration_slot_uuid: UUID | None
-    anchor_position: tuple[int, int] | None
+    anchor_position: WorldPosition | None
     anchor_elevation_steps: int | None
     area_geometry: AoEPresentationGeometry | None
     construction_sections: tuple[WallAssemblyPresentationGeometry, ...]
@@ -724,10 +725,10 @@ class SpatialEffectPatch:
     added and removed, upper volume surfaces added and removed by key, the member bitset when it changed, and the
     other changed fields. A field holding its default is left out."""
 
-    positions_added: CellMaskField = EMPTY_CELLS
-    positions_removed: CellMaskField = EMPTY_CELLS
-    volume_added: CellMaskField = EMPTY_CELLS
-    volume_removed: CellMaskField = EMPTY_CELLS
+    positions_added: Annotated[PlaneMasks, Field(exclude_if=_no_rows)] = ()
+    positions_removed: Annotated[PlaneMasks, Field(exclude_if=_no_rows)] = ()
+    volume_added: Annotated[PlaneMasks, Field(exclude_if=_no_rows)] = ()
+    volume_removed: Annotated[PlaneMasks, Field(exclude_if=_no_rows)] = ()
     upper_added: Annotated[tuple[VolumeSurfaceSight, ...], Field(exclude_if=_no_rows)] = ()
     upper_removed: Annotated[tuple[VolumeSurfaceKey, ...], Field(exclude_if=_no_rows)] = ()
     members: Annotated[MemberBits | None, Field(exclude_if=_unset)] = None
@@ -740,7 +741,7 @@ class LightRow:
     the group's `uuids`. A field holding its default is left out."""
 
     source: RowIndex
-    position: tuple[int, int]
+    position: WorldPosition
     base_height_steps: Annotated[int, Field(exclude_if=_zero)] = 0
     very_bright_radius_feet: int
     bright_radius_feet: int
@@ -757,7 +758,7 @@ class LightChanges(TypedDict, total=False):
     it became undisclosed."""
 
 
-    position: tuple[int, int]
+    position: WorldPosition
     base_height_steps: int
     very_bright_radius_feet: int
     bright_radius_feet: int
@@ -779,6 +780,20 @@ class LightPatch:
         if not self.changes:
             raise ValueError("A light patch changes at least one field")
 
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class SensoryCellPlane:
+    """One explicit Z of the group's planar cell/value tables."""
+
+    z: StrictInt
+    cells: CellMaskField = EMPTY_CELLS
+    light_levels: Annotated[tuple[CellValues, ...], Field(exclude_if=_no_rows)] = ()
+    hazards: Annotated[tuple[CellValues, ...], Field(exclude_if=_no_rows)] = ()
+
+
+    def __post_init__(self) -> None:
+        if no_cells(self.cells) and not self.light_levels and not self.hazards:
+            raise ValueError("Empty cell plane batches must be omitted")
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class SensoryRows:
@@ -804,7 +819,7 @@ class SensoryRows:
 
     uuids: Annotated[tuple[UUID, ...], Field(exclude_if=_no_rows)] = ()
     contact_uuid_index: RowIndices = ()
-    contact_positions: Annotated[tuple[tuple[int, int], ...], Field(exclude_if=_no_rows)] = ()
+    contact_positions: Annotated[tuple[WorldPosition, ...], Field(exclude_if=_no_rows)] = ()
     contact_visual: RowBitsField = NO_ROWS
     contact_special_senses: Annotated[tuple[tuple[SensesType, ...], ...], Field(exclude_if=_no_rows)] = ()
     contact_members: Annotated[tuple[MemberBits, ...], Field(exclude_if=_no_rows)] = ()
@@ -814,14 +829,14 @@ class SensoryRows:
     patch_uuid_index: RowIndices = ()
     sighting_patches: Annotated[tuple[SpatialEffectPatch, ...], Field(exclude_if=_no_rows)] = ()
     retired_uuid_index: RowIndices = ()
-    retired_cells: Annotated[tuple[CellMask, ...], Field(exclude_if=_no_rows)] = ()
+    retired_cells: Annotated[tuple[PlaneMasks, ...], Field(exclude_if=_no_rows)] = ()
     light_sources: Annotated[tuple[LightRow, ...], Field(exclude_if=_no_rows)] = ()
     light_patches: Annotated[tuple[LightPatch, ...], Field(exclude_if=_no_rows)] = ()
-    cells: CellMaskField = EMPTY_CELLS
-    light_levels: Annotated[tuple[CellValues, ...], Field(exclude_if=_no_rows)] = ()
-    hazards: Annotated[tuple[CellValues, ...], Field(exclude_if=_no_rows)] = ()
+    cell_planes: Annotated[tuple[SensoryCellPlane, ...], Field(exclude_if=_no_rows)] = ()
 
     def __post_init__(self) -> None:
+        if any(a.z >= b.z for a, b in zip(self.cell_planes, self.cell_planes[1:])):
+            raise ValueError("Cell planes require unique increasing Z")
         contacts = len(self.contact_positions)
         names = (*self.contact_uuid_index, *self.sighting_uuid_index, *self.patch_uuid_index,
                  *self.retired_uuid_index,
@@ -846,7 +861,7 @@ NO_SENSORY_ROWS = SensoryRows()
 
 def _no_sensory_rows(rows: SensoryRows) -> bool:
     # Every row a fact names is an identity's (in `uuids`) or a cell table's.
-    return not rows.uuids and no_cells(rows.cells) and not rows.light_levels and not rows.hazards
+    return not rows.uuids and not rows.cell_planes
 
 
 # A group's rows: none is the default and is left out of a dump.
@@ -873,7 +888,7 @@ class SensoryFact:
 
     kind: Literal["sensory"] = "sensory"
     initial: SensoryFlag = False
-    observer_position: Annotated[tuple[int, int] | None, Field(exclude_if=_unset)] = None
+    observer_position: Annotated[WorldPosition | None, Field(exclude_if=_unset)] = None
     visible_cells_added: RowBitsField = NO_ROWS
     visible_cells_removed: RowBitsField = NO_ROWS
     effective_light_levels_changed: RowBitsField = NO_ROWS
@@ -927,14 +942,14 @@ class SpatialEffectStateFact:
 
     kind: Literal["spatial_effect_state"] = "spatial_effect_state"
     spatial_effect_uuid: UUID
-    positions: Annotated[tuple[tuple[int, int], ...], Field(exclude_if=_no_rows)] = ()
+    positions: Annotated[tuple[WorldPosition, ...], Field(exclude_if=_no_rows)] = ()
     previous_state: TrapState | None
     state: TrapState | None
     previous_pressed: Annotated[bool | None, Field(exclude_if=_unset)] = None
     pressed: Annotated[bool | None, Field(exclude_if=_unset)] = None
     operation: SpatialEffectChangeOperation = SpatialEffectChangeOperation.STATE_CHANGED
     interaction_operation: Annotated[SpatialEffectInteractionOperation | None, Field(exclude_if=_unset)] = None
-    removed_positions: Annotated[tuple[tuple[int, int], ...], Field(exclude_if=_no_rows)] = ()
+    removed_positions: Annotated[tuple[WorldPosition, ...], Field(exclude_if=_no_rows)] = ()
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -945,10 +960,10 @@ class MechanismActivationFact:
     mechanism_uuid: UUID | None
     mechanism_content_id: str
     target_entity_uuid: UUID | None
-    origin_position: tuple[int, int] | None
-    direction: tuple[int, int]
-    affected_positions: tuple[tuple[int, int], ...]
-    end_position: tuple[int, int] | None
+    origin_position: WorldPosition | None
+    direction: PlanarPosition
+    affected_positions: tuple[WorldPosition, ...]
+    end_position: WorldPosition | None
     committed: bool
 
 
@@ -1115,7 +1130,7 @@ class TileStatic:
     """A tile's fixed part, sent once per tile uuid: no writer changes it for one uuid (a replaced tile has a new
     uuid). `look` is its surface and name's `TileLook` content id."""
 
-    position: tuple[int, int]
+    position: WorldPosition
     tile_uuid: UUID
     look: str
 
@@ -1135,7 +1150,6 @@ class TileColumns:
     flags: bytes
     default_light: bytes
     resolved_light: bytes
-    elevation_steps: Annotated[tuple[int, ...], Field(exclude_if=_no_rows)] = ()
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -1143,7 +1157,7 @@ class TileFieldUpdate:
     """A perceived tile's changed scalars, each with its after-value; its conditions and residues change through
     their own rows and its static part never changes."""
 
-    position: tuple[int, int]
+    position: WorldPosition
     changes: WorldTileChanges
 
 
@@ -1151,7 +1165,7 @@ class TileFieldUpdate:
 class TileConditions:
     """A tile's own condition names after the occurrence (never its residues' names), in the tile's order."""
 
-    position: tuple[int, int]
+    position: WorldPosition
     names: tuple[str, ...]
 
 
@@ -1178,7 +1192,7 @@ class ResidueRow:
     """One material on one tile: whole for a key the client does not hold (its condition uuid present), else the
     occurrence's change (`amount` None: unchanged; the contributions it set)."""
 
-    position: tuple[int, int]
+    position: WorldPosition
     residue_id: str
     condition_uuid: Annotated[UUID | None, Field(exclude_if=_unset)] = None
     amount: Annotated[int | None, Field(exclude_if=_unset)] = None
@@ -1187,7 +1201,7 @@ class ResidueRow:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ResidueKey:
-    position: tuple[int, int]
+    position: WorldPosition
     residue_id: str
 
 
@@ -1277,7 +1291,7 @@ class ObjectPlacement:
     direction; `tile_uuid`, left out, is the client's static tile row at `position`; `covered_supports`, left
     out, is that anchor support alone."""
 
-    position: tuple[int, int]
+    position: WorldPosition
     top_height_steps: int
     boundary_direction: Annotated[CardinalDirection | None, Field(exclude_if=_unset)] = None
     tile_uuid: Annotated[UUID | None, Field(exclude_if=_unset)] = None
@@ -1341,7 +1355,7 @@ class PlacementColumns:
     every row)."""
 
     rows: SelectedRows = None
-    position: tuple[tuple[int, int], ...]
+    position: tuple[WorldPosition, ...]
     top_height_steps: tuple[int, ...]
     boundary_direction: Sparse[CardinalDirection] = None
     tile_uuid: Sparse[UUID] = None
@@ -1411,6 +1425,21 @@ class ContentsChange:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class WorldCellPlane:
+    """One Z of a world update; shared identities are outside these batches."""
+
+    z: StrictInt
+    entered: CellMaskField = EMPTY_CELLS
+    tiles_unchanged: CellMaskField = EMPTY_CELLS
+    tile_columns: Annotated[TileColumns | None, Field(exclude_if=_unset)] = None
+    resolved_light: CellValuesField = EMPTY_VALUES
+
+
+    def __post_init__(self) -> None:
+        if no_cells(self.entered) and no_cells(self.tiles_unchanged) and self.tile_columns is None and no_cells(self.resolved_light.cells):
+            raise ValueError("Empty cell plane batches must be omitted")
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class WorldUpdate:
     """The world a seat perceives change at one occurrence.
 
@@ -1423,14 +1452,11 @@ class WorldUpdate:
     """
 
     occurrence: int
-    entered: CellMaskField = EMPTY_CELLS
-    tiles_unchanged: CellMaskField = EMPTY_CELLS
+    cell_planes: Annotated[tuple[WorldCellPlane, ...], Field(exclude_if=_no_rows)] = ()
     tile_looks: Rows[TileLook] = ()
     tile_statics: Rows[TileStatic] = ()
-    tile_columns: Annotated[TileColumns | None, Field(exclude_if=_unset)] = None
     tile_conditions: Rows[TileConditions] = ()
     tile_changes: Rows[TileFieldUpdate] = ()
-    resolved_light: CellValuesField = EMPTY_VALUES
     residue_materials: Rows[ResidueMaterial] = ()
     boundary_structures: Rows[BoundaryStructureStatic] = ()
     residues: Rows[ResidueRow] = ()
@@ -1445,13 +1471,18 @@ class WorldUpdate:
     connectors_removed: Rows[UUID] = ()
 
 
+    def __post_init__(self) -> None:
+        if any(a.z >= b.z for a, b in zip(self.cell_planes, self.cell_planes[1:])):
+            raise ValueError("Cell planes require unique increasing Z")
+
+
 @dataclass(slots=True, kw_only=True)
 class StaticStore:
     """The static rows the client was sent, never pruned: tiles by cell (the latest uuid there), tile looks,
     boundary structures and body visual loadouts by content id, residue materials by id, object looks by item
     uuid."""
 
-    tiles: dict[tuple[int, int], TileStatic] = field(default_factory=dict)
+    tiles: dict[WorldPosition, TileStatic] = field(default_factory=dict)
     tile_looks: dict[str, TileLook] = field(default_factory=dict)
     residues: dict[str, ResidueMaterial] = field(default_factory=dict)
     object_looks: dict[UUID, ObjectLook] = field(default_factory=dict)
@@ -1532,7 +1563,7 @@ class PlayerLightSource:
     """A light source the seat perceives now (a schema-16 light row resolved): an emitter lighting a cell it sees."""
 
     source_uuid: UUID
-    position: tuple[int, int]
+    position: WorldPosition
     base_height_steps: int
     very_bright_radius_feet: int
     bright_radius_feet: int
@@ -1548,7 +1579,7 @@ class PlayerState:
     generation: UUID
     observer_uuid: UUID
     world: PlayerWorld
-    tiles: dict[tuple[int, int], WorldTileState] = field(default_factory=dict)
+    tiles: dict[WorldPosition, WorldTileState] = field(default_factory=dict)
     objects: dict[UUID, PlayerObject] = field(default_factory=dict)
     # Last disclosed contents by their actual container, whether placed or held.
     container_contents: dict[UUID, tuple[FloorItem, ...]] = field(default_factory=dict)

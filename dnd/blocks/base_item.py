@@ -5,6 +5,8 @@ EquippableItem adds equip/unequip lifecycle hooks.
 UsableItem provides actions via get_use_actions() with charge tracking.
 """
 
+from dnd.types.position import WorldPosition
+
 from typing import Optional, List, Literal, Tuple, cast
 from dataclasses import dataclass
 from uuid import UUID, uuid4
@@ -114,7 +116,7 @@ class ItemLocationStateEvent(Event):
         description="Inventory or equipment block UUID after the mutation.",
     )
     tile_uuid: Optional[UUID] = Field(default=None, description="Floor tile UUID after the mutation.")
-    position: Optional[Tuple[int, int]] = Field(
+    position: Optional[WorldPosition] = Field(
         default=None,
         description="Floor position after the mutation.",
     )
@@ -217,7 +219,7 @@ class BaseItem(BaseBlock):
     def contributions_active(self) -> bool:
         return BaseBlock.get(self.uuid) is self
 
-    def allows_contribution_at(self, position: tuple[int, int] | None) -> bool:
+    def allows_contribution_at(self, position: WorldPosition | None) -> bool:
         return self.contributions_active()
 
     known_to_creator: bool = Field(default=False, description="Creator retains knowledge of this authored construction.")
@@ -437,7 +439,7 @@ class BaseItem(BaseBlock):
         owner_uuid: Optional[UUID] = None,
         container_uuid: Optional[UUID] = None,
         tile_uuid: Optional[UUID] = None,
-        position: Optional[Tuple[int, int]] = None,
+        position: Optional[WorldPosition] = None,
         world_placement: Optional[WorldObjectPlacement] = None,
         equipment_slot: Optional[EquipmentSlot] = None,
         merged_into_item_uuid: Optional[UUID] = None,
@@ -672,7 +674,7 @@ class BaseItem(BaseBlock):
             )
             grid.commit_object_blocking(event, frozenset(revision_channels), placement.positions)
 
-    def get_position(self) -> Optional[Tuple[int, int]]:
+    def get_position(self) -> Optional[WorldPosition]:
         """Get effective position of this item.
 
         Owned items defer to the owner's position. Floor items use their own
@@ -687,7 +689,7 @@ class BaseItem(BaseBlock):
 
     def place_on_grid(
         self,
-        position: Tuple[int, int],
+        position: WorldPosition,
         *,
         boundary_direction: Optional[CardinalDirection] = None,
         base_height_steps: Optional[int] = None,
@@ -732,7 +734,7 @@ class BaseItem(BaseBlock):
         """Make location snapshots agree with the committed spatial indexes."""
         self.synchronize_floor_placement(placement)
 
-    def on_grid_object_removed(self, position: Tuple[int, int], clear_location: bool = True, parent_event: Optional[Event] = None) -> None:
+    def on_grid_object_removed(self, position: WorldPosition, clear_location: bool = True, parent_event: Optional[Event] = None) -> None:
         """Synchronize floor-location fields after GridMap removes this item.
 
         Args:
@@ -762,7 +764,7 @@ class BaseItem(BaseBlock):
         """Subclass override hook for pickup behavior."""
         pass
 
-    def drop(self, entity_uuid: UUID, position: Tuple[int, int]) -> None:
+    def drop(self, entity_uuid: UUID, position: WorldPosition) -> None:
         """Called when item is dropped from inventory.
 
         Args:
@@ -771,7 +773,7 @@ class BaseItem(BaseBlock):
         """
         self._on_drop(entity_uuid, position)
 
-    def _on_drop(self, entity_uuid: UUID, position: Tuple[int, int]) -> None:
+    def _on_drop(self, entity_uuid: UUID, position: WorldPosition) -> None:
         """Subclass override hook for drop behavior."""
         pass
 

@@ -25,7 +25,8 @@ from uuid import UUID
 
 from pydantic import TypeAdapter
 
-from dnd.core.cells import Position, mask_positions, values_items
+from dnd.types.position import WorldPosition as Position
+from dnd.player.cell_planes import entered_positions, unchanged_positions, whole_tile_positions, world_light_items
 from dnd.player.facts import ObjectRow, ObjectState, WorldUpdate
 from dnd.types.event_facts import WorldTileState
 from dnd.types.world import CardinalDirection
@@ -131,13 +132,13 @@ def stamp_world_update(stamps: SeatStamps, update: WorldUpdate, rows: Sequence[O
     seat's stamp holds; a row with neither, or not stampable, loses it. A removed object, and a stamped object whose
     cells meet the entered cells unless the update sends or confirms it (the client drops it there), lose theirs.
     An unchanged object keeps its stamp."""
-    entered = set(mask_positions(update.entered))
-    whole = set(mask_positions(update.tile_columns.cells)) if update.tile_columns is not None else set()
-    carried = whole | set(mask_positions(update.tiles_unchanged))
+    entered = entered_positions(update.cell_planes)
+    whole = whole_tile_positions(update.cell_planes)
+    carried = whole | unchanged_positions(update.cell_planes)
     for position in entered:
         stamps.walk.tiles[position] = tile_digest_of(position) if position in carried else None
     keyed = ({row.position for row in update.tile_changes}
-             | {position for position, _ in values_items(update.resolved_light)}
+             | {position for position, _ in world_light_items(update.cell_planes)}
              | {row.position for row in update.tile_conditions} | {row.position for row in update.residues}
              | {row.position for row in update.residues_removed}) - entered
     for position in keyed:

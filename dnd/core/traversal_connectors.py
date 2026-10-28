@@ -21,7 +21,7 @@ from pydantic import (
 from dnd.core.creature_types import Size
 
 
-ConnectorPosition = tuple[StrictInt, StrictInt]
+ConnectorPosition = tuple[StrictInt, StrictInt, StrictInt]
 _AUTHORED_ID = re.compile(r"^connector\.[a-z][a-z0-9_.-]*$")
 _PRESENTATION_KEY = re.compile(r"^[a-z][a-z0-9_.-]*$")
 

@@ -88,7 +88,7 @@ from dnd.core.modifiers import (
 from dnd.core.values import ModifiableValue, Channel, Kind, add_modifier, parts, Row, with_rows
 from dnd.core.aoe import AoEShape, Cone, Cube
 from dnd.core.gridmap import get_map
-from dnd.core.view import cell_visible
+from dnd.core.planes import cell_visible
 from dnd.entity import Entity
 from dnd.conditions import Dashing, ConcentrationActionMarker, Prone
 from dnd.creature_transforms import apply_incapacitated_transform, remove_modifier_ownership
@@ -1528,8 +1528,7 @@ def _telekinesis_destinations(action: BaseAction, scan: ActorScan,
     grid = get_map()
     target_height = grid.get_support_elevation_feet(target.position)
     return tuple(cell for cell in BaseAction.relocation_destinations(action, scan, selection)
-                 if grid.get_tile(*cell) is not None and support_distance_feet(
-                     target.position, target_height, cell, grid.get_support_elevation_feet(cell)) <= 30)
+                 if grid.get_tile(*cell) is not None and support_distance_feet(target.position, cell) <= 30)
 
 
 def _telekinesis_selection_error(caster: Entity, target: Entity | None,
@@ -1551,10 +1550,10 @@ def _telekinesis_selection_error(caster: Entity, target: Entity | None,
     source_height = grid.get_support_elevation_feet(caster.position)
     target_height = grid.get_support_elevation_feet(target.position)
     end_height = grid.get_support_elevation_feet(destination)
-    if (support_distance_feet(caster.position, source_height, target.position, target_height) > 60
-            or support_distance_feet(caster.position, source_height, destination, end_height) > 60):
+    if (support_distance_feet(caster.position, target.position) > 60
+            or support_distance_feet(caster.position, destination) > 60):
         return "Target and destination must be within 60ft"
-    if support_distance_feet(target.position, target_height, destination, end_height) > 30:
+    if support_distance_feet(target.position, destination) > 30:
         return "Telekinesis displacement exceeds 30ft"
     if grid.admit_airborne_transfer(target.position, destination, target.uuid) is None:
         return "Transfer path or landing is blocked"
@@ -1579,8 +1578,7 @@ def _resolve_telekinetic_transfer(caster: Entity, target: Entity,
     if path is None or start == destination:
         return
     delta = (destination[0] - start[0], destination[1] - start[1])
-    distance = support_distance_feet(start, grid.get_support_elevation_feet(start),
-        destination, grid.get_support_elevation_feet(destination))
+    distance = support_distance_feet(start, destination)
     event = ForcedMovementEvent(source_entity_uuid=caster.uuid, target_entity_uuid=target.uuid,
         source_entity_name=caster.name, target_entity_name=target.name,
         start_position=start, end_position=destination,

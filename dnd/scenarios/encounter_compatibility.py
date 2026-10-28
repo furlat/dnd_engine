@@ -16,6 +16,7 @@ from dnd.core.content.encounters import (
     EncounterRecipe,
 )
 from dnd.core.gridmap import GridMap
+from dnd.maps.authored_support import authored_support
 from dnd.core.world_edges import (
     progressive_elevation_transition, transition_axis, world_edge_contribution_allows,
 )
@@ -220,10 +221,12 @@ def check_built_encounter_compatibility(
             "phase": EncounterCompatibilityPhase.BUILT,
         })
     issues = list(static_report.issues)
-    positions, _ = resolve_encounter_positions(recipe)
+    authored, _ = resolve_encounter_positions(recipe)
+    positions = {slot: {member: authored_support(grid, point) for member, point in rows.items()}
+        for slot, rows in authored.items()}
     for roster_slot_id, member_positions in positions.items():
         for member_id, position in member_positions.items():
-            if not grid.is_walkable_for(position[0], position[1]):
+            if not grid.is_walkable_for(position[0], position[1], position[2]):
                 issues.append(EncounterCompatibilityIssue(
                     code=EncounterCompatibilityCode.BLOCKED_SPAWN,
                     severity=EncounterCompatibilitySeverity.HARD,
@@ -232,7 +235,7 @@ def check_built_encounter_compatibility(
                     ),
                     roster_slot_id=roster_slot_id,
                     member_id=member_id,
-                    position=position,
+                    position=position[:2],
                 ))
             if grid.get_entities_at(position):
                 issues.append(EncounterCompatibilityIssue(
@@ -243,7 +246,7 @@ def check_built_encounter_compatibility(
                     ),
                     roster_slot_id=roster_slot_id,
                     member_id=member_id,
-                    position=position,
+                    position=position[:2],
                 ))
 
     if not _has_cross_faction_path(

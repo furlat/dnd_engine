@@ -11,7 +11,7 @@ from dnd.core.presentation_geometry import AoEAimingGeometry, AoEPresentationGeo
 
 
 Reference = Annotated[int, Field(strict=True, ge=0)]
-Position = tuple[int, int]
+from dnd.types.position import WorldPosition as Position
 
 
 class ChoiceSubject(BaseModel):

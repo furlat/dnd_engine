@@ -35,7 +35,7 @@ from dnd.core.events import EventPhase, RangeType, Range, Damage, EventType, Eve
 from dnd.types.abilities import AbilityName, SkillName
 from dnd.core.gridmap import get_map
 from dnd.core.navigation import route, route_items
-from dnd.core.view import cell_visible
+from dnd.core.planes import cell_visible
 from dnd.core.elevation import support_distance_feet
 from dnd.core.saving_throw_types import SavingThrowContext, SavingThrowEffectTag
 from dnd.core.creature_types import CreatureType, DamageType
@@ -924,8 +924,7 @@ class EyebitePanickedEffect(BaseCondition):
     def _distance_feet(first: Tuple[int, int], second: Tuple[int, int]) -> float:
         """Use the existing support-height distance for flee and end checks."""
         grid = get_map()
-        return support_distance_feet(first, grid.get_support_elevation_feet(first),
-            second, grid.get_support_elevation_feet(second))
+        return support_distance_feet(first, second)
 
     @staticmethod
     def _path_cost_feet(target: Entity, path: List[Tuple[int, int]]) -> int:
@@ -942,7 +941,7 @@ class EyebitePanickedEffect(BaseCondition):
         """Return whether a path crosses a hazardous position for the target."""
         grid = get_map()
         return any(
-            grid.is_position_hazardous_for(step[0], step[1], target.uuid)
+            grid.is_position_hazardous_for(step[0], step[1], step[2], target.uuid)
             for step in path[1:]
         )
 

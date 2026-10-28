@@ -55,7 +55,8 @@ from dnd.content.items.environment_item_builders import build_oil_barrel
 from dnd.controller import HumanController
 from dnd.core.base_block import BaseBlock
 from dnd.core.base_object import build_creatable_models
-from dnd.core.cells import mask_positions
+from dnd.core.planes import plane_positions as mask_positions
+from dnd.maps.authored_support import authored_support
 from dnd.core.content.encounters import (AuthoredCreatureRosterSource, DamageAffinityStatus, EncounterDeploymentSpec,
     EncounterDeploymentZone, EncounterRecipe, EncounterRosterMember, EncounterRosterRecipe,
     PremadeCharacterRosterSource, RosterControllerDefaults, RosterControllerKind, RosterDamageAffinity,
@@ -450,14 +451,14 @@ class Driver:
 def prepare_world(runtime, caster_uuid):
     """Light the hall, place the barrel, open every spell slot; returns setup facts."""
     grid = get_map()
-    torches = [torch for position in WALL_TORCHES for identity in grid.get_objects_at(position)
+    torches = [torch for position in WALL_TORCHES for identity in grid.get_objects_at(authored_support(grid, position))
         if isinstance(torch := BaseBlock.get(identity), WallTorch)]
     if len(torches) != len(WALL_TORCHES):
         raise AssertionError(f'Expected {len(WALL_TORCHES)} wall torches, found {len(torches)}')
     for torch in torches:
         torch.light()
     barrel = build_oil_barrel(caster_uuid)
-    barrel.place_on_grid(OIL_BARREL)
+    barrel.place_on_grid(authored_support(grid, OIL_BARREL))
     caster = runtime.session.game.entities[caster_uuid]
     caster.action_economy.set_normal_spell_slot_capacity(uuid5(caster.uuid, 'gallery-crowd'),
         {level: 10 for level in range(1, 10)})
@@ -780,7 +781,7 @@ def check(description, holds):
 def caster_hall_cells(runtime):
     """How many hall cells the caster sees now (its published senses)."""
     caster = runtime.session.game.entities[_uuid_named(runtime, CASTER_NAME)]
-    return sum(1 for x, _ in mask_positions(capture_senses_snapshot(caster.senses).visible) if x >= HALL_X)
+    return sum(1 for x, _, _ in mask_positions(capture_senses_snapshot(caster.senses).visible) if x >= HALL_X)
 
 
 def door(name, *, actor):
@@ -824,7 +825,7 @@ def sequence_case(*steps, setup=None):
                 continue
             if kind == 'move':
                 operations.append(measured_operation(driver, mode, f'move_to_{aim[0]}_{aim[1]}',
-                    partial(Move, source_entity_uuid=actor_uuid, end_position=aim, use_register=False, **fields)))
+                    partial(Move, source_entity_uuid=actor_uuid, end_position=authored_support(get_map(), aim), use_register=False, **fields)))
                 continue
             if kind == 'use':
                 actor = runtime.session.game.entities[actor_uuid]
@@ -855,7 +856,7 @@ def sequence_case(*steps, setup=None):
             spell_type, level = SPELL_TYPES[content_id]
             fields = dict(fields)
             if aim is not None:
-                fields['end_position'] = aim
+                fields['end_position'] = authored_support(get_map(), aim)
             if targets:
                 uuids = [caster_uuid if name == CASTER_NAME else _uuid_named(runtime, name) for name in targets]
                 fields['target_entity_uuid'] = uuids[0]

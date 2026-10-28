@@ -29,6 +29,7 @@ from dnd.core.wall_geometry import wall_crosses_path, wall_path_contact, wall_sh
 from dnd.entity import Entity
 from dnd.spatial.area_conditions import AreaCondition, SpatialCondition
 from dnd.spells.wall_fields import WallDamageSpec, WallFieldZone, apply_wall_damage, selection_wall_support_error, wall_condition_ref
+from dnd.types.position import WorldPosition
 from dnd.types.discovery import ActorScan, ScanRecord
 from dnd.types.event_facts import GroupEntryKind
 from dnd.types.materials import Material
@@ -43,13 +44,18 @@ from dnd.core.values import Channel, Kind, add_modifier
 
 
 class FrigidAirZone(WallFieldZone):
-    section_positions: frozenset[tuple[int, int]] | None = None
+    section_positions: frozenset[WorldPosition] | None = None
     name: str = "Frigid Air"
     description: str = "Passing through the former ice sheet causes cold damage once per turn."
     content_ref: ContentRef = wall_condition_ref("spatial_effect.spell.frigid_air")
     trigger_kinds: frozenset[SpatialEffectTriggerKind] = frozenset({SpatialEffectTriggerKind.ENTER})
     first_per_turn_trigger_kinds: frozenset[SpatialEffectTriggerKind] = frozenset({SpatialEffectTriggerKind.ENTER})
     duration: Duration = Field(default_factory=lambda: Duration(duration_type=DurationType.PERMANENT))
+
+    def rekey_support_position(self, previous: WorldPosition, current: WorldPosition) -> None:
+        super().rekey_support_position(previous, current)
+        if self.section_positions is not None and previous in self.section_positions:
+            self.section_positions = (self.section_positions - {previous}) | {current}
 
     def resolve_condition_footprint(self) -> set[tuple[int, int]]:
         footprint = super().resolve_condition_footprint()

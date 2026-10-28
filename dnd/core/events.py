@@ -34,6 +34,8 @@ __all__ = [
     "DeathSaveEvent", "InstantDeathEvent", "DeathEvent",
 ]
 
+from dnd.types.position import WorldPosition
+
 from dnd.types.event_facts import (JOINS_A_STEP, SIMULTANEOUS_ENTRIES, GroupEntryKind, HandlerGroupDispatch, LandingKind, EventType as EventType, EventPhase as EventPhase, MovementTrajectory as MovementTrajectory, SpatialChangeType as SpatialChangeType, WorldTileState as WorldTileState, KeyedTileChange, WorldConnectorState as WorldConnectorState)
 
 from contextlib import contextmanager
@@ -76,8 +78,9 @@ from dnd.core.effect_types import ObjectSectionVolume
 from dnd.core.creature_types import DamageType
 from dnd.core.saving_throw_types import DamageSaveContext, SavingThrowContext
 from dnd.types.senses import PerceivedContact, PerceivedLightSource, PerceivedSpatialEffect, SenseMode
-from dnd.types.cells import EMPTY_CELLS, EMPTY_VALUES, CellMask, CellValues
-from dnd.core.cells import mask_positions, mask_union
+from dnd.types.cells import PlaneMasks, ValuePlanes
+from dnd.core.planes import plane_positions
+from dnd.core.cells import mask_positions
 from dnd.types.traps import TrapState
 from dnd.types.residues import BodyReleaseResult
 from dnd.types.spatial_effects import (
@@ -426,7 +429,7 @@ class Event(BaseModel):
         """Return neutral effect provenance when this event carries any."""
         return None
 
-    def get_affected_positions(self) -> Set[Tuple[int, int]]:
+    def get_affected_positions(self) -> Set[WorldPosition]:
         """Grid positions spatially relevant to this event.
 
         Returns only positions carried as fields. Entity-UUID-derived
@@ -435,7 +438,7 @@ class Event(BaseModel):
         """
         return set()
 
-    def spatial_dispatch_positions(self) -> Tuple[Tuple[int, int], ...]:
+    def spatial_dispatch_positions(self) -> Tuple[WorldPosition, ...]:
         """Return exact cells used by position-indexed handler discovery."""
         return ()
 
@@ -821,7 +824,7 @@ class WorldModifiedEvent(Event):
 
     name: str = Field(default="World Modified")
     event_type: EventType = Field(default=EventType.WORLD_MODIFIED, frozen=True)
-    tile_position: Optional[Tuple[int, int]] = None
+    tile_position: Optional[WorldPosition] = None
     object_uuid: Optional[UUID] = None
     connector_uuid: Optional[UUID] = None
     before: Optional[WorldMaterializedState] = None
@@ -1316,7 +1319,7 @@ class SpatialHandler(BaseHandler):
     """
 
     name: str = Field(default="SpatialHandler", description="Human-readable spatial-handler label.")
-    positions: Set[Tuple[int, int]] = Field(
+    positions: Set[WorldPosition] = Field(
         default_factory=set,
         description="Grid positions where this handler is indexed.",
     )
@@ -1396,10 +1399,10 @@ class EventQueue:
     _spatial_handlers: Dict[UUID, 'SpatialHandler'] = {}
     _spatial_handlers_by_position: Dict[
         Tuple[EventType, EventPhase],
-        Dict[Tuple[int, int], List['BaseHandler']]
+        Dict[WorldPosition, List['BaseHandler']]
     ] = defaultdict(lambda: defaultdict(list))
     _spatial_handlers_by_source_entity_uuid: Dict[UUID, List['SpatialHandler']] = defaultdict(list)
-    _handler_positions: Dict[UUID, Tuple[Tuple[EventType, EventPhase], Set[Tuple[int, int]]]] = {}
+    _handler_positions: Dict[UUID, Tuple[Tuple[EventType, EventPhase], Set[WorldPosition]]] = {}
 
     _on_event_callbacks: List[Callable[['Event'], None]] = []
     _on_event_callback_filters: Dict[
@@ -2803,7 +2806,7 @@ class EventQueue:
     def get_spatial_handler_registration(
         cls,
         handler_uuid: UUID,
-    ) -> Optional[tuple["BaseHandler", frozenset[Tuple[int, int]]]]:
+    ) -> Optional[tuple["BaseHandler", frozenset[WorldPosition]]]:
         """Return one handler and its exact indexed spatial positions."""
         registration = cls._handler_positions.get(handler_uuid)
         handler = (
@@ -2819,7 +2822,7 @@ class EventQueue:
     def add_spatial_handler(
         cls,
         handler: Union['EventHandler', 'SpatialHandler'],
-        positions: Optional[Set[Tuple[int, int]]] = None,
+        positions: Optional[Set[WorldPosition]] = None,
         event_type: EventType = EventType.SPATIAL_ENTITY_ENTERED,
         event_phase: EventPhase = EventPhase.EFFECT
     ) -> None:
@@ -2876,10 +2879,17 @@ class EventQueue:
             cls._event_handlers_by_source_entity_uuid[handler.source_entity_uuid].append(handler)
 
     @classmethod
+    def rekey_spatial_position(cls, previous: WorldPosition, current: WorldPosition) -> None:
+        """Keep indexed reactions attached to the same Tile after an address change."""
+        for identity, (_, positions) in tuple(cls._handler_positions.items()):
+            if previous in positions:
+                cls.update_spatial_handler_positions(identity, (positions - {previous}) | {current})
+
+    @classmethod
     def update_spatial_handler_positions(
         cls,
         handler_uuid: UUID,
-        new_positions: Set[Tuple[int, int]],
+        new_positions: Set[WorldPosition],
         event_type: Optional[EventType] = None,
         event_phase: Optional[EventPhase] = None
     ) -> bool:
@@ -3007,7 +3017,7 @@ class EventQueue:
     @classmethod
     def get_spatial_handlers_at(
         cls,
-        position: Tuple[int, int],
+        position: WorldPosition,
         event_type: EventType = EventType.SPATIAL_ENTITY_ENTERED,
         event_phase: EventPhase = EventPhase.EFFECT
     ) -> List['BaseHandler']:
@@ -3410,15 +3420,15 @@ class SensesUpdateHint(BaseModel):
         default=False,
         description="Whether movement/path topology must be recomputed.",
     )
-    entity_entered: Optional[Tuple[UUID, Tuple[int, int]]] = Field(
+    entity_entered: Optional[Tuple[UUID, WorldPosition]] = Field(
         default=None,
         description="Entity UUID and position for an O(1) visible-entity insertion.",
     )
-    entity_left: Optional[Tuple[UUID, Tuple[int, int]]] = Field(
+    entity_left: Optional[Tuple[UUID, WorldPosition]] = Field(
         default=None,
         description="Entity UUID and position for an O(1) visible-entity removal.",
     )
-    light_changed_positions: Optional[Set[Tuple[int, int]]] = Field(
+    light_changed_positions: Optional[Set[WorldPosition]] = Field(
         default=None,
         description="Positions whose resolved light should be re-filtered.",
         json_schema_extra=_preserve_nullable_unique_array_schema,
@@ -3427,24 +3437,24 @@ class SensesUpdateHint(BaseModel):
         default=None,
         description="Entity UUID whose hidden/invisible perceivability should be rechecked.",
     )
-    object_placed: Optional[Tuple[UUID, Tuple[int, int]]] = Field(
+    object_placed: Optional[Tuple[UUID, WorldPosition]] = Field(
         default=None,
         description="Object UUID and position for an O(1) visible-object insertion.",
     )
-    object_removed: Optional[Tuple[UUID, Tuple[int, int]]] = Field(
+    object_removed: Optional[Tuple[UUID, WorldPosition]] = Field(
         default=None,
         description="Object UUID and position for an O(1) visible-object removal.",
     )
-    entity_died: Optional[Tuple[UUID, Tuple[int, int]]] = Field(
+    entity_died: Optional[Tuple[UUID, WorldPosition]] = Field(
         default=None,
         description="Entity UUID and position for path updates after death stops blocking movement.",
     )
-    directional_positions: Optional[Set[Tuple[int, int]]] = Field(
+    directional_positions: Optional[Set[WorldPosition]] = Field(
         default=None,
         description="Tiles whose directional blocking metadata changed.",
         json_schema_extra=_preserve_nullable_unique_array_schema,
     )
-    directional_neighbors: Optional[Set[Tuple[int, int]]] = Field(
+    directional_neighbors: Optional[Set[WorldPosition]] = Field(
         default=None,
         description="Neighbor cells affected by directional blocking metadata.",
         json_schema_extra=_preserve_nullable_unique_array_schema,
@@ -3471,8 +3481,8 @@ class SensesUpdateHint(BaseModel):
     )
     def serialize_position_sets(
         self,
-        value: Optional[Set[Tuple[int, int]]],
-    ) -> Optional[List[Tuple[int, int]]]:
+        value: Optional[Set[WorldPosition]],
+    ) -> Optional[List[WorldPosition]]:
         """Emit unordered coordinate hints in canonical wire order."""
         return None if value is None else sorted(value)
 
@@ -3503,22 +3513,22 @@ class SensoryUpdateEvent(Event):
         default=False,
         description="First complete published sensory state for this observer.",
     )
-    observer_position: Tuple[int, int] = Field(
-        default=(0, 0),
+    observer_position: WorldPosition = Field(
+        default=(0, 0, 0),
         description="Observer grid position after the sensory update.",
     )
     observer_position_changed: bool = Field(
         default=False,
         description="Whether this update changed the observer's grid position.",
     )
-    effective_light_levels_changed: CellValues = Field(
-        default=EMPTY_VALUES,
+    effective_light_levels_changed: ValuePlanes = Field(
+        default=(),
         description="Changed backend-resolved subjective light after-values (LightLevel per cell).",
     )
     light_sources_changed: Dict[UUID, PerceivedLightSource] = Field(default_factory=dict)
     light_sources_removed: Dict[UUID, int] = Field(default_factory=dict)
-    hazardous_cells_changed: CellValues = Field(
-        default=EMPTY_VALUES,
+    hazardous_cells_changed: ValuePlanes = Field(
+        default=(),
         description="Native resolved hazard after-values for visible cells (1 hazardous, 0 not).",
     )
     spatial_effects_changed: Dict[UUID, PerceivedSpatialEffect] = Field(
@@ -3546,16 +3556,16 @@ class SensoryUpdateEvent(Event):
         description="The sensory settlement this update belongs to: the observers settled in one pass share it; "
                     "an explicit refresh has its own. None in recordings that predate the marker.",
     )
-    visible_cells_added: CellMask = Field(
-        default=EMPTY_CELLS,
+    visible_cells_added: PlaneMasks = Field(
+        default=(),
         description="Cells newly visible to the observer.",
     )
-    visible_cells_removed: CellMask = Field(
-        default=EMPTY_CELLS,
+    visible_cells_removed: PlaneMasks = Field(
+        default=(),
         description="Cells no longer visible to the observer.",
     )
-    seen_cells_added: CellMask = Field(
-        default=EMPTY_CELLS,
+    seen_cells_added: PlaneMasks = Field(
+        default=(),
         description="Cells newly added to the observer's explored area.",
     )
     entity_contacts_changed: Dict[UUID, PerceivedContact] = Field(
@@ -3651,10 +3661,12 @@ class SensoryUpdateEvent(Event):
             elif isinstance(value, (list, tuple, set, frozenset)):
                 pending.extend(value)
 
-    def get_affected_positions(self) -> Set[Tuple[int, int]]:
+    def get_affected_positions(self) -> Set[WorldPosition]:
         """Return every grid cell referenced by this sensory delta."""
-        positions: Set[Tuple[int, int]] = set(mask_positions(mask_union(self.visible_cells_added,
-            self.hazardous_cells_changed.cells, self.visible_cells_removed, self.seen_cells_added)))
+        positions: Set[WorldPosition] = set(plane_positions(
+            self.visible_cells_added + self.visible_cells_removed + self.seen_cells_added))
+        positions.update((x, y, plane.z) for plane in self.hazardous_cells_changed
+                         for x, y in mask_positions(plane.values.cells))
         positions.update(
             contact.position for contact in self.entity_contacts_changed.values()
         )
@@ -3672,7 +3684,7 @@ _DIRECTION_DELTAS: Dict[str, Tuple[int, int]] = {
 
 
 
-def _directional_neighbors(position: Tuple[int, int], directions: Optional[List[str]]) -> Set[Tuple[int, int]]:
+def _directional_neighbors(position: WorldPosition, directions: Optional[List[str]]) -> Set[WorldPosition]:
     """Return neighboring cells touched by directional tile metadata.
 
     Args:
@@ -3682,13 +3694,13 @@ def _directional_neighbors(position: Tuple[int, int], directions: Optional[List[
     Returns:
         Neighboring grid positions for recognized direction labels.
     """
-    neighbors: Set[Tuple[int, int]] = set()
+    neighbors: Set[WorldPosition] = set()
     if not directions:
         return neighbors
     for direction in directions:
         delta = _DIRECTION_DELTAS.get(direction)
         if delta is not None:
-            neighbors.add((position[0] + delta[0], position[1] + delta[1]))
+            neighbors.add((position[0] + delta[0], position[1] + delta[1], position[2]))
     return neighbors
 
 
@@ -3698,11 +3710,11 @@ class AreaReachEvent(Event):
     name: str = Field(default="Area Reached")
     event_type: EventType = Field(default=EventType.AREA_REACHED, frozen=True)
     stage_index: int = Field(ge=0)
-    newly_reached_positions: Tuple[Tuple[int, int], ...]
+    newly_reached_positions: Tuple[WorldPosition, ...]
     previous_reach_lineage_uuid: UUID | None = None
     prerequisite_destruction_lineages: Tuple[UUID, ...] = ()
 
-    def get_affected_positions(self) -> Set[Tuple[int, int]]:
+    def get_affected_positions(self) -> Set[WorldPosition]:
         return set(self.newly_reached_positions)
 
 
@@ -3724,9 +3736,9 @@ class SpatialEffectChangeEvent(Event):
     previous_pressed: Optional[bool] = None
     exposes: bool = Field(default=False, description="The change gives a hidden thing away to every creature perceiving it.")
     layer: SpatialEffectLayer
-    anchor_position: Tuple[int, int]
-    affected_positions: Tuple[Tuple[int, int], ...] = ()
-    previous_positions: Tuple[Tuple[int, int], ...] = ()
+    anchor_position: WorldPosition
+    affected_positions: Tuple[WorldPosition, ...] = ()
+    previous_positions: Tuple[WorldPosition, ...] = ()
 
     @model_validator(mode="after")
     def validate_spatial_effect_positions(self) -> "SpatialEffectChangeEvent":
@@ -3741,11 +3753,11 @@ class SpatialEffectChangeEvent(Event):
             )
         return self
 
-    def get_affected_positions(self) -> Set[Tuple[int, int]]:
+    def get_affected_positions(self) -> Set[WorldPosition]:
         """Return both former and resulting footprint cells."""
         return set(self.affected_positions) | set(self.previous_positions)
 
-    def spatial_dispatch_positions(self) -> Tuple[Tuple[int, int], ...]:
+    def spatial_dispatch_positions(self) -> Tuple[WorldPosition, ...]:
         """Dispatch across the union of former and resulting cells."""
         return tuple(sorted(self.get_affected_positions()))
 
@@ -3796,7 +3808,7 @@ class SpatialEffectInteractionEvent(Event):
         frozen=True,
     )
     operation: SpatialEffectInteractionOperation
-    positions: Tuple[Tuple[int, int], ...]
+    positions: Tuple[WorldPosition, ...]
     intensity: SpatialEffectInteractionIntensity = (
         SpatialEffectInteractionIntensity.MINOR
     )
@@ -3817,11 +3829,11 @@ class SpatialEffectInteractionEvent(Event):
             )
         return self
 
-    def get_affected_positions(self) -> Set[Tuple[int, int]]:
+    def get_affected_positions(self) -> Set[WorldPosition]:
         """Return exact interaction cells."""
         return set(self.positions)
 
-    def spatial_dispatch_positions(self) -> Tuple[Tuple[int, int], ...]:
+    def spatial_dispatch_positions(self) -> Tuple[WorldPosition, ...]:
         """Dispatch the interaction once to each indexed handler."""
         return self.positions
 
@@ -3873,7 +3885,7 @@ class SpatialChangeEvent(Event):
     name: str = Field(default="Spatial Change", description="A spatial change event")
     event_type: EventType = Field(default=EventType.SPATIAL_ENTITY_ENTERED, description="Type of spatial change")
     change_type: SpatialChangeType = Field(description="Specific type of spatial change")
-    position: Tuple[int, int] = Field(description="Grid position where change occurred")
+    position: WorldPosition = Field(description="Grid position where change occurred")
     entity_uuid: Optional[UUID] = Field(default=None, description="UUID of entity involved (if any)")
     object_uuid: Optional[UUID] = Field(default=None, description="UUID of object involved (if any)")
     placement: Optional[WorldObjectPlacement] = Field(
@@ -3888,7 +3900,7 @@ class SpatialChangeEvent(Event):
         default=None,
         description="Current structural contribution of a boundary object.",
     )
-    old_position: Optional[Tuple[int, int]] = Field(
+    old_position: Optional[WorldPosition] = Field(
         default=None,
         description="Secondary movement position: previous position on enter events, destination on leave events.",
     )
@@ -3953,11 +3965,11 @@ class SpatialChangeEvent(Event):
     )
     object_is_open: Optional[bool] = Field(default=None, description="Object is_open state (doors)")
 
-    directional_position: Optional[Tuple[int, int]] = Field(default=None, description="Tile whose directional state changed")
+    directional_position: Optional[WorldPosition] = Field(default=None, description="Tile whose directional state changed")
     directional_directions: Optional[List[str]] = Field(default=None, description="Tile-relative directions changed")
     directional_channels: Optional[List[WorldEdgeChannel]] = Field(default=None, description="Directional channels changed")
-    transition_from: Optional[Tuple[int, int]] = Field(default=None, description="Transition source for directional movement/collision")
-    transition_to: Optional[Tuple[int, int]] = Field(default=None, description="Transition destination for directional movement/collision")
+    transition_from: Optional[WorldPosition] = Field(default=None, description="Transition source for directional movement/collision")
+    transition_to: Optional[WorldPosition] = Field(default=None, description="Transition destination for directional movement/collision")
 
     @model_validator(mode="after")
     def validate_object_placement_identity(self) -> "SpatialChangeEvent":
@@ -3976,11 +3988,11 @@ class SpatialChangeEvent(Event):
         return self
 
     @classmethod
-    def entity_entered(cls, position: Tuple[int, int], entity_uuid: UUID,
-                       old_position: Optional[Tuple[int, int]] = None,
+    def entity_entered(cls, position: WorldPosition, entity_uuid: UUID,
+                       old_position: Optional[WorldPosition] = None,
                        source_entity_uuid: Optional[UUID] = None,
                        parent_event: Optional[UUID] = None,
-                       directional_position: Optional[Tuple[int, int]] = None,
+                       directional_position: Optional[WorldPosition] = None,
                        directional_directions: Optional[List[str]] = None,
                        directional_channels: Optional[List[WorldEdgeChannel]] = None,
                        previous_occupancy_layer: Optional[OccupancyLayer] = None,
@@ -4033,11 +4045,11 @@ class SpatialChangeEvent(Event):
         )
 
     @classmethod
-    def entity_left(cls, position: Tuple[int, int], entity_uuid: UUID,
-                    new_position: Optional[Tuple[int, int]] = None,
+    def entity_left(cls, position: WorldPosition, entity_uuid: UUID,
+                    new_position: Optional[WorldPosition] = None,
                     source_entity_uuid: Optional[UUID] = None,
                     parent_event: Optional[UUID] = None,
-                    directional_position: Optional[Tuple[int, int]] = None,
+                    directional_position: Optional[WorldPosition] = None,
                     directional_directions: Optional[List[str]] = None,
                     directional_channels: Optional[List[WorldEdgeChannel]] = None,
                        previous_occupancy_layer: Optional[OccupancyLayer] = None,
@@ -4117,7 +4129,7 @@ class SpatialChangeEvent(Event):
         )
 
     @classmethod
-    def tile_changed(cls, position: Tuple[int, int], *,
+    def tile_changed(cls, position: WorldPosition, *,
                      tile_walking_cost: Optional[int] = None,
                      tile_flying_cost: Optional[int] = None,
                      tile_swimming_cost: Optional[int] = None,
@@ -4127,7 +4139,7 @@ class SpatialChangeEvent(Event):
                      new_light_level: Optional[int] = None,
                      senses_hint: Optional['SensesUpdateHint'] = None,
                      parent_event: Optional[UUID] = None,
-                     directional_position: Optional[Tuple[int, int]] = None,
+                     directional_position: Optional[WorldPosition] = None,
                      directional_directions: Optional[List[str]] = None,
                      directional_channels: Optional[List[WorldEdgeChannel]] = None) -> 'SpatialChangeEvent':
         """Create an event for a tile property change.
@@ -4190,7 +4202,7 @@ class SpatialChangeEvent(Event):
         )
 
     @classmethod
-    def object_placed(cls, position: Tuple[int, int], object_uuid: UUID,
+    def object_placed(cls, position: WorldPosition, object_uuid: UUID,
                       placement: WorldObjectPlacement,
                       previous_placement: Optional[WorldObjectPlacement] = None,
                       object_boundary_structure: Optional[BoundaryStructure] = None,
@@ -4201,7 +4213,7 @@ class SpatialChangeEvent(Event):
                       blocks_walking: bool = False,
                       object_name: Optional[str] = None,
                       object_map_char: Optional[str] = None,
-                      directional_position: Optional[Tuple[int, int]] = None,
+                      directional_position: Optional[WorldPosition] = None,
                       directional_directions: Optional[List[str]] = None,
                       directional_channels: Optional[List[WorldEdgeChannel]] = None) -> 'SpatialChangeEvent':
         """Create an event for an object being placed on the grid."""
@@ -4246,7 +4258,7 @@ class SpatialChangeEvent(Event):
         )
 
     @classmethod
-    def object_removed(cls, position: Tuple[int, int], object_uuid: UUID,
+    def object_removed(cls, position: WorldPosition, object_uuid: UUID,
                        previous_placement: WorldObjectPlacement,
                        object_boundary_structure: Optional[BoundaryStructure] = None,
                        source_entity_uuid: Optional[UUID] = None,
@@ -4254,7 +4266,7 @@ class SpatialChangeEvent(Event):
                        blocks_optics: bool = False,
                        blocks_propagation: bool = False,
                        blocks_walking: bool = False,
-                       directional_position: Optional[Tuple[int, int]] = None,
+                       directional_position: Optional[WorldPosition] = None,
                        directional_directions: Optional[List[str]] = None,
                        directional_channels: Optional[List[WorldEdgeChannel]] = None) -> 'SpatialChangeEvent':
         """Create an event for an object being removed from the grid."""
@@ -4296,7 +4308,7 @@ class SpatialChangeEvent(Event):
         )
 
     @classmethod
-    def perceivability_changed(cls, position: Tuple[int, int], entity_uuid: UUID,
+    def perceivability_changed(cls, position: WorldPosition, entity_uuid: UUID,
                                source_entity_uuid: Optional[UUID] = None,
                                parent_event: Optional[UUID] = None) -> 'SpatialChangeEvent':
         """Create an event for an entity's perceivability changing (hidden/invisible).
@@ -4321,7 +4333,7 @@ class SpatialChangeEvent(Event):
         )
 
     @classmethod
-    def light_changed(cls, position: Tuple[int, int], tile_uuid: UUID,
+    def light_changed(cls, position: WorldPosition, tile_uuid: UUID,
                       source_entity_uuid: Optional[UUID] = None,
                       senses_hint: Optional['SensesUpdateHint'] = None,
                       parent_event: Optional[UUID] = None,
@@ -4351,7 +4363,7 @@ class SpatialChangeEvent(Event):
         )
 
     @classmethod
-    def object_changed(cls, position: Tuple[int, int], object_uuid: UUID,
+    def object_changed(cls, position: WorldPosition, object_uuid: UUID,
                        blocks_optics_changed: bool = False,
                        blocks_propagation_changed: bool = False,
                        blocks_walking_changed: bool = False,
@@ -4366,7 +4378,7 @@ class SpatialChangeEvent(Event):
                        object_blocks_optics: Optional[bool] = None,
                        object_blocks_propagation: Optional[bool] = None,
                        object_is_open: Optional[bool] = None,
-                       directional_position: Optional[Tuple[int, int]] = None,
+                       directional_position: Optional[WorldPosition] = None,
                        directional_directions: Optional[List[str]] = None,
                        directional_channels: Optional[List[WorldEdgeChannel]] = None) -> 'SpatialChangeEvent':
         """Create an event for an object's blocking state changing (door open/close).
@@ -4418,12 +4430,12 @@ class SpatialChangeEvent(Event):
         )
 
     @classmethod
-    def movement_collision(cls, position: Tuple[int, int], mover_uuid: UUID,
+    def movement_collision(cls, position: WorldPosition, mover_uuid: UUID,
                            source_entity_uuid: Optional[UUID] = None,
                            parent_event: Optional[UUID] = None,
-                           transition_from: Optional[Tuple[int, int]] = None,
-                           transition_to: Optional[Tuple[int, int]] = None,
-                           directional_position: Optional[Tuple[int, int]] = None,
+                           transition_from: Optional[WorldPosition] = None,
+                           transition_to: Optional[WorldPosition] = None,
+                           directional_position: Optional[WorldPosition] = None,
                            directional_directions: Optional[List[str]] = None,
                            directional_channels: Optional[List[WorldEdgeChannel]] = None) -> 'SpatialChangeEvent':
         """Create an event for an entity bumping into an imperceivable blocker.
@@ -4457,7 +4469,7 @@ class SpatialChangeEvent(Event):
             directional_channels=directional_channels,
         )
 
-    def get_affected_positions(self) -> Set[Tuple[int, int]]:
+    def get_affected_positions(self) -> Set[WorldPosition]:
         positions = {self.position}
         if self.previous_placement is not None:
             positions.update(placement_support_cells(self.previous_placement))
@@ -4480,7 +4492,7 @@ class SpatialChangeEvent(Event):
                 positions.update(self.senses_hint.directional_neighbors)
         return positions
 
-    def spatial_dispatch_positions(self) -> Tuple[Tuple[int, int], ...]:
+    def spatial_dispatch_positions(self) -> Tuple[WorldPosition, ...]:
         """Object facts reach every changed support; movement keeps its exact cell."""
         if self.change_type in (
             SpatialChangeType.OBJECT_PLACED, SpatialChangeType.OBJECT_REMOVED,
@@ -4499,7 +4511,8 @@ class TileElevationChangeEvent(SpatialChangeEvent):
         default=SpatialChangeType.TILE_CHANGED
     )
     senses_hint: Optional[SensesUpdateHint] = Field(
-        default_factory=lambda: SensesUpdateHint(requires_paths=True)
+        default_factory=lambda: SensesUpdateHint(requires_paths=True, requires_fov=True,
+            requires_light_recompute=True, requires_propagation_recompute=True)
     )
     tile_uuid: UUID
     old_height_steps: StrictInt
@@ -4508,6 +4521,12 @@ class TileElevationChangeEvent(SpatialChangeEvent):
     new_surface_kind: ElevationSurfaceKind
     old_slope_axis: Optional[SlopeAxis] = None
     new_slope_axis: Optional[SlopeAxis] = None
+
+    def get_affected_positions(self) -> Set[WorldPosition]:
+        return {self.position, (self.position[0], self.position[1], self.new_height_steps)}
+
+    def spatial_dispatch_positions(self) -> Tuple[WorldPosition, ...]:
+        return tuple(sorted(self.get_affected_positions()))
 
 
 class TraversalConnectorChangeEvent(Event):
@@ -4523,7 +4542,7 @@ class TraversalConnectorChangeEvent(Event):
     old_connector: Optional[TraversalConnector] = None
     new_connector: Optional[TraversalConnector] = None
 
-    def get_affected_positions(self) -> Set[Tuple[int, int]]:
+    def get_affected_positions(self) -> Set[WorldPosition]:
         return {
             endpoint.position
             for connector in (self.old_connector, self.new_connector)
@@ -4537,7 +4556,7 @@ class FireExposureEvent(Event):
 
     name: str = Field(default="Fire Exposure", description="Human-readable fire exposure event label.")
     event_type: EventType = Field(default=EventType.FIRE_EXPOSURE, description="Event category for fire exposure.")
-    position: Tuple[int, int] = Field(description="Grid position exposed to fire.")
+    position: WorldPosition = Field(description="Grid position exposed to fire.")
     duration_rounds: int = Field(
         default=1,
         ge=1,
@@ -4548,7 +4567,7 @@ class FireExposureEvent(Event):
         description="Rules-facing lingering fire damage expression for consumers that apply damage.",
     )
 
-    def get_affected_positions(self) -> Set[Tuple[int, int]]:
+    def get_affected_positions(self) -> Set[WorldPosition]:
         """Return the exposed grid position."""
         return {self.position}
 
@@ -4562,9 +4581,9 @@ class ExposedFlameEvent(Event):
         description="Event category for a newly ignited exposed flame.",
     )
     item_uuid: UUID = Field(description="Item that owns the exposed flame.")
-    position: Tuple[int, int] = Field(description="Grid position where the flame is exposed.")
+    position: WorldPosition = Field(description="Grid position where the flame is exposed.")
 
-    def get_affected_positions(self) -> Set[Tuple[int, int]]:
+    def get_affected_positions(self) -> Set[WorldPosition]:
         """Return the exposed flame position."""
         return {self.position}
 
@@ -4577,7 +4596,7 @@ class WindExposureEvent(Event):
         default=EventType.WIND_EXPOSURE,
         description="Event category for wind exposure.",
     )
-    positions: Set[Tuple[int, int]] = Field(
+    positions: Set[WorldPosition] = Field(
         default_factory=set,
         description="Grid positions exposed to the wind.",
         json_schema_extra={"uniqueItems": True},
@@ -4595,8 +4614,8 @@ class WindExposureEvent(Event):
     @field_serializer("positions", when_used="json")
     def serialize_positions(
         self,
-        value: Set[Tuple[int, int]],
-    ) -> List[Tuple[int, int]]:
+        value: Set[WorldPosition],
+    ) -> List[WorldPosition]:
         """Emit wind-exposed cells in canonical wire order."""
         return sorted(value)
 
@@ -4613,7 +4632,7 @@ class WindExposureEvent(Event):
             return 4
         return None
 
-    def get_affected_positions(self) -> Set[Tuple[int, int]]:
+    def get_affected_positions(self) -> Set[WorldPosition]:
         """Return positions exposed to wind."""
         return set(self.positions)
 
@@ -4625,13 +4644,13 @@ class MechanismActivationEvent(Event):
     event_type: EventType = EventType.MECHANISM_ACTIVATION
     mechanism_uuid: UUID
     mechanism_content_ref: ContentRef
-    origin_position: Tuple[int, int]
+    origin_position: WorldPosition
     direction: Tuple[int, int]
-    affected_positions: Tuple[Tuple[int, int], ...]
-    end_position: Tuple[int, int]
+    affected_positions: Tuple[WorldPosition, ...]
+    end_position: WorldPosition
     committed: bool = False
 
-    def get_affected_positions(self) -> Set[Tuple[int, int]]:
+    def get_affected_positions(self) -> Set[WorldPosition]:
         return {self.origin_position, *self.affected_positions}
 
 
@@ -4642,15 +4661,15 @@ class PortalTransferEvent(Event):
     event_type: EventType = EventType.PORTAL_TRANSFER
     portal_uuid: UUID | None = None
     portal_content_ref: ContentRef | None = None
-    start_position: Tuple[int, int]
-    end_position: Tuple[int, int]
+    start_position: WorldPosition
+    end_position: WorldPosition
     committed: bool = False
     effect_origin: EffectOrigin | None = None
 
     def get_effect_origin(self) -> EffectOrigin | None:
         return self.effect_origin
 
-    def get_affected_positions(self) -> Set[Tuple[int, int]]:
+    def get_affected_positions(self) -> Set[WorldPosition]:
         return {self.start_position, self.end_position}
 
     def completion_position_observer_evidence(
@@ -4682,15 +4701,15 @@ class ForcedMovementEvent(Event):
         default=EventType.FORCED_MOVEMENT,
         description="Event category for forced displacement.",
     )
-    start_position: Tuple[int, int] = Field(description="Target position before displacement.")
-    end_position: Tuple[int, int] = Field(description="Target position after displacement.")
+    start_position: WorldPosition = Field(description="Target position before displacement.")
+    end_position: WorldPosition = Field(description="Target position after displacement.")
     direction: Tuple[int, int] = Field(description="Displacement direction as (dx, dy).")
     intended_distance: int = Field(description="Requested displacement distance in feet.")
     actual_distance: int = Field(default=0, description="Distance actually moved in feet.")
     blocked_by_obstacle: bool = Field(default=False, description="Whether an obstacle stopped movement early.")
     blocked_by: Optional[str] = Field(default=None, description="Obstacle or entity that blocked movement.")
     cause: str = Field(default="shove", description="Mechanic that caused the displacement.")
-    disclosed_path: Tuple[Tuple[int, int], ...] = ()
+    disclosed_path: Tuple[WorldPosition, ...] = ()
     start_elevation_feet: int = 0
     end_elevation_feet: int = 0
     drop_feet: int = 0
@@ -4758,7 +4777,7 @@ class ForcedMovementEvent(Event):
             success=self.actual_distance > 0
         )
 
-    def get_affected_positions(self) -> Set[Tuple[int, int]]:
+    def get_affected_positions(self) -> Set[WorldPosition]:
         return {self.start_position, self.end_position, *self.disclosed_path}
 
     def completion_position_observer_evidence(
@@ -4802,8 +4821,8 @@ class StepMovementEvent(Event):
     name: str = Field(default="Step Movement")
     event_type: EventType = Field(default=EventType.STEP_MOVEMENT)
 
-    from_position: Tuple[int, int] = Field(description="Position before this step")
-    to_position: Tuple[int, int] = Field(description="Position after this step")
+    from_position: WorldPosition = Field(description="Position before this step")
+    to_position: WorldPosition = Field(description="Position after this step")
     movement_mode: Optional[MovementMode] = None
     from_layer: Optional[OccupancyLayer] = None
     to_layer: Optional[OccupancyLayer] = None
@@ -4817,7 +4836,7 @@ class StepMovementEvent(Event):
         default=MovementTrajectory.PATH,
         description="Typed trajectory shared by every step in the movement action.",
     )
-    disclosed_path: Tuple[Tuple[int, int], ...] = Field(
+    disclosed_path: Tuple[WorldPosition, ...] = Field(
         default_factory=tuple,
         description="Authorized presentation geometry for this movement leg.",
     )
@@ -4894,7 +4913,7 @@ class StepMovementEvent(Event):
             success=True
         )
 
-    def get_affected_positions(self) -> Set[Tuple[int, int]]:
+    def get_affected_positions(self) -> Set[WorldPosition]:
         return {self.from_position, self.to_position}
 
 
@@ -5514,7 +5533,7 @@ class ItemDestructionEvent(Event):
     damage_types: tuple[DamageType, ...] = ()
     resulting_state: ItemPresentationState | None = None
 
-    def get_affected_positions(self) -> Set[Tuple[int, int]]:
+    def get_affected_positions(self) -> Set[WorldPosition]:
         return set(self.previous_placement.positions) if self.previous_placement is not None else set()
 
 
@@ -5727,8 +5746,8 @@ class EffectApplicationEvent(Event):
     event_type: EventType = EventType.EFFECT_APPLICATION
     name: str = "Effect Application"
     spatial_effect_uuid: UUID | None = None
-    source_position: tuple[int, int] | None = None
-    target_position: tuple[int, int] | None = None
+    source_position: WorldPosition | None = None
+    target_position: WorldPosition | None = None
     effect_origin: EffectOrigin
 
 

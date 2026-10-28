@@ -1,5 +1,7 @@
 """Independent spatial conditions and reusable area mechanics."""
 
+from dnd.types.position import WorldPosition, PlanarPosition
+
 from typing import Callable, ClassVar, Dict, FrozenSet, List, Optional, Set, Tuple
 from uuid import UUID
 from dataclasses import dataclass, field
@@ -69,10 +71,10 @@ class SpatialCondition(BaseCondition):
         description="Exact authored identity of this spatial condition.",
     )
     faction: Optional[str] = Field(default=None)
-    position: Tuple[StrictInt, StrictInt] = Field(
+    position: Tuple[StrictInt, StrictInt, StrictInt] = Field(
         description="Authoritative anchor position.",
     )
-    affected_positions: Set[Tuple[int, int]] = Field(default_factory=empty_set)
+    affected_positions: Set[WorldPosition] = Field(default_factory=empty_set)
     observation_revision: int = Field(default=0, ge=0, exclude=True)
     layer: SpatialEffectLayer
     occupancy_policy: SpatialEffectOccupancyPolicy
@@ -96,18 +98,18 @@ class SpatialCondition(BaseCondition):
     _removal_publication: SpatialRemovalPublication | None = PrivateAttr(default=None)
     _published_removal_ids: tuple[UUID, ...] = PrivateAttr(default=())
 
-    def movement_extra_cost_at(self, position: Tuple[int, int], mode: MovementMode) -> float:
+    def movement_extra_cost_at(self, position: WorldPosition, mode: MovementMode) -> float:
         return (self.movement_expenditure_extra
                 if position in self.affected_positions and self.allows_contribution_at(position)
                 and mode is not MovementMode.BURROWING else 0)
     deposit_source: MaterialDepositSource | None = None
 
-    def blocks_crossing_between(self, start: Tuple[int, int], end: Tuple[int, int],
+    def blocks_crossing_between(self, start: WorldPosition, end: WorldPosition,
                                 channel: CrossingChannel, requester_uuid: Optional[UUID],
                                 mode: MovementMode, terminal_provider_uuid: Optional[UUID] = None) -> bool:
         return False
 
-    def missile_deflection_contact(self, start: Tuple[int, int], end: Tuple[int, int],
+    def missile_deflection_contact(self, start: WorldPosition, end: WorldPosition,
                                    missile_size: str) -> Tuple[float, float] | None:
         return None
 
@@ -132,17 +134,17 @@ class SpatialCondition(BaseCondition):
         channels.update(edge_revision_channels(channel for channel in WorldEdgeChannel if channel in declared))
         return frozenset(channels)
 
-    _activation_positions: Optional[Set[Tuple[int, int]]] = PrivateAttr(
+    _activation_positions: Optional[Set[WorldPosition]] = PrivateAttr(
         default=None,
     )
     _displaced_footprints: Dict[
         UUID,
-        Tuple[Set[Tuple[int, int]], Set[Tuple[int, int]]],
+        Tuple[Set[WorldPosition], Set[WorldPosition]],
     ] = PrivateAttr(default={})
     _removal_operation: SpatialEffectChangeOperation = PrivateAttr(
         default=SpatialEffectChangeOperation.REMOVED,
     )
-    _removal_previous_positions: Optional[Set[Tuple[int, int]]] = PrivateAttr(
+    _removal_previous_positions: Optional[Set[WorldPosition]] = PrivateAttr(
         default=None,
     )
 
@@ -166,12 +168,12 @@ class SpatialCondition(BaseCondition):
             )
         return self
 
-    def get_position(self) -> Tuple[int, int]:
+    def get_position(self) -> WorldPosition:
         """Return the condition anchor."""
         return self.position
 
     def get_spatial_observation(
-        self, positions: Set[Tuple[int, int]], *, observer_uuid: UUID,
+        self, positions: Set[WorldPosition], *, observer_uuid: UUID,
     ) -> Optional[PerceivedSpatialEffect]:
         """Expose an authored visible presence only in already observed cells."""
         if not self.has_visible_presence:
@@ -191,11 +193,11 @@ class SpatialCondition(BaseCondition):
             deposit_source=self.deposit_source,
         )
 
-    def resolve_condition_footprint(self) -> Set[Tuple[int, int]]:
+    def resolve_condition_footprint(self) -> Set[WorldPosition]:
         """Return the intended activation footprint."""
         return set(self.affected_positions) or {self.position}
 
-    def material_arbitration_rank(self) -> Tuple[int, int]:
+    def material_arbitration_rank(self) -> tuple[int, int]:
         """Rank matching exclusive conditions by potency and spell level."""
         spell_level = (
             self.effect_origin.effective_spell_level
@@ -221,21 +223,21 @@ class SpatialCondition(BaseCondition):
         (GridMap writes it as the condition's obscurement layer; it counts while active)."""
         return self.optical_obscurement
 
-    def blocks_physical_optics_at(self, position: Tuple[int, int]) -> bool:
+    def blocks_physical_optics_at(self, position: WorldPosition) -> bool:
         """Return whether this condition physically blocks optics here."""
         return self.blocks_physical_optics and position in self.affected_positions and self.allows_contribution_at(position)
 
     def blocks_walking_at(
         self,
-        position: Tuple[int, int],
+        position: WorldPosition,
         requesting_entity_uuid: Optional[UUID] = None,
         mode: MovementMode = MovementMode.WALKING,
     ) -> bool:
         """Apply the condition's explicit traversal-blocking policy."""
         del requesting_entity_uuid, mode
-        if not self.allows_contribution_at(position):
-            return False
         if self.blocking_policy is SpatialEffectBlockingPolicy.NONE:
+            return False
+        if not self.allows_contribution_at(position):
             return False
         if self.blocking_policy is SpatialEffectBlockingPolicy.ANCHOR:
             return position == self.position
@@ -311,9 +313,9 @@ class SpatialCondition(BaseCondition):
 
     def _resolve_activation_admission(
         self,
-        positions: Set[Tuple[int, int]],
+        positions: Set[WorldPosition],
         replacing_condition_uuid: Optional[UUID],
-    ) -> Set[Tuple[int, int]]:
+    ) -> Set[WorldPosition]:
         """Resolve one exclusive footprint before any world mutation."""
         grid = get_map()
         normalized = set(positions)
@@ -347,7 +349,7 @@ class SpatialCondition(BaseCondition):
             authorized = candidate
 
         admitted = set(normalized)
-        displaced: Dict[UUID, Set[Tuple[int, int]]] = {}
+        displaced: Dict[UUID, Set[WorldPosition]] = {}
         incoming_rank = self.material_arbitration_rank()
         for position in sorted(normalized):
             for incumbent in grid.get_spatial_conditions_at(
@@ -392,7 +394,7 @@ class SpatialCondition(BaseCondition):
         self._commit_displaced_footprints()
         self._commit_footprint(set(self._activation_positions))
 
-    def _commit_footprint(self, positions: Set[Tuple[int, int]]) -> None:
+    def _commit_footprint(self, positions: Set[WorldPosition]) -> None:
         """Own the new footprint, then commit its Tile membership.
 
         The map invalidates (and re-lights) at the membership commit, and this
@@ -412,6 +414,20 @@ class SpatialCondition(BaseCondition):
         except BaseException:
             self.affected_positions = previous
             raise
+
+    def rekey_support_position(self, previous: WorldPosition, current: WorldPosition) -> None:
+        """Rename a retained support without expiring or re-entering the field."""
+        suppressions = self.spatial_suppressions
+        super().rekey_support_position(previous, current)
+        changed = self.spatial_suppressions != suppressions
+        if self.position == previous:
+            self.position = current
+            changed = True
+        if previous in self.affected_positions:
+            self.affected_positions = (self.affected_positions - {previous}) | {current}
+            changed = True
+        if changed:
+            self.observation_revision += 1
 
     def _commit_displaced_footprints(self) -> None:
         """Shrink the Tile membership of every incumbent this footprint displaces."""
@@ -436,7 +452,7 @@ class SpatialCondition(BaseCondition):
 
     def _release_positions(
         self,
-        positions: Set[Tuple[int, int]],
+        positions: Set[WorldPosition],
         *,
         parent_event: Event,
     ) -> None:
@@ -525,7 +541,7 @@ class SpatialCondition(BaseCondition):
             )
         )
 
-        def anchor_change(event: Event) -> Tuple[Optional[SpatialCondition], bool, Optional[Tuple[int, int]]]:
+        def anchor_change(event: Event) -> Tuple[Optional[SpatialCondition], bool, Optional[WorldPosition]]:
             """Return the condition, whether its anchor is lost, and where it moved."""
             condition = BaseCondition.get(condition_uuid)
             if not isinstance(condition, SpatialCondition) or not isinstance(event, SpatialChangeEvent):
@@ -571,7 +587,7 @@ class SpatialCondition(BaseCondition):
 
     def relocate_anchor(
         self,
-        position: Tuple[int, int],
+        position: WorldPosition,
         *,
         parent_event: Event,
     ) -> bool:
@@ -656,7 +672,7 @@ class SpatialCondition(BaseCondition):
 
     def _change_footprint(
         self,
-        positions: Set[Tuple[int, int]],
+        positions: Set[WorldPosition],
         *,
         parent_event: Event,
     ) -> Optional[SpatialEffectChangeEvent]:
@@ -676,10 +692,10 @@ class SpatialCondition(BaseCondition):
 
     def _begin_footprint_change(
         self,
-        positions: Set[Tuple[int, int]],
+        positions: Set[WorldPosition],
         *,
         parent_event: Event,
-    ) -> Optional[Tuple[Set[Tuple[int, int]], Set[Tuple[int, int]], SpatialEffectChangeEvent]]:
+    ) -> Optional[Tuple[Set[WorldPosition], Set[WorldPosition], SpatialEffectChangeEvent]]:
         """Arbitrate a moved footprint exactly like activation (latest wins).
 
         Displaced incumbents are shrunk and settled under the opened change;
@@ -708,7 +724,7 @@ class SpatialCondition(BaseCondition):
 
     def change_footprint(
         self,
-        positions: Set[Tuple[int, int]],
+        positions: Set[WorldPosition],
         *,
         parent_event: Event,
     ) -> bool:
@@ -729,8 +745,8 @@ class SpatialCondition(BaseCondition):
         self,
         operation: SpatialEffectChangeOperation,
         *,
-        previous_positions: Set[Tuple[int, int]],
-        affected_positions: Set[Tuple[int, int]],
+        previous_positions: Set[WorldPosition],
+        affected_positions: Set[WorldPosition],
         parent_event: Optional[Event],
         trap_state: Optional[TrapState] = None,
         previous_trap_state: Optional[TrapState] = None,
@@ -946,7 +962,7 @@ class SpatialCondition(BaseCondition):
         expire: bool,
         parent_event: Optional[Event],
         operation: SpatialEffectChangeOperation,
-        previous_positions: Optional[Set[Tuple[int, int]]] = None,
+        previous_positions: Optional[Set[WorldPosition]] = None,
         allow_detached: bool = False,
     ) -> bool:
         """Preflight the finite owned graph, then commit it child-first."""
@@ -1012,7 +1028,7 @@ class SpatialCondition(BaseCondition):
         expire: bool = False,
         parent_event: Optional[Event] = None,
         operation: SpatialEffectChangeOperation,
-        previous_positions: Optional[Set[Tuple[int, int]]] = None,
+        previous_positions: Optional[Set[WorldPosition]] = None,
         allow_detached: bool = False,
     ) -> bool:
         """Run the one removal lifecycle for ordinary or transformed exit."""
@@ -1062,25 +1078,32 @@ class AreaCondition(SpatialCondition):
 
     area: AoEShape | None = Field(default=Sphere(radius_feet=20),
         description="The zone's shape; None uses only explicitly authored cells.")
-    area_aim_offset: Tuple[int, int] = Field(default=(0, 0),
+    area_aim_offset: PlanarPosition = Field(default=(0, 0),
         description="Aim relative to the anchor; the direction of a source-centered area.")
     adds_difficult_terrain: bool = False
-    terrain_offsets: Set[Tuple[int, int]] | None = Field(default=None,
+    terrain_offsets: Set[PlanarPosition] | None = Field(default=None,
         description="Optional anchor-relative subset of the footprint carrying terrain cost.")
     sets_light_level: Optional[LightLevel] = None
     light_is_cap: bool = False
     dims_light: bool = Field(default=False, description="Lowers its cells' light one level, never stacking.")
 
-    _terrain_modifiers: Dict[Tuple[int, int], Tuple[UUID, UUID]] = PrivateAttr(
+    _terrain_modifiers: Dict[WorldPosition, Tuple[UUID, UUID]] = PrivateAttr(
         default_factory=dict,
     )
-    _light_positions: Set[Tuple[int, int]] = PrivateAttr(default=set())
+    _light_positions: Set[WorldPosition] = PrivateAttr(default=set())
     _last_trigger_turn_by_target: Dict[Tuple[UUID, SpatialEffectTriggerKind], UUID] = PrivateAttr(
         default_factory=dict,
     )
 
+    def rekey_support_position(self, previous: WorldPosition, current: WorldPosition) -> None:
+        super().rekey_support_position(previous, current)
+        if previous in self._terrain_modifiers:
+            self._terrain_modifiers[current] = self._terrain_modifiers.pop(previous)
+        if previous in self._light_positions:
+            self._light_positions = (self._light_positions - {previous}) | {current}
+
     def get_spatial_observation(
-        self, positions: Set[Tuple[int, int]], *, observer_uuid: UUID,
+        self, positions: Set[WorldPosition], *, observer_uuid: UUID,
     ) -> Optional[PerceivedSpatialEffect]:
         """Retain disclosed geometry with the same visibility as the base observation."""
         observed = super().get_spatial_observation(
@@ -1112,25 +1135,25 @@ class AreaCondition(SpatialCondition):
             "area_propagation": self.area.propagation,
             "anchor_elevation_steps": support.height if support is not None else None})
 
-    def area_aim(self, anchor: Tuple[int, int]) -> Tuple[int, int]:
+    def area_aim(self, anchor: WorldPosition) -> WorldPosition:
         """Return the zone's aim when its area is anchored at ``anchor``."""
         if self.area is None:
             raise ValueError("An explicit-cell area has no shape-derived aim")
         if self.area_aim_offset == (0, 0) and not self.area.emanates_from_aim():
             raise ValueError("cone/line area conditions require a direction")
-        return (anchor[0] + self.area_aim_offset[0], anchor[1] + self.area_aim_offset[1])
+        return (anchor[0] + self.area_aim_offset[0], anchor[1] + self.area_aim_offset[1], anchor[2])
 
-    def area_footprint(self, anchor: Tuple[int, int]) -> FrozenSet[Tuple[int, int]]:
+    def area_footprint(self, anchor: WorldPosition) -> FrozenSet[WorldPosition]:
         """Return the objective footprint of the zone's area anchored at ``anchor``."""
         if self.area is None:
             raise ValueError("An explicit-cell area requires nonempty authored cells")
         return objective_footprint(self.area, self.area_aim(anchor), anchor)
 
-    def _compute_affected_positions(self) -> Set[Tuple[int, int]]:
+    def _compute_affected_positions(self) -> Set[WorldPosition]:
         """Compute the objective authored geometry around the anchor."""
         return set(self.area_footprint(self.position))
 
-    def resolve_condition_footprint(self) -> Set[Tuple[int, int]]:
+    def resolve_condition_footprint(self) -> Set[WorldPosition]:
         """Resolve authored geometry, map bounds, and spell protection."""
         grid = get_map()
         computed = (
@@ -1143,7 +1166,7 @@ class AreaCondition(SpatialCondition):
         }
         return self._apply_spell_protection(positions)
 
-    def _apply_spell_protection(self, positions: Set[Tuple[int, int]]) -> Set[Tuple[int, int]]:
+    def _apply_spell_protection(self, positions: Set[WorldPosition]) -> Set[WorldPosition]:
         """Resolve once, retaining the cause beside the resulting native cells."""
         spell_level = self._protection_spell_level()
         origin = self.effect_origin
@@ -1157,7 +1180,7 @@ class AreaCondition(SpatialCondition):
 
     def move_zone(
         self,
-        position: Tuple[int, int],
+        position: WorldPosition,
         *,
         parent_event: Event,
     ) -> bool:
@@ -1234,7 +1257,7 @@ class AreaCondition(SpatialCondition):
         del entity, parent_event
         raise NotImplementedError
 
-    def get_trigger_positions(self, kind: SpatialEffectTriggerKind) -> Set[Tuple[int, int]]:
+    def get_trigger_positions(self, kind: SpatialEffectTriggerKind) -> Set[WorldPosition]:
         """Return this trigger's subregion before its turn allowance is consumed."""
         return {position for position in self.affected_positions
             if kind in (SpatialEffectTriggerKind.LEAVE, SpatialEffectTriggerKind.EFFECT_LEAVES_OCCUPANT)
@@ -1379,7 +1402,7 @@ class AreaCondition(SpatialCondition):
 
     def _apply_terrain_positions(
         self,
-        positions: Set[Tuple[int, int]],
+        positions: Set[WorldPosition],
         *,
         parent_event: Optional[Event],
     ) -> List[Tuple[UUID, UUID]]:
@@ -1392,7 +1415,7 @@ class AreaCondition(SpatialCondition):
         if minimum_cost == 1:
             return []
         if self.terrain_offsets is not None:
-            positions = positions & {(self.position[0] + x, self.position[1] + y)
+            positions = positions & {(self.position[0] + x, self.position[1] + y, self.position[2])
                 for x, y in self.terrain_offsets}
         grid = get_map()
         owned: List[Tuple[UUID, UUID]] = []
@@ -1428,7 +1451,7 @@ class AreaCondition(SpatialCondition):
 
     def _remove_terrain_positions(
         self,
-        positions: Set[Tuple[int, int]],
+        positions: Set[WorldPosition],
         *,
         parent_event: Optional[Event],
     ) -> None:
@@ -1470,7 +1493,7 @@ class AreaCondition(SpatialCondition):
 
     def _apply_light_positions(
         self,
-        positions: Set[Tuple[int, int]],
+        positions: Set[WorldPosition],
         *,
         parent_event: Optional[Event],
     ) -> None:
@@ -1488,7 +1511,7 @@ class AreaCondition(SpatialCondition):
 
     def _remove_light_positions(
         self,
-        positions: Set[Tuple[int, int]],
+        positions: Set[WorldPosition],
         *,
         parent_event: Optional[Event],
     ) -> None:
@@ -1510,7 +1533,7 @@ class AreaCondition(SpatialCondition):
                 self._removal_publication.light_changes.append(change)
         self._light_positions -= owned
 
-    def _occupants_at(self, positions: Set[Tuple[int, int]]) -> List[Entity]:
+    def _occupants_at(self, positions: Set[WorldPosition]) -> List[Entity]:
         """Resolve each deployed occupant once in deterministic order."""
         grid = get_map()
         entity_uuids = {
@@ -1557,7 +1580,7 @@ class AreaCondition(SpatialCondition):
 
     def _change_footprint(
         self,
-        positions: Set[Tuple[int, int]],
+        positions: Set[WorldPosition],
         *,
         parent_event: Event,
     ) -> Optional[SpatialEffectChangeEvent]:
@@ -1607,7 +1630,7 @@ class AreaCondition(SpatialCondition):
 
     def _release_positions(
         self,
-        positions: Set[Tuple[int, int]],
+        positions: Set[WorldPosition],
         *,
         parent_event: Event,
     ) -> None:

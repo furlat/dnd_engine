@@ -28,8 +28,10 @@ def _shove_step(entity: Entity, item: BaseItem) -> Tuple[int, int] | None:
     placement = get_map().get_object_placement(item.uuid)
     if placement is None or placement.kind is not WorldPlacementKind.CENTER:
         return None
-    x, y = entity.position
+    x, y, z = entity.position
     for cell in placement.positions:
+        if cell[2] != z:
+            continue
         step = (cell[0] - x, cell[1] - y)
         if step in ((1, 0), (-1, 0), (0, 1), (0, -1)):
             return step
@@ -85,12 +87,12 @@ class ShoveObject(BaseAction):
         # A step into the body's own cell crosses nothing; every other one goes as a walker's would,
         # into a free cell with no creature in it.
         if not all(grid.can_transition(start, end) and grid.is_walkable_for(*end) and not grid.get_entities_at(end)
-                   for start, end in (((x, y), (x + step[0], y + step[1])) for x, y in cells)
+                   for start, end in (((x, y, z), (x + step[0], y + step[1], z)) for x, y, z in cells)
                    if end not in cells):
             return effect.with_updates(status_message=f"{item.name} is stopped")
         anchor = placement.position
         try:
-            grid.move_object(item.uuid, (anchor[0] + step[0], anchor[1] + step[1]), parent_event=effect.uuid,
+            grid.move_object(item.uuid, (anchor[0] + step[0], anchor[1] + step[1], anchor[2]), parent_event=effect.uuid,
                              orientation=placement.orientation)
         except ValueError:
             return effect.with_updates(status_message=f"{item.name} is stopped")

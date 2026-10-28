@@ -26,8 +26,12 @@ from collections.abc import Collection, Iterable
 from dataclasses import dataclass, field
 from uuid import UUID
 
-from dnd.core.cells import mask_difference, mask_from_positions, mask_intersection, mask_positions, mask_union, \
-    values_from_items
+from dnd.core.planes import (difference_planes as mask_difference, pack_planes as mask_from_positions,
+    intersection_planes as mask_intersection, plane_positions as mask_positions, union_planes as mask_union,
+    plane_contains as cell_in)
+from dnd.player.cell_planes import world_cell_planes
+from dnd.types.position import WorldPosition
+
 from dnd.core.item_types import ItemIntegrity, ItemPresentationState, ItemRemnantState, camouflaged
 from dnd.player.audience import AudiencePerception, PlayerAudience
 from dnd.player.facts import (BoundaryStructureStatic, ContainedItem, ContainerContents, ContentsChange,
@@ -39,7 +43,7 @@ from dnd.player.world_stamps import (SeatStamps, object_digest, object_stamps, o
 from dnd.player.static_sent import StaticSent
 from dnd.player.world_columns import (pack_object_rows, pack_placement, pack_tile_columns, split_floor_item,
     tile_look_id)
-from dnd.types.cells import EMPTY_CELLS, CellMask, cell_in
+from dnd.types.cells import PlaneMask
 from dnd.types.event_facts import (AppliedWorldFact, WorldConnectorState, WorldTileChanges, WorldTileState,
     tile_own_condition_names, tile_residue_names)
 from dnd.types.residues import ObjectResidueState, TileResidueState
@@ -49,7 +53,7 @@ from dnd.types.world import CardinalDirection
 from dnd.types.world_placement import WorldObjectPlacement, boundary_sides, placement_support_cells
 from dnd.world_facts import WorldFacts, world_objects_at
 
-Position = tuple[int, int]
+Position = WorldPosition
 
 
 def object_observed(world: WorldFacts, view: SensesSnapshot | None, identity: UUID) -> bool:
@@ -66,7 +70,7 @@ def object_observed(world: WorldFacts, view: SensesSnapshot | None, identity: UU
     return any(cell_in(view.visible, cell) for _, cell in boundary_sides(obj.placement))
 
 
-def observed_faces(placement: WorldObjectPlacement, visible: CellMask) -> tuple[CardinalDirection, ...]:
+def observed_faces(placement: WorldObjectPlacement, visible: tuple[PlaneMask, ...]) -> tuple[CardinalDirection, ...]:
     """A boundary's faces whose viewing cell is visible, by value; a center object has none."""
     return tuple(sorted({face for face, cell in boundary_sides(placement) if cell_in(visible, cell)},
                         key=lambda face: face.value))
@@ -284,7 +288,7 @@ def _scalars(changes: WorldTileChanges, keys: Iterable[str], tile: WorldTileStat
                 raise ValueError(f"No player wire field for the tile field {key}")
 
 
-def seat_world_update(world: WorldFacts, occurrence: int, applied: tuple[AppliedWorldFact, ...], before: CellMask,
+def seat_world_update(world: WorldFacts, occurrence: int, applied: tuple[AppliedWorldFact, ...], before: tuple[PlaneMask, ...],
                       view: SensesSnapshot, perception: AudiencePerception, audience: PlayerAudience,
                       sensed: SensedWorld | None, *, observed: set[UUID], granted: set[UUID], sent: StaticSent,
                       pending: StaticSent, digests: TileDigests, stamps: SeatStamps,
@@ -301,7 +305,7 @@ def seat_world_update(world: WorldFacts, occurrence: int, applied: tuple[Applied
     """
     visible = view.visible
     replaced = set().union(*(row.replaced for row in applied))
-    entered_cells = mask_intersection(mask_from_positions(replaced), visible) if replaced else EMPTY_CELLS
+    entered_cells = mask_intersection(mask_from_positions(replaced), visible) if replaced else ()
     left: set[Position] = set()
     if before is not visible:
         entered_cells = mask_union(entered_cells, mask_difference(visible, before))
@@ -515,14 +519,13 @@ def seat_world_update(world: WorldFacts, occurrence: int, applied: tuple[Applied
                 contributions=tuple(ContributionRow(index=index, contribution=now.contributions[index])
                     for index in sorted(indexes)))
     tile_changes = {position: changes for position, changes in tile_changes.items() if changes}
-    update = WorldUpdate(occurrence=occurrence, entered=entered_cells,
-        tiles_unchanged=mask_from_positions(unchanged_tiles) if unchanged_tiles else EMPTY_CELLS,
-        tile_looks=tuple(rows.tile_looks), tile_statics=tuple(rows.tile_statics), tile_columns=pack_tile_columns(tiles),
+    update = WorldUpdate(occurrence=occurrence, cell_planes=world_cell_planes(entered_cells, unchanged_tiles, tiles, light),
+        tile_looks=tuple(rows.tile_looks), tile_statics=tuple(rows.tile_statics),
         tile_conditions=tuple(TileConditions(position=position, names=names)
             for position, names in sorted(tile_conditions.items())),
         tile_changes=tuple(TileFieldUpdate(position=position, changes=changes)
             for position, changes in sorted(tile_changes.items())),
-        resolved_light=values_from_items(light), residue_materials=tuple(rows.residue_materials),
+        residue_materials=tuple(rows.residue_materials),
         boundary_structures=tuple(rows.boundary_structures),
         residues=tuple(residues[key] for key in sorted(residues)),
         residues_removed=tuple(residues_removed[key] for key in sorted(residues_removed)),

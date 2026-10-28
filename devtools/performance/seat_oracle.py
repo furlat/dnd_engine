@@ -46,6 +46,7 @@ whole client state after each record, and the spool of its records written throu
 import argparse
 from collections.abc import Collection, Iterable, Mapping
 from dataclasses import dataclass, field, replace
+from functools import reduce
 import gzip
 from hashlib import sha256
 import json
@@ -63,7 +64,8 @@ from dnd.core.base_block import BaseBlock
 from dnd.core.base_conditions import BaseCondition
 from dnd.core.base_object import BaseObject
 from dnd.core.concealment_types import knows
-from dnd.core.cells import mask_positions, mask_union, values_items
+from dnd.core.cells import values_items
+from dnd.core.planes import plane_positions as mask_positions, union_planes as mask_union, plane_contains as cell_in
 from dnd.core.item_types import ItemIntegrity
 from dnd.core.events import WorldConnectorState, WorldTileState
 from dnd.core.gridmap import get_map
@@ -78,7 +80,8 @@ from dnd.player.world_stamps import WorldStamps
 from dnd.player.world_publication import disclosed_world_object, object_observed, container_granted, floor_item
 from dnd.player.session import Session
 from dnd.types.actor_facts import ActorState, ConditionMember
-from dnd.types.cells import CellMask, cell_in
+from dnd.types.cells import PlaneMask
+from dnd.types.position import WorldPosition
 from dnd.types.senses import PerceivedContact, PerceivedLightSource, PerceivedSpatialEffect, SensesSnapshot
 from dnd.types.world import CardinalDirection
 from dnd.types.world_placement import WorldObjectPlacement, boundary_sides, placement_support_cells
@@ -87,7 +90,7 @@ from dnd.world_facts import WorldFacts, _put_object, _put_container, _Written, w
 from server.config import ServerConfig
 from server.recording import Recording, close_recording, commit_records, open_recording, stage_record
 
-Position = tuple[int, int]
+Position = WorldPosition
 View = dict[str, dict[str, Any]]
 SPOOL_QUOTA: int = ServerConfig.model_fields['spool_limit_bytes'].default  # the server's per-seat spool limit
 EXAMPLES = 3  # differences kept per class, seat and operation in the report
@@ -118,7 +121,7 @@ EVENT_TIME_CONDITION_FIELDS = ('event_uuid', 'resulting_max_hp', 'resulting_ac',
 
 
 def key(position: Position) -> str:
-    return f'{position[0]},{position[1]}'
+    return f'{position[0]},{position[1]},{position[2]}'
 
 
 def stamp_data(stamps: WorldStamps) -> dict[str, Any]:
@@ -150,13 +153,15 @@ def _visible(senses: SensesSnapshot) -> set[Position]:
 
 
 def _cells(senses: SensesSnapshot, visible: set[Position]) -> dict[str, Any]:
-    light = dict(values_items(senses.effective_light_levels))
-    hazard = dict(values_items(senses.hazardous_cells))
+    light = {(x, y, plane.z): value for plane in senses.effective_light_levels
+             for (x, y), value in values_items(plane.values)}
+    hazard = {(x, y, plane.z): value for plane in senses.hazardous_cells
+              for (x, y), value in values_items(plane.values)}
     return {key(position): {'light': light.get(position, 0), 'hazard': hazard.get(position, 0)}
             for position in sorted(visible)}
 
 
-def _seen(seen: CellMask) -> dict[str, Any]:
+def _seen(seen: tuple[PlaneMask, ...]) -> dict[str, Any]:
     return {key(position): True for position in mask_positions(seen)}
 
 
@@ -544,7 +549,7 @@ def live_view(world: LiveWorld, audience: PlayerAudience, client: PlayerState) -
             str(row.item_uuid): ITEM.dump_python(held.items[row.item_uuid], mode='json') for row in record.items})}
     return {
         'cells': _cells(senses, visible),
-        'seen': _seen(mask_union(*(held.seen for held in members.values()))),
+        'seen': _seen(reduce(mask_union, (held.seen for held in members.values()), ())),
         'entities': _contacts(senses.entities, _live_holders(members, objects=False)),
         'object_contacts': _contacts(senses.objects, _live_holders(members, objects=True)),
         'effects': _effects(senses.spatial_effects, _live_effect_members(members), visible),

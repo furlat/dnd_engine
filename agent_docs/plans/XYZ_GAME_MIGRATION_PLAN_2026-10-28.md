@@ -2,7 +2,7 @@
 
 Date: 28 October 2026. Branch: `feature/xyz3d`.
 
-Status: implementation authorized on 28 October; M0/M1 in progress from clean
+Status: implementation authorized on 28 October; M0–M2 complete; M3 next, from clean
 checkpoint `690559b93a`. Production baseline remains `20631b0472`, with
 playground/evidence checkpoint `8ad31b86e3`. The rules below incorporate the human's decisions of 28 October
 from the [review handoff](../XYZ_PLAN_REVIEW_HANDOFF_2026-10-28.md).
@@ -1080,7 +1080,7 @@ migration.
 
 The human authorized proceeding through the complete migration, with minimal
 3D regressions and zero existing 2D benchmark regressions. M0/M1 are complete;
-M2 is next. Baseline is clean `690559b93a`, CPython 3.13 via the
+M2 has passed its native behavior and flat Gate F checkpoint (details below). Baseline is clean `690559b93a`, CPython 3.13 via the
 locked uv environment, source and measurements on the WSL Linux filesystem.
 The mandatory plan tracker and both required reviewers are active. No gameplay
 rule is reopened and no timing regression is waived.
@@ -1112,3 +1112,148 @@ no-ops remain allowed. Telekinesis/Misty Step/cloud fixtures now author support
 before deployment or movement rather than raising occupied ground. The full
 height-edit consumer batch passes (369 checks). Anti-OOP review passed. This
 small rule cut does not yet change native coordinate ownership or qualify M2.
+
+
+M2 working-tree progress (not qualified or committed): exact XYZ Tile/actor
+ownership and per-Z planar sensory/navigation arrays are implemented. The native
+sensory events, reference fold and player `cell_planes` producer/consumer now
+carry exact floors; shared object/contact/connector records remain outside the
+plane loops. Public protocol activation is schema 25; generated SDKs remain
+pending M4 and this branch is not ready for a client handoff.
+
+The focused native/support/packed-wire/publication batch passes 24 checks. It
+includes two supports at the same XY, independent actor contacts/light, recorded
+sensory-fold equality, a two-observer startup through capture, projection, JSON
+and the client reference fold, and retirement of only the departed floor's
+visibility while preserving explored memory. A direct Entity transfer in these
+checks proves membership/publication, not movement admission. A real flat
+session also reaches a human turn and completes Choices → Preview → Move.
+At this earlier checkpoint Gallery's actor-free authored map built; the later
+worker and timing results below supersede that checkpoint's status. Native
+cross-floor routing/transfers, full stacked sensory settlement,
+SDK delivery, the exact playable map and remaining stages are still pending.
+
+The legacy single-support authoring adapter resolves the one actual support in
+an authored XY column and rejects ambiguous stacked columns. Native GridMap and
+commands have no implicit Z. The plane-batch review caught missing strict/order/
+nonempty validation and one old XY event-grant lookup; both were corrected.
+
+M2 subsequent working-tree evidence: Gallery now executes the actual flat
+Fireball (15 targets, 416 damage, 571 event versions), Choices/Preview/command,
+movement, room doors and AI turn. A dropped Z in connected area propagation was
+found and fixed before timing; the earlier fast single-target Fireball is invalid
+performance evidence. Ordinary walking routes now retain the selected stair
+command/revision/digest and execute its native transfer once. The focused batch
+passes 29 checks, including independent movement grants and take-off cancellation,
+connector disablement and a newly occupied landing. Flight/jump/fall are still
+unfinished; these stair checks do not qualify the full native movement cut.
+
+**Gate F failed** on the first complete paired M2 progress run. Raw evidence:
+`.runtime/xyz-migration/flat-gate-m2-progress/result.json` (three interleaved
+samples per tree, AI on, source held fixed during the run). Room entry/door rows
+regress by 1.598–5.359 ms beyond their own baseline spreads. The original full AI
+turn 379.440 → 394.847 ms is **noncomparable**, not a qualified regression: random
+UUID tie order changed the selected target, producing a Shield reaction in one
+baseline sample and ten extra event versions. Actual objective logs establish
+that difference. A dedicated seeded UUID stream now runs before imports in both
+sources, separately from gameplay dice; completed actions, targets and reactions
+are checked from objective logs after timing.
+Other named lanes are within measured baseline variation; this does not waive
+the failing lanes. Candidate spread is never used to enlarge the allowance.
+
+Profiles `xyz-m2-room-profile-01.json` and `xyz-m2-room-base-profile-01.json`
+(each tree's `.runtime/single-pass/gallery_crowd/`) attribute the room gap to
+sensory contacts/cell publication/event construction and seat publication,
+not mainly path search. Expansion is paused for this cost iteration. The first
+change shares the exact contact row comparison between added/removed evidence,
+retains Z in its identity, and validates plane ordering/emptiness in one pass.
+The subsequent cost06 run recovers all twelve room operations (candidate medians
+0.058–5.904 ms below baseline) and the matching AI turn (376.408 → 374.194 ms).
+It has three interleaved samples per source, with no workload mismatches. The
+changes remove duplicate contact sorting, planar array copies, repeated packed
+composition and intermediate member ranking. Composition now patches final
+member snapshots and ranks each changed floor once per settlement; no additional
+retained cache is introduced. The focused batch passes 61 checks, with a later
+29-check audience batch also covering repeated multi-floor member updates,
+hazards, removal of all members and re-entry. Exact authored stair costs, zero-
+cost stairs after movement exhaustion and occupied intermediate landings are
+covered. All twelve room operations have zero O1 live-seat/reference-fold
+differences; this is publication/fold agreement, not an independent sensory solve.
+
+Cost06 controls recover Fireball and Choices miss/hit/command. Preview remains
+slower by 0.261 ms against 0.189 ms baseline spread. The movement control includes
+a roughly doubled baseline sample, so its inflated spread is not accepted as
+qualification. Profiles attribute Preview's extra work to duplicate visible-cell
+tuple materialization and nested distance calls. Cost07 removes those costs and
+rechecks Preview plus clean movement before further movement implementation.
+Raw results and diagnostic source context for the cost-related files are preserved in the
+[M2 cost evidence](../research/xyz_evidence_2026-10-28/m2-cost/README.md).
+No M2 completion, SDK handoff, zero-flat-regression or stacked-sensory completion
+claim is made.
+
+
+Subsequent native timing and movement checkpoint (still M2, uncommitted): cost07
+passes Preview and clean movement controls. Cost08 exposes dense trap/object
+regressions. Source profiles attribute refresh/movement to repeated XYZ contact
+mask gathers and per-shadowcast-cell floor lookups. Cost09 fuses the gathers,
+adds their one-contact path, hoists the optical plane per fresh solve and fills
+constant floor heights once. All dense refresh/movement rows recover, as does
+whole trap process CPU (2923.531 → 2872.021 ms). Listing/search remain slower.
+Cost10 simplifies BODY passage on a genuinely single-level map; object listings
+recover, but trap listing/search and plain-object second refresh still fail.
+Their raw interleaved results, including failures, are preserved in the same
+cost-evidence directory. No timing waiver or M2 exit is claimed.
+
+Native support-to-support flight and Jump now commit one landing, with take-off
+revalidation and no air occupancy. The bounded flyer search traces only support
+hops that could improve a route within budget. Shove lands on the first actual
+support below the destination column; an occupied/missing landing leaves the
+target at origin. Existing action-attempt expenditure is separate from rejected
+displacement. A post-landing effect or later flight loss does not rewind a
+completed transfer. Existing physical owner bands admit BODY, weapon/window and
+projectile policies separately; same-floor weapon contact keeps its previous
+path. Threat candidates cover disclosed floors within reach.
+
+The transfer corridor is an implementation approximation: project XY once,
+interpolate the existing one-step contact band across each crossed cell, and
+read existing owner base/top bands. Adjacent terminal slabs are the selected
+landing contact; same-XY transfers cannot pass through them. This closes the
+named staggered-holes failure (an opening elsewhere on a floor is not passage)
+without creating air positions or a new persistent interval/index system.
+Source review found no required correction. The 82-check native/publication
+batch passes, including real flight take-off OA and Jump allowance/resource/
+interruption cases. Jump and cross-height threat command fixtures explicitly
+supply already-perceived landing cells; they do not qualify M3 perception.
+Those pending checks are resolved by the acceptance checkpoint below.
+Wall spell geometry and the later-stage paths remain unqualified; the rekey hooks
+alone do not qualify their complete gameplay.
+
+
+M2 acceptance checkpoint:
+
+- Cost11 removes duplicate target-cost resolution and the default no-block
+  spatial-condition check from BODY admission. All trap/plain-object rows pass;
+  hidden steady/listing miss by .150/.091 ms beyond their baseline spreads.
+- Cost12 retains that source with the native drop/rekey work. A focused five-pair
+  hidden-object repeat passes all rows; contact count is 395 in every sample.
+  The repeat has larger baseline variation (steady spread 4.385 ms, listing
+  4.556 ms), so this is a pass under the declared gate, not evidence that every
+  individual operation became faster. Profiles showed no additional refresh work.
+- Final affected Gallery run on frozen `m2-cost12`: all 22 comparisons pass,
+  no workload mismatches. Room/doors, AI, Choices/Preview/command, movement and
+  Fireball run with logging. AI whole turn is 398.457 vs 383.167 ms, within the
+  34.472 ms base spread; this small-sample result does not prove identical speed.
+- Current focused batch: 95 passes, including first-support voluntary drops,
+  lost landing support at take-off, hazard ownership after support rekey,
+  disabled-event/external light cleanup, Globe protection and recorded Tile facts.
+
+`native-gate11-*`, `native-gate12-*`, `flat-gate-cost12.json` and
+`m2-native-checks.txt` retain the results. No failed historical sample is deleted.
+The final correctness-only rekey fixes (Globe registration, disabled-event light,
+observation revisions and portal/tripwire endpoint references) do not run in
+these flat timing fixtures. Wall spell geometry, complete stacked perception,
+all SDK/client delivery and the full default suite remain later-stage work.
+Gate F is passed for M2's listed operations; this is not whole-migration approval.
+
+The current-source room oracle also passes: zero live-seat/reference-fold
+differences at setup and all twelve operations (`room-oracle12-o1.json`).

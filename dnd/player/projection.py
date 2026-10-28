@@ -16,8 +16,12 @@ from dnd.actions import AttackEvent, JumpEvent, MovementEvent, ShoveEvent, Spell
 from dnd.spells.abjuration import CounterspellReactionEvent
 from dnd.blocks.base_item import ItemResourceChangeEvent, ItemHoldingsReleasedEvent, ItemLocationStateEvent
 from dnd.blocks.equipment import EquipmentEvent
-from dnd.core.cells import flag_bits, mask_from_positions, mask_union, shared_cells, shared_values, zeros_left_out
-from dnd.types.cells import EMPTY_CELLS, CellMask, CellValues, cell_in, no_cells
+from dnd.core.combat_log import position_evidence_key
+from dnd.core.cells import flag_bits
+from dnd.core.planes import pack_planes as mask_from_positions, union_planes as mask_union, plane_contains as cell_in
+from dnd.player.cell_planes import shared_sensory_planes
+from dnd.types.cells import PlaneMask, PlaneValues
+from dnd.types.position import WorldPosition
 from dnd.types.senses import (SensesSnapshot, PerceivedContact, PerceivedLightSource, PerceivedSpatialEffect,
     VolumeSurfaceSight)
 from dnd.types.spatial_effects import SpatialEffectChangeOperation
@@ -102,9 +106,9 @@ def _action_log(log: PlayerLogEntry | None, fact: PlayerFact | None,
         data=log.data.model_copy(update={"action_name": fact.name}))
 
 
-def _position_allowed(event: Event, position: tuple[int, int], observer: PlayerAudience) -> bool:
+def _position_allowed(event: Event, position: WorldPosition, observer: PlayerAudience) -> bool:
     return observer.granted(event.located_position_observer_uuids.get(
-        f"{position[0]},{position[1]}", set()))
+        position_evidence_key(position), set()))
 
 
 def _step_allowed(event: StepMovementEvent, observer: PlayerAudience) -> bool:
@@ -252,10 +256,10 @@ def _light_row(source: PerceivedLightSource, uuids: dict[UUID, int]) -> LightRow
 class FactCells:
     """A settlement fact's composed cell lists, kept by its walk's table until the group's cell tables are built."""
 
-    visible_added: CellMask
-    visible_removed: CellMask
-    light_changed: CellValues
-    hazards_changed: CellValues
+    visible_added: tuple[PlaneMask, ...]
+    visible_removed: tuple[PlaneMask, ...]
+    light_changed: tuple[PlaneValues, ...]
+    hazards_changed: tuple[PlaneValues, ...]
 
 
 @dataclass(slots=True)
@@ -276,7 +280,7 @@ class SensoryTable:
     patch_uuid_index: list[int] = field(default_factory=list)
     sighting_patches: list[SpatialEffectPatch] = field(default_factory=list)
     retired_uuid_index: list[int] = field(default_factory=list)
-    retired_cells: list[CellMask] = field(default_factory=list)
+    retired_cells: list[tuple[PlaneMask, ...]] = field(default_factory=list)
     light_sources: list[LightRow] = field(default_factory=list)
     light_patches: list[LightPatch] = field(default_factory=list)
     cells: list[FactCells] = field(default_factory=list)
@@ -354,8 +358,8 @@ def _settlement_fact(change: ComposedChange, view: SensesSnapshot, state: "Proje
             table.light_patches.append(LightPatch(source=_uuid_row(table.uuids, identity), changes=changes))
     if not (change.initial or change.position_changed or change.sense_modes_changed
             or change.passive_perception_changed or change.visual_access_changed
-            or not no_cells(change.visible_added) or not no_cells(change.visible_removed)
-            or not no_cells(change.light_changed.cells) or not no_cells(change.hazards_changed.cells)
+            or change.visible_added or change.visible_removed
+            or change.light_changed or change.hazards_changed
             or entity_changed or entity_removed or object_changed or object_removed or added or patched
             or effects_removed or retired or lights_added or lights_patched or lights_removed):
         return None
@@ -410,7 +414,7 @@ def _held_content_at_event(event: Event, observer: PlayerAudience, actors: Mappi
 class DeclarationSenses:
     """Detached event-entry grants; explored history is not a delivery grant."""
 
-    visible: CellMask
+    visible: tuple[PlaneMask, ...]
     entities: dict[UUID, PerceivedContact]
     objects: dict[UUID, PerceivedContact]
     spatial_effects: dict[UUID, PerceivedSpatialEffect]
@@ -686,8 +690,8 @@ def _project_fact(event: Event, observer: PlayerAudience, actors: Mapping[UUID, 
             # Environmental discharges have no moving actor from which to infer
             # coordinate grants. Preserve this release's already witnessed cells
             # when its own cloud obscures them before completion.
-            visible = mask_union(senses.visible if senses is not None else EMPTY_CELLS,
-                declaration_senses.visible if declaration_senses is not None else EMPTY_CELLS)
+            visible = mask_union(senses.visible if senses is not None else (),
+                declaration_senses.visible if declaration_senses is not None else ())
             positions = tuple(position for position in event.affected_positions if cell_in(visible, position))
             origin = event.origin_position if event.origin_position is not None and cell_in(visible, event.origin_position) else None
             if origin is None and not positions:
@@ -1418,7 +1422,7 @@ def _enter_body(walk: SeatWalk, group: WalkGroup, state: "ProjectionState", acto
 def _publish_world(walk: SeatWalk, group: WalkGroup, state: "ProjectionState", world: WorldFacts,
                    digests: TileDigests, event: Event,
                    applied: AppliedWorldFact | None, folded: Mapping[UUID, AppliedWorldFact | None],
-                   before: CellMask, settlement: tuple[SensoryUpdateEvent, ...] = (),
+                   before: tuple[PlaneMask, ...], settlement: tuple[SensoryUpdateEvent, ...] = (),
                    sensed: SensedWorld | None = None, *, found: frozenset[UUID],
                    learned: frozenset[UUID] = frozenset()) -> None:
     """The seat's world update at an event (`before`: its composed view's visible cells before the event): what
@@ -1506,7 +1510,7 @@ def _leave_event(walk: SeatWalk, group: WalkGroup, state: "ProjectionState", wor
     # A settlement's later events were composed at its first.
     if not event.canceled and event.uuid not in walk.settled and (applied is not None or settlement or learned):
         composition = state.audience_composition
-        before = composition.view.visible if composition.view is not None else EMPTY_CELLS
+        before = composition.view.visible if composition.view is not None else ()
         if settlement:
             # The settlement's senses, at its first event: the seat's perception and composed view after all of
             # its members' observations, composed once. A body enters when the seat's composed view takes it as
@@ -1534,7 +1538,7 @@ def _leave_event(walk: SeatWalk, group: WalkGroup, state: "ProjectionState", wor
         # A later member's notice in a settlement composed at its first: what it taught is rebuilt now.
         view = state.audience_composition.view
         _publish_world(walk, group, state, world, digests, event, None, folded,
-                       view.visible if view is not None else EMPTY_CELLS, found=found, learned=learned)
+                       view.visible if view is not None else (), found=found, learned=learned)
     after_view = state.audience_composition.view
     for identity in changed_attachments:
         contact = after_view.entities.get(identity) if after_view is not None else None
@@ -2025,10 +2029,9 @@ def _sensory_rows(nodes: tuple[PlayerNode, ...], table: SensoryTable, observers:
         and isinstance(fact, SensoryFact)]
     if len(sensory) != len(table.cells):
         raise ValueError("Every sensory fact a walk builds is admitted, once")
-    cells, cell_bits = shared_cells([mask for row in table.cells for mask in (row.visible_added, row.visible_removed)])
-    # A cell coming into view reads zero without a value (`zeros_left_out`).
-    light_levels, light_bits = shared_values([zeros_left_out(row.light_changed, row.visible_added) for row in table.cells])
-    hazards, hazard_bits = shared_values([zeros_left_out(row.hazards_changed, row.visible_added) for row in table.cells])
+    cell_planes, cell_bits, light_bits, hazard_bits = shared_sensory_planes(
+        [row.visible_added for row in table.cells], [row.visible_removed for row in table.cells],
+        [row.light_changed for row in table.cells], [row.hazards_changed for row in table.cells])
     result = list(nodes)
     for number, (at, fact) in enumerate(sensory):
         packed = replace(fact, visible_cells_added=cell_bits[2 * number],
@@ -2048,8 +2051,7 @@ def _sensory_rows(nodes: tuple[PlayerNode, ...], table: SensoryTable, observers:
         sighting_members=tuple(table.sighting_members) if several else (),
         patch_uuid_index=tuple(table.patch_uuid_index), sighting_patches=tuple(table.sighting_patches),
         retired_uuid_index=tuple(table.retired_uuid_index), retired_cells=tuple(table.retired_cells),
-        light_sources=tuple(table.light_sources), light_patches=tuple(table.light_patches), cells=cells,
-        light_levels=light_levels, hazards=hazards)
+        light_sources=tuple(table.light_sources), light_patches=tuple(table.light_patches), cell_planes=cell_planes)
 
 
 def _merge_sent(state: "ProjectionState", walk: SeatWalk) -> None:
@@ -2282,7 +2284,7 @@ def begin_current_projection(session: SessionProjection, generation: UUID, audie
         if body_stampable(body):
             state.body_stamps[identity] = body_digest(body)
     stamps = StampChanges()
-    world = seat_world_update(session.world, 0, (), EMPTY_CELLS, view,
+    world = seat_world_update(session.world, 0, (), (), view,
         state.audience_composition.perception, audience,
         SensedWorld(frozenset(view.objects), frozenset(view.spatial_effects)),
         observed=state.observed_objects, granted=state.granted_containers,

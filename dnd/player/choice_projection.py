@@ -1,5 +1,7 @@
 """Project one native admission into its public lookup domains."""
 
+from dnd.types.position import WorldPosition
+
 from dataclasses import dataclass, field
 
 from dnd.core.aoe import snapshot_aoe_aiming_geometry
@@ -16,16 +18,16 @@ from dnd.player.choices import (
 @dataclass(slots=True)
 class ChoiceTables:
     subjects: list[ChoiceSubject] = field(default_factory=list)
-    positions: list[tuple[int, int]] = field(default_factory=list)
+    positions: list[WorldPosition] = field(default_factory=list)
     target_sets: list[tuple[ChoiceBinding, ...]] = field(default_factory=list)
     subject_refs: dict[ChoiceSubject, int] = field(default_factory=dict)
-    position_refs: dict[tuple[int, int], int] = field(default_factory=dict)
+    position_refs: dict[WorldPosition, int] = field(default_factory=dict)
     set_refs: dict[tuple[ChoiceBinding, ...], int] = field(default_factory=dict)
     # Native variants can already share target objects; visit each only once.
     binding_refs: dict[int, ChoiceBinding] = field(default_factory=dict)
 
 
-def position_reference(tables: ChoiceTables, position: tuple[int, int]) -> int:
+def position_reference(tables: ChoiceTables, position: WorldPosition) -> int:
     reference = tables.position_refs.get(position)
     if reference is None:
         reference = len(tables.positions)
@@ -79,7 +81,7 @@ def target_set(tables: ChoiceTables, targets: list[AvailableTarget] | tuple[Avai
     return reference
 
 
-def project_choices(original: AvailableActionsResult, actor_position: tuple[int, int]) -> PlayerChoices:
+def project_choices(original: AvailableActionsResult, actor_position: WorldPosition) -> PlayerChoices:
     """Project one native discovery into its compact wire domains; templates are never serialized.
 
     The session retains `original` itself: its rows are fresh per discovery

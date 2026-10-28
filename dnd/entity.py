@@ -72,7 +72,9 @@ from dnd.core.equipment_types import (
 from dnd.core.base_block import BaseBlock, MovementMode, PreparedConditionApplication, PreparedInitialConditions, PreparedConditionRemovals
 from dnd.types.world import OccupancyLayer
 from dnd.types.physical_access import PhysicalAccess
+from dnd.core.traversal_connectors import ConnectorProvocationPolicy
 from dnd.core.events import RangeType
+from dnd.types.position import WorldPosition
 from dnd.types.actor import EntityStatsState, PendingSpatialReturn, SpatialDisposition
 from dnd.types.summoning import SummonOrigin, TerminalOwnerRelease
 from dnd.types.discovery import ActorScan, CreatureFacts, ObjectRecord, Relationship, ScanRecord, relationship
@@ -95,10 +97,11 @@ from dnd.blocks.creature_proficiencies import (
 from dnd.blocks.action_economy import ActionEconomyConfig, ActionEconomy
 from dnd.blocks.skills import SkillSetConfig, SkillSet
 from dnd.blocks.sensory import Senses, published_senses, spatial_senses_system
-from dnd.core.view import cell_seen, cell_visible, layer_value, visible_box, visible_positions
-from dnd.core.navigation import (NO_ROUTES, PathSearch, Routes, admit, candidate_steps, choose_routes,
+from dnd.core.view import NO_CELLS, layer_value
+from dnd.core.planes import cell_seen, cell_visible, visible_box, visible_positions
+from dnd.core.navigation import (NO_ROUTES, NO_CELLS_LAYER, NO_SIDES_LAYER, PathSearch, Routes, admit, candidate_steps, choose_routes,
     destination_path, layer_key, route, route_candidates, route_cost, route_costs, route_count, route_destinations,
-    route_items, routes_box, routes_touch, tree_box, tree_cells, tree_mask)
+    route_items, route_connector_commands, routes_box, routes_touch, tree_box, tree_cells, tree_plane_cells, tree_mask)
 from dnd.core.base_block import SensesType, SenseMode
 from dnd.blocks.inventory import Inventory, InventoryAddResult
 from dnd.blocks.spellcasting import SpellcastingBlock, SpellcastingConfig
@@ -160,8 +163,8 @@ class ThreatExits:
     domains: the call's paths share their steps (plan PD2).
     """
 
-    domains: Tuple[Tuple['Entity', FrozenSet[Tuple[int, int]]], ...]
-    exits: Dict[Tuple[Tuple[int, int], Tuple[int, int]], Tuple[int, ...]] = field(default_factory=dict)
+    domains: Tuple[Tuple['Entity', FrozenSet[WorldPosition]], ...]
+    exits: Dict[Tuple[WorldPosition, WorldPosition], Tuple[int, ...]] = field(default_factory=dict)
 
 
 @dataclass(frozen=True, slots=True)
@@ -186,8 +189,8 @@ class PreparedSpatialReturn:
     """One native return to an admitted free supported position."""
 
     entity: 'Entity'
-    position: tuple[int, int]
-    origin: tuple[int, int]
+    position: WorldPosition
+    origin: WorldPosition
     parent_event: UUID | None
     committed: bool = False
     published: bool = False
@@ -331,8 +334,8 @@ class EntityConfig(BaseModel):
         default_factory=list,
         description="Static named modifiers applied to initiative."
     )
-    position: Tuple[int, int] = Field(
-        default_factory=lambda: (0, 0),
+    position: WorldPosition = Field(
+        default_factory=lambda: (0, 0, 0),
         description="Starting grid position for the entity."
     )
     occupancy_layer: OccupancyLayer = Field(
@@ -794,12 +797,12 @@ class Entity(BaseBlock):
         spatial_senses_system.register_observer(self.uuid, self.senses)
         spatial_senses_system.attach()
 
-    def _attach_to_world(self, position: Tuple[int, int]) -> None:
+    def _attach_to_world(self, position: WorldPosition) -> None:
         """Commit initial Tile membership for the owning Game."""
         self._commit_world_attachment(position)
         self._publish_world_attachment(position)
 
-    def _commit_world_attachment(self, position: Tuple[int, int]) -> None:
+    def _commit_world_attachment(self, position: WorldPosition) -> None:
         """Commit admitted presence without publishing its observation."""
         if not self.creation_committed:
             raise RuntimeError("cannot deploy an entity before creation commits")
@@ -823,7 +826,7 @@ class Entity(BaseBlock):
             if isinstance(exc, PositionCommitError):
                 raise
             raise PositionCommitError(exc) from exc
-    def _publish_world_attachment(self, position: Tuple[int, int], *, parent_event: Event | None = None) -> None:
+    def _publish_world_attachment(self, position: WorldPosition, *, parent_event: Event | None = None) -> None:
         try:
             get_map().publish_entity_membership(self.uuid, None, position,
                 parent_event=parent_event.uuid if parent_event is not None else None)
@@ -885,7 +888,7 @@ class Entity(BaseBlock):
 
     def restore_spatial_presence(
         self,
-        position: Tuple[int, int],
+        position: WorldPosition,
         *,
         parent_event: Optional[UUID] = None,
         publish: bool = True,
@@ -932,7 +935,7 @@ class Entity(BaseBlock):
     def update_entity_position(
         cls,
         entity: 'Entity',
-        new_position: Tuple[int, int],
+        new_position: WorldPosition,
         parent_event: Optional[UUID] = None,
         *,
         occupancy_layer: Optional[OccupancyLayer] = None,
@@ -987,7 +990,7 @@ class Entity(BaseBlock):
 
     @classmethod
     def commit_position_transfers(
-        cls, transfers: Sequence[tuple['Entity', tuple[int, int], UUID]],
+        cls, transfers: Sequence[tuple['Entity', WorldPosition, UUID]],
     ) -> None:
         """Commit all admitted endpoints before publishing any arrival reaction."""
         if len({actor.uuid for actor, _, _ in transfers}) != len(transfers):
@@ -995,7 +998,7 @@ class Entity(BaseBlock):
         if len({position for _, position, _ in transfers}) != len(transfers):
             raise ValueError("Transfer endpoints must be distinct")
         originals = [(actor, actor.position, actor.occupancy_layer) for actor, _, _ in transfers]
-        committed: list[tuple[Entity, tuple[int, int], OccupancyLayer]] = []
+        committed: list[tuple[Entity, WorldPosition, OccupancyLayer]] = []
         try:
             for (actor, position, _), (_, source, layer) in zip(transfers, originals):
                 cls.update_entity_position(actor, position, occupancy_layer=OccupancyLayer.GROUND, publish=False)
@@ -1018,7 +1021,7 @@ class Entity(BaseBlock):
             raise PositionPublicationError(BaseExceptionGroup("Committed transfer publication failed", errors))
 
     def prepare_spatial_return(self, *, parent_event: UUID | None = None,
-                               reserved: AbstractSet[tuple[int, int]] = frozenset()) -> PreparedSpatialReturn | None:
+                               reserved: AbstractSet[WorldPosition] = frozenset()) -> PreparedSpatialReturn | None:
         """Reserve original or nearest free support without displacing occupants."""
         if not self.is_spatially_suspended or self.is_deployed:
             raise PositionCommitError(ValueError("only a suspended Entity can return"))
@@ -1026,7 +1029,7 @@ class Entity(BaseBlock):
         origin = self.position
         elevation = self.suspended_support_elevation_feet or 0
         candidates = sorted(grid.get_all_tiles(), key=lambda point: (
-            support_distance_feet(origin, elevation, point, grid.get_support_elevation_feet(point)),
+            support_distance_feet(origin, point),
             abs(point[0] - origin[0]) + abs(point[1] - origin[1]), point))
         destination = next((point for point in candidates if point not in reserved
             and not grid.get_entities_at(point) and grid.is_walkable_for(*point, self.uuid)), None)
@@ -2036,7 +2039,7 @@ class Entity(BaseBlock):
 
     def can_end_movement_at(
         self,
-        position: Tuple[int, int],
+        position: WorldPosition,
         *,
         subjective: bool = False,
         observer: Optional["Entity"] = None,
@@ -2067,7 +2070,7 @@ class Entity(BaseBlock):
             return False
         return True
 
-    def end_blocked_cells(self, box: CellBox) -> List[Tuple[int, int]]:
+    def end_blocked_cells(self, box: CellBox) -> List[WorldPosition]:
         """The cells of a box where `can_end_movement_at` (subjective) is false: only a cell holding an entity
         can be one."""
         return [position for position, (entities, _) in get_map().contact_cells_in_box(box)
@@ -2113,7 +2116,7 @@ class Entity(BaseBlock):
                 return True
         return False
 
-    def _set_position(self, new_position: Tuple[int, int]) -> None:
+    def _set_position(self, new_position: WorldPosition) -> None:
         """Set only the authoritative objective coordinate.
 
         Args:
@@ -2125,7 +2128,7 @@ class Entity(BaseBlock):
         """Return the creature's authoritative contact band."""
         return self.occupancy_layer
 
-    def move(self, new_position: Tuple[int, int]) -> None:
+    def move(self, new_position: WorldPosition) -> None:
         """Move through the objective spatial-event path."""
         Entity.update_entity_position(self, new_position)
 
@@ -4123,11 +4126,11 @@ class Entity(BaseBlock):
 
     def _visible_hostile_threat_domains(
         self,
-    ) -> List[Tuple['Entity', FrozenSet[Tuple[int, int]]]]:
+    ) -> List[Tuple['Entity', FrozenSet[WorldPosition]]]:
         """Return threat cells for hostiles visible to this moving entity."""
         if self.action_economy.provokes_opportunity_attacks.normalized_score <= 0:
             return []
-        domains: List[Tuple['Entity', FrozenSet[Tuple[int, int]]]] = []
+        domains: List[Tuple['Entity', FrozenSet[WorldPosition]]] = []
         for entity_uuid in sorted(self.senses.entities, key=str):
             if not self.senses.entities[entity_uuid].visual:
                 continue
@@ -4145,9 +4148,9 @@ class Entity(BaseBlock):
             ))
         return domains
 
-    @staticmethod
     def _opportunity_attack_exposures_for_path(
-        path: Sequence[Tuple[int, int]],
+        self,
+        path: Sequence[WorldPosition],
         threats: ThreatExits,
     ) -> List[OpportunityAttackExposure]:
         """Return the first disclosed threat exit for each visible hostile, in domain order.
@@ -4157,8 +4160,20 @@ class Entity(BaseBlock):
         domains = threats.domains
         if not domains:
             return []
-        first: Dict[int, Tuple[Tuple[int, int], Tuple[int, int]]] = {}
-        for step in zip(path, path[1:]):
+        quiet = set()
+        if path:
+            for routes in (self.senses.safe_paths, self.senses.paths):
+                if routes.tree.connector_legs and route(routes, path[-1]) == list(path):
+                    for index, command in route_connector_commands(routes, path[-1]).items():
+                        connector = get_map().get_connector(command.connector_uuid)
+                        if (connector is not None and connector.objective_digest == command.connector_digest
+                                and connector.provocation_policy is ConnectorProvocationPolicy.DOES_NOT_PROVOKE):
+                            quiet.add(index)
+                    break
+        first: Dict[int, Tuple[WorldPosition, WorldPosition]] = {}
+        for index, step in enumerate(zip(path, path[1:]), 1):
+            if index in quiet:
+                continue
             exits = threats.exits.get(step)
             if exits is None:
                 source, target = step
@@ -4465,7 +4480,7 @@ class Entity(BaseBlock):
         other = Entity.get(other_uuid)
         return other is None or self.is_enemy(other)
 
-    def get_visible_enemies(self, include_dead: bool = False) -> Dict[UUID, Tuple[int, int]]:
+    def get_visible_enemies(self, include_dead: bool = False) -> Dict[UUID, WorldPosition]:
         """Get visible entities that are enemies.
 
         Args:
@@ -4474,7 +4489,7 @@ class Entity(BaseBlock):
         Returns:
             Enemy positions keyed by UUID.
         """
-        enemies: Dict[UUID, Tuple[int, int]] = {}
+        enemies: Dict[UUID, WorldPosition] = {}
         for entity_uuid, contact in self.senses.entities.items():
             other = Entity.get(entity_uuid)
             if other and self.is_enemy(other):
@@ -4483,7 +4498,7 @@ class Entity(BaseBlock):
                 enemies[entity_uuid] = contact.position
         return enemies
 
-    def get_visible_allies(self, include_dead: bool = False) -> Dict[UUID, Tuple[int, int]]:
+    def get_visible_allies(self, include_dead: bool = False) -> Dict[UUID, WorldPosition]:
         """Get visible entities that are allies (same faction, not self).
 
         Args:
@@ -4492,7 +4507,7 @@ class Entity(BaseBlock):
         Returns:
             Ally positions keyed by UUID.
         """
-        allies: Dict[UUID, Tuple[int, int]] = {}
+        allies: Dict[UUID, WorldPosition] = {}
         for entity_uuid, contact in self.senses.entities.items():
             other = Entity.get(entity_uuid)
             if other and self.is_ally(other):
@@ -4903,7 +4918,7 @@ class Entity(BaseBlock):
             owner_uuid: Optional[UUID] = self.uuid
             container_uuid: Optional[UUID] = self.inventory.uuid
             tile_uuid: Optional[UUID] = None
-            position: Optional[Tuple[int, int]] = None
+            position: Optional[WorldPosition] = None
         elif location is ItemLocation.EQUIPMENT:
             owner_uuid = self.uuid
             container_uuid = self.equipment.uuid
@@ -5004,7 +5019,7 @@ class Entity(BaseBlock):
     def drop_item(
         self,
         item_uuid: UUID,
-        position: Optional[Tuple[int, int]] = None,
+        position: Optional[WorldPosition] = None,
         parent_event: Optional[Event] = None,
     ) -> Optional[BaseItem]:
         """Drop item from inventory to ground.
@@ -5254,7 +5269,7 @@ class Entity(BaseBlock):
         path_max_distance: Optional[int] = None,
     ) -> None:
         """Materialize derived navigation without changing perception."""
-        effective_path_distance = path_max_distance or max_distance
+        effective_path_distance = max_distance if path_max_distance is None else path_max_distance
         self._materialize_navigation_distance(effective_path_distance)
 
     def _position_action_forms(self) -> Dict[UUID, List[BaseAction]]:
@@ -5326,10 +5341,10 @@ class Entity(BaseBlock):
         search = search_from_here(True)
         tree = search.reached.tree
         box = tree_box(tree)
-        known = tree_cells(tree, senses.cells.visible) | tree_cells(tree, senses.seen)
+        known = tree_plane_cells(tree, {z: c.visible for z, c in senses.cells.items()}) | tree_plane_cells(tree, senses.seen)
         end_blocked = tree_mask(tree, self.end_blocked_cells(box))
         paths = admit(tree, known, end_blocked)
-        hazard = tree_cells(tree, grid.hazard_cells(box, self.uuid))
+        hazard = tree_plane_cells(tree, {z: grid.hazard_cells(z, box, self.uuid) for z in (tree.plane_offsets or {tree.origin[2]: 0})})
         has_reachable_hazard = routes_touch(paths, hazard)
         safe_search: Optional[PathSearch] = None
         safe_paths = NO_ROUTES
@@ -5344,12 +5359,15 @@ class Entity(BaseBlock):
                 safe_paths = self._preferred_routes(safe_paths, safe_search, known, hazard, domains,
                                                     has_reachable_hazard)
         senses.replace_navigation(
-            walkable=grid.walkable_cells(senses.cells.visible),
+            walkable={z: grid.walkable_cells(z, cells.visible) for z, cells in senses.cells.items()},
             paths=paths,
             safe_paths=safe_paths,
             path_max_distance=effective_path_distance,
         )
-        spatial_senses_system.record_navigation_read(self.uuid, read_box, read_stamp)
+        if tree.plane_offsets:
+            read_box = union_box(read_box, tree_box(tree))
+            read_stamp = grid.traversal_stamp(read_box)
+        spatial_senses_system.record_navigation_read(self.uuid, read_box, read_stamp, grid.connector_revision)
 
     def update_entity_senses(
         self,
@@ -5656,10 +5674,10 @@ class Entity(BaseBlock):
         action_filter: str,
         include_dead: bool,
         include_self: bool,
-        default_pool: Dict[UUID, Tuple[int, int]],
-        target_pool_cache: Optional[Dict[Tuple[str, bool, bool, bool], Dict[UUID, Tuple[int, int]]]] = None,
+        default_pool: Dict[UUID, WorldPosition],
+        target_pool_cache: Optional[Dict[Tuple[str, bool, bool, bool], Dict[UUID, WorldPosition]]] = None,
         *, include_zero_hp: bool = False,
-    ) -> Dict[UUID, Tuple[int, int]]:
+    ) -> Dict[UUID, WorldPosition]:
         """Compute entity target pool based on valid_target_filter.
 
         Args:
@@ -5679,7 +5697,7 @@ class Entity(BaseBlock):
             if cached is not None:
                 return cached
 
-        pool: Dict[UUID, Tuple[int, int]]
+        pool: Dict[UUID, WorldPosition]
         if include_zero_hp and not include_dead:
             pool = {
                 uid: contact.position for uid, contact in self.senses.entities.items()
@@ -5728,7 +5746,7 @@ class Entity(BaseBlock):
     def _validate_entity_targets(
         self,
         template: BaseAction,
-        target_pool: Dict[UUID, Tuple[int, int]],
+        target_pool: Dict[UUID, WorldPosition],
         scan: ActorScan,
     ) -> Tuple[List[AvailableTarget], int]:
         """Admit candidate targets against the registered template itself (plan §14.3b).
@@ -5771,9 +5789,9 @@ class Entity(BaseBlock):
         return valid_targets, rules_valid_count
 
     def _with_touch_targets(
-        self, template: BaseAction, target_pool: Dict[UUID, Tuple[int, int]], *,
+        self, template: BaseAction, target_pool: Dict[UUID, WorldPosition], *,
         include_dead: bool,
-    ) -> Dict[UUID, Tuple[int, int]]:
+    ) -> Dict[UUID, WorldPosition]:
         """Add admitted contact recipients without polluting perceived-pool caches."""
         candidates = {**template.get_touch_target_candidates(),**template.get_additional_target_candidates()}
         if not candidates:
@@ -5790,8 +5808,8 @@ class Entity(BaseBlock):
         return pool
 
     def _with_object_targets(
-        self, template: BaseAction, pool: Dict[UUID, Tuple[int, int]],
-    ) -> Dict[UUID, Tuple[int, int]]:
+        self, template: BaseAction, pool: Dict[UUID, WorldPosition],
+    ) -> Dict[UUID, WorldPosition]:
         """Merge perceived attackable items without changing cached creature pools.
 
         An item whose contact surface lies wholly beyond the action's reach
@@ -5813,9 +5831,9 @@ class Entity(BaseBlock):
     def _aoe_footprint(
         self,
         shape: AoEShape,
-        aim: Tuple[int, int],
-        footprints: Dict[FootprintIdentity, FrozenSet[Tuple[int, int]]],
-    ) -> FrozenSet[Tuple[int, int]]:
+        aim: WorldPosition,
+        footprints: Dict[FootprintIdentity, FrozenSet[WorldPosition]],
+    ) -> FrozenSet[WorldPosition]:
         """Return one objective footprint, computed once per footprint identity per call."""
         identity = footprint_identity(shape, aim, self.position)
         footprint = footprints.get(identity)
@@ -5825,12 +5843,12 @@ class Entity(BaseBlock):
             footprints[identity] = footprint
         return footprint
 
-    def _aim_candidates(self) -> Set[Tuple[int, int]]:
+    def _aim_candidates(self) -> Set[WorldPosition]:
         """The aim points discovery lists: each perceived creature's position and the actor's own (plan §14.1)."""
         return {contact.position for contact in self.senses.entities.values()} | {self.position}
 
-    def _aoe_aim_points(self, template: BaseAction, aims: Iterable[Tuple[int, int]],
-                        scan: ActorScan) -> List[Tuple[int, int]]:
+    def _aoe_aim_points(self, template: BaseAction, aims: Iterable[WorldPosition],
+                        scan: ActorScan) -> List[WorldPosition]:
         """The aims, in sorted order, that the action admits.
 
         Each aim passes the one admission path (plan §14.3b). Free aims anywhere
@@ -5848,10 +5866,10 @@ class Entity(BaseBlock):
         self,
         template: BaseAction,
         shape: AoEShape,
-        pos: Tuple[int, int],
+        pos: WorldPosition,
         include_dead: bool,
-        caster_visible_positions: AbstractSet[Tuple[int, int]],
-        footprints: Dict[FootprintIdentity, FrozenSet[Tuple[int, int]]],
+        caster_visible_positions: AbstractSet[WorldPosition],
+        footprints: Dict[FootprintIdentity, FrozenSet[WorldPosition]],
         idx: int,
         scan: ActorScan,
     ) -> Optional[AvailableTarget]:
@@ -5952,8 +5970,8 @@ class Entity(BaseBlock):
 
     def _visible_cells(
         self,
-        caster_visible_positions: Optional[AbstractSet[Tuple[int, int]]] = None,
-    ) -> frozenset[Tuple[int, int]]:
+        caster_visible_positions: Optional[AbstractSet[WorldPosition]] = None,
+    ) -> frozenset[WorldPosition]:
         """The query's visibility snapshot."""
         return frozenset(
             caster_visible_positions
@@ -6010,7 +6028,7 @@ class Entity(BaseBlock):
 
     def _collect_entity_actions(
         self,
-        potential_targets: Dict[UUID, Tuple[int, int]],
+        potential_targets: Dict[UUID, WorldPosition],
         include_dead: bool,
         scan: ActorScan,
         forms: Mapping[UUID, List[BaseAction]],
@@ -6029,7 +6047,7 @@ class Entity(BaseBlock):
         timing = action_timing_enabled()
         started = time.perf_counter() if timing else 0.0
         registered_entity_actions = self.registered_actions
-        target_pool_cache: Dict[Tuple[str, bool, bool, bool], Dict[UUID, Tuple[int, int]]] = {}
+        target_pool_cache: Dict[Tuple[str, bool, bool, bool], Dict[UUID, WorldPosition]] = {}
         if timing:
             record_action_timing("available_actions.entity_actions.list_templates_ms", started)
 
@@ -6075,7 +6093,7 @@ class Entity(BaseBlock):
                 if legal_only and not source_requirements_met:
                     continue
 
-                target_pool: Dict[UUID, Tuple[int, int]] = {}
+                target_pool: Dict[UUID, WorldPosition] = {}
                 if source_requirements_met:
                     target_pool = self._compute_target_pool(
                         template.valid_target_filter, include_dead or template.include_dead,
@@ -6172,7 +6190,7 @@ class Entity(BaseBlock):
         self,
         template: BaseAction,
         contract: PositionDiscoveryContract,
-        visible_cells: Tuple[Tuple[Tuple[int, int], int], ...],
+        visible_cells: Tuple[Tuple[WorldPosition, int], ...],
         preview_facts: Tuple[Any, ...],
         threats: Callable[[], ThreatExits],
     ) -> List[AvailableTarget]:
@@ -6291,7 +6309,7 @@ class Entity(BaseBlock):
                 continue
             targeted_template.end_position = candidate.position
             target_costs = targeted_template.effective_costs
-            if not targeted_template.check_costs():
+            if not targeted_template.check_costs(costs=target_costs):
                 continue
             movement_cost = sum(
                 cost.cost
@@ -6312,7 +6330,7 @@ class Entity(BaseBlock):
             )
         return executable
 
-    def _position_preview_facts(self, visible: FrozenSet[Tuple[int, int]]) -> Tuple[Any, ...]:
+    def _position_preview_facts(self, visible: FrozenSet[WorldPosition]) -> Tuple[Any, ...]:
         """Snapshot the perceived destination facts position previews read, once per discovery call.
 
         Perception does not change during a discovery call. Navigation
@@ -6328,7 +6346,7 @@ class Entity(BaseBlock):
                         None if (block := BaseBlock.get(identity)) is None
                         else block.blocks_walking(self.uuid, MovementMode.WALKING))
              for identity, contact in self.senses.objects.items()},
-            layer_key(self.senses.collision_blocked),
+            tuple((z, layer_key(layer)) for z, layer in sorted(self.senses.collision_blocked.items())),
         )
 
     def _prepare_position_preview_cache(self, preview_facts: Tuple[Any, ...]) -> None:
@@ -6342,8 +6360,8 @@ class Entity(BaseBlock):
     def _get_subjective_visible_positions(
         self,
         template: BaseAction,
-        visible_cells: Tuple[Tuple[Tuple[int, int], int], ...],
-    ) -> Tuple[Tuple[int, int], ...]:
+        visible_cells: Tuple[Tuple[WorldPosition, int], ...],
+    ) -> Tuple[WorldPosition, ...]:
         """Return the visible candidate cells within an action's range, sorted.
 
         `visible_cells` is the call's sorted visible cells with their distance in feet.
@@ -6357,11 +6375,11 @@ class Entity(BaseBlock):
             and (max_range <= 0 or feet <= max_range)
         )
 
-    def _is_subjectively_walkable_position(self, position: Tuple[int, int]) -> bool:
+    def _is_subjectively_walkable_position(self, position: WorldPosition) -> bool:
         """Return whether perceived terrain and objects allow walking."""
-        if not layer_value(self.senses.walkable, position):
+        if not layer_value(self.senses.walkable.get(position[2], NO_CELLS_LAYER), position[:2]):
             return False
-        if layer_value(self.senses.collision_blocked, position):
+        if layer_value(self.senses.collision_blocked.get(position[2], NO_CELLS_LAYER), position[:2]):
             return False
         for object_uuid, contact in self.senses.objects.items():
             object_position = contact.position
@@ -6380,7 +6398,7 @@ class Entity(BaseBlock):
         remaining_movement: int,
         scan: ActorScan,
         forms: Mapping[UUID, List[BaseAction]],
-        visible_cells: Tuple[Tuple[Tuple[int, int], int], ...],
+        visible_cells: Tuple[Tuple[WorldPosition, int], ...],
         preview_facts: Tuple[Any, ...],
         threats: Callable[[], ThreatExits],
         legal_only: bool = False,
@@ -6395,7 +6413,7 @@ class Entity(BaseBlock):
         """
         grid = get_map()
         actions: List[AvailableActionInfo] = []
-        hazard: Dict[Tuple[int, int], bool] = {}  # per cell, once per call: paths share their steps
+        hazard: Dict[WorldPosition, bool] = {}  # per cell, once per call: paths share their steps
         for registered_template in self.registered_actions:
             variants = forms[registered_template.uuid]
             for template in variants:
@@ -6480,11 +6498,13 @@ class Entity(BaseBlock):
                 else:
                     movement_mode = template.get_movement_mode()
                     remaining_movement = self.action_economy.movement_remaining(movement_mode)
+                    movement_exhausted = remaining_movement <= 0 and not (
+                        movement_mode is MovementMode.WALKING and self.senses.paths.tree.connector_legs)
                     rules_route_exists = self._has_subjective_path_destination(
                         movement_mode,
                     )
                     rules_valid_count = 0
-                    if template.is_movement and remaining_movement <= 0:
+                    if template.is_movement and movement_exhausted:
                         valid_positions = []
                         rules_valid_count = int(rules_route_exists)
                     elif movement_mode == MovementMode.WALKING:
@@ -6492,16 +6512,17 @@ class Entity(BaseBlock):
                     else:
                         tree = grid.compute_paths(
                             self.senses.position,
+                            max_distance=remaining_movement / 5,
                             requesting_entity_uuid=self.uuid,
                             movement_mode=movement_mode,
                             subjective=scan.subjective,
                             ignore_difficult_terrain=self.ignore_difficult_terrain,
                         ).tree
                         paths_by_position = admit(
-                            tree, tree_cells(tree, self.senses.cells.visible) | tree_cells(tree, self.senses.seen),
+                            tree, tree_plane_cells(tree, {z: c.visible for z, c in self.senses.cells.items()}) | tree_plane_cells(tree, self.senses.seen),
                             tree_mask(tree, ()))
 
-                    if template.is_movement and remaining_movement <= 0:
+                    if template.is_movement and movement_exhausted:
                         pass
                     elif self._can_fast_collect_move_targets(template, movement_mode):
                         valid_positions = self._collect_fast_move_targets(
@@ -6535,7 +6556,7 @@ class Entity(BaseBlock):
                             normal_path = destination_path(paths_by_position, index)
                             is_hazardous = any(
                                 hazard[step] if step in hazard else hazard.setdefault(
-                                    step, grid.is_position_hazardous_for(step[0], step[1], self.uuid))
+                                    step, grid.is_position_hazardous_for(step[0], step[1], step[2], self.uuid))
                                 for step in normal_path[1:]
                             )
                             # The target validates (copies) both paths; the senses' lists are only read.
@@ -6607,6 +6628,7 @@ class Entity(BaseBlock):
                 position = (
                     self.position[0] + delta_x,
                     self.position[1] + delta_y,
+                    self.position[2],
                 )
                 if not cell_seen(self.senses.seen, position) and not cell_visible(self.senses.cells, position):
                     continue
@@ -6616,9 +6638,9 @@ class Entity(BaseBlock):
                     requesting_entity_uuid=self.uuid,
                     movement_mode=movement_mode,
                     subjective=True,
-                    collision_blocked=self.senses.collision_blocked,
+                    collision_blocked=self.senses.collision_blocked.get(self.position[2], NO_CELLS_LAYER),
                     directional_collision_blocked=(
-                        self.senses.directional_collision_blocked
+                        self.senses.directional_collision_blocked.get(self.position[2], NO_SIDES_LAYER)
                     ),
                 ):
                     return True
@@ -6638,7 +6660,7 @@ class Entity(BaseBlock):
         remaining_movement: int,
         movement_mode: MovementMode,
         threats: ThreatExits,
-        hazard: Dict[Tuple[int, int], bool],
+        hazard: Dict[WorldPosition, bool],
     ) -> List[AvailableTarget]:
         """Build legal movement targets from already-computed subjective paths.
 
@@ -6647,7 +6669,7 @@ class Entity(BaseBlock):
         so they need no signature of their own; computed (non-walking) paths do.
         `threats` and `hazard` are the discovery call's threat exits and per-cell hazard memo.
         """
-        movement_blocked = remaining_movement <= 0
+        movement_blocked = remaining_movement <= 0 and not paths_by_position.tree.connector_legs
         grid = get_map()
         # Targets read step costs and hazards only on these paths' cells, so
         # only movement writes there (or new paths) can change them.
@@ -6684,9 +6706,9 @@ class Entity(BaseBlock):
 
         valid_positions: List[AvailableTarget] = []
         idx = 0
-        step_cost_cache: Dict[Tuple[int, int], float] = {}
+        step_cost_cache: Dict[WorldPosition, float] = {}
 
-        def cached_path_cost_feet(path: List[Tuple[int, int]]) -> int:
+        def cached_path_cost_feet(path: List[WorldPosition]) -> int:
             total_cost = 0.0
             for step in path[1:]:
                 step_cost = step_cost_cache.get(step)
@@ -6716,7 +6738,7 @@ class Entity(BaseBlock):
             if pos == self.senses.position:
                 continue
             phase_started = time.perf_counter() if timing else 0.0
-            normal_path: Optional[List[Tuple[int, int]]] = None
+            normal_path: Optional[List[WorldPosition]] = None
             if walking:
                 path_cost = walking_feet[index]
             else:
@@ -6732,7 +6754,7 @@ class Entity(BaseBlock):
             phase_started = time.perf_counter() if timing else 0.0
             is_hazardous = any(
                 hazard[step] if step in hazard else hazard.setdefault(
-                    step, grid.is_position_hazardous_for(step[0], step[1], self.uuid))
+                    step, grid.is_position_hazardous_for(step[0], step[1], step[2], self.uuid))
                 for step in normal_path[1:]
             )
             if timing:
@@ -6740,7 +6762,7 @@ class Entity(BaseBlock):
 
             # The target validates (copies) both paths; the senses' lists are only read.
             safe_cost: Optional[int] = None
-            safe_path_list: Optional[List[Tuple[int, int]]] = None
+            safe_path_list: Optional[List[WorldPosition]] = None
             if walking and is_hazardous:
                 phase_started = time.perf_counter() if timing else 0.0
                 safe_path_list = route(self.senses.safe_paths, pos)
@@ -6790,14 +6812,18 @@ class Entity(BaseBlock):
 
     def movement_path_cost_feet(
         self,
-        path: List[Tuple[int, int]],
+        path: List[WorldPosition],
         movement_mode: MovementMode,
     ) -> int:
         """Return movement cost in feet for a known path."""
+        if path and movement_mode is MovementMode.WALKING:
+            for routes in (self.senses.safe_paths, self.senses.paths):
+                if routes.tree.connector_legs and route(routes, path[-1]) == path:
+                    return route_cost(routes, path[-1])
         grid = get_map()
         total_cost = 0.0
-        for step in path[1:]:
-            step_cost = grid.movement_cell_cost_units(step, movement_mode,
+        for previous, step in zip(path, path[1:]):
+            step_cost = grid.movement_edge_cost_units(previous, step, movement_mode,
                 ignore_difficult_terrain=self.ignore_difficult_terrain)
             if (
                 movement_mode == MovementMode.SWIMMING
@@ -6812,8 +6838,8 @@ class Entity(BaseBlock):
         self,
         scan: ActorScan,
         forms: Mapping[UUID, List[BaseAction]],
-        seen: FrozenSet[Tuple[int, int]],
-        visible_cells: Tuple[Tuple[Tuple[int, int], int], ...],
+        seen: FrozenSet[WorldPosition],
+        visible_cells: Tuple[Tuple[WorldPosition, int], ...],
         preview_facts: Tuple[Any, ...],
         threats: Callable[[], ThreatExits],
         legal_only: bool = False,
@@ -6915,10 +6941,10 @@ class Entity(BaseBlock):
         self,
         include_dead: bool,
         scan: ActorScan,
-        footprints: Dict[FootprintIdentity, FrozenSet[Tuple[int, int]]],
+        footprints: Dict[FootprintIdentity, FrozenSet[WorldPosition]],
         forms: Mapping[UUID, List[BaseAction]],
-        caster_visible_positions: FrozenSet[Tuple[int, int]],
-        visible_cells: Tuple[Tuple[Tuple[int, int], int], ...],
+        caster_visible_positions: FrozenSet[WorldPosition],
+        visible_cells: Tuple[Tuple[WorldPosition, int], ...],
         legal_only: bool = False,
         include_aoe_preview: bool = True,
     ) -> List[AvailableActionInfo]:
@@ -7116,11 +7142,11 @@ class Entity(BaseBlock):
     def _collect_use_actions(
         self,
         result: AvailableActionsResult,
-        potential_targets: Dict[UUID, Tuple[int, int]],
+        potential_targets: Dict[UUID, WorldPosition],
         include_dead: bool,
         scan: ActorScan,
-        footprints: Dict[FootprintIdentity, FrozenSet[Tuple[int, int]]],
-        caster_visible_positions: Optional[AbstractSet[Tuple[int, int]]] = None,
+        footprints: Dict[FootprintIdentity, FrozenSet[WorldPosition]],
+        caster_visible_positions: Optional[AbstractSet[WorldPosition]] = None,
         legal_only: bool = False,
         include_aoe_preview: bool = True,
     ) -> None:
@@ -7134,7 +7160,7 @@ class Entity(BaseBlock):
         """
         grid = get_map()
         visible_position_set = self._visible_cells(caster_visible_positions)
-        target_pool_cache: Dict[Tuple[str, bool, bool, bool], Dict[UUID, Tuple[int, int]]] = {}
+        target_pool_cache: Dict[Tuple[str, bool, bool, bool], Dict[UUID, WorldPosition]] = {}
 
         use_sources: List[
             Tuple[BaseAction, Optional[UUID], str, Optional[int], bool]
@@ -7501,7 +7527,7 @@ class Entity(BaseBlock):
         elif target_filter == "allies":
             potential_targets = self.get_visible_allies(include_dead=include_dead)
         else:
-            potential_targets: Dict[UUID, Tuple[int, int]] = {}
+            potential_targets: Dict[UUID, WorldPosition] = {}
             for k, contact in self.senses.entities.items():
                 if k == self.uuid:
                     continue
@@ -7553,7 +7579,7 @@ class Entity(BaseBlock):
 
         started = time.perf_counter() if timing else 0.0
         # One footprint per identity for this call only; dropped on return.
-        footprints: Dict[FootprintIdentity, FrozenSet[Tuple[int, int]]] = {}
+        footprints: Dict[FootprintIdentity, FrozenSet[WorldPosition]] = {}
         # One position context per call (plan PD2): the scan's visible cells, sorted
         # with their distance once; the perceived preview facts snapshotted once;
         # the threat domains and their per-step exits resolved on first use.

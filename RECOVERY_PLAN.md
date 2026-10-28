@@ -2,7 +2,8 @@ We are working on NDClient.
 
 On 28 October the human authorized implementation of the complete XYZ migration,
 with minimal 3D regressions and no existing 2D benchmark regression. The active
-work is M0/M1 of the [XYZ plan](agent_docs/plans/XYZ_GAME_MIGRATION_PLAN_2026-10-28.md),
+work is M3 layered sight/light after the completed M2 native ownership, command,
+publication and measured flat Gate F checkpoint of the [XYZ plan](agent_docs/plans/XYZ_GAME_MIGRATION_PLAN_2026-10-28.md),
 from clean baseline `690559b93a` on `feature/xyz3d`. This authorization supersedes
 the planning-only status below; the settled scope and early timing gates remain.
 Implementation progress and evidence belong in the plan's completion record.

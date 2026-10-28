@@ -1,5 +1,7 @@
 """Action templates, cost models, execution events, and discovery DTOs."""
 
+from dnd.types.position import WorldPosition, PlanarPosition
+
 import time
 from dataclasses import replace
 from math import hypot
@@ -41,7 +43,7 @@ from dnd.core.traversal_connectors import ConnectorTraversalDiscovery
 from dnd.core.presentation_geometry import AoEPresentationGeometry
 from dnd.core.geometry import bresenham_line, grid_distance_feet
 from dnd.core.gridmap import get_map
-from dnd.core.view import cell_visible, visible_positions
+from dnd.core.planes import cell_visible, visible_positions
 from dnd.types.physical_access import ObjectContact, PhysicalAccess
 from dnd.core.item_types import (
     ItemPresentationProvider,
@@ -673,7 +675,7 @@ class Cost(BaseCost):
 
 
 class ActionEvent(Event):
-    target_position: tuple[int, int] | None = None
+    target_position: WorldPosition | None = None
 
     def harmful_direct_recipients(self) -> tuple[UUID, ...]:
         """Direct hostile recipients, excluding incidental area contact."""
@@ -766,11 +768,11 @@ class ActionEvent(Event):
         default=0,
         description="Total damage dealt across all per-target child events.",
     )
-    aoe_position: Optional[Tuple[int, int]] = Field(
+    aoe_position: Optional[WorldPosition] = Field(
         default=None,
         description="Grid position targeted by a position-AoE action.",
     )
-    resolved_area_positions: Optional[Tuple[Tuple[int, int], ...]] = Field(
+    resolved_area_positions: Optional[Tuple[WorldPosition, ...]] = Field(
         default=None,
         description="Physical cells resolved by this area's execution; None means no recorded result.",
     )
@@ -889,9 +891,9 @@ class ActionEvent(Event):
             self.declared_target_entity_uuids
         )
 
-    def get_affected_positions(self) -> Set[Tuple[int, int]]:
+    def get_affected_positions(self) -> Set[WorldPosition]:
         """Return positions that spatial handlers should inspect for this event."""
-        positions: Set[Tuple[int, int]] = set()
+        positions: Set[WorldPosition] = set()
         if self.aoe_position:
             positions.add(self.aoe_position)
         return positions
@@ -983,7 +985,7 @@ class ActionEvent(Event):
         )
 
 
-def cell_occupied(scan: ActorScan, cell: Tuple[int, int]) -> bool:
+def cell_occupied(scan: ActorScan, cell: WorldPosition) -> bool:
     """A creature stands on the cell, as the scan's knowledge has it: perceived in discovery, actual at execution."""
     if cell == scan.position:
         return True
@@ -1164,11 +1166,11 @@ class BaseAction(BaseObject):
         description="Cold source-item state bound before an item action is declared.",
     )
     charge_cost: int = Field(default=1, description="Charges consumed when this action is used from an item")
-    end_position: Optional[Tuple[int, int]] = Field(
+    end_position: Optional[WorldPosition] = Field(
         default=None,
         description="Grid position selected for position-targeted actions.",
     )
-    extra_target_positions: List[Tuple[int, int]] = Field(
+    extra_target_positions: List[WorldPosition] = Field(
         default_factory=empty_list, description="Ordered additional positions for path selection.",
     )
     discovery_target_types: tuple[TargetType,...] = ()
@@ -1351,7 +1353,7 @@ class BaseAction(BaseObject):
             raise ValueError(f"Action {self.name} doesn't target entities (target_type={self.effective_target_type})")
         self.target_entity_uuid = target_uuid
 
-    def set_target_position(self, position: Tuple[int, int]) -> None:
+    def set_target_position(self, position: WorldPosition) -> None:
         """Set target position for POSITION type actions.
 
         Used with templates to set the target before pre_validate() or instantiate().
@@ -1385,19 +1387,19 @@ class BaseAction(BaseObject):
         """
         return None
 
-    def get_target_origin(self) -> Optional[Tuple[int, int]]:
+    def get_target_origin(self) -> Optional[WorldPosition]:
         """Return the grid origin used to measure this action's target range."""
         source = BaseBlock.get(self.source_entity_uuid)
         return source.position if source is not None else None
 
-    def get_target_distance(self, position: Tuple[int, int]) -> int:
+    def get_target_distance(self, position: WorldPosition) -> int:
         """Measure target distance using the same origin as target validation."""
         origin = self.get_target_origin()
         if origin is None:
             raise ValueError("Action has no placed targeting origin")
         return grid_distance_feet(origin, position)
 
-    def target_position_error(self, position: Tuple[int, int]) -> Optional[str]:
+    def target_position_error(self, position: WorldPosition) -> Optional[str]:
         """Return a range error for one candidate, independently of perception."""
         if self.get_target_origin() is None:
             return "Action has no placed targeting origin"
@@ -1422,7 +1424,7 @@ class BaseAction(BaseObject):
 
     @final
     def _physical_access_contact(self, scan: ActorScan, selection: ActionSelection,
-                                 traced: Optional[ObjectContact] = None) -> Tuple[Optional[str], Optional[Tuple[int, int]]]:
+                                 traced: Optional[ObjectContact] = None) -> Tuple[Optional[str], Optional[WorldPosition]]:
         """(error, contact): physical access to the selection's targets, and the surface of a placed
         object target that a creature-or-object action reaches (None for every other target).
 
@@ -1479,11 +1481,11 @@ class BaseAction(BaseObject):
         """Selection requirements of this exact authored action variant."""
         return self.position_selection
 
-    def get_selected_position_path(self) -> Optional[List[Tuple[int, int]]]:
+    def get_selected_position_path(self) -> Optional[List[WorldPosition]]:
         """Resolve explicit vertices, or one point measured from the targeting origin."""
         return self._selected_position_path(self.current_selection())
 
-    def _selected_position_path(self, chosen: ActionSelection) -> Optional[List[Tuple[int, int]]]:
+    def _selected_position_path(self, chosen: ActionSelection) -> Optional[List[WorldPosition]]:
         selection = self.get_position_selection()
         if selection is None or selection.kind != "path" or not chosen.positions:
             return None
@@ -1541,8 +1543,8 @@ class BaseAction(BaseObject):
         return None
 
     def get_valid_extra_target_positions(
-        self, start: Tuple[int, int], selected: Sequence[Tuple[int, int]] = (),
-    ) -> List[Tuple[int, int]]:
+        self, start: WorldPosition, selected: Sequence[WorldPosition] = (),
+    ) -> List[WorldPosition]:
         """The next vertex, or the destination for this instance's creature, the actor may add.
 
         Each candidate is checked by the one admission path on the actor's
@@ -1599,7 +1601,7 @@ class BaseAction(BaseObject):
             return "Source item is out of physical reach"
         return None
 
-    def get_valid_positions(self) -> List[Tuple[int, int]]:
+    def get_valid_positions(self) -> List[WorldPosition]:
         """Get valid target positions for POSITION_LOS and POSITION_AOE actions.
 
         Override in subclasses to provide custom position filtering.
@@ -1615,7 +1617,7 @@ class BaseAction(BaseObject):
         return [position for position in visible_positions(senses.cells)
                 if self._visible_cell_in_region(senses, selection, position)]
 
-    def valid_positions_among(self, points: Iterable[Tuple[int, int]]) -> List[Tuple[int, int]]:
+    def valid_positions_among(self, points: Iterable[WorldPosition]) -> List[WorldPosition]:
         """The given points that `get_valid_positions` lists, in the order given.
 
         An action whose region is one per-point rule overrides this to answer
@@ -1625,7 +1627,7 @@ class BaseAction(BaseObject):
         return [point for point in points if point in region]
 
     @final
-    def in_visible_region(self, position: Tuple[int, int]) -> bool:
+    def in_visible_region(self, position: WorldPosition) -> bool:
         """The default region's rule for one point (`BaseAction.get_valid_positions`):
         a visible cell that `_visible_cell_in_region` holds."""
         senses = self._region_senses()
@@ -1633,7 +1635,7 @@ class BaseAction(BaseObject):
                 and self._visible_cell_in_region(senses, self.get_position_selection(), position))
 
     def _visible_cell_in_region(self, senses: Senses, selection: Optional[PositionSelection],
-                                position: Tuple[int, int]) -> bool:
+                                position: WorldPosition) -> bool:
         """For a visible cell: in range, and not the source's own cell unless the action selects a path."""
         if position == senses.position and (selection is None or selection.kind != "path"):
             return False
@@ -1655,9 +1657,9 @@ class BaseAction(BaseObject):
 
     def get_disclosed_movement_path(
         self,
-        start_position: Tuple[int, int],
-        end_position: Tuple[int, int],
-    ) -> Optional[List[Tuple[int, int]]]:
+        start_position: WorldPosition,
+        end_position: WorldPosition,
+    ) -> Optional[List[WorldPosition]]:
         """Return the subjectively knowable cells traversed by this action.
 
         Movement actions with deterministic traversal should override this
@@ -1725,13 +1727,13 @@ class BaseAction(BaseObject):
         targets.extend(self.extra_target_entity_uuids)
         return targets
 
-    def _resolve_area_targets(self) -> Tuple[List[UUID], Optional[Tuple[Tuple[int, int], ...]]]:
+    def _resolve_area_targets(self) -> Tuple[List[UUID], Optional[Tuple[WorldPosition, ...]]]:
         """Resolve one native area and its eligible occupants from the same shape."""
         if self.end_position is None:
             return [], None
         return self._area_targets_at(self.end_position)
 
-    def _area_targets_at(self, aim: Tuple[int, int]) -> Tuple[List[UUID], Optional[Tuple[Tuple[int, int], ...]]]:
+    def _area_targets_at(self, aim: WorldPosition) -> Tuple[List[UUID], Optional[Tuple[WorldPosition, ...]]]:
         """The area's eligible occupants and footprint at one aim."""
         if self.aoe_shape is None:
             return [], None
@@ -1749,7 +1751,7 @@ class BaseAction(BaseObject):
             targets = [uid for uid in targets if (block := BaseBlock.get(uid)) and block.is_active]
         return targets, tuple(sorted(footprint))
 
-    def _resolve_execution_targets(self) -> Tuple[List[UUID], Optional[Tuple[Tuple[int, int], ...]]]:
+    def _resolve_execution_targets(self) -> Tuple[List[UUID], Optional[Tuple[WorldPosition, ...]]]:
         """Preserve authored target selection unless the action also records its area."""
         return self.get_all_targets(), None
 
@@ -1831,7 +1833,7 @@ class BaseAction(BaseObject):
         """Explicit authored known recipients outside the ordinary contact pool."""
         return {}
 
-    def get_touch_target_candidates(self) -> Dict[UUID, Tuple[int, int]]:
+    def get_touch_target_candidates(self) -> Dict[UUID, WorldPosition]:
         """Enumerate only local contact candidates; leave perceived pools unchanged."""
         if self.entity_target_perception is not EntityTargetPerception.TOUCH_CONTACT:
             return {}
@@ -1839,7 +1841,7 @@ class BaseAction(BaseObject):
         origin = grid.get_entity_position(self.source_entity_uuid)
         if origin is None:
             return {}
-        candidates: Dict[UUID, Tuple[int, int]] = {}
+        candidates: Dict[UUID, WorldPosition] = {}
         for dx in (-1, 0, 1):
             for dy in (-1, 0, 1):
                 position = (origin[0] + dx, origin[1] + dy)
@@ -1965,7 +1967,7 @@ class BaseAction(BaseObject):
 
     @final
     def discovery_admission(self, scan: ActorScan,
-                            selection: ActionSelection) -> Tuple[Optional[str], Optional[Tuple[int, int]]]:
+                            selection: ActionSelection) -> Tuple[Optional[str], Optional[WorldPosition]]:
         """Discovery's admission of one candidate, without a copy or an event: (error, physical-access contact).
 
         A creature-and-destination action lists a creature when one of its
@@ -1990,7 +1992,7 @@ class BaseAction(BaseObject):
 
     @final
     def _requirements_contact(self, scan: ActorScan,
-                              selection: ActionSelection) -> Tuple[Optional[str], Optional[Tuple[int, int]]]:
+                              selection: ActionSelection) -> Tuple[Optional[str], Optional[WorldPosition]]:
         """Every non-cost requirement of one selection (shared admission, the action's rule, physical access),
         with the physical-access contact.
 
@@ -1999,7 +2001,7 @@ class BaseAction(BaseObject):
         error, traced = self._admission(scan, selection)
         return (error, None) if error else self._physical_access_contact(scan, selection, traced)
 
-    def relocation_destinations(self, scan: ActorScan, selection: ActionSelection) -> Tuple[Tuple[int, int], ...]:
+    def relocation_destinations(self, scan: ActorScan, selection: ActionSelection) -> Tuple[WorldPosition, ...]:
         """Destinations a relocation may choose: seen, unoccupied and in range (plan §14.1).
 
         An action measuring its destination from somewhere else than its own
@@ -2213,9 +2215,9 @@ class BaseAction(BaseObject):
         grant = self._restricted_action_grant
         return grant.display_name if grant is not None else None
 
-    def check_costs(self) -> bool:
+    def check_costs(self, *, costs: Optional[Sequence["Cost"]] = None) -> bool:
         """Check whether the acting entity can afford all effective costs."""
-        costs = [*self.effective_costs,*self.get_conditional_runtime_costs()]
+        costs = [*(self.effective_costs if costs is None else costs), *self.get_conditional_runtime_costs()]
         if self._source_cannot_take_actions(costs) or not self._allows_original_action_channels():
             return False
         return self._costs_are_affordable(costs)
@@ -2350,7 +2352,7 @@ class BaseAction(BaseObject):
             status_message=f"Succesfully validated action{self.name} for {declaration_event.source_entity_uuid}"
         )
 
-    def _source_condition_error(self, targets: Sequence[UUID], position: Optional[Tuple[int, int]]) -> str | None:
+    def _source_condition_error(self, targets: Sequence[UUID], position: Optional[WorldPosition]) -> str | None:
         source = BaseBlock.get(self.source_entity_uuid)
         if source is not None and not self.is_movement and any(condition.blocks_outward_actions
                 and condition.contributions_active() for condition in source.active_conditions_by_uuid.values()):
@@ -2820,8 +2822,8 @@ class OpportunityAttackExposure(BaseModel):
 
     reactor_uuid: UUID = Field(description="Visible hostile whose threatened area the route exits.")
     reactor_name: str = Field(description="Subjectively known display name of the potential reactor.")
-    from_position: Tuple[int, int] = Field(description="Last route cell inside the hostile threat area.")
-    to_position: Tuple[int, int] = Field(description="First route cell outside the hostile threat area.")
+    from_position: WorldPosition = Field(description="Last route cell inside the hostile threat area.")
+    to_position: WorldPosition = Field(description="First route cell outside the hostile threat area.")
 
 
 class AvailableTarget(BaseModel):
@@ -2833,7 +2835,7 @@ class AvailableTarget(BaseModel):
     target_kind: Literal["creature", "object"] = "creature"
     index: int = Field(description="Index for selection (e.g., 'attack 0')")
     target_uuid: Optional[UUID] = Field(default=None, description="For ENTITY actions")
-    position: Optional[Tuple[int, int]] = Field(default=None, description="Grid cell for POSITION targets and entity/object target cells")
+    position: Optional[WorldPosition] = Field(default=None, description="Grid cell for POSITION targets and entity/object target cells")
     target_name: Optional[str] = Field(default=None, description="Entity name if ENTITY action")
     distance: Optional[int] = Field(default=None, description="Distance in feet")
     path_cost: Optional[int] = Field(
@@ -2844,8 +2846,8 @@ class AvailableTarget(BaseModel):
     secondary_targets: Optional[List["AvailableTarget"]] = None
     is_path_hazardous: bool = Field(default=False, description="Whether shortest path crosses a hazardous tile")
     safe_path_cost: Optional[int] = Field(default=None, description="Movement cost of safe alternative path (None if no safe path)")
-    path: Optional[List[Tuple[int, int]]] = Field(default=None, description="Shortest path to this target")
-    safe_path: Optional[List[Tuple[int, int]]] = Field(default=None, description="Safe alternative path avoiding hazards")
+    path: Optional[List[WorldPosition]] = Field(default=None, description="Shortest path to this target")
+    safe_path: Optional[List[WorldPosition]] = Field(default=None, description="Safe alternative path avoiding hazards")
     opportunity_attack_exposures: List[OpportunityAttackExposure] = Field(
         default_factory=list,
         description="Visible hostile threat boundaries crossed by the shortest path.",
@@ -2857,7 +2859,7 @@ class AvailableTarget(BaseModel):
     affected_entity_uuids: Optional[List[UUID]] = Field(default=None, description="UUIDs of entities affected by AoE")
     affected_entity_names: Optional[List[str]] = Field(default=None, description="Names of entities affected by AoE")
     affected_count: Optional[int] = Field(default=None, description="Number of entities affected by AoE")
-    affected_positions: Optional[List[Tuple[int, int]]] = Field(default=None, description="All positions in AoE shape (for map preview)")
+    affected_positions: Optional[List[WorldPosition]] = Field(default=None, description="All positions in AoE shape (for map preview)")
 
 
 def prefers_safe_movement_path(target: AvailableTarget, movement_remaining: int, *, prefer_safe: bool = True) -> bool:
@@ -3055,9 +3057,9 @@ class SelectedRoute(BaseModel):
     """The native route choice reused by preview and command execution."""
 
     model_config = ConfigDict(extra="forbid", frozen=True)
-    path: tuple[tuple[int, int], ...] = Field(min_length=1)
+    path: tuple[WorldPosition, ...] = Field(min_length=1)
     cost_feet: float
-    affordable_endpoint: tuple[int, int]
+    affordable_endpoint: WorldPosition
     policy: Literal["normal", "safe"]
     opportunity_attack_exposures: tuple[OpportunityAttackExposure, ...]
     is_hazardous: bool
@@ -3071,9 +3073,9 @@ class AvailableSelectionPreview(BaseModel):
     reason: str | None = None
     effective_target_uuids: tuple[UUID, ...] = ()
     next_targets: tuple[AvailableTarget, ...] = ()
-    next_positions: tuple[tuple[int, int], ...] = ()
+    next_positions: tuple[WorldPosition, ...] = ()
     geometry: AoEPresentationGeometry | None = None
-    affected_positions: tuple[tuple[int, int], ...] = ()
+    affected_positions: tuple[WorldPosition, ...] = ()
     area_preview: Literal["not_applicable", "deferred", "computed"] = "not_applicable"
     affected_entity_uuids: tuple[UUID, ...] = ()
     affected_entity_names: tuple[str, ...] = ()
@@ -3089,7 +3091,7 @@ class AvailableWorldInteraction(BaseModel):
     label: str
     description: str = ""
     default_priority: int = 100
-    contact_positions: tuple[tuple[int, int], ...] = ()
+    contact_positions: tuple[WorldPosition, ...] = ()
     connector_uuid: UUID | None = None
     template_name: str | None = None
     variant_facets: tuple[ActionVariantFacet, ...] = ()

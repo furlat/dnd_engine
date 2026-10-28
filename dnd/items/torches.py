@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from dnd.types.position import WorldPosition
+
 from typing import List, Optional, Tuple
 from uuid import UUID
 
@@ -417,7 +419,7 @@ class Torch(UsableItem):
     def _on_drop(
         self,
         entity_uuid: UUID,
-        position: Tuple[int, int],
+        position: WorldPosition,
     ) -> None:
         """Auto-extinguish when dropped."""
         self.extinguish()
@@ -639,7 +641,7 @@ class WallTorch(UsableItem):
         return actions
 
     def release_torch(self, *, parent_event: Event, carrier: Entity | None = None,
-                      position: tuple[int, int] | None = None,
+                      position: WorldPosition | None = None,
                       destroyed_holder: ItemDestructionEvent | None = None) -> Torch | None:
         """Admit the destination and this fixture's retirement, then transfer once."""
         if (carrier is None) == (position is None):
@@ -773,10 +775,10 @@ class WallTorch(UsableItem):
             return current.cancel(status_message="Torch is destroyed")
         grid = get_map()
         radius = max((self.bright_radius_feet + self.dim_radius_feet) // 5, 1)
-        previous_light = {(x, y): tile.resolved_light_level
+        previous_light = {(x, y, position[2]): tile.resolved_light_level
             for x in range(position[0] - radius, position[0] + radius + 1)
             for y in range(position[1] - radius, position[1] + radius + 1)
-            if (tile := grid.get_tile(x, y)) is not None}
+            if (tile := grid.get_tile(x, y, position[2])) is not None}
         self._light_source_uuid = grid.add_light_source(
             position=position,
             very_bright_radius_feet=self.very_bright_radius_feet,
@@ -855,7 +857,7 @@ class WallTorch(UsableItem):
 
     def mount(
         self,
-        position: Tuple[int, int],
+        position: WorldPosition,
         *,
         lit: bool = True,
     ) -> None:

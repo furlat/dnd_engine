@@ -1,5 +1,7 @@
 """Native recipient admission, carrying provenance without feature decisions."""
 
+from dnd.types.position import WorldPosition
+
 from uuid import UUID
 from dnd.core.effect_types import EffectOrigin
 from dnd.core.events import Event, EventPhase, EventQueue, EffectApplicationEvent
@@ -11,8 +13,8 @@ def admit_effect_application(
     *,
     origin: EffectOrigin,
     parent: Event,
-    source_position: tuple[int, int] | None,
-    target_position: tuple[int, int] | None,
+    source_position: WorldPosition | None,
+    target_position: WorldPosition | None,
 ) -> bool:
     event = EventQueue.publish_declaration(
         EffectApplicationEvent(

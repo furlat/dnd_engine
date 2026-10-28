@@ -77,9 +77,9 @@ def _hazardous(profile: ResidueProfile) -> bool:
     return profile.entry_damage is not None or profile.entry_fear is not None
 
 
-def _cell_identity(field: ResidueFieldState, position: tuple[int, int]) -> UUID:
+def _cell_identity(field: ResidueFieldState, position: tuple[int, int, int]) -> UUID:
     """The stable identity of one cell's residue membership in its material's field."""
-    return uuid5(field.uuid, f"{position[0]},{position[1]}")
+    return uuid5(field.uuid, f"{position[0]},{position[1]},{position[2]}")
 
 
 # Authored profiles by material id; every deposit of a material carries the same immutable profile.
@@ -185,10 +185,10 @@ def _frighten_entrant(profile: ResidueProfile, payload: ResidueFear, tile: Tile,
 
 
 def deposit_residues(
-    profile: ResidueProfile, cells: Mapping[tuple[int, int], tuple[ResidueEllipse, ...]], *,
+    profile: ResidueProfile, cells: Mapping[tuple[int, int, int], tuple[ResidueEllipse, ...]], *,
     source_entity_uuid: UUID, parent_event: Event | None = None,
     amount: int = 1, deposit_source: MaterialDepositSource | None = None,
-) -> dict[tuple[int, int], TileResidueState]:
+) -> dict[tuple[int, int, int], TileResidueState]:
     """One deposit of one material over many cells: one field update, one fact (plan §5.9, D15).
 
     Each cell accumulates the authored amount up to the material's maximum; a
@@ -200,11 +200,11 @@ def deposit_residues(
     grid = get_map()
     field = _residue_field(profile)
     hazardous = _hazardous(profile)
-    results: dict[tuple[int, int], TileResidueState] = {}
+    results: dict[tuple[int, int, int], TileResidueState] = {}
     # Each changed cell's keyed change: this material, the contribution row it grew, and the
     # tile's condition names when the material is new there (plan Q4 (W)).
     changed: list[KeyedTileChange] = []
-    new_cells: list[tuple[int, int]] = []
+    new_cells: list[tuple[int, int, int]] = []
     for position, ellipses in cells.items():
         tile = grid.get_tile(*position)
         if tile is None:
@@ -268,16 +268,16 @@ def _cover_entry_cells(field: ResidueFieldState, profile: ResidueProfile) -> Non
 
 
 def remove_residues(
-    residue_id: str, positions: Iterable[tuple[int, int]], *,
+    residue_id: str, positions: Iterable[tuple[int, int, int]], *,
     source_entity_uuid: UUID, parent_event: Event | None = None,
-) -> dict[tuple[int, int], TileResidueState]:
+) -> dict[tuple[int, int, int], TileResidueState]:
     """Remove one material from many cells: one field update, one fact. Returns the removed after-values."""
     grid = get_map()
     field = grid.residue_field(residue_id)
     if field is None:
         return {}
     profile = _PROFILES[residue_id]
-    removed: dict[tuple[int, int], TileResidueState] = {}
+    removed: dict[tuple[int, int, int], TileResidueState] = {}
     changes: list[KeyedTileChange] = []
     for position in positions:
         tile = grid.get_tile(*position)
@@ -334,7 +334,7 @@ class ObjectResidueCondition(BaseCondition):
 
 
 def deposit_area_residue(
-    positions: Iterable[tuple[int, int]], profile: ResidueProfile, *, parent_event: Event,
+    positions: Iterable[tuple[int, int, int]], profile: ResidueProfile, *, parent_event: Event,
 ) -> None:
     """Deposit one inert area residue on reached tiles and their contacted boundaries."""
     grid = get_map()

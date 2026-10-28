@@ -5,6 +5,8 @@ The functional layer keeps action construction and execution routes out of
 with registered templates manually.
 """
 
+from dnd.types.position import WorldPosition
+
 from dataclasses import dataclass, replace
 from typing import Any, Callable, Dict, Optional, List, Tuple, cast
 from uuid import UUID
@@ -299,7 +301,7 @@ def row_selection(
     form: BaseAction,
     primary: AvailableTarget,
     extra_target_uuids: Tuple[UUID, ...] = (),
-    extra_target_positions: Tuple[Tuple[int, int], ...] = (),
+    extra_target_positions: Tuple[WorldPosition, ...] = (),
     *,
     cast_at_level: Optional[int] = None,
     prefer_safe: bool = True,
@@ -369,8 +371,8 @@ def _selected_movement_route(
 
 def get_extra_position_options(
     entity: Entity, action_info: AvailableActionInfo, target: AvailableTarget,
-    extra_target_positions: Optional[List[Tuple[int, int]]] = None,
-) -> List[Tuple[int, int]]:
+    extra_target_positions: Optional[List[WorldPosition]] = None,
+) -> List[WorldPosition]:
     """Query the next position allocation for one exact discovered action."""
     if target.position is None:
         raise ValueError("Second-point selection requires a first position")
@@ -457,7 +459,7 @@ def secondary_candidates(entity: Entity, action_info: AvailableActionInfo, scan:
     return listed
 
 
-def free_aim_target(action_info: AvailableActionInfo, position: Tuple[int, int]) -> AvailableTarget:
+def free_aim_target(action_info: AvailableActionInfo, position: WorldPosition) -> AvailableTarget:
     """One aim a client chose inside a row's free-aim region (plan §14.4); execution validates it."""
     if action_info.position_region is None:
         raise ValueError("This action has no free-aim region")
@@ -507,7 +509,7 @@ def execute_available_action(
     *,
     extra_target_uuids: Optional[List[str]] = None,
     prefer_safe: bool = True,
-    extra_target_positions: Optional[List[Tuple[int, int]]] = None,
+    extra_target_positions: Optional[List[WorldPosition]] = None,
     cast_at_level: Optional[int] = None,
 ) -> Optional[Event]:
     """Perform one exact discovery row's selection, by uuid, without name lookup (plan §14.4b)."""
@@ -533,7 +535,7 @@ def execute_available_action(
 def selection_admission_error(
     entity: Entity, action_info: AvailableActionInfo,
     selected_targets: tuple[AvailableTarget, ...] = (),
-    extra_target_positions: tuple[Tuple[int, int], ...] = (), *,
+    extra_target_positions: tuple[WorldPosition, ...] = (), *,
     cast_at_level: Optional[int] = None,
 ) -> Optional[str]:
     """Why this ordered selection cannot be confirmed (None when it can): preview's admission alone."""
@@ -559,7 +561,7 @@ class _SelectionAdmission:
 
 def _admitted_selection(
     entity: Entity, action_info: AvailableActionInfo, selected_targets: tuple[AvailableTarget, ...],
-    extra_target_positions: tuple[Tuple[int, int], ...], cast_at_level: Optional[int],
+    extra_target_positions: tuple[WorldPosition, ...], cast_at_level: Optional[int],
 ) -> _SelectionAdmission:
     """The row form bound to a non-empty ordered selection, with its admission reason."""
     primary = selected_targets[0]
@@ -599,7 +601,7 @@ def _admitted_selection(
 def preview_available_selection(
     entity: Entity, action_info: AvailableActionInfo,
     selected_targets: tuple[AvailableTarget, ...] = (),
-    extra_target_positions: tuple[Tuple[int, int], ...] = (), *,
+    extra_target_positions: tuple[WorldPosition, ...] = (), *,
     prefer_safe: bool = True,
     include_aoe_effects: bool = True,
     cast_at_level: Optional[int] = None,
@@ -685,7 +687,7 @@ def execute_by_index(
     available: Optional[AvailableActionsResult] = None,
     prefer_safe: bool = True,
     *,
-    extra_target_positions: Optional[List[Tuple[int, int]]] = None,
+    extra_target_positions: Optional[List[WorldPosition]] = None,
 ) -> Optional[Event]:
     """Execute action by template name and target index.
 
@@ -762,7 +764,7 @@ def register_spell(
     entity.register_action(spell)
 
 
-def execute_drop(entity: Entity, item_uuid: UUID, position: Optional[Tuple[int, int]] = None) -> Optional[Event]:
+def execute_drop(entity: Entity, item_uuid: UUID, position: Optional[WorldPosition] = None) -> Optional[Event]:
     """Drop an item from entity's inventory onto the ground.
 
     Creates a bound Drop action for the specific item and executes it.
@@ -794,7 +796,7 @@ def execute_use_action(
     target: Optional[AvailableTarget] = None,
     *,
     extra_target_uuids: Tuple[UUID, ...] = (),
-    extra_target_positions: Optional[List[Tuple[int, int]]] = None,
+    extra_target_positions: Optional[List[WorldPosition]] = None,
     discovered_template: Optional[BaseAction] = None,
 ) -> Optional[Event]:
     """Execute a use action from a UsableItem.

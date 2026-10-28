@@ -1,6 +1,7 @@
 """Configured injury responses installed by authored creature composition."""
 
 from dataclasses import dataclass
+from dnd.types.position import WorldPosition
 from collections.abc import Mapping
 from math import atan2, radians
 from typing import Literal, cast
@@ -57,22 +58,23 @@ PHYSICAL_PATTERNS: dict[DamageType, Literal["piercing", "slashing", "blunt"]] = 
 }
 
 
-def receiving_regions(position: tuple[int, int], shapes: tuple[ResidueEllipse, ...], angle: float) -> tuple[BodyReleaseRegion, ...]:
+def receiving_regions(position: WorldPosition, shapes: tuple[ResidueEllipse, ...], angle: float) -> tuple[BodyReleaseRegion, ...]:
     """Resolve authored floor pieces once through existing support and propagation."""
     grid = get_map()
     origin = grid.get_tile(*position)
     if origin is None:
         return ()
-    admitted: dict[tuple[int, int], bool] = {}
+    admitted: dict[WorldPosition, bool] = {}
     result = []
     for source in shapes:
-        ellipse = place_ellipse(source, position, angle)
+        ellipse = place_ellipse(source, position[:2], angle)
         positions = []
-        for target in ellipse_tiles(ellipse):
+        for x, y in ellipse_tiles(ellipse):
+            target = (x, y, position[2])
             if target not in admitted:
                 admitted[target] = all(
                     (tile := grid.get_tile(*cell)) is not None and tile.height == origin.height
-                    for cell in supercover_line(position, target)
+                    for cell in ((x, y, position[2]) for x, y in supercover_line(position[:2], target[:2]))
                 ) and grid.raycast_clear(position, target, WorldEdgeChannel.PROPAGATION)
             if admitted[target]:
                 positions.append(target)
@@ -124,10 +126,10 @@ class BodyResponseProcessor:
         regions: tuple[BodyReleaseRegion, ...] = ()
         if self.profile.residue is not None and layer in self.profile.deposition_layers:
             regions = receiving_regions(position, self.profile.patterns[pattern], angle)
-            footprints: dict[tuple[int, int], list[ResidueEllipse]] = {}
+            footprints: dict[WorldPosition, list[ResidueEllipse]] = {}
             for region in regions:
                 for destination in region.positions:
-                    footprints.setdefault(destination, []).append(local_ellipse(region.ellipse, destination))
+                    footprints.setdefault(destination, []).append(local_ellipse(region.ellipse, destination[:2]))
             # One splatter is one deposit of its material: one field update, one fact (plan §5.9).
             deposited = set(deposit_residues(self.profile.residue,
                 {destination: tuple(ellipses) for destination, ellipses in footprints.items()},

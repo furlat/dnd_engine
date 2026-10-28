@@ -76,15 +76,15 @@ def run_sample(rows: list[str], counts: list[int], factions: str, seed: int, *, 
 
     out: dict = {}
     size = 40
-    spots = (((2, 20), 8), ((37, 20), 12), ((20, 2), 14), ((20, 37), 16), ((10, 10), 18), ((30, 30), 20))
-    path = [(2, 20), (3, 20), (4, 20), (5, 20), (6, 20)]
-    free = {position for position, _ in spots} | set(path) | {(x, 20) for x in range(size)}
+    spots = (((2, 20, 0), 8), ((37, 20, 0), 12), ((20, 2, 0), 14), ((20, 37, 0), 16), ((10, 10, 0), 18), ((30, 30, 0), 20))
+    path = [(2, 20, 0), (3, 20, 0), (4, 20, 0), (5, 20, 0), (6, 20, 0)]
+    free = {position for position, _ in spots} | set(path) | {(x, 20, 0) for x in range(size)}
 
     if "traps" in rows:
         for count in counts:
             reset_spell_regression_arena(size, size)
             rng = random.Random(seed)
-            cells = [(x, y) for x in range(size) for y in range(size) if (x, y) not in free]
+            cells = [(x, y, 0) for x in range(size) for y in range(size) if (x, y, 0) not in free]
             rng.shuffle(cells)
             finite = []
             for index, cell in enumerate(cells[:count]):
@@ -123,10 +123,10 @@ def run_sample(rows: list[str], counts: list[int], factions: str, seed: int, *, 
 
     if "dense_search" in rows:
         reset_spell_regression_arena(20, 20)
-        ring = [(10 + dx, 10 + dy) for dx in range(-2, 3) for dy in range(-2, 3) if (dx, dy) != (0, 0)]
+        ring = [(10 + dx, 10 + dy, 0) for dx in range(-2, 3) for dy in range(-2, 3) if (dx, dy) != (0, 0)]
         for cell in ring:
             materialize_spike_trap_condition({cell}, stealth_dc=15)
-        searcher = create_spell_regression_actor("Searcher", (10, 10), "heroes", wisdom=8)
+        searcher = create_spell_regression_actor("Searcher", (10, 10, 0), "heroes", wisdom=8)
         setup_standard_actions(searcher)
         Entity.update_all_entities_senses(max_distance=60)
         arena = start_arena_log('dense_search', log_native)
@@ -137,7 +137,7 @@ def run_sample(rows: list[str], counts: list[int], factions: str, seed: int, *, 
         out['dense_search'] = row
 
     if "room" in rows:
-        cells = [(x, y) for x in range(6, 14) for y in range(6, 14)]
+        cells = [(x, y, 0) for x in range(6, 14) for y in range(6, 14)]
         reset_spell_regression_arena(20, 20)
         for index, cell in enumerate(cells):
             kind = index % 6
@@ -166,10 +166,10 @@ def run_sample(rows: list[str], counts: list[int], factions: str, seed: int, *, 
             else:
                 build_authored_item("environment.furniture.cabinet", uuid4()).place_on_grid(cell)
         chest = build_storage_chest("Chest", include_loot_all_action=True)
-        chest.place_on_grid((3, 3))
-        caster = create_spell_regression_actor("Caster", (1, 1), "heroes", spell_slots={5: 1})
+        chest.place_on_grid((3, 3, 0))
+        caster = create_spell_regression_actor("Caster", (1, 1, 0), "heroes", spell_slots={5: 1})
         looters = [create_spell_regression_actor(f"L{i}", position, "heroes")
-                   for i, position in enumerate(((5, 6), (5, 9), (14, 7), (14, 12)))]
+                   for i, position in enumerate(((5, 6, 0), (5, 9, 0), (14, 7, 0), (14, 12, 0)))]
         Entity.update_all_entities_senses(max_distance=120)
 
         def looting() -> None:
@@ -184,7 +184,7 @@ def run_sample(rows: list[str], counts: list[int], factions: str, seed: int, *, 
         row = {"looting": ms(looting)}
         caster.action_economy.reset_all_costs()
         with fixed_dice_faces(*([4] * 400)):
-            row["fireball"] = ms(lambda: Fireball(source_entity_uuid=caster.uuid, end_position=(10, 10),
+            row["fireball"] = ms(lambda: Fireball(source_entity_uuid=caster.uuid, end_position=(10, 10, 0),
                                                   cast_at_level=5).apply())
         row["senses_after"] = ms(lambda: Entity.update_all_entities_senses(max_distance=120))
         row['logging'] = finish_arena_log(arena, measurements, list(row))

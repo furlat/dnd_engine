@@ -63,7 +63,7 @@ from dnd.core.base_block import CommittedConditionRemovals, LightLevel, Prepared
 from dnd.core.geometry import bresenham_line
 from dnd.core.elevation import support_distance_feet
 from dnd.core.gridmap import get_map
-from dnd.core.view import cell_visible
+from dnd.core.planes import cell_visible
 from dnd.core.ground import ground_neighbors
 from dnd.types.world import OccupancyLayer
 from uuid import UUID
@@ -1354,10 +1354,8 @@ class Frightened(BaseCondition):
         if contact is None or not contact.visual:
             return event
         grid = get_map()
-        before = support_distance_feet(source.position, grid.get_support_elevation_feet(source.position),
-            event.from_position, grid.get_support_elevation_feet(event.from_position))
-        after = support_distance_feet(source.position, grid.get_support_elevation_feet(source.position),
-            event.to_position, grid.get_support_elevation_feet(event.to_position))
+        before = support_distance_feet(source.position, event.from_position)
+        after = support_distance_feet(source.position, event.to_position)
         return event.cancel(status_message="Frightened: cannot approach the source") if after < before else event
 
     def _on_residue_step(self, event: Event, _source_uuid: UUID) -> Event:

@@ -12,7 +12,7 @@ from dnd.core.effect_types import ObjectSectionVolume
 from dnd.types.spatial_effects import AreaPropagation
 
 
-Position: TypeAlias = tuple[int, int]
+from dnd.types.position import WorldPosition as Position
 Direction: TypeAlias = tuple[int, int]
 
 

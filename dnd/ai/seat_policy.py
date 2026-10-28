@@ -15,7 +15,7 @@ from dnd.ai.policies.basic import (
 from dnd.ai.registry import PolicyRegistry
 from dnd.ai.runtime.action_semantics import action_semantics_for_available_action
 from dnd.ai.specification import PolicyCandidate, PolicyMetric, PolicyMetricValue
-from dnd.core.geometry import grid_distance_cells
+from dnd.core.elevation import support_distance_feet
 from dnd.core.life_types import LifeState
 from dnd.player.choices import ChoiceBinding, PlayerAction, PlayerChoices, PlayerSelectionPreview
 from dnd.player.commands import ActionSelection
@@ -56,7 +56,7 @@ def preview_selections(choices: PlayerChoices) -> tuple[ActionSelection, ...]:
         for target in choices.target_sets[action.target_set])
 
 
-def _position(choices: PlayerChoices, target: ChoiceBinding) -> tuple[int, int] | None:
+def _position(choices: PlayerChoices, target: ChoiceBinding) -> tuple[int, int, int] | None:
     return (choices.positions[target.position]
         if target.kind != 'self' and target.position is not None else None)
 
@@ -65,8 +65,8 @@ def _key(bucket: str, action: PlayerAction, target: ChoiceBinding, choices: Play
     if target.kind == 'subject':
         destination = f'uuid={choices.subjects[target.subject].uuid}'
     elif target.kind == 'position':
-        x, y = choices.positions[target.position]
-        destination = f'pos={x},{y}'
+        x, y, z = choices.positions[target.position]
+        destination = f'pos={x},{y},{z}'
     else:
         destination = 'self'
     # Identity fields survive response-local renumbering and generation changes.
@@ -250,7 +250,7 @@ def _metrics(state: PlayerState, choices: PlayerChoices, actor: PlayerActor | No
         (PolicyMetric.RISK, risk)))
 
 
-def _progress(state: PlayerState, actor: PlayerActor | None, destination: tuple[int, int] | None,
+def _progress(state: PlayerState, actor: PlayerActor | None, destination: tuple[int, int, int] | None,
               tags: frozenset[ActionTag]) -> float:
     if ActionTag.INTERACTION_DOOR_OPEN in tags:
         return 1.0
@@ -261,6 +261,6 @@ def _progress(state: PlayerState, actor: PlayerActor | None, destination: tuple[
         if other.last_visual_position is not None and _hostile(state, actor, other))
     if not contacts:
         return 0.0
-    before = min(grid_distance_cells(actor.last_visual_position, position) for position in contacts)
-    after = min(grid_distance_cells(destination, position) for position in contacts)
+    before = min(support_distance_feet(actor.last_visual_position, position) // 5 for position in contacts)
+    after = min(support_distance_feet(destination, position) // 5 for position in contacts)
     return float(max(0, before - after))

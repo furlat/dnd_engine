@@ -1,5 +1,7 @@
 """Dependency-neutral provenance contracts for applied game effects."""
 
+from dnd.types.position import WorldPosition
+
 from enum import Enum
 from typing import Annotated, Literal, Optional, Tuple
 from uuid import UUID
@@ -10,10 +12,10 @@ from pydantic import BaseModel, ConfigDict, Field
 class ObjectSectionVolume(BaseModel):
     """One native ten-foot cube, resolved from an admitted object contact."""
     model_config = ConfigDict(frozen=True, extra="forbid")
-    minimum_position: tuple[int, int]
+    minimum_position: WorldPosition
     base_height_steps: int
 
-    def contains_band(self, position: tuple[int, int], height: int) -> bool:
+    def contains_band(self, position: WorldPosition, height: int) -> bool:
         return (self.minimum_position[0] <= position[0] < self.minimum_position[0] + 2
             and self.minimum_position[1] <= position[1] < self.minimum_position[1] + 2
             and self.base_height_steps <= height < self.base_height_steps + 2)
@@ -52,7 +54,7 @@ class EffectEndpoint(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
     kind: Literal["creature", "object"]
     uuid: UUID
-    position: tuple[int, int]
+    position: WorldPosition
     base_height_steps: int
 
 
@@ -106,7 +108,7 @@ class EffectOrigin(BaseModel):
     kind: EffectOriginKind = Field(default=EffectOriginKind.UNKNOWN)
     source_id: Optional[str] = Field(default=None)
     source_event_lineage_uuid: Optional[str] = Field(default=None)
-    source_position: Optional[Tuple[int, int]] = Field(default=None)
+    source_position: Optional[WorldPosition] = Field(default=None)
     base_spell_level: Optional[int] = Field(default=None, ge=0)
     effective_spell_level: Optional[int] = Field(default=None, ge=0)
     spell_school: str | None = None
@@ -122,7 +124,7 @@ class EffectOrigin(BaseModel):
         *,
         source_id: Optional[str],
         source_event_lineage_uuid: Optional[str],
-        source_position: Optional[Tuple[int, int]] = None,
+        source_position: Optional[WorldPosition] = None,
         base_spell_level: int,
         effective_spell_level: int,
         spell_school: str | None = None,

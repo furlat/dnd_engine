@@ -1,5 +1,7 @@
 """Ordinary frozen builds consumed by the direct character path."""
 
+from dnd.types.position import WorldPosition, PlanarPosition
+
 from dataclasses import replace
 from types import MappingProxyType
 from typing import Mapping
@@ -586,7 +588,7 @@ def create_premade_character(
     *,
     runtime_entity_uuid: UUID | None = None,
     faction: str | None = None,
-    position: tuple[int, int] | None = None,
+    position: WorldPosition | None = None,
 ) -> Entity:
     """Look up one ordinary build and immediately use the public creator."""
     try:

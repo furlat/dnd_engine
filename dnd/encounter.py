@@ -1085,8 +1085,8 @@ class Encounter(BaseObject):
         Args:
             entity: Actor whose turn is starting.
         """
-        entity.senses.collision_blocked = NO_CELLS_LAYER
-        entity.senses.directional_collision_blocked = NO_SIDES_LAYER
+        entity.senses.collision_blocked = {}
+        entity.senses.directional_collision_blocked = {}
         entity.materialize_navigation(max_distance=20)
 
     def end_turn(self) -> Optional[TurnEndEvent]:

@@ -228,7 +228,7 @@ class _BasicRowFact:
 
     semantic_id: str
     tags: frozenset[ActionTag]
-    destination_positions: tuple[tuple[int, int], ...]
+    destination_positions: tuple[tuple[int, int, int], ...]
 
 
 @dataclass(slots=True)
@@ -236,7 +236,7 @@ class BasicActorMemory:
     """Bounded per-turn policy facts for one controlled actor."""
 
     turn_key: str | tuple[int, int] | None = None
-    visited_positions: tuple[tuple[int, int], ...] = ()
+    visited_positions: tuple[tuple[int, int, int], ...] = ()
     completed_nonrepeatable_semantic_ids: tuple[str, ...] = ()
     completed_movement_semantic_ids: tuple[str, ...] = ()
     blocked_row_ids: tuple[str, ...] = ()

@@ -9,8 +9,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from uuid import UUID
 
-from dnd.core.cells import mask_union, update_cells
-from dnd.types.cells import EMPTY_CELLS, EMPTY_VALUES
+from dnd.core.planes import union_planes, update_plane_cells
 from dnd.types.senses import SenseMode, SenseModesKey, SensesSnapshot, SensoryDelta
 
 
@@ -51,12 +50,12 @@ def apply_current_senses(previous: SensesSnapshot | None, event: SensoryDelta,
     """
     if event.initial:
         previous = SensesSnapshot(
-            position=event.observer_position, visible=EMPTY_CELLS, seen=EMPTY_CELLS,
-            entities={}, objects={}, effective_light_levels=EMPTY_VALUES, paths_dirty=False,
+            position=event.observer_position, visible=(), seen=(),
+            entities={}, objects={}, effective_light_levels=(), paths_dirty=False,
             passive_perception=event.passive_perception,
             sense_modes_key=sense_modes_key(()), sense_modes=(), visual_access=event.visual_access)
     assert previous is not None
-    visible, light, hazards = update_cells(previous.visible, previous.effective_light_levels, previous.hazardous_cells,
+    visible, light, hazards = update_plane_cells(previous.visible, previous.effective_light_levels, previous.hazardous_cells,
         event.visible_cells_removed, event.visible_cells_added, event.effective_light_levels_changed,
         event.hazardous_cells_changed)
     for identity in event.entity_contacts_removed:
@@ -74,7 +73,7 @@ def apply_current_senses(previous: SensesSnapshot | None, event: SensoryDelta,
     for identity, source in event.light_sources_changed.items():
         previous.light_sources[identity] = source
         previous.light_source_removals.pop(identity, None)
-    return replace(previous, visible=visible, seen=mask_union(previous.seen, event.seen_cells_added),
+    return replace(previous, visible=visible, seen=union_planes(previous.seen, event.seen_cells_added),
         effective_light_levels=light, hazardous_cells=hazards,
         position=event.observer_position if event.observer_position_changed else previous.position,
         paths_dirty=previous.paths_dirty or event.paths_dirty,

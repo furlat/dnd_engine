@@ -1,5 +1,7 @@
 """Recorded actor values shared by native producers and event consumers."""
 
+from dnd.types.position import WorldPosition
+
 from dnd.core.condition_types import ConditionDurationSummary
 
 from uuid import UUID
@@ -28,7 +30,7 @@ class SpatialDisposition(str, Enum):
 
 @dataclass(frozen=True)
 class PendingSpatialReturn:
-    origin: tuple[int, int]
+    origin: WorldPosition
     plane_id: str
     parent_event_uuid: UUID | None
 

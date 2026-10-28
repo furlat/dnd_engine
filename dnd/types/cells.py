@@ -48,14 +48,39 @@ class PlaneMask:
 
 def validate_planes(planes: tuple[PlaneMask, ...]) -> tuple[PlaneMask, ...]:
     """Validate wire batch order once; planar kernels consume trusted values."""
-    if any(plane.cells.width == 0 or plane.cells.height == 0 for plane in planes):
-        raise ValueError("empty cell planes must be omitted")
-    if any(first.z >= second.z for first, second in zip(planes, planes[1:])):
-        raise ValueError("cell planes must have unique increasing Z values")
+    previous = None
+    for plane in planes:
+        if plane.cells.width == 0 or plane.cells.height == 0:
+            raise ValueError("empty cell planes must be omitted")
+        if previous is not None and previous >= plane.z:
+            raise ValueError("cell planes must have unique increasing Z values")
+        previous = plane.z
     return planes
 
 
 PlaneMasks = Annotated[tuple[PlaneMask, ...], AfterValidator(validate_planes)]
+
+
+@dataclass(frozen=True, slots=True, config=PACKED)
+class PlaneValues:
+    """Values on one support plane, using the unchanged planar payload."""
+
+    z: StrictInt
+    values: CellValues
+
+
+def validate_value_planes(planes: tuple[PlaneValues, ...]) -> tuple[PlaneValues, ...]:
+    previous = None
+    for plane in planes:
+        if plane.values.cells.width == 0 or plane.values.cells.height == 0:
+            raise ValueError("empty value planes must be omitted")
+        if previous is not None and previous >= plane.z:
+            raise ValueError("value planes must have unique increasing Z values")
+        previous = plane.z
+    return planes
+
+
+ValuePlanes = Annotated[tuple[PlaneValues, ...], AfterValidator(validate_value_planes)]
 
 
 @dataclass(frozen=True, slots=True, config=PACKED)

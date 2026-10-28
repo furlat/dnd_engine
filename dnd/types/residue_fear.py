@@ -1,5 +1,7 @@
 """Finite native context for fear of a residue and its paid entry retreat."""
 
+from dnd.types.position import WorldPosition
+
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict
@@ -13,8 +15,8 @@ class ResidueFearOrigin(BaseModel):
     tile_uuid: UUID
     condition_uuid: UUID
     residue_id: str
-    position: tuple[int, int]
-    retreat_position: tuple[int, int] | None
+    position: WorldPosition
+    retreat_position: WorldPosition | None
     entry_event_uuid: UUID
 
 
@@ -23,4 +25,4 @@ class PaidEntryRetreat(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    destination: tuple[int, int] | None
+    destination: WorldPosition | None

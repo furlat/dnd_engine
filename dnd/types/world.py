@@ -1,6 +1,7 @@
 """Dependency-neutral grid, lighting, and structural vocabulary."""
 
 from collections.abc import Iterable, Mapping
+from dnd.types.position import WorldPosition
 from enum import Enum, StrEnum
 from functools import lru_cache
 
@@ -76,16 +77,16 @@ def edge_revision_channels(channels: Iterable[WorldEdgeChannel]) -> frozenset[Sp
 
 
 @lru_cache(maxsize=65536)
-def cell_key(position: tuple[int, int]) -> str:
-    """The wire key of one grid cell ("x,y")."""
-    return f"{position[0]},{position[1]}"
+def cell_key(position: WorldPosition) -> str:
+    """The wire key of one grid cell ("x,y,z")."""
+    return f"{position[0]},{position[1]},{position[2]}"
 
 
 @lru_cache(maxsize=65536)
-def key_cell(key: str) -> tuple[int, int]:
-    """The grid cell of one wire key ("x,y")."""
-    x_text, y_text = key.split(",", maxsplit=1)
-    return int(x_text), int(y_text)
+def key_cell(key: str) -> WorldPosition:
+    """The grid cell of one wire key ("x,y,z")."""
+    x_text, y_text, z_text = key.split(",")
+    return int(x_text), int(y_text), int(z_text)
 
 
 __all__ = [

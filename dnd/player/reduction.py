@@ -7,15 +7,17 @@ from dnd.types.actor import SpatialDisposition
 from dnd.types.actor_facts import (ChangeField, ChangeRow, ConditionMember, ConditionRow, DispositionRow, DurationRow,
     GrantRow, InventoryRow, ItemEffectsRow, ItemStateRow, LayerRow, NumberRow, SizeRow, WeaponSetRow, dropped, upserted)
 from dnd.types.item_parts import VisualItem
-from dnd.core.cells import (CellRows, bit_rows, layer_rows, mask_positions, mask_rows, mask_union, selected_mask,
-    selected_values, update_cells)
+from dnd.core.cells import CellRows, bit_rows
 from dnd.core.sensory_fold import copy_senses_snapshot, sense_modes_key
 from uuid import UUID
 
 from dnd.core.content.descriptors import ContentDescriptor
 from dnd.core.item_types import ItemEffectPresentationState
 from dnd.core.life_types import LifeState
-from dnd.types.cells import EMPTY_CELLS, EMPTY_VALUES, CellMask, cell_in
+from dnd.types.cells import PlaneMask
+from dnd.types.position import WorldPosition
+from dnd.core.planes import plane_positions as mask_positions, plane_contains as cell_in, union_planes as mask_union, update_plane_cells as update_cells
+from dnd.player.cell_planes import sensory_plane_rows, selected_planes as selected_mask, selected_value_planes as selected_values
 from dnd.types.event_facts import EventType, SpatialChangeType
 from dnd.types.senses import PerceivedContact, PerceivedSpatialEffect, SensesSnapshot
 from dnd.player.audience import PlayerAudience, perceived_entities, resolve_audience
@@ -247,10 +249,11 @@ def stage_lineage(target: PlayerState, lineage: PlayerLineage) -> PlayerState:
     result = stage_actors(target, lineage.bodies)
     stage_static(result, lineage.world_updates)
     for update in lineage.world_updates:
-        if update.tile_columns is not None:
-            for position, tile in unpack_tile_columns(update.tile_columns, result.static.tiles,
-                    result.static.tile_looks).items():
-                result.tiles.setdefault(position, tile)
+        for plane in update.cell_planes:
+            if plane.tile_columns is not None:
+                for position, tile in unpack_tile_columns(plane.z, plane.tile_columns, result.static.tiles,
+                        result.static.tile_looks).items():
+                    result.tiles.setdefault(position, tile)
         for row in unpack_object_rows(update.objects):
             if row.placement is not None and row.item_uuid not in result.objects:
                 result.objects[row.item_uuid] = PlayerObject(
@@ -274,9 +277,9 @@ class ComposedValues:
 
     rows: SensoryRows
     contacts: tuple[PerceivedContact, ...]
-    cells: CellRows
-    light_levels: CellRows
-    hazards: CellRows
+    cells: tuple[tuple[int, CellRows], ...]
+    light_levels: tuple[tuple[int, CellRows], ...]
+    hazards: tuple[tuple[int, CellRows], ...]
 
 
 def composed_values(rows: SensoryRows) -> ComposedValues:
@@ -284,7 +287,7 @@ def composed_values(rows: SensoryRows) -> ComposedValues:
     senses = rows.contact_special_senses or ((),) * len(rows.contact_positions)
     contacts = tuple(PerceivedContact.model_construct(position=position, visual=index in visual,
         special_senses=senses[index]) for index, position in enumerate(rows.contact_positions))
-    return ComposedValues(rows, contacts, mask_rows(rows.cells), layer_rows(rows.light_levels), layer_rows(rows.hazards))
+    return ComposedValues(rows, contacts, *sensory_plane_rows(rows.cell_planes))
 
 
 def _row_members(column: tuple[int, ...], index: int, observers: int) -> int:
@@ -312,7 +315,7 @@ def _sighted_effect(sighting: SpatialEffectSighting, content: SpatialEffectConte
         upper_volume_surfaces=sighting.upper_volume_surfaces, suppressions=sighting.suppressions)
 
 
-def _changed_cells(held: tuple[tuple[int, int], ...], added: CellMask, removed: CellMask) -> tuple[tuple[int, int], ...]:
+def _changed_cells(held: tuple[WorldPosition, ...], added: tuple[PlaneMask, ...], removed: tuple[PlaneMask, ...]) -> tuple[WorldPosition, ...]:
     """A held cell set after a change that removes held cells and adds new ones."""
     cells, gone, new = set(held), set(mask_positions(removed)), set(mask_positions(added))
     if not gone <= cells or new & cells:
@@ -364,8 +367,8 @@ def _patched_light(before: PlayerLightSource, patch: LightPatch, uuids: tuple[UU
 
 
 def _remember_effects(memory: dict[UUID, PerceivedSpatialEffect], effects: Mapping[UUID, PerceivedSpatialEffect],
-                      left: Mapping[UUID, tuple[PerceivedSpatialEffect, set[tuple[int, int]]]],
-                      retired: Mapping[UUID, set[tuple[int, int]]], visible: CellMask) -> None:
+                      left: Mapping[UUID, tuple[PerceivedSpatialEffect, set[WorldPosition]]],
+                      retired: Mapping[UUID, set[WorldPosition]], visible: tuple[PlaneMask, ...]) -> None:
     """The client's effect memory after a change (plan §3.2; found effects are kept until a member saw their cells empty).
 
     Cells that left an effect's visible part are remembered with the effect as last perceived. A remembered
@@ -412,8 +415,8 @@ def fold_composed_sensory(target: PlayerState, fact: SensoryFact, values: Compos
             raise ValueError("A seat's perception enters once")
         if fact.observer_position is None or fact.passive_perception is None or fact.visual_access is None:
             raise ValueError("An initial sensory fact carries the position and every capability after-value")
-        held = SensesSnapshot(position=fact.observer_position, visible=EMPTY_CELLS, seen=EMPTY_CELLS, entities={},
-            objects={}, effective_light_levels=EMPTY_VALUES, paths_dirty=False,
+        held = SensesSnapshot(position=fact.observer_position, visible=(), seen=(), entities={},
+            objects={}, effective_light_levels=(), paths_dirty=False,
             passive_perception=fact.passive_perception, sense_modes_key=sense_modes_key(()), sense_modes=(),
             visual_access=fact.visual_access)
     elif held is None:
@@ -442,7 +445,7 @@ def fold_composed_sensory(target: PlayerState, fact: SensoryFact, values: Compos
     target.spatial_content.update(fact.spatial_effect_content)
     effects = dict(held.spatial_effects)
     # Each effect whose visible part lost cells: its row as last perceived and those cells.
-    left: dict[UUID, tuple[PerceivedSpatialEffect, set[tuple[int, int]]]] = {}
+    left: dict[UUID, tuple[PerceivedSpatialEffect, set[WorldPosition]]] = {}
     for identity in _unique(dict.fromkeys(uuids[index] for index in fact.spatial_effects_removed),
                             fact.spatial_effects_removed):
         row = effects.pop(identity, None)

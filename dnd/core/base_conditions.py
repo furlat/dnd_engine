@@ -1,4 +1,6 @@
 from uuid import UUID, uuid4
+from dnd.types.position import WorldPosition
+
 from dnd.core.condition_types import ConditionDurationSummary
 from dnd.core.concealment_types import Concealment
 
@@ -403,7 +405,7 @@ class BaseCondition(BaseObject):
         return None
 
     def get_spatial_observation(
-        self, positions: Set[Tuple[int, int]], *, observer_uuid: UUID,
+        self, positions: Set[WorldPosition], *, observer_uuid: UUID,
     ) -> Optional[PerceivedSpatialEffect]:
         """Return an observable fixture value for conditions that own one; the settlement asks only
         an observer that knows the condition (`concealment`)."""
@@ -502,7 +504,7 @@ class BaseCondition(BaseObject):
         """An ordinary condition contributes no optical obscurement."""
         return None
 
-    def blocks_physical_optics_at(self, position: Tuple[int, int]) -> bool:
+    def blocks_physical_optics_at(self, position: WorldPosition) -> bool:
         """Return no physical optical block for an ordinary condition."""
         del position
         return False
@@ -592,9 +594,20 @@ class BaseCondition(BaseObject):
             return surviving or super().contributions_active()
         return surviving
 
-    def allows_contribution_at(self, position: tuple[int, int] | None) -> bool:
+    def allows_contribution_at(self, position: WorldPosition | None) -> bool:
         return self.contributions_active() and (position is None or not any(
             position in suppression.positions for suppression in self.spatial_suppressions))
+
+    def rekey_support_position(self, previous: WorldPosition, current: WorldPosition) -> None:
+        """Preserve this condition's contributions when its supporting Tile changes address."""
+        self.spatial_suppressions = tuple(suppression.model_copy(update={
+            'positions': tuple(current if position == previous else position for position in suppression.positions)
+        }) if previous in suppression.positions else suppression for suppression in self.spatial_suppressions)
+        for identities in self.modifers_uuids.values():
+            for identity in identities:
+                modifier = BaseObject.get(identity)
+                if modifier is not None and modifier.contribution_position == previous:
+                    modifier.contribution_position = current
 
 
 
@@ -1095,7 +1108,7 @@ class BaseCondition(BaseObject):
 
         return effect_event
 
-    def prepared_removal_occupancies(self) -> tuple[tuple[int, int], ...]:
+    def prepared_removal_occupancies(self) -> tuple[WorldPosition, ...]:
         """Cells this admitted removal restores or occupies before publication."""
         return ()
 
@@ -1294,7 +1307,7 @@ class SpellProtection(BaseModel):
     when the spell source is outside the protection zone.
     """
     uuid: UUID = Field(description="Protection UUID used for unregistering.")
-    positions: Set[Tuple[int, int]] = Field(description="Grid positions protected by this spell effect.")
+    positions: Set[WorldPosition] = Field(description="Grid positions protected by this spell effect.")
     max_blocked_level: int = Field(description="Highest spell level blocked by this protection.")
 
     model_config = {"arbitrary_types_allowed": True}
@@ -1329,7 +1342,14 @@ class SpellProtectionRegistry:
         cls._protections = [p for p in cls._protections if p.uuid != protection_uuid]
 
     @classmethod
-    def is_protected(cls, position: Tuple[int, int], source_position: Tuple[int, int], spell_level: int) -> bool:
+    def rekey_support_position(cls, protection_uuid: UUID, previous: WorldPosition, current: WorldPosition) -> None:
+        """Keep the existing protection on its retained Tile after a support edit."""
+        for protection in cls._protections:
+            if protection.uuid == protection_uuid and previous in protection.positions:
+                protection.positions = (protection.positions - {previous}) | {current}
+
+    @classmethod
+    def is_protected(cls, position: WorldPosition, source_position: WorldPosition, spell_level: int) -> bool:
         """Check whether a position is protected from a spell.
 
         Args:
@@ -1346,8 +1366,8 @@ class SpellProtectionRegistry:
         return False
 
     @classmethod
-    def get_suppressions(cls, source_position: Tuple[int, int], spell_level: int,
-                         positions: Set[Tuple[int, int]]) -> Tuple[SpellSuppression, ...]:
+    def get_suppressions(cls, source_position: WorldPosition, spell_level: int,
+                         positions: Set[WorldPosition]) -> Tuple[SpellSuppression, ...]:
         """Retain the same protection decision and its actual footprint overlap."""
         return tuple(SpellSuppression(provider_uuid=protection.uuid,
                      positions=tuple(sorted(overlap)))
@@ -1357,7 +1377,7 @@ class SpellProtectionRegistry:
 
 
     @classmethod
-    def get_excluded_positions(cls, source_position: Tuple[int, int], spell_level: int) -> Set[Tuple[int, int]]:
+    def get_excluded_positions(cls, source_position: WorldPosition, spell_level: int) -> Set[WorldPosition]:
         """Return protected positions excluded for a spell cast.
 
         Args:
@@ -1367,7 +1387,7 @@ class SpellProtectionRegistry:
         Returns:
             Positions protected from this spell.
         """
-        excluded: Set[Tuple[int, int]] = set()
+        excluded: Set[WorldPosition] = set()
         for p in cls._protections:
             if source_position not in p.positions and spell_level <= p.max_blocked_level:
                 excluded |= p.positions

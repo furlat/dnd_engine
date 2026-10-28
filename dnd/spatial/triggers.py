@@ -21,6 +21,7 @@ from dnd.spatial.gas_traps import GasVent
 from dnd.spatial.jaws import JawTrap
 from dnd.spatial.portals import Portal
 from dnd.types.controls import ActivationLink, ControlLink
+from dnd.types.position import WorldPosition
 from dnd.types.event_facts import GroupEntryKind
 from dnd.types.senses import PerceivedSpatialEffect
 from dnd.types.spatial_effects import (
@@ -168,11 +169,16 @@ class Tripwire(SpatialCondition):
     name: str = "Tripwire"
     content_ref: ContentRef = TRIPWIRE_CONTENT_REF
     link: ActivationLink
-    across: tuple[int, int]
+    across: WorldPosition
     layer: SpatialEffectLayer = SpatialEffectLayer.FIELD
     occupancy_policy: SpatialEffectOccupancyPolicy = SpatialEffectOccupancyPolicy.OVERLAPPING
     duration: Duration = Field(default_factory=lambda: Duration(
         duration=None, duration_type=DurationType.PERMANENT))
+
+    def rekey_support_position(self, previous: WorldPosition, current: WorldPosition) -> None:
+        super().rekey_support_position(previous, current)
+        if self.across == previous:
+            self.across = current
 
     @model_validator(mode="after")
     def validate_edge(self) -> "Tripwire":
@@ -235,7 +241,7 @@ class Tripwire(SpatialCondition):
         return modifiers, handlers, children, spatial_handlers, effect
 
 
-def materialize_tripwire(position: tuple[int, int], across: tuple[int, int], link: ActivationLink,
+def materialize_tripwire(position: tuple[int, int], across: WorldPosition, link: ActivationLink,
                          *, stealth_dc: int | None = None, parent_event: Event | None = None) -> Tripwire:
     source = uuid4()
     cause = parent_event

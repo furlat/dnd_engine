@@ -28,15 +28,15 @@ from dnd.items.concealment import install_concealment
 from tests.manual.spell_regression_support import create_spell_regression_actor, reset_spell_regression_arena
 
 SIZE = 40
-SPOTS = (((2, 20), 8), ((37, 20), 12), ((20, 2), 14), ((20, 37), 16), ((10, 10), 18), ((30, 30), 20))
-PATH = [(2, 20), (3, 20), (4, 20), (5, 20), (6, 20)]
-FREE = {position for position, _ in SPOTS} | set(PATH) | {(x, 20) for x in range(SIZE)}
+SPOTS = (((2, 20, 0), 8), ((37, 20, 0), 12), ((20, 2, 0), 14), ((20, 37, 0), 16), ((10, 10, 0), 18), ((30, 30, 0), 20))
+PATH = [(2, 20, 0), (3, 20, 0), (4, 20, 0), (5, 20, 0), (6, 20, 0)]
+FREE = {position for position, _ in SPOTS} | set(PATH) | {(x, 20, 0) for x in range(SIZE)}
 
 
 def sample(count: int, hidden: bool, factions: str, seed: int, *, log_native: bool = False) -> dict:
     reset_spell_regression_arena(SIZE, SIZE)
     rng = random.Random(seed)
-    cells = [(x, y) for x in range(SIZE) for y in range(SIZE) if (x, y) not in FREE]
+    cells = [(x, y, 0) for x in range(SIZE) for y in range(SIZE) if (x, y, 0) not in FREE]
     rng.shuffle(cells)
     for cell in cells[:count]:
         key = build_authored_item("tool.key", uuid4())

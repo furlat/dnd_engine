@@ -1,5 +1,7 @@
 """Tile primitives for terrain, lighting, elevation, and object bands."""
 
+from dnd.types.position import WorldPosition
+
 from dataclasses import dataclass, field
 from typing import Any, Dict, FrozenSet, Optional, Set, Tuple
 from uuid import UUID, uuid4
@@ -64,8 +66,8 @@ class Tile(BaseBlock):
     """
 
     name: str = Field(default="Floor", description="The name of the tile")
-    position: Tuple[StrictInt, StrictInt] = Field(
-        default=(0, 0),
+    position: Tuple[StrictInt, StrictInt, StrictInt] = Field(
+        default=(0, 0, 0),
         description="Strict objective coordinate owned by this Tile.",
     )
     surface: TileSurface = Field(
@@ -100,10 +102,10 @@ class Tile(BaseBlock):
         description="Burrowing movement cost for this tile.",
     )
 
-    height: StrictInt = Field(
-        default=0,
-        description="Support elevation in five-foot steps.",
-    )
+    @property
+    def height(self) -> int:
+        """Read-only compatibility height; the support address owns elevation."""
+        return self.position[2]
     elevation_surface_kind: ElevationSurfaceKind = Field(
         default=ElevationSurfaceKind.ORDINARY,
         description="Authored support-surface kind for progressive elevation.",
@@ -460,7 +462,7 @@ class Tile(BaseBlock):
         """Objective light level (no observer). Lights brighten, darkness overrides."""
         return _resolve_light_contributions(self._light, self.default_light)
 
-    def directions_toward(self, other_position: Tuple[int, int]) -> Tuple[str, ...]:
+    def directions_toward(self, other_position: WorldPosition) -> Tuple[str, ...]:
         """Return tile-relative cardinal directions touched by a transition."""
         if self.position is None:
             return ()
@@ -479,12 +481,11 @@ class Tile(BaseBlock):
         return tuple(directions)
 
     @classmethod
-    def create(cls, position: Tuple[int, int],
+    def create(cls, position: WorldPosition,
                blocks_optics: bool = False,
                blocks_propagation: bool = False,
                name: str = "Floor",
                sprite_name: Optional[str] = None,
-               height: int = 0,
                surface: Optional[TileSurface] = None,
                walking_cost: int = 1,
                flying_cost: int = 1,
@@ -497,7 +498,7 @@ class Tile(BaseBlock):
         validate_tile_creation_inputs(
             position, blocks_optics=blocks_optics,
             blocks_propagation=blocks_propagation, name=name,
-            sprite_name=sprite_name, height=height, surface=surface,
+            sprite_name=sprite_name, surface=surface,
             walking_cost=walking_cost, flying_cost=flying_cost,
             swimming_cost=swimming_cost, burrowing_cost=burrowing_cost,
             elevation_surface_kind=elevation_surface_kind,
@@ -518,7 +519,6 @@ class Tile(BaseBlock):
             flying_cost=flying_cost,
             swimming_cost=swimming_cost,
             burrowing_cost=burrowing_cost,
-            height=height,
             elevation_surface_kind=elevation_surface_kind,
             slope_axis=slope_axis,
             default_light=default_light
@@ -532,18 +532,18 @@ class Tile(BaseBlock):
 
 
 
-def floor_factory(position: Tuple[int, int]) -> Tile:
+def floor_factory(position: WorldPosition) -> Tile:
     """Create a floor tile (bright light, outdoor default)."""
     return Tile.create(position, name="Floor", sprite_name="floor.png")
 
 
-def dark_floor_factory(position: Tuple[int, int]) -> Tile:
+def dark_floor_factory(position: WorldPosition) -> Tile:
     """Create a dark floor tile (darkness, dungeon default)."""
     return Tile.create(position, name="Floor", sprite_name="floor.png",
                        default_light=LightLevel.DARKNESS)
 
 
-def wall_factory(position: Tuple[int, int]) -> Tile:
+def wall_factory(position: WorldPosition) -> Tile:
     """Create a wall tile."""
     tile = Tile.create(
         position,
@@ -557,7 +557,7 @@ def wall_factory(position: Tuple[int, int]) -> Tile:
     return tile
 
 
-def water_factory(position: Tuple[int, int]) -> Tile:
+def water_factory(position: WorldPosition) -> Tile:
     """Create a water tile (can't walk, can see through, can swim)."""
     tile = Tile.create(
         position,
@@ -570,7 +570,7 @@ def water_factory(position: Tuple[int, int]) -> Tile:
     return tile
 
 
-def difficult_terrain_factory(position: Tuple[int, int]) -> Tile:
+def difficult_terrain_factory(position: WorldPosition) -> Tile:
     """Create a difficult terrain tile (walking costs 2x movement)."""
     tile = Tile.create(
         position,
@@ -583,13 +583,12 @@ def difficult_terrain_factory(position: Tuple[int, int]) -> Tile:
 
 
 def validate_tile_creation_inputs(
-    position: Tuple[int, int],
+    position: WorldPosition,
     *,
     blocks_optics: bool,
     blocks_propagation: bool,
     name: str,
     sprite_name: Optional[str],
-    height: int,
     surface: Optional[TileSurface],
     walking_cost: int,
     flying_cost: int,
@@ -602,10 +601,10 @@ def validate_tile_creation_inputs(
     """Validate every Tile creation input before allocating owned values."""
     if (
         type(position) is not tuple
-        or len(position) != 2
+        or len(position) != 3
         or any(type(coordinate) is not int for coordinate in position)
     ):
-        raise TypeError("tile position must be a pair of exact integers")
+        raise TypeError("tile position must be three exact integers")
     if type(blocks_optics) is not bool:
         raise TypeError("blocks_optics must be an exact boolean")
     if type(blocks_propagation) is not bool:
@@ -629,7 +628,7 @@ def validate_tile_creation_inputs(
     if type(default_light) is not LightLevel:
         raise TypeError("default_light must be a LightLevel")
     validate_elevation_surface_tuple(
-        height,
+        position[2],
         elevation_surface_kind,
         slope_axis,
     )

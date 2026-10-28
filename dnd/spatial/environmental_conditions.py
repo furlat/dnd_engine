@@ -1,5 +1,7 @@
 """Authored environmental conditions with independent world ownership."""
 
+from dnd.types.position import WorldPosition, PlanarPosition
+
 from typing import ClassVar, NotRequired, Optional, Set, Tuple, TypedDict
 from uuid import UUID, uuid4
 
@@ -975,8 +977,8 @@ class EnvironmentalReplacementFields(TypedDict):
 
     source_entity_uuid: UUID
     faction: str | None
-    position: tuple[int, int]
-    affected_positions: set[tuple[int, int]]
+    position: WorldPosition
+    affected_positions: set[WorldPosition]
     deposit_source: MaterialDepositSource | None
     affected_occupancy_layers: NotRequired[frozenset[OccupancyLayer]]
     duration: NotRequired[Duration]
@@ -986,7 +988,7 @@ def build_environmental_replacement(
     recipe: ContentRecipe,
     replaced: SpatialCondition,
     event: SpatialEffectInteractionEvent,
-    positions: Set[Tuple[int, int]],
+    positions: Set[WorldPosition],
 ) -> SpatialCondition:
     """Construct the exact authored material selected by one transition."""
     condition_type: type[SpatialCondition]
@@ -1083,7 +1085,7 @@ class SpikeTrap(SpatialCondition):
         return state + (" Entry: " + "; ".join(effects) + "." if effects else "")
 
     def get_spatial_observation(
-        self, positions: Set[Tuple[int, int]], *, observer_uuid: UUID,
+        self, positions: Set[WorldPosition], *, observer_uuid: UUID,
     ) -> Optional[PerceivedSpatialEffect]:
         """Provide only the requested perceivable cells, with native state text."""
         observer = Entity.get(observer_uuid)
@@ -1227,7 +1229,7 @@ class SpikeTrap(SpatialCondition):
 
     def extend_footprint(
         self,
-        positions: Set[Tuple[int, int]],
+        positions: Set[WorldPosition],
         *,
         parent_event: Event,
     ) -> bool:
@@ -1239,7 +1241,7 @@ class SpikeTrap(SpatialCondition):
 
 
 def materialize_spike_trap_condition(
-    positions: Set[Tuple[int, int]],
+    positions: Set[WorldPosition],
     *,
     condition_uuid: Optional[UUID] = None,
     stealth_dc: Optional[int] = None,
@@ -1290,7 +1292,7 @@ def materialize_spike_trap_condition(
 
 def extend_spike_trap_condition(
     condition: SpikeTrap,
-    positions: Set[Tuple[int, int]],
+    positions: Set[WorldPosition],
     *,
     parent_event: Event,
 ) -> bool:
@@ -1438,7 +1440,7 @@ def install_authored_area_condition(condition: SpatialCondition, *, parent_event
         cause.phase_to(EventPhase.COMPLETION)
 
 
-def materialize_electric_floor(positions: Set[Tuple[int, int]], *,
+def materialize_electric_floor(positions: Set[WorldPosition], *,
                                parent_event: Optional[Event] = None) -> ElectricFloor:
     """The charged plates of an authored floor; safe cells such as carpet are simply left out."""
     identity = uuid4()
@@ -1448,7 +1450,7 @@ def materialize_electric_floor(positions: Set[Tuple[int, int]], *,
     return floor
 
 
-def materialize_gray_mold(positions: Set[Tuple[int, int]], *, parent_event: Optional[Event] = None) -> GrayMold:
+def materialize_gray_mold(positions: Set[WorldPosition], *, parent_event: Optional[Event] = None) -> GrayMold:
     """One authored moldy floor."""
     identity = uuid4()
     mold = GrayMold(uuid=identity, source_entity_uuid=identity, position=min(positions),

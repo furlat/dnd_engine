@@ -4,6 +4,8 @@ from dataclasses import dataclass
 from enum import StrEnum
 from uuid import UUID
 
+from dnd.types.position import WorldPosition
+
 
 class PhysicalAccess(StrEnum):
     HAND = "hand"
@@ -46,5 +48,5 @@ class ObjectContact:
     range_feet: int
     access: PhysicalAccess
     subjective: bool
-    origin: tuple[int, int]
-    position: tuple[int, int] | None
+    origin: WorldPosition
+    position: WorldPosition | None

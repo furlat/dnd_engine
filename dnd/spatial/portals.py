@@ -18,6 +18,7 @@ from typing import ClassVar
 from dnd.core.gridmap import CrossingChannel, get_map
 from dnd.entity import Entity
 from dnd.spatial.area_conditions import SpatialCondition
+from dnd.types.position import WorldPosition
 from dnd.types.event_facts import GroupEntryKind
 from dnd.types.senses import PerceivedSpatialEffect
 from dnd.types.spatial_effects import (
@@ -51,7 +52,7 @@ class Portal(SpatialCondition):
 
     name: str = "Portal"
     description: str = "A magical passage to another location."
-    exit_position: tuple[int, int]
+    exit_position: WorldPosition
     trap_state: TrapState = TrapState.ACTIVATED
     content_ref: ContentRef = PORTAL_CONTENT_REF
     layer: SpatialEffectLayer = SpatialEffectLayer.FIELD
@@ -61,6 +62,11 @@ class Portal(SpatialCondition):
     duration: Duration = Field(default_factory=lambda: Duration(
         duration=None, duration_type=DurationType.PERMANENT))
     hazard_filter: HazardFilter = HazardFilter.ALL
+
+    def rekey_support_position(self, previous: WorldPosition, current: WorldPosition) -> None:
+        super().rekey_support_position(previous, current)
+        if self.exit_position == previous:
+            self.exit_position = current
 
     @model_validator(mode="after")
     def validate_exit(self) -> "Portal":
@@ -175,7 +181,7 @@ class Portal(SpatialCondition):
         return modifiers, handlers, children, spatial_handlers, effect
 
 
-def materialize_portal(positions: set[tuple[int, int]], exit_position: tuple[int, int], *,
+def materialize_portal(positions: set[tuple[int, int]], exit_position: WorldPosition, *,
                        trap_state: TrapState = TrapState.ACTIVATED,
                        content_ref: ContentRef = PORTAL_CONTENT_REF,
                        stealth_dc: int | None = None, parent_event: Event | None = None) -> Portal:

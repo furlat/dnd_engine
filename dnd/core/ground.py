@@ -1,10 +1,12 @@
 """Small ground-material queries using the map's existing physical boundaries."""
 
+from dnd.types.position import WorldPosition
+
 from dnd.core.base_block import BaseBlock
 from dnd.core.gridmap import GridMap, get_map
 
 
-def _open_ground(grid: GridMap, position: tuple[int, int]) -> bool:
+def _open_ground(grid: GridMap, position: WorldPosition) -> bool:
     if not grid.is_walkable(*position) or grid.is_blocking_propagation(*position):
         return False
     return not any(
@@ -14,15 +16,15 @@ def _open_ground(grid: GridMap, position: tuple[int, int]) -> bool:
     )
 
 
-def ground_neighbors(position: tuple[int, int]) -> set[tuple[int, int]]:
+def ground_neighbors(position: WorldPosition) -> set[WorldPosition]:
     """Adjacent connected floor, ignoring creatures but retaining solid scenery."""
     grid = get_map()
     origin = grid.get_tile(*position)
     if origin is None or not _open_ground(grid, position):
         return set()
-    result: set[tuple[int, int]] = set()
+    result: set[WorldPosition] = set()
     for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-        neighbor = (position[0] + dx, position[1] + dy)
+        neighbor = (position[0] + dx, position[1] + dy, position[2])
         tile = grid.get_tile(*neighbor)
         if tile is None or tile.height != origin.height or not _open_ground(grid, neighbor):
             continue
@@ -31,7 +33,7 @@ def ground_neighbors(position: tuple[int, int]) -> set[tuple[int, int]]:
     return result
 
 
-def ground_footprint(origin: tuple[int, int], radius_cells: int) -> set[tuple[int, int]]:
+def ground_footprint(origin: WorldPosition, radius_cells: int) -> set[WorldPosition]:
     """Resolve connected floor within the authored neighboring-cell extent."""
     if radius_cells < 0:
         raise ValueError("Ground footprint radius cannot be negative")

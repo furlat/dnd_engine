@@ -15,7 +15,7 @@ from uuid import UUID
 from dnd.core.action_types import RestrictedActionGrant
 from dnd.core.creature_types import CreatureType
 
-Position = Tuple[int, int]
+from dnd.types.position import WorldPosition as Position
 
 
 class Relationship(StrEnum):

@@ -18,7 +18,8 @@ Every order comes from the wire or from sorted keys, never from set iteration, s
 from dataclasses import replace
 from uuid import UUID
 
-from dnd.core.cells import mask_positions, values_items
+from dnd.player.cell_planes import entered_positions, unchanged_positions, world_light_items
+from dnd.types.position import WorldPosition
 from dnd.player.facts import (ContainedItem, FloorItem, ObjectRow, PlayerObject, PlayerState, StaticStore,
     WorldUpdate)
 from dnd.player.world_columns import join_floor_item, unpack_object_rows, unpack_placement, unpack_tile_columns
@@ -56,10 +57,10 @@ def fold_static_rows(static: StaticStore, update: WorldUpdate) -> None:
             raise ValueError("A boundary structure's content id names another value")
 
 
-def _reset_entered(memory: PlayerState, update: WorldUpdate, entered: frozenset[tuple[int, int]]) -> None:
+def _reset_entered(memory: PlayerState, update: WorldUpdate, entered: frozenset[WorldPosition]) -> None:
     """Drop what the client holds on the entered cells, but the unchanged tiles and objects; the other tiles are
     the update's columns."""
-    unchanged_tiles = frozenset(mask_positions(update.tiles_unchanged))
+    unchanged_tiles = frozenset(unchanged_positions(update.cell_planes))
     if not unchanged_tiles <= entered or not unchanged_tiles <= memory.tiles.keys():
         raise ValueError("An unchanged tile is an entered cell the client holds")
     unchanged = frozenset(update.objects_unchanged)
@@ -67,11 +68,12 @@ def _reset_entered(memory: PlayerState, update: WorldUpdate, entered: frozenset[
         raise ValueError("An unchanged object is one the client holds")
     for position in entered - unchanged_tiles:
         memory.tiles.pop(position, None)
-    if update.tile_columns is not None:
-        tiles = unpack_tile_columns(update.tile_columns, memory.static.tiles, memory.static.tile_looks)
-        if not tiles.keys() <= entered - unchanged_tiles:
-            raise ValueError("Tile columns describe entered cells only, none of them unchanged")
-        memory.tiles.update(tiles)
+    for plane in update.cell_planes:
+        if plane.tile_columns is not None:
+            tiles = unpack_tile_columns(plane.z, plane.tile_columns, memory.static.tiles, memory.static.tile_looks)
+            if not tiles.keys() <= entered - unchanged_tiles:
+                raise ValueError("Tile columns describe entered cells only, none of them unchanged")
+            memory.tiles.update(tiles)
     resent = set(update.objects.item_uuids) if update.objects is not None else set()
     for identity, held in tuple(memory.objects.items()):
         if identity not in resent and identity not in unchanged and placement_support_cells(held.placement) & entered:
@@ -180,7 +182,7 @@ def _tiles(memory: PlayerState, update: WorldUpdate) -> None:
     """The keyed tile rows: scalars, objective light, the tile's own conditions, its residues."""
     tiles = memory.tiles
 
-    def held(position: tuple[int, int]) -> WorldTileState:
+    def held(position: WorldPosition) -> WorldTileState:
         tile = tiles.get(position)
         if tile is None:
             raise ValueError("Tile field update requires an already known tile")
@@ -188,13 +190,13 @@ def _tiles(memory: PlayerState, update: WorldUpdate) -> None:
 
     for row in update.tile_changes:
         tiles[row.position] = held(row.position).model_copy(update=dict(row.changes))
-    for position, level in values_items(update.resolved_light):
+    for position, level in world_light_items(update.cell_planes):
         tiles[position] = held(position).model_copy(update={"resolved_light": LightLevel(level)})
     # The touched tiles' own condition names and residues, rebuilt once each below.
-    parts: dict[tuple[int, int], tuple[str, ...]] = {}
-    materials: dict[tuple[int, int], dict[str, TileResidueState]] = {}
+    parts: dict[WorldPosition, tuple[str, ...]] = {}
+    materials: dict[WorldPosition, dict[str, TileResidueState]] = {}
 
-    def residues(position: tuple[int, int]) -> dict[str, TileResidueState]:
+    def residues(position: WorldPosition) -> dict[str, TileResidueState]:
         if position not in materials:
             tile = held(position)
             parts.setdefault(position, tile_own_condition_names(tile))
@@ -248,7 +250,7 @@ def fold_world_update(memory: PlayerState, update: WorldUpdate) -> None:
     for identity in update.connectors_removed:
         if memory.connectors.pop(identity, None) is None:
             raise ValueError("A connector removal names a connector the client holds")
-    entered = frozenset(mask_positions(update.entered))
+    entered = frozenset(entered_positions(update.cell_planes))
     if entered:
         _reset_entered(memory, update, entered)
     observers = len(memory.viewing_audience.observers)

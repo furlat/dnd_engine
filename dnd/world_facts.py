@@ -12,7 +12,8 @@ from dnd.core.events import (
 )
 from dnd.types.event_facts import AppliedWorldFact, KeyedTileChange, KeyedTileFields, project_world_connector
 from dnd.core.item_types import ContainerState, ItemLocation, ItemPresentationState
-from dnd.types.world import CardinalDirection, LightLevel
+from dnd.types.world import CardinalDirection, LightLevel, cell_key, key_cell
+from dnd.types.position import WorldPosition
 from dnd.types.actor_facts import ConditionFact
 from dnd.types.world_placement import CARDINAL_DELTAS, WorldPlacementKind, placement_support_cells
 
@@ -21,23 +22,23 @@ from dnd.types.world_placement import CARDINAL_DELTAS, WorldPlacementKind, place
 class WorldFacts:
     """Current cold world values; boundary membership indexes those same objects."""
 
-    tiles: dict[tuple[int, int], WorldTileState] = field(default_factory=dict)
+    tiles: dict[WorldPosition, WorldTileState] = field(default_factory=dict)
     objects: dict[UUID, WorldObjectState] = field(default_factory=dict)
     containers: dict[UUID, ContainerState] = field(default_factory=dict)
     containers_by_owner: dict[UUID, set[UUID]] = field(default_factory=dict)
     connectors: dict[UUID, WorldConnectorState] = field(default_factory=dict)
-    boundaries: dict[tuple[tuple[int, int], CardinalDirection], set[UUID]] = field(default_factory=dict)
+    boundaries: dict[tuple[WorldPosition, CardinalDirection], set[UUID]] = field(default_factory=dict)
     # Query membership includes the opposite incident support of each boundary.
-    objects_by_position: dict[tuple[int, int], set[UUID]] = field(default_factory=dict)
+    objects_by_position: dict[WorldPosition, set[UUID]] = field(default_factory=dict)
     containers_by_item: dict[UUID, set[UUID]] = field(default_factory=dict)
     remnants_by_item: dict[UUID, set[UUID]] = field(default_factory=dict)
     constructions_by_provider: dict[UUID, set[UUID]] = field(default_factory=dict)
-    constructions_by_position: dict[tuple[int, int], set[UUID]] = field(default_factory=dict)
+    constructions_by_position: dict[WorldPosition, set[UUID]] = field(default_factory=dict)
     # The camouflaged object each camouflage condition hides, by the condition a notice names.
     camouflaged_by_holder: dict[UUID, set[UUID]] = field(default_factory=dict)
 
 
-def world_objects_at(world: WorldFacts, positions: set[tuple[int, int]]) -> set[UUID]:
+def world_objects_at(world: WorldFacts, positions: set[WorldPosition]) -> set[UUID]:
     """Objects on touched supports, including either incident side of a boundary."""
     identities: set[UUID] = set()
     for position in positions & world.objects_by_position.keys():
@@ -76,11 +77,11 @@ class _Written:
     """One fold's writes as it makes them: the parts of its `AppliedWorldFact` a case fills."""
 
     tiles: list[KeyedTileChange] = field(default_factory=list)
-    tile_fields: list[tuple[tuple[int, int], frozenset[str]]] = field(default_factory=list)
-    new_residues: set[tuple[tuple[int, int], str]] = field(default_factory=set)
-    light: set[tuple[int, int]] = field(default_factory=set)
-    tile_conditions: set[tuple[int, int]] = field(default_factory=set)
-    replaced: set[tuple[int, int]] = field(default_factory=set)
+    tile_fields: list[tuple[WorldPosition, frozenset[str]]] = field(default_factory=list)
+    new_residues: set[tuple[WorldPosition, str]] = field(default_factory=set)
+    light: set[WorldPosition] = field(default_factory=set)
+    tile_conditions: set[WorldPosition] = field(default_factory=set)
+    replaced: set[WorldPosition] = field(default_factory=set)
     objects: set[UUID] = field(default_factory=set)
     moved: set[UUID] = field(default_factory=set)
     contents: dict[UUID, tuple[list[UUID], list[UUID]]] = field(default_factory=dict)
@@ -183,9 +184,9 @@ def _remove_contained_item(world: WorldFacts, identity: UUID, written: _Written)
 
 def world_event_positions(
     world: WorldFacts, event: Event, condition: ConditionFact | None = None,
-) -> set[tuple[int, int]]:
+) -> set[WorldPosition]:
     """Return changed cells and incident sides before applying a recorded fact."""
-    positions: set[tuple[int, int]] = set()
+    positions: set[WorldPosition] = set()
     identity: UUID | None = None
     if condition is not None and condition.resulting_tile is not None:
         positions.add(condition.resulting_tile.position)
@@ -213,7 +214,7 @@ def world_event_positions(
         case ItemResourceChangeEvent():
             identity = event.item_uuid
         case TileElevationChangeEvent():
-            positions.add(event.position)
+            positions.update(event.get_affected_positions())
         case SpatialEffectChangeEvent():
             positions.update(event.get_affected_positions())
         case SpatialChangeEvent():
@@ -227,8 +228,7 @@ def world_event_positions(
                 if placement is not None:
                     positions.update(placement.positions)
             for key in event.light_level_map or {}:
-                x, y = key.split(",", maxsplit=1)
-                positions.add((int(x), int(y)))
+                positions.add(key_cell(key))
         case ConditionApplicationEvent() | ConditionRemovalEvent():
             if event.resulting_tile is not None:
                 positions.add(event.resulting_tile.position)
@@ -241,7 +241,7 @@ def world_event_positions(
             if (container_object := world.objects.get(owner)) is not None:
                 positions.update(container_object.placement.positions)
     return positions | {
-        (x + dx, y + dy) for x, y in positions for dx, dy in CARDINAL_DELTAS.values()
+        (x + dx, y + dy, z) for x, y, z in positions for dx, dy in CARDINAL_DELTAS.values()
     }
 
 
@@ -402,8 +402,12 @@ def apply_world_fact(
                 return None
             fields = KeyedTileFields(elevation_steps=event.new_height_steps, surface_kind=event.new_surface_kind,
                 slope_axis=event.new_slope_axis)
-            world.tiles[event.position] = previous.model_copy(update=dict(fields))
-            written.tile_fields.append((event.position, frozenset(fields)))
+            destination = (event.position[0], event.position[1], event.new_height_steps)
+            if destination != event.position:
+                del world.tiles[event.position]
+                written.replaced.update((event.position, destination))
+            world.tiles[destination] = event.tile_state or previous.model_copy(update={**fields, "position": destination})
+            written.tile_fields.append((destination, frozenset(fields)))
         case SpatialChangeEvent():
             for row in event.container_states:
                 _put_container(world, row, written)
@@ -454,10 +458,9 @@ def apply_world_fact(
             elif event.change_type is SpatialChangeType.LIGHT_CHANGED:
                 levels = dict(event.light_level_map or {})
                 if event.new_light_level is not None:
-                    levels[f"{event.position[0]},{event.position[1]}"] = event.new_light_level
+                    levels[cell_key(event.position)] = event.new_light_level
                 for key, level in levels.items():
-                    x, y = key.split(",", maxsplit=1)
-                    position = (int(x), int(y))
+                    position = key_cell(key)
                     if (previous := world.tiles.get(position)) is not None:
                         resolved = LightLevel(level)
                         if previous.resolved_light is not resolved:

@@ -5,6 +5,8 @@ module imports only passive identity values so actions, items, servers, and
 replay tooling can depend on it without reversing ownership.
 """
 
+from dnd.types.position import WorldPosition, PlanarPosition
+
 from dataclasses import dataclass
 from enum import Enum
 from typing import Annotated, Literal, TypeAlias, Union
@@ -187,7 +189,7 @@ class ActionSelection:
     source_item_uuid: UUID | None = None
     facets: tuple[ActionVariantFacet, ...] = ()
     target_uuids: tuple[UUID, ...] = ()
-    positions: tuple[tuple[int, int], ...] = ()
+    positions: tuple[WorldPosition, ...] = ()
     controller_uuid: UUID | None = None
     prefer_safe: bool = True
 

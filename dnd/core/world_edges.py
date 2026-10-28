@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from enum import Enum
 from uuid import UUID
 
+from dnd.types.position import WorldPosition, PlanarPosition
 from dnd.types.world import CardinalDirection, MovementMode, WorldEdgeChannel
 from dnd.types.physical_access import ContactPassage
 
@@ -24,13 +25,13 @@ class SlopeAxis(str, Enum):
     EAST_WEST = "east_west"
 
 
-def _exact_position(position: tuple[int, int]) -> tuple[int, int]:
+def _exact_position(position: WorldPosition) -> WorldPosition:
     if (
         type(position) is not tuple
-        or len(position) != 2
+        or len(position) != 3
         or any(type(value) is not int for value in position)
     ):
-        raise TypeError("edge endpoints must be exact two-integer tuples")
+        raise TypeError("edge endpoints must be exact three-integer tuples")
     return position
 
 
@@ -38,8 +39,8 @@ def _exact_position(position: tuple[int, int]) -> tuple[int, int]:
 class AdjacentEdgeKey:
     """Encounter-local identity of one cardinal boundary."""
 
-    first: tuple[int, int]
-    second: tuple[int, int]
+    first: WorldPosition
+    second: WorldPosition
 
     def __post_init__(self) -> None:
         first = _exact_position(self.first)
@@ -54,8 +55,8 @@ class AdjacentEdgeKey:
     @classmethod
     def between(
         cls,
-        first: tuple[int, int],
-        second: tuple[int, int],
+        first: WorldPosition,
+        second: WorldPosition,
     ) -> "AdjacentEdgeKey":
         """Build canonical identity for one exact cardinal boundary."""
         exact_first = _exact_position(first)
@@ -103,8 +104,8 @@ class WorldEdgeView:
     """Immutable ordered objective facts for one directed edge query."""
 
     key: AdjacentEdgeKey
-    source_position: tuple[int, int]
-    destination_position: tuple[int, int]
+    source_position: WorldPosition
+    destination_position: WorldPosition
     source_tile_uuid: UUID
     destination_tile_uuid: UUID
     source_height_steps: int
@@ -121,8 +122,8 @@ class WorldEdgeView:
 
 
 def transition_axis(
-    first: tuple[int, int],
-    second: tuple[int, int],
+    first: WorldPosition,
+    second: WorldPosition,
 ) -> SlopeAxis:
     """Return the cardinal axis of one adjacent edge."""
     key = AdjacentEdgeKey.between(first, second)
@@ -159,20 +160,23 @@ ElevationSurfaceFacts = tuple[
 
 
 def contradictory_progressive_elevation_edge(
-    cells: Mapping[tuple[int, int], ElevationSurfaceFacts],
+    cells: Mapping[WorldPosition, ElevationSurfaceFacts],
     *,
     implicit_surface: ElevationSurfaceFacts | None = None,
-    bounds: tuple[int, int] | None = None,
-) -> tuple[tuple[int, int], tuple[int, int]] | None:
+    bounds: PlanarPosition | None = None,
+) -> tuple[WorldPosition, WorldPosition] | None:
     """Return the first contradictory authored progressive edge, if any."""
+    columns: dict[PlanarPosition, list[WorldPosition]] = {}
+    for cell in cells:
+        columns.setdefault(cell[:2], []).append(cell)
     visited: set[AdjacentEdgeKey] = set()
     for position, first in cells.items():
-        for neighbor_position in (
-            (position[0] - 1, position[1]),
-            (position[0] + 1, position[1]),
-            (position[0], position[1] - 1),
-            (position[0], position[1] + 1),
-        ):
+        neighbors = []
+        for xy in ((position[0] - 1, position[1]), (position[0] + 1, position[1]),
+                   (position[0], position[1] - 1), (position[0], position[1] + 1)):
+            neighbors.extend(columns.get(xy, ()) or (
+                [(xy[0], xy[1], implicit_surface[0])] if implicit_surface is not None else []))
+        for neighbor_position in neighbors:
             if bounds is not None and not (
                 0 <= neighbor_position[0] < bounds[0]
                 and 0 <= neighbor_position[1] < bounds[1]

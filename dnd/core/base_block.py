@@ -1,4 +1,6 @@
 from dnd.core.events import ConditionMembershipCommittedEvent
+from dnd.types.position import WorldPosition
+
 from dnd.core.action_types import ActionEconomyCostType, RestrictedActionGrant
 from typing import AbstractSet, Dict, Hashable, Optional, Any, List, Self, Set, ClassVar, Callable, Tuple
 from uuid import UUID, uuid4
@@ -185,8 +187,8 @@ class BaseBlock(BaseModel):
         description="Dictionary of all BaseBlock instances that are attributes of this class."
     )
 
-    position: Tuple[int, int] = Field(
-        default_factory=lambda: (0, 0),
+    position: WorldPosition = Field(
+        default_factory=lambda: (0, 0, 0),
         description="Grid position used by spatial blocks and propagated to child blocks."
     )
     faction: Optional[str] = Field(default=None, description="Faction for ally/enemy detection. None = no faction.")
@@ -861,7 +863,7 @@ class BaseBlock(BaseModel):
         """Synchronize floor-aware provider data before spatial completion."""
         pass
 
-    def on_grid_object_removed(self, position: Tuple[int, int], clear_location: bool = True, parent_event: Optional[Event] = None) -> None:
+    def on_grid_object_removed(self, position: WorldPosition, clear_location: bool = True, parent_event: Optional[Event] = None) -> None:
         """React after this block is removed from GridMap object indexes.
 
         Args:
@@ -879,7 +881,7 @@ class BaseBlock(BaseModel):
         for condition in tuple(self.active_conditions.values()):
             condition.on_owner_placement_committed(event)
 
-    def get_position(self) -> Tuple[int, int]:
+    def get_position(self) -> WorldPosition:
         """Return this block's current objective position value."""
         return self.position
 
@@ -1474,7 +1476,7 @@ class BaseBlock(BaseModel):
         return result
 
     @classmethod
-    def prepared_return_reservations(cls) -> frozenset[tuple[int, int]]:
+    def prepared_return_reservations(cls) -> frozenset[WorldPosition]:
         """Destinations already admitted in the current condition-removal graph."""
         accepted = cls._accepted_condition_removals.get()
         return frozenset(position for _, condition, _, _ in (accepted or {}).values()
@@ -1485,7 +1487,7 @@ class BaseBlock(BaseModel):
         cls, prepared: list[tuple["BaseBlock | None", BaseCondition, Event, bool]],
     ) -> bool:
         """Reject conflicting native return destinations before any owner changes."""
-        occupied: set[tuple[int, int]] = set()
+        occupied: set[WorldPosition] = set()
         for _, condition, _, _ in prepared:
             if not condition.applied:
                 continue

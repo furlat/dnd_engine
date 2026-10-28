@@ -1,5 +1,7 @@
 """Shared passive event vocabulary and world after-values."""
 
+from dnd.types.position import WorldPosition
+
 from dataclasses import dataclass
 from enum import Enum
 from typing import Annotated, Tuple, Optional, TypedDict
@@ -211,7 +213,7 @@ class WorldTileState(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     tile_uuid: UUID
-    position: Tuple[int, int]
+    position: WorldPosition
     surface: TileSurface
     name: str
     blocks_optics: bool
@@ -293,7 +295,7 @@ class KeyedTileChange(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    position: Tuple[int, int]
+    position: WorldPosition
     fields: KeyedTileFields = Field(default_factory=lambda: KeyedTileFields())
     residues: Tuple[KeyedResidueChange, ...] = ()
 
@@ -308,7 +310,7 @@ class WorldConnectorState(BaseModel):
     authored_id: str
     kind: TraversalConnectorKind
     presentation_key: str
-    endpoints: Tuple[Tuple[int, int], Tuple[int, int]]
+    endpoints: Tuple[WorldPosition, WorldPosition]
     support_tile_uuids: Tuple[UUID, UUID]
     endpoint_elevations_feet: Tuple[int, int]
     movement_cost_feet: StrictInt = Field(ge=0)
@@ -358,18 +360,18 @@ class AppliedWorldFact:
     """
 
     tiles: Tuple[KeyedTileChange, ...] = ()
-    tile_fields: Tuple[Tuple[Tuple[int, int], frozenset[str]], ...] = ()
-    new_residues: frozenset[Tuple[Tuple[int, int], str]] = frozenset()
-    light: frozenset[Tuple[int, int]] = frozenset()
-    tile_conditions: frozenset[Tuple[int, int]] = frozenset()
-    replaced: frozenset[Tuple[int, int]] = frozenset()
+    tile_fields: Tuple[Tuple[WorldPosition, frozenset[str]], ...] = ()
+    new_residues: frozenset[Tuple[WorldPosition, str]] = frozenset()
+    light: frozenset[WorldPosition] = frozenset()
+    tile_conditions: frozenset[WorldPosition] = frozenset()
+    replaced: frozenset[WorldPosition] = frozenset()
     objects: frozenset[UUID] = frozenset()
     moved: frozenset[UUID] = frozenset()
     contents: Tuple[Tuple[UUID, Tuple[UUID, ...], Tuple[UUID, ...]], ...] = ()
     connectors: Tuple[Tuple[UUID, Optional[WorldConnectorState]], ...] = ()
 
 
-def written_cells(applied: AppliedWorldFact) -> frozenset[Tuple[int, int]]:
+def written_cells(applied: AppliedWorldFact) -> frozenset[WorldPosition]:
     """Every cell whose tile the fact wrote, in any of its fields (a new residue's cell is one of `tiles`')."""
     return frozenset((*applied.replaced, *applied.light, *applied.tile_conditions,
                       *(change.position for change in applied.tiles), *(position for position, _ in applied.tile_fields)))

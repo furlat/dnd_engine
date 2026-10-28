@@ -7,12 +7,15 @@ The two agreement checks are correctness cases outside the 31 timing cases.
 
 import argparse
 import ast
+from collections import Counter, deque
 import json
 import os
 from pathlib import Path
 from statistics import median
 import subprocess
+import struct
 import sys
+import zlib
 
 
 def cases(root):
@@ -30,11 +33,14 @@ def summarize(report):
         operations = row['data'].get('operations', [])
         case = row['lane'].split('/')[0]
         kinds = tuple(op['kind'] for op in operations if 'total_ms' in op)
-        signature = tuple((op['kind'], op.get('semantic_signature'))
+        signature = tuple((op['kind'], {key: op[key] for key in (
+            'semantic_signature', 'event_versions', 'completed_facts', 'outcome',
+            'deaths', 'damaged', 'arrived', 'departed', 'actor', 'turn_already_started',
+            'logged_workload') if key in op})
             for op in operations if 'total_ms' in op)
         if row['data']['status'] != 'passed':
             continue
-        if case not in ('long_game', 'ai_decision'):
+        if case != 'long_game':
             expected = signatures.setdefault(row['lane'], signature)
             if signature != expected:
                 mismatch = {'tree': row['tree'], 'sample': row['sample'],
@@ -90,6 +96,35 @@ def summarize(report):
         and all(row['status'] == 'passed' for row in comparisons.values()))
 
 
+def add_ai_workload(data, path):
+    """Compare actual AI targets/reactions after the measured process has exited."""
+    batches = deque(maxlen=len(data['operations']))
+    ended = False
+    with path.open('rb') as source:
+        if source.read(8) != b'DNDGAME\x01':
+            raise ValueError('Unsupported timing evidence log')
+        while prefix := source.read(4):
+            length, = struct.unpack('!I', prefix)
+            record = json.loads(zlib.decompress(source.read(length)))
+            if record['kind'] == 'batch':
+                batches.append(record)
+            elif record['kind'] == 'gap':
+                raise ValueError('Incomplete timing evidence log')
+            elif record['kind'] == 'end':
+                ended = record['complete']
+    if not ended or len(batches) != len(data['operations']):
+        raise ValueError('AI timing evidence is incomplete')
+    for operation, batch in zip(data['operations'], batches):
+        boundary = batch['boundary']
+        if boundary['end_cursor'] - boundary['start_cursor'] != operation['event_versions']:
+            raise ValueError('AI timing evidence does not match the measured operation')
+        completed = Counter(version['event']['event_type'] for version in batch['versions']
+            if version['event']['phase'] == 'completion' and not version['event'].get('canceled'))
+        operation['logged_workload'] = {'completed_facts': dict(completed), 'actions': [
+            {key: entry.get(key) for key in ('entry_type', 'source_name', 'target_name', 'success')}
+            for _, entry in boundary['objective_logs']]}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, required=True)
@@ -100,13 +135,15 @@ def main():
     parser.add_argument('--seats', nargs='+', default=['faction', 'character'])
     parser.add_argument('--ai-side', nargs='+', default=['off', 'on'])
     parser.add_argument('--turns', type=int, default=50)
+    parser.add_argument('--identity-seed', type=int,
+        help='optional identical UUID stream in both trees, fixing AI target tie-break order')
     args = parser.parse_args()
     root = args.source.resolve() if args.source else Path(__file__).resolve().parents[2]
     roots = {'new': root}
     if args.base:
         roots = {'base': args.base.resolve(), **roots}
     args.output.mkdir(parents=True, exist_ok=False)
-    report = {'roots': {label: str(path) for label, path in roots.items()},
+    report = {'roots': {label: str(path) for label, path in roots.items()}, 'identity_seed': args.identity_seed,
               'samples': [], 'not_applicable': [], 'failures': [], 'summary': {}}
     for case in args.case or cases(root):
         for seats in args.seats:
@@ -121,6 +158,14 @@ def main():
                         command = [sys.executable, '-m', 'devtools.performance.gallery_crowd',
                             '--case', case, '--seats', seats, '--ai-side', ai, '--mode', 'ordinary',
                             '--turns', str(args.turns), '--name', stem]
+                        if args.identity_seed is not None:
+                            # Install before engine imports, with a dedicated stream that
+                            # cannot consume gameplay dice. This adds no transcript hook.
+                            bootstrap = ('import random, runpy, uuid; '
+                                f'generator = random.Random({args.identity_seed}); '
+                                'uuid.uuid4 = lambda: uuid.UUID(int=generator.getrandbits(128), version=4); '
+                                'runpy.run_module("devtools.performance.gallery_crowd", run_name="__main__")')
+                            command = [sys.executable, '-c', bootstrap, *command[3:]]
                         env = dict(os.environ, PYTHONPATH=str(source), PYTHONHASHSEED='0',
                             DND_GAME_LOG_DIRECTORY=str(args.output.resolve() / 'logs' / stem))
                         provenance = source / '.source-revision'
@@ -130,6 +175,11 @@ def main():
                         (args.output / f'{stem}.log').write_text(result.stdout + result.stderr)
                         raw = source / '.runtime/single-pass/gallery_crowd' / f'{stem}.json'
                         data = json.loads(raw.read_text()) if raw.exists() else {'status': 'missing_report'}
+                        if case == 'ai_decision' and data['status'] == 'passed':
+                            log_files = list(Path(env['DND_GAME_LOG_DIRECTORY']).glob('*/objective.dndlog'))
+                            if len(log_files) != 1:
+                                raise ValueError('AI timing requires one complete objective game log')
+                            add_ai_workload(data, log_files[0])
                         row = {'lane': lane, 'tree': label, 'sample': sample, 'command': command,
                                'load': os.getloadavg(), 'returncode': result.returncode, 'data': data}
                         report['samples'].append(row)
