@@ -2,14 +2,14 @@
 
 Date: 28 October 2026. Branch: `feature/xyz3d`.
 
-Status: implementation plan, grounded in production source at `20631b0472`
-and playground/evidence checkpoint `8ad31b86e3`. **The production migration has
-not started.** The rules below incorporate the human's decisions of 28 October
+Status: implementation authorized on 28 October; M0/M1 in progress from clean
+checkpoint `690559b93a`. Production baseline remains `20631b0472`, with
+playground/evidence checkpoint `8ad31b86e3`. The rules below incorporate the human's decisions of 28 October
 from the [review handoff](../XYZ_PLAN_REVIEW_HANDOFF_2026-10-28.md).
 The later [lean addendum and climbing decision](../XYZ_PLAN_LEAN_ADDENDUM_2026-10-28.md)
 also apply: general climbing is out of scope for now. No gameplay rule remains
-open in this plan. This document does not qualify
-the playground as a production replacement or authorize implementation now.
+open in this plan. The later implementation authorization does not qualify the
+playground as a production replacement or waive the flat timing gates.
 
 The human requested this plan, then explicitly requested that **the exact
 facing-buildings playground become a playable game map**. That map is a required
@@ -1074,4 +1074,34 @@ are authorized as failure checklists only, never architecture. Complete native,
 SDK and client validation under these rules, retain bounded memory, pass early
 flat timing gates and report the predetermined AoE fallback honestly if used.
 A tuple alias, green sandbox image or generated types alone do not complete the
-migration. No implementation begins as part of this document revision.
+migration.
+
+### Implementation record — 28 October
+
+The human authorized proceeding through the complete migration, with minimal
+3D regressions and zero existing 2D benchmark regressions. M0/M1 are complete;
+M2 is next. Baseline is clean `690559b93a`, CPython 3.13 via the
+locked uv environment, source and measurements on the WSL Linux filesystem.
+The mandatory plan tracker and both required reviewers are active. No gameplay
+rule is reopened and no timing regression is waived.
+
+M0 evidence and reproduction commands are in the
+[baseline record](../research/xyz_evidence_2026-10-28/m0/README.md).
+All 54 fixed probes have identical answers at four/six feet; ten named cases
+pass with floor openings. The current profile audit confirms no one-step
+optical blocker. Native/sandbox/codec batch: 121 passes; after the sandbox
+default changed to six feet, its historical geometric diagnostics explicitly
+retain four feet and the 60-check sandbox/codec batch plus editor build pass.
+
+M1 adds plain world/planar aliases and a tagged planar-mask codec without
+changing live schema 24. The [wire contract](../XYZ_WIRE_CONTRACT_2026-10-28.md)
+specifies owner batches, row ordering, removals, light/audience examples,
+route identity and activation/archive handling. The final admission codec also
+rejects repeated/reversed/empty planes. Paired key measurements choose plain XYZ
+tuples: the actual fresh planar visibility/support-read operation is unchanged
+at about 0.168 ms; isolated dictionary and tuple memory costs are recorded.
+That prototype does not qualify M2 or waive its whole-game timing gate.
+Anti-OOP review's batch-canonicality correction is incorporated. Anti-slop
+review's baseline-only tolerance, character-seat/AI-off control and fixed-seed
+hidden-object repetitions are incorporated. Native production migration begins
+after this checkpoint.

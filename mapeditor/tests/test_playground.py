@@ -164,7 +164,7 @@ def test_static_preparation_reuses_geometry_but_edits_and_height_rebuild():
     opened = check(document, solver='floor_gaps')
     assert not opened['timing']['preparation_reused']
     assert [1, 0, 0] in opened['reached']
-    assert not check(document, solver='floor_gaps', eye_height=1.2)['timing']['preparation_reused']
+    assert not check(document, solver='floor_gaps', eye_height=.8)['timing']['preparation_reused']
 
 
 @pytest.mark.parametrize('count', [4, 5, 8, 9, 16, 17, 21, 22, 25])
@@ -190,27 +190,28 @@ def test_distant_tiles_do_not_change_a_bounded_flat_query():
 
 
 def test_height_limits_bound_both_near_drop_and_upper_floor_depth():
+    # Historical four-foot diagnostic geometry; production uses six-foot centres.
     cliff = scene([(0, 0, 2), (1, 0, 0), (2, 0, 0)], [boundary('cliff')])
-    centre = check(cliff, origin=(0, 0, 2), solver='height_limits')
+    centre = check(cliff, origin=(0, 0, 2), solver='height_limits', eye_height=.8)
     assert [1, 0, 0] not in centre['reached']
     assert [2, 0, 0] in centre['reached']
-    corners = check(cliff, origin=(0, 0, 2), solver='height_corners')
+    corners = check(cliff, origin=(0, 0, 2), solver='height_corners', eye_height=.8)
     assert [1, 0, 0] in corners['reached']
     assert [2, 0, 0] in corners['reached']
     deck = scene([(0, 0, 0)] + [(x, 0, 2) for x in range(4, 11)])
-    view = check(deck, solver='height_limits')
+    view = check(deck, solver='height_limits', eye_height=.8)
     assert [4, 0, 2] in view['reached'] and [5, 0, 2] in view['reached']
     assert all([x, 0, 2] not in view['reached'] for x in range(6, 11))
 
 
 def test_one_corner_must_clear_every_floor_not_a_different_corner_per_floor():
-    # Negative-X corners hit the first slab. Positive-X corners hit the second.
+    # At four feet, negative-X corners hit the first slab, positive-X the second.
     document = scene([(0, 0, 0), (4, 0, 4), (0, 0, 1), (2, 0, 2)])
-    assert [4, 0, 4] not in check(document, solver='height_corners')['reached']
+    assert [4, 0, 4] not in check(document, solver='height_corners', eye_height=.8)['reached']
     for removed in ((0, 0, 1), (2, 0, 2)):
         opened = scene([tuple(f[k] for k in ('x', 'y', 'z')) for f in document['floors']
                         if tuple(f[k] for k in ('x', 'y', 'z')) != removed])
-        assert [4, 0, 4] in check(opened, solver='height_corners')['reached']
+        assert [4, 0, 4] in check(opened, solver='height_corners', eye_height=.8)['reached']
 
 
 @pytest.mark.parametrize('solver', ['height_limits', 'height_corners'])

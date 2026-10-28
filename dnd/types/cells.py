@@ -10,7 +10,7 @@ table (a group's shared cells), also canonical. The array operations on them liv
 
 from typing import Annotated
 
-from pydantic import ConfigDict, Field
+from pydantic import AfterValidator, ConfigDict, Field, StrictInt
 from pydantic.dataclasses import dataclass
 
 # Bytes are base64url on the wire. A pydantic dataclass keeps that in every dump,
@@ -36,6 +36,26 @@ class CellValues:
 
     cells: CellMask
     values: bytes
+
+
+@dataclass(frozen=True, slots=True, config=PACKED)
+class PlaneMask:
+    """One support plane's cells; Z is in five-foot steps, payload stays XY."""
+
+    z: StrictInt
+    cells: CellMask
+
+
+def validate_planes(planes: tuple[PlaneMask, ...]) -> tuple[PlaneMask, ...]:
+    """Validate wire batch order once; planar kernels consume trusted values."""
+    if any(plane.cells.width == 0 or plane.cells.height == 0 for plane in planes):
+        raise ValueError("empty cell planes must be omitted")
+    if any(first.z >= second.z for first, second in zip(planes, planes[1:])):
+        raise ValueError("cell planes must have unique increasing Z values")
+    return planes
+
+
+PlaneMasks = Annotated[tuple[PlaneMask, ...], AfterValidator(validate_planes)]
 
 
 @dataclass(frozen=True, slots=True, config=PACKED)
@@ -94,5 +114,5 @@ CellValuesField = Annotated[CellValues, Field(exclude_if=no_values)]
 RowBitsField = Annotated[RowBits, Field(exclude_if=no_rows)]
 
 
-__all__ = ["CellMask", "CellValues", "RowBits", "EMPTY_CELLS", "EMPTY_VALUES", "NO_ROWS", "CellMaskField",
+__all__ = ["CellMask", "CellValues", "PlaneMask", "PlaneMasks", "RowBits", "EMPTY_CELLS", "EMPTY_VALUES", "NO_ROWS", "CellMaskField",
            "CellValuesField", "RowBitsField", "cell_in", "value_at", "no_cells", "no_values", "no_rows"]

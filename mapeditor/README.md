@@ -63,6 +63,8 @@ npm --prefix mapeditor run dev
   ceiling/deck rule. The selector also offers a near-drop distance variant, a
   flat control with no ceiling rule, and the previous exact point solvers.
   Comparison is optional and reports intentional differences from 3D point sight.
+- Point height defaults to the decided six feet at both ends. The older
+  four-foot height/corner experiments remain explicit diagnostic settings.
 - **View / edit layer** buttons select Z directly. In Focus mode, the chosen
   layer is opaque and **Other layers** sets the opacity of all remaining levels.
   Manually choosing a layer turns off **Follow observer's layer**, so cycling

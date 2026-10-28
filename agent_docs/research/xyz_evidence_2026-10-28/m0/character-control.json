@@ -1,0 +1,1638 @@
+{
+  "roots": {
+    "new": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a"
+  },
+  "samples": [
+    {
+      "lane": "choices_caster/character/off",
+      "tree": "new",
+      "sample": 0,
+      "command": [
+        "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.venv/bin/python3",
+        "-m",
+        "devtools.performance.gallery_crowd",
+        "--case",
+        "choices_caster",
+        "--seats",
+        "character",
+        "--ai-side",
+        "off",
+        "--mode",
+        "ordinary",
+        "--turns",
+        "50",
+        "--name",
+        "control-new-choices_caster-character-off-0"
+      ],
+      "load": [
+        1.49609375,
+        3.6611328125,
+        7.37255859375
+      ],
+      "returncode": 0,
+      "data": {
+        "status": "passed",
+        "case": "choices_caster",
+        "mode": "ordinary",
+        "godmode": true,
+        "recipe_options": {
+          "blue_ai": false
+        },
+        "seats": "character",
+        "oracle": null,
+        "timing_qualified": true,
+        "memory_owners": false,
+        "python": "3.13.12 (main, Mar  3 2026, 15:01:51) [Clang 21.1.4 ]",
+        "operations": [
+          {
+            "kind": "choices_miss",
+            "total_ms": 119.42722700769082,
+            "event_versions": 0,
+            "response_bytes": 333395,
+            "seat_bytes": {},
+            "largest_update": null,
+            "largest_non_log": null,
+            "client_fold_ms": {
+              "max": 0.0,
+              "total": 0.0,
+              "records": 0
+            },
+            "schema_builds": [],
+            "gc": {
+              "collections": {},
+              "ms": {},
+              "young_survivors": 0,
+              "collect_after_ms": 17.076,
+              "cycles_found": 0,
+              "cycle_types": {}
+            },
+            "rows": 125,
+            "target_rows": 559,
+            "measured_behavior": "spell.fireball"
+          },
+          {
+            "kind": "choices_hit",
+            "total_ms": 0.13102800585329533,
+            "event_versions": 0,
+            "response_bytes": 333395,
+            "seat_bytes": {},
+            "largest_update": null,
+            "largest_non_log": null,
+            "client_fold_ms": {
+              "max": 0.0,
+              "total": 0.0,
+              "records": 0
+            },
+            "schema_builds": [],
+            "gc": {
+              "collections": {},
+              "ms": {},
+              "young_survivors": 0,
+              "collect_after_ms": 0.017,
+              "cycles_found": 0,
+              "cycle_types": {}
+            }
+          },
+          {
+            "kind": "preview",
+            "total_ms": 6.3792050059419125,
+            "event_versions": 0,
+            "response_bytes": 1956,
+            "seat_bytes": {},
+            "largest_update": null,
+            "largest_non_log": null,
+            "client_fold_ms": {
+              "max": 0.0,
+              "total": 0.0,
+              "records": 0
+            },
+            "schema_builds": [],
+            "gc": {
+              "collections": {},
+              "ms": {},
+              "young_survivors": 0,
+              "collect_after_ms": 0.045,
+              "cycles_found": 0,
+              "cycle_types": {}
+            },
+            "can_confirm": true
+          },
+          {
+            "kind": "command",
+            "total_ms": 383.1701689923648,
+            "event_versions": 571,
+            "response_bytes": 0,
+            "seat_bytes": {
+              "amber.unit_1": {
+                "bytes": 124072,
+                "log_bytes": 41332,
+                "world_bytes": 29696
+              },
+              "amber.ally_1": {
+                "bytes": 122666,
+                "log_bytes": 41332,
+                "world_bytes": 29696
+              },
+              "amber.ally_2": {
+                "bytes": 122666,
+                "log_bytes": 41332,
+                "world_bytes": 29696
+              },
+              "amber.ally_3": {
+                "bytes": 122647,
+                "log_bytes": 41332,
+                "world_bytes": 29696
+              },
+              "blue.crowd_1": {
+                "bytes": 135390,
+                "log_bytes": 41332,
+                "world_bytes": 29581
+              },
+              "blue.crowd_2": {
+                "bytes": 135390,
+                "log_bytes": 41332,
+                "world_bytes": 29581
+              },
+              "blue.crowd_3": {
+                "bytes": 135390,
+                "log_bytes": 41332,
+                "world_bytes": 29581
+              },
+              "blue.crowd_4": {
+                "bytes": 135390,
+                "log_bytes": 41332,
+                "world_bytes": 29581
+              },
+              "blue.crowd_5": {
+                "bytes": 135414,
+                "log_bytes": 41332,
+                "world_bytes": 29581
+              },
+              "blue.crowd_6": {
+                "bytes": 135433,
+                "log_bytes": 41332,
+                "world_bytes": 29581
+              },
+              "blue.crowd_7": {
+                "bytes": 122647,
+                "log_bytes": 41332,
+                "world_bytes": 29696
+              },
+              "blue.crowd_8": {
+                "bytes": 122666,
+                "log_bytes": 41332,
+                "world_bytes": 29696
+              },
+              "blue.crowd_9": {
+                "bytes": 122666,
+                "log_bytes": 41332,
+                "world_bytes": 29696
+              },
+              "blue.crowd_10": {
+                "bytes": 122666,
+                "log_bytes": 41332,
+                "world_bytes": 29696
+              },
+              "blue.crowd_11": {
+                "bytes": 122647,
+                "log_bytes": 41332,
+                "world_bytes": 29696
+              },
+              "blue.crowd_12": {
+                "bytes": 122647,
+                "log_bytes": 41332,
+                "world_bytes": 29696
+              },
+              "blue.crowd_13": {
+                "bytes": 122666,
+                "log_bytes": 41332,
+                "world_bytes": 29696
+              },
+              "blue.crowd_14": {
+                "bytes": 122666,
+                "log_bytes": 41332,
+                "world_bytes": 29696
+              },
+              "blue.crowd_15": {
+                "bytes": 122666,
+                "log_bytes": 41332,
+                "world_bytes": 29696
+              },
+              "blue.crowd_16": {
+                "bytes": 122666,
+                "log_bytes": 41332,
+                "world_bytes": 29696
+              },
+              "blue.crowd_17": {
+                "bytes": 122666,
+                "log_bytes": 41332,
+                "world_bytes": 29696
+              },
+              "blue.crowd_18": {
+                "bytes": 122647,
+                "log_bytes": 41332,
+                "world_bytes": 29696
+              },
+              "blue.crowd_19": {
+                "bytes": 122647,
+                "log_bytes": 41332,
+                "world_bytes": 29696
+              },
+              "blue.crowd_20": {
+                "bytes": 122647,
+                "log_bytes": 41332,
+                "world_bytes": 29696
+              },
+              "blue.crowd_21": {
+                "bytes": 122666,
+                "log_bytes": 41332,
+                "world_bytes": 29696
+              },
+              "blue.crowd_22": {
+                "bytes": 122666,
+                "log_bytes": 41332,
+                "world_bytes": 29696
+              },
+              "blue.crowd_23": {
+                "bytes": 122647,
+                "log_bytes": 41332,
+                "world_bytes": 29696
+              },
+              "blue.crowd_24": {
+                "bytes": 122647,
+                "log_bytes": 41332,
+                "world_bytes": 29696
+              },
+              "blue.crowd_25": {
+                "bytes": 122647,
+                "log_bytes": 41332,
+                "world_bytes": 29696
+              },
+              "blue.crowd_26": {
+                "bytes": 122666,
+                "log_bytes": 41332,
+                "world_bytes": 29696
+              }
+            },
+            "largest_update": {
+              "seat": "blue.crowd_6",
+              "bytes": 135433,
+              "log_bytes": 41332,
+              "non_log_bytes": 94101,
+              "world_bytes": 29581
+            },
+            "largest_non_log": {
+              "seat": "blue.crowd_6",
+              "bytes": 94101
+            },
+            "client_fold_ms": {
+              "max": 3.673995001008734,
+              "total": 84.36382512445562,
+              "records": 30
+            },
+            "schema_builds": [],
+            "gc": {
+              "collections": {},
+              "ms": {},
+              "young_survivors": 0,
+              "collect_after_ms": 10.267,
+              "cycles_found": 0,
+              "cycle_types": {}
+            }
+          }
+        ],
+        "startup_ms": 2323.5748329898342,
+        "seat_slots": {
+          "amber.unit_1": "amber",
+          "amber.ally_1": "amber",
+          "amber.ally_2": "amber",
+          "amber.ally_3": "amber",
+          "blue.crowd_1": "blue",
+          "blue.crowd_2": "blue",
+          "blue.crowd_3": "blue",
+          "blue.crowd_4": "blue",
+          "blue.crowd_5": "blue",
+          "blue.crowd_6": "blue",
+          "blue.crowd_7": "blue",
+          "blue.crowd_8": "blue",
+          "blue.crowd_9": "blue",
+          "blue.crowd_10": "blue",
+          "blue.crowd_11": "blue",
+          "blue.crowd_12": "blue",
+          "blue.crowd_13": "blue",
+          "blue.crowd_14": "blue",
+          "blue.crowd_15": "blue",
+          "blue.crowd_16": "blue",
+          "blue.crowd_17": "blue",
+          "blue.crowd_18": "blue",
+          "blue.crowd_19": "blue",
+          "blue.crowd_20": "blue",
+          "blue.crowd_21": "blue",
+          "blue.crowd_22": "blue",
+          "blue.crowd_23": "blue",
+          "blue.crowd_24": "blue",
+          "blue.crowd_25": "blue",
+          "blue.crowd_26": "blue"
+        },
+        "setup": {
+          "wall_torches_lit": 26,
+          "creatures": 30,
+          "caster": {
+            "name": "Expedition sorcerer",
+            "position": [
+              26,
+              10
+            ]
+          },
+          "oil_barrel": [
+            44,
+            11
+          ]
+        },
+        "setup_ms": 18.389984994428232,
+        "setup_publications": [
+          {
+            "seat_bytes": {
+              "amber.unit_1": {
+                "bytes": 2892,
+                "log_bytes": 0,
+                "world_bytes": 455
+              },
+              "amber.ally_1": {
+                "bytes": 1817,
+                "log_bytes": 0,
+                "world_bytes": 455
+              },
+              "amber.ally_2": {
+                "bytes": 1817,
+                "log_bytes": 0,
+                "world_bytes": 455
+              },
+              "amber.ally_3": {
+                "bytes": 1817,
+                "log_bytes": 0,
+                "world_bytes": 455
+              },
+              "blue.crowd_1": {
+                "bytes": 1818,
+                "log_bytes": 0,
+                "world_bytes": 455
+              },
+              "blue.crowd_2": {
+                "bytes": 1835,
+                "log_bytes": 0,
+                "world_bytes": 456
+              },
+              "blue.crowd_3": {
+                "bytes": 1835,
+                "log_bytes": 0,
+                "world_bytes": 456
+              },
+              "blue.crowd_4": {
+                "bytes": 1835,
+                "log_bytes": 0,
+                "world_bytes": 456
+              },
+              "blue.crowd_5": {
+                "bytes": 1835,
+                "log_bytes": 0,
+                "world_bytes": 456
+              },
+              "blue.crowd_6": {
+                "bytes": 1835,
+                "log_bytes": 0,
+                "world_bytes": 456
+              },
+              "blue.crowd_7": {
+                "bytes": 1835,
+                "log_bytes": 0,
+                "world_bytes": 456
+              },
+              "blue.crowd_8": {
+                "bytes": 1835,
+                "log_bytes": 0,
+                "world_bytes": 456
+              },
+              "blue.crowd_9": {
+                "bytes": 1835,
+                "log_bytes": 0,
+                "world_bytes": 456
+              },
+              "blue.crowd_10": {
+                "bytes": 1835,
+                "log_bytes": 0,
+                "world_bytes": 456
+              },
+              "blue.crowd_11": {
+                "bytes": 1835,
+                "log_bytes": 0,
+                "world_bytes": 456
+              },
+              "blue.crowd_12": {
+                "bytes": 1835,
+                "log_bytes": 0,
+                "world_bytes": 456
+              },
+              "blue.crowd_13": {
+                "bytes": 1835,
+                "log_bytes": 0,
+                "world_bytes": 456
+              },
+              "blue.crowd_14": {
+                "bytes": 1818,
+                "log_bytes": 0,
+                "world_bytes": 455
+              },
+              "blue.crowd_15": {
+                "bytes": 1817,
+                "log_bytes": 0,
+                "world_bytes": 455
+              },
+              "blue.crowd_16": {
+                "bytes": 1828,
+                "log_bytes": 0,
+                "world_bytes": 456
+              },
+              "blue.crowd_17": {
+                "bytes": 1817,
+                "log_bytes": 0,
+                "world_bytes": 455
+              },
+              "blue.crowd_18": {
+                "bytes": 1817,
+                "log_bytes": 0,
+                "world_bytes": 455
+              },
+              "blue.crowd_19": {
+                "bytes": 1835,
+                "log_bytes": 0,
+                "world_bytes": 456
+              },
+              "blue.crowd_20": {
+                "bytes": 1835,
+                "log_bytes": 0,
+                "world_bytes": 456
+              },
+              "blue.crowd_21": {
+                "bytes": 1835,
+                "log_bytes": 0,
+                "world_bytes": 456
+              },
+              "blue.crowd_22": {
+                "bytes": 1817,
+                "log_bytes": 0,
+                "world_bytes": 455
+              },
+              "blue.crowd_23": {
+                "bytes": 1817,
+                "log_bytes": 0,
+                "world_bytes": 455
+              },
+              "blue.crowd_24": {
+                "bytes": 1835,
+                "log_bytes": 0,
+                "world_bytes": 456
+              },
+              "blue.crowd_25": {
+                "bytes": 1835,
+                "log_bytes": 0,
+                "world_bytes": 456
+              },
+              "blue.crowd_26": {
+                "bytes": 1835,
+                "log_bytes": 0,
+                "world_bytes": 456
+              }
+            },
+            "largest_update": {
+              "seat": "amber.unit_1",
+              "bytes": 2892,
+              "log_bytes": 0,
+              "non_log_bytes": 2892,
+              "world_bytes": 455
+            },
+            "largest_non_log": {
+              "seat": "amber.unit_1",
+              "bytes": 2892
+            },
+            "client_fold_ms": {
+              "max": 0.5422760150395334,
+              "total": 6.148072017822415,
+              "records": 30
+            }
+          }
+        ],
+        "game_log": {
+          "path": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m0/control/logs/control-new-choices_caster-character-off-0/3ad6f083-a5cb-4863-a5d5-4970e3e7618c/objective.dndlog",
+          "batches": 40,
+          "complete": true,
+          "first_lost_batch": null,
+          "failure": null,
+          "bytes": 2407038
+        }
+      }
+    },
+    {
+      "lane": "choices_caster/character/off",
+      "tree": "new",
+      "sample": 1,
+      "command": [
+        "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.venv/bin/python3",
+        "-m",
+        "devtools.performance.gallery_crowd",
+        "--case",
+        "choices_caster",
+        "--seats",
+        "character",
+        "--ai-side",
+        "off",
+        "--mode",
+        "ordinary",
+        "--turns",
+        "50",
+        "--name",
+        "control-new-choices_caster-character-off-1"
+      ],
+      "load": [
+        1.41943359375,
+        3.5732421875,
+        7.3037109375
+      ],
+      "returncode": 0,
+      "data": {
+        "status": "passed",
+        "case": "choices_caster",
+        "mode": "ordinary",
+        "godmode": true,
+        "recipe_options": {
+          "blue_ai": false
+        },
+        "seats": "character",
+        "oracle": null,
+        "timing_qualified": true,
+        "memory_owners": false,
+        "python": "3.13.12 (main, Mar  3 2026, 15:01:51) [Clang 21.1.4 ]",
+        "operations": [
+          {
+            "kind": "choices_miss",
+            "total_ms": 119.95018902234733,
+            "event_versions": 0,
+            "response_bytes": 333395,
+            "seat_bytes": {},
+            "largest_update": null,
+            "largest_non_log": null,
+            "client_fold_ms": {
+              "max": 0.0,
+              "total": 0.0,
+              "records": 0
+            },
+            "schema_builds": [],
+            "gc": {
+              "collections": {},
+              "ms": {},
+              "young_survivors": 0,
+              "collect_after_ms": 15.196,
+              "cycles_found": 0,
+              "cycle_types": {}
+            },
+            "rows": 125,
+            "target_rows": 559,
+            "measured_behavior": "spell.fireball"
+          },
+          {
+            "kind": "choices_hit",
+            "total_ms": 0.11998499394394457,
+            "event_versions": 0,
+            "response_bytes": 333395,
+            "seat_bytes": {},
+            "largest_update": null,
+            "largest_non_log": null,
+            "client_fold_ms": {
+              "max": 0.0,
+              "total": 0.0,
+              "records": 0
+            },
+            "schema_builds": [],
+            "gc": {
+              "collections": {},
+              "ms": {},
+              "young_survivors": 0,
+              "collect_after_ms": 0.014,
+              "cycles_found": 0,
+              "cycle_types": {}
+            }
+          },
+          {
+            "kind": "preview",
+            "total_ms": 5.6912689760793,
+            "event_versions": 0,
+            "response_bytes": 1956,
+            "seat_bytes": {},
+            "largest_update": null,
+            "largest_non_log": null,
+            "client_fold_ms": {
+              "max": 0.0,
+              "total": 0.0,
+              "records": 0
+            },
+            "schema_builds": [],
+            "gc": {
+              "collections": {},
+              "ms": {},
+              "young_survivors": 0,
+              "collect_after_ms": 0.039,
+              "cycles_found": 0,
+              "cycle_types": {}
+            },
+            "can_confirm": true
+          },
+          {
+            "kind": "command",
+            "total_ms": 387.7990960027091,
+            "event_versions": 571,
+            "response_bytes": 0,
+            "seat_bytes": {
+              "amber.unit_1": {
+                "bytes": 124072,
+                "log_bytes": 41332,
+                "world_bytes": 29696
+              },
+              "amber.ally_1": {
+                "bytes": 122666,
+                "log_bytes": 41332,
+                "world_bytes": 29696
+              },
+              "amber.ally_2": {
+                "bytes": 122666,
+                "log_bytes": 41332,
+                "world_bytes": 29696
+              },
+              "amber.ally_3": {
+                "bytes": 122647,
+                "log_bytes": 41332,
+                "world_bytes": 29696
+              },
+              "blue.crowd_1": {
+                "bytes": 135390,
+                "log_bytes": 41332,
+                "world_bytes": 29581
+              },
+              "blue.crowd_2": {
+                "bytes": 135390,
+                "log_bytes": 41332,
+                "world_bytes": 29581
+              },
+              "blue.crowd_3": {
+                "bytes": 135390,
+                "log_bytes": 41332,
+                "world_bytes": 29581
+              },
+              "blue.crowd_4": {
+                "bytes": 135390,
+                "log_bytes": 41332,
+                "world_bytes": 29581
+              },
+              "blue.crowd_5": {
+                "bytes": 135414,
+                "log_bytes": 41332,
+                "world_bytes": 29581
+              },
+              "blue.crowd_6": {
+                "bytes": 135433,
+                "log_bytes": 41332,
+                "world_bytes": 29581
+              },
+              "blue.crowd_7": {
+                "bytes": 122647,
+                "log_bytes": 41332,
+                "world_bytes": 29696
+              },
+              "blue.crowd_8": {
+                "bytes": 122666,
+                "log_bytes": 41332,
+                "world_bytes": 29696
+              },
+              "blue.crowd_9": {
+                "bytes": 122666,
+                "log_bytes": 41332,
+                "world_bytes": 29696
+              },
+              "blue.crowd_10": {
+                "bytes": 122666,
+                "log_bytes": 41332,
+                "world_bytes": 29696
+              },
+              "blue.crowd_11": {
+                "bytes": 122647,
+                "log_bytes": 41332,
+                "world_bytes": 29696
+              },
+              "blue.crowd_12": {
+                "bytes": 122647,
+                "log_bytes": 41332,
+                "world_bytes": 29696
+              },
+              "blue.crowd_13": {
+                "bytes": 122666,
+                "log_bytes": 41332,
+                "world_bytes": 29696
+              },
+              "blue.crowd_14": {
+                "bytes": 122666,
+                "log_bytes": 41332,
+                "world_bytes": 29696
+              },
+              "blue.crowd_15": {
+                "bytes": 122666,
+                "log_bytes": 41332,
+                "world_bytes": 29696
+              },
+              "blue.crowd_16": {
+                "bytes": 122666,
+                "log_bytes": 41332,
+                "world_bytes": 29696
+              },
+              "blue.crowd_17": {
+                "bytes": 122666,
+                "log_bytes": 41332,
+                "world_bytes": 29696
+              },
+              "blue.crowd_18": {
+                "bytes": 122647,
+                "log_bytes": 41332,
+                "world_bytes": 29696
+              },
+              "blue.crowd_19": {
+                "bytes": 122647,
+                "log_bytes": 41332,
+                "world_bytes": 29696
+              },
+              "blue.crowd_20": {
+                "bytes": 122647,
+                "log_bytes": 41332,
+                "world_bytes": 29696
+              },
+              "blue.crowd_21": {
+                "bytes": 122666,
+                "log_bytes": 41332,
+                "world_bytes": 29696
+              },
+              "blue.crowd_22": {
+                "bytes": 122666,
+                "log_bytes": 41332,
+                "world_bytes": 29696
+              },
+              "blue.crowd_23": {
+                "bytes": 122647,
+                "log_bytes": 41332,
+                "world_bytes": 29696
+              },
+              "blue.crowd_24": {
+                "bytes": 122647,
+                "log_bytes": 41332,
+                "world_bytes": 29696
+              },
+              "blue.crowd_25": {
+                "bytes": 122647,
+                "log_bytes": 41332,
+                "world_bytes": 29696
+              },
+              "blue.crowd_26": {
+                "bytes": 122666,
+                "log_bytes": 41332,
+                "world_bytes": 29696
+              }
+            },
+            "largest_update": {
+              "seat": "blue.crowd_6",
+              "bytes": 135433,
+              "log_bytes": 41332,
+              "non_log_bytes": 94101,
+              "world_bytes": 29581
+            },
+            "largest_non_log": {
+              "seat": "blue.crowd_6",
+              "bytes": 94101
+            },
+            "client_fold_ms": {
+              "max": 3.8137809897307307,
+              "total": 80.45894093811512,
+              "records": 30
+            },
+            "schema_builds": [],
+            "gc": {
+              "collections": {},
+              "ms": {},
+              "young_survivors": 0,
+              "collect_after_ms": 10.579,
+              "cycles_found": 0,
+              "cycle_types": {}
+            }
+          }
+        ],
+        "startup_ms": 2213.0265349987894,
+        "seat_slots": {
+          "amber.unit_1": "amber",
+          "amber.ally_1": "amber",
+          "amber.ally_2": "amber",
+          "amber.ally_3": "amber",
+          "blue.crowd_1": "blue",
+          "blue.crowd_2": "blue",
+          "blue.crowd_3": "blue",
+          "blue.crowd_4": "blue",
+          "blue.crowd_5": "blue",
+          "blue.crowd_6": "blue",
+          "blue.crowd_7": "blue",
+          "blue.crowd_8": "blue",
+          "blue.crowd_9": "blue",
+          "blue.crowd_10": "blue",
+          "blue.crowd_11": "blue",
+          "blue.crowd_12": "blue",
+          "blue.crowd_13": "blue",
+          "blue.crowd_14": "blue",
+          "blue.crowd_15": "blue",
+          "blue.crowd_16": "blue",
+          "blue.crowd_17": "blue",
+          "blue.crowd_18": "blue",
+          "blue.crowd_19": "blue",
+          "blue.crowd_20": "blue",
+          "blue.crowd_21": "blue",
+          "blue.crowd_22": "blue",
+          "blue.crowd_23": "blue",
+          "blue.crowd_24": "blue",
+          "blue.crowd_25": "blue",
+          "blue.crowd_26": "blue"
+        },
+        "setup": {
+          "wall_torches_lit": 26,
+          "creatures": 30,
+          "caster": {
+            "name": "Expedition sorcerer",
+            "position": [
+              26,
+              10
+            ]
+          },
+          "oil_barrel": [
+            44,
+            11
+          ]
+        },
+        "setup_ms": 17.853797995485365,
+        "setup_publications": [
+          {
+            "seat_bytes": {
+              "amber.unit_1": {
+                "bytes": 2892,
+                "log_bytes": 0,
+                "world_bytes": 455
+              },
+              "amber.ally_1": {
+                "bytes": 1817,
+                "log_bytes": 0,
+                "world_bytes": 455
+              },
+              "amber.ally_2": {
+                "bytes": 1817,
+                "log_bytes": 0,
+                "world_bytes": 455
+              },
+              "amber.ally_3": {
+                "bytes": 1817,
+                "log_bytes": 0,
+                "world_bytes": 455
+              },
+              "blue.crowd_1": {
+                "bytes": 1818,
+                "log_bytes": 0,
+                "world_bytes": 455
+              },
+              "blue.crowd_2": {
+                "bytes": 1835,
+                "log_bytes": 0,
+                "world_bytes": 456
+              },
+              "blue.crowd_3": {
+                "bytes": 1835,
+                "log_bytes": 0,
+                "world_bytes": 456
+              },
+              "blue.crowd_4": {
+                "bytes": 1835,
+                "log_bytes": 0,
+                "world_bytes": 456
+              },
+              "blue.crowd_5": {
+                "bytes": 1835,
+                "log_bytes": 0,
+                "world_bytes": 456
+              },
+              "blue.crowd_6": {
+                "bytes": 1835,
+                "log_bytes": 0,
+                "world_bytes": 456
+              },
+              "blue.crowd_7": {
+                "bytes": 1835,
+                "log_bytes": 0,
+                "world_bytes": 456
+              },
+              "blue.crowd_8": {
+                "bytes": 1835,
+                "log_bytes": 0,
+                "world_bytes": 456
+              },
+              "blue.crowd_9": {
+                "bytes": 1835,
+                "log_bytes": 0,
+                "world_bytes": 456
+              },
+              "blue.crowd_10": {
+                "bytes": 1835,
+                "log_bytes": 0,
+                "world_bytes": 456
+              },
+              "blue.crowd_11": {
+                "bytes": 1835,
+                "log_bytes": 0,
+                "world_bytes": 456
+              },
+              "blue.crowd_12": {
+                "bytes": 1835,
+                "log_bytes": 0,
+                "world_bytes": 456
+              },
+              "blue.crowd_13": {
+                "bytes": 1835,
+                "log_bytes": 0,
+                "world_bytes": 456
+              },
+              "blue.crowd_14": {
+                "bytes": 1818,
+                "log_bytes": 0,
+                "world_bytes": 455
+              },
+              "blue.crowd_15": {
+                "bytes": 1817,
+                "log_bytes": 0,
+                "world_bytes": 455
+              },
+              "blue.crowd_16": {
+                "bytes": 1828,
+                "log_bytes": 0,
+                "world_bytes": 456
+              },
+              "blue.crowd_17": {
+                "bytes": 1817,
+                "log_bytes": 0,
+                "world_bytes": 455
+              },
+              "blue.crowd_18": {
+                "bytes": 1817,
+                "log_bytes": 0,
+                "world_bytes": 455
+              },
+              "blue.crowd_19": {
+                "bytes": 1835,
+                "log_bytes": 0,
+                "world_bytes": 456
+              },
+              "blue.crowd_20": {
+                "bytes": 1835,
+                "log_bytes": 0,
+                "world_bytes": 456
+              },
+              "blue.crowd_21": {
+                "bytes": 1835,
+                "log_bytes": 0,
+                "world_bytes": 456
+              },
+              "blue.crowd_22": {
+                "bytes": 1817,
+                "log_bytes": 0,
+                "world_bytes": 455
+              },
+              "blue.crowd_23": {
+                "bytes": 1817,
+                "log_bytes": 0,
+                "world_bytes": 455
+              },
+              "blue.crowd_24": {
+                "bytes": 1835,
+                "log_bytes": 0,
+                "world_bytes": 456
+              },
+              "blue.crowd_25": {
+                "bytes": 1835,
+                "log_bytes": 0,
+                "world_bytes": 456
+              },
+              "blue.crowd_26": {
+                "bytes": 1835,
+                "log_bytes": 0,
+                "world_bytes": 456
+              }
+            },
+            "largest_update": {
+              "seat": "amber.unit_1",
+              "bytes": 2892,
+              "log_bytes": 0,
+              "non_log_bytes": 2892,
+              "world_bytes": 455
+            },
+            "largest_non_log": {
+              "seat": "amber.unit_1",
+              "bytes": 2892
+            },
+            "client_fold_ms": {
+              "max": 0.5487710004672408,
+              "total": 6.413783004973084,
+              "records": 30
+            }
+          }
+        ],
+        "game_log": {
+          "path": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m0/control/logs/control-new-choices_caster-character-off-1/726455d6-e74e-4db0-a3d1-671f99e88e0e/objective.dndlog",
+          "batches": 40,
+          "complete": true,
+          "first_lost_batch": null,
+          "failure": null,
+          "bytes": 2396211
+        }
+      }
+    },
+    {
+      "lane": "choices_caster/character/off",
+      "tree": "new",
+      "sample": 2,
+      "command": [
+        "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.venv/bin/python3",
+        "-m",
+        "devtools.performance.gallery_crowd",
+        "--case",
+        "choices_caster",
+        "--seats",
+        "character",
+        "--ai-side",
+        "off",
+        "--mode",
+        "ordinary",
+        "--turns",
+        "50",
+        "--name",
+        "control-new-choices_caster-character-off-2"
+      ],
+      "load": [
+        1.3857421875,
+        3.5302734375,
+        7.26953125
+      ],
+      "returncode": 0,
+      "data": {
+        "status": "passed",
+        "case": "choices_caster",
+        "mode": "ordinary",
+        "godmode": true,
+        "recipe_options": {
+          "blue_ai": false
+        },
+        "seats": "character",
+        "oracle": null,
+        "timing_qualified": true,
+        "memory_owners": false,
+        "python": "3.13.12 (main, Mar  3 2026, 15:01:51) [Clang 21.1.4 ]",
+        "operations": [
+          {
+            "kind": "choices_miss",
+            "total_ms": 121.23048500507139,
+            "event_versions": 0,
+            "response_bytes": 333395,
+            "seat_bytes": {},
+            "largest_update": null,
+            "largest_non_log": null,
+            "client_fold_ms": {
+              "max": 0.0,
+              "total": 0.0,
+              "records": 0
+            },
+            "schema_builds": [],
+            "gc": {
+              "collections": {},
+              "ms": {},
+              "young_survivors": 0,
+              "collect_after_ms": 15.15,
+              "cycles_found": 0,
+              "cycle_types": {}
+            },
+            "rows": 125,
+            "target_rows": 559,
+            "measured_behavior": "spell.fireball"
+          },
+          {
+            "kind": "choices_hit",
+            "total_ms": 0.11772397556342185,
+            "event_versions": 0,
+            "response_bytes": 333395,
+            "seat_bytes": {},
+            "largest_update": null,
+            "largest_non_log": null,
+            "client_fold_ms": {
+              "max": 0.0,
+              "total": 0.0,
+              "records": 0
+            },
+            "schema_builds": [],
+            "gc": {
+              "collections": {},
+              "ms": {},
+              "young_survivors": 0,
+              "collect_after_ms": 0.013,
+              "cycles_found": 0,
+              "cycle_types": {}
+            }
+          },
+          {
+            "kind": "preview",
+            "total_ms": 5.8631880092434585,
+            "event_versions": 0,
+            "response_bytes": 1956,
+            "seat_bytes": {},
+            "largest_update": null,
+            "largest_non_log": null,
+            "client_fold_ms": {
+              "max": 0.0,
+              "total": 0.0,
+              "records": 0
+            },
+            "schema_builds": [],
+            "gc": {
+              "collections": {},
+              "ms": {},
+              "young_survivors": 0,
+              "collect_after_ms": 0.053,
+              "cycles_found": 0,
+              "cycle_types": {}
+            },
+            "can_confirm": true
+          },
+          {
+            "kind": "command",
+            "total_ms": 385.85595099721104,
+            "event_versions": 571,
+            "response_bytes": 0,
+            "seat_bytes": {
+              "amber.unit_1": {
+                "bytes": 124072,
+                "log_bytes": 41332,
+                "world_bytes": 29696
+              },
+              "amber.ally_1": {
+                "bytes": 122666,
+                "log_bytes": 41332,
+                "world_bytes": 29696
+              },
+              "amber.ally_2": {
+                "bytes": 122666,
+                "log_bytes": 41332,
+                "world_bytes": 29696
+              },
+              "amber.ally_3": {
+                "bytes": 122647,
+                "log_bytes": 41332,
+                "world_bytes": 29696
+              },
+              "blue.crowd_1": {
+                "bytes": 135390,
+                "log_bytes": 41332,
+                "world_bytes": 29581
+              },
+              "blue.crowd_2": {
+                "bytes": 135390,
+                "log_bytes": 41332,
+                "world_bytes": 29581
+              },
+              "blue.crowd_3": {
+                "bytes": 135390,
+                "log_bytes": 41332,
+                "world_bytes": 29581
+              },
+              "blue.crowd_4": {
+                "bytes": 135390,
+                "log_bytes": 41332,
+                "world_bytes": 29581
+              },
+              "blue.crowd_5": {
+                "bytes": 135414,
+                "log_bytes": 41332,
+                "world_bytes": 29581
+              },
+              "blue.crowd_6": {
+                "bytes": 135433,
+                "log_bytes": 41332,
+                "world_bytes": 29581
+              },
+              "blue.crowd_7": {
+                "bytes": 122647,
+                "log_bytes": 41332,
+                "world_bytes": 29696
+              },
+              "blue.crowd_8": {
+                "bytes": 122666,
+                "log_bytes": 41332,
+                "world_bytes": 29696
+              },
+              "blue.crowd_9": {
+                "bytes": 122666,
+                "log_bytes": 41332,
+                "world_bytes": 29696
+              },
+              "blue.crowd_10": {
+                "bytes": 122666,
+                "log_bytes": 41332,
+                "world_bytes": 29696
+              },
+              "blue.crowd_11": {
+                "bytes": 122647,
+                "log_bytes": 41332,
+                "world_bytes": 29696
+              },
+              "blue.crowd_12": {
+                "bytes": 122647,
+                "log_bytes": 41332,
+                "world_bytes": 29696
+              },
+              "blue.crowd_13": {
+                "bytes": 122666,
+                "log_bytes": 41332,
+                "world_bytes": 29696
+              },
+              "blue.crowd_14": {
+                "bytes": 122666,
+                "log_bytes": 41332,
+                "world_bytes": 29696
+              },
+              "blue.crowd_15": {
+                "bytes": 122666,
+                "log_bytes": 41332,
+                "world_bytes": 29696
+              },
+              "blue.crowd_16": {
+                "bytes": 122666,
+                "log_bytes": 41332,
+                "world_bytes": 29696
+              },
+              "blue.crowd_17": {
+                "bytes": 122666,
+                "log_bytes": 41332,
+                "world_bytes": 29696
+              },
+              "blue.crowd_18": {
+                "bytes": 122647,
+                "log_bytes": 41332,
+                "world_bytes": 29696
+              },
+              "blue.crowd_19": {
+                "bytes": 122647,
+                "log_bytes": 41332,
+                "world_bytes": 29696
+              },
+              "blue.crowd_20": {
+                "bytes": 122647,
+                "log_bytes": 41332,
+                "world_bytes": 29696
+              },
+              "blue.crowd_21": {
+                "bytes": 122666,
+                "log_bytes": 41332,
+                "world_bytes": 29696
+              },
+              "blue.crowd_22": {
+                "bytes": 122666,
+                "log_bytes": 41332,
+                "world_bytes": 29696
+              },
+              "blue.crowd_23": {
+                "bytes": 122647,
+                "log_bytes": 41332,
+                "world_bytes": 29696
+              },
+              "blue.crowd_24": {
+                "bytes": 122647,
+                "log_bytes": 41332,
+                "world_bytes": 29696
+              },
+              "blue.crowd_25": {
+                "bytes": 122647,
+                "log_bytes": 41332,
+                "world_bytes": 29696
+              },
+              "blue.crowd_26": {
+                "bytes": 122666,
+                "log_bytes": 41332,
+                "world_bytes": 29696
+              }
+            },
+            "largest_update": {
+              "seat": "blue.crowd_6",
+              "bytes": 135433,
+              "log_bytes": 41332,
+              "non_log_bytes": 94101,
+              "world_bytes": 29581
+            },
+            "largest_non_log": {
+              "seat": "blue.crowd_6",
+              "bytes": 94101
+            },
+            "client_fold_ms": {
+              "max": 3.9801110106054693,
+              "total": 81.32343093166128,
+              "records": 30
+            },
+            "schema_builds": [],
+            "gc": {
+              "collections": {},
+              "ms": {},
+              "young_survivors": 0,
+              "collect_after_ms": 10.309,
+              "cycles_found": 0,
+              "cycle_types": {}
+            }
+          }
+        ],
+        "startup_ms": 2156.0445779759903,
+        "seat_slots": {
+          "amber.unit_1": "amber",
+          "amber.ally_1": "amber",
+          "amber.ally_2": "amber",
+          "amber.ally_3": "amber",
+          "blue.crowd_1": "blue",
+          "blue.crowd_2": "blue",
+          "blue.crowd_3": "blue",
+          "blue.crowd_4": "blue",
+          "blue.crowd_5": "blue",
+          "blue.crowd_6": "blue",
+          "blue.crowd_7": "blue",
+          "blue.crowd_8": "blue",
+          "blue.crowd_9": "blue",
+          "blue.crowd_10": "blue",
+          "blue.crowd_11": "blue",
+          "blue.crowd_12": "blue",
+          "blue.crowd_13": "blue",
+          "blue.crowd_14": "blue",
+          "blue.crowd_15": "blue",
+          "blue.crowd_16": "blue",
+          "blue.crowd_17": "blue",
+          "blue.crowd_18": "blue",
+          "blue.crowd_19": "blue",
+          "blue.crowd_20": "blue",
+          "blue.crowd_21": "blue",
+          "blue.crowd_22": "blue",
+          "blue.crowd_23": "blue",
+          "blue.crowd_24": "blue",
+          "blue.crowd_25": "blue",
+          "blue.crowd_26": "blue"
+        },
+        "setup": {
+          "wall_torches_lit": 26,
+          "creatures": 30,
+          "caster": {
+            "name": "Expedition sorcerer",
+            "position": [
+              26,
+              10
+            ]
+          },
+          "oil_barrel": [
+            44,
+            11
+          ]
+        },
+        "setup_ms": 17.566490976605564,
+        "setup_publications": [
+          {
+            "seat_bytes": {
+              "amber.unit_1": {
+                "bytes": 2892,
+                "log_bytes": 0,
+                "world_bytes": 455
+              },
+              "amber.ally_1": {
+                "bytes": 1817,
+                "log_bytes": 0,
+                "world_bytes": 455
+              },
+              "amber.ally_2": {
+                "bytes": 1817,
+                "log_bytes": 0,
+                "world_bytes": 455
+              },
+              "amber.ally_3": {
+                "bytes": 1817,
+                "log_bytes": 0,
+                "world_bytes": 455
+              },
+              "blue.crowd_1": {
+                "bytes": 1818,
+                "log_bytes": 0,
+                "world_bytes": 455
+              },
+              "blue.crowd_2": {
+                "bytes": 1835,
+                "log_bytes": 0,
+                "world_bytes": 456
+              },
+              "blue.crowd_3": {
+                "bytes": 1835,
+                "log_bytes": 0,
+                "world_bytes": 456
+              },
+              "blue.crowd_4": {
+                "bytes": 1835,
+                "log_bytes": 0,
+                "world_bytes": 456
+              },
+              "blue.crowd_5": {
+                "bytes": 1835,
+                "log_bytes": 0,
+                "world_bytes": 456
+              },
+              "blue.crowd_6": {
+                "bytes": 1835,
+                "log_bytes": 0,
+                "world_bytes": 456
+              },
+              "blue.crowd_7": {
+                "bytes": 1835,
+                "log_bytes": 0,
+                "world_bytes": 456
+              },
+              "blue.crowd_8": {
+                "bytes": 1835,
+                "log_bytes": 0,
+                "world_bytes": 456
+              },
+              "blue.crowd_9": {
+                "bytes": 1835,
+                "log_bytes": 0,
+                "world_bytes": 456
+              },
+              "blue.crowd_10": {
+                "bytes": 1835,
+                "log_bytes": 0,
+                "world_bytes": 456
+              },
+              "blue.crowd_11": {
+                "bytes": 1835,
+                "log_bytes": 0,
+                "world_bytes": 456
+              },
+              "blue.crowd_12": {
+                "bytes": 1835,
+                "log_bytes": 0,
+                "world_bytes": 456
+              },
+              "blue.crowd_13": {
+                "bytes": 1835,
+                "log_bytes": 0,
+                "world_bytes": 456
+              },
+              "blue.crowd_14": {
+                "bytes": 1818,
+                "log_bytes": 0,
+                "world_bytes": 455
+              },
+              "blue.crowd_15": {
+                "bytes": 1817,
+                "log_bytes": 0,
+                "world_bytes": 455
+              },
+              "blue.crowd_16": {
+                "bytes": 1828,
+                "log_bytes": 0,
+                "world_bytes": 456
+              },
+              "blue.crowd_17": {
+                "bytes": 1817,
+                "log_bytes": 0,
+                "world_bytes": 455
+              },
+              "blue.crowd_18": {
+                "bytes": 1817,
+                "log_bytes": 0,
+                "world_bytes": 455
+              },
+              "blue.crowd_19": {
+                "bytes": 1835,
+                "log_bytes": 0,
+                "world_bytes": 456
+              },
+              "blue.crowd_20": {
+                "bytes": 1835,
+                "log_bytes": 0,
+                "world_bytes": 456
+              },
+              "blue.crowd_21": {
+                "bytes": 1835,
+                "log_bytes": 0,
+                "world_bytes": 456
+              },
+              "blue.crowd_22": {
+                "bytes": 1817,
+                "log_bytes": 0,
+                "world_bytes": 455
+              },
+              "blue.crowd_23": {
+                "bytes": 1817,
+                "log_bytes": 0,
+                "world_bytes": 455
+              },
+              "blue.crowd_24": {
+                "bytes": 1835,
+                "log_bytes": 0,
+                "world_bytes": 456
+              },
+              "blue.crowd_25": {
+                "bytes": 1835,
+                "log_bytes": 0,
+                "world_bytes": 456
+              },
+              "blue.crowd_26": {
+                "bytes": 1835,
+                "log_bytes": 0,
+                "world_bytes": 456
+              }
+            },
+            "largest_update": {
+              "seat": "amber.unit_1",
+              "bytes": 2892,
+              "log_bytes": 0,
+              "non_log_bytes": 2892,
+              "world_bytes": 455
+            },
+            "largest_non_log": {
+              "seat": "amber.unit_1",
+              "bytes": 2892
+            },
+            "client_fold_ms": {
+              "max": 0.5669230013154447,
+              "total": 6.44251998164691,
+              "records": 30
+            }
+          }
+        ],
+        "game_log": {
+          "path": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m0/control/logs/control-new-choices_caster-character-off-2/40405e85-a1ee-4482-bcfc-cbdff3d12e26/objective.dndlog",
+          "batches": 40,
+          "complete": true,
+          "first_lost_batch": null,
+          "failure": null,
+          "bytes": 2414378
+        }
+      }
+    }
+  ],
+  "not_applicable": [],
+  "failures": [],
+  "summary": {
+    "choices_caster/character/off/0:choices_miss/new": {
+      "median_ms": 119.95018902234733,
+      "spread_ms": 1.8032579973805696,
+      "samples": [
+        119.42722700769082,
+        119.95018902234733,
+        121.23048500507139
+      ]
+    },
+    "choices_caster/character/off/1:choices_hit/new": {
+      "median_ms": 0.11998499394394457,
+      "spread_ms": 0.01330403028987348,
+      "samples": [
+        0.13102800585329533,
+        0.11998499394394457,
+        0.11772397556342185
+      ]
+    },
+    "choices_caster/character/off/2:preview/new": {
+      "median_ms": 5.8631880092434585,
+      "spread_ms": 0.6879360298626125,
+      "samples": [
+        6.3792050059419125,
+        5.6912689760793,
+        5.8631880092434585
+      ]
+    },
+    "choices_caster/character/off/3:command/new": {
+      "median_ms": 385.85595099721104,
+      "spread_ms": 4.628927010344341,
+      "samples": [
+        383.1701689923648,
+        387.7990960027091,
+        385.85595099721104
+      ]
+    }
+  },
+  "comparisons": {},
+  "workload_mismatches": {},
+  "comparison_rule": "At least three successful samples per source; new median minus base median must not exceed the larger within-source max-minus-min spread. Operation coverage and any supplied semantic signatures must match; mismatched workloads cannot pass. Failures remain separate.",
+  "timing_gate_passed": false
+}

@@ -1,5 +1,12 @@
 We are working on NDClient.
 
+On 28 October the human authorized implementation of the complete XYZ migration,
+with minimal 3D regressions and no existing 2D benchmark regression. The active
+work is M0/M1 of the [XYZ plan](agent_docs/plans/XYZ_GAME_MIGRATION_PLAN_2026-10-28.md),
+from clean baseline `690559b93a` on `feature/xyz3d`. This authorization supersedes
+the planning-only status below; the settled scope and early timing gates remain.
+Implementation progress and evidence belong in the plan's completion record.
+
 The Triskelion content sprint is closed at `38c4b0e63f`. The human requested a new
 `feature/astra-maps` branch and a deep research study before map-authoring work.
 See [map authoring and procedural generation](agent_docs/research/MAP_AUTHORING_AND_PROCEDURAL_GENERATION_STUDY_2026-10-28.md)

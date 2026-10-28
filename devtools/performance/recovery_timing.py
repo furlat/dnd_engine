@@ -75,7 +75,7 @@ def summarize(report):
             if base is None or new is None or min(len(base['samples']), len(new['samples'])) < 3:
                 comparisons[key] = {'status': 'insufficient_samples'}
                 continue
-            spread = max(base['spread_ms'], new['spread_ms'])
+            spread = base['spread_ms']
             delta = new['median_ms'] - base['median_ms']
             comparisons[key] = {'status': 'regression' if delta > spread else 'passed',
                 'base_median_ms': base['median_ms'], 'new_median_ms': new['median_ms'],
@@ -84,7 +84,7 @@ def summarize(report):
     report['comparisons'] = comparisons
     report['workload_mismatches'] = incomparable
     report['comparison_rule'] = ('At least three successful samples per source; new median minus base median '
-        'must not exceed the larger within-source max-minus-min spread. Operation coverage and any supplied '
+        'must not exceed the baseline max-minus-min spread; candidate noise cannot enlarge its allowance. Operation coverage and any supplied '
         'semantic signatures must match; mismatched workloads cannot pass. Failures remain separate.')
     report['timing_gate_passed'] = (bool(comparisons) and not report['failures']
         and all(row['status'] == 'passed' for row in comparisons.values()))

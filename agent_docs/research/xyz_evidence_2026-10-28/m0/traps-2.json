@@ -1,0 +1,84 @@
+{
+  "case": "traps",
+  "source": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a",
+  "revision": "690559b93a",
+  "logging": "on",
+  "scope": "Complete fixture: setup, play and writer drain; CPU excludes imports.",
+  "elapsed": {
+    "wall_ms": 2950.62017798773,
+    "process_cpu_ms": 2920.3118650000006,
+    "main_thread_cpu_ms": 2893.5175180000006
+  },
+  "result": {
+    "traps/six/400": {
+      "refresh_first": 194.35745300143026,
+      "refresh_again": 139.94777301559225,
+      "refresh_steady": 94.25016297609545,
+      "move_4": 63.81972000235692,
+      "listing": 15.508053009398282,
+      "search": 7.360511983279139,
+      "fire_one": 11.236755992285907,
+      "remembered": 735,
+      "logging": {
+        "enabled": true,
+        "scope": "native arena objective versions; no seats or game-summary snapshots",
+        "setup_ms_excluded": 156.37198300100863,
+        "path": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m0/logs/6d055493-c476-4b81-9c31-f1554674e06f/objective.dndlog",
+        "complete": true,
+        "failure": null,
+        "first_lost_batch": null,
+        "operations": {
+          "refresh_first": {
+            "native_ms": 194.35745300143026,
+            "capture_ms": 0.19042700296267867,
+            "capture_encode_enqueue_ms": 1.5501010057050735,
+            "versions": 6,
+            "logged_total_ms": 195.91786101227626
+          },
+          "refresh_again": {
+            "native_ms": 139.94777301559225,
+            "capture_ms": 0.01578600495122373,
+            "capture_encode_enqueue_ms": 0.1033669977914542,
+            "versions": 0,
+            "logged_total_ms": 140.05589100997895
+          },
+          "refresh_steady": {
+            "native_ms": 94.25016297609545,
+            "capture_ms": 0.014644989278167486,
+            "capture_encode_enqueue_ms": 0.10941599612124264,
+            "versions": 0,
+            "logged_total_ms": 94.36303097754717
+          },
+          "move_4": {
+            "native_ms": 63.81972000235692,
+            "capture_ms": 0.17061299877241254,
+            "capture_encode_enqueue_ms": 1.8580630130600184,
+            "versions": 72,
+            "logged_total_ms": 65.72208099532872
+          },
+          "listing": {
+            "native_ms": 15.508053009398282,
+            "capture_ms": 0.01528899883851409,
+            "capture_encode_enqueue_ms": 0.08251998224295676,
+            "versions": 0,
+            "logged_total_ms": 15.593818010529503
+          },
+          "search": {
+            "native_ms": 7.360511983279139,
+            "capture_ms": 0.043854000978171825,
+            "capture_encode_enqueue_ms": 0.45804199180565774,
+            "versions": 11,
+            "logged_total_ms": 7.828517002053559
+          },
+          "fire_one": {
+            "native_ms": 11.236755992285907,
+            "capture_ms": 0.04870700649917126,
+            "capture_encode_enqueue_ms": 0.6017970154061913,
+            "versions": 17,
+            "logged_total_ms": 11.8505569989793
+          }
+        }
+      }
+    }
+  }
+}

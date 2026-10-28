@@ -85,7 +85,7 @@ class Request(Data):
     query: Literal['vision', 'light', 'movement'] = 'vision'
     solver: Literal['shared_xy', 'reference', 'flat_layers', 'floor_gaps', 'ledge_near', 'height_limits', 'height_corners'] = 'shared_xy'
     range_feet: Annotated[float, Field(ge=5, le=500)] = 150
-    eye_height: Annotated[float, Field(ge=.1, le=1.9)] = .8
+    eye_height: Annotated[float, Field(ge=.1, le=1.9)] = 1.2
     compare: bool = False
     repeats: Annotated[int, Field(ge=1, le=10)] = 1
     ledge_distance: Annotated[float, Field(ge=0, le=20)] = 2.
