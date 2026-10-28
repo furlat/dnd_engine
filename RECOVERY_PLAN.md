@@ -9,7 +9,48 @@ implementation sequence is not yet an implemented or approved delivery plan.
 The subsequent [map discussion notes](agent_docs/research/MAP_AUTHORING_DISCUSSION_NOTES_2026-10-28.md)
 record the human's pivot back to XYZ on `feature/xyz3d` in a separate worktree.
 First compare structure/vision/light/AoE rules visually; no engine migration or
-spatial algorithm is selected by that request.
+spatial algorithm is selected by that request. The human explicitly forbids
+reusing the old XYZ plan: it is failure evidence only. Continue from the already
+discussed principles, not from that plan's architecture or implementation order.
+
+The human subsequently authorized a runnable Pixi sandbox and new experimental
+XYZ solvers, built inside this worktree from MapEditor conventions. Follow
+[the playground plan](agent_docs/plans/XYZ_PIXI_SANDBOX_PLAN_2026-10-28.md).
+`mapeditor/` now contains the editable facing-building fixture, real artwork,
+cross-floor point probes, a reference solver and a shared-XY NumPy candidate,
+with per-call timings. See [run instructions and prototype rules](mapeditor/README.md).
+This is isolated experimentation; production spatial algorithms remain unchanged.
+The latest human direction favors minimal plausible 2D-based floor rules over
+exact 3D angles. The playground now defaults to `2D + floor openings`, reusing
+production 2D routes with packed floor masks (~0.11 ms kernel on 1,402 supports;
+ground-only production baseline ~0.12 ms on 646 tiles). The previous 3D point
+solvers remain selectable. Preparation, handler and HTTP costs are separate;
+the playground plan and README record the approximations and measured limits.
+The latest optional modes add precomputed height bounds (~0.13 ms after the
+batched-floor optimization) and four source corners plus centre (~0.23 ms). Both share the 2D wall pass; corners fix
+the cliff-lip sampling artefact but do not add peeking around walls. Floor-only
+centre/five-source results match independent geometric checks on all 25 probes.
+The current default adds broad/spiral stairs across both buildings and onto the
+cliff rim (six assemblies, ten links, 29 probes). Move now offers a destination
+and shortest-route overlay/cost. The No stairs preset preserves the sensory
+benchmark. Movement uses prepared support adjacency and authored transfers;
+55 API checks and stair editing/path browser checks pass.
+
+The human now requested a complete whole-game XYZ migration plan and explicitly
+asked for the exact facing-buildings/cliff/stairs scene to become playable in
+the game. See [the whole-game XYZ migration plan](agent_docs/plans/XYZ_GAME_MIGRATION_PLAN_2026-10-28.md).
+It covers support ownership, retained planar kernels, movement/senses/combat,
+seat memory and AI, protocol/SDK/Godot changes, content, logs/replay, and measured
+acceptance gates. The exact scene is the first playable whole-stack delivery.
+This is planning, not a completed or started production migration. The old XYZ
+plan remains rejected; the new document records the remaining production-rule
+choices separately from the human's settled requirements.
+The human subsequently approved using the old plan's failure cases only, not
+its architecture. See the [case-to-scene matrix](agent_docs/plans/XYZ_GAME_FAILURE_CASES_2026-10-28.md).
+The revised plan includes actual unsupported flight, jumps and falls, early
+flat-performance gates, and one shared exercise variant of the current map:
+floor holes, a 1×1 tower at Z=2, short-jump pads and multiple actors performing
+a short legal sequence. These additions are planned, not yet in the running app.
 
 For the current memory and game-log work, follow the
 [revised plan](agent_docs/plans/MEMORY_AND_GAME_LOG_PLAN_2026-10-26.md).
@@ -184,7 +225,7 @@ subjective AoE previews. The server and both SDKs implement schema 8; completed
 qualification, remaining native costs and the client handoff are recorded in
 that plan. The separate 9.5 ms movement target remains unmet.
 
-For the human-requested XYZ addition, the current proposal is the
+Historical only, superseded by the 28 October first-principles discussion: the
 [minimal XYZ plan](agent_docs/XYZ_ADDITION_PLAN_2026-10-15.md), based on committed
 production `229ce025f3ffbf876cbb34f63d0de26a9051d088`. It preserves existing
 systems and fast paths, requires a bounded height/address proof and actual

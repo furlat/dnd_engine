@@ -1,0 +1,1559 @@
+{
+  "observers": 25,
+  "warm_samples_per_observer_per_case": 40,
+  "range_ft": 150,
+  "summary": {
+    "floor_gaps": {
+      "median_ms": {
+        "plain": 0.10915800521615893,
+        "stairs": 0.10829999519046396
+      },
+      "median_reached": {
+        "plain": 710,
+        "stairs": 702
+      }
+    },
+    "height_limits": {
+      "median_ms": {
+        "plain": 0.12310448801144958,
+        "stairs": 0.12378099199850112
+      },
+      "median_reached": {
+        "plain": 558,
+        "stairs": 559
+      }
+    },
+    "height_corners": {
+      "median_ms": {
+        "plain": 0.22286699095275253,
+        "stairs": 0.22472099226433784
+      },
+      "median_reached": {
+        "plain": 565,
+        "stairs": 568
+      }
+    },
+    "movement_150ft": {
+      "median_ms": {
+        "plain": 0.08770400017965585,
+        "stairs": 0.18414000805933028
+      },
+      "median_reached": {
+        "plain": 256,
+        "stairs": 563
+      }
+    },
+    "movement_300ft": {
+      "median_ms": {
+        "plain": 0.15403151337523013,
+        "stairs": 0.427780018071644
+      },
+      "median_reached": {
+        "plain": 504,
+        "stairs": 1382
+      }
+    }
+  },
+  "rows": [
+    {
+      "observer": 1,
+      "policy": "floor_gaps",
+      "median_ms": {
+        "plain": 0.11278998863417655,
+        "stairs": 0.11775699385907501
+      },
+      "reached": {
+        "stairs": 599,
+        "plain": 600
+      }
+    },
+    {
+      "observer": 1,
+      "policy": "height_limits",
+      "median_ms": {
+        "plain": 0.13378600124269724,
+        "stairs": 0.13518350897356868
+      },
+      "reached": {
+        "stairs": 559,
+        "plain": 558
+      }
+    },
+    {
+      "observer": 1,
+      "policy": "height_corners",
+      "median_ms": {
+        "plain": 0.26747149240691215,
+        "stairs": 0.24151199613697827
+      },
+      "reached": {
+        "stairs": 568,
+        "plain": 565
+      }
+    },
+    {
+      "observer": 1,
+      "policy": "movement_150ft",
+      "median_ms": {
+        "plain": 0.1871415151981637,
+        "stairs": 0.29298300796654075
+      },
+      "reached": {
+        "stairs": 884,
+        "plain": 577
+      }
+    },
+    {
+      "observer": 1,
+      "policy": "movement_300ft",
+      "median_ms": {
+        "plain": 0.20845299877692014,
+        "stairs": 0.44372900447342545
+      },
+      "reached": {
+        "stairs": 1382,
+        "plain": 646
+      }
+    },
+    {
+      "observer": 2,
+      "policy": "floor_gaps",
+      "median_ms": {
+        "plain": 0.11065149737987667,
+        "stairs": 0.1125204871641472
+      },
+      "reached": {
+        "stairs": 615,
+        "plain": 600
+      }
+    },
+    {
+      "observer": 2,
+      "policy": "height_limits",
+      "median_ms": {
+        "plain": 0.1191890041809529,
+        "stairs": 0.12378099199850112
+      },
+      "reached": {
+        "stairs": 514,
+        "plain": 513
+      }
+    },
+    {
+      "observer": 2,
+      "policy": "height_corners",
+      "median_ms": {
+        "plain": 0.23020149092189968,
+        "stairs": 0.22422349138651043
+      },
+      "reached": {
+        "stairs": 535,
+        "plain": 530
+      }
+    },
+    {
+      "observer": 2,
+      "policy": "movement_150ft",
+      "median_ms": {
+        "plain": 0.03994150029029697,
+        "stairs": 0.13564550317823887
+      },
+      "reached": {
+        "stairs": 412,
+        "plain": 63
+      }
+    },
+    {
+      "observer": 2,
+      "policy": "movement_300ft",
+      "median_ms": {
+        "plain": 0.041054008761420846,
+        "stairs": 0.4326869820943102
+      },
+      "reached": {
+        "stairs": 1369,
+        "plain": 63
+      }
+    },
+    {
+      "observer": 3,
+      "policy": "floor_gaps",
+      "median_ms": {
+        "plain": 0.11322650243528187,
+        "stairs": 0.11359750351402909
+      },
+      "reached": {
+        "stairs": 608,
+        "plain": 600
+      }
+    },
+    {
+      "observer": 3,
+      "policy": "height_limits",
+      "median_ms": {
+        "plain": 0.1338880101684481,
+        "stairs": 0.1337604917353019
+      },
+      "reached": {
+        "stairs": 395,
+        "plain": 335
+      }
+    },
+    {
+      "observer": 3,
+      "policy": "height_corners",
+      "median_ms": {
+        "plain": 0.31714950455352664,
+        "stairs": 0.30252149736043066
+      },
+      "reached": {
+        "stairs": 450,
+        "plain": 347
+      }
+    },
+    {
+      "observer": 3,
+      "policy": "movement_150ft",
+      "median_ms": {
+        "plain": 0.03955599095206708,
+        "stairs": 0.07044599624350667
+      },
+      "reached": {
+        "stairs": 185,
+        "plain": 63
+      }
+    },
+    {
+      "observer": 3,
+      "policy": "movement_300ft",
+      "median_ms": {
+        "plain": 0.04028150578960776,
+        "stairs": 0.3442309971433133
+      },
+      "reached": {
+        "stairs": 1092,
+        "plain": 63
+      }
+    },
+    {
+      "observer": 4,
+      "policy": "floor_gaps",
+      "median_ms": {
+        "plain": 0.11540550622157753,
+        "stairs": 0.11554750381037593
+      },
+      "reached": {
+        "stairs": 596,
+        "plain": 600
+      }
+    },
+    {
+      "observer": 4,
+      "policy": "height_limits",
+      "median_ms": {
+        "plain": 0.12312500621192157,
+        "stairs": 0.12386750313453376
+      },
+      "reached": {
+        "stairs": 566,
+        "plain": 558
+      }
+    },
+    {
+      "observer": 4,
+      "policy": "height_corners",
+      "median_ms": {
+        "plain": 0.22286699095275253,
+        "stairs": 0.2558555133873597
+      },
+      "reached": {
+        "stairs": 573,
+        "plain": 565
+      }
+    },
+    {
+      "observer": 4,
+      "policy": "movement_150ft",
+      "median_ms": {
+        "plain": 0.19019948376808316,
+        "stairs": 0.28188549913465977
+      },
+      "reached": {
+        "stairs": 865,
+        "plain": 577
+      }
+    },
+    {
+      "observer": 4,
+      "policy": "movement_300ft",
+      "median_ms": {
+        "plain": 0.21151549299247563,
+        "stairs": 0.44472400622908026
+      },
+      "reached": {
+        "stairs": 1382,
+        "plain": 646
+      }
+    },
+    {
+      "observer": 5,
+      "policy": "floor_gaps",
+      "median_ms": {
+        "plain": 0.13597049110103399,
+        "stairs": 0.11574549716897309
+      },
+      "reached": {
+        "stairs": 601,
+        "plain": 600
+      }
+    },
+    {
+      "observer": 5,
+      "policy": "height_limits",
+      "median_ms": {
+        "plain": 0.1155680074589327,
+        "stairs": 0.11669599916785955
+      },
+      "reached": {
+        "stairs": 512,
+        "plain": 513
+      }
+    },
+    {
+      "observer": 5,
+      "policy": "height_corners",
+      "median_ms": {
+        "plain": 0.21769700106233358,
+        "stairs": 0.2465155121171847
+      },
+      "reached": {
+        "stairs": 537,
+        "plain": 530
+      }
+    },
+    {
+      "observer": 5,
+      "policy": "movement_150ft",
+      "median_ms": {
+        "plain": 0.04023151996079832,
+        "stairs": 0.20130649500060827
+      },
+      "reached": {
+        "stairs": 615,
+        "plain": 63
+      }
+    },
+    {
+      "observer": 5,
+      "policy": "movement_300ft",
+      "median_ms": {
+        "plain": 0.041247010813094676,
+        "stairs": 0.4238645196892321
+      },
+      "reached": {
+        "stairs": 1382,
+        "plain": 63
+      }
+    },
+    {
+      "observer": 6,
+      "policy": "floor_gaps",
+      "median_ms": {
+        "plain": 0.12404500739648938,
+        "stairs": 0.12399948900565505
+      },
+      "reached": {
+        "stairs": 593,
+        "plain": 600
+      }
+    },
+    {
+      "observer": 6,
+      "policy": "height_limits",
+      "median_ms": {
+        "plain": 0.12740249803755432,
+        "stairs": 0.12660901120398194
+      },
+      "reached": {
+        "stairs": 321,
+        "plain": 335
+      }
+    },
+    {
+      "observer": 6,
+      "policy": "height_corners",
+      "median_ms": {
+        "plain": 0.2887325099436566,
+        "stairs": 0.2885650028474629
+      },
+      "reached": {
+        "stairs": 334,
+        "plain": 347
+      }
+    },
+    {
+      "observer": 6,
+      "policy": "movement_150ft",
+      "median_ms": {
+        "plain": 0.03984000068157911,
+        "stairs": 0.09133649291470647
+      },
+      "reached": {
+        "stairs": 260,
+        "plain": 63
+      }
+    },
+    {
+      "observer": 6,
+      "policy": "movement_300ft",
+      "median_ms": {
+        "plain": 0.04072899173479527,
+        "stairs": 0.375857503968291
+      },
+      "reached": {
+        "stairs": 1206,
+        "plain": 63
+      }
+    },
+    {
+      "observer": 7,
+      "policy": "floor_gaps",
+      "median_ms": {
+        "plain": 0.12895649706479162,
+        "stairs": 0.1277169940294698
+      },
+      "reached": {
+        "stairs": 842,
+        "plain": 862
+      }
+    },
+    {
+      "observer": 7,
+      "policy": "height_limits",
+      "median_ms": {
+        "plain": 0.12419698759913445,
+        "stairs": 0.12463450548239052
+      },
+      "reached": {
+        "stairs": 683,
+        "plain": 673
+      }
+    },
+    {
+      "observer": 7,
+      "policy": "height_corners",
+      "median_ms": {
+        "plain": 0.2355954929953441,
+        "stairs": 0.22472099226433784
+      },
+      "reached": {
+        "stairs": 683,
+        "plain": 673
+      }
+    },
+    {
+      "observer": 7,
+      "policy": "movement_150ft",
+      "median_ms": {
+        "plain": 0.20828050037380308,
+        "stairs": 0.3471054951660335
+      },
+      "reached": {
+        "stairs": 1078,
+        "plain": 646
+      }
+    },
+    {
+      "observer": 7,
+      "policy": "movement_300ft",
+      "median_ms": {
+        "plain": 0.2093574876198545,
+        "stairs": 0.44042700028512627
+      },
+      "reached": {
+        "stairs": 1382,
+        "plain": 646
+      }
+    },
+    {
+      "observer": 8,
+      "policy": "floor_gaps",
+      "median_ms": {
+        "plain": 0.10028551332652569,
+        "stairs": 0.09976248838938773
+      },
+      "reached": {
+        "stairs": 261,
+        "plain": 261
+      }
+    },
+    {
+      "observer": 8,
+      "policy": "height_limits",
+      "median_ms": {
+        "plain": 0.10340900917071849,
+        "stairs": 0.10266750177834183
+      },
+      "reached": {
+        "stairs": 211,
+        "plain": 211
+      }
+    },
+    {
+      "observer": 8,
+      "policy": "height_corners",
+      "median_ms": {
+        "plain": 0.15914099640212953,
+        "stairs": 0.1590899919392541
+      },
+      "reached": {
+        "stairs": 236,
+        "plain": 236
+      }
+    },
+    {
+      "observer": 8,
+      "policy": "movement_150ft",
+      "median_ms": {
+        "plain": 0.15245699614752084,
+        "stairs": 0.17222399765159935
+      },
+      "reached": {
+        "stairs": 539,
+        "plain": 474
+      }
+    },
+    {
+      "observer": 8,
+      "policy": "movement_300ft",
+      "median_ms": {
+        "plain": 0.20408499403856695,
+        "stairs": 0.42550000944174826
+      },
+      "reached": {
+        "stairs": 1382,
+        "plain": 646
+      }
+    },
+    {
+      "observer": 9,
+      "policy": "floor_gaps",
+      "median_ms": {
+        "plain": 0.11081401316914707,
+        "stairs": 0.1112564787035808
+      },
+      "reached": {
+        "stairs": 261,
+        "plain": 261
+      }
+    },
+    {
+      "observer": 9,
+      "policy": "height_limits",
+      "median_ms": {
+        "plain": 0.10399801249150187,
+        "stairs": 0.10439949983265251
+      },
+      "reached": {
+        "stairs": 211,
+        "plain": 211
+      }
+    },
+    {
+      "observer": 9,
+      "policy": "height_corners",
+      "median_ms": {
+        "plain": 0.15703348617535084,
+        "stairs": 0.15765799616929144
+      },
+      "reached": {
+        "stairs": 236,
+        "plain": 236
+      }
+    },
+    {
+      "observer": 9,
+      "policy": "movement_150ft",
+      "median_ms": {
+        "plain": 0.1567384897498414,
+        "stairs": 0.18414000805933028
+      },
+      "reached": {
+        "stairs": 563,
+        "plain": 474
+      }
+    },
+    {
+      "observer": 9,
+      "policy": "movement_300ft",
+      "median_ms": {
+        "plain": 0.20739198953378946,
+        "stairs": 0.4275974933989346
+      },
+      "reached": {
+        "stairs": 1379,
+        "plain": 646
+      }
+    },
+    {
+      "observer": 10,
+      "policy": "floor_gaps",
+      "median_ms": {
+        "plain": 0.10973698226734996,
+        "stairs": 0.10998100333381444
+      },
+      "reached": {
+        "stairs": 834,
+        "plain": 842
+      }
+    },
+    {
+      "observer": 10,
+      "policy": "height_limits",
+      "median_ms": {
+        "plain": 0.12940850865561515,
+        "stairs": 0.12772201444022357
+      },
+      "reached": {
+        "stairs": 626,
+        "plain": 619
+      }
+    },
+    {
+      "observer": 10,
+      "policy": "height_corners",
+      "median_ms": {
+        "plain": 0.24575350107625127,
+        "stairs": 0.2339195052627474
+      },
+      "reached": {
+        "stairs": 626,
+        "plain": 619
+      }
+    },
+    {
+      "observer": 10,
+      "policy": "movement_150ft",
+      "median_ms": {
+        "plain": 0.20128700998611748,
+        "stairs": 0.3201869985787198
+      },
+      "reached": {
+        "stairs": 998,
+        "plain": 630
+      }
+    },
+    {
+      "observer": 10,
+      "policy": "movement_300ft",
+      "median_ms": {
+        "plain": 0.2075589873129502,
+        "stairs": 0.4401940095704049
+      },
+      "reached": {
+        "stairs": 1382,
+        "plain": 646
+      }
+    },
+    {
+      "observer": 11,
+      "policy": "floor_gaps",
+      "median_ms": {
+        "plain": 0.11100151459686458,
+        "stairs": 0.10921400098595768
+      },
+      "reached": {
+        "stairs": 831,
+        "plain": 842
+      }
+    },
+    {
+      "observer": 11,
+      "policy": "height_limits",
+      "median_ms": {
+        "plain": 0.13508150004781783,
+        "stairs": 0.13295351527631283
+      },
+      "reached": {
+        "stairs": 619,
+        "plain": 619
+      }
+    },
+    {
+      "observer": 11,
+      "policy": "height_corners",
+      "median_ms": {
+        "plain": 0.2389270084677264,
+        "stairs": 0.263275986071676
+      },
+      "reached": {
+        "stairs": 619,
+        "plain": 619
+      }
+    },
+    {
+      "observer": 11,
+      "policy": "movement_150ft",
+      "median_ms": {
+        "plain": 0.20280499302316457,
+        "stairs": 0.32021150400396436
+      },
+      "reached": {
+        "stairs": 1000,
+        "plain": 630
+      }
+    },
+    {
+      "observer": 11,
+      "policy": "movement_300ft",
+      "median_ms": {
+        "plain": 0.208555007702671,
+        "stairs": 0.4401070036692545
+      },
+      "reached": {
+        "stairs": 1382,
+        "plain": 646
+      }
+    },
+    {
+      "observer": 12,
+      "policy": "floor_gaps",
+      "median_ms": {
+        "plain": 0.10915800521615893,
+        "stairs": 0.10745700274128467
+      },
+      "reached": {
+        "stairs": 718,
+        "plain": 710
+      }
+    },
+    {
+      "observer": 12,
+      "policy": "height_limits",
+      "median_ms": {
+        "plain": 0.12965248606633395,
+        "stairs": 0.12869750207755715
+      },
+      "reached": {
+        "stairs": 650,
+        "plain": 654
+      }
+    },
+    {
+      "observer": 12,
+      "policy": "height_corners",
+      "median_ms": {
+        "plain": 0.22644850832875818,
+        "stairs": 0.22767201880924404
+      },
+      "reached": {
+        "stairs": 650,
+        "plain": 654
+      }
+    },
+    {
+      "observer": 12,
+      "policy": "movement_150ft",
+      "median_ms": {
+        "plain": 0.202500494197011,
+        "stairs": 0.32062850368674845
+      },
+      "reached": {
+        "stairs": 1007,
+        "plain": 636
+      }
+    },
+    {
+      "observer": 12,
+      "policy": "movement_300ft",
+      "median_ms": {
+        "plain": 0.20768100512214005,
+        "stairs": 0.4411080008139834
+      },
+      "reached": {
+        "stairs": 1382,
+        "plain": 646
+      }
+    },
+    {
+      "observer": 13,
+      "policy": "floor_gaps",
+      "median_ms": {
+        "plain": 0.10787299834191799,
+        "stairs": 0.10658300016075373
+      },
+      "reached": {
+        "stairs": 736,
+        "plain": 710
+      }
+    },
+    {
+      "observer": 13,
+      "policy": "height_limits",
+      "median_ms": {
+        "plain": 0.11743699724320322,
+        "stairs": 0.12000749120488763
+      },
+      "reached": {
+        "stairs": 678,
+        "plain": 681
+      }
+    },
+    {
+      "observer": 13,
+      "policy": "height_corners",
+      "median_ms": {
+        "plain": 0.20904200209770352,
+        "stairs": 0.20823451632168144
+      },
+      "reached": {
+        "stairs": 701,
+        "plain": 696
+      }
+    },
+    {
+      "observer": 13,
+      "policy": "movement_150ft",
+      "median_ms": {
+        "plain": 0.039118502172641456,
+        "stairs": 0.10411949187982827
+      },
+      "reached": {
+        "stairs": 304,
+        "plain": 63
+      }
+    },
+    {
+      "observer": 13,
+      "policy": "movement_300ft",
+      "median_ms": {
+        "plain": 0.040042505133897066,
+        "stairs": 0.4003334906883538
+      },
+      "reached": {
+        "stairs": 1294,
+        "plain": 63
+      }
+    },
+    {
+      "observer": 14,
+      "policy": "floor_gaps",
+      "median_ms": {
+        "plain": 0.10634951468091458,
+        "stairs": 0.10647150338627398
+      },
+      "reached": {
+        "stairs": 736,
+        "plain": 710
+      }
+    },
+    {
+      "observer": 14,
+      "policy": "height_limits",
+      "median_ms": {
+        "plain": 0.1419025065843016,
+        "stairs": 0.1440055202692747
+      },
+      "reached": {
+        "stairs": 656,
+        "plain": 641
+      }
+    },
+    {
+      "observer": 14,
+      "policy": "height_corners",
+      "median_ms": {
+        "plain": 0.2481105038896203,
+        "stairs": 0.2455349895171821
+      },
+      "reached": {
+        "stairs": 697,
+        "plain": 682
+      }
+    },
+    {
+      "observer": 14,
+      "policy": "movement_150ft",
+      "median_ms": {
+        "plain": 0.039006496081128716,
+        "stairs": 0.06656099867541343
+      },
+      "reached": {
+        "stairs": 171,
+        "plain": 63
+      }
+    },
+    {
+      "observer": 14,
+      "policy": "movement_300ft",
+      "median_ms": {
+        "plain": 0.03956050204578787,
+        "stairs": 0.3267129941377789
+      },
+      "reached": {
+        "stairs": 1054,
+        "plain": 63
+      }
+    },
+    {
+      "observer": 15,
+      "policy": "floor_gaps",
+      "median_ms": {
+        "plain": 0.10640049003995955,
+        "stairs": 0.10688300244510174
+      },
+      "reached": {
+        "stairs": 713,
+        "plain": 710
+      }
+    },
+    {
+      "observer": 15,
+      "policy": "height_limits",
+      "median_ms": {
+        "plain": 0.14409201685339212,
+        "stairs": 0.14267950609792024
+      },
+      "reached": {
+        "stairs": 667,
+        "plain": 654
+      }
+    },
+    {
+      "observer": 15,
+      "policy": "height_corners",
+      "median_ms": {
+        "plain": 0.2668464876478538,
+        "stairs": 0.24104501062538475
+      },
+      "reached": {
+        "stairs": 670,
+        "plain": 654
+      }
+    },
+    {
+      "observer": 15,
+      "policy": "movement_150ft",
+      "median_ms": {
+        "plain": 0.20454749756027013,
+        "stairs": 0.3250419977121055
+      },
+      "reached": {
+        "stairs": 1014,
+        "plain": 636
+      }
+    },
+    {
+      "observer": 15,
+      "policy": "movement_300ft",
+      "median_ms": {
+        "plain": 0.21079448924865574,
+        "stairs": 0.43806550092995167
+      },
+      "reached": {
+        "stairs": 1382,
+        "plain": 646
+      }
+    },
+    {
+      "observer": 16,
+      "policy": "floor_gaps",
+      "median_ms": {
+        "plain": 0.10610600293148309,
+        "stairs": 0.10725848551373929
+      },
+      "reached": {
+        "stairs": 717,
+        "plain": 710
+      }
+    },
+    {
+      "observer": 16,
+      "policy": "height_limits",
+      "median_ms": {
+        "plain": 0.1370980025967583,
+        "stairs": 0.13673200737684965
+      },
+      "reached": {
+        "stairs": 675,
+        "plain": 681
+      }
+    },
+    {
+      "observer": 16,
+      "policy": "height_corners",
+      "median_ms": {
+        "plain": 0.23571749625261873,
+        "stairs": 0.2355445030843839
+      },
+      "reached": {
+        "stairs": 695,
+        "plain": 696
+      }
+    },
+    {
+      "observer": 16,
+      "policy": "movement_150ft",
+      "median_ms": {
+        "plain": 0.03905699122697115,
+        "stairs": 0.17323550127912313
+      },
+      "reached": {
+        "stairs": 524,
+        "plain": 63
+      }
+    },
+    {
+      "observer": 16,
+      "policy": "movement_300ft",
+      "median_ms": {
+        "plain": 0.03976900188717991,
+        "stairs": 0.427780018071644
+      },
+      "reached": {
+        "stairs": 1381,
+        "plain": 63
+      }
+    },
+    {
+      "observer": 17,
+      "policy": "floor_gaps",
+      "median_ms": {
+        "plain": 0.10611598554532975,
+        "stairs": 0.10618199303280562
+      },
+      "reached": {
+        "stairs": 702,
+        "plain": 710
+      }
+    },
+    {
+      "observer": 17,
+      "policy": "height_limits",
+      "median_ms": {
+        "plain": 0.1659625122556463,
+        "stairs": 0.16504799714311957
+      },
+      "reached": {
+        "stairs": 625,
+        "plain": 641
+      }
+    },
+    {
+      "observer": 17,
+      "policy": "height_corners",
+      "median_ms": {
+        "plain": 0.2677815064089373,
+        "stairs": 0.2683500060811639
+      },
+      "reached": {
+        "stairs": 666,
+        "plain": 682
+      }
+    },
+    {
+      "observer": 17,
+      "policy": "movement_150ft",
+      "median_ms": {
+        "plain": 0.03890499647241086,
+        "stairs": 0.07276699761860073
+      },
+      "reached": {
+        "stairs": 191,
+        "plain": 63
+      }
+    },
+    {
+      "observer": 17,
+      "policy": "movement_300ft",
+      "median_ms": {
+        "plain": 0.03993100835941732,
+        "stairs": 0.34592149313539267
+      },
+      "reached": {
+        "stairs": 1104,
+        "plain": 63
+      }
+    },
+    {
+      "observer": 18,
+      "policy": "floor_gaps",
+      "median_ms": {
+        "plain": 0.0840880093164742,
+        "stairs": 0.08319900371134281
+      },
+      "reached": {
+        "stairs": 419,
+        "plain": 419
+      }
+    },
+    {
+      "observer": 18,
+      "policy": "height_limits",
+      "median_ms": {
+        "plain": 0.09335200593341142,
+        "stairs": 0.09386050805915147
+      },
+      "reached": {
+        "stairs": 334,
+        "plain": 334
+      }
+    },
+    {
+      "observer": 18,
+      "policy": "height_corners",
+      "median_ms": {
+        "plain": 0.15298549260478467,
+        "stairs": 0.15097399591468275
+      },
+      "reached": {
+        "stairs": 334,
+        "plain": 334
+      }
+    },
+    {
+      "observer": 18,
+      "policy": "movement_150ft",
+      "median_ms": {
+        "plain": 0.08068500028457493,
+        "stairs": 0.08041600813157856
+      },
+      "reached": {
+        "stairs": 232,
+        "plain": 232
+      }
+    },
+    {
+      "observer": 18,
+      "policy": "movement_300ft",
+      "median_ms": {
+        "plain": 0.1491959992563352,
+        "stairs": 0.3692144964588806
+      },
+      "reached": {
+        "stairs": 1207,
+        "plain": 495
+      }
+    },
+    {
+      "observer": 19,
+      "policy": "floor_gaps",
+      "median_ms": {
+        "plain": 0.08333649020642042,
+        "stairs": 0.08369750867132097
+      },
+      "reached": {
+        "stairs": 419,
+        "plain": 419
+      }
+    },
+    {
+      "observer": 19,
+      "policy": "height_limits",
+      "median_ms": {
+        "plain": 0.0931950198719278,
+        "stairs": 0.09284501720685512
+      },
+      "reached": {
+        "stairs": 334,
+        "plain": 334
+      }
+    },
+    {
+      "observer": 19,
+      "policy": "height_corners",
+      "median_ms": {
+        "plain": 0.15334550698753446,
+        "stairs": 0.15183699724730104
+      },
+      "reached": {
+        "stairs": 334,
+        "plain": 334
+      }
+    },
+    {
+      "observer": 19,
+      "policy": "movement_150ft",
+      "median_ms": {
+        "plain": 0.08141201396938413,
+        "stairs": 0.08087849710136652
+      },
+      "reached": {
+        "stairs": 232,
+        "plain": 232
+      }
+    },
+    {
+      "observer": 19,
+      "policy": "movement_300ft",
+      "median_ms": {
+        "plain": 0.15170050028245896,
+        "stairs": 0.3687319840537384
+      },
+      "reached": {
+        "stairs": 1194,
+        "plain": 495
+      }
+    },
+    {
+      "observer": 20,
+      "policy": "floor_gaps",
+      "median_ms": {
+        "plain": 0.10898550681304187,
+        "stairs": 0.10829999519046396
+      },
+      "reached": {
+        "stairs": 732,
+        "plain": 732
+      }
+    },
+    {
+      "observer": 20,
+      "policy": "height_limits",
+      "median_ms": {
+        "plain": 0.11953449575230479,
+        "stairs": 0.12026100012008101
+      },
+      "reached": {
+        "stairs": 542,
+        "plain": 542
+      }
+    },
+    {
+      "observer": 20,
+      "policy": "height_corners",
+      "median_ms": {
+        "plain": 0.19780801085289568,
+        "stairs": 0.1966239942703396
+      },
+      "reached": {
+        "stairs": 542,
+        "plain": 542
+      }
+    },
+    {
+      "observer": 20,
+      "policy": "movement_150ft",
+      "median_ms": {
+        "plain": 0.08237650035880506,
+        "stairs": 0.274409496341832
+      },
+      "reached": {
+        "stairs": 853,
+        "plain": 232
+      }
+    },
+    {
+      "observer": 20,
+      "policy": "movement_300ft",
+      "median_ms": {
+        "plain": 0.1511464943177998,
+        "stairs": 0.4375979915494099
+      },
+      "reached": {
+        "stairs": 1382,
+        "plain": 495
+      }
+    },
+    {
+      "observer": 21,
+      "policy": "floor_gaps",
+      "median_ms": {
+        "plain": 0.10714201198425144,
+        "stairs": 0.10722300794441253
+      },
+      "reached": {
+        "stairs": 728,
+        "plain": 732
+      }
+    },
+    {
+      "observer": 21,
+      "policy": "height_limits",
+      "median_ms": {
+        "plain": 0.11828498099930584,
+        "stairs": 0.12037799751851708
+      },
+      "reached": {
+        "stairs": 538,
+        "plain": 542
+      }
+    },
+    {
+      "observer": 21,
+      "policy": "height_corners",
+      "median_ms": {
+        "plain": 0.1947195123648271,
+        "stairs": 0.19486200471874326
+      },
+      "reached": {
+        "stairs": 538,
+        "plain": 542
+      }
+    },
+    {
+      "observer": 21,
+      "policy": "movement_150ft",
+      "median_ms": {
+        "plain": 0.08306751260533929,
+        "stairs": 0.2543674927437678
+      },
+      "reached": {
+        "stairs": 795,
+        "plain": 232
+      }
+    },
+    {
+      "observer": 21,
+      "policy": "movement_300ft",
+      "median_ms": {
+        "plain": 0.1510505098849535,
+        "stairs": 0.43402200390119106
+      },
+      "reached": {
+        "stairs": 1382,
+        "plain": 495
+      }
+    },
+    {
+      "observer": 22,
+      "policy": "floor_gaps",
+      "median_ms": {
+        "plain": 0.08886250725481659,
+        "stairs": 0.08845649426802993
+      },
+      "reached": {
+        "stairs": 353,
+        "plain": 353
+      }
+    },
+    {
+      "observer": 22,
+      "policy": "height_limits",
+      "median_ms": {
+        "plain": 0.09601899364497513,
+        "stairs": 0.09607449464965612
+      },
+      "reached": {
+        "stairs": 336,
+        "plain": 336
+      }
+    },
+    {
+      "observer": 22,
+      "policy": "height_corners",
+      "median_ms": {
+        "plain": 0.1431880082236603,
+        "stairs": 0.14503199781756848
+      },
+      "reached": {
+        "stairs": 353,
+        "plain": 353
+      }
+    },
+    {
+      "observer": 22,
+      "policy": "movement_150ft",
+      "median_ms": {
+        "plain": 0.08770400017965585,
+        "stairs": 0.08729849650990218
+      },
+      "reached": {
+        "stairs": 256,
+        "plain": 256
+      }
+    },
+    {
+      "observer": 22,
+      "policy": "movement_300ft",
+      "median_ms": {
+        "plain": 0.15403151337523013,
+        "stairs": 0.3858230047626421
+      },
+      "reached": {
+        "stairs": 1247,
+        "plain": 504
+      }
+    },
+    {
+      "observer": 23,
+      "policy": "floor_gaps",
+      "median_ms": {
+        "plain": 0.08814598550088704,
+        "stairs": 0.08842599345371127
+      },
+      "reached": {
+        "stairs": 353,
+        "plain": 353
+      }
+    },
+    {
+      "observer": 23,
+      "policy": "height_limits",
+      "median_ms": {
+        "plain": 0.09658800263423473,
+        "stairs": 0.0962985068326816
+      },
+      "reached": {
+        "stairs": 336,
+        "plain": 336
+      }
+    },
+    {
+      "observer": 23,
+      "policy": "height_corners",
+      "median_ms": {
+        "plain": 0.14300500333774835,
+        "stairs": 0.143370998557657
+      },
+      "reached": {
+        "stairs": 353,
+        "plain": 353
+      }
+    },
+    {
+      "observer": 23,
+      "policy": "movement_150ft",
+      "median_ms": {
+        "plain": 0.08960948616731912,
+        "stairs": 0.08897400402929634
+      },
+      "reached": {
+        "stairs": 256,
+        "plain": 256
+      }
+    },
+    {
+      "observer": 23,
+      "policy": "movement_300ft",
+      "median_ms": {
+        "plain": 0.15415849338751286,
+        "stairs": 0.385797509807162
+      },
+      "reached": {
+        "stairs": 1237,
+        "plain": 504
+      }
+    },
+    {
+      "observer": 24,
+      "policy": "floor_gaps",
+      "median_ms": {
+        "plain": 0.10922949877567589,
+        "stairs": 0.11008800356648862
+      },
+      "reached": {
+        "stairs": 780,
+        "plain": 782
+      }
+    },
+    {
+      "observer": 24,
+      "policy": "height_limits",
+      "median_ms": {
+        "plain": 0.12294799671508372,
+        "stairs": 0.12302948744036257
+      },
+      "reached": {
+        "stairs": 731,
+        "plain": 733
+      }
+    },
+    {
+      "observer": 24,
+      "policy": "height_corners",
+      "median_ms": {
+        "plain": 0.19171299936715513,
+        "stairs": 0.1896914909593761
+      },
+      "reached": {
+        "stairs": 769,
+        "plain": 771
+      }
+    },
+    {
+      "observer": 24,
+      "policy": "movement_150ft",
+      "median_ms": {
+        "plain": 0.09118400339502841,
+        "stairs": 0.31652952020522207
+      },
+      "reached": {
+        "stairs": 983,
+        "plain": 256
+      }
+    },
+    {
+      "observer": 24,
+      "policy": "movement_300ft",
+      "median_ms": {
+        "plain": 0.15471200458705425,
+        "stairs": 0.4365264903753996
+      },
+      "reached": {
+        "stairs": 1382,
+        "plain": 504
+      }
+    },
+    {
+      "observer": 25,
+      "policy": "floor_gaps",
+      "median_ms": {
+        "plain": 0.11171300138812512,
+        "stairs": 0.11112898937426507
+      },
+      "reached": {
+        "stairs": 773,
+        "plain": 782
+      }
+    },
+    {
+      "observer": 25,
+      "policy": "height_limits",
+      "median_ms": {
+        "plain": 0.12310448801144958,
+        "stairs": 0.12098699517082423
+      },
+      "reached": {
+        "stairs": 726,
+        "plain": 733
+      }
+    },
+    {
+      "observer": 25,
+      "policy": "height_corners",
+      "median_ms": {
+        "plain": 0.19101699581369758,
+        "stairs": 0.19198151130694896
+      },
+      "reached": {
+        "stairs": 764,
+        "plain": 771
+      }
+    },
+    {
+      "observer": 25,
+      "policy": "movement_150ft",
+      "median_ms": {
+        "plain": 0.09079750452656299,
+        "stairs": 0.29918998188804835
+      },
+      "reached": {
+        "stairs": 929,
+        "plain": 256
+      }
+    },
+    {
+      "observer": 25,
+      "policy": "movement_300ft",
+      "median_ms": {
+        "plain": 0.15709400759078562,
+        "stairs": 0.44246899778954685
+      },
+      "reached": {
+        "stairs": 1382,
+        "plain": 504
+      }
+    }
+  ]
+}

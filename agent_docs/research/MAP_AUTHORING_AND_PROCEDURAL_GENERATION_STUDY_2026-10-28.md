@@ -4,7 +4,7 @@
 
 **This is a study and proposed direction, not an implemented editor or authorization to implement every idea below.** No gameplay, server, SDK, client or artwork changes accompany it. Suggested API names, records, algorithms and acceptance examples are explicitly proposals. Existing capabilities are identified separately and tied to code.
 
-**Latest direction, 28 October:** the human paused the single-playable-height workaround and requested recovery of the XYZ plan, beginning with interactive structure/vision/light/AoE comparisons before choosing an implementation. [Discussion notes](MAP_AUTHORING_DISCUSSION_NOTES_2026-10-28.md) preserve the micro/meso/macro scope, one-edge support proposal, explored construction-panel alternative and this pivot. Section 1.1 records the earlier narrowed scope; its one-height compromise is now historical, not the XYZ requirement.
+**Latest direction, 28 October:** the human paused the single-playable-height workaround and requested XYZ exploration, beginning with interactive structure/vision/light/AoE comparisons before choosing an implementation. They then explicitly clarified: **do not reuse the old XYZ plan; it is failure evidence only. Continue from the principles already discussed.** [Discussion notes](MAP_AUTHORING_DISCUSSION_NOTES_2026-10-28.md) preserve the micro/meso/macro scope, one-edge support proposal, explored construction-panel alternative and this pivot. [Visual exploration notes](XYZ_VISUAL_EXPLORATION_NOTES_2026-10-28.md) record the examples and their illustrative assumptions. Section 1.1 records the earlier narrowed scope; its one-height compromise is now historical, not the XYZ requirement.
 
 ## 1. Recommendation
 

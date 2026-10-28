@@ -1,0 +1,1 @@
+{"name":"xyz-map-playground","private":true,"version":"0.1.0","type":"module","scripts":{"dev":"vite --host 0.0.0.0 --port 5178 --strictPort","build":"tsc --noEmit && vite build"},"dependencies":{"pixi.js":"8.18.1"},"devDependencies":{"typescript":"5.9.3","vite":"8.0.10"}}

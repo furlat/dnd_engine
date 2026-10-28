@@ -1,0 +1,164 @@
+# XYZ exercise map and failure-case coverage
+
+28 October 2026. Companion to the [whole-game migration plan](XYZ_GAME_MIGRATION_PLAN_2026-10-28.md).
+**Planned cases, not implemented or passing tests.**
+
+The human authorized taking failure cases from section 19 of the historical
+`agent_docs/MULTI_FLOOR_IMPLEMENTATION_PLAN_2026-10-13.md`, but no architecture
+from that plan. The human then requested **one shared map with several actors
+exercising these behaviors in a few turns**, starting from the current scene,
+with holes between floors and a one-tile tower in the courtyard at Z=2.
+
+## 1. One exercise map, preserving the original reference
+
+Keep `connectedBuildings(3)` as the untouched reference. Create its named
+**XYZ exercise** encounter variant with the following additions. This is the
+main interactive/gameplay test map, not a different map for every behavior.
+Both reference and exercise maps remain selectable. No change to the ten-tile
+courtyard spacing, buildings, outer rim or existing stairs is needed.
+
+| Addition | Placement and purpose |
+| --- | --- |
+| One-tile tower | Footprint `(8,2)`, occupying the existing courtyard landmark. Ground room at Z=0; upper room/support at Z=2; opaque roof at Z=4. It uses existing floor/boundary composers. The old courtyard point remains a lower-room landmark. |
+| Tower entrances | West-facing openable door on each room. Upper east-facing glass window; north/south walls. Upper west door starts open. Different elevations can look into the upper room through the actual aperture; the roof blocks looking straight down. |
+| Jump approach | Small landing pads at `(5,2,2)` and `(6,2,2)`, between A's open edge at `(3,2,2)` and the tower at `(8,2,2)`. Each required gap is ten feet. Use an existing actor/build whose actual standing-jump allowance permits it; no free run-up or waived action costs. |
+| One-floor hole | Remove A's support at `(-2,3,4)`; keep `(-2,3,2)` and `(-2,3,0)`. A fall through it must land on Z=2, not pass through to ground. |
+| Aligned shaft | Remove `(0,3,4)` and `(0,3,2)`; retain `(0,3,0)`. Compare vision/light/cloud propagation and a longer fall. These cells avoid the current stair shafts. |
+| Ledge displacement | Upper open edge around `(3,4,4)` drops into courtyard X=4 at Z=0. A separate north-rim point around `(12,-7,2)` drops to basin ground `(12,-6,0)`; keep it away from the stair cut. |
+| Door/visibility station | Use a named upper-room façade boundary in B, away from stairs, that can be wall, door or window. Set its actual native orientation during fixture admission. The exercise uses the door; other material substitutions are scripted edits on this same scene. |
+| Ground/volume station | Lower and upper room cells at the same XY in B. Put ground hazards below and an aura/cloud above. Include a light source that can be moved/extinguished. |
+
+Tower and pads require native geometry admission. Use existing physical profiles;
+do not invent a bearing-graph system or let artwork dimensions define collision.
+If a chosen cell conflicts with a native footprint, adjust only the exercise
+addition and record the resolved coordinates. Never silently alter the reference.
+
+The added roof and holes are physical geometry, not rendering cutaways. Hiding
+walls/upper artwork must not change query results. Preserve the original 29
+landmarks and add names for tower lower/upper/roof, pads, holes, airborne stops
+and ledge landings; resolve landmarks removed by an intentional hole as probe
+locations, not fictitious walkable Tiles.
+
+## 2. Actors and short shared sequence
+
+Use existing creature builds and capabilities, assigned to normal seats. Roles
+can share an actor when the sequence permits it; actors are not special solver
+probes and do not gain extra actions. A useful initial allocation is:
+
+| Role | Work |
+| --- | --- |
+| Flyer | Starts in A at Z=2, flies over the courtyard, stops in unsupported air, enters the tower through its open door, then leaves it for the jumper |
+| Jumper | Starts near A's upper edge, uses the small pads and jumps into the cleared tower; attempts the original over-wide courtyard jump as a rejected command case |
+| Shoving actor + target | Start at A's top open edge; exercise forced departure and a real fall. Reuse one actor for the rim/drop or hole station when legal travel permits |
+| Lower observer / light carrier | Occupies tower lower room or a named room point; sees the effects of holes, doors, vertical samples and moved/extinguished light |
+| Native AI actor | Starts in B and pursues a disclosed cross-floor target through stairs; the first useful step may increase XY distance |
+| Caster / target | Reuse an existing role where possible for ground hazards, airborne/upper aura contacts, Silence and AoE Preview/execution |
+
+Target a roughly **four-to-six-round exercise**, with independent actors working
+in parallel. The implementation must first lay out a legal action/resource
+schedule; the number of rounds is a usability target, not permission to waive
+movement, jump, spell or reaction costs. Avoid several actors trying to end in
+the one-tile tower simultaneously. A typical order is:
+
+1. Capture initial views. Flyer crosses partway and ends in air. Jumper reaches
+   the first pad. Native AI begins its stair route. Lower observer records light.
+2. Flyer enters the empty tower; door closes after entry. Jumper advances only
+   as its actual action economy permits. Shove sends the ledge target into a fall.
+3. Open the tower; flyer leaves, jumper can enter. Exercise the single-floor hole
+   versus aligned shaft and independently change the B door/light station.
+4. Lose flight under the applicable condition rule, then resolve the landing.
+   Ground/volume and cross-floor attack checks use remaining actors.
+5. Continue legal turns to finish the interaction script or terminal match;
+   replay both external seats and compare their observed outcomes.
+
+Not every regression is a legal match action. Cancellation, malformed placement,
+support replacement and hidden mutation tests use controlled operations on a
+fresh copy of **the same map**. They belong in the same case runner/report, not
+extra mandatory rooms or a forced sequence of impossible player actions.
+Scaling and historical-format checks remain measurement/transport runs over this
+fixture; they cannot be established by a single visible combat playthrough.
+
+## 3. Measurements and report contract
+
+For each case retain: case ID; reference/exercise scene and named edits; seed;
+actor capabilities and exact start/end XYZ; real command or mutation; expected
+contact/visibility/recipient/cost result; actual result; and the evidence path.
+Report **not run**, **passed**, **failed**, or **explicitly adapted/deferred**.
+No green cell overlay substitutes for a native-action or seat-disclosure check.
+
+Relevant observations include movement/action debit, landing and fall damage,
+reaction order, exact threat contacts, affected UUIDs, current and remembered
+seat facts, emitted updates, both SDK folds and fresh-process replay. Compare
+incremental perception/light with explicit full refresh after mutation, and
+separately compare live seat facts with the existing Gallery seat oracle.
+
+Time preparation, query/command settlement, publication/logging and client fold
+separately; record CPU and wall time, reached/evaluated positions and temporary/
+retained memory. Oracle/full-refresh work is unmeasured validation overhead.
+Display a per-case row so running all actors does not hide one slow operation
+inside a total round time. Static probes can exercise geometry; the native
+scenario runner supplies actors, turns, events and assertions after migration.
+
+## 4. Historical case coverage
+
+`E` below means the shared exercise map, reset only where a test needs independent
+initial state. `R` means the unmodified reference. Variants are named edits on
+these maps. Keep the old IDs for traceability, not the old data structures.
+
+| ID | Where/how to exhibit it | Required measurement or outcome |
+| --- | --- | --- |
+| MF01 | R/E import: overlapping supports and authored stair faces | Exact supports and existing fractional physical geometry survive; no highest-floor replacement. World grid Z remains integer. |
+| MF02 | Insert an intermediate level in E; signed-Z serialization case | Existing XYZ addresses unchanged. Signed round-trip does not require underground gameplay. |
+| MF03 | Native assembly admission/edit on E | Valid existing directional joins/contact loops admitted; malformed/unsupported placement rejected without partial mutation. No historical bearing-graph requirement. |
+| MF04 | Tower/room slab-depth edit | Thin slab permits lower occupancy; an actually intersecting solid volume is rejected without changing the prior world. |
+| MF05 | Tower lower/upper actors, items, ground effects and emitters | Independent membership, light and ownership at one XY. Include a flyer without Tile membership. |
+| MF06 | Occupied-height edit at a named room cell, cancellation and collision | Chosen occupied-edit policy either rejects cleanly or rekeys atomically. No orphaned actors/resources. |
+| MF07 | Same-XY transfers and suspended actor returning after support replacement | Correct destination and support identity; stale UUID/address never selects a different floor. |
+| MF08 | Tall object and attached window beside an upper slab | Coherent physical coexistence and attachment; one object/damage identity. |
+| MF09 | Both buildings' stairs, tower/pad edges, blocked landing/door | Correct ascent/descent/cost/axis. Add the existing bridge companion for the diagonal above/below corner case if tower geometry cannot expose it. |
+| MF10 | Hazard and reaction exposure around an existing stair approach | Existing equal-cost safety/direct-route preference; a proposed shortcut passes actual movement admission. |
+| MF11 | Paid connector alternative to a normal stair; interrupt ascent | Debit correct resources; stop at actual committed position/contact, never complete a vetoed transfer. |
+| MF12 | Tower roof, one-floor hole, shaft, finite wall variants | Same-XY vertical visibility, own-floor treatment and blockers above/below crossing; compare selected rules and legacy opaque Tile behavior. |
+| MF13 | Flyer over courtyard and inside tower; boundary/solid insertion edits | Unsupported air participates without air Tiles; declared search/world limits and inserted materials survive initialization/edit/replay. No old domain-record architecture. |
+| MF14 | Open B door or a previously opaque floor cell | Previously blocked observer updates; incremental equals explicit full refresh after each operation. |
+| MF15 | Tower/window: observer and emitter at different heights | Separate correct sight and illumination; no improper reuse of the final observer FOV for a light. |
+| MF16 | Lower observer/light carrier, overlapping and distant emitters | Torch transfer, darkness cap, movement/removal: exact receiver deltas, chronology and bounded candidate work. |
+| MF17 | Room/flyer concealment station | Ordinary/special senses, invisibility, stealth, fog and darkness preserve native contact/disclosure distinctions. |
+| MF18 | Tower/upper ledge with reach weapon, flyer and a device | Range plus physical access; include 10 feet across + 10 up, no through-slab threat, stair/flight OA and safe-path domains. |
+| MF19 | SDK journey on E | Choices→Preview→Command and direct Command without prior Preview choose exact locations and preserve authority. |
+| MF20 | Compound targeting/vertices sharing XY across storeys | Ordered repeats and vertical vertices survive choices, inverse lookup and Python/TS/Godot helpers without deduplication. |
+| MF21 | Room holes/tower, all AoE families and existing large creatures | Preview/execution recipients agree, no duplicate UUID damage or bad candidate bounds. Preserve current body/anchor semantics; do not import a new outside-anchor body-intersection system from the old case. |
+| MF22 | Cloud through tower aperture, unsupported courtyard air and aligned shaft | Connected propagation can traverse legal air, but not separated/solid regions. Walking supports and movement connectors are not the propagation graph. |
+| MF23 | Stacked ground-effect station plus flyer | Trap/fire/ice/wet/residue trigger only actual ground contacts; entry and turn-start effects agree. |
+| MF24 | Moving aura/Silence across stair and flight routes | Direct EventQueue handlers and membership agree; verbal eligibility, suppression/removal and crossing work; no leaked handlers. |
+| MF25 | Construction/summon/form-change and attached destruction/support-loss edits | Existing physical admission and fallout settle atomically. No actor on retired support; no new general load-bearing-collapse framework. |
+| MF26 | Hidden upper mutation/removal while a lower observer remains | No leaked upper coordinates/content or premature memory refresh in actual player bytes; test audience union. |
+| MF27 | Patch, replace, rekey a named tile; missing-base delta | Exact addressed state and all intermediate updates; SDK fold vectors agree. |
+| MF28 | Replay E after movement, falls, edits and destruction | Fresh process reconstructs recorded seat state without live final-world lookup or command execution. |
+| MF29 | Reset/rebuild E, fresh packaged SDK/server | No stale indexes/sources/dependencies; matching new schema accepted and incompatible schema rejected. |
+| MF30 | Native AI and two independent SDK-driven player seats on E | Legal stairs, flight and cross-floor combat through a terminal match; retain and replay both saved player views. |
+| MF31 | Godot on E | Exact-floor/airborne targeting, cutaway, Preview, interrupted movement and playback; presentation hiding changes no rules or knowledge. |
+| MF32 | R/E plus distant XY/Z geometry, then a nearby relevant level | Same local task, explicit phase/candidate scaling, bounded retained memory and long-history behavior. No whole-map/floor multiplication. |
+
+The adaptations in MF03, MF13, MF21 and MF25 deliberately retain failures the
+new design must avoid without adopting the old design's bearing/domain/body
+systems. If the human wants those additional mechanics, they require a separate
+scope decision, not a hidden checkbox imported from a rejected plan.
+
+## 5. Additional explicit flight/jump/fall cases
+
+| ID | Shared-map action | Required result |
+| --- | --- | --- |
+| XYZ33 | Fly from A through unsupported courtyard to B or tower; end a turn at `(7,2,3)` | Actual unsupported XYZ persists, is visible/targetable/lit, consumes native movement and is replayable; no stairs or fake support required. |
+| XYZ34 | Fly/jump toward tower door, window or roof | Open admitted body passage succeeds; closed door, incompatible aperture and solid ceiling block the route despite clear endpoints. |
+| XYZ35 | Jump A→pad→tower, with legal allowance/action economy; also attempt original courtyard gap | Legal hops succeed with real trajectory and costs; over-range jump is rejected. Interruption settles from actual air position. |
+| XYZ36 | Shove/throw off A's upper edge and the rim; drop through each hole | First physical landing/contact, actual drop and native damage/prevention/prone rules; no passing through an obstructed upper landing. |
+| XYZ37 | Remove flight eligibility at the airborne stop | Applicable native condition rules determine fall; no snap to last ground position, duplicated entry trigger or skipped landing. |
+| XYZ38 | Vertical voluntary exit from melee reach, stair reaction, forced displacement | Correct native provocation policy; no OA through floor, no forced-move OA invented; safe paths use the same disclosed threat. |
+| XYZ39 | Cloud, aura or AoE intersects flyer while floor below is hidden | Actual airborne receiver participates independently of floor visibility/contact; ground effects do not attach to it. |
+| XYZ40 | Controlled no-ground/boundary edit below fall column | Explicit selected encounter-boundary/no-landing policy; no phantom floor, skipped obstruction or unbounded downward search. |
+
+No case is claimed passed by this planning document. M0 selects remaining
+sample/range/shape/flight/boundary policies; M2–M4 make the common interactive
+sequence playable; M5 completes the remaining effect families. Early flat
+timing gates apply throughout, with full stacked/airborne scaling at M8.
