@@ -44,7 +44,9 @@ seat memory and AI, protocol/SDK/Godot changes, content, logs/replay, and measur
 acceptance gates. The exact scene is the first playable whole-stack delivery.
 This is planning, not a completed or started production migration. The old XYZ
 plan remains rejected as architecture. The human's rule handoff fixes sight,
-height, range, areas and support-to-support flight; only climbing remains open.
+height, range, areas and support-to-support flight. The later direct decision
+excludes general climbing; ropes/wall ladders may later supply explicit item or
+fixture transfers, without requiring a climbing animation.
 The human subsequently approved using the old plan's failure cases only, not
 its architecture. See the [case-to-scene matrix](agent_docs/plans/XYZ_GAME_FAILURE_CASES_2026-10-28.md).
 The revised plan includes support-to-support flight/jumps and first-support
@@ -61,6 +63,12 @@ The mid-air scope in checkpoint `8ad31b86e3` was an assistant error and is remov
 it was never implemented. Python/TypeScript SDK updates remain backend work;
 Godot remains with the human's client agent. No implementation is authorized by
 this plan revision.
+The [lean addendum](agent_docs/XYZ_PLAN_LEAN_ADDENDUM_2026-10-28.md) further prefers
+floor-opening sight, existing placement storey ranges, and a plain Z-to-planar-
+layer table. It rejects occupied height edits and retains today's no-known-route
+AI behavior. Jump height and existing Telekinesis supported transfers are named
+acceptance cases. No rule remains open; no extra wall/slot/climbing system is
+part of this migration.
 
 For the current memory and game-log work, follow the
 [revised plan](agent_docs/plans/MEMORY_AND_GAME_LOG_PLAN_2026-10-26.md).

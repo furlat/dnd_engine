@@ -5,7 +5,8 @@
 [rule handoff](../XYZ_PLAN_REVIEW_HANDOFF_2026-10-28.md): centre-only six-foot sight,
 existing support-distance, cheap flat-area membership with the specified fallback,
 and support-to-support flight/jumps only. Every committed actor remains in a
-Tile. Only climbing remains open.
+Tile. The later [lean/climbing addendum](../XYZ_PLAN_LEAN_ADDENDUM_2026-10-28.md)
+excludes general climbing; no gameplay choice remains open here.
 
 The human authorized taking failure cases from section 19 of the historical
 `agent_docs/MULTI_FLOOR_IMPLEMENTATION_PLAN_2026-10-13.md`, but no architecture
@@ -57,7 +58,7 @@ probes and do not gain extra actions. A useful initial allocation is:
 | Shoving actor + target | Start at A's top open edge; exercise forced departure and a real fall. Reuse one actor for the rim/drop or hole station when legal travel permits |
 | Lower observer / light carrier | Occupies tower lower room or a named room point; sees the effects of holes, doors, vertical samples and moved/extinguished light |
 | Native AI actor | Starts in B and pursues a disclosed cross-floor target through stairs; the first useful step may increase XY distance |
-| Caster / target | Reuse an existing role where possible for ground hazards, upper aura contacts, Silence and AoE Preview/execution |
+| Caster / target | Reuse a role for ground hazards, upper auras, Silence, Fireball and supported Telekinesis up/down between storeys; preserve actual spell/action budgets |
 
 Target a roughly **four-to-six-round exercise**, with independent actors working
 in parallel. The implementation must first lay out a legal action/resource
@@ -74,8 +75,8 @@ the one-tile tower simultaneously. A typical order is:
    versus aligned shaft and independently change the B door/light station.
 4. Ground/volume and cross-floor attack checks use remaining actors. One Fireball
    case targets creatures above and below through a hole/shaft or at the balcony.
-   Separate repeated casts/reset runs cover the other openings without waiving
-   spell slots or the legal action schedule.
+   Separate repeated casts/reset runs cover the other openings and Telekinesis
+   up/down transfers without waiving spell slots or the legal action schedule.
 5. Continue legal turns to finish the interaction script or terminal match;
    replay both external seats and compare their observed outcomes.
 
@@ -120,13 +121,13 @@ these maps. Keep the old IDs for traceability, not the old data structures.
 | MF03 | Native assembly admission/edit on E | Valid existing directional joins/contact loops admitted; malformed/unsupported placement rejected without partial mutation. No historical bearing-graph requirement. |
 | MF04 | Tower/room slab-depth edit | Thin slab permits lower occupancy; an actually intersecting solid volume is rejected without changing the prior world. |
 | MF05 | Tower lower/upper actors, items, ground effects and emitters | Independent Tile membership, light and ownership at one XY, including a flyer after landing. |
-| MF06 | Occupied-height edit at a named room cell, cancellation and collision | Chosen occupied-edit policy either rejects cleanly or rekeys atomically. No orphaned actors/resources. |
+| MF06 | Occupied-height edit at a named room cell, cancellation and collision | Occupied height edit is rejected without mutation; no actor rekey or moving platform. Unoccupied admitted edits/cancellations retain exact state and resources. |
 | MF07 | Same-XY transfers and suspended actor returning after support replacement | Correct destination and support identity; stale UUID/address never selects a different floor. |
 | MF08 | Tall object and attached window beside an upper slab | Coherent physical coexistence and attachment; one object/damage identity. |
-| MF09 | Both buildings' stairs, tower/pad edges, blocked landing/door | Correct ascent/descent/cost/axis. Add the existing bridge companion for the diagonal above/below corner case if tower geometry cannot expose it. |
+| MF09 | Both buildings' stairs, tower/pad edges, blocked landing/door | Correct ascent/descent/cost/axis without automatic wall/cliff climbing links. Add the existing bridge companion for the diagonal above/below corner case if tower geometry cannot expose it. |
 | MF10 | Hazard and reaction exposure around an existing stair approach | Existing equal-cost safety/direct-route preference; a proposed shortcut passes actual movement admission. |
 | MF11 | Paid connector alternative to a normal stair; interrupt ascent | Debit correct resources; stop at actual committed position/contact, never complete a vetoed transfer. |
-| MF12 | Tower roof, one-floor hole, shaft, finite wall variants | Same-XY vertical visibility, own-floor treatment and blockers above/below crossing at the decided six-foot centre sample; include legacy opaque Tile behavior. |
+| MF12 | Tower roof, one-floor hole, shaft, storey-wall and Z=1 cliff variants | Existing placement ranges block their storey, same-XY floor occlusion works, six-foot eyes see over a five-foot cliff. Prefer floor-opening sight; record a named failure before adding height bounds. |
 | MF13 | Support-to-support flight over courtyard and into tower; boundary/solid insertion edits | A leg can cross open space without intermediate supports; only supported endpoints are committed. Inserted blockers persist through initialization/edit/replay. No old domain-record architecture. |
 | MF14 | Open B door or a previously opaque floor cell | Previously blocked observer updates; incremental equals explicit full refresh after each operation. |
 | MF15 | Tower/window: observer and emitter at different heights | Observer endpoints are six feet above support; declared emitters retain declared height and carried lights use six feet. Separate sight and illumination; no improper final-FOV reuse. |
@@ -146,7 +147,7 @@ these maps. Keep the old IDs for traceability, not the old data structures.
 | MF29 | Reset/rebuild E, fresh packaged SDK/server | No stale indexes/sources/dependencies; matching new schema accepted and incompatible schema rejected. |
 | MF30 | Native AI and two independent SDK-driven player seats on E | Legal stairs, flight and cross-floor combat through a terminal match; retain and replay both saved player views. |
 | MF31 | Godot on E | Exact-floor targeting, cutaway, Preview, interrupted movement and playback; presentation hiding changes no rules or knowledge. |
-| MF32 | R/E plus distant XY/Z geometry, then a nearby relevant level | Same local task, explicit phase/candidate scaling, bounded retained memory and long-history behavior. No whole-map/floor multiplication. |
+| MF32 | Same local task on R/E while existing other-building/rim actors and effects change, then a relevant nearby-floor change | Report phase/candidate work and retained memory; unrelated work must not multiply each local query. No new sparse-distant-floor or >64-level fixture machinery. |
 
 The adaptations in MF03, MF13, MF21 and MF25 deliberately retain failures the
 new design must avoid without adopting the old design's bearing/domain/body
@@ -159,11 +160,13 @@ scope decision, not a hidden checkbox imported from a rejected plan.
 | --- | --- | --- |
 | XYZ33 | Flight from A across courtyard into the tower's upper doorway or to B | Choices list supports only. One transfer, support-distance cost, take-off/landing reactions, no air commit. Landing and recorded views agree. |
 | XYZ34 | Flight/jump toward tower door, window or roof | Open admitted body passage succeeds; closed door, incompatible aperture and solid ceiling block the hop despite free supported endpoints. |
-| XYZ35 | Jump A→pad→tower with legal allowance/action economy; attempt original courtyard gap | Legal hops use one supported-endpoint transfer; over-range jump rejected. Interruption settles at the take-off support. |
+| XYZ35 | Jump A→pad→tower; include a permitted rise, rise above allowance and original courtyard gap | Check XYZ support-distance (including height) against current jump allowance/budget and validate passage/landing. Over-range or too-high jump rejected; interruption stays at take-off. No new high-jump physics. |
 | XYZ36 | Shove/throw off upper edge/rim; drop through each hole | First support below the actual destination column; actual drop with native damage/prevention/prone and reactions. Never skip an obstructed first landing. |
 | XYZ38 | Flight/jump take-off from melee reach, stair reaction, forced displacement | Leaving-reach OA at take-off; correct take-off/landing reactions, no through-floor threat or invented forced-move OA; safe paths match the disclosed threat. |
 | XYZ40 | Controlled edit removes every lower support in the displacement destination column; also request an unsupported flight destination | Shove/drop with no support below, or a flight hop without a landing support, is rejected without mutation. Missing supports in intermediate crossed columns do not reject an otherwise clear supported-endpoint hop. |
 | XYZ41 | Fireball with supported targets above and below through one-floor hole, aligned shaft and balcony edge | Same planar circle on each floor within support-distance reach, cross-floor opening/propagation mask, each UUID hit once; Preview/execution agree. Record same-floor and added cross-floor timings. If extra cost exceeds variation, use own-floor behavior, notify the human and mark cross-floor reach not delivered under that fallback. |
+| XYZ42 | Telekinesis cast and paid repeat to tower/upper-room and lower supported destinations | Preserve 60-foot caster limits, 30-foot displacement limit including Z, visibility, clear transfer and support admission. Allied controlled landing differs from hostile saves/impact/drop damage; no duplicated fall/entry resolution. Include blocked/unsupported/too-high destination and stale repeat rejection through Choices/Preview/command. |
+| XYZ43 | Ask a normal move route up a bare wall/cliff with no stair or admitted jump/flight | No automatic climbing route. No rope/ladder authoring or animation required; future explicit item/fixture transfer remains outside this delivery. |
 
 XYZ37 (mid-air flight loss) and XYZ39 (airborne receiver) are removed by the
 human's support-only rule; their IDs are not reused. Losing flight while standing
@@ -171,9 +174,10 @@ on a support leaves its location unchanged. A pre-commit transfer interruption
 leaves the actor at take-off, never in air.
 
 No case is claimed passed by this document. M0 reruns probes at six feet, records
-changed answers and accepted low-wall sight changes, and selects the correct
-centre-only implementation. Sight, sampling, distance, area and flight rules are
-already decided; **only climbing remains open**. M2–M4 deliver the shared
+changed answers and quickly confirms the current catalog has no sub-storey
+sight blocker. Prefer floor openings; use height bounds only after a named case
+fails. Sight, sampling, distance, area and supported flight/jump/fall rules are
+decided; **general climbing is out of scope, not an open choice**. M2–M4 deliver the shared
 supported-endpoint exercise; M5 completes effect families. Early flat timing
 gates apply throughout, including same-floor AoE, with final stacked and
 flight-route scaling at M8. Production implementation has not started.
