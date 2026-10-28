@@ -1,0 +1,597 @@
+............................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................FFFF..........................................................................................................................................................................................................................................................................................................................................................................................................................................................................................x.x.x.x.x.x.x.x.x...x.x.x.x.x.............x.........x.x.x.x............................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................x......................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................x...............................................................................................................................Exported and verified 6 files / 563 bytes to /tmp/triskelion-bounded-final-full/test_shared_depth_strip_stays_0/archive
+.Exported and verified 6 files / 563 bytes to /tmp/triskelion-bounded-final-full/test_all_poses_color_depth_and0/archive
+.Exported and verified 6 files / 563 bytes to /tmp/triskelion-bounded-final-full/test_environment_build_checks_0/archive
+.Exported and verified 12 files / 836 bytes to /tmp/triskelion-bounded-final-full/test_metadata_plan_keeps_clock0/archive
+.Exported and verified 12 files / 836 bytes to /tmp/triskelion-bounded-final-full/test_build_preserves_png_rgba_0/archive
+.Exported and verified 12 files / 836 bytes to /tmp/triskelion-bounded-final-full/test_build_rejects_changed_bin0/archive
+..........Installed 4 files (4 copied); existing caches/unlisted files preserved.
+.Installed 4 files (4 copied); existing caches/unlisted files preserved.
+.Installed 4 files (4 copied); existing caches/unlisted files preserved.
+.Installed 4 files (4 copied); existing caches/unlisted files preserved.
+..........
+=================================== FAILURES ===================================
+_ test_real_door_attacks_preserve_swing_elevation_and_clear_or_jammed_remains[environment.door.triskelion_92-clear-False-inward] _
+
+arena = <dnd.game.Game object at 0x71b38596c950>
+swing = <DoorSwing.INWARD: 'inward'>, open_before_break = False
+item_id = 'environment.door.triskelion_92', outcome = 'clear'
+
+    @pytest.mark.parametrize("swing", tuple(DoorSwing))
+    @pytest.mark.parametrize("open_before_break", (False, True))
+    @pytest.mark.parametrize("item_id,outcome", [(item_id, outcome)
+        for item_id, profile in DOOR_PROFILES.items()
+        for outcome in (("clear", "jammed") if profile.supports_jammed_remnant else ("clear",))])
+    def test_real_door_attacks_preserve_swing_elevation_and_clear_or_jammed_remains(arena, swing, open_before_break, item_id, outcome):
+        attacker = actor(arena, (4, 3))
+        door = build_authored_door(item_id, swing=swing,
+            destruction_outcome=outcome, hit_points=12)
+>       original = door.place_on_grid((3, 3), boundary_direction=CardinalDirection.EAST,
+            orientation=CardinalDirection.SOUTH, base_height_steps=0)
+
+/mnt/c/Users/tommaso/Documents/Dev/dnd_engine/tests/engine/test_environment_destruction.py:112:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+dnd/blocks/base_item.py:698: in place_on_grid
+    placement = get_map().place_object(
+dnd/core/gridmap.py:3937: in place_object
+    candidate = self._object_placement_candidate(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <dnd.core.gridmap.GridMap object at 0x71b3d7a40550>
+object_uuid = UUID('1bf5df55-82a8-438a-947f-5dfeca64ff6a'), position = (3, 3)
+
+    def _object_placement_candidate(
+        self,
+        object_uuid: UUID,
+        position: Tuple[int, int],
+        *,
+        boundary_direction: Optional[CardinalDirection] = None,
+        base_height_steps: Optional[int] = None,
+        orientation: Optional[CardinalDirection] = None,
+        pending_placements: Optional[Dict[UUID, WorldObjectPlacement]] = None,
+    ) -> WorldObjectPlacement:
+        """Build and validate one complete placement candidate."""
+        if (
+            type(position) is not tuple
+            or len(position) != 2
+            or any(type(value) is not int for value in position)
+        ):
+            raise TypeError("object position must be an exact two-integer tuple")
+        tile = self._tiles.get(position)
+        if tile is None:
+            raise ValueError(f"cannot place object on missing Tile {position}")
+        obj = BaseBlock.get(object_uuid)
+        if obj is None:
+            raise ValueError(f"cannot place missing object {object_uuid}")
+        spec = obj.get_world_placement_spec()
+        if spec.kind is WorldPlacementKind.CENTER:
+            if boundary_direction is not None:
+                raise ValueError(
+                    "center placement cannot define boundary_direction"
+                )
+        elif boundary_direction is None:
+            raise ValueError("boundary placement requires boundary_direction")
+        if base_height_steps is None:
+            base_height_steps = tile.height
+        if type(base_height_steps) is not int:
+            raise TypeError("base_height_steps must be an exact integer")
+        parent_uuid = obj.get_supporting_object_uuid()
+        if parent_uuid is not None:
+            parent = BaseBlock.get(parent_uuid)
+            parent_placement = (pending_placements or {}).get(parent_uuid) or self._object_placements.get(parent_uuid)
+            if (parent is None or parent_placement is None
+                    or (obj.is_active and not parent.is_active)
+                    or parent_placement.kind is not WorldPlacementKind.BOUNDARY
+                    or len(parent_placement.covered_supports) != 1
+                    or parent_placement.base_height_steps != base_height_steps):
+                raise ValueError("attached item requires its parent's placed boundary and base")
+            if spec.kind is WorldPlacementKind.BOUNDARY:
+                if (parent_placement.position != position
+                        or parent_placement.boundary_direction is not boundary_direction):
+                    raise ValueError("attached item must share its parent's placed boundary")
+            else:
+                structure = parent.get_boundary_structure()
+                assert parent_placement.boundary_direction is not None
+                _, receiving_floor = boundary_sides(parent_placement)[1]
+                if (structure is None or structure.structure is not BoundaryStructureKind.WALL
+                        or position != receiving_floor or tile.height != base_height_steps
+                        or orientation is None
+                        or spec.footprint_offsets != ((0, 0),) or spec.occupies_bands
+                        or obj.blocks_walking() or obj.blocks_optics_at_center() or obj.blocks_propagation()
+                        or base_height_steps + spec.vertical_extent_steps > parent_placement.top_height_steps):
+                    raise ValueError("wall mount requires a nonblocking body on its real adjacent floor")
+        previous = self._object_placements.get(object_uuid)
+        if previous is not None and (
+            previous.position != position or previous.boundary_direction is not boundary_direction
+            or previous.base_height_steps != base_height_steps or previous.orientation is not orientation
+        ):
+            if parent_uuid is not None or any(
+                provider.get_supporting_object_uuid() == object_uuid
+                for identity in self._object_placements
+                if (provider := BaseBlock.get(identity)) is not None
+            ):
+                raise ValueError("cannot relocate one component of an attached assembly")
+        supports: list[WorldObjectSupport] = []
+        for dx, dy in spec.footprint_offsets:
+            # Authoring uses east as the unrotated cardinal orientation.
+            if orientation is CardinalDirection.SOUTH:
+                dx, dy = dy, -dx
+            elif orientation is CardinalDirection.WEST:
+                dx, dy = -dx, -dy
+            elif orientation is CardinalDirection.NORTH:
+                dx, dy = -dy, dx
+            covered_position = (position[0] + dx, position[1] + dy)
+            support = self._tiles.get(covered_position)
+            if support is None:
+                raise ValueError(f"cannot place object on missing Tile {covered_position}")
+            if len(spec.footprint_offsets) > 1 and support.height != tile.height:
+                raise ValueError("multi-cell footprint requires one support elevation")
+            supports.append(WorldObjectSupport(position=covered_position, tile_uuid=support.uuid))
+        removed_bands = []
+        for dx, dy, height in spec.removed_local_bands:
+            if orientation is CardinalDirection.SOUTH:
+                dx, dy = dy, -dx
+            elif orientation is CardinalDirection.WEST:
+                dx, dy = -dx, -dy
+            elif orientation is CardinalDirection.NORTH:
+                dx, dy = -dy, dx
+            removed_bands.append((position[0] + dx, position[1] + dy, base_height_steps + height))
+>       candidate = WorldObjectPlacement(
+            removed_bands=tuple(removed_bands),
+            object_uuid=object_uuid,
+            covered_supports=tuple(supports),
+            tile_uuid=tile.uuid,
+            position=position,
+            kind=spec.kind,
+            occupies_bands=spec.occupies_bands,
+            boundary_direction=boundary_direction,
+            base_height_steps=base_height_steps,
+            top_height_steps=base_height_steps + spec.vertical_extent_steps,
+            orientation=orientation,
+        )
+E       pydantic_core._pydantic_core.ValidationError: 1 validation error for WorldObjectPlacement
+E         Value error, boundary supports must form contiguous collinear edges [type=value_error, input_value={'removed_bands': (), 'ob...rection.SOUTH: 'south'>}, input_type=dict]
+E           For further information visit https://errors.pydantic.dev/2.13/v/value_error
+
+dnd/core/gridmap.py:3553: ValidationError
+_ test_real_door_attacks_preserve_swing_elevation_and_clear_or_jammed_remains[environment.door.triskelion_92-clear-False-outward] _
+
+arena = <dnd.game.Game object at 0x71b3859d8230>
+swing = <DoorSwing.OUTWARD: 'outward'>, open_before_break = False
+item_id = 'environment.door.triskelion_92', outcome = 'clear'
+
+    @pytest.mark.parametrize("swing", tuple(DoorSwing))
+    @pytest.mark.parametrize("open_before_break", (False, True))
+    @pytest.mark.parametrize("item_id,outcome", [(item_id, outcome)
+        for item_id, profile in DOOR_PROFILES.items()
+        for outcome in (("clear", "jammed") if profile.supports_jammed_remnant else ("clear",))])
+    def test_real_door_attacks_preserve_swing_elevation_and_clear_or_jammed_remains(arena, swing, open_before_break, item_id, outcome):
+        attacker = actor(arena, (4, 3))
+        door = build_authored_door(item_id, swing=swing,
+            destruction_outcome=outcome, hit_points=12)
+>       original = door.place_on_grid((3, 3), boundary_direction=CardinalDirection.EAST,
+            orientation=CardinalDirection.SOUTH, base_height_steps=0)
+
+/mnt/c/Users/tommaso/Documents/Dev/dnd_engine/tests/engine/test_environment_destruction.py:112:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+dnd/blocks/base_item.py:698: in place_on_grid
+    placement = get_map().place_object(
+dnd/core/gridmap.py:3937: in place_object
+    candidate = self._object_placement_candidate(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <dnd.core.gridmap.GridMap object at 0x71b38fc66990>
+object_uuid = UUID('d975438c-9ded-48cd-8bad-e2acb821a9fa'), position = (3, 3)
+
+    def _object_placement_candidate(
+        self,
+        object_uuid: UUID,
+        position: Tuple[int, int],
+        *,
+        boundary_direction: Optional[CardinalDirection] = None,
+        base_height_steps: Optional[int] = None,
+        orientation: Optional[CardinalDirection] = None,
+        pending_placements: Optional[Dict[UUID, WorldObjectPlacement]] = None,
+    ) -> WorldObjectPlacement:
+        """Build and validate one complete placement candidate."""
+        if (
+            type(position) is not tuple
+            or len(position) != 2
+            or any(type(value) is not int for value in position)
+        ):
+            raise TypeError("object position must be an exact two-integer tuple")
+        tile = self._tiles.get(position)
+        if tile is None:
+            raise ValueError(f"cannot place object on missing Tile {position}")
+        obj = BaseBlock.get(object_uuid)
+        if obj is None:
+            raise ValueError(f"cannot place missing object {object_uuid}")
+        spec = obj.get_world_placement_spec()
+        if spec.kind is WorldPlacementKind.CENTER:
+            if boundary_direction is not None:
+                raise ValueError(
+                    "center placement cannot define boundary_direction"
+                )
+        elif boundary_direction is None:
+            raise ValueError("boundary placement requires boundary_direction")
+        if base_height_steps is None:
+            base_height_steps = tile.height
+        if type(base_height_steps) is not int:
+            raise TypeError("base_height_steps must be an exact integer")
+        parent_uuid = obj.get_supporting_object_uuid()
+        if parent_uuid is not None:
+            parent = BaseBlock.get(parent_uuid)
+            parent_placement = (pending_placements or {}).get(parent_uuid) or self._object_placements.get(parent_uuid)
+            if (parent is None or parent_placement is None
+                    or (obj.is_active and not parent.is_active)
+                    or parent_placement.kind is not WorldPlacementKind.BOUNDARY
+                    or len(parent_placement.covered_supports) != 1
+                    or parent_placement.base_height_steps != base_height_steps):
+                raise ValueError("attached item requires its parent's placed boundary and base")
+            if spec.kind is WorldPlacementKind.BOUNDARY:
+                if (parent_placement.position != position
+                        or parent_placement.boundary_direction is not boundary_direction):
+                    raise ValueError("attached item must share its parent's placed boundary")
+            else:
+                structure = parent.get_boundary_structure()
+                assert parent_placement.boundary_direction is not None
+                _, receiving_floor = boundary_sides(parent_placement)[1]
+                if (structure is None or structure.structure is not BoundaryStructureKind.WALL
+                        or position != receiving_floor or tile.height != base_height_steps
+                        or orientation is None
+                        or spec.footprint_offsets != ((0, 0),) or spec.occupies_bands
+                        or obj.blocks_walking() or obj.blocks_optics_at_center() or obj.blocks_propagation()
+                        or base_height_steps + spec.vertical_extent_steps > parent_placement.top_height_steps):
+                    raise ValueError("wall mount requires a nonblocking body on its real adjacent floor")
+        previous = self._object_placements.get(object_uuid)
+        if previous is not None and (
+            previous.position != position or previous.boundary_direction is not boundary_direction
+            or previous.base_height_steps != base_height_steps or previous.orientation is not orientation
+        ):
+            if parent_uuid is not None or any(
+                provider.get_supporting_object_uuid() == object_uuid
+                for identity in self._object_placements
+                if (provider := BaseBlock.get(identity)) is not None
+            ):
+                raise ValueError("cannot relocate one component of an attached assembly")
+        supports: list[WorldObjectSupport] = []
+        for dx, dy in spec.footprint_offsets:
+            # Authoring uses east as the unrotated cardinal orientation.
+            if orientation is CardinalDirection.SOUTH:
+                dx, dy = dy, -dx
+            elif orientation is CardinalDirection.WEST:
+                dx, dy = -dx, -dy
+            elif orientation is CardinalDirection.NORTH:
+                dx, dy = -dy, dx
+            covered_position = (position[0] + dx, position[1] + dy)
+            support = self._tiles.get(covered_position)
+            if support is None:
+                raise ValueError(f"cannot place object on missing Tile {covered_position}")
+            if len(spec.footprint_offsets) > 1 and support.height != tile.height:
+                raise ValueError("multi-cell footprint requires one support elevation")
+            supports.append(WorldObjectSupport(position=covered_position, tile_uuid=support.uuid))
+        removed_bands = []
+        for dx, dy, height in spec.removed_local_bands:
+            if orientation is CardinalDirection.SOUTH:
+                dx, dy = dy, -dx
+            elif orientation is CardinalDirection.WEST:
+                dx, dy = -dx, -dy
+            elif orientation is CardinalDirection.NORTH:
+                dx, dy = -dy, dx
+            removed_bands.append((position[0] + dx, position[1] + dy, base_height_steps + height))
+>       candidate = WorldObjectPlacement(
+            removed_bands=tuple(removed_bands),
+            object_uuid=object_uuid,
+            covered_supports=tuple(supports),
+            tile_uuid=tile.uuid,
+            position=position,
+            kind=spec.kind,
+            occupies_bands=spec.occupies_bands,
+            boundary_direction=boundary_direction,
+            base_height_steps=base_height_steps,
+            top_height_steps=base_height_steps + spec.vertical_extent_steps,
+            orientation=orientation,
+        )
+E       pydantic_core._pydantic_core.ValidationError: 1 validation error for WorldObjectPlacement
+E         Value error, boundary supports must form contiguous collinear edges [type=value_error, input_value={'removed_bands': (), 'ob...rection.SOUTH: 'south'>}, input_type=dict]
+E           For further information visit https://errors.pydantic.dev/2.13/v/value_error
+
+dnd/core/gridmap.py:3553: ValidationError
+_ test_real_door_attacks_preserve_swing_elevation_and_clear_or_jammed_remains[environment.door.triskelion_92-clear-True-inward] _
+
+arena = <dnd.game.Game object at 0x71b385e6a510>
+swing = <DoorSwing.INWARD: 'inward'>, open_before_break = True
+item_id = 'environment.door.triskelion_92', outcome = 'clear'
+
+    @pytest.mark.parametrize("swing", tuple(DoorSwing))
+    @pytest.mark.parametrize("open_before_break", (False, True))
+    @pytest.mark.parametrize("item_id,outcome", [(item_id, outcome)
+        for item_id, profile in DOOR_PROFILES.items()
+        for outcome in (("clear", "jammed") if profile.supports_jammed_remnant else ("clear",))])
+    def test_real_door_attacks_preserve_swing_elevation_and_clear_or_jammed_remains(arena, swing, open_before_break, item_id, outcome):
+        attacker = actor(arena, (4, 3))
+        door = build_authored_door(item_id, swing=swing,
+            destruction_outcome=outcome, hit_points=12)
+>       original = door.place_on_grid((3, 3), boundary_direction=CardinalDirection.EAST,
+            orientation=CardinalDirection.SOUTH, base_height_steps=0)
+
+/mnt/c/Users/tommaso/Documents/Dev/dnd_engine/tests/engine/test_environment_destruction.py:112:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+dnd/blocks/base_item.py:698: in place_on_grid
+    placement = get_map().place_object(
+dnd/core/gridmap.py:3937: in place_object
+    candidate = self._object_placement_candidate(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <dnd.core.gridmap.GridMap object at 0x71b38fc66d50>
+object_uuid = UUID('f549d32a-add3-4363-a082-6da25773c369'), position = (3, 3)
+
+    def _object_placement_candidate(
+        self,
+        object_uuid: UUID,
+        position: Tuple[int, int],
+        *,
+        boundary_direction: Optional[CardinalDirection] = None,
+        base_height_steps: Optional[int] = None,
+        orientation: Optional[CardinalDirection] = None,
+        pending_placements: Optional[Dict[UUID, WorldObjectPlacement]] = None,
+    ) -> WorldObjectPlacement:
+        """Build and validate one complete placement candidate."""
+        if (
+            type(position) is not tuple
+            or len(position) != 2
+            or any(type(value) is not int for value in position)
+        ):
+            raise TypeError("object position must be an exact two-integer tuple")
+        tile = self._tiles.get(position)
+        if tile is None:
+            raise ValueError(f"cannot place object on missing Tile {position}")
+        obj = BaseBlock.get(object_uuid)
+        if obj is None:
+            raise ValueError(f"cannot place missing object {object_uuid}")
+        spec = obj.get_world_placement_spec()
+        if spec.kind is WorldPlacementKind.CENTER:
+            if boundary_direction is not None:
+                raise ValueError(
+                    "center placement cannot define boundary_direction"
+                )
+        elif boundary_direction is None:
+            raise ValueError("boundary placement requires boundary_direction")
+        if base_height_steps is None:
+            base_height_steps = tile.height
+        if type(base_height_steps) is not int:
+            raise TypeError("base_height_steps must be an exact integer")
+        parent_uuid = obj.get_supporting_object_uuid()
+        if parent_uuid is not None:
+            parent = BaseBlock.get(parent_uuid)
+            parent_placement = (pending_placements or {}).get(parent_uuid) or self._object_placements.get(parent_uuid)
+            if (parent is None or parent_placement is None
+                    or (obj.is_active and not parent.is_active)
+                    or parent_placement.kind is not WorldPlacementKind.BOUNDARY
+                    or len(parent_placement.covered_supports) != 1
+                    or parent_placement.base_height_steps != base_height_steps):
+                raise ValueError("attached item requires its parent's placed boundary and base")
+            if spec.kind is WorldPlacementKind.BOUNDARY:
+                if (parent_placement.position != position
+                        or parent_placement.boundary_direction is not boundary_direction):
+                    raise ValueError("attached item must share its parent's placed boundary")
+            else:
+                structure = parent.get_boundary_structure()
+                assert parent_placement.boundary_direction is not None
+                _, receiving_floor = boundary_sides(parent_placement)[1]
+                if (structure is None or structure.structure is not BoundaryStructureKind.WALL
+                        or position != receiving_floor or tile.height != base_height_steps
+                        or orientation is None
+                        or spec.footprint_offsets != ((0, 0),) or spec.occupies_bands
+                        or obj.blocks_walking() or obj.blocks_optics_at_center() or obj.blocks_propagation()
+                        or base_height_steps + spec.vertical_extent_steps > parent_placement.top_height_steps):
+                    raise ValueError("wall mount requires a nonblocking body on its real adjacent floor")
+        previous = self._object_placements.get(object_uuid)
+        if previous is not None and (
+            previous.position != position or previous.boundary_direction is not boundary_direction
+            or previous.base_height_steps != base_height_steps or previous.orientation is not orientation
+        ):
+            if parent_uuid is not None or any(
+                provider.get_supporting_object_uuid() == object_uuid
+                for identity in self._object_placements
+                if (provider := BaseBlock.get(identity)) is not None
+            ):
+                raise ValueError("cannot relocate one component of an attached assembly")
+        supports: list[WorldObjectSupport] = []
+        for dx, dy in spec.footprint_offsets:
+            # Authoring uses east as the unrotated cardinal orientation.
+            if orientation is CardinalDirection.SOUTH:
+                dx, dy = dy, -dx
+            elif orientation is CardinalDirection.WEST:
+                dx, dy = -dx, -dy
+            elif orientation is CardinalDirection.NORTH:
+                dx, dy = -dy, dx
+            covered_position = (position[0] + dx, position[1] + dy)
+            support = self._tiles.get(covered_position)
+            if support is None:
+                raise ValueError(f"cannot place object on missing Tile {covered_position}")
+            if len(spec.footprint_offsets) > 1 and support.height != tile.height:
+                raise ValueError("multi-cell footprint requires one support elevation")
+            supports.append(WorldObjectSupport(position=covered_position, tile_uuid=support.uuid))
+        removed_bands = []
+        for dx, dy, height in spec.removed_local_bands:
+            if orientation is CardinalDirection.SOUTH:
+                dx, dy = dy, -dx
+            elif orientation is CardinalDirection.WEST:
+                dx, dy = -dx, -dy
+            elif orientation is CardinalDirection.NORTH:
+                dx, dy = -dy, dx
+            removed_bands.append((position[0] + dx, position[1] + dy, base_height_steps + height))
+>       candidate = WorldObjectPlacement(
+            removed_bands=tuple(removed_bands),
+            object_uuid=object_uuid,
+            covered_supports=tuple(supports),
+            tile_uuid=tile.uuid,
+            position=position,
+            kind=spec.kind,
+            occupies_bands=spec.occupies_bands,
+            boundary_direction=boundary_direction,
+            base_height_steps=base_height_steps,
+            top_height_steps=base_height_steps + spec.vertical_extent_steps,
+            orientation=orientation,
+        )
+E       pydantic_core._pydantic_core.ValidationError: 1 validation error for WorldObjectPlacement
+E         Value error, boundary supports must form contiguous collinear edges [type=value_error, input_value={'removed_bands': (), 'ob...rection.SOUTH: 'south'>}, input_type=dict]
+E           For further information visit https://errors.pydantic.dev/2.13/v/value_error
+
+dnd/core/gridmap.py:3553: ValidationError
+_ test_real_door_attacks_preserve_swing_elevation_and_clear_or_jammed_remains[environment.door.triskelion_92-clear-True-outward] _
+
+arena = <dnd.game.Game object at 0x71b385bbef30>
+swing = <DoorSwing.OUTWARD: 'outward'>, open_before_break = True
+item_id = 'environment.door.triskelion_92', outcome = 'clear'
+
+    @pytest.mark.parametrize("swing", tuple(DoorSwing))
+    @pytest.mark.parametrize("open_before_break", (False, True))
+    @pytest.mark.parametrize("item_id,outcome", [(item_id, outcome)
+        for item_id, profile in DOOR_PROFILES.items()
+        for outcome in (("clear", "jammed") if profile.supports_jammed_remnant else ("clear",))])
+    def test_real_door_attacks_preserve_swing_elevation_and_clear_or_jammed_remains(arena, swing, open_before_break, item_id, outcome):
+        attacker = actor(arena, (4, 3))
+        door = build_authored_door(item_id, swing=swing,
+            destruction_outcome=outcome, hit_points=12)
+>       original = door.place_on_grid((3, 3), boundary_direction=CardinalDirection.EAST,
+            orientation=CardinalDirection.SOUTH, base_height_steps=0)
+
+/mnt/c/Users/tommaso/Documents/Dev/dnd_engine/tests/engine/test_environment_destruction.py:112:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+dnd/blocks/base_item.py:698: in place_on_grid
+    placement = get_map().place_object(
+dnd/core/gridmap.py:3937: in place_object
+    candidate = self._object_placement_candidate(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <dnd.core.gridmap.GridMap object at 0x71b38fc67c50>
+object_uuid = UUID('cdeb6344-3444-479a-9caa-11bbf5e8b36e'), position = (3, 3)
+
+    def _object_placement_candidate(
+        self,
+        object_uuid: UUID,
+        position: Tuple[int, int],
+        *,
+        boundary_direction: Optional[CardinalDirection] = None,
+        base_height_steps: Optional[int] = None,
+        orientation: Optional[CardinalDirection] = None,
+        pending_placements: Optional[Dict[UUID, WorldObjectPlacement]] = None,
+    ) -> WorldObjectPlacement:
+        """Build and validate one complete placement candidate."""
+        if (
+            type(position) is not tuple
+            or len(position) != 2
+            or any(type(value) is not int for value in position)
+        ):
+            raise TypeError("object position must be an exact two-integer tuple")
+        tile = self._tiles.get(position)
+        if tile is None:
+            raise ValueError(f"cannot place object on missing Tile {position}")
+        obj = BaseBlock.get(object_uuid)
+        if obj is None:
+            raise ValueError(f"cannot place missing object {object_uuid}")
+        spec = obj.get_world_placement_spec()
+        if spec.kind is WorldPlacementKind.CENTER:
+            if boundary_direction is not None:
+                raise ValueError(
+                    "center placement cannot define boundary_direction"
+                )
+        elif boundary_direction is None:
+            raise ValueError("boundary placement requires boundary_direction")
+        if base_height_steps is None:
+            base_height_steps = tile.height
+        if type(base_height_steps) is not int:
+            raise TypeError("base_height_steps must be an exact integer")
+        parent_uuid = obj.get_supporting_object_uuid()
+        if parent_uuid is not None:
+            parent = BaseBlock.get(parent_uuid)
+            parent_placement = (pending_placements or {}).get(parent_uuid) or self._object_placements.get(parent_uuid)
+            if (parent is None or parent_placement is None
+                    or (obj.is_active and not parent.is_active)
+                    or parent_placement.kind is not WorldPlacementKind.BOUNDARY
+                    or len(parent_placement.covered_supports) != 1
+                    or parent_placement.base_height_steps != base_height_steps):
+                raise ValueError("attached item requires its parent's placed boundary and base")
+            if spec.kind is WorldPlacementKind.BOUNDARY:
+                if (parent_placement.position != position
+                        or parent_placement.boundary_direction is not boundary_direction):
+                    raise ValueError("attached item must share its parent's placed boundary")
+            else:
+                structure = parent.get_boundary_structure()
+                assert parent_placement.boundary_direction is not None
+                _, receiving_floor = boundary_sides(parent_placement)[1]
+                if (structure is None or structure.structure is not BoundaryStructureKind.WALL
+                        or position != receiving_floor or tile.height != base_height_steps
+                        or orientation is None
+                        or spec.footprint_offsets != ((0, 0),) or spec.occupies_bands
+                        or obj.blocks_walking() or obj.blocks_optics_at_center() or obj.blocks_propagation()
+                        or base_height_steps + spec.vertical_extent_steps > parent_placement.top_height_steps):
+                    raise ValueError("wall mount requires a nonblocking body on its real adjacent floor")
+        previous = self._object_placements.get(object_uuid)
+        if previous is not None and (
+            previous.position != position or previous.boundary_direction is not boundary_direction
+            or previous.base_height_steps != base_height_steps or previous.orientation is not orientation
+        ):
+            if parent_uuid is not None or any(
+                provider.get_supporting_object_uuid() == object_uuid
+                for identity in self._object_placements
+                if (provider := BaseBlock.get(identity)) is not None
+            ):
+                raise ValueError("cannot relocate one component of an attached assembly")
+        supports: list[WorldObjectSupport] = []
+        for dx, dy in spec.footprint_offsets:
+            # Authoring uses east as the unrotated cardinal orientation.
+            if orientation is CardinalDirection.SOUTH:
+                dx, dy = dy, -dx
+            elif orientation is CardinalDirection.WEST:
+                dx, dy = -dx, -dy
+            elif orientation is CardinalDirection.NORTH:
+                dx, dy = -dy, dx
+            covered_position = (position[0] + dx, position[1] + dy)
+            support = self._tiles.get(covered_position)
+            if support is None:
+                raise ValueError(f"cannot place object on missing Tile {covered_position}")
+            if len(spec.footprint_offsets) > 1 and support.height != tile.height:
+                raise ValueError("multi-cell footprint requires one support elevation")
+            supports.append(WorldObjectSupport(position=covered_position, tile_uuid=support.uuid))
+        removed_bands = []
+        for dx, dy, height in spec.removed_local_bands:
+            if orientation is CardinalDirection.SOUTH:
+                dx, dy = dy, -dx
+            elif orientation is CardinalDirection.WEST:
+                dx, dy = -dx, -dy
+            elif orientation is CardinalDirection.NORTH:
+                dx, dy = -dy, dx
+            removed_bands.append((position[0] + dx, position[1] + dy, base_height_steps + height))
+>       candidate = WorldObjectPlacement(
+            removed_bands=tuple(removed_bands),
+            object_uuid=object_uuid,
+            covered_supports=tuple(supports),
+            tile_uuid=tile.uuid,
+            position=position,
+            kind=spec.kind,
+            occupies_bands=spec.occupies_bands,
+            boundary_direction=boundary_direction,
+            base_height_steps=base_height_steps,
+            top_height_steps=base_height_steps + spec.vertical_extent_steps,
+            orientation=orientation,
+        )
+E       pydantic_core._pydantic_core.ValidationError: 1 validation error for WorldObjectPlacement
+E         Value error, boundary supports must form contiguous collinear edges [type=value_error, input_value={'removed_bands': (), 'ob...rection.SOUTH: 'south'>}, input_type=dict]
+E           For further information visit https://errors.pydantic.dev/2.13/v/value_error
+
+dnd/core/gridmap.py:3553: ValidationError
+=============================== warnings summary ===============================
+tests/player/test_transport_review.py::test_stream_drains_terminal_publication_that_arrives_during_send
+  /home/tommaso/.cache/dnd-engine/venv/lib/python3.13/site-packages/pydantic/main.py:542: UserWarning: Pydantic serializer warnings:
+    PydanticSerializationUnexpectedValue(Expected `VersionRows` - serialized value may not be as expected [field_name='version_rows', input_value=(), input_type=tuple])
+    return self.__pydantic_serializer__.to_json(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/engine/test_environment_destruction.py::test_real_door_attacks_preserve_swing_elevation_and_clear_or_jammed_remains[environment.door.triskelion_92-clear-False-inward]
+FAILED tests/engine/test_environment_destruction.py::test_real_door_attacks_preserve_swing_elevation_and_clear_or_jammed_remains[environment.door.triskelion_92-clear-False-outward]
+FAILED tests/engine/test_environment_destruction.py::test_real_door_attacks_preserve_swing_elevation_and_clear_or_jammed_remains[environment.door.triskelion_92-clear-True-inward]
+FAILED tests/engine/test_environment_destruction.py::test_real_door_attacks_preserve_swing_elevation_and_clear_or_jammed_remains[environment.door.triskelion_92-clear-True-outward]
+4 failed, 7979 passed, 21 xfailed, 1 warning in 1193.10s (0:19:53)

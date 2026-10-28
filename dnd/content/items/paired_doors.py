@@ -1,4 +1,4 @@
-"""Door91's two ordinary leaves, placed and linked during construction."""
+"""Door91 linked leaves and Door92's single wide boundary owner."""
 
 from uuid import UUID, uuid4
 
@@ -9,6 +9,47 @@ from dnd.core.item_types import DoorSwing
 from dnd.items.environment import DirectionalDoor
 from dnd.items.visual_variants import ItemVisualVariantParameters
 from dnd.types.world import CardinalDirection, MovementMode
+
+
+def place_door92(position: tuple[int, int], direction: CardinalDirection, *,
+                 source_entity_uuid: UUID | None = None, is_open: bool = False,
+                 swing: DoorSwing = DoorSwing.OUTWARD) -> DirectionalDoor:
+    """One twenty-foot door: four edges, one state, one damage target.
+
+    Both drawn leaves follow the ordinary double-hinged mechanism. No independent
+    leaf controls or health are inferred from artwork decomposition.
+    """
+    grid = get_map()
+    dx, dy = {CardinalDirection.EAST: (1, 0), CardinalDirection.NORTH: (0, 1),
+        CardinalDirection.WEST: (-1, 0), CardinalDirection.SOUTH: (0, -1)}[direction]
+    cells = tuple((position[0] - dy * step + dx * side,
+                   position[1] + dx * step + dy * side) for step in range(4) for side in (0, 1))
+    tiles = tuple(grid.get_tile(*cell) for cell in cells)
+    if any(tile is None for tile in tiles) or len({tile.height for tile in tiles}) != 1:
+        raise ValueError("Door92 requires coplanar supports on both sides of all four edges")
+    receiver_height = tiles[0].height
+    door = build_authored_door("environment.door.triskelion_92",
+        source_entity_uuid=source_entity_uuid, is_open=is_open, swing=swing)
+    token = None
+    try:
+        token = grid.prepare_object_placement(door.uuid, position,
+            boundary_direction=direction, orientation=direction)
+        if token is None:
+            raise ValueError("Door92 placement was refused")
+        if any(grid.get_tile(*cell) is not tile or tile.height != receiver_height
+                for cell, tile in zip(cells, tiles, strict=True)):
+            raise ValueError("Door92 receivers changed during admission")
+        placement, = grid.commit_object_sections((token,), publish=False)
+    except Exception:
+        if grid.get_object_placement(door.uuid) is None:
+            if token is not None:
+                grid.cancel_object_placement(token, "Door92 placement was refused")
+            if not door.retire():
+                raise RuntimeError("Rejected Door92 could not be retired")
+        raise
+    door.synchronize_floor_placement(placement)
+    grid.publish_object_sections((token,))
+    return door
 
 
 def place_door91(

@@ -38,6 +38,7 @@ def build_window_component(
     channels = profile.insert_blocked_channels if insert else (WorldEdgeChannel.MOVEMENT,)
     arguments = dict(
         source_entity_uuid=source_entity_uuid, supported_by_uuid=supported_by_uuid,
+        contact_height_offset_feet=profile.insert_contact_height_feet if insert else 0,
         item_id=definition.item_id, name=selected.display_name or definition.name, description=definition.description,
         visual_item_name=definition.visual_item_name or (definition.name if selected.display_name is not None else None),
         visual_variant_id=selected.visual_variant_id or definition.visual_variant_id,
@@ -108,7 +109,7 @@ def place_window(
             if (grid.get_entities_at(position) or grid.get_tile(*position).height != grid.get_tile(*destination).height
                     or any(grid.get_tile(*position).get_center_object_bands())):
                 raise ValueError("Hinged sash requires a clear coplanar inward receiver")
-        connector = None if wall_destroyed else TraversalConnectorDefinition(
+        connector = None if wall_destroyed or not profile.traversable else TraversalConnectorDefinition(
             authored_id=f"connector.window.{wall.uuid.hex}", kind=TraversalConnectorKind.PASSAGE,
             presentation_key="window", endpoint_positions=(position, destination),
             movement_cost_feet=0, aperture=ApertureTraversal(

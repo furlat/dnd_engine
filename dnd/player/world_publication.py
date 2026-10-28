@@ -68,7 +68,7 @@ def object_observed(world: WorldFacts, view: SensesSnapshot | None, identity: UU
 
 def observed_faces(placement: WorldObjectPlacement, visible: CellMask) -> tuple[CardinalDirection, ...]:
     """A boundary's faces whose viewing cell is visible, by value; a center object has none."""
-    return tuple(sorted((face for face, cell in boundary_sides(placement) if cell_in(visible, cell)),
+    return tuple(sorted({face for face, cell in boundary_sides(placement) if cell_in(visible, cell)},
                         key=lambda face: face.value))
 
 

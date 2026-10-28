@@ -6,8 +6,8 @@ results are recorded in the plan. The [source reconciliation](TRISKELION_BACKEND
 lists all 586 audit rows, their construction paths, selectors, evidence and remaining
 client/source work. Its rows are source parts and frames, not 586 gameplay entities.
 
-The current additional push uses schema23 below. This opening qualification
-record describes the preceding schema21 delivery.
+The current bounded follow-up uses schema 24 below. This opening qualification
+record describes the preceding schema 21 delivery.
 Focused native/worker/replay/reconnect checks pass; both SDKs decode the 21 actual
 worker packets. SDK suites pass 114 Python and 86 TypeScript checks. The full
 default run finished with 7,886 passed, three failures and 21 expected failures.
@@ -16,22 +16,55 @@ the mounting/factory fixes also passed their broader 59-check batch. No known
 failure remains. The plan records the original failures and verification without
 claiming an uninterrupted green full run. Bridges remain unsupported below.
 
-## 28 October scope correction
+## 28 October bounded follow-up — schema 24
 
-The remaining entries are **eight current-backend follow-ups** (waterfall311,
-platform113, web299, handprints300, Door92, Window99, skylight109 and floorboard175)
-and **three deferred spatial entries** (bridges42/43 and functional hatch115).
-This is a classification correction, not new implementation. The coverage ledger
-now distinguishes `partial`, `pending_backend` and `deferred_xyz`.
+All eight corrected backend entries are implemented and qualified. Full default:
+7,979 passed / 4 failed / 21 expected failures; the four old door-fixture failures
+were corrected and pass in the 285-check rerun. SDK suites pass 114 Python / 86
+TypeScript; both decode 158 packets from 12 distinct worker journals with reconnect
+and cold replay. [Detailed results and targeted cost profiles](measurements/triskelion-extra-2026-10-27/bounded-2026-10-28/RESULTS.md)
+retain the original failures and measurement limits. Bridges 42/43 and functional
+through-floor hatch 115 remain deferred.
+No Godot or artwork files changed. Portable items remain inventory-only while carried.
 
-Art fitting, complete waterfall artwork and optional playable undercroft/roof
-space do not block the bounded backend content. Existing window-style channel
-selection can express coarse openings; the previous solid-prism skylight proof
-was too narrow to justify a blanket rejection. True above/below play and vertical
-occlusion remain later XYZ work. The [plan's correction](plans/TRISKELION_EXTRA_ASSETS_BACKEND_PLAN_2026-10-27.md)
-supersedes the older complete-geometry and source-fit gates in this handoff.
+Use **protocol 1/player schema 24** and the regenerated SDK exports. There are no
+new wire fields. The semantic change is that a boundary owner can occupy several
+contiguous edges: `covered_supports` contains every owner-side Tile, all using
+`boundary_direction`. The opposite incident cell belongs to each edge. Use this
+footprint for placement, visibility/reset membership and hit areas; do not reduce
+a boundary to `position`. One object UUID still identifies one state/damage target.
 
-## Additional implementation push: P4–P7
+| Content | Backend entry and consumer facts |
+| --- | --- |
+| Door92 | `place_door92(position, direction)` / `environment.door.triskelion_92`: one double-hinged door over four edges, one Open/Close state and HP pool. Anchor is the first edge; span proceeds counterclockwise from its boundary direction. Opening, breaking and retiring update all edges. Existing double-hinged mechanism drives both drawn leaves. |
+| Window99 | `place_window("environment.window.triskelion_99", ...)` produces `.wall` and `.insert` identities. Glass has a 7ft authored contact point above placement base; reach uses actor support elevation. Sight passes through glass, propagation requires breaking it. There is **no ordinary traversal even after glass breaks**; destroying the frame clears the edge. This is the explicit high-sill policy, without vertical ray/body simulation. |
+| Floorboard175 | `build_floorboard_cache()` returns `cover` and `chest`. Populate chest loot before placing the cover. The existing loose-floorboards identity is a searchable/openable container: discover, open, retrieve the actual chest, then open/loot it in inventory. Closed cover blocks known-target attacks and stale commands. Breaking the cover spills the intact chest with its loot. No cavity floor or held graphics. |
+| Waterfall311 | `place_waterfall_ribbon(lip_position, orientation=...)` now takes the **lip** Tile, not the lower receiver. `triskelion.waterfall311.ribbon` hangs three steps below that lip: source H0 aligns to `top_height_steps`, never added twice. Terrain can drop 40ft or have no receiving Tile; no floor/drop depth is created by the appearance. Complete art coverage is a separate composition choice. |
+| Platform113 | Existing sixteen `deck_cell_a/b` Tile appearances include their posts/joists. New `triskelion.platform113.edge_fascia` / `.corner_fascia` decorations select eight edge strips and four corners. A corner replaces its two strips. Source bodies/finishes are drawn from Tile elevation minus two steps. The sixteen elevated Tiles supply the walkable top. |
+| Skylight109 | `place_skylight(position, ceiling_height_steps=...)` publishes `triskelion.skylight109.opening`: one passive 6×6 perimeter with a 4×4 empty center, selecting ring plus independent visual shaft. Outer minimum anchor is `position`; inner minimum is local (1,1), center (2.5,2.5). Source frame modules sit at authored ceiling height. No opaque diagnostic posts, ground removal, emitted light or roof traversal. |
+| Corner web299 | `triskelion.wall_dressing.corner_cobweb` on the adjoining faces of two authored walls, using ordinary `face_appearances`. Each wall owns/discloses its selected face; clip/compose the source across those faces. No F10/material requirement or gameplay Web condition. |
+| Handprints300 | `triskelion.wall_dressing.bloody_handprint_palm` and `.bloody_handprint_drag` through ordinary face decorations. Independent of physical wall material; opposite-face disclosure remains private. |
+
+The white-mermaid cabinet also now requires **front open AND back open/absent**
+for passage. Jug activation can open the back while the front remains closed;
+that still blocks the route. Body `is_open` selects the front pose, while
+`white_mermaid_secret_open` / `white_mermaid_secret_removed` select back state.
+Do not infer front opening from the back variant. Destroying the body clears the
+route. Closing either obstructing part while occupied is rejected.
+
+Optional undercroft/roof play, height-dependent occlusion and vertical targeting
+remain later XYZ work. These do not hold the bounded platform/skylight content.
+The producer confirmed that two middle shelves in the old cabinet obstructed the
+route and supplied the [passage source bank](</mnt/c/Users/tommaso/Documents/assets/fantasy-unified-catalog/triskelion-environment-2026-10-23/production/additional-assets-ready-2026-10-27/spatial-followup-2026-10-27/openings/cabinet-passage-v1/SOURCE_BANK.json>).
+Use this derivative from the initial closed state; shelves must not disappear
+only when the back opens. It retains the existing selectors, so no additional
+backend identity/state is needed. The producer's measured route is about 0.624
+cells wide by 1.105H; those source dimensions do not add a new actor-fit/step gate
+to the coarse gameplay model. The original shelfed bank remains a separate source.
+The [visual follow-up](TRISKELION_VISUAL_SCOPE_HANDOFF_2026-10-28.md) records this
+response and the remaining producer queue.
+
+## Earlier implementation push: P4–P7
 
 The supported implementation is committed as `6735f041e5`. P8 qualification is
 complete: final content 80 checks, world/log 34 checks, SDK 114 Python / 86 TypeScript,
@@ -39,8 +72,8 @@ and both decoders accepting 148 packets from 11 worker journals. The default run
 had 7,938 passes and 25 failures; all named failures have passing focused corrections.
 It was not rerun in full. Inactive costs show no observed regression; active chain
 and warmed glass cleanup remain stable. See the [cost evidence](measurements/triskelion-extra-2026-10-27/p8/COST_RESULTS.md).
-Use **protocol 1/player schema 23**, regenerated in both SDKs. This
-supersedes schema22 for the current checkout. No Godot or artwork files changed.
+That delivery used **protocol 1/player schema 23**, superseding schema22.
+The current follow-up above uses schema24. No Godot or artwork files changed.
 
 Portable props are **inventory-only while carried**. Their item identity, stock
 and appearance facts support inventory display and world placement after a drop;
@@ -141,10 +174,11 @@ second time. Retiring the owner normally removes both connectors. A pre-existing
 connector-removal veto can retain a stale record; the owner gate prevents its
 use. Cancellation-safe connector retirement remains a shared lifecycle limitation.
 
-`place_waterfall_ribbon` requires a lower receiver and adjacent lip three height
-steps above it. Select `triskelion.waterfall311.ribbon` from the placement top,
-matching sourceH−3→0. It creates neither support nor blocking volume. This is the
-15-foot ribbon, not the book's full forty-foot drop or falling damage.
+`place_waterfall_ribbon` now takes only the lip receiver, with its three-step
+appearance hanging below it. Select `triskelion.waterfall311.ribbon` from the
+placement top, matching sourceH−3→0. Terrain depth and any receiving floor are
+independent. The source remains15ft; visual coverage of the entire40ft drop and
+falling damage are separate.
 
 `place_wall_pump(wall_uuid, dripping=True)` mounts the broken dry-resource pump;
 visual dripping does not make it a working water supply. Source outward normal
@@ -156,17 +190,14 @@ physical data when writing it. Source impact is local(0,+.275,H0). Bathtub keys
 water. The basin receiver is curved at sourceH.1151, never floor dressing. These
 appearances add no Wet, continuous flow or fill clock.
 
-### Finite limits retained
+### Remaining spatial limits
 
-`platform_deck` supplies sixteen real H2 deck cells with deck_cell_a/b selection
-and clear deck-level optics. It does not implement undercroft, hatch or side
-supports. Door92 still needs one rigid leaf owning two edges. Window99 needs
-height-aware high-sill contact. Skylight109's carrier bodies fail the deck-height
-optical proof. Hatch115 lacks an open source and a valid same-XY lower destination.
-Floorboard175 can place a chest below zero, but still needs a real board-owned
-cover/reveal/contact and floor-support transition; the unguarded chest proof is
-not a completed cache. Both bridge bank/optics holds remain. The 46-row ledger
-records these independently of supported content and source delivery.
+Bridges42/43 and functional hatch115 remain deferred by the human. A playable
+undercroft, simultaneous upper/lower space at the same XY, roof traversal,
+height-dependent occlusion and vertical targeting remain later work. The eight
+bounded entries and cabinet repair are implemented as documented above; the old
+wide-door, high-window, floorboard and skylight recipe failures no longer block
+them. The current46-row ledger records43 implemented /3 deferred XYZ entries.
 
 ## Earlier additional checkpoint: P0–P3
 

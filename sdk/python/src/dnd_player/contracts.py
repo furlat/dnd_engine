@@ -1449,7 +1449,7 @@ class PreviewRequest(TypedDict):
 
 class ProtocolIdentity(TypedDict):
     protocol_version: NotRequired[Literal[1]]
-    player_schema_version: NotRequired[Literal[23]]
+    player_schema_version: NotRequired[Literal[24]]
     schema_digest: str
 
 

@@ -1,0 +1,20 @@
+{
+  "journals": 12,
+  "packets": 158,
+  "python": "pass",
+  "paths": [
+    "/tmp/triskelion-bounded-final-full/test_appearance_pair_glass_and0/delivered.json",
+    "/tmp/triskelion-bounded-final-full/test_bounded_followups_publish0/delivered.json",
+    "/tmp/triskelion-bounded-final-full/test_cabinet_discovery_and_cre0/delivered.json",
+    "/tmp/triskelion-bounded-final-full/test_carried_canister_contents0/delivered.json",
+    "/tmp/triskelion-bounded-final-full/test_chain_commands_attachment0/delivered.json",
+    "/tmp/triskelion-bounded-final-full/test_extra_assembly_push_reach0/delivered.json",
+    "/tmp/triskelion-bounded-final-full/test_extra_furniture_bar_and_f0/delivered.json",
+    "/tmp/triskelion-bounded-final-full/test_extra_static_looks_reach_0/delivered.json",
+    "/tmp/triskelion-bounded-final-full/test_glass_edge_observation_ke0/delivered.json",
+    "/tmp/triskelion-bounded-final-full/test_glass_terrain_publication0/delivered.json",
+    "/tmp/triskelion-bounded-final-full/test_glass_terrain_publication1/delivered.json",
+    "/tmp/triskelion-bounded-final-full/test_open_outer_container_disc0/delivered.json"
+  ],
+  "typescript": "pass"
+}

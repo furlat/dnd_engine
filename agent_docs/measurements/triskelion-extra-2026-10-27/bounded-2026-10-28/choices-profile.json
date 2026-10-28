@@ -1,0 +1,7020 @@
+{
+  "base": [
+    {
+      "file": "entity.py",
+      "name": "_collect_self_actions",
+      "calls": 1,
+      "self_ms": 0.052543,
+      "cumulative_ms": 1.003907
+    },
+    {
+      "file": "actions.py",
+      "name": "rule_error",
+      "calls": 1,
+      "self_ms": 0.003954000000000001,
+      "cumulative_ms": 0.010974000000000001
+    },
+    {
+      "file": "actions.py",
+      "name": "weapon_slot_is_eligible",
+      "calls": 107,
+      "self_ms": 0.06752200000000001,
+      "cumulative_ms": 0.28186300000000003
+    },
+    {
+      "file": "core/values.py",
+      "name": "_bases",
+      "calls": 692,
+      "self_ms": 0.40508900000000003,
+      "cumulative_ms": 0.653516
+    },
+    {
+      "file": "actions.py",
+      "name": "rule_error",
+      "calls": 26,
+      "self_ms": 0.045269000000000004,
+      "cumulative_ms": 1.9495170000000002
+    },
+    {
+      "file": "actions.py",
+      "name": "get_outcome_profile",
+      "calls": 4,
+      "self_ms": 0.009303,
+      "cumulative_ms": 1.329285
+    },
+    {
+      "file": "core/values.py",
+      "name": "_buckets",
+      "calls": 712,
+      "self_ms": 0.324009,
+      "cumulative_ms": 0.549946
+    },
+    {
+      "file": "core/values.py",
+      "name": "_contextual_numbers",
+      "calls": 692,
+      "self_ms": 0.46947700000000003,
+      "cumulative_ms": 2.288174
+    },
+    {
+      "file": "server/worker.py",
+      "name": "authorize",
+      "calls": 1,
+      "self_ms": 0.004344000000000001,
+      "cumulative_ms": 0.021299000000000002
+    },
+    {
+      "file": "actions.py",
+      "name": "get_attack_source_metadata",
+      "calls": 4,
+      "self_ms": 0.007679000000000001,
+      "cumulative_ms": 0.070089
+    },
+    {
+      "file": "entity.py",
+      "name": "get_player_toggleable_handler_infos",
+      "calls": 1,
+      "self_ms": 0.023656000000000003,
+      "cumulative_ms": 0.038235000000000005
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "current_selection",
+      "calls": 174,
+      "self_ms": 0.361545,
+      "cumulative_ms": 0.608941
+    },
+    {
+      "file": "core/values.py",
+      "name": "_static_numbers",
+      "calls": 692,
+      "self_ms": 0.852305,
+      "cumulative_ms": 2.7393720000000004
+    },
+    {
+      "file": "core/values.py",
+      "name": "_channel_numbers",
+      "calls": 692,
+      "self_ms": 0.49954300000000007,
+      "cumulative_ms": 5.985572
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "is_position_hazardous_for",
+      "calls": 1,
+      "self_ms": 0.006032,
+      "cumulative_ms": 0.021449
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "_source_condition_error",
+      "calls": 1083,
+      "self_ms": 0.963512,
+      "cumulative_ms": 2.389871
+    },
+    {
+      "file": "actions.py",
+      "name": "weapon_attack_admission",
+      "calls": 107,
+      "self_ms": 0.095968,
+      "cumulative_ms": 13.894717
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "source_item_contact_error",
+      "calls": 4,
+      "self_ms": 0.007957,
+      "cumulative_ms": 0.20456400000000002
+    },
+    {
+      "file": "core/navigation.py",
+      "name": "routes_box",
+      "calls": 4,
+      "self_ms": 0.05479200000000001,
+      "cumulative_ms": 0.12456000000000002
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "_validate_availability_status",
+      "calls": 34,
+      "self_ms": 0.012287000000000001,
+      "cumulative_ms": 0.012287000000000001
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "_path_requester_signature",
+      "calls": 1,
+      "self_ms": 0.0030650000000000004,
+      "cumulative_ms": 0.04778
+    },
+    {
+      "file": "entity.py",
+      "name": "get_weapon_physical_access",
+      "calls": 210,
+      "self_ms": 0.13903400000000002,
+      "cumulative_ms": 0.591154
+    },
+    {
+      "file": "core/values.py",
+      "name": "_score_of",
+      "calls": 692,
+      "self_ms": 0.36169200000000007,
+      "cumulative_ms": 0.41704100000000005
+    },
+    {
+      "file": "core/base_object.py",
+      "name": "build_creatable_models",
+      "calls": 4,
+      "self_ms": 0.001827,
+      "cumulative_ms": 0.001827
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "_admission",
+      "calls": 1068,
+      "self_ms": 1.6866940000000001,
+      "cumulative_ms": 25.049461
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "discovery_forms",
+      "calls": 31,
+      "self_ms": 0.062367000000000006,
+      "cumulative_ms": 1.3050210000000002
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "_costs_are_affordable",
+      "calls": 68,
+      "self_ms": 0.036527000000000004,
+      "cumulative_ms": 1.76415
+    },
+    {
+      "file": "actions.py",
+      "name": "weapon_reach",
+      "calls": 107,
+      "self_ms": 0.335028,
+      "cumulative_ms": 13.445120000000001
+    },
+    {
+      "file": "actions.py",
+      "name": "get_target_effect_profile",
+      "calls": 4,
+      "self_ms": 0.0029760000000000003,
+      "cumulative_ms": 0.006660000000000001
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "get_discovery_template_name",
+      "calls": 68,
+      "self_ms": 0.09541100000000001,
+      "cumulative_ms": 0.564824
+    },
+    {
+      "file": "blocks/equipment.py",
+      "name": "_select_weapon_damage_ability",
+      "calls": 4,
+      "self_ms": 0.003455,
+      "cumulative_ms": 0.009506
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "_bound",
+      "calls": 10,
+      "self_ms": 0.035660000000000004,
+      "cumulative_ms": 0.439164
+    },
+    {
+      "file": "actions.py",
+      "name": "rule_error",
+      "calls": 101,
+      "self_ms": 0.054720000000000005,
+      "cumulative_ms": 0.18375300000000003
+    },
+    {
+      "file": "items/container_traps.py",
+      "name": "rule_error",
+      "calls": 101,
+      "self_ms": 0.08417400000000001,
+      "cumulative_ms": 0.438089
+    },
+    {
+      "file": "core/values.py",
+      "name": "value_advantage_sum",
+      "calls": 20,
+      "self_ms": 0.014462000000000001,
+      "cumulative_ms": 0.086035
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "_source_cannot_take_actions",
+      "calls": 68,
+      "self_ms": 0.071024,
+      "cumulative_ms": 1.444477
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "_world_edge_channel_allows",
+      "calls": 8,
+      "self_ms": 0.012090000000000002,
+      "cumulative_ms": 0.024415000000000003
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "_eligible_restricted_grants",
+      "calls": 37,
+      "self_ms": 0.081696,
+      "cumulative_ms": 0.19301600000000002
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "_recipient_error",
+      "calls": 1068,
+      "self_ms": 0.347115,
+      "cumulative_ms": 0.414109
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "_diagonal_transition_allows",
+      "calls": 36,
+      "self_ms": 0.056100000000000004,
+      "cumulative_ms": 0.827769
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "can_transition",
+      "calls": 16,
+      "self_ms": 0.031041000000000003,
+      "cumulative_ms": 0.444126
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "_elevation_transition_allows",
+      "calls": 6,
+      "self_ms": 0.002426,
+      "cumulative_ms": 0.003425
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "_position_selection_error",
+      "calls": 1068,
+      "self_ms": 0.28385900000000003,
+      "cumulative_ms": 0.35246800000000006
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "get_touch_target_candidates",
+      "calls": 7,
+      "self_ms": 0.0037860000000000003,
+      "cumulative_ms": 0.0037860000000000003
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "_physical_access_contact",
+      "calls": 140,
+      "self_ms": 0.31858400000000003,
+      "cumulative_ms": 2.0190240000000004
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "_transition_cell_allows",
+      "calls": 60,
+      "self_ms": 0.022515,
+      "cumulative_ms": 0.269494
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "_boundary_contributions",
+      "calls": 20,
+      "self_ms": 0.039971,
+      "cumulative_ms": 0.223508
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "is_walkable_for",
+      "calls": 51,
+      "self_ms": 0.06878000000000001,
+      "cumulative_ms": 0.400002
+    },
+    {
+      "file": "core/navigation.py",
+      "name": "_lone_tree",
+      "calls": 1,
+      "self_ms": 0.005772,
+      "cumulative_ms": 0.029837000000000002
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "side_allows",
+      "calls": 778,
+      "self_ms": 0.562625,
+      "cumulative_ms": 2.32269
+    },
+    {
+      "file": "core/geometry.py",
+      "name": "_supercover_line_relative_cached",
+      "calls": 11,
+      "self_ms": 0.032347,
+      "cumulative_ms": 0.041159
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "_cardinal_transition_sides_allow",
+      "calls": 173,
+      "self_ms": 0.219257,
+      "cumulative_ms": 1.0452130000000002
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "spatial_crossing_allows",
+      "calls": 312,
+      "self_ms": 0.204928,
+      "cumulative_ms": 0.410462
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "is_blocking_propagation",
+      "calls": 161,
+      "self_ms": 0.128137,
+      "cumulative_ms": 0.41902100000000003
+    },
+    {
+      "file": "core/base_tiles.py",
+      "name": "_resolve_light_contributions",
+      "calls": 1,
+      "self_ms": 0.001928,
+      "cumulative_ms": 0.002866
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "_transform_costs",
+      "calls": 167,
+      "self_ms": 0.13535200000000003,
+      "cumulative_ms": 0.187056
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "position_region",
+      "calls": 34,
+      "self_ms": 0.026758,
+      "cumulative_ms": 0.14749700000000002
+    },
+    {
+      "file": "blocks/equipment.py",
+      "name": "compatible_equipment_slots",
+      "calls": 107,
+      "self_ms": 0.070659,
+      "cumulative_ms": 0.0825
+    },
+    {
+      "file": "entity.py",
+      "name": "_filter_targets_by_selected_cost",
+      "calls": 1,
+      "self_ms": 0.089548,
+      "cumulative_ms": 5.2275220000000004
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "cell_allows",
+      "calls": 728,
+      "self_ms": 1.000019,
+      "cumulative_ms": 3.07249
+    },
+    {
+      "file": "entity.py",
+      "name": "observed_world_use_sources",
+      "calls": 1,
+      "self_ms": 0.029497000000000002,
+      "cumulative_ms": 0.37166200000000005
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "can_reach_between",
+      "calls": 112,
+      "self_ms": 0.5886640000000001,
+      "cumulative_ms": 6.7765640000000005
+    },
+    {
+      "file": "entity.py",
+      "name": "_compute_target_pool",
+      "calls": 7,
+      "self_ms": 0.006328,
+      "cumulative_ms": 0.008367
+    },
+    {
+      "file": "entity.py",
+      "name": "_collect_path_actions",
+      "calls": 1,
+      "self_ms": 0.09489200000000002,
+      "cumulative_ms": 1.648404
+    },
+    {
+      "file": "entity.py",
+      "name": "_collect_fast_move_targets",
+      "calls": 2,
+      "self_ms": 0.050418000000000004,
+      "cumulative_ms": 0.274902
+    },
+    {
+      "file": "entity.py",
+      "name": "_collect_los_actions",
+      "calls": 1,
+      "self_ms": 0.081309,
+      "cumulative_ms": 7.52282
+    },
+    {
+      "file": "entity.py",
+      "name": "_collect_aoe_actions",
+      "calls": 1,
+      "self_ms": 0.023716,
+      "cumulative_ms": 0.036298000000000004
+    },
+    {
+      "file": "entity.py",
+      "name": "_with_object_targets",
+      "calls": 7,
+      "self_ms": 0.18497000000000002,
+      "cumulative_ms": 4.0403720000000005
+    },
+    {
+      "file": "entity.py",
+      "name": "_collect_object_actions",
+      "calls": 1,
+      "self_ms": 1.358322,
+      "cumulative_ms": 15.895280000000001
+    },
+    {
+      "file": "entity.py",
+      "name": "_collect_declared_position_targets",
+      "calls": 1,
+      "self_ms": 0.163062,
+      "cumulative_ms": 1.202958
+    },
+    {
+      "file": "entity.py",
+      "name": "_make_action_info",
+      "calls": 34,
+      "self_ms": 0.42052500000000004,
+      "cumulative_ms": 3.10465
+    },
+    {
+      "file": "entity.py",
+      "name": "_position_preview_facts",
+      "calls": 1,
+      "self_ms": 0.06470300000000001,
+      "cumulative_ms": 0.16004800000000002
+    },
+    {
+      "file": "entity.py",
+      "name": "_collect_entity_actions",
+      "calls": 1,
+      "self_ms": 0.333336,
+      "cumulative_ms": 16.44294
+    },
+    {
+      "file": "entity.py",
+      "name": "get_available_actions",
+      "calls": 1,
+      "self_ms": 1.9893610000000002,
+      "cumulative_ms": 53.562591000000005
+    },
+    {
+      "file": "blocks/creature_proficiencies.py",
+      "name": "is_weapon_proficient",
+      "calls": 4,
+      "self_ms": 0.009386000000000002,
+      "cumulative_ms": 0.017025000000000002
+    },
+    {
+      "file": "entity.py",
+      "name": "_collect_use_actions",
+      "calls": 1,
+      "self_ms": 0.112242,
+      "cumulative_ms": 2.5279300000000005
+    },
+    {
+      "file": "entity.py",
+      "name": "_visible_hostile_threat_domains",
+      "calls": 1,
+      "self_ms": 0.001119,
+      "cumulative_ms": 0.017165000000000003
+    },
+    {
+      "file": "core/base_block.py",
+      "name": "is_hazardous_for",
+      "calls": 1,
+      "self_ms": 0.000759,
+      "cumulative_ms": 0.000959
+    },
+    {
+      "file": "core/view.py",
+      "name": "embed",
+      "calls": 2,
+      "self_ms": 0.007717000000000001,
+      "cumulative_ms": 0.010625
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "manual_object_contact_origins",
+      "calls": 1,
+      "self_ms": 0.011483,
+      "cumulative_ms": 0.123621
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "path_search",
+      "calls": 1,
+      "self_ms": 0.017120000000000003,
+      "cumulative_ms": 0.160018
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "_transition_clear",
+      "calls": 26,
+      "self_ms": 0.087868,
+      "cumulative_ms": 1.6062930000000002
+    },
+    {
+      "file": "core/navigation.py",
+      "name": "admit",
+      "calls": 1,
+      "self_ms": 0.014659000000000002,
+      "cumulative_ms": 0.038245
+    },
+    {
+      "file": "core/navigation.py",
+      "name": "tree_mask",
+      "calls": 1,
+      "self_ms": 0.0006480000000000001,
+      "cumulative_ms": 0.000888
+    },
+    {
+      "file": "core/navigation.py",
+      "name": "lone_search",
+      "calls": 1,
+      "self_ms": 0.006792,
+      "cumulative_ms": 0.054771
+    },
+    {
+      "file": "entity.py",
+      "name": "weapon_attack_outcome_baseline",
+      "calls": 4,
+      "self_ms": 0.028098,
+      "cumulative_ms": 0.803776
+    },
+    {
+      "file": "entity.py",
+      "name": "_opportunity_attack_exposures_for_path",
+      "calls": 64,
+      "self_ms": 0.00513,
+      "cumulative_ms": 0.00513
+    },
+    {
+      "file": "blocks/base_item.py",
+      "name": "use_admission_error",
+      "calls": 6,
+      "self_ms": 0.007523000000000001,
+      "cumulative_ms": 0.016448
+    },
+    {
+      "file": "blocks/base_item.py",
+      "name": "to_item_presentation_state",
+      "calls": 4,
+      "self_ms": 0.09595000000000001,
+      "cumulative_ms": 0.299087
+    },
+    {
+      "file": "entity.py",
+      "name": "_with_touch_targets",
+      "calls": 7,
+      "self_ms": 0.006987,
+      "cumulative_ms": 0.011542
+    },
+    {
+      "file": "blocks/equipment.py",
+      "name": "_select_weapon_attack_ability",
+      "calls": 4,
+      "self_ms": 0.006991000000000001,
+      "cumulative_ms": 0.013252000000000002
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "get_objects_at",
+      "calls": 1,
+      "self_ms": 0.0027380000000000004,
+      "cumulative_ms": 0.004803000000000001
+    },
+    {
+      "file": "blocks/base_item.py",
+      "name": "get_use_actions",
+      "calls": 2,
+      "self_ms": 0.021668,
+      "cumulative_ms": 0.700766
+    },
+    {
+      "file": "core/navigation.py",
+      "name": "layer_key",
+      "calls": 3,
+      "self_ms": 0.002097,
+      "cumulative_ms": 0.002097
+    },
+    {
+      "file": "blocks/equipment.py",
+      "name": "get_weapon_damage_profiles",
+      "calls": 4,
+      "self_ms": 0.027126,
+      "cumulative_ms": 0.40288700000000005
+    },
+    {
+      "file": "entity.py",
+      "name": "weapon_damage_outcome_baseline",
+      "calls": 4,
+      "self_ms": 0.011482000000000001,
+      "cumulative_ms": 0.43527000000000005
+    },
+    {
+      "file": "blocks/equipment.py",
+      "name": "get_weapon_attack_baseline",
+      "calls": 4,
+      "self_ms": 0.011538,
+      "cumulative_ms": 0.444056
+    },
+    {
+      "file": "blocks/base_item.py",
+      "name": "name_seen_by",
+      "calls": 103,
+      "self_ms": 0.039377,
+      "cumulative_ms": 0.12110900000000001
+    },
+    {
+      "file": "entity.py",
+      "name": "_has_subjective_path_destination",
+      "calls": 3,
+      "self_ms": 0.015320000000000002,
+      "cumulative_ms": 0.47752900000000004
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "attack_object_contact",
+      "calls": 112,
+      "self_ms": 0.485258,
+      "cumulative_ms": 9.244488
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "get_world_edge",
+      "calls": 10,
+      "self_ms": 0.044475,
+      "cumulative_ms": 0.375238
+    },
+    {
+      "file": "entity.py",
+      "name": "_is_subjectively_walkable_position",
+      "calls": 149,
+      "self_ms": 0.355323,
+      "cumulative_ms": 0.509535
+    },
+    {
+      "file": "entity.py",
+      "name": "_validate_entity_targets",
+      "calls": 7,
+      "self_ms": 0.029604000000000002,
+      "cumulative_ms": 1.4254080000000002
+    },
+    {
+      "file": "entity.py",
+      "name": "get_size_damage_dice",
+      "calls": 4,
+      "self_ms": 0.009853,
+      "cumulative_ms": 0.017186
+    },
+    {
+      "file": "entity.py",
+      "name": "action_scan",
+      "calls": 1,
+      "self_ms": 0.06643500000000001,
+      "cumulative_ms": 0.215498
+    },
+    {
+      "file": "items/shoving.py",
+      "name": "rule_error",
+      "calls": 101,
+      "self_ms": 0.131139,
+      "cumulative_ms": 0.682195
+    },
+    {
+      "file": "items/locks.py",
+      "name": "rule_error",
+      "calls": 404,
+      "self_ms": 0.336635,
+      "cumulative_ms": 1.210642
+    },
+    {
+      "file": "items/environment.py",
+      "name": "get_boundary_structure",
+      "calls": 12,
+      "self_ms": 0.020980000000000002,
+      "cumulative_ms": 0.12826600000000002
+    },
+    {
+      "file": "content_system/behavior_bindings.py",
+      "name": "_validate_runtime_kind",
+      "calls": 4,
+      "self_ms": 0.002425,
+      "cumulative_ms": 0.002865
+    },
+    {
+      "file": "player/choice_projection.py",
+      "name": "project_rows",
+      "calls": 4,
+      "self_ms": 0.25664200000000004,
+      "cumulative_ms": 2.331625
+    },
+    {
+      "file": "player/session.py",
+      "name": "_current_player",
+      "calls": 1,
+      "self_ms": 0.042558,
+      "cumulative_ms": 0.052704
+    },
+    {
+      "file": "player/choice_projection.py",
+      "name": "target_binding",
+      "calls": 141,
+      "self_ms": 0.47147800000000006,
+      "cumulative_ms": 1.1183010000000002
+    },
+    {
+      "file": "player/choices.py",
+      "name": "sparse",
+      "calls": 133,
+      "self_ms": 0.19837700000000003,
+      "cumulative_ms": 0.232385
+    },
+    {
+      "file": "player/session.py",
+      "name": "_player_choices_for_transport",
+      "calls": 1,
+      "self_ms": 0.362958,
+      "cumulative_ms": 59.20749
+    },
+    {
+      "file": "player/choice_projection.py",
+      "name": "project_choices",
+      "calls": 1,
+      "self_ms": 0.020210000000000002,
+      "cumulative_ms": 2.4279550000000003
+    },
+    {
+      "file": "server/worker.py",
+      "name": "collect_between_requests",
+      "calls": 1,
+      "self_ms": 0.009435,
+      "cumulative_ms": 0.482331
+    },
+    {
+      "file": "server/worker.py",
+      "name": "boundary",
+      "calls": 1,
+      "self_ms": 0.005163,
+      "cumulative_ms": 0.014799
+    },
+    {
+      "file": "server/worker.py",
+      "name": "dispatch",
+      "calls": 1,
+      "self_ms": 0.019361,
+      "cumulative_ms": 59.294783
+    },
+    {
+      "file": "server/worker.py",
+      "name": "<genexpr>",
+      "calls": 1,
+      "self_ms": 0.00018,
+      "cumulative_ms": 0.00018
+    },
+    {
+      "file": "server/worker.py",
+      "name": "response_bytes",
+      "calls": 1,
+      "self_ms": 0.009615,
+      "cumulative_ms": 0.7186800000000001
+    },
+    {
+      "file": "player/game_log.py",
+      "name": "write_log_bytes",
+      "calls": 1,
+      "self_ms": 0.004642,
+      "cumulative_ms": 0.018195000000000003
+    },
+    {
+      "file": "player/choice_projection.py",
+      "name": "position_reference",
+      "calls": 259,
+      "self_ms": 0.06723000000000001,
+      "cumulative_ms": 0.105062
+    },
+    {
+      "file": "player/choice_projection.py",
+      "name": "<genexpr>",
+      "calls": 154,
+      "self_ms": 0.031782000000000005,
+      "cumulative_ms": 0.066571
+    },
+    {
+      "file": "player/choice_projection.py",
+      "name": "<genexpr>",
+      "calls": 141,
+      "self_ms": 0.007868,
+      "cumulative_ms": 0.007868
+    },
+    {
+      "file": "player/choice_projection.py",
+      "name": "<genexpr>",
+      "calls": 141,
+      "self_ms": 0.008439,
+      "cumulative_ms": 0.008439
+    },
+    {
+      "file": "player/choice_projection.py",
+      "name": "<genexpr>",
+      "calls": 175,
+      "self_ms": 0.054615000000000004,
+      "cumulative_ms": 1.172916
+    },
+    {
+      "file": "player/session.py",
+      "name": "<genexpr>",
+      "calls": 2,
+      "self_ms": 0.0028460000000000004,
+      "cumulative_ms": 0.003395
+    },
+    {
+      "file": "player/session.py",
+      "name": "encoded_player_choices",
+      "calls": 1,
+      "self_ms": 0.0026980000000000003,
+      "cumulative_ms": 0.688524
+    },
+    {
+      "file": "content_system/behavior_bindings.py",
+      "name": "_install_binding",
+      "calls": 4,
+      "self_ms": 0.005172,
+      "cumulative_ms": 0.011135
+    },
+    {
+      "file": "player/choice_projection.py",
+      "name": "target_set",
+      "calls": 34,
+      "self_ms": 0.049373,
+      "cumulative_ms": 1.3529820000000001
+    },
+    {
+      "file": "content_system/behavior_bindings.py",
+      "name": "bind_direct_child",
+      "calls": 4,
+      "self_ms": 0.00593,
+      "cumulative_ms": 0.07508000000000001
+    },
+    {
+      "file": "content_system/behavior_bindings.py",
+      "name": "_bind_declared",
+      "calls": 4,
+      "self_ms": 0.016653,
+      "cumulative_ms": 0.064206
+    },
+    {
+      "file": "player/audience.py",
+      "name": "controls",
+      "calls": 4,
+      "self_ms": 0.0010390000000000002,
+      "cumulative_ms": 0.002586
+    },
+    {
+      "file": "classes/fighter.py",
+      "name": "dueling_damage_check",
+      "calls": 2,
+      "self_ms": 0.00592,
+      "cumulative_ms": 0.08231000000000001
+    },
+    {
+      "file": "classes/fighter.py",
+      "name": "<genexpr>",
+      "calls": 3,
+      "self_ms": 0.010226,
+      "cumulative_ms": 0.028360000000000003
+    },
+    {
+      "file": "items/consumables.py",
+      "name": "get_fixed_healing",
+      "calls": 1,
+      "self_ms": 0.001149,
+      "cumulative_ms": 0.001149
+    },
+    {
+      "file": "classes/fighter.py",
+      "name": "rule_error",
+      "calls": 1,
+      "self_ms": 0.001927,
+      "cumulative_ms": 0.002556
+    },
+    {
+      "file": "items/consumables.py",
+      "name": "get_self_setup_profile",
+      "calls": 1,
+      "self_ms": 0.0074990000000000005,
+      "cumulative_ms": 0.017635
+    },
+    {
+      "file": "classes/fighter.py",
+      "name": "rule_error",
+      "calls": 1,
+      "self_ms": 0.000818,
+      "cumulative_ms": 0.001328
+    },
+    {
+      "file": "classes/fighter.py",
+      "name": "_selection_overrides",
+      "calls": 2,
+      "self_ms": 0.004824,
+      "cumulative_ms": 0.011284
+    },
+    {
+      "file": "controller.py",
+      "name": "get",
+      "calls": 2,
+      "self_ms": 0.0006380000000000001,
+      "cumulative_ms": 0.001677
+    },
+    {
+      "file": "controller.py",
+      "name": "external_boundary_status",
+      "calls": 1,
+      "self_ms": 0.00017900000000000001,
+      "cumulative_ms": 0.00017900000000000001
+    },
+    {
+      "file": "encounter.py",
+      "name": "get_current_controller",
+      "calls": 2,
+      "self_ms": 0.001988,
+      "cumulative_ms": 0.00691
+    },
+    {
+      "file": "encounter.py",
+      "name": "get_current_combatant",
+      "calls": 2,
+      "self_ms": 0.0010760000000000001,
+      "cumulative_ms": 0.002086
+    },
+    {
+      "file": "classes/fighter.py",
+      "name": "facet_domain",
+      "calls": 1,
+      "self_ms": 0.005132,
+      "cumulative_ms": 0.034331
+    },
+    {
+      "file": "encounter.py",
+      "name": "controller",
+      "calls": 2,
+      "self_ms": 0.001159,
+      "cumulative_ms": 0.002836
+    },
+    {
+      "file": "controller.py",
+      "name": "execution_mode",
+      "calls": 2,
+      "self_ms": 0.0004900000000000001,
+      "cumulative_ms": 0.0004900000000000001
+    },
+    {
+      "file": "items/shoving.py",
+      "name": "_shove_step",
+      "calls": 100,
+      "self_ms": 0.10215900000000001,
+      "cumulative_ms": 0.40286500000000003
+    },
+    {
+      "file": "encounter.py",
+      "name": "get_current_entity",
+      "calls": 2,
+      "self_ms": 0.0024360000000000002,
+      "cumulative_ms": 0.0050420000000000005
+    },
+    {
+      "file": "items/environment.py",
+      "name": "get_manual_contact_range",
+      "calls": 4,
+      "self_ms": 0.00042,
+      "cumulative_ms": 0.00042
+    },
+    {
+      "file": "items/environment.py",
+      "name": "<genexpr>",
+      "calls": 2,
+      "self_ms": 0.000839,
+      "cumulative_ms": 0.0031260000000000003
+    },
+    {
+      "file": "items/environment.py",
+      "name": "get_spatial_open_state",
+      "calls": 1,
+      "self_ms": 0.0006090000000000001,
+      "cumulative_ms": 0.0006090000000000001
+    },
+    {
+      "file": "items/environment.py",
+      "name": "get_door_mechanism",
+      "calls": 1,
+      "self_ms": 0.000549,
+      "cumulative_ms": 0.000549
+    },
+    {
+      "file": "items/environment.py",
+      "name": "get_door_swing",
+      "calls": 1,
+      "self_ms": 0.00012000000000000002,
+      "cumulative_ms": 0.00012000000000000002
+    },
+    {
+      "file": "items/shoving.py",
+      "name": "get_physical_access",
+      "calls": 2,
+      "self_ms": 0.0017580000000000002,
+      "cumulative_ms": 0.0017580000000000002
+    },
+    {
+      "file": "blocks/action_economy.py",
+      "name": "get_restricted_action_grants",
+      "calls": 1,
+      "self_ms": 0.003354,
+      "cumulative_ms": 0.004433
+    },
+    {
+      "file": "blocks/action_economy.py",
+      "name": "movement_spent",
+      "calls": 31,
+      "self_ms": 0.016405,
+      "cumulative_ms": 0.04159
+    },
+    {
+      "file": "blocks/action_economy.py",
+      "name": "_update_flying_base",
+      "calls": 1,
+      "self_ms": 0.0033140000000000005,
+      "cumulative_ms": 0.005751000000000001
+    },
+    {
+      "file": "blocks/inventory.py",
+      "name": "get_all_use_actions",
+      "calls": 1,
+      "self_ms": 0.012862000000000002,
+      "cumulative_ms": 0.8716290000000001
+    },
+    {
+      "file": "entity.py",
+      "name": "<genexpr>",
+      "calls": 1,
+      "self_ms": 0.00016,
+      "cumulative_ms": 0.00016
+    },
+    {
+      "file": "entity.py",
+      "name": "<genexpr>",
+      "calls": 2,
+      "self_ms": 0.00055,
+      "cumulative_ms": 0.00055
+    },
+    {
+      "file": "entity.py",
+      "name": "<genexpr>",
+      "calls": 2,
+      "self_ms": 0.00045000000000000004,
+      "cumulative_ms": 0.00045000000000000004
+    },
+    {
+      "file": "entity.py",
+      "name": "<genexpr>",
+      "calls": 2,
+      "self_ms": 0.001029,
+      "cumulative_ms": 0.001029
+    },
+    {
+      "file": "entity.py",
+      "name": "<lambda>",
+      "calls": 1,
+      "self_ms": 0.005292000000000001,
+      "cumulative_ms": 0.024764
+    },
+    {
+      "file": "blocks/health.py",
+      "name": "hit_dices_total_hit_points",
+      "calls": 219,
+      "self_ms": 0.091438,
+      "cumulative_ms": 0.279473
+    },
+    {
+      "file": "blocks/action_economy.py",
+      "name": "allows_action_channels",
+      "calls": 68,
+      "self_ms": 0.019102,
+      "cumulative_ms": 0.034798
+    },
+    {
+      "file": "entity.py",
+      "name": "get",
+      "calls": 1553,
+      "self_ms": 0.291931,
+      "cumulative_ms": 0.927722
+    },
+    {
+      "file": "entity.py",
+      "name": "get_restricted_action_grants",
+      "calls": 1,
+      "self_ms": 0.001289,
+      "cumulative_ms": 0.0057220000000000005
+    },
+    {
+      "file": "entity.py",
+      "name": "get_weapon_range",
+      "calls": 422,
+      "self_ms": 0.092521,
+      "cumulative_ms": 0.57506
+    },
+    {
+      "file": "entity.py",
+      "name": "<genexpr>",
+      "calls": 15,
+      "self_ms": 0.009578,
+      "cumulative_ms": 0.009578
+    },
+    {
+      "file": "blocks/equipment.py",
+      "name": "<genexpr>",
+      "calls": 16,
+      "self_ms": 0.003363,
+      "cumulative_ms": 0.18508000000000002
+    },
+    {
+      "file": "blocks/equipment.py",
+      "name": "<genexpr>",
+      "calls": 16,
+      "self_ms": 0.003084,
+      "cumulative_ms": 0.067262
+    },
+    {
+      "file": "blocks/equipment.py",
+      "name": "<genexpr>",
+      "calls": 16,
+      "self_ms": 0.003395,
+      "cumulative_ms": 0.23395300000000002
+    },
+    {
+      "file": "entity.py",
+      "name": "can_take_actions",
+      "calls": 68,
+      "self_ms": 0.03377,
+      "cumulative_ms": 1.188147
+    },
+    {
+      "file": "entity.py",
+      "name": "<genexpr>",
+      "calls": 460,
+      "self_ms": 0.088455,
+      "cumulative_ms": 0.136706
+    },
+    {
+      "file": "entity.py",
+      "name": "<genexpr>",
+      "calls": 150,
+      "self_ms": 0.015928,
+      "cumulative_ms": 0.015928
+    },
+    {
+      "file": "entity.py",
+      "name": "_get_subjective_visible_positions",
+      "calls": 1,
+      "self_ms": 0.011632000000000002,
+      "cumulative_ms": 0.08284
+    },
+    {
+      "file": "blocks/equipment.py",
+      "name": "get_weapon_range",
+      "calls": 422,
+      "self_ms": 0.08945800000000001,
+      "cumulative_ms": 0.48253900000000005
+    },
+    {
+      "file": "entity.py",
+      "name": "has_origin_capability",
+      "calls": 1,
+      "self_ms": 0.00052,
+      "cumulative_ms": 0.000599
+    },
+    {
+      "file": "entity.py",
+      "name": "<genexpr>",
+      "calls": 18,
+      "self_ms": 0.020731000000000003,
+      "cumulative_ms": 0.10620800000000001
+    },
+    {
+      "file": "blocks/equipment.py",
+      "name": "get_weapon",
+      "calls": 771,
+      "self_ms": 0.24190000000000003,
+      "cumulative_ms": 0.7082320000000001
+    },
+    {
+      "file": "blocks/equipment.py",
+      "name": "get_item_by_slot",
+      "calls": 775,
+      "self_ms": 0.19829100000000002,
+      "cumulative_ms": 0.329639
+    },
+    {
+      "file": "blocks/equipment.py",
+      "name": "<genexpr>",
+      "calls": 4,
+      "self_ms": 0.0007000000000000001,
+      "cumulative_ms": 0.0007000000000000001
+    },
+    {
+      "file": "blocks/equipment.py",
+      "name": "_get_weapon_by_slot",
+      "calls": 4,
+      "self_ms": 0.002728,
+      "cumulative_ms": 0.006082000000000001
+    },
+    {
+      "file": "blocks/equipment.py",
+      "name": "attack_damage_die",
+      "calls": 4,
+      "self_ms": 0.0014200000000000003,
+      "cumulative_ms": 0.005084
+    },
+    {
+      "file": "blocks/equipment.py",
+      "name": "attack_override",
+      "calls": 16,
+      "self_ms": 0.010694000000000002,
+      "cumulative_ms": 0.019620000000000002
+    },
+    {
+      "file": "entity.py",
+      "name": "<genexpr>",
+      "calls": 68,
+      "self_ms": 0.007678,
+      "cumulative_ms": 0.007678
+    },
+    {
+      "file": "entity.py",
+      "name": "object_actions",
+      "calls": 1,
+      "self_ms": 0.005282,
+      "cumulative_ms": 0.008537
+    },
+    {
+      "file": "entity.py",
+      "name": "_can_fast_collect_move_targets",
+      "calls": 2,
+      "self_ms": 0.002207,
+      "cumulative_ms": 0.0067
+    },
+    {
+      "file": "blocks/base_item.py",
+      "name": "to_item_presentation_state",
+      "calls": 4,
+      "self_ms": 0.012092,
+      "cumulative_ms": 0.35202000000000006
+    },
+    {
+      "file": "blocks/action_economy.py",
+      "name": "movement_remaining",
+      "calls": 31,
+      "self_ms": 0.025147000000000003,
+      "cumulative_ms": 1.071361
+    },
+    {
+      "file": "blocks/action_economy.py",
+      "name": "can_afford",
+      "calls": 76,
+      "self_ms": 0.035951000000000004,
+      "cumulative_ms": 1.5960070000000002
+    },
+    {
+      "file": "items/environment.py",
+      "name": "rule_error",
+      "calls": 1,
+      "self_ms": 0.0042250000000000005,
+      "cumulative_ms": 0.040342
+    },
+    {
+      "file": "items/concealment.py",
+      "name": "rule_error",
+      "calls": 115,
+      "self_ms": 0.054128,
+      "cumulative_ms": 0.177476
+    },
+    {
+      "file": "entity.py",
+      "name": "_prepare_position_preview_cache",
+      "calls": 1,
+      "self_ms": 0.004615000000000001,
+      "cumulative_ms": 0.07378400000000002
+    },
+    {
+      "file": "items/torches.py",
+      "name": "rule_error",
+      "calls": 1,
+      "self_ms": 0.001098,
+      "cumulative_ms": 0.001837
+    },
+    {
+      "file": "items/environment.py",
+      "name": "action_leaves",
+      "calls": 1,
+      "self_ms": 0.000489,
+      "cumulative_ms": 0.000489
+    },
+    {
+      "file": "items/torches.py",
+      "name": "get_use_actions",
+      "calls": 1,
+      "self_ms": 0.005542,
+      "cumulative_ms": 0.151201
+    },
+    {
+      "file": "blocks/base_item.py",
+      "name": "get_door_mechanism",
+      "calls": 3,
+      "self_ms": 0.00026,
+      "cumulative_ms": 0.00026
+    },
+    {
+      "file": "blocks/base_item.py",
+      "name": "get_door_swing",
+      "calls": 3,
+      "self_ms": 0.00016900000000000002,
+      "cumulative_ms": 0.00016900000000000002
+    },
+    {
+      "file": "entity.py",
+      "name": "_visible_cells",
+      "calls": 2,
+      "self_ms": 0.00043,
+      "cumulative_ms": 0.00043
+    },
+    {
+      "file": "entity.py",
+      "name": "<genexpr>",
+      "calls": 52,
+      "self_ms": 0.0065320000000000005,
+      "cumulative_ms": 0.0065320000000000005
+    },
+    {
+      "file": "entity.py",
+      "name": "<genexpr>",
+      "calls": 246,
+      "self_ms": 0.037975,
+      "cumulative_ms": 0.12298500000000001
+    },
+    {
+      "file": "blocks/equipment.py",
+      "name": "<genexpr>",
+      "calls": 4,
+      "self_ms": 0.00038,
+      "cumulative_ms": 0.00038
+    },
+    {
+      "file": "blocks/health.py",
+      "name": "get_max_hit_dices_points",
+      "calls": 219,
+      "self_ms": 0.046402,
+      "cumulative_ms": 0.325875
+    },
+    {
+      "file": "blocks/base_item.py",
+      "name": "is_active",
+      "calls": 222,
+      "self_ms": 0.10066800000000001,
+      "cumulative_ms": 6.169837
+    },
+    {
+      "file": "blocks/base_item.py",
+      "name": "<genexpr>",
+      "calls": 4,
+      "self_ms": 0.0007080000000000001,
+      "cumulative_ms": 0.0007080000000000001
+    },
+    {
+      "file": "blocks/base_item.py",
+      "name": "bind_dynamic_use_action",
+      "calls": 4,
+      "self_ms": 0.005661,
+      "cumulative_ms": 0.090798
+    },
+    {
+      "file": "blocks/action_economy.py",
+      "name": "can_afford_resource",
+      "calls": 4,
+      "self_ms": 0.0036940000000000002,
+      "cumulative_ms": 0.005521
+    },
+    {
+      "file": "blocks/equipment.py",
+      "name": "is_body_attack",
+      "calls": 321,
+      "self_ms": 0.034576,
+      "cumulative_ms": 0.034576
+    },
+    {
+      "file": "items/property_composition.py",
+      "name": "_strength_penalty",
+      "calls": 30,
+      "self_ms": 0.007439,
+      "cumulative_ms": 0.484132
+    },
+    {
+      "file": "blocks/base_item.py",
+      "name": "<genexpr>",
+      "calls": 1,
+      "self_ms": 0.00016900000000000002,
+      "cumulative_ms": 0.00016900000000000002
+    },
+    {
+      "file": "blocks/base_item.py",
+      "name": "should_include_in_available_object_actions",
+      "calls": 924,
+      "self_ms": 0.078986,
+      "cumulative_ms": 0.078986
+    },
+    {
+      "file": "blocks/action_economy.py",
+      "name": "can_afford",
+      "calls": 4,
+      "self_ms": 0.0005600000000000001,
+      "cumulative_ms": 0.0005600000000000001
+    },
+    {
+      "file": "blocks/action_economy.py",
+      "name": "<genexpr>",
+      "calls": 62,
+      "self_ms": 0.008667,
+      "cumulative_ms": 0.008667
+    },
+    {
+      "file": "blocks/base_item.py",
+      "name": "is_object_known_to",
+      "calls": 112,
+      "self_ms": 0.024449000000000002,
+      "cumulative_ms": 0.024449000000000002
+    },
+    {
+      "file": "blocks/base_item.py",
+      "name": "has_hp",
+      "calls": 222,
+      "self_ms": 0.08855000000000002,
+      "cumulative_ms": 6.0691690000000005
+    },
+    {
+      "file": "blocks/base_item.py",
+      "name": "<genexpr>",
+      "calls": 4,
+      "self_ms": 0.000699,
+      "cumulative_ms": 0.000699
+    },
+    {
+      "file": "blocks/base_item.py",
+      "name": "<genexpr>",
+      "calls": 4,
+      "self_ms": 0.000598,
+      "cumulative_ms": 0.000598
+    },
+    {
+      "file": "blocks/base_item.py",
+      "name": "<genexpr>",
+      "calls": 4,
+      "self_ms": 0.00032,
+      "cumulative_ms": 0.00032
+    },
+    {
+      "file": "blocks/base_item.py",
+      "name": "is_held_shut",
+      "calls": 1,
+      "self_ms": 0.0013180000000000002,
+      "cumulative_ms": 0.0022870000000000004
+    },
+    {
+      "file": "blocks/base_item.py",
+      "name": "get_hp",
+      "calls": 218,
+      "self_ms": 0.12980200000000003,
+      "cumulative_ms": 6.030846
+    },
+    {
+      "file": "items/environment.py",
+      "name": "get_use_actions",
+      "calls": 1,
+      "self_ms": 0.004274,
+      "cumulative_ms": 0.268801
+    },
+    {
+      "file": "blocks/base_item.py",
+      "name": "get_max_hp",
+      "calls": 1,
+      "self_ms": 0.001158,
+      "cumulative_ms": 0.021379
+    },
+    {
+      "file": "blocks/base_item.py",
+      "name": "get_boundary_structure",
+      "calls": 2,
+      "self_ms": 0.00046000000000000007,
+      "cumulative_ms": 0.00046000000000000007
+    },
+    {
+      "file": "blocks/base_item.py",
+      "name": "maximum_finite_uses",
+      "calls": 4,
+      "self_ms": 0.0011690000000000001,
+      "cumulative_ms": 0.001309
+    },
+    {
+      "file": "blocks/sensory.py",
+      "name": "path_revision",
+      "calls": 3,
+      "self_ms": 0.00128,
+      "cumulative_ms": 0.002007
+    },
+    {
+      "file": "blocks/sensory.py",
+      "name": "path_max_distance",
+      "calls": 1,
+      "self_ms": 0.000839,
+      "cumulative_ms": 0.001858
+    },
+    {
+      "file": "entity.py",
+      "name": "get_senses",
+      "calls": 387,
+      "self_ms": 0.031088000000000005,
+      "cumulative_ms": 0.031088000000000005
+    },
+    {
+      "file": "blocks/sensory.py",
+      "name": "has_clean_paths_for_distance",
+      "calls": 1,
+      "self_ms": 0.0013570000000000001,
+      "cumulative_ms": 0.0018570000000000001
+    },
+    {
+      "file": "blocks/equipment.py",
+      "name": "<genexpr>",
+      "calls": 4,
+      "self_ms": 0.00059,
+      "cumulative_ms": 0.00059
+    },
+    {
+      "file": "entity.py",
+      "name": "ignore_difficult_terrain",
+      "calls": 3,
+      "self_ms": 0.002556,
+      "cumulative_ms": 0.004653
+    },
+    {
+      "file": "blocks/abilities.py",
+      "name": "ability_score_normalizer",
+      "calls": 12,
+      "self_ms": 0.001927,
+      "cumulative_ms": 0.001927
+    },
+    {
+      "file": "blocks/equipment.py",
+      "name": "compatible_slots_for_actor",
+      "calls": 107,
+      "self_ms": 0.038591,
+      "cumulative_ms": 0.121091
+    },
+    {
+      "file": "entity.py",
+      "name": "get_visible_enemies",
+      "calls": 1,
+      "self_ms": 0.00043900000000000005,
+      "cumulative_ms": 0.000559
+    },
+    {
+      "file": "entity.py",
+      "name": "get_visible_allies",
+      "calls": 1,
+      "self_ms": 0.0004900000000000001,
+      "cumulative_ms": 0.00063
+    },
+    {
+      "file": "blocks/action_economy.py",
+      "name": "_get_value_for_cost_type",
+      "calls": 50,
+      "self_ms": 0.007671,
+      "cumulative_ms": 0.007671
+    },
+    {
+      "file": "blocks/base_item.py",
+      "name": "remaining_finite_uses",
+      "calls": 4,
+      "self_ms": 0.0025570000000000002,
+      "cumulative_ms": 0.0031170000000000004
+    },
+    {
+      "file": "entity.py",
+      "name": "traversal_rule_inputs",
+      "calls": 1,
+      "self_ms": 0.0024360000000000002,
+      "cumulative_ms": 0.0030350000000000004
+    },
+    {
+      "file": "entity.py",
+      "name": "has_runtime_agency",
+      "calls": 136,
+      "self_ms": 0.08577800000000001,
+      "cumulative_ms": 0.184222
+    },
+    {
+      "file": "blocks/health.py",
+      "name": "get_total_hit_points",
+      "calls": 218,
+      "self_ms": 0.15266000000000002,
+      "cumulative_ms": 5.8830100000000005
+    },
+    {
+      "file": "entity.py",
+      "name": "<genexpr>",
+      "calls": 2,
+      "self_ms": 0.003016,
+      "cumulative_ms": 0.024714
+    },
+    {
+      "file": "blocks/base_item.py",
+      "name": "blocks_walking",
+      "calls": 303,
+      "self_ms": 0.033963,
+      "cumulative_ms": 0.033963
+    },
+    {
+      "file": "blocks/base_item.py",
+      "name": "blocks_optics_at_center",
+      "calls": 4,
+      "self_ms": 0.001658,
+      "cumulative_ms": 0.001658
+    },
+    {
+      "file": "blocks/base_item.py",
+      "name": "blocks_propagation",
+      "calls": 655,
+      "self_ms": 0.07438800000000001,
+      "cumulative_ms": 0.07438800000000001
+    },
+    {
+      "file": "blocks/base_item.py",
+      "name": "get_boundary_structure",
+      "calls": 6,
+      "self_ms": 0.004783000000000001,
+      "cumulative_ms": 0.005812
+    },
+    {
+      "file": "entity.py",
+      "name": "jump_distance_feet",
+      "calls": 4,
+      "self_ms": 0.004981,
+      "cumulative_ms": 0.231205
+    },
+    {
+      "file": "core/base_tiles.py",
+      "name": "get_movement_cost",
+      "calls": 52,
+      "self_ms": 0.022731000000000005,
+      "cumulative_ms": 0.03642
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "manual_object_contact",
+      "calls": 5,
+      "self_ms": 0.010785000000000001,
+      "cumulative_ms": 0.305159
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "get_center_objects_at",
+      "calls": 929,
+      "self_ms": 0.29768300000000003,
+      "cumulative_ms": 1.3768630000000002
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "get_boundary_objects_at",
+      "calls": 20,
+      "self_ms": 0.010076000000000002,
+      "cumulative_ms": 0.041579000000000005
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "has_boundary_objects_at",
+      "calls": 1892,
+      "self_ms": 0.545386,
+      "cumulative_ms": 1.605496
+    },
+    {
+      "file": "core/navigation.py",
+      "name": "_position",
+      "calls": 4,
+      "self_ms": 0.00086,
+      "cumulative_ms": 0.00086
+    },
+    {
+      "file": "core/navigation.py",
+      "name": "destination_path",
+      "calls": 1,
+      "self_ms": 0.0023650000000000003,
+      "cumulative_ms": 0.008527
+    },
+    {
+      "file": "blocks/abilities.py",
+      "name": "modifier",
+      "calls": 12,
+      "self_ms": 0.011603,
+      "cumulative_ms": 0.359291
+    },
+    {
+      "file": "blocks/equipment.py",
+      "name": "get_all_equipped_items",
+      "calls": 3,
+      "self_ms": 0.011293000000000001,
+      "cumulative_ms": 0.020190000000000003
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "get_tile",
+      "calls": 3,
+      "self_ms": 0.0009689999999999999,
+      "cumulative_ms": 0.001658
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "<genexpr>",
+      "calls": 10,
+      "self_ms": 0.001097,
+      "cumulative_ms": 0.001097
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "<genexpr>",
+      "calls": 404,
+      "self_ms": 0.062523,
+      "cumulative_ms": 0.16968400000000003
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "compute_paths",
+      "calls": 1,
+      "self_ms": 0.002527,
+      "cumulative_ms": 0.16254500000000002
+    },
+    {
+      "file": "core/base_tiles.py",
+      "name": "resolved_light_level",
+      "calls": 1,
+      "self_ms": 0.001737,
+      "cumulative_ms": 0.005292000000000001
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "get_instance",
+      "calls": 359,
+      "self_ms": 0.037157,
+      "cumulative_ms": 0.037157
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "distance",
+      "calls": 224,
+      "self_ms": 0.063477,
+      "cumulative_ms": 1.119844
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "known",
+      "calls": 580,
+      "self_ms": 0.11962300000000001,
+      "cumulative_ms": 0.216288
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "<genexpr>",
+      "calls": 2,
+      "self_ms": 0.002097,
+      "cumulative_ms": 0.092227
+    },
+    {
+      "file": "core/navigation.py",
+      "name": "padded",
+      "calls": 1,
+      "self_ms": 0.00030000000000000003,
+      "cumulative_ms": 0.00030000000000000003
+    },
+    {
+      "file": "core/navigation.py",
+      "name": "route_items",
+      "calls": 1,
+      "self_ms": 0.0020770000000000003,
+      "cumulative_ms": 0.008278
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "get_spatial_conditions_at",
+      "calls": 41,
+      "self_ms": 0.02409,
+      "cumulative_ms": 0.066882
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "is_exact_position",
+      "calls": 40,
+      "self_ms": 0.01565,
+      "cumulative_ms": 0.018453999999999998
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "get_map",
+      "calls": 359,
+      "self_ms": 0.086457,
+      "cumulative_ms": 0.123614
+    },
+    {
+      "file": "core/base_tiles.py",
+      "name": "get_entity_uuids",
+      "calls": 40,
+      "self_ms": 0.013475,
+      "cumulative_ms": 0.029780000000000004
+    },
+    {
+      "file": "core/base_tiles.py",
+      "name": "blocks_walking",
+      "calls": 51,
+      "self_ms": 0.016005,
+      "cumulative_ms": 0.051816
+    },
+    {
+      "file": "blocks/sensory.py",
+      "name": "get_feet_distance",
+      "calls": 578,
+      "self_ms": 0.109556,
+      "cumulative_ms": 0.29185
+    },
+    {
+      "file": "blocks/health.py",
+      "name": "<genexpr>",
+      "calls": 438,
+      "self_ms": 0.113044,
+      "cumulative_ms": 0.113044
+    },
+    {
+      "file": "core/view.py",
+      "name": "box",
+      "calls": 2,
+      "self_ms": 0.0009090000000000001,
+      "cumulative_ms": 0.0009090000000000001
+    },
+    {
+      "file": "core/navigation.py",
+      "name": "_chosen",
+      "calls": 2,
+      "self_ms": 0.002796,
+      "cumulative_ms": 0.008089
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "get_entities_at",
+      "calls": 40,
+      "self_ms": 0.04308,
+      "cumulative_ms": 0.11340800000000001
+    },
+    {
+      "file": "blocks/equipment.py",
+      "name": "<genexpr>",
+      "calls": 16,
+      "self_ms": 0.001884,
+      "cumulative_ms": 0.001884
+    },
+    {
+      "file": "entity.py",
+      "name": "allows_action_channels",
+      "calls": 68,
+      "self_ms": 0.05953800000000001,
+      "cumulative_ms": 0.13592300000000002
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "is_attack",
+      "calls": 34,
+      "self_ms": 0.00634,
+      "cumulative_ms": 0.00634
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "is_spell",
+      "calls": 1083,
+      "self_ms": 0.10826000000000001,
+      "cumulative_ms": 0.10826000000000001
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "is_movement",
+      "calls": 1092,
+      "self_ms": 0.149295,
+      "cumulative_ms": 0.149295
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "get_conditional_costs",
+      "calls": 34,
+      "self_ms": 0.027207000000000002,
+      "cumulative_ms": 0.033516000000000004
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "<genexpr>",
+      "calls": 58,
+      "self_ms": 0.006703,
+      "cumulative_ms": 0.006703
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "<genexpr>",
+      "calls": 72,
+      "self_ms": 0.00808,
+      "cumulative_ms": 0.00808
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "get_restricted_action_display_name",
+      "calls": 38,
+      "self_ms": 0.009111000000000001,
+      "cumulative_ms": 0.014942
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "_original_action_channels",
+      "calls": 68,
+      "self_ms": 0.044156,
+      "cumulative_ms": 0.12630600000000003
+    },
+    {
+      "file": "core/base_block.py",
+      "name": "hides_actions_from",
+      "calls": 924,
+      "self_ms": 0.34675600000000006,
+      "cumulative_ms": 0.773929
+    },
+    {
+      "file": "core/elevation.py",
+      "name": "_exact_position",
+      "calls": 448,
+      "self_ms": 0.17508600000000002,
+      "cumulative_ms": 0.5461590000000001
+    },
+    {
+      "file": "core/navigation.py",
+      "name": "_ancestors",
+      "calls": 3,
+      "self_ms": 0.018602000000000004,
+      "cumulative_ms": 0.055599
+    },
+    {
+      "file": "core/navigation.py",
+      "name": "reached_routes",
+      "calls": 1,
+      "self_ms": 0.0022570000000000003,
+      "cumulative_ms": 0.01392
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "union_box",
+      "calls": 2,
+      "self_ms": 0.00022,
+      "cumulative_ms": 0.00022
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "traversal_stamp",
+      "calls": 3,
+      "self_ms": 0.003595,
+      "cumulative_ms": 0.010515
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "_validate_entity_membership",
+      "calls": 40,
+      "self_ms": 0.006869000000000001,
+      "cumulative_ms": 0.006869000000000001
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "object_contact_beyond",
+      "calls": 202,
+      "self_ms": 0.12865700000000002,
+      "cumulative_ms": 0.9466040000000001
+    },
+    {
+      "file": "core/navigation.py",
+      "name": "tree_box",
+      "calls": 2,
+      "self_ms": 0.000519,
+      "cumulative_ms": 0.000519
+    },
+    {
+      "file": "core/navigation.py",
+      "name": "tree_cells",
+      "calls": 2,
+      "self_ms": 0.009406000000000001,
+      "cumulative_ms": 0.03506
+    },
+    {
+      "file": "core/navigation.py",
+      "name": "route_costs",
+      "calls": 1,
+      "self_ms": 0.006092,
+      "cumulative_ms": 0.011054000000000001
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "<genexpr>",
+      "calls": 9,
+      "self_ms": 0.002973,
+      "cumulative_ms": 0.0043619999999999996
+    },
+    {
+      "file": "blocks/sensory.py",
+      "name": "get_distance",
+      "calls": 578,
+      "self_ms": 0.141674,
+      "cumulative_ms": 0.182294
+    },
+    {
+      "file": "blocks/sensory.py",
+      "name": "navigation_current",
+      "calls": 1,
+      "self_ms": 0.0048330000000000005,
+      "cumulative_ms": 0.011503000000000001
+    },
+    {
+      "file": "blocks/action_economy.py",
+      "name": "current_speed",
+      "calls": 31,
+      "self_ms": 0.017316,
+      "cumulative_ms": 1.001867
+    },
+    {
+      "file": "items/water_fixtures.py",
+      "name": "rule_error",
+      "calls": 101,
+      "self_ms": 0.066234,
+      "cumulative_ms": 0.168998
+    },
+    {
+      "file": "entity.py",
+      "name": "_timing_label",
+      "calls": 40,
+      "self_ms": 0.024382,
+      "cumulative_ms": 0.20933600000000002
+    },
+    {
+      "file": "blocks/base_item.py",
+      "name": "get_contact_passage",
+      "calls": 6,
+      "self_ms": 0.004643,
+      "cumulative_ms": 0.012822
+    },
+    {
+      "file": "blocks/action_economy.py",
+      "name": "<genexpr>",
+      "calls": 1,
+      "self_ms": 0.00014000000000000001,
+      "cumulative_ms": 0.00014000000000000001
+    },
+    {
+      "file": "blocks/action_economy.py",
+      "name": "<genexpr>",
+      "calls": 1,
+      "self_ms": 0.000329,
+      "cumulative_ms": 0.000329
+    },
+    {
+      "file": "entity.py",
+      "name": "<genexpr>",
+      "calls": 3,
+      "self_ms": 0.000509,
+      "cumulative_ms": 0.000509
+    },
+    {
+      "file": "blocks/equipment.py",
+      "name": "snapshot_attack_event_metadata",
+      "calls": 4,
+      "self_ms": 0.010193,
+      "cumulative_ms": 0.016765
+    },
+    {
+      "file": "core/base_block.py",
+      "name": "get_manual_contact_range",
+      "calls": 2,
+      "self_ms": 0.000469,
+      "cumulative_ms": 0.000469
+    },
+    {
+      "file": "core/base_block.py",
+      "name": "get_boundary_structure",
+      "calls": 6,
+      "self_ms": 0.001029,
+      "cumulative_ms": 0.001029
+    },
+    {
+      "file": "core/base_block.py",
+      "name": "get_position",
+      "calls": 4,
+      "self_ms": 0.0007390000000000001,
+      "cumulative_ms": 0.0007390000000000001
+    },
+    {
+      "file": "core/geometry.py",
+      "name": "grid_distance_feet",
+      "calls": 547,
+      "self_ms": 0.109813,
+      "cumulative_ms": 0.32340800000000003
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "movement_revision",
+      "calls": 1,
+      "self_ms": 0.00029000000000000006,
+      "cumulative_ms": 0.00029000000000000006
+    },
+    {
+      "file": "core/navigation.py",
+      "name": "frozen_array",
+      "calls": 12,
+      "self_ms": 0.007548,
+      "cumulative_ms": 0.007548
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "raycast_clear",
+      "calls": 26,
+      "self_ms": 0.010754000000000001,
+      "cumulative_ms": 1.6170470000000001
+    },
+    {
+      "file": "core/base_tiles.py",
+      "name": "blocks_propagation",
+      "calls": 889,
+      "self_ms": 0.07287,
+      "cumulative_ms": 0.07287
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "<genexpr>",
+      "calls": 1,
+      "self_ms": 0.00013,
+      "cumulative_ms": 0.00013
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "get_connectors_at",
+      "calls": 1,
+      "self_ms": 0.001667,
+      "cumulative_ms": 0.001987
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "get_all_connectors",
+      "calls": 1,
+      "self_ms": 0.001359,
+      "cumulative_ms": 0.0018080000000000001
+    },
+    {
+      "file": "core/geometry.py",
+      "name": "<genexpr>",
+      "calls": 986,
+      "self_ms": 0.16548100000000002,
+      "cumulative_ms": 0.16548100000000002
+    },
+    {
+      "file": "core/elevation.py",
+      "name": "<genexpr>",
+      "calls": 1344,
+      "self_ms": 0.157647,
+      "cumulative_ms": 0.157647
+    },
+    {
+      "file": "core/view.py",
+      "name": "cell_visible",
+      "calls": 5,
+      "self_ms": 0.0054020000000000006,
+      "cumulative_ms": 0.046133
+    },
+    {
+      "file": "core/elevation.py",
+      "name": "_exact_elevation_feet",
+      "calls": 448,
+      "self_ms": 0.042086000000000005,
+      "cumulative_ms": 0.042086000000000005
+    },
+    {
+      "file": "core/base_tiles.py",
+      "name": "get_boundary_object_uuids",
+      "calls": 20,
+      "self_ms": 0.018478,
+      "cumulative_ms": 0.029927000000000002
+    },
+    {
+      "file": "core/base_tiles.py",
+      "name": "_movement_cost",
+      "calls": 52,
+      "self_ms": 0.010225000000000001,
+      "cumulative_ms": 0.010225000000000001
+    },
+    {
+      "file": "entity.py",
+      "name": "get_crit_threshold",
+      "calls": 4,
+      "self_ms": 0.0037630000000000003,
+      "cumulative_ms": 0.110101
+    },
+    {
+      "file": "entity.py",
+      "name": "get_crit_extra_dice",
+      "calls": 4,
+      "self_ms": 0.002455,
+      "cumulative_ms": 0.093046
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "path_read_box",
+      "calls": 1,
+      "self_ms": 0.00016,
+      "cumulative_ms": 0.00016
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "validate_entity_position",
+      "calls": 40,
+      "self_ms": 0.011704,
+      "cumulative_ms": 0.030158
+    },
+    {
+      "file": "core/base_tiles.py",
+      "name": "is_hazardous_for",
+      "calls": 1,
+      "self_ms": 0.004553000000000001,
+      "cumulative_ms": 0.006181000000000001
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "discovery_error",
+      "calls": 961,
+      "self_ms": 0.218888,
+      "cumulative_ms": 11.223622
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "discovery_label",
+      "calls": 21,
+      "self_ms": 0.003248,
+      "cumulative_ms": 0.003248
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "validate_source_requirements_for_discovery",
+      "calls": 15,
+      "self_ms": 0.007641,
+      "cumulative_ms": 0.047942000000000005
+    },
+    {
+      "file": "core/geometry.py",
+      "name": "supercover_line",
+      "calls": 133,
+      "self_ms": 0.09042200000000002,
+      "cumulative_ms": 0.48804500000000006
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "_spatial_chunk",
+      "calls": 42,
+      "self_ms": 0.008037,
+      "cumulative_ms": 0.008037
+    },
+    {
+      "file": "core/view.py",
+      "name": "cell_seen",
+      "calls": 16,
+      "self_ms": 0.004783000000000001,
+      "cumulative_ms": 0.016616000000000002
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "get_object_placement",
+      "calls": 211,
+      "self_ms": 0.03553,
+      "cumulative_ms": 0.118937
+    },
+    {
+      "file": "core/view.py",
+      "name": "visible_positions",
+      "calls": 1,
+      "self_ms": 0.001018,
+      "cumulative_ms": 0.024664000000000002
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "facet_forms",
+      "calls": 4,
+      "self_ms": 0.004882,
+      "cumulative_ms": 0.067183
+    },
+    {
+      "file": "core/geometry.py",
+      "name": "grid_distance_cells",
+      "calls": 547,
+      "self_ms": 0.161525,
+      "cumulative_ms": 0.213595
+    },
+    {
+      "file": "core/geometry.py",
+      "name": "_supercover_line_cached",
+      "calls": 126,
+      "self_ms": 0.190983,
+      "cumulative_ms": 0.397623
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "is_walkable",
+      "calls": 51,
+      "self_ms": 0.029456,
+      "cumulative_ms": 0.090172
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "describe_discovery",
+      "calls": 125,
+      "self_ms": 0.037722000000000006,
+      "cumulative_ms": 0.17454200000000003
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "set_execution_template",
+      "calls": 34,
+      "self_ms": 0.010927000000000001,
+      "cumulative_ms": 0.047392000000000004
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "_selection_targets",
+      "calls": 1068,
+      "self_ms": 0.40277300000000005,
+      "cumulative_ms": 0.552037
+    },
+    {
+      "file": "core/elevation.py",
+      "name": "support_distance_feet",
+      "calls": 224,
+      "self_ms": 0.268138,
+      "cumulative_ms": 1.056367
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "get_attack_source_metadata",
+      "calls": 5,
+      "self_ms": 0.00044,
+      "cumulative_ms": 0.00044
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "get_outcome_profile",
+      "calls": 30,
+      "self_ms": 0.002876,
+      "cumulative_ms": 0.002876
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "get_conditional_runtime_costs",
+      "calls": 170,
+      "self_ms": 0.013385000000000001,
+      "cumulative_ms": 0.013385000000000001
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "get_fixed_healing",
+      "calls": 33,
+      "self_ms": 0.0023049999999999998,
+      "cumulative_ms": 0.0023049999999999998
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "get_self_setup_profile",
+      "calls": 33,
+      "self_ms": 0.002375,
+      "cumulative_ms": 0.002375
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "get_target_effect_profile",
+      "calls": 30,
+      "self_ms": 0.002137,
+      "cumulative_ms": 0.002137
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "get_world_effect_profile",
+      "calls": 34,
+      "self_ms": 0.003152,
+      "cumulative_ms": 0.003152
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "get_source_dynamic_costs",
+      "calls": 167,
+      "self_ms": 0.012623,
+      "cumulative_ms": 0.012623
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "get_physical_access",
+      "calls": 35,
+      "self_ms": 0.003507,
+      "cumulative_ms": 0.003507
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "get_allocation_completion",
+      "calls": 34,
+      "self_ms": 0.003503,
+      "cumulative_ms": 0.003503
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "get_connector_traversal_discovery",
+      "calls": 34,
+      "self_ms": 0.002357,
+      "cumulative_ms": 0.002357
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "get_additional_target_candidates",
+      "calls": 7,
+      "self_ms": 0.000769,
+      "cumulative_ms": 0.000769
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "_family_admission_error",
+      "calls": 1068,
+      "self_ms": 0.06543900000000001,
+      "cumulative_ms": 0.06543900000000001
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "rule_error",
+      "calls": 6,
+      "self_ms": 0.000839,
+      "cumulative_ms": 0.000839
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "facet_domain",
+      "calls": 40,
+      "self_ms": 0.0033140000000000005,
+      "cumulative_ms": 0.0033140000000000005
+    },
+    {
+      "file": "core/base_block.py",
+      "name": "get_spatial_open_state",
+      "calls": 3,
+      "self_ms": 0.0008780000000000001,
+      "cumulative_ms": 0.0008780000000000001
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "<lambda>",
+      "calls": 112,
+      "self_ms": 0.032056,
+      "cumulative_ms": 0.6192480000000001
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "model_post_init",
+      "calls": 4,
+      "self_ms": 0.002746,
+      "cumulative_ms": 0.002746
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "effective_target_type",
+      "calls": 3678,
+      "self_ms": 0.28922400000000004,
+      "cumulative_ms": 0.28922400000000004
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "get_target_distance",
+      "calls": 120,
+      "self_ms": 0.048682,
+      "cumulative_ms": 0.24567000000000003
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "_discovery_form",
+      "calls": 42,
+      "self_ms": 0.029776,
+      "cumulative_ms": 0.6365180000000001
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "row_facets",
+      "calls": 35,
+      "self_ms": 0.020476,
+      "cumulative_ms": 0.07356700000000001
+    },
+    {
+      "file": "core/navigation.py",
+      "name": "path_tree",
+      "calls": 1,
+      "self_ms": 0.003514,
+      "cumulative_ms": 0.010005
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "_requirements_contact",
+      "calls": 1068,
+      "self_ms": 0.32214200000000004,
+      "cumulative_ms": 27.39555
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "_facet_forms",
+      "calls": 41,
+      "self_ms": 0.028289,
+      "cumulative_ms": 0.8494120000000001
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "<genexpr>",
+      "calls": 1057,
+      "self_ms": 0.094186,
+      "cumulative_ms": 0.094186
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "all_actions",
+      "calls": 1,
+      "self_ms": 0.001757,
+      "cumulative_ms": 0.001757
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "_selection_overrides",
+      "calls": 10,
+      "self_ms": 0.008028,
+      "cumulative_ms": 0.008028
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "_allows_original_action_channels",
+      "calls": 68,
+      "self_ms": 0.11048000000000001,
+      "cumulative_ms": 0.451482
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "get_spatial_condition_uuids_at",
+      "calls": 41,
+      "self_ms": 0.023938,
+      "cumulative_ms": 0.03576
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "can_propagate_transition",
+      "calls": 126,
+      "self_ms": 0.056772,
+      "cumulative_ms": 1.0823500000000001
+    },
+    {
+      "file": "core/navigation.py",
+      "name": "_chain",
+      "calls": 2,
+      "self_ms": 0.003973,
+      "cumulative_ms": 0.005293
+    },
+    {
+      "file": "blocks/equipment.py",
+      "name": "selected_attack_ability",
+      "calls": 8,
+      "self_ms": 0.003885,
+      "cumulative_ms": 0.012312
+    },
+    {
+      "file": "blocks/equipment.py",
+      "name": "snapshot_attack_source_metadata",
+      "calls": 4,
+      "self_ms": 0.011804,
+      "cumulative_ms": 0.059494000000000005
+    },
+    {
+      "file": "blocks/equipment.py",
+      "name": "attack_is_magical",
+      "calls": 4,
+      "self_ms": 0.006363000000000001,
+      "cumulative_ms": 0.016097
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "model_post_init",
+      "calls": 2,
+      "self_ms": 0.008448,
+      "cumulative_ms": 0.243498
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "get_discovery_display_name",
+      "calls": 21,
+      "self_ms": 0.017483000000000002,
+      "cumulative_ms": 0.027161000000000005
+    },
+    {
+      "file": "core/view.py",
+      "name": "layer_value",
+      "calls": 349,
+      "self_ms": 0.129776,
+      "cumulative_ms": 0.129776
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "_remembered_transition_allows",
+      "calls": 20,
+      "self_ms": 0.006752000000000001,
+      "cumulative_ms": 0.066416
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "_transition_direction",
+      "calls": 961,
+      "self_ms": 0.235154,
+      "cumulative_ms": 0.235154
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "_opposite_direction",
+      "calls": 961,
+      "self_ms": 0.166088,
+      "cumulative_ms": 0.166088
+    },
+    {
+      "file": "core/navigation.py",
+      "name": "_flat",
+      "calls": 2,
+      "self_ms": 0.0007490000000000001,
+      "cumulative_ms": 0.0007490000000000001
+    },
+    {
+      "file": "core/base_tiles.py",
+      "name": "has_boundary_objects",
+      "calls": 1892,
+      "self_ms": 0.509895,
+      "cumulative_ms": 0.9093060000000001
+    },
+    {
+      "file": "core/base_block.py",
+      "name": "<genexpr>",
+      "calls": 924,
+      "self_ms": 0.06526900000000001,
+      "cumulative_ms": 0.06526900000000001
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "target_position_error",
+      "calls": 17,
+      "self_ms": 0.015059000000000001,
+      "cumulative_ms": 0.08547700000000001
+    },
+    {
+      "file": "core/action_types.py",
+      "name": "_validate_behavior_id",
+      "calls": 6,
+      "self_ms": 0.0010780000000000002,
+      "cumulative_ms": 0.0028950000000000004
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "performs_attack",
+      "calls": 34,
+      "self_ms": 0.009759,
+      "cumulative_ms": 0.016099
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "get_position_selection",
+      "calls": 2170,
+      "self_ms": 0.151349,
+      "cumulative_ms": 0.151349
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "rule_admission",
+      "calls": 961,
+      "self_ms": 0.23392100000000002,
+      "cumulative_ms": 5.104145
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "discovery_selections",
+      "calls": 29,
+      "self_ms": 0.011723,
+      "cumulative_ms": 0.150111
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "_validate_behavior_id",
+      "calls": 204,
+      "self_ms": 0.038592,
+      "cumulative_ms": 0.13239499999999998
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "execution_template",
+      "calls": 34,
+      "self_ms": 0.006894000000000001,
+      "cumulative_ms": 0.012674000000000001
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "set_inventory_use_action_sources",
+      "calls": 1,
+      "self_ms": 0.001199,
+      "cumulative_ms": 0.004654000000000001
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "set_registered_action_variants",
+      "calls": 1,
+      "self_ms": 0.0014080000000000002,
+      "cumulative_ms": 0.0026760000000000004
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "set_item_charge_pool",
+      "calls": 2,
+      "self_ms": 0.002026,
+      "cumulative_ms": 0.003514
+    },
+    {
+      "file": "core/navigation.py",
+      "name": "_routes",
+      "calls": 2,
+      "self_ms": 0.006462,
+      "cumulative_ms": 0.018393000000000003
+    },
+    {
+      "file": "core/navigation.py",
+      "name": "route_destinations",
+      "calls": 4,
+      "self_ms": 0.017756,
+      "cumulative_ms": 0.019722000000000003
+    },
+    {
+      "file": "core/base_tiles.py",
+      "name": "get_center_object_uuids",
+      "calls": 930,
+      "self_ms": 0.59111,
+      "cumulative_ms": 1.004979
+    },
+    {
+      "file": "core/view.py",
+      "name": "layer_positions",
+      "calls": 1,
+      "self_ms": 0.014918,
+      "cumulative_ms": 0.023646
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "check_costs",
+      "calls": 26,
+      "self_ms": 0.031233999999999998,
+      "cumulative_ms": 2.1832800000000003
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "check_target_independent_costs",
+      "calls": 42,
+      "self_ms": 0.073604,
+      "cumulative_ms": 1.8144930000000001
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "<genexpr>",
+      "calls": 118,
+      "self_ms": 0.043838,
+      "cumulative_ms": 0.08215
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "<genexpr>",
+      "calls": 68,
+      "self_ms": 0.00742,
+      "cumulative_ms": 0.00742
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "source_item_error",
+      "calls": 1068,
+      "self_ms": 0.08740200000000001,
+      "cumulative_ms": 0.32629600000000003
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "<genexpr>",
+      "calls": 37,
+      "self_ms": 0.003464,
+      "cumulative_ms": 0.003464
+    },
+    {
+      "file": "core/base_block.py",
+      "name": "get",
+      "calls": 5330,
+      "self_ms": 1.413778,
+      "cumulative_ms": 3.8875090000000005
+    },
+    {
+      "file": "core/action_types.py",
+      "name": "selection_facet",
+      "calls": 2,
+      "self_ms": 0.000689,
+      "cumulative_ms": 0.000689
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "get_semantic_key",
+      "calls": 35,
+      "self_ms": 0.022697000000000002,
+      "cumulative_ms": 0.022697000000000002
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "effective_costs",
+      "calls": 52,
+      "self_ms": 0.038884,
+      "cumulative_ms": 0.29583400000000004
+    },
+    {
+      "file": "core/values.py",
+      "name": "_static_advantage_sum",
+      "calls": 20,
+      "self_ms": 0.008789,
+      "cumulative_ms": 0.026562000000000002
+    },
+    {
+      "file": "core/values.py",
+      "name": "<genexpr>",
+      "calls": 1424,
+      "self_ms": 0.252041,
+      "cumulative_ms": 0.462322
+    },
+    {
+      "file": "core/content/runtime.py",
+      "name": "_validate_semantic_id",
+      "calls": 12,
+      "self_ms": 0.003615,
+      "cumulative_ms": 0.016736
+    },
+    {
+      "file": "core/events.py",
+      "name": "generation_id",
+      "calls": 34,
+      "self_ms": 0.003298,
+      "cumulative_ms": 0.003298
+    },
+    {
+      "file": "core/values.py",
+      "name": "_clamped",
+      "calls": 692,
+      "self_ms": 0.055349,
+      "cumulative_ms": 0.055349
+    },
+    {
+      "file": "core/values.py",
+      "name": "identity",
+      "calls": 213,
+      "self_ms": 0.015531999999999999,
+      "cumulative_ms": 0.015531999999999999
+    },
+    {
+      "file": "core/content/runtime.py",
+      "name": "bind_runtime_behavior_child",
+      "calls": 4,
+      "self_ms": 0.007551,
+      "cumulative_ms": 0.085137
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "discovery_admission",
+      "calls": 1068,
+      "self_ms": 0.403863,
+      "cumulative_ms": 27.878217
+    },
+    {
+      "file": "core/values.py",
+      "name": "_row_normalized",
+      "calls": 8,
+      "self_ms": 0.0031560000000000004,
+      "cumulative_ms": 0.004593
+    },
+    {
+      "file": "core/values.py",
+      "name": "_contextual_advantage_sum",
+      "calls": 20,
+      "self_ms": 0.008728,
+      "cumulative_ms": 0.031353000000000006
+    },
+    {
+      "file": "core/content/runtime.py",
+      "name": "_current_behavior_binding_gateway",
+      "calls": 4,
+      "self_ms": 0.0018670000000000002,
+      "cumulative_ms": 0.0025060000000000004
+    },
+    {
+      "file": "core/content/identities.py",
+      "name": "validate_namespaced_id",
+      "calls": 172,
+      "self_ms": 0.042845,
+      "cumulative_ms": 0.11589
+    },
+    {
+      "file": "core/world_edges.py",
+      "name": "between",
+      "calls": 10,
+      "self_ms": 0.015562000000000001,
+      "cumulative_ms": 0.081493
+    },
+    {
+      "file": "core/events.py",
+      "name": "event_cursor",
+      "calls": 3,
+      "self_ms": 0.002687,
+      "cumulative_ms": 0.0034660000000000003
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "<genexpr>",
+      "calls": 34,
+      "self_ms": 0.003642,
+      "cumulative_ms": 0.003642
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "_validate_any_number_of_targets",
+      "calls": 2,
+      "self_ms": 0.001387,
+      "cumulative_ms": 0.001387
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "target_independent_effective_costs",
+      "calls": 115,
+      "self_ms": 0.091922,
+      "cumulative_ms": 0.23164600000000002
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "get_target_origin",
+      "calls": 244,
+      "self_ms": 0.067165,
+      "cumulative_ms": 0.24376800000000004
+    },
+    {
+      "file": "core/world_edges.py",
+      "name": "<genexpr>",
+      "calls": 120,
+      "self_ms": 0.011235,
+      "cumulative_ms": 0.011235
+    },
+    {
+      "file": "core/base_object.py",
+      "name": "empty_list",
+      "calls": 8,
+      "self_ms": 0.000759,
+      "cumulative_ms": 0.000759
+    },
+    {
+      "file": "core/values.py",
+      "name": "_rows_of",
+      "calls": 712,
+      "self_ms": 0.079655,
+      "cumulative_ms": 0.079655
+    },
+    {
+      "file": "core/values.py",
+      "name": "normalized_score",
+      "calls": 213,
+      "self_ms": 0.14613700000000002,
+      "cumulative_ms": 3.694315
+    },
+    {
+      "file": "core/values.py",
+      "name": "score",
+      "calls": 479,
+      "self_ms": 0.29459599999999997,
+      "cumulative_ms": 6.1124730000000005
+    },
+    {
+      "file": "core/values.py",
+      "name": "advantage_sum",
+      "calls": 20,
+      "self_ms": 0.012194,
+      "cumulative_ms": 0.121537
+    },
+    {
+      "file": "core/values.py",
+      "name": "_owner_allows",
+      "calls": 692,
+      "self_ms": 0.054972,
+      "cumulative_ms": 0.054972
+    },
+    {
+      "file": "core/values.py",
+      "name": "<genexpr>",
+      "calls": 20,
+      "self_ms": 0.001907,
+      "cumulative_ms": 0.001907
+    },
+    {
+      "file": "core/values.py",
+      "name": "<genexpr>",
+      "calls": 20,
+      "self_ms": 0.0020160000000000004,
+      "cumulative_ms": 0.0020160000000000004
+    },
+    {
+      "file": "types/world_placement.py",
+      "name": "<genexpr>",
+      "calls": 838,
+      "self_ms": 0.10439800000000002,
+      "cumulative_ms": 0.10439800000000002
+    },
+    {
+      "file": "types/world_placement.py",
+      "name": "<genexpr>",
+      "calls": 323,
+      "self_ms": 0.027114000000000003,
+      "cumulative_ms": 0.027114000000000003
+    },
+    {
+      "file": "types/world_placement.py",
+      "name": "<genexpr>",
+      "calls": 52,
+      "self_ms": 0.006471,
+      "cumulative_ms": 0.006471
+    },
+    {
+      "file": "types/world_placement.py",
+      "name": "validate_channels",
+      "calls": 13,
+      "self_ms": 0.041052,
+      "cumulative_ms": 0.06903100000000001
+    },
+    {
+      "file": "core/base_object.py",
+      "name": "contributions_active",
+      "calls": 1199,
+      "self_ms": 0.13207800000000003,
+      "cumulative_ms": 0.13207800000000003
+    },
+    {
+      "file": "core/base_object.py",
+      "name": "model_post_init",
+      "calls": 4,
+      "self_ms": 0.004555,
+      "cumulative_ms": 0.006382
+    },
+    {
+      "file": "core/values.py",
+      "name": "value_score",
+      "calls": 692,
+      "self_ms": 0.5382180000000001,
+      "cumulative_ms": 7.97021
+    },
+    {
+      "file": "core/world_edges.py",
+      "name": "__post_init__",
+      "calls": 10,
+      "self_ms": 0.007881,
+      "cumulative_ms": 0.029488000000000004
+    },
+    {
+      "file": "types/world_placement.py",
+      "name": "positions",
+      "calls": 415,
+      "self_ms": 0.204851,
+      "cumulative_ms": 0.792815
+    },
+    {
+      "file": "types/world_placement.py",
+      "name": "placement_support_cells",
+      "calls": 315,
+      "self_ms": 0.24923499999999998,
+      "cumulative_ms": 0.94079
+    },
+    {
+      "file": "core/values.py",
+      "name": "parts",
+      "calls": 712,
+      "self_ms": 0.334488,
+      "cumulative_ms": 0.79681
+    },
+    {
+      "file": "core/base_object.py",
+      "name": "read_private_attribute",
+      "calls": 5173,
+      "self_ms": 0.959346,
+      "cumulative_ms": 1.02567
+    },
+    {
+      "file": "core/values.py",
+      "name": "_contextual_advantage_results",
+      "calls": 20,
+      "self_ms": 0.004958000000000001,
+      "cumulative_ms": 0.015815
+    },
+    {
+      "file": "core/modifiers.py",
+      "name": "evaluate",
+      "calls": 32,
+      "self_ms": 0.031213,
+      "cumulative_ms": 0.6015710000000001
+    },
+    {
+      "file": "actions.py",
+      "name": "get_range",
+      "calls": 25,
+      "self_ms": 0.010768000000000002,
+      "cumulative_ms": 0.027282
+    },
+    {
+      "file": "types/physical_access.py",
+      "name": "contact_passage_allows",
+      "calls": 3,
+      "self_ms": 0.001838,
+      "cumulative_ms": 0.001838
+    },
+    {
+      "file": "core/values.py",
+      "name": "_fixed_score",
+      "calls": 692,
+      "self_ms": 0.145354,
+      "cumulative_ms": 0.6099230000000001
+    },
+    {
+      "file": "action_timing.py",
+      "name": "action_timing_enabled",
+      "calls": 5,
+      "self_ms": 0.003016,
+      "cumulative_ms": 0.004534
+    },
+    {
+      "file": "actions.py",
+      "name": "build_weapon_attack_outcome_profile",
+      "calls": 4,
+      "self_ms": 0.01442,
+      "cumulative_ms": 1.316435
+    },
+    {
+      "file": "actions.py",
+      "name": "discovery_selections",
+      "calls": 1,
+      "self_ms": 0.0045130000000000005,
+      "cumulative_ms": 0.011843
+    },
+    {
+      "file": "actions.py",
+      "name": "get_target_dynamic_costs",
+      "calls": 52,
+      "self_ms": 0.056008,
+      "cumulative_ms": 0.19699500000000003
+    },
+    {
+      "file": "actions.py",
+      "name": "discovery_selections",
+      "calls": 1,
+      "self_ms": 0.0051600000000000005,
+      "cumulative_ms": 0.04098
+    },
+    {
+      "file": "actions.py",
+      "name": "<genexpr>",
+      "calls": 1,
+      "self_ms": 6.000000000000001e-05,
+      "cumulative_ms": 6.000000000000001e-05
+    },
+    {
+      "file": "actions.py",
+      "name": "rule_error",
+      "calls": 1,
+      "self_ms": 0.001069,
+      "cumulative_ms": 0.001678
+    },
+    {
+      "file": "items/container_traps.py",
+      "name": "_toolkit",
+      "calls": 101,
+      "self_ms": 0.040689,
+      "cumulative_ms": 0.216927
+    },
+    {
+      "file": "types/world_placement.py",
+      "name": "band_heights",
+      "calls": 415,
+      "self_ms": 0.232677,
+      "cumulative_ms": 0.337075
+    },
+    {
+      "file": "actions.py",
+      "name": "<genexpr>",
+      "calls": 9,
+      "self_ms": 0.0045260000000000005,
+      "cumulative_ms": 0.030906000000000006
+    },
+    {
+      "file": "actions.py",
+      "name": "get_range",
+      "calls": 103,
+      "self_ms": 0.056012000000000006,
+      "cumulative_ms": 0.31518
+    },
+    {
+      "file": "items/container_traps.py",
+      "name": "<genexpr>",
+      "calls": 101,
+      "self_ms": 0.080126,
+      "cumulative_ms": 0.148319
+    },
+    {
+      "file": "actions.py",
+      "name": "_selection_overrides",
+      "calls": 8,
+      "self_ms": 0.009434,
+      "cumulative_ms": 0.015985
+    },
+    {
+      "file": "actions.py",
+      "name": "get_discovery_display_name",
+      "calls": 8,
+      "self_ms": 0.016436,
+      "cumulative_ms": 0.030875000000000007
+    },
+    {
+      "file": "core/world_edges.py",
+      "name": "world_edge_contribution_allows",
+      "calls": 9,
+      "self_ms": 0.00287,
+      "cumulative_ms": 0.0030490000000000005
+    },
+    {
+      "file": "core/base_block.py",
+      "name": "concealment_holder",
+      "calls": 226,
+      "self_ms": 0.070152,
+      "cumulative_ms": 0.133184
+    },
+    {
+      "file": "core/modifiers.py",
+      "name": "normalized_value",
+      "calls": 10,
+      "self_ms": 0.001697,
+      "cumulative_ms": 0.001697
+    },
+    {
+      "file": "actions.py",
+      "name": "weapon_attack_range",
+      "calls": 109,
+      "self_ms": 0.030656,
+      "cumulative_ms": 0.158946
+    },
+    {
+      "file": "types/world_placement.py",
+      "name": "<genexpr>",
+      "calls": 830,
+      "self_ms": 0.25088900000000003,
+      "cumulative_ms": 0.587964
+    },
+    {
+      "file": "types/world_placement.py",
+      "name": "boundary_sides",
+      "calls": 315,
+      "self_ms": 0.081637,
+      "cumulative_ms": 0.081637
+    },
+    {
+      "file": "actions.py",
+      "name": "get_physical_access",
+      "calls": 103,
+      "self_ms": 0.06674400000000001,
+      "cumulative_ms": 0.420273
+    },
+    {
+      "file": "actions.py",
+      "name": "get_range",
+      "calls": 3,
+      "self_ms": 0.007799000000000001,
+      "cumulative_ms": 0.199182
+    },
+    {
+      "file": "actions.py",
+      "name": "get_natural_weapon",
+      "calls": 117,
+      "self_ms": 0.009547,
+      "cumulative_ms": 0.009547
+    },
+    {
+      "file": "actions.py",
+      "name": "get_shield_attack",
+      "calls": 220,
+      "self_ms": 0.014593,
+      "cumulative_ms": 0.014593
+    },
+    {
+      "file": "actions.py",
+      "name": "get_multi_target_count",
+      "calls": 1,
+      "self_ms": 0.00012000000000000002,
+      "cumulative_ms": 0.00012000000000000002
+    },
+    {
+      "file": "action_timing.py",
+      "name": "record_action_count",
+      "calls": 1125,
+      "self_ms": 0.214632,
+      "cumulative_ms": 0.324702
+    },
+    {
+      "file": "actions.py",
+      "name": "rule_admission",
+      "calls": 107,
+      "self_ms": 0.113535,
+      "cumulative_ms": 14.087518000000001
+    },
+    {
+      "file": "actions.py",
+      "name": "current_selection",
+      "calls": 12,
+      "self_ms": 0.013273000000000002,
+      "cumulative_ms": 0.12454
+    },
+    {
+      "file": "items/locks.py",
+      "name": "<genexpr>",
+      "calls": 404,
+      "self_ms": 0.027885,
+      "cumulative_ms": 0.027885
+    },
+    {
+      "file": "items/locks.py",
+      "name": "lock_on",
+      "calls": 404,
+      "self_ms": 0.150473,
+      "cumulative_ms": 0.277107
+    },
+    {
+      "file": "actions.py",
+      "name": "get_movement_mode",
+      "calls": 3,
+      "self_ms": 0.00042,
+      "cumulative_ms": 0.00042
+    },
+    {
+      "file": "actions_functional.py",
+      "name": "get_available_actions",
+      "calls": 1,
+      "self_ms": 0.117332,
+      "cumulative_ms": 56.31883100000001
+    },
+    {
+      "file": "actions.py",
+      "name": "target_reach_feet",
+      "calls": 2,
+      "self_ms": 0.004136,
+      "cumulative_ms": 0.010894000000000001
+    },
+    {
+      "file": "actions.py",
+      "name": "get_disclosed_movement_path",
+      "calls": 63,
+      "self_ms": 0.075571,
+      "cumulative_ms": 0.10549700000000001
+    },
+    {
+      "file": "actions.py",
+      "name": "entity_resource_cost_evaluator",
+      "calls": 4,
+      "self_ms": 0.003943,
+      "cumulative_ms": 0.012221000000000001
+    },
+    {
+      "file": "actions.py",
+      "name": "entity_action_economy_cost_evaluator",
+      "calls": 76,
+      "self_ms": 0.051939000000000006,
+      "cumulative_ms": 1.715402
+    },
+    {
+      "file": "actions.py",
+      "name": "describe_discovery",
+      "calls": 12,
+      "self_ms": 0.020702,
+      "cumulative_ms": 0.06911
+    },
+    {
+      "file": "items/torches.py",
+      "name": "to_item_presentation_state",
+      "calls": 1,
+      "self_ms": 0.0034150000000000005,
+      "cumulative_ms": 0.051795
+    },
+    {
+      "file": "core/world_edges.py",
+      "name": "_exact_position",
+      "calls": 40,
+      "self_ms": 0.017651,
+      "cumulative_ms": 0.045721000000000005
+    },
+    {
+      "file": "types/surface_appearance.py",
+      "name": "_unique_faces",
+      "calls": 4,
+      "self_ms": 0.005783,
+      "cumulative_ms": 0.010056
+    }
+  ],
+  "candidate": [
+    {
+      "file": "entity.py",
+      "name": "_collect_self_actions",
+      "calls": 1,
+      "self_ms": 0.053441,
+      "cumulative_ms": 1.0583790000000002
+    },
+    {
+      "file": "actions.py",
+      "name": "rule_error",
+      "calls": 1,
+      "self_ms": 0.005071,
+      "cumulative_ms": 0.013281000000000001
+    },
+    {
+      "file": "actions.py",
+      "name": "weapon_slot_is_eligible",
+      "calls": 107,
+      "self_ms": 0.07939000000000002,
+      "cumulative_ms": 0.282636
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "_source_condition_error",
+      "calls": 1083,
+      "self_ms": 0.9707640000000001,
+      "cumulative_ms": 2.383121
+    },
+    {
+      "file": "entity.py",
+      "name": "get_weapon_physical_access",
+      "calls": 210,
+      "self_ms": 0.139273,
+      "cumulative_ms": 0.6161280000000001
+    },
+    {
+      "file": "actions.py",
+      "name": "rule_error",
+      "calls": 26,
+      "self_ms": 0.050024,
+      "cumulative_ms": 2.063666
+    },
+    {
+      "file": "blocks/equipment.py",
+      "name": "_select_weapon_damage_ability",
+      "calls": 4,
+      "self_ms": 0.0027600000000000003,
+      "cumulative_ms": 0.00915
+    },
+    {
+      "file": "core/values.py",
+      "name": "_score_of",
+      "calls": 692,
+      "self_ms": 0.40167,
+      "cumulative_ms": 0.45921700000000004
+    },
+    {
+      "file": "actions.py",
+      "name": "get_outcome_profile",
+      "calls": 4,
+      "self_ms": 0.010032,
+      "cumulative_ms": 1.3678730000000001
+    },
+    {
+      "file": "core/values.py",
+      "name": "_buckets",
+      "calls": 712,
+      "self_ms": 0.33355,
+      "cumulative_ms": 0.568454
+    },
+    {
+      "file": "actions.py",
+      "name": "get_attack_source_metadata",
+      "calls": 4,
+      "self_ms": 0.007351000000000001,
+      "cumulative_ms": 0.10351800000000001
+    },
+    {
+      "file": "core/values.py",
+      "name": "_contextual_numbers",
+      "calls": 692,
+      "self_ms": 0.471406,
+      "cumulative_ms": 2.397241
+    },
+    {
+      "file": "core/base_object.py",
+      "name": "build_creatable_models",
+      "calls": 4,
+      "self_ms": 0.0018010000000000003,
+      "cumulative_ms": 0.0018010000000000003
+    },
+    {
+      "file": "core/values.py",
+      "name": "_static_numbers",
+      "calls": 692,
+      "self_ms": 0.8530670000000001,
+      "cumulative_ms": 2.866641
+    },
+    {
+      "file": "core/values.py",
+      "name": "_channel_numbers",
+      "calls": 692,
+      "self_ms": 0.53,
+      "cumulative_ms": 6.260599
+    },
+    {
+      "file": "core/values.py",
+      "name": "_bases",
+      "calls": 692,
+      "self_ms": 0.44465200000000005,
+      "cumulative_ms": 0.6695639999999999
+    },
+    {
+      "file": "actions.py",
+      "name": "weapon_attack_admission",
+      "calls": 107,
+      "self_ms": 0.112349,
+      "cumulative_ms": 14.554883
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "_admission",
+      "calls": 1068,
+      "self_ms": 1.696985,
+      "cumulative_ms": 26.176223
+    },
+    {
+      "file": "core/navigation.py",
+      "name": "routes_box",
+      "calls": 4,
+      "self_ms": 0.054706,
+      "cumulative_ms": 0.127039
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "get_objects_at",
+      "calls": 1,
+      "self_ms": 0.0025800000000000003,
+      "cumulative_ms": 0.00415
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "_costs_are_affordable",
+      "calls": 68,
+      "self_ms": 0.03831300000000001,
+      "cumulative_ms": 1.796127
+    },
+    {
+      "file": "actions.py",
+      "name": "weapon_reach",
+      "calls": 107,
+      "self_ms": 0.362433,
+      "cumulative_ms": 14.096463
+    },
+    {
+      "file": "actions.py",
+      "name": "get_target_effect_profile",
+      "calls": 4,
+      "self_ms": 0.0032800000000000004,
+      "cumulative_ms": 0.006701
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "get_discovery_template_name",
+      "calls": 68,
+      "self_ms": 0.08627800000000001,
+      "cumulative_ms": 0.567965
+    },
+    {
+      "file": "actions.py",
+      "name": "rule_error",
+      "calls": 101,
+      "self_ms": 0.05642900000000001,
+      "cumulative_ms": 0.18697
+    },
+    {
+      "file": "core/values.py",
+      "name": "value_advantage_sum",
+      "calls": 20,
+      "self_ms": 0.014722,
+      "cumulative_ms": 0.09007000000000001
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "_source_cannot_take_actions",
+      "calls": 68,
+      "self_ms": 0.07417800000000001,
+      "cumulative_ms": 1.5328420000000003
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "_world_edge_channel_allows",
+      "calls": 8,
+      "self_ms": 0.013642000000000001,
+      "cumulative_ms": 0.026362000000000003
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "_validate_availability_status",
+      "calls": 34,
+      "self_ms": 0.012821,
+      "cumulative_ms": 0.012821
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "is_position_hazardous_for",
+      "calls": 1,
+      "self_ms": 0.005860000000000001,
+      "cumulative_ms": 0.021312
+    },
+    {
+      "file": "core/navigation.py",
+      "name": "admit",
+      "calls": 1,
+      "self_ms": 0.018192,
+      "cumulative_ms": 0.047913
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "_recipient_error",
+      "calls": 1068,
+      "self_ms": 0.338129,
+      "cumulative_ms": 0.40668400000000005
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "manual_object_contact_origins",
+      "calls": 1,
+      "self_ms": 0.009421,
+      "cumulative_ms": 0.10476800000000001
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "_path_requester_signature",
+      "calls": 1,
+      "self_ms": 0.0035000000000000005,
+      "cumulative_ms": 0.050274
+    },
+    {
+      "file": "entity.py",
+      "name": "_position_preview_facts",
+      "calls": 1,
+      "self_ms": 0.072497,
+      "cumulative_ms": 0.168752
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "get_touch_target_candidates",
+      "calls": 7,
+      "self_ms": 0.00183,
+      "cumulative_ms": 0.00183
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "get_world_edge",
+      "calls": 10,
+      "self_ms": 0.048894,
+      "cumulative_ms": 0.40736
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "spatial_crossing_allows",
+      "calls": 312,
+      "self_ms": 0.235552,
+      "cumulative_ms": 0.45840000000000003
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "source_item_contact_error",
+      "calls": 4,
+      "self_ms": 0.0073100000000000005,
+      "cumulative_ms": 0.249928
+    },
+    {
+      "file": "core/geometry.py",
+      "name": "_supercover_line_relative_cached",
+      "calls": 11,
+      "self_ms": 0.033593000000000005,
+      "cumulative_ms": 0.042864
+    },
+    {
+      "file": "entity.py",
+      "name": "observed_world_use_sources",
+      "calls": 1,
+      "self_ms": 0.047843000000000004,
+      "cumulative_ms": 0.365057
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "position_region",
+      "calls": 34,
+      "self_ms": 0.030162,
+      "cumulative_ms": 0.18216100000000002
+    },
+    {
+      "file": "core/navigation.py",
+      "name": "layer_key",
+      "calls": 3,
+      "self_ms": 0.00296,
+      "cumulative_ms": 0.00296
+    },
+    {
+      "file": "core/navigation.py",
+      "name": "lone_search",
+      "calls": 1,
+      "self_ms": 0.007450000000000001,
+      "cumulative_ms": 0.114779
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "can_reach_between",
+      "calls": 112,
+      "self_ms": 0.618376,
+      "cumulative_ms": 7.0368960000000005
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "cell_allows",
+      "calls": 728,
+      "self_ms": 0.966751,
+      "cumulative_ms": 3.097634
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "_diagonal_transition_allows",
+      "calls": 36,
+      "self_ms": 0.058501000000000004,
+      "cumulative_ms": 0.8989320000000001
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "_cardinal_transition_sides_allow",
+      "calls": 173,
+      "self_ms": 0.247252,
+      "cumulative_ms": 1.1541430000000001
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "_transition_cell_allows",
+      "calls": 60,
+      "self_ms": 0.024454,
+      "cumulative_ms": 0.27949100000000004
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "_eligible_restricted_grants",
+      "calls": 37,
+      "self_ms": 0.08465600000000001,
+      "cumulative_ms": 0.191241
+    },
+    {
+      "file": "core/base_block.py",
+      "name": "is_hazardous_for",
+      "calls": 1,
+      "self_ms": 0.001631,
+      "cumulative_ms": 0.001751
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "_transform_costs",
+      "calls": 167,
+      "self_ms": 0.12634,
+      "cumulative_ms": 0.18017300000000003
+    },
+    {
+      "file": "blocks/equipment.py",
+      "name": "get_weapon_attack_baseline",
+      "calls": 4,
+      "self_ms": 0.012051000000000001,
+      "cumulative_ms": 0.445284
+    },
+    {
+      "file": "entity.py",
+      "name": "get_player_toggleable_handler_infos",
+      "calls": 1,
+      "self_ms": 0.025112000000000002,
+      "cumulative_ms": 0.039363
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "_boundary_contributions",
+      "calls": 20,
+      "self_ms": 0.04160200000000001,
+      "cumulative_ms": 0.24174900000000002
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "_bound",
+      "calls": 10,
+      "self_ms": 0.037393,
+      "cumulative_ms": 0.506328
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "discovery_forms",
+      "calls": 31,
+      "self_ms": 0.065255,
+      "cumulative_ms": 1.4137940000000002
+    },
+    {
+      "file": "core/view.py",
+      "name": "embed",
+      "calls": 2,
+      "self_ms": 0.009962,
+      "cumulative_ms": 0.013022
+    },
+    {
+      "file": "entity.py",
+      "name": "_with_object_targets",
+      "calls": 7,
+      "self_ms": 0.18494100000000002,
+      "cumulative_ms": 4.208787
+    },
+    {
+      "file": "entity.py",
+      "name": "action_scan",
+      "calls": 1,
+      "self_ms": 0.10280600000000001,
+      "cumulative_ms": 0.27498100000000003
+    },
+    {
+      "file": "entity.py",
+      "name": "_has_subjective_path_destination",
+      "calls": 3,
+      "self_ms": 0.01664,
+      "cumulative_ms": 0.532329
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "path_search",
+      "calls": 1,
+      "self_ms": 0.019402000000000003,
+      "cumulative_ms": 0.22340700000000002
+    },
+    {
+      "file": "core/navigation.py",
+      "name": "tree_mask",
+      "calls": 1,
+      "self_ms": 0.00075,
+      "cumulative_ms": 0.00099
+    },
+    {
+      "file": "core/base_tiles.py",
+      "name": "_resolve_light_contributions",
+      "calls": 1,
+      "self_ms": 0.0019,
+      "cumulative_ms": 0.00301
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "side_allows",
+      "calls": 778,
+      "self_ms": 0.580124,
+      "cumulative_ms": 2.4288540000000003
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "is_walkable_for",
+      "calls": 51,
+      "self_ms": 0.069844,
+      "cumulative_ms": 0.407636
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "current_selection",
+      "calls": 174,
+      "self_ms": 0.36079500000000003,
+      "cumulative_ms": 0.616967
+    },
+    {
+      "file": "entity.py",
+      "name": "_with_touch_targets",
+      "calls": 7,
+      "self_ms": 0.00681,
+      "cumulative_ms": 0.009640000000000001
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "can_transition",
+      "calls": 16,
+      "self_ms": 0.032003000000000004,
+      "cumulative_ms": 0.49395800000000006
+    },
+    {
+      "file": "entity.py",
+      "name": "_opportunity_attack_exposures_for_path",
+      "calls": 64,
+      "self_ms": 0.00521,
+      "cumulative_ms": 0.00521
+    },
+    {
+      "file": "blocks/base_item.py",
+      "name": "name_seen_by",
+      "calls": 103,
+      "self_ms": 0.039721,
+      "cumulative_ms": 0.12588600000000003
+    },
+    {
+      "file": "entity.py",
+      "name": "get_size_damage_dice",
+      "calls": 4,
+      "self_ms": 0.011072,
+      "cumulative_ms": 0.018443000000000005
+    },
+    {
+      "file": "blocks/base_item.py",
+      "name": "to_item_presentation_state",
+      "calls": 4,
+      "self_ms": 0.08745900000000001,
+      "cumulative_ms": 0.24225800000000003
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "is_blocking_propagation",
+      "calls": 161,
+      "self_ms": 0.136639,
+      "cumulative_ms": 0.439321
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "_physical_access_contact",
+      "calls": 140,
+      "self_ms": 0.33121,
+      "cumulative_ms": 1.989743
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "_position_selection_error",
+      "calls": 1068,
+      "self_ms": 0.311301,
+      "cumulative_ms": 0.380987
+    },
+    {
+      "file": "core/navigation.py",
+      "name": "_lone_tree",
+      "calls": 1,
+      "self_ms": 0.007881,
+      "cumulative_ms": 0.08616700000000001
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "_elevation_transition_allows",
+      "calls": 6,
+      "self_ms": 0.00256,
+      "cumulative_ms": 0.003471
+    },
+    {
+      "file": "blocks/base_item.py",
+      "name": "use_admission_error",
+      "calls": 6,
+      "self_ms": 0.008390000000000002,
+      "cumulative_ms": 0.017092000000000003
+    },
+    {
+      "file": "blocks/base_item.py",
+      "name": "get_use_actions",
+      "calls": 2,
+      "self_ms": 0.020521,
+      "cumulative_ms": 0.646579
+    },
+    {
+      "file": "entity.py",
+      "name": "_is_subjectively_walkable_position",
+      "calls": 149,
+      "self_ms": 0.346186,
+      "cumulative_ms": 0.507617
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "_transition_clear",
+      "calls": 26,
+      "self_ms": 0.089128,
+      "cumulative_ms": 1.708988
+    },
+    {
+      "file": "blocks/equipment.py",
+      "name": "compatible_equipment_slots",
+      "calls": 107,
+      "self_ms": 0.059681000000000005,
+      "cumulative_ms": 0.070581
+    },
+    {
+      "file": "blocks/equipment.py",
+      "name": "_select_weapon_attack_ability",
+      "calls": 4,
+      "self_ms": 0.006830000000000001,
+      "cumulative_ms": 0.013761
+    },
+    {
+      "file": "entity.py",
+      "name": "weapon_attack_outcome_baseline",
+      "calls": 4,
+      "self_ms": 0.0284,
+      "cumulative_ms": 0.820921
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "attack_object_contact",
+      "calls": 112,
+      "self_ms": 0.571484,
+      "cumulative_ms": 9.725121
+    },
+    {
+      "file": "entity.py",
+      "name": "_collect_aoe_actions",
+      "calls": 1,
+      "self_ms": 0.018609999999999998,
+      "cumulative_ms": 0.030412
+    },
+    {
+      "file": "entity.py",
+      "name": "_collect_object_actions",
+      "calls": 1,
+      "self_ms": 1.5811050000000002,
+      "cumulative_ms": 16.786066
+    },
+    {
+      "file": "entity.py",
+      "name": "_collect_entity_actions",
+      "calls": 1,
+      "self_ms": 0.31551500000000005,
+      "cumulative_ms": 18.565917000000002
+    },
+    {
+      "file": "entity.py",
+      "name": "_make_action_info",
+      "calls": 34,
+      "self_ms": 0.454598,
+      "cumulative_ms": 3.3304190000000005
+    },
+    {
+      "file": "entity.py",
+      "name": "_collect_declared_position_targets",
+      "calls": 1,
+      "self_ms": 0.164001,
+      "cumulative_ms": 1.251684
+    },
+    {
+      "file": "entity.py",
+      "name": "_compute_target_pool",
+      "calls": 7,
+      "self_ms": 0.006211,
+      "cumulative_ms": 0.008251000000000001
+    },
+    {
+      "file": "entity.py",
+      "name": "_validate_entity_targets",
+      "calls": 7,
+      "self_ms": 0.04211500000000001,
+      "cumulative_ms": 2.01162
+    },
+    {
+      "file": "entity.py",
+      "name": "_visible_hostile_threat_domains",
+      "calls": 1,
+      "self_ms": 0.0010700000000000002,
+      "cumulative_ms": 0.021451
+    },
+    {
+      "file": "blocks/equipment.py",
+      "name": "get_weapon_damage_profiles",
+      "calls": 4,
+      "self_ms": 0.028764,
+      "cumulative_ms": 0.408169
+    },
+    {
+      "file": "blocks/creature_proficiencies.py",
+      "name": "is_weapon_proficient",
+      "calls": 4,
+      "self_ms": 0.009230000000000002,
+      "cumulative_ms": 0.018832
+    },
+    {
+      "file": "entity.py",
+      "name": "get_available_actions",
+      "calls": 1,
+      "self_ms": 0.18150700000000003,
+      "cumulative_ms": 55.632851
+    },
+    {
+      "file": "entity.py",
+      "name": "_collect_use_actions",
+      "calls": 1,
+      "self_ms": 0.119995,
+      "cumulative_ms": 2.5079290000000003
+    },
+    {
+      "file": "entity.py",
+      "name": "_collect_los_actions",
+      "calls": 1,
+      "self_ms": 0.11307900000000001,
+      "cumulative_ms": 7.907746
+    },
+    {
+      "file": "entity.py",
+      "name": "_filter_targets_by_selected_cost",
+      "calls": 1,
+      "self_ms": 0.092526,
+      "cumulative_ms": 5.4545710000000005
+    },
+    {
+      "file": "entity.py",
+      "name": "_collect_path_actions",
+      "calls": 1,
+      "self_ms": 0.103961,
+      "cumulative_ms": 1.8274080000000001
+    },
+    {
+      "file": "entity.py",
+      "name": "_collect_fast_move_targets",
+      "calls": 2,
+      "self_ms": 0.040702,
+      "cumulative_ms": 0.2628
+    },
+    {
+      "file": "entity.py",
+      "name": "weapon_damage_outcome_baseline",
+      "calls": 4,
+      "self_ms": 0.013621000000000001,
+      "cumulative_ms": 0.444203
+    },
+    {
+      "file": "items/environment.py",
+      "name": "get_boundary_structure",
+      "calls": 12,
+      "self_ms": 0.019402000000000003,
+      "cumulative_ms": 0.13184200000000001
+    },
+    {
+      "file": "items/container_traps.py",
+      "name": "rule_error",
+      "calls": 101,
+      "self_ms": 0.08307800000000001,
+      "cumulative_ms": 0.53911
+    },
+    {
+      "file": "items/locks.py",
+      "name": "rule_error",
+      "calls": 404,
+      "self_ms": 0.40425000000000005,
+      "cumulative_ms": 1.2807880000000003
+    },
+    {
+      "file": "items/shoving.py",
+      "name": "rule_error",
+      "calls": 101,
+      "self_ms": 0.138248,
+      "cumulative_ms": 0.746117
+    },
+    {
+      "file": "content_system/behavior_bindings.py",
+      "name": "_validate_runtime_kind",
+      "calls": 4,
+      "self_ms": 0.00151,
+      "cumulative_ms": 0.0020000000000000005
+    },
+    {
+      "file": "player/session.py",
+      "name": "_current_player",
+      "calls": 1,
+      "self_ms": 0.004601000000000001,
+      "cumulative_ms": 0.012191
+    },
+    {
+      "file": "player/choice_projection.py",
+      "name": "project_choices",
+      "calls": 1,
+      "self_ms": 0.018941,
+      "cumulative_ms": 2.4361440000000005
+    },
+    {
+      "file": "player/choice_projection.py",
+      "name": "target_binding",
+      "calls": 141,
+      "self_ms": 0.481464,
+      "cumulative_ms": 1.124007
+    },
+    {
+      "file": "player/session.py",
+      "name": "_player_choices_for_transport",
+      "calls": 1,
+      "self_ms": 0.408689,
+      "cumulative_ms": 61.581469000000006
+    },
+    {
+      "file": "player/choices.py",
+      "name": "sparse",
+      "calls": 133,
+      "self_ms": 0.201955,
+      "cumulative_ms": 0.23888700000000002
+    },
+    {
+      "file": "player/choice_projection.py",
+      "name": "project_rows",
+      "calls": 4,
+      "self_ms": 0.273699,
+      "cumulative_ms": 2.3373070000000005
+    },
+    {
+      "file": "server/worker.py",
+      "name": "collect_between_requests",
+      "calls": 1,
+      "self_ms": 0.01149,
+      "cumulative_ms": 0.520609
+    },
+    {
+      "file": "server/worker.py",
+      "name": "dispatch",
+      "calls": 1,
+      "self_ms": 0.019821000000000002,
+      "cumulative_ms": 61.627652000000005
+    },
+    {
+      "file": "server/worker.py",
+      "name": "boundary",
+      "calls": 1,
+      "self_ms": 0.005540000000000001,
+      "cumulative_ms": 0.016871
+    },
+    {
+      "file": "server/worker.py",
+      "name": "authorize",
+      "calls": 1,
+      "self_ms": 0.004751,
+      "cumulative_ms": 0.023682
+    },
+    {
+      "file": "server/worker.py",
+      "name": "response_bytes",
+      "calls": 1,
+      "self_ms": 0.011940000000000001,
+      "cumulative_ms": 0.7983100000000001
+    },
+    {
+      "file": "server/worker.py",
+      "name": "<genexpr>",
+      "calls": 1,
+      "self_ms": 0.00016,
+      "cumulative_ms": 0.00016
+    },
+    {
+      "file": "player/game_log.py",
+      "name": "write_log_bytes",
+      "calls": 1,
+      "self_ms": 0.005461000000000001,
+      "cumulative_ms": 0.019647
+    },
+    {
+      "file": "player/choice_projection.py",
+      "name": "position_reference",
+      "calls": 259,
+      "self_ms": 0.064954,
+      "cumulative_ms": 0.10279600000000001
+    },
+    {
+      "file": "player/session.py",
+      "name": "<genexpr>",
+      "calls": 2,
+      "self_ms": 0.0020000000000000005,
+      "cumulative_ms": 0.0026200000000000004
+    },
+    {
+      "file": "player/session.py",
+      "name": "encoded_player_choices",
+      "calls": 1,
+      "self_ms": 0.0022010000000000003,
+      "cumulative_ms": 0.763138
+    },
+    {
+      "file": "player/choice_projection.py",
+      "name": "<genexpr>",
+      "calls": 154,
+      "self_ms": 0.030122,
+      "cumulative_ms": 0.06433300000000002
+    },
+    {
+      "file": "player/choice_projection.py",
+      "name": "<genexpr>",
+      "calls": 141,
+      "self_ms": 0.008213000000000002,
+      "cumulative_ms": 0.008213000000000002
+    },
+    {
+      "file": "player/choice_projection.py",
+      "name": "<genexpr>",
+      "calls": 141,
+      "self_ms": 0.008801000000000002,
+      "cumulative_ms": 0.008801000000000002
+    },
+    {
+      "file": "player/choice_projection.py",
+      "name": "<genexpr>",
+      "calls": 175,
+      "self_ms": 0.041552000000000006,
+      "cumulative_ms": 1.165559
+    },
+    {
+      "file": "content_system/behavior_bindings.py",
+      "name": "_install_binding",
+      "calls": 4,
+      "self_ms": 0.004171,
+      "cumulative_ms": 0.010121
+    },
+    {
+      "file": "player/choice_projection.py",
+      "name": "target_set",
+      "calls": 34,
+      "self_ms": 0.06632300000000001,
+      "cumulative_ms": 1.332653
+    },
+    {
+      "file": "content_system/behavior_bindings.py",
+      "name": "bind_direct_child",
+      "calls": 4,
+      "self_ms": 0.00506,
+      "cumulative_ms": 0.06879500000000001
+    },
+    {
+      "file": "content_system/behavior_bindings.py",
+      "name": "_bind_declared",
+      "calls": 4,
+      "self_ms": 0.01603,
+      "cumulative_ms": 0.059485
+    },
+    {
+      "file": "player/audience.py",
+      "name": "controls",
+      "calls": 4,
+      "self_ms": 0.00102,
+      "cumulative_ms": 0.00257
+    },
+    {
+      "file": "classes/fighter.py",
+      "name": "dueling_damage_check",
+      "calls": 2,
+      "self_ms": 0.004871,
+      "cumulative_ms": 0.079117
+    },
+    {
+      "file": "classes/fighter.py",
+      "name": "<genexpr>",
+      "calls": 3,
+      "self_ms": 0.01009,
+      "cumulative_ms": 0.028302
+    },
+    {
+      "file": "items/consumables.py",
+      "name": "get_fixed_healing",
+      "calls": 1,
+      "self_ms": 0.001091,
+      "cumulative_ms": 0.001091
+    },
+    {
+      "file": "classes/fighter.py",
+      "name": "rule_error",
+      "calls": 1,
+      "self_ms": 0.0023200000000000004,
+      "cumulative_ms": 0.00287
+    },
+    {
+      "file": "items/consumables.py",
+      "name": "get_self_setup_profile",
+      "calls": 1,
+      "self_ms": 0.006580000000000001,
+      "cumulative_ms": 0.017191
+    },
+    {
+      "file": "classes/fighter.py",
+      "name": "rule_error",
+      "calls": 1,
+      "self_ms": 0.0008200000000000001,
+      "cumulative_ms": 0.00137
+    },
+    {
+      "file": "classes/fighter.py",
+      "name": "_selection_overrides",
+      "calls": 2,
+      "self_ms": 0.0055720000000000006,
+      "cumulative_ms": 0.012932
+    },
+    {
+      "file": "controller.py",
+      "name": "get",
+      "calls": 2,
+      "self_ms": 0.00113,
+      "cumulative_ms": 0.0022410000000000004
+    },
+    {
+      "file": "controller.py",
+      "name": "external_boundary_status",
+      "calls": 1,
+      "self_ms": 0.00019,
+      "cumulative_ms": 0.00019
+    },
+    {
+      "file": "encounter.py",
+      "name": "get_current_controller",
+      "calls": 2,
+      "self_ms": 0.0021000000000000003,
+      "cumulative_ms": 0.007211
+    },
+    {
+      "file": "encounter.py",
+      "name": "get_current_combatant",
+      "calls": 2,
+      "self_ms": 0.0009100000000000001,
+      "cumulative_ms": 0.00186
+    },
+    {
+      "file": "classes/fighter.py",
+      "name": "facet_domain",
+      "calls": 1,
+      "self_ms": 0.006130000000000001,
+      "cumulative_ms": 0.035352
+    },
+    {
+      "file": "controller.py",
+      "name": "execution_mode",
+      "calls": 2,
+      "self_ms": 0.0007700000000000001,
+      "cumulative_ms": 0.0007700000000000001
+    },
+    {
+      "file": "encounter.py",
+      "name": "controller",
+      "calls": 2,
+      "self_ms": 0.00101,
+      "cumulative_ms": 0.0032510000000000004
+    },
+    {
+      "file": "items/shoving.py",
+      "name": "_shove_step",
+      "calls": 100,
+      "self_ms": 0.113777,
+      "cumulative_ms": 0.452813
+    },
+    {
+      "file": "encounter.py",
+      "name": "get_current_entity",
+      "calls": 2,
+      "self_ms": 0.00217,
+      "cumulative_ms": 0.00417
+    },
+    {
+      "file": "items/environment.py",
+      "name": "<genexpr>",
+      "calls": 2,
+      "self_ms": 0.0012000000000000001,
+      "cumulative_ms": 0.0036700000000000005
+    },
+    {
+      "file": "items/environment.py",
+      "name": "get_manual_contact_range",
+      "calls": 4,
+      "self_ms": 0.00067,
+      "cumulative_ms": 0.00067
+    },
+    {
+      "file": "items/environment.py",
+      "name": "get_spatial_open_state",
+      "calls": 1,
+      "self_ms": 0.00012000000000000002,
+      "cumulative_ms": 0.00012000000000000002
+    },
+    {
+      "file": "items/environment.py",
+      "name": "get_door_mechanism",
+      "calls": 1,
+      "self_ms": 0.00023000000000000003,
+      "cumulative_ms": 0.00023000000000000003
+    },
+    {
+      "file": "items/environment.py",
+      "name": "get_door_swing",
+      "calls": 1,
+      "self_ms": 0.00023000000000000003,
+      "cumulative_ms": 0.00023000000000000003
+    },
+    {
+      "file": "items/shoving.py",
+      "name": "get_physical_access",
+      "calls": 2,
+      "self_ms": 0.0022400000000000002,
+      "cumulative_ms": 0.0022400000000000002
+    },
+    {
+      "file": "blocks/action_economy.py",
+      "name": "get_restricted_action_grants",
+      "calls": 1,
+      "self_ms": 0.004971000000000001,
+      "cumulative_ms": 0.006391
+    },
+    {
+      "file": "blocks/action_economy.py",
+      "name": "movement_spent",
+      "calls": 31,
+      "self_ms": 0.01808,
+      "cumulative_ms": 0.042235
+    },
+    {
+      "file": "blocks/action_economy.py",
+      "name": "_update_flying_base",
+      "calls": 1,
+      "self_ms": 0.00335,
+      "cumulative_ms": 0.00559
+    },
+    {
+      "file": "blocks/inventory.py",
+      "name": "get_all_use_actions",
+      "calls": 1,
+      "self_ms": 0.00859,
+      "cumulative_ms": 0.784589
+    },
+    {
+      "file": "entity.py",
+      "name": "can_take_actions",
+      "calls": 68,
+      "self_ms": 0.048453,
+      "cumulative_ms": 1.28441
+    },
+    {
+      "file": "entity.py",
+      "name": "<genexpr>",
+      "calls": 460,
+      "self_ms": 0.089899,
+      "cumulative_ms": 0.13859200000000002
+    },
+    {
+      "file": "entity.py",
+      "name": "<genexpr>",
+      "calls": 150,
+      "self_ms": 0.019411,
+      "cumulative_ms": 0.019411
+    },
+    {
+      "file": "entity.py",
+      "name": "_get_subjective_visible_positions",
+      "calls": 1,
+      "self_ms": 0.012381000000000001,
+      "cumulative_ms": 0.08848600000000001
+    },
+    {
+      "file": "blocks/equipment.py",
+      "name": "get_weapon_range",
+      "calls": 422,
+      "self_ms": 0.09066800000000001,
+      "cumulative_ms": 0.395507
+    },
+    {
+      "file": "entity.py",
+      "name": "get",
+      "calls": 1553,
+      "self_ms": 0.29986,
+      "cumulative_ms": 0.9361010000000001
+    },
+    {
+      "file": "entity.py",
+      "name": "get_restricted_action_grants",
+      "calls": 1,
+      "self_ms": 0.00106,
+      "cumulative_ms": 0.007451
+    },
+    {
+      "file": "entity.py",
+      "name": "get_weapon_range",
+      "calls": 422,
+      "self_ms": 0.100528,
+      "cumulative_ms": 0.496035
+    },
+    {
+      "file": "entity.py",
+      "name": "<genexpr>",
+      "calls": 15,
+      "self_ms": 0.014631000000000002,
+      "cumulative_ms": 0.014631000000000002
+    },
+    {
+      "file": "blocks/equipment.py",
+      "name": "<genexpr>",
+      "calls": 16,
+      "self_ms": 0.00395,
+      "cumulative_ms": 0.171094
+    },
+    {
+      "file": "blocks/equipment.py",
+      "name": "<genexpr>",
+      "calls": 16,
+      "self_ms": 0.0031500000000000005,
+      "cumulative_ms": 0.070616
+    },
+    {
+      "file": "blocks/equipment.py",
+      "name": "<genexpr>",
+      "calls": 16,
+      "self_ms": 0.003301,
+      "cumulative_ms": 0.234257
+    },
+    {
+      "file": "entity.py",
+      "name": "<genexpr>",
+      "calls": 1,
+      "self_ms": 0.00042,
+      "cumulative_ms": 0.00042
+    },
+    {
+      "file": "entity.py",
+      "name": "<genexpr>",
+      "calls": 2,
+      "self_ms": 0.00065,
+      "cumulative_ms": 0.00065
+    },
+    {
+      "file": "entity.py",
+      "name": "<genexpr>",
+      "calls": 2,
+      "self_ms": 0.00028000000000000003,
+      "cumulative_ms": 0.00028000000000000003
+    },
+    {
+      "file": "entity.py",
+      "name": "<genexpr>",
+      "calls": 2,
+      "self_ms": 0.00047000000000000004,
+      "cumulative_ms": 0.00047000000000000004
+    },
+    {
+      "file": "entity.py",
+      "name": "<lambda>",
+      "calls": 1,
+      "self_ms": 0.004311,
+      "cumulative_ms": 0.028213000000000002
+    },
+    {
+      "file": "blocks/action_economy.py",
+      "name": "allows_action_channels",
+      "calls": 68,
+      "self_ms": 0.023322000000000002,
+      "cumulative_ms": 0.039123000000000005
+    },
+    {
+      "file": "blocks/health.py",
+      "name": "hit_dices_total_hit_points",
+      "calls": 219,
+      "self_ms": 0.08902900000000001,
+      "cumulative_ms": 0.27539700000000006
+    },
+    {
+      "file": "entity.py",
+      "name": "has_origin_capability",
+      "calls": 1,
+      "self_ms": 0.00033,
+      "cumulative_ms": 0.00043
+    },
+    {
+      "file": "entity.py",
+      "name": "<genexpr>",
+      "calls": 18,
+      "self_ms": 0.010471,
+      "cumulative_ms": 0.09173700000000001
+    },
+    {
+      "file": "blocks/equipment.py",
+      "name": "get_weapon",
+      "calls": 771,
+      "self_ms": 0.22521500000000003,
+      "cumulative_ms": 0.627891
+    },
+    {
+      "file": "blocks/equipment.py",
+      "name": "get_item_by_slot",
+      "calls": 775,
+      "self_ms": 0.22612700000000002,
+      "cumulative_ms": 0.359395
+    },
+    {
+      "file": "blocks/equipment.py",
+      "name": "<genexpr>",
+      "calls": 4,
+      "self_ms": 0.00076,
+      "cumulative_ms": 0.00076
+    },
+    {
+      "file": "blocks/equipment.py",
+      "name": "_get_weapon_by_slot",
+      "calls": 4,
+      "self_ms": 0.0027,
+      "cumulative_ms": 0.0061200000000000004
+    },
+    {
+      "file": "blocks/equipment.py",
+      "name": "attack_damage_die",
+      "calls": 4,
+      "self_ms": 0.00172,
+      "cumulative_ms": 0.00534
+    },
+    {
+      "file": "blocks/equipment.py",
+      "name": "attack_override",
+      "calls": 16,
+      "self_ms": 0.012001000000000001,
+      "cumulative_ms": 0.021441
+    },
+    {
+      "file": "entity.py",
+      "name": "<genexpr>",
+      "calls": 68,
+      "self_ms": 0.008432,
+      "cumulative_ms": 0.008432
+    },
+    {
+      "file": "entity.py",
+      "name": "object_actions",
+      "calls": 1,
+      "self_ms": 0.004561,
+      "cumulative_ms": 0.007481000000000001
+    },
+    {
+      "file": "entity.py",
+      "name": "_can_fast_collect_move_targets",
+      "calls": 2,
+      "self_ms": 0.00229,
+      "cumulative_ms": 0.00899
+    },
+    {
+      "file": "blocks/base_item.py",
+      "name": "to_item_presentation_state",
+      "calls": 4,
+      "self_ms": 0.013550000000000001,
+      "cumulative_ms": 0.31048400000000004
+    },
+    {
+      "file": "blocks/action_economy.py",
+      "name": "movement_remaining",
+      "calls": 31,
+      "self_ms": 0.027132,
+      "cumulative_ms": 1.1139940000000002
+    },
+    {
+      "file": "blocks/action_economy.py",
+      "name": "can_afford",
+      "calls": 76,
+      "self_ms": 0.039292,
+      "cumulative_ms": 1.6188310000000001
+    },
+    {
+      "file": "entity.py",
+      "name": "allows_action_channels",
+      "calls": 68,
+      "self_ms": 0.06413600000000001,
+      "cumulative_ms": 0.14026200000000003
+    },
+    {
+      "file": "entity.py",
+      "name": "_prepare_position_preview_cache",
+      "calls": 1,
+      "self_ms": 0.00493,
+      "cumulative_ms": 0.077266
+    },
+    {
+      "file": "items/torches.py",
+      "name": "rule_error",
+      "calls": 1,
+      "self_ms": 0.0012000000000000001,
+      "cumulative_ms": 0.00201
+    },
+    {
+      "file": "items/environment.py",
+      "name": "action_leaves",
+      "calls": 1,
+      "self_ms": 0.0005000000000000001,
+      "cumulative_ms": 0.0005000000000000001
+    },
+    {
+      "file": "items/torches.py",
+      "name": "get_use_actions",
+      "calls": 1,
+      "self_ms": 0.00366,
+      "cumulative_ms": 0.12731
+    },
+    {
+      "file": "blocks/base_item.py",
+      "name": "get_door_mechanism",
+      "calls": 3,
+      "self_ms": 0.0002,
+      "cumulative_ms": 0.0002
+    },
+    {
+      "file": "blocks/base_item.py",
+      "name": "get_door_swing",
+      "calls": 3,
+      "self_ms": 0.0002,
+      "cumulative_ms": 0.0002
+    },
+    {
+      "file": "entity.py",
+      "name": "_visible_cells",
+      "calls": 2,
+      "self_ms": 0.00039000000000000005,
+      "cumulative_ms": 0.00039000000000000005
+    },
+    {
+      "file": "entity.py",
+      "name": "<genexpr>",
+      "calls": 52,
+      "self_ms": 0.006380000000000001,
+      "cumulative_ms": 0.006380000000000001
+    },
+    {
+      "file": "entity.py",
+      "name": "<genexpr>",
+      "calls": 246,
+      "self_ms": 0.03805,
+      "cumulative_ms": 0.124249
+    },
+    {
+      "file": "blocks/equipment.py",
+      "name": "<genexpr>",
+      "calls": 4,
+      "self_ms": 0.00038,
+      "cumulative_ms": 0.00038
+    },
+    {
+      "file": "blocks/health.py",
+      "name": "get_max_hit_dices_points",
+      "calls": 219,
+      "self_ms": 0.053205,
+      "cumulative_ms": 0.328602
+    },
+    {
+      "file": "blocks/base_item.py",
+      "name": "is_active",
+      "calls": 222,
+      "self_ms": 0.096335,
+      "cumulative_ms": 6.458226
+    },
+    {
+      "file": "blocks/base_item.py",
+      "name": "<genexpr>",
+      "calls": 4,
+      "self_ms": 0.00052,
+      "cumulative_ms": 0.00052
+    },
+    {
+      "file": "blocks/base_item.py",
+      "name": "bind_dynamic_use_action",
+      "calls": 4,
+      "self_ms": 0.00494,
+      "cumulative_ms": 0.082416
+    },
+    {
+      "file": "blocks/action_economy.py",
+      "name": "can_afford_resource",
+      "calls": 4,
+      "self_ms": 0.00443,
+      "cumulative_ms": 0.005790000000000001
+    },
+    {
+      "file": "blocks/equipment.py",
+      "name": "is_body_attack",
+      "calls": 321,
+      "self_ms": 0.035272000000000005,
+      "cumulative_ms": 0.035272000000000005
+    },
+    {
+      "file": "items/property_composition.py",
+      "name": "_strength_penalty",
+      "calls": 30,
+      "self_ms": 0.008730000000000002,
+      "cumulative_ms": 0.502796
+    },
+    {
+      "file": "blocks/base_item.py",
+      "name": "<genexpr>",
+      "calls": 1,
+      "self_ms": 0.00017,
+      "cumulative_ms": 0.00017
+    },
+    {
+      "file": "blocks/base_item.py",
+      "name": "should_include_in_available_object_actions",
+      "calls": 924,
+      "self_ms": 0.085606,
+      "cumulative_ms": 0.085606
+    },
+    {
+      "file": "blocks/action_economy.py",
+      "name": "can_afford",
+      "calls": 4,
+      "self_ms": 0.00048000000000000007,
+      "cumulative_ms": 0.00048000000000000007
+    },
+    {
+      "file": "blocks/base_item.py",
+      "name": "get_max_hp",
+      "calls": 1,
+      "self_ms": 0.0007700000000000001,
+      "cumulative_ms": 0.014241000000000002
+    },
+    {
+      "file": "blocks/base_item.py",
+      "name": "get_boundary_structure",
+      "calls": 2,
+      "self_ms": 0.00037,
+      "cumulative_ms": 0.00037
+    },
+    {
+      "file": "blocks/base_item.py",
+      "name": "maximum_finite_uses",
+      "calls": 4,
+      "self_ms": 0.0012900000000000001,
+      "cumulative_ms": 0.001461
+    },
+    {
+      "file": "items/environment.py",
+      "name": "get_use_actions",
+      "calls": 1,
+      "self_ms": 0.005150000000000001,
+      "cumulative_ms": 0.241878
+    },
+    {
+      "file": "blocks/sensory.py",
+      "name": "path_revision",
+      "calls": 3,
+      "self_ms": 0.0018400000000000003,
+      "cumulative_ms": 0.002781
+    },
+    {
+      "file": "blocks/sensory.py",
+      "name": "path_max_distance",
+      "calls": 1,
+      "self_ms": 0.0012300000000000002,
+      "cumulative_ms": 0.00191
+    },
+    {
+      "file": "entity.py",
+      "name": "get_senses",
+      "calls": 387,
+      "self_ms": 0.048904,
+      "cumulative_ms": 0.048904
+    },
+    {
+      "file": "blocks/sensory.py",
+      "name": "has_clean_paths_for_distance",
+      "calls": 1,
+      "self_ms": 0.0013,
+      "cumulative_ms": 0.0018000000000000002
+    },
+    {
+      "file": "blocks/equipment.py",
+      "name": "<genexpr>",
+      "calls": 4,
+      "self_ms": 0.00176,
+      "cumulative_ms": 0.00176
+    },
+    {
+      "file": "entity.py",
+      "name": "ignore_difficult_terrain",
+      "calls": 3,
+      "self_ms": 0.0025,
+      "cumulative_ms": 0.005191
+    },
+    {
+      "file": "entity.py",
+      "name": "jump_distance_feet",
+      "calls": 4,
+      "self_ms": 0.01033,
+      "cumulative_ms": 0.295692
+    },
+    {
+      "file": "blocks/abilities.py",
+      "name": "ability_score_normalizer",
+      "calls": 12,
+      "self_ms": 0.0020700000000000002,
+      "cumulative_ms": 0.0020700000000000002
+    },
+    {
+      "file": "blocks/equipment.py",
+      "name": "compatible_slots_for_actor",
+      "calls": 107,
+      "self_ms": 0.045132,
+      "cumulative_ms": 0.11571300000000001
+    },
+    {
+      "file": "entity.py",
+      "name": "get_visible_enemies",
+      "calls": 1,
+      "self_ms": 0.00067,
+      "cumulative_ms": 0.0008
+    },
+    {
+      "file": "entity.py",
+      "name": "get_visible_allies",
+      "calls": 1,
+      "self_ms": 0.00035000000000000005,
+      "cumulative_ms": 0.00045000000000000004
+    },
+    {
+      "file": "blocks/action_economy.py",
+      "name": "_get_value_for_cost_type",
+      "calls": 50,
+      "self_ms": 0.007200000000000001,
+      "cumulative_ms": 0.007200000000000001
+    },
+    {
+      "file": "blocks/base_item.py",
+      "name": "remaining_finite_uses",
+      "calls": 4,
+      "self_ms": 0.00235,
+      "cumulative_ms": 0.0027300000000000002
+    },
+    {
+      "file": "entity.py",
+      "name": "traversal_rule_inputs",
+      "calls": 1,
+      "self_ms": 0.00269,
+      "cumulative_ms": 0.0031200000000000004
+    },
+    {
+      "file": "entity.py",
+      "name": "has_runtime_agency",
+      "calls": 136,
+      "self_ms": 0.06445700000000001,
+      "cumulative_ms": 0.161255
+    },
+    {
+      "file": "blocks/health.py",
+      "name": "get_total_hit_points",
+      "calls": 218,
+      "self_ms": 0.156261,
+      "cumulative_ms": 6.171425
+    },
+    {
+      "file": "entity.py",
+      "name": "<genexpr>",
+      "calls": 2,
+      "self_ms": 0.00269,
+      "cumulative_ms": 0.024352
+    },
+    {
+      "file": "blocks/base_item.py",
+      "name": "blocks_walking",
+      "calls": 303,
+      "self_ms": 0.039825000000000006,
+      "cumulative_ms": 0.039825000000000006
+    },
+    {
+      "file": "blocks/base_item.py",
+      "name": "blocks_optics_at_center",
+      "calls": 4,
+      "self_ms": 0.0016400000000000002,
+      "cumulative_ms": 0.0016400000000000002
+    },
+    {
+      "file": "blocks/base_item.py",
+      "name": "blocks_propagation",
+      "calls": 655,
+      "self_ms": 0.07362300000000001,
+      "cumulative_ms": 0.07362300000000001
+    },
+    {
+      "file": "blocks/base_item.py",
+      "name": "get_boundary_structure",
+      "calls": 6,
+      "self_ms": 0.00459,
+      "cumulative_ms": 0.005230000000000001
+    },
+    {
+      "file": "items/environment.py",
+      "name": "rule_error",
+      "calls": 1,
+      "self_ms": 0.00395,
+      "cumulative_ms": 0.050403
+    },
+    {
+      "file": "items/concealment.py",
+      "name": "rule_error",
+      "calls": 115,
+      "self_ms": 0.058267000000000006,
+      "cumulative_ms": 0.183125
+    },
+    {
+      "file": "blocks/base_item.py",
+      "name": "<genexpr>",
+      "calls": 4,
+      "self_ms": 0.00055,
+      "cumulative_ms": 0.00055
+    },
+    {
+      "file": "blocks/base_item.py",
+      "name": "<genexpr>",
+      "calls": 4,
+      "self_ms": 0.00044,
+      "cumulative_ms": 0.00044
+    },
+    {
+      "file": "blocks/base_item.py",
+      "name": "<genexpr>",
+      "calls": 4,
+      "self_ms": 0.00036,
+      "cumulative_ms": 0.00036
+    },
+    {
+      "file": "blocks/base_item.py",
+      "name": "get_contact_height_offset_feet",
+      "calls": 112,
+      "self_ms": 0.022811,
+      "cumulative_ms": 0.022811
+    },
+    {
+      "file": "blocks/base_item.py",
+      "name": "is_held_shut",
+      "calls": 1,
+      "self_ms": 0.0011400000000000002,
+      "cumulative_ms": 0.00247
+    },
+    {
+      "file": "blocks/base_item.py",
+      "name": "get_hp",
+      "calls": 218,
+      "self_ms": 0.12006800000000001,
+      "cumulative_ms": 6.306364
+    },
+    {
+      "file": "blocks/base_item.py",
+      "name": "is_object_known_to",
+      "calls": 112,
+      "self_ms": 0.023292,
+      "cumulative_ms": 0.023292
+    },
+    {
+      "file": "blocks/base_item.py",
+      "name": "has_hp",
+      "calls": 222,
+      "self_ms": 0.08613,
+      "cumulative_ms": 6.361891000000001
+    },
+    {
+      "file": "blocks/action_economy.py",
+      "name": "<genexpr>",
+      "calls": 62,
+      "self_ms": 0.009011,
+      "cumulative_ms": 0.009011
+    },
+    {
+      "file": "entity.py",
+      "name": "<genexpr>",
+      "calls": 3,
+      "self_ms": 0.0005000000000000001,
+      "cumulative_ms": 0.0005000000000000001
+    },
+    {
+      "file": "blocks/action_economy.py",
+      "name": "current_speed",
+      "calls": 31,
+      "self_ms": 0.017873,
+      "cumulative_ms": 1.041897
+    },
+    {
+      "file": "items/water_fixtures.py",
+      "name": "rule_error",
+      "calls": 101,
+      "self_ms": 0.064057,
+      "cumulative_ms": 0.16476900000000003
+    },
+    {
+      "file": "entity.py",
+      "name": "_timing_label",
+      "calls": 40,
+      "self_ms": 0.025242,
+      "cumulative_ms": 0.21124800000000002
+    },
+    {
+      "file": "blocks/base_item.py",
+      "name": "get_contact_passage",
+      "calls": 6,
+      "self_ms": 0.004791,
+      "cumulative_ms": 0.011571000000000001
+    },
+    {
+      "file": "blocks/action_economy.py",
+      "name": "<genexpr>",
+      "calls": 1,
+      "self_ms": 0.00017,
+      "cumulative_ms": 0.00017
+    },
+    {
+      "file": "blocks/action_economy.py",
+      "name": "<genexpr>",
+      "calls": 1,
+      "self_ms": 0.00015000000000000001,
+      "cumulative_ms": 0.00015000000000000001
+    },
+    {
+      "file": "blocks/equipment.py",
+      "name": "snapshot_attack_event_metadata",
+      "calls": 4,
+      "self_ms": 0.031984000000000005,
+      "cumulative_ms": 0.039415
+    },
+    {
+      "file": "core/navigation.py",
+      "name": "route_items",
+      "calls": 1,
+      "self_ms": 0.0027500000000000003,
+      "cumulative_ms": 0.009841
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "get_spatial_conditions_at",
+      "calls": 41,
+      "self_ms": 0.025692,
+      "cumulative_ms": 0.07116
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "is_exact_position",
+      "calls": 40,
+      "self_ms": 0.015531000000000001,
+      "cumulative_ms": 0.018461
+    },
+    {
+      "file": "core/elevation.py",
+      "name": "_exact_position",
+      "calls": 448,
+      "self_ms": 0.176991,
+      "cumulative_ms": 0.5197260000000001
+    },
+    {
+      "file": "core/navigation.py",
+      "name": "_ancestors",
+      "calls": 3,
+      "self_ms": 0.021342,
+      "cumulative_ms": 0.061424
+    },
+    {
+      "file": "core/navigation.py",
+      "name": "reached_routes",
+      "calls": 1,
+      "self_ms": 0.00278,
+      "cumulative_ms": 0.016491000000000002
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "union_box",
+      "calls": 2,
+      "self_ms": 0.0002,
+      "cumulative_ms": 0.0002
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "traversal_stamp",
+      "calls": 3,
+      "self_ms": 0.0034100000000000003,
+      "cumulative_ms": 0.010831
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "_validate_entity_membership",
+      "calls": 40,
+      "self_ms": 0.006,
+      "cumulative_ms": 0.006
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "object_contact_beyond",
+      "calls": 202,
+      "self_ms": 0.13628500000000002,
+      "cumulative_ms": 0.9975560000000001
+    },
+    {
+      "file": "core/base_tiles.py",
+      "name": "get_entity_uuids",
+      "calls": 40,
+      "self_ms": 0.013264,
+      "cumulative_ms": 0.030255
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "get_map",
+      "calls": 359,
+      "self_ms": 0.125046,
+      "cumulative_ms": 0.164837
+    },
+    {
+      "file": "core/base_tiles.py",
+      "name": "blocks_walking",
+      "calls": 51,
+      "self_ms": 0.016192,
+      "cumulative_ms": 0.050943
+    },
+    {
+      "file": "blocks/sensory.py",
+      "name": "get_feet_distance",
+      "calls": 578,
+      "self_ms": 0.120339,
+      "cumulative_ms": 0.309203
+    },
+    {
+      "file": "blocks/health.py",
+      "name": "<genexpr>",
+      "calls": 438,
+      "self_ms": 0.111304,
+      "cumulative_ms": 0.111304
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "is_attack",
+      "calls": 34,
+      "self_ms": 0.00779,
+      "cumulative_ms": 0.00779
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "is_spell",
+      "calls": 1083,
+      "self_ms": 0.10633100000000001,
+      "cumulative_ms": 0.10633100000000001
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "is_movement",
+      "calls": 1092,
+      "self_ms": 0.13421800000000003,
+      "cumulative_ms": 0.13421800000000003
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "get_conditional_costs",
+      "calls": 34,
+      "self_ms": 0.028635000000000004,
+      "cumulative_ms": 0.035185
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "<genexpr>",
+      "calls": 58,
+      "self_ms": 0.00774,
+      "cumulative_ms": 0.00774
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "<genexpr>",
+      "calls": 72,
+      "self_ms": 0.007712,
+      "cumulative_ms": 0.007712
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "get_restricted_action_display_name",
+      "calls": 38,
+      "self_ms": 0.011071000000000001,
+      "cumulative_ms": 0.017072
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "_original_action_channels",
+      "calls": 68,
+      "self_ms": 0.044922000000000004,
+      "cumulative_ms": 0.129491
+    },
+    {
+      "file": "core/base_block.py",
+      "name": "hides_actions_from",
+      "calls": 924,
+      "self_ms": 0.362519,
+      "cumulative_ms": 0.8517840000000001
+    },
+    {
+      "file": "core/navigation.py",
+      "name": "tree_box",
+      "calls": 2,
+      "self_ms": 0.00046000000000000007,
+      "cumulative_ms": 0.00046000000000000007
+    },
+    {
+      "file": "core/navigation.py",
+      "name": "tree_cells",
+      "calls": 2,
+      "self_ms": 0.00919,
+      "cumulative_ms": 0.039533000000000006
+    },
+    {
+      "file": "core/navigation.py",
+      "name": "route_costs",
+      "calls": 1,
+      "self_ms": 0.006051,
+      "cumulative_ms": 0.011621000000000001
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "<genexpr>",
+      "calls": 9,
+      "self_ms": 0.003121,
+      "cumulative_ms": 0.004551
+    },
+    {
+      "file": "blocks/sensory.py",
+      "name": "get_distance",
+      "calls": 578,
+      "self_ms": 0.145959,
+      "cumulative_ms": 0.188864
+    },
+    {
+      "file": "blocks/sensory.py",
+      "name": "navigation_current",
+      "calls": 1,
+      "self_ms": 0.00446,
+      "cumulative_ms": 0.010821
+    },
+    {
+      "file": "core/base_tiles.py",
+      "name": "get_movement_cost",
+      "calls": 52,
+      "self_ms": 0.021381,
+      "cumulative_ms": 0.035351
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "manual_object_contact",
+      "calls": 5,
+      "self_ms": 0.013023,
+      "cumulative_ms": 0.371849
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "get_center_objects_at",
+      "calls": 929,
+      "self_ms": 0.303229,
+      "cumulative_ms": 1.435847
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "get_boundary_objects_at",
+      "calls": 20,
+      "self_ms": 0.011382,
+      "cumulative_ms": 0.043365
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "has_boundary_objects_at",
+      "calls": 1892,
+      "self_ms": 0.5891290000000001,
+      "cumulative_ms": 1.652662
+    },
+    {
+      "file": "core/navigation.py",
+      "name": "_position",
+      "calls": 4,
+      "self_ms": 0.00084,
+      "cumulative_ms": 0.00084
+    },
+    {
+      "file": "core/navigation.py",
+      "name": "destination_path",
+      "calls": 1,
+      "self_ms": 0.00202,
+      "cumulative_ms": 0.007411000000000001
+    },
+    {
+      "file": "blocks/abilities.py",
+      "name": "modifier",
+      "calls": 12,
+      "self_ms": 0.01233,
+      "cumulative_ms": 0.419561
+    },
+    {
+      "file": "blocks/equipment.py",
+      "name": "get_all_equipped_items",
+      "calls": 3,
+      "self_ms": 0.014301000000000001,
+      "cumulative_ms": 0.024713000000000002
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "get_instance",
+      "calls": 359,
+      "self_ms": 0.03979100000000001,
+      "cumulative_ms": 0.03979100000000001
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "known",
+      "calls": 580,
+      "self_ms": 0.123442,
+      "cumulative_ms": 0.22293000000000002
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "<genexpr>",
+      "calls": 2,
+      "self_ms": 0.00179,
+      "cumulative_ms": 0.078546
+    },
+    {
+      "file": "core/navigation.py",
+      "name": "padded",
+      "calls": 1,
+      "self_ms": 0.00029000000000000006,
+      "cumulative_ms": 0.00029000000000000006
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "get_tile",
+      "calls": 3,
+      "self_ms": 0.00139,
+      "cumulative_ms": 0.00215
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "<genexpr>",
+      "calls": 10,
+      "self_ms": 0.00127,
+      "cumulative_ms": 0.00127
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "<genexpr>",
+      "calls": 404,
+      "self_ms": 0.064984,
+      "cumulative_ms": 0.17601900000000004
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "distance",
+      "calls": 224,
+      "self_ms": 0.059335000000000006,
+      "cumulative_ms": 1.1165070000000001
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "compute_paths",
+      "calls": 1,
+      "self_ms": 0.0025900000000000003,
+      "cumulative_ms": 0.22599700000000003
+    },
+    {
+      "file": "core/base_tiles.py",
+      "name": "resolved_light_level",
+      "calls": 1,
+      "self_ms": 0.00247,
+      "cumulative_ms": 0.006050000000000001
+    },
+    {
+      "file": "core/base_block.py",
+      "name": "get_manual_contact_range",
+      "calls": 2,
+      "self_ms": 0.00039000000000000005,
+      "cumulative_ms": 0.00039000000000000005
+    },
+    {
+      "file": "core/base_block.py",
+      "name": "get_boundary_structure",
+      "calls": 6,
+      "self_ms": 0.00064,
+      "cumulative_ms": 0.00064
+    },
+    {
+      "file": "core/base_block.py",
+      "name": "get_position",
+      "calls": 4,
+      "self_ms": 0.00036,
+      "cumulative_ms": 0.00036
+    },
+    {
+      "file": "core/geometry.py",
+      "name": "grid_distance_feet",
+      "calls": 547,
+      "self_ms": 0.130022,
+      "cumulative_ms": 0.347356
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "movement_revision",
+      "calls": 1,
+      "self_ms": 0.00086,
+      "cumulative_ms": 0.00086
+    },
+    {
+      "file": "core/navigation.py",
+      "name": "frozen_array",
+      "calls": 12,
+      "self_ms": 0.0088,
+      "cumulative_ms": 0.0088
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "raycast_clear",
+      "calls": 26,
+      "self_ms": 0.010401,
+      "cumulative_ms": 1.7193890000000003
+    },
+    {
+      "file": "core/base_tiles.py",
+      "name": "blocks_propagation",
+      "calls": 889,
+      "self_ms": 0.07794300000000001,
+      "cumulative_ms": 0.07794300000000001
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "<genexpr>",
+      "calls": 1,
+      "self_ms": 0.00012000000000000002,
+      "cumulative_ms": 0.00012000000000000002
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "get_connectors_at",
+      "calls": 1,
+      "self_ms": 0.0016600000000000002,
+      "cumulative_ms": 0.00199
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "get_all_connectors",
+      "calls": 1,
+      "self_ms": 0.0018000000000000002,
+      "cumulative_ms": 0.00247
+    },
+    {
+      "file": "core/view.py",
+      "name": "box",
+      "calls": 2,
+      "self_ms": 0.0011400000000000002,
+      "cumulative_ms": 0.0011400000000000002
+    },
+    {
+      "file": "core/navigation.py",
+      "name": "_chosen",
+      "calls": 2,
+      "self_ms": 0.0026200000000000004,
+      "cumulative_ms": 0.007912
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "get_entities_at",
+      "calls": 40,
+      "self_ms": 0.038243,
+      "cumulative_ms": 0.10818100000000001
+    },
+    {
+      "file": "blocks/equipment.py",
+      "name": "<genexpr>",
+      "calls": 16,
+      "self_ms": 0.00206,
+      "cumulative_ms": 0.00206
+    },
+    {
+      "file": "core/base_tiles.py",
+      "name": "get_boundary_object_uuids",
+      "calls": 20,
+      "self_ms": 0.018711000000000002,
+      "cumulative_ms": 0.030172
+    },
+    {
+      "file": "core/base_tiles.py",
+      "name": "_movement_cost",
+      "calls": 52,
+      "self_ms": 0.010180000000000002,
+      "cumulative_ms": 0.010180000000000002
+    },
+    {
+      "file": "entity.py",
+      "name": "get_crit_threshold",
+      "calls": 4,
+      "self_ms": 0.00355,
+      "cumulative_ms": 0.11401800000000001
+    },
+    {
+      "file": "entity.py",
+      "name": "get_crit_extra_dice",
+      "calls": 4,
+      "self_ms": 0.0027600000000000003,
+      "cumulative_ms": 0.09621800000000001
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "path_read_box",
+      "calls": 1,
+      "self_ms": 0.00016,
+      "cumulative_ms": 0.00016
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "validate_entity_position",
+      "calls": 40,
+      "self_ms": 0.011381,
+      "cumulative_ms": 0.029842000000000004
+    },
+    {
+      "file": "core/base_tiles.py",
+      "name": "is_hazardous_for",
+      "calls": 1,
+      "self_ms": 0.00587,
+      "cumulative_ms": 0.007881
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "discovery_error",
+      "calls": 961,
+      "self_ms": 0.223166,
+      "cumulative_ms": 11.819321
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "discovery_label",
+      "calls": 21,
+      "self_ms": 0.00305,
+      "cumulative_ms": 0.00305
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "validate_source_requirements_for_discovery",
+      "calls": 15,
+      "self_ms": 0.007690000000000001,
+      "cumulative_ms": 0.052042
+    },
+    {
+      "file": "core/geometry.py",
+      "name": "supercover_line",
+      "calls": 133,
+      "self_ms": 0.099858,
+      "cumulative_ms": 0.519261
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "_spatial_chunk",
+      "calls": 42,
+      "self_ms": 0.008971000000000002,
+      "cumulative_ms": 0.008971000000000002
+    },
+    {
+      "file": "core/view.py",
+      "name": "cell_seen",
+      "calls": 16,
+      "self_ms": 0.005090000000000001,
+      "cumulative_ms": 0.020080999999999998
+    },
+    {
+      "file": "core/view.py",
+      "name": "visible_positions",
+      "calls": 1,
+      "self_ms": 0.00119,
+      "cumulative_ms": 0.025652
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "get_object_placement",
+      "calls": 211,
+      "self_ms": 0.036113000000000006,
+      "cumulative_ms": 0.12495100000000002
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "facet_forms",
+      "calls": 4,
+      "self_ms": 0.00581,
+      "cumulative_ms": 0.067765
+    },
+    {
+      "file": "core/geometry.py",
+      "name": "grid_distance_cells",
+      "calls": 547,
+      "self_ms": 0.16306600000000002,
+      "cumulative_ms": 0.21733400000000003
+    },
+    {
+      "file": "core/geometry.py",
+      "name": "_supercover_line_cached",
+      "calls": 126,
+      "self_ms": 0.19981800000000002,
+      "cumulative_ms": 0.419403
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "is_walkable",
+      "calls": 51,
+      "self_ms": 0.030742000000000005,
+      "cumulative_ms": 0.092427
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "describe_discovery",
+      "calls": 125,
+      "self_ms": 0.038742000000000006,
+      "cumulative_ms": 0.180602
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "set_execution_template",
+      "calls": 34,
+      "self_ms": 0.01247,
+      "cumulative_ms": 0.051983
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "_selection_targets",
+      "calls": 1068,
+      "self_ms": 0.43517100000000003,
+      "cumulative_ms": 0.581971
+    },
+    {
+      "file": "core/elevation.py",
+      "name": "support_distance_feet",
+      "calls": 224,
+      "self_ms": 0.270693,
+      "cumulative_ms": 1.057172
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "<lambda>",
+      "calls": 112,
+      "self_ms": 0.031174999999999998,
+      "cumulative_ms": 0.644562
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "get_attack_source_metadata",
+      "calls": 5,
+      "self_ms": 0.0005800000000000001,
+      "cumulative_ms": 0.0005800000000000001
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "get_outcome_profile",
+      "calls": 30,
+      "self_ms": 0.00309,
+      "cumulative_ms": 0.00309
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "get_conditional_runtime_costs",
+      "calls": 170,
+      "self_ms": 0.014351000000000001,
+      "cumulative_ms": 0.014351000000000001
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "get_fixed_healing",
+      "calls": 33,
+      "self_ms": 0.002301,
+      "cumulative_ms": 0.002301
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "get_self_setup_profile",
+      "calls": 33,
+      "self_ms": 0.003661,
+      "cumulative_ms": 0.003661
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "get_target_effect_profile",
+      "calls": 30,
+      "self_ms": 0.00317,
+      "cumulative_ms": 0.00317
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "get_world_effect_profile",
+      "calls": 34,
+      "self_ms": 0.0036010000000000005,
+      "cumulative_ms": 0.0036010000000000005
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "get_source_dynamic_costs",
+      "calls": 167,
+      "self_ms": 0.013681000000000002,
+      "cumulative_ms": 0.013681000000000002
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "get_physical_access",
+      "calls": 35,
+      "self_ms": 0.0033900000000000002,
+      "cumulative_ms": 0.0033900000000000002
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "get_allocation_completion",
+      "calls": 34,
+      "self_ms": 0.00283,
+      "cumulative_ms": 0.00283
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "get_connector_traversal_discovery",
+      "calls": 34,
+      "self_ms": 0.002322,
+      "cumulative_ms": 0.002322
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "get_additional_target_candidates",
+      "calls": 7,
+      "self_ms": 0.0010000000000000002,
+      "cumulative_ms": 0.0010000000000000002
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "_family_admission_error",
+      "calls": 1068,
+      "self_ms": 0.06521300000000001,
+      "cumulative_ms": 0.06521300000000001
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "rule_error",
+      "calls": 6,
+      "self_ms": 0.00059,
+      "cumulative_ms": 0.00059
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "facet_domain",
+      "calls": 40,
+      "self_ms": 0.015791000000000003,
+      "cumulative_ms": 0.015791000000000003
+    },
+    {
+      "file": "core/base_block.py",
+      "name": "get_spatial_open_state",
+      "calls": 3,
+      "self_ms": 0.00043,
+      "cumulative_ms": 0.00043
+    },
+    {
+      "file": "core/geometry.py",
+      "name": "<genexpr>",
+      "calls": 986,
+      "self_ms": 0.17672100000000002,
+      "cumulative_ms": 0.17672100000000002
+    },
+    {
+      "file": "core/elevation.py",
+      "name": "<genexpr>",
+      "calls": 1344,
+      "self_ms": 0.12214699999999999,
+      "cumulative_ms": 0.12214699999999999
+    },
+    {
+      "file": "core/view.py",
+      "name": "cell_visible",
+      "calls": 5,
+      "self_ms": 0.0045000000000000005,
+      "cumulative_ms": 0.052063000000000005
+    },
+    {
+      "file": "core/elevation.py",
+      "name": "_exact_elevation_feet",
+      "calls": 448,
+      "self_ms": 0.04244200000000001,
+      "cumulative_ms": 0.04244200000000001
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "model_post_init",
+      "calls": 4,
+      "self_ms": 0.00248,
+      "cumulative_ms": 0.00248
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "effective_target_type",
+      "calls": 3678,
+      "self_ms": 0.292818,
+      "cumulative_ms": 0.292818
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "get_target_distance",
+      "calls": 120,
+      "self_ms": 0.049666,
+      "cumulative_ms": 0.24313900000000002
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "_discovery_form",
+      "calls": 42,
+      "self_ms": 0.029451,
+      "cumulative_ms": 0.7125440000000001
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "row_facets",
+      "calls": 35,
+      "self_ms": 0.021211,
+      "cumulative_ms": 0.075642
+    },
+    {
+      "file": "core/navigation.py",
+      "name": "path_tree",
+      "calls": 1,
+      "self_ms": 0.0044410000000000005,
+      "cumulative_ms": 0.012341000000000001
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "_requirements_contact",
+      "calls": 1068,
+      "self_ms": 0.39182500000000003,
+      "cumulative_ms": 28.562181000000002
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "_facet_forms",
+      "calls": 41,
+      "self_ms": 0.031343,
+      "cumulative_ms": 0.934911
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "<genexpr>",
+      "calls": 1057,
+      "self_ms": 0.08309000000000001,
+      "cumulative_ms": 0.08309000000000001
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "all_actions",
+      "calls": 1,
+      "self_ms": 0.001711,
+      "cumulative_ms": 0.001711
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "_selection_overrides",
+      "calls": 10,
+      "self_ms": 0.008280000000000001,
+      "cumulative_ms": 0.008280000000000001
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "_allows_original_action_channels",
+      "calls": 68,
+      "self_ms": 0.11414,
+      "cumulative_ms": 0.46361300000000005
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "get_spatial_condition_uuids_at",
+      "calls": 41,
+      "self_ms": 0.025677000000000002,
+      "cumulative_ms": 0.039038
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "can_propagate_transition",
+      "calls": 126,
+      "self_ms": 0.057882,
+      "cumulative_ms": 1.158877
+    },
+    {
+      "file": "core/navigation.py",
+      "name": "_chain",
+      "calls": 2,
+      "self_ms": 0.003772,
+      "cumulative_ms": 0.005292000000000001
+    },
+    {
+      "file": "blocks/equipment.py",
+      "name": "selected_attack_ability",
+      "calls": 8,
+      "self_ms": 0.004540000000000001,
+      "cumulative_ms": 0.013321
+    },
+    {
+      "file": "blocks/equipment.py",
+      "name": "snapshot_attack_source_metadata",
+      "calls": 4,
+      "self_ms": 0.014981000000000001,
+      "cumulative_ms": 0.09314700000000001
+    },
+    {
+      "file": "blocks/equipment.py",
+      "name": "attack_is_magical",
+      "calls": 4,
+      "self_ms": 0.00618,
+      "cumulative_ms": 0.018621
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "model_post_init",
+      "calls": 2,
+      "self_ms": 0.00776,
+      "cumulative_ms": 0.195355
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "get_discovery_display_name",
+      "calls": 21,
+      "self_ms": 0.017622000000000002,
+      "cumulative_ms": 0.026862
+    },
+    {
+      "file": "core/view.py",
+      "name": "layer_value",
+      "calls": 349,
+      "self_ms": 0.144246,
+      "cumulative_ms": 0.144246
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "_remembered_transition_allows",
+      "calls": 20,
+      "self_ms": 0.00793,
+      "cumulative_ms": 0.078645
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "_transition_direction",
+      "calls": 961,
+      "self_ms": 0.290733,
+      "cumulative_ms": 0.290733
+    },
+    {
+      "file": "core/gridmap.py",
+      "name": "_opposite_direction",
+      "calls": 961,
+      "self_ms": 0.170764,
+      "cumulative_ms": 0.170764
+    },
+    {
+      "file": "core/navigation.py",
+      "name": "_flat",
+      "calls": 2,
+      "self_ms": 0.0006900000000000001,
+      "cumulative_ms": 0.0006900000000000001
+    },
+    {
+      "file": "core/base_tiles.py",
+      "name": "has_boundary_objects",
+      "calls": 1892,
+      "self_ms": 0.5019730000000001,
+      "cumulative_ms": 0.9062390000000001
+    },
+    {
+      "file": "core/base_block.py",
+      "name": "<genexpr>",
+      "calls": 924,
+      "self_ms": 0.092464,
+      "cumulative_ms": 0.092464
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "target_position_error",
+      "calls": 17,
+      "self_ms": 0.015361000000000001,
+      "cumulative_ms": 0.081266
+    },
+    {
+      "file": "core/action_types.py",
+      "name": "_validate_behavior_id",
+      "calls": 6,
+      "self_ms": 0.0012900000000000001,
+      "cumulative_ms": 0.00305
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "performs_attack",
+      "calls": 34,
+      "self_ms": 0.011691,
+      "cumulative_ms": 0.019481000000000002
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "get_position_selection",
+      "calls": 2170,
+      "self_ms": 0.15929300000000002,
+      "cumulative_ms": 0.15929300000000002
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "rule_admission",
+      "calls": 961,
+      "self_ms": 0.23900800000000003,
+      "cumulative_ms": 5.4759780000000005
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "discovery_selections",
+      "calls": 29,
+      "self_ms": 0.012922000000000001,
+      "cumulative_ms": 0.15752300000000002
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "_validate_behavior_id",
+      "calls": 204,
+      "self_ms": 0.036161,
+      "cumulative_ms": 0.140667
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "execution_template",
+      "calls": 34,
+      "self_ms": 0.00723,
+      "cumulative_ms": 0.013660000000000002
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "set_inventory_use_action_sources",
+      "calls": 1,
+      "self_ms": 0.00087,
+      "cumulative_ms": 0.0029000000000000002
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "set_registered_action_variants",
+      "calls": 1,
+      "self_ms": 0.00115,
+      "cumulative_ms": 0.0024100000000000002
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "set_item_charge_pool",
+      "calls": 2,
+      "self_ms": 0.00137,
+      "cumulative_ms": 0.0027300000000000002
+    },
+    {
+      "file": "core/navigation.py",
+      "name": "_routes",
+      "calls": 2,
+      "self_ms": 0.0070610000000000004,
+      "cumulative_ms": 0.021201
+    },
+    {
+      "file": "core/navigation.py",
+      "name": "route_destinations",
+      "calls": 4,
+      "self_ms": 0.0129,
+      "cumulative_ms": 0.01463
+    },
+    {
+      "file": "core/base_tiles.py",
+      "name": "get_center_object_uuids",
+      "calls": 930,
+      "self_ms": 0.634395,
+      "cumulative_ms": 1.056873
+    },
+    {
+      "file": "core/content/runtime.py",
+      "name": "bind_runtime_behavior_child",
+      "calls": 4,
+      "self_ms": 0.006201000000000001,
+      "cumulative_ms": 0.077476
+    },
+    {
+      "file": "core/view.py",
+      "name": "layer_positions",
+      "calls": 1,
+      "self_ms": 0.015191000000000001,
+      "cumulative_ms": 0.024462
+    },
+    {
+      "file": "core/action_types.py",
+      "name": "selection_facet",
+      "calls": 2,
+      "self_ms": 0.0006000000000000001,
+      "cumulative_ms": 0.0006000000000000001
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "get_semantic_key",
+      "calls": 35,
+      "self_ms": 0.02356,
+      "cumulative_ms": 0.02356
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "effective_costs",
+      "calls": 52,
+      "self_ms": 0.041193,
+      "cumulative_ms": 0.306586
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "source_item_error",
+      "calls": 1068,
+      "self_ms": 0.086412,
+      "cumulative_ms": 0.372073
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "<genexpr>",
+      "calls": 37,
+      "self_ms": 0.00322,
+      "cumulative_ms": 0.00322
+    },
+    {
+      "file": "core/base_block.py",
+      "name": "get",
+      "calls": 5442,
+      "self_ms": 1.439654,
+      "cumulative_ms": 4.04456
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "check_costs",
+      "calls": 26,
+      "self_ms": 0.032211000000000004,
+      "cumulative_ms": 2.2252780000000003
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "check_target_independent_costs",
+      "calls": 42,
+      "self_ms": 0.076154,
+      "cumulative_ms": 1.923869
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "<genexpr>",
+      "calls": 118,
+      "self_ms": 0.04572400000000001,
+      "cumulative_ms": 0.084569
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "<genexpr>",
+      "calls": 68,
+      "self_ms": 0.007471,
+      "cumulative_ms": 0.007471
+    },
+    {
+      "file": "core/values.py",
+      "name": "_static_advantage_sum",
+      "calls": 20,
+      "self_ms": 0.008521,
+      "cumulative_ms": 0.027193000000000002
+    },
+    {
+      "file": "core/values.py",
+      "name": "_rows_of",
+      "calls": 712,
+      "self_ms": 0.08432700000000001,
+      "cumulative_ms": 0.08432700000000001
+    },
+    {
+      "file": "core/values.py",
+      "name": "<genexpr>",
+      "calls": 1424,
+      "self_ms": 0.26047,
+      "cumulative_ms": 0.47452300000000003
+    },
+    {
+      "file": "core/content/runtime.py",
+      "name": "_validate_semantic_id",
+      "calls": 12,
+      "self_ms": 0.0036400000000000004,
+      "cumulative_ms": 0.0171
+    },
+    {
+      "file": "core/events.py",
+      "name": "generation_id",
+      "calls": 34,
+      "self_ms": 0.00406,
+      "cumulative_ms": 0.00406
+    },
+    {
+      "file": "core/values.py",
+      "name": "_clamped",
+      "calls": 692,
+      "self_ms": 0.057547,
+      "cumulative_ms": 0.057547
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "discovery_admission",
+      "calls": 1068,
+      "self_ms": 0.408879,
+      "cumulative_ms": 29.056245
+    },
+    {
+      "file": "core/base_object.py",
+      "name": "empty_list",
+      "calls": 8,
+      "self_ms": 0.00103,
+      "cumulative_ms": 0.00103
+    },
+    {
+      "file": "core/values.py",
+      "name": "normalized_score",
+      "calls": 213,
+      "self_ms": 0.173012,
+      "cumulative_ms": 3.863422
+    },
+    {
+      "file": "core/values.py",
+      "name": "score",
+      "calls": 479,
+      "self_ms": 0.30345900000000003,
+      "cumulative_ms": 6.421018
+    },
+    {
+      "file": "core/values.py",
+      "name": "advantage_sum",
+      "calls": 20,
+      "self_ms": 0.013160000000000002,
+      "cumulative_ms": 0.12824100000000002
+    },
+    {
+      "file": "core/values.py",
+      "name": "_owner_allows",
+      "calls": 692,
+      "self_ms": 0.057156000000000005,
+      "cumulative_ms": 0.057156000000000005
+    },
+    {
+      "file": "core/values.py",
+      "name": "<genexpr>",
+      "calls": 20,
+      "self_ms": 0.00176,
+      "cumulative_ms": 0.00176
+    },
+    {
+      "file": "core/values.py",
+      "name": "<genexpr>",
+      "calls": 20,
+      "self_ms": 0.0018700000000000001,
+      "cumulative_ms": 0.0018700000000000001
+    },
+    {
+      "file": "types/world_placement.py",
+      "name": "<genexpr>",
+      "calls": 838,
+      "self_ms": 0.10952800000000001,
+      "cumulative_ms": 0.10952800000000001
+    },
+    {
+      "file": "types/world_placement.py",
+      "name": "<genexpr>",
+      "calls": 323,
+      "self_ms": 0.027583000000000003,
+      "cumulative_ms": 0.027583000000000003
+    },
+    {
+      "file": "types/world_placement.py",
+      "name": "<genexpr>",
+      "calls": 52,
+      "self_ms": 0.006670000000000001,
+      "cumulative_ms": 0.006670000000000001
+    },
+    {
+      "file": "types/world_placement.py",
+      "name": "validate_channels",
+      "calls": 13,
+      "self_ms": 0.039433,
+      "cumulative_ms": 0.068293
+    },
+    {
+      "file": "core/base_object.py",
+      "name": "contributions_active",
+      "calls": 1199,
+      "self_ms": 0.124857,
+      "cumulative_ms": 0.124857
+    },
+    {
+      "file": "core/base_object.py",
+      "name": "model_post_init",
+      "calls": 4,
+      "self_ms": 0.005581,
+      "cumulative_ms": 0.0073820000000000005
+    },
+    {
+      "file": "core/values.py",
+      "name": "value_score",
+      "calls": 692,
+      "self_ms": 0.5521830000000001,
+      "cumulative_ms": 8.396219
+    },
+    {
+      "file": "core/world_edges.py",
+      "name": "__post_init__",
+      "calls": 10,
+      "self_ms": 0.00764,
+      "cumulative_ms": 0.030500000000000003
+    },
+    {
+      "file": "core/values.py",
+      "name": "identity",
+      "calls": 213,
+      "self_ms": 0.017240000000000002,
+      "cumulative_ms": 0.017240000000000002
+    },
+    {
+      "file": "core/values.py",
+      "name": "_row_normalized",
+      "calls": 8,
+      "self_ms": 0.0037,
+      "cumulative_ms": 0.00505
+    },
+    {
+      "file": "core/values.py",
+      "name": "_contextual_advantage_sum",
+      "calls": 20,
+      "self_ms": 0.010242000000000001,
+      "cumulative_ms": 0.033803
+    },
+    {
+      "file": "core/content/runtime.py",
+      "name": "_current_behavior_binding_gateway",
+      "calls": 4,
+      "self_ms": 0.0017800000000000001,
+      "cumulative_ms": 0.00248
+    },
+    {
+      "file": "core/content/identities.py",
+      "name": "validate_namespaced_id",
+      "calls": 172,
+      "self_ms": 0.045932,
+      "cumulative_ms": 0.128858
+    },
+    {
+      "file": "core/world_edges.py",
+      "name": "between",
+      "calls": 10,
+      "self_ms": 0.017001000000000002,
+      "cumulative_ms": 0.087945
+    },
+    {
+      "file": "core/events.py",
+      "name": "event_cursor",
+      "calls": 3,
+      "self_ms": 0.0025610000000000003,
+      "cumulative_ms": 0.003231
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "<genexpr>",
+      "calls": 34,
+      "self_ms": 0.0038300000000000005,
+      "cumulative_ms": 0.0038300000000000005
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "_validate_any_number_of_targets",
+      "calls": 2,
+      "self_ms": 0.00074,
+      "cumulative_ms": 0.00074
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "target_independent_effective_costs",
+      "calls": 115,
+      "self_ms": 0.10229500000000001,
+      "cumulative_ms": 0.244966
+    },
+    {
+      "file": "core/base_actions.py",
+      "name": "get_target_origin",
+      "calls": 244,
+      "self_ms": 0.06975400000000001,
+      "cumulative_ms": 0.243039
+    },
+    {
+      "file": "core/world_edges.py",
+      "name": "<genexpr>",
+      "calls": 120,
+      "self_ms": 0.0119,
+      "cumulative_ms": 0.0119
+    },
+    {
+      "file": "types/world_placement.py",
+      "name": "positions",
+      "calls": 415,
+      "self_ms": 0.21038800000000002,
+      "cumulative_ms": 0.8390580000000001
+    },
+    {
+      "file": "types/world_placement.py",
+      "name": "placement_support_cells",
+      "calls": 315,
+      "self_ms": 0.300891,
+      "cumulative_ms": 1.0105730000000002
+    },
+    {
+      "file": "core/values.py",
+      "name": "parts",
+      "calls": 712,
+      "self_ms": 0.340405,
+      "cumulative_ms": 0.814928
+    },
+    {
+      "file": "core/base_object.py",
+      "name": "read_private_attribute",
+      "calls": 5173,
+      "self_ms": 0.99362,
+      "cumulative_ms": 1.068467
+    },
+    {
+      "file": "core/values.py",
+      "name": "_contextual_advantage_results",
+      "calls": 20,
+      "self_ms": 0.005281,
+      "cumulative_ms": 0.016811000000000003
+    },
+    {
+      "file": "core/modifiers.py",
+      "name": "evaluate",
+      "calls": 32,
+      "self_ms": 0.034871000000000006,
+      "cumulative_ms": 0.621094
+    },
+    {
+      "file": "actions.py",
+      "name": "get_range",
+      "calls": 25,
+      "self_ms": 0.00843,
+      "cumulative_ms": 0.02319
+    },
+    {
+      "file": "actions.py",
+      "name": "entity_resource_cost_evaluator",
+      "calls": 4,
+      "self_ms": 0.0033510000000000002,
+      "cumulative_ms": 0.011681
+    },
+    {
+      "file": "actions.py",
+      "name": "entity_action_economy_cost_evaluator",
+      "calls": 76,
+      "self_ms": 0.060337,
+      "cumulative_ms": 1.7461330000000002
+    },
+    {
+      "file": "actions.py",
+      "name": "describe_discovery",
+      "calls": 12,
+      "self_ms": 0.023262,
+      "cumulative_ms": 0.073546
+    },
+    {
+      "file": "items/torches.py",
+      "name": "to_item_presentation_state",
+      "calls": 1,
+      "self_ms": 0.00255,
+      "cumulative_ms": 0.043263
+    },
+    {
+      "file": "core/world_edges.py",
+      "name": "_exact_position",
+      "calls": 40,
+      "self_ms": 0.0183,
+      "cumulative_ms": 0.047941
+    },
+    {
+      "file": "types/physical_access.py",
+      "name": "contact_passage_allows",
+      "calls": 3,
+      "self_ms": 0.00176,
+      "cumulative_ms": 0.00176
+    },
+    {
+      "file": "core/values.py",
+      "name": "_fixed_score",
+      "calls": 692,
+      "self_ms": 0.15391100000000002,
+      "cumulative_ms": 0.689269
+    },
+    {
+      "file": "action_timing.py",
+      "name": "action_timing_enabled",
+      "calls": 5,
+      "self_ms": 0.0029300000000000003,
+      "cumulative_ms": 0.00404
+    },
+    {
+      "file": "actions.py",
+      "name": "build_weapon_attack_outcome_profile",
+      "calls": 4,
+      "self_ms": 0.017133,
+      "cumulative_ms": 1.3539910000000002
+    },
+    {
+      "file": "actions.py",
+      "name": "discovery_selections",
+      "calls": 1,
+      "self_ms": 0.00544,
+      "cumulative_ms": 0.013531000000000001
+    },
+    {
+      "file": "actions.py",
+      "name": "get_target_dynamic_costs",
+      "calls": 52,
+      "self_ms": 0.05715300000000001,
+      "cumulative_ms": 0.21421
+    },
+    {
+      "file": "actions.py",
+      "name": "discovery_selections",
+      "calls": 1,
+      "self_ms": 0.0052510000000000005,
+      "cumulative_ms": 0.040253000000000004
+    },
+    {
+      "file": "actions.py",
+      "name": "<genexpr>",
+      "calls": 1,
+      "self_ms": 9e-05,
+      "cumulative_ms": 9e-05
+    },
+    {
+      "file": "actions.py",
+      "name": "rule_error",
+      "calls": 1,
+      "self_ms": 0.0013410000000000002,
+      "cumulative_ms": 0.0019010000000000001
+    },
+    {
+      "file": "items/container_traps.py",
+      "name": "_toolkit",
+      "calls": 101,
+      "self_ms": 0.102588,
+      "cumulative_ms": 0.311043
+    },
+    {
+      "file": "types/world_placement.py",
+      "name": "band_heights",
+      "calls": 415,
+      "self_ms": 0.24628700000000003,
+      "cumulative_ms": 0.35581500000000005
+    },
+    {
+      "file": "actions.py",
+      "name": "<genexpr>",
+      "calls": 9,
+      "self_ms": 0.00468,
+      "cumulative_ms": 0.031032000000000004
+    },
+    {
+      "file": "actions.py",
+      "name": "get_range",
+      "calls": 103,
+      "self_ms": 0.046183,
+      "cumulative_ms": 0.21604800000000002
+    },
+    {
+      "file": "items/container_traps.py",
+      "name": "<genexpr>",
+      "calls": 101,
+      "self_ms": 0.08349100000000001,
+      "cumulative_ms": 0.15541200000000002
+    },
+    {
+      "file": "actions.py",
+      "name": "_selection_overrides",
+      "calls": 8,
+      "self_ms": 0.009391,
+      "cumulative_ms": 0.016151000000000002
+    },
+    {
+      "file": "actions.py",
+      "name": "get_discovery_display_name",
+      "calls": 8,
+      "self_ms": 0.018431,
+      "cumulative_ms": 0.033882
+    },
+    {
+      "file": "types/world_placement.py",
+      "name": "<genexpr>",
+      "calls": 24,
+      "self_ms": 0.00617,
+      "cumulative_ms": 0.00617
+    },
+    {
+      "file": "core/world_edges.py",
+      "name": "world_edge_contribution_allows",
+      "calls": 9,
+      "self_ms": 0.0033200000000000005,
+      "cumulative_ms": 0.00355
+    },
+    {
+      "file": "core/base_block.py",
+      "name": "concealment_holder",
+      "calls": 226,
+      "self_ms": 0.07366500000000001,
+      "cumulative_ms": 0.136599
+    },
+    {
+      "file": "core/modifiers.py",
+      "name": "normalized_value",
+      "calls": 10,
+      "self_ms": 0.0016,
+      "cumulative_ms": 0.0016
+    },
+    {
+      "file": "actions.py",
+      "name": "weapon_attack_range",
+      "calls": 109,
+      "self_ms": 0.028721,
+      "cumulative_ms": 0.157069
+    },
+    {
+      "file": "types/world_placement.py",
+      "name": "<genexpr>",
+      "calls": 830,
+      "self_ms": 0.272855,
+      "cumulative_ms": 0.6286700000000001
+    },
+    {
+      "file": "types/world_placement.py",
+      "name": "boundary_sides",
+      "calls": 315,
+      "self_ms": 0.07678800000000001,
+      "cumulative_ms": 0.082958
+    },
+    {
+      "file": "actions.py",
+      "name": "get_physical_access",
+      "calls": 103,
+      "self_ms": 0.068745,
+      "cumulative_ms": 0.4171
+    },
+    {
+      "file": "actions.py",
+      "name": "get_range",
+      "calls": 3,
+      "self_ms": 0.00837,
+      "cumulative_ms": 0.24416800000000002
+    },
+    {
+      "file": "actions.py",
+      "name": "get_natural_weapon",
+      "calls": 117,
+      "self_ms": 0.008891,
+      "cumulative_ms": 0.008891
+    },
+    {
+      "file": "actions.py",
+      "name": "get_shield_attack",
+      "calls": 220,
+      "self_ms": 0.014162000000000001,
+      "cumulative_ms": 0.014162000000000001
+    },
+    {
+      "file": "actions.py",
+      "name": "get_multi_target_count",
+      "calls": 1,
+      "self_ms": 0.00011,
+      "cumulative_ms": 0.00011
+    },
+    {
+      "file": "action_timing.py",
+      "name": "record_action_count",
+      "calls": 1125,
+      "self_ms": 0.216377,
+      "cumulative_ms": 0.328415
+    },
+    {
+      "file": "actions.py",
+      "name": "rule_admission",
+      "calls": 107,
+      "self_ms": 0.111117,
+      "cumulative_ms": 14.753537000000001
+    },
+    {
+      "file": "actions.py",
+      "name": "current_selection",
+      "calls": 12,
+      "self_ms": 0.014911000000000002,
+      "cumulative_ms": 0.138971
+    },
+    {
+      "file": "items/locks.py",
+      "name": "<genexpr>",
+      "calls": 404,
+      "self_ms": 0.044193,
+      "cumulative_ms": 0.044193
+    },
+    {
+      "file": "items/locks.py",
+      "name": "lock_on",
+      "calls": 404,
+      "self_ms": 0.15288300000000002,
+      "cumulative_ms": 0.299177
+    },
+    {
+      "file": "actions.py",
+      "name": "get_movement_mode",
+      "calls": 3,
+      "self_ms": 0.00042,
+      "cumulative_ms": 0.00042
+    },
+    {
+      "file": "actions_functional.py",
+      "name": "get_available_actions",
+      "calls": 1,
+      "self_ms": 0.12885200000000002,
+      "cumulative_ms": 58.635107000000005
+    },
+    {
+      "file": "actions.py",
+      "name": "target_reach_feet",
+      "calls": 2,
+      "self_ms": 0.004920000000000001,
+      "cumulative_ms": 0.012430000000000002
+    },
+    {
+      "file": "actions.py",
+      "name": "get_disclosed_movement_path",
+      "calls": 63,
+      "self_ms": 0.07725800000000001,
+      "cumulative_ms": 0.107601
+    },
+    {
+      "file": "types/surface_appearance.py",
+      "name": "_unique_faces",
+      "calls": 4,
+      "self_ms": 0.005082000000000001,
+      "cumulative_ms": 0.009262000000000001
+    }
+  ]
+}

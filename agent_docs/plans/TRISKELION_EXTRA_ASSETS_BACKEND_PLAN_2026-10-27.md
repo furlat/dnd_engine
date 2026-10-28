@@ -1,6 +1,6 @@
 # Triskelion additional content, ground conditions and functional chains
 
-Status: delivered code remains qualified. The 28 October human scope correction classifies remaining work as 4 partial + 4 pending bounded backend items, and 3 deferred spatial items; 35 rows remain implemented.
+Status: the eight bounded follow-ups and cabinet front/back correction are implemented and qualified on 28 October. Coverage is 43 implemented / 3 deferred XYZ entries.
 Baseline: `2ec064c4cf`, branch `codex/memory-and-game-log`, player schema 21.
 This follows the completed [ready-assets backend plan](TRISKELION_READY_ASSETS_BACKEND_PLAN_2026-10-27.md).
 
@@ -17,8 +17,7 @@ the phases below; no message has been sent to another chat by this agent.
 The human challenged the remaining blockers and asked for two practical groups.
 This supersedes earlier source-fit and full-geometry completion gates below;
 those paragraphs retain the history of the previous delivery, not authority to
-reimpose the same requirements. No gameplay implementation changes accompany
-this classification.
+reimpose the same requirements. Implementation now follows this classification, as recorded below.
 
 **Finish with the current backend — eight entries:**
 
@@ -59,6 +58,35 @@ is prepared for the human to forward. It records existing producer deliveries an
 in-progress work, avoids duplicate requests, and asks for confirmation of the
 white-mermaid cabinet's actual passage clearance behind its retained shelves.
 The source/art question does not hold the eight backend follow-ups.
+
+28 October implementation: all eight definitions/recipes are in place, with the
+white-mermaid cabinet requiring an open front as well as open/absent back.
+Door92 is one ordinary double-hinged damage/state owner over four contiguous
+edges, rather than independently controlled leaves. Existing boundary membership,
+contacts, publication and event affected positions cover the full footprint.
+Window99 uses a 7ft contact offset with support-height reach and no ordinary
+traversal after glass break; frame destruction clears the edge. Floorboard175
+uses the existing searchable container, containing a real pickable chest whose
+loot is populated before publication; retrieve it before opening in inventory.
+Waterfall placement now takes only the lip receiver. Platform fascia is surface
+decoration; skylight is a passive perimeter/shaft selection. Schema24 records the
+boundary-ownership semantic change without adding wire fields. Read-only
+anti-OOP, anti-slop and adherence reviews completed; their sensory merge and
+post-admission receiver findings were corrected before final validation.
+The [current handoff](../TRISKELION_BACKEND_HANDOFF_2026-10-27.md) gives the exact
+selectors, placement datums and consumer behavior. Qualification completed:
+full default **7,979 passed / 4 failed / 21 expected failures**; all four failures
+were the old door-destruction fixture's perpendicular footprint pose. Aligning
+that fixture to its boundary plane passed the **285-check correction batch**.
+Earlier combined batch: 112 passes; final support/publication batch: 53 passes. SDKs
+passed 114 Python / 86 TypeScript; both decoded 158 packets from 12 distinct journals.
+No known failure remains; this is not an uninterrupted green default run.
+[Qualification and targeted cost profiles](../measurements/triskelion-extra-2026-10-27/bounded-2026-10-28/RESULTS.md)
+record higher medians and overlapping ranges, the removed redundant lookup,
+and native Move attribution. No separate memory-work timing gate is waived.
+The producer subsequently supplied an independently admitted cabinet passage
+derivative after proving the two old middle shelves obstructed it; the handoff
+selects that source throughout the lifecycle without adding backend states.
 
 27 October execution steering: the human requested an implementation push across
 remaining P4–P7, followed by combined qualification. Do not stop to run a separate
@@ -140,7 +168,7 @@ removed. Earlier memory-work performance gates remain separate.
 | R41, page 13 | The monster's nest holds actual treasure. | A real searchable, lidless inventory is required for this form. Retain the source stock as an optional authored example, not the contents of every nest. |
 | R6/page 6 and R17/page 9 | Wall rings can hold prisoners; chains/manacles line the execution room. | Functional binding expands that premise as requested. The book supplies no bind/escape DC. |
 | R52/page 15 and R62/page 19 | Twisting an interior wardrobe hook or the cabinet jug opens the secret route between them. | The wardrobe must eventually support a real passage. A shallow hidden-compartment artwork state does not prove passage clearance. |
-| R38, page 12 | An unlocked small chest under a loose board contains 101 silver pieces. | Two separate owners and concealed access; floor-cavity geometry needs its own proof. |
+| R38, page 12 | An unlocked small chest under a loose board contains 101 silver pieces. | Two separate owners and concealed access; use the corrected bounded cover/chest composition without requiring a playable cavity. |
 | R65, page 20 | Three sealed canisters hold grain alcohol, witch hazel and cotton; cotton hides a 75-gold moonstone. | Real container contents and hidden gem; no invented chemical effects. |
 | R5/page 6, R27/page 10, R62/page 19, R65/page 20 | Broken pumps can still drip; some taps are dry; one bath drips into a teapot, another does not work. | Preserve authored dry/dripping distinctions without turning all fixtures into working water sources. |
 | R24, pages 9–10 | The fountain has green foul water and a weak trickle. | Static basin fill can be the existing fountain's default art. Poison and fluid simulation are not implied. |
@@ -793,20 +821,26 @@ Acceptance: supported terrain changes real move/swim choices and costs; exact
 stair endpoints traverse and invalid landings fail atomically. Appearance-only
 water does not change mechanics. Hidden terrain and remote emitters are not leaked.
 
-### P7 — Resolve the remaining finite proofs without holding the whole delivery
+### P7 — Bounded follow-ups and deferred spatial work (28 October correction)
 
-| Item | Small proof and stopping boundary |
+The human correction replaces the old full-source-geometry proof gates. The
+implemented behavior is detailed at the top of this plan and in the current
+handoff; prior failed proofs remain in historical validation records only.
+
+| Item | Current backend behavior / deferred work |
 | --- | --- |
-| Door92 | Two rigid two-cell hinge groups across four edges, with one state/HP identity per real leaf. Current Door91 owns exactly two one-cell leaves. Prove bounded multi-edge ownership, admission, projection and destruction; four independent doors are not an acceptable substitution. If shared boundary ownership needs a larger engine change, record that exact proposal separately. |
-| Skylight109 | Validate the twenty-module ring and genuine 4×4 aperture, including the source's twenty H0→H2 carrier bodies, their actual bearings, footprints and under-ring ground clearance. Upper receivers alone are insufficient. Optical shaft is visual data, no new light or floor. No opaque ceiling sheet across the opening. Cross-floor garden access and general roofs/sky lighting remain outside this plan. |
-| Platform113 | Build the 16 real H2 deck/support tiles and authored approach proof. Demonstrate required sight/propagation at deck level before admitting side profiles. Same-XY H0 undercroft is not supported by that upper surface. Do not certify the complete platform/hatch from a top-only fixture. |
-| Hatch115 | Source supplies a closed lid only. Opening must remove the real top support/obstruction and have a truthful destination/fall policy. Current same-XY H0/H2 support conflict and missing opening art are explicit gaps; an ordinary vertical door is not a horizontal hatch. |
-| Floorboard175 | Two real owners and concealed access are straightforward; source requires a negative-depth chest cavity, replacement floor and neighboring board-rest support. Existing object placement already permits negative base height: first prove board-controlled reveal/contact to a below-floor chest using that capability, without inventing another playable floor. Validate the actual board-open support/access policy and receiver. A flat searchable board can be a separately described reduced representation, not silent completion. |
-| Bridges42/43 | Existing recorded proof already fails: required H0–H2 banks block H2 optical/propagation queries. Keep unsupported unless a separately reviewed spatial change or explicitly accepted approximation resolves it. Do not repeat the rejected implementation. |
+| Door92 | One ordinary double-hinged owner across four contiguous edges. One state/HP identity; native admission, contact, publication, destruction and retirement cover its full footprint. |
+| Skylight109 | Passive twenty-cell ring surrounding a4×4 open center and selecting a visual shaft. Existing ground remains; no mandatory opaque diagnostic carriers, roof floor, light emission or cross-floor route. |
+| Platform113 | Sixteen raised deck supports with complete deck/post appearances and perimeter fascia decorations. No requirement for per-post collision. Playable undercroft/functional hatch defer. |
+| Hatch115 | Functional through-floor traversal deferred until real upper/lower same-XY destinations and support transitions exist. No new asset request in this delivery. |
+| Floorboard175 | Searchable/openable cover contains an actual retrievable chest and its loot. Native ownership/contact blocks covered or stale commands. Destruction spills the intact chest. No required cavity floor, falling or displaced-board simulation. |
+| Window99 | Elevated7ft contact through existing support-height reach. Glass destruction leaves the high sill non-traversable; frame destruction clears the edge. Full vertical targeting remains deferred. |
+| Bridges42/43 | Deferred by human direction. The rejected solid-bank recipe does not establish a blanket impossibility for coarse openings. |
 
-Run each proof once on a small real fixture. A failed proof yields a concrete
-gap and preserves independent completed content; it does not start a general
-solver rewrite or an indefinite experiment loop.
+Corner-web and handprint face selections, plus lip-only waterfall placement,
+complete the other bounded work. None requires artwork-fit certification to
+publish its backend facts. Read-only anti-slop, anti-OOP and adherence reviews
+remain required; their concrete findings were incorporated in this batch.
 
 ### P8 — Qualification, commits and handoff
 

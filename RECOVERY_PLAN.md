@@ -100,9 +100,15 @@ On 28 October the human corrected the remaining scope: eight entries are ordinar
 backend follow-ups, not blocked on XYZ or asset-fit certification. Bridges42/43
 and functional hatch115 are deferred. The plan's latest correction separates
 bounded content from optional playable undercroft/roof space and height-aware
-occlusion. The ledger retains actual delivery status: 35 implemented, 4 partial,
-4 pending_backend, 3 deferred_xyz; no gameplay change is claimed by reclassification.
-Both SDKs are regenerated for schema23 (condition fixture and aperture frame).
+occlusion. The eight bounded follow-ups and cabinet front/back gating are now
+implemented: coverage is 43 implemented / 3 deferred XYZ. Combined corrected
+native/sensory/publication/replay batch: 112 passes; SDK: 114 Python / 86 TypeScript
+passes, and both decode 158 packets from 12 distinct worker journals. Full default completed
+with 7,979 passes, 4 door-fixture failures and 21 expected failures; all four were
+corrected and the 285-check rerun passes. Cost profiles and remaining measurement
+variation are recorded in bounded-2026-10-28/RESULTS.md; no memory gate is waived.
+Both SDKs are regenerated for schema 24: existing
+covered_supports now admits multi-edge boundary ownership; no new wire fields.
 It uses the adventure as a baseline while permitting the
 human's requested gameplay extensions, including functional wall chains whose
 attachment is owned and published by their bound condition. Glass terrain,

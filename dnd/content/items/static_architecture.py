@@ -219,18 +219,28 @@ def place_timber_stairs(position: tuple[int, int], *, authored_id: str,
     return body
 
 
-def place_waterfall_ribbon(lower_receiver: tuple[int, int], *,
-                           toward_lip: CardinalDirection = CardinalDirection.EAST) -> WorldItem:
-    """The finite H-3→H0 curtain on an existing lower receiver and adjacent lip.
+def place_skylight(position: tuple[int, int], *, ceiling_height_steps: int = 2,
+                    orientation: CardinalDirection = CardinalDirection.EAST) -> WorldItem:
+    """A static 6×6 perimeter around an open 4×4 center and visual light shaft.
 
-    The source origin is its top lip: align source H0 to placement.top_height_steps,
-    once. The three-step visual body supplies no floor, obstruction or falling rule.
+    Position is the outer ring's minimum anchor. Existing ground remains beneath
+    the opening; this creates no roof floor, obstruction, light source or route.
+    The appearance selects the frame modules plus independent shaft composition.
     """
-    grid = get_map()
-    lower = grid.get_tile(*lower_receiver)
-    dx, dy = CARDINAL_DELTAS[toward_lip]
-    lip = grid.get_tile(lower_receiver[0] + dx, lower_receiver[1] + dy)
-    if lower is None or lip is None or lip.height != lower.height + 3:
-        raise ValueError("Waterfall ribbon requires the existing H-3 receiver and H0 lip")
+    body = build_passive_architecture("triskelion.skylight109.opening")
+    return _place(((body, position, ceiling_height_steps, None),), orientation)[0]
+
+
+def place_waterfall_ribbon(lip_position: tuple[int, int], *,
+                           orientation: CardinalDirection = CardinalDirection.EAST) -> WorldItem:
+    """A three-step visual curtain anchored at a lip, independent of terrain depth.
+
+    Source H0 is the top lip: align it to placement.top_height_steps once. The
+    appearance occupies the lip's XY receiver and hangs below it. No receiving
+    floor, drop-depth minimum, obstruction, floor or falling rule is created.
+    """
+    lip = get_map().get_tile(*lip_position)
+    if lip is None:
+        raise ValueError("Waterfall ribbon requires an existing lip support")
     body = build_passive_architecture("triskelion.waterfall311.ribbon")
-    return _place(((body, lower_receiver, lower.height, None),), toward_lip)[0]
+    return _place(((body, lip_position, lip.height - 3, None),), orientation)[0]

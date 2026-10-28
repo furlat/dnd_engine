@@ -6,7 +6,6 @@ import pytest
 
 from dnd.actions import TraverseConnector
 from dnd.actions_functional import execute_use_action
-from dnd.blocks.base_item import WorldItem
 from dnd.content.items.authored_item_builders import build_authored_item
 from dnd.content.items.cabinet_builders import place_wardrobe_passage
 from dnd.content.items.damaged_openings import place_door95
@@ -20,7 +19,6 @@ from dnd.core.gridmap import get_map
 from dnd.core.traversal_connectors import TraversalConnector
 from dnd.types.physical_access import PhysicalAccess
 from dnd.types.world import CardinalDirection, MovementMode, WorldEdgeChannel
-from dnd.types.world_placement import WorldPlacementKind, WorldPlacementSpec
 from tests.engine.test_static_architecture import arena, walker
 from tests.engine.test_windows import passage
 
@@ -151,37 +149,14 @@ def test_water_trench_deck_and_backdrop_keep_distinct_physics(arena):
     deck = platform_deck((6, 5))
     assert len(deck) == 16 and all(grid.get_tile(*p).height == 2 for p in deck)
     assert grid.raycast_clear((6, 5), (9, 8), WorldEdgeChannel.OPTICAL)
-    grid.set_tile(2, 7, height=-3)
-    ribbon = place_waterfall_ribbon((2, 7))
+    grid.set_tile(2, 7, height=-8)
+    ribbon = place_waterfall_ribbon((3, 7))
     placement = grid.get_object_placement(ribbon.uuid)
     assert (placement.base_height_steps, placement.top_height_steps) == (-3, 0)
     assert not ribbon.blocks_walking() and not ribbon.blocks_optics_at_center()
-    assert grid.get_tile(2, 7).height == -3
+    assert grid.get_tile(2, 7).height == -8
     wall = build_authored_item('environment.wall.fantasy_f8', uuid4())
     wall.place_on_grid((1, 5), boundary_direction=CardinalDirection.EAST)
     pump = place_wall_pump(wall.uuid)
     assert pump.supported_by_uuid == wall.uuid and pump.visual_variant_id == 'dripping'
     assert grid.get_object_placement(pump.uuid).orientation is CardinalDirection.SOUTH
-
-
-def test_remaining_spatial_proofs_record_actual_limits(arena):
-    grid = get_map()
-    # A physical two-cell rigid leaf cannot own two edges with current boundary data.
-    with pytest.raises(ValueError, match='boundary placement has one owner Tile'):
-        WorldPlacementSpec(kind=WorldPlacementKind.BOUNDARY, occupies_bands=True,
-            vertical_extent_steps=2, footprint_offsets=((0, 0), (0, 1)))
-    # The source skylight carriers cannot be substituted by upper nonblocking art:
-    # ordinary solid center supports still obstruct H2 sight through their XY.
-    for x in (5, 6, 7):
-        grid.set_tile(x, 4, height=2)
-    carrier = WorldItem(item_id='test.skylight.carrier', source_entity_uuid=uuid4(), name='Carrier proof', is_pickable=False,
-        blocks_movement=True, blocks_optics_field=True, blocks_propagation_field=True,
-        world_placement_spec=WorldPlacementSpec(kind=WorldPlacementKind.CENTER, occupies_bands=True, vertical_extent_steps=2))
-    carrier.place_on_grid((6, 4), base_height_steps=0)
-    assert not grid.raycast_clear((5, 4), (7, 4), WorldEdgeChannel.OPTICAL)
-    # Negative placement works, but floor support is not a contact occluder.
-    # A real board-owned cover/access transition is still required for cache175.
-    chest = build_authored_item('environment.chest.fantasy_a1', uuid4())
-    chest.place_on_grid((2, 6), base_height_steps=-1)
-    user = walker(arena, (2, 5))
-    assert grid.manual_object_contact(user.uuid, chest.uuid) is not None

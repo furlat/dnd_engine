@@ -278,6 +278,7 @@ class BaseItem(BaseBlock):
     perception_condition_uuid: UUID | None = Field(default=None, exclude=True,
         description="Exact existing spatial discovery owner of this physical hardware.")
     remnant_state: ItemRemnantState | None = None
+    contact_height_offset_feet: int = Field(default=0, ge=0, frozen=True)
     is_equipped: bool = Field(default=False, description="Whether this item is currently equipped")
     equipped_slot: Optional[str] = Field(default=None, description="Slot this item is equipped in")
     owner_uuid: Optional[UUID] = Field(default=None, description="UUID of the entity or item (e.g. chest) that owns this item")
@@ -514,6 +515,9 @@ class BaseItem(BaseBlock):
         if self.integrity is ItemIntegrity.DESTROYED and self.destruction_profile is not None:
             return self.destruction_profile.blocks_propagation
         return self.blocks_propagation_field
+
+    def get_contact_height_offset_feet(self) -> int:
+        return 0 if self.integrity is ItemIntegrity.DESTROYED else self.contact_height_offset_feet
 
     def get_world_placement_spec(self) -> WorldPlacementSpec:
         if self.integrity is ItemIntegrity.DESTROYED and self.destruction_profile is not None:

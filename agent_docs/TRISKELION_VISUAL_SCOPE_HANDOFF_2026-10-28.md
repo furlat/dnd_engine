@@ -6,7 +6,7 @@ restart the existing artwork queue or require another asset catalogue.
 
 ## Current scope
 
-The backend will finish its bounded work for waterfall311, platform113, web299,
+The backend has implemented its bounded work for waterfall311, platform113, web299,
 handprints300, Door92, Window99, skylight109 and floorboard175. Exact artwork fit,
 a complete waterfall image and optional playable space beneath platforms/above
 roofs are not prerequisites for that backend work. The earlier backend handoffs
@@ -21,19 +21,28 @@ and ground representations are sufficient. No held bodies, grips, hand poses,
 character sheets or equipment-rendering work. Adaptive chain VFX also remains
 outside this producer request. Water/fountain animation stays shader-owned.
 
-## One clarification: the white-mermaid cabinet passage
+## Cabinet clarification resolved by the producer
+
+Producer response received28 October: the original two middle shelf boards
+obstructed the route. The [passage derivative](</mnt/c/Users/tommaso/Documents/assets/fantasy-unified-catalog/triskelion-environment-2026-10-23/production/additional-assets-ready-2026-10-27/spatial-followup-2026-10-27/openings/cabinet-passage-v1/SOURCE_BANK.json>)
+removes only those two boards throughout every state and retains existing
+selectors. Select that bank from the initial closed state, not only after opening
+its back. Current backend front_required gating already matches the open-front
+AND open/absent-back route. This closes the clarification below; no duplicate
+cabinet export or additional backend mechanism is requested. Original source
+measurements/independent review are linked in the producer's addendum.
+
+### Original clarification retained for context
 
 The new independent cabinet source supplies fixed body/shelves, front pair,
 back and jug, including back-absent views. Its package handoff explicitly says
 that shelves remain fixed and that it does not certify a walk-through passage.
-The backend cabinet's opened/removed back currently clears a real route through
-the body. These two facts need reconciliation; lack of certification alone is
+The backend cabinet clears its route when the front is open and the back is open/absent. These two facts need reconciliation; lack of certification alone is
 not evidence that every existing source pose is obstructed.
 
 Please check the existing source first and identify the actual clear route with
 the front open and the false back open or absent. Report which front/back states
-clear the route. The backend currently gates this cabinet on the back alone;
-aligning its access with the physical front/back states is our responsibility.
+clear the route. The backend now gates the route on both open front doors and an open/absent back.
 Do not change closed front-door geometry to imitate that backend behavior. If it is already usable, point to those source
 states and clearance measurements; no replacement export is needed. If fixed
 parts physically obstruct that route, supply a passage-capable derivative using

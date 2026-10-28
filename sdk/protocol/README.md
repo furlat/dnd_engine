@@ -3,12 +3,21 @@
 `player-api-v1.schema.json` is exported directly from existing native/player type
 owners and the finite `server/protocol.py` envelopes. Its generated field ledger lists the current public roots,
 shared definitions and source owners. `protocol-identity.json` binds
-protocol 1 and player schema 23 to the exact canonical schema digest in `protocol-identity.json`.
+protocol 1 and player schema 24 to the exact canonical schema digest in `protocol-identity.json`.
 
 - `openapi.json`: actual HTTP paths, request/response types, identity headers,
   finite errors and SSE record types. Also served at the running host's `/openapi.json`.
 - `field-ledger.json`: each reachable field, required/default shape and source owner.
 - The Python and TypeScript packages carry the same schema and digest.
+
+## Multi-edge boundary owners (schema 24)
+
+A boundary object may own multiple contiguous collinear edges. Its existing
+`covered_supports` lists every owner-side Tile; `boundary_direction` applies to
+each. One UUID/state/damage target spans all those edges (Door92). Membership,
+visibility and removal/reset logic must include both incident cells of each edge,
+not just the canonical anchor. No fields were added; the handshake changes for
+this semantic expansion. Both generated SDKs carry the new identity.
 
 ## Physical attachments and aperture disclosure (schema 23)
 

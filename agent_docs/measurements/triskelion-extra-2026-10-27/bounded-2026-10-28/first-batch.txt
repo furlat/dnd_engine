@@ -1,0 +1,178 @@
+............FF....F.FF..............................................................................................
+=================================== FAILURES ===================================
+_________ test_discovered_jug_opens_back_but_front_still_gates_passage _________
+
+cabinet_world = (<dnd.game.Game object at 0x7b850204c830>, Entity(name='Cabinet explorer', description=None, uuid=UUID('0e861ea4-3184-...ity_names={}, values_dict_uuid_name={}, values_dict_name_uuid={}, blocks_dict_uuid_name={}, blocks_dict_name_uuid={})))
+
+    def test_discovered_jug_opens_back_but_front_still_gates_passage(cabinet_world):
+        _, actor, cabinet = cabinet_world
+        check_passage(actor, False)
+        assert "Toggle Lever" not in available(actor, cabinet.jug)
+        assert "Toggle Lever" not in available(actor, cabinet.hook)
+        before = seat(actor)
+        assert cabinet.body.uuid in before.objects
+        assert cabinet.jug.uuid not in before.objects and cabinet.hook.uuid not in before.objects
+        assert cabinet.back.uuid not in before.objects
+        discover(actor)
+        found = seat(actor)
+        assert cabinet.jug.uuid in found.objects and cabinet.hook.uuid in found.objects
+        assert get_map().manual_object_contact(actor.uuid, cabinet.jug.uuid) is not None
+        use(actor, cabinet.jug, "Toggle Lever")
+        assert cabinet.back.is_open
+>       check_passage(actor, False)
+
+tests/engine/test_cabinet_passages.py:103:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+actor = Entity(name='Cabinet explorer', description=None, uuid=UUID('0e861ea4-3184-444c-ac41-67a694b90e78'), source_entity_uui...48ab8816-9f40-4fac-8769-4bfc7fb1561c'), 'Spellcasting': UUID('eddcdb33-b300-4f05-933e-389917452eea')}, is_stable=False)
+opened = False
+
+    def check_passage(actor, opened):
+        grid = get_map()
+        assert grid.can_transition((2, 3), (3, 3), actor.uuid) is opened
+>       assert grid.can_transition((3, 3), (4, 3), actor.uuid) is opened
+E       AssertionError: assert True is False
+E        +  where True = can_transition((3, 3), (4, 3), UUID('0e861ea4-3184-444c-ac41-67a694b90e78'))
+E        +    where can_transition = <dnd.core.gridmap.GridMap object at 0x7b85022d3ed0>.can_transition
+E        +    and   UUID('0e861ea4-3184-444c-ac41-67a694b90e78') = Entity(name='Cabinet explorer', description=None, uuid=UUID('0e861ea4-3184-444c-ac41-67a694b90e78'), source_entity_uui...48ab8816-9f40-4fac-8769-4bfc7fb1561c'), 'Spellcasting': UUID('eddcdb33-b300-4f05-933e-389917452eea')}, is_stable=False).uuid
+
+tests/engine/test_cabinet_passages.py:83: AssertionError
+_______________ test_hook_needs_open_lid_and_actual_hand_access ________________
+
+cabinet_world = (<dnd.game.Game object at 0x7b8500b39470>, Entity(name='Cabinet explorer', description=None, uuid=UUID('a5c7dda4-a8b6-...ity_names={}, values_dict_uuid_name={}, values_dict_name_uuid={}, blocks_dict_uuid_name={}, blocks_dict_name_uuid={})))
+
+    def test_hook_needs_open_lid_and_actual_hand_access(cabinet_world):
+        _, actor, cabinet = cabinet_world
+        discover(actor)
+        assert "Toggle Lever" not in available(actor, cabinet.hook)
+        assert get_map().manual_object_contact(actor.uuid, cabinet.hook.uuid) is None
+        use(actor, cabinet.body, "Open Chest")
+        check_passage(actor, False)
+        assert get_map().manual_object_contact(actor.uuid, cabinet.hook.uuid) is not None
+        use(actor, cabinet.hook, "Toggle Lever")
+        check_passage(actor, True)
+        assert cabinet.body.is_open
+        use(actor, cabinet.body, "Close Chest")
+>       check_passage(actor, False)
+
+tests/engine/test_cabinet_passages.py:139:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+actor = Entity(name='Cabinet explorer', description=None, uuid=UUID('a5c7dda4-a8b6-43b0-a926-d8ec0b3494a8'), source_entity_uui...e2108789-f8d3-4839-b740-1a421550351b'), 'Spellcasting': UUID('77f7714b-5c91-43e8-8e66-375834bae975')}, is_stable=False)
+opened = False
+
+    def check_passage(actor, opened):
+        grid = get_map()
+        assert grid.can_transition((2, 3), (3, 3), actor.uuid) is opened
+>       assert grid.can_transition((3, 3), (4, 3), actor.uuid) is opened
+E       AssertionError: assert True is False
+E        +  where True = can_transition((3, 3), (4, 3), UUID('a5c7dda4-a8b6-43b0-a926-d8ec0b3494a8'))
+E        +    where can_transition = <dnd.core.gridmap.GridMap object at 0x7b8502f5c550>.can_transition
+E        +    and   UUID('a5c7dda4-a8b6-43b0-a926-d8ec0b3494a8') = Entity(name='Cabinet explorer', description=None, uuid=UUID('a5c7dda4-a8b6-43b0-a926-d8ec0b3494a8'), source_entity_uui...e2108789-f8d3-4839-b740-1a421550351b'), 'Spellcasting': UUID('77f7714b-5c91-43e8-8e66-375834bae975')}, is_stable=False).uuid
+
+tests/engine/test_cabinet_passages.py:83: AssertionError
+________ test_back_effect_observers_see_already_committed_body_geometry ________
+
+cabinet_world = (<dnd.game.Game object at 0x7b8500c60100>, Entity(name='Cabinet explorer', description=None, uuid=UUID('d42b0d92-d24a-...ity_names={}, values_dict_uuid_name={}, values_dict_name_uuid={}, blocks_dict_uuid_name={}, blocks_dict_name_uuid={})))
+
+    def test_back_effect_observers_see_already_committed_body_geometry(cabinet_world):
+        _, actor, _ = cabinet_world
+        observations = []
+        cabinet = None
+
+        def inspect_body(event: SpatialChangeEvent, _source: UUID) -> Event:
+            if cabinet is None or event.object_uuid != cabinet.back.uuid:
+                return event
+            placement = get_map().get_object_placement(cabinet.body.uuid)
+            observations.append((event.object_is_open, cabinet.body.blocks_walking(), placement.removed_bands))
+            return event
+
+        # Register first: this observer runs before the assembly's own EFFECT handler.
+        EventQueue.add_event_handler(EventHandler(name="Observe committed cabinet route", source_entity_uuid=actor.uuid,
+            trigger_conditions=[Trigger(event_type=EventType.SPATIAL_OBJECT_CHANGED, event_phase=EventPhase.EFFECT)],
+            event_processor=inspect_body))
+        cabinet = place_cabinet_passage((6, 3))
+        Entity.update_entity_position(actor, (5, 3))
+        discover(actor)
+        use(actor, cabinet.jug, "Toggle Lever")
+        if not cabinet.body.is_open:
+            use(actor, cabinet.body, "Open Chest")
+        Entity.update_entity_position(actor, (7, 3))
+        discover(actor)
+        use(actor, cabinet.back, "Close Door")
+>       assert observations == [(True, False, ((6, 3, 0),)), (False, True, ())]
+E       assert [(True, True,...se, True, ())] == [(True, False...se, True, ())]
+E
+E         At index 0 diff: (True, True, ()) != (True, False, ((6, 3, 0),))
+E         Use -v to get more diff
+
+tests/engine/test_cabinet_passages.py:251: AssertionError
+_________________ test_destruction_clears_native_passage[back] _________________
+
+cabinet_world = (<dnd.game.Game object at 0x7b8501df0730>, Entity(name='Cabinet explorer', description=None, uuid=UUID('dc737fc3-f601-...ity_names={}, values_dict_uuid_name={}, values_dict_name_uuid={}, blocks_dict_uuid_name={}, blocks_dict_name_uuid={})))
+part = 'back'
+
+    @pytest.mark.parametrize("part", ("body", "back", "retire_back"))
+    def test_destruction_clears_native_passage(cabinet_world, part):
+        _, actor, cabinet = cabinet_world
+        body = cabinet.body if part == "body" else cabinet.back
+        if part == "retire_back":
+            assert cabinet.back.retire()
+        else:
+            body.destroy()
+            assert cabinet.back.integrity is ItemIntegrity.DESTROYED
+>       check_passage(actor, True)
+
+tests/engine/test_cabinet_passages.py:263:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+actor = Entity(name='Cabinet explorer', description=None, uuid=UUID('dc737fc3-f601-4953-972a-86bccff9fda6'), source_entity_uui...846c5afc-ff8d-4ba2-a2e0-30a45e710e5a'), 'Spellcasting': UUID('ff5a9c27-5062-449a-b243-88bc99b4add3')}, is_stable=False)
+opened = True
+
+    def check_passage(actor, opened):
+        grid = get_map()
+>       assert grid.can_transition((2, 3), (3, 3), actor.uuid) is opened
+E       AssertionError: assert False is True
+E        +  where False = can_transition((2, 3), (3, 3), UUID('dc737fc3-f601-4953-972a-86bccff9fda6'))
+E        +    where can_transition = <dnd.core.gridmap.GridMap object at 0x7b8503a96fd0>.can_transition
+E        +    and   UUID('dc737fc3-f601-4953-972a-86bccff9fda6') = Entity(name='Cabinet explorer', description=None, uuid=UUID('dc737fc3-f601-4953-972a-86bccff9fda6'), source_entity_uui...846c5afc-ff8d-4ba2-a2e0-30a45e710e5a'), 'Spellcasting': UUID('ff5a9c27-5062-449a-b243-88bc99b4add3')}, is_stable=False).uuid
+
+tests/engine/test_cabinet_passages.py:82: AssertionError
+_____________ test_destruction_clears_native_passage[retire_back] ______________
+
+cabinet_world = (<dnd.game.Game object at 0x7b8500c89f40>, Entity(name='Cabinet explorer', description=None, uuid=UUID('59fc9a60-72f6-...ity_names={}, values_dict_uuid_name={}, values_dict_name_uuid={}, blocks_dict_uuid_name={}, blocks_dict_name_uuid={})))
+part = 'retire_back'
+
+    @pytest.mark.parametrize("part", ("body", "back", "retire_back"))
+    def test_destruction_clears_native_passage(cabinet_world, part):
+        _, actor, cabinet = cabinet_world
+        body = cabinet.body if part == "body" else cabinet.back
+        if part == "retire_back":
+            assert cabinet.back.retire()
+        else:
+            body.destroy()
+            assert cabinet.back.integrity is ItemIntegrity.DESTROYED
+>       check_passage(actor, True)
+
+tests/engine/test_cabinet_passages.py:263:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+actor = Entity(name='Cabinet explorer', description=None, uuid=UUID('59fc9a60-72f6-4e12-b9c0-defa07a16273'), source_entity_uui...2683599d-4d8b-4d91-baf9-794f169d6029'), 'Spellcasting': UUID('24fc3d15-46aa-4c3d-b3e2-fa3f21d32f0e')}, is_stable=False)
+opened = True
+
+    def check_passage(actor, opened):
+        grid = get_map()
+>       assert grid.can_transition((2, 3), (3, 3), actor.uuid) is opened
+E       AssertionError: assert False is True
+E        +  where False = can_transition((2, 3), (3, 3), UUID('59fc9a60-72f6-4e12-b9c0-defa07a16273'))
+E        +    where can_transition = <dnd.core.gridmap.GridMap object at 0x7b8500bd07d0>.can_transition
+E        +    and   UUID('59fc9a60-72f6-4e12-b9c0-defa07a16273') = Entity(name='Cabinet explorer', description=None, uuid=UUID('59fc9a60-72f6-4e12-b9c0-defa07a16273'), source_entity_uui...2683599d-4d8b-4d91-baf9-794f169d6029'), 'Spellcasting': UUID('24fc3d15-46aa-4c3d-b3e2-fa3f21d32f0e')}, is_stable=False).uuid
+
+tests/engine/test_cabinet_passages.py:82: AssertionError
+=========================== short test summary info ============================
+FAILED tests/engine/test_cabinet_passages.py::test_discovered_jug_opens_back_but_front_still_gates_passage
+FAILED tests/engine/test_cabinet_passages.py::test_hook_needs_open_lid_and_actual_hand_access
+FAILED tests/engine/test_cabinet_passages.py::test_back_effect_observers_see_already_committed_body_geometry
+FAILED tests/engine/test_cabinet_passages.py::test_destruction_clears_native_passage[back]
+FAILED tests/engine/test_cabinet_passages.py::test_destruction_clears_native_passage[retire_back]
+5 failed, 111 passed in 32.54s

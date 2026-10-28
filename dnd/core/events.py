@@ -103,7 +103,7 @@ from dnd.types.character_progression import (
     SpeciesVariant,
 )
 from dnd.types.world import MovementMode, OccupancyLayer, WorldEdgeChannel
-from dnd.types.world_placement import BoundaryStructure, WorldObjectPlacement
+from dnd.types.world_placement import placement_support_cells, BoundaryStructure, WorldObjectPlacement
 from dnd.core.world_edges import ElevationSurfaceKind, SlopeAxis
 from dnd.core.traversal_connectors import (
     TraversalConnector,
@@ -4460,9 +4460,9 @@ class SpatialChangeEvent(Event):
     def get_affected_positions(self) -> Set[Tuple[int, int]]:
         positions = {self.position}
         if self.previous_placement is not None:
-            positions.update(self.previous_placement.positions)
+            positions.update(placement_support_cells(self.previous_placement))
         if self.placement is not None:
-            positions.update(self.placement.positions)
+            positions.update(placement_support_cells(self.placement))
         if self.old_position:
             positions.add(self.old_position)
         if self.directional_position:

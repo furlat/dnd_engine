@@ -109,8 +109,10 @@ def test_real_door_attacks_preserve_swing_elevation_and_clear_or_jammed_remains(
     attacker = actor(arena, (4, 3))
     door = build_authored_door(item_id, swing=swing,
         destruction_outcome=outcome, hit_points=12)
+    # A wide boundary's footprint runs along its plane; a perpendicular pose
+    # happened to be indistinguishable while every door owned just one edge.
     original = door.place_on_grid((3, 3), boundary_direction=CardinalDirection.EAST,
-        orientation=CardinalDirection.SOUTH, base_height_steps=0)
+        orientation=CardinalDirection.EAST, base_height_steps=0)
     if open_before_break:
         opened = execute_use_action(attacker, door.uuid, "Open Door")
         assert not opened.canceled and door.is_open

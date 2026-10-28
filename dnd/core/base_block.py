@@ -581,6 +581,10 @@ class BaseBlock(BaseModel):
         structure = self.get_boundary_structure()
         return structure.contact_passage if structure is not None else ContactPassage.STRUCTURAL
 
+    def get_contact_height_offset_feet(self) -> int:
+        """Authored usable/target surface above the object's placement base."""
+        return 0
+
     def get_manual_contact_range(self) -> int:
         """Distance from an occupied support to this object's usable surface."""
         return 5

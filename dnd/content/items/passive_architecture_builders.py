@@ -21,6 +21,9 @@ class PassiveArchitectureProfile:
 
 
 _PROFILES = (
+    PassiveArchitectureProfile("triskelion.skylight109.opening", "Open skylight with light shaft",
+        "triskelion.skylight109.opening",
+        tuple((x, y) for x in range(6) for y in range(6) if x in (0, 5) or y in (0, 5))),
     PassiveArchitectureProfile("triskelion.door91.frame", "Door91 fixed masonry", "triskelion.door91.frame",
         ((0, -1), (0, 0), (0, 1), (0, 2)), True,
         ((0, 0, 0), (0, 0, 1), (0, 1, 0), (0, 1, 1))),

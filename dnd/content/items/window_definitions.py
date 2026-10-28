@@ -27,6 +27,8 @@ class WindowDefinition:
     wall_armor_class: int | None = None
     insert_armor_class: int | None = None
     hinged: bool = False
+    insert_contact_height_feet: int = 0
+    traversable: bool = True
     insert_contact: ContactPassage = ContactPassage.BLOCKED
     wall_visual_variants: tuple[str, ...] = ()
     insert_visual_variants: tuple[str, ...] = ()
@@ -70,6 +72,16 @@ def _triskelion_window(number: int, *, hinged: bool = False, retained: bool = Fa
 
 
 WINDOW_DEFINITIONS: Mapping[str, WindowDefinition] = MappingProxyType({
+    "environment.window.triskelion_99": WindowDefinition(
+        wall=AuthoredItemDefinition(item_id="environment.window.triskelion_99.wall",
+            name="High window frame", description="A narrow high-sill masonry window; no ordinary walking passage.",
+            tags=("environment", "window_frame")),
+        insert=AuthoredItemDefinition(item_id="environment.window.triskelion_99.insert",
+            name="High window glass", description="Fixed glass contacted seven feet above the frame's floor.",
+            tags=("environment", "window_insert", "fixed_glass")),
+        insert_material=Material.GLASS, insert_hit_points=12, maximum_size=Size.SMALL,
+        insert_contact_height_feet=7, traversable=False,
+        insert_blocked_channels=(WorldEdgeChannel.MOVEMENT, WorldEdgeChannel.PROPAGATION)),
     "environment.window.triskelion_98": _triskelion_window(98, hinged=True),
     "environment.window.triskelion_101": _triskelion_window(101, retained=True),
     "environment.window.triskelion_103": _triskelion_window(103, retained=True),

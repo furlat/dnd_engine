@@ -49,7 +49,8 @@ def _index_object(world: WorldFacts, identity: UUID, value: WorldObjectState, *,
     memberships = []
     if value.placement.kind is WorldPlacementKind.BOUNDARY:
         assert value.placement.boundary_direction is not None
-        memberships.append((world.boundaries, ((value.placement.position, value.placement.boundary_direction),)))
+        memberships.append((world.boundaries, tuple((support.position, value.placement.boundary_direction)
+                                                    for support in value.placement.covered_supports)))
     memberships.append((world.objects_by_position, placement_support_cells(value.placement)))
     memberships.append((world.remnants_by_item, value.item.remnant_state.intact_supported_items
         if value.item.remnant_state is not None else ()))

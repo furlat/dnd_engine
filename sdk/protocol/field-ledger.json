@@ -4938,7 +4938,7 @@
     "owners": [
       {
         "file": "dnd/types/world_placement.py",
-        "line": 169
+        "line": 176
       }
     ],
     "required": true,
@@ -4952,7 +4952,7 @@
     "owners": [
       {
         "file": "dnd/types/world_placement.py",
-        "line": 170
+        "line": 177
       }
     ],
     "required": true,
@@ -4966,7 +4966,7 @@
     "owners": [
       {
         "file": "dnd/types/world_placement.py",
-        "line": 171
+        "line": 178
       }
     ],
     "required": true,
@@ -4984,7 +4984,7 @@
     "owners": [
       {
         "file": "dnd/types/world_placement.py",
-        "line": 172
+        "line": 179
       }
     ],
     "required": false,
@@ -27507,8 +27507,8 @@
     ],
     "required": false,
     "schema": {
-      "const": 23,
-      "default": 23,
+      "const": 24,
+      "default": 24,
       "title": "Player Schema Version",
       "type": "integer",
       "minimum": -9007199254740991,
@@ -38138,7 +38138,7 @@
     "owners": [
       {
         "file": "dnd/types/world_placement.py",
-        "line": 74
+        "line": 76
       }
     ],
     "required": true,
@@ -38154,7 +38154,7 @@
     "owners": [
       {
         "file": "dnd/types/world_placement.py",
-        "line": 75
+        "line": 77
       }
     ],
     "required": true,
@@ -38170,7 +38170,7 @@
     "owners": [
       {
         "file": "dnd/types/world_placement.py",
-        "line": 76
+        "line": 78
       }
     ],
     "required": true,
@@ -38199,7 +38199,7 @@
     "owners": [
       {
         "file": "dnd/types/world_placement.py",
-        "line": 77
+        "line": 79
       }
     ],
     "required": true,
@@ -38213,7 +38213,7 @@
     "owners": [
       {
         "file": "dnd/types/world_placement.py",
-        "line": 78
+        "line": 80
       }
     ],
     "required": true,
@@ -38228,7 +38228,7 @@
     "owners": [
       {
         "file": "dnd/types/world_placement.py",
-        "line": 79
+        "line": 81
       }
     ],
     "required": false,
@@ -38250,7 +38250,7 @@
     "owners": [
       {
         "file": "dnd/types/world_placement.py",
-        "line": 80
+        "line": 82
       }
     ],
     "required": true,
@@ -38267,7 +38267,7 @@
     "owners": [
       {
         "file": "dnd/types/world_placement.py",
-        "line": 81
+        "line": 83
       }
     ],
     "required": true,
@@ -38284,7 +38284,7 @@
     "owners": [
       {
         "file": "dnd/types/world_placement.py",
-        "line": 82
+        "line": 84
       }
     ],
     "required": false,
@@ -38306,7 +38306,7 @@
     "owners": [
       {
         "file": "dnd/types/world_placement.py",
-        "line": 83
+        "line": 85
       }
     ],
     "required": false,
@@ -38325,7 +38325,7 @@
     "owners": [
       {
         "file": "dnd/types/world_placement.py",
-        "line": 84
+        "line": 86
       }
     ],
     "required": false,
@@ -38363,7 +38363,7 @@
     "owners": [
       {
         "file": "dnd/types/world_placement.py",
-        "line": 65
+        "line": 67
       }
     ],
     "required": true,
@@ -38392,7 +38392,7 @@
     "owners": [
       {
         "file": "dnd/types/world_placement.py",
-        "line": 66
+        "line": 68
       }
     ],
     "required": true,

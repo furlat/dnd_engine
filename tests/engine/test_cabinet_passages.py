@@ -79,13 +79,15 @@ def seat(actor):
 
 def check_passage(actor, opened):
     grid = get_map()
-    assert grid.can_transition((2, 3), (3, 3), actor.uuid) is opened
-    assert grid.can_transition((3, 3), (4, 3), actor.uuid) is opened
+    assert (grid.can_transition((2, 3), (3, 3), actor.uuid)
+            and grid.can_transition((3, 3), (4, 3), actor.uuid)) is opened
+    assert (grid.can_transition((4, 3), (3, 3), actor.uuid)
+            and grid.can_transition((3, 3), (2, 3), actor.uuid)) is opened
     for channel in (WorldEdgeChannel.OPTICAL, WorldEdgeChannel.PROPAGATION):
         assert grid.raycast_clear((2, 3), (4, 3), channel) is opened
 
 
-def test_discovered_jug_opens_real_passage_without_opening_lid(cabinet_world):
+def test_discovered_jug_opens_back_but_front_still_gates_passage(cabinet_world):
     _, actor, cabinet = cabinet_world
     check_passage(actor, False)
     assert "Toggle Lever" not in available(actor, cabinet.jug)
@@ -99,8 +101,11 @@ def test_discovered_jug_opens_real_passage_without_opening_lid(cabinet_world):
     assert cabinet.jug.uuid in found.objects and cabinet.hook.uuid in found.objects
     assert get_map().manual_object_contact(actor.uuid, cabinet.jug.uuid) is not None
     use(actor, cabinet.jug, "Toggle Lever")
+    assert cabinet.back.is_open
+    check_passage(actor, False)
+    use(actor, cabinet.body, "Open Chest")
     check_passage(actor, True)
-    assert cabinet.back.is_open and not cabinet.body.is_open
+    assert cabinet.back.is_open and cabinet.body.is_open
     assert cabinet.body.to_item_presentation_state().visual_variant_id == "white_mermaid_secret_open"
     assert get_map().get_object_placement(cabinet.body.uuid).top_height_steps == 2
     # The actuator is an open request, including after its first activation.
@@ -128,7 +133,8 @@ def test_hook_needs_open_lid_and_actual_hand_access(cabinet_world):
     check_passage(actor, True)
     assert cabinet.body.is_open
     use(actor, cabinet.body, "Close Chest")
-    check_passage(actor, True)
+    check_passage(actor, False)
+    assert cabinet.back.is_open
 
 
 def test_lid_closed_during_hook_admission_cancels_activation(cabinet_world):
@@ -154,6 +160,7 @@ def test_closing_back_rejects_occupied_passage_then_succeeds(cabinet_world):
     game, actor, cabinet = cabinet_world
     discover(actor)
     use(actor, cabinet.jug, "Toggle Lever")
+    use(actor, cabinet.body, "Open Chest")
     Entity.update_entity_position(actor, (4, 3))
     discover(actor)
     occupant = Entity.create(uuid4(), "Passage occupant", config=EntityConfig(position=(3, 3)))
@@ -172,6 +179,7 @@ def test_closing_back_rejects_a_real_ground_prop_without_partial_commit(cabinet_
     _, actor, cabinet = cabinet_world
     discover(actor)
     use(actor, cabinet.jug, "Toggle Lever")
+    use(actor, cabinet.body, "Open Chest")
     Entity.update_entity_position(actor, (4, 3))
     discover(actor)
     stool = build_world_prop("environment.furniture.work_stool")
@@ -189,6 +197,7 @@ def test_late_occupant_during_back_admission_prevents_partial_close(cabinet_worl
     _, actor, cabinet = cabinet_world
     discover(actor)
     use(actor, cabinet.jug, "Toggle Lever")
+    use(actor, cabinet.body, "Open Chest")
     Entity.update_entity_position(actor, (4, 3))
     discover(actor)
     stool = build_world_prop("environment.furniture.work_stool")
@@ -227,6 +236,7 @@ def test_back_effect_observers_see_already_committed_body_geometry(cabinet_world
     cabinet = place_cabinet_passage((6, 3))
     Entity.update_entity_position(actor, (5, 3))
     discover(actor)
+    use(actor, cabinet.body, "Open Chest")
     use(actor, cabinet.jug, "Toggle Lever")
     Entity.update_entity_position(actor, (7, 3))
     discover(actor)
@@ -243,8 +253,10 @@ def test_destruction_clears_native_passage(cabinet_world, part):
     else:
         body.destroy()
         assert cabinet.back.integrity is ItemIntegrity.DESTROYED
-    check_passage(actor, True)
+    check_passage(actor, part == "body")
     if part != "body":
+        use(actor, cabinet.body, "Open Chest")
+        check_passage(actor, True)
         assert cabinet.body.to_item_presentation_state().visual_variant_id == "white_mermaid_secret_removed"
         actor.update_entity_senses()
         assert seat(actor).objects[cabinet.body.uuid].item.visual_variant_id == "white_mermaid_secret_removed"
@@ -311,5 +323,6 @@ def test_rotated_cabinet_preserves_front_contact_and_far_back(cabinet_world):
     game.deploy_entity(actor, actor.position)
     discover(actor)
     use(actor, cabinet.jug, "Toggle Lever")
+    use(actor, cabinet.body, "Open Chest")
     assert get_map().can_transition((6, 2), (6, 3), actor.uuid)
     assert get_map().can_transition((6, 3), (6, 4), actor.uuid)

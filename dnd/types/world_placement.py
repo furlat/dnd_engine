@@ -52,8 +52,10 @@ class WorldPlacementSpec(BaseModel):
         if any((x, y) not in self.footprint_offsets or not 0 <= height < self.vertical_extent_steps
                for x, y, height in self.removed_local_bands):
             raise ValueError("removed local bands must belong to the authored volume")
-        if self.kind is WorldPlacementKind.BOUNDARY and self.footprint_offsets != ((0, 0),):
-            raise ValueError("boundary placement has one owner Tile")
+        if self.kind is WorldPlacementKind.BOUNDARY:
+            offsets = sorted(y for x, y in self.footprint_offsets)
+            if any(x != 0 for x, _ in self.footprint_offsets) or offsets != list(range(offsets[0], offsets[-1] + 1)):
+                raise ValueError("boundary footprint must be contiguous along local Y")
         return self
 
 
@@ -119,8 +121,12 @@ class WorldObjectPlacement(BaseModel):
                 )
         elif self.boundary_direction is None:
             raise ValueError("boundary placement requires boundary_direction")
-        elif len(self.covered_supports) != 1:
-            raise ValueError("boundary placement has one owner Tile")
+        else:
+            axis = 0 if self.boundary_direction in (CardinalDirection.EAST, CardinalDirection.WEST) else 1
+            along = sorted(support.position[1 - axis] for support in self.covered_supports)
+            if (any(support.position[axis] != self.position[axis] for support in self.covered_supports)
+                    or along != list(range(along[0], along[-1] + 1))):
+                raise ValueError("boundary supports must form contiguous collinear edges")
         return self
 
 
@@ -134,9 +140,10 @@ def boundary_sides(placement: WorldObjectPlacement) -> tuple[tuple[CardinalDirec
     direction = placement.boundary_direction
     if direction is None:
         return ()
-    x, y = placement.position
     dx, dy = CARDINAL_DELTAS[direction]
-    return ((OPPOSITE_DIRECTION[direction], (x, y)), (direction, (x + dx, y + dy)))
+    return tuple(side for support in placement.covered_supports for side in (
+        (OPPOSITE_DIRECTION[direction], support.position),
+        (direction, (support.position[0] + dx, support.position[1] + dy))))
 
 
 def placement_support_cells(placement: WorldObjectPlacement) -> frozenset[tuple[int, int]]:
@@ -146,7 +153,7 @@ def placement_support_cells(placement: WorldObjectPlacement) -> frozenset[tuple[
     The one rule for the world fold's membership index, the seat's entering snapshot, the client's reset of
     entered cells and the seat oracle.
     """
-    far = (cell for _, cell in boundary_sides(placement) if cell != placement.position)
+    far = (cell for face, cell in boundary_sides(placement) if face is placement.boundary_direction)
     return frozenset((*placement.positions, *far))
 
 

@@ -21,9 +21,13 @@ class DoorProfile:
     contact_passage: ContactPassage = ContactPassage.STRUCTURAL
     armor_class: int | None = None
     visual_variants: tuple[str, ...] = ()
+    footprint_offsets: tuple[tuple[int, int], ...] = ((0, 0),)
 
 
 DOOR_PROFILES = MappingProxyType({
+    "environment.door.triskelion_92": DoorProfile("Large double door", Material.WOOD,
+        DoorMechanism.DOUBLE_HINGED, 18, supports_jammed_remnant=False,
+        footprint_offsets=((0, 0), (0, 1), (0, 2), (0, 3))),
     "environment.door.wardrobe116.back": DoorProfile("Wardrobe back", Material.WOOD,
         DoorMechanism.SINGLE_HINGED, 18, supports_jammed_remnant=False),
     "environment.door.triskelion_95": DoorProfile("Chewed wooden door", Material.WOOD,

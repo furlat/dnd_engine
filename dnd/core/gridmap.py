@@ -3394,13 +3394,15 @@ class GridMap:
         if origin is None or placement is None or origin not in self._tiles:
             return None
         source_tile = self._tiles[origin]
+        provider = BaseBlock.get(object_uuid)
+        target_height_feet = placement.base_height_steps * 5 + (
+            provider.get_contact_height_offset_feet() if provider is not None else 0)
         positions = placement_support_cells(placement)
 
         if subjective:
             senses = requester.get_senses() if requester is not None else None
             contact = senses.objects.get(object_uuid) if senses is not None else None
-            item = BaseBlock.get(object_uuid)
-            creator_knows = item.is_object_known_to(requester_uuid) if item is not None else False
+            creator_knows = provider.is_object_known_to(requester_uuid) if provider is not None else False
             if contact is None and not creator_knows:
                 return None
             # An identified anchor does not expose the hidden supports of a
@@ -3413,7 +3415,7 @@ class GridMap:
 
         def distance(position: Tuple[int, int]) -> int:
             return support_distance_feet(origin, source_tile.height * 5,
-                                         position, placement.base_height_steps * 5)
+                                         position, target_height_feet)
 
         for position in sorted(positions, key=lambda point: (distance(point), point)):
             if position not in self._tiles or distance(position) > range_feet:
@@ -3494,6 +3496,7 @@ class GridMap:
             if (parent is None or parent_placement is None
                     or (obj.is_active and not parent.is_active)
                     or parent_placement.kind is not WorldPlacementKind.BOUNDARY
+                    or len(parent_placement.covered_supports) != 1
                     or parent_placement.base_height_steps != base_height_steps):
                 raise ValueError("attached item requires its parent's placed boundary and base")
             if spec.kind is WorldPlacementKind.BOUNDARY:
@@ -4687,7 +4690,7 @@ class GridMap:
                 continue
             if (
                 placement.kind is not WorldPlacementKind.BOUNDARY
-                or placement.position != position
+                or (placement.position != position and position not in placement.positions)
                 or placement.boundary_direction is not direction
             ):
                 continue
@@ -5011,7 +5014,8 @@ class GridMap:
                     continue
                 t = distance / delta
                 cross = origin[1-axis] + t * (end[1-axis] - origin[1-axis])
-                if 0 < t <= 1 and abs(cross - placement.position[1-axis]) <= .500001:
+                if 0 < t <= 1 and any(abs(cross - position[1-axis]) <= .500001
+                                     for position in placement.positions):
                     crossed = True
                     break
             if crossed:

@@ -69,7 +69,7 @@ def place_cabinet_passage(position: tuple[int, int], *,
         for actuator in (hook, jug):
             install_concealment(actuator, ConcealedAspect.PRESENCE, discovery_dc)
         composition = CabinetPassage(source_entity_uuid=body.uuid, target_entity_uuid=body.uuid,
-            back_uuid=back.uuid, actuator_uuids=(hook.uuid, jug.uuid),
+            back_uuid=back.uuid, actuator_uuids=(hook.uuid, jug.uuid), front_required=True,
             removed_look="white_mermaid_secret_removed")
         applied = body.add_condition(composition)
         if applied is None or applied.canceled or not composition.applied:

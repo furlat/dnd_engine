@@ -20,10 +20,11 @@ from dnd.content.items.cresset_builders import place_cresset
 from dnd.content.items.chain_builders import place_wall_chains
 from dnd.conditions import Blinded, Incapacitated
 from dnd.content.items.environment_item_builders import build_directional_wall
-from dnd.content.items.paired_doors import place_door91
+from dnd.content.items.paired_doors import place_door91, place_door92
+from dnd.content.items.floorboard_cache import build_floorboard_cache
 from dnd.content.items.window_builders import place_window
-from dnd.content.items.static_architecture import place_timber_stairs
-from dnd.content.triskelion_terrain import river_surface
+from dnd.content.items.static_architecture import place_timber_stairs, place_skylight, place_waterfall_ribbon
+from dnd.content.triskelion_terrain import river_surface, platform_deck
 from dnd.actions import TraverseConnector
 from dnd.content.items.world_prop_builders import build_broken_chair, build_world_prop
 from dnd.content.items.triskelion_supplies import build_glass_canister
@@ -145,6 +146,54 @@ def seats(tmp_path, monkeypatch):
         for frame in replay_game_log(path)]
     assert replayed == expected
     assert BaseObject._registry == registry and EventQueue.event_cursor() == 0
+
+
+def test_bounded_followups_publish_to_seats_reconnect_and_replay(seats):
+    runtime, external, _, _ = seats
+    grid = get_map()
+    actor = runtime.session.game.entities[runtime.publications['party'].boundary.input_actor_uuid]
+    start = EventQueue.event_cursor()
+    door = place_door92((12, 10), CardinalDirection.EAST)
+    cache = build_floorboard_cache(discovery_dc=25)
+    gem = build_authored_item('treasure.moonstone', uuid4())
+    assert cache.chest.chest_inventory.add_item(gem)
+    cache.cover.place_on_grid((11, 12))
+    sky = place_skylight((8, 8), ceiling_height_steps=5)
+    window = place_window('environment.window.triskelion_99', (11, 14), CardinalDirection.EAST)
+    settle(seats, start)
+    state = external['party']
+    assert len(state.objects[door.uuid].placement.covered_supports) == 4
+    assert state.objects[sky.uuid].placement.base_height_steps == 5
+    assert window.insert.uuid in state.objects
+    assert str(cache.chest.uuid) not in json.dumps(STATE.dump_python(state, mode='json'))
+    start = EventQueue.event_cursor()
+    result = execute_use_action(actor, door.uuid, 'Open Door')
+    assert result is not None and not result.canceled
+    settle(seats, start)
+    assert external['party'].objects[door.uuid].item.is_open
+    start = EventQueue.event_cursor()
+    cache.cover.destroy()
+    door.destroy()
+    window.insert.destroy()
+    settle(seats, start)
+    state = external['party']
+    assert cache.chest.uuid in state.objects
+    assert state.objects[door.uuid].item.integrity is ItemIntegrity.DESTROYED
+    assert len(state.objects[door.uuid].placement.covered_supports) == 4
+    start = EventQueue.event_cursor()
+    sky.retire()
+    door.retire()
+    window.wall.retire()
+    platform_deck((13, 13))
+    # The drop belongs to terrain; the visual ribbon's top still follows H0.
+    river_surface((10, 14), height=-8)
+    ribbon = place_waterfall_ribbon((11, 14))
+    settle(seats, start)
+    state = external['party']
+    assert sky.uuid not in state.objects and door.uuid not in state.objects
+    assert state.tiles[13, 13].surface.appearance.decorations[0].appearance_key == 'triskelion.platform113.corner_fascia'
+    assert state.objects[ribbon.uuid].placement.top_height_steps == 0
+    assert state.tiles[10, 14].elevation_steps == -8
 
 
 def test_extra_static_looks_reach_seats_and_replay_with_ordinary_physics(seats):

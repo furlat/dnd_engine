@@ -2085,7 +2085,7 @@ class SpatialSensesSystem:
                 if placement is None or placement.boundary_direction is None:
                     continue
                 sides.append((identity, x, y, x + dx, y + dy, across_tile, WorldEdgeChannel.OPTICAL in channels,
-                              WorldEdgeChannel.PROPAGATION in channels, *placement.position))
+                              WorldEdgeChannel.PROPAGATION in channels, x, y))
         kept_cells = kept_sides = None
         if incremental:
             assert previous is not None and named is not None
@@ -3215,6 +3215,7 @@ def _contact_maps(views: Sequence[ObserverView], rows: np.ndarray, uuids: np.nda
     # The touched targets' contacts, resolved from their rows in evidence order.
     fresh: List[Dict[UUID, PerceivedContact]] = [{} for _ in range(2 * count)]
     selected = _in_sorted(pair, touched_pairs)
+    side_contacts: Set[Tuple[int, UUID]] = set()
     for observer, (kind, _, _, x, y, visual, mask, _), identity in zip(
             obs[selected].tolist(), rows[selected].tolist(), uuids[selected].tolist()):
         visual = bool(visual)
@@ -3228,7 +3229,10 @@ def _contact_maps(views: Sequence[ObserverView], rows: np.ndarray, uuids: np.nda
                 fresh_objects[identity] = contact((x, y), False, 0, start_objects.get(identity))
             continue
         found = fresh_objects.get(identity)
-        if kind == ROW_SIDE or found is None:
+        first_side = kind == ROW_SIDE and (observer, identity) not in side_contacts
+        if kind == ROW_SIDE:
+            side_contacts.add((observer, identity))
+        if first_side or found is None:
             fresh_objects[identity] = contact((x, y), visual, mask, start_objects.get(identity))
             continue
         # A multi-cell object: the best evidence, the union of its senses in enum order.

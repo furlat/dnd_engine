@@ -99,9 +99,9 @@ class CabinetPassage(BaseCondition):
         body, back = self._body(), self._back()
         grid = get_map()
         if not opened and body is not None and body.position is not None and grid.get_entities_at(body.position):
-            return "Wardrobe passage is occupied"
+            return "Cabinet passage is occupied"
         if not opened and back is not None and not back.closure_is_clear():
-            return "Wardrobe passage is occupied"
+            return "Cabinet passage is occupied"
         return None
 
     def on_owner_open_changed(self, event: Event) -> None:
