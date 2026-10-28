@@ -153,10 +153,11 @@ def test_misty_step_lands_on_the_actual_visible_support_elevation(
 ) -> None:
     caster = Entity.get(casters[0])
     assert isinstance(caster, Entity)
-    grid, destination = get_map(), (5, 2)
-    for position, height in ((caster.position, source_height), (destination, landing_height)):
+    grid, origin, destination = get_map(), (1, 3), (5, 2)
+    for position, height in ((origin, source_height), (destination, landing_height)):
         grid.set_tile_elevation(position, height=height,
             surface_kind=ElevationSurfaceKind.ORDINARY, slope_axis=None)
+    Entity.update_entity_position(caster, origin)
     caster.update_entity_senses()
     discovered_cast(caster, destination)
     assert caster.position == destination

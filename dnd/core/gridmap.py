@@ -1871,6 +1871,15 @@ class GridMap:
                     "Tile support changed before elevation could commit"
                 )
             return False
+        # An admission handler can move a creature or attach geometry while the
+        # edit is being considered. Recheck the support immediately before commit.
+        try:
+            self.validate_tile_elevation_change(
+                position, height=height, surface_kind=surface_kind, slope_axis=slope_axis)
+        except ValueError as error:
+            if effect is not None:
+                effect.cancel(str(error))
+            return False
         tile.height = height
         tile.elevation_surface_kind = surface_kind
         tile.slope_axis = slope_axis
@@ -1892,6 +1901,8 @@ class GridMap:
         tile = self._tiles.get(position)
         if tile is None:
             raise ValueError(f"cannot set elevation on missing Tile {position}")
+        if height != tile.height and tile.get_entity_uuids():
+            raise ValueError("cannot change support height while a creature occupies it")
         if height != tile.height and any(
             position in placement.positions
             and placement.kind is WorldPlacementKind.CENTER

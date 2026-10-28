@@ -172,7 +172,9 @@ def test_upper_surface_updates_when_a_door_behind_another_wall_closes_and_reopen
     assert not cell_in(capture_senses_snapshot(caster.senses).visible, (8, 8))
 
 
-def test_observer_support_height_refreshes_cloud_surface_sight_without_revealing_ground():
+def test_moving_to_higher_support_refreshes_cloud_surface_sight_without_revealing_ground():
+    grid = get_map()
+    grid.set_tile_elevation((0, 9), height=2, surface_kind=ElevationSurfaceKind.ORDINARY, slope_axis=None)
     caster = create_spell_regression_actor('Observer', (0, 8), 'heroes', spell_slots={1: 2})
     for y in range(7, 10):
         build_directional_wall().place_on_grid((6, y), boundary_direction=CardinalDirection.EAST)
@@ -182,9 +184,9 @@ def test_observer_support_height_refreshes_cloud_surface_sight_without_revealing
     zone, = grid.get_spatial_conditions()
     initial = caster.senses.spatial_effects[zone.uuid].upper_volume_surfaces
     assert initial
-    assert grid.set_tile_elevation(caster.position, height=2, surface_kind=ElevationSurfaceKind.ORDINARY, slope_axis=None)
+    Entity.update_entity_position(caster, (0, 9))
     raised = caster.senses.spatial_effects[zone.uuid].upper_volume_surfaces
     assert raised != initial
     assert not cell_in(capture_senses_snapshot(caster.senses).visible, (8, 8))
-    assert grid.set_tile_elevation(caster.position, height=0, surface_kind=ElevationSurfaceKind.ORDINARY, slope_axis=None)
+    Entity.update_entity_position(caster, (0, 8))
     assert caster.senses.spatial_effects[zone.uuid].upper_volume_surfaces == initial

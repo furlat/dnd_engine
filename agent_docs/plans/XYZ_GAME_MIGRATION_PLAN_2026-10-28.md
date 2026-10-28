@@ -1105,3 +1105,10 @@ Anti-OOP review's batch-canonicality correction is incorporated. Anti-slop
 review's baseline-only tolerance, character-seat/AI-off control and fixed-seed
 hidden-object repetitions are incorporated. Native production migration begins
 after this checkpoint.
+
+M2 prerequisite: occupied-height edits now reject before declaration and
+revalidate after admission callbacks, without moving an actor. Same-height
+no-ops remain allowed. Telekinesis/Misty Step/cloud fixtures now author support
+before deployment or movement rather than raising occupied ground. The full
+height-edit consumer batch passes (369 checks). Anti-OOP review passed. This
+small rule cut does not yet change native coordinate ownership or qualify M2.

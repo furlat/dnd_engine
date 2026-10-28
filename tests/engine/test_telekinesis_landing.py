@@ -24,15 +24,27 @@ from tests.manual.spell_regression_support import (
 from dnd.core.values import Channel, Kind, add_modifier
 
 
-@pytest.fixture
-def scene():
+def make_scene(elevations=()):
     reset_spell_regression_arena(24, 10)
+    for position, feet in elevations:
+        get_map().set_tile_elevation(position, height=feet // 5,
+            surface_kind=ElevationSurfaceKind.ORDINARY, slope_axis=None)
     caster = create_spell_regression_actor("Caster", (2, 2), "heroes", spell_slots={5: 2})
     target = create_spell_regression_actor("Target", (4, 2), "enemies")
     force_save_result(target, "strength", succeeds=False)
     force_save_result(target, "dexterity", succeeds=False)
     Entity.update_all_entities_senses(max_distance=125)
-    yield caster, target
+    return caster, target
+
+
+@pytest.fixture
+def scene():
+    return make_scene()
+
+
+@pytest.fixture(autouse=True)
+def clean_world_after_test():
+    yield
     reset_engine_runtime()
 
 
@@ -160,13 +172,10 @@ def test_zero_distance_and_canceled_movement_have_no_impact(scene):
 
 @pytest.mark.parametrize("drop_feet", [0, 10, 20])
 @pytest.mark.parametrize("allied", [False, True])
-def test_only_actual_lower_support_adds_fall_damage_and_allies_are_controlled(scene, drop_feet, allied):
-    caster, target = scene
+def test_only_actual_lower_support_adds_fall_damage_and_allies_are_controlled(drop_feet, allied):
+    caster, target = make_scene([((x, 2), drop_feet) for x in range(2, 5)])
     if allied:
         target.faction = caster.faction
-    for x in range(2, 5):
-        get_map().set_tile_elevation((x, 2), height=drop_feet // 5,
-            surface_kind=ElevationSurfaceKind.ORDINARY, slope_axis=None)
     Entity.update_all_entities_senses(max_distance=125)
     before = target.get_normal_hp()
     result = cast(caster, target, (7, 2))
@@ -176,23 +185,16 @@ def test_only_actual_lower_support_adds_fall_damage_and_allies_are_controlled(sc
     assert ("Prone" in target.active_conditions) is not allied
 
 
-def raise_support(positions, feet):
-    for position in positions:
-        get_map().set_tile_elevation(position, height=feet // 5,
-            surface_kind=ElevationSurfaceKind.ORDINARY, slope_axis=None)
-
-
 def forced_events_since(cursor):
     return [event for _, event in EventQueue.iter_events_since(cursor)
         if isinstance(event, ForcedMovementEvent) and event.phase is EventPhase.COMPLETION]
 
 
 @pytest.mark.parametrize("drop_feet", [5, 10, 20, 250])
-def test_shove_off_supported_ledge_stops_at_landing_and_caps_actual_fall(scene, drop_feet):
-    caster, target = scene
+def test_shove_off_supported_ledge_stops_at_landing_and_caps_actual_fall(drop_feet):
+    caster, target = make_scene([((3, 2), drop_feet), ((4, 2), drop_feet)])
     target.faction = caster.faction
     Entity.update_entity_position(caster, (3, 2))
-    raise_support([(3, 2), (4, 2)], drop_feet)
     Entity.update_all_entities_senses(max_distance=300)
     before = target.get_normal_hp()
     cursor = EventQueue.event_cursor()
@@ -211,11 +213,10 @@ def test_shove_off_supported_ledge_stops_at_landing_and_caps_actual_fall(scene, 
 
 
 @pytest.mark.parametrize("blocker", ["wall", "occupied", "missing"])
-def test_blocked_ledge_has_no_sideways_fallback_or_fall(scene, blocker):
-    caster, target = scene
+def test_blocked_ledge_has_no_sideways_fallback_or_fall(blocker):
+    caster, target = make_scene([((3, 2), 20), ((4, 2), 20)])
     target.faction = caster.faction
     Entity.update_entity_position(caster, (3, 2))
-    raise_support([(3, 2), (4, 2)], 20)
     if blocker == "wall":
         wall = DirectionalWall(item_id="test.landing.wall", source_entity_uuid=caster.uuid,
             blocked_channels=(WorldEdgeChannel.MOVEMENT,))
@@ -233,9 +234,8 @@ def test_blocked_ledge_has_no_sideways_fallback_or_fall(scene, blocker):
     assert "Prone" not in target.active_conditions
 
 
-def test_downward_jump_uses_actual_support_loss_once(scene):
-    _, target = scene
-    raise_support([target.position], 10)
+def test_downward_jump_uses_actual_support_loss_once():
+    _, target = make_scene([((4, 2), 10)])
     Entity.update_all_entities_senses(max_distance=125)
     before = target.get_normal_hp()
     cursor = EventQueue.event_cursor()
@@ -249,11 +249,10 @@ def test_downward_jump_uses_actual_support_loss_once(scene):
 
 
 @pytest.mark.parametrize('immune', [False, True])
-def test_fall_absorbed_by_temporary_hp_still_knocks_prone_unless_no_damage(scene, immune):
-    caster, target = scene
+def test_fall_absorbed_by_temporary_hp_still_knocks_prone_unless_no_damage(immune):
+    caster, target = make_scene([((3, 2), 10), ((4, 2), 10)])
     target.faction = caster.faction
     Entity.update_entity_position(caster, (3, 2))
-    raise_support([(3, 2), (4, 2)], 10)
     target.health.add_temporary_hit_points(10, target.uuid)
     if immune:
         add_modifier(target.health.damage_reduction, Channel.SELF_STATIC, Kind.RESISTANCE, ResistanceModifier(
@@ -271,11 +270,10 @@ def test_fall_absorbed_by_temporary_hp_still_knocks_prone_unless_no_damage(scene
 
 
 @pytest.mark.parametrize("canceled", [False, True])
-def test_fall_prone_uses_resolved_damage_despite_reactive_healing(scene, canceled):
-    caster, target = scene
+def test_fall_prone_uses_resolved_damage_despite_reactive_healing(canceled):
+    caster, target = make_scene([((3, 2), 10), ((4, 2), 10)])
     target.faction = caster.faction
     Entity.update_entity_position(caster, (3, 2))
-    raise_support([(3, 2), (4, 2)], 10)
     before = target.get_normal_hp()
 
     def heal_after_damage(event, _):
@@ -300,11 +298,10 @@ def test_fall_prone_uses_resolved_damage_despite_reactive_healing(scene, cancele
     assert ("Prone" in target.active_conditions) is not canceled
 
 
-def test_fall_admission_temp_hp_keeps_prone_consistent_with_completed_damage_facts(scene):
-    caster, target = scene
+def test_fall_admission_temp_hp_keeps_prone_consistent_with_completed_damage_facts():
+    caster, target = make_scene([((3, 2), 10), ((4, 2), 10)])
     target.faction = caster.faction
     Entity.update_entity_position(caster, (3, 2))
-    raise_support([(3, 2), (4, 2)], 10)
 
     def grant_during_admission(event, _):
         target.health.add_temporary_hit_points(10, target.uuid)
@@ -325,10 +322,9 @@ def test_fall_admission_temp_hp_keeps_prone_consistent_with_completed_damage_fac
     assert prone is bool(facts)
 
 
-def test_thunderwave_uses_same_ledge_landing(scene):
-    caster, target = scene
+def test_thunderwave_uses_same_ledge_landing():
+    caster, target = make_scene([((3, 2), 20), ((4, 2), 20)])
     Entity.update_entity_position(caster, (3, 2))
-    raise_support([(3, 2), (4, 2)], 20)
     force_save_result(target, "constitution", succeeds=False)
     Entity.update_all_entities_senses(max_distance=125)
     cursor = EventQueue.event_cursor()
@@ -410,9 +406,8 @@ def test_repeat_uses_original_dc_and_damage_origin(scene):
     assert activation.cast_at_level == 5
 
 
-def test_teleport_to_lower_support_is_controlled(scene):
-    caster, _ = scene
-    raise_support([caster.position], 20)
+def test_teleport_to_lower_support_is_controlled():
+    caster, _ = make_scene([((2, 2), 20)])
     Entity.update_all_entities_senses(max_distance=125)
     before = caster.get_normal_hp()
     result = MistyStep(source_entity_uuid=caster.uuid, end_position=(5, 2), cast_at_level=5).apply()
@@ -421,11 +416,10 @@ def test_teleport_to_lower_support_is_controlled(scene):
     assert "Prone" not in caster.active_conditions
 
 
-def test_fall_defenses_prevent_ordinary_prone_when_no_damage_is_taken(scene):
-    caster, target = scene
+def test_fall_defenses_prevent_ordinary_prone_when_no_damage_is_taken():
+    caster, target = make_scene([((3, 2), 10), ((4, 2), 10)])
     target.faction = caster.faction
     Entity.update_entity_position(caster, (3, 2))
-    raise_support([(3, 2), (4, 2)], 10)
     add_modifier(target.health.damage_reduction, Channel.SELF_STATIC, Kind.RESISTANCE, ResistanceModifier(
         source_entity_uuid=target.uuid, target_entity_uuid=target.uuid,
         damage_type=DamageType.BLUDGEONING, value=ResistanceStatus.IMMUNITY, name="Test immunity"))
