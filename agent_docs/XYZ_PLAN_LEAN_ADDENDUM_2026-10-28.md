@@ -6,6 +6,11 @@
 [exercise cases](plans/XYZ_GAME_FAILURE_CASES_2026-10-28.md).
 Plan revision only; no production implementation.
 
+**Later M3 clarification:** the human reaffirmed the shared 2D pass plus
+precomputed height-limit table. That supersedes only this addendum's floor-gap
+preference below. Six-foot centre-only samples, support-only actors and the
+remaining lean scope still apply; see migration plan §4.2.
+
 ## Human decisions and relayed lean feedback
 
 The human directly said to ignore climbing for now: ropes or wall ladders could

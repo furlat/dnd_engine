@@ -7,6 +7,7 @@ from dnd.core.spell_damage import roll_spell_damage, finalize_spell_damage_roll,
 from dnd.conditions import Restrained
 from dnd.spells.hit_effects import AttackBackedSpell
 from dnd.types.physical_access import PhysicalAccess
+from dnd.types.position import WorldPosition
 from typing import Any, ClassVar, Iterable, Literal, Optional, List, Set, Tuple, cast as type_cast
 from uuid import UUID, uuid4
 
@@ -2469,7 +2470,7 @@ class FogCloudZone(AreaCondition):
 
     has_visible_presence: bool = True
     content_ref: ContentRef = Field(default=FOG_CLOUD_ZONE_CONTENT_REF)
-    position: Tuple[int, int]
+    position: WorldPosition
     layer: SpatialEffectLayer = Field(default=SpatialEffectLayer.CLOUD)
     occupancy_policy: SpatialEffectOccupancyPolicy = Field(
         default=SpatialEffectOccupancyPolicy.EXCLUSIVE_TRANSFORMING,
@@ -2631,7 +2632,7 @@ class DarknessZone(AreaCondition):
 
     has_visible_presence: bool = True
     content_ref: ContentRef = Field(default=DARKNESS_ZONE_CONTENT_REF)
-    position: Tuple[int, int]
+    position: WorldPosition
     layer: SpatialEffectLayer = Field(default=SpatialEffectLayer.FIELD)
     occupancy_policy: SpatialEffectOccupancyPolicy = Field(
         default=SpatialEffectOccupancyPolicy.OVERLAPPING,

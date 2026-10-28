@@ -1,0 +1,4928 @@
+{
+  "base": [
+    {
+      "name": "refresh",
+      "functions": [
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/entity.py",
+          "line": 5377,
+          "function": "update_all_entities_senses",
+          "calls": 1,
+          "total_calls": 2,
+          "self_ms": 0.07057000000000001,
+          "inclusive_ms": 223.270938
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/entity.py",
+          "line": 5354,
+          "function": "update_entity_senses",
+          "calls": 6,
+          "total_calls": 7,
+          "self_ms": 0.07271,
+          "inclusive_ms": 223.173525
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/blocks/sensory.py",
+          "line": 1642,
+          "function": "recompute_observer",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 1.2480400000000003,
+          "inclusive_ms": 152.40599500000002
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/blocks/sensory.py",
+          "line": 1740,
+          "function": "_recompute",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.451417,
+          "inclusive_ms": 131.02306099999998
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/core/gridmap.py",
+          "line": 5042,
+          "function": "compute_fov_cells",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.18306300000000003,
+          "inclusive_ms": 121.31100300000001
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/core/shadowcast.py",
+          "line": 8,
+          "function": "compute_fov",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.24017100000000002,
+          "inclusive_ms": 119.694079
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/core/shadowcast.py",
+          "line": 133,
+          "function": "scan_iterative",
+          "calls": 24,
+          "total_calls": 24,
+          "self_ms": 9.581715,
+          "inclusive_ms": 118.538526
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/blocks/sensory.py",
+          "line": 1907,
+          "function": "_wall_fov_routes",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.17076300000000003,
+          "inclusive_ms": 103.14958
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/entity.py",
+          "line": 5251,
+          "function": "materialize_navigation",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.03005,
+          "inclusive_ms": 65.869066
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/entity.py",
+          "line": 5305,
+          "function": "_materialize_navigation_distance",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.223702,
+          "inclusive_ms": 65.839016
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/core/shadowcast.py",
+          "line": 116,
+          "function": "is_symmetric",
+          "calls": 9882,
+          "total_calls": 9882,
+          "self_ms": 6.060806,
+          "inclusive_ms": 60.711943000000005
+        },
+        {
+          "file": "/home/tommaso/.local/share/uv/python/cpython-3.13.12-linux-x86_64-gnu/lib/python3.13/fractions.py",
+          "line": 680,
+          "function": "reverse",
+          "calls": 20748,
+          "total_calls": 20748,
+          "self_ms": 8.810164,
+          "inclusive_ms": 39.571454
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/entity.py",
+          "line": 5319,
+          "function": "search_from_here",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.028151000000000002,
+          "inclusive_ms": 34.719669
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/core/gridmap.py",
+          "line": 5110,
+          "function": "path_search",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.23504000000000003,
+          "inclusive_ms": 34.671827
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/core/gridmap.py",
+          "line": 5194,
+          "function": "_search_paths",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 3.3227,
+          "inclusive_ms": 32.437042999999996
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/core/shadowcast.py",
+          "line": 33,
+          "function": "is_wall",
+          "calls": 31378,
+          "total_calls": 31378,
+          "self_ms": 7.546648,
+          "inclusive_ms": 24.921667000000003
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/core/gridmap.py",
+          "line": 2281,
+          "function": "is_blocking_optics",
+          "calls": 42576,
+          "total_calls": 42576,
+          "self_ms": 6.914411,
+          "inclusive_ms": 19.611431000000003
+        },
+        {
+          "file": "/home/tommaso/.local/share/uv/python/cpython-3.13.12-linux-x86_64-gnu/lib/python3.13/fractions.py",
+          "line": 795,
+          "function": "_mul",
+          "calls": 20748,
+          "total_calls": 20748,
+          "self_ms": 8.509794000000001,
+          "inclusive_ms": 16.683046
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method builtins.isinstance>",
+          "calls": 66826,
+          "total_calls": 66826,
+          "self_ms": 7.575925000000001,
+          "inclusive_ms": 15.735425000000001
+        },
+        {
+          "file": "/home/tommaso/.local/share/uv/python/cpython-3.13.12-linux-x86_64-gnu/lib/python3.13/fractions.py",
+          "line": 986,
+          "function": "_richcmp",
+          "calls": 19764,
+          "total_calls": 19764,
+          "self_ms": 5.409855,
+          "inclusive_ms": 13.754224
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/core/gridmap.py",
+          "line": 2289,
+          "function": "_center_blocks_at",
+          "calls": 42576,
+          "total_calls": 42576,
+          "self_ms": 12.697020000000002,
+          "inclusive_ms": 12.697020000000002
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/blocks/sensory.py",
+          "line": 2033,
+          "function": "_target_table",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 1.209363,
+          "inclusive_ms": 11.973221
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/core/gridmap.py",
+          "line": 5357,
+          "function": "_enterable_cells",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.587484,
+          "inclusive_ms": 11.759265000000001
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/core/gridmap.py",
+          "line": 2226,
+          "function": "is_walkable_for",
+          "calls": 1236,
+          "total_calls": 1236,
+          "self_ms": 1.745834,
+          "inclusive_ms": 10.896291000000002
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/core/gridmap.py",
+          "line": 1915,
+          "function": "is_walkable",
+          "calls": 10836,
+          "total_calls": 10836,
+          "self_ms": 3.3226940000000003,
+          "inclusive_ms": 10.142218000000002
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/core/gridmap.py",
+          "line": 5453,
+          "function": "walkable_cells",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 1.158126,
+          "inclusive_ms": 9.92734
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/core/shadowcast.py",
+          "line": 28,
+          "function": "reveal",
+          "calls": 10890,
+          "total_calls": 10890,
+          "self_ms": 5.195582000000001,
+          "inclusive_ms": 9.703929
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/core/shadowcast.py",
+          "line": 39,
+          "function": "is_floor",
+          "calls": 12182,
+          "total_calls": 12182,
+          "self_ms": 3.061172,
+          "inclusive_ms": 9.228643
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/blocks/sensory.py",
+          "line": 2287,
+          "function": "_contacts",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 1.3919730000000001,
+          "inclusive_ms": 9.132294000000002
+        },
+        {
+          "file": "/home/tommaso/.local/share/uv/python/cpython-3.13.12-linux-x86_64-gnu/lib/python3.13/fractions.py",
+          "line": 1016,
+          "function": "__le__",
+          "calls": 9882,
+          "total_calls": 9882,
+          "self_ms": 1.7101070000000003,
+          "inclusive_ms": 8.720538
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/core/gridmap.py",
+          "line": 5256,
+          "function": "_breadth_first",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 6.46407,
+          "inclusive_ms": 8.441328
+        },
+        {
+          "file": "/home/tommaso/.local/share/uv/python/cpython-3.13.12-linux-x86_64-gnu/lib/python3.13/fractions.py",
+          "line": 1020,
+          "function": "__ge__",
+          "calls": 9882,
+          "total_calls": 9882,
+          "self_ms": 1.5980590000000001,
+          "inclusive_ms": 8.341852000000001
+        },
+        {
+          "file": "<frozen abc>",
+          "line": 117,
+          "function": "__instancecheck__",
+          "calls": 40512,
+          "total_calls": 40512,
+          "self_ms": 4.703458,
+          "inclusive_ms": 8.1595
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/blocks/sensory.py",
+          "line": 2045,
+          "function": "target",
+          "calls": 1236,
+          "total_calls": 1236,
+          "self_ms": 2.3363240000000003,
+          "inclusive_ms": 8.089761000000001
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/entity.py",
+          "line": 5293,
+          "function": "_preferred_routes",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.059228,
+          "inclusive_ms": 7.92237
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/entity.py",
+          "line": 4124,
+          "function": "_visible_hostile_threat_domains",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.14769500000000002,
+          "inclusive_ms": 7.764363
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/blocks/sensory.py",
+          "line": 265,
+          "function": "get_threathened_positions",
+          "calls": 30,
+          "total_calls": 30,
+          "self_ms": 0.3281,
+          "inclusive_ms": 7.215003
+        },
+        {
+          "file": "/home/tommaso/.local/share/uv/python/cpython-3.13.12-linux-x86_64-gnu/lib/python3.13/fractions.py",
+          "line": 203,
+          "function": "__new__",
+          "calls": 21156,
+          "total_calls": 21156,
+          "self_ms": 5.690720000000001,
+          "inclusive_ms": 7.067796
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/core/base_tiles.py",
+          "line": 316,
+          "function": "get_movement_cost",
+          "calls": 20442,
+          "total_calls": 20442,
+          "self_ms": 4.523846000000001,
+          "inclusive_ms": 6.696026000000001
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/core/navigation.py",
+          "line": 389,
+          "function": "route_candidates",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 1.8584800000000001,
+          "inclusive_ms": 6.559035000000001
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/core/gridmap.py",
+          "line": 3236,
+          "function": "can_reach_between",
+          "calls": 240,
+          "total_calls": 240,
+          "self_ms": 0.7908630000000001,
+          "inclusive_ms": 6.093096
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'get' of 'dict' objects>",
+          "calls": 31258,
+          "total_calls": 31258,
+          "self_ms": 4.258735000000001,
+          "inclusive_ms": 5.782477
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/core/gridmap.py",
+          "line": 2573,
+          "function": "_terrain_units",
+          "calls": 9600,
+          "total_calls": 9600,
+          "self_ms": 2.6685879999999997,
+          "inclusive_ms": 5.691007000000001
+        },
+        {
+          "file": "/home/tommaso/.local/share/uv/python/cpython-3.13.12-linux-x86_64-gnu/lib/python3.13/fractions.py",
+          "line": 334,
+          "function": "_from_coprime_ints",
+          "calls": 20748,
+          "total_calls": 20748,
+          "self_ms": 4.452554,
+          "inclusive_ms": 5.687079000000001
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/core/base_tiles.py",
+          "line": 413,
+          "function": "blocks_walking",
+          "calls": 10836,
+          "total_calls": 10836,
+          "self_ms": 1.7234120000000002,
+          "inclusive_ms": 5.375155
+        }
+      ]
+    },
+    {
+      "name": "refresh",
+      "functions": [
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/entity.py",
+          "line": 5377,
+          "function": "update_all_entities_senses",
+          "calls": 1,
+          "total_calls": 2,
+          "self_ms": 0.036973,
+          "inclusive_ms": 50.571149000000005
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/entity.py",
+          "line": 5354,
+          "function": "update_entity_senses",
+          "calls": 6,
+          "total_calls": 7,
+          "self_ms": 0.069398,
+          "inclusive_ms": 50.53048700000001
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/entity.py",
+          "line": 5251,
+          "function": "materialize_navigation",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.018247,
+          "inclusive_ms": 30.301194000000002
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/entity.py",
+          "line": 5305,
+          "function": "_materialize_navigation_distance",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.141133,
+          "inclusive_ms": 30.282947
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/blocks/sensory.py",
+          "line": 1642,
+          "function": "recompute_observer",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.22615500000000002,
+          "inclusive_ms": 17.193735
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/blocks/sensory.py",
+          "line": 1740,
+          "function": "_recompute",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.24352100000000002,
+          "inclusive_ms": 16.921941
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/blocks/sensory.py",
+          "line": 2033,
+          "function": "_target_table",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 1.0168990000000002,
+          "inclusive_ms": 10.246322000000001
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/core/gridmap.py",
+          "line": 5453,
+          "function": "walkable_cells",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 1.134857,
+          "inclusive_ms": 9.601091
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/core/gridmap.py",
+          "line": 1915,
+          "function": "is_walkable",
+          "calls": 9600,
+          "total_calls": 9600,
+          "self_ms": 2.681924,
+          "inclusive_ms": 8.34388
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/entity.py",
+          "line": 5293,
+          "function": "_preferred_routes",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.043376,
+          "inclusive_ms": 7.499399
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/blocks/sensory.py",
+          "line": 2045,
+          "function": "target",
+          "calls": 1236,
+          "total_calls": 1236,
+          "self_ms": 1.9400020000000002,
+          "inclusive_ms": 6.888159000000001
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/entity.py",
+          "line": 4124,
+          "function": "_visible_hostile_threat_domains",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.110435,
+          "inclusive_ms": 6.7844940000000005
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/blocks/sensory.py",
+          "line": 265,
+          "function": "get_threathened_positions",
+          "calls": 30,
+          "total_calls": 30,
+          "self_ms": 0.27708800000000006,
+          "inclusive_ms": 6.431726
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/core/navigation.py",
+          "line": 389,
+          "function": "route_candidates",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 1.806031,
+          "inclusive_ms": 6.337389000000001
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/core/gridmap.py",
+          "line": 3236,
+          "function": "can_reach_between",
+          "calls": 240,
+          "total_calls": 240,
+          "self_ms": 0.733824,
+          "inclusive_ms": 5.516492
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/blocks/sensory.py",
+          "line": 2287,
+          "function": "_contacts",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 1.2847330000000001,
+          "inclusive_ms": 5.321226
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/core/base_tiles.py",
+          "line": 413,
+          "function": "blocks_walking",
+          "calls": 9600,
+          "total_calls": 9600,
+          "self_ms": 1.457,
+          "inclusive_ms": 4.468985
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'get' of 'dict' objects>",
+          "calls": 21633,
+          "total_calls": 21633,
+          "self_ms": 2.6898480000000005,
+          "inclusive_ms": 3.4632270000000003
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/core/base_tiles.py",
+          "line": 316,
+          "function": "get_movement_cost",
+          "calls": 9600,
+          "total_calls": 9600,
+          "self_ms": 2.05416,
+          "inclusive_ms": 3.011985
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/core/base_block.py",
+          "line": 492,
+          "function": "get",
+          "calls": 3291,
+          "total_calls": 3291,
+          "self_ms": 0.8532270000000001,
+          "inclusive_ms": 2.421943
+        },
+        {
+          "file": "/home/tommaso/.local/share/uv/python/cpython-3.13.12-linux-x86_64-gnu/lib/python3.13/uuid.py",
+          "line": 271,
+          "function": "__hash__",
+          "calls": 14859,
+          "total_calls": 14859,
+          "self_ms": 1.576386,
+          "inclusive_ms": 2.3545700000000003
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/core/navigation.py",
+          "line": 194,
+          "function": "_ancestors",
+          "calls": 18,
+          "total_calls": 18,
+          "self_ms": 1.274046,
+          "inclusive_ms": 2.2664950000000004
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/core/navigation.py",
+          "line": 381,
+          "function": "_path_risk",
+          "calls": 18,
+          "total_calls": 18,
+          "self_ms": 1.9138220000000001,
+          "inclusive_ms": 1.9882940000000002
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/core/gridmap.py",
+          "line": 3262,
+          "function": "cell_allows",
+          "calls": 480,
+          "total_calls": 480,
+          "self_ms": 0.5312660000000001,
+          "inclusive_ms": 1.903134
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/core/gridmap.py",
+          "line": 3287,
+          "function": "side_allows",
+          "calls": 600,
+          "total_calls": 600,
+          "self_ms": 0.37719400000000003,
+          "inclusive_ms": 1.5908840000000002
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/blocks/base_item.py",
+          "line": 565,
+          "function": "is_observable_to",
+          "calls": 1200,
+          "total_calls": 1200,
+          "self_ms": 0.41405900000000007,
+          "inclusive_ms": 1.587415
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/core/base_block.py",
+          "line": 198,
+          "function": "is_invisible",
+          "calls": 1236,
+          "total_calls": 1236,
+          "self_ms": 0.8921080000000001,
+          "inclusive_ms": 1.571268
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/core/navigation.py",
+          "line": 449,
+          "function": "candidate",
+          "calls": 12,
+          "total_calls": 12,
+          "self_ms": 0.819639,
+          "inclusive_ms": 1.496701
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/core/navigation.py",
+          "line": 211,
+          "function": "admit",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.391755,
+          "inclusive_ms": 1.421998
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/entity.py",
+          "line": 5319,
+          "function": "search_from_here",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.016442,
+          "inclusive_ms": 1.2689180000000002
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/blocks/sensory.py",
+          "line": 3136,
+          "function": "_rows_in",
+          "calls": 36,
+          "total_calls": 36,
+          "self_ms": 0.9014770000000001,
+          "inclusive_ms": 1.243474
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/core/gridmap.py",
+          "line": 5110,
+          "function": "path_search",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.02619,
+          "inclusive_ms": 1.240617
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/core/navigation.py",
+          "line": 327,
+          "function": "routes_touch",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.324616,
+          "inclusive_ms": 1.0200960000000001
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'reduce' of 'numpy.ufunc' objects>",
+          "calls": 969,
+          "total_calls": 969,
+          "self_ms": 1.007172,
+          "inclusive_ms": 1.007172
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.venv/lib/python3.13/site-packages/numpy/lib/_arraysetops_impl.py",
+          "line": 145,
+          "function": "unique",
+          "calls": 54,
+          "total_calls": 54,
+          "self_ms": 0.10807800000000001,
+          "inclusive_ms": 0.975585
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/core/gridmap.py",
+          "line": 4615,
+          "function": "has_boundary_objects_at",
+          "calls": 1200,
+          "total_calls": 1200,
+          "self_ms": 0.335011,
+          "inclusive_ms": 0.9740090000000001
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method builtins.sum>",
+          "calls": 30,
+          "total_calls": 30,
+          "self_ms": 0.23614300000000002,
+          "inclusive_ms": 0.9569570000000001
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/core/gridmap.py",
+          "line": 844,
+          "function": "traversal_stamp",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.008356,
+          "inclusive_ms": 0.9513320000000001
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/core/base_block.py",
+          "line": 1163,
+          "function": "concealment_holder",
+          "calls": 2400,
+          "total_calls": 2400,
+          "self_ms": 0.5077980000000001,
+          "inclusive_ms": 0.9360470000000001
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/core/gridmap.py",
+          "line": 2542,
+          "function": "spatial_crossing_allows",
+          "calls": 480,
+          "total_calls": 480,
+          "self_ms": 0.346266,
+          "inclusive_ms": 0.8719520000000001
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/blocks/base_item.py",
+          "line": 579,
+          "function": "observability_reads_the_world",
+          "calls": 1200,
+          "total_calls": 1200,
+          "self_ms": 0.306626,
+          "inclusive_ms": 0.863528
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/blocks/sensory.py",
+          "line": 3079,
+          "function": "_changed_targets",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.045541000000000005,
+          "inclusive_ms": 0.861835
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method builtins.sorted>",
+          "calls": 1045,
+          "total_calls": 1045,
+          "self_ms": 0.385709,
+          "inclusive_ms": 0.830337
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/entity.py",
+          "line": 3272,
+          "function": "get_passive_perception",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.012351,
+          "inclusive_ms": 0.8114000000000001
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/blocks/sensory.py",
+          "line": 1377,
+          "function": "_target_key",
+          "calls": 1236,
+          "total_calls": 1236,
+          "self_ms": 0.322453,
+          "inclusive_ms": 0.810776
+        }
+      ]
+    },
+    {
+      "name": "refresh",
+      "functions": [
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/entity.py",
+          "line": 5377,
+          "function": "update_all_entities_senses",
+          "calls": 1,
+          "total_calls": 2,
+          "self_ms": 0.034171,
+          "inclusive_ms": 50.500820000000004
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/entity.py",
+          "line": 5354,
+          "function": "update_entity_senses",
+          "calls": 6,
+          "total_calls": 7,
+          "self_ms": 0.067395,
+          "inclusive_ms": 50.458185
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/entity.py",
+          "line": 5251,
+          "function": "materialize_navigation",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.017712000000000002,
+          "inclusive_ms": 30.102576000000003
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/entity.py",
+          "line": 5305,
+          "function": "_materialize_navigation_distance",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.15459000000000003,
+          "inclusive_ms": 30.084864000000003
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/blocks/sensory.py",
+          "line": 1642,
+          "function": "recompute_observer",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.34988600000000003,
+          "inclusive_ms": 17.446604
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/blocks/sensory.py",
+          "line": 1740,
+          "function": "_recompute",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.24263400000000002,
+          "inclusive_ms": 17.051052000000002
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/blocks/sensory.py",
+          "line": 2033,
+          "function": "_target_table",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 1.000384,
+          "inclusive_ms": 10.616129
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/core/gridmap.py",
+          "line": 5453,
+          "function": "walkable_cells",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 1.101264,
+          "inclusive_ms": 9.692703
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/core/gridmap.py",
+          "line": 1915,
+          "function": "is_walkable",
+          "calls": 9600,
+          "total_calls": 9600,
+          "self_ms": 2.750109,
+          "inclusive_ms": 8.463737
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/entity.py",
+          "line": 5293,
+          "function": "_preferred_routes",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.044912,
+          "inclusive_ms": 7.4059680000000006
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/blocks/sensory.py",
+          "line": 2045,
+          "function": "target",
+          "calls": 1236,
+          "total_calls": 1236,
+          "self_ms": 2.042935,
+          "inclusive_ms": 7.2557160000000005
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/entity.py",
+          "line": 4124,
+          "function": "_visible_hostile_threat_domains",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.112372,
+          "inclusive_ms": 6.91823
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/blocks/sensory.py",
+          "line": 265,
+          "function": "get_threathened_positions",
+          "calls": 30,
+          "total_calls": 30,
+          "self_ms": 0.32222500000000004,
+          "inclusive_ms": 6.577268000000001
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/core/navigation.py",
+          "line": 389,
+          "function": "route_candidates",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 1.7609460000000001,
+          "inclusive_ms": 6.258553
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/core/gridmap.py",
+          "line": 3236,
+          "function": "can_reach_between",
+          "calls": 240,
+          "total_calls": 240,
+          "self_ms": 0.7204560000000001,
+          "inclusive_ms": 5.56682
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/blocks/sensory.py",
+          "line": 2287,
+          "function": "_contacts",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 1.248461,
+          "inclusive_ms": 5.112070000000001
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/core/base_tiles.py",
+          "line": 413,
+          "function": "blocks_walking",
+          "calls": 9600,
+          "total_calls": 9600,
+          "self_ms": 1.479236,
+          "inclusive_ms": 4.491034000000001
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'get' of 'dict' objects>",
+          "calls": 21633,
+          "total_calls": 21633,
+          "self_ms": 2.6639850000000003,
+          "inclusive_ms": 3.4276000000000004
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/core/base_tiles.py",
+          "line": 316,
+          "function": "get_movement_cost",
+          "calls": 9600,
+          "total_calls": 9600,
+          "self_ms": 2.050452,
+          "inclusive_ms": 3.011798
+        },
+        {
+          "file": "/home/tommaso/.local/share/uv/python/cpython-3.13.12-linux-x86_64-gnu/lib/python3.13/uuid.py",
+          "line": 271,
+          "function": "__hash__",
+          "calls": 14859,
+          "total_calls": 14859,
+          "self_ms": 1.609002,
+          "inclusive_ms": 2.3727970000000003
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/core/base_block.py",
+          "line": 492,
+          "function": "get",
+          "calls": 3291,
+          "total_calls": 3291,
+          "self_ms": 0.8127550000000001,
+          "inclusive_ms": 2.2896120000000004
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/core/navigation.py",
+          "line": 194,
+          "function": "_ancestors",
+          "calls": 18,
+          "total_calls": 18,
+          "self_ms": 1.203352,
+          "inclusive_ms": 2.105155
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/core/navigation.py",
+          "line": 381,
+          "function": "_path_risk",
+          "calls": 18,
+          "total_calls": 18,
+          "self_ms": 1.8866910000000001,
+          "inclusive_ms": 1.9555760000000002
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/core/gridmap.py",
+          "line": 3262,
+          "function": "cell_allows",
+          "calls": 480,
+          "total_calls": 480,
+          "self_ms": 0.555915,
+          "inclusive_ms": 1.9211170000000002
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/core/gridmap.py",
+          "line": 3287,
+          "function": "side_allows",
+          "calls": 600,
+          "total_calls": 600,
+          "self_ms": 0.42595400000000005,
+          "inclusive_ms": 1.678025
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/core/base_block.py",
+          "line": 198,
+          "function": "is_invisible",
+          "calls": 1236,
+          "total_calls": 1236,
+          "self_ms": 0.9345410000000001,
+          "inclusive_ms": 1.6568420000000001
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/core/navigation.py",
+          "line": 449,
+          "function": "candidate",
+          "calls": 12,
+          "total_calls": 12,
+          "self_ms": 0.841137,
+          "inclusive_ms": 1.4768210000000002
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/blocks/base_item.py",
+          "line": 565,
+          "function": "is_observable_to",
+          "calls": 1200,
+          "total_calls": 1200,
+          "self_ms": 0.39401800000000003,
+          "inclusive_ms": 1.451095
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/entity.py",
+          "line": 5319,
+          "function": "search_from_here",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.016491000000000002,
+          "inclusive_ms": 1.226303
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/core/navigation.py",
+          "line": 211,
+          "function": "admit",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.36537400000000003,
+          "inclusive_ms": 1.2213740000000002
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/core/gridmap.py",
+          "line": 5110,
+          "function": "path_search",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.024058000000000003,
+          "inclusive_ms": 1.196211
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/blocks/sensory.py",
+          "line": 3136,
+          "function": "_rows_in",
+          "calls": 36,
+          "total_calls": 36,
+          "self_ms": 0.844826,
+          "inclusive_ms": 1.195318
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/core/gridmap.py",
+          "line": 4615,
+          "function": "has_boundary_objects_at",
+          "calls": 1200,
+          "total_calls": 1200,
+          "self_ms": 0.33377300000000004,
+          "inclusive_ms": 0.9869520000000002
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'reduce' of 'numpy.ufunc' objects>",
+          "calls": 969,
+          "total_calls": 969,
+          "self_ms": 0.9597910000000001,
+          "inclusive_ms": 0.9597910000000001
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/core/navigation.py",
+          "line": 327,
+          "function": "routes_touch",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.308623,
+          "inclusive_ms": 0.9597140000000001
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method builtins.sum>",
+          "calls": 30,
+          "total_calls": 30,
+          "self_ms": 0.24565700000000004,
+          "inclusive_ms": 0.9590550000000001
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/core/gridmap.py",
+          "line": 844,
+          "function": "traversal_stamp",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.009232,
+          "inclusive_ms": 0.955621
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/core/base_block.py",
+          "line": 1163,
+          "function": "concealment_holder",
+          "calls": 2400,
+          "total_calls": 2400,
+          "self_ms": 0.497961,
+          "inclusive_ms": 0.9486690000000001
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.venv/lib/python3.13/site-packages/numpy/lib/_arraysetops_impl.py",
+          "line": 145,
+          "function": "unique",
+          "calls": 54,
+          "total_calls": 54,
+          "self_ms": 0.112416,
+          "inclusive_ms": 0.935135
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/blocks/base_item.py",
+          "line": 579,
+          "function": "observability_reads_the_world",
+          "calls": 1200,
+          "total_calls": 1200,
+          "self_ms": 0.330517,
+          "inclusive_ms": 0.9246520000000001
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/blocks/sensory.py",
+          "line": 1377,
+          "function": "_target_key",
+          "calls": 1236,
+          "total_calls": 1236,
+          "self_ms": 0.357751,
+          "inclusive_ms": 0.8540840000000001
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/entity.py",
+          "line": 3272,
+          "function": "get_passive_perception",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.017228,
+          "inclusive_ms": 0.836296
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/core/gridmap.py",
+          "line": 2542,
+          "function": "spatial_crossing_allows",
+          "calls": 480,
+          "total_calls": 480,
+          "self_ms": 0.354064,
+          "inclusive_ms": 0.828568
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/entity.py",
+          "line": 3239,
+          "function": "passive_skill",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.036522,
+          "inclusive_ms": 0.819068
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method builtins.hash>",
+          "calls": 15393,
+          "total_calls": 15393,
+          "self_ms": 0.7953970000000001,
+          "inclusive_ms": 0.7953970000000001
+        }
+      ]
+    },
+    {
+      "name": "choices",
+      "functions": [
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/entity.py",
+          "line": 7444,
+          "function": "get_available_actions",
+          "calls": 1,
+          "total_calls": 2,
+          "self_ms": 0.25821000000000005,
+          "inclusive_ms": 68.82044
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/entity.py",
+          "line": 7017,
+          "function": "_collect_object_actions",
+          "calls": 1,
+          "total_calls": 1,
+          "self_ms": 2.693814,
+          "inclusive_ms": 34.19403
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/core/base_actions.py",
+          "line": 1961,
+          "function": "discovery_error",
+          "calls": 1850,
+          "total_calls": 1850,
+          "self_ms": 0.431082,
+          "inclusive_ms": 23.235669
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/core/base_actions.py",
+          "line": 1966,
+          "function": "discovery_admission",
+          "calls": 1875,
+          "total_calls": 1875,
+          "self_ms": 0.699828,
+          "inclusive_ms": 23.195842000000003
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/core/base_actions.py",
+          "line": 1991,
+          "function": "_requirements_contact",
+          "calls": 1875,
+          "total_calls": 1875,
+          "self_ms": 0.53772,
+          "inclusive_ms": 22.366604000000002
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/core/base_actions.py",
+          "line": 1933,
+          "function": "_admission",
+          "calls": 1875,
+          "total_calls": 1875,
+          "self_ms": 2.8737630000000003,
+          "inclusive_ms": 17.368152000000002
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/core/gridmap.py",
+          "line": 3332,
+          "function": "manual_object_contact",
+          "calls": 410,
+          "total_calls": 410,
+          "self_ms": 0.316282,
+          "inclusive_ms": 12.705794000000001
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/entity.py",
+          "line": 7116,
+          "function": "_collect_use_actions",
+          "calls": 1,
+          "total_calls": 1,
+          "self_ms": 0.436889,
+          "inclusive_ms": 12.548286000000001
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/core/gridmap.py",
+          "line": 3379,
+          "function": "attack_object_contact",
+          "calls": 410,
+          "total_calls": 410,
+          "self_ms": 1.306862,
+          "inclusive_ms": 12.063763
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/core/gridmap.py",
+          "line": 3346,
+          "function": "manual_object_contact_origins",
+          "calls": 200,
+          "total_calls": 200,
+          "self_ms": 0.70272,
+          "inclusive_ms": 11.33522
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method builtins.sorted>",
+          "calls": 1345,
+          "total_calls": 2350,
+          "self_ms": 0.7664120000000001,
+          "inclusive_ms": 10.700414
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/core/gridmap.py",
+          "line": 3365,
+          "function": "<genexpr>",
+          "calls": 410,
+          "total_calls": 410,
+          "self_ms": 0.08667100000000001,
+          "inclusive_ms": 8.904616
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/entity.py",
+          "line": 6811,
+          "function": "_collect_los_actions",
+          "calls": 1,
+          "total_calls": 1,
+          "self_ms": 0.052106000000000006,
+          "inclusive_ms": 7.801548
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/core/base_actions.py",
+          "line": 2071,
+          "function": "rule_admission",
+          "calls": 1870,
+          "total_calls": 1870,
+          "self_ms": 0.436343,
+          "inclusive_ms": 7.79946
+        },
+        {
+          "file": "/home/tommaso/.local/share/uv/python/cpython-3.13.12-linux-x86_64-gnu/lib/python3.13/dataclasses.py",
+          "line": 1580,
+          "function": "replace",
+          "calls": 1906,
+          "total_calls": 1906,
+          "self_ms": 0.8017930000000001,
+          "inclusive_ms": 6.953765000000001
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/core/gridmap.py",
+          "line": 3236,
+          "function": "can_reach_between",
+          "calls": 290,
+          "total_calls": 290,
+          "self_ms": 0.861588,
+          "inclusive_ms": 6.845728
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/core/base_block.py",
+          "line": 492,
+          "function": "get",
+          "calls": 9246,
+          "total_calls": 9246,
+          "self_ms": 2.426734,
+          "inclusive_ms": 6.843152000000001
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/entity.py",
+          "line": 6266,
+          "function": "_filter_targets_by_selected_cost",
+          "calls": 1,
+          "total_calls": 1,
+          "self_ms": 0.18963400000000002,
+          "inclusive_ms": 6.6122440000000005
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/entity.py",
+          "line": 6378,
+          "function": "_collect_path_actions",
+          "calls": 1,
+          "total_calls": 1,
+          "self_ms": 0.10975000000000001,
+          "inclusive_ms": 6.396726
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'get' of 'dict' objects>",
+          "calls": 22416,
+          "total_calls": 22416,
+          "self_ms": 3.538282,
+          "inclusive_ms": 6.154696
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/entity.py",
+          "line": 5251,
+          "function": "materialize_navigation",
+          "calls": 1,
+          "total_calls": 1,
+          "self_ms": 0.006474000000000001,
+          "inclusive_ms": 5.800817
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/entity.py",
+          "line": 5305,
+          "function": "_materialize_navigation_distance",
+          "calls": 1,
+          "total_calls": 1,
+          "self_ms": 0.040563,
+          "inclusive_ms": 5.789839000000001
+        },
+        {
+          "file": "/home/tommaso/.local/share/uv/python/cpython-3.13.12-linux-x86_64-gnu/lib/python3.13/dataclasses.py",
+          "line": 1599,
+          "function": "_replace",
+          "calls": 1906,
+          "total_calls": 1906,
+          "self_ms": 3.291655,
+          "inclusive_ms": 5.678319
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/core/base_actions.py",
+          "line": 1423,
+          "function": "_physical_access_contact",
+          "calls": 248,
+          "total_calls": 248,
+          "self_ms": 0.25946,
+          "inclusive_ms": 4.460732
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/core/base_actions.py",
+          "line": 2353,
+          "function": "_source_condition_error",
+          "calls": 1881,
+          "total_calls": 1881,
+          "self_ms": 1.699746,
+          "inclusive_ms": 4.047474
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/entity.py",
+          "line": 6635,
+          "function": "_collect_fast_move_targets",
+          "calls": 2,
+          "total_calls": 2,
+          "self_ms": 0.420357,
+          "inclusive_ms": 3.7415680000000004
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/entity.py",
+          "line": 6011,
+          "function": "_collect_entity_actions",
+          "calls": 1,
+          "total_calls": 1,
+          "self_ms": 0.09496900000000001,
+          "inclusive_ms": 3.572946
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method builtins.any>",
+          "calls": 6078,
+          "total_calls": 6078,
+          "self_ms": 1.3740480000000002,
+          "inclusive_ms": 3.5578990000000004
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/core/values.py",
+          "line": 189,
+          "function": "normalized_score",
+          "calls": 238,
+          "total_calls": 238,
+          "self_ms": 0.203721,
+          "inclusive_ms": 3.5172060000000003
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/core/gridmap.py",
+          "line": 3416,
+          "function": "distance",
+          "calls": 820,
+          "total_calls": 820,
+          "self_ms": 0.20805700000000002,
+          "inclusive_ms": 3.3349240000000004
+        },
+        {
+          "file": "/home/tommaso/.local/share/uv/python/cpython-3.13.12-linux-x86_64-gnu/lib/python3.13/uuid.py",
+          "line": 271,
+          "function": "__hash__",
+          "calls": 16825,
+          "total_calls": 16825,
+          "self_ms": 2.121473,
+          "inclusive_ms": 3.223012
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/core/values.py",
+          "line": 766,
+          "function": "value_score",
+          "calls": 259,
+          "total_calls": 259,
+          "self_ms": 0.22292900000000002,
+          "inclusive_ms": 3.197473
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/core/elevation.py",
+          "line": 24,
+          "function": "support_distance_feet",
+          "calls": 820,
+          "total_calls": 820,
+          "self_ms": 0.874813,
+          "inclusive_ms": 3.1268670000000003
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/core/base_actions.py",
+          "line": 2216,
+          "function": "check_costs",
+          "calls": 44,
+          "total_calls": 44,
+          "self_ms": 0.054851000000000004,
+          "inclusive_ms": 2.873822
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/types/world_placement.py",
+          "line": 149,
+          "function": "placement_support_cells",
+          "calls": 810,
+          "total_calls": 810,
+          "self_ms": 0.6124990000000001,
+          "inclusive_ms": 2.4404310000000002
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/core/gridmap.py",
+          "line": 3262,
+          "function": "cell_allows",
+          "calls": 535,
+          "total_calls": 535,
+          "self_ms": 0.6727270000000001,
+          "inclusive_ms": 2.4369680000000002
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/items/locks.py",
+          "line": 139,
+          "function": "rule_error",
+          "calls": 800,
+          "total_calls": 800,
+          "self_ms": 0.6714220000000001,
+          "inclusive_ms": 2.379533
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/entity.py",
+          "line": 4124,
+          "function": "_visible_hostile_threat_domains",
+          "calls": 2,
+          "total_calls": 2,
+          "self_ms": 0.037543,
+          "inclusive_ms": 2.348447
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/core/values.py",
+          "line": 739,
+          "function": "_channel_numbers",
+          "calls": 259,
+          "total_calls": 259,
+          "self_ms": 0.20692400000000002,
+          "inclusive_ms": 2.211854
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/blocks/sensory.py",
+          "line": 265,
+          "function": "get_threathened_positions",
+          "calls": 10,
+          "total_calls": 10,
+          "self_ms": 0.096148,
+          "inclusive_ms": 2.206468
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/core/gridmap.py",
+          "line": 5110,
+          "function": "path_search",
+          "calls": 2,
+          "total_calls": 2,
+          "self_ms": 0.067639,
+          "inclusive_ms": 2.188382
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/actions.py",
+          "line": 3661,
+          "function": "rule_error",
+          "calls": 44,
+          "total_calls": 44,
+          "self_ms": 0.08211600000000001,
+          "inclusive_ms": 2.030822
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/core/base_actions.py",
+          "line": 2253,
+          "function": "_costs_are_affordable",
+          "calls": 69,
+          "total_calls": 69,
+          "self_ms": 0.041815000000000005,
+          "inclusive_ms": 1.9396300000000002
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/actions.py",
+          "line": 199,
+          "function": "entity_action_economy_cost_evaluator",
+          "calls": 108,
+          "total_calls": 108,
+          "self_ms": 0.072341,
+          "inclusive_ms": 1.8978150000000003
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a/dnd/core/gridmap.py",
+          "line": 3420,
+          "function": "<lambda>",
+          "calls": 410,
+          "total_calls": 410,
+          "self_ms": 0.08468300000000001,
+          "inclusive_ms": 1.893922
+        }
+      ]
+    }
+  ],
+  "m2": [
+    {
+      "name": "refresh",
+      "functions": [
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/entity.py",
+          "line": 5395,
+          "function": "update_all_entities_senses",
+          "calls": 1,
+          "total_calls": 2,
+          "self_ms": 0.062554,
+          "inclusive_ms": 195.95712300000002
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/entity.py",
+          "line": 5372,
+          "function": "update_entity_senses",
+          "calls": 6,
+          "total_calls": 7,
+          "self_ms": 0.08121300000000001,
+          "inclusive_ms": 195.866936
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/blocks/sensory.py",
+          "line": 1713,
+          "function": "recompute_observer",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.275027,
+          "inclusive_ms": 113.504613
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/blocks/sensory.py",
+          "line": 1811,
+          "function": "_recompute",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.42813400000000007,
+          "inclusive_ms": 110.641136
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/blocks/sensory.py",
+          "line": 1995,
+          "function": "_wall_fov_routes",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.184643,
+          "inclusive_ms": 104.431374
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/core/gridmap.py",
+          "line": 5275,
+          "function": "compute_fov_cells",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.29144000000000003,
+          "inclusive_ms": 102.28126000000002
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/core/shadowcast.py",
+          "line": 8,
+          "function": "compute_fov",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.16614900000000002,
+          "inclusive_ms": 100.867828
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/core/shadowcast.py",
+          "line": 133,
+          "function": "scan_iterative",
+          "calls": 24,
+          "total_calls": 24,
+          "self_ms": 8.872541000000002,
+          "inclusive_ms": 100.52794800000001
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/entity.py",
+          "line": 5266,
+          "function": "materialize_navigation",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.025402,
+          "inclusive_ms": 60.003365
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/entity.py",
+          "line": 5320,
+          "function": "_materialize_navigation_distance",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.229938,
+          "inclusive_ms": 59.977963
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/core/shadowcast.py",
+          "line": 116,
+          "function": "is_symmetric",
+          "calls": 9882,
+          "total_calls": 9882,
+          "self_ms": 5.6085400000000005,
+          "inclusive_ms": 57.703702
+        },
+        {
+          "file": "/home/tommaso/.local/share/uv/python/cpython-3.13.12-linux-x86_64-gnu/lib/python3.13/fractions.py",
+          "line": 680,
+          "function": "reverse",
+          "calls": 20748,
+          "total_calls": 20748,
+          "self_ms": 8.313865,
+          "inclusive_ms": 37.787063
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/entity.py",
+          "line": 5334,
+          "function": "search_from_here",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.030865999999999998,
+          "inclusive_ms": 31.282919
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/core/gridmap.py",
+          "line": 5359,
+          "function": "path_search",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.203831,
+          "inclusive_ms": 29.755354
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/core/gridmap.py",
+          "line": 5487,
+          "function": "_search_paths",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.16884100000000002,
+          "inclusive_ms": 28.614027
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/core/gridmap.py",
+          "line": 5452,
+          "function": "_path_plane_inputs",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 1.9681279999999999,
+          "inclusive_ms": 20.283580000000004
+        },
+        {
+          "file": "/home/tommaso/.local/share/uv/python/cpython-3.13.12-linux-x86_64-gnu/lib/python3.13/fractions.py",
+          "line": 795,
+          "function": "_mul",
+          "calls": 20748,
+          "total_calls": 20748,
+          "self_ms": 8.029518000000001,
+          "inclusive_ms": 15.95566
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method builtins.isinstance>",
+          "calls": 66826,
+          "total_calls": 66826,
+          "self_ms": 7.2819270000000005,
+          "inclusive_ms": 15.13068
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/core/shadowcast.py",
+          "line": 33,
+          "function": "is_wall",
+          "calls": 31378,
+          "total_calls": 31378,
+          "self_ms": 7.285223,
+          "inclusive_ms": 13.976963
+        },
+        {
+          "file": "/home/tommaso/.local/share/uv/python/cpython-3.13.12-linux-x86_64-gnu/lib/python3.13/fractions.py",
+          "line": 986,
+          "function": "_richcmp",
+          "calls": 19764,
+          "total_calls": 19764,
+          "self_ms": 5.161605000000001,
+          "inclusive_ms": 13.092697000000001
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/blocks/sensory.py",
+          "line": 2121,
+          "function": "_target_table",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 1.178123,
+          "inclusive_ms": 11.618770000000001
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/core/gridmap.py",
+          "line": 5778,
+          "function": "_enterable_cells",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.677959,
+          "inclusive_ms": 11.196716
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/core/gridmap.py",
+          "line": 2314,
+          "function": "is_walkable_for",
+          "calls": 1236,
+          "total_calls": 1236,
+          "self_ms": 1.6116720000000002,
+          "inclusive_ms": 10.185884000000001
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/core/shadowcast.py",
+          "line": 28,
+          "function": "reveal",
+          "calls": 10890,
+          "total_calls": 10890,
+          "self_ms": 5.0297480000000006,
+          "inclusive_ms": 9.938061
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/core/gridmap.py",
+          "line": 1997,
+          "function": "is_walkable",
+          "calls": 10836,
+          "total_calls": 10836,
+          "self_ms": 3.051545,
+          "inclusive_ms": 9.228553
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/core/gridmap.py",
+          "line": 5876,
+          "function": "walkable_cells",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 1.119234,
+          "inclusive_ms": 9.120739
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/blocks/sensory.py",
+          "line": 2376,
+          "function": "_contacts",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 1.2989070000000003,
+          "inclusive_ms": 8.395908
+        },
+        {
+          "file": "/home/tommaso/.local/share/uv/python/cpython-3.13.12-linux-x86_64-gnu/lib/python3.13/fractions.py",
+          "line": 1016,
+          "function": "__le__",
+          "calls": 9882,
+          "total_calls": 9882,
+          "self_ms": 1.551847,
+          "inclusive_ms": 8.147622
+        },
+        {
+          "file": "/home/tommaso/.local/share/uv/python/cpython-3.13.12-linux-x86_64-gnu/lib/python3.13/fractions.py",
+          "line": 1020,
+          "function": "__ge__",
+          "calls": 9882,
+          "total_calls": 9882,
+          "self_ms": 1.5845150000000001,
+          "inclusive_ms": 8.081437000000001
+        },
+        {
+          "file": "<frozen abc>",
+          "line": 117,
+          "function": "__instancecheck__",
+          "calls": 40512,
+          "total_calls": 40512,
+          "self_ms": 4.495362,
+          "inclusive_ms": 7.848753
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/blocks/sensory.py",
+          "line": 2133,
+          "function": "target",
+          "calls": 1236,
+          "total_calls": 1236,
+          "self_ms": 2.309257,
+          "inclusive_ms": 7.819168000000001
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/core/gridmap.py",
+          "line": 5677,
+          "function": "_breadth_first",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 5.981709,
+          "inclusive_ms": 7.807048000000001
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/entity.py",
+          "line": 5308,
+          "function": "_preferred_routes",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.05427200000000001,
+          "inclusive_ms": 7.420144
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/entity.py",
+          "line": 4127,
+          "function": "_visible_hostile_threat_domains",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.119297,
+          "inclusive_ms": 6.767421
+        },
+        {
+          "file": "/home/tommaso/.local/share/uv/python/cpython-3.13.12-linux-x86_64-gnu/lib/python3.13/fractions.py",
+          "line": 203,
+          "function": "__new__",
+          "calls": 21156,
+          "total_calls": 21156,
+          "self_ms": 5.402227000000001,
+          "inclusive_ms": 6.731325000000001
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/core/base_tiles.py",
+          "line": 318,
+          "function": "get_movement_cost",
+          "calls": 20442,
+          "total_calls": 20442,
+          "self_ms": 4.291546,
+          "inclusive_ms": 6.380391
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/blocks/sensory.py",
+          "line": 271,
+          "function": "get_threathened_positions",
+          "calls": 30,
+          "total_calls": 30,
+          "self_ms": 0.32223500000000005,
+          "inclusive_ms": 6.3369990000000005
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/core/navigation.py",
+          "line": 442,
+          "function": "route_candidates",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 1.728817,
+          "inclusive_ms": 6.217615
+        },
+        {
+          "file": "/home/tommaso/.local/share/uv/python/cpython-3.13.12-linux-x86_64-gnu/lib/python3.13/fractions.py",
+          "line": 334,
+          "function": "_from_coprime_ints",
+          "calls": 20748,
+          "total_calls": 20748,
+          "self_ms": 4.348763,
+          "inclusive_ms": 5.5252490000000005
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/core/gridmap.py",
+          "line": 5326,
+          "function": "blocks",
+          "calls": 42576,
+          "total_calls": 42576,
+          "self_ms": 5.510334,
+          "inclusive_ms": 5.510334
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/core/gridmap.py",
+          "line": 2664,
+          "function": "_terrain_units",
+          "calls": 9600,
+          "total_calls": 9600,
+          "self_ms": 2.466584,
+          "inclusive_ms": 5.402247000000001
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/core/gridmap.py",
+          "line": 3459,
+          "function": "can_reach_between",
+          "calls": 240,
+          "total_calls": 240,
+          "self_ms": 0.617418,
+          "inclusive_ms": 5.257592
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/core/shadowcast.py",
+          "line": 39,
+          "function": "is_floor",
+          "calls": 12182,
+          "total_calls": 12182,
+          "self_ms": 2.840462,
+          "inclusive_ms": 5.2455240000000005
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'get' of 'dict' objects>",
+          "calls": 32668,
+          "total_calls": 32668,
+          "self_ms": 3.827594,
+          "inclusive_ms": 5.2214030000000005
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/core/base_tiles.py",
+          "line": 415,
+          "function": "blocks_walking",
+          "calls": 10836,
+          "total_calls": 10836,
+          "self_ms": 1.624168,
+          "inclusive_ms": 5.054118000000001
+        }
+      ]
+    },
+    {
+      "name": "refresh",
+      "functions": [
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/entity.py",
+          "line": 5395,
+          "function": "update_all_entities_senses",
+          "calls": 1,
+          "total_calls": 2,
+          "self_ms": 0.045151000000000004,
+          "inclusive_ms": 61.837064000000005
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/entity.py",
+          "line": 5372,
+          "function": "update_entity_senses",
+          "calls": 6,
+          "total_calls": 7,
+          "self_ms": 0.055646,
+          "inclusive_ms": 61.787406000000004
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/entity.py",
+          "line": 5266,
+          "function": "materialize_navigation",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.023710000000000002,
+          "inclusive_ms": 36.851759
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/entity.py",
+          "line": 5320,
+          "function": "_materialize_navigation_distance",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.235655,
+          "inclusive_ms": 36.828049
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/blocks/sensory.py",
+          "line": 1713,
+          "function": "recompute_observer",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.296844,
+          "inclusive_ms": 24.60741
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/blocks/sensory.py",
+          "line": 1811,
+          "function": "_recompute",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.395359,
+          "inclusive_ms": 21.567289
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/blocks/sensory.py",
+          "line": 2121,
+          "function": "_target_table",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 1.3385010000000002,
+          "inclusive_ms": 12.633134
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/core/gridmap.py",
+          "line": 5876,
+          "function": "walkable_cells",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 1.4009760000000002,
+          "inclusive_ms": 11.789206
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/core/gridmap.py",
+          "line": 1997,
+          "function": "is_walkable",
+          "calls": 9600,
+          "total_calls": 9600,
+          "self_ms": 3.351592,
+          "inclusive_ms": 10.232527
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/entity.py",
+          "line": 5308,
+          "function": "_preferred_routes",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.067505,
+          "inclusive_ms": 8.90933
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/blocks/sensory.py",
+          "line": 2133,
+          "function": "target",
+          "calls": 1236,
+          "total_calls": 1236,
+          "self_ms": 2.469902,
+          "inclusive_ms": 8.380735
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/entity.py",
+          "line": 4127,
+          "function": "_visible_hostile_threat_domains",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.178142,
+          "inclusive_ms": 8.065443
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/blocks/sensory.py",
+          "line": 271,
+          "function": "get_threathened_positions",
+          "calls": 30,
+          "total_calls": 30,
+          "self_ms": 0.368062,
+          "inclusive_ms": 7.596337000000001
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/core/navigation.py",
+          "line": 442,
+          "function": "route_candidates",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 2.178033,
+          "inclusive_ms": 7.524529
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/blocks/sensory.py",
+          "line": 2376,
+          "function": "_contacts",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 1.698739,
+          "inclusive_ms": 6.643547000000001
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/core/gridmap.py",
+          "line": 3459,
+          "function": "can_reach_between",
+          "calls": 240,
+          "total_calls": 240,
+          "self_ms": 0.753294,
+          "inclusive_ms": 6.307358000000001
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/core/base_tiles.py",
+          "line": 415,
+          "function": "blocks_walking",
+          "calls": 9600,
+          "total_calls": 9600,
+          "self_ms": 1.796531,
+          "inclusive_ms": 5.315327
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'get' of 'dict' objects>",
+          "calls": 21759,
+          "total_calls": 21759,
+          "self_ms": 3.362079,
+          "inclusive_ms": 4.266602000000001
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/core/base_tiles.py",
+          "line": 318,
+          "function": "get_movement_cost",
+          "calls": 9600,
+          "total_calls": 9600,
+          "self_ms": 2.364145,
+          "inclusive_ms": 3.518796
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/core/base_block.py",
+          "line": 494,
+          "function": "get",
+          "calls": 3303,
+          "total_calls": 3303,
+          "self_ms": 1.0367060000000001,
+          "inclusive_ms": 2.8541440000000002
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/core/navigation.py",
+          "line": 229,
+          "function": "_ancestors",
+          "calls": 18,
+          "total_calls": 18,
+          "self_ms": 1.580116,
+          "inclusive_ms": 2.7669820000000005
+        },
+        {
+          "file": "/home/tommaso/.local/share/uv/python/cpython-3.13.12-linux-x86_64-gnu/lib/python3.13/uuid.py",
+          "line": 271,
+          "function": "__hash__",
+          "calls": 14871,
+          "total_calls": 14871,
+          "self_ms": 1.7855,
+          "inclusive_ms": 2.6925790000000003
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/core/navigation.py",
+          "line": 434,
+          "function": "_path_risk",
+          "calls": 18,
+          "total_calls": 18,
+          "self_ms": 2.216911,
+          "inclusive_ms": 2.3039980000000004
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/core/gridmap.py",
+          "line": 3485,
+          "function": "cell_allows",
+          "calls": 480,
+          "total_calls": 480,
+          "self_ms": 0.677177,
+          "inclusive_ms": 2.271081
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/blocks/base_item.py",
+          "line": 567,
+          "function": "is_observable_to",
+          "calls": 1200,
+          "total_calls": 1200,
+          "self_ms": 0.522197,
+          "inclusive_ms": 2.0046690000000003
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/core/gridmap.py",
+          "line": 3510,
+          "function": "side_allows",
+          "calls": 600,
+          "total_calls": 600,
+          "self_ms": 0.45157700000000006,
+          "inclusive_ms": 1.9120880000000002
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/core/base_block.py",
+          "line": 200,
+          "function": "is_invisible",
+          "calls": 1236,
+          "total_calls": 1236,
+          "self_ms": 0.9905250000000001,
+          "inclusive_ms": 1.801328
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/core/navigation.py",
+          "line": 505,
+          "function": "candidate",
+          "calls": 12,
+          "total_calls": 12,
+          "self_ms": 0.9341200000000001,
+          "inclusive_ms": 1.694469
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/core/navigation.py",
+          "line": 246,
+          "function": "admit",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.48254400000000003,
+          "inclusive_ms": 1.6269310000000001
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/entity.py",
+          "line": 5334,
+          "function": "search_from_here",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.026944000000000003,
+          "inclusive_ms": 1.614882
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/core/gridmap.py",
+          "line": 5359,
+          "function": "path_search",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.05829500000000001,
+          "inclusive_ms": 1.5716710000000003
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/core/base_block.py",
+          "line": 1165,
+          "function": "concealment_holder",
+          "calls": 2400,
+          "total_calls": 2400,
+          "self_ms": 0.6240990000000001,
+          "inclusive_ms": 1.279619
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/core/navigation.py",
+          "line": 380,
+          "function": "routes_touch",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.39208,
+          "inclusive_ms": 1.268014
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.venv/lib/python3.13/site-packages/numpy/lib/_arraysetops_impl.py",
+          "line": 145,
+          "function": "unique",
+          "calls": 54,
+          "total_calls": 54,
+          "self_ms": 0.14245000000000002,
+          "inclusive_ms": 1.2201520000000001
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method builtins.sum>",
+          "calls": 30,
+          "total_calls": 30,
+          "self_ms": 0.27875800000000006,
+          "inclusive_ms": 1.1860430000000002
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/blocks/sensory.py",
+          "line": 3236,
+          "function": "_changed_rows",
+          "calls": 18,
+          "total_calls": 18,
+          "self_ms": 0.8226490000000001,
+          "inclusive_ms": 1.1845340000000002
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/core/gridmap.py",
+          "line": 864,
+          "function": "traversal_stamp",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.010593,
+          "inclusive_ms": 1.1841380000000001
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/core/gridmap.py",
+          "line": 4842,
+          "function": "has_boundary_objects_at",
+          "calls": 1200,
+          "total_calls": 1200,
+          "self_ms": 0.403361,
+          "inclusive_ms": 1.137553
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/blocks/base_item.py",
+          "line": 581,
+          "function": "observability_reads_the_world",
+          "calls": 1200,
+          "total_calls": 1200,
+          "self_ms": 0.380846,
+          "inclusive_ms": 1.122921
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'reduce' of 'numpy.ufunc' objects>",
+          "calls": 957,
+          "total_calls": 957,
+          "self_ms": 1.0968940000000003,
+          "inclusive_ms": 1.0968940000000003
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/core/base_object.py",
+          "line": 91,
+          "function": "read_private_attribute",
+          "calls": 4176,
+          "total_calls": 4176,
+          "self_ms": 1.046794,
+          "inclusive_ms": 1.046794
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/entity.py",
+          "line": 3275,
+          "function": "get_passive_perception",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.018820000000000003,
+          "inclusive_ms": 1.039566
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method builtins.sorted>",
+          "calls": 1057,
+          "total_calls": 1057,
+          "self_ms": 0.45073,
+          "inclusive_ms": 1.016622
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/entity.py",
+          "line": 3242,
+          "function": "passive_skill",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.042735,
+          "inclusive_ms": 1.0110139999999999
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/core/gridmap.py",
+          "line": 2632,
+          "function": "spatial_crossing_allows",
+          "calls": 480,
+          "total_calls": 480,
+          "self_ms": 0.415103,
+          "inclusive_ms": 0.9739880000000001
+        }
+      ]
+    },
+    {
+      "name": "refresh",
+      "functions": [
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/entity.py",
+          "line": 5395,
+          "function": "update_all_entities_senses",
+          "calls": 1,
+          "total_calls": 2,
+          "self_ms": 0.05326,
+          "inclusive_ms": 57.476605000000006
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/entity.py",
+          "line": 5372,
+          "function": "update_entity_senses",
+          "calls": 6,
+          "total_calls": 7,
+          "self_ms": 0.10005900000000001,
+          "inclusive_ms": 57.418861
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/entity.py",
+          "line": 5266,
+          "function": "materialize_navigation",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.02794,
+          "inclusive_ms": 33.558795
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/entity.py",
+          "line": 5320,
+          "function": "_materialize_navigation_distance",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.22065300000000002,
+          "inclusive_ms": 33.530855
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/blocks/sensory.py",
+          "line": 1713,
+          "function": "recompute_observer",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.21082900000000002,
+          "inclusive_ms": 20.323667
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/blocks/sensory.py",
+          "line": 1811,
+          "function": "_recompute",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.454253,
+          "inclusive_ms": 19.706096000000002
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/blocks/sensory.py",
+          "line": 2121,
+          "function": "_target_table",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 1.41696,
+          "inclusive_ms": 11.96465
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/core/gridmap.py",
+          "line": 5876,
+          "function": "walkable_cells",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 1.152678,
+          "inclusive_ms": 10.551149
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/core/gridmap.py",
+          "line": 1997,
+          "function": "is_walkable",
+          "calls": 9600,
+          "total_calls": 9600,
+          "self_ms": 3.1759450000000005,
+          "inclusive_ms": 9.265191000000002
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/entity.py",
+          "line": 5308,
+          "function": "_preferred_routes",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.0536,
+          "inclusive_ms": 8.257276000000001
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/blocks/sensory.py",
+          "line": 2133,
+          "function": "target",
+          "calls": 1236,
+          "total_calls": 1236,
+          "self_ms": 2.3044599999999997,
+          "inclusive_ms": 7.784784
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/entity.py",
+          "line": 4127,
+          "function": "_visible_hostile_threat_domains",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.14258900000000002,
+          "inclusive_ms": 7.291708
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/core/navigation.py",
+          "line": 442,
+          "function": "route_candidates",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 2.100518,
+          "inclusive_ms": 7.007822
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/blocks/sensory.py",
+          "line": 271,
+          "function": "get_threathened_positions",
+          "calls": 30,
+          "total_calls": 30,
+          "self_ms": 0.399982,
+          "inclusive_ms": 6.876218000000001
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/blocks/sensory.py",
+          "line": 2376,
+          "function": "_contacts",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 1.593454,
+          "inclusive_ms": 5.819711
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/core/gridmap.py",
+          "line": 3459,
+          "function": "can_reach_between",
+          "calls": 240,
+          "total_calls": 240,
+          "self_ms": 0.655656,
+          "inclusive_ms": 5.592428
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/core/base_tiles.py",
+          "line": 415,
+          "function": "blocks_walking",
+          "calls": 9600,
+          "total_calls": 9600,
+          "self_ms": 1.6419770000000002,
+          "inclusive_ms": 4.918699
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'get' of 'dict' objects>",
+          "calls": 21759,
+          "total_calls": 21759,
+          "self_ms": 2.7742730000000004,
+          "inclusive_ms": 3.559511
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/core/base_tiles.py",
+          "line": 318,
+          "function": "get_movement_cost",
+          "calls": 9600,
+          "total_calls": 9600,
+          "self_ms": 2.2369540000000003,
+          "inclusive_ms": 3.2767220000000004
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/core/navigation.py",
+          "line": 229,
+          "function": "_ancestors",
+          "calls": 18,
+          "total_calls": 18,
+          "self_ms": 1.4474020000000003,
+          "inclusive_ms": 2.484282
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/core/base_block.py",
+          "line": 494,
+          "function": "get",
+          "calls": 3303,
+          "total_calls": 3303,
+          "self_ms": 0.864176,
+          "inclusive_ms": 2.4641940000000004
+        },
+        {
+          "file": "/home/tommaso/.local/share/uv/python/cpython-3.13.12-linux-x86_64-gnu/lib/python3.13/uuid.py",
+          "line": 271,
+          "function": "__hash__",
+          "calls": 14871,
+          "total_calls": 14871,
+          "self_ms": 1.6297830000000002,
+          "inclusive_ms": 2.3972890000000002
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/core/navigation.py",
+          "line": 434,
+          "function": "_path_risk",
+          "calls": 18,
+          "total_calls": 18,
+          "self_ms": 2.050694,
+          "inclusive_ms": 2.1416530000000003
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/core/gridmap.py",
+          "line": 3485,
+          "function": "cell_allows",
+          "calls": 480,
+          "total_calls": 480,
+          "self_ms": 0.640527,
+          "inclusive_ms": 2.104236
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/core/navigation.py",
+          "line": 246,
+          "function": "admit",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.45442800000000005,
+          "inclusive_ms": 1.632374
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/core/gridmap.py",
+          "line": 3510,
+          "function": "side_allows",
+          "calls": 600,
+          "total_calls": 600,
+          "self_ms": 0.39097800000000005,
+          "inclusive_ms": 1.5992169999999999
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/blocks/base_item.py",
+          "line": 567,
+          "function": "is_observable_to",
+          "calls": 1200,
+          "total_calls": 1200,
+          "self_ms": 0.44835600000000003,
+          "inclusive_ms": 1.589151
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/core/base_block.py",
+          "line": 200,
+          "function": "is_invisible",
+          "calls": 1236,
+          "total_calls": 1236,
+          "self_ms": 0.906769,
+          "inclusive_ms": 1.588672
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/core/navigation.py",
+          "line": 505,
+          "function": "candidate",
+          "calls": 12,
+          "total_calls": 12,
+          "self_ms": 0.8342400000000001,
+          "inclusive_ms": 1.5795420000000002
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/entity.py",
+          "line": 5334,
+          "function": "search_from_here",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.026598,
+          "inclusive_ms": 1.505395
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/core/gridmap.py",
+          "line": 5359,
+          "function": "path_search",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.061089,
+          "inclusive_ms": 1.462739
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.venv/lib/python3.13/site-packages/numpy/lib/_arraysetops_impl.py",
+          "line": 145,
+          "function": "unique",
+          "calls": 54,
+          "total_calls": 54,
+          "self_ms": 0.142406,
+          "inclusive_ms": 1.2718220000000002
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/core/base_block.py",
+          "line": 1165,
+          "function": "concealment_holder",
+          "calls": 2400,
+          "total_calls": 2400,
+          "self_ms": 0.548423,
+          "inclusive_ms": 1.19653
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/blocks/base_item.py",
+          "line": 581,
+          "function": "observability_reads_the_world",
+          "calls": 1200,
+          "total_calls": 1200,
+          "self_ms": 0.36006200000000005,
+          "inclusive_ms": 1.141702
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/entity.py",
+          "line": 3275,
+          "function": "get_passive_perception",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.018086,
+          "inclusive_ms": 1.135733
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/entity.py",
+          "line": 3242,
+          "function": "passive_skill",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.043589,
+          "inclusive_ms": 1.117647
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/core/navigation.py",
+          "line": 380,
+          "function": "routes_touch",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.349233,
+          "inclusive_ms": 1.079275
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/blocks/sensory.py",
+          "line": 3236,
+          "function": "_changed_rows",
+          "calls": 18,
+          "total_calls": 18,
+          "self_ms": 0.726461,
+          "inclusive_ms": 1.063728
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/core/base_object.py",
+          "line": 91,
+          "function": "read_private_attribute",
+          "calls": 4176,
+          "total_calls": 4176,
+          "self_ms": 1.03677,
+          "inclusive_ms": 1.03677
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method builtins.sorted>",
+          "calls": 1057,
+          "total_calls": 1057,
+          "self_ms": 0.41600000000000004,
+          "inclusive_ms": 1.006904
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'reduce' of 'numpy.ufunc' objects>",
+          "calls": 957,
+          "total_calls": 957,
+          "self_ms": 0.966334,
+          "inclusive_ms": 0.966334
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method builtins.sum>",
+          "calls": 30,
+          "total_calls": 30,
+          "self_ms": 0.23945900000000003,
+          "inclusive_ms": 0.9654480000000001
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/core/gridmap.py",
+          "line": 4842,
+          "function": "has_boundary_objects_at",
+          "calls": 1200,
+          "total_calls": 1200,
+          "self_ms": 0.341737,
+          "inclusive_ms": 0.962562
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/core/gridmap.py",
+          "line": 864,
+          "function": "traversal_stamp",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.009543,
+          "inclusive_ms": 0.9579230000000001
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/blocks/sensory.py",
+          "line": 1131,
+          "function": "_contact_table_value",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.477629,
+          "inclusive_ms": 0.9188200000000001
+        }
+      ]
+    },
+    {
+      "name": "choices",
+      "functions": [
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/entity.py",
+          "line": 7470,
+          "function": "get_available_actions",
+          "calls": 1,
+          "total_calls": 2,
+          "self_ms": 0.27895200000000003,
+          "inclusive_ms": 62.093093
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/entity.py",
+          "line": 7043,
+          "function": "_collect_object_actions",
+          "calls": 1,
+          "total_calls": 1,
+          "self_ms": 2.4092000000000002,
+          "inclusive_ms": 30.973962
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/core/base_actions.py",
+          "line": 1963,
+          "function": "discovery_error",
+          "calls": 1850,
+          "total_calls": 1850,
+          "self_ms": 0.41077100000000005,
+          "inclusive_ms": 21.911453
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/core/base_actions.py",
+          "line": 1968,
+          "function": "discovery_admission",
+          "calls": 1875,
+          "total_calls": 1875,
+          "self_ms": 0.6542520000000001,
+          "inclusive_ms": 21.874725
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/core/base_actions.py",
+          "line": 1993,
+          "function": "_requirements_contact",
+          "calls": 1875,
+          "total_calls": 1875,
+          "self_ms": 0.5119720000000001,
+          "inclusive_ms": 21.084132
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/core/base_actions.py",
+          "line": 1935,
+          "function": "_admission",
+          "calls": 1875,
+          "total_calls": 1875,
+          "self_ms": 2.690434,
+          "inclusive_ms": 17.731007
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/entity.py",
+          "line": 7142,
+          "function": "_collect_use_actions",
+          "calls": 1,
+          "total_calls": 1,
+          "self_ms": 0.395118,
+          "inclusive_ms": 10.086263
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/core/gridmap.py",
+          "line": 3572,
+          "function": "manual_object_contact_origins",
+          "calls": 200,
+          "total_calls": 200,
+          "self_ms": 0.632093,
+          "inclusive_ms": 9.031003
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/core/gridmap.py",
+          "line": 3558,
+          "function": "manual_object_contact",
+          "calls": 410,
+          "total_calls": 410,
+          "self_ms": 0.28551,
+          "inclusive_ms": 9.006703000000002
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/core/base_actions.py",
+          "line": 2073,
+          "function": "rule_admission",
+          "calls": 1870,
+          "total_calls": 1870,
+          "self_ms": 0.420275,
+          "inclusive_ms": 8.574301000000002
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/core/gridmap.py",
+          "line": 3605,
+          "function": "attack_object_contact",
+          "calls": 410,
+          "total_calls": 410,
+          "self_ms": 1.111664,
+          "inclusive_ms": 8.404701000000001
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/entity.py",
+          "line": 6837,
+          "function": "_collect_los_actions",
+          "calls": 1,
+          "total_calls": 1,
+          "self_ms": 0.031097000000000003,
+          "inclusive_ms": 8.269856
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method builtins.sorted>",
+          "calls": 1295,
+          "total_calls": 2300,
+          "self_ms": 0.6828780000000001,
+          "inclusive_ms": 7.670536
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/entity.py",
+          "line": 6284,
+          "function": "_filter_targets_by_selected_cost",
+          "calls": 1,
+          "total_calls": 1,
+          "self_ms": 0.14517000000000002,
+          "inclusive_ms": 7.270878000000001
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/core/gridmap.py",
+          "line": 3591,
+          "function": "<genexpr>",
+          "calls": 410,
+          "total_calls": 410,
+          "self_ms": 0.082419,
+          "inclusive_ms": 6.789162
+        },
+        {
+          "file": "/home/tommaso/.local/share/uv/python/cpython-3.13.12-linux-x86_64-gnu/lib/python3.13/dataclasses.py",
+          "line": 1580,
+          "function": "replace",
+          "calls": 1906,
+          "total_calls": 1906,
+          "self_ms": 0.7436400000000001,
+          "inclusive_ms": 6.700233000000001
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/core/base_block.py",
+          "line": 494,
+          "function": "get",
+          "calls": 9378,
+          "total_calls": 9378,
+          "self_ms": 2.326223,
+          "inclusive_ms": 6.55339
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/core/gridmap.py",
+          "line": 3459,
+          "function": "can_reach_between",
+          "calls": 290,
+          "total_calls": 290,
+          "self_ms": 0.782263,
+          "inclusive_ms": 6.356042
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'get' of 'dict' objects>",
+          "calls": 23331,
+          "total_calls": 23331,
+          "self_ms": 3.304071,
+          "inclusive_ms": 5.879605000000001
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/entity.py",
+          "line": 6396,
+          "function": "_collect_path_actions",
+          "calls": 1,
+          "total_calls": 1,
+          "self_ms": 0.074061,
+          "inclusive_ms": 5.694689
+        },
+        {
+          "file": "/home/tommaso/.local/share/uv/python/cpython-3.13.12-linux-x86_64-gnu/lib/python3.13/dataclasses.py",
+          "line": 1599,
+          "function": "_replace",
+          "calls": 1906,
+          "total_calls": 1906,
+          "self_ms": 3.1870170000000004,
+          "inclusive_ms": 5.492049000000001
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/entity.py",
+          "line": 5266,
+          "function": "materialize_navigation",
+          "calls": 1,
+          "total_calls": 1,
+          "self_ms": 0.025493000000000002,
+          "inclusive_ms": 5.220958
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/core/base_actions.py",
+          "line": 2355,
+          "function": "_source_condition_error",
+          "calls": 1881,
+          "total_calls": 1881,
+          "self_ms": 1.620825,
+          "inclusive_ms": 3.9278009999999997
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/entity.py",
+          "line": 6657,
+          "function": "_collect_fast_move_targets",
+          "calls": 2,
+          "total_calls": 2,
+          "self_ms": 0.337368,
+          "inclusive_ms": 3.4037850000000005
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/core/values.py",
+          "line": 189,
+          "function": "normalized_score",
+          "calls": 238,
+          "total_calls": 238,
+          "self_ms": 0.172498,
+          "inclusive_ms": 3.2586440000000003
+        },
+        {
+          "file": "/home/tommaso/.local/share/uv/python/cpython-3.13.12-linux-x86_64-gnu/lib/python3.13/uuid.py",
+          "line": 271,
+          "function": "__hash__",
+          "calls": 16913,
+          "total_calls": 16913,
+          "self_ms": 2.067057,
+          "inclusive_ms": 3.135141
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/actions.py",
+          "line": 3740,
+          "function": "rule_error",
+          "calls": 44,
+          "total_calls": 44,
+          "self_ms": 0.063251,
+          "inclusive_ms": 3.0876500000000004
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/core/values.py",
+          "line": 766,
+          "function": "value_score",
+          "calls": 259,
+          "total_calls": 259,
+          "self_ms": 0.22099400000000002,
+          "inclusive_ms": 2.9425040000000005
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/core/gridmap.py",
+          "line": 2875,
+          "function": "admit_airborne_transfer",
+          "calls": 44,
+          "total_calls": 44,
+          "self_ms": 0.156176,
+          "inclusive_ms": 2.9402570000000003
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/core/base_actions.py",
+          "line": 1425,
+          "function": "_physical_access_contact",
+          "calls": 248,
+          "total_calls": 248,
+          "self_ms": 0.239427,
+          "inclusive_ms": 2.8411530000000003
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method builtins.any>",
+          "calls": 4690,
+          "total_calls": 4690,
+          "self_ms": 1.017666,
+          "inclusive_ms": 2.6590770000000004
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/core/base_actions.py",
+          "line": 2218,
+          "function": "check_costs",
+          "calls": 44,
+          "total_calls": 44,
+          "self_ms": 0.044577000000000006,
+          "inclusive_ms": 2.575785
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/types/world_placement.py",
+          "line": 153,
+          "function": "placement_support_cells",
+          "calls": 810,
+          "total_calls": 810,
+          "self_ms": 0.639155,
+          "inclusive_ms": 2.3154770000000005
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/items/locks.py",
+          "line": 139,
+          "function": "rule_error",
+          "calls": 800,
+          "total_calls": 800,
+          "self_ms": 0.646912,
+          "inclusive_ms": 2.294361
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/entity.py",
+          "line": 4127,
+          "function": "_visible_hostile_threat_domains",
+          "calls": 2,
+          "total_calls": 2,
+          "self_ms": 0.034612,
+          "inclusive_ms": 2.292124
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/core/gridmap.py",
+          "line": 3485,
+          "function": "cell_allows",
+          "calls": 535,
+          "total_calls": 535,
+          "self_ms": 0.646306,
+          "inclusive_ms": 2.251013
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/blocks/sensory.py",
+          "line": 271,
+          "function": "get_threathened_positions",
+          "calls": 10,
+          "total_calls": 10,
+          "self_ms": 0.109477,
+          "inclusive_ms": 2.18326
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/core/values.py",
+          "line": 739,
+          "function": "_channel_numbers",
+          "calls": 259,
+          "total_calls": 259,
+          "self_ms": 0.19704300000000002,
+          "inclusive_ms": 2.137022
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/core/gridmap.py",
+          "line": 2903,
+          "function": "_support_contact_clear",
+          "calls": 44,
+          "total_calls": 44,
+          "self_ms": 0.202798,
+          "inclusive_ms": 2.0727650000000004
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/entity.py",
+          "line": 5320,
+          "function": "_materialize_navigation_distance",
+          "calls": 1,
+          "total_calls": 1,
+          "self_ms": 0.27777,
+          "inclusive_ms": 2.011295
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/entity.py",
+          "line": 6029,
+          "function": "_collect_entity_actions",
+          "calls": 1,
+          "total_calls": 2,
+          "self_ms": 0.27686900000000003,
+          "inclusive_ms": 1.948039
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/core/gridmap.py",
+          "line": 3510,
+          "function": "side_allows",
+          "calls": 669,
+          "total_calls": 669,
+          "self_ms": 0.44600500000000004,
+          "inclusive_ms": 1.8558780000000001
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/core/base_actions.py",
+          "line": 2255,
+          "function": "_costs_are_affordable",
+          "calls": 69,
+          "total_calls": 69,
+          "self_ms": 0.043320000000000004,
+          "inclusive_ms": 1.755482
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/core/gridmap.py",
+          "line": 5359,
+          "function": "path_search",
+          "calls": 2,
+          "total_calls": 2,
+          "self_ms": 0.06132100000000001,
+          "inclusive_ms": 1.7376470000000002
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12/dnd/actions.py",
+          "line": 201,
+          "function": "entity_action_economy_cost_evaluator",
+          "calls": 108,
+          "total_calls": 108,
+          "self_ms": 0.070041,
+          "inclusive_ms": 1.7121620000000002
+        }
+      ]
+    }
+  ],
+  "new": [
+    {
+      "name": "refresh",
+      "functions": [
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/entity.py",
+          "line": 5395,
+          "function": "update_all_entities_senses",
+          "calls": 1,
+          "total_calls": 2,
+          "self_ms": 0.099678,
+          "inclusive_ms": 206.46999200000002
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/entity.py",
+          "line": 5372,
+          "function": "update_entity_senses",
+          "calls": 6,
+          "total_calls": 7,
+          "self_ms": 0.11395400000000001,
+          "inclusive_ms": 206.32866300000003
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/blocks/sensory.py",
+          "line": 2105,
+          "function": "_wall_fov_routes",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.604591,
+          "inclusive_ms": 105.369651
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/core/gridmap.py",
+          "line": 5301,
+          "function": "compute_fov_cells",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.30844699999999997,
+          "inclusive_ms": 102.788557
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/core/shadowcast.py",
+          "line": 8,
+          "function": "compute_fov",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.172948,
+          "inclusive_ms": 101.158865
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/core/shadowcast.py",
+          "line": 133,
+          "function": "scan_iterative",
+          "calls": 24,
+          "total_calls": 24,
+          "self_ms": 8.942227,
+          "inclusive_ms": 100.79550300000001
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/blocks/sensory.py",
+          "line": 1735,
+          "function": "recompute_observer",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.36551000000000006,
+          "inclusive_ms": 98.067676
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/blocks/sensory.py",
+          "line": 1833,
+          "function": "_recompute",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.594685,
+          "inclusive_ms": 94.97361900000001
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/entity.py",
+          "line": 5266,
+          "function": "materialize_navigation",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.028287000000000003,
+          "inclusive_ms": 65.016509
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/entity.py",
+          "line": 5320,
+          "function": "_materialize_navigation_distance",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.23837400000000003,
+          "inclusive_ms": 64.988222
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/core/shadowcast.py",
+          "line": 116,
+          "function": "is_symmetric",
+          "calls": 9882,
+          "total_calls": 9882,
+          "self_ms": 5.628245000000001,
+          "inclusive_ms": 58.166038
+        },
+        {
+          "file": "/home/tommaso/.local/share/uv/python/cpython-3.13.12-linux-x86_64-gnu/lib/python3.13/fractions.py",
+          "line": 680,
+          "function": "reverse",
+          "calls": 20748,
+          "total_calls": 20748,
+          "self_ms": 8.523574,
+          "inclusive_ms": 38.156886
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/entity.py",
+          "line": 5334,
+          "function": "search_from_here",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.030556000000000003,
+          "inclusive_ms": 34.378251000000006
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/core/gridmap.py",
+          "line": 5485,
+          "function": "path_search",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.24763500000000002,
+          "inclusive_ms": 34.32988400000001
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/core/gridmap.py",
+          "line": 5613,
+          "function": "_search_paths",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.18590500000000001,
+          "inclusive_ms": 32.877601999999996
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/core/gridmap.py",
+          "line": 5578,
+          "function": "_path_plane_inputs",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 2.792951,
+          "inclusive_ms": 24.526829
+        },
+        {
+          "file": "/home/tommaso/.local/share/uv/python/cpython-3.13.12-linux-x86_64-gnu/lib/python3.13/queue.py",
+          "line": 177,
+          "function": "get",
+          "calls": 1,
+          "total_calls": 1,
+          "self_ms": 0.01772,
+          "inclusive_ms": 20.533781
+        },
+        {
+          "file": "/home/tommaso/.local/share/uv/python/cpython-3.13.12-linux-x86_64-gnu/lib/python3.13/threading.py",
+          "line": 327,
+          "function": "wait",
+          "calls": 1,
+          "total_calls": 1,
+          "self_ms": 0.054332,
+          "inclusive_ms": 20.505482
+        },
+        {
+          "file": "/home/tommaso/.local/share/uv/python/cpython-3.13.12-linux-x86_64-gnu/lib/python3.13/fractions.py",
+          "line": 795,
+          "function": "_mul",
+          "calls": 20748,
+          "total_calls": 20748,
+          "self_ms": 8.162374,
+          "inclusive_ms": 15.973745000000001
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method builtins.isinstance>",
+          "calls": 66814,
+          "total_calls": 66814,
+          "self_ms": 7.463546000000001,
+          "inclusive_ms": 15.337925
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/core/shadowcast.py",
+          "line": 33,
+          "function": "is_wall",
+          "calls": 31378,
+          "total_calls": 31378,
+          "self_ms": 7.142067,
+          "inclusive_ms": 13.830165000000001
+        },
+        {
+          "file": "/home/tommaso/.local/share/uv/python/cpython-3.13.12-linux-x86_64-gnu/lib/python3.13/fractions.py",
+          "line": 986,
+          "function": "_richcmp",
+          "calls": 19764,
+          "total_calls": 19764,
+          "self_ms": 5.101453,
+          "inclusive_ms": 13.162909
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/core/gridmap.py",
+          "line": 5904,
+          "function": "_enterable_cells",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.765686,
+          "inclusive_ms": 12.84273
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/blocks/sensory.py",
+          "line": 2253,
+          "function": "_target_table",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 1.442661,
+          "inclusive_ms": 12.676943000000001
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/core/gridmap.py",
+          "line": 2340,
+          "function": "is_walkable_for",
+          "calls": 1236,
+          "total_calls": 1236,
+          "self_ms": 1.846675,
+          "inclusive_ms": 11.6978
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/core/gridmap.py",
+          "line": 2023,
+          "function": "is_walkable",
+          "calls": 10836,
+          "total_calls": 10836,
+          "self_ms": 3.3212750000000004,
+          "inclusive_ms": 9.909913000000001
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/core/shadowcast.py",
+          "line": 28,
+          "function": "reveal",
+          "calls": 10890,
+          "total_calls": 10890,
+          "self_ms": 4.9044680000000005,
+          "inclusive_ms": 9.679522
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/core/gridmap.py",
+          "line": 6002,
+          "function": "walkable_cells",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 1.121161,
+          "inclusive_ms": 9.476085000000001
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/blocks/sensory.py",
+          "line": 2506,
+          "function": "_contacts",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 1.46063,
+          "inclusive_ms": 9.117009000000001
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/blocks/sensory.py",
+          "line": 2265,
+          "function": "target",
+          "calls": 1236,
+          "total_calls": 1236,
+          "self_ms": 2.4241520000000003,
+          "inclusive_ms": 8.300303999999999
+        },
+        {
+          "file": "/home/tommaso/.local/share/uv/python/cpython-3.13.12-linux-x86_64-gnu/lib/python3.13/fractions.py",
+          "line": 1016,
+          "function": "__le__",
+          "calls": 9882,
+          "total_calls": 9882,
+          "self_ms": 1.6049740000000001,
+          "inclusive_ms": 8.254218
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/entity.py",
+          "line": 5308,
+          "function": "_preferred_routes",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.062916,
+          "inclusive_ms": 8.063301000000001
+        },
+        {
+          "file": "/home/tommaso/.local/share/uv/python/cpython-3.13.12-linux-x86_64-gnu/lib/python3.13/fractions.py",
+          "line": 1020,
+          "function": "__ge__",
+          "calls": 9882,
+          "total_calls": 9882,
+          "self_ms": 1.525868,
+          "inclusive_ms": 8.039533
+        },
+        {
+          "file": "<frozen abc>",
+          "line": 117,
+          "function": "__instancecheck__",
+          "calls": 40512,
+          "total_calls": 40512,
+          "self_ms": 4.50515,
+          "inclusive_ms": 7.874379000000001
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/core/gridmap.py",
+          "line": 5803,
+          "function": "_breadth_first",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 5.923262,
+          "inclusive_ms": 7.762222000000001
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/entity.py",
+          "line": 4127,
+          "function": "_visible_hostile_threat_domains",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.132161,
+          "inclusive_ms": 7.234026
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/core/navigation.py",
+          "line": 442,
+          "function": "route_candidates",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 1.926036,
+          "inclusive_ms": 6.793859
+        },
+        {
+          "file": "/home/tommaso/.local/share/uv/python/cpython-3.13.12-linux-x86_64-gnu/lib/python3.13/fractions.py",
+          "line": 203,
+          "function": "__new__",
+          "calls": 21156,
+          "total_calls": 21156,
+          "self_ms": 5.450195000000001,
+          "inclusive_ms": 6.7853200000000005
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/blocks/sensory.py",
+          "line": 271,
+          "function": "get_threathened_positions",
+          "calls": 30,
+          "total_calls": 30,
+          "self_ms": 0.330473,
+          "inclusive_ms": 6.711843
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/core/base_tiles.py",
+          "line": 318,
+          "function": "get_movement_cost",
+          "calls": 20442,
+          "total_calls": 20442,
+          "self_ms": 4.423109,
+          "inclusive_ms": 6.540472
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/core/gridmap.py",
+          "line": 2690,
+          "function": "_terrain_units",
+          "calls": 9600,
+          "total_calls": 9600,
+          "self_ms": 3.0418520000000004,
+          "inclusive_ms": 6.065784
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'get' of 'dict' objects>",
+          "calls": 32698,
+          "total_calls": 32698,
+          "self_ms": 4.337102000000001,
+          "inclusive_ms": 5.797829
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/core/gridmap.py",
+          "line": 3485,
+          "function": "can_reach_between",
+          "calls": 240,
+          "total_calls": 240,
+          "self_ms": 0.6455230000000001,
+          "inclusive_ms": 5.536015
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/core/gridmap.py",
+          "line": 5355,
+          "function": "blocks",
+          "calls": 42576,
+          "total_calls": 42576,
+          "self_ms": 5.4977030000000005,
+          "inclusive_ms": 5.4977030000000005
+        },
+        {
+          "file": "/home/tommaso/.local/share/uv/python/cpython-3.13.12-linux-x86_64-gnu/lib/python3.13/fractions.py",
+          "line": 334,
+          "function": "_from_coprime_ints",
+          "calls": 20748,
+          "total_calls": 20748,
+          "self_ms": 4.165289,
+          "inclusive_ms": 5.393536
+        }
+      ]
+    },
+    {
+      "name": "refresh",
+      "functions": [
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/entity.py",
+          "line": 5395,
+          "function": "update_all_entities_senses",
+          "calls": 1,
+          "total_calls": 2,
+          "self_ms": 0.045973,
+          "inclusive_ms": 52.708549
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/entity.py",
+          "line": 5372,
+          "function": "update_entity_senses",
+          "calls": 6,
+          "total_calls": 7,
+          "self_ms": 0.12175100000000001,
+          "inclusive_ms": 52.660212
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/entity.py",
+          "line": 5266,
+          "function": "materialize_navigation",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.020486,
+          "inclusive_ms": 30.419527000000002
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/entity.py",
+          "line": 5320,
+          "function": "_materialize_navigation_distance",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.18116400000000002,
+          "inclusive_ms": 30.399041
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/blocks/sensory.py",
+          "line": 1735,
+          "function": "recompute_observer",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.161385,
+          "inclusive_ms": 18.984655
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/blocks/sensory.py",
+          "line": 1833,
+          "function": "_recompute",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.44617,
+          "inclusive_ms": 18.338643
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/blocks/sensory.py",
+          "line": 2253,
+          "function": "_target_table",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 1.210617,
+          "inclusive_ms": 11.033682
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/core/gridmap.py",
+          "line": 6002,
+          "function": "walkable_cells",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 1.1514490000000002,
+          "inclusive_ms": 9.361925
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/core/gridmap.py",
+          "line": 2023,
+          "function": "is_walkable",
+          "calls": 9600,
+          "total_calls": 9600,
+          "self_ms": 2.732623,
+          "inclusive_ms": 8.083597
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/entity.py",
+          "line": 5308,
+          "function": "_preferred_routes",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.047359000000000005,
+          "inclusive_ms": 7.552203
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/blocks/sensory.py",
+          "line": 2265,
+          "function": "target",
+          "calls": 1236,
+          "total_calls": 1236,
+          "self_ms": 2.047477,
+          "inclusive_ms": 7.271845000000001
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/entity.py",
+          "line": 4127,
+          "function": "_visible_hostile_threat_domains",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.11261700000000001,
+          "inclusive_ms": 6.872938
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/blocks/sensory.py",
+          "line": 271,
+          "function": "get_threathened_positions",
+          "calls": 30,
+          "total_calls": 30,
+          "self_ms": 0.309159,
+          "inclusive_ms": 6.5212900000000005
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/core/navigation.py",
+          "line": 442,
+          "function": "route_candidates",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 1.8440040000000002,
+          "inclusive_ms": 6.392476
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/blocks/sensory.py",
+          "line": 2506,
+          "function": "_contacts",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 1.4557820000000001,
+          "inclusive_ms": 5.4244900000000005
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/core/gridmap.py",
+          "line": 3485,
+          "function": "can_reach_between",
+          "calls": 240,
+          "total_calls": 240,
+          "self_ms": 0.640913,
+          "inclusive_ms": 5.409464
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/core/base_tiles.py",
+          "line": 415,
+          "function": "blocks_walking",
+          "calls": 9600,
+          "total_calls": 9600,
+          "self_ms": 1.4125610000000002,
+          "inclusive_ms": 4.366829
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'get' of 'dict' objects>",
+          "calls": 21789,
+          "total_calls": 21789,
+          "self_ms": 2.4955030000000002,
+          "inclusive_ms": 3.2915210000000004
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/core/base_tiles.py",
+          "line": 318,
+          "function": "get_movement_cost",
+          "calls": 9600,
+          "total_calls": 9600,
+          "self_ms": 1.9863110000000002,
+          "inclusive_ms": 2.9542680000000003
+        },
+        {
+          "file": "/home/tommaso/.local/share/uv/python/cpython-3.13.12-linux-x86_64-gnu/lib/python3.13/uuid.py",
+          "line": 271,
+          "function": "__hash__",
+          "calls": 14907,
+          "total_calls": 14907,
+          "self_ms": 1.623293,
+          "inclusive_ms": 2.397726
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/core/base_block.py",
+          "line": 494,
+          "function": "get",
+          "calls": 3291,
+          "total_calls": 3291,
+          "self_ms": 0.7960860000000001,
+          "inclusive_ms": 2.340581
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/core/navigation.py",
+          "line": 229,
+          "function": "_ancestors",
+          "calls": 18,
+          "total_calls": 18,
+          "self_ms": 1.256958,
+          "inclusive_ms": 2.219778
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/core/navigation.py",
+          "line": 434,
+          "function": "_path_risk",
+          "calls": 18,
+          "total_calls": 18,
+          "self_ms": 1.9504050000000002,
+          "inclusive_ms": 2.022433
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/core/gridmap.py",
+          "line": 3511,
+          "function": "cell_allows",
+          "calls": 480,
+          "total_calls": 480,
+          "self_ms": 0.5807810000000001,
+          "inclusive_ms": 1.965113
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/core/gridmap.py",
+          "line": 3536,
+          "function": "side_allows",
+          "calls": 600,
+          "total_calls": 600,
+          "self_ms": 0.37911500000000004,
+          "inclusive_ms": 1.627679
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/blocks/base_item.py",
+          "line": 567,
+          "function": "is_observable_to",
+          "calls": 1200,
+          "total_calls": 1200,
+          "self_ms": 0.419001,
+          "inclusive_ms": 1.569992
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/core/base_block.py",
+          "line": 200,
+          "function": "is_invisible",
+          "calls": 1236,
+          "total_calls": 1236,
+          "self_ms": 0.8853820000000001,
+          "inclusive_ms": 1.5655320000000001
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/core/navigation.py",
+          "line": 505,
+          "function": "candidate",
+          "calls": 12,
+          "total_calls": 12,
+          "self_ms": 0.781939,
+          "inclusive_ms": 1.4623590000000002
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/entity.py",
+          "line": 5334,
+          "function": "search_from_here",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.022046000000000003,
+          "inclusive_ms": 1.3322450000000001
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/core/navigation.py",
+          "line": 246,
+          "function": "admit",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.382894,
+          "inclusive_ms": 1.307052
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/core/gridmap.py",
+          "line": 5485,
+          "function": "path_search",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.048490000000000005,
+          "inclusive_ms": 1.2983950000000002
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/core/base_block.py",
+          "line": 1165,
+          "function": "concealment_holder",
+          "calls": 2400,
+          "total_calls": 2400,
+          "self_ms": 0.525505,
+          "inclusive_ms": 1.117432
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.venv/lib/python3.13/site-packages/numpy/lib/_arraysetops_impl.py",
+          "line": 145,
+          "function": "unique",
+          "calls": 54,
+          "total_calls": 54,
+          "self_ms": 0.13070600000000002,
+          "inclusive_ms": 1.110047
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/blocks/sensory.py",
+          "line": 3388,
+          "function": "_changed_rows",
+          "calls": 18,
+          "total_calls": 18,
+          "self_ms": 0.7525100000000001,
+          "inclusive_ms": 1.08154
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/blocks/base_item.py",
+          "line": 581,
+          "function": "observability_reads_the_world",
+          "calls": 1200,
+          "total_calls": 1200,
+          "self_ms": 0.351366,
+          "inclusive_ms": 1.050132
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/core/navigation.py",
+          "line": 380,
+          "function": "routes_touch",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.321352,
+          "inclusive_ms": 1.025275
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/entity.py",
+          "line": 3275,
+          "function": "get_passive_perception",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.012552,
+          "inclusive_ms": 0.9760900000000001
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method builtins.sum>",
+          "calls": 30,
+          "total_calls": 30,
+          "self_ms": 0.236633,
+          "inclusive_ms": 0.9751810000000001
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/core/gridmap.py",
+          "line": 882,
+          "function": "traversal_stamp",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.009718000000000001,
+          "inclusive_ms": 0.9716000000000001
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/entity.py",
+          "line": 3242,
+          "function": "passive_skill",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.034585000000000005,
+          "inclusive_ms": 0.9635380000000001
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/core/gridmap.py",
+          "line": 4868,
+          "function": "has_boundary_objects_at",
+          "calls": 1200,
+          "total_calls": 1200,
+          "self_ms": 0.33244,
+          "inclusive_ms": 0.947621
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/blocks/sensory.py",
+          "line": 3323,
+          "function": "_changed_targets",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.112206,
+          "inclusive_ms": 0.947056
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/core/base_object.py",
+          "line": 91,
+          "function": "read_private_attribute",
+          "calls": 4176,
+          "total_calls": 4176,
+          "self_ms": 0.9241600000000001,
+          "inclusive_ms": 0.9241600000000001
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'reduce' of 'numpy.ufunc' objects>",
+          "calls": 957,
+          "total_calls": 957,
+          "self_ms": 0.9064180000000001,
+          "inclusive_ms": 0.9064180000000001
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method builtins.sorted>",
+          "calls": 1057,
+          "total_calls": 1057,
+          "self_ms": 0.365535,
+          "inclusive_ms": 0.8581930000000001
+        }
+      ]
+    },
+    {
+      "name": "refresh",
+      "functions": [
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/entity.py",
+          "line": 5395,
+          "function": "update_all_entities_senses",
+          "calls": 1,
+          "total_calls": 2,
+          "self_ms": 0.03721000000000001,
+          "inclusive_ms": 53.407408000000004
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/entity.py",
+          "line": 5372,
+          "function": "update_entity_senses",
+          "calls": 6,
+          "total_calls": 7,
+          "self_ms": 0.060223000000000006,
+          "inclusive_ms": 53.363333000000004
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/entity.py",
+          "line": 5266,
+          "function": "materialize_navigation",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.016624000000000003,
+          "inclusive_ms": 31.765973000000002
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/entity.py",
+          "line": 5320,
+          "function": "_materialize_navigation_distance",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.18013200000000001,
+          "inclusive_ms": 31.749349000000002
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/blocks/sensory.py",
+          "line": 1735,
+          "function": "recompute_observer",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.248255,
+          "inclusive_ms": 21.300484
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/blocks/sensory.py",
+          "line": 1833,
+          "function": "_recompute",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.396436,
+          "inclusive_ms": 18.192189000000003
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/blocks/sensory.py",
+          "line": 2253,
+          "function": "_target_table",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 1.23781,
+          "inclusive_ms": 11.116385000000001
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/core/gridmap.py",
+          "line": 6002,
+          "function": "walkable_cells",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 1.1908400000000001,
+          "inclusive_ms": 9.848009000000001
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/core/gridmap.py",
+          "line": 2023,
+          "function": "is_walkable",
+          "calls": 9600,
+          "total_calls": 9600,
+          "self_ms": 2.8874730000000004,
+          "inclusive_ms": 8.532965
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/entity.py",
+          "line": 5308,
+          "function": "_preferred_routes",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.046625,
+          "inclusive_ms": 7.872311
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/blocks/sensory.py",
+          "line": 2265,
+          "function": "target",
+          "calls": 1236,
+          "total_calls": 1236,
+          "self_ms": 2.082984,
+          "inclusive_ms": 7.258479000000001
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/entity.py",
+          "line": 4127,
+          "function": "_visible_hostile_threat_domains",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.11666000000000001,
+          "inclusive_ms": 7.04961
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/core/navigation.py",
+          "line": 442,
+          "function": "route_candidates",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 1.9794590000000003,
+          "inclusive_ms": 6.751987
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/blocks/sensory.py",
+          "line": 271,
+          "function": "get_threathened_positions",
+          "calls": 30,
+          "total_calls": 30,
+          "self_ms": 0.32814600000000005,
+          "inclusive_ms": 6.662879
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/core/gridmap.py",
+          "line": 3485,
+          "function": "can_reach_between",
+          "calls": 240,
+          "total_calls": 240,
+          "self_ms": 0.642029,
+          "inclusive_ms": 5.493740000000001
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/blocks/sensory.py",
+          "line": 2506,
+          "function": "_contacts",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 1.419106,
+          "inclusive_ms": 5.35867
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/core/base_tiles.py",
+          "line": 415,
+          "function": "blocks_walking",
+          "calls": 9600,
+          "total_calls": 9600,
+          "self_ms": 1.516657,
+          "inclusive_ms": 4.575685
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'get' of 'dict' objects>",
+          "calls": 21789,
+          "total_calls": 21789,
+          "self_ms": 2.5649970000000004,
+          "inclusive_ms": 3.358407
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/core/base_tiles.py",
+          "line": 318,
+          "function": "get_movement_cost",
+          "calls": 9600,
+          "total_calls": 9600,
+          "self_ms": 2.089602,
+          "inclusive_ms": 3.059028
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/core/navigation.py",
+          "line": 229,
+          "function": "_ancestors",
+          "calls": 18,
+          "total_calls": 18,
+          "self_ms": 1.4006610000000002,
+          "inclusive_ms": 2.439049
+        },
+        {
+          "file": "/home/tommaso/.local/share/uv/python/cpython-3.13.12-linux-x86_64-gnu/lib/python3.13/uuid.py",
+          "line": 271,
+          "function": "__hash__",
+          "calls": 14907,
+          "total_calls": 14907,
+          "self_ms": 1.6234370000000002,
+          "inclusive_ms": 2.403992
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/core/base_block.py",
+          "line": 494,
+          "function": "get",
+          "calls": 3291,
+          "total_calls": 3291,
+          "self_ms": 0.8053460000000001,
+          "inclusive_ms": 2.313012
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/core/navigation.py",
+          "line": 434,
+          "function": "_path_risk",
+          "calls": 18,
+          "total_calls": 18,
+          "self_ms": 2.053974,
+          "inclusive_ms": 2.125792
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/core/gridmap.py",
+          "line": 3511,
+          "function": "cell_allows",
+          "calls": 480,
+          "total_calls": 480,
+          "self_ms": 0.588007,
+          "inclusive_ms": 1.9776580000000001
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/core/gridmap.py",
+          "line": 3536,
+          "function": "side_allows",
+          "calls": 600,
+          "total_calls": 600,
+          "self_ms": 0.392174,
+          "inclusive_ms": 1.702664
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/core/base_block.py",
+          "line": 200,
+          "function": "is_invisible",
+          "calls": 1236,
+          "total_calls": 1236,
+          "self_ms": 0.8642420000000001,
+          "inclusive_ms": 1.559187
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/blocks/base_item.py",
+          "line": 567,
+          "function": "is_observable_to",
+          "calls": 1200,
+          "total_calls": 1200,
+          "self_ms": 0.39070900000000003,
+          "inclusive_ms": 1.515975
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/core/navigation.py",
+          "line": 505,
+          "function": "candidate",
+          "calls": 12,
+          "total_calls": 12,
+          "self_ms": 0.817729,
+          "inclusive_ms": 1.4775790000000002
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/core/navigation.py",
+          "line": 246,
+          "function": "admit",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.42525500000000005,
+          "inclusive_ms": 1.4572790000000002
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/entity.py",
+          "line": 5334,
+          "function": "search_from_here",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.021028,
+          "inclusive_ms": 1.335192
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/core/gridmap.py",
+          "line": 5485,
+          "function": "path_search",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.040903,
+          "inclusive_ms": 1.3009220000000001
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/core/navigation.py",
+          "line": 380,
+          "function": "routes_touch",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.36762400000000006,
+          "inclusive_ms": 1.1365750000000001
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/core/base_block.py",
+          "line": 1165,
+          "function": "concealment_holder",
+          "calls": 2400,
+          "total_calls": 2400,
+          "self_ms": 0.517284,
+          "inclusive_ms": 1.085617
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/blocks/base_item.py",
+          "line": 581,
+          "function": "observability_reads_the_world",
+          "calls": 1200,
+          "total_calls": 1200,
+          "self_ms": 0.336153,
+          "inclusive_ms": 1.0029560000000002
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/entity.py",
+          "line": 3275,
+          "function": "get_passive_perception",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.017552,
+          "inclusive_ms": 1.000178
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/core/gridmap.py",
+          "line": 4868,
+          "function": "has_boundary_objects_at",
+          "calls": 1200,
+          "total_calls": 1200,
+          "self_ms": 0.352268,
+          "inclusive_ms": 0.995561
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.venv/lib/python3.13/site-packages/numpy/lib/_arraysetops_impl.py",
+          "line": 145,
+          "function": "unique",
+          "calls": 54,
+          "total_calls": 54,
+          "self_ms": 0.111236,
+          "inclusive_ms": 0.975253
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/entity.py",
+          "line": 3242,
+          "function": "passive_skill",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.035412,
+          "inclusive_ms": 0.9702430000000001
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method builtins.sum>",
+          "calls": 30,
+          "total_calls": 30,
+          "self_ms": 0.23906100000000002,
+          "inclusive_ms": 0.959671
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/core/gridmap.py",
+          "line": 882,
+          "function": "traversal_stamp",
+          "calls": 6,
+          "total_calls": 6,
+          "self_ms": 0.009837,
+          "inclusive_ms": 0.955334
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/blocks/sensory.py",
+          "line": 3388,
+          "function": "_changed_rows",
+          "calls": 18,
+          "total_calls": 18,
+          "self_ms": 0.6585930000000001,
+          "inclusive_ms": 0.9435000000000001
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/core/base_object.py",
+          "line": 91,
+          "function": "read_private_attribute",
+          "calls": 4176,
+          "total_calls": 4176,
+          "self_ms": 0.909424,
+          "inclusive_ms": 0.909424
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'reduce' of 'numpy.ufunc' objects>",
+          "calls": 957,
+          "total_calls": 957,
+          "self_ms": 0.906491,
+          "inclusive_ms": 0.906491
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method builtins.sorted>",
+          "calls": 1057,
+          "total_calls": 1057,
+          "self_ms": 0.367557,
+          "inclusive_ms": 0.845672
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/blocks/sensory.py",
+          "line": 1461,
+          "function": "_target_key",
+          "calls": 1236,
+          "total_calls": 1236,
+          "self_ms": 0.33459500000000003,
+          "inclusive_ms": 0.8332330000000001
+        }
+      ]
+    },
+    {
+      "name": "choices",
+      "functions": [
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/entity.py",
+          "line": 7470,
+          "function": "get_available_actions",
+          "calls": 1,
+          "total_calls": 2,
+          "self_ms": 0.303985,
+          "inclusive_ms": 63.021631000000006
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/entity.py",
+          "line": 7043,
+          "function": "_collect_object_actions",
+          "calls": 1,
+          "total_calls": 1,
+          "self_ms": 2.5777390000000002,
+          "inclusive_ms": 31.650063
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/core/base_actions.py",
+          "line": 1963,
+          "function": "discovery_error",
+          "calls": 1850,
+          "total_calls": 1850,
+          "self_ms": 0.417544,
+          "inclusive_ms": 22.202271000000003
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/core/base_actions.py",
+          "line": 1968,
+          "function": "discovery_admission",
+          "calls": 1875,
+          "total_calls": 1875,
+          "self_ms": 0.66082,
+          "inclusive_ms": 22.159195000000004
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/core/base_actions.py",
+          "line": 1993,
+          "function": "_requirements_contact",
+          "calls": 1875,
+          "total_calls": 1875,
+          "self_ms": 0.5318100000000001,
+          "inclusive_ms": 21.368233
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/core/base_actions.py",
+          "line": 1935,
+          "function": "_admission",
+          "calls": 1875,
+          "total_calls": 1875,
+          "self_ms": 2.79115,
+          "inclusive_ms": 18.017982000000003
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/entity.py",
+          "line": 7142,
+          "function": "_collect_use_actions",
+          "calls": 1,
+          "total_calls": 1,
+          "self_ms": 0.399627,
+          "inclusive_ms": 10.297573000000002
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/core/gridmap.py",
+          "line": 3598,
+          "function": "manual_object_contact_origins",
+          "calls": 200,
+          "total_calls": 200,
+          "self_ms": 0.6272970000000001,
+          "inclusive_ms": 9.188746000000002
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/core/gridmap.py",
+          "line": 3584,
+          "function": "manual_object_contact",
+          "calls": 410,
+          "total_calls": 410,
+          "self_ms": 0.297178,
+          "inclusive_ms": 9.103795000000002
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/core/base_actions.py",
+          "line": 2073,
+          "function": "rule_admission",
+          "calls": 1870,
+          "total_calls": 1870,
+          "self_ms": 0.473988,
+          "inclusive_ms": 8.750321
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/core/gridmap.py",
+          "line": 3631,
+          "function": "attack_object_contact",
+          "calls": 410,
+          "total_calls": 410,
+          "self_ms": 1.1352950000000002,
+          "inclusive_ms": 8.486109
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/entity.py",
+          "line": 6837,
+          "function": "_collect_los_actions",
+          "calls": 1,
+          "total_calls": 1,
+          "self_ms": 0.051599000000000006,
+          "inclusive_ms": 8.440989000000002
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method builtins.sorted>",
+          "calls": 1295,
+          "total_calls": 2300,
+          "self_ms": 0.6871230000000002,
+          "inclusive_ms": 7.795758000000001
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/entity.py",
+          "line": 6284,
+          "function": "_filter_targets_by_selected_cost",
+          "calls": 1,
+          "total_calls": 1,
+          "self_ms": 0.13795700000000002,
+          "inclusive_ms": 7.272339
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/core/gridmap.py",
+          "line": 3617,
+          "function": "<genexpr>",
+          "calls": 410,
+          "total_calls": 410,
+          "self_ms": 0.081215,
+          "inclusive_ms": 6.907705
+        },
+        {
+          "file": "/home/tommaso/.local/share/uv/python/cpython-3.13.12-linux-x86_64-gnu/lib/python3.13/dataclasses.py",
+          "line": 1580,
+          "function": "replace",
+          "calls": 1906,
+          "total_calls": 1906,
+          "self_ms": 0.7911210000000001,
+          "inclusive_ms": 6.8474900000000005
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/core/base_block.py",
+          "line": 494,
+          "function": "get",
+          "calls": 9378,
+          "total_calls": 9378,
+          "self_ms": 2.3639240000000004,
+          "inclusive_ms": 6.682568000000001
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/core/gridmap.py",
+          "line": 3485,
+          "function": "can_reach_between",
+          "calls": 290,
+          "total_calls": 290,
+          "self_ms": 0.783624,
+          "inclusive_ms": 6.426186
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'get' of 'dict' objects>",
+          "calls": 23331,
+          "total_calls": 23331,
+          "self_ms": 3.39154,
+          "inclusive_ms": 5.942594000000001
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/entity.py",
+          "line": 6396,
+          "function": "_collect_path_actions",
+          "calls": 1,
+          "total_calls": 1,
+          "self_ms": 0.096626,
+          "inclusive_ms": 5.8425530000000006
+        },
+        {
+          "file": "/home/tommaso/.local/share/uv/python/cpython-3.13.12-linux-x86_64-gnu/lib/python3.13/dataclasses.py",
+          "line": 1599,
+          "function": "_replace",
+          "calls": 1906,
+          "total_calls": 1906,
+          "self_ms": 3.255739,
+          "inclusive_ms": 5.59633
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/entity.py",
+          "line": 5266,
+          "function": "materialize_navigation",
+          "calls": 1,
+          "total_calls": 1,
+          "self_ms": 0.006653000000000001,
+          "inclusive_ms": 4.905871
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/entity.py",
+          "line": 5320,
+          "function": "_materialize_navigation_distance",
+          "calls": 1,
+          "total_calls": 1,
+          "self_ms": 0.026398,
+          "inclusive_ms": 4.795306
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/core/base_actions.py",
+          "line": 2355,
+          "function": "_source_condition_error",
+          "calls": 1881,
+          "total_calls": 1881,
+          "self_ms": 1.60815,
+          "inclusive_ms": 3.9197750000000005
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/entity.py",
+          "line": 6657,
+          "function": "_collect_fast_move_targets",
+          "calls": 2,
+          "total_calls": 2,
+          "self_ms": 0.36465600000000004,
+          "inclusive_ms": 3.5052220000000003
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/core/values.py",
+          "line": 189,
+          "function": "normalized_score",
+          "calls": 238,
+          "total_calls": 238,
+          "self_ms": 0.16208000000000003,
+          "inclusive_ms": 3.266653
+        },
+        {
+          "file": "/home/tommaso/.local/share/uv/python/cpython-3.13.12-linux-x86_64-gnu/lib/python3.13/uuid.py",
+          "line": 271,
+          "function": "__hash__",
+          "calls": 16913,
+          "total_calls": 16913,
+          "self_ms": 2.1225560000000003,
+          "inclusive_ms": 3.152952
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/actions.py",
+          "line": 3740,
+          "function": "rule_error",
+          "calls": 44,
+          "total_calls": 44,
+          "self_ms": 0.067819,
+          "inclusive_ms": 3.1341790000000005
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/core/values.py",
+          "line": 766,
+          "function": "value_score",
+          "calls": 259,
+          "total_calls": 259,
+          "self_ms": 0.21358500000000002,
+          "inclusive_ms": 3.0230490000000003
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/core/gridmap.py",
+          "line": 2901,
+          "function": "admit_airborne_transfer",
+          "calls": 44,
+          "total_calls": 44,
+          "self_ms": 0.166765,
+          "inclusive_ms": 2.9806980000000003
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/core/base_actions.py",
+          "line": 1425,
+          "function": "_physical_access_contact",
+          "calls": 248,
+          "total_calls": 248,
+          "self_ms": 0.241796,
+          "inclusive_ms": 2.818441
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method builtins.any>",
+          "calls": 4690,
+          "total_calls": 4690,
+          "self_ms": 1.0218920000000002,
+          "inclusive_ms": 2.718982
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/core/base_actions.py",
+          "line": 2218,
+          "function": "check_costs",
+          "calls": 44,
+          "total_calls": 44,
+          "self_ms": 0.045276000000000004,
+          "inclusive_ms": 2.511246
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/items/locks.py",
+          "line": 139,
+          "function": "rule_error",
+          "calls": 800,
+          "total_calls": 800,
+          "self_ms": 0.6661279999999999,
+          "inclusive_ms": 2.370385
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/entity.py",
+          "line": 4127,
+          "function": "_visible_hostile_threat_domains",
+          "calls": 2,
+          "total_calls": 2,
+          "self_ms": 0.033211000000000004,
+          "inclusive_ms": 2.330309
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/types/world_placement.py",
+          "line": 153,
+          "function": "placement_support_cells",
+          "calls": 810,
+          "total_calls": 810,
+          "self_ms": 0.590054,
+          "inclusive_ms": 2.2677080000000003
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/blocks/sensory.py",
+          "line": 271,
+          "function": "get_threathened_positions",
+          "calls": 10,
+          "total_calls": 10,
+          "self_ms": 0.106896,
+          "inclusive_ms": 2.221041
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/core/values.py",
+          "line": 739,
+          "function": "_channel_numbers",
+          "calls": 259,
+          "total_calls": 259,
+          "self_ms": 0.20472300000000002,
+          "inclusive_ms": 2.2144600000000003
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/core/gridmap.py",
+          "line": 3511,
+          "function": "cell_allows",
+          "calls": 535,
+          "total_calls": 535,
+          "self_ms": 0.64393,
+          "inclusive_ms": 2.201896
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/core/gridmap.py",
+          "line": 2929,
+          "function": "_support_contact_clear",
+          "calls": 44,
+          "total_calls": 44,
+          "self_ms": 0.20755900000000002,
+          "inclusive_ms": 2.12549
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/core/gridmap.py",
+          "line": 3536,
+          "function": "side_allows",
+          "calls": 669,
+          "total_calls": 669,
+          "self_ms": 0.45263800000000004,
+          "inclusive_ms": 1.9410550000000002
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/entity.py",
+          "line": 6029,
+          "function": "_collect_entity_actions",
+          "calls": 1,
+          "total_calls": 2,
+          "self_ms": 0.28535800000000006,
+          "inclusive_ms": 1.9328770000000002
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/core/base_actions.py",
+          "line": 2255,
+          "function": "_costs_are_affordable",
+          "calls": 69,
+          "total_calls": 69,
+          "self_ms": 0.042499,
+          "inclusive_ms": 1.7407970000000001
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/actions.py",
+          "line": 201,
+          "function": "entity_action_economy_cost_evaluator",
+          "calls": 108,
+          "total_calls": 108,
+          "self_ms": 0.07066800000000001,
+          "inclusive_ms": 1.6982980000000003
+        },
+        {
+          "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02/dnd/core/gridmap.py",
+          "line": 5485,
+          "function": "path_search",
+          "calls": 2,
+          "total_calls": 2,
+          "self_ms": 0.6976519999999999,
+          "inclusive_ms": 1.6181940000000001
+        }
+      ]
+    }
+  ]
+}

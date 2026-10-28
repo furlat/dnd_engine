@@ -1,0 +1,569 @@
+{
+  "scope": "cProfile attribution only; excluded from wall-time gate",
+  "refreshes": [
+    [
+      {
+        "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/dnd/entity.py",
+        "line": 5395,
+        "function": "update_all_entities_senses",
+        "calls": 1,
+        "self_ms": 0.20114900000000002,
+        "inclusive_ms": 1191.44187
+      },
+      {
+        "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/dnd/entity.py",
+        "line": 5372,
+        "function": "update_entity_senses",
+        "calls": 29,
+        "self_ms": 0.172688,
+        "inclusive_ms": 1191.198145
+      },
+      {
+        "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/dnd/entity.py",
+        "line": 5266,
+        "function": "materialize_navigation",
+        "calls": 29,
+        "self_ms": 0.06704100000000002,
+        "inclusive_ms": 878.567532
+      },
+      {
+        "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/dnd/entity.py",
+        "line": 5320,
+        "function": "_materialize_navigation_distance",
+        "calls": 29,
+        "self_ms": 0.936671,
+        "inclusive_ms": 878.500491
+      },
+      {
+        "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/dnd/entity.py",
+        "line": 5334,
+        "function": "search_from_here",
+        "calls": 29,
+        "self_ms": 0.09534800000000002,
+        "inclusive_ms": 844.00724
+      },
+      {
+        "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/dnd/core/gridmap.py",
+        "line": 5485,
+        "function": "path_search",
+        "calls": 29,
+        "self_ms": 1.4341810000000002,
+        "inclusive_ms": 843.837698
+      },
+      {
+        "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/dnd/core/gridmap.py",
+        "line": 5650,
+        "function": "_search_stacked_paths",
+        "calls": 29,
+        "self_ms": 161.66998900000002,
+        "inclusive_ms": 839.8553800000001
+      },
+      {
+        "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/dnd/core/gridmap.py",
+        "line": 5568,
+        "function": "answer_steps",
+        "calls": 9634,
+        "self_ms": 8.519595,
+        "inclusive_ms": 383.082154
+      },
+      {
+        "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/dnd/core/gridmap.py",
+        "line": 2792,
+        "function": "can_transition",
+        "calls": 9634,
+        "self_ms": 16.728432,
+        "inclusive_ms": 373.001588
+      },
+      {
+        "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/dnd/blocks/sensory.py",
+        "line": 1735,
+        "function": "recompute_observer",
+        "calls": 29,
+        "self_ms": 1.32075,
+        "inclusive_ms": 296.63983
+      },
+      {
+        "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/dnd/blocks/sensory.py",
+        "line": 1833,
+        "function": "_recompute",
+        "calls": 29,
+        "self_ms": 4.689655,
+        "inclusive_ms": 295.157355
+      },
+      {
+        "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/dnd/core/gridmap.py",
+        "line": 2730,
+        "function": "_diagonal_transition_allows",
+        "calls": 5760,
+        "self_ms": 13.242564,
+        "inclusive_ms": 184.544125
+      },
+      {
+        "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/dnd/core/gridmap.py",
+        "line": 2557,
+        "function": "_cardinal_transition_sides_allow",
+        "calls": 16649,
+        "self_ms": 22.197037,
+        "inclusive_ms": 168.662561
+      },
+      {
+        "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/dnd/blocks/sensory.py",
+        "line": 2105,
+        "function": "_wall_fov_routes",
+        "calls": 29,
+        "self_ms": 0.9549030000000001,
+        "inclusive_ms": 117.807516
+      },
+      {
+        "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/dnd/core/gridmap.py",
+        "line": 1450,
+        "function": "supports_at",
+        "calls": 90076,
+        "self_ms": 68.26865600000001,
+        "inclusive_ms": 114.54478700000001
+      },
+      {
+        "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/dnd/core/gridmap.py",
+        "line": 5301,
+        "function": "compute_fov_cells",
+        "calls": 29,
+        "self_ms": 0.697021,
+        "inclusive_ms": 112.03976800000001
+      },
+      {
+        "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/dnd/core/gridmap.py",
+        "line": 5370,
+        "function": "_compute_layered_fovs",
+        "calls": 29,
+        "self_ms": 33.288797,
+        "inclusive_ms": 111.074585
+      },
+      {
+        "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/dnd/core/gridmap.py",
+        "line": 5578,
+        "function": "_path_plane_inputs",
+        "calls": 87,
+        "self_ms": 10.096432,
+        "inclusive_ms": 92.42288200000002
+      },
+      {
+        "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/dnd/blocks/sensory.py",
+        "line": 2253,
+        "function": "_target_table",
+        "calls": 29,
+        "self_ms": 10.219832,
+        "inclusive_ms": 79.49070800000001
+      },
+      {
+        "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/dnd/core/gridmap.py",
+        "line": 4964,
+        "function": "get_world_edge",
+        "calls": 2772,
+        "self_ms": 8.460677,
+        "inclusive_ms": 76.566124
+      },
+      {
+        "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/dnd/core/gridmap.py",
+        "line": 2901,
+        "function": "admit_airborne_transfer",
+        "calls": 1102,
+        "self_ms": 4.179621000000001,
+        "inclusive_ms": 70.378998
+      },
+      {
+        "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/dnd/core/gridmap.py",
+        "line": 2631,
+        "function": "_elevation_transition_allows",
+        "calls": 23736,
+        "self_ms": 15.181015,
+        "inclusive_ms": 63.170103000000005
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'get' of 'dict' objects>",
+        "calls": 429444,
+        "self_ms": 47.785608,
+        "inclusive_ms": 62.709058999999996
+      },
+      {
+        "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/dnd/core/gridmap.py",
+        "line": 2877,
+        "function": "is_drop_step",
+        "calls": 35651,
+        "self_ms": 6.903849,
+        "inclusive_ms": 57.79584
+      },
+      {
+        "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/dnd/core/world_edges.py",
+        "line": 55,
+        "function": "between",
+        "calls": 9090,
+        "self_ms": 7.129923000000001,
+        "inclusive_ms": 56.520447000000004
+      },
+      {
+        "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/dnd/core/gridmap.py",
+        "line": 2929,
+        "function": "_support_contact_clear",
+        "calls": 1102,
+        "self_ms": 3.408626,
+        "inclusive_ms": 50.614726000000005
+      },
+      {
+        "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/dnd/core/gridmap.py",
+        "line": 2340,
+        "function": "is_walkable_for",
+        "calls": 5607,
+        "self_ms": 7.382071000000001,
+        "inclusive_ms": 48.003582
+      },
+      {
+        "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/dnd/items/environment.py",
+        "line": 129,
+        "function": "get_boundary_structure",
+        "calls": 10444,
+        "self_ms": 5.858318000000001,
+        "inclusive_ms": 45.989284000000005
+      },
+      {
+        "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/dnd/blocks/sensory.py",
+        "line": 2265,
+        "function": "target",
+        "calls": 8294,
+        "self_ms": 12.409488000000001,
+        "inclusive_ms": 45.089503
+      },
+      {
+        "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/dnd/blocks/sensory.py",
+        "line": 2506,
+        "function": "_contacts",
+        "calls": 29,
+        "self_ms": 16.522011,
+        "inclusive_ms": 44.683367000000004
+      },
+      {
+        "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/dnd/core/gridmap.py",
+        "line": 5931,
+        "function": "_movement_edge_answers",
+        "calls": 87,
+        "self_ms": 16.41657,
+        "inclusive_ms": 44.316003
+      },
+      {
+        "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/dnd/core/gridmap.py",
+        "line": 4929,
+        "function": "_boundary_contributions",
+        "calls": 5544,
+        "self_ms": 7.382382000000001,
+        "inclusive_ms": 43.291493
+      },
+      {
+        "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.venv/lib/python3.13/site-packages/pydantic/main.py",
+        "line": 253,
+        "function": "__init__",
+        "calls": 10672,
+        "self_ms": 2.2528840000000003,
+        "inclusive_ms": 42.971796
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'validate_python' of 'pydantic_core._pydantic_core.SchemaValidator' objects>",
+        "calls": 11052,
+        "self_ms": 10.312696,
+        "inclusive_ms": 41.196769
+      },
+      {
+        "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/dnd/core/world_edges.py",
+        "line": 124,
+        "function": "transition_axis",
+        "calls": 6318,
+        "self_ms": 1.867782,
+        "inclusive_ms": 39.247339
+      }
+    ],
+    [
+      {
+        "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/dnd/entity.py",
+        "line": 5395,
+        "function": "update_all_entities_senses",
+        "calls": 1,
+        "self_ms": 0.059654,
+        "inclusive_ms": 171.937801
+      },
+      {
+        "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/dnd/entity.py",
+        "line": 5372,
+        "function": "update_entity_senses",
+        "calls": 29,
+        "self_ms": 0.08122800000000001,
+        "inclusive_ms": 171.83851900000002
+      },
+      {
+        "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/dnd/blocks/sensory.py",
+        "line": 1735,
+        "function": "recompute_observer",
+        "calls": 29,
+        "self_ms": 0.554025,
+        "inclusive_ms": 138.064886
+      },
+      {
+        "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/dnd/blocks/sensory.py",
+        "line": 1833,
+        "function": "_recompute",
+        "calls": 29,
+        "self_ms": 3.355531,
+        "inclusive_ms": 137.401025
+      },
+      {
+        "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/dnd/blocks/sensory.py",
+        "line": 2253,
+        "function": "_target_table",
+        "calls": 29,
+        "self_ms": 8.56107,
+        "inclusive_ms": 70.608332
+      },
+      {
+        "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/dnd/blocks/sensory.py",
+        "line": 2265,
+        "function": "target",
+        "calls": 8294,
+        "self_ms": 10.761255,
+        "inclusive_ms": 40.291918
+      },
+      {
+        "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/dnd/blocks/sensory.py",
+        "line": 2506,
+        "function": "_contacts",
+        "calls": 29,
+        "self_ms": 15.573109000000002,
+        "inclusive_ms": 40.275679000000004
+      },
+      {
+        "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/dnd/entity.py",
+        "line": 5266,
+        "function": "materialize_navigation",
+        "calls": 29,
+        "self_ms": 0.039324000000000005,
+        "inclusive_ms": 31.955930000000002
+      },
+      {
+        "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/dnd/entity.py",
+        "line": 5320,
+        "function": "_materialize_navigation_distance",
+        "calls": 29,
+        "self_ms": 0.49092100000000005,
+        "inclusive_ms": 31.916606
+      },
+      {
+        "file": "/home/tommaso/.local/share/uv/python/cpython-3.13.12-linux-x86_64-gnu/lib/python3.13/uuid.py",
+        "line": 271,
+        "function": "__hash__",
+        "calls": 101659,
+        "self_ms": 10.341076000000001,
+        "inclusive_ms": 15.395245000000001
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'get' of 'dict' objects>",
+        "calls": 54317,
+        "self_ms": 7.4744280000000005,
+        "inclusive_ms": 12.964773000000001
+      },
+      {
+        "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/dnd/core/gridmap.py",
+        "line": 6002,
+        "function": "walkable_cells",
+        "calls": 87,
+        "self_ms": 2.006327,
+        "inclusive_ms": 12.558365
+      },
+      {
+        "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/dnd/core/gridmap.py",
+        "line": 2023,
+        "function": "is_walkable",
+        "calls": 11487,
+        "self_ms": 3.3402540000000003,
+        "inclusive_ms": 9.819298
+      },
+      {
+        "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/dnd/core/base_block.py",
+        "line": 200,
+        "function": "is_invisible",
+        "calls": 8294,
+        "self_ms": 4.9465,
+        "inclusive_ms": 9.627653
+      },
+      {
+        "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/dnd/types/world_placement.py",
+        "line": 94,
+        "function": "band_heights",
+        "calls": 14906,
+        "self_ms": 6.32614,
+        "inclusive_ms": 8.707687
+      },
+      {
+        "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/dnd/core/base_block.py",
+        "line": 494,
+        "function": "get",
+        "calls": 11130,
+        "self_ms": 2.853675,
+        "inclusive_ms": 7.538603
+      },
+      {
+        "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/dnd/core/gridmap.py",
+        "line": 4876,
+        "function": "get_object_placement",
+        "calls": 15750,
+        "self_ms": 1.993074,
+        "inclusive_ms": 6.603464000000001
+      },
+      {
+        "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/dnd/entity.py",
+        "line": 2073,
+        "function": "end_blocked_cells",
+        "calls": 29,
+        "self_ms": 0.23017200000000002,
+        "inclusive_ms": 5.557326000000001
+      },
+      {
+        "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/dnd/core/base_tiles.py",
+        "line": 415,
+        "function": "blocks_walking",
+        "calls": 11487,
+        "self_ms": 1.8645740000000002,
+        "inclusive_ms": 5.529296
+      },
+      {
+        "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/dnd/blocks/sensory.py",
+        "line": 1461,
+        "function": "_target_key",
+        "calls": 8294,
+        "self_ms": 2.1552770000000003,
+        "inclusive_ms": 5.354166
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<built-in method builtins.hash>",
+        "calls": 105968,
+        "self_ms": 5.282788,
+        "inclusive_ms": 5.282788
+      },
+      {
+        "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/dnd/entity.py",
+        "line": 2040,
+        "function": "can_end_movement_at",
+        "calls": 813,
+        "self_ms": 1.029128,
+        "inclusive_ms": 5.089256000000001
+      },
+      {
+        "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/dnd/blocks/base_item.py",
+        "line": 581,
+        "function": "observability_reads_the_world",
+        "calls": 7453,
+        "self_ms": 1.724547,
+        "inclusive_ms": 4.260315
+      },
+      {
+        "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/dnd/blocks/sensory.py",
+        "line": 1142,
+        "function": "_contact_table_value",
+        "calls": 29,
+        "self_ms": 1.8718710000000003,
+        "inclusive_ms": 4.043496
+      },
+      {
+        "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/dnd/core/values.py",
+        "line": 766,
+        "function": "value_score",
+        "calls": 253,
+        "self_ms": 0.27584100000000006,
+        "inclusive_ms": 3.840256
+      },
+      {
+        "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/dnd/core/navigation.py",
+        "line": 246,
+        "function": "admit",
+        "calls": 29,
+        "self_ms": 0.8944280000000001,
+        "inclusive_ms": 3.769749
+      },
+      {
+        "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/dnd/core/base_tiles.py",
+        "line": 318,
+        "function": "get_movement_cost",
+        "calls": 11487,
+        "self_ms": 2.4982390000000003,
+        "inclusive_ms": 3.664722
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<built-in method builtins.any>",
+        "calls": 16646,
+        "self_ms": 2.561999,
+        "inclusive_ms": 3.5902730000000003
+      },
+      {
+        "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/dnd/blocks/sensory.py",
+        "line": 1111,
+        "function": "_listed_columns",
+        "calls": 29,
+        "self_ms": 1.965651,
+        "inclusive_ms": 3.4610960000000004
+      },
+      {
+        "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/dnd/blocks/sensory.py",
+        "line": 2124,
+        "function": "_view",
+        "calls": 87,
+        "self_ms": 0.6187290000000001,
+        "inclusive_ms": 3.340824
+      },
+      {
+        "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/dnd/core/values.py",
+        "line": 189,
+        "function": "normalized_score",
+        "calls": 195,
+        "self_ms": 0.17303700000000002,
+        "inclusive_ms": 3.2645580000000005
+      },
+      {
+        "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/dnd/blocks/sensory.py",
+        "line": 2416,
+        "function": "_publish_cells",
+        "calls": 87,
+        "self_ms": 0.5159250000000001,
+        "inclusive_ms": 3.2476000000000003
+      },
+      {
+        "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/dnd/core/navigation.py",
+        "line": 229,
+        "function": "_ancestors",
+        "calls": 50,
+        "self_ms": 1.651601,
+        "inclusive_ms": 3.218382
+      },
+      {
+        "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/dnd/core/base_block.py",
+        "line": 1165,
+        "function": "concealment_holder",
+        "calls": 9212,
+        "self_ms": 1.723227,
+        "inclusive_ms": 3.0818860000000003
+      },
+      {
+        "file": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/dnd/blocks/sensory.py",
+        "line": 2352,
+        "function": "_concealment",
+        "calls": 29,
+        "self_ms": 0.788769,
+        "inclusive_ms": 2.9531310000000004
+      }
+    ]
+  ]
+}

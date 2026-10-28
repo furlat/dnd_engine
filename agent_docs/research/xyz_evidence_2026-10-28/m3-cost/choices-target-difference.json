@@ -1,0 +1,106 @@
+{
+  "scope": "Correctness diagnostic only; no timing measurements or qualification.",
+  "fixture": "Gallery choices_caster, faction seat, AI on, UUID seed installed before imports; normal worker bootstrap.",
+  "identity_seed": 20261028,
+  "pythonhashseed": 0,
+  "actor": {
+    "name": "Expedition sorcerer",
+    "position": [
+      26,
+      10,
+      0
+    ]
+  },
+  "counts": {
+    "base": {
+      "source": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a",
+      "action_rows": 115,
+      "pooled_target_rows": 660,
+      "jump_target_rows": 34
+    },
+    "m2": {
+      "source": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m2-cost12",
+      "action_rows": 115,
+      "pooled_target_rows": 658,
+      "jump_target_rows": 32
+    },
+    "m3": {
+      "source": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-table02",
+      "action_rows": 115,
+      "pooled_target_rows": 658,
+      "jump_target_rows": 32
+    }
+  },
+  "normalized_binding_differences": {
+    "base_to_m2": [
+      "action.jump"
+    ],
+    "m2_to_m3": []
+  },
+  "removed_jump_destinations": [
+    [
+      28,
+      13,
+      0
+    ],
+    [
+      29,
+      12,
+      0
+    ]
+  ],
+  "new_jump_destinations": [],
+  "causal_removal": {
+    "name": "Winged statue",
+    "uuid": "6a348d2c-b2a8-4a3e-aeb1-7cb23c87657d",
+    "position": [
+      28,
+      12,
+      0
+    ],
+    "targets": [
+      [
+        28,
+        13,
+        0
+      ],
+      [
+        29,
+        12,
+        0
+      ]
+    ],
+    "admitted_before": [
+      false,
+      false
+    ],
+    "admitted_after_removal": [
+      true,
+      true
+    ]
+  },
+  "blocker_profile": {
+    "content_id": "environment.furniture.winged_statue",
+    "vertical_extent_steps": 2,
+    "blocks_movement": true,
+    "blocks_optics": false,
+    "blocks_propagation": false
+  },
+  "explanation": "Both straight shared-XY corridors cross the statue cell. Base Jump used PROPAGATION raycast; M2/M3 use admit_airborne_transfer with BODY/movement admission. The statue passes propagation and blocks bodies. In the frozen M3 fixture, removing only that statue changes both admissions from false to true.",
+  "other_jump_binding_changes": "Retained Jump destinations now expose one supported transfer and take-off/landing reactions; old intermediate path cells and their opportunity-attack exposures are intentionally absent.",
+  "authorization": "agent_docs/XYZ_PLAN_REVIEW_HANDOFF_2026-10-28.md section 3.5: hops must clear the movement channel; jumps use the same transfer model. This is an approved passage-rule consequence, not an M3 sight-table regression.",
+  "timing_interpretation": "Base and M2/M3 menus are not identical workloads: pooled targets are 660 versus 658. Preserve this documented semantic delta. M2 and M3 normalized action bindings match exactly in this diagnostic; it does not itself qualify timing.",
+  "source_files": [
+    "dnd/actions.py:Jump.get_valid_positions",
+    "dnd/core/gridmap.py:GridMap.admit_airborne_transfer",
+    "dnd/core/gridmap.py:GridMap._support_contact_clear",
+    "dnd/scenarios/battlefield_catalog.py:_furnish_lantern_gallery",
+    "dnd/content/items/world_prop_builders.py:WORLD_PROP_PROFILES"
+  ],
+  "diagnostic_script": ".runtime/xyz-migration/choices_target_diff.py",
+  "local_raw_captures": [
+    ".runtime/xyz-migration/choices-targets-base.json",
+    ".runtime/xyz-migration/choices-targets-m2.json",
+    ".runtime/xyz-migration/choices-targets-m3.json"
+  ]
+}

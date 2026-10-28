@@ -356,12 +356,15 @@ class OpticalView:
 
 
 def route_sight(routes: RouteRows, modes: Mapping[SensesType, int], ordinary_sight: bool,
-                exists: np.ndarray, obscurement: np.ndarray) -> RouteSight:
+                exists: np.ndarray, obscurement: np.ndarray, *, vertical_feet: int = 0) -> RouteSight:
     """Range and obscurement of every wall-FOV route; `exists` and `obscurement` are flat frames."""
     keep = exists[routes.rows]
     rows = routes.rows[keep]
     before = routes_or(routes, obscurement)[keep] if obscurement.any() else np.zeros(rows.size, dtype=np.uint8)
-    in_range, at_cell = range_bits(modes, ordinary_sight, FRAME_DISTANCE_FEET[rows]), obscurement[rows]
+    distance = FRAME_DISTANCE_FEET[rows]
+    if vertical_feet:
+        distance = np.maximum(distance, vertical_feet)
+    in_range, at_cell = range_bits(modes, ordinary_sight, distance), obscurement[rows]
     return RouteSight(rows, in_range, at_cell, before, routes.near[keep], in_range & SURVIVORS[before | at_cell])
 
 

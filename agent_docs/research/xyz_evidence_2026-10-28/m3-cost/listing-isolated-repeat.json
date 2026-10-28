@@ -1,0 +1,736 @@
+{
+  "base": {
+    "first": [
+      {
+        "index": 0,
+        "wall_ms": 21.469379,
+        "main_cpu_ms": 21.446809
+      },
+      {
+        "index": 0,
+        "wall_ms": 21.903568,
+        "main_cpu_ms": 22.119343
+      },
+      {
+        "index": 0,
+        "wall_ms": 22.619339,
+        "main_cpu_ms": 22.584903
+      }
+    ],
+    "repeat_medians": [
+      {
+        "wall_ms": 19.3024185,
+        "main_cpu_ms": 19.319168
+      },
+      {
+        "wall_ms": 18.9125585,
+        "main_cpu_ms": 19.0932235
+      },
+      {
+        "wall_ms": 19.734892000000002,
+        "main_cpu_ms": 19.716617
+      }
+    ]
+  },
+  "new": {
+    "first": [
+      {
+        "index": 0,
+        "wall_ms": 22.121317,
+        "main_cpu_ms": 22.001262
+      },
+      {
+        "index": 0,
+        "wall_ms": 22.328653,
+        "main_cpu_ms": 22.177914
+      },
+      {
+        "index": 0,
+        "wall_ms": 22.991079,
+        "main_cpu_ms": 22.853688
+      }
+    ],
+    "repeat_medians": [
+      {
+        "wall_ms": 18.958956,
+        "main_cpu_ms": 18.880153999999997
+      },
+      {
+        "wall_ms": 19.1058255,
+        "main_cpu_ms": 19.0108295
+      },
+      {
+        "wall_ms": 19.1456995,
+        "main_cpu_ms": 19.067698
+      }
+    ]
+  },
+  "raw": {
+    "new-1": {
+      "scope": "Isolated plain-object listing first call and 20 repeats; gc before each call; same populated world",
+      "rows": [
+        {
+          "index": 0,
+          "wall_ms": 22.328653,
+          "main_cpu_ms": 22.177914
+        },
+        {
+          "index": 1,
+          "wall_ms": 19.598502,
+          "main_cpu_ms": 19.501817
+        },
+        {
+          "index": 2,
+          "wall_ms": 19.362019,
+          "main_cpu_ms": 19.266322
+        },
+        {
+          "index": 3,
+          "wall_ms": 19.669793,
+          "main_cpu_ms": 19.573523
+        },
+        {
+          "index": 4,
+          "wall_ms": 19.049925,
+          "main_cpu_ms": 18.954911
+        },
+        {
+          "index": 5,
+          "wall_ms": 18.932295,
+          "main_cpu_ms": 18.840293
+        },
+        {
+          "index": 6,
+          "wall_ms": 19.210099,
+          "main_cpu_ms": 19.116634
+        },
+        {
+          "index": 7,
+          "wall_ms": 19.354997,
+          "main_cpu_ms": 19.261222
+        },
+        {
+          "index": 8,
+          "wall_ms": 19.496445,
+          "main_cpu_ms": 19.402995
+        },
+        {
+          "index": 9,
+          "wall_ms": 18.791628,
+          "main_cpu_ms": 18.69775
+        },
+        {
+          "index": 10,
+          "wall_ms": 18.77023,
+          "main_cpu_ms": 18.677169
+        },
+        {
+          "index": 11,
+          "wall_ms": 18.868251,
+          "main_cpu_ms": 18.776162
+        },
+        {
+          "index": 12,
+          "wall_ms": 19.261055,
+          "main_cpu_ms": 19.16689
+        },
+        {
+          "index": 13,
+          "wall_ms": 18.904361,
+          "main_cpu_ms": 18.811733
+        },
+        {
+          "index": 14,
+          "wall_ms": 18.981312,
+          "main_cpu_ms": 18.887785
+        },
+        {
+          "index": 15,
+          "wall_ms": 18.912332,
+          "main_cpu_ms": 18.818462
+        },
+        {
+          "index": 16,
+          "wall_ms": 18.940776,
+          "main_cpu_ms": 18.846153
+        },
+        {
+          "index": 17,
+          "wall_ms": 19.650076,
+          "main_cpu_ms": 19.551973
+        },
+        {
+          "index": 18,
+          "wall_ms": 19.161726,
+          "main_cpu_ms": 19.066748
+        },
+        {
+          "index": 19,
+          "wall_ms": 19.83231,
+          "main_cpu_ms": 19.733082
+        },
+        {
+          "index": 20,
+          "wall_ms": 18.945896,
+          "main_cpu_ms": 18.850603
+        }
+      ],
+      "perceived": 1200
+    },
+    "base-2": {
+      "scope": "Isolated plain-object listing first call and 20 repeats; gc before each call; same populated world",
+      "rows": [
+        {
+          "index": 0,
+          "wall_ms": 22.619339,
+          "main_cpu_ms": 22.584903
+        },
+        {
+          "index": 1,
+          "wall_ms": 19.584857,
+          "main_cpu_ms": 19.601369
+        },
+        {
+          "index": 2,
+          "wall_ms": 19.954104,
+          "main_cpu_ms": 19.957007
+        },
+        {
+          "index": 3,
+          "wall_ms": 19.723127,
+          "main_cpu_ms": 19.716982
+        },
+        {
+          "index": 4,
+          "wall_ms": 19.4734,
+          "main_cpu_ms": 19.467457
+        },
+        {
+          "index": 5,
+          "wall_ms": 21.255976,
+          "main_cpu_ms": 21.249345
+        },
+        {
+          "index": 6,
+          "wall_ms": 19.764466,
+          "main_cpu_ms": 19.758412
+        },
+        {
+          "index": 7,
+          "wall_ms": 19.442098,
+          "main_cpu_ms": 19.423155
+        },
+        {
+          "index": 8,
+          "wall_ms": 19.408552,
+          "main_cpu_ms": 19.388965
+        },
+        {
+          "index": 9,
+          "wall_ms": 20.185726,
+          "main_cpu_ms": 20.166642
+        },
+        {
+          "index": 10,
+          "wall_ms": 19.515659,
+          "main_cpu_ms": 19.496408
+        },
+        {
+          "index": 11,
+          "wall_ms": 19.812441,
+          "main_cpu_ms": 19.792353
+        },
+        {
+          "index": 12,
+          "wall_ms": 19.523757,
+          "main_cpu_ms": 19.493447
+        },
+        {
+          "index": 13,
+          "wall_ms": 19.746657,
+          "main_cpu_ms": 19.716252
+        },
+        {
+          "index": 14,
+          "wall_ms": 19.957317,
+          "main_cpu_ms": 19.926577
+        },
+        {
+          "index": 15,
+          "wall_ms": 19.363571,
+          "main_cpu_ms": 19.332873
+        },
+        {
+          "index": 16,
+          "wall_ms": 20.856831,
+          "main_cpu_ms": 20.823485
+        },
+        {
+          "index": 17,
+          "wall_ms": 19.463133,
+          "main_cpu_ms": 19.422306
+        },
+        {
+          "index": 18,
+          "wall_ms": 19.655178,
+          "main_cpu_ms": 19.615029
+        },
+        {
+          "index": 19,
+          "wall_ms": 20.370505,
+          "main_cpu_ms": 20.329525
+        },
+        {
+          "index": 20,
+          "wall_ms": 20.511334,
+          "main_cpu_ms": 20.468442
+        }
+      ],
+      "perceived": 1200
+    },
+    "base-0": {
+      "scope": "Isolated plain-object listing first call and 20 repeats; gc before each call; same populated world",
+      "rows": [
+        {
+          "index": 0,
+          "wall_ms": 21.469379,
+          "main_cpu_ms": 21.446809
+        },
+        {
+          "index": 1,
+          "wall_ms": 18.366311,
+          "main_cpu_ms": 18.391143
+        },
+        {
+          "index": 2,
+          "wall_ms": 18.489617,
+          "main_cpu_ms": 18.514726
+        },
+        {
+          "index": 3,
+          "wall_ms": 19.311144,
+          "main_cpu_ms": 19.336614
+        },
+        {
+          "index": 4,
+          "wall_ms": 19.451086,
+          "main_cpu_ms": 19.476701
+        },
+        {
+          "index": 5,
+          "wall_ms": 19.059545,
+          "main_cpu_ms": 19.068478
+        },
+        {
+          "index": 6,
+          "wall_ms": 19.293693,
+          "main_cpu_ms": 19.301722
+        },
+        {
+          "index": 7,
+          "wall_ms": 20.82801,
+          "main_cpu_ms": 20.838301
+        },
+        {
+          "index": 8,
+          "wall_ms": 19.985668,
+          "main_cpu_ms": 19.994577
+        },
+        {
+          "index": 9,
+          "wall_ms": 18.741307,
+          "main_cpu_ms": 18.750572
+        },
+        {
+          "index": 10,
+          "wall_ms": 19.167359,
+          "main_cpu_ms": 19.16141
+        },
+        {
+          "index": 11,
+          "wall_ms": 19.201289,
+          "main_cpu_ms": 19.19412
+        },
+        {
+          "index": 12,
+          "wall_ms": 19.366725,
+          "main_cpu_ms": 19.359694
+        },
+        {
+          "index": 13,
+          "wall_ms": 18.658709,
+          "main_cpu_ms": 18.652219
+        },
+        {
+          "index": 14,
+          "wall_ms": 19.607976,
+          "main_cpu_ms": 19.601709
+        },
+        {
+          "index": 15,
+          "wall_ms": 18.982363,
+          "main_cpu_ms": 18.963066
+        },
+        {
+          "index": 16,
+          "wall_ms": 18.87273,
+          "main_cpu_ms": 18.851303
+        },
+        {
+          "index": 17,
+          "wall_ms": 20.34005,
+          "main_cpu_ms": 20.267284
+        },
+        {
+          "index": 18,
+          "wall_ms": 19.446231,
+          "main_cpu_ms": 19.426516
+        },
+        {
+          "index": 19,
+          "wall_ms": 20.001581,
+          "main_cpu_ms": 19.982547
+        },
+        {
+          "index": 20,
+          "wall_ms": 19.623362,
+          "main_cpu_ms": 19.592839
+        }
+      ],
+      "perceived": 1200
+    },
+    "new-2": {
+      "scope": "Isolated plain-object listing first call and 20 repeats; gc before each call; same populated world",
+      "rows": [
+        {
+          "index": 0,
+          "wall_ms": 22.991079,
+          "main_cpu_ms": 22.853688
+        },
+        {
+          "index": 1,
+          "wall_ms": 19.476431,
+          "main_cpu_ms": 19.402725
+        },
+        {
+          "index": 2,
+          "wall_ms": 19.632345,
+          "main_cpu_ms": 19.558509
+        },
+        {
+          "index": 3,
+          "wall_ms": 19.237145,
+          "main_cpu_ms": 19.16334
+        },
+        {
+          "index": 4,
+          "wall_ms": 19.310884,
+          "main_cpu_ms": 19.237211
+        },
+        {
+          "index": 5,
+          "wall_ms": 18.877897,
+          "main_cpu_ms": 18.806862
+        },
+        {
+          "index": 6,
+          "wall_ms": 20.641943,
+          "main_cpu_ms": 20.5586
+        },
+        {
+          "index": 7,
+          "wall_ms": 18.960271,
+          "main_cpu_ms": 18.884194
+        },
+        {
+          "index": 8,
+          "wall_ms": 18.867649,
+          "main_cpu_ms": 18.791232
+        },
+        {
+          "index": 9,
+          "wall_ms": 18.767106,
+          "main_cpu_ms": 18.69102
+        },
+        {
+          "index": 10,
+          "wall_ms": 18.775619,
+          "main_cpu_ms": 18.6999
+        },
+        {
+          "index": 11,
+          "wall_ms": 19.328668,
+          "main_cpu_ms": 19.246342
+        },
+        {
+          "index": 12,
+          "wall_ms": 19.439989,
+          "main_cpu_ms": 19.358634
+        },
+        {
+          "index": 13,
+          "wall_ms": 19.949265,
+          "main_cpu_ms": 19.865325
+        },
+        {
+          "index": 14,
+          "wall_ms": 19.643054,
+          "main_cpu_ms": 19.559819
+        },
+        {
+          "index": 15,
+          "wall_ms": 18.671022,
+          "main_cpu_ms": 18.591488
+        },
+        {
+          "index": 16,
+          "wall_ms": 19.054254,
+          "main_cpu_ms": 18.972056
+        },
+        {
+          "index": 17,
+          "wall_ms": 18.824112,
+          "main_cpu_ms": 18.742201
+        },
+        {
+          "index": 18,
+          "wall_ms": 19.044892,
+          "main_cpu_ms": 18.962026
+        },
+        {
+          "index": 19,
+          "wall_ms": 18.698851,
+          "main_cpu_ms": 18.616238
+        },
+        {
+          "index": 20,
+          "wall_ms": 19.611508,
+          "main_cpu_ms": 19.524722
+        }
+      ],
+      "perceived": 1200
+    },
+    "base-1": {
+      "scope": "Isolated plain-object listing first call and 20 repeats; gc before each call; same populated world",
+      "rows": [
+        {
+          "index": 0,
+          "wall_ms": 21.903568,
+          "main_cpu_ms": 22.119343
+        },
+        {
+          "index": 1,
+          "wall_ms": 19.593725,
+          "main_cpu_ms": 19.822435
+        },
+        {
+          "index": 2,
+          "wall_ms": 19.814265,
+          "main_cpu_ms": 20.056134
+        },
+        {
+          "index": 3,
+          "wall_ms": 18.824685,
+          "main_cpu_ms": 19.041307
+        },
+        {
+          "index": 4,
+          "wall_ms": 18.813301,
+          "main_cpu_ms": 19.000287
+        },
+        {
+          "index": 5,
+          "wall_ms": 18.899376,
+          "main_cpu_ms": 19.093199
+        },
+        {
+          "index": 6,
+          "wall_ms": 19.174925,
+          "main_cpu_ms": 19.371235
+        },
+        {
+          "index": 7,
+          "wall_ms": 18.880072,
+          "main_cpu_ms": 19.072998
+        },
+        {
+          "index": 8,
+          "wall_ms": 18.899811,
+          "main_cpu_ms": 19.093248
+        },
+        {
+          "index": 9,
+          "wall_ms": 18.788413,
+          "main_cpu_ms": 18.944825
+        },
+        {
+          "index": 10,
+          "wall_ms": 18.828028,
+          "main_cpu_ms": 18.984796
+        },
+        {
+          "index": 11,
+          "wall_ms": 19.102157,
+          "main_cpu_ms": 19.260213
+        },
+        {
+          "index": 12,
+          "wall_ms": 18.760432,
+          "main_cpu_ms": 18.915645
+        },
+        {
+          "index": 13,
+          "wall_ms": 19.435877,
+          "main_cpu_ms": 19.597529
+        },
+        {
+          "index": 14,
+          "wall_ms": 21.29436,
+          "main_cpu_ms": 21.434518
+        },
+        {
+          "index": 15,
+          "wall_ms": 18.925306,
+          "main_cpu_ms": 19.050877
+        },
+        {
+          "index": 16,
+          "wall_ms": 19.18876,
+          "main_cpu_ms": 19.314623
+        },
+        {
+          "index": 17,
+          "wall_ms": 18.828109,
+          "main_cpu_ms": 18.952326
+        },
+        {
+          "index": 18,
+          "wall_ms": 19.633405,
+          "main_cpu_ms": 19.763412
+        },
+        {
+          "index": 19,
+          "wall_ms": 19.091173,
+          "main_cpu_ms": 19.189056
+        },
+        {
+          "index": 20,
+          "wall_ms": 18.800977,
+          "main_cpu_ms": 18.896924
+        }
+      ],
+      "perceived": 1200
+    },
+    "new-0": {
+      "scope": "Isolated plain-object listing first call and 20 repeats; gc before each call; same populated world",
+      "rows": [
+        {
+          "index": 0,
+          "wall_ms": 22.121317,
+          "main_cpu_ms": 22.001262
+        },
+        {
+          "index": 1,
+          "wall_ms": 20.249195,
+          "main_cpu_ms": 20.176976
+        },
+        {
+          "index": 2,
+          "wall_ms": 18.654233,
+          "main_cpu_ms": 18.587627
+        },
+        {
+          "index": 3,
+          "wall_ms": 18.643874,
+          "main_cpu_ms": 18.576887
+        },
+        {
+          "index": 4,
+          "wall_ms": 20.158841,
+          "main_cpu_ms": 20.08732
+        },
+        {
+          "index": 5,
+          "wall_ms": 19.479356,
+          "main_cpu_ms": 19.405355
+        },
+        {
+          "index": 6,
+          "wall_ms": 19.648043,
+          "main_cpu_ms": 19.573139
+        },
+        {
+          "index": 7,
+          "wall_ms": 18.753002,
+          "main_cpu_ms": 18.681369
+        },
+        {
+          "index": 8,
+          "wall_ms": 19.116866,
+          "main_cpu_ms": 19.043227
+        },
+        {
+          "index": 9,
+          "wall_ms": 18.662146,
+          "main_cpu_ms": 18.590777
+        },
+        {
+          "index": 10,
+          "wall_ms": 18.823644,
+          "main_cpu_ms": 18.747281
+        },
+        {
+          "index": 11,
+          "wall_ms": 19.92852,
+          "main_cpu_ms": 19.848044
+        },
+        {
+          "index": 12,
+          "wall_ms": 18.916307,
+          "main_cpu_ms": 18.839563
+        },
+        {
+          "index": 13,
+          "wall_ms": 19.169114,
+          "main_cpu_ms": 19.090818
+        },
+        {
+          "index": 14,
+          "wall_ms": 18.571259,
+          "main_cpu_ms": 18.499056
+        },
+        {
+          "index": 15,
+          "wall_ms": 19.854492,
+          "main_cpu_ms": 19.771393
+        },
+        {
+          "index": 16,
+          "wall_ms": 19.001605,
+          "main_cpu_ms": 18.920745
+        },
+        {
+          "index": 17,
+          "wall_ms": 18.744529,
+          "main_cpu_ms": 18.66562
+        },
+        {
+          "index": 18,
+          "wall_ms": 18.886776,
+          "main_cpu_ms": 18.807253
+        },
+        {
+          "index": 19,
+          "wall_ms": 19.708368,
+          "main_cpu_ms": 19.6251
+        },
+        {
+          "index": 20,
+          "wall_ms": 18.894205,
+          "main_cpu_ms": 18.811382
+        }
+      ],
+      "perceived": 1200
+    }
+  }
+}

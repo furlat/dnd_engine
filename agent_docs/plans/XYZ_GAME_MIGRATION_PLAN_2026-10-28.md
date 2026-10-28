@@ -2,7 +2,7 @@
 
 Date: 28 October 2026. Branch: `feature/xyz3d`.
 
-Status: implementation authorized on 28 October; M0–M2 complete; M3 next, from clean
+Status: implementation authorized on 28 October; M0–M3 complete; M4 next, from clean
 checkpoint `690559b93a`. Production baseline remains `20631b0472`, with
 playground/evidence checkpoint `8ad31b86e3`. The rules below incorporate the human's decisions of 28 October
 from the [review handoff](../XYZ_PLAN_REVIEW_HANDOFF_2026-10-28.md).
@@ -244,18 +244,21 @@ build the projected XY traversal once; evaluate relevant receiver levels using
 arrays over those routes. A one-plane query uses the existing planar kernel
 without paying for cross-level preparation it does not need.
 
-Prefer **2D + floor openings**, with centre-only samples six feet above support.
-At M0 run the named cliff/wall/hole cases at that height. Keep this simpler mode
-unless a named case fails; record the failure before trying **2D + centre height
-bounds**. If the latter is needed, record the corrected outcome and cost.
-This is a measured implementation fallback, not another gameplay-rule decision.
+The human clarified during M3 that the intended integration is **2D + the
+precomputed centre height-limit table**, as tested in the playground. This
+supersedes the lean handoff's preference for a gap anywhere along the XY route.
+Keep centre-only six-foot samples. Reuse one shared 2D wall pass, then read
+slab occupancy at the table's fraction `f=(slab-source)/(target-source)`.
+There are no runtime angle calculations, full 3D rays or corner retries.
 
-Production has no corner retries. Corner modes remain sandbox diagnostics only.
-Do not port the height-bounds candidate's per-source-level crossing arrays or
-other prepared caches preemptively. Its roughly 72 KB of extra preparation on
-the old fixed scene is historical evidence of a cost, not a requirement. Reuse
-existing arrays and ownership; add only preparation justified by the selected
-kernel and bounded by its actual query.
+Record table preparation, fresh kernel, full settlement and retained memory
+separately. The playground's ~0.128 ms prepared kernel is not comparable to
+native preparation plus settlement. The first M3 candidate's ~1.9 ms fresh
+geometric query rebuilt native geometry and used repeated route gathers; it is
+failed integration evidence, not acceptance. Use existing revisions for bounded
+prepared geometry, with one replaceable snapshot per channel. Do not retain a
+source × receiver × slab expansion of target associations; the small height
+coefficient table and existing owner/receiver arrays suffice.
 
 ### 4.3 Obstruction channels and invalidation
 
@@ -296,9 +299,9 @@ decision excludes general climbing for now, as recorded in section 12.
 
 ### 5.1 Sight and light
 
-- **Centre sample only.** No production corner retries. Prefer the floor-opening
-  mode; use centre height bounds only for a recorded failed case as in section
-  4.2. Walls/windows use their existing storey ranges and channel facts.
+- **Centre sample only.** No production corner retries. Use the human-confirmed
+  2D pass plus precomputed centre height-limit table from section 4.2.
+  Walls/windows use their existing storey ranges and channel facts.
 - **Six feet above support at both ends, for every creature.** This fixed rule
   keeps sampling mutual. Do not substitute per-size eye heights or the previous
   four-foot playground setting.
@@ -730,8 +733,9 @@ Stop expansion and profile the failing lane instead of deferring it to M8.
 2. Record existing flat and elevated-map behavior, current protocol identities,
    named gameplay fixtures and the relevant timing lanes on the same machine.
 3. Apply the decided section 5 rules. Rerun all sandbox probes at six feet;
-   record changed answers and the floor-opening mode's cost. Try centre height
-   bounds only when a named case fails; record why. Quickly confirm the content
+   record changed answers and both floor-opening and centre-height-table costs.
+   The human selected the centre table during M3 (§4.2), superseding M0's
+   original floor-opening preference. Quickly confirm the content
    audit that no sub-storey sight blocker exists. Climbing is excluded, not an
    unresolved choice. Do not reopen rules or add a no-landing policy.
 4. Record the source/environment location. Separate WSL `/mnt/c` I/O from engine
@@ -1048,7 +1052,7 @@ extra wall/packing machinery and new AI fallback; no production code changed.
 
 | Topic | Decided rule |
 | --- | --- |
-| Sight | Centre only at six feet; prefer floor openings, use height bounds only for a named failure; no production corner retries |
+| Sight | Centre only at six feet; shared 2D pass plus precomputed height-limit table, as clarified during M3; no production corner retries |
 | Creature samples | Six feet above both supports for every creature; mutual sampling |
 | Light samples | Declared emitter height; carried light uses carrier's six feet |
 | Distance | Existing support-distance rule: max(floored planar feet, vertical feet rounded up to five); range/reach/threat/sphere membership |
@@ -1257,3 +1261,37 @@ Gate F is passed for M2's listed operations; this is not whole-migration approva
 
 The current-source room oracle also passes: zero live-seat/reference-fold
 differences at setup and all twelve operations (`room-oracle12-o1.json`).
+
+
+M3 algorithm correction during implementation: the human asked, “didn't we say
+we were going to use 2d plane + table to read from angles covering?” The agent
+had followed the later lean text and integrated floor gaps instead. Source
+inspection confirmed the separate playground coefficient-table implementation.
+M3 now integrates that intended table approach; existing floor-gap candidate
+results remain diagnostic and do not qualify the chosen rule. The 32-check
+mutation batch and 92-check native batch pass on that earlier candidate; they
+must be rerun for the table rule. Flat room/doors pass, but the first menu and
+command controls regress by 16.476/15.347 ms beyond base variation and are being
+profiled. No timing waiver or M3 completion is claimed.
+
+
+M3 checkpoint: native shared-2D/centre-table sight, light and multi-plane sensory
+settlement are qualified for the named cases and affected flat gate. See
+[the complete evidence and preserved failures](../research/xyz_evidence_2026-10-28/m3-cost/README.md).
+The native batch has 97 passes; the strengthened cold-light/fold batch has 38.
+Gallery's 12 room/door operations have zero live-seat/fold differences.
+The exact scene's prepared geometry is 0.149 ms median, cold preparation+solve
+1.577 ms; prepared arrays peak at 448,500 bytes and clear/reset retire them.
+These are geometry-only times. With 29 observers, complete domain mutations
+are 29–47 ms; cold full refresh is dominated by navigation. M4/M8 still need
+full stacked route/scaling and game timings.
+
+The failed first flat measurements and their profiles/repeats are retained.
+Equal contact-row tables now skip sorting. Focused repeats recover the two
+dense regressions and the Gallery Choices/command failures within measured
+baseline variation, with CPU spans labelled. No waiver. The baseline Choices
+has two extra jump targets through a movement-blocking statue because its old
+check used propagation; M2/M3 use the human-approved BODY transfer rule. This
+approved behavior change is explicitly distinguished from identical workload.
+M4 begins with the exact playable catalog, SDKs and native/SDK session journeys;
+no Godot implementation or whole-game completion is claimed.

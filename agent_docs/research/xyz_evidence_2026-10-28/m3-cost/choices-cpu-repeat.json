@@ -1,0 +1,1862 @@
+[
+  {
+    "tree": "base",
+    "sample": 0,
+    "data": {
+      "status": "passed",
+      "case": "choices_caster",
+      "mode": "ordinary",
+      "godmode": true,
+      "recipe_options": {
+        "blue_ai": true
+      },
+      "seats": "faction",
+      "oracle": null,
+      "timing_qualified": true,
+      "memory_owners": false,
+      "python": "3.13.12 (main, Mar  3 2026, 15:01:51) [Clang 21.1.4 ]",
+      "operations": [
+        {
+          "kind": "choices_miss",
+          "total_ms": 133.41839498025365,
+          "event_versions": 0,
+          "response_bytes": 341534,
+          "seat_bytes": {},
+          "largest_update": null,
+          "largest_non_log": null,
+          "client_fold_ms": {
+            "max": 0.0,
+            "total": 0.0,
+            "records": 0
+          },
+          "schema_builds": [],
+          "gc": {
+            "collections": {},
+            "ms": {},
+            "young_survivors": 0,
+            "collect_after_ms": 15.554,
+            "cycles_found": 0,
+            "cycle_types": {}
+          },
+          "request_cpu": {
+            "wall_ms": 135.879252,
+            "main_cpu_ms": 135.001668,
+            "process_cpu_ms": 135.08986
+          },
+          "rows": 125,
+          "target_rows": 660,
+          "measured_behavior": "spell.fireball"
+        },
+        {
+          "kind": "choices_hit",
+          "total_ms": 0.09648100240156054,
+          "event_versions": 0,
+          "response_bytes": 341534,
+          "seat_bytes": {},
+          "largest_update": null,
+          "largest_non_log": null,
+          "client_fold_ms": {
+            "max": 0.0,
+            "total": 0.0,
+            "records": 0
+          },
+          "schema_builds": [],
+          "gc": {
+            "collections": {},
+            "ms": {},
+            "young_survivors": 0,
+            "collect_after_ms": 0.012,
+            "cycles_found": 0,
+            "cycle_types": {}
+          },
+          "request_cpu": {
+            "wall_ms": 1.590716,
+            "main_cpu_ms": 1.581094,
+            "process_cpu_ms": 1.580614
+          }
+        },
+        {
+          "kind": "preview",
+          "total_ms": 5.812735005747527,
+          "event_versions": 0,
+          "response_bytes": 1499,
+          "seat_bytes": {},
+          "largest_update": null,
+          "largest_non_log": null,
+          "client_fold_ms": {
+            "max": 0.0,
+            "total": 0.0,
+            "records": 0
+          },
+          "schema_builds": [],
+          "gc": {
+            "collections": {},
+            "ms": {},
+            "young_survivors": 0,
+            "collect_after_ms": 0.055,
+            "cycles_found": 0,
+            "cycle_types": {}
+          },
+          "request_cpu": {
+            "wall_ms": 6.492831,
+            "main_cpu_ms": 6.453698,
+            "process_cpu_ms": 6.453878
+          },
+          "can_confirm": true
+        },
+        {
+          "kind": "command",
+          "total_ms": 83.25242201681249,
+          "event_versions": 267,
+          "response_bytes": 0,
+          "seat_bytes": {
+            "amber": {
+              "bytes": 60643,
+              "log_bytes": 17402,
+              "world_bytes": 16619
+            }
+          },
+          "largest_update": {
+            "seat": "amber",
+            "bytes": 60643,
+            "log_bytes": 17402,
+            "non_log_bytes": 43241,
+            "world_bytes": 16619
+          },
+          "largest_non_log": {
+            "seat": "amber",
+            "bytes": 43241
+          },
+          "client_fold_ms": {
+            "max": 2.181909017963335,
+            "total": 2.181909017963335,
+            "records": 1
+          },
+          "schema_builds": [],
+          "gc": {
+            "collections": {},
+            "ms": {},
+            "young_survivors": 0,
+            "collect_after_ms": 2.568,
+            "cycles_found": 0,
+            "cycle_types": {}
+          },
+          "request_cpu": {
+            "wall_ms": 84.25917,
+            "main_cpu_ms": 83.688716,
+            "process_cpu_ms": 83.804718
+          }
+        }
+      ],
+      "startup_ms": 1727.4812589748763,
+      "seat_slots": {
+        "amber": "amber"
+      },
+      "setup": {
+        "wall_torches_lit": 26,
+        "creatures": 30,
+        "caster": {
+          "name": "Expedition sorcerer",
+          "position": [
+            26,
+            10
+          ]
+        },
+        "oil_barrel": [
+          44,
+          11
+        ]
+      },
+      "setup_ms": 19.94279498467222,
+      "setup_publications": [
+        {
+          "seat_bytes": {
+            "amber": {
+              "bytes": 2959,
+              "log_bytes": 0,
+              "world_bytes": 482
+            }
+          },
+          "largest_update": {
+            "seat": "amber",
+            "bytes": 2959,
+            "log_bytes": 0,
+            "non_log_bytes": 2959,
+            "world_bytes": 482
+          },
+          "largest_non_log": {
+            "seat": "amber",
+            "bytes": 2959
+          },
+          "client_fold_ms": {
+            "max": 0.5489389877766371,
+            "total": 0.5489389877766371,
+            "records": 1
+          }
+        }
+      ],
+      "game_log": {
+        "path": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-choices-cpu02/logs/xyz-m3-choices-cpu02-base-0/0ba165ec-eff9-4249-956b-5ff2b97cebcf/objective.dndlog",
+        "batches": 98,
+        "complete": true,
+        "first_lost_batch": null,
+        "failure": null,
+        "bytes": 5627356
+      }
+    }
+  },
+  {
+    "tree": "m2",
+    "sample": 0,
+    "data": {
+      "status": "passed",
+      "case": "choices_caster",
+      "mode": "ordinary",
+      "godmode": true,
+      "recipe_options": {
+        "blue_ai": true
+      },
+      "seats": "faction",
+      "oracle": null,
+      "timing_qualified": true,
+      "memory_owners": false,
+      "python": "3.13.12 (main, Mar  3 2026, 15:01:51) [Clang 21.1.4 ]",
+      "operations": [
+        {
+          "kind": "choices_miss",
+          "total_ms": 145.91698397998698,
+          "event_versions": 0,
+          "response_bytes": 341340,
+          "seat_bytes": {},
+          "largest_update": null,
+          "largest_non_log": null,
+          "client_fold_ms": {
+            "max": 0.0,
+            "total": 0.0,
+            "records": 0
+          },
+          "schema_builds": [],
+          "gc": {
+            "collections": {},
+            "ms": {},
+            "young_survivors": 0,
+            "collect_after_ms": 16.119,
+            "cycles_found": 0,
+            "cycle_types": {}
+          },
+          "request_cpu": {
+            "wall_ms": 148.293121,
+            "main_cpu_ms": 148.366795,
+            "process_cpu_ms": 148.543308
+          },
+          "rows": 125,
+          "target_rows": 658,
+          "measured_behavior": "spell.fireball"
+        },
+        {
+          "kind": "choices_hit",
+          "total_ms": 0.16229398897849023,
+          "event_versions": 0,
+          "response_bytes": 341340,
+          "seat_bytes": {},
+          "largest_update": null,
+          "largest_non_log": null,
+          "client_fold_ms": {
+            "max": 0.0,
+            "total": 0.0,
+            "records": 0
+          },
+          "schema_builds": [],
+          "gc": {
+            "collections": {},
+            "ms": {},
+            "young_survivors": 0,
+            "collect_after_ms": 0.015,
+            "cycles_found": 0,
+            "cycle_types": {}
+          },
+          "request_cpu": {
+            "wall_ms": 2.004505,
+            "main_cpu_ms": 2.007123,
+            "process_cpu_ms": 2.006193
+          }
+        },
+        {
+          "kind": "preview",
+          "total_ms": 5.814253992866725,
+          "event_versions": 0,
+          "response_bytes": 1599,
+          "seat_bytes": {},
+          "largest_update": null,
+          "largest_non_log": null,
+          "client_fold_ms": {
+            "max": 0.0,
+            "total": 0.0,
+            "records": 0
+          },
+          "schema_builds": [],
+          "gc": {
+            "collections": {},
+            "ms": {},
+            "young_survivors": 0,
+            "collect_after_ms": 0.058,
+            "cycles_found": 0,
+            "cycle_types": {}
+          },
+          "request_cpu": {
+            "wall_ms": 6.509087,
+            "main_cpu_ms": 6.517019,
+            "process_cpu_ms": 6.517139
+          },
+          "can_confirm": true
+        },
+        {
+          "kind": "command",
+          "total_ms": 86.11105600721203,
+          "event_versions": 267,
+          "response_bytes": 0,
+          "seat_bytes": {
+            "amber": {
+              "bytes": 61163,
+              "log_bytes": 17402,
+              "world_bytes": 16835
+            }
+          },
+          "largest_update": {
+            "seat": "amber",
+            "bytes": 61163,
+            "log_bytes": 17402,
+            "non_log_bytes": 43761,
+            "world_bytes": 16835
+          },
+          "largest_non_log": {
+            "seat": "amber",
+            "bytes": 43761
+          },
+          "client_fold_ms": {
+            "max": 2.0373259903863072,
+            "total": 2.0373259903863072,
+            "records": 1
+          },
+          "schema_builds": [],
+          "gc": {
+            "collections": {},
+            "ms": {},
+            "young_survivors": 0,
+            "collect_after_ms": 2.645,
+            "cycles_found": 0,
+            "cycle_types": {}
+          },
+          "request_cpu": {
+            "wall_ms": 87.103193,
+            "main_cpu_ms": 87.137959,
+            "process_cpu_ms": 87.217659
+          }
+        }
+      ],
+      "startup_ms": 1548.166285007028,
+      "seat_slots": {
+        "amber": "amber"
+      },
+      "setup": {
+        "wall_torches_lit": 26,
+        "creatures": 30,
+        "caster": {
+          "name": "Expedition sorcerer",
+          "position": [
+            26,
+            10,
+            0
+          ]
+        },
+        "oil_barrel": [
+          44,
+          11
+        ]
+      },
+      "setup_ms": 21.38683298835531,
+      "setup_publications": [
+        {
+          "seat_bytes": {
+            "amber": {
+              "bytes": 2965,
+              "log_bytes": 0,
+              "world_bytes": 484
+            }
+          },
+          "largest_update": {
+            "seat": "amber",
+            "bytes": 2965,
+            "log_bytes": 0,
+            "non_log_bytes": 2965,
+            "world_bytes": 484
+          },
+          "largest_non_log": {
+            "seat": "amber",
+            "bytes": 2965
+          },
+          "client_fold_ms": {
+            "max": 0.4818159795831889,
+            "total": 0.4818159795831889,
+            "records": 1
+          }
+        }
+      ],
+      "game_log": {
+        "path": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-choices-cpu02/logs/xyz-m3-choices-cpu02-m2-0/0ba165ec-eff9-4249-956b-5ff2b97cebcf/objective.dndlog",
+        "batches": 98,
+        "complete": true,
+        "first_lost_batch": null,
+        "failure": null,
+        "bytes": 5651818
+      }
+    }
+  },
+  {
+    "tree": "new",
+    "sample": 0,
+    "data": {
+      "status": "passed",
+      "case": "choices_caster",
+      "mode": "ordinary",
+      "godmode": true,
+      "recipe_options": {
+        "blue_ai": true
+      },
+      "seats": "faction",
+      "oracle": null,
+      "timing_qualified": true,
+      "memory_owners": false,
+      "python": "3.13.12 (main, Mar  3 2026, 15:01:51) [Clang 21.1.4 ]",
+      "operations": [
+        {
+          "kind": "choices_miss",
+          "total_ms": 146.09098399523646,
+          "event_versions": 0,
+          "response_bytes": 341340,
+          "seat_bytes": {},
+          "largest_update": null,
+          "largest_non_log": null,
+          "client_fold_ms": {
+            "max": 0.0,
+            "total": 0.0,
+            "records": 0
+          },
+          "schema_builds": [],
+          "gc": {
+            "collections": {},
+            "ms": {},
+            "young_survivors": 0,
+            "collect_after_ms": 13.918,
+            "cycles_found": 0,
+            "cycle_types": {}
+          },
+          "request_cpu": {
+            "wall_ms": 148.498656,
+            "main_cpu_ms": 147.285386,
+            "process_cpu_ms": 147.677071
+          },
+          "rows": 125,
+          "target_rows": 658,
+          "measured_behavior": "spell.fireball"
+        },
+        {
+          "kind": "choices_hit",
+          "total_ms": 0.10910799028351903,
+          "event_versions": 0,
+          "response_bytes": 341340,
+          "seat_bytes": {},
+          "largest_update": null,
+          "largest_non_log": null,
+          "client_fold_ms": {
+            "max": 0.0,
+            "total": 0.0,
+            "records": 0
+          },
+          "schema_builds": [],
+          "gc": {
+            "collections": {},
+            "ms": {},
+            "young_survivors": 0,
+            "collect_after_ms": 0.014,
+            "cycles_found": 0,
+            "cycle_types": {}
+          },
+          "request_cpu": {
+            "wall_ms": 1.663375,
+            "main_cpu_ms": 1.650996,
+            "process_cpu_ms": 1.650095
+          }
+        },
+        {
+          "kind": "preview",
+          "total_ms": 5.827977991430089,
+          "event_versions": 0,
+          "response_bytes": 1599,
+          "seat_bytes": {},
+          "largest_update": null,
+          "largest_non_log": null,
+          "client_fold_ms": {
+            "max": 0.0,
+            "total": 0.0,
+            "records": 0
+          },
+          "schema_builds": [],
+          "gc": {
+            "collections": {},
+            "ms": {},
+            "young_survivors": 0,
+            "collect_after_ms": 0.052,
+            "cycles_found": 0,
+            "cycle_types": {}
+          },
+          "request_cpu": {
+            "wall_ms": 6.319828,
+            "main_cpu_ms": 6.274714,
+            "process_cpu_ms": 6.275104
+          },
+          "can_confirm": true
+        },
+        {
+          "kind": "command",
+          "total_ms": 95.28485502232797,
+          "event_versions": 267,
+          "response_bytes": 0,
+          "seat_bytes": {
+            "amber": {
+              "bytes": 61163,
+              "log_bytes": 17402,
+              "world_bytes": 16835
+            }
+          },
+          "largest_update": {
+            "seat": "amber",
+            "bytes": 61163,
+            "log_bytes": 17402,
+            "non_log_bytes": 43761,
+            "world_bytes": 16835
+          },
+          "largest_non_log": {
+            "seat": "amber",
+            "bytes": 43761
+          },
+          "client_fold_ms": {
+            "max": 2.1752419997937977,
+            "total": 2.1752419997937977,
+            "records": 1
+          },
+          "schema_builds": [],
+          "gc": {
+            "collections": {},
+            "ms": {},
+            "young_survivors": 0,
+            "collect_after_ms": 2.916,
+            "cycles_found": 0,
+            "cycle_types": {}
+          },
+          "request_cpu": {
+            "wall_ms": 96.152375,
+            "main_cpu_ms": 95.404935,
+            "process_cpu_ms": 95.481386
+          }
+        }
+      ],
+      "startup_ms": 1594.3747329874896,
+      "seat_slots": {
+        "amber": "amber"
+      },
+      "setup": {
+        "wall_torches_lit": 26,
+        "creatures": 30,
+        "caster": {
+          "name": "Expedition sorcerer",
+          "position": [
+            26,
+            10,
+            0
+          ]
+        },
+        "oil_barrel": [
+          44,
+          11
+        ]
+      },
+      "setup_ms": 20.360001013614237,
+      "setup_publications": [
+        {
+          "seat_bytes": {
+            "amber": {
+              "bytes": 2965,
+              "log_bytes": 0,
+              "world_bytes": 484
+            }
+          },
+          "largest_update": {
+            "seat": "amber",
+            "bytes": 2965,
+            "log_bytes": 0,
+            "non_log_bytes": 2965,
+            "world_bytes": 484
+          },
+          "largest_non_log": {
+            "seat": "amber",
+            "bytes": 2965
+          },
+          "client_fold_ms": {
+            "max": 0.48627398791722953,
+            "total": 0.48627398791722953,
+            "records": 1
+          }
+        }
+      ],
+      "game_log": {
+        "path": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-choices-cpu02/logs/xyz-m3-choices-cpu02-new-0/0ba165ec-eff9-4249-956b-5ff2b97cebcf/objective.dndlog",
+        "batches": 98,
+        "complete": true,
+        "first_lost_batch": null,
+        "failure": null,
+        "bytes": 5634034
+      }
+    }
+  },
+  {
+    "tree": "base",
+    "sample": 1,
+    "data": {
+      "status": "passed",
+      "case": "choices_caster",
+      "mode": "ordinary",
+      "godmode": true,
+      "recipe_options": {
+        "blue_ai": true
+      },
+      "seats": "faction",
+      "oracle": null,
+      "timing_qualified": true,
+      "memory_owners": false,
+      "python": "3.13.12 (main, Mar  3 2026, 15:01:51) [Clang 21.1.4 ]",
+      "operations": [
+        {
+          "kind": "choices_miss",
+          "total_ms": 140.93438198324293,
+          "event_versions": 0,
+          "response_bytes": 341534,
+          "seat_bytes": {},
+          "largest_update": null,
+          "largest_non_log": null,
+          "client_fold_ms": {
+            "max": 0.0,
+            "total": 0.0,
+            "records": 0
+          },
+          "schema_builds": [],
+          "gc": {
+            "collections": {},
+            "ms": {},
+            "young_survivors": 0,
+            "collect_after_ms": 13.221,
+            "cycles_found": 0,
+            "cycle_types": {}
+          },
+          "request_cpu": {
+            "wall_ms": 143.134379,
+            "main_cpu_ms": 144.543687,
+            "process_cpu_ms": 144.72391
+          },
+          "rows": 125,
+          "target_rows": 660,
+          "measured_behavior": "spell.fireball"
+        },
+        {
+          "kind": "choices_hit",
+          "total_ms": 0.11360098142176867,
+          "event_versions": 0,
+          "response_bytes": 341534,
+          "seat_bytes": {},
+          "largest_update": null,
+          "largest_non_log": null,
+          "client_fold_ms": {
+            "max": 0.0,
+            "total": 0.0,
+            "records": 0
+          },
+          "schema_builds": [],
+          "gc": {
+            "collections": {},
+            "ms": {},
+            "young_survivors": 0,
+            "collect_after_ms": 0.015,
+            "cycles_found": 0,
+            "cycle_types": {}
+          },
+          "request_cpu": {
+            "wall_ms": 1.755357,
+            "main_cpu_ms": 1.772018,
+            "process_cpu_ms": 1.771578
+          }
+        },
+        {
+          "kind": "preview",
+          "total_ms": 5.673209001543,
+          "event_versions": 0,
+          "response_bytes": 1499,
+          "seat_bytes": {},
+          "largest_update": null,
+          "largest_non_log": null,
+          "client_fold_ms": {
+            "max": 0.0,
+            "total": 0.0,
+            "records": 0
+          },
+          "schema_builds": [],
+          "gc": {
+            "collections": {},
+            "ms": {},
+            "young_survivors": 0,
+            "collect_after_ms": 0.049,
+            "cycles_found": 0,
+            "cycle_types": {}
+          },
+          "request_cpu": {
+            "wall_ms": 6.178165,
+            "main_cpu_ms": 6.237313,
+            "process_cpu_ms": 6.237363
+          },
+          "can_confirm": true
+        },
+        {
+          "kind": "command",
+          "total_ms": 86.36916300747544,
+          "event_versions": 267,
+          "response_bytes": 0,
+          "seat_bytes": {
+            "amber": {
+              "bytes": 60643,
+              "log_bytes": 17402,
+              "world_bytes": 16619
+            }
+          },
+          "largest_update": {
+            "seat": "amber",
+            "bytes": 60643,
+            "log_bytes": 17402,
+            "non_log_bytes": 43241,
+            "world_bytes": 16619
+          },
+          "largest_non_log": {
+            "seat": "amber",
+            "bytes": 43241
+          },
+          "client_fold_ms": {
+            "max": 2.1143380145076662,
+            "total": 2.1143380145076662,
+            "records": 1
+          },
+          "schema_builds": [],
+          "gc": {
+            "collections": {},
+            "ms": {},
+            "young_survivors": 0,
+            "collect_after_ms": 2.648,
+            "cycles_found": 0,
+            "cycle_types": {}
+          },
+          "request_cpu": {
+            "wall_ms": 87.245266,
+            "main_cpu_ms": 88.010712,
+            "process_cpu_ms": 88.157656
+          }
+        }
+      ],
+      "startup_ms": 1634.7255109867547,
+      "seat_slots": {
+        "amber": "amber"
+      },
+      "setup": {
+        "wall_torches_lit": 26,
+        "creatures": 30,
+        "caster": {
+          "name": "Expedition sorcerer",
+          "position": [
+            26,
+            10
+          ]
+        },
+        "oil_barrel": [
+          44,
+          11
+        ]
+      },
+      "setup_ms": 19.380112004000694,
+      "setup_publications": [
+        {
+          "seat_bytes": {
+            "amber": {
+              "bytes": 2959,
+              "log_bytes": 0,
+              "world_bytes": 482
+            }
+          },
+          "largest_update": {
+            "seat": "amber",
+            "bytes": 2959,
+            "log_bytes": 0,
+            "non_log_bytes": 2959,
+            "world_bytes": 482
+          },
+          "largest_non_log": {
+            "seat": "amber",
+            "bytes": 2959
+          },
+          "client_fold_ms": {
+            "max": 0.663683022139594,
+            "total": 0.663683022139594,
+            "records": 1
+          }
+        }
+      ],
+      "game_log": {
+        "path": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-choices-cpu02/logs/xyz-m3-choices-cpu02-base-1/0ba165ec-eff9-4249-956b-5ff2b97cebcf/objective.dndlog",
+        "batches": 98,
+        "complete": true,
+        "first_lost_batch": null,
+        "failure": null,
+        "bytes": 5620981
+      }
+    }
+  },
+  {
+    "tree": "m2",
+    "sample": 1,
+    "data": {
+      "status": "passed",
+      "case": "choices_caster",
+      "mode": "ordinary",
+      "godmode": true,
+      "recipe_options": {
+        "blue_ai": true
+      },
+      "seats": "faction",
+      "oracle": null,
+      "timing_qualified": true,
+      "memory_owners": false,
+      "python": "3.13.12 (main, Mar  3 2026, 15:01:51) [Clang 21.1.4 ]",
+      "operations": [
+        {
+          "kind": "choices_miss",
+          "total_ms": 145.35912199062295,
+          "event_versions": 0,
+          "response_bytes": 341340,
+          "seat_bytes": {},
+          "largest_update": null,
+          "largest_non_log": null,
+          "client_fold_ms": {
+            "max": 0.0,
+            "total": 0.0,
+            "records": 0
+          },
+          "schema_builds": [],
+          "gc": {
+            "collections": {},
+            "ms": {},
+            "young_survivors": 0,
+            "collect_after_ms": 14.615,
+            "cycles_found": 0,
+            "cycle_types": {}
+          },
+          "request_cpu": {
+            "wall_ms": 147.554658,
+            "main_cpu_ms": 146.963185,
+            "process_cpu_ms": 147.036956
+          },
+          "rows": 125,
+          "target_rows": 658,
+          "measured_behavior": "spell.fireball"
+        },
+        {
+          "kind": "choices_hit",
+          "total_ms": 0.1304660108871758,
+          "event_versions": 0,
+          "response_bytes": 341340,
+          "seat_bytes": {},
+          "largest_update": null,
+          "largest_non_log": null,
+          "client_fold_ms": {
+            "max": 0.0,
+            "total": 0.0,
+            "records": 0
+          },
+          "schema_builds": [],
+          "gc": {
+            "collections": {},
+            "ms": {},
+            "young_survivors": 0,
+            "collect_after_ms": 0.015,
+            "cycles_found": 0,
+            "cycle_types": {}
+          },
+          "request_cpu": {
+            "wall_ms": 1.68121,
+            "main_cpu_ms": 1.675096,
+            "process_cpu_ms": 1.675016
+          }
+        },
+        {
+          "kind": "preview",
+          "total_ms": 5.814590986119583,
+          "event_versions": 0,
+          "response_bytes": 1599,
+          "seat_bytes": {},
+          "largest_update": null,
+          "largest_non_log": null,
+          "client_fold_ms": {
+            "max": 0.0,
+            "total": 0.0,
+            "records": 0
+          },
+          "schema_builds": [],
+          "gc": {
+            "collections": {},
+            "ms": {},
+            "young_survivors": 0,
+            "collect_after_ms": 0.052,
+            "cycles_found": 0,
+            "cycle_types": {}
+          },
+          "request_cpu": {
+            "wall_ms": 6.355985,
+            "main_cpu_ms": 6.333655,
+            "process_cpu_ms": 6.333335
+          },
+          "can_confirm": true
+        },
+        {
+          "kind": "command",
+          "total_ms": 83.9167730009649,
+          "event_versions": 267,
+          "response_bytes": 0,
+          "seat_bytes": {
+            "amber": {
+              "bytes": 61163,
+              "log_bytes": 17402,
+              "world_bytes": 16835
+            }
+          },
+          "largest_update": {
+            "seat": "amber",
+            "bytes": 61163,
+            "log_bytes": 17402,
+            "non_log_bytes": 43761,
+            "world_bytes": 16835
+          },
+          "largest_non_log": {
+            "seat": "amber",
+            "bytes": 43761
+          },
+          "client_fold_ms": {
+            "max": 2.0115450024604797,
+            "total": 2.0115450024604797,
+            "records": 1
+          },
+          "schema_builds": [],
+          "gc": {
+            "collections": {},
+            "ms": {},
+            "young_survivors": 0,
+            "collect_after_ms": 2.765,
+            "cycles_found": 0,
+            "cycle_types": {}
+          },
+          "request_cpu": {
+            "wall_ms": 84.835263,
+            "main_cpu_ms": 84.481047,
+            "process_cpu_ms": 84.566148
+          }
+        }
+      ],
+      "startup_ms": 1584.8341489909217,
+      "seat_slots": {
+        "amber": "amber"
+      },
+      "setup": {
+        "wall_torches_lit": 26,
+        "creatures": 30,
+        "caster": {
+          "name": "Expedition sorcerer",
+          "position": [
+            26,
+            10,
+            0
+          ]
+        },
+        "oil_barrel": [
+          44,
+          11
+        ]
+      },
+      "setup_ms": 20.41719199041836,
+      "setup_publications": [
+        {
+          "seat_bytes": {
+            "amber": {
+              "bytes": 2965,
+              "log_bytes": 0,
+              "world_bytes": 484
+            }
+          },
+          "largest_update": {
+            "seat": "amber",
+            "bytes": 2965,
+            "log_bytes": 0,
+            "non_log_bytes": 2965,
+            "world_bytes": 484
+          },
+          "largest_non_log": {
+            "seat": "amber",
+            "bytes": 2965
+          },
+          "client_fold_ms": {
+            "max": 0.45748299453407526,
+            "total": 0.45748299453407526,
+            "records": 1
+          }
+        }
+      ],
+      "game_log": {
+        "path": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-choices-cpu02/logs/xyz-m3-choices-cpu02-m2-1/0ba165ec-eff9-4249-956b-5ff2b97cebcf/objective.dndlog",
+        "batches": 98,
+        "complete": true,
+        "first_lost_batch": null,
+        "failure": null,
+        "bytes": 5634937
+      }
+    }
+  },
+  {
+    "tree": "new",
+    "sample": 1,
+    "data": {
+      "status": "passed",
+      "case": "choices_caster",
+      "mode": "ordinary",
+      "godmode": true,
+      "recipe_options": {
+        "blue_ai": true
+      },
+      "seats": "faction",
+      "oracle": null,
+      "timing_qualified": true,
+      "memory_owners": false,
+      "python": "3.13.12 (main, Mar  3 2026, 15:01:51) [Clang 21.1.4 ]",
+      "operations": [
+        {
+          "kind": "choices_miss",
+          "total_ms": 142.40162700298242,
+          "event_versions": 0,
+          "response_bytes": 341340,
+          "seat_bytes": {},
+          "largest_update": null,
+          "largest_non_log": null,
+          "client_fold_ms": {
+            "max": 0.0,
+            "total": 0.0,
+            "records": 0
+          },
+          "schema_builds": [],
+          "gc": {
+            "collections": {},
+            "ms": {},
+            "young_survivors": 0,
+            "collect_after_ms": 14.147,
+            "cycles_found": 0,
+            "cycle_types": {}
+          },
+          "request_cpu": {
+            "wall_ms": 144.580798,
+            "main_cpu_ms": 143.658363,
+            "process_cpu_ms": 143.953995
+          },
+          "rows": 125,
+          "target_rows": 658,
+          "measured_behavior": "spell.fireball"
+        },
+        {
+          "kind": "choices_hit",
+          "total_ms": 0.10688102338463068,
+          "event_versions": 0,
+          "response_bytes": 341340,
+          "seat_bytes": {},
+          "largest_update": null,
+          "largest_non_log": null,
+          "client_fold_ms": {
+            "max": 0.0,
+            "total": 0.0,
+            "records": 0
+          },
+          "schema_builds": [],
+          "gc": {
+            "collections": {},
+            "ms": {},
+            "young_survivors": 0,
+            "collect_after_ms": 0.013,
+            "cycles_found": 0,
+            "cycle_types": {}
+          },
+          "request_cpu": {
+            "wall_ms": 1.653243,
+            "main_cpu_ms": 1.643495,
+            "process_cpu_ms": 1.643435
+          }
+        },
+        {
+          "kind": "preview",
+          "total_ms": 6.079257000237703,
+          "event_versions": 0,
+          "response_bytes": 1599,
+          "seat_bytes": {},
+          "largest_update": null,
+          "largest_non_log": null,
+          "client_fold_ms": {
+            "max": 0.0,
+            "total": 0.0,
+            "records": 0
+          },
+          "schema_builds": [],
+          "gc": {
+            "collections": {},
+            "ms": {},
+            "young_survivors": 0,
+            "collect_after_ms": 0.067,
+            "cycles_found": 0,
+            "cycle_types": {}
+          },
+          "request_cpu": {
+            "wall_ms": 6.733477,
+            "main_cpu_ms": 6.694033,
+            "process_cpu_ms": 6.694663
+          },
+          "can_confirm": true
+        },
+        {
+          "kind": "command",
+          "total_ms": 84.71819999977015,
+          "event_versions": 267,
+          "response_bytes": 0,
+          "seat_bytes": {
+            "amber": {
+              "bytes": 61163,
+              "log_bytes": 17402,
+              "world_bytes": 16835
+            }
+          },
+          "largest_update": {
+            "seat": "amber",
+            "bytes": 61163,
+            "log_bytes": 17402,
+            "non_log_bytes": 43761,
+            "world_bytes": 16835
+          },
+          "largest_non_log": {
+            "seat": "amber",
+            "bytes": 43761
+          },
+          "client_fold_ms": {
+            "max": 2.171664993511513,
+            "total": 2.171664993511513,
+            "records": 1
+          },
+          "schema_builds": [],
+          "gc": {
+            "collections": {},
+            "ms": {},
+            "young_survivors": 0,
+            "collect_after_ms": 2.697,
+            "cycles_found": 0,
+            "cycle_types": {}
+          },
+          "request_cpu": {
+            "wall_ms": 85.81671,
+            "main_cpu_ms": 85.298765,
+            "process_cpu_ms": 85.374816
+          }
+        }
+      ],
+      "startup_ms": 1596.0467099794187,
+      "seat_slots": {
+        "amber": "amber"
+      },
+      "setup": {
+        "wall_torches_lit": 26,
+        "creatures": 30,
+        "caster": {
+          "name": "Expedition sorcerer",
+          "position": [
+            26,
+            10,
+            0
+          ]
+        },
+        "oil_barrel": [
+          44,
+          11
+        ]
+      },
+      "setup_ms": 19.697137002367526,
+      "setup_publications": [
+        {
+          "seat_bytes": {
+            "amber": {
+              "bytes": 2965,
+              "log_bytes": 0,
+              "world_bytes": 484
+            }
+          },
+          "largest_update": {
+            "seat": "amber",
+            "bytes": 2965,
+            "log_bytes": 0,
+            "non_log_bytes": 2965,
+            "world_bytes": 484
+          },
+          "largest_non_log": {
+            "seat": "amber",
+            "bytes": 2965
+          },
+          "client_fold_ms": {
+            "max": 0.47006801469251513,
+            "total": 0.47006801469251513,
+            "records": 1
+          }
+        }
+      ],
+      "game_log": {
+        "path": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-choices-cpu02/logs/xyz-m3-choices-cpu02-new-1/0ba165ec-eff9-4249-956b-5ff2b97cebcf/objective.dndlog",
+        "batches": 98,
+        "complete": true,
+        "first_lost_batch": null,
+        "failure": null,
+        "bytes": 5637316
+      }
+    }
+  },
+  {
+    "tree": "base",
+    "sample": 2,
+    "data": {
+      "status": "passed",
+      "case": "choices_caster",
+      "mode": "ordinary",
+      "godmode": true,
+      "recipe_options": {
+        "blue_ai": true
+      },
+      "seats": "faction",
+      "oracle": null,
+      "timing_qualified": true,
+      "memory_owners": false,
+      "python": "3.13.12 (main, Mar  3 2026, 15:01:51) [Clang 21.1.4 ]",
+      "operations": [
+        {
+          "kind": "choices_miss",
+          "total_ms": 142.3400569765363,
+          "event_versions": 0,
+          "response_bytes": 341534,
+          "seat_bytes": {},
+          "largest_update": null,
+          "largest_non_log": null,
+          "client_fold_ms": {
+            "max": 0.0,
+            "total": 0.0,
+            "records": 0
+          },
+          "schema_builds": [],
+          "gc": {
+            "collections": {},
+            "ms": {},
+            "young_survivors": 0,
+            "collect_after_ms": 17.295,
+            "cycles_found": 0,
+            "cycle_types": {}
+          },
+          "request_cpu": {
+            "wall_ms": 144.653266,
+            "main_cpu_ms": 144.705286,
+            "process_cpu_ms": 144.831267
+          },
+          "rows": 125,
+          "target_rows": 660,
+          "measured_behavior": "spell.fireball"
+        },
+        {
+          "kind": "choices_hit",
+          "total_ms": 0.11509397882036865,
+          "event_versions": 0,
+          "response_bytes": 341534,
+          "seat_bytes": {},
+          "largest_update": null,
+          "largest_non_log": null,
+          "client_fold_ms": {
+            "max": 0.0,
+            "total": 0.0,
+            "records": 0
+          },
+          "schema_builds": [],
+          "gc": {
+            "collections": {},
+            "ms": {},
+            "young_survivors": 0,
+            "collect_after_ms": 0.017,
+            "cycles_found": 0,
+            "cycle_types": {}
+          },
+          "request_cpu": {
+            "wall_ms": 1.731705,
+            "main_cpu_ms": 1.732307,
+            "process_cpu_ms": 1.732657
+          }
+        },
+        {
+          "kind": "preview",
+          "total_ms": 5.887670005904511,
+          "event_versions": 0,
+          "response_bytes": 1499,
+          "seat_bytes": {},
+          "largest_update": null,
+          "largest_non_log": null,
+          "client_fold_ms": {
+            "max": 0.0,
+            "total": 0.0,
+            "records": 0
+          },
+          "schema_builds": [],
+          "gc": {
+            "collections": {},
+            "ms": {},
+            "young_survivors": 0,
+            "collect_after_ms": 0.066,
+            "cycles_found": 0,
+            "cycle_types": {}
+          },
+          "request_cpu": {
+            "wall_ms": 6.596969,
+            "main_cpu_ms": 6.600701,
+            "process_cpu_ms": 6.600491
+          },
+          "can_confirm": true
+        },
+        {
+          "kind": "command",
+          "total_ms": 87.65993002452888,
+          "event_versions": 267,
+          "response_bytes": 0,
+          "seat_bytes": {
+            "amber": {
+              "bytes": 60643,
+              "log_bytes": 17402,
+              "world_bytes": 16619
+            }
+          },
+          "largest_update": {
+            "seat": "amber",
+            "bytes": 60643,
+            "log_bytes": 17402,
+            "non_log_bytes": 43241,
+            "world_bytes": 16619
+          },
+          "largest_non_log": {
+            "seat": "amber",
+            "bytes": 43241
+          },
+          "client_fold_ms": {
+            "max": 2.1841650013811886,
+            "total": 2.1841650013811886,
+            "records": 1
+          },
+          "schema_builds": [],
+          "gc": {
+            "collections": {},
+            "ms": {},
+            "young_survivors": 0,
+            "collect_after_ms": 2.694,
+            "cycles_found": 0,
+            "cycle_types": {}
+          },
+          "request_cpu": {
+            "wall_ms": 88.635574,
+            "main_cpu_ms": 88.646296,
+            "process_cpu_ms": 88.751147
+          }
+        }
+      ],
+      "startup_ms": 1553.6836780083831,
+      "seat_slots": {
+        "amber": "amber"
+      },
+      "setup": {
+        "wall_torches_lit": 26,
+        "creatures": 30,
+        "caster": {
+          "name": "Expedition sorcerer",
+          "position": [
+            26,
+            10
+          ]
+        },
+        "oil_barrel": [
+          44,
+          11
+        ]
+      },
+      "setup_ms": 19.842214009258896,
+      "setup_publications": [
+        {
+          "seat_bytes": {
+            "amber": {
+              "bytes": 2959,
+              "log_bytes": 0,
+              "world_bytes": 482
+            }
+          },
+          "largest_update": {
+            "seat": "amber",
+            "bytes": 2959,
+            "log_bytes": 0,
+            "non_log_bytes": 2959,
+            "world_bytes": 482
+          },
+          "largest_non_log": {
+            "seat": "amber",
+            "bytes": 2959
+          },
+          "client_fold_ms": {
+            "max": 0.4777080030180514,
+            "total": 0.4777080030180514,
+            "records": 1
+          }
+        }
+      ],
+      "game_log": {
+        "path": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-choices-cpu02/logs/xyz-m3-choices-cpu02-base-2/0ba165ec-eff9-4249-956b-5ff2b97cebcf/objective.dndlog",
+        "batches": 98,
+        "complete": true,
+        "first_lost_batch": null,
+        "failure": null,
+        "bytes": 5619364
+      }
+    }
+  },
+  {
+    "tree": "m2",
+    "sample": 2,
+    "data": {
+      "status": "passed",
+      "case": "choices_caster",
+      "mode": "ordinary",
+      "godmode": true,
+      "recipe_options": {
+        "blue_ai": true
+      },
+      "seats": "faction",
+      "oracle": null,
+      "timing_qualified": true,
+      "memory_owners": false,
+      "python": "3.13.12 (main, Mar  3 2026, 15:01:51) [Clang 21.1.4 ]",
+      "operations": [
+        {
+          "kind": "choices_miss",
+          "total_ms": 141.67238099616952,
+          "event_versions": 0,
+          "response_bytes": 341340,
+          "seat_bytes": {},
+          "largest_update": null,
+          "largest_non_log": null,
+          "client_fold_ms": {
+            "max": 0.0,
+            "total": 0.0,
+            "records": 0
+          },
+          "schema_builds": [],
+          "gc": {
+            "collections": {},
+            "ms": {},
+            "young_survivors": 0,
+            "collect_after_ms": 24.627,
+            "cycles_found": 0,
+            "cycle_types": {}
+          },
+          "request_cpu": {
+            "wall_ms": 143.893877,
+            "main_cpu_ms": 143.091242,
+            "process_cpu_ms": 143.352047
+          },
+          "rows": 125,
+          "target_rows": 658,
+          "measured_behavior": "spell.fireball"
+        },
+        {
+          "kind": "choices_hit",
+          "total_ms": 0.11448198347352445,
+          "event_versions": 0,
+          "response_bytes": 341340,
+          "seat_bytes": {},
+          "largest_update": null,
+          "largest_non_log": null,
+          "client_fold_ms": {
+            "max": 0.0,
+            "total": 0.0,
+            "records": 0
+          },
+          "schema_builds": [],
+          "gc": {
+            "collections": {},
+            "ms": {},
+            "young_survivors": 0,
+            "collect_after_ms": 0.015,
+            "cycles_found": 0,
+            "cycle_types": {}
+          },
+          "request_cpu": {
+            "wall_ms": 1.791013,
+            "main_cpu_ms": 1.780738,
+            "process_cpu_ms": 1.779748
+          }
+        },
+        {
+          "kind": "preview",
+          "total_ms": 6.12412701593712,
+          "event_versions": 0,
+          "response_bytes": 1599,
+          "seat_bytes": {},
+          "largest_update": null,
+          "largest_non_log": null,
+          "client_fold_ms": {
+            "max": 0.0,
+            "total": 0.0,
+            "records": 0
+          },
+          "schema_builds": [],
+          "gc": {
+            "collections": {},
+            "ms": {},
+            "young_survivors": 0,
+            "collect_after_ms": 0.064,
+            "cycles_found": 0,
+            "cycle_types": {}
+          },
+          "request_cpu": {
+            "wall_ms": 6.733851,
+            "main_cpu_ms": 6.698933,
+            "process_cpu_ms": 6.698323
+          },
+          "can_confirm": true
+        },
+        {
+          "kind": "command",
+          "total_ms": 84.76154299569316,
+          "event_versions": 267,
+          "response_bytes": 0,
+          "seat_bytes": {
+            "amber": {
+              "bytes": 61163,
+              "log_bytes": 17402,
+              "world_bytes": 16835
+            }
+          },
+          "largest_update": {
+            "seat": "amber",
+            "bytes": 61163,
+            "log_bytes": 17402,
+            "non_log_bytes": 43761,
+            "world_bytes": 16835
+          },
+          "largest_non_log": {
+            "seat": "amber",
+            "bytes": 43761
+          },
+          "client_fold_ms": {
+            "max": 2.1015350066591054,
+            "total": 2.1015350066591054,
+            "records": 1
+          },
+          "schema_builds": [],
+          "gc": {
+            "collections": {},
+            "ms": {},
+            "young_survivors": 0,
+            "collect_after_ms": 2.777,
+            "cycles_found": 0,
+            "cycle_types": {}
+          },
+          "request_cpu": {
+            "wall_ms": 85.747786,
+            "main_cpu_ms": 85.246729,
+            "process_cpu_ms": 85.328591
+          }
+        }
+      ],
+      "startup_ms": 1579.4162130041514,
+      "seat_slots": {
+        "amber": "amber"
+      },
+      "setup": {
+        "wall_torches_lit": 26,
+        "creatures": 30,
+        "caster": {
+          "name": "Expedition sorcerer",
+          "position": [
+            26,
+            10,
+            0
+          ]
+        },
+        "oil_barrel": [
+          44,
+          11
+        ]
+      },
+      "setup_ms": 20.240451995050535,
+      "setup_publications": [
+        {
+          "seat_bytes": {
+            "amber": {
+              "bytes": 2965,
+              "log_bytes": 0,
+              "world_bytes": 484
+            }
+          },
+          "largest_update": {
+            "seat": "amber",
+            "bytes": 2965,
+            "log_bytes": 0,
+            "non_log_bytes": 2965,
+            "world_bytes": 484
+          },
+          "largest_non_log": {
+            "seat": "amber",
+            "bytes": 2965
+          },
+          "client_fold_ms": {
+            "max": 0.5851839960087091,
+            "total": 0.5851839960087091,
+            "records": 1
+          }
+        }
+      ],
+      "game_log": {
+        "path": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-choices-cpu02/logs/xyz-m3-choices-cpu02-m2-2/0ba165ec-eff9-4249-956b-5ff2b97cebcf/objective.dndlog",
+        "batches": 98,
+        "complete": true,
+        "first_lost_batch": null,
+        "failure": null,
+        "bytes": 5638519
+      }
+    }
+  },
+  {
+    "tree": "new",
+    "sample": 2,
+    "data": {
+      "status": "passed",
+      "case": "choices_caster",
+      "mode": "ordinary",
+      "godmode": true,
+      "recipe_options": {
+        "blue_ai": true
+      },
+      "seats": "faction",
+      "oracle": null,
+      "timing_qualified": true,
+      "memory_owners": false,
+      "python": "3.13.12 (main, Mar  3 2026, 15:01:51) [Clang 21.1.4 ]",
+      "operations": [
+        {
+          "kind": "choices_miss",
+          "total_ms": 138.41755298199132,
+          "event_versions": 0,
+          "response_bytes": 341340,
+          "seat_bytes": {},
+          "largest_update": null,
+          "largest_non_log": null,
+          "client_fold_ms": {
+            "max": 0.0,
+            "total": 0.0,
+            "records": 0
+          },
+          "schema_builds": [],
+          "gc": {
+            "collections": {},
+            "ms": {},
+            "young_survivors": 0,
+            "collect_after_ms": 15.344,
+            "cycles_found": 0,
+            "cycle_types": {}
+          },
+          "request_cpu": {
+            "wall_ms": 140.622644,
+            "main_cpu_ms": 143.151732,
+            "process_cpu_ms": 143.377089
+          },
+          "rows": 125,
+          "target_rows": 658,
+          "measured_behavior": "spell.fireball"
+        },
+        {
+          "kind": "choices_hit",
+          "total_ms": 0.13063199003227055,
+          "event_versions": 0,
+          "response_bytes": 341340,
+          "seat_bytes": {},
+          "largest_update": null,
+          "largest_non_log": null,
+          "client_fold_ms": {
+            "max": 0.0,
+            "total": 0.0,
+            "records": 0
+          },
+          "schema_builds": [],
+          "gc": {
+            "collections": {},
+            "ms": {},
+            "young_survivors": 0,
+            "collect_after_ms": 0.015,
+            "cycles_found": 0,
+            "cycle_types": {}
+          },
+          "request_cpu": {
+            "wall_ms": 1.679521,
+            "main_cpu_ms": 1.710357,
+            "process_cpu_ms": 1.711057
+          }
+        },
+        {
+          "kind": "preview",
+          "total_ms": 5.677303008269519,
+          "event_versions": 0,
+          "response_bytes": 1599,
+          "seat_bytes": {},
+          "largest_update": null,
+          "largest_non_log": null,
+          "client_fold_ms": {
+            "max": 0.0,
+            "total": 0.0,
+            "records": 0
+          },
+          "schema_builds": [],
+          "gc": {
+            "collections": {},
+            "ms": {},
+            "young_survivors": 0,
+            "collect_after_ms": 0.045,
+            "cycles_found": 0,
+            "cycle_types": {}
+          },
+          "request_cpu": {
+            "wall_ms": 6.209463,
+            "main_cpu_ms": 6.323595,
+            "process_cpu_ms": 6.323676
+          },
+          "can_confirm": true
+        },
+        {
+          "kind": "command",
+          "total_ms": 82.38357599475421,
+          "event_versions": 267,
+          "response_bytes": 0,
+          "seat_bytes": {
+            "amber": {
+              "bytes": 61163,
+              "log_bytes": 17402,
+              "world_bytes": 16835
+            }
+          },
+          "largest_update": {
+            "seat": "amber",
+            "bytes": 61163,
+            "log_bytes": 17402,
+            "non_log_bytes": 43761,
+            "world_bytes": 16835
+          },
+          "largest_non_log": {
+            "seat": "amber",
+            "bytes": 43761
+          },
+          "client_fold_ms": {
+            "max": 2.053080010227859,
+            "total": 2.053080010227859,
+            "records": 1
+          },
+          "schema_builds": [],
+          "gc": {
+            "collections": {},
+            "ms": {},
+            "young_survivors": 0,
+            "collect_after_ms": 2.919,
+            "cycles_found": 0,
+            "cycle_types": {}
+          },
+          "request_cpu": {
+            "wall_ms": 83.325249,
+            "main_cpu_ms": 84.853945,
+            "process_cpu_ms": 84.933307
+          }
+        }
+      ],
+      "startup_ms": 1572.620832012035,
+      "seat_slots": {
+        "amber": "amber"
+      },
+      "setup": {
+        "wall_torches_lit": 26,
+        "creatures": 30,
+        "caster": {
+          "name": "Expedition sorcerer",
+          "position": [
+            26,
+            10,
+            0
+          ]
+        },
+        "oil_barrel": [
+          44,
+          11
+        ]
+      },
+      "setup_ms": 22.542063001310453,
+      "setup_publications": [
+        {
+          "seat_bytes": {
+            "amber": {
+              "bytes": 2965,
+              "log_bytes": 0,
+              "world_bytes": 484
+            }
+          },
+          "largest_update": {
+            "seat": "amber",
+            "bytes": 2965,
+            "log_bytes": 0,
+            "non_log_bytes": 2965,
+            "world_bytes": 484
+          },
+          "largest_non_log": {
+            "seat": "amber",
+            "bytes": 2965
+          },
+          "client_fold_ms": {
+            "max": 0.5383869865909219,
+            "total": 0.5383869865909219,
+            "records": 1
+          }
+        }
+      ],
+      "game_log": {
+        "path": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m3-choices-cpu02/logs/xyz-m3-choices-cpu02-new-2/0ba165ec-eff9-4249-956b-5ff2b97cebcf/objective.dndlog",
+        "batches": 98,
+        "complete": true,
+        "first_lost_batch": null,
+        "failure": null,
+        "bytes": 5638481
+      }
+    }
+  }
+]

@@ -1,0 +1,210 @@
+{
+  "scope": "Attribute full native sensory mutation costs on the frozen 29-probe scene.\n\nThis is an M3 domain diagnostic, not an SDK match or the M4 playable catalog.\nSetup, first refresh, and repeated mutations are reported separately. All 29\nobservers remain registered for every measured mutation.\n",
+  "setup_ms": 624.64845,
+  "supports": 1382,
+  "observers": 29,
+  "rows": [
+    {
+      "name": "first_all_observers",
+      "wall_ms": 476.866992,
+      "cpu_ms": 474.833839
+    },
+    {
+      "name": "unchanged_all_observers",
+      "wall_ms": 71.431883,
+      "cpu_ms": 71.130852
+    },
+    {
+      "name": "actor_out",
+      "wall_ms": 33.574509,
+      "cpu_ms": 33.434656
+    },
+    {
+      "name": "actor_return",
+      "wall_ms": 30.372036,
+      "cpu_ms": 30.246977
+    },
+    {
+      "name": "emitter_out",
+      "wall_ms": 29.626953,
+      "cpu_ms": 29.504731
+    },
+    {
+      "name": "emitter_return",
+      "wall_ms": 28.423988,
+      "cpu_ms": 28.306945
+    },
+    {
+      "name": "door_close",
+      "wall_ms": 44.994017,
+      "cpu_ms": 44.805529
+    },
+    {
+      "name": "door_open",
+      "wall_ms": 46.50914,
+      "cpu_ms": 46.314251
+    },
+    {
+      "name": "floor_remove",
+      "wall_ms": 36.394052,
+      "cpu_ms": 36.242856
+    },
+    {
+      "name": "floor_restore",
+      "wall_ms": 36.828615,
+      "cpu_ms": 36.675015
+    },
+    {
+      "name": "after_floor_edit_all_observers",
+      "wall_ms": 384.06378,
+      "cpu_ms": 382.35315
+    },
+    {
+      "name": "actor_out",
+      "wall_ms": 30.951525,
+      "cpu_ms": 30.81881
+    },
+    {
+      "name": "actor_return",
+      "wall_ms": 29.272379,
+      "cpu_ms": 29.140293
+    },
+    {
+      "name": "emitter_out",
+      "wall_ms": 28.946557,
+      "cpu_ms": 28.821506
+    },
+    {
+      "name": "emitter_return",
+      "wall_ms": 29.079841,
+      "cpu_ms": 28.95443
+    },
+    {
+      "name": "door_close",
+      "wall_ms": 43.953672,
+      "cpu_ms": 43.762236
+    },
+    {
+      "name": "door_open",
+      "wall_ms": 47.045803,
+      "cpu_ms": 46.841472
+    },
+    {
+      "name": "floor_remove",
+      "wall_ms": 36.881842,
+      "cpu_ms": 36.722125
+    },
+    {
+      "name": "floor_restore",
+      "wall_ms": 36.433406,
+      "cpu_ms": 36.275666
+    },
+    {
+      "name": "after_floor_edit_all_observers",
+      "wall_ms": 385.73361,
+      "cpu_ms": 382.312334
+    },
+    {
+      "name": "actor_out",
+      "wall_ms": 30.506163,
+      "cpu_ms": 30.375189
+    },
+    {
+      "name": "actor_return",
+      "wall_ms": 30.047929,
+      "cpu_ms": 29.91695
+    },
+    {
+      "name": "emitter_out",
+      "wall_ms": 29.037006,
+      "cpu_ms": 28.907188
+    },
+    {
+      "name": "emitter_return",
+      "wall_ms": 28.830777,
+      "cpu_ms": 28.701914
+    },
+    {
+      "name": "door_close",
+      "wall_ms": 46.020914,
+      "cpu_ms": 45.81402
+    },
+    {
+      "name": "door_open",
+      "wall_ms": 45.422702,
+      "cpu_ms": 45.218578
+    },
+    {
+      "name": "floor_remove",
+      "wall_ms": 37.097219,
+      "cpu_ms": 36.93062
+    },
+    {
+      "name": "floor_restore",
+      "wall_ms": 38.37802,
+      "cpu_ms": 38.206198
+    }
+  ],
+  "retained": {
+    "prepared_snapshots": 1,
+    "prepared_array_bytes": 448500,
+    "height_coefficients": 8,
+    "fov_entries": 29,
+    "propagation_entries": 0
+  },
+  "old_grid_released": true,
+  "after_reset": {
+    "prepared_snapshots": 0,
+    "prepared_array_bytes": 0,
+    "height_coefficients": 0,
+    "fov_entries": 0,
+    "propagation_entries": 0
+  },
+  "medians": {
+    "first_all_observers": {
+      "wall_ms": 476.866992,
+      "cpu_ms": 474.833839
+    },
+    "unchanged_all_observers": {
+      "wall_ms": 71.431883,
+      "cpu_ms": 71.130852
+    },
+    "actor_out": {
+      "wall_ms": 30.951525,
+      "cpu_ms": 30.81881
+    },
+    "actor_return": {
+      "wall_ms": 30.047929,
+      "cpu_ms": 29.91695
+    },
+    "emitter_out": {
+      "wall_ms": 29.037006,
+      "cpu_ms": 28.907188
+    },
+    "emitter_return": {
+      "wall_ms": 28.830777,
+      "cpu_ms": 28.701914
+    },
+    "door_close": {
+      "wall_ms": 44.994017,
+      "cpu_ms": 44.805529
+    },
+    "door_open": {
+      "wall_ms": 46.50914,
+      "cpu_ms": 46.314251
+    },
+    "floor_remove": {
+      "wall_ms": 36.881842,
+      "cpu_ms": 36.722125
+    },
+    "floor_restore": {
+      "wall_ms": 36.828615,
+      "cpu_ms": 36.675015
+    },
+    "after_floor_edit_all_observers": {
+      "wall_ms": 384.898695,
+      "cpu_ms": 382.33274200000005
+    }
+  },
+  "label_correction": "The original script labelled all refreshes steady. Only the first has no preceding floor edit; subsequent iterations rebuild invalidated navigation. Raw times unchanged."
+}

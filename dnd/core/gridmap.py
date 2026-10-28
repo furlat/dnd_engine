@@ -24,6 +24,7 @@ from dnd.core.planes import cell_visible
 from dnd.core.elevation import support_distance_feet
 from dnd.core.effect_types import ObjectSectionVolume
 from dnd.core.shadowcast import compute_fov
+from dnd.core.layered_sight import LayeredGeometry, height_limits, layered_visibility, prepare_layered, query_bounds
 from dnd.core.navigation import (CARDINAL_COUNT, DIAGONAL_EPSILON, NO_CELLS_LAYER, NO_SIDES_LAYER, STEP_BITS,
     STEP_INDEX, STEPS, PathQuery, PathSearch, PathTree, Routes, flat_offsets, frozen_array, layer_key, lone_search, padded,
     path_tree, reached_routes, remembered_cells, route, search_box, side_bit)
@@ -81,7 +82,7 @@ from dnd.types.spatial_effects import (
     SpatialEffectLayer,
     SpatialEffectOccupancyPolicy,
 )
-from dnd.types.materials import TileSurface
+from dnd.types.materials import TileSurface, support_surface_opaque
 from dnd.types.traps import TrapState
 from dnd.types.physical_access import PhysicalAccess, contact_passage_allows
 from dnd.types.summoning import TerminalOwnerRelease
@@ -224,7 +225,8 @@ def sight_within(entry: SightEntry, origin: WorldPosition, max_distance: Optiona
         return entry.cells
     assert max_distance is not None
     offsets = entry.cells - np.asarray(origin, dtype=np.int64)
-    return frozen_array(entry.cells[(offsets * offsets).sum(axis=1) <= max_distance * max_distance])
+    return frozen_array(entry.cells[((offsets[:, :2] * offsets[:, :2]).sum(axis=1) <= max_distance * max_distance)
+                                   & (np.abs(offsets[:, 2]) <= max_distance)])
 
 
 class PathEntry(NamedTuple):
@@ -496,9 +498,10 @@ class GridMap:
         # Query caches (plan P5). Every entry keeps the box of cells its solve
         # can read; a write drops exactly the entries whose box holds a changed
         # cell (`_bump_spatial_revisions`, `invalidate_occupancy_paths`).
-        self._fov_cache: OrderedDict[Tuple[WorldPosition, bool], SightEntry] = OrderedDict()
+        self._fov_cache: OrderedDict[Tuple[WorldPosition, bool, bool], SightEntry] = OrderedDict()
+        self._layered_geometry: Dict[WorldEdgeChannel, Tuple[int, LayeredGeometry]] = {}
         self._propagation_fov_cache: OrderedDict[
-            Tuple[WorldPosition, Optional[float]], PropagationEntry,
+            Tuple[WorldPosition, Optional[float], bool], PropagationEntry,
         ] = OrderedDict()
         # Placed boundaries blocking each structural channel, kept at every placement write.
         self._directional_blocking_owners: Dict[WorldEdgeChannel, Set[UUID]] = {
@@ -669,6 +672,8 @@ class GridMap:
         """Write exact Tile presence/light into its existing planar arrays."""
         exists_changed = light_changed = False
         for z, cells in split_planes(positions).items():
+            if z not in self._cell_exists:
+                continue
             exists, light = self._cell_exists[z], self._cell_light[z]
             width, height = exists.values.shape
             for x, y in cells:
@@ -688,6 +693,17 @@ class GridMap:
             self._bump_sight_grids()
         if light_changed:
             self._bump_light_grid()
+
+    def _retire_empty_planes(self, levels: Iterable[int]) -> None:
+        """Drop arrays once the last real support leaves a level."""
+        for z in levels:
+            exists = self._cell_exists.get(z)
+            if exists is None or exists.values.any():
+                continue
+            self._layered_geometry.clear()
+            for layers in (self._cell_exists, self._cell_light, self._cell_obscurement,
+                           self._cell_light_slots, *self._transit.values()):
+                layers.pop(z, None)
 
     def _bump_sight_grids(self) -> None:
         self._sight_grid_revision += 1
@@ -726,7 +742,9 @@ class GridMap:
         for added, changed in ((False, source.affected_tiles.keys() - affected.keys()),
                                (True, affected.keys() - source.affected_tiles.keys())):
             for z, cells in split_planes(changed).items():
-                slots = self._cell_light_slots[z]
+                slots = self._cell_light_slots.get(z)
+                if slots is None:
+                    continue  # A removed plane has no remaining light receivers.
                 if word >= slots.values.shape[2]:
                     grown = np.zeros(slots.values.shape[:2] + (word + 1,), dtype=np.uint64)
                     grown[:, :, :slots.values.shape[2]] = slots.values
@@ -1036,6 +1054,7 @@ class GridMap:
             for channel in TRANSIT_CHANNELS:
                 for layer in self._transit[channel].values():
                     layer.values[...] &= UNSETTLE_EDGES
+            self._layered_geometry.clear()
             self._fov_cache.clear()
             self._propagation_fov_cache.clear()
         if was_local or (crossing_channels is not None and any(channel in crossing_channels
@@ -1187,6 +1206,9 @@ class GridMap:
         optics_changed = (
             old_tile is None
             or old_tile.blocks_optics != new_blocks_optics
+            or support_surface_opaque(old_tile.surface) != (
+                support_surface_opaque(tile.surface) if tile is not None else
+                support_surface_opaque(surface) if surface is not None else True)
         )
         propagation_changed = (
             old_tile is None
@@ -1415,6 +1437,7 @@ class GridMap:
         self._refresh_contact_candidate_cell(position)
         self._bounds_dirty = True
         self._bump_all_spatial_revisions({position})
+        self._retire_empty_planes((z,))
         if effect is not None:
             self._complete_event_effect(effect)
         release_tile_owned_movement_graph(tile)
@@ -1925,6 +1948,7 @@ class GridMap:
         tile.elevation_surface_kind = surface_kind
         tile.slope_axis = slope_axis
         self._bump_all_spatial_revisions({position, destination})
+        self._retire_empty_planes((position[2],))
         if destination != position:
             for source in tuple(self._light_sources.values()):
                 if source.position == position:
@@ -5297,9 +5321,9 @@ class GridMap:
         fresh: List[Tuple[WorldPosition, Optional[float]]] = []
         for origin, max_distance in farthest.items():
             cache_started = time.perf_counter() if timing else 0.0
-            cached = self._fov_cache.get((origin, directional))
+            cached = self._fov_cache.get((origin, directional, len(self._cell_exists) > 1))
             if cached is not None and sight_reaches(cached.distance, max_distance):
-                self._fov_cache.move_to_end((origin, directional))
+                self._fov_cache.move_to_end((origin, directional, len(self._cell_exists) > 1))
                 entries[origin] = cached
                 if timing:
                     record_action_timing("grid.compute_fov.cache_hit_ms", cache_started)
@@ -5307,7 +5331,10 @@ class GridMap:
             if timing:
                 record_action_timing("grid.compute_fov.cache_miss_ms", cache_started)
             fresh.append((origin, max_distance))
-        if directional:
+        if len(self._cell_exists) > 1:
+            solved = self._compute_layered_fovs([(origin, radius, origin[2]+1.2) for origin, radius in fresh],
+                                               WorldEdgeChannel.OPTICAL)
+        elif directional:
             solved = self._compute_directional_fovs(fresh, WorldEdgeChannel.OPTICAL)
         else:
             solved = []
@@ -5334,11 +5361,108 @@ class GridMap:
                 solved.append(frozen_array(np.array(visible_positions, dtype=np.int64).reshape(-1, 3)))
         for (origin, max_distance), cells in zip(fresh, solved):
             entry = entries[origin] = SightEntry(sight_read_box(origin, max_distance), max_distance, cells)
-            self._fov_cache[(origin, directional)] = entry
-            self._fov_cache.move_to_end((origin, directional))
+            self._fov_cache[(origin, directional, len(self._cell_exists) > 1)] = entry
+            self._fov_cache.move_to_end((origin, directional, len(self._cell_exists) > 1))
             if len(self._fov_cache) > FOV_CACHE_ORIGINS:
                 self._fov_cache.popitem(last=False)
         return [sight_within(entries[origin], origin, max_distance) for origin, max_distance in requests]
+
+    def _compute_layered_fovs(self, requests: Sequence[Tuple[WorldPosition, Optional[float], float]],
+                              channel: WorldEdgeChannel) -> List[np.ndarray]:
+        """Existing owners sampled at endpoint bands, then one shared XY pass per source."""
+        if not requests:
+            return []
+        windows = [query_bounds(self._cell_exists, (request,)) for request in requests]
+        groups = compact_window_groups(windows)
+        if len(groups) > 1:
+            answers = [NO_WORLD_POSITIONS for _ in requests]
+            for group in groups:
+                for index, cells in zip(group, self._compute_layered_fovs([requests[i] for i in group], channel)):
+                    answers[index] = cells
+            return answers
+        bounds = covering_box(windows)
+        source_heights = {height for _, _, height in requests}
+        heights = {math.floor(z+1.2) for z in self._cell_exists} | {math.floor(height) for height in source_heights}
+        revision = self._optical_revision if channel is WorldEdgeChannel.OPTICAL else self._propagation_revision
+        cached = self._layered_geometry.get(channel)
+        if cached is not None and cached[0] == revision and heights <= cached[1].bands.keys():
+            geometry = cached[1]
+            if (geometry.bounds[0] <= bounds[0] and geometry.bounds[1] <= bounds[1]
+                    and geometry.bounds[2] >= bounds[2] and geometry.bounds[3] >= bounds[3]):
+                if any((height, z) not in geometry.limits for height in source_heights for z in self._cell_exists):
+                    geometry.limits = height_limits(geometry.slabs, geometry.planes, tuple(source_heights))
+                return layered_visibility(geometry, requests)
+        shape = bounds[2]-bounds[0]+1, bounds[3]-bounds[1]+1
+        opaque_floors = {z: embed(layer, bounds, np.dtype(bool)) for z, layer in self._cell_exists.items()}
+        stops = {height: np.zeros(shape, dtype=bool) for height in heights}
+        edges = {height: np.zeros(shape, dtype=np.uint8) for height in heights}
+        cliffs = {}
+        for position, tile in self._tiles.items():
+            if not (bounds[0] <= position[0] <= bounds[2] and bounds[1] <= position[1] <= bounds[3]):
+                continue
+            # Support does not make water or glass an opaque wooden deck.
+            # Existing full material layers can cover that transparent base.
+            if channel is WorldEdgeChannel.OPTICAL and not support_surface_opaque(tile.surface):
+                opaque_floors[position[2]][position[0]-bounds[0], position[1]-bounds[1]] = False
+            blocked = tile.blocks_optics_at_center() if channel is WorldEdgeChannel.OPTICAL else tile.blocks_propagation()
+            if blocked:
+                stops[math.floor(position[2]+1.2)][position[0]-bounds[0], position[1]-bounds[1]] = True
+        for condition in self._spatial_conditions.values():
+            if channel is WorldEdgeChannel.OPTICAL and condition.blocks_physical_optics:
+                for position in self._spatial_condition_positions[condition.uuid]:
+                    if (bounds[0] <= position[0] <= bounds[2] and bounds[1] <= position[1] <= bounds[3]
+                            and condition.blocks_physical_optics_at(position)):
+                        stops[math.floor(position[2]+1.2)][position[0]-bounds[0], position[1]-bounds[1]] = True
+        for placement in self._object_placements.values():
+            provider = BaseBlock.get(placement.object_uuid)
+            if provider is None:
+                continue
+            structure = provider.get_boundary_structure() if placement.kind is WorldPlacementKind.BOUNDARY else None
+            blocked = (channel in structure.blocked_channels if structure is not None else
+                       provider.blocks_optics_at_center() if channel is WorldEdgeChannel.OPTICAL else provider.blocks_propagation())
+            if not blocked:
+                continue
+            for position in placement.positions:
+                i, j = position[0]-bounds[0], position[1]-bounds[1]
+                if not (0 <= i < shape[0] and 0 <= j < shape[1]):
+                    continue
+                for band in heights.intersection(placement.band_heights(position)):
+                    if structure is None:
+                        stops[band][i, j] = True
+                    else:
+                        direction = CARDINAL_INDEX[placement.boundary_direction]
+                        dx, dy = CARDINAL_STEPS[direction]
+                        if structure.structure is BoundaryStructureKind.CLIFF:
+                            target_edges = cliffs.get(band)
+                            if target_edges is None:
+                                target_edges = cliffs[band] = np.zeros(shape, dtype=np.uint8)
+                        else:
+                            target_edges = edges[band]
+                        target_edges[i, j] |= np.uint8(1 << direction)
+                        if 0 <= i+dx < shape[0] and 0 <= j+dy < shape[1]:
+                            target_edges[i+dx, j+dy] |= np.uint8(1 << OPPOSITE_CARDINAL[direction])
+        # Preserve authored crossing predicates. Plain fixtures have no such owners.
+        local = self._local_crossing_owners.get(channel, ())
+        if local or self._global_crossing_owners:
+            cells = (set(self._tiles) if self._global_crossing_owners else
+                     cells_and_neighbors({p for identity in local for p in self._spatial_condition_positions[identity]}))
+            for position in cells:
+                band = math.floor(position[2]+1.2)
+                if band not in edges:
+                    continue
+                for direction, (dx, dy) in enumerate(CARDINAL_STEPS):
+                    target = position[0]+dx, position[1]+dy, position[2]
+                    if not self.spatial_crossing_allows(position, target, channel):
+                        i, j = position[0]-bounds[0], position[1]-bounds[1]
+                        if 0 <= i < shape[0] and 0 <= j < shape[1]:
+                            edges[band][i, j] |= np.uint8(1 << direction)
+        obstacles = {band: (CellLayer(bounds[0], bounds[1], stops[band]),
+                            CellLayer(bounds[0], bounds[1], edges[band])) for band in heights}
+        geometry = prepare_layered(self._cell_exists, obstacles, bounds,
+            {z: CellLayer(bounds[0], bounds[1], cells) for z, cells in opaque_floors.items()},
+            {z: CellLayer(bounds[0], bounds[1], cells) for z, cells in cliffs.items()}, tuple(source_heights))
+        self._layered_geometry[channel] = revision, geometry
+        return layered_visibility(geometry, requests)
 
     def compute_light_fov(self, origin: WorldPosition, max_distance: Optional[float] = None) -> List[WorldPosition]:
         """Compute ordinary light reach through the shared optical topology."""
@@ -6457,7 +6581,16 @@ class GridMap:
         Uses FOV from position so light doesn't go through walls.
         """
         pos = position or source.position
-        return self._light_levels(source, pos, self.compute_fovs(((pos, self._light_radius_tiles(source)),))[0])
+        return self._light_levels(source, pos, self._light_fovs((source,), (pos,))[0])
+
+    def _light_fovs(self, sources: Sequence[LightSourceData], positions: Sequence[WorldPosition]) -> List[List[WorldPosition]]:
+        if len(self._cell_exists) == 1:
+            return self.compute_fovs([(pos, self._light_radius_tiles(source)) for source, pos in zip(sources, positions)])
+        requests = [(pos, self._light_radius_tiles(source),
+                     pos[2]+1.2 if source.anchor_uuid is not None and self.get_entity_position(source.anchor_uuid) is not None
+                     else self._light_height(source) + pos[2]-source.position[2])
+                    for source, pos in zip(sources, positions)]
+        return [world_positions_list(cells) for cells in self._compute_layered_fovs(requests, WorldEdgeChannel.OPTICAL)]
 
     def _light_levels(self, source: LightSourceData, pos: WorldPosition,
                       visible_positions: List[WorldPosition]) -> Dict[WorldPosition, LightLevel]:
@@ -6471,7 +6604,7 @@ class GridMap:
                 continue
             dx = tile_pos[0] - pos[0]
             dy = tile_pos[1] - pos[1]
-            dist_tiles = math.sqrt(dx * dx + dy * dy)
+            dist_tiles = max(math.sqrt(dx * dx + dy * dy), abs(tile_pos[2]-pos[2]))
             if very_bright_radius_tiles > 0 and dist_tiles <= very_bright_radius_tiles:
                 result[tile_pos] = LightLevel.VERY_BRIGHT
             elif source.bright_radius_feet > 0 and dist_tiles <= bright_radius_tiles:
@@ -6702,6 +6835,61 @@ class GridMap:
         """Recompute lights affected by one changed cell."""
         self.recompute_lights_at_positions({position}, parent_event=parent_event)
 
+    def rebuild_sight_and_light(self) -> None:
+        """Diagnostic cold rebuild of query geometry and ordinary illumination.
+
+        Re-read committed supports/owners rather than cached routes or prepared
+        geometry. Callers refresh observers separately and compare the result;
+        normal settlement never pays for this whole-world check.
+        """
+        self._fov_cache.clear()
+        self._propagation_fov_cache.clear()
+        self._layered_geometry.clear()
+        positions = set(self._tiles)
+        for channel in TRANSIT_CHANNELS:
+            self._write_transits(channel, positions)
+        self._write_structured_edges(positions)
+        ordinary = self._light_sources.keys() | self._light_source_revisions.keys()
+        for tile in self._tiles.values():
+            illuminations, _ = tile_light_contributions(tile)
+            for identity in illuminations.keys() & ordinary:
+                tile._remove_light_modifier(identity)
+        for source in self._light_sources.values():
+            if not self._is_light_effectively_active(source):
+                source.affected_tiles = {}
+        self.recompute_lights_at_positions(positions, publish=False)
+        self._write_cells(positions)
+        # Reconstruct emitter membership as well as illumination. The normal
+        # writer applies key deltas, which would retain a stale unchanged bit.
+        for layer in self._cell_light_slots.values():
+            layer.values.fill(0)
+        for source in self._light_sources.values():
+            affected = source.affected_tiles
+            if not affected:
+                continue
+            source.affected_tiles = {}
+            self._set_light_footprint(source, affected)
+
+    def sight_cache_diagnostics(self) -> dict[str, int]:
+        """Retained query data, excluding the world's ordinary owner arrays."""
+        arrays: dict[int, np.ndarray] = {}
+        coefficients = 0
+        for _, data in self._layered_geometry.values():
+            values = [data.union, data.target_x, data.target_y, data.entries,
+                      *data.planes.values(), *data.slabs.values()]
+            for group in (data.bands, data.cliffs):
+                for row in group.values():
+                    values.extend(row)
+            arrays.update((id(array), array) for array in values)
+            coefficients += sum(len(rows) for rows in data.limits.values())
+        return {
+            'prepared_snapshots': len(self._layered_geometry),
+            'prepared_array_bytes': sum(array.nbytes for array in arrays.values()),
+            'height_coefficients': coefficients,
+            'fov_entries': len(self._fov_cache),
+            'propagation_entries': len(self._propagation_fov_cache),
+        }
+
     def recompute_lights_at_positions(
         self, positions: Set[WorldPosition], parent_event: Optional[UUID] = None,
         *, publish: bool = True,
@@ -6723,7 +6911,7 @@ class GridMap:
                  if self._is_light_effectively_active(source)
                  and box_reads_any(sight_read_box(source.position, self._light_radius_tiles(source)),
                                    changed_box, positions)]
-        reached = self.compute_fovs([(source.position, self._light_radius_tiles(source)) for source in relit])
+        reached = self._light_fovs(relit, [source.position for source in relit])
         for source, visible_positions in zip(relit, reached):
             old_affected = dict(source.affected_tiles)
             new_affected = self._light_levels(source, source.position, visible_positions)
@@ -6806,14 +6994,16 @@ class GridMap:
         crossings give total cover. Magical darkness does not block it. The reach is
         the map bounds within ``max_distance``."""
         cache_started = time.perf_counter()
-        cache_key = (origin, max_distance)
+        cache_key = (origin, max_distance, len(self._cell_exists) > 1)
         cached = self._propagation_fov_cache.get(cache_key)
         if cached is not None:
             self._propagation_fov_cache.move_to_end(cache_key)
             record_action_timing("grid.compute_propagation_fov.cache_hit_ms", cache_started)
             return cached.cells
         record_action_timing("grid.compute_propagation_fov.cache_miss_ms", cache_started)
-        cells = self._compute_directional_fovs(((origin, max_distance),), WorldEdgeChannel.PROPAGATION)[0]
+        cells = (self._compute_layered_fovs(((origin, max_distance, origin[2]+1.2),), WorldEdgeChannel.PROPAGATION)[0]
+                 if len(self._cell_exists) > 1 else
+                 self._compute_directional_fovs(((origin, max_distance),), WorldEdgeChannel.PROPAGATION)[0])
 
         self._propagation_fov_cache[cache_key] = PropagationEntry(sight_read_box(origin, max_distance), cells)
         self._propagation_fov_cache.move_to_end(cache_key)
@@ -6848,6 +7038,26 @@ class GridMap:
                     remaining.remove(neighbor)
                     reached.add(neighbor)
                     pending.append(neighbor)
+            if len(self._cell_exists) > 1:
+                connected = []
+                for dx, dy in CARDINAL_STEPS:
+                    connected.extend(tile.position for tile in self.supports_at(current[0]+dx, current[1]+dy)
+                        if tile.position[2] != current[2]
+                        and self._elevation_transition_allows(current, tile.position, MovementMode.WALKING)
+                        and self.can_propagate_transition(current, tile.position))
+                for connector in self.get_connectors_at(current):
+                    if not connector.enabled or connector.kind is not TraversalConnectorKind.VERTICAL_STAIRS:
+                        continue
+                    first, second = connector.endpoints
+                    if current == first.position:
+                        connected.append(second.position)
+                    elif connector.bidirectional:
+                        connected.append(first.position)
+                for neighbor in connected:
+                    if neighbor in remaining:
+                        remaining.remove(neighbor)
+                        reached.add(neighbor)
+                        pending.append(neighbor)
         return reached
 
     def clear(self) -> None:
@@ -6920,6 +7130,7 @@ class GridMap:
         self._propagation_revision += 1
         # The world itself is gone: every cached query goes with it.
         self._path_cache.clear()
+        self._layered_geometry.clear()
         self._fov_cache.clear()
         self._propagation_fov_cache.clear()
         for owners in self._directional_blocking_owners.values():

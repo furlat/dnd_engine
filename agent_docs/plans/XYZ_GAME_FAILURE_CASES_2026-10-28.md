@@ -175,9 +175,10 @@ leaves the actor at take-off, never in air.
 
 No case is claimed passed by this document. M0 reruns probes at six feet, records
 changed answers and quickly confirms the current catalog has no sub-storey
-sight blocker. Prefer floor openings; use height bounds only after a named case
-fails. Sight, sampling, distance, area and supported flight/jump/fall rules are
+sight blocker. The human reaffirmed the shared 2D pass plus precomputed centre
+height-limit table during M3; this supersedes the former floor-opening preference.
+Sight, sampling, distance, area and supported flight/jump/fall rules are
 decided; **general climbing is out of scope, not an open choice**. M2–M4 deliver the shared
 supported-endpoint exercise; M5 completes effect families. Early flat timing
 gates apply throughout, including same-floor AoE, with final stacked and
-flight-route scaling at M8. Production implementation has not started.
+flight-route scaling at M8. M0–M2 are complete; M3 qualification is in progress.

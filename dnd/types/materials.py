@@ -80,3 +80,10 @@ class TileSurface(BaseModel):
 
 
 __all__ = ["Material", "SurfaceAppearance", "SurfaceDecoration", "SurfaceLayer", "TileSurface"]
+
+
+def support_surface_opaque(surface: TileSurface) -> bool:
+    """A supported cell may be transparent; full opaque layers close it."""
+    transparent = (Material.WATER, Material.GLASS)
+    return (surface.base_material not in transparent
+            or any(layer.coverage == 'full' and layer.material not in transparent for layer in surface.layers))

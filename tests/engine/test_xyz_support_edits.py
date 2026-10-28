@@ -109,6 +109,7 @@ def test_height_rekey_preserves_terrain_residue_and_entry_ownership(world):
 def test_height_rekey_keeps_light_receiver_cleanup_and_recorded_after_values(world, attached, events):
     grid, _ = world
     grid.create_rectangle(5, 0, 2, 1, z=0, default_light=LightLevel.DARKNESS)
+    grid.create_rectangle(6, 0, 1, 1, z=2, default_light=LightLevel.DARKNESS)
     previous, current = (5, 0, 0), (5, 0, 2)
     tile = grid.get_tile(*previous)
     light = grid.add_light_source(previous if attached else (6, 0, 0),

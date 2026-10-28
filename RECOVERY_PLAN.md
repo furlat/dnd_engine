@@ -2,11 +2,15 @@ We are working on NDClient.
 
 On 28 October the human authorized implementation of the complete XYZ migration,
 with minimal 3D regressions and no existing 2D benchmark regression. The active
-work is M3 layered sight/light after the completed M2 native ownership, command,
-publication and measured flat Gate F checkpoint of the [XYZ plan](agent_docs/plans/XYZ_GAME_MIGRATION_PLAN_2026-10-28.md),
+work is M4 playable-map/SDK integration after the completed M3 layered
+sight/light/seat settlement and measured flat Gate F checkpoint of the [XYZ plan](agent_docs/plans/XYZ_GAME_MIGRATION_PLAN_2026-10-28.md),
 from clean baseline `690559b93a` on `feature/xyz3d`. This authorization supersedes
 the planning-only status below; the settled scope and early timing gates remain.
 Implementation progress and evidence belong in the plan's completion record.
+During M3 the human reaffirmed shared 2D traversal plus the precomputed centre
+height-limit table (six-foot samples). That supersedes the historical floor-gap
+preference below. Native integration now uses that table; M3 is qualified as recorded in the
+plan and its m3-cost evidence. No full 3D rays or corner retries are part of production sight.
 
 The Triskelion content sprint is closed at `38c4b0e63f`. The human requested a new
 `feature/astra-maps` branch and a deep research study before map-authoring work.
@@ -71,9 +75,10 @@ The mid-air scope in checkpoint `8ad31b86e3` was an assistant error and is remov
 it was never implemented. Python/TypeScript SDK updates remain backend work;
 Godot remains with the human's client agent. No implementation is authorized by
 this plan revision.
-The [lean addendum](agent_docs/XYZ_PLAN_LEAN_ADDENDUM_2026-10-28.md) further prefers
-floor-opening sight, existing placement storey ranges, and a plain Z-to-planar-
-layer table. It rejects occupied height edits and retains today's no-known-route
+The [lean addendum](agent_docs/XYZ_PLAN_LEAN_ADDENDUM_2026-10-28.md) originally preferred
+floor-opening sight; the human superseded that choice during M3 with the centre
+height-limit table. Existing placement storey ranges and a plain Z-to-planar-
+layer table remain the scope. It rejects occupied height edits and retains today's no-known-route
 AI behavior. Jump height and existing Telekinesis supported transfers are named
 acceptance cases. No rule remains open; no extra wall/slot/climbing system is
 part of this migration.

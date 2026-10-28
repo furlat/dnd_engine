@@ -92,6 +92,7 @@ class DirectionalWall(BaseItem):
         default_factory=lambda: DIRECTIONAL_CHANNELS,
         description="Spatial channels blocked at the placed boundary side.",
     )
+    structure_kind: BoundaryStructureKind = BoundaryStructureKind.WALL
     material: Material = Field(
         default=Material.STONE,
         description="Physical material of this authored wall.",
@@ -131,7 +132,8 @@ class DirectionalWall(BaseItem):
             structure = self.destruction_profile.boundary_structure
             if structure is not None:
                 return structure
-        return wall_structure(self.material, self.blocked_channels)
+        return BoundaryStructure(structure=self.structure_kind, material=self.material,
+                                 blocked_channels=self.blocked_channels)
 
 
 class OpenDirectionalDoorAction(BaseAction):
