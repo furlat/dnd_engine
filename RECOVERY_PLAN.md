@@ -1,5 +1,12 @@
 We are working on NDClient.
 
+The Triskelion content sprint is closed at `38c4b0e63f`. The human requested a new
+`feature/astra-maps` branch and a deep research study before map-authoring work.
+See [map authoring and procedural generation](agent_docs/research/MAP_AUTHORING_AND_PROCEDURAL_GENERATION_STUDY_2026-10-28.md)
+for the current code inventory, room/connector/furnishing algorithms, external
+research and proposed server interface. This is research only; its suggested
+implementation sequence is not yet an implemented or approved delivery plan.
+
 For the current memory and game-log work, follow the
 [revised plan](agent_docs/plans/MEMORY_AND_GAME_LOG_PLAN_2026-10-26.md).
 Stage 0 was completed on 26 October: `codex/memory-and-game-log` starts at the
