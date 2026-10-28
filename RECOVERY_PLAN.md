@@ -43,14 +43,24 @@ It covers support ownership, retained planar kernels, movement/senses/combat,
 seat memory and AI, protocol/SDK/Godot changes, content, logs/replay, and measured
 acceptance gates. The exact scene is the first playable whole-stack delivery.
 This is planning, not a completed or started production migration. The old XYZ
-plan remains rejected; the new document records the remaining production-rule
-choices separately from the human's settled requirements.
+plan remains rejected as architecture. The human's rule handoff fixes sight,
+height, range, areas and support-to-support flight; only climbing remains open.
 The human subsequently approved using the old plan's failure cases only, not
 its architecture. See the [case-to-scene matrix](agent_docs/plans/XYZ_GAME_FAILURE_CASES_2026-10-28.md).
-The revised plan includes actual unsupported flight, jumps and falls, early
-flat-performance gates, and one shared exercise variant of the current map:
+The revised plan includes support-to-support flight/jumps and first-support
+landings for drops/shoves, early flat-performance gates, and one shared exercise
+variant of the current map:
 floor holes, a 1×1 tower at Z=2, short-jump pads and multiple actors performing
 a short legal sequence. These additions are planned, not yet in the running app.
+The [authoritative human-rule handoff](agent_docs/XYZ_PLAN_REVIEW_HANDOFF_2026-10-28.md)
+rejects all actor air positions: every commit/turn end remains in a Tile; transfer
+interruption stays at take-off. Sight is centre-only at six feet for every
+creature, distance keeps the support-distance rule, and cross-floor AoE repeats
+flat kernels with hole checks or uses the decided own-floor fallback if slower.
+The mid-air scope in checkpoint `8ad31b86e3` was an assistant error and is removed;
+it was never implemented. Python/TypeScript SDK updates remain backend work;
+Godot remains with the human's client agent. No implementation is authorized by
+this plan revision.
 
 For the current memory and game-log work, follow the
 [revised plan](agent_docs/plans/MEMORY_AND_GAME_LOG_PLAN_2026-10-26.md).

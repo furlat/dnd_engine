@@ -2,10 +2,12 @@
 
 Date: 28 October 2026. Branch: `feature/xyz3d`.
 
-Status: implementation proposal, grounded in production source at `20631b0472`
-and the current uncommitted playground. **The production migration has not
-started.** Writing this plan does not select unresolved gameplay rules or
-qualify the playground as a production replacement.
+Status: implementation plan, grounded in production source at `20631b0472`
+and playground/evidence checkpoint `8ad31b86e3`. **The production migration has
+not started.** The rules below incorporate the human's decisions of 28 October
+from the [review handoff](../XYZ_PLAN_REVIEW_HANDOFF_2026-10-28.md).
+Only climbing remains an open gameplay choice. This document does not qualify
+the playground as a production replacement or authorize implementation now.
 
 The human requested this plan, then explicitly requested that **the exact
 facing-buildings playground become a playable game map**. That map is a required
@@ -41,11 +43,12 @@ recording and passive replay. It must preserve ordinary flat-map behavior and
 speed. More reachable tiles or additional receivers are real extra work and
 must be measured separately from migration overhead.
 
-The first playable map includes direct flight between storeys, stopping in
-unsupported air, jumping between valid destinations, voluntary drops and being
-pushed/thrown off a height. These are discrete game movements, not continuous
-rigid-body physics. An actor's XYZ is its actual location; a Tile's XYZ is a
-support surface. The two coincide only when the actor is supported there.
+The first playable map includes support-to-support flight between storeys,
+jumps, voluntary drops and being pushed/thrown off a height. **Every committed
+actor position and every turn end is a support Tile.** Flight is a way to
+navigate between supports, as one transfer like a jump. There are no actor air
+positions, mid-air stops, airborne occupancy, airborne sight receivers or air
+destinations in Choices. This is a deliberate rule, not a deferred feature.
 
 This does not add a live-game save/resume system, continuous physics, new creature
 body-volume rules, procedural room generation or a new artwork pipeline.
@@ -61,6 +64,10 @@ stair-free counterpart has 1,402 supports and 25 probes.
 The most recent comparison uses the same original 25 observer positions,
 alternates the two documents, and takes 40 warm samples per observer and case.
 The following are **solver kernel medians**, not complete game-turn timings:
+
+These are historical playground results at its former four-foot setting. They
+do not qualify the now-decided six-foot rule. M0 records a fresh six-foot run
+and changed answers; the corner row is diagnostic history only.
 
 | Operation | No stairs | With stairs | Interpretation |
 | --- | ---: | ---: | --- |
@@ -103,13 +110,13 @@ strings as if they were identical conventions.
 
 | Value | Final meaning |
 | --- | --- |
-| World position | Integer `(x,y,z)`; Z is the actor/object anchor's actual height in five-foot steps |
-| Tile/support position | Integer `(x,y,z)` at the support top; it need not exist at an airborne actor's position |
+| World position | Actor's exact support position `(x,y,z)`, with Z in five-foot steps; placed objects retain their support anchor and separate physical bands |
+| Tile/support position | Integer `(x,y,z)` at the support top; every committed actor position identifies one |
 | Tile UUID | Existing durable support identity; retain it |
 | XY projection | Explicit `(x,y)` for planar kernels and indexes that intentionally combine heights |
 | Footprint offset / cardinal direction | XY displacement, unless that specific feature declares a vertical vector |
 | AoE aim / destination / contact / route endpoint | Full XYZ position |
-| Optical sample | Actual world position plus declared relative sample height; never relative to a fictitious floor below a flyer |
+| Optical sample | Support position plus 6 feet at both ends for every creature; declared emitters use declared height and carried lights use the carrier's 6 feet |
 | Object base/top height | Existing absolute physical vertical interval, independent of support identity |
 | Occupancy layer | Existing GROUND/AIR/UNDERGROUND contact category; not a numerical Z coordinate |
 | Camera orientation / asset facing | Existing presentation/orientation data; not a substitute for elevation |
@@ -132,16 +139,13 @@ as a prerequisite.
 ### 3.2 One world, several supports per XY
 
 `GridMap` retains ownership. Its tile map becomes XYZ keyed and its UUID index
-points to XYZ. Ground items, ground effects, connector endpoints and support
-references identify exact supports. Entity occupancy is indexed sparsely at
-actual XYZ whether or not a Tile exists there. Grounded membership additionally
-references the exact supporting Tile; an airborne actor has no ground attachment.
-Do not create an air Tile or a second flight-specific actor/world manager.
-
-Entity position remains authoritative actor data; spatial indexes and supported
-Tile membership are maintained by the same commit. This changes the current
-`commit_entity_membership`/`get_entity_position` assumption that every actor must
-be found inside a Tile. It is a required M2 change, not a later flight extension.
+points to XYZ. Entity membership, ground items, ground effects, connector
+endpoints and support references identify exact supports. Preserve the current
+`commit_entity_membership`/`get_entity_position` requirement that every actor is
+in a Tile. Entity position and Tile membership change in the same commit.
+Flight/jump passage can cross space without support; only take-off and landing
+supports are actor locations. Do not introduce air Tiles or a separate flight
+actor/world manager.
 
 XY-column queries are explicit derived queries, used for height intersection,
 landing selection and physical placement. An ambiguous XY lookup must never
@@ -183,8 +187,8 @@ physical obstruction with consistent visibility and damage state.
 ### 3.4 Position and height edits remain transactions
 
 Migrate `Entity.update_entity_position`, `GridMap.commit_entity_membership` and
-their publication together, including contact state and optional support
-attachment. Keep rollback on failed commits. No direct position
+their publication together, including contact state and exact support
+membership. Keep rollback on failed commits. No direct position
 assignment in connector execution, teleport or forced movement.
 
 Changing a support's Z changes its coordinate key. The existing tile-elevation
@@ -237,15 +241,19 @@ build the projected XY traversal once; evaluate relevant receiver levels using
 arrays over those routes. A one-plane query uses the existing planar kernel
 without paying for cross-level preparation it does not need.
 
-For a floor at absolute height H, a source sample at S and target sample at T,
-the candidate uses `f=(H-S)/(T-S)` and tests the slab at
+The centre-only candidates are `2D + floor openings` and `2D + centre height
+bounds`. At M0, run both at the decided 6-foot sample height and select the one
+that handles this scene's cliffs and walls correctly, recording the reason and
+cost. This selects an implementation under settled rules, not another gameplay
+decision. The opening mode checks intervening floor openings on shared routes.
+The height-bounds candidate, for a floor at absolute height H, source sample S
+and target sample T, uses `f=(H-S)/(T-S)` and tests the slab at
 `sourceXY + f*(targetXY-sourceXY)` when `0 < f < 1`. Equal-height samples take
 the planar path. Keep floor seams closed under the documented sampling rule.
 
-The optional corner mode first tries the centre, then source corners offset by
-`(1-f)*cornerOffset`. **One consistent source point must clear every crossed
-slab.** Taking the best corner separately at each slab would invent a bent ray.
-Range stays tied to the declared origin/target, not whichever corner is closer.
+Production uses the centre sample only. There are no corner retries. Existing
+corner modes can remain in the sandbox as diagnostics; their code and historical
+timings are not production requirements.
 
 Cache small coefficients/prepared geometry with explicit owners and dependencies;
 do not precompute every source × target × height × point combination. The
@@ -266,9 +274,10 @@ and shared array checks. Where a route needs a finite interval test, batch that
 test over the shared XY crossings. Do not route all queries through the slow
 Python geometric reference.
 
-If the approximation intentionally differs from finite geometry, record the
-specific observable behavior and seek a gameplay decision. Missing an entire
-intermediate building is not an acceptable undocumented approximation.
+Evaluate approximations against the decided rules and named cases, recording
+their observable results. Reject a candidate that violates those rules rather
+than inventing another deferred rule choice. Missing an entire intermediate
+building is not an acceptable undocumented approximation.
 
 Extend current cache read dependencies with the levels/slabs/intervals actually
 read. A floor hole on an intermediate level can change a result whose endpoints
@@ -279,56 +288,50 @@ retain local invalidation. Benchmark door/floor edits, not just static queries.
 Retain existing observer/owner cleanup. Reset, retirement, removed levels and
 ended effects must release their prepared arrays and remembered descriptors.
 
-Airborne actors and emitters are receiver/source candidates at their actual XYZ,
-even when no Tile exists there and their Z is absent from the support-level
-table. Evaluate those sparse point rows through the same prepared geometry.
-Perception/targeting/illumination must not require a visible floor under an actor.
-Ground-cell masks remain support facts; do not fabricate cells to publish a
-flying contact or to make an aura affect it.
+## 5. Gameplay rules decided by the human on 28 October
 
-## 5. Gameplay rules to preserve or decide explicitly
-
-The coordinate migration is settled in direction. The following production
-policies are **recommendations for this plan**, not claims that the human already
-approved every rule. Resolve them at M0, before M2 fixes their representation,
-with named examples; do not block the
-writing of this plan on them.
+These rules are normative, as relayed in the review handoff. Implement and
+measure them; do not reopen them as deferred choices. Climbing alone remains
+open and is stated separately in section 12.
 
 ### 5.1 Sight and light
 
-- Recommended candidate: height-bounded shared-2D sight, with centre + four
-  source corners for the cliff-lip floor test. Keep centre-only available in
-  the comparison harness until its cost/behavior is accepted. This does not
-  introduce wall-corner peeking.
-- Recommended light emission: centre/declared emitter sample and the same
-  channel-aware slab/edge visibility machinery, without granting a torch the
-  observer's ability to lean toward a tile corner.
+- **Centre sample only.** No production corner retries. Select between the two
+  centre-only candidates in section 4.2 by correctness at the decided height and
+  measured cost. Walls/windows use section 4.3's height-aware edge handling.
+- **Six feet above support at both ends, for every creature.** This fixed rule
+  keeps sampling mutual. Do not substitute per-size eye heights or the previous
+  four-foot playground setting.
+- A declared light emitter uses its declared height; a carried light uses the
+  carrier's six feet. Source height is part of preparation inputs, not another
+  actor location. Keep optical and physical-propagation channel rules distinct.
+- At M0 rerun the sandbox probes at six feet and record every changed result.
+  Inventory existing flat content with sight-blocking boundaries below six
+  feet. Seeing over those low boundaries is an **accepted rule change**, not a
+  flat-map regression; record the affected content and exact expected deltas.
 - Retain production bright/dim ranges, source suppression, darkness,
   concealment, darkvision and special senses. A green geometric probe is not
   equivalent to perceiving a target.
-- Use existing declared source heights where available. Where none exists,
-  make the initial sample-height rule explicit (the playground uses four feet
-  above support). Do not derive an exact body/eye height from creature size
-  without an authored rule. Different-height samples belong in preparation keys.
-- Audit each special sense's existing optical/propagation behavior. In
-  particular, ground-connected sensing must not cross an isolated upper floor
-  merely because XY matches. Do not add a new acoustic simulation.
+- Audit each special sense's existing optical/propagation behavior. Ground-
+  connected sensing must not cross an isolated upper floor merely because XY
+  matches. Do not add a new acoustic simulation.
 
 ### 5.2 Distance and range
 
-Current rules differ: ordinary geometry uses **floored Euclidean XY distance**;
-`support_distance_feet` uses `max(planar distance, rounded vertical difference)`;
-ordinary movement admits diagonals with its own cost rules. The sandbox's
-Euclidean XYZ distance is another rule.
+Extend the existing `dnd/core/elevation.py` support-distance rule to XYZ supports:
 
-Recommended compatibility default: preserve existing flat results and extend
-ordinary support-based range with the existing support-distance rule. Keep
-movement cost governed by its own transitions. Compare this explicitly with
-Euclidean XYZ on vertical shots before selecting the cross-floor rule. Do not
-replace every distance calculation with one new norm.
-For an airborne actor use the actual endpoint Z in the selected formula, never
-a supporting-floor lookup. Reusing the arithmetic of `support_distance_feet`
-does not preserve that helper's old requirement that every position has a Tile.
+```text
+max(floored planar distance in feet, vertical difference rounded up to 5 feet)
+```
+
+Both endpoints are support positions; take Z directly from those positions.
+This rule applies to range, reach, threat and sphere membership. There is no
+Euclidean-XYZ comparison or deferred metric decision. Movement keeps its own
+transition costs; the explicit flight-hop cost in section 5.3 uses this formula.
+
+The handoff corrects the earlier Baldur's Gate explanation. The authority for
+this game is the human's selected formula above; do not import high-ground
+attack bonuses or a downward range extension. Both are out of scope.
 
 Range, geometric AoE membership, line of effect and movement cost remain named
 operations. Matching their units does not make them interchangeable.
@@ -360,63 +363,72 @@ budget bounds an XY rectangle is not universally valid once such links join it.
 
 #### Flight, jumping and falling are first-playable requirements
 
-- **Flight:** a flyer can cross from one upper room through the open courtyard
-  to another storey without stairs, ascend/descend, and end a turn in open air.
-  Flight navigation generates only the air neighbors needed by that query,
-  bounded by movement budget and explicit encounter/search limits. Grounded
-  queries pay no air-node preparation cost. No persistent lattice of air Tiles
-  and no separate flight pathfinder. Resolve vertical/diagonal step cost and
-  clearance at M0; use the same movement/discovery/command owner for everyone.
-- **Obstacles:** flying and jumping cross actual slabs, window openings and
-  finite walls. An open façade admits a transfer; an opaque ceiling cannot be
-  bypassed because the endpoints are free. A window passing light does not
-  automatically admit a body. Size clearance retains the current physical
-  access rules rather than introducing new body-volume physics.
-- **Jump:** validate existing jump ability, expenditure and landing rules, then
-  carry an explicit airborne trajectory between destinations. Intermediate air
-  need not have support. Reactions/interruption settle from the actual current
-  position, not from a fictitious tile below it. A successful jump is not a
-  persistent flight ability. The ten-tile courtyard is not automatically within
-  an ordinary creature's jump range; use a named short-gap variant for positive
-  cases and the unmodified gap for a rejected over-range case.
-- **Voluntary drop / shove / throw:** crossing a ledge can leave support. Admit
-  the displacement through air, then resolve downward collision to the **first
-  physical contact/landing below**. Do not skip an obstructed/occupied upper
-  landing and pass through it to a convenient deeper Tile. Use actual drop
-  height with the existing fall damage, prone, prevention and reaction rules.
-  Retain forced-movement opportunity-attack exemptions; do not treat a shove
-  as an ordinary paid step. Exercise existing displacement actions; this does
-  not require a new Throw command or artwork animation.
-- **Flight loss:** losing Fly/hover eligibility, a movement interruption and an
-  incapacitation settle through their actual existing condition rules. Where
-  those rules require a fall, resolve it from the current airborne XYZ. Do not
-  silently snap the actor to the last supported origin.
-- **No lower landing:** the authored playable scene has basin ground beneath
-  these cases. A separate boundary fixture must define the accepted outcome
-  when no support/contact exists below: explicit encounter-boundary handling
-  or unresolved fall state until that handling, never invented ground or an
-  unbounded search. Settle that policy at M0 before admitting such moves.
-- **Climb proposal:** include ledge ascent where current capability and physical
-  access allow it, through the same movement owner and existing climb costs or
-  checks. Whether new unaided ledge-climb admission belongs in M4 is a human
-  choice; flight, jump and fall coverage must not wait for it.
+**Positions and execution:** every committed actor position is a support Tile.
+A flight leg connects two supports and may cross the open courtyard or an open
+façade to another storey. It executes as **one transfer, like a jump**. Reactions
+happen at take-off and landing; an opportunity attack for leaving reach happens
+at take-off. An interruption settles at the take-off support. Nothing is ever
+committed in air. Choices offer supports only.
 
-Teleport, banishment/return, remains and summoning still validate their own
-destination/contact rules. Existing AIR/UNDERGROUND remain contact categories,
-not substitutes for actual altitude or permission to cross solid geometry.
+Use the existing transaction order: take-off reactions, revalidate capability,
+passage and destination, one supported-position commit, then landing reactions.
+A veto before commit leaves the actor at take-off; an effect after a completed
+landing applies there and does not rewind the actor to its origin.
+
+A flight leg costs the section 5.2 support-distance between its endpoints, with
+no additional ascent/descent surcharge. The flyer route is a supports-only graph:
+ordinary walking neighbors plus straight air hops between supports. Hops are
+considered only within the remaining movement budget and computed only when the
+active flyer's movement is queried. Grounded actors pay no hop-search cost.
+Reuse the existing movement/discovery/command owner; no air-neighbor lattice,
+new occupancy index or flight-only actor system.
+
+**Passage:** reuse sight's shared-XY route and slab/opening test for the movement
+channel. Check the actual swept passage, not final sight eligibility: transparent
+glass can block a body, a closed slab/door blocks it, an open façade admits it.
+Do not reuse six-foot visual sampling as permission to pass body-blocking geometry.
+Retain current physical-access/size admission rather than inventing body physics.
+Revalidate the landing and passage through the existing transfer lifecycle.
+
+**Jumps:** same supported-endpoint transfer model, using the actor's legal jump
+allowance and existing expenditure rules. Interruption leaves it at take-off.
+Use the short-gap pads for successful cases and the original ten-tile courtyard
+for an over-range rejection. No take-off or landing rule creates an air state.
+
+**Shove, pull, throw and voluntary drop:** a ledge displacement lands on the
+first support below its actual destination column, with existing fall-damage,
+prone, prevention and reaction rules. Do not skip an obstructed/occupied first
+landing for a convenient deeper floor. A displacement into a column with no
+support below is rejected without mutation. There is no unresolved fall state
+or encounter-boundary policy to design. Use existing displacement actions; no
+new Throw command or artwork animation is required. Preserve forced-movement
+opportunity-attack exemptions.
+
+**Flight loss:** losing flight while standing on a support changes no location.
+A transfer interrupted by loss of eligibility stays at take-off. No mid-air
+fall or hover state exists.
+
+**Climbing:** the only open choice is (a) creatures with a climb speed only,
+at normal cost, or (b) everyone at double cost. Do not select either implicitly;
+record the human's choice before implementing climb admission. It does not
+reopen flight, jump or falling rules.
+
+Teleport, banishment/return, remains and summoning retain their own destination
+validation, always ending at an exact support. Existing AIR/UNDERGROUND contact
+categories are not actor altitudes or permission to leave Tile membership.
 
 #### Melee threat and opportunity attacks
 
 Migrate `Senses.get_threathened_positions` and its uses in `entity.py` (safe paths,
 reaction exposure and close pressure). Its current flat square/visibility/range
-filter is insufficient. Evaluate actual candidate XYZ positions, including air,
-using the selected range metric plus physical weapon access; a walking detour
-does not establish melee reach through a floor.
+filter is insufficient. Evaluate candidate XYZ **supports** with the section 5.2
+metric and physical weapon access; a walking detour cannot establish reach
+through a floor.
 
-Require cases for reach from a balcony into the courtyard, no threat through a
-solid slab, vertical flight leaving reach, stair-leg interruption, and safe paths
-using the same disclosed threat domain. Keep the existing voluntary/forced
-provocation policies. Extend candidate filtering, not a full air-volume scan.
+Require balcony reach into the courtyard, no threat through a solid slab,
+flight/jump take-off from reach, stair-leg interruption, and safe paths using
+the same disclosed threat domain. Keep voluntary/forced provocation policies
+and take-off/landing reactions. Do not enumerate or publish air targets.
 
 ### 5.4 Areas, ground effects and cover
 
@@ -425,21 +437,34 @@ XYZ footprint. Preserve the three existing propagation modes: line of effect,
 connected propagation and ignore barriers. Height membership and obstruction
 are separate filters.
 
-Recommended shape policy for review:
+**Membership:** same-floor areas use today's planar kernels unchanged; their
+fresh-result timings are part of gate F. Other floors are considered only within
+the shape's vertical reach under section 5.2. A sphere repeats the **same planar
+circle** on every reached floor; no per-floor radius slices or volumetric sphere
+solver. Cross-floor line of effect reuses sight's floor-opening/hole mask with
+physical-propagation channel blockers. Affect each creature once, even when
+several floor/volume records contact it.
 
-| Shape/effect | XYZ extension |
+| Shape/effect | Decided anchoring and footprint |
 | --- | --- |
-| Sphere | Slice its declared envelope at receiving heights; a horizontal slice at the origin retains today's circle |
-| Cylinder | Existing XY circle plus its declared vertical extent from the selected base |
-| Cube | Declared extent on three axes; preserve current XY orientation and make vertical anchoring explicit |
-| Cone / line | Aim includes Z; evaluate candidate receiver points against the directed shape in batches; same-height case preserves today's envelope |
-| Ground residue / spikes / oil / ice | Membership on exact support cells; no automatic application to every floor in a column |
-| Ground-connected spread | Existing ground-neighbor policy with exact support identities; stairs do not automatically make every material flow vertically |
-| Volumes / walls / domes | Existing declared geometry with absolute vertical extent, not an infinite XY extrusion |
+| Sphere | Center on the aimed support; existing planar circle on each floor within vertical reach |
+| Cylinder | Base on the aimed floor, rising by its declared height; existing planar circle |
+| Cube | Bottom face on the origin floor; today's XY orientation and planar footprint |
+| Cone / line | Aim at an XYZ cell; same-floor aiming gives today's result; retain the planar footprint on eligible floors and apply cross-floor opening/propagation checks |
+| Ground residue / spikes / oil / ice | That floor only; exact support contacts |
+| Ground-connected spread | Existing ground-neighbor policy on exact supports; no automatic vertical material flow via stairs |
+| Walls / domes | Declared height measured from their base floor |
 
-Before enabling each shape, settle its vertical origin/sample convention with a
-small visible example. The engine currently projects several genuinely 3D
-shapes into 2D, so mechanical tuple changes cannot determine these rules.
+**Required exercise cases:** one Fireball reaches creatures above and below
+through the one-floor hole, the aligned shaft, and at a balcony edge. Preview
+and execution use the same membership/propagation and deduplicate recipients.
+
+**Decided fallback:** if cross-floor AoE evaluation adds cost beyond measured
+variation, restrict AoE to its own floor and tell the human with the failing
+lane and cost. Do not waive the regression silently or retain a slow geometric
+fallback. Mark the cross-floor cases as not delivered under the selected
+own-floor fallback; do not call them passes. This policy is already decided,
+not another deferred approval step.
 
 Connected propagation is not the movement graph: an action-cost teleport is
 not an opening for fire or gas. Staged destruction must still let a blast reach
@@ -509,7 +534,7 @@ no Godot source is changed by writing this plan.
 9. Current retired-event memory fixes must survive. Do not retain a whole
    history or every prior prepared level arrangement to simplify the migration.
 10. Melee threat/OA and safe-path exposure consume the same exact XYZ candidates
-    and physical-access rules, including airborne targets and stair legs.
+    and physical-access rules, including flight/jump take-off and stair legs.
 11. EventQueue's position-indexed handlers are a separate owner from a condition's
     membership set. Both must change together; inspect actual handler dispatch
     for moving auras, Silence, ground triggers and removal.
@@ -663,7 +688,7 @@ all expected transcripts or golden data wholesale.
 
 **Flat timing gate F:** M2, M3 and M4 each must pass paired existing-flat lanes
 for Gallery, visibility, hidden objects, the 400-trap first refresh and movement,
-including affected Choices/AI/publication/logging phases. Use same-source
+plus same-floor AoE, including affected Choices/AI/publication/logging phases. Use same-source
 fixtures and M0's measured variation; a repeatable slower lane blocks that stage
 unless explicitly waived. A number merely written in a report is not a pass.
 Stop expansion and profile the failing lane instead of deferring it to M8.
@@ -674,15 +699,17 @@ Stop expansion and profile the failing lane instead of deferring it to M8.
    implementation is authorized. Freeze the exact scene's plain-data export.
 2. Record existing flat and elevated-map behavior, current protocol identities,
    named gameplay fixtures and the relevant timing lanes on the same machine.
-3. Resolve the production sensory default, sample height, cross-floor range and
-   shape anchoring proposals in section 5 with small visual examples, including
-   different-height creatures at a parapet. Resolve flight cost/clearance and
-   no-landing boundary policy too, before M2. Maintain a short decision table;
-   these are real gameplay choices, not invented blockers.
+3. Apply the decided section 5 rules. Rerun all sandbox probes at six feet;
+   record every changed answer and the cost of both centre-only candidates.
+   Select the candidate that handles cliffs/walls correctly at that height.
+   Inventory existing low sight-blocking boundaries below six feet and record
+   their accepted sight changes. Only climbing awaits a human choice; do not
+   reopen the decided rules or add a no-landing policy.
 4. Record the source/environment location. Separate WSL `/mnt/c` I/O from engine
    CPU, setup from queries, and answer-cache hits from fresh results.
 
-Exit: reproducible baseline, frozen scene, explicit first production rules. No
+Exit: reproducible baseline, frozen scene, six-foot probe deltas and low-wall
+inventory under the already decided production rules. No
 claim of compatibility based only on a sandbox screenshot or kernel number.
 Checkpoint the plans, visual notes, sandbox source/tests and cited raw timing
 evidence in Git before beginning production implementation. Keep copied media,
@@ -725,16 +752,16 @@ all their coordinate changes to M3/M4 and call a broken flat lane untestable.
 Full stacked settlement remains M3 and SDK/client delivery remains M4.
 
 1. Convert authored single-support maps using each tile's real old elevation.
-2. Admit stacked supports, exact occupancy and shared physical interval lookup.
-   Include sparse unsupported airborne occupancy; support attachment is optional
-   for a flyer, mandatory for grounded contact. No air Tiles.
+2. Admit stacked supports, exact Tile occupancy and shared physical interval
+   lookup. Every actor remains attached to its exact support, including flyers.
 3. Adapt navigation while retaining the flat fast path and native transition
    rules. Execute connected routes through existing commands, not direct jumps.
 4. Cover failed commits, simultaneous same-XY actors, doors at landings, blocked
    destinations, removed supports, connector costs and entry/exit reactions.
-5. Extend flight/jump/forced displacement and falling through the same movement
-   owner. Qualify ceiling obstruction, stopping midair, interruption/loss of
-   flight, first-contact landing and threat/OA candidates in native cases.
+5. Extend support-to-support flight/jump/forced displacement through the same
+   movement owner. Qualify ceiling obstruction, take-off interruption, first-
+   support landing, rejected no-support displacement and threat/OA candidates.
+   Measure budget-bounded hop search only on queried flyers.
 
 Exit: native domain commands can move through a small stacked scene and preserve
 flat paths, costs and reaction order. **Gate F passes.** This is not yet the
@@ -782,7 +809,7 @@ content. Do not substitute a generic two-room proof for the requested map.
 5. Play through movement, stair transfers, a ranged attack between storeys,
    a landing door, lighting change, reconnect and replay using normal sessions.
    Capture a basic new-format log here; full archive qualification is M7.
-6. Include direct upper-floor flight across the courtyard, an end turn in air,
+6. Include supported upper-floor flight across the courtyard into the tower,
    short-gap jump, voluntary drop and being forced off a balcony/cliff, with
    actual landing, damage, resource use and reactions. The native path must
    appear in Choices/Preview/commands and the selected seat's saved view.
@@ -847,7 +874,8 @@ still separate; passing tests does not waive a slower lane.
 
 ### M8 — Final performance decision and coordinated rollout
 
-1. Qualify final stacked/airborne workloads and their scaling in section 11.
+1. Qualify final stacked and support-to-support flight-route workloads and their
+   scaling in section 11.
    Flat performance was already gated at M2–M4; rerun affected flat lanes only
    where later changes warrant it. M8 must not be the first flat timing gate.
 2. For a failing lane, stop broad repetition, identify its actual hot work,
@@ -871,11 +899,11 @@ writing one repetitive test per decorative asset.
 | Sight | Ground↔upper floor, same-XY vertical relation, facing open rooms, cliff-edge adjacent lower tile, all 29 landmarks |
 | Light | Source above/below deck, moved/extinguished emitter, door/window changes, darkness/obscurement and existing special senses |
 | Movement | Existing diagonal behavior, safe/risky routes, ascent/descent, native connector costs/actions, occupied/missing landing, interruption and replanning |
-| Flight / jump / fall | Unsupported airborne endpoints, direct floor-to-floor flight, ceilings, short-gap jump and interruption, voluntary drop, throw/shove off height, first-contact landing, flight loss and no-ground boundary |
-| Threat / opportunity attacks | Balcony reach, no threat through slabs, vertical voluntary exit, stair-leg reactions, forced-move exemptions and matching safe-path threat domains |
+| Flight / jump / fall | Supports-only Choices, direct floor-to-floor hops, ceilings, short-gap jump, take-off interruption, drop/shove/throw to first support below, no-support rejection, flight loss on support leaves location unchanged |
+| Threat / opportunity attacks | Balcony reach, no threat through slabs, flight/jump take-off from reach, stair-leg reactions, forced-move exemptions and matching safe-path threat domains |
 | Targeting | Same-XY other-floor actor selectable; out-of-range rejected; Preview and execution use identical footprints; no hidden-floor knowledge leak |
 | AI | Reaches upper target via stairs even when initially moving farther in XY; uses same Choices/Preview/session path as a player |
-| Areas | All existing shape families, cross-floor boundaries, propagation modes, partial barrier destruction, no duplicate target damage |
+| Areas | Same-floor planar kernels unchanged; same-radius cross-floor Fireball through holes/shaft and at balcony, propagation modes, staged breakage, no duplicate target damage; explicitly report own-floor fallback if cross-floor cost fails |
 | Conditions | Lower-floor oil/spikes do not affect upper occupant; genuine intersecting volumes do; entry/exit happens once across a connector |
 | Direct zone handlers | EventQueue position dispatch matches membership for moving auras, Silence, Spirit Guardians/Spike Growth; no stale listeners after movement/suppression/removal |
 | Displacement | Teleport, summon, shove/pull, jump/fall, banishment return and death/drop select exact supports |
@@ -885,8 +913,9 @@ writing one repetitive test per decorative asset.
 | Persistence | New log and reconnect/replay agree with live seat state; old records handled by their declared version |
 | Content/client | Exact facing-buildings map playable; bridge above/below; camera rotation, floor picking, cutaway, correct height applied once |
 
-Flat-map parity distinguishes unchanged horizontal scenes from pre-existing
-elevated scenes whose old optics ignored height. Record intentional corrected
+Flat-map parity distinguishes unchanged horizontal scenes from accepted sight
+changes over boundaries below six feet, and pre-existing elevated scenes whose
+old optics ignored height. Record intentional corrected
 outcomes for the latter; neither pretend they are regressions nor silently
 regenerate all expected transcripts.
 
@@ -920,9 +949,12 @@ Workloads:
   expose more nodes. Count reached supports and route work next to time.
 - A real session on the exact map with AI and logging enabled, plus Gallery and
   the existing fixed-world memory lane.
-- The shared exercise's per-actor flight, jump, fall and effect operations; sparse
-  airborne receivers and bounded air-route searches. Grounded lanes must not pay
-  for air preparation they never request. Report each operation as well as rounds.
+- The shared exercise's per-actor flight, jump, drop and effect operations;
+  budget-bounded support-hop searches only for queried flyers. Grounded lanes
+  pay no hop preparation cost. Report each operation as well as rounds.
+- Same-floor AoE fresh-result lanes in gate F, then the added cross-floor cost
+  on the hole/shaft/balcony Fireball cases. Apply the decided own-floor fallback
+  when the extra cost exceeds measured variation; record and tell the human.
 
 Use CPU and wall time together. A cost moved into another Python thread is not
 removed work, and logging must not reintroduce the previous GIL contention.
@@ -958,40 +990,46 @@ by ordinary discovery/Preview/commands, not merely mentioned in documentation.
 Neither reviewer found a remaining blocking issue in the revised plan. This
 review qualifies the plan's coverage, not an unimplemented production system.
 
-The subsequent Opus review prompted this revision: early M1 key measurements;
-M2–M4 flat timing gates; threat/OA and direct zone-handler ownership; shared
-subjective navigation rather than an AI-only solver; SDK-agent terminal matches;
-test-conversion policy; removal of archive-upgrader/parallel-runtime scope;
-explicit backend/client ownership; full-refresh plus seat-oracle checks; and a
-durable evidence checkpoint. Direct flight, jumping and falls now belong in the
-first playable delivery. The human authorized the historical failure checklist
-and then requested the shared tower/holes/multi-actor exercise map. Revised
-draft review completed after those changes. Anti-slop found no remaining
-blocking issue. Anti-OOP requested two clarifications, now incorporated: M2 must
-bring forward the flat producer/consumer plumbing required to run its actual
-timing gate, and airborne ranges use actual endpoint Z without a support lookup.
+The earlier Opus performance/process corrections remain: M1 key measurements;
+M2–M4 flat timing gates; threat/OA and zone handlers; shared subjective navigation;
+SDK-agent terminal matches; test-conversion policy; no archive upgrader or
+maintained parallel runtime; explicit client ownership; full-refresh plus
+seat-oracle checks; and durable evidence. M2 brings forward the flat plumbing
+needed to run its real timing gate.
 
-### Decisions still needed before their implementation stage
+The human's later [rule handoff](../XYZ_PLAN_REVIEW_HANDOFF_2026-10-28.md)
+**supersedes the mid-air expansion in checkpoint `8ad31b86e3`**. That expansion
+was an assistant error. It is removed from this plan, the exercise matrix and
+recovery notes; it was never implemented. Fresh anti-OOP and anti-slop review of
+this support-only revision completed on 28 October. Both reviewers found no
+remaining required correction against the handoff. They checked Tile membership,
+transfer interruption and landing order, the fixed sensory/range/area rules,
+exercise cases, early gates and SDK/client ownership. This is a fresh plan
+review, not a claim of implemented or measured production behavior.
 
-| Decision | Recommendation | Needed by |
-| --- | --- | --- |
-| Production sensory sampling | Shared 2D height bounds; corner floor retries for sight, centre for emitters; qualify real wall bands | M0, before M2 |
-| Sample height without authored height | Compare explicit four-foot prototype with declared creature/emitter heights at a parapet; do not silently make a small creature and giant identical or infer an exact height from size alone | M0, before M2 |
-| Cross-floor range | Existing support-distance extension for compatibility; compare Euclidean XYZ visibly before choosing | M0, before M2 |
-| Vertical AoE origin/anchoring | Shape-specific slices in section 5.4; Preview and execution share one rule | M0, before M2 |
-| Flight step costs and clearance | Discrete XYZ moves through current movement owner; select vertical/diagonal costs and finite query limits explicitly | M0, before M2 |
-| Fall with no contact below | Explicit encounter-boundary handling; no phantom Tile or unbounded search | M0, before M2 |
-| New unaided ledge-climb admission | Include existing valid climb capabilities/costs; adding new admission is optional and must not delay flight/jump/fall | M0, before M2 |
+### Decided rules and the single open choice
 
-These recommendations are written down so the implementation cannot quietly
-make them by accident. They are not requests to interrupt this planning task.
-The exact facing-buildings map, true stacked supports, retention policy and
-avoidance of the historical XYZ architecture are already requested decisions.
-The failure checklist is now authorized as cases only; flight/jump/fall coverage
-and the shared exercise variant are included in the requested planning scope.
+| Topic | Decided rule |
+| --- | --- |
+| Sight | Centre only; select the correct faster centre-only candidate at six feet; no production corner retries |
+| Creature samples | Six feet above both supports for every creature; mutual sampling |
+| Light samples | Declared emitter height; carried light uses carrier's six feet |
+| Distance | Existing support-distance rule: max(floored planar feet, vertical feet rounded up to five); range/reach/threat/sphere membership |
+| Areas | Existing planar kernel on own floor; same circle/footprint on eligible reached floors with hole/propagation checks; decided own-floor fallback if extra cost exceeds variation |
+| Shape anchoring | Sphere aimed support; cylinder base aimed floor; cube bottom origin floor; cone/line XYZ aim; ground effects own floor; walls/domes declared height from base |
+| Flight | Support-to-support transfer; cost is support-distance, no ascent surcharge; bounded supports-only hop search |
+| Flight/jump reactions | Take-off and landing; leaving-reach OA at take-off; interruption stays at take-off |
+| Drop/shove/pull | First support below the actual column; reject no-support displacement without mutation |
+| SDK ownership | Backend updates Python and TypeScript SDKs, handwritten helpers and golden vectors; human's client agent owns Godot |
 
-Completion means: the exact scene is playable through the normal game; existing
-content and rules work with XYZ; backend, SDKs and Godot agree; logs/reconnect/
-replay remain usable; flat performance and bounded memory pass; and any remaining
-approximation or regression is explicitly accepted. A new tuple alias, a green
-sandbox image, or successful type generation alone does not complete migration.
+**Only open choice: climbing.** (a) Only creatures with an existing climb speed,
+at normal cost; or (b) everyone at double cost. Opus recommends (a). Neither is
+selected by this plan. Do not add any other deferred rule row or reintroduce
+air destinations while resolving this choice.
+
+The exact map and shared tower/holes exercise remain required. Historical cases
+are authorized as failure checklists only, never architecture. Complete native,
+SDK and client validation under these rules, retain bounded memory, pass early
+flat timing gates and report the predetermined AoE fallback honestly if used.
+A tuple alias, green sandbox image or generated types alone do not complete the
+migration. No implementation begins as part of this document revision.
