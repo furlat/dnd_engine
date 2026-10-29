@@ -104,6 +104,10 @@ class SpatialCondition(BaseCondition):
                 and mode is not MovementMode.BURROWING else 0)
     deposit_source: MaterialDepositSource | None = None
 
+    def crossing_provider_uuids(self) -> tuple[UUID, ...]:
+        """Physical objects whose perception also identifies this crossing owner."""
+        return ()
+
     def blocks_crossing_between(self, start: WorldPosition, end: WorldPosition,
                                 channel: CrossingChannel, requester_uuid: Optional[UUID],
                                 mode: MovementMode, terminal_provider_uuid: Optional[UUID] = None) -> bool:

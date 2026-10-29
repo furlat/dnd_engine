@@ -18,7 +18,7 @@ from pydantic import BaseModel, Field
 from dnd.core.planes import split_planes, world_positions_list, NO_WORLD_POSITIONS
 from dnd.types.position import PlanarPosition, WorldPosition
 from dnd.types.event_facts import GroupEntryKind, LandingKind, KeyedResidueChange, KeyedTileChange, KeyedTileFields
-from dnd.core.geometry import grid_distance_feet, supercover_line
+from dnd.core.geometry import grid_distance_feet, supercover_line, flight_barriers_clear
 from dnd.core.view import (CARDINAL_DIRECTIONS, CARDINAL_STEPS, EDGE_SHIFTS, OPPOSITE_CARDINAL, Box, CellLayer, boxes_intersect, cells_layer, compact_window_groups, covering_box, embed, entered_by, layer_value, layer_window, wall_visibility)
 from dnd.core.planes import cell_visible, visible_positions
 from dnd.core.elevation import contact_distance_feet, support_distance_feet
@@ -407,6 +407,8 @@ class SpatialConditionOwner(Protocol):
     def blocks_crossing_between(self, start: WorldPosition, end: WorldPosition,
                                 channel: CrossingChannel, requester_uuid: Optional[UUID],
                                 mode: MovementMode, terminal_provider_uuid: Optional[UUID] = None) -> bool: ...
+
+    def crossing_provider_uuids(self) -> Tuple[UUID, ...]: ...
 
     def missile_deflection_contact(self, start: WorldPosition, end: WorldPosition, missile_size: str) -> Optional[Tuple[float, float]]: ...
 
@@ -2711,7 +2713,8 @@ class GridMap:
     def spatial_crossing_allows(self, start: WorldPosition, end: WorldPosition,
                                 channel: CrossingChannel, requester_uuid: Optional[UUID] = None,
                                 mode: MovementMode = MovementMode.WALKING, *,
-                                subjective: bool = False, terminal_provider_uuid: Optional[UUID] = None) -> bool:
+                                subjective: bool = False, terminal_provider_uuid: Optional[UUID] = None,
+                                known_crossing_owners: AbstractSet[UUID] = frozenset()) -> bool:
         requester = BaseBlock.get(requester_uuid) if requester_uuid is not None else None
         senses = requester.get_senses() if requester is not None else None
         candidates = set(self._global_crossing_owners)
@@ -2732,7 +2735,8 @@ class GridMap:
                         candidates.update(tile.get_spatial_condition_uuids() & local_owners)
         for identity in sorted(candidates, key=str):
             owner = self._spatial_conditions[identity]
-            if subjective and senses is not None and owner.uuid not in senses.spatial_effects:
+            if (subjective and senses is not None and owner.uuid not in senses.spatial_effects
+                    and owner.uuid not in known_crossing_owners):
                 continue
             if owner.blocks_crossing_between(start, end, channel, requester_uuid, mode, terminal_provider_uuid):
                 return False
@@ -2955,6 +2959,79 @@ class GridMap:
         if self.admit_airborne_transfer(start, end, requester_uuid) is not None:
             return LandingKind.FALL
         return None
+
+    def _flight_landing_mask(self, start: WorldPosition, positions: np.ndarray,
+                             requester_uuid: UUID | None, *, subjective: bool = False,
+                             walk_in_danger: bool = True) -> np.ndarray:
+        """Visible candidates need free landings and only exceptional passage checks.
+
+        Ordinary walls and supports have already been handled by sight. Read
+        transparent BODY-blocking providers once; do not trace ordinary columns.
+        """
+        requester = BaseBlock.get(requester_uuid) if requester_uuid is not None else None
+        senses = requester.get_senses() if subjective and requester is not None else None
+        points = world_positions_list(positions)
+        allowed = np.array([self.is_walkable_for(*end, requester_uuid, subjective=subjective,
+                                                walk_in_danger=walk_in_danger)
+            and not any(identity != requester_uuid and (senses is None or identity in senses.entities)
+                and (occupant := BaseBlock.get(identity)) is not None and occupant.blocks_walking()
+                for identity in self.get_entities_at(end)) for end in points], dtype=bool)
+        if not allowed.any():
+            return allowed
+        box = (min(start[0], int(positions[:, 0].min()))-1, min(start[1], int(positions[:, 1].min()))-1,
+               max(start[0], int(positions[:, 0].max()))+1, max(start[1], int(positions[:, 1].max()))+1)
+        identities = {identity for _, _, rows in self.boundary_sides_in_box(box) for identity in rows}
+        identities.update(identity for _, (_, rows) in self.contact_cells_in_box(box) for identity in rows)
+        barriers = []
+        for identity in identities:
+            if senses is not None and identity not in senses.objects:
+                continue
+            provider, placement = BaseBlock.get(identity), self._object_placements.get(identity)
+            if provider is None or placement is None:
+                continue
+            boundary = placement.kind is WorldPlacementKind.BOUNDARY
+            structure = provider.get_boundary_structure() if boundary else None
+            if (WorldEdgeChannel.OPTICAL in structure.blocked_channels if structure is not None
+                    else provider.blocks_optics_at_center()):
+                continue
+            if contact_providers_allow((identity,), requester_uuid, PhysicalAccess.BODY, None, None,
+                                       boundary=boundary):
+                continue
+            for support in placement.covered_supports:
+                x, y, _ = support.position
+                left, bottom, right, top = x-.5, y-.5, x+.5, y+.5
+                if placement.boundary_direction is not None:
+                    dx, dy = CARDINAL_STEPS[CARDINAL_INDEX[placement.boundary_direction]]
+                    if dx:
+                        left = right = x + dx*.5
+                    else:
+                        bottom = top = y + dy*.5
+                barriers.extend((left, bottom, right, top, z, z+1)
+                                for z in placement.band_heights(support.position))
+        if barriers:
+            allowed &= flight_barriers_clear(start, positions, barriers)
+        channels = tuple(channel for channel in (WorldEdgeChannel.MOVEMENT, PhysicalAccess.BODY)
+            if self._global_crossing_owners or self._local_crossing_owners.get(channel))
+        if channels:
+            owners = self._global_crossing_owners | set().union(*(self._local_crossing_owners[channel] for channel in channels))
+            known_owners = (frozenset(identity for identity in owners if any(provider in senses.objects
+                for provider in self._spatial_conditions[identity].crossing_provider_uuids())) if senses is not None else frozenset())
+            for row in np.flatnonzero(allowed).tolist():
+                allowed[row] = all(self.spatial_crossing_allows(start, points[row], channel, requester_uuid,
+                    MovementMode.FLYING, subjective=subjective, known_crossing_owners=known_owners) for channel in channels)
+        return allowed
+
+    def admit_flight_transfer(self, start: WorldPosition, end: WorldPosition,
+                              requester_uuid: UUID | None, *, subjective: bool = False) -> bool:
+        """Revalidate one selected visible landing, including exceptional barriers."""
+        if start not in self._tiles or end not in self._tiles:
+            return False
+        requester = BaseBlock.get(requester_uuid) if requester_uuid is not None else None
+        senses = requester.get_senses() if subjective and requester is not None else None
+        visible = (cell_visible(senses.cells, end) if senses is not None else
+                   end in self.compute_fov(start, support_distance_feet(start, end)/5 + 1))
+        return visible and bool(self._flight_landing_mask(start, np.array([end], dtype=np.int64),
+                                   requester_uuid, subjective=subjective)[0])
 
     def admit_airborne_transfers(self, start: WorldPosition, ends: Iterable[WorldPosition],
                                  requester_uuid: UUID, *, subjective: bool = False) -> frozenset[WorldPosition]:
@@ -5730,7 +5807,7 @@ class GridMap:
             self._max_y,
         )
         if movement_mode is MovementMode.FLYING:
-            cache_key += (flight_visibility,)
+            cache_key += (flight_visibility, self._optical_revision)
         cache_started = time.perf_counter() if timing else 0.0
         cached = self._path_cache.get(cache_key)
         if cached is not None:
@@ -5855,13 +5932,14 @@ class GridMap:
     def _search_flight_paths(self, start: WorldPosition, max_distance: float, query: PathQuery) -> PathSearch:
         """Direct supported landings, never routes through intermediate landings.
 
-        A subjective actor can select only currently visible supports. Objective
-        queries return physical reach without a perception filter. The existing
+        A subjective actor reuses current visibility; an objective query obtains
+        optical visibility once. Only exceptional barriers add crossing work. The existing
         route representation stores feet and one predecessor: the take-off cell.
         """
         requester = BaseBlock.get(query.requester_uuid) if query.requester_uuid is not None else None
         senses = requester.get_senses() if query.subjective and requester is not None else None
-        candidates = visible_positions(senses.cells) if senses is not None else list(self._tiles)
+        candidates = (visible_positions(senses.cells) if senses is not None
+                      else self.compute_fov(start, max_distance + 1))
         positions = np.array(candidates, dtype=np.int64).reshape(-1, 3)
         delta = positions - np.asarray(start)
         distances = np.maximum(np.sqrt(delta[:, 0] ** 2 + delta[:, 1] ** 2).astype(np.int64),
@@ -5881,16 +5959,13 @@ class GridMap:
         pred = np.full(size + 1, size, dtype=np.int64)
         cost[origin] = 0
         order = [origin]
-        flat_contacts: FlatBodyContacts | None = ({}, {}) if len(self._cell_exists) == 1 else None
-        body_columns: Dict[PlanarPosition, BodyColumnFacts] | None = {} if flat_contacts is None else None
+        admitted = self._flight_landing_mask(start, positions, query.requester_uuid,
+                                             subjective=query.subjective, walk_in_danger=query.walk_in_danger)
         # Candidate order is deterministic across objective and subjective queries.
         for row in np.lexsort((positions[:, 1], positions[:, 0], positions[:, 2])).tolist():
             end = tuple(positions[row].tolist())
-            if (not self.is_walkable_for(*end, query.requester_uuid, query.mode,
-                                        query.walk_in_danger, query.subjective)
-                    or layer_value(query.collision_blocked.get(end[2], NO_CELLS_LAYER), end[:2])
-                    or self.admit_airborne_transfer(start, end, query.requester_uuid, subjective=query.subjective,
-                        flat_contacts=flat_contacts, body_columns=body_columns) is None):
+            if (not admitted[row]
+                    or layer_value(query.collision_blocked.get(end[2], NO_CELLS_LAYER), end[:2])):
                 continue
             target = planes[end[2]] + (end[0] - x0) * height + end[1] - y0
             cost[target], pred[target] = distances[row], origin

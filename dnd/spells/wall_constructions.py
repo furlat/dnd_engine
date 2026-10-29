@@ -239,6 +239,9 @@ class SolidWallZone(AreaCondition):
 
 
 
+    def crossing_provider_uuids(self) -> tuple[UUID, ...]:
+        return tuple(self.sections)
+
     def blocks_crossing_between(self, start, end, channel, requester_uuid, mode,
                                 terminal_provider_uuid=None) -> bool:
         if channel is WorldEdgeChannel.OPTICAL and self.material != "stone":

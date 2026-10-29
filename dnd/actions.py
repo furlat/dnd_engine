@@ -832,7 +832,7 @@ class Move(BaseAction):
                     return 'Selected stair route is no longer available'
                 continue
             if movement_mode is MovementMode.FLYING:
-                if grid.admit_airborne_transfer(from_pos, to_pos, source_entity.uuid, subjective=True) is None:
+                if not grid.admit_flight_transfer(from_pos, to_pos, source_entity.uuid, subjective=True):
                     return f"Invalid flight landing at {to_pos}"
             elif (max(abs(from_pos[0] - to_pos[0]), abs(from_pos[1] - to_pos[1])) != 1
                     or not grid.can_transition(from_pos, to_pos, source_entity.uuid, movement_mode, subjective=True)):
@@ -1014,7 +1014,7 @@ class Move(BaseAction):
                 flying = self.movement_mode is MovementMode.FLYING
                 endpoint_occupied = ((flying or i == total_path_length - 1)
                     and not source_entity.can_end_movement_at(to_pos))
-                clear = (grid.admit_airborne_transfer(from_pos, to_pos, source_entity.uuid) is not None if flying
+                clear = (grid.admit_flight_transfer(from_pos, to_pos, source_entity.uuid) if flying
                          else grid.can_transition(from_pos, to_pos, source_entity.uuid, self.movement_mode))
                 if endpoint_occupied or not clear:
                     transition_check_seconds += time.perf_counter() - phase_started
@@ -1108,7 +1108,7 @@ class Move(BaseAction):
                     break
 
                 phase_started = time.perf_counter()
-                clear = (grid.admit_airborne_transfer(from_pos, to_pos, source_entity.uuid) is not None if flying
+                clear = (grid.admit_flight_transfer(from_pos, to_pos, source_entity.uuid) if flying
                          else grid.can_transition(from_pos, to_pos, source_entity.uuid, self.movement_mode))
                 if (source_entity.position != from_pos
                         or ((flying or i == total_path_length - 1) and not source_entity.can_end_movement_at(to_pos))

@@ -21,10 +21,14 @@ from dnd.core.view import NO_CELLS, cells_layer
 from dnd.reactions import add_opportunity_attack_handler
 from tests.engine.support import force_attack_hit, remove_attack_modifier
 from dnd.spells.transmutation import FlyEffect
+from dnd.spells.divination import SeeInvisibilityEffect
+from dnd.spells.wall_constructions import WallOfForce
 from dnd.types.event_facts import LandingKind
 from dnd.types.world import CardinalDirection, MovementMode, OccupancyLayer, WorldEdgeChannel
 from dnd.types.physical_access import PhysicalAccess
 from tests.engine.test_combat_actions import strong_entity
+from tests.engine.test_remaining_walls import cast
+from tests.manual.spell_regression_support import create_spell_regression_actor
 
 
 @pytest.fixture(autouse=True)
@@ -99,7 +103,7 @@ def test_flight_queries_real_supports_and_commits_one_landing_at_support_distanc
     assert [(event.position, event.occupancy_layer) for event in arrivals] == [(destination, OccupancyLayer.GROUND)]
 
 
-@pytest.mark.parametrize('change', ['veto', 'flight_loss', 'landing_occupied', 'landing_removed', 'ceiling'])
+@pytest.mark.parametrize('change', ['veto', 'flight_loss', 'landing_occupied', 'landing_removed', 'transparent_barrier'])
 def test_flight_revalidates_after_takeoff_and_spends_nothing_on_interruption(change):
     grid, actor, owner = transfer_scene()
     destination, start = (3, 0, 2), actor.position
@@ -115,7 +119,10 @@ def test_flight_revalidates_after_takeoff_and_spends_nothing_on_interruption(cha
         elif change == 'landing_removed':
             grid.remove_tile(*destination)
         else:
-            grid.create_rectangle(1, 0, 1, 1, z=1)
+            grid.create_rectangle(1, 0, 1, 1, z=0)
+            glass = DirectionalWall(source_entity_uuid=actor.uuid, item_id='test.takeoff.glass',
+                blocked_channels=(WorldEdgeChannel.MOVEMENT,))
+            glass.place_on_grid((1, 0, 0), boundary_direction=CardinalDirection.EAST)
         return event
     handler = EventHandler(name='Change at takeoff', source_entity_uuid=owner,
         trigger_conditions=[Trigger(event_type=EventType.STEP_MOVEMENT, event_phase=EventPhase.EFFECT,
@@ -162,6 +169,50 @@ def test_vertical_transfer_cannot_pass_through_its_landing_slab():
     grid, actor, _ = transfer_scene()
     grid.create_rectangle(0, 0, 1, 1, z=2)
     assert grid.admit_airborne_transfer(actor.position, (0, 0, 2), actor.uuid) is None
+
+
+def test_flight_reuses_visibility_even_when_ordinary_body_corridor_rejects_a_low_slab():
+    grid, actor, _ = transfer_scene()
+    destination = (3, 0, 2)
+    grid.create_rectangle(1, 0, 1, 1, z=1)
+    actor.register_action(Move(source_entity_uuid=actor.uuid, template=True, movement_mode=MovementMode.FLYING))
+    Entity.update_all_entities_senses(max_distance=20)
+    assert cell_visible(actor.senses.cells, destination)
+    # Jump/forced-transfer geometry remains strict; flight deliberately trusts sight.
+    assert grid.admit_airborne_transfer(actor.position, destination, actor.uuid) is None
+    row = flight_choices(actor)
+    selected = next(target for target in row.valid_targets if target.position == destination)
+    assert preview_available_selection(actor, row, (selected,)).can_confirm
+    result = execute_available_action(actor, row, selected)
+    assert not result.canceled and actor.position == destination
+    assert actor.action_economy.movement_spent() == 15
+
+
+@pytest.mark.parametrize('sees_wall', [False, True])
+def test_force_wall_blocks_flight_without_disclosing_an_unseen_barrier(sees_wall):
+    grid = get_map()
+    grid.create_rectangle(-4, -4, 9, 9, z=0)
+    caster = create_spell_regression_actor('Caster', (-3, -3, 0), 'heroes', spell_slots={5: 1})
+    actor = strong_entity('Flyer', (0, -2, 0), 'heroes', setup_actions=False)
+    actor.add_condition(FlyEffect(source_entity_uuid=actor.uuid, target_entity_uuid=actor.uuid, flying_speed=30))
+    if sees_wall:
+        actor.add_condition(SeeInvisibilityEffect(source_entity_uuid=actor.uuid, target_entity_uuid=actor.uuid))
+    actor.register_action(Move(source_entity_uuid=actor.uuid, template=True, movement_mode=MovementMode.FLYING))
+    cast(WallOfForce, caster, start=(-2, 0, 0), end=(2, 0, 0))
+    Entity.update_all_entities_senses(max_distance=20)
+    destination = (0, 2, 0)
+    assert cell_visible(actor.senses.cells, destination)
+    assert not grid.admit_flight_transfer(actor.position, destination, actor.uuid)
+    assert (destination in {target.position for target in flight_choices(actor).valid_targets}) is not sees_wall
+    result = Move(source_entity_uuid=actor.uuid, end_position=destination, movement_mode=MovementMode.FLYING).apply()
+    assert result.canceled and actor.position == (0, -2, 0)
+    wall, = grid.get_spatial_conditions()
+    assert wall.deactivate()
+    Entity.update_all_entities_senses(max_distance=20)
+    row = flight_choices(actor)
+    target = next(target for target in row.valid_targets if target.position == destination)
+    result = execute_available_action(actor, row, target)
+    assert not result.canceled and actor.position == destination
 
 
 @pytest.mark.parametrize('middle_holes,upper_holes,clear', [({1}, {5}, False), ({2, 3}, {5}, True)])

@@ -131,8 +131,10 @@ number of rendered segments.
 
 **30 October flight correction:** flight offers one direct transfer to a
 currently visible supported destination, within the remaining flight budget
-and with free landing/physical passage. It no longer plans intermediate
-landings to go around obstacles. Visibility changes refresh the result. This
+and with free landing. Ordinary geometry reuses visibility; only transparent
+BODY barriers and existing force/wind crossing rules get extra passage checks.
+It no longer plans intermediate landings to go around obstacles. Visibility
+changes refresh the result. This
 uses the existing Choices, Preview, Move and route fields; no SDK/schema or
 client interface change is needed. Walking's remembered-cell rules are unchanged.
 
@@ -235,11 +237,13 @@ no wire fields. Spirit Guardians' regression fix is committed. Thirteen Gallery
 faction/AI-on cases pass on the latest measured source, but the complete timing
 matrix is unfinished. The failed complete-turn median remains 8.51 s versus
 6.52 s at base; this failure remains open. The old full-map flight graph cost
-about 456 ms. The 30 October direct-flight correction measures 34.8 ms against
-448.1 ms in the same fixture rerun, with fewer reached supports by design.
-[Samples and validation](research/xyz_evidence_2026-10-28/review/flight-direct-2026-10-30.json)
-record the 135 passing focused tests and distinguish native queries from client
-costs. Broader performance work remains stopped; no failure is waived.
+about 456 ms; its first direct-flight replacement still cost 34.8 ms because it
+retraced ordinary BODY geometry. The final visibility/exception correction
+measures 3.64 ms for the actor's fresh 120-foot native query with visibility
+already computed (661 reached supports; rule/output intentionally changed).
+[Samples and validation](research/xyz_evidence_2026-10-28/review/flight-visibility-2026-10-30.json)
+record 145 passing focused tests and distinguish native queries from client
+costs. Jumping and forced displacement retain their prior strict BODY checks. Broader performance work remains stopped; no failure is waived.
 
 For detailed wire ownership, use the [XYZ contract](XYZ_WIRE_CONTRACT_2026-10-28.md).
 For retained failures, tests and uncompleted qualification, use the

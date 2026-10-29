@@ -1,5 +1,31 @@
 # XYZ: measured slowdowns, limitations and hypotheses
 
+## Latest 30 October correction: reuse visibility, check only exceptions
+
+The 35 ms direct-flight version still traced ordinary BODY geometry separately
+for every landing. The human clarified that visibility should settle ordinary
+geometry; only special barriers justify extra passage work. That full corridor
+trace is now removed from flight discovery and execution. Jump/forced-transfer
+geometry remains unchanged. Glass and other transparent BODY providers use
+only their declared bands; force/wind barriers use existing crossing predicates.
+Known wall sections also identify their crossing owner without revealing unseen
+walls. No new registry, client action or wire field was added.
+
+On the same 1,382-support buildings map, an actor with 748 visible supports now
+gets fresh native flight results in **1.609 / 3.190 / 3.639 ms** at 30/60/120 feet.
+Those return 183/508/661 supports, including origin, with direct paths only.
+These timings reuse actor visibility and exclude perception, Choices row
+construction, replication and rendering. Objective queries obtain optical FOV
+once; their warm fresh-path medians are 1.420/3.150/3.883 ms. The first objective
+query costs about 50 ms with cold optical/table preparation; that is not hidden
+in the warm result. Exception-rich scenes are not qualified by this fixture.
+
+**145 focused tests pass**, including glass, force-wall knowledge and removal,
+take-off revalidation, stairs/walking, and the deliberate low-slab rule change.
+[Recorded evidence](research/xyz_evidence_2026-10-28/review/flight-visibility-2026-10-30.json).
+The following 35 ms and earlier graph figures are preserved as historical
+checkpoints. The separate complete-AI-turn failure remains unresolved.
+
 ## 30 October update: direct flight replaces the landing graph
 
 The human rejected indirect flight routing. Flight now offers only a direct

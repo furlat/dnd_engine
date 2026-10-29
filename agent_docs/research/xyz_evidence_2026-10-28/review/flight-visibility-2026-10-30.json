@@ -1,0 +1,138 @@
+{
+  "date": "2026-10-30",
+  "parent_commit": "e87e28754d",
+  "rule": "Current visibility + support distance + free landing; ordinary BODY corridors are not retraced. Transparent BODY providers and existing spatial crossing predicates are exceptions.",
+  "actor_cached_visibility": {
+    "source": "30 October visibility/exception correction, committed with this evidence",
+    "scope": "Native actor flight query on the reference buildings using already computed perception. Path cache cleared for each sample; perception/setup, Choices row building, publication and client costs excluded.",
+    "origin": [
+      8,
+      2,
+      0
+    ],
+    "supports": 1382,
+    "visible_supports": 748,
+    "rows": [
+      {
+        "budget_ft": 30,
+        "first_ms": 1.832389,
+        "fresh_ms": [
+          1.665844,
+          1.595611,
+          1.566506,
+          1.673977,
+          1.608553
+        ],
+        "median_ms": 1.608553,
+        "reached": 183,
+        "max_path_positions": 2
+      },
+      {
+        "budget_ft": 60,
+        "first_ms": 3.415159,
+        "fresh_ms": [
+          3.201901,
+          3.161668,
+          3.189785,
+          3.153099,
+          3.21306
+        ],
+        "median_ms": 3.189785,
+        "reached": 508,
+        "max_path_positions": 2
+      },
+      {
+        "budget_ft": 120,
+        "first_ms": 3.85364,
+        "fresh_ms": [
+          3.629294,
+          3.639179,
+          3.627511,
+          3.665196,
+          3.639913
+        ],
+        "median_ms": 3.639179,
+        "reached": 661,
+        "max_path_positions": 2
+      }
+    ]
+  },
+  "objective": {
+    "source": "30 October visibility/exception correction, committed with this evidence",
+    "source_directory": "/mnt/c/Users/tommaso/Documents/Dev/dnd_engine",
+    "python": "3.13.12 (main, Mar  3 2026, 15:01:51) [Clang 21.1.4 ]",
+    "scope": "Objective native flight using optical FOV; first sample includes any cold optical/route-table preparation, subsequent fresh path queries reuse optical FOV. No actor perception or Choices construction.",
+    "supports": 1382,
+    "origin": [
+      8,
+      2,
+      0
+    ],
+    "rows": [
+      {
+        "budget_ft": 30,
+        "cold_ms": 50.027327,
+        "fresh_ms": [
+          1.541488,
+          1.419904,
+          1.379927,
+          1.462796,
+          1.327017
+        ],
+        "median_ms": 1.419904,
+        "reached": 183,
+        "max_path_positions": 2
+      },
+      {
+        "budget_ft": 60,
+        "cold_ms": 5.714674,
+        "fresh_ms": [
+          3.15372,
+          3.149817,
+          3.137731,
+          3.178921,
+          3.106762
+        ],
+        "median_ms": 3.149817,
+        "reached": 508,
+        "max_path_positions": 2
+      },
+      {
+        "budget_ft": 120,
+        "cold_ms": 7.741408,
+        "fresh_ms": [
+          3.949065,
+          3.839709,
+          4.771444,
+          3.883498,
+          3.85314
+        ],
+        "median_ms": 3.883498,
+        "reached": 661,
+        "max_path_positions": 2
+      }
+    ]
+  },
+  "validation": {
+    "focused": "145 passed in 20.92s",
+    "files": [
+      "tests/engine/test_xyz_supported_transfers.py",
+      "tests/engine/test_spatial_crossing_candidates.py",
+      "tests/engine/test_xyz_stair_commands.py",
+      "tests/engine/test_xyz_native_supports.py",
+      "tests/engine/test_xyz_spell_transfers.py",
+      "tests/engine/test_grid_pathfinding.py",
+      "tests/engine/test_local_navigation_routes.py",
+      "tests/engine/test_navigation_movement_demand.py",
+      "tests/architecture/test_rule_knowledge_mode.py"
+    ],
+    "earlier_failures": "Old ceiling interruption expected strict BODY rejection: replaced by explicit glass interruption and positive visible/low-slab flight test. New force-wall test exposed that visible sections did not identify their spatial crossing owner: fixed by reading existing section-owner identities for flight only; unseen walls remain undisclosed but block authoritative execution."
+  },
+  "interpretation": "This changes flight legality intentionally: 661 supports reached at 120 feet versus 369 under prior full BODY trace. It is not equal-output parity. Native actor timing excludes perception, Choices construction, publication and client rendering. Exception-heavy maps may cost more. Broad matrix and unrelated AI-turn failure remain open.",
+  "raw_directory": ".runtime/xyz-flight-direct/",
+  "scripts": [
+    "measure-visible.py",
+    "measure.py"
+  ],
+  "log": "visibility-qualified.log"
+}

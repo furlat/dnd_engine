@@ -390,9 +390,12 @@ A flight leg costs the section 5.2 support-distance between its endpoints, with
 no additional ascent/descent surcharge. **Human correction, 30 October:** flight
 is one direct transfer from the actor's current support to a currently visible,
 free landing within its remaining flight budget. Do not search chains of
-landings or indirect routes. Check physical passage only from that origin.
-Objective native queries without an observer return direct physical reach;
-subjective movement queries filter current visibility before passage checks.
+landings or indirect routes. **Further human clarification, 30 October:** reuse
+visibility for ordinary geometry. Only exceptional barriers (transparent BODY
+providers such as glass, and existing force/wind crossing rules) require extra
+checks. Do not redo the whole BODY corridor for every candidate. Actor queries
+reuse current visibility; objective native queries obtain optical visibility
+once before the same landing/exception filter.
 Walking's visible-or-remembered admission is unchanged.
 Reuse the existing movement/discovery/command owner; no air-neighbor lattice,
 new occupancy index or flight-only actor system.
@@ -406,10 +409,12 @@ queries; report changed destination counts because the rule intentionally
 changes. Anti-slop and anti-OOP reviewers and a plan-adherence tracker review
 this correction. The broader timing matrix remains stopped.
 
-**Passage:** reuse sight's shared-XY route and slab/opening test for the movement
-channel. Check the actual swept passage, not final sight eligibility: transparent
-glass can block a body, a closed slab/door blocks it, an open façade admits it.
-Do not reuse six-foot visual sampling as permission to pass body-blocking geometry.
+**Passage:** flight uses sight's existing answer for ordinary floors/walls and
+checks only transparent BODY-blocking provider bands and existing spatial
+crossing rules as exceptions. Discovery, Preview and execution use this same
+rule. A visible landing can intentionally pass where the old full BODY trace
+rejected a low slab. Jumping and forced transfers retain their existing strict
+BODY passage checks; the flight simplification does not change them.
 Retain current physical-access/size admission rather than inventing body physics.
 Revalidate the landing and passage through the existing transfer lifecycle.
 
