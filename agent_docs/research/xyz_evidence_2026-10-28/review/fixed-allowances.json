@@ -6186,5 +6186,47 @@
       1,
       2
     ]
+  },
+  "gallery.choices_caster/whole/wall_ms": {
+    "allowance_ms": 1167.6273579999997,
+    "baseline_samples": [
+      10584.793045,
+      10955.817909,
+      11752.420403
+    ],
+    "source": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/review-choices-calibration06/raw.json",
+    "samples": [
+      0,
+      1,
+      2
+    ]
+  },
+  "gallery.choices_caster/whole/process_cpu_ms": {
+    "allowance_ms": 1125.2127149999997,
+    "baseline_samples": [
+      10608.60247,
+      11041.58027,
+      11733.815185
+    ],
+    "source": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/review-choices-calibration06/raw.json",
+    "samples": [
+      0,
+      1,
+      2
+    ]
+  },
+  "gallery.choices_caster/whole/main_thread_cpu_ms": {
+    "allowance_ms": 1123.2082059999993,
+    "baseline_samples": [
+      10470.136902,
+      10909.52936,
+      11593.345108
+    ],
+    "source": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/review-choices-calibration06/raw.json",
+    "samples": [
+      0,
+      1,
+      2
+    ]
   }
 }

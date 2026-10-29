@@ -1,0 +1,317 @@
+{
+  "gallery.choices_caster/startup_ms": {
+    "base": [
+      1921.079182997346,
+      1693.0499589943793,
+      1744.825566012878
+    ],
+    "new": [
+      1729.5090239786077,
+      1725.0721470045391,
+      1919.245217985008
+    ],
+    "delta_ms": -15.316542034270242,
+    "allowance_ms": 19.71735298866406,
+    "passed": true
+  },
+  "gallery.choices_caster/setup_ms": {
+    "base": [
+      27.538329013623297,
+      21.279813023284078,
+      20.92643899959512
+    ],
+    "new": [
+      20.462353015318513,
+      21.734576002927497,
+      21.214281005086377
+    ],
+    "delta_ms": -0.06553201819770038,
+    "allowance_ms": 0.3049609949812293,
+    "passed": true
+  },
+  "gallery.choices_caster/0:choices_miss/total_ms": {
+    "base": [
+      155.57287700357847,
+      143.60996999312192,
+      150.69602700532414
+    ],
+    "new": [
+      149.91762800491415,
+      137.27595302043483,
+      148.9560499903746
+    ],
+    "delta_ms": -1.7399770149495453,
+    "allowance_ms": 5.239944002823904,
+    "passed": true
+  },
+  "gallery.choices_caster/0:choices_miss/wrapper_wall_ms": {
+    "base": [
+      155.590555,
+      143.626603,
+      150.713475
+    ],
+    "new": [
+      149.936646,
+      137.292912,
+      148.974164
+    ],
+    "delta_ms": -1.7393109999999865,
+    "allowance_ms": 5.528731999999991,
+    "passed": true
+  },
+  "gallery.choices_caster/0:choices_miss/wrapper_process_cpu_ms": {
+    "base": [
+      154.538213,
+      142.244422,
+      150.466444
+    ],
+    "new": [
+      148.693722,
+      136.658683,
+      147.539857
+    ],
+    "delta_ms": -2.9265869999999836,
+    "allowance_ms": 8.826183000000015,
+    "passed": true
+  },
+  "gallery.choices_caster/0:choices_miss/wrapper_main_cpu_ms": {
+    "base": [
+      154.156867,
+      142.166472,
+      150.394922
+    ],
+    "new": [
+      148.692262,
+      136.659574,
+      147.540667
+    ],
+    "delta_ms": -2.854254999999995,
+    "allowance_ms": 8.746661999999986,
+    "passed": true
+  },
+  "gallery.choices_caster/1:choices_hit/total_ms": {
+    "base": [
+      0.15179201727733016,
+      0.13977100024931133,
+      0.13240499538369477
+    ],
+    "new": [
+      0.1250100031029433,
+      0.11735397856682539,
+      0.15326900756917894
+    ],
+    "delta_ms": -0.014760997146368027,
+    "allowance_ms": 0.012039992725476623,
+    "passed": true
+  },
+  "gallery.choices_caster/1:choices_hit/wrapper_wall_ms": {
+    "base": [
+      0.166806,
+      0.156698,
+      0.150432
+    ],
+    "new": [
+      0.141134,
+      0.131721,
+      0.170262
+    ],
+    "delta_ms": -0.015563999999999995,
+    "allowance_ms": 0.030557,
+    "passed": true
+  },
+  "gallery.choices_caster/1:choices_hit/wrapper_process_cpu_ms": {
+    "base": [
+      0.163943,
+      0.153913,
+      0.147503
+    ],
+    "new": [
+      0.137783,
+      0.129262,
+      0.166883
+    ],
+    "delta_ms": -0.016130000000000005,
+    "allowance_ms": 0.03361199999999999,
+    "passed": true
+  },
+  "gallery.choices_caster/1:choices_hit/wrapper_main_cpu_ms": {
+    "base": [
+      0.156403,
+      0.146084,
+      0.138673
+    ],
+    "new": [
+      0.129612,
+      0.122292,
+      0.160053
+    ],
+    "delta_ms": -0.016471999999999987,
+    "allowance_ms": 0.032541,
+    "passed": true
+  },
+  "gallery.choices_caster/2:preview/total_ms": {
+    "base": [
+      7.031278015347198,
+      6.5981550142169,
+      6.937746016774327
+    ],
+    "new": [
+      2.568720985436812,
+      2.3969989852048457,
+      2.5488609971944243
+    ],
+    "delta_ms": -4.388885019579902,
+    "allowance_ms": 0.03025500336661935,
+    "passed": true
+  },
+  "gallery.choices_caster/2:preview/wrapper_wall_ms": {
+    "base": [
+      7.041559,
+      6.604901,
+      6.946283
+    ],
+    "new": [
+      2.575064,
+      2.402373,
+      2.556443
+    ],
+    "delta_ms": -4.38984,
+    "allowance_ms": 2.7818390000000006,
+    "passed": true
+  },
+  "gallery.choices_caster/2:preview/wrapper_process_cpu_ms": {
+    "base": [
+      6.980759,
+      6.540315,
+      6.933158
+    ],
+    "new": [
+      2.555195,
+      2.391882,
+      2.532255
+    ],
+    "delta_ms": -4.400903,
+    "allowance_ms": 2.947853000000001,
+    "passed": true
+  },
+  "gallery.choices_caster/2:preview/wrapper_main_cpu_ms": {
+    "base": [
+      6.980619,
+      6.540764,
+      6.935208
+    ],
+    "new": [
+      2.555214,
+      2.392101,
+      2.531745
+    ],
+    "delta_ms": -4.403463,
+    "allowance_ms": 2.9486930000000005,
+    "passed": true
+  },
+  "gallery.choices_caster/3:command/total_ms": {
+    "base": [
+      102.12517899344675,
+      93.11928699025884,
+      99.74759398028255
+    ],
+    "new": [
+      96.69153598952107,
+      87.89446399896406,
+      96.94050898542628
+    ],
+    "delta_ms": -3.0560579907614738,
+    "allowance_ms": 3.1841389718465507,
+    "passed": true
+  },
+  "gallery.choices_caster/3:command/wrapper_wall_ms": {
+    "base": [
+      102.132132,
+      93.125135,
+      99.75557
+    ],
+    "new": [
+      96.697364,
+      87.899317,
+      96.94692
+    ],
+    "delta_ms": -3.0582060000000126,
+    "allowance_ms": 4.3336829999999935,
+    "passed": true
+  },
+  "gallery.choices_caster/3:command/wrapper_process_cpu_ms": {
+    "base": [
+      101.272861,
+      92.254968,
+      99.608626
+    ],
+    "new": [
+      95.923461,
+      87.517282,
+      96.044844
+    ],
+    "delta_ms": -3.685164999999998,
+    "allowance_ms": 6.16476200000001,
+    "passed": true
+  },
+  "gallery.choices_caster/3:command/wrapper_main_cpu_ms": {
+    "base": [
+      101.178568,
+      92.177428,
+      99.497713
+    ],
+    "new": [
+      95.907361,
+      87.504213,
+      96.030285
+    ],
+    "delta_ms": -3.59035200000001,
+    "allowance_ms": 6.220773000000008,
+    "passed": true
+  },
+  "gallery.choices_caster/whole/wall_ms": {
+    "base": [
+      13058.005589,
+      11988.024736,
+      12564.893619
+    ],
+    "new": [
+      11655.133507,
+      11381.311618,
+      12659.439727
+    ],
+    "delta_ms": -909.7601119999999,
+    "allowance_ms": 1167.6273579999997,
+    "passed": true
+  },
+  "gallery.choices_caster/whole/process_cpu_ms": {
+    "base": [
+      13001.782968,
+      11911.024024,
+      12736.023295
+    ],
+    "new": [
+      11730.860888,
+      11539.915877,
+      12686.775037
+    ],
+    "delta_ms": -1005.1624070000016,
+    "allowance_ms": 1125.2127149999997,
+    "passed": true
+  },
+  "gallery.choices_caster/whole/main_thread_cpu_ms": {
+    "base": [
+      12852.737516,
+      11764.436697,
+      12588.364149
+    ],
+    "new": [
+      11586.962946,
+      11395.359909,
+      12543.797346
+    ],
+    "delta_ms": -1001.4012030000013,
+    "allowance_ms": 1123.2082059999993,
+    "passed": true
+  }
+}

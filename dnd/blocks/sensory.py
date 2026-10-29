@@ -868,6 +868,8 @@ def _changed_light_rows(previous: Optional[ObserverField], inputs: SightInputs,
                                 or _same_sight_inputs(previous.sight_inputs, inputs)):
         return None
     cells = light_changes[previous.light.version]
+    if not cells.size:
+        return cells[:, 0], cells
     # x-major cells give sorted frame rows.
     rows = frame_index(cells[:, 0], cells[:, 1], previous.origin)
     seen = (rows != OFF) & _in_sorted(rows, previous.sight.rows)
@@ -1703,11 +1705,11 @@ class SpatialSensesSystem:
         """Emit the difference of one observer's published perception."""
         senses = self.senses_by_observer[observer_uuid]
         before, effect_before, _, noticed = settled
-        changes = [field.contact_changes for field in self.fields[observer_uuid].values()]
-        contact_changes = (None if len(changes) > 1 or before.cells.keys() != after.cells.keys()
-                           or any(change is None for change in changes) else
-                           (frozenset().union(*(change[0] for change in changes)),
-                            frozenset().union(*(change[1] for change in changes))))
+        fields = self.fields[observer_uuid]
+        # A single plane already owns the complete contact delta. Multiple
+        # planes require the merged before/after comparison below.
+        contact_changes = (next(iter(fields.values())).contact_changes
+                           if len(fields) == 1 and before.cells.keys() == after.cells.keys() else None)
         entity_delta = _contact_delta(before.entities, after.entities, initial,
                                       contact_changes[0] if contact_changes is not None else None)
         object_delta = _contact_delta(before.objects, after.objects, initial,
@@ -2392,10 +2394,16 @@ class SpatialSensesSystem:
         frames, host_frames = [], []
         for view in views:
             world = worlds[view.z]
-            cell_rows = frame_index(world.hazard_x, world.hazard_y, view.origin)
-            frames.append((cell_rows, np.unique(world.hazard_owner[(cell_rows != OFF) & view.seen_frame[cell_rows]])))
-            host_rows = frame_index(world.object_host_x, world.object_host_y, view.origin)
-            host_frames.append(np.unique(world.object_host_owner[(host_rows != OFF) & view.seen_frame[host_rows]]))
+            if world.hazard_owner.size:
+                cell_rows = frame_index(world.hazard_x, world.hazard_y, view.origin)
+                frames.append((cell_rows, np.unique(world.hazard_owner[(cell_rows != OFF) & view.seen_frame[cell_rows]])))
+            else:
+                frames.append((world.hazard_owner, world.hazard_owner))
+            if world.object_host_owner.size:
+                host_rows = frame_index(world.object_host_x, world.object_host_y, view.origin)
+                host_frames.append(np.unique(world.object_host_owner[(host_rows != OFF) & view.seen_frame[host_rows]]))
+            else:
+                host_frames.append(world.object_host_owner)
         writes: Dict[UUID, Tuple[ConcealmentHolder, Concealment]] = {}
         noticed: List[Set[UUID]] = [set() for _ in views]
         for index, (view, (_, reaching), hosts) in enumerate(zip(views, frames, host_frames)):
@@ -2453,17 +2461,6 @@ class SpatialSensesSystem:
         observer_uuid = owner.uuid
         entities, objects, _, _, _ = resolved
         window = view.field.window
-        # Each hazard owner states its rule once per observer; its cells are OR-ed in one scatter. A hidden
-        # spatial condition counts only for an observer that knows it (a block asks its own conditions).
-        hazard_frame = np.zeros(OFF + 1, dtype=bool)
-        cell_rows, reaching = known.cell_rows, known.reaching
-        if reaching.size:
-            hazardous = np.zeros(len(world.hazard_owners), dtype=bool)
-            hazardous[reaching] = [bool(owner_known) and world.hazard_owners[owner].is_hazardous_for(observer_uuid)
-                                   for owner, owner_known in zip(reaching.tolist(), known.owner_known.tolist())]
-            hazard_frame[cell_rows[hazardous[world.hazard_owner]]] = True
-        hazard_frame[OFF] = False
-        hazard_frame &= view.seen_frame
         # Each published layer that held is kept (the same object): a stage that did not run, or
         # ran to the same values, changes nothing downstream.
         z = world.z
@@ -2500,7 +2497,24 @@ class SpatialSensesSystem:
             visible = kept_layer(window_of(view.seen_frame, origin, window), published.visible)
             light = kept_layer(window_of(light_frame, origin, window), published.light)
             eligibility = kept_layer(window_of(eligibility_frame, origin, window), published.eligibility)
-        hazard = kept_layer(window_of(hazard_frame, origin, window), published.hazard)
+        # With no visible hazard owners there is no frame to scatter or mask.
+        # A formerly hazardous window must still publish its cleared cells.
+        cell_rows, reaching = known.cell_rows, known.reaching
+        if not reaching.size:
+            hazard = (published.hazard if same_window and not published.hazard.values.any() else
+                      CellLayer(window[0], window[1], np.zeros(
+                          (window[2] - window[0] + 1, window[3] - window[1] + 1), dtype=bool)))
+        else:
+            # Each reached owner states its rule once per observer. Hidden
+            # conditions count only for observers who know them.
+            hazard_frame = np.zeros(OFF + 1, dtype=bool)
+            hazardous = np.zeros(len(world.hazard_owners), dtype=bool)
+            hazardous[reaching] = [bool(owner_known) and world.hazard_owners[owner].is_hazardous_for(observer_uuid)
+                                   for owner, owner_known in zip(reaching.tolist(), known.owner_known.tolist())]
+            hazard_frame[cell_rows[hazardous[world.hazard_owner]]] = True
+            hazard_frame[OFF] = False
+            hazard_frame &= view.seen_frame
+            hazard = kept_layer(window_of(hazard_frame, origin, window), published.hazard)
         if (visible is published.visible and light is published.light and eligibility is published.eligibility
                 and hazard is published.hazard):
             cells = published
@@ -2884,6 +2898,9 @@ class SpatialSensesSystem:
         and a view asks only the conditions it meets. Hidden parts keep their last observation. Returns,
         per view, the touched owners and newly observed cells, before shared publication."""
         grid = get_map()
+        conditions = grid.get_spatial_conditions()
+        if not conditions and not any(view.senses.spatial_effects for view in views):
+            return [None] * len(views)
         box, now, before = stack.box, stack.after, stack.before
         z = views[0].z
         marks = np.zeros(now.shape, dtype=bool)
@@ -2950,7 +2967,7 @@ class SpatialSensesSystem:
             reobserved_live = reobserved[rows_of]
             surface_masks = {order: _cells_mask(surfaces_of[index], box, z) for order, index in enumerate(live)
                              if surfaces_of[index]}
-            for condition in grid.get_spatial_conditions():
+            for condition in conditions:
                 footprint = grid.condition_footprint(condition.uuid, z)
                 if footprint is None:
                     continue

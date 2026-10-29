@@ -590,7 +590,7 @@ def _admitted_selection(
         reason = bound.requirements_error(scan, selection) or bound.handler_admission_error(subjective=True)
         if (reason is None and action_info.target_type is TargetType.POSITION_AOE and template.aoe_require_targets
                 and is_free_aim(action_info, primary) and not entity.preview_aoe_target(
-                    template, primary, include_dead=action_info._aoe_include_dead).affected_entity_uuids):
+                    template, primary, include_dead=action_info._aoe_include_dead, scan=scan).affected_entity_uuids):
             # An area that requires a creature admits a free aim only where its area holds one, as discovery lists.
             reason = "No creature in the area"
     except ValueError as error:
@@ -626,11 +626,10 @@ def preview_available_selection(
     primary = selected_targets[0]
     selection = template.get_position_selection()
     try:
-        pool = secondary_candidates(entity, action_info, scan)
         next_targets: list[AvailableTarget] = []
         limit = allocation_limit(action_info, template)
         if action_info.target_type is TargetType.MULTI_ENTITY and len(selected_targets) < (limit or 1):
-            for candidate in pool:
+            for candidate in secondary_candidates(entity, action_info, scan):
                 try:
                     validated_extra_target_uuids(action_info, primary,
                         [str(target.target_uuid) for target in (*selected_targets[1:], candidate)], scan, template)
@@ -654,7 +653,7 @@ def preview_available_selection(
             if include_aoe_effects:
                 area_target = (primary if primary.affected_positions is not None
                     else entity.preview_aoe_target(template, primary,
-                        include_dead=action_info._aoe_include_dead))
+                        include_dead=action_info._aoe_include_dead, scan=scan))
                 area_preview = "computed"
                 affected_positions = tuple(area_target.affected_positions or ())
                 affected_entity_uuids = tuple(area_target.affected_entity_uuids or ())

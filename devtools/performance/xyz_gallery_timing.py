@@ -5,6 +5,7 @@ identity stream and wrapper span match the first M4/M5 CPU samples.
 """
 import random
 import json
+import cProfile
 import sys
 import uuid
 from pathlib import Path
@@ -22,6 +23,21 @@ from devtools.performance import gallery_crowd as gallery
 original = gallery.Measurement._run
 original_report = gallery.Measurement.report
 original_request = gallery.measured_request
+original_setup = gallery.prepare_world
+setup_profiler = None
+
+
+def profile_rows(profiler):
+    profiler.create_stats()
+    return [{'file': file, 'line': line, 'function': name, 'calls': calls,
+             'self_ms': own * 1000, 'inclusive_ms': total * 1000}
+            for (file, line, name), (_, calls, own, total, _) in profiler.stats.items()]
+
+
+def profiled_setup(*args):
+    global setup_profiler
+    setup_profiler = cProfile.Profile()
+    return setup_profiler.runcall(original_setup, *args)
 
 
 def choices_workload(value):
@@ -90,12 +106,7 @@ def measured(self, operation):
 def report(self):
     result = {**original_report(self), **self.query_cpu}
     if self.profiler is not None:
-        self.profiler.create_stats()
-        result['profile_functions'] = [
-            {'file': file, 'line': line, 'function': name, 'calls': calls,
-             'self_ms': own * 1000, 'inclusive_ms': total * 1000}
-            for (file, line, name), (_, calls, own, total, _) in self.profiler.stats.items()
-        ]
+        result['profile_functions'] = profile_rows(self.profiler)
     return result
 
 
@@ -103,6 +114,8 @@ gallery.Measurement._run = measured
 gallery.Measurement.report = report
 if AUDIT_CHOICES:
     gallery.measured_request = measured_request
+if '--mode' in sys.argv and sys.argv[sys.argv.index('--mode')+1] == 'profile':
+    gallery.prepare_world = profiled_setup
 
 if __name__ == '__main__':
     wall, cpu, main = perf_counter_ns(), process_time_ns(), thread_time_ns()
@@ -114,4 +127,6 @@ if __name__ == '__main__':
     path = gallery.OUTPUT/(name+'.json')
     data = json.loads(path.read_text())
     data['whole'] = whole
+    if setup_profiler is not None:
+        data['setup_profile'] = profile_rows(setup_profiler)
     path.write_text(json.dumps(data, indent=2)+'\n')

@@ -334,3 +334,48 @@ knowledge and door changes). The updated 88-test native/seat batch passes. Two
 independent source reviews found no semantic blocker. The full `default07` pass
 precedes this optimization; it does not qualify later source automatically.
 Compact evidence: [flight cost and parity](research/xyz_evidence_2026-10-28/review/flight-cost05.json).
+
+## Native scaling and remaining Choices qualification
+
+Frozen `cf49364ff2` completes all 42 native scaling rows and the same 25 probe
+positions on both stair fixtures. Warm sight in the full buildings scene is
+0.209 ms; 30/60/120-foot flight is 9.37/112.07/455.93 ms. Across the identical
+probes, median sight is 0.163 ms without stairs and 0.160 ms with stairs.
+Walking at 150 feet rises from 7.74 to 18.16 ms while median reached supports
+rise from 646 to 1,109. This is additional reachable work, not equal-work parity:
+the connected fixture also removes 20 supports and cuts four cliff edges.
+Cold results include the first shared route-table construction; differing
+visible-support counts and flat dispatch prevent a blanket “3D is faster” claim.
+See [scaling](research/xyz_evidence_2026-10-28/review/native-scaling05.json) and
+[stairs](research/xyz_evidence_2026-10-28/review/native-stairs05.json).
+
+Choices faction/AI-on `cost06` fails setup (+0.569 ms, allowance 0.305 ms) and
+Preview (+0.153 ms, allowance 0.030 ms): 19/21 metrics pass. Query-local scan
+reuse removes repeated Preview work; empty-light and single-plane contact-delta
+shortcuts change no published values. Their 75-test batch passes. `cost07`
+passes 20/21, with Preview 2.24 ms versus 5.83 ms at base; setup still fails
+(+0.956 ms). Empty concealment-table work is then skipped; its 56-test batch
+passes, but `cost08` still fails setup (+0.591 ms) and three menu measurements.
+All failed results remain in `review/choices-failed06.json`, `choices-failed07.json` and `choices-failed08.json`; none qualifies
+the complete lane. Existing allowances are unchanged. Only three previously
+unmeasured whole-fixture metrics were baseline-calibrated before the candidate.
+
+Direct main-thread span instrumentation attributes remaining setup work to
+sensory settlement. A thread-clock cProfile experiment produced negative spans
+and is excluded from attribution; its raw output is retained. The following
+iteration avoids constructing a full empty hazard frame and reuses Fire Bolt's
+already-traced object contact through the existing `ObjectContact` admission
+contract. The latter preserves the full argument match before reuse and adds
+no retained cache. Hazard/cold-oracle checks pass 56 tests; object spell,
+emitter/range, attack and Choices checks pass 44. `cost09` recovers all menu
+metrics but still fails setup (+1.271 ms, allowance 0.305 ms):20/21 pass.
+The next shortcut skips effect-observation masks only when there are no live
+effects and no observer remembers one. The combined affected batch passes 69;
+the four-operation Choices transcript matches the pre-optimization source06
+exactly in events/logs and byte-for-byte in delivered updates. Fixed three-pair
+`cost10` passes all 21 original allowances: setup delta −0.066 ms against the
+held 0.305 ms allowance. No earlier limit changed. See
+[the complete result](research/xyz_evidence_2026-10-28/review/choices-passed10.json).
+This qualifies the faction/AI-on Choices lane only; the complete final matrix
+and final-source suite remain open. Independent anti-OOP and anti-slop reviews
+found no semantic blocker.

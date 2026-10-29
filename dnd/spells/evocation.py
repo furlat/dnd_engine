@@ -22,7 +22,7 @@ from collections.abc import Mapping
 from typing import Any, ClassVar, FrozenSet, Literal, Optional, List, Set, Tuple
 from uuid import UUID
 
-from dnd.types.physical_access import PhysicalAccess
+from dnd.types.physical_access import ObjectContact, PhysicalAccess
 from dnd.types.discovery import ActorScan, Relationship, ScanRecord
 from dnd.items.spell_payloads import (
     SpellPayloadItem,
@@ -217,6 +217,11 @@ class FireBolt(SpellAction):
     def rule_error(self, scan: ActorScan, selection: ActionSelection) -> Optional[str]:
         """A reachable object or a seen creature in range."""
         return self.single_recipient_error(scan, selection)
+
+    def rule_admission(self, scan: ActorScan,
+                       selection: ActionSelection) -> Tuple[Optional[str], Optional[ObjectContact]]:
+        """Keep the traced object contact for the shared physical-access check."""
+        return self.single_recipient_admission(scan, selection)
 
     def _apply(self, execution_event: SpellEvent) -> Optional[SpellEvent]:
         """Execute the spell attack."""

@@ -5950,15 +5950,16 @@ class Entity(BaseBlock):
 
     def preview_aoe_target(
         self, template: BaseAction, target: AvailableTarget, *,
-        include_dead: bool = False,
+        include_dead: bool = False, scan: Optional[ActorScan] = None,
     ) -> AvailableTarget:
         """Compute one selected aim using current subjective discovery rules."""
         shape = template.aoe_shape
         if shape is None or target.position is None:
             raise ValueError("Area preview requires a shape and selected aim")
-        visible_positions = self._visible_cells()
+        if scan is None:
+            scan = self.action_scan(subjective=True)
         result = self._compute_aoe_at_position(template, shape, target.position, include_dead,
-            visible_positions, {}, target.index, self.action_scan(subjective=True))
+            scan.visible, {}, target.index, scan)
         if result is None:
             raise ValueError("The selected aim has no admitted recipients")
         return target.model_copy(deep=True, update={

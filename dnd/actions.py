@@ -5010,23 +5010,33 @@ class SpellAction(BaseAction):
 
     def single_recipient_error(self, scan: ActorScan, selection: ActionSelection) -> Optional[str]:
         """One creature or object recipient, read from the selection: the spell's single-recipient rule."""
+        return self.single_recipient_admission(scan, selection)[0]
+
+    def single_recipient_admission(self, scan: ActorScan,
+                                   selection: ActionSelection) -> Tuple[Optional[str], Optional[ObjectContact]]:
+        """The single-recipient rule, retaining the object contact it already traced."""
         source = Entity.get(self.source_entity_uuid)
         target_uuid = selection.target_uuids[0] if selection.target_uuids else None
         target = BaseBlock.get(target_uuid) if target_uuid is not None else None
         if source is None or target is None:
-            return "Caster or target not found"
+            return "Caster or target not found", None
         if isinstance(target, BaseItem):
-            return self._object_recipient_contact(source, target)[0]
+            error, position = self._object_recipient_contact(source, target)
+            origin = self.get_target_origin()
+            contact = (ObjectContact(source.uuid, target.uuid, self.effective_range,
+                       self.get_physical_access() or PhysicalAccess.PROJECTILE, True,
+                       origin, position) if position is not None and origin is not None else None)
+            return error, contact
         if target.uuid == source.uuid:
-            return None if self.include_self else "This spell does not allow self targeting"
+            return (None if self.include_self else "This spell does not allow self targeting"), None
         if Entity.get(target.uuid) is None:
-            return f"Target entity not found for {self.name}"
+            return f"Target entity not found for {self.name}", None
         record = scan.creatures.get(target.uuid)
         if record is None or not record.visual:
-            return f"Target entity not in line of sight for {self.name}"
+            return f"Target entity not in line of sight for {self.name}", None
         if self.get_target_distance(target.position) > self.effective_range:
-            return "Target is out of spell range"
-        return None
+            return "Target is out of spell range", None
+        return None, None
 
     def get_range(self) -> Range:
         """Return spell range with alt_range override for position filtering."""

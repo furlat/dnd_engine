@@ -516,7 +516,8 @@ def preview_player_selection(session: Session, actor_uuid: UUID, action: Availab
                    selected[0] if selected and is_free_aim(original, selected[0]) else None)
     # The row's targets, then anything else the actor perceives, by the same
     # numbering preview offers them (secondaries are picked on demand, plan §14.4).
-    pool = secondary_candidates(actor, original, actor.action_scan(subjective=True))
+    pool = (secondary_candidates(actor, original, actor.action_scan(subjective=True))
+            if selected[1:] else ())
     by_index = {target.index: target for target in pool}
     if any(chosen.index not in by_index for chosen in selected[1:]):
         raise CommandRejected("This allocation is not admitted")
