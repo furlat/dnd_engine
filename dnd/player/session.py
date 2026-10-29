@@ -587,7 +587,8 @@ def execute_player_action(
                     target if is_free_aim(original, target) else None)
     if retained is None:
         raise CommandRejected("selected target does not belong to the discovered action")
-    pool = secondary_candidates(actor, original, actor.action_scan(subjective=True))
+    pool = (secondary_candidates(actor, original, actor.action_scan(subjective=True))
+            if extra_target_uuids else ())
     by_uuid = {candidate.target_uuid: candidate for candidate in pool}
     if any(identity not in by_uuid for identity in extra_target_uuids):
         raise CommandRejected("This allocation is not admitted")
