@@ -379,3 +379,20 @@ held 0.305 ms allowance. No earlier limit changed. See
 This qualifies the faction/AI-on Choices lane only; the complete final matrix
 and final-source suite remain open. Independent anti-OOP and anti-slop reviews
 found no semantic blocker.
+
+The next fixed run on the same production source (`98a058e25d`, frozen
+`review-candidate10`) passes **214 metrics across ten cases**: native traps,
+plain/hidden objects, sparse/visible/remote content, Fireball, caster steps,
+room re-entry and AI decision (Gallery faction/AI-on). The preceding 21-metric
+Choices pass belongs to the same source. Before the run, 56 genuinely missing
+metrics were baseline-calibrated; all 289 existing entries remain unchanged. The original first-source records were independently audited:
+none of the older matching metrics had been omitted or recalibrated.
+[Complete results](research/xyz_evidence_2026-10-28/review/matrix-passed11.json).
+Remaining Gallery cases and other seat/AI layouts still need qualification;
+this is not a full-matrix pass.
+
+Baseline-only `review-calibration12` completes the remaining faction/AI-on
+Gallery metrics, including three matching 50-turn long-game samples. The table
+now contains 596 metric limits, with every previously committed entry preserved.
+The 26 remaining faction/AI-on cases are being compared on frozen source10;
+no candidate result from that batch is claimed here yet.
