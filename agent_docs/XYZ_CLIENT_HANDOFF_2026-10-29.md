@@ -1,7 +1,8 @@
 # XYZ migration: client handoff
 
 Backend branch: **`feature/xyz3d`**, code checkpoint **`5eced7ad47`**.
-Repository: `/home/tommaso/.codex/worktrees/xyz3d/dnd_engine`.
+Repository: `/mnt/c/Users/tommaso/Documents/Dev/dnd_engine`.
+The former XYZ worktree is preserved, detached at `d6b1a9b9c8`.
 
 The backend now supports multiple playable floors at the same XY, through the
 normal session, Choices, Preview, commands and replication interfaces. The
@@ -11,6 +12,8 @@ has not been edited or qualified by this backend work.
 The human has stopped further performance work. This handoff delivers the
 implemented contract for client integration; it does not claim that the
 remaining performance failures have been fixed or waived.
+Measured costs, remaining limitations and explicitly qualified hypotheses are
+in [XYZ_SLOWDOWNS_AND_LIMITATIONS_2026-10-29.md](XYZ_SLOWDOWNS_AND_LIMITATIONS_2026-10-29.md).
 
 ## Version and source files
 
