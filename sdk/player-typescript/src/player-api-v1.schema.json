@@ -18522,9 +18522,14 @@
           "type": "string"
         },
         "position": {
-          "maxItems": 2,
-          "minItems": 2,
+          "maxItems": 3,
+          "minItems": 3,
           "prefixItems": [
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
             {
               "type": "integer",
               "minimum": -9007199254740991,
@@ -18540,9 +18545,14 @@
           "type": "array"
         },
         "target_position": {
-          "maxItems": 2,
-          "minItems": 2,
+          "maxItems": 3,
+          "minItems": 3,
           "prefixItems": [
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
             {
               "type": "integer",
               "minimum": -9007199254740991,

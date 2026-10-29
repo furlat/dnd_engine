@@ -3,6 +3,8 @@
 Contains helpers used across multiple spell school modules to avoid
 cross-spell-file imports.
 """
+
+from dnd.types.position import WorldPosition
 from dnd.core.spell_damage import roll_spell_damage, finalize_spell_damage_roll
 from dnd.core.events import SavingThrowEvent
 from dnd.types.abilities import AbilityName
@@ -236,12 +238,12 @@ def spell_valid_positions(action: BaseAction):
     return positions
 
 
-def in_spell_placement_region(action: BaseAction, position: tuple[int, int]) -> bool:
+def in_spell_placement_region(action: BaseAction, position: WorldPosition) -> bool:
     """The rule `spell_valid_positions` enumerates, for one point."""
     return action.in_visible_region(position) or _own_tile_placement(action, position)
 
 
-def _own_tile_placement(action: BaseAction, position: tuple[int, int]) -> bool:
+def _own_tile_placement(action: BaseAction, position: WorldPosition) -> bool:
     """The caster's own tile, when it is a map tile in range."""
     caster=Entity.get(action.source_entity_uuid)
     return (caster is not None and position==caster.position and get_map().has_tile(*position)

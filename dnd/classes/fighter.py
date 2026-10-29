@@ -13,8 +13,8 @@ Level 15: Champion - Superior Critical
 Level 18: Champion - Survivor (DEFERRED)
 """
 
+from dnd.core.elevation import support_distance_feet
 from typing import Any, ClassVar, Dict
-from dnd.core.geometry import grid_distance_feet
 from dnd.core.action_types import ActionSelection, ActionVariantFacet, RestrictedActionKind, selection_facet
 from dnd.types.discovery import ActorScan, ScanRecord
 from dnd.core.base_conditions import BaseCondition
@@ -474,7 +474,7 @@ def protection_processor(
     target = Entity.get(event.target_entity_uuid) if event.target_entity_uuid else None
     if not target:
         return None
-    distance = grid_distance_feet(protector.position, target.position)
+    distance = support_distance_feet(protector.position, target.position)
     if distance > 5:
         return None
 

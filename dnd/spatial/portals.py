@@ -82,7 +82,7 @@ class Portal(SpatialCondition):
         return self.trap_state is not TrapState.DEACTIVATED and super().is_hazardous_for(
             entity_uuid, occupancy_layer=occupancy_layer)
 
-    def get_spatial_observation(self, positions: set[tuple[int, int]], *,
+    def get_spatial_observation(self, positions: set[WorldPosition], *,
                                 observer_uuid: UUID) -> PerceivedSpatialEffect | None:
         text = {
             TrapState.READY: "Closed and armed; ground contact opens the passage.",
@@ -181,7 +181,7 @@ class Portal(SpatialCondition):
         return modifiers, handlers, children, spatial_handlers, effect
 
 
-def materialize_portal(positions: set[tuple[int, int]], exit_position: WorldPosition, *,
+def materialize_portal(positions: set[WorldPosition], exit_position: WorldPosition, *,
                        trap_state: TrapState = TrapState.ACTIVATED,
                        content_ref: ContentRef = PORTAL_CONTENT_REF,
                        stealth_dc: int | None = None, parent_event: Event | None = None) -> Portal:

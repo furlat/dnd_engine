@@ -43,7 +43,7 @@ from dnd.spells.enchantment import CalmEmotions, DissonantFearEffect
 from dnd.spells.abjuration import PassWithoutTrace
 from tests.engine.support import admitted_in_discovery
 
-def combatant(game, name="Caster", position=(2,2), faction="heroes", *, intelligence=18,
+def combatant(game, name="Caster", position=(2,2,0), faction="heroes", *, intelligence=18,
               creature_type=CreatureType.HUMANOID, slots=None):
     actor=Entity.create(uuid4(),name,config=EntityConfig(faction=faction,
         creature_type=creature_type,

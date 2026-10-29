@@ -1,5 +1,7 @@
 """Mundane gas releases with independent stationary cloud ownership."""
 
+from dnd.types.position import WorldPosition
+
 from uuid import UUID, uuid4
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -86,7 +88,7 @@ class GasCloud(AreaCondition):
     half_damage_on_success: bool = True
     poisoned_duration_rounds: int | None = Field(default=1, ge=1)
 
-    def get_spatial_observation(self, positions: set[tuple[int, int]], *,
+    def get_spatial_observation(self, positions: set[WorldPosition], *,
                                observer_uuid: UUID) -> PerceivedSpatialEffect:
         return PerceivedSpatialEffect(content_ref=self.content_ref, name=self.name,
             description=self.description, positions=tuple(sorted(positions)))
@@ -159,7 +161,7 @@ class GasVent(SpatialCondition):
     occupancy_policy: SpatialEffectOccupancyPolicy = SpatialEffectOccupancyPolicy.OVERLAPPING
     duration: Duration = Field(default_factory=lambda: Duration(duration=None, duration_type=DurationType.PERMANENT))
 
-    def get_spatial_observation(self, positions: set[tuple[int, int]], *,
+    def get_spatial_observation(self, positions: set[WorldPosition], *,
                                observer_uuid: UUID) -> PerceivedSpatialEffect | None:
         state = {TrapState.READY: "Ready to release gas on a control signal.",
                  TrapState.ACTIVATED: "Discharged; reset is required before another release.",
@@ -225,7 +227,7 @@ class GasVent(SpatialCondition):
         return event.phase_to(EventPhase.COMPLETION, committed=True)
 
 
-def materialize_gas_vent(position: tuple[int, int], *, gas: GasCloudSpec | None = None,
+def materialize_gas_vent(position: WorldPosition, *, gas: GasCloudSpec | None = None,
                          trap_state: TrapState = TrapState.READY, rearm_after_activation: bool = True,
                          stealth_dc: int | None = None, parent_event: Event | None = None) -> GasVent:
     """Install one mundane vent without creating or owning any gas yet."""

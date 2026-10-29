@@ -1,5 +1,6 @@
 """Shared divine turning: separate control identity and native retreat actions."""
 
+from dnd.core.elevation import support_distance_feet
 from uuid import UUID
 
 from pydantic import Field
@@ -12,9 +13,8 @@ from dnd.core.condition_types import ConditionTag, ConditionCategory, DurationTy
 from dnd.core.events import Event, EventHandler, EventPhase, EventType, Trigger
 from dnd.core.modifiers import NumericalModifier
 from dnd.core.saving_throw_types import SavingThrowContext
-from dnd.core.geometry import grid_distance_feet
 from dnd.core.gridmap import get_map
-from dnd.core.navigation import route_items
+from dnd.core.navigation import route_items, route_cost
 from dnd.core.creature_types import CreatureType
 from dnd.entity import Entity
 from dnd.spells.spell_utils import target_turn_expiry_handler
@@ -155,9 +155,9 @@ class Turned(BaseCondition):
 
     def _retreat(self, event, context):
         source = Entity.get(self.source_entity_uuid)
-        if source is not None and grid_distance_feet(
+        if source is not None and support_distance_feet(
             event.to_position, source.position
-        ) < grid_distance_feet(event.from_position, source.position):
+        ) < support_distance_feet(event.from_position, source.position):
             return event.cancel(status_message="Turned cannot approach its source")
         return event
 
@@ -176,25 +176,14 @@ class Turned(BaseCondition):
         grid = get_map()
         candidates = []
         for destination, path in route_items(target.senses.paths):
-            if len(path) < 2 or grid_distance_feet(
+            if len(path) < 2 or support_distance_feet(
                 destination, source.position
-            ) <= grid_distance_feet(target.position, source.position):
+            ) <= support_distance_feet(target.position, source.position):
                 continue
-            cost = int(
-                sum(
-                    grid.movement_edge_cost_units(
-                        a,
-                        b,
-                        MovementMode.WALKING,
-                        ignore_difficult_terrain=target.ignore_difficult_terrain,
-                    )
-                    for a, b in zip(path, path[1:])
-                )
-                * 5
-            )
-            if cost > budget or any(
-                grid_distance_feet(b, source.position)
-                < grid_distance_feet(a, source.position)
+            cost = route_cost(target.senses.paths, destination)
+            if cost is None or cost > budget or any(
+                support_distance_feet(b, source.position)
+                < support_distance_feet(a, source.position)
                 for a, b in zip(path, path[1:])
             ):
                 continue
@@ -205,7 +194,7 @@ class Turned(BaseCondition):
             candidates.append(
                 (
                     safe,
-                    grid_distance_feet(destination, source.position),
+                    support_distance_feet(destination, source.position),
                     -cost,
                     destination,
                     path,

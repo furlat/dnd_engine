@@ -40,7 +40,7 @@ def reset():
     reset_engine_runtime()
 
 
-def actor(game, name='Departing', position=(2, 2)):
+def actor(game, name='Departing', position=(2, 2, 0)):
     entity = Entity.create(source_entity_uuid=uuid4(), name=name)
     entity.compose_entity()
     game.deploy_entity(entity, position)
@@ -72,11 +72,11 @@ def still_registered(identity):
 def test_canonical_creature_retirement_releases_hit_dice_and_owned_bonus_lists_only():
     game = Game()
     entity = materialize_creature(SRD_CREATURE_RECIPES_BY_ID['wolf'], runtime_entity_uuid=uuid4(),
-        display_name='Wolf', faction='allies', position=(2, 2),
+        display_name='Wolf', faction='allies', position=(2, 2, 0),
         deployment_role=CreatureDeploymentRole(role_id='test.retirement'),
         possession_mode=CreaturePossessionMode.INCLUDE_DEFAULT_POSSESSIONS)
     entity.compose_entity()
-    game.deploy_entity(entity, (2, 2))
+    game.deploy_entity(entity, (2, 2, 0))
     hit_dice = tuple(entity.health.hit_dices)
     assert hit_dice
     removed = {die.uuid for die in hit_dice}
@@ -113,13 +113,13 @@ def test_canonical_creature_retirement_releases_hit_dice_and_owned_bonus_lists_o
     game.commit_entity_retirement(prepared)
     assert not any(still_registered(identity) for identity in removed)
     assert all(still_registered(identity) for identity in kept)
-    assert get_map().get_object_position(sword.uuid) == (2, 2)
+    assert get_map().get_object_position(sword.uuid) == (2, 2, 0)
 
 
 def test_retirement_preserves_uuid_coat_charges_container_contents_and_causal_drops():
     game = Game()
     entity = actor(game)
-    other = actor(game, 'Recipient', (3, 2))
+    other = actor(game, 'Recipient', (3, 2, 0))
     dagger = give(entity, 'weapon.dagger', WeaponSlot.MELEE_MAIN)
     coat = build_timed_fire_weapon_coat(entity.uuid, rounds=3)
     assert entity.loot_item(coat)
@@ -141,7 +141,7 @@ def test_retirement_preserves_uuid_coat_charges_container_contents_and_causal_dr
     assert get_map().get_entity_position(entity.uuid) is None
     for item in (dagger, charged, container):
         assert BaseBlock.get(item.uuid) is item
-        assert get_map().get_object_position(item.uuid) == (2, 2)
+        assert get_map().get_object_position(item.uuid) == (2, 2, 0)
         assert item.owner_uuid is item.stored_in_uuid is None
     assert dagger.active_conditions['Flaming Coat'] is coating and coating.applied
     assert charged.charges == original_charges
@@ -171,7 +171,7 @@ def test_intrinsic_items_and_owned_actions_retire_without_loot_or_destroy_events
     attack = Attack(source_entity_uuid=entity.uuid, weapon_slot=WeaponSlot.MELEE_MAIN, template=True)
     entity.register_action(attack)
     entity.compose_entity()
-    game.deploy_entity(entity, (2, 2))
+    game.deploy_entity(entity, (2, 2, 0))
     cursor = EventQueue.event_cursor()
     token = release(game, entity)
     assert token is not None
@@ -238,17 +238,17 @@ def test_item_retire_reports_rejected_owned_condition_without_partial_membership
 def test_retirement_does_not_sweep_independent_effects_with_same_source_uuid():
     game = Game()
     entity = actor(game)
-    recipient = actor(game, 'Recipient', (3, 2))
+    recipient = actor(game, 'Recipient', (3, 2, 0))
     effect = Blinded(source_entity_uuid=entity.uuid, target_entity_uuid=recipient.uuid)
     recipient.add_condition(effect)
     unrelated = BaseItem(source_entity_uuid=entity.uuid, item_id='test.unrelated', name='Independent object')
-    unrelated.place_on_grid((4, 2))
+    unrelated.place_on_grid((4, 2, 0))
     token = release(game, entity)
     assert token is not None
     game.commit_entity_retirement(token)
     assert recipient.active_conditions['Blinded'] is effect and effect.applied
     assert BaseBlock.get(unrelated.uuid) is unrelated
-    assert get_map().get_object_position(unrelated.uuid) == (4, 2)
+    assert get_map().get_object_position(unrelated.uuid) == (4, 2, 0)
 
 
 @pytest.mark.parametrize('cause', (SummonDepartureCause.DISMISSED, SummonDepartureCause.EXPIRED))
@@ -265,12 +265,12 @@ def test_equipment_veto_preserves_voluntary_actor_but_not_expired_authority(caus
     if cause is SummonDepartureCause.DISMISSED:
         assert prepared is None
         assert entity.equipment.get_weapon(WeaponSlot.MELEE_MAIN) is item
-        assert get_map().get_entity_position(entity.uuid) == (2, 2)
+        assert get_map().get_entity_position(entity.uuid) == (2, 2, 0)
     else:
         assert prepared is not None
         game.commit_entity_retirement(prepared)
         assert Entity.get(entity.uuid) is None
-        assert get_map().get_object_position(item.uuid) == (2, 2)
+        assert get_map().get_object_position(item.uuid) == (2, 2, 0)
 
 
 def test_observer_failure_does_not_leave_live_actor_or_lose_real_possession(caplog):
@@ -290,7 +290,7 @@ def test_observer_failure_does_not_leave_live_actor_or_lose_real_possession(capl
         EventQueue.remove_on_event_callback(observer)
     assert Entity.get(entity.uuid) is BaseBlock.get(entity.uuid) is game.get_entity(entity.uuid) is None
     assert get_map().get_entity_position(entity.uuid) is None
-    assert get_map().get_object_position(item.uuid) == (2, 2)
+    assert get_map().get_object_position(item.uuid) == (2, 2, 0)
     assert BaseBlock.get(item.uuid) is item
     game.commit_entity_retirement(prepared)
 

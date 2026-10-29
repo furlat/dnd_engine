@@ -233,6 +233,9 @@ class Cylinder(AoEShape):
 def objective_footprint(shape: AoEShape, aim: Position, source_pos: Position) -> FrozenSet[Position]:
     """Return the map cells an area reaches, before spell protection.
 
+    The measured M5 fallback keeps areas on their origin floor. Sight and
+    light remain layered; this is an explicit area rule, not coordinate loss.
+
     The footprint reads only the map, never a perceiver; callers derive
     occupants from it and GridMap occupancy at their own call site.
 
@@ -261,7 +264,10 @@ def line_of_effect_reach(origin: Position, cells: AbstractSet[Position]) -> Froz
     The reach radius covers the farthest cell; a widened or rounded line
     ends slightly beyond its authored length.
     """
-    farthest = max(((x - origin[0]) ** 2 + (y - origin[1]) ** 2 for x, y, z in cells), default=0)
+    farthest = (max(((x - origin[0]) ** 2 + (y - origin[1]) ** 2 for x, y, z in cells), default=0)
+                if len(get_map().cell_exists) == 1 else
+                max((max((x - origin[0]) ** 2 + (y - origin[1]) ** 2, (z - origin[2]) ** 2)
+                     for x, y, z in cells), default=0))
     return frozenset(get_map().compute_propagation_fov(origin, ceil(sqrt(farthest)))).intersection(cells)
 
 

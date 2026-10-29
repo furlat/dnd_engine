@@ -15,7 +15,7 @@ import numpy as np
 
 from dnd.core.cells import Box, cell_layers, mask_box, mask_union, pack_layers, pack_mask, pack_values, union_box
 from dnd.core.sensory_fold import apply_current_senses, prepare_sensory_delta
-from dnd.types.cells import EMPTY_CELLS, EMPTY_VALUES, PlaneMask, PlaneValues
+from dnd.types.cells import EMPTY_CELLS, EMPTY_VALUES, PlaneMask, PlaneValues, cell_in as planar_cell_in
 from dnd.core.planes import mask_on_plane, values_on_plane, plane_contains as cell_in, union_planes
 from dnd.types.position import WorldPosition
 from dnd.types.senses import PerceivedContact, PerceivedLightSource, PerceivedSpatialEffect, SensoryDelta, SensesSnapshot
@@ -368,8 +368,9 @@ def _visible_part(row: PerceivedSpatialEffect, senses: SensesSnapshot) -> Percei
     """A member's effect row as the member perceives it now (plan §3.2): its cells the member sees and its seen
     volume cells; None when nothing of it is perceived."""
     volume = row.visible_volume_positions
+    visible = {plane.z: plane.cells for plane in senses.visible}
     positions = tuple(position for position in row.positions
-                      if cell_in(senses.visible, position) or position in volume)
+                      if planar_cell_in(visible.get(position[2], EMPTY_CELLS), position[:2]) or position in volume)
     if not positions and not row.upper_volume_surfaces:
         return None
     return row if len(positions) == len(row.positions) else row.model_copy(update={"positions": positions})

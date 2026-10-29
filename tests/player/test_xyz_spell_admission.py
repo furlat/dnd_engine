@@ -1,4 +1,4 @@
-"""Until M5 qualifies spells, stacked maps cannot silently execute flat effects."""
+"""Adding an unrelated upper support does not disable a normal spell."""
 from dnd.actions_functional import get_available_actions, register_spell, preview_available_selection
 from dnd.core.gridmap import get_map
 from dnd.entity import Entity
@@ -7,7 +7,7 @@ from dnd.spells.evocation import FireBolt
 from tests.manual.spell_regression_support import create_spell_regression_actor
 
 
-def test_multilevel_restriction_is_shared_by_discovery_preview_and_execution():
+def test_upper_floor_does_not_disable_discovery_preview_or_execution():
     reset_engine_runtime()
     try:
         grid = get_map()
@@ -20,14 +20,14 @@ def test_multilevel_restriction_is_shared_by_discovery_preview_and_execution():
         target = next(target for target in row.valid_targets if target.target_uuid==enemy.uuid)
         assert preview_available_selection(caster,row,(target,)).can_confirm
         grid.set_tile(3,1,2)
-        assert not any(row.valid_targets for row in get_available_actions(caster).all_actions
+        assert any(row.valid_targets for row in get_available_actions(caster).all_actions
                        if row.behavior_id=='spell.fire_bolt')
         preview = preview_available_selection(caster,row,(target,))
-        assert not preview.can_confirm and 'multiple support heights' in preview.reason
+        assert preview.can_confirm
         health, actions = enemy.get_normal_hp(), caster.action_economy.actions.normalized_score
         result = FireBolt(source_entity_uuid=caster.uuid,target_entity_uuid=enemy.uuid).apply()
-        assert result is not None and result.canceled
-        assert enemy.get_normal_hp() == health
-        assert caster.action_economy.actions.normalized_score == actions
+        assert result is not None and not result.canceled
+        assert enemy.get_normal_hp() <= health
+        assert caster.action_economy.actions.normalized_score == actions - 1
     finally:
         reset_engine_runtime()

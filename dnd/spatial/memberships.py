@@ -1,5 +1,7 @@
 """Exact occupant memberships owned by independent spatial conditions."""
 
+from dnd.types.position import WorldPosition
+
 from typing import Any, Optional, Set, Tuple
 from uuid import UUID
 
@@ -252,7 +254,7 @@ class MembershipAreaCondition(AreaCondition):
 
     def _change_footprint(
         self,
-        positions: Set[Tuple[int, int]],
+        positions: Set[WorldPosition],
         *,
         parent_event: Event,
     ) -> Optional[SpatialEffectChangeEvent]:
@@ -272,7 +274,7 @@ class MembershipAreaCondition(AreaCondition):
 
     def _release_positions(
         self,
-        positions: Set[Tuple[int, int]],
+        positions: Set[WorldPosition],
         *,
         parent_event: Event,
     ) -> None:

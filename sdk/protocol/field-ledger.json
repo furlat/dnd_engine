@@ -521,7 +521,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 325
+        "line": 328
       }
     ],
     "required": false,
@@ -545,7 +545,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 329
+        "line": 332
       }
     ],
     "required": true,
@@ -560,7 +560,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 330
+        "line": 333
       }
     ],
     "required": false,
@@ -579,7 +579,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 331
+        "line": 334
       }
     ],
     "required": false,
@@ -595,7 +595,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 335
+        "line": 338
       }
     ],
     "required": false,
@@ -614,7 +614,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 339
+        "line": 342
       }
     ],
     "required": false,
@@ -640,7 +640,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 340
+        "line": 343
       }
     ],
     "required": false,
@@ -656,7 +656,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 344
+        "line": 347
       }
     ],
     "required": false,
@@ -675,7 +675,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 345
+        "line": 348
       }
     ],
     "required": false,
@@ -694,7 +694,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 346
+        "line": 349
       }
     ],
     "required": false,
@@ -720,7 +720,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 347
+        "line": 350
       }
     ],
     "required": false,
@@ -744,7 +744,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 348
+        "line": 351
       }
     ],
     "required": false,
@@ -761,7 +761,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 349
+        "line": 352
       }
     ],
     "required": false,
@@ -957,7 +957,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 405
+        "line": 408
       }
     ],
     "required": true,
@@ -973,7 +973,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 406
+        "line": 409
       }
     ],
     "required": true,
@@ -988,7 +988,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 407
+        "line": 410
       }
     ],
     "required": false,
@@ -1015,7 +1015,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 412
+        "line": 415
       }
     ],
     "required": false,
@@ -1034,7 +1034,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 416
+        "line": 419
       }
     ],
     "required": false,
@@ -1054,7 +1054,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 420
+        "line": 423
       }
     ],
     "required": false,
@@ -1071,7 +1071,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 421
+        "line": 424
       }
     ],
     "required": false,
@@ -1091,7 +1091,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 425
+        "line": 428
       }
     ],
     "required": false,
@@ -1108,7 +1108,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 426
+        "line": 429
       }
     ],
     "required": false,
@@ -1125,7 +1125,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 427
+        "line": 430
       }
     ],
     "required": false,
@@ -1142,7 +1142,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 428
+        "line": 431
       }
     ],
     "required": false,
@@ -1159,7 +1159,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 429
+        "line": 432
       }
     ],
     "required": false,
@@ -1178,7 +1178,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 430
+        "line": 433
       }
     ],
     "required": false,
@@ -1196,7 +1196,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 431
+        "line": 434
       }
     ],
     "required": false,
@@ -1215,7 +1215,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 432
+        "line": 435
       }
     ],
     "required": false,
@@ -1232,7 +1232,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 433
+        "line": 436
       }
     ],
     "required": false,
@@ -1249,7 +1249,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 434
+        "line": 437
       }
     ],
     "required": false,
@@ -1272,7 +1272,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 384
+        "line": 387
       }
     ],
     "required": true,
@@ -1287,7 +1287,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 385
+        "line": 388
       }
     ],
     "required": true,
@@ -1303,7 +1303,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 386
+        "line": 389
       }
     ],
     "required": true,
@@ -1321,7 +1321,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 387
+        "line": 390
       }
     ],
     "required": false,
@@ -1340,7 +1340,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 392
+        "line": 395
       }
     ],
     "required": true,
@@ -1358,7 +1358,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 393
+        "line": 396
       }
     ],
     "required": false,
@@ -1374,7 +1374,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 397
+        "line": 400
       }
     ],
     "required": true,
@@ -1389,7 +1389,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 453
+        "line": 456
       }
     ],
     "required": true,
@@ -1405,7 +1405,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 454
+        "line": 457
       }
     ],
     "required": true,
@@ -1420,7 +1420,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 455
+        "line": 458
       }
     ],
     "required": false,
@@ -1440,7 +1440,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 459
+        "line": 462
       }
     ],
     "required": false,
@@ -1460,7 +1460,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 463
+        "line": 466
       }
     ],
     "required": true,
@@ -1475,7 +1475,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 464
+        "line": 467
       }
     ],
     "required": false,
@@ -1501,7 +1501,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 465
+        "line": 468
       }
     ],
     "required": false,
@@ -1525,7 +1525,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 466
+        "line": 469
       }
     ],
     "required": false,
@@ -1544,7 +1544,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 470
+        "line": 473
       }
     ],
     "required": false,
@@ -1564,7 +1564,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 494
+        "line": 497
       }
     ],
     "required": true,
@@ -1580,7 +1580,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 495
+        "line": 498
       }
     ],
     "required": true,
@@ -1656,7 +1656,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 611
+        "line": 614
       }
     ],
     "required": true,
@@ -1672,7 +1672,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 612
+        "line": 615
       }
     ],
     "required": false,
@@ -1691,7 +1691,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 616
+        "line": 619
       }
     ],
     "required": false,
@@ -3830,7 +3830,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 3089
+        "line": 3092
       }
     ],
     "required": true,
@@ -3846,7 +3846,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 3090
+        "line": 3093
       }
     ],
     "required": true,
@@ -3861,7 +3861,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 3091
+        "line": 3094
       }
     ],
     "required": true,
@@ -3876,7 +3876,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 3092
+        "line": 3095
       }
     ],
     "required": false,
@@ -3892,7 +3892,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 3093
+        "line": 3096
       }
     ],
     "required": false,
@@ -3910,7 +3910,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 3094
+        "line": 3097
       }
     ],
     "required": false,
@@ -3948,7 +3948,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 3095
+        "line": 3098
       }
     ],
     "required": false,
@@ -3972,7 +3972,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 3096
+        "line": 3099
       }
     ],
     "required": false,
@@ -3995,7 +3995,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 3097
+        "line": 3100
       }
     ],
     "required": false,
@@ -4014,7 +4014,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 3098
+        "line": 3101
       }
     ],
     "required": false,
@@ -4037,7 +4037,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 647
+        "line": 650
       }
     ],
     "required": false,
@@ -4054,7 +4054,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 648
+        "line": 651
       }
     ],
     "required": true,
@@ -4085,7 +4085,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 649
+        "line": 652
       }
     ],
     "required": true,
@@ -4103,7 +4103,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 650
+        "line": 653
       }
     ],
     "required": false,
@@ -4127,7 +4127,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 654
+        "line": 657
       }
     ],
     "required": false,
@@ -7226,7 +7226,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 657
+        "line": 660
       }
     ],
     "required": false,
@@ -7243,7 +7243,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 657
+        "line": 660
       }
     ],
     "required": true,
@@ -7274,7 +7274,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 657
+        "line": 660
       }
     ],
     "required": true,
@@ -7292,7 +7292,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 657
+        "line": 660
       }
     ],
     "required": false,
@@ -7316,7 +7316,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 657
+        "line": 660
       }
     ],
     "required": false,
@@ -7335,7 +7335,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 659
+        "line": 662
       }
     ],
     "required": false,
@@ -9764,7 +9764,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 280
+        "line": 283
       }
     ],
     "required": true,
@@ -9782,7 +9782,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 281
+        "line": 284
       }
     ],
     "required": true,
@@ -9800,7 +9800,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 282
+        "line": 285
       }
     ],
     "required": false,
@@ -9819,7 +9819,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 283
+        "line": 286
       }
     ],
     "required": true,
@@ -9835,7 +9835,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 284
+        "line": 287
       }
     ],
     "required": false,
@@ -9861,7 +9861,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 285
+        "line": 288
       }
     ],
     "required": false,
@@ -9884,7 +9884,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 286
+        "line": 289
       }
     ],
     "required": false,
@@ -15845,7 +15845,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 562
+        "line": 565
       }
     ],
     "required": true,
@@ -15860,7 +15860,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 563
+        "line": 566
       }
     ],
     "required": true,
@@ -15875,7 +15875,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 564
+        "line": 567
       }
     ],
     "required": true,
@@ -15890,7 +15890,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 565
+        "line": 568
       }
     ],
     "required": true,
@@ -15905,7 +15905,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 566
+        "line": 569
       }
     ],
     "required": false,
@@ -15928,7 +15928,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 567
+        "line": 570
       }
     ],
     "required": false,
@@ -15954,7 +15954,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 568
+        "line": 571
       }
     ],
     "required": false,
@@ -22828,7 +22828,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 2823
+        "line": 2826
       }
     ],
     "required": true,
@@ -22845,7 +22845,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 2824
+        "line": 2827
       }
     ],
     "required": true,
@@ -22861,7 +22861,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 2825
+        "line": 2828
       }
     ],
     "required": true,
@@ -22896,7 +22896,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 2826
+        "line": 2829
       }
     ],
     "required": true,
@@ -27540,7 +27540,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 237
+        "line": 240
       }
     ],
     "required": false,
@@ -27565,7 +27565,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 238
+        "line": 241
       }
     ],
     "required": false,
@@ -27585,7 +27585,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 239
+        "line": 242
       }
     ],
     "required": false,
@@ -27601,7 +27601,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 240
+        "line": 243
       }
     ],
     "required": false,
@@ -27617,7 +27617,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 241
+        "line": 244
       }
     ],
     "required": false,
@@ -27633,7 +27633,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 242
+        "line": 245
       }
     ],
     "required": false,
@@ -29079,7 +29079,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 3060
+        "line": 3063
       }
     ],
     "required": true,
@@ -29117,7 +29117,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 3061
+        "line": 3064
       }
     ],
     "required": true,
@@ -29132,7 +29132,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 3062
+        "line": 3065
       }
     ],
     "required": true,
@@ -29166,7 +29166,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 3063
+        "line": 3066
       }
     ],
     "required": true,
@@ -29185,7 +29185,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 3064
+        "line": 3067
       }
     ],
     "required": true,
@@ -29203,7 +29203,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 3065
+        "line": 3068
       }
     ],
     "required": true,
@@ -31989,7 +31989,7 @@
     "owners": [
       {
         "file": "dnd/types/spatial_effects.py",
-        "line": 20
+        "line": 21
       }
     ],
     "required": true,
@@ -32005,14 +32005,19 @@
     "owners": [
       {
         "file": "dnd/types/spatial_effects.py",
-        "line": 21
+        "line": 22
       }
     ],
     "required": true,
     "schema": {
-      "maxItems": 2,
-      "minItems": 2,
+      "maxItems": 3,
+      "minItems": 3,
       "prefixItems": [
+        {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
         {
           "type": "integer",
           "minimum": -9007199254740991,
@@ -32034,14 +32039,19 @@
     "owners": [
       {
         "file": "dnd/types/spatial_effects.py",
-        "line": 22
+        "line": 23
       }
     ],
     "required": true,
     "schema": {
-      "maxItems": 2,
-      "minItems": 2,
+      "maxItems": 3,
+      "minItems": 3,
       "prefixItems": [
+        {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
         {
           "type": "integer",
           "minimum": -9007199254740991,
@@ -32063,7 +32073,7 @@
     "owners": [
       {
         "file": "dnd/types/spatial_effects.py",
-        "line": 23
+        "line": 24
       }
     ],
     "required": true,
@@ -32080,7 +32090,7 @@
     "owners": [
       {
         "file": "dnd/types/spatial_effects.py",
-        "line": 24
+        "line": 25
       }
     ],
     "required": true,
@@ -37036,7 +37046,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 588
+        "line": 591
       }
     ],
     "required": true,
@@ -37051,7 +37061,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 589
+        "line": 592
       }
     ],
     "required": true,
@@ -37066,7 +37076,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 590
+        "line": 593
       }
     ],
     "required": true,
@@ -37081,7 +37091,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 591
+        "line": 594
       }
     ],
     "required": true,
@@ -37096,7 +37106,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 592
+        "line": 595
       }
     ],
     "required": false,
@@ -37119,7 +37129,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 593
+        "line": 596
       }
     ],
     "required": false,
@@ -37145,7 +37155,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 594
+        "line": 597
       }
     ],
     "required": false,
@@ -37162,7 +37172,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 595
+        "line": 598
       }
     ],
     "required": false,
@@ -37179,7 +37189,7 @@
     "owners": [
       {
         "file": "dnd/core/base_actions.py",
-        "line": 596
+        "line": 599
       }
     ],
     "required": false,

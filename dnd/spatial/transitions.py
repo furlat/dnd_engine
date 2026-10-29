@@ -1,5 +1,7 @@
 """Stateless direct reactions between independent spatial conditions."""
 
+from dnd.types.position import WorldPosition
+
 from collections.abc import Callable
 from typing import Optional, Set, Tuple
 from uuid import UUID
@@ -27,7 +29,7 @@ from dnd.types.world import OccupancyLayer
 
 
 ReplacementBuilder = Callable[
-    [ContentRecipe, SpatialCondition, SpatialEffectInteractionEvent, Set[Tuple[int, int]]],
+    [ContentRecipe, SpatialCondition, SpatialEffectInteractionEvent, Set[WorldPosition]],
     SpatialCondition,
 ]
 

@@ -1,0 +1,522 @@
+[
+  {
+    "fixture": "hole",
+    "pair": 0,
+    "own_floor": true,
+    "phase": "cold",
+    "wall_ms": 0.344855,
+    "cpu_ms": 0.339767,
+    "receivers": 16,
+    "levels": [
+      0
+    ]
+  },
+  {
+    "fixture": "hole",
+    "pair": 0,
+    "own_floor": true,
+    "phase": "repeat",
+    "wall_ms": 0.213527,
+    "cpu_ms": 0.211895,
+    "receivers": 16,
+    "levels": [
+      0
+    ]
+  },
+  {
+    "fixture": "hole",
+    "pair": 0,
+    "own_floor": false,
+    "phase": "cold",
+    "wall_ms": 53.071864,
+    "cpu_ms": 52.506493,
+    "receivers": 46,
+    "levels": [
+      0,
+      2,
+      4
+    ]
+  },
+  {
+    "fixture": "hole",
+    "pair": 0,
+    "own_floor": false,
+    "phase": "repeat",
+    "wall_ms": 1.540352,
+    "cpu_ms": 1.520033,
+    "receivers": 46,
+    "levels": [
+      0,
+      2,
+      4
+    ]
+  },
+  {
+    "fixture": "hole",
+    "pair": 1,
+    "own_floor": false,
+    "phase": "cold",
+    "wall_ms": 10.092475,
+    "cpu_ms": 10.048955,
+    "receivers": 46,
+    "levels": [
+      0,
+      2,
+      4
+    ]
+  },
+  {
+    "fixture": "hole",
+    "pair": 1,
+    "own_floor": false,
+    "phase": "repeat",
+    "wall_ms": 1.355888,
+    "cpu_ms": 1.349589,
+    "receivers": 46,
+    "levels": [
+      0,
+      2,
+      4
+    ]
+  },
+  {
+    "fixture": "hole",
+    "pair": 1,
+    "own_floor": true,
+    "phase": "cold",
+    "wall_ms": 0.275135,
+    "cpu_ms": 0.272065,
+    "receivers": 16,
+    "levels": [
+      0
+    ]
+  },
+  {
+    "fixture": "hole",
+    "pair": 1,
+    "own_floor": true,
+    "phase": "repeat",
+    "wall_ms": 0.211931,
+    "cpu_ms": 0.210504,
+    "receivers": 16,
+    "levels": [
+      0
+    ]
+  },
+  {
+    "fixture": "hole",
+    "pair": 2,
+    "own_floor": true,
+    "phase": "cold",
+    "wall_ms": 0.272786,
+    "cpu_ms": 0.269835,
+    "receivers": 16,
+    "levels": [
+      0
+    ]
+  },
+  {
+    "fixture": "hole",
+    "pair": 2,
+    "own_floor": true,
+    "phase": "repeat",
+    "wall_ms": 0.213486,
+    "cpu_ms": 0.212025,
+    "receivers": 16,
+    "levels": [
+      0
+    ]
+  },
+  {
+    "fixture": "hole",
+    "pair": 2,
+    "own_floor": false,
+    "phase": "cold",
+    "wall_ms": 9.580403,
+    "cpu_ms": 9.538894,
+    "receivers": 46,
+    "levels": [
+      0,
+      2,
+      4
+    ]
+  },
+  {
+    "fixture": "hole",
+    "pair": 2,
+    "own_floor": false,
+    "phase": "repeat",
+    "wall_ms": 2.342527,
+    "cpu_ms": 2.33098,
+    "receivers": 46,
+    "levels": [
+      0,
+      2,
+      4
+    ]
+  },
+  {
+    "fixture": "hole",
+    "pair": 3,
+    "own_floor": false,
+    "phase": "cold",
+    "wall_ms": 9.152195,
+    "cpu_ms": 9.113565,
+    "receivers": 46,
+    "levels": [
+      0,
+      2,
+      4
+    ]
+  },
+  {
+    "fixture": "hole",
+    "pair": 3,
+    "own_floor": false,
+    "phase": "repeat",
+    "wall_ms": 1.454179,
+    "cpu_ms": 1.446291,
+    "receivers": 46,
+    "levels": [
+      0,
+      2,
+      4
+    ]
+  },
+  {
+    "fixture": "hole",
+    "pair": 3,
+    "own_floor": true,
+    "phase": "cold",
+    "wall_ms": 0.300624,
+    "cpu_ms": 0.296446,
+    "receivers": 16,
+    "levels": [
+      0
+    ]
+  },
+  {
+    "fixture": "hole",
+    "pair": 3,
+    "own_floor": true,
+    "phase": "repeat",
+    "wall_ms": 0.210565,
+    "cpu_ms": 0.209174,
+    "receivers": 16,
+    "levels": [
+      0
+    ]
+  },
+  {
+    "fixture": "hole",
+    "pair": 4,
+    "own_floor": true,
+    "phase": "cold",
+    "wall_ms": 0.270708,
+    "cpu_ms": 0.267515,
+    "receivers": 16,
+    "levels": [
+      0
+    ]
+  },
+  {
+    "fixture": "hole",
+    "pair": 4,
+    "own_floor": true,
+    "phase": "repeat",
+    "wall_ms": 0.213376,
+    "cpu_ms": 0.211974,
+    "receivers": 16,
+    "levels": [
+      0
+    ]
+  },
+  {
+    "fixture": "hole",
+    "pair": 4,
+    "own_floor": false,
+    "phase": "cold",
+    "wall_ms": 9.290722,
+    "cpu_ms": 9.251948,
+    "receivers": 46,
+    "levels": [
+      0,
+      2,
+      4
+    ]
+  },
+  {
+    "fixture": "hole",
+    "pair": 4,
+    "own_floor": false,
+    "phase": "repeat",
+    "wall_ms": 1.346813,
+    "cpu_ms": 1.339289,
+    "receivers": 46,
+    "levels": [
+      0,
+      2,
+      4
+    ]
+  },
+  {
+    "fixture": "exercise",
+    "pair": 0,
+    "own_floor": true,
+    "phase": "cold",
+    "wall_ms": 0.633513,
+    "cpu_ms": 0.626474,
+    "receivers": 29,
+    "levels": [
+      2
+    ]
+  },
+  {
+    "fixture": "exercise",
+    "pair": 0,
+    "own_floor": true,
+    "phase": "repeat",
+    "wall_ms": 0.417727,
+    "cpu_ms": 0.415369,
+    "receivers": 29,
+    "levels": [
+      2
+    ]
+  },
+  {
+    "fixture": "exercise",
+    "pair": 0,
+    "own_floor": false,
+    "phase": "cold",
+    "wall_ms": 90.114344,
+    "cpu_ms": 89.73427,
+    "receivers": 100,
+    "levels": [
+      0,
+      2,
+      4
+    ]
+  },
+  {
+    "fixture": "exercise",
+    "pair": 0,
+    "own_floor": false,
+    "phase": "repeat",
+    "wall_ms": 89.11707,
+    "cpu_ms": 88.744718,
+    "receivers": 100,
+    "levels": [
+      0,
+      2,
+      4
+    ]
+  },
+  {
+    "fixture": "exercise",
+    "pair": 1,
+    "own_floor": false,
+    "phase": "cold",
+    "wall_ms": 90.984876,
+    "cpu_ms": 90.600243,
+    "receivers": 100,
+    "levels": [
+      0,
+      2,
+      4
+    ]
+  },
+  {
+    "fixture": "exercise",
+    "pair": 1,
+    "own_floor": false,
+    "phase": "repeat",
+    "wall_ms": 89.400334,
+    "cpu_ms": 89.025169,
+    "receivers": 100,
+    "levels": [
+      0,
+      2,
+      4
+    ]
+  },
+  {
+    "fixture": "exercise",
+    "pair": 1,
+    "own_floor": true,
+    "phase": "cold",
+    "wall_ms": 0.705941,
+    "cpu_ms": 0.696885,
+    "receivers": 29,
+    "levels": [
+      2
+    ]
+  },
+  {
+    "fixture": "exercise",
+    "pair": 1,
+    "own_floor": true,
+    "phase": "repeat",
+    "wall_ms": 0.565787,
+    "cpu_ms": 0.561072,
+    "receivers": 29,
+    "levels": [
+      2
+    ]
+  },
+  {
+    "fixture": "exercise",
+    "pair": 2,
+    "own_floor": true,
+    "phase": "cold",
+    "wall_ms": 0.67068,
+    "cpu_ms": 0.663524,
+    "receivers": 29,
+    "levels": [
+      2
+    ]
+  },
+  {
+    "fixture": "exercise",
+    "pair": 2,
+    "own_floor": true,
+    "phase": "repeat",
+    "wall_ms": 0.458378,
+    "cpu_ms": 0.454279,
+    "receivers": 29,
+    "levels": [
+      2
+    ]
+  },
+  {
+    "fixture": "exercise",
+    "pair": 2,
+    "own_floor": false,
+    "phase": "cold",
+    "wall_ms": 94.672036,
+    "cpu_ms": 94.253676,
+    "receivers": 100,
+    "levels": [
+      0,
+      2,
+      4
+    ]
+  },
+  {
+    "fixture": "exercise",
+    "pair": 2,
+    "own_floor": false,
+    "phase": "repeat",
+    "wall_ms": 89.839044,
+    "cpu_ms": 89.445283,
+    "receivers": 100,
+    "levels": [
+      0,
+      2,
+      4
+    ]
+  },
+  {
+    "fixture": "exercise",
+    "pair": 3,
+    "own_floor": false,
+    "phase": "cold",
+    "wall_ms": 91.577429,
+    "cpu_ms": 91.162961,
+    "receivers": 100,
+    "levels": [
+      0,
+      2,
+      4
+    ]
+  },
+  {
+    "fixture": "exercise",
+    "pair": 3,
+    "own_floor": false,
+    "phase": "repeat",
+    "wall_ms": 90.189528,
+    "cpu_ms": 89.786771,
+    "receivers": 100,
+    "levels": [
+      0,
+      2,
+      4
+    ]
+  },
+  {
+    "fixture": "exercise",
+    "pair": 3,
+    "own_floor": true,
+    "phase": "cold",
+    "wall_ms": 0.633238,
+    "cpu_ms": 0.625853,
+    "receivers": 29,
+    "levels": [
+      2
+    ]
+  },
+  {
+    "fixture": "exercise",
+    "pair": 3,
+    "own_floor": true,
+    "phase": "repeat",
+    "wall_ms": 0.419956,
+    "cpu_ms": 0.417469,
+    "receivers": 29,
+    "levels": [
+      2
+    ]
+  },
+  {
+    "fixture": "exercise",
+    "pair": 4,
+    "own_floor": true,
+    "phase": "cold",
+    "wall_ms": 0.711025,
+    "cpu_ms": 0.702035,
+    "receivers": 29,
+    "levels": [
+      2
+    ]
+  },
+  {
+    "fixture": "exercise",
+    "pair": 4,
+    "own_floor": true,
+    "phase": "repeat",
+    "wall_ms": 0.430603,
+    "cpu_ms": 0.42798,
+    "receivers": 29,
+    "levels": [
+      2
+    ]
+  },
+  {
+    "fixture": "exercise",
+    "pair": 4,
+    "own_floor": false,
+    "phase": "cold",
+    "wall_ms": 90.715666,
+    "cpu_ms": 90.300182,
+    "receivers": 100,
+    "levels": [
+      0,
+      2,
+      4
+    ]
+  },
+  {
+    "fixture": "exercise",
+    "pair": 4,
+    "own_floor": false,
+    "phase": "repeat",
+    "wall_ms": 89.981909,
+    "cpu_ms": 89.560756,
+    "receivers": 100,
+    "levels": [
+      0,
+      2,
+      4
+    ]
+  }
+]

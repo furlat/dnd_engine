@@ -3,6 +3,7 @@
 Contains: Divine Smite (per-level handlers that add radiant damage on melee hit).
 """
 
+from dnd.core.elevation import support_distance_feet
 from typing import Optional, List, Tuple
 from uuid import UUID
 
@@ -55,7 +56,6 @@ from dnd.core.modifiers import (
     AdvantageModifier,
     AdvantageStatus,
 )
-from dnd.core.geometry import grid_distance_feet
 from dnd.core.gridmap import get_map
 from dnd.core.life_types import LifeState
 from dnd.core.saving_throw_types import SAVING_THROW_CONTEXT_KEY, SavingThrowContext
@@ -764,7 +764,7 @@ class PaladinAuraBenefit(BaseCondition):
             and aura_provider_active(source)
             and target is not None
             and source.faction == target.faction
-            and grid_distance_feet(source.position, target.position)
+            and support_distance_feet(source.position, target.position)
             <= (30 if paladin_level(source) >= 18 else 10)
         )
 
@@ -1511,7 +1511,7 @@ class HolyNimbusEffect(BaseCondition):
                 enemy is not None
                 and enemy.is_deployed
                 and actor.is_enemy(enemy)
-                and grid_distance_feet(actor.position, enemy.position) <= 10
+                and support_distance_feet(actor.position, enemy.position) <= 10
             ):
                 enemy.receive_damage(
                     10,

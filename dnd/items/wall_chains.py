@@ -1,5 +1,6 @@
 """One mounted fixture owns one physical restraint and its ordinary actions."""
 
+from dnd.core.elevation import support_distance_feet
 from typing import ClassVar
 from uuid import UUID
 
@@ -15,7 +16,6 @@ from dnd.core.condition_types import ConditionCategory, DurationType
 from dnd.core.creature_types import Size
 from dnd.core.dice import RollType
 from dnd.core.events import Event, EventHandler, EventPhase, EventQueue, EventType, Range, RangeType, SpatialChangeEvent, Trigger
-from dnd.core.geometry import grid_distance_feet
 from dnd.core.gridmap import get_map
 from dnd.core.item_types import ItemLocation
 from dnd.entity import Entity
@@ -71,7 +71,7 @@ class ChainBound(SpatialRestraintSource):
         if user is None or not user.is_active or user.position is None or target.position is None:
             return False
         grid = get_map()
-        return (grid_distance_feet(user.position, target.position) <= 5
+        return (support_distance_feet(user.position, target.position) <= 5
             and grid.manual_object_contact(user.uuid, self.fixture_uuid, access=PhysicalAccess.HAND) is not None
             and grid.can_reach_between(user.position, target.position, PhysicalAccess.HAND, user.uuid)
             and (user is target or not any(condition.blocks_external_contact and condition.contributions_active()

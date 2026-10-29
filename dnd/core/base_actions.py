@@ -1,5 +1,6 @@
 """Action templates, cost models, execution events, and discovery DTOs."""
 
+from dnd.core.elevation import support_distance_feet
 from dnd.types.position import WorldPosition, PlanarPosition
 
 import time
@@ -41,7 +42,7 @@ from dnd.core.content.runtime import (
 from dnd.core.aoe import AoEShape, objective_footprint
 from dnd.core.traversal_connectors import ConnectorTraversalDiscovery
 from dnd.core.presentation_geometry import AoEPresentationGeometry
-from dnd.core.geometry import bresenham_line, grid_distance_feet
+from dnd.core.geometry import bresenham_line
 from dnd.core.gridmap import get_map
 from dnd.core.planes import cell_visible, visible_positions
 from dnd.types.physical_access import ObjectContact, PhysicalAccess
@@ -1399,7 +1400,7 @@ class BaseAction(BaseObject):
         origin = self.get_target_origin()
         if origin is None:
             raise ValueError("Action has no placed targeting origin")
-        return grid_distance_feet(origin, position)
+        return support_distance_feet(origin, position)
 
     def target_position_error(self, position: WorldPosition) -> Optional[str]:
         """Return a range error for one candidate, independently of perception."""
@@ -1828,7 +1829,7 @@ class BaseAction(BaseObject):
         if senses is not None and target_uuid in senses.entities:
             return True
         return (not target.is_invisible
-                and grid_distance_feet(source_position, position) <= 5
+                and support_distance_feet(source_position, position) <= 5
                 and grid.can_reach_between(source_position, position, PhysicalAccess.HAND, source.uuid))
 
     def get_additional_target_candidates(self) -> Dict[UUID, Tuple[int,int]]:

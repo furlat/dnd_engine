@@ -1,0 +1,3 @@
+{"mode": "xyz_buildings", "swap": false, "elapsed_seconds": 7.2955850239959545, "seats": 2}
+{"mode": "xyz_exercise", "swap": false, "elapsed_seconds": 12.386994756001513, "seats": 2}
+Fresh replay: Expedition45/Survey44 reference; Expedition114/Survey128 exercise. TypeScript decoded331 frames. Both clients reattached and both encounters ended; terminal session delivery remains M7.

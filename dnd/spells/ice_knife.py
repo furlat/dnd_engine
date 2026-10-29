@@ -1,5 +1,7 @@
 """Ice Knife's selected attack and subsequent unpaid area effect."""
 
+from dnd.types.position import WorldPosition
+
 from dnd.core.spell_damage import roll_spell_damage, finalize_spell_damage_roll
 from uuid import uuid5
 
@@ -109,7 +111,7 @@ class IceKnife(SpellAction):
             self._burst(caster, center, effect)
         return effect
 
-    def _burst(self, caster: Entity, center: tuple[int, int], parent: SpellEvent) -> None:
+    def _burst(self, caster: Entity, center: WorldPosition, parent: SpellEvent) -> None:
         """Resolve the admitted spell's burst, without declaring another cast.
 
         Counterspell intercepts CAST_SPELL at EXECUTION. These effect/application

@@ -1,5 +1,6 @@
 """Permanent Devotee's Mace reward, composed from native weapon/item owners."""
 
+from dnd.core.elevation import support_distance_feet
 from typing import Optional
 from uuid import UUID, uuid4
 from pydantic import Field
@@ -29,7 +30,6 @@ from dnd.core.events import (
     Trigger,
     Healing,
 )
-from dnd.core.geometry import grid_distance_feet
 from dnd.core.values import ModifiableValue, parts
 from dnd.entity import Entity
 from dnd.types.discovery import ActorScan
@@ -85,7 +85,7 @@ class HealingIncenseZone(AreaCondition):
                 holder is None
                 or target is None
                 or holder.faction != target.faction
-                or grid_distance_feet(holder.position, target.position) > 10
+                or support_distance_feet(holder.position, target.position) > 10
             ):
                 return None
             healing = Healing(

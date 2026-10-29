@@ -52,7 +52,7 @@ class PressurePlate(SpatialCondition):
     duration: Duration = Field(default_factory=lambda: Duration(
         duration=None, duration_type=DurationType.PERMANENT))
 
-    def get_spatial_observation(self, positions: set[tuple[int, int]], *,
+    def get_spatial_observation(self, positions: set[WorldPosition], *,
                                 observer_uuid: UUID) -> PerceivedSpatialEffect | None:
         observer = Entity.get(observer_uuid)
         return PerceivedSpatialEffect(content_ref=self.content_ref, name=self.name,
@@ -121,7 +121,7 @@ class PressurePlate(SpatialCondition):
         super()._release_owned_runtime_state(parent_event=parent_event)
 
 
-def materialize_pressure_plate(positions: set[tuple[int, int]], link: ControlLink | ActivationLink | tuple[ActivationLink, ...],
+def materialize_pressure_plate(positions: set[WorldPosition], link: ControlLink | ActivationLink | tuple[ActivationLink, ...],
                                *, stealth_dc: int | None = None,
                                parent_event: Event | None = None) -> PressurePlate:
     """Install a plate; an existing occupant immediately engages its authored link."""
@@ -186,7 +186,7 @@ class Tripwire(SpatialCondition):
             raise ValueError("Tripwire requires adjacent edge cells")
         return self
 
-    def get_spatial_observation(self, positions: set[tuple[int, int]], *,
+    def get_spatial_observation(self, positions: set[WorldPosition], *,
                                 observer_uuid: UUID) -> PerceivedSpatialEffect | None:
         observer = Entity.get(observer_uuid)
         return PerceivedSpatialEffect(content_ref=self.content_ref, name=self.name,
@@ -241,7 +241,7 @@ class Tripwire(SpatialCondition):
         return modifiers, handlers, children, spatial_handlers, effect
 
 
-def materialize_tripwire(position: tuple[int, int], across: WorldPosition, link: ActivationLink,
+def materialize_tripwire(position: WorldPosition, across: WorldPosition, link: ActivationLink,
                          *, stealth_dc: int | None = None, parent_event: Event | None = None) -> Tripwire:
     source = uuid4()
     cause = parent_event

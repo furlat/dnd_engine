@@ -1,5 +1,7 @@
 """A ground-contact jaw owns one capture independently of overlapping effects."""
 
+from dnd.types.position import WorldPosition
+
 from uuid import UUID, uuid4
 
 from pydantic import Field
@@ -85,7 +87,7 @@ class JawTrap(SpatialCondition):
         return self.trap_state is TrapState.READY and super().is_hazardous_for(
             entity_uuid, occupancy_layer=occupancy_layer)
 
-    def get_spatial_observation(self, positions: set[tuple[int, int]], *,
+    def get_spatial_observation(self, positions: set[WorldPosition], *,
                                observer_uuid: UUID) -> PerceivedSpatialEffect | None:
         if self.trap_state is TrapState.READY:
             description = "Open and armed; ground contact closes the jaws."
@@ -199,7 +201,7 @@ class JawTrap(SpatialCondition):
         return modifiers, handlers, children, spatial_handlers, effect
 
 
-def materialize_jaw_trap(position: tuple[int, int], *, payload: TrapPayload | None = None,
+def materialize_jaw_trap(position: WorldPosition, *, payload: TrapPayload | None = None,
                          save_dc: int = 12, escape_dc: int = 12, trap_state: TrapState = TrapState.READY,
                          stealth_dc: int | None = None, parent_event: Event | None = None) -> JawTrap:
     """Install one native jaw, independent of its trigger/appearance."""

@@ -57,6 +57,7 @@ CONCRETE_ENTITY_DEPENDENCY_PREFIXES = (
 )
 
 SAFE_LEAF_MODULES = frozenset({
+    "dnd.types.position",
     "dnd.core.action_types",
     "dnd.core.condition_types",
     "dnd.core.creature_types",
@@ -78,9 +79,13 @@ SAFE_LEAF_MODULES = frozenset({
 # Shared observations compose passive identities and state values. These exact
 # edges do not permit a leaf to import registries, entities or gameplay owners.
 NEUTRAL_VALUE_DEPENDENCIES = {
-    "dnd.core.action_types": frozenset({"dnd.core.content.identities"}),
-    "dnd.core.presentation_geometry": frozenset({"dnd.core.effect_types", "dnd.types.spatial_effects"}),
+    "dnd.core.effect_types": frozenset({"dnd.types.position"}),
+    "dnd.types.spatial_effects": frozenset({"dnd.types.position"}),
+    "dnd.types.world": frozenset({"dnd.types.position"}),
+    "dnd.core.action_types": frozenset({"dnd.core.content.identities", "dnd.types.position"}),
+    "dnd.core.presentation_geometry": frozenset({"dnd.core.effect_types", "dnd.types.spatial_effects", "dnd.types.position"}),
     "dnd.types.senses": frozenset({
+        "dnd.types.position",
         "dnd.types.world", "dnd.core.content.identities", "dnd.types.traps",
         "dnd.core.presentation_geometry", "dnd.types.material_deposits",
         "dnd.types.spell_suppression", "dnd.types.spatial_effects", "dnd.core.creature_types",
@@ -117,6 +122,7 @@ CANONICAL_NEUTRAL_SYMBOL_OWNERS = {
 
 CONTENT_CONTRACT_MODULE_PREFIX = "dnd.core.content"
 CONTENT_CONTRACT_ALLOWED_NEUTRAL_DEPENDENCIES = frozenset({
+    "dnd.types.position",
     "dnd.core.condition_types",
     "dnd.core.creature_types",
     "dnd.core.equipment_types",

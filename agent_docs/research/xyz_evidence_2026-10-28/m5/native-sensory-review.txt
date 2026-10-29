@@ -1,0 +1,220 @@
+...........................................................................................EEEEEEEEEEEE
+==================================== ERRORS ====================================
+_ ERROR at setup of test_operation_view_matches_ordered_lineage_replay_without_mutating_history[steps0-False] _
+
+    @pytest.fixture
+    def world():
+        reset_engine_runtime()
+        built = build_battlefield('battlefield.open_floor_bright')
+        game = Game()
+        actors = []
+        for name, position in [('Owner', (5, 5)), ('Witness', (6, 5))]:
+>           actor = Entity.create(uuid4(), name, config=EntityConfig(position=position))
+                                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           pydantic_core._pydantic_core.ValidationError: 1 validation error for EntityConfig
+E           position.2
+E             Field required [type=missing, input_value=(5, 5), input_type=tuple]
+E               For further information visit https://errors.pydantic.dev/2.13/v/missing
+
+tests/player/test_recorded_boundary.py:52: ValidationError
+_ ERROR at setup of test_operation_view_matches_ordered_lineage_replay_without_mutating_history[steps0-True] _
+
+    @pytest.fixture
+    def world():
+        reset_engine_runtime()
+        built = build_battlefield('battlefield.open_floor_bright')
+        game = Game()
+        actors = []
+        for name, position in [('Owner', (5, 5)), ('Witness', (6, 5))]:
+>           actor = Entity.create(uuid4(), name, config=EntityConfig(position=position))
+                                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           pydantic_core._pydantic_core.ValidationError: 1 validation error for EntityConfig
+E           position.2
+E             Field required [type=missing, input_value=(5, 5), input_type=tuple]
+E               For further information visit https://errors.pydantic.dev/2.13/v/missing
+
+tests/player/test_recorded_boundary.py:52: ValidationError
+_ ERROR at setup of test_operation_view_matches_ordered_lineage_replay_without_mutating_history[steps1-False] _
+
+    @pytest.fixture
+    def world():
+        reset_engine_runtime()
+        built = build_battlefield('battlefield.open_floor_bright')
+        game = Game()
+        actors = []
+        for name, position in [('Owner', (5, 5)), ('Witness', (6, 5))]:
+>           actor = Entity.create(uuid4(), name, config=EntityConfig(position=position))
+                                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           pydantic_core._pydantic_core.ValidationError: 1 validation error for EntityConfig
+E           position.2
+E             Field required [type=missing, input_value=(5, 5), input_type=tuple]
+E               For further information visit https://errors.pydantic.dev/2.13/v/missing
+
+tests/player/test_recorded_boundary.py:52: ValidationError
+_ ERROR at setup of test_operation_view_matches_ordered_lineage_replay_without_mutating_history[steps1-True] _
+
+    @pytest.fixture
+    def world():
+        reset_engine_runtime()
+        built = build_battlefield('battlefield.open_floor_bright')
+        game = Game()
+        actors = []
+        for name, position in [('Owner', (5, 5)), ('Witness', (6, 5))]:
+>           actor = Entity.create(uuid4(), name, config=EntityConfig(position=position))
+                                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           pydantic_core._pydantic_core.ValidationError: 1 validation error for EntityConfig
+E           position.2
+E             Field required [type=missing, input_value=(5, 5), input_type=tuple]
+E               For further information visit https://errors.pydantic.dev/2.13/v/missing
+
+tests/player/test_recorded_boundary.py:52: ValidationError
+_ ERROR at setup of test_operation_view_matches_ordered_lineage_replay_without_mutating_history[steps2-False] _
+
+    @pytest.fixture
+    def world():
+        reset_engine_runtime()
+        built = build_battlefield('battlefield.open_floor_bright')
+        game = Game()
+        actors = []
+        for name, position in [('Owner', (5, 5)), ('Witness', (6, 5))]:
+>           actor = Entity.create(uuid4(), name, config=EntityConfig(position=position))
+                                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           pydantic_core._pydantic_core.ValidationError: 1 validation error for EntityConfig
+E           position.2
+E             Field required [type=missing, input_value=(5, 5), input_type=tuple]
+E               For further information visit https://errors.pydantic.dev/2.13/v/missing
+
+tests/player/test_recorded_boundary.py:52: ValidationError
+_ ERROR at setup of test_operation_view_matches_ordered_lineage_replay_without_mutating_history[steps2-True] _
+
+    @pytest.fixture
+    def world():
+        reset_engine_runtime()
+        built = build_battlefield('battlefield.open_floor_bright')
+        game = Game()
+        actors = []
+        for name, position in [('Owner', (5, 5)), ('Witness', (6, 5))]:
+>           actor = Entity.create(uuid4(), name, config=EntityConfig(position=position))
+                                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           pydantic_core._pydantic_core.ValidationError: 1 validation error for EntityConfig
+E           position.2
+E             Field required [type=missing, input_value=(5, 5), input_type=tuple]
+E               For further information visit https://errors.pydantic.dev/2.13/v/missing
+
+tests/player/test_recorded_boundary.py:52: ValidationError
+_ ERROR at setup of test_operation_view_matches_ordered_lineage_replay_without_mutating_history[steps3-False] _
+
+    @pytest.fixture
+    def world():
+        reset_engine_runtime()
+        built = build_battlefield('battlefield.open_floor_bright')
+        game = Game()
+        actors = []
+        for name, position in [('Owner', (5, 5)), ('Witness', (6, 5))]:
+>           actor = Entity.create(uuid4(), name, config=EntityConfig(position=position))
+                                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           pydantic_core._pydantic_core.ValidationError: 1 validation error for EntityConfig
+E           position.2
+E             Field required [type=missing, input_value=(5, 5), input_type=tuple]
+E               For further information visit https://errors.pydantic.dev/2.13/v/missing
+
+tests/player/test_recorded_boundary.py:52: ValidationError
+_ ERROR at setup of test_operation_view_matches_ordered_lineage_replay_without_mutating_history[steps3-True] _
+
+    @pytest.fixture
+    def world():
+        reset_engine_runtime()
+        built = build_battlefield('battlefield.open_floor_bright')
+        game = Game()
+        actors = []
+        for name, position in [('Owner', (5, 5)), ('Witness', (6, 5))]:
+>           actor = Entity.create(uuid4(), name, config=EntityConfig(position=position))
+                                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           pydantic_core._pydantic_core.ValidationError: 1 validation error for EntityConfig
+E           position.2
+E             Field required [type=missing, input_value=(5, 5), input_type=tuple]
+E               For further information visit https://errors.pydantic.dev/2.13/v/missing
+
+tests/player/test_recorded_boundary.py:52: ValidationError
+_ ERROR at setup of test_operation_view_matches_ordered_lineage_replay_without_mutating_history[steps4-False] _
+
+    @pytest.fixture
+    def world():
+        reset_engine_runtime()
+        built = build_battlefield('battlefield.open_floor_bright')
+        game = Game()
+        actors = []
+        for name, position in [('Owner', (5, 5)), ('Witness', (6, 5))]:
+>           actor = Entity.create(uuid4(), name, config=EntityConfig(position=position))
+                                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           pydantic_core._pydantic_core.ValidationError: 1 validation error for EntityConfig
+E           position.2
+E             Field required [type=missing, input_value=(5, 5), input_type=tuple]
+E               For further information visit https://errors.pydantic.dev/2.13/v/missing
+
+tests/player/test_recorded_boundary.py:52: ValidationError
+_ ERROR at setup of test_operation_view_matches_ordered_lineage_replay_without_mutating_history[steps4-True] _
+
+    @pytest.fixture
+    def world():
+        reset_engine_runtime()
+        built = build_battlefield('battlefield.open_floor_bright')
+        game = Game()
+        actors = []
+        for name, position in [('Owner', (5, 5)), ('Witness', (6, 5))]:
+>           actor = Entity.create(uuid4(), name, config=EntityConfig(position=position))
+                                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           pydantic_core._pydantic_core.ValidationError: 1 validation error for EntityConfig
+E           position.2
+E             Field required [type=missing, input_value=(5, 5), input_type=tuple]
+E               For further information visit https://errors.pydantic.dev/2.13/v/missing
+
+tests/player/test_recorded_boundary.py:52: ValidationError
+_ ERROR at setup of test_operation_view_matches_ordered_lineage_replay_without_mutating_history[steps5-False] _
+
+    @pytest.fixture
+    def world():
+        reset_engine_runtime()
+        built = build_battlefield('battlefield.open_floor_bright')
+        game = Game()
+        actors = []
+        for name, position in [('Owner', (5, 5)), ('Witness', (6, 5))]:
+>           actor = Entity.create(uuid4(), name, config=EntityConfig(position=position))
+                                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           pydantic_core._pydantic_core.ValidationError: 1 validation error for EntityConfig
+E           position.2
+E             Field required [type=missing, input_value=(5, 5), input_type=tuple]
+E               For further information visit https://errors.pydantic.dev/2.13/v/missing
+
+tests/player/test_recorded_boundary.py:52: ValidationError
+_ ERROR at setup of test_operation_view_matches_ordered_lineage_replay_without_mutating_history[steps5-True] _
+
+    @pytest.fixture
+    def world():
+        reset_engine_runtime()
+        built = build_battlefield('battlefield.open_floor_bright')
+        game = Game()
+        actors = []
+        for name, position in [('Owner', (5, 5)), ('Witness', (6, 5))]:
+>           actor = Entity.create(uuid4(), name, config=EntityConfig(position=position))
+                                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           pydantic_core._pydantic_core.ValidationError: 1 validation error for EntityConfig
+E           position.2
+E             Field required [type=missing, input_value=(5, 5), input_type=tuple]
+E               For further information visit https://errors.pydantic.dev/2.13/v/missing
+
+tests/player/test_recorded_boundary.py:52: ValidationError
+=========================== short test summary info ============================
+ERROR tests/player/test_operation_audience_reduction.py::test_operation_view_matches_ordered_lineage_replay_without_mutating_history[steps0-False]
+ERROR tests/player/test_operation_audience_reduction.py::test_operation_view_matches_ordered_lineage_replay_without_mutating_history[steps0-True]
+ERROR tests/player/test_operation_audience_reduction.py::test_operation_view_matches_ordered_lineage_replay_without_mutating_history[steps1-False]
+ERROR tests/player/test_operation_audience_reduction.py::test_operation_view_matches_ordered_lineage_replay_without_mutating_history[steps1-True]
+ERROR tests/player/test_operation_audience_reduction.py::test_operation_view_matches_ordered_lineage_replay_without_mutating_history[steps2-False]
+ERROR tests/player/test_operation_audience_reduction.py::test_operation_view_matches_ordered_lineage_replay_without_mutating_history[steps2-True]
+ERROR tests/player/test_operation_audience_reduction.py::test_operation_view_matches_ordered_lineage_replay_without_mutating_history[steps3-False]
+ERROR tests/player/test_operation_audience_reduction.py::test_operation_view_matches_ordered_lineage_replay_without_mutating_history[steps3-True]
+ERROR tests/player/test_operation_audience_reduction.py::test_operation_view_matches_ordered_lineage_replay_without_mutating_history[steps4-False]
+ERROR tests/player/test_operation_audience_reduction.py::test_operation_view_matches_ordered_lineage_replay_without_mutating_history[steps4-True]
+ERROR tests/player/test_operation_audience_reduction.py::test_operation_view_matches_ordered_lineage_replay_without_mutating_history[steps5-False]
+ERROR tests/player/test_operation_audience_reduction.py::test_operation_view_matches_ordered_lineage_replay_without_mutating_history[steps5-True]
+91 passed, 12 errors in 2.37s

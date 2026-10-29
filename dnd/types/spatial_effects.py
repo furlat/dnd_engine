@@ -5,6 +5,7 @@ from typing import Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict
+from dnd.types.position import WorldPosition
 
 
 # line_of_effect: reached along an unblocked native propagation ray;
@@ -18,8 +19,8 @@ class SpatialDamageSource(BaseModel):
 
     model_config = ConfigDict(frozen=True, extra="forbid")
     spatial_effect_uuid: UUID
-    position: tuple[int, int]
-    target_position: tuple[int, int]
+    position: WorldPosition
+    target_position: WorldPosition
     base_height_steps: int
     exposure: Literal["contact", "radiated_heat"]
 

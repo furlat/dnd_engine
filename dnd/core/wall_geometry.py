@@ -1,8 +1,10 @@
 """Pure wall-shell and one-sided band rasterization on five-foot cells."""
 
 from math import ceil, floor, hypot
+from collections.abc import Iterable
 
 from dnd.core.presentation_geometry import WallAssemblyPresentationGeometry, WallDome, WallPolyline, WallPresentationGeometry, WallRing, WallSegment
+from dnd.types.position import WorldPosition
 
 
 def _segment_intersects_cell(path: WallSegment, x: int, y: int, half_width: float) -> bool:
@@ -55,6 +57,20 @@ def wall_shell_cells(geometry: WallPresentationGeometry | WallAssemblyPresentati
             and (volume.base_height_steps + 2) * 5 >= geometry.base_height_steps * 5 + geometry.height_feet
             for volume in geometry.removed_sections)}
     return positions
+
+
+def wall_support_cells(geometry: WallPresentationGeometry | WallAssemblyPresentationGeometry,
+                       levels: Iterable[int] | None = None) -> set[WorldPosition]:
+    """Attach the planar shell to its base, or to supplied intersecting levels."""
+    planar = wall_shell_cells(geometry)
+    base = geometry.base_height_steps
+    levels = (base,) if levels is None else levels
+    top = base + geometry.height_feet / 5
+    cells = {(x, y, z) for z in levels if base <= z < top for x, y in planar}
+    if isinstance(geometry, WallAssemblyPresentationGeometry) and geometry.removed_sections:
+        cells = {p for p in cells if not any(volume.contains_band(p, p[2])
+                                             for volume in geometry.removed_sections)}
+    return cells
 
 
 def wall_side_cells(
@@ -189,3 +205,34 @@ def wall_path_contact(geometry: WallAssemblyPresentationGeometry,
                 left = mid
         return start[0] + delta[0] * right, start[1] + delta[1] * right
     return None
+
+
+def wall_support_path_contact(geometry: WallAssemblyPresentationGeometry,
+                              start: WorldPosition, end: WorldPosition,
+                              admitted: set[WorldPosition] | None = None) -> tuple[float, float] | None:
+    """Apply existing support/body bands before the unchanged planar contact.
+
+    Transfers keep the conservative endpoint height band used by native BODY
+    admission. This produces a contact, never an intermediate actor position.
+    """
+    low, high = min(start[2], end[2]), max(start[2], end[2]) + 1
+    if high <= geometry.base_height_steps or low >= geometry.base_height_steps + geometry.height_feet / 5:
+        return None
+    # With no apertures the unchanged planar predicate is sufficient. A cut is
+    # only open in its own height bands; a transfer must clear every band it spans.
+    bands = range(max(low, geometry.base_height_steps),
+                  min(high, ceil(geometry.base_height_steps + geometry.height_feet / 5)))
+    geometries = (tuple(geometry.model_copy(update={"base_height_steps": z, "height_feet": 5})
+                        for z in bands) if geometry.removed_sections else (geometry,))
+    contacts = []
+    for band_geometry in geometries:
+        band_low, band_high = ((band_geometry.base_height_steps, band_geometry.base_height_steps + 1)
+                              if geometry.removed_sections else (low, high))
+        planar = ({(x, y) for x, y, z in admitted if band_low <= z < band_high}
+                  if admitted is not None else None)
+        if start[:2] == end[:2]:
+            if (planar is None or start[:2] in planar) and start[:2] in wall_shell_cells(band_geometry):
+                return float(start[0]), float(start[1])
+        elif (contact := wall_path_contact(band_geometry, start[:2], end[:2], planar)) is not None:
+            contacts.append(contact)
+    return min(contacts, key=lambda p: (p[0]-start[0])**2 + (p[1]-start[1])**2) if contacts else None

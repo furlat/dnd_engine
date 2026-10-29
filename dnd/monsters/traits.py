@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from dnd.types.position import WorldPosition
+
 from typing import cast
 from dnd.core.aoe import AoEShape, Sphere
 from dnd.conditions import Concentrating, InvisibilityEffect
@@ -1453,7 +1455,7 @@ class LeadershipAura(AreaCondition):
     name: str = Field(default="Leadership Aura", description="Condition name.")
     description: str = Field(default="Nearby allies add 1d4 to attacks and saves.", description="Rules summary.")
     content_ref: ContentRef = Field(default=LEADERSHIP_AURA_CONTENT_REF)
-    position: Tuple[int, int]
+    position: WorldPosition
     anchor_kind: SpatialEffectAnchorKind = Field(
         default=SpatialEffectAnchorKind.ENTITY,
     )
@@ -1616,22 +1618,12 @@ RampageFeature.creates = (*RampageFeature.creates, RampageAvailable)
 def _has_adjacent_ally(source: Entity, target: Entity) -> bool:
     """Return whether source has an active ally adjacent to target."""
     grid = get_map()
-    tx, ty = target.position
-    for dx in (-1, 0, 1):
-        for dy in (-1, 0, 1):
-            for candidate_uuid in sorted(
-                grid.get_entities_at((tx + dx, ty + dy)),
-                key=str,
-            ):
-                if candidate_uuid in {source.uuid, target.uuid}:
-                    continue
-                candidate = Entity.get(candidate_uuid)
-                if candidate is None or not source.is_ally(candidate):
-                    continue
-                if not candidate.can_take_actions():
-                    continue
-                if candidate.senses.get_feet_distance(target.position) <= 5:
-                    return True
+    for candidate_uuid in grid.get_entities_within(target.position, 5):
+        if candidate_uuid in {source.uuid, target.uuid}:
+            continue
+        candidate = Entity.get(candidate_uuid)
+        if candidate is not None and source.is_ally(candidate) and candidate.can_take_actions():
+            return True
     return False
 
 

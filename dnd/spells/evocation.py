@@ -6,6 +6,8 @@ Contains: FireBolt, SacredFlame, MagicMissile, Fireball, BurningHands,
           CureWounds, HealingWord, PrayerOfHealing, MassHealingWord,
           MassCureWounds, HealSpell, MassHeal
 """
+
+from dnd.types.position import WorldPosition
 from dnd.core.spell_damage import roll_spell_damage, finalize_spell_damage_roll, resolve_saved_spell_damage
 from dnd.spells.spell_utils import (spell_condition_profile, condition_damage, target_turn_expiry_handler,
     apply_concentrating_zone, living_recipients_error, placement_error, seen_point_error, seen_recipients_error,
@@ -35,7 +37,6 @@ from dnd.core.gridmap import PreparedObjectPlacement
 from dnd.core.planes import cell_visible, visible_positions
 from dnd.spells.wall_fields import BladeBarrierZone, WallDamageSpec, selection_field_geometry, selection_wall_support_error
 from dnd.core.action_types import ActionSelection, PositionPathSelection, EntityDestinationSelection
-from dnd.core.geometry import grid_distance_feet
 from dnd.core.effect_types import EffectOrigin
 from dnd.types.event_facts import HandlerGroupDispatch, GroupEntryKind
 from dnd.core.events import ActionApplicationCommittedEvent, StandOfferEvent, HealEvent
@@ -843,7 +844,7 @@ class Fireball(SpellAction):
                 propagation="connected",
             )
 
-    def _resolve_execution_targets(self) -> Tuple[List[UUID], Optional[Tuple[Tuple[int, int], ...]]]:
+    def _resolve_execution_targets(self) -> Tuple[List[UUID], Optional[Tuple[WorldPosition, ...]]]:
         if self.effective_target_type is TargetType.POSITION_AOE:
             return self._resolve_area_targets()
         return super()._resolve_execution_targets()
@@ -874,13 +875,13 @@ class Fireball(SpellAction):
         origin = shape.get_origin(aim, source_position)
         envelope = shape.geometric_positions(aim, source_position)
         grid = get_map()
-        suppressions: dict[UUID, Set[Tuple[int, int]]] = {}
+        suppressions: dict[UUID, Set[WorldPosition]] = {}
         total_damage = 0
         application_index = 0
         previous_stage: UUID | None = None
         interrupted: Optional[ActionEvent] = None
 
-        def recipients(reached: FrozenSet[Tuple[int, int]], contacts: Mapping[UUID, Tuple[int, int]]) -> List[UUID]:
+        def recipients(reached: FrozenSet[WorldPosition], contacts: Mapping[UUID, WorldPosition]) -> List[UUID]:
             creatures = self._filter_targets_by_faction(caster,
                 list({identity for cell in reached for identity in grid.get_entities_at(cell)}))
             candidates = {identity for identity in creatures
@@ -890,7 +891,7 @@ class Fireball(SpellAction):
                 if isinstance(item := BaseBlock.get(identity), BaseItem)
                 and item.is_targetable and item.is_breakable())
 
-            def target_order(identity: UUID) -> tuple[int, Tuple[int, int], str, str]:
+            def target_order(identity: UUID) -> tuple[int, WorldPosition, str, str]:
                 block = BaseBlock.get(identity)
                 depth = 0
                 parent = block.supported_by_uuid if isinstance(block, BaseItem) else None
@@ -1065,7 +1066,7 @@ class BurningHands(SpellAction):
         excluded = SpellProtectionRegistry.get_excluded_positions(origin, self.spell_level)
         ignite_surface_contacts(effect_event, set(effect_event.resolved_area_positions or ()) - excluded)
 
-    def _resolve_execution_targets(self) -> Tuple[List[UUID], Optional[Tuple[Tuple[int, int], ...]]]:
+    def _resolve_execution_targets(self) -> Tuple[List[UUID], Optional[Tuple[WorldPosition, ...]]]:
         if self.effective_target_type is TargetType.POSITION_AOE:
             return self._resolve_area_targets()
         return super()._resolve_execution_targets()
@@ -1196,7 +1197,7 @@ class LightningBolt(SpellAction):
 
     base_damage_dice: int = Field(default=8, description="Base number of damage dice rolled by lightning bolt.")
 
-    def _resolve_execution_targets(self) -> Tuple[List[UUID], Optional[Tuple[Tuple[int, int], ...]]]:
+    def _resolve_execution_targets(self) -> Tuple[List[UUID], Optional[Tuple[WorldPosition, ...]]]:
         return self._resolve_area_targets()
 
     def _finalize_aoe(self, effect_event: ActionEvent) -> None:
@@ -1334,7 +1335,7 @@ class Thunderwave(SpellAction):
     base_damage_dice: int = Field(default=2, description="Base number of damage dice rolled by thunderwave.")
     push_distance_feet: int = Field(default=10, description="Distance in feet that thunderwave attempts to push failed-save targets.")
 
-    def _resolve_execution_targets(self) -> Tuple[List[UUID], Optional[Tuple[Tuple[int, int], ...]]]:
+    def _resolve_execution_targets(self) -> Tuple[List[UUID], Optional[Tuple[WorldPosition, ...]]]:
         if self.effective_target_type is TargetType.POSITION_AOE:
             return self._resolve_area_targets()
         return super()._resolve_execution_targets()
@@ -1367,7 +1368,7 @@ class Thunderwave(SpellAction):
             application_scope=OutcomeApplicationScope.EACH_AFFECTED_ENTITY,
         )
 
-    def _get_push_direction(self, caster_pos: Tuple[int, int], target_pos: Tuple[int, int]) -> Tuple[int, int]:
+    def _get_push_direction(self, caster_pos: WorldPosition, target_pos: WorldPosition) -> Tuple[int, int]:
         """Calculate push direction - away from caster (radial)."""
         dx = target_pos[0] - caster_pos[0]
         dy = target_pos[1] - caster_pos[1]
@@ -1388,11 +1389,11 @@ class Thunderwave(SpellAction):
 
     def _calculate_push_destination(
         self,
-        start: Tuple[int, int],
+        start: WorldPosition,
         direction: Tuple[int, int],
         distance_feet: int,
         target_uuid: UUID
-    ) -> Tuple[Tuple[int, int], int, bool, Optional[str]]:
+    ) -> Tuple[WorldPosition, int, bool, Optional[str]]:
         """Calculate where target lands after being pushed.
 
         Returns: (final_position, actual_distance_feet, was_blocked, blocked_by)
@@ -1540,7 +1541,7 @@ class Shatter(SpellAction):
                 radius_feet=10
             )
 
-    def _resolve_execution_targets(self) -> Tuple[List[UUID], Optional[Tuple[Tuple[int, int], ...]]]:
+    def _resolve_execution_targets(self) -> Tuple[List[UUID], Optional[Tuple[WorldPosition, ...]]]:
         if self.effective_target_type is TargetType.POSITION_AOE:
             return self._resolve_area_targets()
         return super()._resolve_execution_targets()
@@ -1986,7 +1987,7 @@ class Sunburst(SpellAction):
 
     aoe_require_targets: bool = False
 
-    def _resolve_execution_targets(self) -> Tuple[List[UUID], Optional[Tuple[Tuple[int, int], ...]]]:
+    def _resolve_execution_targets(self) -> Tuple[List[UUID], Optional[Tuple[WorldPosition, ...]]]:
         return self._resolve_area_targets()
 
     base_damage_dice: int = Field(default=12, description="Base number of damage dice rolled by sunburst.")
@@ -2639,7 +2640,7 @@ class GustOfWindZone(AreaCondition):
     tags: Set[ConditionTag] = Field(default_factory=lambda: {ConditionTag.MAGICAL}, description="Condition tags that classify the gust of wind zone for cleanup and filtering.")
 
     content_ref: ContentRef = Field(default=GUST_OF_WIND_ZONE_CONTENT_REF)
-    position: Tuple[int, int]
+    position: WorldPosition
     anchor_kind: SpatialEffectAnchorKind = Field(
         default=SpatialEffectAnchorKind.ENTITY,
     )
@@ -2668,7 +2669,7 @@ class GustOfWindZone(AreaCondition):
     _pushes_in_flight: Set[UUID] = PrivateAttr(default=set())
 
     def get_spatial_observation(
-        self, positions: Set[Tuple[int, int]], *, observer_uuid: UUID,
+        self, positions: Set[WorldPosition], *, observer_uuid: UUID,
     ) -> Optional[PerceivedSpatialEffect]:
         """Retain observed wind cells and its origin only when established."""
         observer = Entity.get(observer_uuid)
@@ -2804,7 +2805,7 @@ class GustOfWindZone(AreaCondition):
         return terrain_modifiers, handler_uuids, sub_condition_uuids, spatial_handler_uuids, effect_event
 
 
-def _apply_gust_push(entity: Entity, dc: int, caster_pos: Tuple[int, int],
+def _apply_gust_push(entity: Entity, dc: int, caster_pos: WorldPosition,
                       source_uuid: UUID, parent_event: Event) -> None:
     """STR save or pushed 15ft away from caster."""
     if entity.uuid == source_uuid:
@@ -2878,7 +2879,7 @@ class GustOfWind(SpellAction):
     include_self: bool = Field(default=False, description="Whether gust of wind can include the caster among valid targets.")
     valid_target_filter: str = Field(default="all", description="Relationship filter used when collecting valid targets for gust of wind.")
 
-    def _resolve_execution_targets(self) -> Tuple[List[UUID], Optional[Tuple[Tuple[int, int], ...]]]:
+    def _resolve_execution_targets(self) -> Tuple[List[UUID], Optional[Tuple[WorldPosition, ...]]]:
         if self.effective_target_type is TargetType.POSITION_AOE:
             return self._resolve_area_targets()
         return super()._resolve_execution_targets()
@@ -2930,7 +2931,7 @@ class GustOfWind(SpellAction):
             return
 
         dc = caster.spell_save_dc(spellcasting_source_id=self.spellcasting_source_id)
-        target_pos = self.end_position or (caster.position[0] + 1, caster.position[1])
+        target_pos = self.end_position or (caster.position[0] + 1, caster.position[1], caster.position[2])
 
         dx = target_pos[0] - caster.position[0]
         dy = target_pos[1] - caster.position[1]
@@ -2973,7 +2974,7 @@ class IceStormTerrain(AreaCondition):
 
     content_ref: ContentRef = Field(default=ICE_STORM_TERRAIN_CONTENT_REF)
     has_visible_presence: bool = True
-    position: Tuple[int, int]
+    position: WorldPosition
     layer: SpatialEffectLayer = Field(default=SpatialEffectLayer.GROUND_SURFACE)
     occupancy_policy: SpatialEffectOccupancyPolicy = Field(
         default=SpatialEffectOccupancyPolicy.EXCLUSIVE_TRANSFORMING,
@@ -3022,7 +3023,7 @@ class IceStorm(SpellAction):
 
     aoe_require_targets: bool = False
 
-    def _resolve_execution_targets(self) -> Tuple[List[UUID], Optional[Tuple[Tuple[int, int], ...]]]:
+    def _resolve_execution_targets(self) -> Tuple[List[UUID], Optional[Tuple[WorldPosition, ...]]]:
         return self._resolve_area_targets()
 
     base_bludg_dice: int = Field(default=2, description="Domain value for base_bludg_dice on ice storm.")
@@ -3285,7 +3286,7 @@ class SunbeamStrike(SpellAction):
             return event.with_updates(retained_effect_origin=self.effect_origin)
         return event
 
-    def _resolve_execution_targets(self) -> Tuple[List[UUID], Optional[Tuple[Tuple[int, int], ...]]]:
+    def _resolve_execution_targets(self) -> Tuple[List[UUID], Optional[Tuple[WorldPosition, ...]]]:
         return self._resolve_area_targets()
 
     def rule_error(self, scan: ActorScan, selection: ActionSelection) -> Optional[str]:
@@ -3323,7 +3324,7 @@ class Sunbeam(SpellAction):
         if self.aoe_shape is None:
             self.aoe_shape = Line(length_feet=60, width_feet=5)
 
-    def _resolve_execution_targets(self) -> Tuple[List[UUID], Optional[Tuple[Tuple[int, int], ...]]]:
+    def _resolve_execution_targets(self) -> Tuple[List[UUID], Optional[Tuple[WorldPosition, ...]]]:
         return self._resolve_area_targets()
 
     def rule_error(self, scan: ActorScan, selection: ActionSelection) -> Optional[str]:
@@ -3377,7 +3378,7 @@ class ChainLightning(SpellAction):
     def get_multi_target_count(self) -> Optional[int]:
         return 4 + self.get_upcast_bonus()
 
-    def _contact(self, identity: UUID, origin: Tuple[int, int], distance: int, *,
+    def _contact(self, identity: UUID, origin: WorldPosition, distance: int, *,
                  subjective: bool) -> EffectEndpoint | None:
         caster = Entity.get(self.source_entity_uuid)
         target = BaseBlock.get(identity)
@@ -3424,7 +3425,7 @@ class ChainLightning(SpellAction):
             return "Every secondary must be visibly reachable within 30 feet of the primary"
         return None
 
-    def _resolve_execution_targets(self) -> Tuple[List[UUID], Optional[Tuple[Tuple[int, int], ...]]]:
+    def _resolve_execution_targets(self) -> Tuple[List[UUID], Optional[Tuple[WorldPosition, ...]]]:
         targets = self.get_all_targets()
         origin = self.get_target_origin()
         self._primary_endpoint = (self._contact(targets[0], origin, self.effective_range, subjective=False)
@@ -5289,7 +5290,7 @@ class BrandingSmite(AttackBackedSpell):
 class DancingLightsEffect(ConcentrationActionMarker):
     name: str = "Dancing Lights"
     description: str = "One movable thirty-foot bright light for ten turns while concentrating."
-    position: Tuple[int,int]
+    position: WorldPosition
     light_source_uuid: UUID | None=None
     duration: Duration = Field(default_factory=lambda:Duration(duration=10,duration_type=DurationType.ROUNDS))
     tags: set[ConditionTag] = Field(default_factory=lambda:{ConditionTag.MAGICAL})
@@ -5457,7 +5458,7 @@ class MoonbeamEffect(ConcentrationActionMarker):
     creates = (MoonbeamZone,)
     name: str = "Moonbeam Sustain"
     description: str = "Owns the retained beam and its relocation action."
-    position: Tuple[int,int]
+    position: WorldPosition
     spell_dc: int
     dice_count: int
     zone_uuid: UUID | None=None
@@ -6078,7 +6079,7 @@ class ArcaneSwordAnchor(SpatialCondition):
     tags: Set[ConditionTag] = Field(default_factory=lambda: {ConditionTag.MAGICAL})
 
 
-    def get_spatial_observation(self, positions: Set[Tuple[int, int]], *, observer_uuid: UUID) -> Optional[PerceivedSpatialEffect]:
+    def get_spatial_observation(self, positions: Set[WorldPosition], *, observer_uuid: UUID) -> Optional[PerceivedSpatialEffect]:
         observed = super().get_spatial_observation(positions, observer_uuid=observer_uuid)
         # The observed blade owns this stable reference. It identifies a caster
         # only through independently disclosed concentration-slot state.
@@ -6088,7 +6089,7 @@ class ArcaneSwordAnchor(SpatialCondition):
 class ArcaneSwordEffect(BaseCondition):
     name: str = "Arcane Sword"
     description: str = "A retained force sword anchor and two native bonus-action options."
-    position: Tuple[int, int]
+    position: WorldPosition
     anchor_uuid: UUID | None = None
     spellcasting_source_id: UUID | None = None
     action_uuids: set[UUID] = Field(default_factory=empty_set)
@@ -6109,7 +6110,7 @@ class ArcaneSwordEffect(BaseCondition):
             self.action_uuids.add(action.uuid)
         return [], [], [], [], effect
 
-    def move_anchor(self, position: Tuple[int, int], *, parent_event: Event) -> bool:
+    def move_anchor(self, position: WorldPosition, *, parent_event: Event) -> bool:
         anchor = BaseCondition.get(self.anchor_uuid) if self.anchor_uuid is not None else None
         if not isinstance(anchor, ArcaneSwordAnchor) or not anchor.is_active_spatial_condition():
             return False
@@ -6125,8 +6126,8 @@ class ArcaneSwordEffect(BaseCondition):
         super()._release_owned_runtime_state(parent_event=parent_event)
 
 
-def sword_anchor_error(caster: Entity, old_position: Tuple[int,int], destination: Tuple[int,int], limit: int) -> str | None:
-    if not get_map().has_tile(*destination) or grid_distance_feet(old_position, destination) > limit:
+def sword_anchor_error(caster: Entity, old_position: WorldPosition, destination: WorldPosition, limit: int) -> str | None:
+    if not get_map().has_tile(*destination) or support_distance_feet(old_position, destination) > limit:
         return "Sword anchor is beyond its movement range"
     if destination != caster.position and not cell_visible(caster.senses.cells, destination):
         return "Sword anchor must be visible to its caster"
@@ -6135,7 +6136,7 @@ def sword_anchor_error(caster: Entity, old_position: Tuple[int,int], destination
     return None
 
 
-def new_sword_anchor_error(caster_uuid: UUID, anchor: Optional[Tuple[int,int]]) -> str | None:
+def new_sword_anchor_error(caster_uuid: UUID, anchor: Optional[WorldPosition]) -> str | None:
     """A new sword appears at a visible, reachable anchor within 60 feet of its caster."""
     caster = Entity.get(caster_uuid)
     if caster is None or anchor is None:
@@ -6144,7 +6145,7 @@ def new_sword_anchor_error(caster_uuid: UUID, anchor: Optional[Tuple[int,int]]) 
 
 
 def retained_sword_anchor_error(caster_uuid: UUID, grant_condition_uuid: UUID,
-                                anchor: Optional[Tuple[int,int]]) -> str | None:
+                                anchor: Optional[WorldPosition]) -> str | None:
     """The retained sword still contributes and may move up to 20 feet to the anchor."""
     owner = BaseCondition.get(grant_condition_uuid)
     caster = Entity.get(caster_uuid)
@@ -6155,7 +6156,7 @@ def retained_sword_anchor_error(caster_uuid: UUID, grant_condition_uuid: UUID,
     return sword_anchor_error(caster, owner.position, anchor, 20)
 
 
-def arcane_sword_attack(action: SpellAction, event: SpellEvent, anchor: Tuple[int,int]) -> SpellEvent:
+def arcane_sword_attack(action: SpellAction, event: SpellEvent, anchor: WorldPosition) -> SpellEvent:
     caster = Entity.get(action.source_entity_uuid)
     target = Entity.get(event.target_entity_uuid) if event.target_entity_uuid else None
     if caster is None or target is None: return event.cancel(status_message="Sword recipient absent")
@@ -6207,9 +6208,9 @@ class ArcaneSwordStrike(SpellAction):
     def get_valid_positions(self):
         owner=BaseCondition.get(self.grant_condition_uuid);caster=Entity.get(self.source_entity_uuid)
         if caster is None or not isinstance(owner,ArcaneSwordEffect):return []
-        caster.materialize_navigation(max_distance=grid_distance_feet(caster.position,owner.position)+25)
+        caster.materialize_navigation(max_distance=support_distance_feet(caster.position,owner.position)+25)
         return [position for position in visible_positions(caster.senses.cells) if (self.target_entity_uuid is None or
-            (target:=Entity.get(self.target_entity_uuid)) is not None and grid_distance_feet(position,target.position)<=5) and sword_anchor_error(caster,owner.position,position,20) is None]
+            (target:=Entity.get(self.target_entity_uuid)) is not None and support_distance_feet(position,target.position)<=5) and sword_anchor_error(caster,owner.position,position,20) is None]
 
     def _create_declaration_event(self,parent_event=None,use_register=True):
         event = super()._create_declaration_event(parent_event,use_register)
@@ -6233,7 +6234,7 @@ class ArcaneSwordStrike(SpellAction):
         if (error := retained_sword_anchor_error(self.source_entity_uuid, self.grant_condition_uuid, anchor)) is not None:
             return error
         target = Entity.get(selection.target_uuids[0]) if selection.target_uuids else None
-        if target is None or grid_distance_feet(anchor, target.position) > 5:
+        if target is None or support_distance_feet(anchor, target.position) > 5:
             return "Victim is beyond the sword's reach"
         return None if target.uuid in scan.creatures else "Victim is not perceived"
 
@@ -6317,7 +6318,7 @@ class ArcaneSword(SpellAction):
         if caster is None:return []
         caster.materialize_navigation(max_distance=65)
         return [position for position in visible_positions(caster.senses.cells) if (self.target_entity_uuid is None or
-            (target:=Entity.get(self.target_entity_uuid)) is not None and grid_distance_feet(position,target.position)<=5) and sword_anchor_error(caster,caster.position,position,60) is None]
+            (target:=Entity.get(self.target_entity_uuid)) is not None and support_distance_feet(position,target.position)<=5) and sword_anchor_error(caster,caster.position,position,60) is None]
 
     def get_physical_access(self): return PhysicalAccess.WEAPON
 
@@ -6333,7 +6334,7 @@ class ArcaneSword(SpellAction):
         if (error := new_sword_anchor_error(self.source_entity_uuid, anchor)) is not None:
             return error
         target = Entity.get(selection.target_uuids[0]) if selection.target_uuids else None
-        return None if target is not None and grid_distance_feet(anchor, target.position) <= 5 else "Victim is beyond the sword's reach"
+        return None if target is not None and support_distance_feet(anchor, target.position) <= 5 else "Victim is beyond the sword's reach"
 
     def get_outcome_profile(self):
         actor = Entity.get(self.source_entity_uuid)

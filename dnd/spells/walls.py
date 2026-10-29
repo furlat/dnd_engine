@@ -20,7 +20,7 @@ from dnd.core.events import Damage, Event, EventHandler, EventPhase, EventType, 
 from dnd.core.gridmap import get_map
 from dnd.core.planes import cell_visible
 from dnd.core.presentation_geometry import WallPresentationGeometry, WallRing, WallSegment
-from dnd.core.wall_geometry import wall_shell_cells, wall_side_cells
+from dnd.core.wall_geometry import wall_support_cells, wall_side_cells
 from dnd.core.saving_throw_types import DamageSaveContext
 from dnd.entity import Entity
 from dnd.spatial.area_conditions import AreaCondition, SpatialCondition
@@ -77,11 +77,11 @@ class WallOfFireZone(AreaCondition):
         if previous in self.heat_positions:
             self.heat_positions = (self.heat_positions - {previous}) | {current}
 
-    def resolve_condition_footprint(self) -> set[tuple[int, int]]:
+    def resolve_condition_footprint(self) -> set[WorldPosition]:
         grid = get_map()
-        self.flame_positions = wall_shell_cells(self.geometry)
-        heat = {cell for cell in wall_side_cells(self.geometry, self.hot_side, 10)
-                if (tile := grid.get_tile(*cell)) is not None and tile.height == self.geometry.base_height_steps}
+        self.flame_positions = {p for p in wall_support_cells(self.geometry, grid.cell_exists) if grid.has_tile(*p)}
+        heat = {(x,y,self.geometry.base_height_steps) for x,y in wall_side_cells(self.geometry, self.hot_side, 10)
+                if (tile := grid.get_tile(x,y,self.geometry.base_height_steps)) is not None}
         # Heat is local exposure from the shell; it cannot travel through a solid
         # provider to a neighbor that happens to lie in the geometric band.
         self.heat_positions = {
@@ -96,11 +96,11 @@ class WallOfFireZone(AreaCondition):
         )}
         return self.flame_positions | self.heat_positions
 
-    def _heat_reaches(self, flame: tuple[int, int], cell: tuple[int, int]) -> bool:
+    def _heat_reaches(self, flame: WorldPosition, cell: WorldPosition) -> bool:
         return (hypot(flame[0] - cell[0], flame[1] - cell[1]) * 5 <= 10
                 and get_map().can_reach_between(flame, cell, PhysicalAccess.PROJECTILE, self.source_entity_uuid))
 
-    def get_trigger_positions(self, kind: SpatialEffectTriggerKind) -> set[tuple[int, int]]:
+    def get_trigger_positions(self, kind: SpatialEffectTriggerKind) -> set[WorldPosition]:
         if kind in {SpatialEffectTriggerKind.APPEAR, SpatialEffectTriggerKind.ENTER}:
             return self.flame_positions & self.affected_positions
         return set(self.affected_positions)
@@ -117,7 +117,7 @@ class WallOfFireZone(AreaCondition):
     def spatial_channels(self) -> frozenset[SpatialChannel]:
         return super().spatial_channels() | {SpatialChannel.OPTICAL}
 
-    def blocks_physical_optics_at(self, position: tuple[int, int]) -> bool:
+    def blocks_physical_optics_at(self, position: WorldPosition) -> bool:
         return position in self.flame_positions and position in self.affected_positions
 
     def get_spatial_observation(self, positions, *, observer_uuid) -> PerceivedSpatialEffect | None:
@@ -223,13 +223,13 @@ class WallOfFire(SpellAction):
             return None
         end_position = selection.positions[0]
         if self.wall_form == "ring":
-            path = WallRing(center=end_position, radius_feet=self.wall_radius_feet)
+            path = WallRing(center=end_position[:2], radius_feet=self.wall_radius_feet)
             anchor = end_position
         else:
             selected = self._selected_position_path(selection)
-            if selected is None or len(selected) != 2 or selected[0] == selected[1]:
+            if selected is None or len(selected) != 2 or (selected[0][:2] == selected[1][:2] or selected[0][2] != selected[1][2]):
                 return None
-            path = WallSegment(start=selected[0], end=selected[1])
+            path = WallSegment(start=selected[0][:2], end=selected[1][:2])
             anchor = selected[0]
         support = get_map().get_tile(*anchor)
         if support is None:
@@ -280,7 +280,7 @@ class WallOfFire(SpellAction):
         if self.hot_side not in allowed_sides:
             return "Heated side does not match wall form"
         grid = get_map()
-        shell = wall_shell_cells(geometry)
+        shell = wall_support_cells(geometry)
         for position in shell:
             tile = grid.get_tile(*position)
             if tile is None or tile.get_movement_cost(MovementMode.WALKING) <= 0 or tile.height != geometry.base_height_steps:
@@ -297,7 +297,7 @@ class WallOfFire(SpellAction):
         else:
             for first in shell:
                 for dx, dy in ((1, 0), (0, 1)):
-                    second = (first[0] + dx, first[1] + dy)
+                    second = (first[0] + dx, first[1] + dy, first[2])
                     if second in shell and not grid.can_reach_between(first, second,
                             PhysicalAccess.PROJECTILE, self.source_entity_uuid, subjective=subjective):
                         return "A solid boundary crosses the wall"

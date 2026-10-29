@@ -34,19 +34,20 @@ def fresh_world():
 
 
 @pytest.mark.parametrize('landing', ['clear', 'occupied', 'missing'])
-def test_shove_lands_on_first_support_below_or_stays_at_takeoff(landing):
+@pytest.mark.parametrize('dy', [0, 1])
+def test_shove_lands_on_first_support_below_or_stays_at_takeoff(landing, dy):
     grid = get_map()
-    grid.create_rectangle(0, 0, 2, 1, z=4)
+    grid.create_rectangle(0, 0, 2, 1 + dy, z=4)
     if landing != 'missing':
-        grid.create_rectangle(2, 0, 1, 1, z=0)
-        grid.create_rectangle(2, 0, 1, 1, z=2)
+        grid.create_rectangle(2, 2 * dy, 1, 1, z=0)
+        grid.create_rectangle(2, 2 * dy, 1, 1, z=2)
     caster = strong_entity('Pusher', (0, 0, 4), 'heroes', setup_actions=False)
-    target = strong_entity('Target', (1, 0, 4), 'heroes', setup_actions=False)
+    target = strong_entity('Target', (1, dy, 4), 'heroes', setup_actions=False)
     if landing == 'occupied':
-        strong_entity('First landing occupant', (2, 0, 2), 'heroes', setup_actions=False)
+        strong_entity('First landing occupant', (2, 2 * dy, 2), 'heroes', setup_actions=False)
     Entity.update_all_entities_senses(max_distance=20)
-    expected = (2, 0, 2) if landing == 'clear' else (1, 0, 4)
-    preview = Shove.calculate_final_position(target.position, (1, 0), 20, target.uuid)
+    expected = (2, 2 * dy, 2) if landing == 'clear' else (1, dy, 4)
+    preview = Shove.calculate_final_position(target.position, (1, dy), 20, target.uuid)
     assert preview[0] == expected
     health, cursor = target.get_normal_hp(), EventQueue.event_cursor()
     with fixed_dice_faces(*([2] * 64)):
@@ -61,7 +62,7 @@ def test_shove_lands_on_first_support_below_or_stays_at_takeoff(landing):
         assert len(completed) == 1
         assert completed[0].drop_feet == 10
         assert completed[0].landing_kind is LandingKind.FALL
-        assert completed[0].disclosed_path == ((1, 0, 4), (2, 0, 2))
+        assert completed[0].disclosed_path == ((1, dy, 4), (2, 2 * dy, 2))
     else:
         assert completed == []
     assert all(grid.get_tile(*position) is not None for event in completed for position in event.disclosed_path)

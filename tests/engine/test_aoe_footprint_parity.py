@@ -27,10 +27,10 @@ from tests.manual.spell_regression_support import (
     create_spell_regression_actor, reset_spell_regression_arena,
 )
 
-CASTER = (2, 5)
-CREATURES = (("Front", (5, 5), "monsters"), ("Ally", (3, 6), "heroes"), ("Side", (6, 3), "monsters"),
-             ("Glassed", (8, 5), "monsters"), ("Far", (11, 6), "monsters"), ("Rear", (12, 2), "monsters"))
-GLASS = frozenset({(7, 4), (7, 5), (7, 6), (10, 5), (10, 6), (10, 7)})
+CASTER = (2, 5, 0)
+CREATURES = (("Front", (5, 5, 0), "monsters"), ("Ally", (3, 6, 0), "heroes"), ("Side", (6, 3, 0), "monsters"),
+             ("Glassed", (8, 5, 0), "monsters"), ("Far", (11, 6, 0), "monsters"), ("Rear", (12, 2, 0), "monsters"))
+GLASS = frozenset({(7, 4, 0), (7, 5, 0), (7, 6, 0), (10, 5, 0), (10, 6, 0), (10, 7, 0)})
 AIMS_PER_SPELL = 6
 AREA_SPELLS = {spec.spell_type: spec for spec in SPELL_CONTENT_IDENTITY_SPECS
     if SPELL_CATALOG_METADATA_BY_NAME[spec.display_name].target_type == "position_aoe"}
@@ -49,8 +49,8 @@ class Outcome:
 def room(spell_type) -> Entity:
     reset_spell_regression_arena(15, 10)
     grid = get_map()
-    for x, y in GLASS:
-        grid.set_tile(x, y, blocks_optics=False, blocks_propagation=True, name="Glass")
+    for x, y, z in GLASS:
+        grid.set_tile(x, y, z, blocks_optics=False, blocks_propagation=True, name="Glass")
     caster = create_spell_regression_actor("Caster", CASTER, "heroes",
         spell_slots={level: 2 for level in range(1, 10)})
     for name, position, faction in CREATURES:
@@ -128,11 +128,11 @@ def test_discovery_hit_set_equals_execution_applications(spell_type):
 
 @pytest.mark.parametrize("spell_type,aim,hit,missed", [
     # U1: caster-origin shapes stop at glass, in discovery as in execution.
-    (ConeOfCold, (12, 2), {"Front", "Side"}, {"Glassed", "Far"}),
-    (LightningBolt, (11, 6), {"Front"}, {"Far"}),
+    (ConeOfCold, (12, 2, 0), {"Front", "Side"}, {"Glassed", "Far"}),
+    (LightningBolt, (11, 6, 0), {"Front"}, {"Far"}),
     # U2: cylinders fall from above, so glass does not shelter anyone.
-    (IceStorm, (8, 5), {"Glassed", "Front", "Side", "Far"}, set()),
-    (FlameStrike, (9, 6), {"Glassed", "Far"}, set()),
+    (IceStorm, (8, 5, 0), {"Glassed", "Front", "Side", "Far"}, set()),
+    (FlameStrike, (9, 6, 0), {"Glassed", "Far"}, set()),
 ], ids=["U1-cone", "U1-line", "U2-ice-storm", "U2-flame-strike"])
 def test_area_line_of_effect_is_the_same_in_discovery_and_execution(spell_type, aim, hit, missed):
     outcome = cast_at(spell_type, aim)

@@ -25,7 +25,7 @@ from tests.engine.test_bg3_rank_one_two_spells import combatant, game
 from tests.manual.spell_regression_support import force_save_result
 
 
-def high_actor(game, name="Caster", position=(2, 2), faction="heroes", **kwargs):
+def high_actor(game, name="Caster", position=(2, 2, 0), faction="heroes", **kwargs):
     return combatant(
         game,
         name,

@@ -2,6 +2,8 @@
 
 Contains: Blight, BlindnessDeafness, FalseLife, ChillTouch, Eyebite, BestowCurse
 """
+
+from dnd.types.position import WorldPosition
 from dnd.core.spell_damage import roll_spell_damage, finalize_spell_damage_roll
 from typing import Literal, Optional, List, Set, Tuple, cast as type_cast
 from uuid import UUID
@@ -34,7 +36,7 @@ from dnd.core.dice import AttackOutcome, Dice, RollType
 from dnd.core.events import EventPhase, RangeType, Range, Damage, EventType, EventHandler, Trigger, Event, SavingThrowEvent, TakeDamageEvent, DamageAppliedEvent, EventQueue
 from dnd.types.abilities import AbilityName, SkillName
 from dnd.core.gridmap import get_map
-from dnd.core.navigation import route, route_items
+from dnd.core.navigation import route, route_items, route_cost
 from dnd.core.planes import cell_visible
 from dnd.core.elevation import support_distance_feet
 from dnd.core.saving_throw_types import SavingThrowContext, SavingThrowEffectTag
@@ -921,23 +923,13 @@ class EyebitePanickedEffect(BaseCondition):
         return outs, handler_uuids, sub_conditions_uuids, [], effect_event
 
     @staticmethod
-    def _distance_feet(first: Tuple[int, int], second: Tuple[int, int]) -> float:
+    def _distance_feet(first: WorldPosition, second: WorldPosition) -> float:
         """Use the existing support-height distance for flee and end checks."""
         grid = get_map()
         return support_distance_feet(first, second)
 
     @staticmethod
-    def _path_cost_feet(target: Entity, path: List[Tuple[int, int]]) -> int:
-        """Return the movement cost of a path in feet."""
-        grid = get_map()
-        cost_units = 0.0
-        for first, second in zip(path, path[1:]):
-            cost_units += grid.movement_edge_cost_units(first, second, MovementMode.WALKING,
-                ignore_difficult_terrain=target.ignore_difficult_terrain)
-        return int(cost_units * 5)
-
-    @staticmethod
-    def _path_is_hazardous(target: Entity, path: List[Tuple[int, int]]) -> bool:
+    def _path_is_hazardous(target: Entity, path: List[WorldPosition]) -> bool:
         """Return whether a path crosses a hazardous position for the target."""
         grid = get_map()
         return any(
@@ -952,27 +944,27 @@ class EyebitePanickedEffect(BaseCondition):
         contact = target.senses.entities.get(caster.uuid)
         return distance >= 60 and (contact is None or not contact.visual)
 
-    def _choose_flee_path(self, target: Entity, caster: Entity, movement_budget: int) -> List[Tuple[int, int]]:
+    def _choose_flee_path(self, target: Entity, caster: Entity, movement_budget: int) -> List[WorldPosition]:
         """Choose the safest farthest path away from the caster within budget."""
         target.materialize_navigation(max_distance=80)
         start_distance = self._distance_feet(target.position, caster.position)
-        best_path: List[Tuple[int, int]] = []
+        best_path: List[WorldPosition] = []
         best_score: Optional[Tuple[int, float, int]] = None
 
         for position, normal_path in route_items(target.senses.paths):
             if position == target.position:
                 continue
 
-            path_options: List[Tuple[int, int, List[Tuple[int, int]]]] = []
-            normal_cost = self._path_cost_feet(target, normal_path)
-            if normal_cost <= movement_budget:
+            path_options: List[Tuple[int, int, List[WorldPosition]]] = []
+            normal_cost = route_cost(target.senses.paths, position)
+            if normal_cost is not None and normal_cost <= movement_budget:
                 normal_hazard_rank = 0 if self._path_is_hazardous(target, normal_path) else 1
                 path_options.append((normal_hazard_rank, normal_cost, list(normal_path)))
 
             safe_path = route(target.senses.safe_paths, position)
             if safe_path:
-                safe_cost = self._path_cost_feet(target, safe_path)
-                if safe_cost <= movement_budget:
+                safe_cost = route_cost(target.senses.safe_paths, position)
+                if safe_cost is not None and safe_cost <= movement_budget:
                     path_options.append((1, safe_cost, list(safe_path)))
 
             for safety_rank, cost, path in path_options:
@@ -986,7 +978,7 @@ class EyebitePanickedEffect(BaseCondition):
 
         return best_path
 
-    def _move_along_flee_path(self, target: Entity, path: List[Tuple[int, int]], parent_event: Event) -> None:
+    def _move_along_flee_path(self, target: Entity, path: List[WorldPosition], parent_event: Event) -> None:
         """Spend ordinary movement, preserving steps, terrain and reactions."""
         if len(path) > 1:
             flight = Move(source_entity_uuid=target.uuid, end_position=path[-1], path=path)

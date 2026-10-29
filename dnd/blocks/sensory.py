@@ -2989,24 +2989,30 @@ class SpatialSensesSystem:
                 continue
             view = views[indexes[0]]
             senses, owner = view.senses, view.owner
-            touched = set().union(*(draft.touched for draft in active))
-            candidates: Dict[UUID, Tuple[SpatialConditionOwner, Set[Position], Set[Position]]] = {}
             reobserved = {views[index].z: drafts[index].reobserved for index in indexes if drafts[index] is not None}
-            volumes: Dict[UUID, Set[Position]] = {}
-            upper: Dict[UUID, List[VolumeSurfaceSight]] = {}
-            for index in indexes:
-                seen_volumes, seen_upper, _ = sights[index]
-                for identity, cells in seen_volumes.items():
-                    volumes.setdefault(identity, set()).update(cells)
-                for identity, rows in seen_upper.items():
-                    upper.setdefault(identity, []).extend(rows)
-            for draft in active:
-                for identity, (condition, observed, visible) in draft.candidates.items():
-                    if identity not in candidates:
-                        candidates[identity] = (condition, set(observed), set(visible))
-                    else:
-                        candidates[identity][1].update(observed)
-                        candidates[identity][2].update(visible)
+            if len(indexes) == 1:
+                # A single receiving plane is already composed. Keep its
+                # evidence instead of copying every footprint into a merge.
+                touched = set(active[0].touched)
+                candidates = active[0].candidates
+                volumes, upper, _ = sights[indexes[0]]
+            else:
+                touched = set().union(*(draft.touched for draft in active))
+                candidates = {}
+                volumes, upper = {}, {}
+                for index in indexes:
+                    seen_volumes, seen_upper, _ = sights[index]
+                    for identity, cells in seen_volumes.items():
+                        volumes.setdefault(identity, set()).update(cells)
+                    for identity, rows in seen_upper.items():
+                        upper.setdefault(identity, []).extend(rows)
+                for draft in active:
+                    for identity, (condition, observed, visible) in draft.candidates.items():
+                        if identity not in candidates:
+                            candidates[identity] = (condition, set(observed), set(visible))
+                        else:
+                            candidates[identity][1].update(observed)
+                            candidates[identity][2].update(visible)
 
             def is_visible(position: Position) -> bool:
                 return cell_visible(senses.cells, position)
@@ -3047,11 +3053,13 @@ class SpatialSensesSystem:
                 previous = senses.spatial_effects.get(identity)
                 observed = observations.pop(identity, None)
                 kept = set()
-                if previous is not None:
-                    for position in previous.positions:
-                        layer = reobserved.get(position[2])
-                        if layer is None or not layer_value(layer, position[:2]):
-                            kept.add(position)
+                if previous is not None and previous.positions:
+                    # Gather each observed plane in bulk, as the planar path did;
+                    # per-cell layer lookups dominate moving-field publication.
+                    again = np.zeros(len(previous.positions), dtype=bool)
+                    for z, layer in reobserved.items():
+                        again |= _world_gather(z, layer.values, layer.box, previous.positions)
+                    kept = {position for position, seen in zip(previous.positions, again.tolist()) if not seen}
                 if observed is not None:
                     kept.update(observed.positions)
                 value = observed or previous

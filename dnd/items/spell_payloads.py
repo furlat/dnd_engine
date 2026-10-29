@@ -4,6 +4,8 @@ This module sits below spell roots so temporary-item actions never import a
 spell school. Payload power and source are retained data, independent of holder.
 """
 
+from dnd.types.position import WorldPosition
+from dnd.core.elevation import support_distance_feet
 from collections.abc import Mapping
 from typing import Literal, Optional, Tuple
 from uuid import UUID
@@ -40,7 +42,6 @@ from dnd.core.events import (
     SavingThrowEvent,
     Trigger,
 )
-from dnd.core.geometry import grid_distance_feet
 from dnd.core.gridmap import PreparedObjectPlacement, get_map
 from dnd.core.saving_throw_types import DamageSaveContext, SavingThrowContext
 from dnd.core.values import ModifiableValue, parts
@@ -58,7 +59,7 @@ from dnd.types.physical_access import PhysicalAccess
 
 def payload_blast(
     source_uuid: UUID,
-    center: tuple[int, int],
+    center: WorldPosition,
     *,
     kind: Literal["freezing", "delayed_fire"],
     dc: int,
@@ -78,14 +79,14 @@ def payload_blast(
     shape = Sphere(radius_feet=20, propagation="line_of_effect" if kind == "freezing" else "connected")
     excluded = SpellProtectionRegistry.get_excluded_positions(center, level)
 
-    def footprint() -> set[tuple[int, int]]:
+    def footprint() -> set[WorldPosition]:
         cells = set(objective_footprint(shape, center, center)) - excluded
         if kind == "freezing":
             cells = {cell for cell in cells
                      if get_map().can_reach_between(center, cell, PhysicalAccess.PROJECTILE, source_uuid)}
         return cells
 
-    def recipients(reached: frozenset[tuple[int, int]], contacts: Mapping[UUID, tuple[int, int]]) -> list[UUID]:
+    def recipients(reached: frozenset[WorldPosition], contacts: Mapping[UUID, WorldPosition]) -> list[UUID]:
         identities = {identity for cell in reached for identity in get_map().get_entities_at(cell)}
         if kind == "delayed_fire":
             identities.update(identity for identity in contacts
@@ -214,10 +215,10 @@ class SpellPayloadItem(UsableItem):
     discharged: bool = False
     detonation_requested: bool = False
     defer_detonation: bool = False
-    impact_position: tuple[int, int] | None = None
+    impact_position: WorldPosition | None = None
     _destruction_parent: Event | None = PrivateAttr(default=None)
 
-    def payload_position(self) -> tuple[int, int] | None:
+    def payload_position(self) -> WorldPosition | None:
         current: BaseItem = self
         seen: set[UUID] = set()
         while current.stored_in_uuid is not None and current.uuid not in seen:
@@ -301,7 +302,7 @@ class SpellPayloadItem(UsableItem):
             return self.detonate(center, parent_event)
         return super().retire(parent_event)
 
-    def detonate(self, center: tuple[int, int], parent: Event) -> bool:
+    def detonate(self, center: WorldPosition, parent: Event) -> bool:
         if self.discharged or BaseBlock.get(self.uuid) is not self:
             return False
         self.impact_position = center
@@ -451,7 +452,7 @@ class TouchDelayedFireball(BaseAction):
         ):
             return "Touch requires a floor bead"
         if (
-            grid_distance_feet(actor.position, center) > 5
+            support_distance_feet(actor.position, center) > 5
             or center not in scan.visible
             or not get_map().can_reach_between(
                 actor.position, center, PhysicalAccess.HAND, actor.uuid, subjective=scan.subjective

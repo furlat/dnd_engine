@@ -19,7 +19,7 @@ Level 18: Indomitable Might
 Level 20: Primal Champion
 """
 
-from dnd.core.geometry import grid_distance_feet
+from dnd.core.elevation import support_distance_feet
 from dnd.core.base_conditions import BaseCondition
 from dnd.core.values import ValueRead, read_value, Channel, Kind, add_modifier, parts
 from dnd.types.class_features import RelentlessRageIntervention
@@ -1092,7 +1092,7 @@ def retaliation_processor(event: Event, source_entity_uuid: UUID) -> Optional[Ev
     if not attacker:
         return None
 
-    distance = grid_distance_feet(entity.position, attacker.position)
+    distance = support_distance_feet(entity.position, attacker.position)
     if distance > 5:
         return None
 
@@ -1253,7 +1253,7 @@ def intimidating_presence_end_check_processor(
     if not frightened or frightened.source_entity_uuid != barbarian_uuid:
         return None
 
-    distance = grid_distance_feet(creature.position, barbarian.position)
+    distance = support_distance_feet(creature.position, barbarian.position)
     should_end = distance > 60
 
     if not should_end:

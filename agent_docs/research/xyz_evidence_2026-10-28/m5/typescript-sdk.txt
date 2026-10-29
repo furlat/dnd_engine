@@ -1,0 +1,640 @@
+
+> @neurodragon/player-sdk@0.1.0 test
+> npm run build && node --test dist/tests/*.test.js
+
+
+> @neurodragon/player-sdk@0.1.0 build
+> tsc -p tsconfig.json
+
+TAP version 13
+# unknown format "base64url" ignored in schema at path "\#/properties/bits"
+# unknown format "base64url" ignored in schema at path "\#/properties/bits"
+# unknown format "base64url" ignored in schema at path "\#/properties/bits"
+# unknown format "base64url" ignored in schema at path "\#/properties/bits"
+# unknown format "base64url" ignored in schema at path "\#/properties/walking_cost"
+# unknown format "base64url" ignored in schema at path "\#/properties/walking_cost"
+# unknown format "base64url" ignored in schema at path "\#/properties/flying_cost"
+# unknown format "base64url" ignored in schema at path "\#/properties/flying_cost"
+# unknown format "base64url" ignored in schema at path "\#/properties/swimming_cost"
+# unknown format "base64url" ignored in schema at path "\#/properties/swimming_cost"
+# unknown format "base64url" ignored in schema at path "\#/properties/burrowing_cost"
+# unknown format "base64url" ignored in schema at path "\#/properties/burrowing_cost"
+# unknown format "base64url" ignored in schema at path "\#/properties/flags"
+# unknown format "base64url" ignored in schema at path "\#/properties/flags"
+# unknown format "base64url" ignored in schema at path "\#/properties/default_light"
+# unknown format "base64url" ignored in schema at path "\#/properties/default_light"
+# unknown format "base64url" ignored in schema at path "\#/properties/resolved_light"
+# unknown format "base64url" ignored in schema at path "\#/properties/resolved_light"
+# unknown format "base64url" ignored in schema at path "\#/properties/values"
+# unknown format "base64url" ignored in schema at path "\#/properties/values"
+# Subtest: surface and disclosed face appearances survive SDK admission
+ok 1 - surface and disclosed face appearances survive SDK admission
+  ---
+  duration_ms: 409.365547
+  type: 'test'
+  ...
+# Subtest: unsupported covering large_strip is rejected
+ok 2 - unsupported covering large_strip is rejected
+  ---
+  duration_ms: 0.333388
+  type: 'test'
+  ...
+# Subtest: unsupported covering walkable is rejected
+ok 3 - unsupported covering walkable is rejected
+  ---
+  duration_ms: 0.081062
+  type: 'test'
+  ...
+# unknown format "base64url" ignored in schema at path "\#/properties/bits"
+# unknown format "base64url" ignored in schema at path "\#/properties/bits"
+# unknown format "base64url" ignored in schema at path "\#/properties/bits"
+# unknown format "base64url" ignored in schema at path "\#/properties/bits"
+# unknown format "base64url" ignored in schema at path "\#/properties/walking_cost"
+# unknown format "base64url" ignored in schema at path "\#/properties/walking_cost"
+# unknown format "base64url" ignored in schema at path "\#/properties/flying_cost"
+# unknown format "base64url" ignored in schema at path "\#/properties/flying_cost"
+# unknown format "base64url" ignored in schema at path "\#/properties/swimming_cost"
+# unknown format "base64url" ignored in schema at path "\#/properties/swimming_cost"
+# unknown format "base64url" ignored in schema at path "\#/properties/burrowing_cost"
+# unknown format "base64url" ignored in schema at path "\#/properties/burrowing_cost"
+# unknown format "base64url" ignored in schema at path "\#/properties/flags"
+# unknown format "base64url" ignored in schema at path "\#/properties/flags"
+# unknown format "base64url" ignored in schema at path "\#/properties/default_light"
+# unknown format "base64url" ignored in schema at path "\#/properties/default_light"
+# unknown format "base64url" ignored in schema at path "\#/properties/resolved_light"
+# unknown format "base64url" ignored in schema at path "\#/properties/resolved_light"
+# unknown format "base64url" ignored in schema at path "\#/properties/values"
+# unknown format "base64url" ignored in schema at path "\#/properties/values"
+# Subtest: audience transitions preserve order and Codex input remains external
+ok 4 - audience transitions preserve order and Codex input remains external
+  ---
+  duration_ms: 391.726099
+  type: 'test'
+  ...
+# Subtest: invalid audience change {"revision":-1} is rejected
+ok 5 - invalid audience change {"revision":-1} is rejected
+  ---
+  duration_ms: 0.391828
+  type: 'test'
+  ...
+# Subtest: invalid audience change {"revision":1.5} is rejected
+ok 6 - invalid audience change {"revision":1.5} is rejected
+  ---
+  duration_ms: 0.088998
+  type: 'test'
+  ...
+# Subtest: invalid audience change {"controlled":["not-a-uuid"]} is rejected
+ok 7 - invalid audience change {"controlled":["not-a-uuid"]} is rejected
+  ---
+  duration_ms: 0.05327
+  type: 'test'
+  ...
+# unknown format "base64url" ignored in schema at path "\#/properties/bits"
+# unknown format "base64url" ignored in schema at path "\#/properties/bits"
+# unknown format "base64url" ignored in schema at path "\#/properties/bits"
+# unknown format "base64url" ignored in schema at path "\#/properties/bits"
+# unknown format "base64url" ignored in schema at path "\#/properties/walking_cost"
+# unknown format "base64url" ignored in schema at path "\#/properties/walking_cost"
+# unknown format "base64url" ignored in schema at path "\#/properties/flying_cost"
+# unknown format "base64url" ignored in schema at path "\#/properties/flying_cost"
+# unknown format "base64url" ignored in schema at path "\#/properties/swimming_cost"
+# unknown format "base64url" ignored in schema at path "\#/properties/swimming_cost"
+# unknown format "base64url" ignored in schema at path "\#/properties/burrowing_cost"
+# unknown format "base64url" ignored in schema at path "\#/properties/burrowing_cost"
+# unknown format "base64url" ignored in schema at path "\#/properties/flags"
+# unknown format "base64url" ignored in schema at path "\#/properties/flags"
+# unknown format "base64url" ignored in schema at path "\#/properties/default_light"
+# unknown format "base64url" ignored in schema at path "\#/properties/default_light"
+# unknown format "base64url" ignored in schema at path "\#/properties/resolved_light"
+# unknown format "base64url" ignored in schema at path "\#/properties/resolved_light"
+# unknown format "base64url" ignored in schema at path "\#/properties/values"
+# unknown format "base64url" ignored in schema at path "\#/properties/values"
+# Subtest: stacked targets keep their floor in eligibility and free aim
+ok 8 - stacked targets keep their floor in eligibility and free aim
+  ---
+  duration_ms: 404.101639
+  type: 'test'
+  ...
+# Subtest: lazy region: available, defaults false
+ok 9 - lazy region: available, defaults false
+  ---
+  duration_ms: 2.095935
+  type: 'test'
+  ...
+# Subtest: lazy region: available, defaults true
+ok 10 - lazy region: available, defaults true
+  ---
+  duration_ms: 0.526219
+  type: 'test'
+  ...
+# Subtest: lazy region: no_valid_targets, defaults false
+ok 11 - lazy region: no_valid_targets, defaults false
+  ---
+  duration_ms: 0.346957
+  type: 'test'
+  ...
+# Subtest: lazy region: no_valid_targets, defaults true
+ok 12 - lazy region: no_valid_targets, defaults true
+  ---
+  duration_ms: 0.303212
+  type: 'test'
+  ...
+# Subtest: lazy region: source_unaffordable, defaults false
+ok 13 - lazy region: source_unaffordable, defaults false
+  ---
+  duration_ms: 0.176556
+  type: 'test'
+  ...
+# Subtest: lazy region: source_unaffordable, defaults true
+ok 14 - lazy region: source_unaffordable, defaults true
+  ---
+  duration_ms: 0.082338
+  type: 'test'
+  ...
+# Subtest: lazy region does not bypass admission: missing region
+ok 15 - lazy region does not bypass admission: missing region
+  ---
+  duration_ms: 0.12727
+  type: 'test'
+  ...
+# Subtest: lazy region does not bypass admission: null region
+ok 16 - lazy region does not bypass admission: null region
+  ---
+  duration_ms: 0.17376
+  type: 'test'
+  ...
+# Subtest: lazy region does not bypass admission: invalid region
+ok 17 - lazy region does not bypass admission: invalid region
+  ---
+  duration_ms: 0.242781
+  type: 'test'
+  ...
+# Subtest: lazy region does not bypass admission: unavailable nonempty
+ok 18 - lazy region does not bypass admission: unavailable nonempty
+  ---
+  duration_ms: 0.183758
+  type: 'test'
+  ...
+# Subtest: lazy region does not bypass admission: source affordable
+ok 19 - lazy region does not bypass admission: source affordable
+  ---
+  duration_ms: 0.154126
+  type: 'test'
+  ...
+# Subtest: lazy region does not bypass admission: other unaffordable
+ok 20 - lazy region does not bypass admission: other unaffordable
+  ---
+  duration_ms: 0.10828
+  type: 'test'
+  ...
+# Subtest: lazy region does not bypass admission: target set
+ok 21 - lazy region does not bypass admission: target set
+  ---
+  duration_ms: 0.06881
+  type: 'test'
+  ...
+# Subtest: lazy region does not bypass admission: wrong generation
+ok 22 - lazy region does not bypass admission: wrong generation
+  ---
+  duration_ms: 0.049477
+  type: 'test'
+  ...
+# Subtest: lazy region does not bypass admission: wrong ordinal
+ok 23 - lazy region does not bypass admission: wrong ordinal
+  ---
+  duration_ms: 0.078537
+  type: 'test'
+  ...
+# Subtest: shared options retain branch indices, inheritance, self and ordered repeated selections
+ok 24 - shared options retain branch indices, inheritance, self and ordered repeated selections
+  ---
+  duration_ms: 0.539406
+  type: 'test'
+  ...
+# Subtest: malformed compact relation: subject
+ok 25 - malformed compact relation: subject
+  ---
+  duration_ms: 0.288919
+  type: 'test'
+  ...
+# Subtest: malformed compact relation: position
+ok 26 - malformed compact relation: position
+  ---
+  duration_ms: 0.234111
+  type: 'test'
+  ...
+# Subtest: malformed compact relation: path
+ok 27 - malformed compact relation: path
+  ---
+  duration_ms: 0.3491
+  type: 'test'
+  ...
+# Subtest: malformed compact relation: exposure
+ok 28 - malformed compact relation: exposure
+  ---
+  duration_ms: 0.277333
+  type: 'test'
+  ...
+# Subtest: malformed compact relation: secondary
+ok 29 - malformed compact relation: secondary
+  ---
+  duration_ms: 0.128195
+  type: 'test'
+  ...
+# Subtest: malformed compact relation: target set
+ok 30 - malformed compact relation: target set
+  ---
+  duration_ms: 0.09629
+  type: 'test'
+  ...
+# Subtest: malformed compact relation: duplicate
+ok 31 - malformed compact relation: duplicate
+  ---
+  duration_ms: 0.133707
+  type: 'test'
+  ...
+# Subtest: malformed compact relation: nested
+ok 32 - malformed compact relation: nested
+  ---
+  duration_ms: 0.198665
+  type: 'test'
+  ...
+# Subtest: malformed compact relation: collision
+ok 33 - malformed compact relation: collision
+  ---
+  duration_ms: 0.12218
+  type: 'test'
+  ...
+# Subtest: malformed compact relation: available empty
+ok 34 - malformed compact relation: available empty
+  ---
+  duration_ms: 0.088012
+  type: 'test'
+  ...
+# Subtest: malformed compact relation: unavailable nonempty
+ok 35 - malformed compact relation: unavailable nonempty
+  ---
+  duration_ms: 0.07741
+  type: 'test'
+  ...
+# Subtest: malformed compact relation: source affordable
+ok 36 - malformed compact relation: source affordable
+  ---
+  duration_ms: 0.072823
+  type: 'test'
+  ...
+# Subtest: malformed compact relation: other unaffordable
+ok 37 - malformed compact relation: other unaffordable
+  ---
+  duration_ms: 0.07746
+  type: 'test'
+  ...
+# Subtest: malformed compact relation: duplicate action
+ok 38 - malformed compact relation: duplicate action
+  ---
+  duration_ms: 0.205072
+  type: 'test'
+  ...
+# Subtest: malformed compact relation: wrong generation
+ok 39 - malformed compact relation: wrong generation
+  ---
+  duration_ms: 0.093594
+  type: 'test'
+  ...
+# Subtest: malformed compact relation: wrong ordinal
+ok 40 - malformed compact relation: wrong ordinal
+  ---
+  duration_ms: 0.068769
+  type: 'test'
+  ...
+# Subtest: references do not coerce true
+ok 41 - references do not coerce true
+  ---
+  duration_ms: 0.082962
+  type: 'test'
+  ...
+# Subtest: references do not coerce "0"
+ok 42 - references do not coerce "0"
+  ---
+  duration_ms: 1.155588
+  type: 'test'
+  ...
+# Subtest: references do not coerce -1
+ok 43 - references do not coerce -1
+  ---
+  duration_ms: 0.100504
+  type: 'test'
+  ...
+# Subtest: references do not coerce 0.5
+ok 44 - references do not coerce 0.5
+  ---
+  duration_ms: 0.048341
+  type: 'test'
+  ...
+# Subtest: preview local offset zero resolves only within its reply, including new coordinates
+ok 45 - preview local offset zero resolves only within its reply, including new coordinates
+  ---
+  duration_ms: 3.620397
+  type: 'test'
+  ...
+# Subtest: selected paths resolve shared positions and preserve explicit empty paths
+ok 46 - selected paths resolve shared positions and preserve explicit empty paths
+  ---
+  duration_ms: 0.227784
+  type: 'test'
+  ...
+# unknown format "base64url" ignored in schema at path "\#/properties/bits"
+# unknown format "base64url" ignored in schema at path "\#/properties/bits"
+# unknown format "base64url" ignored in schema at path "\#/properties/bits"
+# unknown format "base64url" ignored in schema at path "\#/properties/bits"
+# unknown format "base64url" ignored in schema at path "\#/properties/walking_cost"
+# unknown format "base64url" ignored in schema at path "\#/properties/walking_cost"
+# unknown format "base64url" ignored in schema at path "\#/properties/flying_cost"
+# unknown format "base64url" ignored in schema at path "\#/properties/flying_cost"
+# unknown format "base64url" ignored in schema at path "\#/properties/swimming_cost"
+# unknown format "base64url" ignored in schema at path "\#/properties/swimming_cost"
+# unknown format "base64url" ignored in schema at path "\#/properties/burrowing_cost"
+# unknown format "base64url" ignored in schema at path "\#/properties/burrowing_cost"
+# unknown format "base64url" ignored in schema at path "\#/properties/flags"
+# unknown format "base64url" ignored in schema at path "\#/properties/flags"
+# unknown format "base64url" ignored in schema at path "\#/properties/default_light"
+# unknown format "base64url" ignored in schema at path "\#/properties/default_light"
+# unknown format "base64url" ignored in schema at path "\#/properties/resolved_light"
+# unknown format "base64url" ignored in schema at path "\#/properties/resolved_light"
+# unknown format "base64url" ignored in schema at path "\#/properties/values"
+# unknown format "base64url" ignored in schema at path "\#/properties/values"
+# Subtest: light row preserves its anchors and sparse defaults
+ok 47 - light row preserves its anchors and sparse defaults
+  ---
+  duration_ms: 392.575464
+  type: 'test'
+  ...
+# Subtest: invalid light row revision=3 is rejected
+ok 48 - invalid light row revision=3 is rejected
+  ---
+  duration_ms: 0.441034
+  type: 'test'
+  ...
+# Subtest: invalid light row source=-1 is rejected
+ok 49 - invalid light row source=-1 is rejected
+  ---
+  duration_ms: 0.086422
+  type: 'test'
+  ...
+# Subtest: invalid light row position=[1] is rejected
+ok 50 - invalid light row position=[1] is rejected
+  ---
+  duration_ms: 0.057052
+  type: 'test'
+  ...
+# Subtest: invalid light row position=[1.5,2] is rejected
+ok 51 - invalid light row position=[1.5,2] is rejected
+  ---
+  duration_ms: 0.057304
+  type: 'test'
+  ...
+# Subtest: invalid light row appearance="private_inventory" is rejected
+ok 52 - invalid light row appearance="private_inventory" is rejected
+  ---
+  duration_ms: 0.058037
+  type: 'test'
+  ...
+# Subtest: invalid light row actor_anchored=1 is rejected
+ok 53 - invalid light row actor_anchored=1 is rejected
+  ---
+  duration_ms: 0.045233
+  type: 'test'
+  ...
+# Subtest: invalid light row affected_tiles={"1,2":4} is rejected
+ok 54 - invalid light row affected_tiles={"1,2":4} is rejected
+  ---
+  duration_ms: 0.058047
+  type: 'test'
+  ...
+# Subtest: invalid light row anchor_item="not-an-index" is rejected
+ok 55 - invalid light row anchor_item="not-an-index" is rejected
+  ---
+  duration_ms: 0.17026
+  type: 'test'
+  ...
+# unknown format "base64url" ignored in schema at path "\#/properties/bits"
+# unknown format "base64url" ignored in schema at path "\#/properties/bits"
+# unknown format "base64url" ignored in schema at path "\#/properties/bits"
+# unknown format "base64url" ignored in schema at path "\#/properties/bits"
+# unknown format "base64url" ignored in schema at path "\#/properties/walking_cost"
+# unknown format "base64url" ignored in schema at path "\#/properties/walking_cost"
+# unknown format "base64url" ignored in schema at path "\#/properties/flying_cost"
+# unknown format "base64url" ignored in schema at path "\#/properties/flying_cost"
+# unknown format "base64url" ignored in schema at path "\#/properties/swimming_cost"
+# unknown format "base64url" ignored in schema at path "\#/properties/swimming_cost"
+# unknown format "base64url" ignored in schema at path "\#/properties/burrowing_cost"
+# unknown format "base64url" ignored in schema at path "\#/properties/burrowing_cost"
+# unknown format "base64url" ignored in schema at path "\#/properties/flags"
+# unknown format "base64url" ignored in schema at path "\#/properties/flags"
+# unknown format "base64url" ignored in schema at path "\#/properties/default_light"
+# unknown format "base64url" ignored in schema at path "\#/properties/default_light"
+# unknown format "base64url" ignored in schema at path "\#/properties/resolved_light"
+# unknown format "base64url" ignored in schema at path "\#/properties/resolved_light"
+# unknown format "base64url" ignored in schema at path "\#/properties/values"
+# unknown format "base64url" ignored in schema at path "\#/properties/values"
+# Subtest: SSE split UTF-8/CRLF, comments, multiline and incomplete EOF
+ok 56 - SSE split UTF-8/CRLF, comments, multiline and incomplete EOF
+  ---
+  duration_ms: 2.077086
+  type: 'test'
+  ...
+# Subtest: CR-only blank line terminates at EOF
+ok 57 - CR-only blank line terminates at EOF
+  ---
+  duration_ms: 0.18215
+  type: 'test'
+  ...
+# Subtest: duplicate and final prefix consumed once
+ok 58 - duplicate and final prefix consumed once
+  ---
+  duration_ms: 414.707943
+  type: 'test'
+  ...
+# Subtest: gap failure does not ACK
+ok 59 - gap failure does not ACK
+  ---
+  duration_ms: 1.925464
+  type: 'test'
+  ...
+# Subtest: ID failure does not ACK
+ok 60 - ID failure does not ACK
+  ---
+  duration_ms: 1.133077
+  type: 'test'
+  ...
+# Subtest: identity failure does not ACK
+ok 61 - identity failure does not ACK
+  ---
+  duration_ms: 0.959528
+  type: 'test'
+  ...
+# Subtest: blocked consumer failure leaves previous cursor and ACK
+ok 62 - blocked consumer failure leaves previous cursor and ACK
+  ---
+  duration_ms: 1.078027
+  type: 'test'
+  ...
+# Subtest: nonzero initialization rejected before consumption
+ok 63 - nonzero initialization rejected before consumption
+  ---
+  duration_ms: 0.391265
+  type: 'test'
+  ...
+# Subtest: final ACK replacement is not suppressed
+ok 64 - final ACK replacement is not suppressed
+  ---
+  duration_ms: 4.809792
+  type: 'test'
+  ...
+# Subtest: nested final cursor identity is validated
+ok 65 - nested final cursor identity is validated
+  ---
+  duration_ms: 1.025049
+  type: 'test'
+  ...
+# Subtest: fully delimited invalid UTF-8 is fatal, not a reconnect
+ok 66 - fully delimited invalid UTF-8 is fatal, not a reconnect
+  ---
+  duration_ms: 1.13611
+  type: 'test'
+  ...
+# Subtest: cancellation interrupts a blocked consumer and removes waits
+ok 67 - cancellation interrupts a blocked consumer and removes waits
+  ---
+  duration_ms: 1.107267
+  type: 'test'
+  ...
+# Subtest: lost final ACK reply resends consumed cursor without another consumer call
+ok 68 - lost final ACK reply resends consumed cursor without another consumer call
+  ---
+  duration_ms: 282.35727
+  type: 'test'
+  ...
+# Subtest: failed final prefix drains before typed error
+ok 69 - failed final prefix drains before typed error
+  ---
+  duration_ms: 2.25247
+  type: 'test'
+  ...
+# Subtest: waiters are bounded and cancellation frees every registration
+ok 70 - waiters are bounded and cancellation frees every registration
+  ---
+  duration_ms: 1.53597
+  type: 'test'
+  ...
+# Subtest: oversized unfinished SSE line is rejected before JSON decoding
+ok 71 - oversized unfinished SSE line is rejected before JSON decoding
+  ---
+  duration_ms: 3437.114694
+  type: 'test'
+  ...
+# Subtest: overflowing JSON number is rejected
+ok 72 - overflowing JSON number is rejected
+  ---
+  duration_ms: 5.805657
+  type: 'test'
+  ...
+# Subtest: preview correlation also checks actor and ordered selection
+ok 73 - preview correlation also checks actor and ordered selection
+  ---
+  duration_ms: 12.365823
+  type: 'test'
+  ...
+# Subtest: preview route preference undefined echoed as true
+ok 74 - preview route preference undefined echoed as true
+  ---
+  duration_ms: 0.328991
+  type: 'test'
+  ...
+# Subtest: preview route preference true echoed as true
+ok 75 - preview route preference true echoed as true
+  ---
+  duration_ms: 0.143385
+  type: 'test'
+  ...
+# Subtest: preview route preference false echoed as false
+ok 76 - preview route preference false echoed as false
+  ---
+  duration_ms: 0.303349
+  type: 'test'
+  ...
+# Subtest: preview route preference false echoed as true
+ok 77 - preview route preference false echoed as true
+  ---
+  duration_ms: 0.30782
+  type: 'test'
+  ...
+# Subtest: preview route preference true echoed as false
+ok 78 - preview route preference true echoed as false
+  ---
+  duration_ms: 0.271608
+  type: 'test'
+  ...
+# Subtest: preview route preference undefined echoed as false
+ok 79 - preview route preference undefined echoed as false
+  ---
+  duration_ms: 0.284575
+  type: 'test'
+  ...
+# Subtest: choices for a different actor are rejected
+ok 80 - choices for a different actor are rejected
+  ---
+  duration_ms: 2.043867
+  type: 'test'
+  ...
+# Subtest: incomplete EOF reconnects from consumed cursor
+ok 81 - incomplete EOF reconnects from consumed cursor
+  ---
+  duration_ms: 274.321762
+  type: 'test'
+  ...
+# Subtest: a command reply loss is surfaced without an automatic command retry
+ok 82 - a command reply loss is surfaced without an automatic command retry
+  ---
+  duration_ms: 3.53495
+  type: 'test'
+  ...
+# Subtest: authenticated redirects stop visibly without a retry or body read
+ok 83 - authenticated redirects stop visibly without a retry or body read
+  ---
+  duration_ms: 0.284062
+  type: 'test'
+  ...
+# Subtest: safe integer limits, signed coordinates, Unicode and unknown versions/tags
+ok 84 - safe integer limits, signed coordinates, Unicode and unknown versions/tags
+  ---
+  duration_ms: 0.274153
+  type: 'test'
+  ...
+# Subtest: cursor wait deadline releases its registration
+ok 85 - cursor wait deadline releases its registration
+  ---
+  duration_ms: 1.687604
+  type: 'test'
+  ...
+# Subtest: tile field updates preserve omissions and explicit clears
+ok 86 - tile field updates preserve omissions and explicit clears
+  ---
+  duration_ms: 1.122135
+  type: 'test'
+  ...
+# Subtest: tile field updates reject invalid values and identity fields
+ok 87 - tile field updates reject invalid values and identity fields
+  ---
+  duration_ms: 0.264898
+  type: 'test'
+  ...
+1..87
+# tests 87
+# suites 0
+# pass 87
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 4594.328597

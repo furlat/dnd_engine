@@ -1,0 +1,22 @@
+.................................F.............................................................................................................................................................................................................................................................................................................
+=================================== FAILURES ===================================
+___ test_manual_contact_candidate_origins_include_adjacent_supported_height ____
+
+    def test_manual_contact_candidate_origins_include_adjacent_supported_height():
+        grid = get_map()
+        grid.create_rectangle(0, 0, 3, 3, z=0)
+        grid.set_tile(1, 1, 1)
+        actor = create_spell_regression_actor('Operator', (0, 1, 0), 'heroes')
+        door = DirectionalDoor(item_id='environment.door.desert_c7', source_entity_uuid=actor.uuid)
+        door.place_on_grid((1, 1, 1), boundary_direction=CardinalDirection.WEST)
+>       assert grid.manual_object_contact(actor.uuid, door.uuid) is not None
+E       AssertionError: assert None is not None
+E        +  where None = manual_object_contact(UUID('50c29506-6fec-4165-a2b3-5c97709ae0bc'), UUID('5cddd507-3a80-4f08-a61e-0125ba876c40'))
+E        +    where manual_object_contact = <dnd.core.gridmap.GridMap object at 0x7ab7fdaf6850>.manual_object_contact
+E        +    and   UUID('50c29506-6fec-4165-a2b3-5c97709ae0bc') = Entity(name='Operator', description=None, uuid=UUID('50c29506-6fec-4165-a2b3-5c97709ae0bc'), source_entity_uuid=UUID('...ab095fee-c1c2-46d2-aa85-e8eadd3fda03'), 'Spellcasting': UUID('d6847d3f-8e4e-42a4-9070-320f0ee11565')}, is_stable=False).uuid
+E        +    and   UUID('5cddd507-3a80-4f08-a61e-0125ba876c40') = DirectionalDoor(name='Directional Door', description=None, uuid=UUID('5cddd507-3a80-4f08-a61e-0125ba876c40'), source_e...21-4f01-b1c1-108a37a867fd'): 'Health'}, blocks_dict_name_uuid={'Health': UUID('f66e0280-cc21-4f01-b1c1-108a37a867fd')}).uuid
+
+tests/engine/test_xyz_spell_zones.py:214: AssertionError
+=========================== short test summary info ============================
+FAILED tests/engine/test_xyz_spell_zones.py::test_manual_contact_candidate_origins_include_adjacent_supported_height
+1 failed, 334 passed in 34.27s

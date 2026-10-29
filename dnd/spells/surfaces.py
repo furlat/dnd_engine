@@ -1,4 +1,6 @@
 """Small authored acid/toxin surfaces composed from native area memberships."""
+
+from dnd.types.position import WorldPosition
 from typing import Tuple, TypedDict
 from dnd.core.aoe import AoEShape, Sphere
 from dnd.core.effect_types import EffectOrigin
@@ -165,12 +167,12 @@ class SimpleToxinSurface(AreaCondition):
 
 class SurfaceParameters(TypedDict):
     source_entity_uuid: UUID
-    position: Tuple[int,int]
+    position: WorldPosition
     area: AoEShape
     duration: Duration
 
 
-def place_spell_surface(element: str,*,source_uuid: UUID,position: Tuple[int,int],
+def place_spell_surface(element: str,*,source_uuid: UUID,position: WorldPosition,
                         parent_event: Event,spell_dc: int,origin: EffectOrigin | None) -> AreaCondition | None:
     """Choose one authored patch; elemental transitions stay with native surfaces."""
     if element=="thunder":

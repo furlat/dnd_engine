@@ -4,6 +4,9 @@ Actions compose native attacks, save bursts, movement, conditions and fields.
 They are creature actions, distinct from their creation spell's provenance.
 """
 
+from dnd.core.elevation import support_distance_feet
+from dnd.types.position import WorldPosition
+
 from typing import Any, Literal, cast
 from dnd.types.actor import ConditionState
 from uuid import UUID
@@ -18,6 +21,7 @@ from dnd.actions import (
     entity_action_economy_cost_evaluator,
     resolve_spell_attack_values,
     Move,
+    Shove,
 )
 from dnd.blocks.skills import SKILL_TO_ABILITY
 from dnd.conditions import (
@@ -90,7 +94,6 @@ from dnd.core.events import (
 from dnd.core.geometry import (
     circle_positions,
     cone_positions,
-    grid_distance_feet,
 )
 from dnd.core.gridmap import get_map
 from dnd.core.modifiers import (
@@ -138,8 +141,8 @@ class ElementalSphere(Sphere):
 
     def positions_from(self, origin, aim):
         return {
-            point
-            for point in circle_positions(origin, self.max_radius_tiles())
+            (*point, origin[2])
+            for point in circle_positions(origin[:2], self.max_radius_tiles())
             if 25 * ((point[0] - origin[0]) ** 2 + (point[1] - origin[1]) ** 2)
             <= self.radius_feet**2
         }
@@ -151,9 +154,9 @@ class ElementalCone(Cone):
 
     def positions_from(self, origin, aim):
         return {
-            point
+            (*point, origin[2])
             for point in cone_positions(
-                origin, aim, self.max_radius_tiles(), self.angle_degrees
+                origin[:2], aim[:2], self.max_radius_tiles(), self.angle_degrees
             )
             if 25 * ((point[0] - origin[0]) ** 2 + (point[1] - origin[1]) ** 2)
             <= self.length_feet**2
@@ -469,7 +472,7 @@ class ElementalMud(AreaCondition):
     )
 
 
-def technique_cells(actor: Entity, origin: tuple[int, int], cells):
+def technique_cells(actor: Entity, origin: WorldPosition, cells):
     """Use native physical propagation for an emitted technique."""
     return {
         cell
@@ -681,7 +684,7 @@ def add_status(
 def patch(
     kind: "type[ElementalMud] | type[ElementalFire] | type[IceSurface] | type[WetSurface]",
     actor: UUID,
-    center: tuple[int, int],
+    center: WorldPosition,
     radius: int,
     turns: int,
     event: Event,
@@ -832,7 +835,7 @@ class GushingAir(NativeSaveBurst):
             return error
         if any(
             (target := Entity.get(identity)) is None
-            or grid_distance_feet(actor.position, target.position) > 60
+            or support_distance_feet(actor.position, target.position) > 60
             or identity not in scan.creatures
             or not get_map().can_reach_between(
                 actor.position, target.position, PhysicalAccess.PROJECTILE, actor.uuid, subjective=scan.subjective
@@ -865,16 +868,8 @@ class SeismicStrike(NativeSaveBurst):
             0 if dx == 0 else 1 if dx > 0 else -1,
             0 if dy == 0 else 1 if dy > 0 else -1,
         )
-        destination = target.position
-        for _ in range(2):
-            candidate = (destination[0] + step[0], destination[1] + step[1])
-            if not get_map().is_walkable_for(
-                *candidate, requesting_entity_uuid=target.uuid
-            ) or not get_map().spatial_crossing_allows(
-                destination, candidate, WorldEdgeChannel.MOVEMENT, target.uuid
-            ):
-                break
-            destination = candidate
+        destination, distance, blocked, blocked_by = Shove.calculate_final_position(
+            target.position, step, 10, target.uuid)
         if destination != target.position:
             movement = ForcedMovementEvent(
                 source_entity_uuid=actor.uuid,
@@ -883,7 +878,7 @@ class SeismicStrike(NativeSaveBurst):
                 end_position=destination,
                 direction=step,
                 intended_distance=10,
-                actual_distance=grid_distance_feet(target.position, destination),
+                actual_distance=distance, blocked_by_obstacle=blocked, blocked_by=blocked_by,
                 parent_event=event.uuid,
             )
             movement = movement.phase_to(EventPhase.EXECUTION)
@@ -1922,7 +1917,7 @@ class DrainingKiss(BaseAction):
         target = Entity.get(selection.target_uuids[0]) if selection.target_uuids else None
         if actor is None or target is None or self.charm(target) is None:
             return "This Cambion must have charmed the target"
-        if grid_distance_feet(
+        if support_distance_feet(
             actor.position, target.position
         ) > 30 or target.uuid not in scan.creatures:
             return "Kiss target out of range or unseen"

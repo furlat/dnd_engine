@@ -2,8 +2,8 @@ We are working on NDClient.
 
 On 28 October the human authorized implementation of the complete XYZ migration,
 with minimal 3D regressions and no existing 2D benchmark regression. The active
-work is M5 combat/effect migration after the completed M4 playable-map/SDK
-integration and measured native/Gallery flat Gate F checkpoint of the [XYZ plan](agent_docs/plans/XYZ_GAME_MIGRATION_PLAN_2026-10-28.md),
+work is M6 content/authoring migration after the completed M5 combat/effect
+checkpoint, including its own-floor AoE fallback and measured flat cost gates of the [XYZ plan](agent_docs/plans/XYZ_GAME_MIGRATION_PLAN_2026-10-28.md),
 from clean baseline `690559b93a` on `feature/xyz3d`. This authorization supersedes
 the planning-only status below; the settled scope and early timing gates remain.
 Implementation progress and evidence belong in the plan's completion record.

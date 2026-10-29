@@ -3,6 +3,8 @@
 Contains: SpikeGrowth, Slow, Haste, Darkvision, JumpSpell, ExpeditiousRetreat, Disintegrate,
           EnhanceAbility, EnlargeReduce, Regenerate
 """
+
+from dnd.types.position import WorldPosition
 from dnd.core.spell_damage import roll_spell_damage, finalize_spell_damage_roll
 from dnd.spells.spell_utils import spell_condition_profile, condition_save
 from dnd.conditions import Restrained, Petrified
@@ -154,7 +156,7 @@ class SpikeGrowthZone(AreaCondition):
     )
     has_visible_presence: bool = True
     content_ref: ContentRef = Field(default=SPIKE_GROWTH_ZONE_CONTENT_REF)
-    position: Tuple[int, int]
+    position: WorldPosition
     layer: SpatialEffectLayer = Field(default=SpatialEffectLayer.GROUND_SURFACE)
     affected_occupancy_layers: frozenset[OccupancyLayer] = frozenset({OccupancyLayer.GROUND})
     occupancy_policy: SpatialEffectOccupancyPolicy = Field(
@@ -1520,19 +1522,18 @@ class EnlargeReduce(SpellAction):
 
 
 def _telekinesis_destinations(action: BaseAction, scan: ActorScan,
-                               selection: ActionSelection) -> Tuple[Tuple[int, int], ...]:
+                               selection: ActionSelection) -> Tuple[WorldPosition, ...]:
     """Open destinations within the 30-foot displacement of the selected creature."""
     target = Entity.get(selection.target_uuids[0]) if selection.target_uuids else None
     if target is None:
         return ()
     grid = get_map()
-    target_height = grid.get_support_elevation_feet(target.position)
     return tuple(cell for cell in BaseAction.relocation_destinations(action, scan, selection)
                  if grid.get_tile(*cell) is not None and support_distance_feet(target.position, cell) <= 30)
 
 
 def _telekinesis_selection_error(caster: Entity, target: Entity | None,
-                                 destination: Tuple[int, int] | None) -> str | None:
+                                 destination: WorldPosition | None) -> str | None:
     if target is None or destination is None:
         return "Choose a creature and a destination"
     if target.size is Size.GARGANTUAN:
@@ -1547,9 +1548,6 @@ def _telekinesis_selection_error(caster: Entity, target: Entity | None,
     grid = get_map()
     if grid.get_tile(*destination) is None:
         return "Destination has no support"
-    source_height = grid.get_support_elevation_feet(caster.position)
-    target_height = grid.get_support_elevation_feet(target.position)
-    end_height = grid.get_support_elevation_feet(destination)
     if (support_distance_feet(caster.position, target.position) > 60
             or support_distance_feet(caster.position, destination) > 60):
         return "Target and destination must be within 60ft"
@@ -1561,7 +1559,7 @@ def _telekinesis_selection_error(caster: Entity, target: Entity | None,
 
 
 def _resolve_telekinetic_transfer(caster: Entity, target: Entity,
-                                  destination: Tuple[int, int], parent: Event,
+                                  destination: WorldPosition, parent: Event,
                                   spell_dc: int, origin: EffectOrigin | None) -> None:
     allied = caster.is_ally(target)
     if not allied:
@@ -1672,7 +1670,7 @@ class TelekinesisMove(BaseAction):
         marker = caster.active_conditions_by_uuid.get(self.marker_uuid) if caster else None
         return marker is not None and marker.applied and marker.contributions_active()
 
-    def relocation_destinations(self, scan: ActorScan, selection: ActionSelection) -> Tuple[Tuple[int, int], ...]:
+    def relocation_destinations(self, scan: ActorScan, selection: ActionSelection) -> Tuple[WorldPosition, ...]:
         return _telekinesis_destinations(self, scan, selection)
 
     def rule_error(self, scan: ActorScan, selection: ActionSelection) -> Optional[str]:
@@ -1720,7 +1718,7 @@ class Telekinesis(SpellAction):
             if (target := Entity.get(target_uuid)) is not None and not caster.is_ally(target)]
         return bool(recipients), recipients
 
-    def relocation_destinations(self, scan: ActorScan, selection: ActionSelection) -> Tuple[Tuple[int, int], ...]:
+    def relocation_destinations(self, scan: ActorScan, selection: ActionSelection) -> Tuple[WorldPosition, ...]:
         return _telekinesis_destinations(self, scan, selection)
 
     def rule_error(self, scan: ActorScan, selection: ActionSelection) -> Optional[str]:
@@ -2326,7 +2324,7 @@ class CreateOrDestroyWater(SpellAction):
     def get_valid_positions(self):
         return spell_valid_positions(self)
 
-    def valid_positions_among(self, points: Iterable[Tuple[int, int]]) -> List[Tuple[int, int]]:
+    def valid_positions_among(self, points: Iterable[WorldPosition]) -> List[WorldPosition]:
         return [point for point in points if in_spell_placement_region(self, point)]
 
     def rule_error(self, scan: ActorScan, selection: ActionSelection) -> Optional[str]:

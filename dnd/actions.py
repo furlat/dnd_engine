@@ -103,7 +103,7 @@ from dnd.core.concealment_types import (
     NOTICED_ON_OBJECTS, ConcealedAspect, Concealment, knower_key, knows, with_failure, with_knowers,
 )
 from dnd.core.planes import cell_visible, visible_positions
-from dnd.core.geometry import grid_distance_feet, position_in_sector
+from dnd.core.geometry import position_in_sector
 from dnd.core.presentation_geometry import AoEPresentationGeometry
 from dnd.core.naming import normalize_spell_id
 from dnd.core.base_block import BaseBlock, MovementMode, PreparedConditionApplication
@@ -5029,7 +5029,7 @@ class SpellAction(BaseAction):
             return "Spell source item is not placed"
         if self.source_item_uuid not in actor.senses.objects:
             return "Spell source item is not perceived"
-        if origin == actor.position or grid_distance_feet(actor.position, origin) > 5:
+        if origin == actor.position or support_distance_feet(actor.position, origin) > 5:
             return "Operator must stand beside the spell source item"
         return None
 
@@ -5048,10 +5048,6 @@ class SpellAction(BaseAction):
 
     def _family_admission_error(self, scan: ActorScan, selection: ActionSelection) -> Optional[str]:
         """Casting entitlement, device concentration capacity, the source-item origin and its firing sector."""
-        # M4 exposes the playable support/movement milestone. M5 must qualify
-        # spell families before admitting them on worlds with multiple heights.
-        if len(get_map().cell_exists) > 1:
-            return "Spell behavior on multiple support heights is not available yet"
         return (self.casting_entitlement_error() or self._concentration_capacity_error()
                 or self._source_item_targeting_error() or self.spell_targeting_error(selection))
 

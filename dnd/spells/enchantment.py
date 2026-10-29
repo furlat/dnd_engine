@@ -3,6 +3,8 @@
 Contains: HoldPerson, HoldPersonEffect, CharmPerson, TestBless, Sleep,
           Bane, BaneEffect, Bless, BlessEffect
 """
+
+from dnd.types.position import WorldPosition
 from dnd.core.spell_damage import roll_spell_damage, finalize_spell_damage_roll, resolve_saved_spell_damage
 from dnd.spells.spell_utils import spell_condition_profile
 
@@ -1028,14 +1030,14 @@ class Sleep(SpellAction):
         candidates.sort(key=lambda x: (x[0], str(x[1])))
         return candidates
 
-    def _sleep_area(self) -> Optional[FrozenSet[Tuple[int, int]]]:
+    def _sleep_area(self) -> Optional[FrozenSet[WorldPosition]]:
         """Return the objective area the HP pool chooses its targets from."""
         caster = Entity.get(self.source_entity_uuid)
         if self.aoe_shape is None or self.end_position is None or caster is None:
             return None
         return objective_footprint(self.aoe_shape, self.end_position, caster.position)
 
-    def _resolve_execution_targets(self) -> Tuple[List[UUID], Optional[Tuple[Tuple[int, int], ...]]]:
+    def _resolve_execution_targets(self) -> Tuple[List[UUID], Optional[Tuple[WorldPosition, ...]]]:
         """Record the same area used by the HP-pool selection for replay."""
         targets = self.get_all_targets()
         area = self._sleep_area()

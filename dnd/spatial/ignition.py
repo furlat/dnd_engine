@@ -1,5 +1,7 @@
 """Publish fire contact; existing material owners decide whether cells ignite."""
 
+from dnd.types.position import WorldPosition
+
 from collections.abc import Iterable
 
 from dnd.core.creature_types import DamageType
@@ -25,7 +27,7 @@ def resolve_interaction(interaction: SpatialEffectInteractionEvent) -> SpatialEf
     return interaction.phase_to(EventPhase.COMPLETION)
 
 
-def ignite_surface_contacts(parent_event: Event, positions: Iterable[tuple[int, int]],
+def ignite_surface_contacts(parent_event: Event, positions: Iterable[WorldPosition],
                             *, occupancy_layer: OccupancyLayer | None = None) -> None:
     """One causal operation over resolved fire cells, without guessing adjacent spread."""
     contacts = tuple(sorted(set(positions)))
@@ -45,7 +47,7 @@ def ignite_surface_contacts(parent_event: Event, positions: Iterable[tuple[int, 
 
 
 
-def apply_elemental_surface_contacts(parent_event: Event,positions: Iterable[tuple[int,int]],damage_type: DamageType,
+def apply_elemental_surface_contacts(parent_event: Event,positions: Iterable[WorldPosition],damage_type: DamageType,
                                      *,occupancy_layer: OccupancyLayer | None=None) -> None:
     """Dispatch native freeze/electrify/vaporize/ignite transitions over resolved cells."""
     contacts=tuple(sorted(set(positions)))

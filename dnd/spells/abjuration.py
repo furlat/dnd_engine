@@ -1241,7 +1241,7 @@ class GlobeZone(AreaCondition):
             if not condition.magical_origin:
                 return None
 
-            target_pos: Optional[Tuple[int, int]] = None
+            target_pos: Optional[WorldPosition] = None
             target_entity = Entity.get(event.target_entity_uuid) if event.target_entity_uuid else None
             if target_entity:
                 target_pos = target_entity.position
@@ -1410,7 +1410,7 @@ class BanishedCondition(BaseCondition):
         self._pending_return = None
         self._terminal_departure = self._permanent_departure = False
 
-    def prepared_removal_occupancies(self) -> tuple[tuple[int, int], ...]:
+    def prepared_removal_occupancies(self) -> tuple[WorldPosition, ...]:
         return (self._prepared_return.position,) if self._prepared_return is not None else ()
 
     def validate_prepared_removal(self) -> bool:
@@ -3272,7 +3272,7 @@ class PassWithoutTraceZone(MembershipAreaCondition):
         SpatialEffectTriggerKind.ENTER,SpatialEffectTriggerKind.LEAVE,SpatialEffectTriggerKind.EFFECT_ENTERS_OCCUPANT,
         SpatialEffectTriggerKind.EFFECT_LEAVES_OCCUPANT})
 
-    def relocate_anchor(self,position: Tuple[int,int],*,parent_event: Event) -> bool:
+    def relocate_anchor(self,position: WorldPosition,*,parent_event: Event) -> bool:
         if not self.is_active_spatial_condition() or position==self.position:
             return False
         previous=self.position
@@ -3417,7 +3417,7 @@ class GlyphOfWardingZone(AreaCondition):
                         if direction==(0,0):
                             direction=(1,0)
                         start=target.position
-                        end=(start[0]+4*direction[0],start[1]+4*direction[1])
+                        end=(start[0]+4*direction[0],start[1]+4*direction[1],start[2])
                         movement=ForcedMovementEvent(source_entity_uuid=caster.uuid,target_entity_uuid=target.uuid,
                             start_position=start,end_position=end,direction=direction,intended_distance=20,actual_distance=20,
                             cause="glyph_of_warding",effect_origin=self.effect_origin,parent_event=event.uuid)
@@ -3457,7 +3457,7 @@ class GlyphOfWardingEffect(BaseCondition):
     name: str = "Glyph of Warding Sustain"
     description: str = "One owned glyph until trigger, recast or long rest; no concentration."
     child_removal_policy: Literal["none","any","last"] = "any"
-    position: Tuple[int,int]
+    position: WorldPosition
     payload: Literal["acid","cold","fire","lightning","thunder","sleep","detonation"]
     spell_dc: int
     dice_count: int
@@ -3844,7 +3844,8 @@ class AntilifeShellZone(AreaCondition):
         if channel is not WorldEdgeChannel.MOVEMENT or actor is None or actor.uuid == self.anchor_uuid or                actor.creature_type in {CreatureType.CONSTRUCT, CreatureType.UNDEAD}: return False
         inside = start in self.affected_positions and self.allows_contribution_at(start)
         return any((cell in self.affected_positions and self.allows_contribution_at(cell)) != inside
-                   for cell in bresenham_line(start, end))
+                   for cell in ((start,end) if start[2] != end[2] else
+                       tuple((x,y,start[2]) for x,y in bresenham_line(start[:2],end[:2]))))
 
     def relocate_anchor(self, position, *, parent_event: Event):
         if position == self.position or not self.is_active_spatial_condition(): return False
@@ -3853,7 +3854,8 @@ class AntilifeShellZone(AreaCondition):
             return self.move_zone(position, parent_event=parent_event)
         old = set(self.affected_positions)
         swept=[]
-        for center in bresenham_line(self.position,position)[1:]:
+        for center in ((position,) if self.position[2] != position[2] else
+                       tuple((x,y,position[2]) for x,y in bresenham_line(self.position[:2],position[:2])[1:])):
             swept.append(set(self.area_footprint(center)))
         if self.contributions_active() and any(entity.uuid != self.anchor_uuid
                 and entity.is_deployed and entity.health.life_state is not LifeState.DEAD

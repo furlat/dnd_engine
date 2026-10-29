@@ -7,7 +7,8 @@ the ordinary ``(modifiable_value_uuid, modifier_uuid)`` ownership rows used
 for exact, source-owned cleanup.
 """
 
-from dnd.core.geometry import grid_distance_feet
+from dnd.types.position import WorldPosition
+from dnd.core.elevation import support_distance_feet
 from typing import Any, Optional, Protocol, runtime_checkable
 from uuid import UUID
 
@@ -40,7 +41,7 @@ class CreatureTransformTarget(Protocol):
     """Structural capability surface required by creature transforms."""
 
     uuid: UUID
-    position: tuple[int, int]
+    position: WorldPosition
     action_economy: ActionEconomy
     equipment: Equipment
     saving_throws: SavingThrowSet
@@ -215,7 +216,7 @@ def close_range_auto_critical(
     attacker = _transform_target(target_entity_uuid)
     if source is None or attacker is None:
         return None
-    if grid_distance_feet(source.position,(context or {}).get("attack_origin_position",attacker.position)) > 5:
+    if support_distance_feet(source.position,(context or {}).get("attack_origin_position",attacker.position)) > 5:
         return None
     return CriticalModifier(
         use_register=False,
@@ -240,7 +241,7 @@ def prone_distance_advantage(
         return None
     status = (
         AdvantageStatus.ADVANTAGE
-        if grid_distance_feet(source.position,(context or {}).get("attack_origin_position",attacker.position)) <= 5
+        if support_distance_feet(source.position,(context or {}).get("attack_origin_position",attacker.position)) <= 5
         else AdvantageStatus.DISADVANTAGE
     )
     return AdvantageModifier(

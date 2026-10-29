@@ -1129,7 +1129,7 @@ class BaseItem(BaseBlock):
         placement = get_map().get_object_placement(self.uuid)
         if placement is None:
             return None
-        xs, ys = zip(*placement.positions)
+        xs, ys, _ = zip(*placement.positions)
         heights = tuple(height for position in placement.positions for height in placement.band_heights(position))
         if (max(xs) - min(xs) <= 1 and max(ys) - min(ys) <= 1
                 and max(heights) - min(heights) <= 1):
@@ -1138,10 +1138,12 @@ class BaseItem(BaseBlock):
             range_feet=60, access=PhysicalAccess.PROJECTILE)
         if contact is None:
             return None
-        minimum = (min(contact[0], max(xs) - 1) if max(xs) > min(xs) else contact[0],
-                   min(contact[1], max(ys) - 1) if max(ys) > min(ys) else contact[1])
-        height = min(placement.band_heights(contact), default=placement.base_height_steps)
-        return ObjectSectionVolume(minimum_position=minimum, base_height_steps=height)
+        minimum = (max(min(xs), min(contact[0], max(xs) - 1)),
+                   max(min(ys), min(contact[1], max(ys) - 1)))
+        owner = min(placement.positions, key=lambda p: (p[0]-contact[0])**2 + (p[1]-contact[1])**2)
+        height = min(placement.band_heights(owner), key=lambda z: abs(z-contact[2]),
+                     default=placement.base_height_steps)
+        return ObjectSectionVolume(minimum_position=(*minimum, height), base_height_steps=height)
 
     def disintegrate(self, parent_event: Event) -> bool:
         if self.disintegration_error() is not None:

@@ -29,14 +29,14 @@ from tests.manual.spell_regression_support import create_spell_regression_actor,
 
 def scene(level, *, slots=None):
     reset_spell_regression_arena(24, 24)
-    return create_spell_regression_actor("Caster", (1, 1), "heroes", spell_slots=slots or {level: 2})
+    return create_spell_regression_actor("Caster", (1, 1, 0), "heroes", spell_slots=slots or {level: 2})
 
 
 def actor(position):
     return create_spell_regression_actor("Recipient", position, "monsters")
 
 
-def cast(spell, caster, *, start=(5, 5), end=(9, 5), **fields):
+def cast(spell, caster, *, start=(5, 5, 0), end=(9, 5, 0), **fields):
     targets = [] if fields.get("wall_form") in {"ring", "dome"} else [end]
     with fixed_dice_faces(*([4] * 300)):
         result = spell(source_entity_uuid=caster.uuid, end_position=start,
@@ -48,7 +48,7 @@ def cast(spell, caster, *, start=(5, 5), end=(9, 5), **fields):
 @pytest.mark.parametrize("success, expected", [(False, 28), (True, 14)])
 def test_thorns_formation_and_contact_have_distinct_damage_types_and_saves(success, expected):
     caster = scene(6)
-    target = actor((7, 5))
+    target = actor((7, 5, 0))
     force_save_result(target, "dexterity", succeeds=success)
     before = target.get_hp()
     cursor = EventQueue.event_cursor()
@@ -60,45 +60,45 @@ def test_thorns_formation_and_contact_have_distinct_damage_types_and_saves(succe
     packets = [e for _, e in EventQueue.iter_events_since(cursor)
                if isinstance(e, DamageAppliedEvent) and e.phase is EventPhase.COMPLETION]
     assert [e.damage_type for e in packets] == [DamageType.PIERCING, DamageType.SLASHING]
-    assert get_map().is_blocking_optics(7, 5)
-    assert get_map().can_reach_between((7, 3), (7, 7), PhysicalAccess.PROJECTILE, caster.uuid)
+    assert get_map().is_blocking_optics(7, 5, 0)
+    assert get_map().can_reach_between((7, 3, 0), (7, 7, 0), PhysicalAccess.PROJECTILE, caster.uuid)
 
 
 def test_thorns_movement_expenditure_survives_terrain_immunity_and_cleanup():
     caster = scene(6)
     grid = get_map()
-    grid.set_tile(7, 5, tile=Tile.create((7, 5), walking_cost=2))
+    grid.set_tile(7, 5, 0, tile=Tile.create((7, 5, 0), walking_cost=2))
     cast(WallOfThorns, caster)
-    assert grid.movement_edge_cost_units((7, 4), (7, 5), MovementMode.WALKING) == 5
-    assert grid.movement_edge_cost_units((7, 4), (7, 5), MovementMode.WALKING,
+    assert grid.movement_edge_cost_units((7, 4, 0), (7, 5, 0), MovementMode.WALKING) == 5
+    assert grid.movement_edge_cost_units((7, 4, 0), (7, 5, 0), MovementMode.WALKING,
                                         ignore_difficult_terrain=True) == 4
     owner = next(o for o in grid.get_spatial_conditions() if isinstance(o, WallOfThornsZone))
     owner.deactivate()
-    assert grid.movement_edge_cost_units((7, 4), (7, 5), MovementMode.WALKING) == 2
-    assert not grid.is_blocking_optics(7, 5)
+    assert grid.movement_edge_cost_units((7, 4, 0), (7, 5, 0), MovementMode.WALKING) == 2
+    assert not grid.is_blocking_optics(7, 5, 0)
 
 
 def test_wind_path_formation_once_and_no_entry_or_turn_damage():
     caster = scene(3)
-    target = actor((7, 5))
+    target = actor((7, 5, 0))
     force_save_result(target, "strength", succeeds=False)
     before = target.get_hp()
     with fixed_dice_faces(*([4] * 200)):
-        result = WindWall(source_entity_uuid=caster.uuid, end_position=(5, 5),
-            extra_target_positions=[(7, 5), (7, 7), (5, 7), (5, 5)]).apply()
+        result = WindWall(source_entity_uuid=caster.uuid, end_position=(5, 5, 0),
+            extra_target_positions=[(7, 5, 0), (7, 7, 0), (5, 7, 0), (5, 5, 0)]).apply()
     assert result is not None and not result.canceled
     assert before - target.get_hp() == 12
-    Entity.update_entity_position(target, (7, 6))
+    Entity.update_entity_position(target, (7, 6, 0))
     target.on_turn_end()
     assert before - target.get_hp() == 12
-    assert not get_map().is_blocking_optics(7, 5)
+    assert not get_map().is_blocking_optics(7, 5, 0)
 
 
 @pytest.mark.parametrize("large", [False, True])
 def test_wind_missile_deflection_spends_attack_and_large_missiles_pass(large):
     caster = scene(3)
-    source = actor((7, 3))
-    target = actor((7, 8))
+    source = actor((7, 3, 0))
+    target = actor((7, 8, 0))
     bow = build_authored_item("weapon.longbow", source.uuid)
     bow.missile_size = "large" if large else "ordinary"
     source.inventory.add_item(bow)
@@ -126,11 +126,11 @@ def test_wind_missile_deflection_spends_attack_and_large_missiles_pass(large):
 ])
 def test_wind_selective_physical_passage(size, gaseous, mode, blocked):
     caster = scene(3)
-    mover = actor((7, 4))
+    mover = actor((7, 4, 0))
     mover.size = size
     mover.gaseous_body = gaseous
     cast(WindWall, caster)
-    assert get_map().can_transition((7, 4), (7, 5), mover.uuid, mode) is not blocked
+    assert get_map().can_transition((7, 4, 0), (7, 5, 0), mover.uuid, mode) is not blocked
 
 
 @pytest.mark.parametrize("spell, zone_type, opaque", [
@@ -143,17 +143,17 @@ def test_solid_panels_block_physical_crossings_with_independent_optics(spell, zo
     grid = get_map()
     zone = next(o for o in grid.get_spatial_conditions() if isinstance(o, zone_type))
     assert len(zone.sections) == 2
-    assert not grid.can_transition((7, 4), (7, 5), caster.uuid)
-    assert not grid.can_reach_between((7, 3), (7, 7), PhysicalAccess.PROJECTILE, caster.uuid)
-    assert grid.is_blocking_optics(7, 5) is opaque
+    assert not grid.can_transition((7, 4, 0), (7, 5, 0), caster.uuid)
+    assert not grid.can_reach_between((7, 3, 0), (7, 7, 0), PhysicalAccess.PROJECTILE, caster.uuid)
+    assert grid.is_blocking_optics(7, 5, 0) is opaque
     zone.deactivate()
-    assert grid.can_transition((7, 4), (7, 5), caster.uuid)
+    assert grid.can_transition((7, 4, 0), (7, 5, 0), caster.uuid)
     assert not any(get_map().get_object_placement(identity) for identity in zone.sections)
 
 
 def test_visible_force_wall_receives_normal_attack_without_becoming_damageable():
     caster = scene(5)
-    targeter = create_spell_regression_actor('Attacker', (5, 4), 'monsters', spell_slots={2: 2})
+    targeter = create_spell_regression_actor('Attacker', (5, 4, 0), 'monsters', spell_slots={2: 2})
     setup_standard_actions(targeter)
     cast(WallOfForce, caster)
     zone = next(o for o in get_map().get_spatial_conditions() if isinstance(o, WallOfForceZone))
@@ -176,7 +176,7 @@ def test_visible_force_wall_receives_normal_attack_without_becoming_damageable()
     assert targeter.action_economy.actions.normalized_score == 0
     assert tuple(zone.sections) == sections
     assert all(BaseBlock.get(identity).health is None for identity in sections)
-    assert not get_map().can_transition((5, 4), (5, 5), targeter.uuid)
+    assert not get_map().can_transition((5, 4, 0), (5, 5, 0), targeter.uuid)
 
 
 def test_ice_section_breaks_locally_and_fridge_air_hurts_only_passage():
@@ -189,18 +189,18 @@ def test_ice_section_breaks_locally_and_fridge_air_hurts_only_passage():
     assert len(zone.sections) == 1
     assert items[1].get_hp() == 30
     assert len([o for o in grid.get_spatial_conditions() if isinstance(o, FrigidAirZone)]) == 1
-    target = actor((5, 4))
+    target = actor((5, 4, 0))
     force_save_result(target, 'constitution', succeeds=False)
     hp = target.get_hp()
     turn = EventQueue.begin_turn_execution()
     try:
         with fixed_dice_faces(*([4] * 100)):
-            Entity.update_entity_position(target, (5, 5))
+            Entity.update_entity_position(target, (5, 5, 0))
             assert hp - target.get_hp() == 20
             target.on_turn_end()
             assert hp - target.get_hp() == 20
-            Entity.update_entity_position(target, (5, 4))
-            Entity.update_entity_position(target, (5, 5))
+            Entity.update_entity_position(target, (5, 4, 0))
+            Entity.update_entity_position(target, (5, 5, 0))
             assert hp - target.get_hp() == 20
     finally:
         EventQueue.end_turn_execution(turn)
@@ -210,33 +210,33 @@ def test_ice_section_breaks_locally_and_fridge_air_hurts_only_passage():
 
 def test_ice_dome_hollow_interior_shared_hp_and_complete_shatter():
     caster = scene(6)
-    cast(WallOfIce, caster, start=(10, 10), wall_form='dome', displacement_side='outside')
+    cast(WallOfIce, caster, start=(10, 10, 0), wall_form='dome', displacement_side='outside')
     grid = get_map()
     zone = next(o for o in grid.get_spatial_conditions() if isinstance(o, WallOfIceZone))
     assert len(zone.sections) == 1
     item = BaseBlock.get(next(iter(zone.sections)))
     assert item.get_hp() == 120
-    assert grid.can_transition((10, 10), (11, 10), caster.uuid)
-    assert not grid.can_transition((11, 10), (12, 10), caster.uuid)
-    assert grid.can_reach_between((10, 10), (11, 10), PhysicalAccess.PROJECTILE, caster.uuid)
+    assert grid.can_transition((10, 10, 0), (11, 10, 0), caster.uuid)
+    assert not grid.can_transition((11, 10, 0), (12, 10, 0), caster.uuid)
+    assert grid.can_reach_between((10, 10, 0), (11, 10, 0), PhysicalAccess.PROJECTILE, caster.uuid)
     item.receive_damage(60, DamageType.FIRE, caster.uuid)
     assert not zone.sections
-    assert grid.can_transition((11, 10), (12, 10), caster.uuid)
+    assert grid.can_transition((11, 10, 0), (12, 10, 0), caster.uuid)
     air = next(o for o in grid.get_spatial_conditions() if isinstance(o, FrigidAirZone))
-    target = actor((10, 10))
+    target = actor((10, 10, 0))
     hp = target.get_hp()
-    Entity.update_entity_position(target, (11, 10))
+    Entity.update_entity_position(target, (11, 10, 0))
     assert target.get_hp() == hp
-    assert (10, 10) not in air.affected_positions
+    assert (10, 10, 0) not in air.affected_positions
 
 
 def test_ice_formation_displaces_then_damages_intersected_creature():
     caster = scene(6)
-    target = actor((7, 5))
+    target = actor((7, 5, 0))
     force_save_result(target, 'dexterity', succeeds=False)
     hp = target.get_hp()
     cast(WallOfIce, caster)
-    assert target.position == (7, 6)
+    assert target.position == (7, 6, 0)
     assert hp - target.get_hp() == 40
 
 
@@ -251,51 +251,51 @@ def test_stone_support_and_permanent_completion():
     assert zone.permanent
     caster.remove_condition('Concentrating')
     assert all(BaseBlock.get(identity) is not None for identity in identities)
-    assert not grid.can_transition((7, 4), (7, 5), caster.uuid)
+    assert not grid.can_transition((7, 4, 0), (7, 5, 0), caster.uuid)
 
 
 def test_fridge_air_dome_crossing_into_interior_cell_still_hurts():
     caster = scene(6)
-    cast(WallOfIce, caster, start=(10, 10), wall_form="dome", displacement_side="outside")
+    cast(WallOfIce, caster, start=(10, 10, 0), wall_form="dome", displacement_side="outside")
     zone = next(o for o in get_map().get_spatial_conditions() if isinstance(o, WallOfIceZone))
     BaseBlock.get(next(iter(zone.sections))).receive_damage(60, DamageType.FIRE, caster.uuid)
-    target = actor((12, 11))
+    target = actor((12, 11, 0))
     force_save_result(target, "constitution", succeeds=False)
     hp = target.get_hp()
     with fixed_dice_faces(*([4] * 100)):
-        Entity.update_entity_position(target, (11, 10))
+        Entity.update_entity_position(target, (11, 10, 0))
     assert hp - target.get_hp() == 20
 
 
 @pytest.mark.parametrize("succeeds", [True, False])
 def test_stone_enclosure_escape_spends_reaction_not_normal_movement(succeeds):
     caster = scene(5)
-    target = actor((7, 7))
+    target = actor((7, 7, 0))
     force_save_result(target, "dexterity", succeeds=succeeds)
     target.action_economy.consume("movement", target.action_economy.movement_remaining())
-    result = WallOfStone(source_entity_uuid=caster.uuid, end_position=(5, 5),
-        extra_target_positions=[(9, 5), (9, 9), (5, 9), (5, 5)]).apply()
+    result = WallOfStone(source_entity_uuid=caster.uuid, end_position=(5, 5, 0),
+        extra_target_positions=[(9, 5, 0), (9, 9, 0), (5, 9, 0), (5, 5, 0)]).apply()
     assert result is not None and not result.canceled
-    assert (target.position != (7, 7)) is succeeds
+    assert (target.position != (7, 7, 0)) is succeeds
     assert target.action_economy.reactions.normalized_score == (0 if succeeds else 1)
     assert target.action_economy.movement_remaining() == 0
 
 
 def test_stone_enclosure_save_is_offered_only_inside_the_wall_box():
     caster = scene(5)
-    enclosed = actor((7, 7))
-    outside = actor((12, 7))
+    enclosed = actor((7, 7, 0))
+    outside = actor((12, 7, 0))
     force_save_result(enclosed, "dexterity", succeeds=True)
     cursor = EventQueue.event_cursor()
     with fixed_dice_faces(*([10] * 20)):
-        result = WallOfStone(source_entity_uuid=caster.uuid, end_position=(5, 5),
-            extra_target_positions=[(9, 5), (9, 9), (5, 9), (5, 5)]).apply()
+        result = WallOfStone(source_entity_uuid=caster.uuid, end_position=(5, 5, 0),
+            extra_target_positions=[(9, 5, 0), (9, 9, 0), (5, 9, 0), (5, 5, 0)]).apply()
     assert result is not None and not result.canceled
     savers = {event.target_entity_uuid for _, event in EventQueue.iter_events_since(cursor)
               if isinstance(event, SavingThrowEvent) and event.phase is EventPhase.COMPLETION}
     assert savers == {enclosed.uuid}
-    assert enclosed.position != (7, 7)
-    assert outside.position == (12, 7)
+    assert enclosed.position != (7, 7, 0)
+    assert outside.position == (12, 7, 0)
 
 
 def test_disintegrate_known_force_section_retires_complete_wall():
@@ -311,7 +311,7 @@ def test_disintegrate_known_force_section_retires_complete_wall():
     assert result is not None and not result.canceled, result
     assert not get_map().get_spatial_conditions()
     assert all(BaseBlock.get(identity) is None for identity in identities)
-    assert get_map().can_transition((7, 4), (7, 5), caster.uuid)
+    assert get_map().can_transition((7, 4, 0), (7, 5, 0), caster.uuid)
 
 
 def test_knowledge_of_force_wall_does_not_satisfy_disintegrate_sight():
@@ -339,7 +339,7 @@ def test_canceled_whole_wall_retirement_preserves_sections_and_blocking():
     assert not zone.deactivate()
     assert zone.applied and tuple(zone.sections) == identities
     assert all(BaseBlock.get(identity) is not None for identity in identities)
-    assert not get_map().can_transition((7, 4), (7, 5), caster.uuid)
+    assert not get_map().can_transition((7, 4, 0), (7, 5, 0), caster.uuid)
     EventQueue.remove_event_handler(handler)
     assert zone.deactivate()
     assert all(BaseBlock.get(identity) is None for identity in identities)
@@ -375,18 +375,18 @@ def test_canceled_later_section_placement_leaves_no_created_sections():
         trigger_conditions=[Trigger(event_type=EventType.SPATIAL_OBJECT_PLACED, event_phase=EventPhase.EFFECT)],
         event_processor=refuse_second)
     EventQueue.add_event_handler(handler)
-    result = WallOfIce(source_entity_uuid=caster.uuid, end_position=(5, 5), extra_target_positions=[(9, 5)]).apply()
+    result = WallOfIce(source_entity_uuid=caster.uuid, end_position=(5, 5, 0), extra_target_positions=[(9, 5, 0)]).apply()
     assert result is not None and result.canceled
     assert len(seen) == 2 and all(BaseBlock.get(identity) is None for identity in seen)
     assert not get_map().get_spatial_conditions()
-    assert get_map().can_transition((7, 4), (7, 5), caster.uuid)
+    assert get_map().can_transition((7, 4, 0), (7, 5, 0), caster.uuid)
 
 
-@pytest.mark.parametrize("spell, end", [(WallOfIce, (7, 7)), (WallOfStone, (7, 7)), (WindWall, (5, 5))])
+@pytest.mark.parametrize("spell, end", [(WallOfIce, (7, 7, 0)), (WallOfStone, (7, 7, 0)), (WindWall, (5, 5, 0))])
 def test_invalid_shapes_reject_without_spending(spell, end):
     level = spell.model_fields["spell_level"].default
     caster = scene(level)
-    result = spell(source_entity_uuid=caster.uuid, end_position=(5, 5), extra_target_positions=[end]).apply()
+    result = spell(source_entity_uuid=caster.uuid, end_position=(5, 5, 0), extra_target_positions=[end]).apply()
     assert result is None or result.canceled
     assert caster.action_economy.actions.normalized_score == 1
     assert not get_map().get_spatial_conditions()
@@ -394,13 +394,13 @@ def test_invalid_shapes_reject_without_spending(spell, end):
 
 def test_wind_has_no_interception_in_globe_excluded_cells():
     caster = scene(3)
-    owner = create_spell_regression_actor("Globe owner", (7, 5), "heroes", spell_slots={6: 2})
+    owner = create_spell_regression_actor("Globe owner", (7, 5, 0), "heroes", spell_slots={6: 2})
     result = GlobeOfInvulnerability(source_entity_uuid=owner.uuid).apply()
     assert result is not None and not result.canceled
-    cast(WindWall, caster, end=(13, 5))
+    cast(WindWall, caster, end=(13, 5, 0))
     grid = get_map()
-    assert grid.missile_interceptor((7, 4), (7, 6), "ordinary") is None
-    assert grid.missile_interceptor((12, 4), (12, 6), "ordinary") is not None
+    assert grid.missile_interceptor((7, 4, 0), (7, 6, 0), "ordinary") is None
+    assert grid.missile_interceptor((12, 4, 0), (12, 6, 0), "ordinary") is not None
 
 
 def test_expiry_after_vetoed_break_removes_wall_without_creating_air():
@@ -425,7 +425,7 @@ def test_expiry_after_vetoed_break_removes_wall_without_creating_air():
 def test_disintegrate_ordinary_object_without_destroying_magic_item(identity, magical):
     caster = scene(6)
     item = build_authored_item(identity, caster.uuid)
-    item.place_on_grid((3, 2))
+    item.place_on_grid((3, 2, 0))
     Entity.update_all_entities_senses()
     result = Disintegrate(source_entity_uuid=caster.uuid, target_entity_uuid=item.uuid).apply()
     assert result is not None
@@ -436,14 +436,14 @@ def test_disintegrate_ordinary_object_without_destroying_magic_item(identity, ma
 @pytest.mark.parametrize("source_inside", [False, True])
 def test_new_stone_formation_uses_globe_source_and_clipped_cells(source_inside):
     caster = scene(5)
-    owner = create_spell_regression_actor("Globe owner", (7, 4), "heroes", spell_slots={6: 1})
+    owner = create_spell_regression_actor("Globe owner", (7, 4, 0), "heroes", spell_slots={6: 1})
     result = GlobeOfInvulnerability(source_entity_uuid=owner.uuid).apply()
     accepted = result is not None and not result.canceled
     assert accepted
     globe = next(zone for zone in get_map().get_spatial_conditions() if isinstance(zone, GlobeZone))
     if source_inside:
-        Entity.update_entity_position(caster, (7, 3))
-    cast(WallOfStone, caster, start=(5,5), end=(13,5))
+        Entity.update_entity_position(caster, (7, 3, 0))
+    cast(WallOfStone, caster, start=(5,5, 0), end=(13,5, 0))
     stone = next(zone for zone in get_map().get_spatial_conditions() if isinstance(zone, WallOfStoneZone))
     overlap = stone.affected_positions & globe.affected_positions
     assert bool(overlap) is source_inside
@@ -460,12 +460,12 @@ def test_completed_stone_survives_later_globe_and_ordinary_destruction():
         stone.progress()
     caster.remove_condition("Concentrating")
     identities = tuple(stone.sections)
-    owner = create_spell_regression_actor("Globe owner", (7,4), "heroes", spell_slots={6: 1})
+    owner = create_spell_regression_actor("Globe owner", (7,4, 0), "heroes", spell_slots={6: 1})
     result = GlobeOfInvulnerability(source_entity_uuid=owner.uuid).apply()
     accepted = result is not None and not result.canceled
     retained = all(BaseBlock.get(identity) is not None for identity in identities)
     assert accepted and retained
-    blocked = not grid.can_transition((7,4), (7,5), owner.uuid)
+    blocked = not grid.can_transition((7,4, 0), (7,5, 0), owner.uuid)
     assert blocked
     for identity in identities:
         section = BaseBlock.get(identity)

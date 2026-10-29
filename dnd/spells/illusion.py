@@ -3,6 +3,8 @@
 Implemented here: Blur, Fear, Hypnotic Pattern, Color Spray, Invisibility,
 Greater Invisibility, Mirror Image, and Silence.
 """
+
+from dnd.types.position import WorldPosition
 from dnd.core.spell_damage import roll_spell_damage, finalize_spell_damage_roll
 from dnd.spells.spell_utils import (spell_condition_profile, condition_save, condition_damage, target_turn_expiry_handler,
     living_recipients_error, placement_error, seen_point_error)
@@ -565,7 +567,7 @@ class HypnoticPattern(SpellAction):
             ),
         )
 
-    def _resolve_execution_targets(self) -> Tuple[List[UUID], Optional[Tuple[Tuple[int, int], ...]]]:
+    def _resolve_execution_targets(self) -> Tuple[List[UUID], Optional[Tuple[WorldPosition, ...]]]:
         """Only creatures in the area that see the pattern are affected (SRD; bug L1)."""
         targets, area = self._resolve_area_targets()
         return [identity for identity in targets
@@ -1213,7 +1215,7 @@ class SilenceZone(MembershipAreaCondition):
     tags: Set[ConditionTag] = Field(default_factory=lambda: {ConditionTag.MAGICAL}, description="Condition tags.")
 
     content_ref: ContentRef = Field(default=SILENCE_ZONE_CONTENT_REF)
-    position: Tuple[int, int]
+    position: WorldPosition
     layer: SpatialEffectLayer = Field(default=SpatialEffectLayer.FIELD)
     occupancy_policy: SpatialEffectOccupancyPolicy = Field(
         default=SpatialEffectOccupancyPolicy.OVERLAPPING,
@@ -1236,7 +1238,7 @@ class SilenceZone(MembershipAreaCondition):
     spell_dc: int = Field(default=0, description="Spell save DC placeholder for zone contracts.")
 
     def get_spatial_observation(
-        self, positions: Set[Tuple[int, int]], *, observer_uuid: UUID,
+        self, positions: Set[WorldPosition], *, observer_uuid: UUID,
     ) -> Optional[PerceivedSpatialEffect]:
         """Retain observed Silence cells and its established fixed origin."""
         observer = Entity.get(observer_uuid)
@@ -1268,7 +1270,6 @@ class SilenceZone(MembershipAreaCondition):
 
     def _create_spell_block_handler(self) -> EventHandler:
         """Block verbal spellcasting within the silence zone."""
-        zone_positions = self.affected_positions
         zone_uuid = self.uuid
 
         def processor(event: Event, _source_entity_uuid: UUID) -> Optional[Event]:
@@ -1276,7 +1277,7 @@ class SilenceZone(MembershipAreaCondition):
             if not caster:
                 return None
 
-            if caster.position not in zone_positions:
+            if not self.contributions_active() or caster.position not in self.affected_positions:
                 return None
 
             # A cast-level rule: per-target applications are not new casts.

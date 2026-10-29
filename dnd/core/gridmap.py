@@ -2180,7 +2180,8 @@ class GridMap:
     ) -> None:
         """Validate a complete independent footprint without mutation."""
         normalized = set(positions)
-        if not normalized:
+        if not normalized and not (condition.anchor_uuid is not None
+                and self._spatial_conditions.get(condition.uuid) is condition):
             raise ValueError("Spatial condition footprint cannot be empty")
         if any(position not in self._tiles for position in normalized):
             raise ValueError(
@@ -2674,13 +2675,17 @@ class GridMap:
         if local_owners:
             # Include corner-touching cells as well as the native ray cells.
             # Crossing predicates remain authoritative for admitted owners.
-            cells = {(nx, ny, z) for x, y in supercover_line(start[:2], end[:2])
-                for nx, ny in ((x, y), (x-1, y), (x+1, y), (x, y-1), (x, y+1))
-                for z in (range(min(start[2], end[2]), max(start[2], end[2]) + 1))}
-            for position in cells:
-                tile = self._tiles.get(position)
-                if tile is not None:
-                    candidates.update(tile.get_spatial_condition_uuids() & local_owners)
+            planar = {(nx, ny) for x, y in supercover_line(start[:2], end[:2])
+                for nx, ny in ((x, y), (x-1, y), (x+1, y), (x, y-1), (x, y+1))}
+            if len(self._cell_exists) == 1:
+                for x, y in planar:
+                    tile = self._tiles.get((x, y, start[2]))
+                    if tile is not None:
+                        candidates.update(tile.get_spatial_condition_uuids() & local_owners)
+            else:
+                for x, y in planar:
+                    for tile in self.supports_at(x, y):
+                        candidates.update(tile.get_spatial_condition_uuids() & local_owners)
         for identity in sorted(candidates, key=str):
             owner = self._spatial_conditions[identity]
             if subjective and senses is not None and owner.uuid not in senses.spatial_effects:
@@ -2817,6 +2822,7 @@ class GridMap:
         if from_pos not in self._tiles or to_pos not in self._tiles:
             return False
         if (movement_mode is MovementMode.WALKING and to_pos[2] < from_pos[2]
+                and abs(to_pos[0] - from_pos[0]) + abs(to_pos[1] - from_pos[1]) == 1
                 and not self._elevation_transition_allows(from_pos, to_pos, movement_mode)):
             return (self.is_drop_step(from_pos, to_pos)
                 and self._remembered_transition_allows(from_pos, to_pos, directional_collision_blocked)
@@ -3462,7 +3468,7 @@ class GridMap:
         reach = radius_feet // 5
         cells = self._entity_cells_in_bounds((center[0] - reach, center[1] - reach, center[0] + reach, center[1] + reach))
         return tuple(identity for position, entities in cells
-                     if grid_distance_feet(center, position) <= radius_feet for identity in entities)
+                     if support_distance_feet(center, position) <= radius_feet for identity in entities)
 
     def get_entities_at(self, position: WorldPosition) -> Set[UUID]:
         """Return a defensive UUID snapshot from one authoritative Tile."""
@@ -3599,7 +3605,7 @@ class GridMap:
 
         if start == end:
             return True
-        if start[2] != end[2]:
+        if start[2] != end[2] or len(self._cell_exists) > 1:
             return self._support_contact_clear(start, end, access, requester_uuid,
                 senses.objects.keys() if subjective and senses is not None else None, terminal_provider_uuid)
         ray = [(x, y, start[2]) for x, y in supercover_line(start[:2], end[:2])]
@@ -3629,6 +3635,23 @@ class GridMap:
         return self.attack_object_contact(requester_uuid, object_uuid,
             range_feet=reach, access=access, subjective=subjective, origin=origin)
 
+    def _object_contact_supports(self, placement: WorldObjectPlacement) -> frozenset[WorldPosition]:
+        """Existing support contacts on the object's bands, without copying its ownership."""
+        if len(self._cell_exists) == 1 and not placement.removed_bands:
+            return placement_support_cells(placement)
+        offsets = ((0, 0),)
+        if placement.boundary_direction is not None:
+            offsets += (CARDINAL_STEPS[CARDINAL_INDEX[placement.boundary_direction]],)
+        contacts: set[WorldPosition] = set()
+        for owner in placement.positions:
+            bands = placement.band_heights(owner)
+            for dx, dy in offsets:
+                x, y = owner[0]+dx, owner[1]+dy
+                if max(owner[2], placement.base_height_steps) in bands:
+                    contacts.add((x, y, owner[2]))
+                contacts.update(tile.position for tile in self.supports_at(x, y) if tile.position[2] in bands)
+        return frozenset(contacts)
+
     def manual_object_contact_origins(
         self, requester_uuid: UUID, object_uuid: UUID, origins: AbstractSet[WorldPosition], *,
         subjective: bool = False,
@@ -3647,7 +3670,12 @@ class GridMap:
         steps = reach // 5
         offsets = [(dx, dy) for dx in range(-steps, steps + 1) for dy in range(-steps, steps + 1)
                    if grid_distance_feet((0, 0), (dx, dy)) <= reach]
-        near = {(x + dx, y + dy, z) for x, y, z in placement_support_cells(placement) for dx, dy in offsets}
+        contacts = self._object_contact_supports(placement)
+        if len(self._cell_exists) == 1:
+            near = {(x + dx, y + dy, z) for x, y, z in contacts for dx, dy in offsets}
+        else:
+            near = {(x + dx, y + dy, level) for x, y, z in contacts for dx, dy in offsets
+                    for level in self._cell_exists if abs(level-z) <= steps}
         return tuple(sorted(origin for origin in near.intersection(origins) if self.manual_object_contact(
             requester_uuid, object_uuid, subjective=subjective, origin=origin) is not None))
 
@@ -3660,7 +3688,7 @@ class GridMap:
         """
         placement = self._object_placements.get(object_uuid)
         return placement is not None and all(
-            support_distance_feet(origin, position) > feet for position in placement_support_cells(placement))
+            support_distance_feet(origin, position) > feet for position in self._object_contact_supports(placement))
 
     def attack_object_contact(
         self, requester_uuid: UUID, object_uuid: UUID, *,
@@ -3683,7 +3711,7 @@ class GridMap:
         provider = BaseBlock.get(object_uuid)
         target_height_feet = placement.base_height_steps * 5 + (
             provider.get_contact_height_offset_feet() if provider is not None else 0)
-        positions = placement_support_cells(placement)
+        positions = self._object_contact_supports(placement)
 
         if subjective:
             senses = requester.get_senses() if requester is not None else None
@@ -3723,6 +3751,34 @@ class GridMap:
         with the action; this query never changes the map or expands its area.
         """
         contacts: Dict[UUID, WorldPosition] = {}
+        if len(self._cell_exists) > 1:
+            # A provider is owned by one support, but its existing bands can
+            # contact a blast on another. Do not invent upper object copies.
+            for position in sorted(reached_positions & geometric_positions):
+                if position not in self._tiles:
+                    continue
+                x, y, z = position
+                column = self.supports_at(x, y)
+                centers = {identity for tile in column for identity in tile.get_center_object_uuids(z)}
+                for identity in sorted(centers, key=str):
+                    contacts.setdefault(identity, position)
+                if position != origin and (self.is_blocking_propagation(*position) or any(
+                        (provider := BaseBlock.get(identity)) is not None and provider.blocks_propagation()
+                        for identity in centers)):
+                    continue
+                for dx, dy in CARDINAL_STEPS:
+                    neighbor = (x + dx, y + dy, z)
+                    if neighbor not in geometric_positions:
+                        continue
+                    direction = self._transition_direction(position, neighbor)
+                    opposite = self._opposite_direction(direction)
+                    identities = {identity for tile in column
+                        for identity in tile.get_boundary_object_uuids(direction, z)}
+                    identities.update(identity for tile in self.supports_at(x + dx, y + dy)
+                        for identity in tile.get_boundary_object_uuids(opposite, z))
+                    for identity in sorted(identities, key=str):
+                        contacts.setdefault(identity, position)
+            return contacts
         for position in sorted(reached_positions & geometric_positions):
             if position not in self._tiles:
                 continue
@@ -5480,6 +5536,10 @@ class GridMap:
         if local or self._global_crossing_owners:
             cells = (set(self._tiles) if self._global_crossing_owners else
                      cells_and_neighbors({p for identity in local for p in self._spatial_condition_positions[identity]}))
+            # Physical spell walls may be supported below a void at another
+            # receiver level. Query their existing column owners there too.
+            cells = {(x, y, z) for x, y in {(p[0], p[1]) for p in cells}
+                     for z in self._cell_exists}
             for position in cells:
                 band = math.floor(position[2]+1.2)
                 if band not in edges:

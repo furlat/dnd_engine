@@ -1,5 +1,7 @@
 """Permeable wall fields composed from geometry, area triggers and damage facts."""
 
+from dnd.types.position import WorldPosition
+
 from dnd.core.spell_damage import roll_spell_damage, finalize_spell_damage_roll
 from typing import ClassVar, Literal, Optional, Tuple
 from uuid import UUID
@@ -19,7 +21,7 @@ from dnd.core.dice import AttackOutcome
 from dnd.core.events import Damage, Event, EventHandler, EventPhase, EventQueue, EventType, SpatialEffectChangeEvent, SpatialEffectInteractionEvent, Range, RangeType, SpatialChangeEvent, Trigger
 from dnd.core.gridmap import CrossingChannel, get_map
 from dnd.core.presentation_geometry import WallAssemblyPresentationGeometry, WallPolyline, WallRing, WallSegment
-from dnd.core.wall_geometry import wall_path_contact, wall_shell_cells
+from dnd.core.wall_geometry import wall_support_path_contact, wall_support_cells
 from dnd.core.saving_throw_types import DamageSaveContext
 from dnd.entity import Entity
 from dnd.spatial.area_conditions import AreaCondition, SpatialCondition
@@ -38,6 +40,17 @@ def wall_condition_ref(identity: str) -> ContentRef:
         content_id=identity, version=1)
 
 
+def wall_crossing_cells(zone: SpatialCondition, start: WorldPosition, end: WorldPosition) -> set[WorldPosition]:
+    """Admit physical wall bands separately from the supports that own the field."""
+    grid = get_map()
+    if len(grid.cell_exists) == 1:
+        return {cell for cell in zone.affected_positions if zone.allows_contribution_at(cell)}
+    cells = {(x, y, z) for x, y, _ in zone.affected_positions
+             for z in range(min(start[2], end[2]), max(start[2], end[2]) + 1)}
+    return {cell for cell in cells if (cell in zone.affected_positions or not grid.has_tile(*cell))
+            and zone.allows_contribution_at(cell)}
+
+
 class WallDamageSpec(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
     dice_count: int = Field(ge=1)
@@ -49,7 +62,7 @@ class WallDamageSpec(BaseModel):
 
 def apply_wall_damage(zone: AreaCondition, entity: Entity, spec: WallDamageSpec,
                       dc: int, parent_event: Event, base_height_steps: int,
-                      contact_position: tuple[int, int] | None = None, *, formation: bool = False) -> None:
+                      contact_position: WorldPosition | None = None, *, formation: bool = False) -> None:
     caster = Entity.get(zone.source_entity_uuid)
     if caster is None:
         return
@@ -83,10 +96,10 @@ class WallFieldZone(AreaCondition):
     tags: set[ConditionTag] = Field(default_factory=lambda: {ConditionTag.MAGICAL})
     affected_occupancy_layers: frozenset[OccupancyLayer] = frozenset({OccupancyLayer.GROUND, OccupancyLayer.AIR})
 
-    def resolve_condition_footprint(self) -> set[tuple[int, int]]:
-        return self._apply_spell_protection({p for p in wall_shell_cells(self.geometry) if get_map().has_tile(*p)})
+    def resolve_condition_footprint(self) -> set[WorldPosition]:
+        return self._apply_spell_protection({p for p in wall_support_cells(self.geometry, get_map().cell_exists) if get_map().has_tile(*p)})
 
-    def get_spatial_observation(self, positions: set[tuple[int, int]], *, observer_uuid) -> PerceivedSpatialEffect | None:
+    def get_spatial_observation(self, positions: set[WorldPosition], *, observer_uuid) -> PerceivedSpatialEffect | None:
         observed = SpatialCondition.get_spatial_observation(self, positions,
             observer_uuid=observer_uuid)
         return observed.model_copy(update={"area_geometry": self.geometry,
@@ -118,7 +131,7 @@ class WallFieldZone(AreaCondition):
             trigger_conditions=[Trigger(event_type=EventType.SPATIAL_ENTITY_ENTERED, event_phase=EventPhase.EFFECT)],
             event_processor=process)
 
-    def damage_contact_position(self, event: SpatialChangeEvent, entity: Entity) -> tuple[int, int]:
+    def damage_contact_position(self, event: SpatialChangeEvent, entity: Entity) -> WorldPosition:
         return entity.position
 
     def _create_zone_turn_end_handler(self) -> EventHandler:
@@ -156,8 +169,8 @@ class WindWallZone(WallFieldZone):
 
 
     def blocks_crossing_between(self, start, end, channel, requester_uuid, mode, terminal_provider_uuid=None) -> bool:
-        if channel is not WorldEdgeChannel.MOVEMENT or wall_path_contact(self.geometry, start, end,
-                {cell for cell in self.affected_positions if self.allows_contribution_at(cell)}) is None:
+        if channel is not WorldEdgeChannel.MOVEMENT or wall_support_path_contact(self.geometry, start, end,
+                wall_crossing_cells(self, start, end)) is None:
             return False
         actor = Entity.get(requester_uuid) if requester_uuid is not None else None
         return actor is not None and (actor.gaseous_body
@@ -165,8 +178,8 @@ class WindWallZone(WallFieldZone):
 
     # Read uncached when a ranged attack resolves, so it adds no spatial channel.
     def missile_deflection_contact(self, start, end, missile_size) -> tuple[float, float] | None:
-        return wall_path_contact(self.geometry, start, end,
-                {cell for cell in self.affected_positions if self.allows_contribution_at(cell)}) if missile_size == "ordinary" else None
+        return wall_support_path_contact(self.geometry, start, end,
+                wall_crossing_cells(self, start, end)) if missile_size == "ordinary" else None
 
     def _emit_wind_exposure(self, parent_event: Event) -> None:
         interaction = EventQueue.publish_declaration(SpatialEffectInteractionEvent(
@@ -209,13 +222,13 @@ def selection_field_geometry(action: SpellAction, selection: ActionSelection, *,
         return None
     end_position = selection.positions[0]
     points = action._selected_position_path(selection)
-    if points is not None and any(a == b for a, b in zip(points, points[1:])):
+    if points is not None and any(a[:2] == b[:2] or a[2] != b[2] for a, b in zip(points, points[1:])):
         return None
     if form == "ring":
-        path = WallRing(center=end_position, radius_feet=10)
+        path = WallRing(center=end_position[:2], radius_feet=10)
         anchor = end_position
     elif points is not None and len(points) >= 2:
-        path = WallPolyline(points=tuple(points)) if form == "path" else WallSegment(start=points[0], end=points[-1])
+        path = WallPolyline(points=tuple(point[:2] for point in points)) if form == "path" else WallSegment(start=points[0][:2], end=points[-1][:2])
         anchor = points[0]
     else:
         return None
@@ -239,7 +252,7 @@ def selection_wall_support_error(action: SpellAction, selection: ActionSelection
     if error is not None:
         return error
     grid = get_map()
-    for position in wall_shell_cells(geometry):
+    for position in wall_support_cells(geometry):
         tile = grid.get_tile(*position)
         if tile is None or tile.height != geometry.base_height_steps or tile.get_movement_cost(MovementMode.WALKING) <= 0:
             return "Wall requires a supported footprint on one level"
@@ -252,11 +265,11 @@ def selection_wall_support_error(action: SpellAction, selection: ActionSelection
                                            caster.uuid, subjective=subjective):
                 return "A solid boundary crosses the wall"
     elif isinstance(geometry.path, WallRing):
-        shell = wall_shell_cells(geometry)
-        for x, y in shell:
+        shell = wall_support_cells(geometry)
+        for x, y, z in shell:
             for dx, dy in ((1, 0), (0, 1)):
-                neighbor = x + dx, y + dy
-                if (neighbor in shell and not grid.can_reach_between((x, y), neighbor,
+                neighbor = x + dx, y + dy, z
+                if (neighbor in shell and not grid.can_reach_between((x, y, z), neighbor,
                         PhysicalAccess.PROJECTILE, caster.uuid, subjective=subjective)):
                     return "A solid boundary crosses the wall"
     return None

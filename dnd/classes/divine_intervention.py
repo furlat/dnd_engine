@@ -1,5 +1,6 @@
 """Four finite BG3-style Divine Intervention actions and their permanent use."""
 
+from dnd.core.elevation import support_distance_feet
 from uuid import UUID
 from pydantic import Field, PrivateAttr
 
@@ -27,7 +28,6 @@ from dnd.core.events import (
     PermanentFeatureUsedEvent,
     RestResourcesRecoveredEvent,
 )
-from dnd.core.geometry import grid_distance_feet
 from dnd.core.gridmap import PreparedObjectPlacement, get_map
 from dnd.core.life_types import LifeState, RemainsDisposition
 from dnd.core.values import ModifiableValue, parts
@@ -251,7 +251,7 @@ class OpulentRevival(BaseAction):
                 target is not None
                 and target.is_player_companion
                 and target.faction == actor.faction
-                and grid_distance_feet(actor.position, target.position) <= 60
+                and support_distance_feet(actor.position, target.position) <= 60
                 and get_map().has_tile(*target.position)
                 and get_map().is_walkable_for(*target.position, target.uuid)
                 and not get_map().get_entities_at(target.position) - {target.uuid}
@@ -268,7 +268,7 @@ class OpulentRevival(BaseAction):
                 or not target.is_deployed
                 or target.health.life_state is LifeState.DEAD
                 or target.faction != actor.faction
-                or grid_distance_feet(actor.position, target.position) > 60
+                or support_distance_feet(actor.position, target.position) > 60
             ):
                 continue
             target.receive_healing(
@@ -398,9 +398,9 @@ class GoldenGenerosity(BaseAction):
         )
         for position in sorted(
             get_map().get_all_tiles(),
-            key=lambda cell: (grid_distance_feet(actor.position, cell), cell),
+            key=lambda cell: (support_distance_feet(actor.position, cell), cell),
         ):
-            if grid_distance_feet(actor.position, position) > 5:
+            if support_distance_feet(actor.position, position) > 5:
                 continue
             prepared = get_map().prepare_object_placement(
                 chest.uuid, position, event.uuid

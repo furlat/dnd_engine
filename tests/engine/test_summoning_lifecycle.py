@@ -46,7 +46,7 @@ def battle():
     encounter = Encounter(source_entity_uuid=uuid4(), name="Summoning")
     for index, faction in enumerate(("heroes", "enemy")):
         actor = Entity.create(source_entity_uuid=uuid4(), name=f"Actor {index}", config=EntityConfig(
-            faction=faction, position=(2+index*10,2), health=HealthConfig(max_hit_points_bonus=100),
+            faction=faction, position=(2+index*10,2, 0), health=HealthConfig(max_hit_points_bonus=100),
             action_economy=ActionEconomyConfig(spell_slots={level:3 for level in range(3,10)}),
             spellcasting=SpellcastingConfig(spellcasting_ability="wisdom")))
         setup_standard_actions(actor)
@@ -69,13 +69,13 @@ def battle():
 def test_one_chosen_creature_appears_at_one_chosen_position(battle, spell, form, level):
     game, encounter, system, caster, enemy = battle
     before = EventQueue.event_cursor()
-    action = spell(source_entity_uuid=caster.uuid, form_id=form, cast_at_level=level, end_position=(4,2))
+    action = spell(source_entity_uuid=caster.uuid, form_id=form, cast_at_level=level, end_position=(4,2, 0))
     result = action.apply()
     assert result is not None and not result.canceled, result
     assert len(system.memberships) == 1
     member = next(iter(system.memberships.values()))
-    assert member.entity.position == (4,2)
-    assert get_map().get_entity_position(member.entity.uuid) == (4,2)
+    assert member.entity.position == (4,2, 0)
+    assert get_map().get_entity_position(member.entity.uuid) == (4,2, 0)
     assert game.get_entity(member.entity.uuid) is member.entity
     assert encounter.initiative_order == [caster.uuid, member.entity.uuid, enemy.uuid]
     assert member.entity.faction == caster.faction
@@ -87,8 +87,8 @@ def test_one_chosen_creature_appears_at_one_chosen_position(battle, spell, form,
     assert births[0].initial_condition_states
 
 
-@pytest.mark.parametrize("position,form,level", [((2,2),"wolf",3),((12,2),"wolf",3),
-    ((19,19),"wolf",3),((4,2),"raptor",3),((4,2),"not-a-creature",3)])
+@pytest.mark.parametrize("position,form,level", [((2,2, 0),"wolf",3),((12,2, 0),"wolf",3),
+    ((19,19, 0),"wolf",3),((4,2, 0),"raptor",3),((4,2, 0),"not-a-creature",3)])
 def test_invalid_form_or_destination_spends_no_action(battle, position, form, level):
     _, _, system, caster, _ = battle
     result = ConjureAnimals(source_entity_uuid=caster.uuid, form_id=form,
@@ -113,7 +113,7 @@ def test_discovery_has_per_form_destination_choices_without_creating_creatures(b
 
 def cast_one(battle, spell=ConjureAnimals, form="wolf", level=3):
     _, _, system, caster, _ = battle
-    result = spell(source_entity_uuid=caster.uuid, form_id=form, cast_at_level=level, end_position=(4,2)).apply()
+    result = spell(source_entity_uuid=caster.uuid, form_id=form, cast_at_level=level, end_position=(4,2, 0)).apply()
     assert result is not None and not result.canceled
     return next(iter(system.memberships.values()))
 
@@ -122,7 +122,7 @@ def test_replacement_retires_previous_and_retains_only_new_birth(battle):
     game, encounter, system, caster, _ = battle
     first = cast_one(battle)
     caster.action_economy.reset_all_costs()
-    result = ConjureAnimals(source_entity_uuid=caster.uuid, form_id="boar", end_position=(5,2)).apply()
+    result = ConjureAnimals(source_entity_uuid=caster.uuid, form_id="boar", end_position=(5,2, 0)).apply()
     assert result is not None and not result.canceled
     assert len(system.memberships) == 1
     assert first.entity.uuid not in game.entities
@@ -220,7 +220,7 @@ def test_acquired_real_item_falls_intact_but_intrinsics_retire(battle):
     assert result is not None and not result.canceled
     assert not system.memberships
     assert dagger.owner_uuid is None
-    assert get_map().get_object_position(dagger.uuid) == (4,2)
+    assert get_map().get_object_position(dagger.uuid) == (4,2, 0)
     assert all(BaseItem.get(identity) is None for identity in anatomy)
 
 
@@ -241,8 +241,8 @@ def test_zero_hp_is_terminal_without_corpse_or_death_saves(battle):
 
 def test_extra_positions_cannot_silently_spawn_or_ignore_another_creature(battle):
     _,_, system, caster,_ = battle
-    result = ConjureAnimals(source_entity_uuid=caster.uuid, form_id="wolf", end_position=(4,2),
-        extra_target_positions=[(5,2)]).apply()
+    result = ConjureAnimals(source_entity_uuid=caster.uuid, form_id="wolf", end_position=(4,2, 0),
+        extra_target_positions=[(5,2, 0)]).apply()
     assert result is not None and result.canceled
     assert not system.memberships and caster.action_economy.actions.normalized_score == 1
 
@@ -290,7 +290,7 @@ def test_all_authored_forms_cast_at_their_unlock_level(battle,form):
     _,_,system,caster,_ = battle
     spells = {SummonFamily.ANIMALS: ConjureAnimals, SummonFamily.FEY: ConjureFey, SummonFamily.FIEND: ConjureFiend, SummonFamily.SPIRITUAL_WEAPON: SpiritualWeapon, SummonFamily.FLAMING_SPHERE: FlamingSphere, SummonFamily.ELEMENTAL:ConjureElemental, SummonFamily.PLANAR_ALLY:PlanarAlly, SummonFamily.DRAGON:SummonDragon}
     result = spells[form.family](source_entity_uuid=caster.uuid, form_id=form.form_id,
-        cast_at_level=max(3,form.minimum_slot), end_position=(4,2)).apply()
+        cast_at_level=max(3,form.minimum_slot), end_position=(4,2, 0)).apply()
     assert result is not None and not result.canceled
     member = next(iter(system.memberships.values()))
     assert member.entity.content_ref == form.recipe.ref
@@ -300,7 +300,7 @@ def test_all_authored_forms_cast_at_their_unlock_level(battle,form):
 def test_authored_independent_summon_expires_without_a_concentration_owner(battle):
     game,encounter,system,caster,_ = battle
     event = ActionEvent(source_entity_uuid=caster.uuid, phase=EventPhase.EFFECT)
-    selection = SummonSelection(family=SummonFamily.ANIMALS, form_id="wolf",cast_at_level=3,target_position=(4,2))
+    selection = SummonSelection(family=SummonFamily.ANIMALS, form_id="wolf",cast_at_level=3,target_position=(4,2, 0))
     assert system.create_summon(selection, parent_event=event,
         rules=SummonRules(duration_rounds=2,sustain=SummonSustain.NONE))
     member = next(iter(system.memberships.values()))
@@ -316,7 +316,7 @@ def test_authored_independent_summon_expires_without_a_concentration_owner(battl
 def test_missing_binding_rejects_cast_before_costs(battle):
     _, _, system, caster, _ = battle
     system.close()
-    result = ConjureAnimals(source_entity_uuid=caster.uuid, form_id="wolf", end_position=(4,2)).apply()
+    result = ConjureAnimals(source_entity_uuid=caster.uuid, form_id="wolf", end_position=(4,2, 0)).apply()
     assert result is not None and result.canceled
     assert caster.action_economy.actions.normalized_score == 1
 
@@ -339,7 +339,7 @@ def test_paid_interruption_preserves_previous_summon_and_has_no_new_birth(battle
         trigger_conditions=[Trigger(event_type=event_type, event_phase=phase)])
     EventQueue.add_event_handler(handler)
     try:
-        action = ConjureAnimals(source_entity_uuid=caster.uuid, form_id="boar", end_position=(5,2))
+        action = ConjureAnimals(source_entity_uuid=caster.uuid, form_id="boar", end_position=(5,2, 0))
         if interruption == "effect_exception":
             with pytest.raises(RuntimeError, match="Injected cast effect failure"):
                 action.apply()
@@ -399,7 +399,7 @@ def test_replaced_creature_has_no_agency_during_incoming_birth_publication(battl
             observations.append((first.existence.applied, first.entity.has_runtime_agency(),
                 first.entity.can_take_actions()))
     EventQueue.add_pre_completion_callback(observe)
-    result = ConjureAnimals(source_entity_uuid=caster.uuid, form_id="boar", end_position=(5,2)).apply()
+    result = ConjureAnimals(source_entity_uuid=caster.uuid, form_id="boar", end_position=(5,2, 0)).apply()
     assert result is not None and not result.canceled
     assert observations == [(False,False,False)]
 
@@ -419,3 +419,25 @@ def test_duplicate_admitted_effect_delivery_does_not_create_another_creature(bat
     assert caster.action_economy.actions.normalized_score == 0
     assert not any(event.event_type is EventType.ENTITY_CREATED
                    for _, event in EventQueue.iter_events_since(before))
+
+
+@pytest.mark.parametrize('death', [False, True])
+def test_upper_summon_departure_drops_real_loot_on_its_exact_support(battle, death):
+    game, encounter, system, caster, enemy = battle
+    get_map().create_rectangle(4, 1, 3, 3, z=2)
+    Entity.update_all_entities_senses()
+    result = ConjureAnimals(source_entity_uuid=caster.uuid, form_id='wolf', end_position=(4, 2, 2)).apply()
+    assert result is not None and not result.canceled, result
+    member = next(iter(system.memberships.values()))
+    assert member.entity.position == (4, 2, 2)
+    dagger = build_authored_item('weapon.dagger', member.entity.uuid)
+    assert member.entity.loot_item(dagger)
+    if death:
+        member.entity.receive_damage(member.entity.get_hp(), DamageType.FORCE, enemy.uuid)
+    else:
+        caster.action_economy.reset_all_costs()
+        result = DismissSummon(source_entity_uuid=caster.uuid, target_entity_uuid=member.entity.uuid).apply()
+        assert result is not None and not result.canceled
+    assert not system.memberships and Entity.get(member.entity.uuid) is None
+    assert get_map().get_object_position(dagger.uuid) == (4, 2, 2)
+    assert dagger.owner_uuid is None

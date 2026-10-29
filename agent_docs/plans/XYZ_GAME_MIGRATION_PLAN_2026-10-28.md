@@ -1386,3 +1386,67 @@ Godot acceptance, complete spells/effects, terminal archive lifecycle, the full
 default suite, memory and final stacked scaling remain M5–M8. The old flat-light
 test fixtures still needing explicit-Z setup conversion are recorded, not hidden
 as a full-suite pass.
+
+### M5 progress — own-floor area fallback selected
+
+The initial correct-by-construction connected-spread candidate repeatedly queried
+existing table-backed propagation from reached cells to seed other floors.
+Five paired footprint measurements show ~90.985 ms cold / 89.839 ms repeat on
+the native exercise, versus 0.671 / 0.431 ms with its own-floor flood. The
+candidate is removed; the already-decided own-floor AoE fallback applies.
+The human has been informed. Cross-floor Fireball hole/shaft/balcony damage is
+**not delivered**, rather than a passing cross-floor test. Sight/light keep the
+shared 2D routes and centre height-limit table; flight, jump and ranged targeting
+remain cross-floor. Source, raw samples and limitations are in
+[the M5 evidence](../research/xyz_evidence_2026-10-28/m5/README.md).
+
+M5 implementation is in progress: explicit XYZ effect anchors, shape overrides,
+teleports and physical wall boundaries are being migrated; the temporary M4
+spell guard is removed in this unqualified working tree. Forty-eight focused
+area/Preview/staged-breakage checks and seven Telekinesis/teleport checks pass.
+Further zone, wall, summon/return/drop, SDK and affected flat timing qualification
+remain required before the M5 checkpoint.
+
+
+M5 later working checkpoint: 334 combined checks now pass, including real
+upper-caster Disintegrate, independent upper/lower wall bands, stale public
+Telekinesis repeat rejection, stair zone entry/exit, native flee-route costs,
+upper summon death/dismissal drops and reserved returns. The source review also
+found and corrected remaining XY-only combat distances, two aura position fields,
+spell payload coordinates and moving-field translation. Python/TypeScript SDKs
+are regenerated and pass 115/87 tests. `m5-candidate01` is frozen for the paired
+cost gate; M5 is still **in progress**, not qualified. Full default tests, fresh
+recorded games and memory remain outstanding. See the M5 evidence for commands
+and limits; historical intermediate fixture failures are retained under `.runtime`.
+
+
+### M5 backend qualification — 29 October
+
+M5 combat/effects now uses exact XYZ anchors, targets, memberships and physical
+wall bands, under the selected own-floor AoE fallback recorded above. Native
+casts cover upper Disintegrate, Telekinesis cast/repeat limits and stale landings,
+teleports, summons/loot/returns, ordinary remains/revival, connector zone entry,
+flee route costs, moving Guardians and suppression cleanup. Sparse upper fields
+recompute their shapes on all stacked-world anchor moves; fully suppressed
+attached fields keep their lifetime without memberships. A live AI diagonal
+balcony shove exposed a cardinal-edge dispatch error, now fixed and covered by
+clear/occupied/missing first-landing cases in both directions.
+
+Qualification: 334 combined checks earlier, 134 final affected checks, then 73
+checks after the last publication-copy optimization; SDK suites 115 Python /87
+TypeScript. Both live two-seat/native-AI encounters complete and reconnect;
+replay matches all 331 recorded publications, also decoded by TypeScript.
+These are encounter-completion recordings, not M7 terminal-session proof.
+
+Cost: 88/88 Gallery and 23/23 native trap/object comparisons pass. Added moving-
+aura lanes initially fail; profiles locate per-cell publication and repeated
+floor/merge work, not the sensory height table. Bulk gathers, per-row floor
+selection and single-plane evidence reuse close those gaps: five alternating
+pairs on final candidate06 pass 56/56 Guardian/Gust metrics. Failed samples are
+retained and no regression is waived. See the M5 evidence README for source
+provenance, commands and the final live recording's one performance-only delta.
+
+M5 backend is complete. M6 content/authoring and fixture conversion starts next;
+M7 whole-suite/persistence/memory and M8 stacked scaling/handoff remain open.
+Godot remains with the client owner. Sight/light still use shared 2D traversal
+plus the precomputed centre height-limit table, with six-foot samples.

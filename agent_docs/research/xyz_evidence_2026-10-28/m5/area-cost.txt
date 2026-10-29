@@ -1,0 +1,8 @@
+hole cold own floor wall 0.275135 cpu 0.272065 receivers 16
+hole cold cross floor wall 9.580403 cpu 9.538894 receivers 46
+hole repeat own floor wall 0.213376 cpu 0.211895 receivers 16
+hole repeat cross floor wall 1.454179 cpu 1.446291 receivers 46
+exercise cold own floor wall 0.67068 cpu 0.663524 receivers 29
+exercise cold cross floor wall 90.984876 cpu 90.600243 receivers 100
+exercise repeat own floor wall 0.430603 cpu 0.42798 receivers 29
+exercise repeat cross floor wall 89.839044 cpu 89.445283 receivers 100

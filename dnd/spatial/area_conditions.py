@@ -319,7 +319,7 @@ class SpatialCondition(BaseCondition):
         """Resolve one exclusive footprint before any world mutation."""
         grid = get_map()
         normalized = set(positions)
-        if not normalized:
+        if not normalized and not (self.anchor_uuid is not None and self.is_active_spatial_condition()):
             raise ValueError("Spatial condition footprint cannot be empty")
         if any(not grid.has_tile(*position) for position in normalized):
             raise ValueError(
@@ -600,9 +600,10 @@ class SpatialCondition(BaseCondition):
         delta = (
             position[0] - previous_anchor[0],
             position[1] - previous_anchor[1],
+            position[2] - previous_anchor[2],
         )
         translated = {
-            (cell[0] + delta[0], cell[1] + delta[1])
+            (cell[0] + delta[0], cell[1] + delta[1], cell[2] + delta[2])
             for cell in self.affected_positions
         }
         self.position = position
@@ -705,7 +706,7 @@ class SpatialCondition(BaseCondition):
             return None
         previous = set(self.affected_positions)
         normalized = self._resolve_activation_admission(set(positions), None)
-        if not normalized:
+        if not normalized and self.anchor_uuid is None:
             self._displaced_footprints.clear()
             self.deactivate(parent_event=parent_event)
             return None
@@ -1177,6 +1178,15 @@ class AreaCondition(SpatialCondition):
             for suppression in self.spatial_suppressions:
                 positions.difference_update(suppression.positions)
         return positions
+
+    def relocate_anchor(self, position: WorldPosition, *, parent_event: Event) -> bool:
+        # Stacked floors can have different holes, bounds and spell protection.
+        # Rebuild shapes there, including later steps along a clipped platform.
+        if self.area is not None and (position[2] != self.position[2]
+                                     or len(get_map().cell_exists) > 1
+                                     or not self.affected_positions or self.spatial_suppressions):
+            return self.move_zone(position, parent_event=parent_event)
+        return super().relocate_anchor(position, parent_event=parent_event)
 
     def move_zone(
         self,

@@ -543,15 +543,15 @@ export type Regions = BodyReleaseRegion[];
 export type EffectId1 = string | null;
 export type SpatialEffectUuid = string;
 /**
- * @minItems 2
- * @maxItems 2
+ * @minItems 3
+ * @maxItems 3
  */
-export type Position2 = [number, number];
+export type Position2 = [number, number, number];
 /**
- * @minItems 2
- * @maxItems 2
+ * @minItems 3
+ * @maxItems 3
  */
-export type TargetPosition2 = [number, number];
+export type TargetPosition2 = [number, number, number];
 export type BaseHeightSteps4 = number;
 export type Exposure = "contact" | "radiated_heat";
 export type SourceConditionUuid1 = string | null;

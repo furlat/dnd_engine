@@ -50,7 +50,7 @@ from tests.manual.spell_regression_support import force_save_result
 
 def test_blade_barrier_cast_entry_start_once_per_turn_and_native_terrain(game):
     caster = high_actor(game)
-    target = high_actor(game, "Target", (6, 5), "foes")
+    target = high_actor(game, "Target", (6, 5, 0), "foes")
     force_save_result(target, "dexterity", succeeds=False)
     hp = target.get_hp()
     turn = EventQueue.begin_turn_execution()
@@ -59,14 +59,14 @@ def test_blade_barrier_cast_entry_start_once_per_turn_and_native_terrain(game):
             cast(
                 BladeBarrier,
                 caster,
-                end_position=(4, 5),
-                extra_target_positions=[(10, 5)],
+                end_position=(4, 5, 0),
+                extra_target_positions=[(10, 5, 0)],
             )
         assert target.get_hp() == hp - 12
-        assert get_map().get_tile(6, 5).get_movement_cost(MovementMode.WALKING) == 2
-        target.move((6, 6))
+        assert get_map().get_tile(6, 5, 0).get_movement_cost(MovementMode.WALKING) == 2
+        target.move((6, 6, 0))
         with fixed_dice_faces(*([2] * 30)):
-            target.move((6, 5))
+            target.move((6, 5, 0))
         assert target.get_hp() == hp - 12
     finally:
         EventQueue.end_turn_execution(turn)
@@ -86,7 +86,7 @@ def test_blade_barrier_cast_entry_start_once_per_turn_and_native_terrain(game):
         isinstance(zone, BladeBarrierZone)
         for zone in get_map().get_spatial_conditions()
     )
-    assert get_map().get_tile(6, 5).get_movement_cost(MovementMode.WALKING) == 1
+    assert get_map().get_tile(6, 5, 0).get_movement_cost(MovementMode.WALKING) == 1
 
 
 @pytest.mark.parametrize(
@@ -100,23 +100,23 @@ def test_blade_barrier_cast_entry_start_once_per_turn_and_native_terrain(game):
 def test_antilife_shell_creature_boundary_and_permeable_weapon_channel(
     game, creature_type, blocked
 ):
-    caster = high_actor(game, position=(8, 4))
-    target = high_actor(game, "Target", (11, 4), "foes", creature_type=creature_type)
+    caster = high_actor(game, position=(8, 4, 0))
+    target = high_actor(game, "Target", (11, 4, 0), "foes", creature_type=creature_type)
     cast(AntilifeShell, caster)
     assert get_map().spatial_crossing_allows(
-        (11, 4), (10, 4), WorldEdgeChannel.MOVEMENT, target.uuid
+        (11, 4, 0), (10, 4, 0), WorldEdgeChannel.MOVEMENT, target.uuid
     ) == (not blocked)
     assert get_map().spatial_crossing_allows(
-        (11, 4), (10, 4), WorldEdgeChannel.PROPAGATION, target.uuid
+        (11, 4, 0), (10, 4, 0), WorldEdgeChannel.PROPAGATION, target.uuid
     )
-    assert get_map().spatial_crossing_allows((9, 4), (10, 4), WorldEdgeChannel.MOVEMENT, target.uuid)
+    assert get_map().spatial_crossing_allows((9, 4, 0), (10, 4, 0), WorldEdgeChannel.MOVEMENT, target.uuid)
 
 
 def test_antilife_shell_committed_caster_movement_ends_on_living_sweep(game):
-    caster = high_actor(game, position=(5, 5))
-    target = high_actor(game, "Target", (8, 5), "foes")
+    caster = high_actor(game, position=(5, 5, 0))
+    target = high_actor(game, "Target", (8, 5, 0), "foes")
     cast(AntilifeShell, caster)
-    caster.move((7, 5))
+    caster.move((7, 5, 0))
     assert "Concentrating" not in conditions(caster)
 
 
@@ -125,8 +125,8 @@ def test_resilient_sphere_admission_damage_action_matrix_and_exact_deadline(
     game, hostile, saved
 ):
     caster = high_actor(game)
-    target = high_actor(game, "Target", (3, 2), "foes" if hostile else "heroes")
-    other = high_actor(game, "Other", (4, 2), "others")
+    target = high_actor(game, "Target", (3, 2, 0), "foes" if hostile else "heroes")
+    other = high_actor(game, "Other", (4, 2, 0), "others")
     force_save_result(target, "dexterity", succeeds=saved)
     cast(ResilientSphere, caster, target)
     if hostile and saved:
@@ -170,8 +170,8 @@ def test_resilient_sphere_disintegrate_ends_force_creation_without_harming_occup
     game,
 ):
     caster = high_actor(game)
-    target = high_actor(game, "Target", (3, 2))
-    ray_caster = high_actor(game, "Enemy", (4, 2), "foes")
+    target = high_actor(game, "Target", (3, 2, 0))
+    ray_caster = high_actor(game, "Enemy", (4, 2, 0), "foes")
     cast(ResilientSphere, caster, target)
     hp = target.get_hp()
     cast(Disintegrate, ray_caster, target)
@@ -180,15 +180,15 @@ def test_resilient_sphere_disintegrate_ends_force_creation_without_harming_occup
 
 def test_sword_initial_and_moving_bonus_attack_use_remote_anchor_and_cleanup(game):
     caster = high_actor(game)
-    first = high_actor(game, "First", (10, 2), "foes")
-    second = high_actor(game, "Second", (14, 2), "foes")
+    first = high_actor(game, "First", (10, 2, 0), "foes")
+    second = high_actor(game, "Second", (14, 2, 0), "foes")
     hp = first.get_hp()
     with fixed_dice_faces(15, 2, 2, 2):
-        cast(ArcaneSword, caster, first, end_position=(9, 2))
+        cast(ArcaneSword, caster, first, end_position=(9, 2, 0))
     assert first.get_hp() == hp - 6
     owner = conditions(caster)["Arcane Sword"]
-    assert owner.position == (9, 2)
-    Entity.update_entity_position(caster, (5, 2))
+    assert owner.position == (9, 2, 0)
+    Entity.update_entity_position(caster, (5, 2, 0))
     Entity.update_all_entities_senses()
     hp = second.get_hp()
     with fixed_dice_faces(15, 2, 2, 2):
@@ -196,7 +196,7 @@ def test_sword_initial_and_moving_bonus_attack_use_remote_anchor_and_cleanup(gam
             source_entity_uuid=caster.uuid,
             target_entity_uuid=second.uuid,
             grant_condition_uuid=owner.uuid,
-            end_position=(13, 2),
+            end_position=(13, 2, 0),
         ).apply()
     assert result is not None and not result.canceled, (
         result.status_message if result else "No action"
@@ -207,16 +207,16 @@ def test_sword_initial_and_moving_bonus_attack_use_remote_anchor_and_cleanup(gam
     result = MoveArcaneSword(
         source_entity_uuid=caster.uuid,
         grant_condition_uuid=owner.uuid,
-        end_position=(12, 3),
+        end_position=(12, 3, 0),
     ).apply()
     assert result is not None and not result.canceled
-    assert owner.position == (12, 3)
+    assert owner.position == (12, 3, 0)
     caster.remove_condition("Concentrating")
     caster.action_economy.reset_all_costs()
     result = MoveArcaneSword(
         source_entity_uuid=caster.uuid,
         grant_condition_uuid=owner.uuid,
-        end_position=(13, 3),
+        end_position=(13, 3, 0),
     ).apply()
     assert result is not None and result.canceled
     assert caster.action_economy.bonus_actions.normalized_score == 1
@@ -228,8 +228,8 @@ def test_forcecage_blocks_contact_and_paid_escape_failure_then_success(
     game, form, propagation, travel
 ):
     caster = high_actor(game)
-    prisoner = high_actor(game, "Prisoner", (8, 4), "foes")
-    cast(Forcecage, caster, end_position=(8, 4), cage_form=form)
+    prisoner = high_actor(game, "Prisoner", (8, 4, 0), "foes")
+    cast(Forcecage, caster, end_position=(8, 4, 0), cage_form=form)
     zone = next(
         zone
         for zone in get_map().get_spatial_conditions()
@@ -237,11 +237,11 @@ def test_forcecage_blocks_contact_and_paid_escape_failure_then_success(
     )
     assert "Concentrating" not in caster.active_conditions
     assert not get_map().can_reach_between(
-        prisoner.position, (11, 4), PhysicalAccess.WEAPON, prisoner.uuid
+        prisoner.position, (11, 4, 0), PhysicalAccess.WEAPON, prisoner.uuid
     )
     assert (
         get_map().can_reach_between(
-            prisoner.position, (11, 4), PhysicalAccess.PROJECTILE, prisoner.uuid
+            prisoner.position, (11, 4, 0), PhysicalAccess.PROJECTILE, prisoner.uuid
         )
         == propagation
     )
@@ -252,11 +252,11 @@ def test_forcecage_blocks_contact_and_paid_escape_failure_then_success(
     result = travel(
         source_entity_uuid=prisoner.uuid,
         target_entity_uuid=prisoner.uuid if travel is DimensionDoor else None,
-        end_position=(11, 4),
+        end_position=(11, 4, 0),
     ).apply()
     assert result is not None
     assert (
-        prisoner.position == (8, 4)
+        prisoner.position == (8, 4, 0)
         and (
             prisoner.action_economy.bonus_actions
             if travel is MistyStep
@@ -276,31 +276,31 @@ def test_forcecage_blocks_contact_and_paid_escape_failure_then_success(
     result = travel(
         source_entity_uuid=prisoner.uuid,
         target_entity_uuid=prisoner.uuid if travel is DimensionDoor else None,
-        end_position=(11, 4),
+        end_position=(11, 4, 0),
     ).apply()
     assert result is not None and not result.canceled, (
         result.status_message if result else "No action"
     )
-    assert prisoner.position == (11, 4)
+    assert prisoner.position == (11, 4, 0)
 
 
 def test_forcecage_ejects_a_straddler_and_leaves_a_far_creature_untouched(game):
     caster = high_actor(game)
-    straddler = high_actor(game, "Straddler", (6, 3), "foes")
-    far = high_actor(game, "Far", (14, 4), "foes")
+    straddler = high_actor(game, "Straddler", (6, 3, 0), "foes")
+    far = high_actor(game, "Far", (14, 4, 0), "foes")
     cursor = EventQueue.event_cursor()
-    cast(Forcecage, caster, end_position=(8, 4))
+    cast(Forcecage, caster, end_position=(8, 4, 0))
     pushed = {event.target_entity_uuid for _, event in EventQueue.iter_events_since(cursor)
               if isinstance(event, ForcedMovementEvent) and event.phase is EventPhase.COMPLETION}
     assert pushed == {straddler.uuid}
-    assert straddler.position != (6, 3) and straddler.is_deployed
-    assert far.position == (14, 4)
+    assert straddler.position != (6, 3, 0) and straddler.is_deployed
+    assert far.position == (14, 4, 0)
 
 
 def test_forcecage_formation_second_ejection_veto_preserves_both_positions(game):
     caster = high_actor(game)
-    left = high_actor(game, "Left", (6, 3), "foes")
-    right = high_actor(game, "Right", (10, 5), "foes")
+    left = high_actor(game, "Left", (6, 3, 0), "foes")
+    right = high_actor(game, "Right", (10, 5, 0), "foes")
     before = (left.position, right.position)
     count = 0
 
@@ -327,7 +327,7 @@ def test_forcecage_formation_second_ejection_veto_preserves_both_positions(game)
             event_processor=veto,
         )
     )
-    result = Forcecage(source_entity_uuid=caster.uuid, end_position=(8, 4)).apply()
+    result = Forcecage(source_entity_uuid=caster.uuid, end_position=(8, 4, 0)).apply()
     assert result is not None and result.canceled
     assert count == 2 and (left.position, right.position) == before
     assert not any(
@@ -338,7 +338,7 @@ def test_forcecage_formation_second_ejection_veto_preserves_both_positions(game)
 
 def test_forcecage_section_placement_veto_leaves_ejected_creature_unmoved(game):
     caster = high_actor(game)
-    victim = high_actor(game, "Edge", (6, 3), "foes")
+    victim = high_actor(game, "Edge", (6, 3, 0), "foes")
     before = victim.position
 
     def veto(event, _):
@@ -361,7 +361,7 @@ def test_forcecage_section_placement_veto_leaves_ejected_creature_unmoved(game):
             event_processor=veto,
         )
     )
-    result = Forcecage(source_entity_uuid=caster.uuid, end_position=(8, 4)).apply()
+    result = Forcecage(source_entity_uuid=caster.uuid, end_position=(8, 4, 0)).apply()
     assert result is not None and result.canceled
     assert victim.position == before
     assert not any(
@@ -375,7 +375,7 @@ def test_forcecage_disintegrate_breaches_cage_and_destroys_small_box(
     game, form, remaining
 ):
     caster = high_actor(game)
-    victim = high_actor(game, "Prisoner", (8, 4), "foes")
+    victim = high_actor(game, "Prisoner", (8, 4, 0), "foes")
     cast(Forcecage, caster, end_position=victim.position, cage_form=form)
     zone = next(
         zone
@@ -407,7 +407,7 @@ def test_forcecage_disintegrate_breaches_cage_and_destroys_small_box(
     assert (get_map().get_spatial_condition(zone.uuid) is not None) == remaining
     if remaining:
         assert get_map().can_reach_between(
-            victim.position, (4, 2), PhysicalAccess.BODY, victim.uuid
+            victim.position, (4, 2, 0), PhysicalAccess.BODY, victim.uuid
         ), (
             section.geometry.model_dump(),
             [
@@ -417,11 +417,11 @@ def test_forcecage_disintegrate_breaches_cage_and_destroys_small_box(
                         victim.position, point, PhysicalAccess.BODY, victim.uuid
                     ),
                 )
-                for point in ((4, 2), (4, 3), (4, 4), (8, 1), (10, 1))
+                for point in ((4, 2, 0), (4, 3, 0), (4, 4, 0), (8, 1, 0), (10, 1, 0))
             ],
         )
         assert not get_map().can_reach_between(
-            victim.position, (12, 4), PhysicalAccess.BODY, victim.uuid
+            victim.position, (12, 4, 0), PhysicalAccess.BODY, victim.uuid
         )
 
 
@@ -429,8 +429,8 @@ def test_forcecage_disintegrate_breaches_cage_and_destroys_small_box(
 
 def test_resilient_sphere_protects_actual_under_threshold_instant_kill(game):
     caster = high_actor(game)
-    victim = high_actor(game, "Victim", (3, 2))
-    enemy = high_actor(game, "Enemy", (4, 2), "foes")
+    victim = high_actor(game, "Victim", (3, 2, 0))
+    enemy = high_actor(game, "Enemy", (4, 2, 0), "foes")
     victim.receive_damage(victim.get_hp() - 50, DamageType.FORCE, caster.uuid)
     cast(ResilientSphere, caster, victim)
     result = PowerWordKill(
@@ -443,9 +443,9 @@ def test_resilient_sphere_protects_actual_under_threshold_instant_kill(game):
 
 def test_sword_late_effect_veto_does_not_move_anchor(game):
     caster = high_actor(game)
-    enemy = high_actor(game, "Enemy", (7, 2), "foes")
+    enemy = high_actor(game, "Enemy", (7, 2, 0), "foes")
     with fixed_dice_faces(15, 2, 2, 2):
-        cast(ArcaneSword, caster, enemy, end_position=(6, 2))
+        cast(ArcaneSword, caster, enemy, end_position=(6, 2, 0))
     owner = conditions(caster)["Arcane Sword"]
     caster.action_economy.reset_all_costs()
 
@@ -471,7 +471,7 @@ def test_sword_late_effect_veto_does_not_move_anchor(game):
         if isinstance(action, ArcaneSwordStrike)
     )
     result = template.instantiate(
-        target_entity_uuid=enemy.uuid, end_position=(7, 3)
+        target_entity_uuid=enemy.uuid, end_position=(7, 3, 0)
     ).apply()
     assert result is not None and result.canceled
-    assert owner.position == (6, 2)
+    assert owner.position == (6, 2, 0)

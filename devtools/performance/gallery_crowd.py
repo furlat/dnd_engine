@@ -1281,7 +1281,7 @@ CASES = {
     'portal_plate': (False, sequence_case(move(PLATE, prefer_safe=False), setup=portal_plate)),
     # The single die is the enclosed witness's Dexterity save: a 20 makes it the escaper.
     'wall_of_stone': (False, sequence_case(cast('spell.wall_of_stone', aim=WALL_OF_STONE[0], faces=(20,),
-        extra_target_positions=WALL_OF_STONE[1:], displacement_side='right')), {'roster': 'wall'}),
+        extra_target_positions=tuple((*point, 0) for point in WALL_OF_STONE[1:]), displacement_side='right')), {'roster': 'wall'}),
     'summon_retirement': (False, sequence_case(cast('spell.conjure_animals', aim=(28, 10), form_id='wolf'),
         DROP_CONCENTRATION)),
     # The wind line points east from the caster; each step drags it one cell further into the cluster.

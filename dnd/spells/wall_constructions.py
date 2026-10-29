@@ -25,10 +25,10 @@ from dnd.core.item_types import ItemPresentationState
 from dnd.core.life_types import RemainsDisposition
 from dnd.core.modifiers import ResistanceModifier, ResistanceStatus
 from dnd.core.presentation_geometry import WallAssemblyPresentationGeometry, WallDome, WallPolyline, WallRing, WallSegment
-from dnd.core.wall_geometry import wall_crosses_path, wall_path_contact, wall_shell_cells
+from dnd.core.wall_geometry import wall_crosses_path, wall_support_path_contact, wall_support_cells
 from dnd.entity import Entity
 from dnd.spatial.area_conditions import AreaCondition, SpatialCondition
-from dnd.spells.wall_fields import WallDamageSpec, WallFieldZone, apply_wall_damage, selection_wall_support_error, wall_condition_ref
+from dnd.spells.wall_fields import wall_crossing_cells, WallDamageSpec, WallFieldZone, apply_wall_damage, selection_wall_support_error, wall_condition_ref
 from dnd.types.position import WorldPosition
 from dnd.types.discovery import ActorScan, ScanRecord
 from dnd.types.event_facts import GroupEntryKind
@@ -57,14 +57,14 @@ class FrigidAirZone(WallFieldZone):
         if self.section_positions is not None and previous in self.section_positions:
             self.section_positions = (self.section_positions - {previous}) | {current}
 
-    def resolve_condition_footprint(self) -> set[tuple[int, int]]:
+    def resolve_condition_footprint(self) -> set[WorldPosition]:
         footprint = super().resolve_condition_footprint()
         return footprint & self.section_positions if self.section_positions is not None else footprint
 
     def admits_occupancy_transition(self, event: SpatialChangeEvent) -> bool:
         return (SpatialCondition.admits_occupancy_transition(self, event)
             and event.old_position is not None
-            and wall_path_contact(self.geometry, event.old_position, event.position,
+            and wall_support_path_contact(self.geometry, event.old_position, event.position,
                 {cell for cell in self.affected_positions if self.allows_contribution_at(cell)}) is not None)
 
     def _occupancy_admits_trigger(self, kind, target_entity_uuid, event) -> bool:
@@ -72,14 +72,14 @@ class FrigidAirZone(WallFieldZone):
             return self.admits_occupancy_transition(event)
         return super()._occupancy_admits_trigger(kind, target_entity_uuid, event)
 
-    def get_trigger_positions(self, kind) -> set[tuple[int, int]]:
+    def get_trigger_positions(self, kind) -> set[WorldPosition]:
         # The indexed ENTER event is dispatched at its destination. Include
         # adjacent endpoints so a shell-to-interior crossing reaches admission.
-        return { (x + dx, y + dy) for x, y in self.affected_positions
+        return { (x + dx, y + dy, z) for x, y, z in self.affected_positions
                  for dx in (-1, 0, 1) for dy in (-1, 0, 1) }
 
-    def damage_contact_position(self, event: SpatialChangeEvent, entity: Entity) -> tuple[int, int]:
-        contact = (wall_path_contact(self.geometry, event.old_position, event.position,
+    def damage_contact_position(self, event: SpatialChangeEvent, entity: Entity) -> WorldPosition:
+        contact = (wall_support_path_contact(self.geometry, event.old_position, event.position,
                 {cell for cell in self.affected_positions if self.allows_contribution_at(cell)})
                    if event.old_position is not None else None)
         return (min(self.affected_positions, key=lambda p: hypot(p[0] - contact[0], p[1] - contact[1]))
@@ -185,8 +185,8 @@ class WallSection(WorldItem):
                 previous_positions=set(owner.affected_positions), affected_positions=set(owner.affected_positions),
                 parent_event=parent_event)
             if owner.material == "ice":
-                positions = {position for position in wall_shell_cells(previous)
-                    if volume.contains_band(position, previous.base_height_steps)} & owner.affected_positions
+                positions = {position for position in wall_support_cells(previous, get_map().cell_exists)
+                    if volume.contains_band(position, position[2])} & owner.affected_positions
                 owner.leave_frigid_air(previous, positions, change)
             owner._complete_change(change)
 
@@ -213,8 +213,8 @@ class SolidWallZone(AreaCondition):
     tags: set[ConditionTag] = Field(default_factory=lambda: {ConditionTag.MAGICAL})
     _prepared_retirements: tuple[PreparedItemRetirement, ...] = PrivateAttr(default=())
 
-    _pending_sections: tuple[tuple[WallSection, tuple[int, int]], ...] = PrivateAttr(default=())
-    _formation_displacements: dict[UUID, tuple[int, int]] = PrivateAttr(default={})
+    _pending_sections: tuple[tuple[WallSection, WorldPosition], ...] = PrivateAttr(default=())
+    _formation_displacements: dict[UUID, WorldPosition] = PrivateAttr(default={})
 
     def _commit_activation_footprint(self, parent_event: Event) -> None:
         """Commit real sections before CREATED can disclose the construction."""
@@ -234,8 +234,8 @@ class SolidWallZone(AreaCondition):
         self._pending_sections = ()
         self._formation_displacements.clear()
 
-    def resolve_condition_footprint(self) -> set[tuple[int, int]]:
-        return self._apply_spell_protection({p for p in wall_shell_cells(self.geometry) if get_map().has_tile(*p)})
+    def resolve_condition_footprint(self) -> set[WorldPosition]:
+        return self._apply_spell_protection({p for p in wall_support_cells(self.geometry,get_map().cell_exists) if get_map().has_tile(*p)})
 
 
 
@@ -245,19 +245,19 @@ class SolidWallZone(AreaCondition):
             return False
         if channel is WorldEdgeChannel.MOVEMENT and mode is MovementMode.BURROWING and self.material != "force":
             return False
-        admitted = {p for p in self.affected_positions if self.allows_contribution_at(p)}
-        return any(identity != terminal_provider_uuid and wall_path_contact(geometry, start, end, admitted) is not None
+        admitted = wall_crossing_cells(self, start, end)
+        return any(identity != terminal_provider_uuid and wall_support_path_contact(geometry, start, end, admitted) is not None
                    for identity, geometry in self.sections.items())
 
-    def blocks_physical_optics_at(self, position: tuple[int, int]) -> bool:
-        return self.material == "stone" and self.allows_contribution_at(position) and any(position in wall_shell_cells(g) for g in self.sections.values())
+    def blocks_physical_optics_at(self, position: WorldPosition) -> bool:
+        return self.material == "stone" and self.allows_contribution_at(position) and any(position in wall_support_cells(g,get_map().cell_exists) for g in self.sections.values())
 
-    def get_spatial_observation(self, positions: set[tuple[int, int]], *, observer_uuid) -> PerceivedSpatialEffect | None:
-        live = set().union(*(wall_shell_cells(g) for g in self.sections.values())) if self.sections else set()
+    def get_spatial_observation(self, positions: set[WorldPosition], *, observer_uuid) -> PerceivedSpatialEffect | None:
+        live = set().union(*(wall_support_cells(g,get_map().cell_exists) for g in self.sections.values())) if self.sections else set()
         observed = SpatialCondition.get_spatial_observation(self, positions & live,
             observer_uuid=observer_uuid)
         return observed.model_copy(update={"area_geometry": self.geometry,
-            "construction_sections": tuple(g for g in self.sections.values() if wall_shell_cells(g) & positions),
+            "construction_sections": tuple(g for g in self.sections.values() if wall_support_cells(g,get_map().cell_exists) & positions),
             "anchor_elevation_steps": self.geometry.base_height_steps}) if observed is not None else None
 
     def on_section_destroyed(self, identity: UUID, parent_event: Event) -> None:
@@ -269,7 +269,7 @@ class SolidWallZone(AreaCondition):
             previous_positions=set(self.affected_positions), affected_positions=set(self.affected_positions),
             parent_event=parent_event)
         if self.material == "ice":
-            positions = wall_shell_cells(geometry) & self.affected_positions
+            positions = wall_support_cells(geometry,get_map().cell_exists) & self.affected_positions
             if not positions:
                 self._complete_change(change)
                 return
@@ -277,7 +277,7 @@ class SolidWallZone(AreaCondition):
         self._complete_change(change)
 
     def leave_frigid_air(self, geometry: WallAssemblyPresentationGeometry,
-                         positions: set[tuple[int, int]], parent_event: Event) -> None:
+                         positions: set[WorldPosition], parent_event: Event) -> None:
         """The existing cold remnant owns only the section actually destroyed."""
         if not positions:
             return
@@ -442,20 +442,20 @@ def construction_sections(geometry: WallAssemblyPresentationGeometry, panel_widt
 
 
 def displacement_plan(caster: Entity, geometry: WallAssemblyPresentationGeometry,
-                      *, side: str, subjective: bool = False) -> dict[UUID, tuple[int, int]] | None:
+                      *, side: str, subjective: bool = False) -> dict[UUID, WorldPosition] | None:
     grid = get_map()
-    shell = wall_shell_cells(geometry)
+    shell = wall_support_cells(geometry,grid.cell_exists)
     occupants = {identity for position in shell for identity in grid.get_entities_at(position)}
     if subjective:
         occupants = {identity for identity in occupants
                      if identity == caster.uuid or identity in caster.senses.entities}
-    used: set[tuple[int, int]] = set()
+    used: set[WorldPosition] = set()
     result = {}
     path = geometry.path
     if isinstance(path, WallRing):
         return None
     # The path's segments with their shells, rasterized once per plan, on the first side test.
-    segment_shells: list[tuple[WallSegment, set[tuple[int, int]]]] | None = None
+    segment_shells: list[tuple[WallSegment, set[WorldPosition]]] | None = None
     for identity in sorted(occupants, key=str):
         entity = Entity.get(identity)
         if entity is None:
@@ -468,10 +468,10 @@ def displacement_plan(caster: Entity, geometry: WallAssemblyPresentationGeometry
             for dy in range(-3, 4):
                 if dx != 0 and dy != 0:
                     continue
-                position = (entity.position[0] + dx, entity.position[1] + dy)
+                position = (entity.position[0] + dx, entity.position[1] + dy, entity.position[2])
                 tile = grid.get_tile(*position)
                 if (position in shell or position in used or tile is None
-                        or tile.height != geometry.base_height_steps
+                        or tile.height != entity.position[2]
                         or not grid.is_walkable_for(*position, entity.uuid)
                         or not grid.can_reach_between(entity.position, position, PhysicalAccess.BODY, entity.uuid)):
                     continue
@@ -482,7 +482,7 @@ def displacement_plan(caster: Entity, geometry: WallAssemblyPresentationGeometry
                 else:
                     if segment is None:
                         if segment_shells is None:
-                            segment_shells = [(part, wall_shell_cells(geometry.model_copy(update={"path": part})))
+                            segment_shells = [(part, wall_support_cells(geometry.model_copy(update={"path": part}),grid.cell_exists))
                                               for part in ([WallSegment(start=a, end=b)
                                                             for a, b in zip(path.points, path.points[1:])]
                                                            if isinstance(path, WallPolyline) else [path])]
@@ -503,7 +503,7 @@ def displacement_plan(caster: Entity, geometry: WallAssemblyPresentationGeometry
                         0 if dy == 0 else 1 if dy > 0 else -1)
                 previous = entity_position
                 for _ in range(max(abs(dx), abs(dy))):
-                    reached = (previous[0] + step[0], previous[1] + step[1])
+                    reached = (previous[0] + step[0], previous[1] + step[1], previous[2])
                     if (reached in used or not entity.can_end_movement_at(
                             reached, subjective=subjective, observer=caster)
                             or not subjective and not grid.can_transition(previous, reached, entity.uuid)):
@@ -521,7 +521,7 @@ def displacement_plan(caster: Entity, geometry: WallAssemblyPresentationGeometry
     return result
 
 
-def move_displaced(entity: Entity, destination: tuple[int, int], caster: Entity,
+def move_displaced(entity: Entity, destination: WorldPosition, caster: Entity,
                    parent_event: Event) -> bool:
     start = entity.position
     distance = max(abs(destination[0] - start[0]), abs(destination[1] - start[1])) * 5
@@ -545,17 +545,17 @@ def move_displaced(entity: Entity, destination: tuple[int, int], caster: Entity,
 
 def stone_enclosure_escapes(caster: Entity, geometry: WallAssemblyPresentationGeometry,
                            dc: int, parent_event: Event,
-                           displacements: dict[UUID, tuple[int, int]]) -> None:
+                           displacements: dict[UUID, WorldPosition]) -> None:
     """Proposed barriers identify enclosure; accepted reactions use ordinary steps."""
     grid = get_map()
-    shell = wall_shell_cells(geometry)
+    shell = wall_support_cells(geometry)
     min_x, max_x = min(p[0] for p in shell), max(p[0] for p in shell)
     min_y, max_y = min(p[1] for p in shell), max(p[1] for p in shell)
     # Displaced creatures stand on shell cells, inside the box; the formation group fixes the order (plan §5.3).
     for entity in sorted(map(Entity.get, grid.get_entities_in_bounds((min_x, min_y, max_x, max_y))),
                          key=resolution_order_key):
         start = displacements.get(entity.uuid, entity.position)
-        if not min_x <= start[0] <= max_x or not min_y <= start[1] <= max_y:
+        if not geometry.base_height_steps <= start[2] < geometry.base_height_steps + geometry.height_feet/5 or not min_x <= start[0] <= max_x or not min_y <= start[1] <= max_y:
             continue
         visited = {start}
         pending = [start]
@@ -566,7 +566,7 @@ def stone_enclosure_escapes(caster: Entity, geometry: WallAssemblyPresentationGe
                 enclosed = False
                 break
             for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, 1), (1, -1), (-1, -1)):
-                neighbor = position[0] + dx, position[1] + dy
+                neighbor = position[0] + dx, position[1] + dy, position[2]
                 if (neighbor not in visited and grid.can_transition(position, neighbor, entity.uuid)
                         and not wall_crosses_path(geometry, position, neighbor)):
                     visited.add(neighbor)
@@ -625,13 +625,13 @@ class ConstructWall(SpellAction):
             return None
         end_position = selection.positions[0]
         points = self._selected_position_path(selection)
-        if points is not None and any(a == b for a, b in zip(points, points[1:])):
+        if points is not None and any(a[:2] == b[:2] or a[2] != b[2] for a, b in zip(points, points[1:])):
             return None
         if self.wall_form == "dome":
-            path = WallDome(center=end_position, radius_feet=self.dome_radius_feet)
+            path = WallDome(center=end_position[:2], radius_feet=self.dome_radius_feet)
             anchor = end_position
         elif points is not None and len(points) >= 2:
-            path = WallPolyline(points=tuple(points)) if self.construction_material == "stone" else WallSegment(start=points[0], end=points[-1])
+            path = WallPolyline(points=tuple(point[:2] for point in points)) if self.construction_material == "stone" else WallSegment(start=points[0][:2], end=points[-1][:2])
             anchor = points[0]
         else:
             return None
@@ -694,7 +694,7 @@ class ConstructWall(SpellAction):
             # This bounded vertical lane is merged into existing stone support;
             # it does not claim unsupported spans, bridges or ramps.
             if any((tile := get_map().get_tile(*p)) is None
-                   or tile.surface.base_material is not Material.STONE for p in wall_shell_cells(geometry)):
+                   or tile.surface.base_material is not Material.STONE for p in wall_support_cells(geometry)):
                 return "Stone panels require existing stone support"
         caster = Entity.get(self.source_entity_uuid)
         if caster is None or displacement_plan(caster, geometry,
@@ -737,7 +737,7 @@ class ConstructWall(SpellAction):
             grid = get_map()
             try:
                 for section in sections:
-                    positions = wall_shell_cells(section)
+                    positions = wall_support_cells(section)
                     anchor = min(positions)
                     offsets = tuple(sorted((p[0] - anchor[0], p[1] - anchor[1]) for p in positions))
                     hp = (120 if self.wall_form == "dome" else 30) if self.construction_material == "ice" else (180 if self.stone_panel_width_feet == 10 else 90)
@@ -817,7 +817,7 @@ class ForcecageZone(SolidWallZone):
     content_ref: ContentRef = wall_condition_ref("spatial_effect.spell.forcecage")
     material: Literal["ice", "stone", "force"] = "force"
     cage_form: Literal["cage", "box"] = "cage"
-    center: tuple[int,int]
+    center: WorldPosition
     side_feet: int
     duration: Duration = Field(default_factory=lambda: Duration(duration=600, duration_type=DurationType.ROUNDS))
     crossing_channels: ClassVar[frozenset[CrossingChannel] | None] = frozenset({
@@ -859,18 +859,17 @@ class ForcecageZone(SolidWallZone):
             except BaseException as error:errors.append(error)
         if errors:raise BaseExceptionGroup("Forcecage formation publication failed",errors)
 
-    def contains(self, position: tuple[int,int]) -> bool:
+    def contains(self, position: WorldPosition) -> bool:
         half = self.side_feet / 10
-        return abs(position[0]-self.center[0]) < half and abs(position[1]-self.center[1]) < half
+        return (self.center[2] <= position[2] < self.center[2] + self.side_feet / 5
+            and abs(position[0]-self.center[0]) < half and abs(position[1]-self.center[1]) < half)
 
     def blocks_crossing_between(self,start,end,channel,requester_uuid,mode,terminal_provider_uuid=None):
         if channel is WorldEdgeChannel.PROPAGATION and self.cage_form == "cage": return False
-        admitted={cell for cell in self.affected_positions if self.allows_contribution_at(cell)}
-        # Rays and creature crossings on the supported floor use the remaining
-        # ground band. A 10-foot breach need not erase the bars above it.
-        return any(identity != terminal_provider_uuid and wall_path_contact(
-            geometry.model_copy(update={"height_feet":5}),start,end,admitted) is not None
-            for identity,geometry in self.sections.items())
+        admitted = wall_crossing_cells(self, start, end)
+        return any(identity != terminal_provider_uuid
+            and wall_support_path_contact(geometry, start, end, admitted) is not None
+            for identity, geometry in self.sections.items())
 
     def _apply(self,event: Event):
         modifiers,handlers,children,spatial,effect=super()._apply(event)
@@ -912,17 +911,17 @@ class ForcecageZone(SolidWallZone):
         return modifiers,handlers,children,spatial,effect
 
 
-def forcecage_geometry(center: tuple[int,int], side_feet: int) -> WallAssemblyPresentationGeometry | None:
+def forcecage_geometry(center: WorldPosition, side_feet: int) -> WallAssemblyPresentationGeometry | None:
     tile=get_map().get_tile(*center)
     if tile is None: return None
     half=side_feet//10
-    x,y=center
+    x,y,z=center
     points=((x-half,y-half),(x+half,y-half),(x+half,y+half),(x-half,y+half),(x-half,y-half))
     return WallAssemblyPresentationGeometry(path=WallPolyline(points=points),base_height_steps=tile.height,
         width_feet=1/48,height_feet=side_feet)
 
 
-def forcecage_displacements(caster: Entity, center: tuple[int,int],side_feet:int,*,subjective:bool) -> dict[UUID,tuple[int,int]] | None:
+def forcecage_displacements(caster: Entity, center: WorldPosition,side_feet:int,*,subjective:bool) -> dict[UUID,WorldPosition] | None:
     """Where each partially enclosed creature is pushed out; None when one cannot be.
 
     Subjective (discovery) knows only the creatures, positions and blockers the
@@ -942,6 +941,7 @@ def forcecage_displacements(caster: Entity, center: tuple[int,int],side_feet:int
         entity=Entity.get(identity)
         if entity is None: continue
         position=known[identity].position if subjective and identity!=caster.uuid else entity.position
+        if not center[2] <= position[2] < center[2]+side_feet/5: continue
         space={Size.TINY:2.5,Size.SMALL:5,Size.MEDIUM:5,Size.LARGE:10,Size.HUGE:15,Size.GARGANTUAN:20}[entity.size]/10
         dx,dy=abs(position[0]-center[0]),abs(position[1]-center[1])
         if dx-space>=half or dy-space>=half: continue
@@ -949,10 +949,10 @@ def forcecage_displacements(caster: Entity, center: tuple[int,int],side_feet:int
         candidates=[]
         for x in range(center[0]-6,center[0]+7):
             for y in range(center[1]-6,center[1]+7):
-                point=(x,y)
+                point=(x,y,position[2])
                 if max(abs(x-center[0])-space,abs(y-center[1])-space)<half or point in used: continue
                 tile=grid.get_tile(*point)
-                if tile is None or tile.height!=grid.get_support_elevation_feet(center)//5: continue
+                if tile is None or tile.height!=position[2]: continue
                 if not grid.is_walkable_for(*point,caster.uuid if subjective else entity.uuid,subjective=subjective): continue
                 if (point in occupied and point!=position) if subjective else grid.get_entities_at(point)-{entity.uuid}: continue
                 if not grid.can_reach_between(position,point,PhysicalAccess.BODY,entity.uuid,subjective=subjective,
@@ -1015,12 +1015,12 @@ class Forcecage(SpellAction):
         pending=[]
         try:
             for section in sections:
-                cells=wall_shell_cells(section);anchor=min(cells)
+                cells=wall_support_cells(section);anchor=min(cells)
                 item=WallSection(source_entity_uuid=caster.uuid,wall_owner_uuid=zone.uuid,
                     item_id="spell_construction.forcecage.section",name="Forcecage section",geometry=section,
                     magical_force=True,force_owner_disintegration="whole" if self.cage_form=="box" else "section",is_invisible=True,health=None,
                     world_placement_spec=WorldPlacementSpec(kind=WorldPlacementKind.CENTER,occupies_bands=False,
-                        vertical_extent_steps=ceil(section.height_feet/5),footprint_offsets=tuple(sorted((x-anchor[0],y-anchor[1]) for x,y in cells))))
+                        vertical_extent_steps=ceil(section.height_feet/5),footprint_offsets=tuple(sorted((x-anchor[0],y-anchor[1]) for x,y,z in cells))))
                 pending.append((item,anchor));get_map().validate_object_placement(item.uuid,anchor)
             zone._pending_sections=tuple(pending);zone._formation_displacements=displacements
             result=zone.activate(parent_event=effect)

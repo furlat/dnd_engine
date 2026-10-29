@@ -9,6 +9,7 @@ Implements:
 - Draconic Bloodline: DraconicResilience, ElementalAffinity
 """
 
+from dnd.types.position import WorldPosition
 from typing import Any, Optional, List, Tuple, Dict, cast
 from uuid import UUID
 from pydantic import Field, PrivateAttr
@@ -633,7 +634,7 @@ class DraconicPresenceAura(AreaCondition):
         description="Exact Draconic Presence template owning this aura.",
     )
     content_ref: ContentRef = Field(default=DRACONIC_PRESENCE_AURA_CONTENT_REF)
-    position: Tuple[int, int]
+    position: WorldPosition
     anchor_kind: SpatialEffectAnchorKind = Field(
         default=SpatialEffectAnchorKind.ENTITY,
     )
@@ -649,7 +650,7 @@ class DraconicPresenceAura(AreaCondition):
     area: AoEShape = Sphere(radius_feet=60)
     has_visible_presence: bool = True
 
-    def get_spatial_observation(self, positions: set[Tuple[int, int]], *,
+    def get_spatial_observation(self, positions: set[WorldPosition], *,
         observer_uuid: UUID) -> Optional[PerceivedSpatialEffect]:
         observation = super().get_spatial_observation(positions,
             observer_uuid=observer_uuid)

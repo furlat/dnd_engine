@@ -147,17 +147,17 @@ from dnd.core.events import DamageAppliedEvent, TakeDamageEvent, SavingThrowEven
 from dnd.spells.spell_utils import deliver_spell_damage, seen_point_error, seen_recipients_error, target_count_error
 
 
-def _acid_splash_spread_error(positions: List[Tuple[int, int]]) -> Optional[str]:
+def _acid_splash_spread_error(positions: List[WorldPosition]) -> Optional[str]:
     """Two Acid Splash targets must stand within 5ft of each other."""
     if len(positions) == 2:
         a, b = positions
-        distance = max(abs(a[0] - b[0]), abs(a[1] - b[1])) * 5
+        distance = support_distance_feet(a, b)
         if distance > 5:
             return f"Targets must be within 5ft of each other (distance: {distance}ft)"
     return None
 
 
-def _call_lightning_positions(spell: SpellAction) -> List[Tuple[int, int]]:
+def _call_lightning_positions(spell: SpellAction) -> List[WorldPosition]:
     """Every point `_in_call_lightning_region` holds."""
     caster = Entity.get(spell.source_entity_uuid)
     if caster is None:
@@ -165,7 +165,7 @@ def _call_lightning_positions(spell: SpellAction) -> List[Tuple[int, int]]:
     return [point for point in visible_positions(caster.senses.cells) if _in_call_lightning_region(spell, point)]
 
 
-def _in_call_lightning_region(spell: SpellAction, point: Tuple[int, int]) -> bool:
+def _in_call_lightning_region(spell: SpellAction, point: WorldPosition) -> bool:
     """A bolt may target any visible in-range point, including the caster's feet."""
     caster = Entity.get(spell.source_entity_uuid)
     return (caster is not None and cell_visible(caster.senses.cells, point)
@@ -221,10 +221,10 @@ class CallLightningStrike(SpellAction):
     spell_dc: int = 10
     grant_condition_uuid: Optional[UUID] = None
 
-    def get_valid_positions(self) -> List[Tuple[int, int]]:
+    def get_valid_positions(self) -> List[WorldPosition]:
         return _call_lightning_positions(self)
 
-    def valid_positions_among(self, points: Iterable[Tuple[int, int]]) -> List[Tuple[int, int]]:
+    def valid_positions_among(self, points: Iterable[WorldPosition]) -> List[WorldPosition]:
         return [point for point in points if _in_call_lightning_region(self, point)]
 
     def model_post_init(self, __context: Any) -> None:
@@ -236,7 +236,7 @@ class CallLightningStrike(SpellAction):
         if self.aoe_shape is None:
             self.aoe_shape = Sphere(radius_feet=7)
 
-    def _resolve_execution_targets(self) -> Tuple[List[UUID], Optional[Tuple[Tuple[int, int], ...]]]:
+    def _resolve_execution_targets(self) -> Tuple[List[UUID], Optional[Tuple[WorldPosition, ...]]]:
         return self._resolve_area_targets()
 
     def rule_error(self, scan: ActorScan, selection: ActionSelection) -> Optional[str]:
@@ -268,10 +268,10 @@ class CallLightning(SpellAction):
     include_self: bool = True
     valid_target_filter: str = "all"
 
-    def get_valid_positions(self) -> List[Tuple[int, int]]:
+    def get_valid_positions(self) -> List[WorldPosition]:
         return _call_lightning_positions(self)
 
-    def valid_positions_among(self, points: Iterable[Tuple[int, int]]) -> List[Tuple[int, int]]:
+    def valid_positions_among(self, points: Iterable[WorldPosition]) -> List[WorldPosition]:
         return [point for point in points if _in_call_lightning_region(self, point)]
 
     def model_post_init(self, __context: Any) -> None:
@@ -283,7 +283,7 @@ class CallLightning(SpellAction):
         if self.aoe_shape is None:
             self.aoe_shape = Sphere(radius_feet=7)
 
-    def _resolve_execution_targets(self) -> Tuple[List[UUID], Optional[Tuple[Tuple[int, int], ...]]]:
+    def _resolve_execution_targets(self) -> Tuple[List[UUID], Optional[Tuple[WorldPosition, ...]]]:
         return self._resolve_area_targets()
 
     def rule_error(self, scan: ActorScan, selection: ActionSelection) -> Optional[str]:
@@ -578,12 +578,17 @@ class MistyStep(SpellAction):
         for phase in (EventPhase.EXECUTION, EventPhase.EFFECT):
             if not transfer.canceled: transfer = transfer.phase_to(phase)
         if transfer.canceled: return effect_event.with_updates(status_message="Misty Step transfer prevented")
+        grid = get_map()
+        if (not grid.has_tile(*target_pos) or not grid.is_walkable_for(*target_pos, caster.uuid)
+                or not caster.can_end_movement_at(target_pos)):
+            transfer.cancel(status_message="Misty Step landing is no longer available")
+            return effect_event.with_updates(status_message="Misty Step transfer prevented")
         entry_cursor = EventQueue.event_cursor()
         Entity.update_entity_position(caster, target_pos, parent_event=transfer.uuid, occupancy_layer=OccupancyLayer.GROUND)
         transfer.phase_to(EventPhase.COMPLETION, committed=True)
         resolve_paid_entry_retreats(caster, since_cursor=entry_cursor, parent_event=effect_event)
 
-        distance = abs(target_pos[0] - start_pos[0]) * 5 + abs(target_pos[1] - start_pos[1]) * 5
+        distance = support_distance_feet(start_pos, caster.position)
 
         return effect_event.with_updates(
             start_position=start_pos,
@@ -623,7 +628,7 @@ class GreaseZone(AreaCondition):
 
     content_ref: ContentRef = Field(default=GREASE_ZONE_CONTENT_REF)
     affected_occupancy_layers: frozenset[OccupancyLayer] = frozenset({OccupancyLayer.GROUND})
-    position: Tuple[int, int]
+    position: WorldPosition
     layer: SpatialEffectLayer = Field(
         default=SpatialEffectLayer.GROUND_SURFACE,
     )
@@ -897,7 +902,7 @@ class WebZone(RestrainingAreaCondition):
     tags: Set[ConditionTag] = Field(default_factory=lambda: {ConditionTag.MAGICAL}, description="Condition tags that classify the web zone for cleanup and filtering.")
 
     content_ref: ContentRef = Field(default=WEB_ZONE_CONTENT_REF)
-    position: Tuple[int, int]
+    position: WorldPosition
     layer: SpatialEffectLayer = Field(default=SpatialEffectLayer.GROUND_SURFACE)
     occupancy_policy: SpatialEffectOccupancyPolicy = Field(
         default=SpatialEffectOccupancyPolicy.EXCLUSIVE_TRANSFORMING,
@@ -922,7 +927,7 @@ class WebZone(RestrainingAreaCondition):
     restraint_source_type = WebRestrained
 
     def get_spatial_observation(
-        self, positions: Set[Tuple[int, int]], *, observer_uuid: UUID,
+        self, positions: Set[WorldPosition], *, observer_uuid: UUID,
     ) -> Optional[PerceivedSpatialEffect]:
         """Disclose this web through the existing observed-cell sensory delta."""
         sustainer_item_uuid = None
@@ -1248,7 +1253,7 @@ class EntangleZone(RestrainingAreaCondition):
         default_factory=lambda: {ConditionTag.MAGICAL},
     )
     content_ref: ContentRef = Field(default=ENTANGLE_ZONE_CONTENT_REF)
-    position: Tuple[int, int]
+    position: WorldPosition
     layer: SpatialEffectLayer = Field(default=SpatialEffectLayer.GROUND_SURFACE)
     occupancy_policy: SpatialEffectOccupancyPolicy = Field(
         default=SpatialEffectOccupancyPolicy.EXCLUSIVE_TRANSFORMING,
@@ -1441,7 +1446,7 @@ class BlackTentaclesZone(RestrainingAreaCondition):
         default_factory=lambda: {ConditionTag.MAGICAL},
     )
     content_ref: ContentRef = Field(default=BLACK_TENTACLES_ZONE_CONTENT_REF)
-    position: Tuple[int, int]
+    position: WorldPosition
     layer: SpatialEffectLayer = Field(default=SpatialEffectLayer.GROUND_SURFACE)
     occupancy_policy: SpatialEffectOccupancyPolicy = Field(
         default=SpatialEffectOccupancyPolicy.EXCLUSIVE_TRANSFORMING,
@@ -1705,7 +1710,7 @@ class CloudkillZone(AreaCondition):
 
     has_visible_presence: bool = True
     content_ref: ContentRef = Field(default=CLOUDKILL_ZONE_CONTENT_REF)
-    position: Tuple[int, int]
+    position: WorldPosition
     anchor_kind: SpatialEffectAnchorKind = Field(
         default=SpatialEffectAnchorKind.INDEPENDENT_MOVABLE,
     )
@@ -1872,8 +1877,8 @@ class CloudkillZone(AreaCondition):
             if not caster:
                 return None
 
-            cx, cy = caster.position
-            zx, zy = zone_condition.position
+            cx, cy, _ = caster.position
+            zx, zy, zz = zone_condition.position
 
             dx = zx - cx
             dy = zy - cy
@@ -1890,7 +1895,7 @@ class CloudkillZone(AreaCondition):
             new_x = zx + move_x
             new_y = zy + move_y
 
-            zone_condition.move_zone((new_x, new_y), parent_event=event)
+            zone_condition.move_zone((new_x, new_y, zz), parent_event=event)
 
             return None
 
@@ -2099,7 +2104,7 @@ class SpiritGuardiansZone(MembershipAreaCondition):
     tags: Set[ConditionTag] = Field(default_factory=lambda: {ConditionTag.MAGICAL}, description="Condition tags that classify the spirit guardians zone for cleanup and filtering.")
 
     content_ref: ContentRef = Field(default=SPIRIT_GUARDIANS_ZONE_CONTENT_REF)
-    position: Tuple[int, int]
+    position: WorldPosition
     has_visible_presence: bool = True
     anchor_kind: SpatialEffectAnchorKind = Field(
         default=SpatialEffectAnchorKind.ENTITY,
@@ -2135,7 +2140,7 @@ class SpiritGuardiansZone(MembershipAreaCondition):
     damage_type: DamageType = Field(default=DamageType.RADIANT, description="Damage type dealt by spirit guardians zone.")
     upcast_dice: int = Field(default=0, description="Additional damage dice contributed by upcasting spirit guardians zone.")
 
-    def get_spatial_observation(self, positions: Set[Tuple[int, int]], *, observer_uuid: UUID) -> PerceivedSpatialEffect | None:
+    def get_spatial_observation(self, positions: Set[WorldPosition], *, observer_uuid: UUID) -> PerceivedSpatialEffect | None:
         observed = super().get_spatial_observation(positions, observer_uuid=observer_uuid)
         return observed.model_copy(update={"energy_type": self.damage_type}) if observed is not None else None
 
@@ -2647,7 +2652,7 @@ class DarknessZone(AreaCondition):
     )
 
 
-def materialize_authored_darkness(positions: Set[Tuple[int, int]], *,
+def materialize_authored_darkness(positions: Set[WorldPosition], *,
                                   parent_event: Optional[Event] = None) -> DarknessZone:
     """Permanent magical darkness over authored cells, removed as second-level Darkness would be."""
     identity = uuid4()
@@ -2827,7 +2832,7 @@ class DaylightZone(AreaCondition):
     tags: Set[ConditionTag] = Field(default_factory=lambda: {ConditionTag.MAGICAL}, description="Condition tags that classify the daylight zone for cleanup and filtering.")
 
     content_ref: ContentRef = Field(default=DAYLIGHT_ZONE_CONTENT_REF)
-    position: Tuple[int, int]
+    position: WorldPosition
     layer: SpatialEffectLayer = Field(default=SpatialEffectLayer.FIELD)
     occupancy_policy: SpatialEffectOccupancyPolicy = Field(
         default=SpatialEffectOccupancyPolicy.OVERLAPPING,
@@ -2839,7 +2844,7 @@ class DaylightZone(AreaCondition):
     has_visible_presence: bool = True
 
 
-def _is_daylight_targetable_darkness(position: Tuple[int, int]) -> bool:
+def _is_daylight_targetable_darkness(position: WorldPosition) -> bool:
     """Return whether Daylight may target a magical-darkness position."""
     grid = get_map()
     return (
@@ -3008,7 +3013,7 @@ class InsectPlagueZone(AreaCondition):
 
     has_visible_presence: bool = True
     content_ref: ContentRef = Field(default=INSECT_PLAGUE_ZONE_CONTENT_REF)
-    position: Tuple[int, int]
+    position: WorldPosition
     layer: SpatialEffectLayer = Field(default=SpatialEffectLayer.FIELD)
     occupancy_policy: SpatialEffectOccupancyPolicy = Field(
         default=SpatialEffectOccupancyPolicy.OVERLAPPING,
@@ -3231,7 +3236,7 @@ class IncendiaryCloudZone(AreaCondition):
 
     has_visible_presence: bool = True
     content_ref: ContentRef = Field(default=INCENDIARY_CLOUD_ZONE_CONTENT_REF)
-    position: Tuple[int, int]
+    position: WorldPosition
     anchor_kind: SpatialEffectAnchorKind = Field(
         default=SpatialEffectAnchorKind.INDEPENDENT_MOVABLE,
     )
@@ -3388,8 +3393,8 @@ class IncendiaryCloudZone(AreaCondition):
             if not caster:
                 return None
 
-            cx, cy = caster.position
-            zx, zy = zone_condition.position
+            cx, cy, _ = caster.position
+            zx, zy, zz = zone_condition.position
             dx = zx - cx
             dy = zy - cy
             if dx == 0 and dy == 0:
@@ -3398,7 +3403,7 @@ class IncendiaryCloudZone(AreaCondition):
             move_x = int(dx / length * 2) if dx != 0 else 0
             move_y = int(dy / length * 2) if dy != 0 else 0
             zone_condition.move_zone(
-                (zx + move_x, zy + move_y),
+                (zx + move_x, zy + move_y, zz),
                 parent_event=event,
             )
             return None
@@ -3568,7 +3573,7 @@ class StinkingCloudZone(AreaCondition):
 
     has_visible_presence: bool = True
     content_ref: ContentRef = Field(default=STINKING_CLOUD_ZONE_CONTENT_REF)
-    position: Tuple[int, int]
+    position: WorldPosition
     layer: SpatialEffectLayer = Field(default=SpatialEffectLayer.CLOUD)
     occupancy_policy: SpatialEffectOccupancyPolicy = Field(
         default=SpatialEffectOccupancyPolicy.EXCLUSIVE_TRANSFORMING,
@@ -3761,7 +3766,7 @@ class SleetStormZone(AreaCondition):
 
     content_ref: ContentRef = Field(default=SLEET_STORM_ZONE_CONTENT_REF)
     has_visible_presence: bool = True
-    position: Tuple[int, int]
+    position: WorldPosition
     layer: SpatialEffectLayer = Field(default=SpatialEffectLayer.FIELD)
     occupancy_policy: SpatialEffectOccupancyPolicy = Field(
         default=SpatialEffectOccupancyPolicy.OVERLAPPING,
@@ -3823,7 +3828,7 @@ class SleetStormZone(AreaCondition):
 
     def _douse_exposed_flames_at(
         self,
-        position: Tuple[int, int],
+        position: WorldPosition,
         parent_event: Optional[Event] = None,
     ) -> int:
         """Douse exposed flames at one affected position.
@@ -4085,19 +4090,18 @@ class DimensionDoor(SpellAction):
     include_self: bool = True
     spell_range: Range = Field(default_factory=lambda: Range(type=RangeType.RANGE, normal=500))
 
-    def get_target_distance(self, position: Tuple[int, int]) -> int:
+    def get_target_distance(self, position: WorldPosition) -> int:
         caster = Entity.get(self.source_entity_uuid)
         if caster is None:
             raise ValueError("Caster is unavailable")
         grid = get_map()
         return support_distance_feet(caster.position, position)
 
-    def get_valid_positions(self) -> List[Tuple[int, int]]:
-        # Coordinates within the authored map envelope remain selectable even
-        # when unseen or obstructed. Physical admission belongs to paid resolution.
-        x0, y0, x1, y1 = get_map().bounds
-        return [(x, y) for x in range(x0, x1 + 1) for y in range(y0, y1 + 1)
-                if self.target_position_error((x, y)) is None]
+    def get_valid_positions(self) -> List[WorldPosition]:
+        # Exact authored supports remain selectable when unseen or obstructed.
+        # An obstructed landing retains its paid mishap; void is not an address.
+        return [position for position in get_map().get_all_tiles()
+                if self.target_position_error(position) is None]
 
     def _participants(self, selection: ActionSelection) -> tuple[Entity, ...]:
         caster = Entity.get(self.source_entity_uuid)
@@ -4123,17 +4127,15 @@ class DimensionDoor(SpellAction):
                 return "Companion is farther than 5 feet"
             if companion.uuid not in caster.senses.entities:
                 return "Companion is not perceived"
-        x0, y0, x1, y1 = get_map().bounds
         destination = selection.positions[0]
-        x, y = destination
-        if not (x0 <= x <= x1 and y0 <= y <= y1):
-            return "Destination lies outside this map"
+        if not get_map().has_tile(*destination):
+            return "Destination has no support"
         return self.target_position_error(destination)
 
     def rule_error(self, scan: ActorScan, selection: ActionSelection) -> Optional[str]:
         return self._selection_error(selection)
 
-    def _destinations(self, participants: tuple[Entity, ...]) -> tuple[Tuple[int, int], ...]:
+    def _destinations(self, participants: tuple[Entity, ...]) -> tuple[WorldPosition, ...]:
         assert self.end_position is not None
         grid = get_map()
         destination = self.end_position
@@ -4147,8 +4149,9 @@ class DimensionDoor(SpellAction):
         # Preserve the chosen pair's relative arrangement when possible, then
         # select another adjacent supported endpoint; never evict an occupant.
         preferred = (destination[0] + companion.position[0] - caster.position[0],
-                     destination[1] + companion.position[1] - caster.position[1])
-        candidates = dict.fromkeys((preferred, *((destination[0] + dx, destination[1] + dy)
+                     destination[1] + companion.position[1] - caster.position[1],
+                     destination[2] + companion.position[2] - caster.position[2])
+        candidates = dict.fromkeys((preferred, *((destination[0] + dx, destination[1] + dy, destination[2])
             for dx, dy in ((0, 1), (1, 0), (0, -1), (-1, 0), (1, 1), (-1, 1), (1, -1), (-1, -1)))))
         other = next((point for point in candidates
             if point != destination and grid.has_tile(*point)
@@ -4269,7 +4272,7 @@ class GuardianOfFaithZone(AreaCondition):
         default="Blocks its anchor and damages hostile creatures entering nearby.",
     )
     content_ref: ContentRef = Field(default=GUARDIAN_OF_FAITH_ZONE_CONTENT_REF)
-    position: Tuple[int, int]
+    position: WorldPosition
     anchor_kind: SpatialEffectAnchorKind = Field(
         default=SpatialEffectAnchorKind.WORLD_OBJECT,
     )
@@ -4293,13 +4296,13 @@ class GuardianOfFaithZone(AreaCondition):
     damage_budget: int = Field(default=60, ge=1)
     damage_dealt: int = Field(default=0, ge=0)
 
-    def _compute_affected_positions(self) -> Set[Tuple[int, int]]:
+    def _compute_affected_positions(self) -> Set[WorldPosition]:
         grid = get_map()
         placement = grid.get_object_placement(self.anchor_uuid)
         occupied = placement.positions if placement is not None else tuple(
-            (self.position[0] + dx, self.position[1] + dy) for dx, dy in GUARDIAN_FOOTPRINT_OFFSETS)
-        candidates = {(x + dx, y + dy) for x, y in occupied
-            for dx in range(-2, 3) for dy in range(-2, 3) if grid.has_tile(x + dx, y + dy)}
+            (self.position[0] + dx, self.position[1] + dy, self.position[2]) for dx, dy in GUARDIAN_FOOTPRINT_OFFSETS)
+        candidates = {(x+dx,y+dy,z) for x,y,z in occupied
+            for dx in range(-2,3) for dy in range(-2,3) if grid.has_tile(x+dx,y+dy,z)}
         return {cell for cell in candidates if any(support_distance_feet(origin, cell) <= 10
             for origin in occupied)}
 
@@ -4421,7 +4424,7 @@ class GuardianOfFaith(SpellAction):
             return error
         height = grid.get_support_elevation_feet(pos) if grid.has_tile(*pos) else None
         for dx, dy in GUARDIAN_FOOTPRINT_OFFSETS:
-            cell = (pos[0] + dx, pos[1] + dy)
+            cell = (pos[0] + dx, pos[1] + dy, pos[2])
             if (not grid.has_tile(*cell) or cell not in scan.visible
                     or not grid.is_walkable_for(*cell, scan.actor_uuid, subjective=scan.subjective)
                     or cell_occupied(scan, cell)
