@@ -12,6 +12,8 @@ protocol 1 and player schema 25 to the exact canonical schema digest in `protoco
 
 ## XYZ feature branch (schema 25)
 
+Start client integration with the [consolidated XYZ client handoff](../../agent_docs/XYZ_CLIENT_HANDOFF_2026-10-29.md).
+
 Native positions, aim/route fields, authored deployments and SDK eligibility keys
 are XYZ. Packed world/sensory/footprint cells use Z-tagged planar batches.
 See [the current contract and client handoff](../../agent_docs/XYZ_WIRE_CONTRACT_2026-10-28.md)

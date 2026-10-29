@@ -491,3 +491,21 @@ the earlier failed default run remains evidence, not a discarded attempt.
 The eight failed turn-start metrics, unmeasured seat/AI combinations, long-range
 flight cost and separate client acceptance remain as recorded. This checkpoint
 does not claim zero performance regressions or approve rollout.
+
+
+## Human stop and preserved final change
+
+The human stopped further performance work on 29 October and then explicitly
+requested committing the work as it stood and writing the client handoff.
+`5eced7ad47` preserves the existing optimization: a command with no extra target
+UUIDs does not build a secondary-target pool or its unused scan. The prior
+focused run passes 34 tests with one expected failure (session admission,
+Choices, compound selections, cardinality and high-level spell transport).
+Its log is `.runtime/xyz-migration/review-remaining05/turn-secondary18-tests.log`.
+The full 8,190-test pass and SDK passes remain attributed to `fda91f9ec3`, before
+this last change; no new full run or timing claim is made. Nothing was undone.
+The turn-detail17 diagnostic files remain under ignored `.runtime`; they do not
+replace the failed gate. Further optimization and matrix runs are stopped,
+not completed or waived. The consolidated
+[client handoff](XYZ_CLIENT_HANDOFF_2026-10-29.md) gives the implemented contract,
+map IDs, rendering/fold rules, asset status and outstanding qualifications.
