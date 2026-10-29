@@ -1,16 +1,19 @@
 """Objective disk records stay passive; a gap or torn tail cannot claim completeness."""
 
 from pathlib import Path
+import json
 from queue import Queue
 from threading import Event as ThreadEvent
 from uuid import uuid4
 
 import pytest
+from pydantic import ValidationError
 
 from dnd.analytics.models import GameSummaryEvidenceV1, TerminalCursorV1
 from dnd.core.base_object import BaseObject
 from dnd.core.events import Event, EventQueue, EventType
-from dnd.player.game_log import LogBatch, LogEnd, LogGap, LogHeader, NativeVersion, OperationBoundary, read_game_log
+from dnd.player.game_log import MAGIC, LogBatch, LogEnd, LogGap, LogHeader, NativeVersion, OperationBoundary, read_game_log, write_log_bytes
+from dnd.player.game_replay import replay_game_log
 from dnd.player.session import close_session
 from dnd.runtime_reset import reset_engine_runtime
 from server import game_log_writer, worker
@@ -44,12 +47,33 @@ def test_objective_log_round_trips_after_native_registry_reset(logged_game):
     before = dict(BaseObject._registry)
     records = tuple(read_game_log(path))
     assert isinstance(records[0], LogHeader)
+    assert records[0].schema_version == 2
     assert isinstance(records[-1], LogEnd) and records[-1].complete
     batches = [record for record in records if isinstance(record, LogBatch)]
     assert [version.index for batch in batches for version in batch.versions] == list(range(final_cursor))
     assert all(version.coded for batch in batches for version in batch.versions)
     assert records[-1].final_cursor == final_cursor
     assert EventQueue.event_cursor() == 0 and BaseObject._registry == before
+
+
+def test_old_log_is_rejected_with_its_recorded_revision_before_snapshot_decoding(logged_game, tmp_path):
+    header = json.loads(logged_game.game_log.header)
+    header['schema_version'] = 1
+    header['code_commit'] = '690559b93a'
+    # A legacy XY snapshot must not produce a pile of XYZ tuple errors or
+    # instantiate native objects before the user sees the version diagnosis.
+    header['initial_entities'][0]['position'] = [4, 5]
+    path = tmp_path / 'legacy.dndlog'
+    with path.open('wb') as stream:
+        stream.write(MAGIC)
+        write_log_bytes(stream, json.dumps(header).encode('utf-8'))
+    before = dict(BaseObject._registry)
+    cursor = EventQueue.event_cursor()
+    for reader in (read_game_log, replay_game_log):
+        with pytest.raises(ValidationError, match='Unsupported objective log schema 1.*690559b93a') as error:
+            list(reader(path))
+        assert len(error.value.errors()) == 1
+        assert BaseObject._registry == before and EventQueue.event_cursor() == cursor
 
 
 def test_torn_or_missing_end_record_is_incomplete(logged_game, tmp_path):

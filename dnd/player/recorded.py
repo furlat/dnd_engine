@@ -12,7 +12,8 @@ from dnd.player.projection import SessionProjection, begin_projection, project_l
 class RecordedSequence(BaseModel):
     """Private native event inputs, including local objective diagnostics.
 
-    Version 7: the startup world interval carries the actor change record of each of its versions, which the
+    Version 8: native positions and sensory planes carry XYZ support identity.
+    Version 7 introduced the startup world interval's actor change record for each version, which the
     session's actor fold reads (engine-free replay builds bodies from births and records), and each lineage the
     native combat log of its retained events (`CompletedLineage.native_logs`), which each seat's walk projects.
     The initialization no longer carries the retired presentation's admissions, dispositions or fixture ids.
@@ -20,7 +21,7 @@ class RecordedSequence(BaseModel):
     """
 
     model_config = ConfigDict(extra="forbid", frozen=True)
-    schema_version: Literal[7] = 7
+    schema_version: Literal[8] = 8
     initialization: IntervalEnvelope
     lineages: tuple[CompletedLineage, ...]
     combat_log_appends: tuple[CombatLogAppend, ...] = ()

@@ -1539,8 +1539,9 @@ class PlayerInitialization:
 
 
 class PlayerSequence(BaseModel):
+    """Saved XYZ player stream; version 10 separates it from the former XY stream."""
     model_config = ConfigDict(extra="forbid", frozen=True)
-    schema_version: Literal[9] = 9
+    schema_version: Literal[10] = 10
     initialization: PlayerInitialization
     lineages: tuple[PlayerLineage, ...]
     combat_log_appends: tuple[CombatLogAppend, ...] = ()

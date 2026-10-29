@@ -85,8 +85,8 @@ only upstairs. A lower-floor removal must not remove upper light or effect state
 Shared golden files `world/w15` and `sensory/v9` demonstrate separate same-XY
 identities, removal, re-entry and lighting. The backend golden consumers pass.
 Earlier M4 recordings exercise scripted worker operations; they are not evidence
-of the required autonomous terminal SDK games. Godot consumption and those games
-remain separate acceptance checks.
+of the required autonomous terminal SDK games. Independent reasoning-agent games have since passed (see the review-repair
+record). Godot consumption remains a separate client acceptance check.
 
 ## Live activation and archives
 
@@ -94,7 +94,13 @@ The feature branch advances the player schema to 25 and regenerates
 Python/TypeScript models and schema identity together. Handwritten SDK cell
 keys and eligibility maps now include Z; the backend reference fold is migrated. Reject old-schema connections using
 the existing version boundary. Objective event/snapshot schemas migrate with
-native data; old logs retain their recorded commit and replay under that revision.
+native data. Archive envelopes now explicitly distinguish XYZ: `PlayerSequence`
+version **10**, `RecordedSequence` version **8**, objective `LogHeader` version
+**2**. Objective framing remains `DNDGAME\x01`; no frame-layout change is needed.
+The header is admitted before its snapshots. Version-1 logs (including earlier
+unreleased XYZ checkpoints) are rejected with their recorded `code_commit` and
+matching-dependency guidance; replay them under that revision. Older standalone
+sequences use their existing recorded provenance.
 No archive conversion, parallel runtime service or live save/resume is added.
 
 ## Key experiment
@@ -135,10 +141,8 @@ Execute only commands offered by Choices. Omitted advice means no query was
 needed; an empty list means no admitted route was found. Neither suppresses
 ordinary walking. Hidden extra floors must not enable advice or disclose geometry.
 
-Production currently retains M5's own-floor area fallback. Its original timing
-used the wrong prototype, so this fallback is **not qualified or accepted**.
-The planned shared XY footprint plus height-table/opening filter is being
-measured before the final rule is settled. Explicitly heighted walls and volumes
+The human explicitly deferred cross-floor AoE on 29 October. Production areas
+remain on their own floor; this is now the requested delivery scope. Explicitly heighted walls and volumes
 retain their physical bands. Ranged targeting, sight, light and supported
 transfers already cross floors.
 

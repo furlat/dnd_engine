@@ -14,7 +14,7 @@ from typing import Annotated, BinaryIO, Literal
 from uuid import UUID
 import zlib
 
-from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, PlainSerializer, TypeAdapter
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, PlainSerializer, TypeAdapter, model_validator
 
 from dnd.actions import AttackEvent, ShoveEvent, SpellEvent
 from dnd.actor_projection import actor_fact_owner
@@ -132,7 +132,7 @@ class OperationBoundary(BaseModel):
 class LogHeader(BaseModel):
     model_config = ConfigDict(extra='forbid', frozen=True)
     kind: Literal['header'] = 'header'
-    schema_version: Literal[1] = 1
+    schema_version: Literal[2] = 2
     game_id: str
     game_epoch: UUID
     encounter_uuid: UUID
@@ -142,6 +142,19 @@ class LogHeader(BaseModel):
     catalog: UIContentManifest
     seats: tuple[SeatRecord, ...]
     initial_entities: tuple[EntitySnapshotV1, ...]
+
+    @model_validator(mode='before')
+    @classmethod
+    def require_xyz_log_version(cls, value):
+        # Reject the old envelope before interpreting its XY snapshots as XYZ.
+        # Model instances are already admitted; ordinary construction may omit
+        # the version and use this schema's default.
+        if isinstance(value, Mapping) and value.get('schema_version', 2) != 2:
+            revision = value.get('code_commit', 'the recorded code_commit')
+            raise ValueError(f'Unsupported objective log schema {value["schema_version"]}; '
+                             f'expected 2 (XYZ). Replay with code revision {revision} '
+                             'and its matching dependencies.')
+        return value
 
 
 class LogBatch(BaseModel):

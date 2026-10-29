@@ -662,6 +662,11 @@ Current independent versions at the audited source:
 Check these again when implementing; select the next versions then. Bumping the
 live schema alone does not migrate archived events or snapshots.
 
+Implemented XYZ contract: live player schema 25, PlayerSequence 10,
+RecordedSequence 8 and objective LogHeader 2. The objective file framing is
+unchanged. Old headers reject before snapshot decoding with the recorded
+code revision in the error; no converter is provided.
+
 New XYZ sessions use a coordinated backend/SDK/Godot contract. Finish existing
 sessions before changing that installation, or explicitly restart them. Do not
 mix formats in one epoch or silently drop Z for an old client. Preserve the

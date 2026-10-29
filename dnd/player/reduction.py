@@ -869,11 +869,11 @@ def encode_player_sequence(sequence: PlayerSequence) -> bytes:
 
 
 def decode_player_sequence(payload: bytes) -> tuple[PlayerState, tuple[PlayerLineage, ...]]:
-    """Decode current public packets; older versions require native reprojection."""
+    """Decode current public packets; old archives use their matching code revision."""
     raw = json.loads(payload)
     if isinstance(raw, dict) and (type(raw.get("schema_version")) is not int
             or raw["schema_version"] != PlayerSequence.model_fields["schema_version"].default):
-        raise ValueError("Unsupported player schema version; reproject the preserved native recording")
+        raise ValueError("Unsupported player schema version; replay with the recording's matching code revision and dependencies")
     sequence = PlayerSequence.model_validate_json(payload)
     return reduce_initialization(sequence.initialization), sequence.lineages
 
