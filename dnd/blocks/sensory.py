@@ -459,16 +459,30 @@ def _plane_cell_change(before_cells: PerceivedCells, after_cells: PerceivedCells
     b, a = before_cells, after_cells
     if not a.visible.values.size and not b.visible.values.size:
         return PlaneCellChange(EMPTY_CELLS, EMPTY_CELLS, seen_added, EMPTY_VALUES, EMPTY_VALUES, False, seen_differs, False)
-    if not initial and b.visible is a.visible and b.light is a.light:
-        # Only hazards can differ, on the visible cells.
-        if b.hazard is a.hazard:
+    if not initial and b.visible is a.visible:
+        # Unchanged visibility needs no added/removed masks. Moving light and
+        # fields can change either value layer without changing a single visible
+        # cell; compare only those layers, inside the settlement's changed box.
+        if b.light is a.light and b.hazard is a.hazard:
             return PlaneCellChange(EMPTY_CELLS, EMPTY_CELLS, seen_added, EMPTY_VALUES, EMPTY_VALUES, False, seen_differs,
                               False)
-        box = a.visible.box
-        moved = _comparison_window(b.hazard, box, np.dtype(bool)) != a.hazard.values
-        return PlaneCellChange(EMPTY_CELLS, EMPTY_CELLS, seen_added, EMPTY_VALUES,
-                          pack_values(box[0], box[1], a.visible.values & moved,
-                                      a.hazard.values), False, seen_differs, bool(moved.any()))
+        box = _clipped(a.visible.box, within)
+        if box is None:
+            return PlaneCellChange(EMPTY_CELLS, EMPTY_CELLS, seen_added, EMPTY_VALUES, EMPTY_VALUES,
+                                   False, seen_differs, False)
+        visible = _comparison_window(a.visible, box, np.dtype(bool))
+        light_values, hazard_values, hazard_differs = EMPTY_VALUES, EMPTY_VALUES, False
+        if b.light is not a.light:
+            light = _comparison_window(a.light, box, np.dtype(np.uint8))
+            moved = _comparison_window(b.light, box, np.dtype(np.uint8)) != light
+            light_values = pack_values(box[0], box[1], visible & moved, light)
+        if b.hazard is not a.hazard:
+            hazard = _comparison_window(a.hazard, box, np.dtype(bool))
+            moved = _comparison_window(b.hazard, box, np.dtype(bool)) != hazard
+            hazard_values = pack_values(box[0], box[1], visible & moved, hazard)
+            hazard_differs = bool(moved.any())
+        return PlaneCellChange(EMPTY_CELLS, EMPTY_CELLS, seen_added, light_values,
+                              hazard_values, False, seen_differs, hazard_differs)
     union = (a.visible.box if not b.visible.values.size else b.visible.box if not a.visible.values.size
              else union_box(b.visible.box, a.visible.box))
     box = _clipped(union, within)
@@ -3356,7 +3370,13 @@ def _changed_targets(previous: ContactTable, current: ContactTable) -> np.ndarra
 
 
 def _world_rows_named(xs: np.ndarray, ys: np.ndarray, zs: np.ndarray,
-                      positions: Iterable[WorldPosition]) -> np.ndarray:
+                      positions: AbstractSet[WorldPosition]) -> np.ndarray:
+    if xs.size <= 512:
+        # Contact tables are usually small. Test their exact XYZ keys directly
+        # rather than splitting/packing the same changed cells for each column.
+        return np.fromiter(((x, y, z) in positions
+                            for x, y, z in zip(xs.tolist(), ys.tolist(), zs.tolist())),
+                           dtype=bool, count=xs.size)
     result = np.zeros(xs.size, dtype=bool)
     for z, plane in split_planes(positions).items():
         rows = np.flatnonzero(zs == z)

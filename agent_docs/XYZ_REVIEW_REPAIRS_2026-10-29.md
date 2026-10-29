@@ -77,6 +77,30 @@ largest move delta is **+9.41 ms**, and whole-fixture process CPU is **+136.92 m
 Raw samples and the fixed original allowances are retained; no rerun or waiver
 turns that result into a pass. The complete source remains performance-unqualified.
 
+The following iteration (`review-candidate04`, parent `8018797bb3`) closes
+**the recorded Spirit Guardians faction/AI-on regression lane**. Low-overhead
+attribution measured fresh aura geometry at about 0.6 ms per three-step move;
+it did not explain the whole gap. Captured ordinary inputs showed that 527 of
+569 cell-delta calls kept the same visibility, yet moving light made the old
+path recompute added/removed visible-cell masks. The new path compares only the
+changed light/hazard values. All 569 deltas match the prior implementation;
+the captured delta work falls from 25.63 to 18.33 ms across the fixture.
+Small contact tables now test exact XYZ set membership directly instead of
+repeated plane splitting, packing and `isin`; all 146 captured answers match,
+and their work falls from 4.43 to 1.67 ms. Larger tables keep the array path.
+Neither change adds retained state or changes aura geometry, clipping or damage.
+
+The affected batch passes **95 tests**, and the seven-operation Gallery
+transcript has identical events/logs and byte-identical player updates against
+the previous checkpoint. Anti-OOP review finds no blocker; the timing claims
+retain the anti-slop review's scope and CPU qualification.
+Exactly three alternating base/candidate samples pass **all 33 original fixed
+allowances**, with no threshold changes. Cast and move wall medians improve;
+whole-process CPU remains +58.08 ms, inside its original 67.01 ms allowance.
+This closes this lane only, not the other seat/AI layouts or the remaining
+migration matrix. Earlier failed samples remain evidence. See
+[the complete measurements](research/xyz_evidence_2026-10-28/review/guardians-passed04.json).
+
 The M6 review also exposed phantom contacts at removed wall panels and mismatched
 object-height range/discovery. Corrections pass 157 grouped content/transfer
 checks. The established endpoint approximation remains: a supported adjacent
@@ -219,9 +243,9 @@ observer/light rebuild after door/glass/hole/movement/light mutations.
 
 ## Outstanding after this repair checkpoint
 
-1. **Spirit Guardians performance:** the gather optimization preserves behavior,
-   but the full lane still fails. Continue causal attribution of native settlement,
-   publication and whole-fixture CPU before the broader timing run.
+1. **Spirit Guardians performance:** the recorded faction/AI-on lane now passes
+   all 33 fixed metrics after the unchanged-visibility and contact-membership
+   fixes. Other seat/AI layouts remain part of the outstanding matrix.
 2. **Remaining fixed-allowance matrix:** run the final committed source across
    native/content/Gallery lanes, both seat layouts and AI modes, including the
    same-floor spell and movement lanes. Resolve the precise Choices workload
@@ -229,7 +253,7 @@ observer/light rebuild after door/glass/hole/movement/light mutations.
    Retain every failed attempt; do not change historical noise allowances.
 3. **Final-source regression qualification:** the complete default suite passed
    8,184 checks before the later aura boundary and small-gather changes. Their
-   focused batches pass, but the final checkpoint still needs a full default run
+   focused batches (including the later 95 sensory checks) pass, but the final checkpoint still needs a full default run
    and the final SDK/schema/replay checks required by M7/M8. Existing independent
    SDK matches, 24-turn parity, archive/reconnect and fixed-world memory evidence
    are recorded above; they need not be described as missing implementation.
