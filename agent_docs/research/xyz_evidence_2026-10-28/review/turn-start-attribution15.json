@@ -206,5 +206,89 @@
         "own_cpu": 592.22944
       }
     }
+  },
+  "saved_log_audit": {
+    "scope": "Existing review-matrix15 logs only. Selected action, step and outcome fields; not full transcript parity or a timing gate.",
+    "source": "bb8812dc0f",
+    "samples": 6,
+    "matching_selected_rows_per_log": 324,
+    "selected_types": {
+      "dnd.core.events.DamageAppliedEvent": 23,
+      "dnd.core.events.ActionCostsCommittedEvent": 74,
+      "dnd.core.events.HealingAppliedEvent": 7,
+      "dnd.core.base_actions.ActionEvent": 16,
+      "dnd.actions.AttackEvent": 41,
+      "dnd.core.events.StepMovementEvent": 147,
+      "dnd.actions.MovementEvent": 16
+    },
+    "fields": [
+      "name",
+      "source_entity_name",
+      "target_entity_name",
+      "canceled",
+      "behavior_id",
+      "target_position",
+      "effect_origin",
+      "from_position",
+      "to_position",
+      "movement_mode",
+      "movement_cost",
+      "path_index",
+      "total_path_length",
+      "disclosed_path",
+      "costs",
+      "total_targets",
+      "total_damage",
+      "damage_types",
+      "weapon_name",
+      "attack_outcome",
+      "dice_roll",
+      "amount"
+    ],
+    "normalization": "Append z=0 only to XY coordinate fields, effect_origin.source_position and disclosed paths.",
+    "gc": [
+      {
+        "tree": "base",
+        "sample": 0,
+        "timed_gc_collections": {},
+        "timed_gc_ms": {},
+        "collection_after_ms": 59.218
+      },
+      {
+        "tree": "new",
+        "sample": 0,
+        "timed_gc_collections": {},
+        "timed_gc_ms": {},
+        "collection_after_ms": 127.768
+      },
+      {
+        "tree": "new",
+        "sample": 1,
+        "timed_gc_collections": {},
+        "timed_gc_ms": {},
+        "collection_after_ms": 131.222
+      },
+      {
+        "tree": "base",
+        "sample": 1,
+        "timed_gc_collections": {},
+        "timed_gc_ms": {},
+        "collection_after_ms": 142.159
+      },
+      {
+        "tree": "base",
+        "sample": 2,
+        "timed_gc_collections": {},
+        "timed_gc_ms": {},
+        "collection_after_ms": 54.585
+      },
+      {
+        "tree": "new",
+        "sample": 2,
+        "timed_gc_collections": {},
+        "timed_gc_ms": {},
+        "collection_after_ms": 51.427
+      }
+    ]
   }
 }

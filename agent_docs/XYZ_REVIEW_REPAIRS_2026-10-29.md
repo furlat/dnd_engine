@@ -252,15 +252,13 @@ observer/light rebuild after door/glass/hole/movement/light mutations.
    now causally audited under BODY admission; all other menu checks remain strict.
    The current `turn_start` comparison fails; its investigation is recorded below.
    Retain every failed attempt; do not change historical noise allowances.
-3. **Final-source regression qualification:** archive checkpoint `4ef8338420`
-   passed 8,187 default checks before the later flight/Choices optimizations.
-   The full run on `bb8812dc0f` finishes with 8,189 passed, one architecture
-   failure and 21 expected failures. Its scan-context correction passes all 53
-   affected checks; a fresh stable-source full run is required. Final SDK checks
-   pass 115 Python and 87 TypeScript tests. These do not replace the remaining
-   complete default run or M7/M8 checks. Existing independent
-   SDK matches, 24-turn parity, archive/reconnect and fixed-world memory evidence
-   are recorded above; they need not be described as missing implementation.
+3. **Final-source correctness now passes:** `fda91f9ec3` passes the complete
+   default suite with 8,190 passed and 21 expected failures, plus 115 Python SDK
+   and 87 TypeScript SDK tests. No production source changed during those runs.
+   The earlier 8,189-pass/one-failure result is retained below with its narrow
+   scan-context correction. Existing independent SDK matches, 24-turn parity,
+   archive/reconnect and fixed-world memory evidence are recorded above.
+   These correctness passes do not close performance or client acceptance.
 4. **Client delivery:** the Python/TypeScript SDKs and golden examples are
    migrated; Godot's XYZ fold, rendering, interaction, above/below acceptance and
    timing belong to the client owner. Bridge artwork registration is still with
@@ -470,3 +468,26 @@ checks pass 115 tests and TypeScript passes 87 on `bb8812dc0f`; no wire fields
 change in this internal correction. Logs remain under
 `.runtime/xyz-migration/review-remaining05/` (`default08.log`,
 `preview-scan16-tests.log`, `sdk-python08.log`, `sdk-typescript08.log`).
+
+The six already-recorded failed-gate logs also match all 324 selected completed
+action/step/outcome rows (147 movement steps, 41 attacks, 16 movement actions,
+16 other actions, 74 cost commitments, 23 damage and seven healing records),
+after converting only XY positions to Z=0. The audit compares the explicitly
+listed gameplay fields, not every event/publication field. No collection runs
+inside either source's timed operation; the separate post-operation collections
+range from 51 to 142 ms. Neither changed selected actions nor an in-operation
+GC pause explains the two-second gap. This is analysis of saved data, with no
+new gate samples or allowance changes; its fields and results are included in
+[the attribution record](research/xyz_evidence_2026-10-28/review/turn-start-attribution15.json).
+
+
+Final stable-source `default09` on **`fda91f9ec3`** passes **8,190 tests with
+21 expected failures in 786.60 s**. Both final SDK checks pass on that same
+revision: Python 115 tests (0.97 s), TypeScript build and 87 tests. Production
+files were unchanged for the complete run. The three logs are
+`.runtime/xyz-migration/review-remaining05/{default09,sdk-python09,sdk-typescript09}.log`.
+The corrected architecture check and all default gameplay tests now pass;
+the earlier failed default run remains evidence, not a discarded attempt.
+The eight failed turn-start metrics, unmeasured seat/AI combinations, long-range
+flight cost and separate client acceptance remain as recorded. This checkpoint
+does not claim zero performance regressions or approve rollout.

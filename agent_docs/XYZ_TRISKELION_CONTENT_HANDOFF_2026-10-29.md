@@ -1,9 +1,11 @@
 # Triskelion content on the XYZ branch
 
 This is the `feature/xyz3d` M6 update, using player schema 25. It supersedes the
-old bridge/undercroft limitations only on this branch. Focused content checks and default05 pass. Final-source regression, fixed-allowance timing and
-the migration's M7/M8 qualification remain open. Earlier milestone claims are
-provisional under the 29 October audit.
+old bridge/undercroft limitations only on this branch. Focused content checks pass;
+revision `fda91f9ec3` also passes the complete default suite (8,190 passed,
+21 expected failures) and both SDK suites. Fixed-allowance timing and client
+acceptance remain open. Earlier milestone claims remain provisional under the
+29 October audit; passing gameplay checks is not rollout approval.
 No Godot or artwork files changed. The human can forward this note to the client
 owner; no message has been sent.
 

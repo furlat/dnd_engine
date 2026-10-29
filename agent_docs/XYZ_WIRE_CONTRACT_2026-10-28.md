@@ -2,9 +2,11 @@
 
 **Review correction (29 October):** live schemas and reference folds are implemented,
 but full migration acceptance remains open. The four shared golden-vector families
-now use XYZ, including independent stacked-cell examples. Current grouped checks
-pass 115 Python SDK tests and 87 TypeScript SDK tests. These do not qualify all
-legacy gameplay, terminal matches or performance; see [the review worklist](XYZ_REVIEW_REPAIRS_2026-10-29.md).
+now use XYZ, including independent stacked-cell examples. Revision `fda91f9ec3`
+passes the complete default suite (8,190 passed, 21 expected failures), 115 Python
+SDK tests and 87 TypeScript SDK tests. Independent terminal-match evidence is
+recorded separately. Performance and Godot acceptance remain open; see
+[the review worklist](XYZ_REVIEW_REPAIRS_2026-10-29.md).
 
 The backend and generated Python/TypeScript SDKs use **schema 25**. Godot migration
 belongs to the client owner and has not been performed or qualified here.
