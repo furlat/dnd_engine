@@ -1,0 +1,123 @@
+{
+  "date": "2026-10-30",
+  "scope": "User-authorized rule change from multi-hop routing to direct landings. Same scene/origin/budgets; intentionally different reachable sets, not route parity or broad performance qualification.",
+  "method": "One process per source; six fresh queries per budget with path cache cleared. First sample reported separately, median of remaining five. Linux Python environment shared; source read from main /mnt/c checkout. No pass threshold or allowance changed.",
+  "before": {
+    "source": "816401fb3a",
+    "source_directory": "/mnt/c/Users/tommaso/Documents/Dev/dnd_engine",
+    "python": "3.13.12 (main, Mar  3 2026, 15:01:51) [Clang 21.1.4 ]",
+    "scope": "Objective native flight reach before correction: may route through intermediate landings; no actor/perception filter.",
+    "supports": 1382,
+    "origin": [
+      8,
+      2,
+      0
+    ],
+    "rows": [
+      {
+        "budget_ft": 30,
+        "cold_ms": 57.899474,
+        "fresh_ms": [
+          9.881349,
+          9.604804,
+          9.77913,
+          9.936035,
+          9.576775
+        ],
+        "median_ms": 9.77913,
+        "reached": 207,
+        "max_path_positions": 4
+      },
+      {
+        "budget_ft": 60,
+        "cold_ms": 121.844655,
+        "fresh_ms": [
+          113.607437,
+          113.741891,
+          114.241179,
+          248.438617,
+          122.681218
+        ],
+        "median_ms": 114.241179,
+        "reached": 595,
+        "max_path_positions": 5
+      },
+      {
+        "budget_ft": 120,
+        "cold_ms": 470.865824,
+        "fresh_ms": [
+          453.858668,
+          445.757798,
+          453.76438,
+          445.015552,
+          448.088615
+        ],
+        "median_ms": 448.088615,
+        "reached": 1086,
+        "max_path_positions": 7
+      }
+    ]
+  },
+  "after": {
+    "source": "30 October direct-flight correction, committed with this evidence",
+    "source_directory": "/mnt/c/Users/tommaso/Documents/Dev/dnd_engine",
+    "python": "3.13.12 (main, Mar  3 2026, 15:01:51) [Clang 21.1.4 ]",
+    "scope": "Objective native direct physical reach; no actor/perception filter. Warm fresh queries with path cache cleared, same reference buildings and origin as native-scaling05.",
+    "supports": 1382,
+    "origin": [
+      8,
+      2,
+      0
+    ],
+    "rows": [
+      {
+        "budget_ft": 30,
+        "cold_ms": 5.617491,
+        "fresh_ms": [
+          3.904973,
+          3.370482,
+          3.229837,
+          3.245706,
+          3.237174
+        ],
+        "median_ms": 3.245706,
+        "reached": 169,
+        "max_path_positions": 2
+      },
+      {
+        "budget_ft": 60,
+        "cold_ms": 20.792828,
+        "fresh_ms": [
+          15.849867,
+          15.208694,
+          14.925261,
+          14.84752,
+          14.975759
+        ],
+        "median_ms": 14.975759,
+        "reached": 348,
+        "max_path_positions": 2
+      },
+      {
+        "budget_ft": 120,
+        "cold_ms": 176.199521,
+        "fresh_ms": [
+          35.233901,
+          34.783973,
+          36.01663,
+          34.773895,
+          32.962104
+        ],
+        "median_ms": 34.783973,
+        "reached": 369,
+        "max_path_positions": 2
+      }
+    ]
+  },
+  "validation": {
+    "focused": "135 passed in 19.84s",
+    "command": "PYTHONPATH=. UV_PROJECT_ENVIRONMENT=/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.venv uv run --no-sync python -m pytest -q tests/engine/test_xyz_supported_transfers.py tests/engine/test_xyz_stair_commands.py tests/engine/test_xyz_native_supports.py tests/engine/test_xyz_spell_transfers.py tests/engine/test_grid_pathfinding.py tests/engine/test_local_navigation_routes.py tests/engine/test_navigation_movement_demand.py tests/architecture/test_rule_knowledge_mode.py"
+  },
+  "raw": ".runtime/xyz-flight-direct/{measure.py,before.json,after.json,focused.log}",
+  "limits": "Native objective timings do not include actor Choices/Preview, replication or Godot. Later Move validation guards do not change the timed native query. Full default suite and broad timing matrix were not rerun; existing AI-turn failure remains open."
+}

@@ -20,14 +20,14 @@ from dnd.types.position import PlanarPosition, WorldPosition
 from dnd.types.event_facts import GroupEntryKind, LandingKind, KeyedResidueChange, KeyedTileChange, KeyedTileFields
 from dnd.core.geometry import grid_distance_feet, supercover_line
 from dnd.core.view import (CARDINAL_DIRECTIONS, CARDINAL_STEPS, EDGE_SHIFTS, OPPOSITE_CARDINAL, Box, CellLayer, boxes_intersect, cells_layer, compact_window_groups, covering_box, embed, entered_by, layer_value, layer_window, wall_visibility)
-from dnd.core.planes import cell_visible
+from dnd.core.planes import cell_visible, visible_positions
 from dnd.core.elevation import contact_distance_feet, support_distance_feet
 from dnd.core.effect_types import ObjectSectionVolume
 from dnd.core.shadowcast import compute_fov
 from dnd.core.layered_sight import LayeredGeometry, height_limits, layered_visibility, prepare_layered, query_bounds
 from dnd.core.navigation import (CARDINAL_COUNT, DIAGONAL_EPSILON, NO_CELLS_LAYER, NO_SIDES_LAYER, STEP_BITS,
     STEP_INDEX, STEPS, PathQuery, PathSearch, PathTree, Routes, flat_offsets, frozen_array, layer_key, lone_search, padded,
-    path_tree, reached_routes, remembered_cells, route, search_box, side_bit, body_wall_collisions)
+    path_tree, reached_routes, remembered_cells, route, search_box, side_bit)
 from dnd.core.base_block import BaseBlock, MovementMode, LightLevel
 from dnd.core.base_object import BaseObject
 from dnd.core.condition_types import HazardFilter
@@ -5706,6 +5706,12 @@ class GridMap:
         collision_blocked = collision_blocked or {}
         directional_collision_blocked = directional_collision_blocked or {}
         timing = action_timing_enabled()
+        flight_visibility = ()
+        if movement_mode is MovementMode.FLYING and subjective and requesting_entity_uuid is not None:
+            requester = BaseBlock.get(requesting_entity_uuid)
+            senses = requester.get_senses() if requester is not None else None
+            if senses is not None:
+                flight_visibility = tuple((z, layer_key(cells.visible)) for z, cells in sorted(senses.cells.items()))
         cache_key = (
             start,
             max_distance,
@@ -5723,6 +5729,8 @@ class GridMap:
             self._max_x,
             self._max_y,
         )
+        if movement_mode is MovementMode.FLYING:
+            cache_key += (flight_visibility,)
         cache_started = time.perf_counter() if timing else 0.0
         cached = self._path_cache.get(cache_key)
         if cached is not None:
@@ -5742,9 +5750,13 @@ class GridMap:
             search = lone_search(start, query)
         else:
             started = time.perf_counter() if timing else 0.0
-            search = (self._search_stacked_paths(start, max_distance, query, ignore_difficult_terrain)
-                      if len(self._cell_exists) > 1 or movement_mode is MovementMode.FLYING else
-                      self._search_paths(start, max_distance, query, ignore_difficult_terrain))
+            if movement_mode is MovementMode.FLYING:
+                assert max_distance is not None
+                search = self._search_flight_paths(start, max_distance, query)
+            else:
+                search = (self._search_stacked_paths(start, max_distance, query, ignore_difficult_terrain)
+                          if len(self._cell_exists) > 1 else
+                          self._search_paths(start, max_distance, query, ignore_difficult_terrain))
             if timing:
                 record_action_timing("grid.compute_paths.search_ms", started)
         self._path_cache[cache_key] = PathEntry(
@@ -5840,6 +5852,55 @@ class GridMap:
         return PathSearch(query, reached_routes(path_tree(start, x0, y0, width, height, cost, pred, order)),
                           frozen_array(costs), frozen_array(allowed), frozen_array(settled))
 
+    def _search_flight_paths(self, start: WorldPosition, max_distance: float, query: PathQuery) -> PathSearch:
+        """Direct supported landings, never routes through intermediate landings.
+
+        A subjective actor can select only currently visible supports. Objective
+        queries return physical reach without a perception filter. The existing
+        route representation stores feet and one predecessor: the take-off cell.
+        """
+        requester = BaseBlock.get(query.requester_uuid) if query.requester_uuid is not None else None
+        senses = requester.get_senses() if query.subjective and requester is not None else None
+        candidates = visible_positions(senses.cells) if senses is not None else list(self._tiles)
+        positions = np.array(candidates, dtype=np.int64).reshape(-1, 3)
+        delta = positions - np.asarray(start)
+        distances = np.maximum(np.sqrt(delta[:, 0] ** 2 + delta[:, 1] ** 2).astype(np.int64),
+                               np.abs(delta[:, 2])) * 5
+        selected = (distances > 0) & (distances <= round(max_distance * 5))
+        positions, distances = positions[selected], distances[selected]
+        if not len(positions):
+            return lone_search(start, query)
+        box = search_box(start, max_distance, (self._min_x, self._min_y, self._max_x, self._max_y))
+        x0, y0, width, height = padded(box)
+        plane_size = width * height
+        levels = sorted({start[2], *positions[:, 2].tolist()})
+        planes = {z: index * plane_size for index, z in enumerate(levels)}
+        size = len(planes) * plane_size
+        origin = planes[start[2]] + (start[0] - x0) * height + start[1] - y0
+        cost = np.full(size + 1, -1, dtype=np.int64)
+        pred = np.full(size + 1, size, dtype=np.int64)
+        cost[origin] = 0
+        order = [origin]
+        flat_contacts: FlatBodyContacts | None = ({}, {}) if len(self._cell_exists) == 1 else None
+        body_columns: Dict[PlanarPosition, BodyColumnFacts] | None = {} if flat_contacts is None else None
+        # Candidate order is deterministic across objective and subjective queries.
+        for row in np.lexsort((positions[:, 1], positions[:, 0], positions[:, 2])).tolist():
+            end = tuple(positions[row].tolist())
+            if (not self.is_walkable_for(*end, query.requester_uuid, query.mode,
+                                        query.walk_in_danger, query.subjective)
+                    or layer_value(query.collision_blocked.get(end[2], NO_CELLS_LAYER), end[:2])
+                    or self.admit_airborne_transfer(start, end, query.requester_uuid, subjective=query.subjective,
+                        flat_contacts=flat_contacts, body_columns=body_columns) is None):
+                continue
+            target = planes[end[2]] + (end[0] - x0) * height + end[1] - y0
+            cost[target], pred[target] = distances[row], origin
+            order.append(target)
+        tree = PathTree(start, x0, y0, width, height, frozen_array(cost), frozen_array(pred),
+                        frozen_array(np.array(order, dtype=np.int64)), planes)
+        return PathSearch(query, reached_routes(tree), frozen_array(np.zeros(size + 1)),
+                          frozen_array(np.zeros(size + 1, dtype=np.uint8)),
+                          frozen_array(np.zeros(size + 1, dtype=np.uint8)))
+
     def _search_stacked_paths(self, start: WorldPosition, max_distance: Optional[int], query: PathQuery,
                               ignore_difficult_terrain: bool) -> PathSearch:
         """The existing planar edges plus progressive steps and authored stair legs.
@@ -5860,13 +5921,9 @@ class GridMap:
         costs = np.zeros(size + 1)
         allowed = np.zeros(size + 1, dtype=np.uint8)
         settled = np.zeros(size + 1, dtype=np.uint8)
-        slabs = (np.zeros(size + 1, dtype=bool)
-                 if query.mode is MovementMode.FLYING and len(planes) > 1 else None)
         for z, offset in planes.items():
-            _, _, _, _, exists, terrain, walk, answers, known = self._path_plane_inputs(
+            _, _, _, _, _, terrain, walk, answers, known = self._path_plane_inputs(
                 z, box, query, ignore_difficult_terrain)
-            if slabs is not None:
-                slabs[offset:offset + plane_size] = exists.ravel()
             enter[offset:offset + plane_size] = walk.ravel()
             costs[offset:offset + plane_size] = terrain.ravel()
             allowed[offset:offset + plane_size] = answers[:-1]
@@ -5889,13 +5946,6 @@ class GridMap:
         side_cache: Dict[Tuple[WorldPosition, WorldPosition], bool] = {}
         cell_cache: Dict[WorldPosition, bool] = {}
         landing_cache: Dict[WorldPosition, bool] = {}
-        flat_contacts: FlatBodyContacts | None = None
-        body_columns: Dict[PlanarPosition, BodyColumnFacts] | None = None
-        if query.mode is MovementMode.FLYING:
-            if len(planes) == 1:
-                flat_contacts = ({}, {})
-            else:
-                body_columns = {}
         requester = BaseBlock.get(query.requester_uuid) if query.requester_uuid is not None else None
         senses = requester.get_senses() if query.subjective and requester is not None else None
 
@@ -5910,24 +5960,6 @@ class GridMap:
             return clear
 
         offsets = flat_offsets(height).tolist()
-        hop_cells = np.flatnonzero(enter) if query.mode is MovementMode.FLYING else np.zeros(0, dtype=np.int64)
-        hop_x = x0 + (hop_cells % plane_size) // height
-        hop_y = y0 + hop_cells % height
-        hop_z = np.array(levels, dtype=np.int64)[hop_cells // plane_size]
-        wall_bands: Dict[int, np.ndarray] = {}
-        if slabs is not None:
-            assert body_columns is not None
-            known_objects = senses.objects.keys() if senses is not None else None
-            column_x, column_y = np.nonzero(np.any(slabs[:-1].reshape(len(planes), width, height), axis=0))
-            for xx, yy in zip(column_x.tolist(), column_y.tolist()):
-                position = x0+xx, y0+yy
-                facts = self._body_column_facts(self.supports_at(*position), query.requester_uuid, known_objects)
-                body_columns[position] = facts
-                for side, heights in facts[2].items():
-                    for z in heights:
-                        if z not in wall_bands:
-                            wall_bands[z] = np.zeros(plane_size, dtype=np.uint8)
-                        wall_bands[z][xx*height+yy] |= side_bit(side)
         while queue:
             priority, cell = heapq.heappop(queue)
             if cell in done:
@@ -5937,7 +5969,7 @@ class GridMap:
             source = x0 + local // height, y0 + local % height, levels[cell // plane_size]
             edges: List[Tuple[int, float, float, Optional[TraversalConnectorCommand]]] = []
             known, answers = int(settled[cell]), int(allowed[cell])
-            for direction, offset in (() if query.mode is MovementMode.FLYING else enumerate(offsets)):
+            for direction, offset in enumerate(offsets):
                 target = cell + offset
                 if not enter[target]:
                     continue
@@ -5984,50 +6016,6 @@ class GridMap:
                         connector_revision=connector.revision, connector_digest=connector.objective_digest,
                         source_position=source, destination_position=destination)
                     edges.append((target, feet, 0., command))
-            elif query.mode is MovementMode.FLYING:
-                # Score support candidates together; trace only hops that could
-                # improve a route within this flyer's remaining budget.
-                assert max_distance is not None
-                distances = np.maximum(np.sqrt((hop_x - source[0]) ** 2 + (hop_y - source[1]) ** 2).astype(np.int64),
-                                       np.abs(hop_z - source[2])) * 5
-                possible = ((distances > 0) & (distances + cost[cell] <= round(max_distance * 5))
-                            & (distances + priority < priorities[hop_cells]))
-                if slabs is not None:
-                    # Reject only certain slab collisions. At this fraction the
-                    # midpoint of the existing one-step BODY band crosses the
-                    # slab. Its containing XY cell is on the supercover route
-                    # (including diagonal corner checks). Endpoint contacts keep
-                    # their existing exemption; all other answers still use the
-                    # complete native contact check below.
-                    for z, offset in planes.items():
-                        selected = np.flatnonzero(possible & (hop_z != source[2]))
-                        fraction = (z - source[2] - .5) / (hop_z[selected] - source[2])
-                        crossed = (fraction > 0) & (fraction < 1)
-                        selected, fraction = selected[crossed], fraction[crossed]
-                        if not selected.size:
-                            continue
-                        xx = np.floor(source[0] + fraction*(hop_x[selected]-source[0]) + .5).astype(np.int64)
-                        yy = np.floor(source[1] + fraction*(hop_y[selected]-source[1]) + .5).astype(np.int64)
-                        horizontal = (hop_x[selected] != source[0]) | (hop_y[selected] != source[1])
-                        endpoint = horizontal & (((xx == source[0]) & (yy == source[1]) & (z == source[2]))
-                            | ((xx == hop_x[selected]) & (yy == hop_y[selected]) & (z == hop_z[selected])))
-                        blocked = slabs[offset + (xx-x0)*height + yy-y0] & ~endpoint
-                        possible[selected[blocked]] = False
-                    selected = np.flatnonzero(possible)
-                    if wall_bands and selected.size >= 16:
-                        blocked = body_wall_collisions(source,
-                            np.column_stack((hop_x[selected], hop_y[selected], hop_z[selected])),
-                            (x0, y0, x0+width-1, y0+height-1), wall_bands)
-                        possible[selected[blocked]] = False
-                for row in np.flatnonzero(possible).tolist():
-                    target = int(hop_cells[row])
-                    if target in done:
-                        continue
-                    destination = int(hop_x[row]), int(hop_y[row]), int(hop_z[row])
-                    if (landing_clear(destination) and self.admit_airborne_transfer(source, destination,
-                            query.requester_uuid, subjective=query.subjective,
-                            flat_contacts=flat_contacts, body_columns=body_columns) is not None):
-                        edges.append((target, int(distances[row]), 0., None))
             for target, units, preference, command in edges:
                 total = cost[cell] + units
                 candidate = priority + units + preference

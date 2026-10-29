@@ -812,6 +812,10 @@ class Move(BaseAction):
         if movement_mode is MovementMode.FLYING:
             if source_entity.action_economy.current_speed(movement_mode) <= 0:
                 return "Flying movement is unavailable"
+            if len(path) > 2:
+                return "Flight requires one direct landing"
+            if not cell_visible(source_entity.senses.cells, end_position):
+                return "Flight landing is not currently visible"
             if any(grid.get_tile(*position) is None for position in path):
                 return "Flight requires supported positions"
         if path[0] != source_entity.position:

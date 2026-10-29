@@ -1,5 +1,34 @@
 # XYZ: measured slowdowns, limitations and hypotheses
 
+## 30 October update: direct flight replaces the landing graph
+
+The human rejected indirect flight routing. Flight now offers only a direct
+transfer to a currently visible support within the remaining budget, with a
+free landing and the existing physical passage check. Walking is unchanged.
+The many-hop search and its unused batching helper are removed. Visibility
+changes invalidate flight results; commands reject hidden or indirect routes.
+
+Same reference buildings/origin, fresh objective native queries:
+
+| Budget | Before | Direct flight | Reached supports before → after, including origin |
+| --- | ---: | ---: | ---: |
+| 30 feet | 9.779 ms | 3.246 ms | 207 → 169 |
+| 60 feet | 114.241 ms | 14.976 ms | 595 → 348 |
+| 120 feet | 448.089 ms | 34.784 ms | 1,086 → 369 |
+
+The longest returned route shrinks from seven positions to two. These queries
+measure physical reach without an actor visibility filter; they are not menu
+or client timings. Fewer destinations are intentional: indirect detours are
+no longer offered. The 120-foot query is about 13 times faster, but still costs
+about 35 ms. This does not resolve the separate complete-AI-turn failure.
+
+The focused transfer, stairs, spell-transfer, walking/navigation and knowledge
+checks pass **135 tests**. Anti-OOP, anti-slop and scope reviews found no blocker.
+The broad matrix remains stopped. [Recorded samples and scope](research/xyz_evidence_2026-10-28/review/flight-direct-2026-10-30.json).
+
+The remainder of this document preserves the **29 October checkpoint**, before
+this correction; its old flight costs and graph explanation are historical.
+
 Status at 29 October 2026. Branch: `feature/xyz3d`; production code checkpoint:
 `5eced7ad47`; existing handoff checkpoint: `d6b1a9b9c8`.
 Active checkout: `/mnt/c/Users/tommaso/Documents/Dev/dnd_engine`.

@@ -20,7 +20,6 @@ from uuid import UUID
 
 import numpy as np
 
-from dnd.core.geometry import ROUTE_STEP_SHIFT, ROUTE_TABLE_RADIUS, STEP_ALONG_X, STEP_ALONG_Y, STEP_DIAGONAL, supercover_routes
 from dnd.core.view import CARDINAL_DIRECTIONS, Box, CellLayer, Position, embed, layer_positions
 from dnd.types.position import WorldPosition
 from dnd.core.traversal_connectors import TraversalConnectorCommand
@@ -48,61 +47,6 @@ def frozen_array(values: np.ndarray) -> np.ndarray:
 def side_bit(direction: CardinalDirection) -> int:
     """A Tile side's bit in a side layer: the side's index in `CARDINAL_DIRECTIONS` (the transit grids' order)."""
     return 1 << CARDINAL_DIRECTIONS.index(direction)
-
-
-def body_wall_collisions(start: WorldPosition, ends: np.ndarray, box: Box,
-                         bands: Dict[int, np.ndarray]) -> np.ndarray:
-    """Certain BODY wall collisions on the existing supercover routes, batched.
-
-    This only rejects candidates. Landing, centre contents, slabs and crossing
-    predicates still go through native admission. Each side uses the scalar
-    contact rule's one-step body interval at its own cell; both diagonal bridges
-    must be clear. No geometry or answer survives the active path query.
-    """
-    if not bands or not len(ends):
-        return np.zeros(len(ends), dtype=bool)
-    delta = ends - np.asarray(start)
-    radius = max(ROUTE_TABLE_RADIUS, int(np.abs(delta[:, :2]).max(initial=0)))
-    steps, _ = supercover_routes(delta[:, 0], delta[:, 1], radius)
-    cells = steps >> ROUTE_STEP_SHIFT
-    rx, ry = cells // (2*radius+1) - radius, cells % (2*radius+1) - radius
-    x0, y0, x1, y1 = box
-    height = y1-y0+1
-
-    def wall_bits(xx, yy, dx, dy, dz):
-        squared = np.maximum(dx*dx+dy*dy, 1)
-        progress = (xx*dx+yy*dy)/squared
-        half = (np.abs(dx)+np.abs(dy))/(2*squared)
-        first = start[2] + dz*np.clip(progress-half, 0, 1)
-        last = start[2] + dz*np.clip(progress+half, 0, 1)
-        low, high = np.minimum(first, last), np.maximum(first, last)+1
-        indices = np.clip((start[0]+xx-x0)*height+start[1]+yy-y0, 0, (x1-x0+1)*height-1)
-        answer = np.zeros(xx.shape, dtype=np.uint8)
-        for z, values in bands.items():
-            answer |= values[indices] * ((low < z+1) & (high > z))
-        return answer
-
-    bits = wall_bits(rx, ry, delta[:, 0, None], delta[:, 1, None], delta[:, 2, None])
-    before, after = bits[:, :-1], bits[:, 1:]
-    kind = steps[:, 1:] & ((1 << ROUTE_STEP_SHIFT)-1)
-    east, west = side_bit(CardinalDirection.EAST), side_bit(CardinalDirection.WEST)
-    north, south = side_bit(CardinalDirection.NORTH), side_bit(CardinalDirection.SOUTH)
-    along_x = np.where(delta[:, 0] > 0, east, west).astype(np.uint8)[:, None]
-    back_x = np.where(delta[:, 0] > 0, west, east).astype(np.uint8)[:, None]
-    along_y = np.where(delta[:, 1] > 0, north, south).astype(np.uint8)[:, None]
-    back_y = np.where(delta[:, 1] > 0, south, north).astype(np.uint8)[:, None]
-    diagonal = kind == STEP_DIAGONAL
-    blocked = (((kind == STEP_ALONG_X) & (((before & along_x) | (after & back_x)) != 0))
-               | ((kind == STEP_ALONG_Y) & (((before & along_y) | (after & back_y)) != 0))
-               | (diagonal & (((before & (along_x | along_y)) | (after & (back_x | back_y))) != 0)))
-    rows, columns = np.nonzero(diagonal)
-    if rows.size:
-        dx, dy, dz = delta[rows, 0], delta[rows, 1], delta[rows, 2]
-        corner_x = wall_bits(rx[rows, columns+1], ry[rows, columns], dx, dy, dz)
-        corner_y = wall_bits(rx[rows, columns], ry[rows, columns+1], dx, dy, dz)
-        blocked[rows, columns] |= (((corner_x & (back_x[rows, 0] | along_y[rows, 0]))
-                                   | (corner_y & (along_x[rows, 0] | back_y[rows, 0]))) != 0)
-    return np.any(blocked, axis=1)
 
 
 # Empty layers: no cell (bool) and no side (side bits); remembered collisions start and are cleared as these.

@@ -1,6 +1,7 @@
 # XYZ migration: client handoff
 
-Backend branch: **`feature/xyz3d`**, code checkpoint **`5eced7ad47`**.
+Backend branch: **`feature/xyz3d`**. The 29 October code checkpoint was
+**`5eced7ad47`**; the 30 October direct-flight correction described below is also included.
 Repository: `/mnt/c/Users/tommaso/Documents/Dev/dnd_engine`.
 The former XYZ worktree is preserved, detached at `d6b1a9b9c8`.
 
@@ -9,7 +10,8 @@ normal session, Choices, Preview, commands and replication interfaces. The
 Python and TypeScript SDKs and shared fold examples have been migrated. Godot
 has not been edited or qualified by this backend work.
 
-The human has stopped further performance work. This handoff delivers the
+The human stopped the broad performance work, then authorized the narrow
+30 October direct-flight correction. This handoff delivers the
 implemented contract for client integration; it does not claim that the
 remaining performance failures have been fixed or waived.
 Measured costs, remaining limitations and explicitly qualified hypotheses are
@@ -127,6 +129,13 @@ triples. Preserve the discovery generation and existing stale-reference checks.
 Draw Preview's admitted paths and costs instead of deriving cost from the
 number of rendered segments.
 
+**30 October flight correction:** flight offers one direct transfer to a
+currently visible supported destination, within the remaining flight budget
+and with free landing/physical passage. It no longer plans intermediate
+landings to go around obstacles. Visibility changes refresh the result. This
+uses the existing Choices, Preview, Move and route fields; no SDK/schema or
+client interface change is needed. Walking's remembered-cell rules are unchanged.
+
 Walking uses native stair/connector routes. Flying and jumping transfer between
 existing floor positions: **actors never acquire a mid-air game position**.
 An animation may interpolate, but must finish at the server's actual landing.
@@ -225,8 +234,12 @@ The complete suite has not been rerun after that last small change. It changes
 no wire fields. Spirit Guardians' regression fix is committed. Thirteen Gallery
 faction/AI-on cases pass on the latest measured source, but the complete timing
 matrix is unfinished. The failed complete-turn median remains 8.51 s versus
-6.52 s at base; the full-map 120-foot flight query is about 456 ms. Neither is
-waived by this handoff. Performance work is stopped at the human's request.
+6.52 s at base; this failure remains open. The old full-map flight graph cost
+about 456 ms. The 30 October direct-flight correction measures 34.8 ms against
+448.1 ms in the same fixture rerun, with fewer reached supports by design.
+[Samples and validation](research/xyz_evidence_2026-10-28/review/flight-direct-2026-10-30.json)
+record the 135 passing focused tests and distinguish native queries from client
+costs. Broader performance work remains stopped; no failure is waived.
 
 For detailed wire ownership, use the [XYZ contract](XYZ_WIRE_CONTRACT_2026-10-28.md).
 For retained failures, tests and uncompleted qualification, use the

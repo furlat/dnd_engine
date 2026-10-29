@@ -11,7 +11,8 @@ from dnd.core.dice import fixed_dice_faces
 from dnd.core.events import (EventPhase, EventQueue, ForcedMovementEvent, EventHandler, EventType,
     Trigger, StepMovementEvent, SpatialChangeEvent, SpatialChangeType, SpatialHandler)
 from dnd.core.gridmap import get_map
-from dnd.core.navigation import route, route_cost
+from dnd.core.elevation import support_distance_feet
+from dnd.core.navigation import route, route_cost, route_items
 from dnd.core.planes import cell_visible
 from dnd.entity import Entity
 from dnd.items.environment import DirectionalWall, DirectionalDoor
@@ -346,6 +347,72 @@ def test_flight_choices_and_preview_charge_the_full_supported_hop():
     result = execute_available_action(actor,row,target)
     assert not result.canceled and actor.position == (3,0,2)
     assert before - actor.action_economy.movement_remaining(MovementMode.FLYING) == 15
+
+
+def flight_choices(actor):
+    return next(row for row in get_available_actions(actor).position_actions
+        if row.behavior_id == 'action.move' and any(f.value == 'flying' for f in row.variant_facets))
+
+
+def test_flight_does_not_search_a_detour_around_a_visible_body_barrier():
+    grid = get_map()
+    grid.create_rectangle(0, 0, 5, 3, z=0)
+    actor = strong_entity('Flyer', (0, 1, 0), 'heroes', setup_actions=False)
+    actor.add_condition(FlyEffect(source_entity_uuid=actor.uuid, target_entity_uuid=actor.uuid, flying_speed=30))
+    actor.register_action(Move(source_entity_uuid=actor.uuid, template=True, movement_mode=MovementMode.FLYING))
+    glass = DirectionalWall(source_entity_uuid=uuid4(), item_id='test.flight.glass',
+        blocked_channels=(WorldEdgeChannel.MOVEMENT,))
+    glass.place_on_grid((1, 1, 0), boundary_direction=CardinalDirection.EAST)
+    Entity.update_all_entities_senses(max_distance=20)
+    destination = (3, 1, 0)
+    assert cell_visible(actor.senses.cells, destination)
+    detour = [actor.position, (0, 2, 0), (3, 2, 0), destination]
+    assert sum(support_distance_feet(a, b) for a, b in zip(detour, detour[1:])) <= 30
+    assert all(grid.admit_airborne_transfer(a, b, actor.uuid) is not None for a, b in zip(detour, detour[1:]))
+    assert destination not in {target.position for target in flight_choices(actor).valid_targets}
+    paths = grid.compute_paths(actor.position, max_distance=6, requesting_entity_uuid=actor.uuid,
+                              movement_mode=MovementMode.FLYING)
+    assert route(paths, destination) is None
+    assert all(path == [actor.position] if point == actor.position else path == [actor.position, point]
+               for point, path in route_items(paths))
+    assert Move.path_error(detour, destination, actor.uuid, MovementMode.FLYING) == 'Flight requires one direct landing'
+    grid.remove_object(glass.uuid)
+    Entity.update_all_entities_senses(max_distance=20)
+    target = next(target for target in flight_choices(actor).valid_targets if target.position == destination)
+    assert target.path_cost == 15
+
+
+def test_flight_choices_filter_current_visibility_range_occupancy_and_refresh_visibility():
+    grid = get_map()
+    grid.create_rectangle(0, 0, 8, 3, z=0)
+    actor = strong_entity('Flyer', (0, 1, 0), 'heroes', setup_actions=False)
+    actor.add_condition(FlyEffect(source_entity_uuid=actor.uuid, target_entity_uuid=actor.uuid, flying_speed=30))
+    actor.register_action(Move(source_entity_uuid=actor.uuid, template=True, movement_mode=MovementMode.FLYING))
+    near, remembered, unknown, far, occupied = (3, 1, 0), (4, 1, 0), (5, 1, 0), (7, 1, 0), (2, 2, 0)
+    occupant = strong_entity('Occupant', occupied, 'heroes', setup_actions=False)
+    Entity.update_all_entities_senses(max_distance=20)
+    assert occupant.uuid in actor.senses.entities
+    # Perception is an input to movement; change only its cell masks so the
+    # second menu must refresh even though physical geometry is unchanged.
+    actor.senses.cells[0] = replace(NO_CELLS, visible=cells_layer(
+        {point[:2] for point in (actor.position, near, far, occupied)}, True))
+    actor.senses.seen = {0: cells_layer(
+        {point[:2] for point in (actor.position, near, remembered, far, occupied)}, True)}
+    first = flight_choices(actor)
+    assert {target.position for target in first.valid_targets} == {near}
+    target = first.valid_targets[0]
+    assert target.path_cost == support_distance_feet(actor.position, near) == 15
+    actor.senses.cells[0] = replace(NO_CELLS, visible=cells_layer(
+        {actor.position[:2], remembered[:2]}, True))
+    second = flight_choices(actor)
+    assert {target.position for target in second.valid_targets} == {remembered}
+    assert unknown not in {target.position for target in second.valid_targets}
+    assert not preview_available_selection(actor, first, (target,)).can_confirm
+    assert Move.path_error([actor.position, near], near, actor.uuid, MovementMode.FLYING) == 'Flight landing is not currently visible'
+    selected = second.valid_targets[0]
+    result = execute_available_action(actor, second, selected)
+    assert not result.canceled and actor.position == remembered
+    assert actor.action_economy.movement_remaining(MovementMode.FLYING) == 10
 
 
 def test_jump_listing_and_execution_recheck_transparent_body_barrier_changes():

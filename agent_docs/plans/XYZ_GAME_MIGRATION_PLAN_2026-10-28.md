@@ -387,12 +387,24 @@ A veto before commit leaves the actor at take-off; an effect after a completed
 landing applies there and does not rewind the actor to its origin.
 
 A flight leg costs the section 5.2 support-distance between its endpoints, with
-no additional ascent/descent surcharge. The flyer route is a supports-only graph:
-ordinary walking neighbors plus straight air hops between supports. Hops are
-considered only within the remaining movement budget and computed only when the
-active flyer's movement is queried. Grounded actors pay no hop-search cost.
+no additional ascent/descent surcharge. **Human correction, 30 October:** flight
+is one direct transfer from the actor's current support to a currently visible,
+free landing within its remaining flight budget. Do not search chains of
+landings or indirect routes. Check physical passage only from that origin.
+Objective native queries without an observer return direct physical reach;
+subjective movement queries filter current visibility before passage checks.
+Walking's visible-or-remembered admission is unchanged.
 Reuse the existing movement/discovery/command owner; no air-neighbor lattice,
 new occupancy index or flight-only actor system.
+
+Scope of this correction: Choices/Preview and Move are the observable boundary;
+input is a supported destination, perception and remaining movement; output is
+one direct route/cost and one supported landing, or rejection. Tests cover
+visibility changes, budget, occupancy, no indirect detours, passage blockers and
+existing take-off/landing behavior. Time only the same reference-building flight
+queries; report changed destination counts because the rule intentionally
+changes. Anti-slop and anti-OOP reviewers and a plan-adherence tracker review
+this correction. The broader timing matrix remains stopped.
 
 **Passage:** reuse sight's shared-XY route and slab/opening test for the movement
 channel. Check the actual swept passage, not final sight eligibility: transparent
