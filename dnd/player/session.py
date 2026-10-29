@@ -429,6 +429,7 @@ def discover_player_actions(session: Session, actor_uuid: UUID, *, force_attack:
     assert original is not None
     if not cache.rich_complete:
         actor = _current_player(session, actor_uuid)
+        scan = None
         enriched: dict[int, AvailableTarget] = {}
         for row in original.all_actions:
             if row.target_type == TargetType.POSITION_AOE and row.execution_template is not None:
@@ -437,8 +438,10 @@ def discover_player_actions(session: Session, actor_uuid: UUID, *, force_attack:
                     if target.affected_positions is None:
                         ready = enriched.get(id(target))
                         if ready is None:
+                            if scan is None:
+                                scan = actor.action_scan(subjective=True)
                             ready = actor.preview_aoe_target(row.execution_template, target,
-                                include_dead=row._aoe_include_dead)
+                                scan=scan, include_dead=row._aoe_include_dead)
                             enriched[id(target)] = ready
                         targets.append(ready)
                     else:

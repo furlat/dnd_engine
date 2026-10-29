@@ -51,7 +51,8 @@ def test_fireball_spreads_around_open_doorway_within_original_radius(opening, ex
     assert ((7, 10, 0) in reached) == opening
     assert {position for position, tile in get_map().get_all_tiles().items()
             if tile.residue_state(ASHEN_RESIDUE.residue_id) is not None} == reached
-    preview = caster.preview_aoe_target(spell, AvailableTarget(index=0, position=(5, 8, 0)))
+    preview = caster.preview_aoe_target(spell, AvailableTarget(index=0, position=(5, 8, 0)),
+        scan=caster.action_scan(subjective=True))
     assert set(preview.affected_positions or ()) == {position for position in reached
         if (cell_in(capture_senses_snapshot(caster.senses).visible, position) or None)}
 

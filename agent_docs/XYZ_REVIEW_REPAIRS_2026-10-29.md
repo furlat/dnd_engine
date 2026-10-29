@@ -248,13 +248,17 @@ observer/light rebuild after door/glass/hole/movement/light mutations.
    fixes. Other seat/AI layouts remain part of the outstanding matrix.
 2. **Remaining fixed-allowance matrix:** run the final committed source across
    native/content/Gallery lanes, both seat layouts and AI modes, including the
-   same-floor spell and movement lanes. Resolve the precise Choices workload
-   difference (660→658 admitted jump targets) without disabling semantic checks.
+   same-floor spell and movement lanes. Caster and fighter Jump differences are
+   now causally audited under BODY admission; all other menu checks remain strict.
+   The current `turn_start` comparison fails; its investigation is recorded below.
    Retain every failed attempt; do not change historical noise allowances.
-3. **Final-source regression qualification:** the complete default suite passed
-   8,184 checks before the later aura boundary and small-gather changes. Their
-   focused batches (including the later 95 sensory checks) pass, but the final checkpoint still needs a full default run
-   and the final SDK/schema/replay checks required by M7/M8. Existing independent
+3. **Final-source regression qualification:** archive checkpoint `4ef8338420`
+   passed 8,187 default checks before the later flight/Choices optimizations.
+   The full run on `bb8812dc0f` finishes with 8,189 passed, one architecture
+   failure and 21 expected failures. Its scan-context correction passes all 53
+   affected checks; a fresh stable-source full run is required. Final SDK checks
+   pass 115 Python and 87 TypeScript tests. These do not replace the remaining
+   complete default run or M7/M8 checks. Existing independent
    SDK matches, 24-turn parity, archive/reconnect and fixed-world memory evidence
    are recorded above; they need not be described as missing implementation.
 4. **Client delivery:** the Python/TypeScript SDKs and golden examples are
@@ -430,3 +434,39 @@ check:1,382 supports,1,086 reached,4,589,225 bytes traced peak,532,209 bytes hel
 with the result and1,993 bytes after releasing it and the route cache. This is
 allocation evidence, not RSS or timing; the recorded~456ms query limitation
 remains. [Memory evidence](research/xyz_evidence_2026-10-28/review/flight-memory14.json).
+
+`review-matrix15` on `bb8812dc0f` passes twelve further faction/AI-on cases:
+Circle of Death, Holy Aura, Magic Missile, Chain Lightning, Mass Heal, Grease,
+Web, Spike Growth, Cloudkill, Darkness/Daylight, Delayed Blast Fireball and
+Thunderwave/Spike Growth. It then stops at `turn_start`, with eight failed
+metrics including setup and whole-process CPU. The second complete-turn span
+has base samples6.277/8.838/6.524 seconds and candidate8.511/8.583/5.882 seconds:
+median delta+1.987 seconds against the unchanged63.757ms allowance. Both execute
+the same71 requests and6,282 event versions. [All passing and failed rows](research/xyz_evidence_2026-10-28/review/matrix-partial15.json).
+
+The diagnostic profiler's inconsistent inclusive counters are excluded from
+causal attribution. Separate nested main-thread spans measure6.085s base and
+6.303s candidate, a smaller distributed gap: discovery, action execution and
+sensory work add cost while publication falls. Broadly changing execution speed
+is plausible but unproven; neither this diagnostic nor a later fast sample
+clears the fixed gate. No speculative production fix or replacement gate run
+has been made. The stable-source full default/SDK checks proceed independently.
+[Attribution and limits](research/xyz_evidence_2026-10-28/review/turn-start-attribution15.json).
+
+
+The stable `default08` run on `bb8812dc0f` completes with **8,189 passed,
+one failed and 21 expected failures** (789.49 s). The sole failure is the
+architecture rule requiring scan readers to forward their caller's knowledge:
+`preview_aoe_target` accepted a scan but could independently construct a
+subjective one. It now requires the caller's scan. Rich session discovery
+constructs one only when needed and shares it for that query's enrichments;
+existing command/Preview callers already pass theirs. No scan is retained.
+The direct Globe fixture supplies the same subjective context without changing
+its expected recipients. All 53 focused architecture, Globe, Choices, free-aim,
+compound and deferred-AoE checks pass. The anti-OOP and plan-adherence reviews
+find no semantic blocker. This fixes the failure, not the qualification status:
+a new complete default run will check the committed correction. Python SDK
+checks pass 115 tests and TypeScript passes 87 on `bb8812dc0f`; no wire fields
+change in this internal correction. Logs remain under
+`.runtime/xyz-migration/review-remaining05/` (`default08.log`,
+`preview-scan16-tests.log`, `sdk-python08.log`, `sdk-typescript08.log`).

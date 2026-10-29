@@ -1,0 +1,210 @@
+{
+  "scope": "Single diagnostic per source with nested wall/main-thread spans; not a gate rerun or qualification. No baseline allowance changes.",
+  "base_source": "690559b93a",
+  "candidate_source": "bb8812dc0f",
+  "operation": "gallery.turn_start / second end_turn_and_next_start / faction / AI on",
+  "gate_failure": {
+    "base_seconds": [
+      6.277061426982982,
+      8.838311961008003,
+      6.523958264995599
+    ],
+    "candidate_seconds": [
+      8.511167391989147,
+      8.583276941004442,
+      5.8821556759939995
+    ],
+    "allowed_delta_ms": 63.75664999359287,
+    "actual_delta_ms": 1987.2091269935481
+  },
+  "workload": {
+    "worker_requests": 71,
+    "event_versions": 6282,
+    "ai_steps": 57,
+    "actions": 56,
+    "sensory_settlements": 203
+  },
+  "excluded_attribution": "cProfile cumulative counters exceed their enclosing operation and are not used to assign causes. Its later totals do not clear the failed gate.",
+  "interpretation": "Direct spans reproduce a smaller distributed cost, not the two-second gate gap. Execution-rate variability is plausible but unproven. No identified cause has yet justified a production change or a new gate run.",
+  "direct_spans": {
+    "base": {
+      "server.worker.capture_application_operation": {
+        "calls": 71,
+        "wall": 749.7046230000001,
+        "cpu": 746.181058,
+        "own_wall": 749.7046230000001,
+        "own_cpu": 746.181058
+      },
+      "server.worker.submit_batch": {
+        "calls": 71,
+        "wall": 159.09345199999993,
+        "cpu": 158.44205300000002,
+        "own_wall": 159.09345199999993,
+        "own_cpu": 158.44205300000002
+      },
+      "server.worker.record_runtime_operation": {
+        "calls": 71,
+        "wall": 289.4976209999999,
+        "cpu": 288.2234839999999,
+        "own_wall": 130.40416899999997,
+        "own_cpu": 129.78143100000003
+      },
+      "server.worker.dispatch": {
+        "calls": 71,
+        "wall": 6085.113018000002,
+        "cpu": 6051.350967999999,
+        "own_wall": 144.95179199999998,
+        "own_cpu": 143.57119399999996
+      },
+      "sensory._recompute": {
+        "calls": 203,
+        "wall": 1191.0055270000005,
+        "cpu": 1185.4211009999995,
+        "own_wall": 1191.0055270000005,
+        "own_cpu": 1185.4211009999995
+      },
+      "sensory._settle": {
+        "calls": 203,
+        "wall": 1212.6598060000003,
+        "cpu": 1206.4197540000005,
+        "own_wall": 21.654279000000006,
+        "own_cpu": 20.99865300000002
+      },
+      "sensory._emit_settled": {
+        "calls": 3507,
+        "wall": 111.70720600000018,
+        "cpu": 111.56094600000013,
+        "own_wall": 111.70720600000018,
+        "own_cpu": 111.56094600000013
+      },
+      "dnd.player.session.get_available_actions": {
+        "calls": 57,
+        "wall": 1757.3829199999996,
+        "cpu": 1744.898955,
+        "own_wall": 1757.3829199999996,
+        "own_cpu": 1744.898955
+      },
+      "dnd.player.session._player_choices_for_transport": {
+        "calls": 57,
+        "wall": 1917.2323349999997,
+        "cpu": 1904.0209599999998,
+        "own_wall": 159.849415,
+        "own_cpu": 159.12200499999997
+      },
+      "dnd.player.session.execute_player_action": {
+        "calls": 56,
+        "wall": 2362.403348,
+        "cpu": 2351.6417599999995,
+        "own_wall": 1094.3601160000003,
+        "own_cpu": 1089.266535
+      },
+      "dnd.player.session.execute_player_choice": {
+        "calls": 56,
+        "wall": 2364.5094449999992,
+        "cpu": 2353.6549720000007,
+        "own_wall": 2.106096999999995,
+        "own_cpu": 2.0132120000000118
+      },
+      "dnd.player.session._advance_ai_seat": {
+        "calls": 57,
+        "wall": 4844.635202000001,
+        "cpu": 4817.769757,
+        "own_wall": 562.8934219999999,
+        "own_cpu": 560.0938249999998
+      }
+    },
+    "candidate": {
+      "server.worker.capture_application_operation": {
+        "calls": 71,
+        "wall": 719.003974,
+        "cpu": 716.4088749999999,
+        "own_wall": 719.003974,
+        "own_cpu": 716.4088749999999
+      },
+      "server.worker.submit_batch": {
+        "calls": 71,
+        "wall": 165.00864799999997,
+        "cpu": 164.42005900000004,
+        "own_wall": 165.00864799999997,
+        "own_cpu": 164.42005900000004
+      },
+      "server.worker.record_runtime_operation": {
+        "calls": 71,
+        "wall": 303.87743700000004,
+        "cpu": 302.7903029999999,
+        "own_wall": 138.86878899999996,
+        "own_cpu": 138.37024399999999
+      },
+      "server.worker.dispatch": {
+        "calls": 71,
+        "wall": 6302.804978999999,
+        "cpu": 6272.725927999998,
+        "own_wall": 147.55668100000003,
+        "own_cpu": 145.90951100000007
+      },
+      "sensory._recompute": {
+        "calls": 203,
+        "wall": 1230.4070889999996,
+        "cpu": 1225.7507909999997,
+        "own_wall": 1230.4070889999996,
+        "own_cpu": 1225.7507909999997
+      },
+      "sensory._settle": {
+        "calls": 203,
+        "wall": 1252.8027650000008,
+        "cpu": 1247.4395630000004,
+        "own_wall": 22.39567600000001,
+        "own_cpu": 21.68877200000001
+      },
+      "sensory._emit_settled": {
+        "calls": 3507,
+        "wall": 125.28502399999998,
+        "cpu": 125.22463899999997,
+        "own_wall": 125.28502399999998,
+        "own_cpu": 125.22463899999997
+      },
+      "dnd.player.session.get_available_actions": {
+        "calls": 57,
+        "wall": 1822.9530279999997,
+        "cpu": 1811.3304229999997,
+        "own_wall": 1822.9530279999997,
+        "own_cpu": 1811.3304229999997
+      },
+      "dnd.player.session._choices_for_authorized_actor": {
+        "calls": 57,
+        "wall": 1991.1530990000003,
+        "cpu": 1978.7686040000003,
+        "own_wall": 168.200071,
+        "own_cpu": 167.43818100000001
+      },
+      "dnd.player.session._player_choices_for_transport": {
+        "calls": 57,
+        "wall": 1992.0126559999999,
+        "cpu": 1979.5044519999997,
+        "own_wall": 0.8595569999999917,
+        "own_cpu": 0.7358480000000149
+      },
+      "dnd.player.session.execute_player_action": {
+        "calls": 56,
+        "wall": 2485.4778739999992,
+        "cpu": 2476.2480459999997,
+        "own_wall": 1164.966054,
+        "own_cpu": 1160.480917
+      },
+      "dnd.player.session.execute_player_choice": {
+        "calls": 56,
+        "wall": 2488.338399,
+        "cpu": 2478.9862740000003,
+        "own_wall": 2.860525000000038,
+        "own_cpu": 2.738228000000067
+      },
+      "dnd.player.session._advance_ai_seat": {
+        "calls": 57,
+        "wall": 5074.7909180000015,
+        "cpu": 5050.720166000001,
+        "own_wall": 594.4398629999997,
+        "own_cpu": 592.22944
+      }
+    }
+  }
+}

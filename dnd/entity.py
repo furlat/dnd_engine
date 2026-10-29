@@ -5950,14 +5950,12 @@ class Entity(BaseBlock):
 
     def preview_aoe_target(
         self, template: BaseAction, target: AvailableTarget, *,
-        include_dead: bool = False, scan: Optional[ActorScan] = None,
+        scan: ActorScan, include_dead: bool = False,
     ) -> AvailableTarget:
-        """Compute one selected aim using current subjective discovery rules."""
+        """Compute one selected aim using the caller's discovery knowledge."""
         shape = template.aoe_shape
         if shape is None or target.position is None:
             raise ValueError("Area preview requires a shape and selected aim")
-        if scan is None:
-            scan = self.action_scan(subjective=True)
         result = self._compute_aoe_at_position(template, shape, target.position, include_dead,
             scan.visible, {}, target.index, scan)
         if result is None:
