@@ -175,7 +175,7 @@ ADDITIVE_FIELDS = {
     SensoryUpdateEvent: {"observed_changes", "hazardous_cells_changed", "spatial_effects_changed", "spatial_effects_removed",
                          "settlement", "concealed_noticed"},
     SpatialChangeEvent: {"container_states", "commit_event_uuid", "tile_state", "tile_present", "object_state", "previous_occupancy_layer", "occupancy_layer", "terminal_release"},
-    MovementEvent: {"movement_mode", "start_layer", "end_layer", "resolved_area_positions"},
+    MovementEvent: {"movement_mode", "start_layer", "end_layer", "resolved_area_positions", "connector_legs"},
     JumpEvent: {"movement_mode", "start_layer", "end_layer", "resolved_area_positions"},
     StepMovementEvent: {"movement_mode", "from_layer", "to_layer", "resolved_speed_feet"},
 }

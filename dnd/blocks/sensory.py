@@ -102,6 +102,8 @@ class Senses(BaseBlock):
     )
     seen: Dict[int, InstanceOf[CellLayer]] = Field(default_factory=dict, exclude=True,
                                         description="Cells this observer has previously seen, in map coordinates.")
+    known_connectors: FrozenSet[Tuple[UUID, int]] = Field(default_factory=frozenset, exclude=True,
+        description="Connector UUID/revision observed with both endpoints and any frame visible together.")
     spatial_effects: Dict[UUID, PerceivedSpatialEffect] = Field(
         default_factory=dict, description="Discovered fixture cells and their last observed state.",
     )
@@ -1556,9 +1558,9 @@ class SpatialSensesSystem:
         if isinstance(event, SpatialEffectChangeEvent):
             return self._observers_reaching_cells(event.get_affected_positions())
         if isinstance(event, TraversalConnectorChangeEvent):
-            return {identity for identity in self._observers_reaching_cells(event.get_affected_positions())
-                    if any(mode.sense_type is SensesType.TREMORSENSE
-                           for mode in registered[identity].get_sense_modes())}
+            return self._observers_reaching_cells(event.get_affected_positions()) | {
+                identity for identity, senses in self.senses_by_observer.items()
+                if any(key == event.connector_uuid for key, _ in senses.known_connectors)}
         if not isinstance(event, SpatialChangeEvent):
             return set()
         if event.event_type is EventType.SPATIAL_ENTITY_LEFT and event.old_position is not None:
@@ -1981,6 +1983,20 @@ class SpatialSensesSystem:
         started = time.perf_counter() if diagnostic else 0.0
         published = [self._publish_cells(view, worlds[view.z], passives[view.owner.uuid], resolved, known)
                      for view, resolved, known in zip(views, contacts, knowledge)]
+        connectors = get_map().get_all_connectors()
+        connector_ids = frozenset(row.uuid for row in connectors)
+        for identity in grouped_observers:
+            senses = self.senses_by_observer[identity]
+            if not connectors and not senses.known_connectors:
+                continue
+            observed = {row.uuid: row.revision for row in connectors
+                if all(cell_visible(senses.cells, endpoint.position) for endpoint in row.endpoints)
+                and (row.aperture is None or row.aperture.frame_uuid in senses.objects)}
+            remembered = frozenset((key, revision) for key, revision in senses.known_connectors
+                if key in connector_ids and key not in observed) | frozenset(observed.items())
+            if remembered != senses.known_connectors:
+                senses.known_connectors = remembered
+                senses._paths_dirty = True
         before_visible = [visible for visible, _ in published]
         if diagnostic:
             record_action_timing("sensory.recompute.cells_ms", started)
@@ -2033,8 +2049,9 @@ class SpatialSensesSystem:
             for light_uuid in senses.light_sources.keys() - merged.keys():
                 senses.light_source_removals[light_uuid] = max(senses.light_sources[light_uuid].revision,
                                                               get_map().light_source_revision(light_uuid))
-            for light_uuid in merged:
-                senses.light_source_removals.pop(light_uuid, None)
+            if senses.light_source_removals:
+                for light_uuid in senses.light_source_removals.keys() & merged.keys():
+                    del senses.light_source_removals[light_uuid]
             senses.light_sources = merged
         touched: Dict[UUID, Tuple[Dict[UUID, Optional[PerceivedSpatialEffect]], Optional[Box], FrozenSet[UUID]]] = {}
         grants: Dict[UUID, Optional[Dict[int, CellLayer]]] = {}

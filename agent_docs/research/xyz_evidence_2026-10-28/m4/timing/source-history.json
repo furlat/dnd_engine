@@ -1,0 +1,18 @@
+{
+  "baseline": "690559b93a",
+  "m4-playable01": "64a234cf52 + M4 before BODY batching",
+  "m4-playable02": "M4 BODY batch and normal connector action entry",
+  "m4-playable03": "M4 plus existing footprint-bounds prefilter",
+  "invalid": {
+    "native-m4-playable01": "accidentally selected m3-table02",
+    "native-m4-playable02": "same source replacement error; stopped"
+  },
+  "valid": {
+    "native-m4-playable03": "m4-playable02, 22/23 pass, cold listing fails",
+    "native-m4-playable04": "m4-playable03, 23/23 pass",
+    "gallery-m4-playable04": "3 pairs, all workloads execute; Fireball and two room-entry timing rows fail",
+    "m4-gallery-cpu05": "5 pairs of Fireball and every room-entry operation; 52/52 wall/main/process CPU comparisons pass"
+  },
+  "m4-playable04": "m4-playable03 engine + explicit XYZ flat Gallery fixture",
+  "m4-playable05": "m4-playable04 + skip absent light-removal markers"
+}

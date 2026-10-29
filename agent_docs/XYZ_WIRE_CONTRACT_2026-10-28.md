@@ -1,8 +1,10 @@
-# XYZ data contract — M1
+# XYZ data contract — feature-branch schema 25
 
-Status: specified and packed-set prototype tested; live protocol remains schema
-24 until the coordinated producer/consumer migration. Do not send these new
-records to an existing schema-24 client.
+Status: M1 specification implemented through M4 on `feature/xyz3d`. The backend
+and generated Python/TypeScript SDKs now use **schema 25**. Godot migration is
+owned by the human’s client agent and is not qualified here. Schema-24 clients
+are rejected by the existing handshake. M4 backend qualification passes, including
+native and Gallery flat timing gates. M5–M8 and Godot acceptance remain open.
 
 ## Coordinates and ownership
 
@@ -41,8 +43,8 @@ Owner-level batches avoid repeating unrelated UUID and object rows:
 | Effect footprint, patch additions/removals and retired cells | tuple of `PlaneMask` | effect UUID/content/state |
 
 Each cell batch keeps the current empty-field omission rules. A wholly empty
-batch is omitted. `TileColumns.cells` is planar within its batch; remove the
-redundant `elevation_steps` column when live activation occurs. Compatibility
+batch is omitted. `TileColumns.cells` is planar within its batch; the redundant
+`elevation_steps` column has been removed. Compatibility
 height fields, if still published, derive from owning Z. Scalar tile changes and
 all other position-bearing rows carry XYZ.
 
@@ -74,16 +76,17 @@ one-cell mask and the respective `CellValues.values` byte (`AQ==`, `Aw==`).
 Visible-row indexes are lower=0, upper=1; `RowBits(start=0,bits="Ag==")` names
 only upstairs. A lower-floor removal must not remove upper light or effect state.
 
-`tests/engine/test_xyz_cell_contract.py` checks the packed-set portion. M3 adds
-actual producer/reducer checks for these examples; M4 runs identical vectors
-through both SDKs and supplies them to the human's Godot agent. Those are pending,
-not implied by the M1 codec check.
+`tests/engine/test_xyz_cell_contract.py` checks the packed-set portion;
+`tests/player/test_xyz_plane_publication.py` checks actual producer/reducer
+updates. Both SDK suites pass. The M4 live recordings decode in both SDKs and
+match fresh objective replay at every external publication (411 frames in the
+latest two matches). Godot consumption remains a separate acceptance check.
 
 ## Live activation and archives
 
-Advance the player schema once producer/consumer changes are complete; regenerate
-Python/TypeScript models and schema identity together. Update handwritten cell
-keys, folds and eligibility maps as well. Reject old-schema connections using
+The feature branch advances the player schema to 25 and regenerates
+Python/TypeScript models and schema identity together. Handwritten SDK cell
+keys and eligibility maps now include Z; the backend reference fold is migrated. Reject old-schema connections using
 the existing version boundary. Objective event/snapshot schemas migrate with
 native data; old logs retain their recorded commit and replay under that revision.
 No archive conversion, parallel runtime service or live save/resume is added.
@@ -100,3 +103,38 @@ capacity is unchanged. Isolated operations cost several microseconds more per
 Choose plain XYZ tuples. These results justify trying the representation, not
 whole-game performance acceptance. M2 must still pass real flat Gallery, Choices,
 movement, visibility, trap, AoE and logging lanes; a failing lane is profiled.
+
+## M4 map selection and shared route advice
+
+The normal catalog exposes `battlefield.xyz_buildings` / `encounter.xyz_buildings`
+and `battlefield.xyz_exercise` / `encounter.xyz_exercise`. The first preserves the
+1,382-support, 29-probe reference; the second adds the tower, pads and holes.
+Catalog previews carry XYZ cells/objects, an XY `origin` (negative here), and
+`default_floor_z`. A null default means **only the listed supports exist**; do not
+fill the missing courtyard floors or stair holes. Preview stairs are labelled
+with their existing assembly asset kinds.
+
+`ActionSelection.extra_target_positions` requires three exact integers. Extra
+positions, eligibility keys, route points and all selected aims preserve Z.
+Normal Move previews use native path costs; one flight hop may cost many feet.
+
+On stacked worlds, the existing Choices response includes `approach_routes`, a
+shared query result available to every seat. Each row names a currently perceived
+`actor_uuid` and a sequence of `{position, cost_feet}` steps from the querying
+actor to a free adjacent support. Fees accumulate along native subjective walking
+routes without imposing this turn’s budget. Every path cell is observed or
+remembered, and connectors must have been observed at their current revision.
+This is navigation advice, not extra action eligibility: execute only a binding
+actually offered by Choices. Null/omitted means the long-route query was not
+needed on a flat map; `[]` means no admitted route. Walking advice does not
+replace flight/jump scoring, and zero-cost stairs still advance along a route.
+
+M4 is a movement/sensory milestone. Spell-family admission temporarily rejects
+spells on worlds with multiple support heights until M5 qualifies their effects.
+Choices, Preview and execution share that rejection. No existing single-height
+spell behavior is intentionally changed. This is a pending implementation stage,
+not a new permanent gameplay rule.
+
+The sight algorithm remains shared **2D traversal + precomputed centre height
+limits**, with six-foot creature samples. No client-side ray or angle solver is
+required; authoritative sight/light arrive in the Z-tagged batches.

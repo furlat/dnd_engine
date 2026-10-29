@@ -247,8 +247,11 @@ def crowd_recipe(seed, *, godmode, roster='crowd', blue_ai=False):
         slots.append(slot.model_copy(update={'roster': roster_recipe, 'controller_defaults': controller}))
     deployment = EncounterDeploymentSpec.create(deployment_id='deployment.gallery_crowd', title='Gallery crowd',
         battlefield_id=seed_recipe.battlefield_id, zones=(
-            EncounterDeploymentZone(zone_id=amber_slot.deployment_zone_id, ordered_slots=amber_positions),
-            EncounterDeploymentZone(zone_id=blue_slot.deployment_zone_id, ordered_slots=blue_positions)))
+            # This fixture's Lantern Gallery is authored entirely at Z=0.
+            EncounterDeploymentZone(zone_id=amber_slot.deployment_zone_id,
+                ordered_slots=tuple((x, y, 0) for x, y in amber_positions)),
+            EncounterDeploymentZone(zone_id=blue_slot.deployment_zone_id,
+                ordered_slots=tuple((x, y, 0) for x, y in blue_positions))))
     return EncounterRecipe.create(encounter_id='encounter.gallery_crowd', title='Gallery crowd',
         roster_slots=tuple(slots), battlefield_id=seed_recipe.battlefield_id, deployment=deployment,
         opening_policy=seed_recipe.opening_policy)

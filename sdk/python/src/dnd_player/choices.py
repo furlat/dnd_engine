@@ -92,14 +92,14 @@ def selection_for(action: c.PlayerAction, targets: Sequence[ChoiceOption], *,
             'prefer_safe': prefer_safe}
 
 
-def position_eligibility(choices: c.PlayerChoices) -> dict[tuple[int, int], list[tuple]]:
+def position_eligibility(choices: c.PlayerChoices) -> dict[tuple[int, int, int], list[tuple]]:
     """Build a requested inverse of primary bindings, retaining subject identities."""
-    result: dict[tuple[int, int], list[tuple]] = {}
+    result: dict[tuple[int, int, int], list[tuple]] = {}
     for action in all_actions(choices):
         for binding in action_options(choices, action):
             position = binding_position(choices, binding)
             if position is not None:
-                result.setdefault(tuple(position), []).append((action, binding))
+                result.setdefault((position[0], position[1], position[2]), []).append((action, binding))
     return result
 
 

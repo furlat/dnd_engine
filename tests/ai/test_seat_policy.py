@@ -18,11 +18,12 @@ from dnd.ai.seat_policy import (
     SeatDecisionInput, preview_selections, register_seat_basic_policy, selection_key,
 )
 from dnd.core.base_actions import ActionOutcomeProfile, ActionSelfSetupProfile, DamageRollProfile
+from dnd.core.action_types import ActionVariantFacet
 from dnd.core.equipment_types import WeaponSet
 from dnd.core.life_types import LifeState
 from dnd.player.audience import PlayerAudience
 from dnd.player.choices import (ChoiceSubject, PlayerAction, PlayerChoices, PlayerSelectionPreview,
-    PositionBinding, SelfBinding, SubjectBinding)
+    PositionBinding, SelfBinding, SubjectBinding, ApproachStep, KnownApproachRoute)
 from dnd.player.commands import ActionSelection
 from dnd.player.facts import PlayerActor, PlayerState, PlayerWorld, VisualLoadout
 from dnd.types.actor import ConditionState
@@ -44,8 +45,8 @@ def state(*, hp=20, conditions=()):
     return PlayerState(generation=UUID(int=10), observer_uuid=ACTOR,
         world=PlayerWorld(battlefield_id='test.world', battlefield_name='test', bounds=(0, 0, 20, 20), width=20, height=20),
         current_actor_uuid=ACTOR, round_number=1, audience=PlayerAudience((ACTOR,), (ACTOR,)),
-        actors={ACTOR: actor(ACTOR, 'heroes', (0, 0), hp=hp, conditions=conditions),
-            ENEMY: actor(ENEMY, 'monsters', (5, 0)), ALLY: actor(ALLY, 'heroes', (2, 0))})
+        actors={ACTOR: actor(ACTOR, 'heroes', (0, 0, 0), hp=hp, conditions=conditions),
+            ENEMY: actor(ENEMY, 'monsters', (5, 0, 0)), ALLY: actor(ALLY, 'heroes', (2, 0, 0))})
 
 
 def action(index, name, target_set, *, category='ability', target_type='self', **fields):
@@ -118,7 +119,7 @@ def test_area_previews_control_affected_targets_and_friendly_fire_cost():
     area = action(0, 'blast', 0, category='spell', target_type='position_aoe', area_preview='deferred',
         damage_types=['fire'], outcome_profile=ActionOutcomeProfile(resolution='saving_throw',
             damage_rolls=(DamageRollProfile(dice_count=1, die_size=6, damage_type='fire'),)))
-    menu = choices(positions=(area,), cells=((4, 0), (5, 0)), targets=((
+    menu = choices(positions=(area,), cells=((4, 0, 0), (5, 0, 0)), targets=((
         PositionBinding(kind='position', index=7, position=0), PositionBinding(kind='position', index=9, position=1)),))
     unsafe, safe = preview_selections(menu)
     previews = {unsafe: PlayerSelectionPreview(can_confirm=True, next_target_set=0,
@@ -150,14 +151,14 @@ def test_canceled_selection_stays_blocked_after_discovery_renumbering_then_reset
 
 def test_movement_prefers_full_progress_and_does_not_repeat_within_turn():
     move = action(0, 'move', 0, category='movement', target_type='position_path')
-    menu = choices(positions=(move,), cells=((0, 0), (1, 0), (4, 0)), targets=((
+    menu = choices(positions=(move,), cells=((0, 0, 0), (1, 0, 0), (4, 0, 0)), targets=((
         PositionBinding(kind='position', index=0, position=1, path=(0, 1), path_cost=5),
         PositionBinding(kind='position', index=1, position=2, path=(0, 1, 2), path_cost=20)),))
     policy, world = binding(), state()
     selected = decide(policy, world, menu)
     assert selected == ActionSelection(0, (1,))
     feedback(policy, menu, selected)
-    world.actors[ACTOR] = replace(world.actors[ACTOR], last_visual_position=(4, 0))
+    world.actors[ACTOR] = replace(world.actors[ACTOR], last_visual_position=(4, 0, 0))
     back = menu.model_copy(update={'target_sets': ((PositionBinding(kind='position', index=3,
         position=0, path=(2, 1, 0), path_cost=20),),)})
     assert decide(policy, world, back) is None
@@ -214,3 +215,16 @@ def test_rejected_rows_are_bounded_and_actor_removal_drops_its_memory():
     menu = menu.model_copy(update={'entity_uuid': ALLY})
     decide(policy, world, menu)
     assert set(policy.memory.actors) == {str(ALLY)}
+
+
+@pytest.mark.parametrize('mode', ['walking', 'flying'])
+def test_stacked_advice_keeps_free_stairs_and_other_movement_modes_useful(mode):
+    destination = (-1, 0, 2) if mode == 'walking' else (4, 0, 2)
+    move = action(0,'move',0,category='movement',target_type='position_path',
+        variant_facets=(ActionVariantFacet(key='movement',value=mode,label=mode),))
+    menu = choices(positions=(move,), cells=((0,0,0), destination), targets=((
+        PositionBinding(kind='position',index=0,position=1,path=(0,1),path_cost=0 if mode=='walking' else 20),),))
+    advice = (KnownApproachRoute(actor_uuid=ENEMY, steps=(ApproachStep(position=(0,0,0),cost_feet=0),
+        ApproachStep(position=destination,cost_feet=0))),) if mode=='walking' else ()
+    menu = menu.model_copy(update={'approach_routes':advice})
+    assert decide(binding(),state(),menu) == ActionSelection(0,(0,))

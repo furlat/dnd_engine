@@ -29,7 +29,7 @@ export type Kind = "health";
 export type Status = "ok";
 export type Kind1 = "bootstrap";
 export type ProtocolVersion = 1;
-export type PlayerSchemaVersion = 24;
+export type PlayerSchemaVersion = 25;
 export type SchemaDigest = string;
 export type GameId = string;
 export type GameEpoch = string;
@@ -264,7 +264,7 @@ export type ItemEffects = ItemEffectPresentationState[];
 export type InterceptedByConditionUuid = string | null;
 export type ProjectileDeflectionPosition = [number, number] | null;
 export type TargetKind = "creature" | "object";
-export type TargetPosition = [number, number] | null;
+export type TargetPosition = [number, number, number] | null;
 export type TargetBaseHeightSteps = number | null;
 export type AttackSourceKind = "equipped" | "unarmed" | "natural";
 export type Kind6 = "spell";
@@ -272,21 +272,21 @@ export type SourceEntityUuid1 = string | null;
 export type TargetEntityUuid1 = string | null;
 export type BehaviorId2 = string | null;
 export type Name1 = string | null;
-export type SourcePosition = [number, number] | null;
+export type SourcePosition = [number, number, number] | null;
 export type DeclaredTargetEntityUuids = string[];
 export type Kind7 = "creature" | "object";
 export type Uuid = string;
 /**
- * @minItems 2
- * @maxItems 2
+ * @minItems 3
+ * @maxItems 3
  */
-export type Position = [number, number];
+export type Position = [number, number, number];
 export type BaseHeightSteps = number;
 export type ApplicationId = string;
 export type CastOrigin = ("actor" | "source_item") | null;
 export type SourceItemUuid1 = string | null;
 export type EffectId = string | null;
-export type AoePosition = [number, number] | null;
+export type AoePosition = [number, number, number] | null;
 export type PrismaticRoll = number | null;
 export type PrismaticColors = number[];
 export type DamageTypes1 = DamageType[];
@@ -303,17 +303,17 @@ export type AreaGeometry =
   | null;
 export type Shape = "sphere";
 /**
- * @minItems 2
- * @maxItems 2
+ * @minItems 3
+ * @maxItems 3
  */
-export type Center = [number, number];
+export type Center = [number, number, number];
 export type RadiusFeet = number;
 export type Shape1 = "cone";
 /**
- * @minItems 2
- * @maxItems 2
+ * @minItems 3
+ * @maxItems 3
  */
-export type Origin = [number, number];
+export type Origin = [number, number, number];
 /**
  * @minItems 2
  * @maxItems 2
@@ -323,10 +323,10 @@ export type LengthFeet = number;
 export type AngleDegrees = number;
 export type Shape2 = "line";
 /**
- * @minItems 2
- * @maxItems 2
+ * @minItems 3
+ * @maxItems 3
  */
-export type Origin1 = [number, number];
+export type Origin1 = [number, number, number];
 /**
  * @minItems 2
  * @maxItems 2
@@ -336,19 +336,19 @@ export type LengthFeet1 = number;
 export type WidthFeet = number;
 export type Shape3 = "cube";
 /**
- * @minItems 2
- * @maxItems 2
+ * @minItems 3
+ * @maxItems 3
  */
-export type Origin2 = [number, number];
+export type Origin2 = [number, number, number];
 export type Direction2 = [number, number] | null;
 export type SizeFeet = number;
 export type Centered = boolean;
 export type Shape4 = "cylinder";
 /**
- * @minItems 2
- * @maxItems 2
+ * @minItems 3
+ * @maxItems 3
  */
-export type Center1 = [number, number];
+export type Center1 = [number, number, number];
 export type RadiusFeet1 = number;
 export type HeightFeet = number;
 export type Shape5 = "wall";
@@ -380,10 +380,10 @@ export type HeightFeet1 = number;
 export type HotSide = ("left" | "right" | "inside" | "outside") | null;
 export type Shape6 = "wall_assembly";
 /**
- * @minItems 2
- * @maxItems 2
+ * @minItems 3
+ * @maxItems 3
  */
-export type MinimumPosition = [number, number];
+export type MinimumPosition = [number, number, number];
 export type BaseHeightSteps2 = number;
 export type RemovedSections = ObjectSectionVolume[];
 export type Path1 = WallSegment | WallRing | WallPolyline | WallDome;
@@ -402,9 +402,9 @@ export type RadiusFeet3 = number;
 export type BaseHeightSteps3 = number;
 export type WidthFeet2 = number;
 export type HeightFeet2 = number;
-export type ResolvedAreaPositions = [number, number][] | null;
+export type ResolvedAreaPositions = [number, number, number][] | null;
 export type ProviderUuid = string;
-export type Positions = [number, number][];
+export type Positions = [number, number, number][];
 export type AreaGeometry1 =
   | (
       | SpherePresentationGeometry
@@ -420,11 +420,11 @@ export type AnchorElevationSteps = number | null;
 export type Suppressions = SpellSuppression[];
 export type AreaPropagation = ("line_of_effect" | "connected" | "ignore_barriers") | null;
 export type TargetKind1 = "creature" | "object";
-export type TargetPosition1 = [number, number] | null;
+export type TargetPosition1 = [number, number, number] | null;
 export type TargetBaseHeightSteps1 = number | null;
 export type Kind8 = "area_reach";
 export type StageIndex = number;
-export type NewlyReachedPositions = [number, number][];
+export type NewlyReachedPositions = [number, number, number][];
 export type PreviousReachLineage = number | null;
 export type PrerequisiteDestructionLineages = number[];
 export type Kind9 = "movement";
@@ -433,10 +433,10 @@ export type SourceEntityUuid2 = string;
  * Geometry used to present an ordered voluntary movement transition.
  */
 export type MovementTrajectory = "path" | "direct_arc" | "connector_transfer";
-export type StartPosition = [number, number] | null;
-export type EndPosition = [number, number] | null;
-export type RequestedEndPosition = [number, number] | null;
-export type Path2 = [number, number][];
+export type StartPosition = [number, number, number] | null;
+export type EndPosition = [number, number, number] | null;
+export type RequestedEndPosition = [number, number, number] | null;
+export type Path2 = [number, number, number][];
 export type StartElevationFeet = number | null;
 export type EndElevationFeet = number | null;
 /**
@@ -451,18 +451,18 @@ export type ConnectorPresentationKey = string | null;
 export type Kind10 = "step";
 export type SourceEntityUuid3 = string;
 /**
- * @minItems 2
- * @maxItems 2
+ * @minItems 3
+ * @maxItems 3
  */
-export type FromPosition = [number, number];
+export type FromPosition = [number, number, number];
 /**
- * @minItems 2
- * @maxItems 2
+ * @minItems 3
+ * @maxItems 3
  */
-export type ToPosition = [number, number];
+export type ToPosition = [number, number, number];
 export type FromElevationFeet = number;
 export type ToElevationFeet = number;
-export type DisclosedPath = [number, number][];
+export type DisclosedPath = [number, number, number][];
 /**
  * Objective source-exit reaction policy for one movement leg.
  */
@@ -473,17 +473,17 @@ export type Kind11 = "forced_movement";
 export type SourceEntityUuid4 = string | null;
 export type TargetEntityUuid2 = string;
 /**
- * @minItems 2
- * @maxItems 2
+ * @minItems 3
+ * @maxItems 3
  */
-export type StartPosition1 = [number, number];
+export type StartPosition1 = [number, number, number];
 /**
- * @minItems 2
- * @maxItems 2
+ * @minItems 3
+ * @maxItems 3
  */
-export type EndPosition1 = [number, number];
+export type EndPosition1 = [number, number, number];
 export type ActualDistance = number;
-export type DisclosedPath1 = [number, number][];
+export type DisclosedPath1 = [number, number, number][];
 export type StartElevationFeet1 = number | null;
 export type EndElevationFeet1 = number | null;
 export type DropFeet = number;
@@ -494,8 +494,8 @@ export type LandingKind = "ground" | "fall" | "controlled" | "impact";
 export type Kind12 = "portal_transfer";
 export type TargetEntityUuid3 = string;
 export type PortalUuid = string | null;
-export type StartPosition2 = [number, number] | null;
-export type EndPosition2 = [number, number] | null;
+export type StartPosition2 = [number, number, number] | null;
+export type EndPosition2 = [number, number, number] | null;
 export type Committed1 = boolean;
 export type PortalContentId = string | null;
 export type Kind13 = "shove";
@@ -522,11 +522,11 @@ export type ResultingNormalHp = number;
 export type ResultingTemporaryHp = number;
 export type ReleaseId = string;
 /**
- * @minItems 2
- * @maxItems 2
+ * @minItems 3
+ * @maxItems 3
  */
-export type Position1 = [number, number];
-export type DepositedPosition = [number, number] | null;
+export type Position1 = [number, number, number];
+export type DepositedPosition = [number, number, number] | null;
 export type Pattern = ("piercing" | "slashing" | "blunt") | null;
 export type CriticalHit = boolean;
 /**
@@ -537,7 +537,7 @@ export type Center4 = [number, number];
 export type RadiusX = number;
 export type RadiusY = number;
 export type Angle = number;
-export type Positions1 = [number, number][];
+export type Positions1 = [number, number, number][];
 export type ElevationSteps = number;
 export type Regions = BodyReleaseRegion[];
 export type EffectId1 = string | null;
@@ -867,10 +867,10 @@ export type SpatialChangeType =
   | "movement_collision";
 export type EntityUuid3 = string | null;
 /**
- * @minItems 2
- * @maxItems 2
+ * @minItems 3
+ * @maxItems 3
  */
-export type Position3 = [number, number];
+export type Position3 = [number, number, number];
 export type ObjectUuid = string | null;
 export type CommitOccurrence = number | null;
 export type TerminalDeparture = boolean;
@@ -988,7 +988,7 @@ export type SourceEntityUuid10 = string;
 export type TargetEntityUuid8 = string | null;
 export type BehaviorId6 = string | null;
 export type Name5 = string | null;
-export type TargetPosition3 = [number, number] | null;
+export type TargetPosition3 = [number, number, number] | null;
 export type SourceItemUuid2 = string | null;
 export type TriggeredLineage = number | null;
 export type Succeeded2 = boolean;
@@ -999,7 +999,7 @@ export type SorceryPointsDelta = number | null;
 export type SpellSlotsDelta = number | null;
 export type Kind25 = "sensory";
 export type Initial = boolean;
-export type ObserverPosition = [number, number] | null;
+export type ObserverPosition = [number, number, number] | null;
 export type Start1 = number;
 export type Bits = string;
 export type EntityContactsChanged = number[];
@@ -1043,7 +1043,7 @@ export type ItemDestroyed = boolean;
 export type ItemResourceChange = "consume" | "recharge";
 export type Kind28 = "spatial_effect_state";
 export type SpatialEffectUuid1 = string;
-export type Positions2 = [number, number][];
+export type Positions2 = [number, number, number][];
 export type PreviousPressed = boolean | null;
 export type Pressed = boolean | null;
 /**
@@ -1056,7 +1056,7 @@ export type SpatialEffectChangeOperation =
  */
 export type SpatialEffectInteractionOperation =
   "ignite" | "douse" | "freeze" | "electrify" | "vaporize" | "disperse" | "dry";
-export type RemovedPositions = [number, number][];
+export type RemovedPositions = [number, number, number][];
 export type Kind29 = "object_damage";
 export type ObjectUuid1 = string;
 export type AppliedDamage1 = number;
@@ -1067,10 +1067,10 @@ export type ReplacementUuid = string | null;
 export type ObjectUuid3 = string;
 export type TileUuid = string;
 /**
- * @minItems 2
- * @maxItems 2
+ * @minItems 3
+ * @maxItems 3
  */
-export type Position4 = [number, number];
+export type Position4 = [number, number, number];
 /**
  * Whether a world object is placed at a Tile center or boundary.
  */
@@ -1079,10 +1079,10 @@ export type OccupiesBands = boolean;
 export type BaseHeightSteps5 = number;
 export type TopHeightSteps = number;
 /**
- * @minItems 2
- * @maxItems 2
+ * @minItems 3
+ * @maxItems 3
  */
-export type Position5 = [number, number];
+export type Position5 = [number, number, number];
 export type TileUuid1 = string;
 export type CoveredSupports = WorldObjectSupport[];
 export type RemovedBands = [number, number, number][];
@@ -1149,14 +1149,14 @@ export type Kind31 = "mechanism_activation";
 export type MechanismUuid = string | null;
 export type MechanismContentId = string;
 export type TargetEntityUuid9 = string | null;
-export type OriginPosition = [number, number] | null;
+export type OriginPosition = [number, number, number] | null;
 /**
  * @minItems 2
  * @maxItems 2
  */
 export type Direction4 = [number, number];
-export type AffectedPositions = [number, number][];
-export type EndPosition3 = [number, number] | null;
+export type AffectedPositions = [number, number, number][];
+export type EndPosition3 = [number, number, number] | null;
 export type Committed2 = boolean;
 export type Kind32 = "saving_throw";
 export type TargetEntityUuid10 = string;
@@ -1381,21 +1381,21 @@ export type EntityUuid6 = string;
 /**
  * Starting grid position.
  *
- * @minItems 2
- * @maxItems 2
+ * @minItems 3
+ * @maxItems 3
  */
-export type StartPosition3 = [number, number];
+export type StartPosition3 = [number, number, number];
 /**
  * Ending grid position.
  *
- * @minItems 2
- * @maxItems 2
+ * @minItems 3
+ * @maxItems 3
  */
-export type EndPosition4 = [number, number];
+export type EndPosition4 = [number, number, number];
 /**
  * Path cells traversed by the movement.
  */
-export type Path3 = [number, number][];
+export type Path3 = [number, number, number][];
 /**
  * Movement distance in feet.
  */
@@ -1407,7 +1407,7 @@ export type MovementCost = number;
 /**
  * Originally requested destination before partial termination.
  */
-export type RequestedEndPosition1 = [number, number] | null;
+export type RequestedEndPosition1 = [number, number, number] | null;
 /**
  * Machine-readable reason the traversed movement ended.
  */
@@ -1432,21 +1432,21 @@ export type EntityUuid7 = string;
 /**
  * Starting grid position.
  *
- * @minItems 2
- * @maxItems 2
+ * @minItems 3
+ * @maxItems 3
  */
-export type StartPosition4 = [number, number];
+export type StartPosition4 = [number, number, number];
 /**
  * Ending grid position.
  *
- * @minItems 2
- * @maxItems 2
+ * @minItems 3
+ * @maxItems 3
  */
-export type EndPosition5 = [number, number];
+export type EndPosition5 = [number, number, number];
 /**
  * Path cells traversed by the movement.
  */
-export type Path4 = [number, number][];
+export type Path4 = [number, number, number][];
 /**
  * Movement distance in feet.
  */
@@ -1458,7 +1458,7 @@ export type MovementCost1 = number;
 /**
  * Originally requested destination before partial termination.
  */
-export type RequestedEndPosition2 = [number, number] | null;
+export type RequestedEndPosition2 = [number, number, number] | null;
 /**
  * Machine-readable reason the traversed movement ended.
  */
@@ -1474,10 +1474,10 @@ export type ControllerRevalidationReason1 = string | null;
 export type Kind35 = "jump_movement";
 export type MovementType = "jump";
 /**
- * @minItems 2
- * @maxItems 2
+ * @minItems 3
+ * @maxItems 3
  */
-export type ObjectiveEndPosition = [number, number];
+export type ObjectiveEndPosition = [number, number, number];
 export type StartElevationFeet2 = number;
 export type RequestedEndElevationFeet = number;
 export type EndElevationFeet2 = number;
@@ -1492,21 +1492,21 @@ export type EntityUuid8 = string;
 /**
  * Starting grid position.
  *
- * @minItems 2
- * @maxItems 2
+ * @minItems 3
+ * @maxItems 3
  */
-export type StartPosition5 = [number, number];
+export type StartPosition5 = [number, number, number];
 /**
  * Ending grid position.
  *
- * @minItems 2
- * @maxItems 2
+ * @minItems 3
+ * @maxItems 3
  */
-export type EndPosition6 = [number, number];
+export type EndPosition6 = [number, number, number];
 /**
  * Path cells traversed by the movement.
  */
-export type Path5 = [number, number][];
+export type Path5 = [number, number, number][];
 /**
  * Movement distance in feet.
  */
@@ -1518,7 +1518,7 @@ export type MovementCost2 = number;
 /**
  * Originally requested destination before partial termination.
  */
-export type RequestedEndPosition3 = [number, number] | null;
+export type RequestedEndPosition3 = [number, number, number] | null;
 /**
  * Machine-readable reason the traversed movement ended.
  */
@@ -1534,10 +1534,10 @@ export type ControllerRevalidationReason2 = string | null;
 export type Kind36 = "connector_movement";
 export type MovementType1 = "connector";
 /**
- * @minItems 2
- * @maxItems 2
+ * @minItems 3
+ * @maxItems 3
  */
-export type ObjectiveEndPosition1 = [number, number];
+export type ObjectiveEndPosition1 = [number, number, number];
 export type StartElevationFeet3 = number;
 export type RequestedEndElevationFeet1 = number;
 export type EndElevationFeet3 = number;
@@ -1748,7 +1748,7 @@ export type TargetUuid3 = string;
 /**
  * Admitted grid position, or unknown.
  */
-export type TargetPosition4 = [number, number] | null;
+export type TargetPosition4 = [number, number, number] | null;
 /**
  * Passive Perception score that detected the entity.
  */
@@ -1773,7 +1773,7 @@ export type HazardName = string;
 /**
  * Admitted hazard position, or unknown.
  */
-export type Position6 = [number, number] | null;
+export type Position6 = [number, number, number] | null;
 /**
  * Passive Perception score that detected the hazard.
  */
@@ -1914,7 +1914,7 @@ export type AoeShape = string | null;
 /**
  * Area-of-effect origin or center, if applicable.
  */
-export type AoeCenter = [number, number] | null;
+export type AoeCenter = [number, number, number] | null;
 export type Kind48 = "roll_modification";
 /**
  * Mechanical roll category whose result changed.
@@ -1992,25 +1992,25 @@ export type PushDistance1 = number;
  * @maxItems 2
  */
 export type PushDirection = [number, number];
-export type EndPosition7 = [number, number] | null;
+export type EndPosition7 = [number, number, number] | null;
 export type KnockedProne1 = boolean;
 export type BlockedBy = string | null;
 export type IsAlly = boolean;
 export type Kind55 = "step_movement";
 export type Type = "step_movement";
 /**
- * @minItems 2
- * @maxItems 2
+ * @minItems 3
+ * @maxItems 3
  */
-export type FromPosition1 = [number, number];
+export type FromPosition1 = [number, number, number];
 /**
- * @minItems 2
- * @maxItems 2
+ * @minItems 3
+ * @maxItems 3
  */
-export type ToPosition1 = [number, number];
+export type ToPosition1 = [number, number, number];
 export type PathIndex = number;
 export type MovementCost3 = number;
-export type DisclosedPath2 = [number, number][];
+export type DisclosedPath2 = [number, number, number][];
 export type FromElevationFeet1 = number;
 export type ToElevationFeet1 = number;
 export type Committed3 = boolean;
@@ -2026,19 +2026,19 @@ export type IntendedDistance = number;
 export type ActualDistance1 = number;
 export type Blocked1 = boolean;
 export type BlockedBy1 = string | null;
-export type StartPosition6 = [number, number] | null;
-export type EndPosition8 = [number, number] | null;
+export type StartPosition6 = [number, number, number] | null;
+export type EndPosition8 = [number, number, number] | null;
 export type Kind57 = "observed_movement";
 export type Type2 = "movement";
 export type EntityName10 = string;
 export type EntityUuid15 = string;
 export type MovementType2 = string | null;
 export type ObservationComplete = boolean;
-export type ObservedPathSegments = [number, number][][];
+export type ObservedPathSegments = [number, number, number][][];
 export type ObservedDistanceFeet = number;
-export type StartPosition7 = [number, number] | null;
-export type EndPosition9 = [number, number] | null;
-export type Path6 = [number, number][];
+export type StartPosition7 = [number, number, number] | null;
+export type EndPosition9 = [number, number, number] | null;
+export type Path6 = [number, number, number][];
 export type DistanceFeet3 = number | null;
 export type MovementCost4 = number | null;
 export type Kind58 = "unlocated_movement";
@@ -2058,10 +2058,10 @@ export type ContentIdentity = string;
  * Independently occupiable world-condition layers.
  */
 export type SpatialEffectLayer = "ground_surface" | "cloud" | "field";
-export type AffectedPositions1 = [number, number][];
+export type AffectedPositions1 = [number, number, number][];
 export type Kind61 = "spatial_interaction";
 export type Intensity = "minor" | "moderate" | "strong";
-export type AffectedPositions2 = [number, number][];
+export type AffectedPositions2 = [number, number, number][];
 export type SourceItemId1 = string | null;
 export type Success2 = boolean | null;
 export type TurnExecutionId = string | null;
@@ -2150,11 +2150,21 @@ export type Layers = VisualItem[];
 export type Items1 = ItemRecord[];
 export type Bodies = BodyRecord[];
 export type Occurrence2 = number;
+export type Z = number;
 export type X0 = number;
 export type Y0 = number;
 export type Width1 = number;
 export type Height1 = number;
 export type Bits1 = string;
+export type WalkingCost = string;
+export type FlyingCost = string;
+export type SwimmingCost = string;
+export type BurrowingCost = string;
+export type Flags = string;
+export type DefaultLight = string;
+export type ResolvedLight = string;
+export type Values = string;
+export type CellPlanes = WorldCellPlane[];
 export type LookId = string;
 export type Coverage = "full" | "narrow_strip" | "threshold";
 export type Description5 = string;
@@ -2163,40 +2173,32 @@ export type Description6 = string;
 export type Name10 = string;
 export type TileLooks = TileLook[];
 /**
- * @minItems 2
- * @maxItems 2
+ * @minItems 3
+ * @maxItems 3
  */
-export type Position7 = [number, number];
+export type Position7 = [number, number, number];
 export type TileUuid2 = string;
 export type Look = string;
 export type TileStatics = TileStatic[];
-export type WalkingCost = string;
-export type FlyingCost = string;
-export type SwimmingCost = string;
-export type BurrowingCost = string;
-export type Flags = string;
-export type DefaultLight = string;
-export type ResolvedLight = string;
-export type ElevationSteps1 = number[];
 /**
- * @minItems 2
- * @maxItems 2
+ * @minItems 3
+ * @maxItems 3
  */
-export type Position8 = [number, number];
+export type Position8 = [number, number, number];
 export type Names = string[];
 export type TileConditions = TileConditions1[];
 /**
- * @minItems 2
- * @maxItems 2
+ * @minItems 3
+ * @maxItems 3
  */
-export type Position9 = [number, number];
+export type Position9 = [number, number, number];
 export type BlocksOptics2 = boolean;
 export type BlocksPropagation3 = boolean;
 export type WalkingCost1 = number;
 export type FlyingCost1 = number;
 export type SwimmingCost1 = number;
 export type BurrowingCost1 = number;
-export type ElevationSteps2 = number;
+export type ElevationSteps1 = number;
 /**
  * Authored support-surface behavior for ordinary walking.
  */
@@ -2210,7 +2212,6 @@ export type SlopeAxis = "north_south" | "east_west";
  */
 export type LightLevel = 0 | 1 | 2 | 3 | 4;
 export type TileChanges = TileFieldUpdate[];
-export type Values = string;
 export type ResidueId1 = string;
 export type Name11 = string;
 export type Description7 = string;
@@ -2219,10 +2220,10 @@ export type ResidueMaterials = ResidueMaterial[];
 export type StructureId = string;
 export type BoundaryStructures = BoundaryStructureStatic[];
 /**
- * @minItems 2
- * @maxItems 2
+ * @minItems 3
+ * @maxItems 3
  */
-export type Position10 = [number, number];
+export type Position10 = [number, number, number];
 export type ResidueId2 = string;
 export type ConditionUuid6 = string | null;
 export type Amount1 = number | null;
@@ -2231,18 +2232,18 @@ export type Ellipses = ResidueEllipse[];
 export type Amount2 = number;
 export type DepositUuid = string;
 /**
- * @minItems 2
- * @maxItems 2
+ * @minItems 3
+ * @maxItems 3
  */
-export type Origin3 = [number, number];
+export type Origin3 = [number, number, number];
 export type RadiusCells = number;
 export type Contributions = ContributionRow[];
 export type Residues = ResidueRow[];
 /**
- * @minItems 2
- * @maxItems 2
+ * @minItems 3
+ * @maxItems 3
  */
-export type Position11 = [number, number];
+export type Position11 = [number, number, number];
 export type ResidueId3 = string;
 export type ResiduesRemoved = ResidueKey[];
 export type ItemUuid8 = string;
@@ -2280,7 +2281,7 @@ export type ConstructionGeometry3 =
   | WallAssemblyPresentationGeometry;
 export type Values12 = ConstructionGeometry3[];
 export type Values13 = SpellSuppression[][];
-export type Position12 = [number, number][];
+export type Position12 = [number, number, number][];
 export type TopHeightSteps1 = number[];
 export type Values14 = CardinalDirection[];
 export type Values15 = string[];
@@ -2339,7 +2340,7 @@ export type PresentationKey = string;
  * @minItems 2
  * @maxItems 2
  */
-export type Endpoints = [[number, number], [number, number]];
+export type Endpoints = [[number, number, number], [number, number, number]];
 /**
  * @minItems 2
  * @maxItems 2
@@ -2458,7 +2459,7 @@ export type ResourceValues = PlayerResourceValue[];
 export type Sheets = SheetPatch[];
 export type Uuids = string[];
 export type ContactUuidIndex = number[];
-export type ContactPositions = [number, number][];
+export type ContactPositions = [number, number, number][];
 /**
  * Special sense categories supported by the perception pipeline.
  */
@@ -2466,6 +2467,8 @@ export type SensesType1 = "Blindsight" | "Darkvision" | "Tremorsense" | "Truesig
 export type ContactSpecialSenses = SensesType1[][];
 export type ContactMembers = MemberBits[];
 export type SightingUuidIndex = number[];
+export type Z1 = number;
+export type Positions3 = PlaneMask[];
 export type ApparentPresence = boolean;
 export type Pressed1 = boolean | null;
 export type Direction6 = [number, number] | null;
@@ -2474,7 +2477,7 @@ export type AnchorEntityUuid = string | null;
 export type PresenceMode = ("awe" | "fear") | null;
 export type SustainerItemUuid = string | null;
 export type ConcentrationSlotUuid = string | null;
-export type AnchorPosition = [number, number] | null;
+export type AnchorPosition = [number, number, number] | null;
 export type AnchorElevationSteps1 = number | null;
 export type AreaGeometry2 =
   | (
@@ -2489,11 +2492,12 @@ export type AreaGeometry2 =
   | null;
 export type ConstructionSections = WallAssemblyPresentationGeometry[];
 export type AreaPropagation1 = ("line_of_effect" | "connected" | "ignore_barriers") | null;
+export type VisibleVolumePositions = PlaneMask[];
 /**
- * @minItems 2
- * @maxItems 2
+ * @minItems 3
+ * @maxItems 3
  */
-export type Position13 = [number, number];
+export type Position13 = [number, number, number];
 /**
  * @minItems 1
  */
@@ -2503,8 +2507,12 @@ export type Suppressions1 = SpellSuppression[];
 export type Sightings = SpatialEffectSighting[];
 export type SightingMembers = MemberBits[];
 export type PatchUuidIndex = number[];
+export type PositionsAdded = PlaneMask[];
+export type PositionsRemoved = PlaneMask[];
+export type VolumeAdded = PlaneMask[];
+export type VolumeRemoved = PlaneMask[];
 export type UpperAdded = VolumeSurfaceSight[];
-export type UpperRemoved = [[number, number], [number, number, number][]][];
+export type UpperRemoved = [[number, number, number], [number, number, number][]][];
 export type ApparentPresence1 = boolean;
 export type Pressed2 = boolean | null;
 export type Direction7 = [number, number] | null;
@@ -2513,7 +2521,7 @@ export type AnchorEntityUuid1 = string | null;
 export type PresenceMode1 = ("awe" | "fear") | null;
 export type SustainerItemUuid1 = string | null;
 export type ConcentrationSlotUuid1 = string | null;
-export type AnchorPosition1 = [number, number] | null;
+export type AnchorPosition1 = [number, number, number] | null;
 export type AnchorElevationSteps2 = number | null;
 export type AreaGeometry3 =
   | (
@@ -2531,13 +2539,13 @@ export type AreaPropagation2 = ("line_of_effect" | "connected" | "ignore_barrier
 export type Suppressions2 = SpellSuppression[];
 export type SightingPatches = SpatialEffectPatch[];
 export type RetiredUuidIndex = number[];
-export type RetiredCells = CellMask2[];
+export type RetiredCells = PlaneMask[][];
 export type Source1 = number;
 /**
- * @minItems 2
- * @maxItems 2
+ * @minItems 3
+ * @maxItems 3
  */
-export type Position14 = [number, number];
+export type Position14 = [number, number, number];
 export type BaseHeightSteps6 = number;
 export type VeryBrightRadiusFeet3 = number;
 export type BrightRadiusFeet3 = number;
@@ -2549,10 +2557,10 @@ export type AnchorItem = number | null;
 export type LightSources = LightRow[];
 export type Source2 = number;
 /**
- * @minItems 2
- * @maxItems 2
+ * @minItems 3
+ * @maxItems 3
  */
-export type Position15 = [number, number];
+export type Position15 = [number, number, number];
 export type BaseHeightSteps7 = number;
 export type VeryBrightRadiusFeet4 = number;
 export type BrightRadiusFeet4 = number;
@@ -2562,8 +2570,10 @@ export type ActorAnchored1 = boolean;
 export type AnchorEntity1 = number | null;
 export type AnchorItem1 = number | null;
 export type LightPatches = LightPatch[];
+export type Z2 = number;
 export type LightLevels = CellValues1[];
 export type Hazards = CellValues1[];
+export type CellPlanes1 = SensoryCellPlane[];
 export type Lineage = number;
 export type ApplicationId1 = string | null;
 export type Resolutions = PlayerResolution[];
@@ -2583,7 +2593,7 @@ export type Uuid2 = string;
 export type Kind64 = "creature" | "object";
 export type Name15 = string | null;
 export type Subjects = ChoiceSubject[];
-export type Positions3 = [number, number][];
+export type Positions4 = [number, number, number][];
 export type Index1 = number;
 export type Distance = number | null;
 export type PathCost = number | null;
@@ -3171,15 +3181,15 @@ export type ConnectorUuid2 = string;
 export type ConnectorRevision = number;
 export type ConnectorDigest = string;
 /**
- * @minItems 2
- * @maxItems 2
+ * @minItems 3
+ * @maxItems 3
  */
-export type SourcePosition1 = [number, number];
+export type SourcePosition1 = [number, number, number];
 /**
- * @minItems 2
- * @maxItems 2
+ * @minItems 3
+ * @maxItems 3
  */
-export type DestinationPosition = [number, number];
+export type DestinationPosition = [number, number, number];
 export type AuthoredId1 = string;
 export type PresentationKey1 = string;
 export type SourceElevationFeet = number;
@@ -3202,13 +3212,13 @@ export type Geometry =
   | WallPresentationGeometry
   | WallAssemblyPresentationGeometry;
 /**
- * @minItems 2
- * @maxItems 2
+ * @minItems 3
+ * @maxItems 3
  */
-export type ReferenceTarget = [number, number];
+export type ReferenceTarget = [number, number, number];
 export type OriginMode = "aim" | "fixed";
 export type Propagation = "line_of_effect" | "connected" | "ignore_barriers";
-export type RangeOrigin = [number, number] | null;
+export type RangeOrigin = [number, number, number] | null;
 export type AreaIncludeSelf = boolean | null;
 export type AreaTargetFilter = ("all" | "enemies" | "allies" | "self_or_allies") | null;
 export type AreaIncludeDead = boolean | null;
@@ -3222,20 +3232,29 @@ export type BehaviorId10 = string;
 export type Label2 = string;
 export type Description9 = string;
 export type DefaultPriority1 = number;
-export type ContactPositions1 = [number, number][];
+export type ContactPositions1 = [number, number, number][];
 export type ConnectorUuid3 = string | null;
 export type TemplateName1 = string | null;
 export type VariantFacets1 = ActionVariantFacet[];
 export type Reason2 = string | null;
 export type WorldInteractions = AvailableWorldInteraction[];
 export type HandlerDetails1 = AvailableHandlerInfo[];
+export type ApproachRoutes = KnownApproachRoute[] | null;
 export type ActorUuid4 = string;
+/**
+ * @minItems 3
+ * @maxItems 3
+ */
+export type Position18 = [number, number, number];
+export type CostFeet = number;
+export type Steps = ApproachStep[];
+export type ActorUuid5 = string;
 export type StateRevision3 = string;
 export type DiscoveryGeneration2 = number;
 export type CorrelationId2 = string;
 export type ActionIndex = number;
 export type TargetIndices = number[];
-export type ExtraTargetPositions = [number, number][];
+export type ExtraTargetPositions = [number, number, number][];
 export type PreferSafe = boolean;
 export type CastAtLevel1 = number | null;
 export type GameId3 = string;
@@ -3244,7 +3263,7 @@ export type AudienceId3 = string;
 export type Kind71 = "preview";
 export type StateRevision4 = string;
 export type Subjects1 = ChoiceSubject[];
-export type Positions4 = [number, number][];
+export type Positions5 = [number, number, number][];
 export type TargetSets1 = (SubjectBinding | PositionBinding | SelfBinding)[][];
 export type CanConfirm = boolean;
 export type Reason3 = string | null;
@@ -3269,13 +3288,13 @@ export type AffectedEntityNames = string[];
 /**
  * @minItems 1
  */
-export type Path10 = [[number, number], ...[number, number][]];
-export type CostFeet = number;
+export type Path10 = [[number, number, number], ...[number, number, number][]];
+export type CostFeet1 = number;
 /**
- * @minItems 2
- * @maxItems 2
+ * @minItems 3
+ * @maxItems 3
  */
-export type AffordableEndpoint = [number, number];
+export type AffordableEndpoint = [number, number, number];
 export type Policy = "normal" | "safe";
 /**
  * Visible hostile whose threatened area the route exits.
@@ -3288,21 +3307,21 @@ export type ReactorName1 = string;
 /**
  * Last route cell inside the hostile threat area.
  *
- * @minItems 2
- * @maxItems 2
+ * @minItems 3
+ * @maxItems 3
  */
-export type FromPosition3 = [number, number];
+export type FromPosition3 = [number, number, number];
 /**
  * First route cell outside the hostile threat area.
  *
- * @minItems 2
- * @maxItems 2
+ * @minItems 3
+ * @maxItems 3
  */
-export type ToPosition3 = [number, number];
+export type ToPosition3 = [number, number, number];
 export type OpportunityAttackExposures3 = OpportunityAttackExposure[];
 export type IsHazardous = boolean;
 export type CommandNumber = number;
-export type ActorUuid5 = string;
+export type ActorUuid6 = string;
 export type StateRevision5 = string;
 export type Intent =
   | ExecuteSelectionIntent
@@ -5446,14 +5465,11 @@ export interface VisualLoadout {
  */
 export interface WorldUpdate {
   occurrence: Occurrence2;
-  entered?: CellMask;
-  tiles_unchanged?: CellMask1;
+  cell_planes?: CellPlanes;
   tile_looks?: TileLooks;
   tile_statics?: TileStatics;
-  tile_columns?: TileColumns | null;
   tile_conditions?: TileConditions;
   tile_changes?: TileChanges;
-  resolved_light?: CellValues;
   residue_materials?: ResidueMaterials;
   boundary_structures?: BoundaryStructures;
   residues?: Residues;
@@ -5466,6 +5482,16 @@ export interface WorldUpdate {
   contents_changed?: ContentsChanged;
   connectors?: Connectors;
   connectors_removed?: ConnectorsRemoved;
+}
+/**
+ * One Z of a world update; shared identities are outside these batches.
+ */
+export interface WorldCellPlane {
+  z: Z;
+  entered?: CellMask;
+  tiles_unchanged?: CellMask1;
+  tile_columns?: TileColumns | null;
+  resolved_light?: CellValues;
 }
 /**
  * A set of map cells: cell (x0 + i, y0 + j) is bit i * height + j of `bits`,
@@ -5488,6 +5514,40 @@ export interface CellMask1 {
   width: Width1;
   height: Height1;
   bits: Bits1;
+}
+/**
+ * The changeable scalars of the entered cells that hold a tile, one byte per cell per column in `cells` order
+ * (x, then y: the `CellValues` order). `flags` holds blocks_optics (bit 0), blocks_propagation (bit 1), the
+ * surface kind (bits 2-3: ordinary, stairs, ramp) and the slope axis (bits 4-5: none, north-south, east-west).
+ * `elevation_steps` is empty when every cell is at 0.
+ */
+export interface TileColumns {
+  cells: CellMask2;
+  walking_cost: WalkingCost;
+  flying_cost: FlyingCost;
+  swimming_cost: SwimmingCost;
+  burrowing_cost: BurrowingCost;
+  flags: Flags;
+  default_light: DefaultLight;
+  resolved_light: ResolvedLight;
+}
+/**
+ * A set of map cells: cell (x0 + i, y0 + j) is bit i * height + j of `bits`,
+ * least significant bit first within each byte.
+ */
+export interface CellMask2 {
+  x0: X0;
+  y0: Y0;
+  width: Width1;
+  height: Height1;
+  bits: Bits1;
+}
+/**
+ * One byte per cell of `cells`, in its cell order (x, then y).
+ */
+export interface CellValues {
+  cells: CellMask2;
+  values: Values;
 }
 /**
  * A tile's surface and name, sent once per seat under its content id (a digest of the value).
@@ -5532,34 +5592,6 @@ export interface TileStatic {
   look: Look;
 }
 /**
- * The changeable scalars of the entered cells that hold a tile, one byte per cell per column in `cells` order
- * (x, then y: the `CellValues` order). `flags` holds blocks_optics (bit 0), blocks_propagation (bit 1), the
- * surface kind (bits 2-3: ordinary, stairs, ramp) and the slope axis (bits 4-5: none, north-south, east-west).
- * `elevation_steps` is empty when every cell is at 0.
- */
-export interface TileColumns {
-  cells: CellMask2;
-  walking_cost: WalkingCost;
-  flying_cost: FlyingCost;
-  swimming_cost: SwimmingCost;
-  burrowing_cost: BurrowingCost;
-  flags: Flags;
-  default_light: DefaultLight;
-  resolved_light: ResolvedLight;
-  elevation_steps?: ElevationSteps1;
-}
-/**
- * A set of map cells: cell (x0 + i, y0 + j) is bit i * height + j of `bits`,
- * least significant bit first within each byte.
- */
-export interface CellMask2 {
-  x0: X0;
-  y0: Y0;
-  width: Width1;
-  height: Height1;
-  bits: Bits1;
-}
-/**
  * A tile's own condition names after the occurrence (never its residues' names), in the tile's order.
  */
 export interface TileConditions1 {
@@ -5585,17 +5617,10 @@ export interface WorldTileChanges {
   flying_cost?: FlyingCost1;
   swimming_cost?: SwimmingCost1;
   burrowing_cost?: BurrowingCost1;
-  elevation_steps?: ElevationSteps2;
+  elevation_steps?: ElevationSteps1;
   surface_kind?: ElevationSurfaceKind;
   slope_axis?: SlopeAxis | null;
   default_light?: LightLevel;
-}
-/**
- * One byte per cell of `cells`, in its cell order (x, then y).
- */
-export interface CellValues {
-  cells: CellMask2;
-  values: Values;
 }
 /**
  * A residue material's fixed part, sent once per residue id.
@@ -6082,9 +6107,7 @@ export interface SensoryRows {
   retired_cells?: RetiredCells;
   light_sources?: LightSources;
   light_patches?: LightPatches;
-  cells?: CellMask8;
-  light_levels?: LightLevels;
-  hazards?: Hazards;
+  cell_planes?: CellPlanes1;
 }
 /**
  * A subset of a row table: row 8 * start + i belongs to it iff bit i of `bits` is set
@@ -6104,7 +6127,7 @@ export interface RowBits5 {
  */
 export interface SpatialEffectSighting {
   duration?: ConditionDurationSummary | null;
-  positions: CellMask2;
+  positions: Positions3;
   apparent_presence?: ApparentPresence;
   trap_state?: TrapState | null;
   pressed?: Pressed1;
@@ -6121,20 +6144,16 @@ export interface SpatialEffectSighting {
   construction_sections?: ConstructionSections;
   area_propagation?: AreaPropagation1;
   deposit_source?: MaterialDepositSource | null;
-  visible_volume_positions?: CellMask3;
+  visible_volume_positions?: VisibleVolumePositions;
   upper_volume_surfaces?: UpperVolumeSurfaces;
   suppressions?: Suppressions1;
 }
 /**
- * A set of map cells: cell (x0 + i, y0 + j) is bit i * height + j of `bits`,
- * least significant bit first within each byte.
+ * One support plane's cells; Z is in five-foot steps, payload stays XY.
  */
-export interface CellMask3 {
-  x0: X0;
-  y0: Y0;
-  width: Width1;
-  height: Height1;
-  bits: Bits1;
+export interface PlaneMask {
+  z: Z1;
+  cells: CellMask2;
 }
 /**
  * Upper volume permission; never permission to see its ground or occupants.
@@ -6154,58 +6173,14 @@ export interface VolumeSurfaceSight {
  * other changed fields. A field holding its default is left out.
  */
 export interface SpatialEffectPatch {
-  positions_added?: CellMask4;
-  positions_removed?: CellMask5;
-  volume_added?: CellMask6;
-  volume_removed?: CellMask7;
+  positions_added?: PositionsAdded;
+  positions_removed?: PositionsRemoved;
+  volume_added?: VolumeAdded;
+  volume_removed?: VolumeRemoved;
   upper_added?: UpperAdded;
   upper_removed?: UpperRemoved;
   members?: MemberBits | null;
   changes?: SightingChanges;
-}
-/**
- * A set of map cells: cell (x0 + i, y0 + j) is bit i * height + j of `bits`,
- * least significant bit first within each byte.
- */
-export interface CellMask4 {
-  x0: X0;
-  y0: Y0;
-  width: Width1;
-  height: Height1;
-  bits: Bits1;
-}
-/**
- * A set of map cells: cell (x0 + i, y0 + j) is bit i * height + j of `bits`,
- * least significant bit first within each byte.
- */
-export interface CellMask5 {
-  x0: X0;
-  y0: Y0;
-  width: Width1;
-  height: Height1;
-  bits: Bits1;
-}
-/**
- * A set of map cells: cell (x0 + i, y0 + j) is bit i * height + j of `bits`,
- * least significant bit first within each byte.
- */
-export interface CellMask6 {
-  x0: X0;
-  y0: Y0;
-  width: Width1;
-  height: Height1;
-  bits: Bits1;
-}
-/**
- * A set of map cells: cell (x0 + i, y0 + j) is bit i * height + j of `bits`,
- * least significant bit first within each byte.
- */
-export interface CellMask7 {
-  x0: X0;
-  y0: Y0;
-  width: Width1;
-  height: Height1;
-  bits: Bits1;
 }
 /**
  * A perceived effect's changed fields, each with its after-value (None: it became unset); its cell sets and
@@ -6270,10 +6245,19 @@ export interface LightChanges {
   anchor_item?: AnchorItem1;
 }
 /**
+ * One explicit Z of the group's planar cell/value tables.
+ */
+export interface SensoryCellPlane {
+  z: Z2;
+  cells?: CellMask3;
+  light_levels?: LightLevels;
+  hazards?: Hazards;
+}
+/**
  * A set of map cells: cell (x0 + i, y0 + j) is bit i * height + j of `bits`,
  * least significant bit first within each byte.
  */
-export interface CellMask8 {
+export interface CellMask3 {
   x0: X0;
   y0: Y0;
   width: Width1;
@@ -6320,7 +6304,7 @@ export interface ChoicesResponse {
 }
 export interface PlayerChoices {
   subjects?: Subjects;
-  positions?: Positions3;
+  positions?: Positions4;
   target_sets?: TargetSets;
   discovery_generation: DiscoveryGeneration;
   entity_uuid: EntityUuid16;
@@ -6331,6 +6315,7 @@ export interface PlayerChoices {
   remaining_movement?: RemainingMovement;
   world_interactions?: WorldInteractions;
   handler_details?: HandlerDetails1;
+  approach_routes?: ApproachRoutes;
 }
 export interface ChoiceSubject {
   uuid: Uuid2;
@@ -6720,8 +6705,22 @@ export interface AvailableWorldInteraction {
   variant_facets?: VariantFacets1;
   reason?: Reason2;
 }
-export interface PreviewRequest {
+/**
+ * Native walking route to a free support beside a currently perceived actor.
+ *
+ * Costs accumulate from the querying actor, without a current-turn budget.
+ * The route is advice; execute only a destination offered by normal Choices.
+ */
+export interface KnownApproachRoute {
   actor_uuid: ActorUuid4;
+  steps: Steps;
+}
+export interface ApproachStep {
+  position: Position18;
+  cost_feet: CostFeet;
+}
+export interface PreviewRequest {
+  actor_uuid: ActorUuid5;
   state_revision: StateRevision3;
   discovery_generation: DiscoveryGeneration2;
   correlation_id: CorrelationId2;
@@ -6745,7 +6744,7 @@ export interface PreviewResponse {
 }
 export interface PlayerSelectionPreview {
   subjects?: Subjects1;
-  positions?: Positions4;
+  positions?: Positions5;
   target_sets?: TargetSets1;
   can_confirm: CanConfirm;
   reason?: Reason3;
@@ -6764,7 +6763,7 @@ export interface PlayerSelectionPreview {
  */
 export interface SelectedRoute {
   path: Path10;
-  cost_feet: CostFeet;
+  cost_feet: CostFeet1;
   affordable_endpoint: AffordableEndpoint;
   policy: Policy;
   opportunity_attack_exposures: OpportunityAttackExposures3;
@@ -6781,7 +6780,7 @@ export interface OpportunityAttackExposure {
 }
 export interface CommandRequest {
   command_number: CommandNumber;
-  actor_uuid: ActorUuid5;
+  actor_uuid: ActorUuid6;
   state_revision: StateRevision5;
   intent: Intent;
 }
@@ -6961,9 +6960,7 @@ export interface SensoryRows1 {
   retired_cells?: RetiredCells;
   light_sources?: LightSources;
   light_patches?: LightPatches;
-  cells?: CellMask8;
-  light_levels?: LightLevels;
-  hazards?: Hazards;
+  cell_planes?: CellPlanes1;
 }
 export interface CombatLogAppend {
   generation: Generation2;

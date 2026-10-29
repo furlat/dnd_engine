@@ -5,12 +5,14 @@ from uuid import uuid4
 from dataclasses import replace
 
 from dnd.actions import Jump, Move, Shove, commit_forced_movement
+from dnd.actions_functional import get_available_actions, preview_available_selection, execute_available_action
 from dnd.conditions import Stunned
 from dnd.core.dice import fixed_dice_faces
 from dnd.core.events import (EventPhase, EventQueue, ForcedMovementEvent, EventHandler, EventType,
     Trigger, StepMovementEvent, SpatialChangeEvent, SpatialChangeType, SpatialHandler)
 from dnd.core.gridmap import get_map
 from dnd.core.navigation import route, route_cost
+from dnd.core.planes import cell_visible
 from dnd.entity import Entity
 from dnd.items.environment import DirectionalWall, DirectionalDoor
 from dnd.runtime_reset import reset_engine_runtime
@@ -320,3 +322,50 @@ def test_voluntary_move_off_ledge_uses_first_support_and_resolves_one_fall(landi
         if isinstance(event, SpatialChangeEvent) and event.phase is EventPhase.COMPLETION
         and event.change_type is SpatialChangeType.ENTITY_ENTERED and event.entity_uuid == actor.uuid]
     assert [event.position for event in arrivals] == ([first] if landing == 'clear' else [])
+
+
+def test_flight_choices_and_preview_charge_the_full_supported_hop():
+    grid, actor, _ = transfer_scene()
+    actor.register_action(Move(source_entity_uuid=actor.uuid, template=True, movement_mode=MovementMode.FLYING))
+    row = next(row for row in get_available_actions(actor).position_actions
+        if row.behavior_id == 'action.move' and any(f.value=='flying' for f in row.variant_facets))
+    target = next(target for target in row.valid_targets if target.position == (3,0,2))
+    assert target.path_cost == 15
+    preview = preview_available_selection(actor, row, (target,))
+    assert preview.selected_route.cost_feet == 15
+    before = actor.action_economy.movement_remaining(MovementMode.FLYING)
+    result = execute_available_action(actor,row,target)
+    assert not result.canceled and actor.position == (3,0,2)
+    assert before - actor.action_economy.movement_remaining(MovementMode.FLYING) == 15
+
+
+def test_jump_listing_and_execution_recheck_transparent_body_barrier_changes():
+    grid = get_map()
+    grid.create_rectangle(0, 0, 5, 3, z=0)
+    actor = strong_entity('Jumper', (0, 1, 0), 'heroes', setup_actions=False)
+    actor.register_action(Jump(source_entity_uuid=actor.uuid, template=True))
+    Entity.update_all_entities_senses(max_distance=20)
+
+    def offered():
+        return next(row for row in get_available_actions(actor).position_actions
+                    if row.behavior_id == 'action.jump')
+
+    clear = offered()
+    destinations = {(2, 1, 0), (3, 1, 0)}
+    assert destinations <= {target.position for target in clear.valid_targets}
+    selected = next(target for target in clear.valid_targets if target.position == (3, 1, 0))
+    glass = DirectionalWall(source_entity_uuid=uuid4(), item_id='test.jump.glass',
+        blocked_channels=(WorldEdgeChannel.MOVEMENT,))
+    glass.place_on_grid((1, 1, 0), boundary_direction=CardinalDirection.EAST)
+    Entity.update_all_entities_senses(max_distance=20)
+    assert all(cell_visible(actor.senses.cells, position) for position in destinations)
+    assert not preview_available_selection(actor, clear, (selected,)).can_confirm
+    assert destinations.isdisjoint(target.position for target in offered().valid_targets)
+    assert (0, 2, 0) in {target.position for target in offered().valid_targets}
+    result = Jump(source_entity_uuid=actor.uuid, end_position=selected.position).apply()
+    assert result.canceled and actor.position == (0, 1, 0)
+    assert actor.action_economy.movement_spent() == 0
+    assert actor.action_economy.bonus_actions.normalized_score == 1
+    grid.remove_object(glass.uuid)
+    Entity.update_all_entities_senses(max_distance=20)
+    assert destinations <= {target.position for target in offered().valid_targets}

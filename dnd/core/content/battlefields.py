@@ -12,6 +12,8 @@ import json
 import re
 from typing import Literal, Self
 
+from dnd.types.position import PlanarPosition, WorldPosition
+
 from pydantic import (
     BaseModel,
     ConfigDict,
@@ -24,12 +26,16 @@ from pydantic import (
 
 LightLevelName = Literal["bright", "darkness"]
 BattlefieldPreviewTerrain = Literal[
+    "floor",
     "water",
     "difficult_terrain",
     "spikes",
 ]
 BattlefieldPreviewDirection = Literal["north", "south", "east", "west"]
 BattlefieldPreviewObjectKind = Literal[
+    "window",
+    "cliff",
+    "stairs",
     "wall",
     "door",
     "wall_torch",
@@ -60,7 +66,7 @@ class BattlefieldPreviewCell(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    position: tuple[int, int] = Field(
+    position: WorldPosition = Field(
         description="Grid coordinate of the terrain override.",
     )
     terrain: BattlefieldPreviewTerrain = Field(
@@ -85,7 +91,7 @@ class BattlefieldPreviewObject(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    position: tuple[int, int] = Field(
+    position: WorldPosition = Field(
         description="Grid coordinate containing the object.",
     )
     kind: BattlefieldPreviewObjectKind = Field(
@@ -107,6 +113,8 @@ class BattlefieldPreview(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
+    default_floor_z: int | None = Field(default=0,
+        description="Implicit flat floor across bounds; null means only listed cells exist.")
     cells: tuple[BattlefieldPreviewCell, ...] = Field(
         default=(),
         description="Terrain cells differing from the default floor.",
@@ -126,6 +134,7 @@ class BattlefieldDefinition(BaseModel):
         description="Stable battlefield catalog identifier.",
     )
     title: str = Field(description="Human-readable battlefield title.")
+    origin: PlanarPosition = (0, 0)
     width: int = Field(
         default=15,
         ge=1,

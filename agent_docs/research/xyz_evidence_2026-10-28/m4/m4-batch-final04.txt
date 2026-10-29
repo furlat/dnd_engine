@@ -1,0 +1,32 @@
+...................................................................................................................................................F...........
+=================================== FAILURES ===================================
+______________ test_entity_perform_is_the_only_action_apply_entry ______________
+
+    def test_entity_perform_is_the_only_action_apply_entry() -> None:
+        """Every action in the engine is performed by its actor (plan §14.11); only `super().apply` chains."""
+        callers = []
+        for path in sorted((ROOT / "dnd").rglob("*.py")):
+            relative = str(path.relative_to(ROOT))
+            tree = ast.parse(path.read_text(encoding="utf-8"))
+            perform = {id(node) for function in ast.walk(tree)
+                       if isinstance(function, ast.FunctionDef) and function.name == "perform" and relative == "dnd/entity.py"
+                       for node in ast.walk(function)}
+            for node in ast.walk(tree):
+                if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "apply"):
+                    continue
+                receiver = node.func.value
+                if isinstance(receiver, ast.Call) and isinstance(receiver.func, ast.Name) and receiver.func.id == "super":
+                    continue
+                if id(node) in perform or (relative, ast.unparse(node.func)) in NON_ACTION_APPLIES:
+                    continue
+                callers.append(f"{relative}:{node.lineno} {ast.unparse(node.func)}")
+>       assert callers == []
+E       AssertionError: assert ['dnd/actions...versal.apply'] == []
+E         
+E         Left contains one more item: 'dnd/actions.py:985 traversal.apply'
+E         Use -v to get more diff
+
+tests/architecture/test_admission_single_path.py:122: AssertionError
+=========================== short test summary info ============================
+FAILED tests/architecture/test_admission_single_path.py::test_entity_perform_is_the_only_action_apply_entry
+1 failed, 158 passed in 33.14s

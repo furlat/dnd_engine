@@ -18,7 +18,8 @@ async def run_case(mode: str, output: Path, python: str, node_client: Path, port
     config = configuration(mode, directory)
     path = directory / 'server.json'; path.write_text(config.model_dump_json(indent=2))
     source = Path(__file__).resolve().parent
-    (node_client / 'player.mjs').write_bytes((source / 'typescript_player.mjs').read_bytes())
+    if not mode.startswith('xyz_'):
+        (node_client / 'player.mjs').write_bytes((source / 'typescript_player.mjs').read_bytes())
     started = perf_counter()
     server_log = (directory / 'server.log').open('wb')
     server = await asyncio.create_subprocess_exec(server_python or sys.executable, '-m', 'server', '--config', str(path), '--port', str(port),
@@ -38,6 +39,10 @@ async def run_case(mode: str, output: Path, python: str, node_client: Path, port
             env=dict(os.environ,PLAYER_URL=f'http://127.0.0.1:{port}',PLAYER_TOKEN=row.token,PLAYER_OUTPUT=str(destination.absolute()))
             use_python=(index % 2 == 0) != swap
             cmd=[python,str(source/'python_player.py')] if use_python else ['node',str(node_client/'player.mjs')]
+            if mode.startswith('xyz_'):
+                env['PLAYER_SEAT'] = row.seat_id
+                env['PLAYER_SCENE'] = mode
+                cmd=[python,str(source/'xyz_player.py')]
             if mode == 'crypt':
                 # Headless oracle uses the identical production player reducer.
                 env['PYTHONPATH']=str(Path('sdk/python/src').absolute())+os.pathsep+str(Path.cwd())
@@ -48,7 +53,7 @@ async def run_case(mode: str, output: Path, python: str, node_client: Path, port
             outcomes=await asyncio.gather(*(job.wait() for job in jobs))
         if any(outcomes):raise RuntimeError(f'{mode} client failures: {outcomes}; see {directory}')
         results=[json.loads((directory/row.seat_id/'result.json').read_text()) for row in config.credentials]
-        assert all(row['terminal'] for row in results)
+        assert all(row['terminal'] or mode.startswith('xyz_') and row['encounter_ended'] for row in results)
         report={'mode':mode,'swap':swap,'elapsed_seconds':perf_counter()-started,'seats':len(results),'clients':results}
         (directory/'acceptance.json').write_text(json.dumps(report,indent=2))
         print(json.dumps({key:value for key,value in report.items() if key!='clients'}),flush=True)

@@ -98,6 +98,23 @@ class PlayerAction(AvailableActionMetadata):
     area_include_dead: bool | None = None
 
 
+class ApproachStep(BaseModel):
+    model_config = ConfigDict(extra='forbid', frozen=True)
+    position: Position
+    cost_feet: Annotated[int, Field(strict=True, ge=0)]
+
+
+class KnownApproachRoute(BaseModel):
+    """Native walking route to a free support beside a currently perceived actor.
+
+    Costs accumulate from the querying actor, without a current-turn budget.
+    The route is advice; execute only a destination offered by normal Choices.
+    """
+    model_config = ConfigDict(extra='forbid', frozen=True)
+    actor_uuid: UUID
+    steps: tuple[ApproachStep, ...]
+
+
 class PlayerChoices(ChoiceDomains):
     discovery_generation: Reference
     entity_uuid: UUID
@@ -108,6 +125,9 @@ class PlayerChoices(ChoiceDomains):
     remaining_movement: int = 0
     world_interactions: tuple[AvailableWorldInteraction, ...] = ()
     handler_details: tuple[AvailableHandlerInfo, ...] = ()
+    # None: long-route query not needed on this flat world. Empty: queried but
+    # no fully disclosed route exists. The distinction prevents invented paths.
+    approach_routes: tuple[KnownApproachRoute, ...] | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 class PlayerSelectionPreview(ChoiceDomains):

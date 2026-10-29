@@ -158,7 +158,8 @@
      "ordered_slots": [
       [
        23,
-       6
+       6,
+       0
       ]
      ],
      "role_slots": [],
@@ -169,23 +170,28 @@
      "ordered_slots": [
       [
        30,
-       6
+       6,
+       0
       ],
       [
        34,
-       6
+       6,
+       0
       ],
       [
        38,
-       10
+       10,
+       0
       ],
       [
        42,
-       10
+       10,
+       0
       ],
       [
        43,
-       6
+       6,
+       0
       ]
      ],
      "role_slots": [],
@@ -193,7 +199,7 @@
     }
    ],
    "tags": [],
-   "content_digest": "84738c977bf23212a565437daa617feedb3c4a8e9c9e1c1f84e6bab634536fa4"
+   "content_digest": "59789890d35a14f553e764dfa260c6f6ad86d7ad32b8a5ef65464ea1bafccfb4"
   },
   "opening_policy": {
    "kind": "fixed_roster",
@@ -201,7 +207,7 @@
   },
   "notable_positions": [],
   "tags": [],
-  "recipe_digest": "0735f44bb1041159463edd5a30e4f6a6745d01996c77236709ba1cbcde20b314"
+  "recipe_digest": "a0d2b71c6394c9db2e86b8f3216e66e32ae2b80b5772867763894bc8143a8848"
  },
  "assignments": [
   {

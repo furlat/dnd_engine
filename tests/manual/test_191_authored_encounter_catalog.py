@@ -30,11 +30,11 @@ from dnd.scenarios.encounter_catalog import (
 
 
 def test_authored_catalog_inventory_is_complete_and_exact() -> None:
-    assert len(BATTLEFIELDS) == 20
+    assert len(BATTLEFIELDS) == 22
     assert len(AUTHORED_DEPLOYMENTS) == 9
-    assert len(AUTHORED_ROSTER_RECIPES) == 60
-    assert sum(len(row.members) for row in AUTHORED_ROSTER_RECIPES) == 146
-    assert len(AUTHORED_ENCOUNTER_RECIPES) == 42
+    assert len(AUTHORED_ROSTER_RECIPES) == 67
+    assert sum(len(row.members) for row in AUTHORED_ROSTER_RECIPES) == 157
+    assert len(AUTHORED_ENCOUNTER_RECIPES) == 44
 
     assert len({
         row.battlefield_id for row in BATTLEFIELDS
@@ -63,6 +63,8 @@ def test_authored_catalog_inventory_is_complete_and_exact() -> None:
             "encounter.storehouse_demo": "deployment.storehouse_demo",
             "encounter.lantern_crypt": "deployment.lantern_crypt",
             "encounter.lantern_gallery": "deployment.lantern_gallery",
+            "encounter.xyz_buildings": "deployment.xyz_buildings",
+            "encounter.xyz_exercise": "deployment.xyz_exercise",
         }.get(encounter.encounter_id, f"deployment.{encounter.encounter_id}")
         assert encounter.deployment.deployment_id == expected_deployment
 
@@ -201,7 +203,7 @@ def test_every_authored_spell_matrix_preserves_requested_runtime_spells() -> Non
                 assert set(granted_identities) <= runtime_spell_identities
     finally:
         reset_engine_runtime()
-    assert audited_members == 25
+    assert audited_members == 27  # Tower Surveyor's reusable and embedded rosters.
 
 
 def test_payloads_do_not_export_retired_scenario_ontology() -> None:

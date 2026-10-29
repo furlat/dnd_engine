@@ -17,6 +17,7 @@ from dnd.ai.runtime.action_semantics import action_semantics_for_available_actio
 from dnd.ai.specification import PolicyCandidate, PolicyMetric, PolicyMetricValue
 from dnd.core.elevation import support_distance_feet
 from dnd.core.life_types import LifeState
+from dnd.core.traversal_connectors import TraversalConnectorKind
 from dnd.player.choices import ChoiceBinding, PlayerAction, PlayerChoices, PlayerSelectionPreview
 from dnd.player.commands import ActionSelection
 from dnd.player.facts import PlayerActor, PlayerState
@@ -124,6 +125,15 @@ def build_seat_candidates(value: SeatDecisionInput, memory: BasicPolicyMemory
         return ()
     actor = state.actors.get(choices.entity_uuid)
     actor_memory = memory.known_actor(str(choices.entity_uuid))
+    route_progress = None
+    if choices.approach_routes is not None:
+        route_progress = {}
+        for approach in choices.approach_routes:
+            other = state.actors.get(approach.actor_uuid)
+            if other is not None and _hostile(state, actor, other):
+                for index, step in enumerate(approach.steps):
+                    # Free connector legs still make progress along a route.
+                    route_progress[step.position] = max(route_progress.get(step.position, 0), step.cost_feet / 5 + index * .001)
     condition_keys = frozenset(condition.state.semantic_key for condition in actor.conditions
         if condition.state is not None) if actor is not None else frozenset()
     candidates, seen = [], set()
@@ -132,6 +142,12 @@ def build_seat_candidates(value: SeatDecisionInput, memory: BasicPolicyMemory
             continue
         semantics = action_semantics_for_available_action(action)
         tags = semantics.tags
+        walking_progress = None
+        if route_progress is not None and ((action.connector_traversal is not None
+                and action.connector_traversal.kind is TraversalConnectorKind.VERTICAL_STAIRS
+                and action.connector_traversal.action_cost_type is None) or any(
+                facet.key == 'movement' and facet.value == 'walking' for facet in action.variant_facets)):
+            walking_progress = route_progress
         if (tags & {ActionTag.CAPABILITY_TRANSFORM, ActionTag.DEFENSE_SELF, ActionTag.SETUP_SELF}
                 and _defense_value(semantics) <= 0):
             continue
@@ -149,6 +165,9 @@ def build_seat_candidates(value: SeatDecisionInput, memory: BasicPolicyMemory
                 continue
             seen.add(key)
             position = _position(choices, target)
+            if (walking_progress is not None and ActionTag.MOVEMENT_VOLUNTARY in tags
+                    and walking_progress.get(position, 0) <= 0):
+                continue
             if actor_memory is not None:
                 if key in actor_memory.blocked_row_ids:
                     continue
@@ -158,7 +177,7 @@ def build_seat_candidates(value: SeatDecisionInput, memory: BasicPolicyMemory
                         semantics.semantic_id in actor_memory.completed_movement_semantic_ids
                         or position is not None and position in actor_memory.visited_positions):
                     continue
-            metrics = _metrics(state, choices, actor, action, target, preview, semantics)
+            metrics = _metrics(state, choices, actor, action, target, preview, semantics, walking_progress)
             if not _has_positive_policy_utility(tags, metrics):
                 continue
             candidates.append(PolicyCandidate(candidate_id=key, decision=selection,
@@ -199,7 +218,7 @@ def _resource_cost(action: PlayerAction) -> float:
 
 def _metrics(state: PlayerState, choices: PlayerChoices, actor: PlayerActor | None,
              action: PlayerAction, target: ChoiceBinding, preview: PlayerSelectionPreview | None,
-             semantics: ActionSemantics) -> tuple[PolicyMetricValue, ...]:
+             semantics: ActionSemantics, route_progress: dict | None) -> tuple[PolicyMetricValue, ...]:
     tags = semantics.tags
     identities = ((choices.subjects[target.subject].uuid,) if target.kind == 'subject' else ())
     if preview is not None:
@@ -232,7 +251,7 @@ def _metrics(state: PlayerState, choices: PlayerChoices, actor: PlayerActor | No
             damage = max(0.0, per_application * profile.applications * (
                 len(hostiles) if ActionTag.DAMAGE_AREA in tags else 1))
     control = len(hostiles) * (2.0 if ActionTag.CONTROL_HARD in tags else 1.0 if ActionTag.CONTROL_SOFT in tags else 0.0)
-    progress = _progress(state, actor, _position(choices, target), tags)
+    progress = _progress(state, actor, _position(choices, target), tags, route_progress)
     information = 0.0
     if tags & {ActionTag.INFORMATION_REVEAL, ActionTag.INFORMATION_EXPLORE}:
         information = float(max(1, len(target.safe_path or target.path or ()), target.safe_path_cost or target.path_cost or 0))
@@ -251,12 +270,14 @@ def _metrics(state: PlayerState, choices: PlayerChoices, actor: PlayerActor | No
 
 
 def _progress(state: PlayerState, actor: PlayerActor | None, destination: tuple[int, int, int] | None,
-              tags: frozenset[ActionTag]) -> float:
+              tags: frozenset[ActionTag], route_progress: dict | None) -> float:
     if ActionTag.INTERACTION_DOOR_OPEN in tags:
         return 1.0
     if (ActionTag.MOVEMENT_VOLUNTARY not in tags or actor is None
             or actor.last_visual_position is None or destination is None):
         return 0.0
+    if route_progress is not None:
+        return float(route_progress.get(destination, 0))
     contacts = tuple(other.last_visual_position for other in state.actors.values()
         if other.last_visual_position is not None and _hostile(state, actor, other))
     if not contacts:

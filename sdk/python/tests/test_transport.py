@@ -332,9 +332,9 @@ def test_overflowing_json_number_is_rejected():
     ('CommandRequest', {'command_number': 1, 'actor_uuid': UUID, 'state_revision': 'r',
         'intent': {'kind': 'end_turn', 'selection': {}}}),
     ('ActionSelection', {'action_index': 0, 'target_indices': [], 'extra_target_positions': [[1]]}),
-    ('ActionSelection', {'action_index': 0, 'target_indices': [], 'extra_target_positions': [[1, 2, 3]]}),
-    ('ActionSelection', {'action_index': 0, 'target_indices': [], 'extra_target_positions': [[1, '2']]}),
-    ('ActionSelection', {'action_index': 0, 'target_indices': [], 'extra_target_positions': [[True, 2]]}),
+    ('ActionSelection', {'action_index': 0, 'target_indices': [], 'extra_target_positions': [[1, 2]]}),
+    ('ActionSelection', {'action_index': 0, 'target_indices': [], 'extra_target_positions': [[1, '2', 0]]}),
+    ('ActionSelection', {'action_index': 0, 'target_indices': [], 'extra_target_positions': [[True, 2, 0]]}),
 ])
 def test_published_schema_rejects_extras_formats_unions_and_invalid_tuples(root, value):
     with pytest.raises(sdk.ProtocolError):
@@ -469,7 +469,7 @@ def test_cursor_wait_deadline_releases_its_registration():
     {'slope_axis': None, 'blocks_optics': False, 'walking_cost': 0, 'default_light': 0},
 ])
 def test_tile_field_updates_preserve_omission_and_explicit_clears(changes):
-    value = {'position': [-47, 20], 'changes': changes}
+    value = {'position': [-47, 20, 2], 'changes': changes}
     assert sdk.decode('TileFieldUpdate', json.dumps(value).encode()) == value
     assert sdk.validate('TileFieldUpdate', value) is value
     assert 'name' not in value['changes']
@@ -483,4 +483,4 @@ def test_tile_field_updates_preserve_omission_and_explicit_clears(changes):
 ])
 def test_tile_field_updates_reject_invalid_values_and_identity_fields(changes):
     with pytest.raises(sdk.ProtocolError):
-        sdk.decode('TileFieldUpdate', json.dumps({'position': [1, 0], 'changes': changes}).encode())
+        sdk.decode('TileFieldUpdate', json.dumps({'position': [1, 0, 0], 'changes': changes}).encode())

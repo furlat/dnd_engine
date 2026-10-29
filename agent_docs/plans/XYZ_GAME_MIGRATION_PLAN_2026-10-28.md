@@ -2,7 +2,7 @@
 
 Date: 28 October 2026. Branch: `feature/xyz3d`.
 
-Status: implementation authorized on 28 October; M0–M3 complete; M4 next, from clean
+Status: implementation authorized on 28 October; M0–M4 backend complete; M5 combat/effect migration next, from clean
 checkpoint `690559b93a`. Production baseline remains `20631b0472`, with
 playground/evidence checkpoint `8ad31b86e3`. The rules below incorporate the human's decisions of 28 October
 from the [review handoff](../XYZ_PLAN_REVIEW_HANDOFF_2026-10-28.md).
@@ -1295,3 +1295,94 @@ check used propagation; M2/M3 use the human-approved BODY transfer rule. This
 approved behavior change is explicitly distinguished from identical workload.
 M4 begins with the exact playable catalog, SDKs and native/SDK session journeys;
 no Godot implementation or whole-game completion is claimed.
+
+### M4 progress — 29 October (history; final qualification below)
+
+The exact native reference and tower/hole exercise are authored in the ordinary
+catalog. Protocol 25 and both generated SDKs now carry XYZ and packed planes.
+The strict extra-position command and handwritten eligibility keys are updated.
+The native preview preserves holes and negative XY bounds. Legacy authored
+deployments were converted using their actual built supports, not an assumed
+zero height. All 44 authored encounters assemble through the normal assembler.
+
+Two independent installed-Python-SDK players and native AI finished both matches
+(`.runtime/xyz-migration/m4-live05`), with both player seats reattaching. The
+reference has 85 publications per seat; the exercise 114/127. Fresh objective-log
+replay matches every saved player state; TypeScript also decodes all 411 frames.
+These are completed combats (`encounter_ended=true`, `terminal=false`), not proof
+of the later terminal-stream/archive lifecycle gate. The owned server closes
+and finalizes the log after the encounter. No Godot completion is implied.
+
+The exercise records flight into/out of the tower, door close/open, three jumps,
+a 20-foot balcony shove/fall, a voluntary drop through the single hole, torch
+extinguish/ignite, and normal attacks. Real execution exposed two fixed bugs:
+flight discovery priced a multi-cell hop as five feet, and replay rejected an
+omitted empty `MovementEvent.connector_legs`.
+
+The AI’s old direct-distance progress cannot navigate A Z2→B Z2 (down, across,
+up). Current Choices only cover this turn’s budget, so §6.1(6)’s permitted shared
+query extension is necessary. `approach_routes` runs one existing subjective
+walking search on stacked maps, with ordinary known-path/free-endpoint admission.
+AI scores its offered endpoints along those routes. Flat worlds skip the query;
+no AI-private pathfinder or geometric stair-goal fallback was introduced.
+Native senses remember observed connector UUID/revisions, shared by ordinary
+Move and advice, so seeing endpoints at different times cannot invent a stair
+or disclose an unseen rewiring/cost change. Free steps retain forward ordering;
+walking advice does not replace flight/jump scoring.
+
+M4 temporarily rejects spells on multiple support heights through shared family
+admission; scripted avoidance of unqualified M5 spells does not count as a guard.
+M5 will remove this guard as the spell families are qualified. Existing flat
+spell lanes still run.
+
+The latest combined native/map/log/AI/catalog/import batch passed 147 checks;
+Python SDK 115 and TypeScript SDK 87 passed. Later free-leg/flight and connector
+knowledge cases are included in the checkpoint’s final evidence batch. The
+M4 flat Gate F is not yet qualified. The first broad runner named
+`native-m4-playable01` accidentally still selected `m3-table02`; its 22/23
+passing rows are M3-source diagnostic evidence, not an M4 gate. The separate
+`m4-trap-listing01` correctly selected frozen `m4-playable01` and confirmed a
+repeatable Jump/BODY listing CPU increase (about 1.3 ms cold, 0.3 ms warm).
+That shared physical-clearance work is being optimized before a corrected
+M4 comparison against original `690559b93a`. No regression is waived and M4
+is not yet marked complete.
+
+The first correction (`native-m4-playable02`) also missed the full source path
+and was stopped as invalid. The correctly sourced `native-m4-playable03`
+against frozen `m4-playable02` passed 22/23 rows: cold listing remained +0.424 ms
+against 0.233 ms baseline spread. Jump now batches its native BODY predicate
+with query-local flat cell/side reuse, while keeping every candidate's shared
+admission and fresh Preview/execution checks. The remaining cold profile led to
+skipping condition footprints outside the route query using their existing bounds;
+`native-m4-playable04` measures that frozen `m4-playable03`. See the durable
+[M4 evidence](../research/xyz_evidence_2026-10-28/m4/README.md), which preserves
+the SDK recordings and the distinction between failed and pending gates.
+
+### M4 backend qualification — 29 October
+
+The final affected native/map/AI/log/catalog/architecture batch passes 160 tests.
+Both independently controlled SDK matches rerun on final source (`m4-live06`):
+85/85 and 114/127 publications, both seats reattached, both combats completed.
+Fresh objective replay matches all 411 publications; TypeScript decodes them all.
+Python SDK 115 and TypeScript SDK 87 checks pass. Credential-free recordings,
+replay receipts, tests and timing evidence are versioned in the M4 evidence folder.
+
+The correctly sourced native gate passes 23/23 comparisons. The broad Gallery
+run executes all cases but initially fails Fireball and two room-entry timing
+rows. Focused profiles attribute Fireball's excess to queue/thread waiting and
+identify avoidable absent-removal-marker lookups in room entry. Intersecting
+actual removal markers with current light sources removes that redundant work.
+The five-pair targeted follow-up passes 52/52 operation wall/main/process CPU
+comparisons against original baseline spread. Fireball totals are 155.710 ms
+base / 151.603 ms candidate. Room-entry medians include small increases within
+measured baseline spread; no regression is waived. Failed samples and the
+successful repeat are both retained. Unchanged AI, Choices and caster-step
+lanes pass the broad comparison. Shared 2D traversal plus the centre height-limit
+table remains the sensory design; none of these fixes substitutes 3D rays.
+
+Anti-OOP review accepts the local BODY predicate reuse and light-marker cleanup.
+Anti-slop review finds no additional correctness blocker. M4 backend is complete;
+Godot acceptance, complete spells/effects, terminal archive lifecycle, the full
+default suite, memory and final stacked scaling remain M5–M8. The old flat-light
+test fixtures still needing explicit-Z setup conversion are recorded, not hidden
+as a full-suite pass.

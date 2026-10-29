@@ -60,7 +60,7 @@ export function positionEligibility(choices: C.PlayerChoices): ReadonlyMap<strin
   const result = new Map<string, PositionEligibility[]>();
   for (const action of allActions(choices)) for (const binding of actionOptions(choices, action)) {
     const position = bindingPosition(choices, binding);
-    if (position) {const key = `${position[0]},${position[1]}`; const entries = result.get(key) ?? [];
+    if (position) {const key = `${position[0]},${position[1]},${position[2]}`; const entries = result.get(key) ?? [];
       entries.push({action, binding}); result.set(key, entries);}
   }
   return result;

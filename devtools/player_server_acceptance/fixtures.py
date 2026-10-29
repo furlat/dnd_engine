@@ -18,6 +18,11 @@ from server.config import SeatCredential, ServerConfig
 
 
 def configuration(mode: str, directory: Path) -> ServerConfig:
+    if mode in ('xyz_buildings', 'xyz_exercise'):
+        return ServerConfig(game_id=mode, encounter_id='encounter.' + mode,
+            credentials=tuple(SeatCredential(seat_id=seat, token=secrets.token_urlsafe(32))
+                              for seat in ('Expedition', 'Survey')),
+            spool_directory=directory/'spool', test_seed=0)
     if mode in ('crypt', 'crypt_gallery'):
         encounter = 'encounter.lantern_gallery' if mode == 'crypt_gallery' else 'encounter.lantern_crypt'
         return ServerConfig(game_id=mode, encounter_id=encounter,
@@ -47,7 +52,7 @@ def configuration(mode: str, directory: Path) -> ServerConfig:
     battlefield = 'battlefield.open_floor_bright'
     deployment = EncounterDeploymentSpec.create(deployment_id='deployment.server_acceptance', title='Server acceptance',
         battlefield_id=battlefield, zones=tuple(EncounterDeploymentZone(zone_id=side,
-            ordered_slots=((6 + index * 3, 6), (6 + index * 3, 8))) for index, side in enumerate(sides)))
+            ordered_slots=((6 + index * 3, 6, 0), (6 + index * 3, 8, 0))) for index, side in enumerate(sides)))
     recipe = EncounterRecipe.create(encounter_id='encounter.server_acceptance', title='Server acceptance',
         battlefield_id=battlefield, deployment=deployment, roster_slots=tuple(slots), opening_policy=InitiativeOpeningPolicy())
     return ServerConfig(game_id='acceptance', encounter_id=None, recipe=recipe, assignments=tuple(assignments),
@@ -92,7 +97,7 @@ def combat_configuration(case: str, directory: Path, seed: int = 2) -> ServerCon
         assignments.append(SeatAssignment(side, tuple((side, member.member_id) for member in members)))
         positions = ((4, 6), (4, 8)) if weapon_case and side == 'amber' else ((9, 6), (9, 8)) if weapon_case else \
             ((3, 7),) if side == 'amber' else ((9, 6), (9, 7), (9, 8), (10, 6), (10, 7), (10, 8)) if dense else ((9, 7), (9, 8))
-        zones.append(EncounterDeploymentZone(zone_id=side, ordered_slots=positions))
+        zones.append(EncounterDeploymentZone(zone_id=side, ordered_slots=tuple((*position, 0) for position in positions)))
     battlefield = 'battlefield.open_floor_bright'
     deployment = EncounterDeploymentSpec.create(deployment_id='deployment.combat_measurement',
         title='Combat measurement', battlefield_id=battlefield, zones=tuple(zones))

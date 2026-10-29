@@ -9,7 +9,7 @@ from dnd_player.transport import ProtocolError, decode
 # A light source entering perception, as a row of its group: identities are rows of the group's uuids. It carries
 # no native revision and no footprint (the cells' light is their own value).
 SOURCE = {
-    'source': 0, 'position': [-2, 6], 'base_height_steps': 2, 'very_bright_radius_feet': 10,
+    'source': 0, 'position': [-2, 6, 2], 'base_height_steps': 2, 'very_bright_radius_feet': 10,
     'bright_radius_feet': 20, 'dim_radius_feet': 20, 'appearance': 'torch', 'actor_anchored': True,
     'anchor_entity': None, 'anchor_item': 1,
 }

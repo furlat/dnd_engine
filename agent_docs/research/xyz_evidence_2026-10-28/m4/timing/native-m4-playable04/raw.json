@@ -1,0 +1,1262 @@
+[
+  {
+    "case": "traps",
+    "tree": "base",
+    "source": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a",
+    "sample": 0,
+    "data": {
+      "case": "traps",
+      "source": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a",
+      "revision": null,
+      "logging": "on",
+      "scope": "Complete fixture: setup, play and writer drain; CPU excludes imports.",
+      "elapsed": {
+        "wall_ms": 3010.4013890086208,
+        "process_cpu_ms": 2921.64521,
+        "main_thread_cpu_ms": 2894.2504829999993
+      },
+      "result": {
+        "traps/six/400": {
+          "refresh_first": 189.41632099449635,
+          "refresh_again": 137.90377997793257,
+          "refresh_steady": 93.22403999976814,
+          "move_4": 64.63046799763106,
+          "listing": 15.072490990860388,
+          "search": 7.3567170184105635,
+          "fire_one": 10.49662398872897,
+          "remembered": 735,
+          "logging": {
+            "enabled": true,
+            "scope": "native arena objective versions; no seats or game-summary snapshots",
+            "setup_ms_excluded": 207.00254998519085,
+            "path": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/native-m4-playable04/logs/traps-base-0/6ac2d492-0b39-4abc-bb5e-0729db9f2057/objective.dndlog",
+            "complete": true,
+            "failure": null,
+            "first_lost_batch": null,
+            "operations": {
+              "refresh_first": {
+                "native_ms": 189.41632099449635,
+                "capture_ms": 0.1578079827595502,
+                "capture_encode_enqueue_ms": 1.4913109771441668,
+                "versions": 6,
+                "logged_total_ms": 190.9153730084654
+              },
+              "refresh_again": {
+                "native_ms": 137.90377997793257,
+                "capture_ms": 0.012860982678830624,
+                "capture_encode_enqueue_ms": 0.10180898243561387,
+                "versions": 0,
+                "logged_total_ms": 138.0090029851999
+              },
+              "refresh_steady": {
+                "native_ms": 93.22403999976814,
+                "capture_ms": 0.011796015314757824,
+                "capture_encode_enqueue_ms": 0.0975920120254159,
+                "versions": 0,
+                "logged_total_ms": 93.32504600752145
+              },
+              "move_4": {
+                "native_ms": 64.63046799763106,
+                "capture_ms": 0.2135210088454187,
+                "capture_encode_enqueue_ms": 1.9138420175295323,
+                "versions": 72,
+                "logged_total_ms": 66.59663998289034
+              },
+              "listing": {
+                "native_ms": 15.072490990860388,
+                "capture_ms": 0.015513011021539569,
+                "capture_encode_enqueue_ms": 0.08584599709138274,
+                "versions": 0,
+                "logged_total_ms": 15.161359013291076
+              },
+              "search": {
+                "native_ms": 7.3567170184105635,
+                "capture_ms": 0.0406540057156235,
+                "capture_encode_enqueue_ms": 0.44697101111523807,
+                "versions": 11,
+                "logged_total_ms": 7.813998992787674
+              },
+              "fire_one": {
+                "native_ms": 10.49662398872897,
+                "capture_ms": 0.04688900662586093,
+                "capture_encode_enqueue_ms": 0.5426770076155663,
+                "versions": 17,
+                "logged_total_ms": 11.051599984057248
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  {
+    "case": "traps",
+    "tree": "new",
+    "source": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m4-playable03",
+    "sample": 0,
+    "data": {
+      "case": "traps",
+      "source": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m4-playable03",
+      "revision": null,
+      "logging": "on",
+      "scope": "Complete fixture: setup, play and writer drain; CPU excludes imports.",
+      "elapsed": {
+        "wall_ms": 3062.0557479851414,
+        "process_cpu_ms": 2974.4960330000004,
+        "main_thread_cpu_ms": 2945.9750239999994
+      },
+      "result": {
+        "traps/six/400": {
+          "refresh_first": 181.1670930183027,
+          "refresh_again": 136.72060798853636,
+          "refresh_steady": 92.60602400172502,
+          "move_4": 45.22794598597102,
+          "listing": 13.824066001689062,
+          "search": 7.439059991156682,
+          "fire_one": 8.31543598906137,
+          "remembered": 735,
+          "logging": {
+            "enabled": true,
+            "scope": "native arena objective versions; no seats or game-summary snapshots",
+            "setup_ms_excluded": 199.46119500673376,
+            "path": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/native-m4-playable04/logs/traps-new-0/7dc90b04-ff99-4621-ad7e-dd30d4a938fc/objective.dndlog",
+            "complete": true,
+            "failure": null,
+            "first_lost_batch": null,
+            "operations": {
+              "refresh_first": {
+                "native_ms": 181.1670930183027,
+                "capture_ms": 0.1881789939943701,
+                "capture_encode_enqueue_ms": 1.5585619839839637,
+                "versions": 6,
+                "logged_total_ms": 182.73415201110765
+              },
+              "refresh_again": {
+                "native_ms": 136.72060798853636,
+                "capture_ms": 0.023603992303833365,
+                "capture_encode_enqueue_ms": 0.11531799100339413,
+                "versions": 0,
+                "logged_total_ms": 136.8398630002048
+              },
+              "refresh_steady": {
+                "native_ms": 92.60602400172502,
+                "capture_ms": 0.016983976820483804,
+                "capture_encode_enqueue_ms": 0.12842498836107552,
+                "versions": 0,
+                "logged_total_ms": 92.73727098479867
+              },
+              "move_4": {
+                "native_ms": 45.22794598597102,
+                "capture_ms": 0.17591399955563247,
+                "capture_encode_enqueue_ms": 1.8354079802520573,
+                "versions": 72,
+                "logged_total_ms": 47.107347985729575
+              },
+              "listing": {
+                "native_ms": 13.824066001689062,
+                "capture_ms": 0.012976990547031164,
+                "capture_encode_enqueue_ms": 0.07479899795725942,
+                "versions": 0,
+                "logged_total_ms": 13.90192800317891
+              },
+              "search": {
+                "native_ms": 7.439059991156682,
+                "capture_ms": 0.04158500814810395,
+                "capture_encode_enqueue_ms": 0.45429999590851367,
+                "versions": 11,
+                "logged_total_ms": 7.903564983280376
+              },
+              "fire_one": {
+                "native_ms": 8.31543598906137,
+                "capture_ms": 0.05042500561103225,
+                "capture_encode_enqueue_ms": 0.5956380045972764,
+                "versions": 17,
+                "logged_total_ms": 8.924272988224402
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  {
+    "case": "traps",
+    "tree": "base",
+    "source": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a",
+    "sample": 1,
+    "data": {
+      "case": "traps",
+      "source": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a",
+      "revision": null,
+      "logging": "on",
+      "scope": "Complete fixture: setup, play and writer drain; CPU excludes imports.",
+      "elapsed": {
+        "wall_ms": 3001.9955129828304,
+        "process_cpu_ms": 2954.691963,
+        "main_thread_cpu_ms": 2925.95265
+      },
+      "result": {
+        "traps/six/400": {
+          "refresh_first": 203.73360000667162,
+          "refresh_again": 151.49836399359629,
+          "refresh_steady": 97.51557800336741,
+          "move_4": 63.9635430125054,
+          "listing": 15.037842997116968,
+          "search": 7.122313021682203,
+          "fire_one": 11.171863996423781,
+          "remembered": 735,
+          "logging": {
+            "enabled": true,
+            "scope": "native arena objective versions; no seats or game-summary snapshots",
+            "setup_ms_excluded": 198.07806800235994,
+            "path": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/native-m4-playable04/logs/traps-base-1/622fe027-1b54-4394-92ee-e212086afb87/objective.dndlog",
+            "complete": true,
+            "failure": null,
+            "first_lost_batch": null,
+            "operations": {
+              "refresh_first": {
+                "native_ms": 203.73360000667162,
+                "capture_ms": 0.16597798094153404,
+                "capture_encode_enqueue_ms": 1.5167469973675907,
+                "versions": 6,
+                "logged_total_ms": 205.25813702261075
+              },
+              "refresh_again": {
+                "native_ms": 151.49836399359629,
+                "capture_ms": 0.014578021364286542,
+                "capture_encode_enqueue_ms": 0.12782600242644548,
+                "versions": 0,
+                "logged_total_ms": 151.6309000144247
+              },
+              "refresh_steady": {
+                "native_ms": 97.51557800336741,
+                "capture_ms": 0.014299002941697836,
+                "capture_encode_enqueue_ms": 0.10780201409943402,
+                "versions": 0,
+                "logged_total_ms": 97.62634499929845
+              },
+              "move_4": {
+                "native_ms": 63.9635430125054,
+                "capture_ms": 0.1708409981802106,
+                "capture_encode_enqueue_ms": 1.926026976434514,
+                "versions": 72,
+                "logged_total_ms": 65.93325300491415
+              },
+              "listing": {
+                "native_ms": 15.037842997116968,
+                "capture_ms": 0.014429009752348065,
+                "capture_encode_enqueue_ms": 0.07662500138394535,
+                "versions": 0,
+                "logged_total_ms": 15.117313014343381
+              },
+              "search": {
+                "native_ms": 7.122313021682203,
+                "capture_ms": 0.039314007153734565,
+                "capture_encode_enqueue_ms": 0.42095399112440646,
+                "versions": 11,
+                "logged_total_ms": 7.55293300608173
+              },
+              "fire_one": {
+                "native_ms": 11.171863996423781,
+                "capture_ms": 0.050161004764959216,
+                "capture_encode_enqueue_ms": 0.5540749989449978,
+                "versions": 17,
+                "logged_total_ms": 11.739120003767312
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  {
+    "case": "traps",
+    "tree": "new",
+    "source": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m4-playable03",
+    "sample": 1,
+    "data": {
+      "case": "traps",
+      "source": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m4-playable03",
+      "revision": null,
+      "logging": "on",
+      "scope": "Complete fixture: setup, play and writer drain; CPU excludes imports.",
+      "elapsed": {
+        "wall_ms": 2932.5375269982032,
+        "process_cpu_ms": 2863.3497909999996,
+        "main_thread_cpu_ms": 2834.3698590000004
+      },
+      "result": {
+        "traps/six/400": {
+          "refresh_first": 180.49348797649145,
+          "refresh_again": 147.0818009984214,
+          "refresh_steady": 93.01389401662163,
+          "move_4": 47.87666499032639,
+          "listing": 13.742964016273618,
+          "search": 7.109001016942784,
+          "fire_one": 8.243629010394216,
+          "remembered": 735,
+          "logging": {
+            "enabled": true,
+            "scope": "native arena objective versions; no seats or game-summary snapshots",
+            "setup_ms_excluded": 181.88376998296008,
+            "path": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/native-m4-playable04/logs/traps-new-1/e244e52a-13a5-4674-b607-45f6ad912ea9/objective.dndlog",
+            "complete": true,
+            "failure": null,
+            "first_lost_batch": null,
+            "operations": {
+              "refresh_first": {
+                "native_ms": 180.49348797649145,
+                "capture_ms": 0.16454598517157137,
+                "capture_encode_enqueue_ms": 1.6011669940780848,
+                "versions": 6,
+                "logged_total_ms": 182.103996980004
+              },
+              "refresh_again": {
+                "native_ms": 147.0818009984214,
+                "capture_ms": 0.01446399255655706,
+                "capture_encode_enqueue_ms": 0.10583101538941264,
+                "versions": 0,
+                "logged_total_ms": 147.1921369957272
+              },
+              "refresh_steady": {
+                "native_ms": 93.01389401662163,
+                "capture_ms": 0.012277014320716262,
+                "capture_encode_enqueue_ms": 0.1128129952121526,
+                "versions": 0,
+                "logged_total_ms": 93.12986300210468
+              },
+              "move_4": {
+                "native_ms": 47.87666499032639,
+                "capture_ms": 0.17867900896817446,
+                "capture_encode_enqueue_ms": 1.8480689905118197,
+                "versions": 72,
+                "logged_total_ms": 49.7680050029885
+              },
+              "listing": {
+                "native_ms": 13.742964016273618,
+                "capture_ms": 0.014582998119294643,
+                "capture_encode_enqueue_ms": 0.08369600982405245,
+                "versions": 0,
+                "logged_total_ms": 13.829896022798494
+              },
+              "search": {
+                "native_ms": 7.109001016942784,
+                "capture_ms": 0.03923499025404453,
+                "capture_encode_enqueue_ms": 0.5482069973368198,
+                "versions": 11,
+                "logged_total_ms": 7.668022997677326
+              },
+              "fire_one": {
+                "native_ms": 8.243629010394216,
+                "capture_ms": 0.047551002353429794,
+                "capture_encode_enqueue_ms": 0.5337920156307518,
+                "versions": 17,
+                "logged_total_ms": 8.790346997557208
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  {
+    "case": "traps",
+    "tree": "base",
+    "source": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a",
+    "sample": 2,
+    "data": {
+      "case": "traps",
+      "source": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a",
+      "revision": null,
+      "logging": "on",
+      "scope": "Complete fixture: setup, play and writer drain; CPU excludes imports.",
+      "elapsed": {
+        "wall_ms": 2980.5932249873877,
+        "process_cpu_ms": 2902.3062999999997,
+        "main_thread_cpu_ms": 2871.6563640000004
+      },
+      "result": {
+        "traps/six/400": {
+          "refresh_first": 193.92849400173873,
+          "refresh_again": 142.69065600819886,
+          "refresh_steady": 96.28614800749347,
+          "move_4": 63.993679999839514,
+          "listing": 14.441857987549156,
+          "search": 7.466000999556854,
+          "fire_one": 12.352868012385443,
+          "remembered": 735,
+          "logging": {
+            "enabled": true,
+            "scope": "native arena objective versions; no seats or game-summary snapshots",
+            "setup_ms_excluded": 186.2182060140185,
+            "path": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/native-m4-playable04/logs/traps-base-2/b68b1633-0166-4a17-98ba-9a85131cee9f/objective.dndlog",
+            "complete": true,
+            "failure": null,
+            "first_lost_batch": null,
+            "operations": {
+              "refresh_first": {
+                "native_ms": 193.92849400173873,
+                "capture_ms": 0.17558599938638508,
+                "capture_encode_enqueue_ms": 1.497035991633311,
+                "versions": 6,
+                "logged_total_ms": 195.43483800953254
+              },
+              "refresh_again": {
+                "native_ms": 142.69065600819886,
+                "capture_ms": 0.013115000911056995,
+                "capture_encode_enqueue_ms": 0.10657799430191517,
+                "versions": 0,
+                "logged_total_ms": 142.8016019926872
+              },
+              "refresh_steady": {
+                "native_ms": 96.28614800749347,
+                "capture_ms": 0.013670010957866907,
+                "capture_encode_enqueue_ms": 0.11456498759798706,
+                "versions": 0,
+                "logged_total_ms": 96.40373100410216
+              },
+              "move_4": {
+                "native_ms": 63.993679999839514,
+                "capture_ms": 0.17335600568912923,
+                "capture_encode_enqueue_ms": 1.8391110061202198,
+                "versions": 72,
+                "logged_total_ms": 65.87809199118055
+              },
+              "listing": {
+                "native_ms": 14.441857987549156,
+                "capture_ms": 0.012978998711332679,
+                "capture_encode_enqueue_ms": 0.08398698992095888,
+                "versions": 0,
+                "logged_total_ms": 14.529563981341198
+              },
+              "search": {
+                "native_ms": 7.466000999556854,
+                "capture_ms": 0.04020999767817557,
+                "capture_encode_enqueue_ms": 0.42980897706001997,
+                "versions": 11,
+                "logged_total_ms": 7.906904007541016
+              },
+              "fire_one": {
+                "native_ms": 12.352868012385443,
+                "capture_ms": 0.050789996748790145,
+                "capture_encode_enqueue_ms": 0.5561229772865772,
+                "versions": 17,
+                "logged_total_ms": 12.921874003950506
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  {
+    "case": "traps",
+    "tree": "new",
+    "source": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m4-playable03",
+    "sample": 2,
+    "data": {
+      "case": "traps",
+      "source": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m4-playable03",
+      "revision": null,
+      "logging": "on",
+      "scope": "Complete fixture: setup, play and writer drain; CPU excludes imports.",
+      "elapsed": {
+        "wall_ms": 2948.0962920060847,
+        "process_cpu_ms": 2863.054231,
+        "main_thread_cpu_ms": 2834.0899889999996
+      },
+      "result": {
+        "traps/six/400": {
+          "refresh_first": 182.91568898712285,
+          "refresh_again": 137.63756401021965,
+          "refresh_steady": 92.47595301712863,
+          "move_4": 47.293455980252475,
+          "listing": 13.786308991257101,
+          "search": 7.579050987260416,
+          "fire_one": 8.23309100815095,
+          "remembered": 735,
+          "logging": {
+            "enabled": true,
+            "scope": "native arena objective versions; no seats or game-summary snapshots",
+            "setup_ms_excluded": 188.1029699870851,
+            "path": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/native-m4-playable04/logs/traps-new-2/f196ab33-9cc1-4d79-831a-0e93271ebfcf/objective.dndlog",
+            "complete": true,
+            "failure": null,
+            "first_lost_batch": null,
+            "operations": {
+              "refresh_first": {
+                "native_ms": 182.91568898712285,
+                "capture_ms": 0.17458401271142066,
+                "capture_encode_enqueue_ms": 1.7253980040550232,
+                "versions": 6,
+                "logged_total_ms": 184.65006997575983
+              },
+              "refresh_again": {
+                "native_ms": 137.63756401021965,
+                "capture_ms": 0.013469980331137776,
+                "capture_encode_enqueue_ms": 0.11158199049532413,
+                "versions": 0,
+                "logged_total_ms": 137.75410401285626
+              },
+              "refresh_steady": {
+                "native_ms": 92.47595301712863,
+                "capture_ms": 0.012256990885362029,
+                "capture_encode_enqueue_ms": 0.10913098230957985,
+                "versions": 0,
+                "logged_total_ms": 92.58888801559806
+              },
+              "move_4": {
+                "native_ms": 47.293455980252475,
+                "capture_ms": 0.2202700125053525,
+                "capture_encode_enqueue_ms": 1.8570060201454908,
+                "versions": 72,
+                "logged_total_ms": 49.18864899082109
+              },
+              "listing": {
+                "native_ms": 13.786308991257101,
+                "capture_ms": 0.013491982826963067,
+                "capture_encode_enqueue_ms": 0.07636498776264489,
+                "versions": 0,
+                "logged_total_ms": 13.865132990758866
+              },
+              "search": {
+                "native_ms": 7.579050987260416,
+                "capture_ms": 0.04357800935395062,
+                "capture_encode_enqueue_ms": 0.4632270138245076,
+                "versions": 11,
+                "logged_total_ms": 8.054033998632804
+              },
+              "fire_one": {
+                "native_ms": 8.23309100815095,
+                "capture_ms": 0.046506000217050314,
+                "capture_encode_enqueue_ms": 0.562382978387177,
+                "versions": 17,
+                "logged_total_ms": 8.806758996797726
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  {
+    "case": "objects_plain",
+    "tree": "base",
+    "source": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a",
+    "sample": 0,
+    "data": {
+      "refresh_first": 73.97851999849081,
+      "refresh_again": 25.08709899848327,
+      "refresh_steady": 24.06390299438499,
+      "move_4": 36.78306797519326,
+      "listing": 22.23036898067221,
+      "perceived": 1200,
+      "logging": {
+        "enabled": true,
+        "scope": "native arena objective versions; no seats or game-summary snapshots",
+        "setup_ms_excluded": 82.76222299900837,
+        "path": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/native-m4-playable04/logs/objects_plain-base-0/6b503396-226c-4019-8f51-c54e41c3eacb/objective.dndlog",
+        "complete": true,
+        "failure": null,
+        "first_lost_batch": null,
+        "operations": {
+          "refresh_first": {
+            "native_ms": 73.97851999849081,
+            "capture_ms": 0.07811901741661131,
+            "capture_encode_enqueue_ms": 0.7571100140921772,
+            "versions": 6,
+            "logged_total_ms": 74.74306199583225
+          },
+          "refresh_again": {
+            "native_ms": 25.08709899848327,
+            "capture_ms": 0.01592902117408812,
+            "capture_encode_enqueue_ms": 0.10953602031804621,
+            "versions": 0,
+            "logged_total_ms": 25.20072300103493
+          },
+          "refresh_steady": {
+            "native_ms": 24.06390299438499,
+            "capture_ms": 0.011348980478942394,
+            "capture_encode_enqueue_ms": 0.10696498793549836,
+            "versions": 0,
+            "logged_total_ms": 24.174322985345498
+          },
+          "move_4": {
+            "native_ms": 36.78306797519326,
+            "capture_ms": 0.1854419824667275,
+            "capture_encode_enqueue_ms": 1.842042984208092,
+            "versions": 72,
+            "logged_total_ms": 38.66059798747301
+          },
+          "listing": {
+            "native_ms": 22.23036898067221,
+            "capture_ms": 0.014263001503422856,
+            "capture_encode_enqueue_ms": 0.08330901619046926,
+            "versions": 0,
+            "logged_total_ms": 22.316240007057786
+          }
+        }
+      }
+    }
+  },
+  {
+    "case": "objects_plain",
+    "tree": "new",
+    "source": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m4-playable03",
+    "sample": 0,
+    "data": {
+      "refresh_first": 67.08602598519064,
+      "refresh_again": 23.26653600903228,
+      "refresh_steady": 22.744665009668097,
+      "move_4": 30.874610994942486,
+      "listing": 26.600384997436777,
+      "perceived": 1200,
+      "logging": {
+        "enabled": true,
+        "scope": "native arena objective versions; no seats or game-summary snapshots",
+        "setup_ms_excluded": 73.40894499793649,
+        "path": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/native-m4-playable04/logs/objects_plain-new-0/c044d7f5-7a53-4833-a8eb-c08eb8099d97/objective.dndlog",
+        "complete": true,
+        "failure": null,
+        "first_lost_batch": null,
+        "operations": {
+          "refresh_first": {
+            "native_ms": 67.08602598519064,
+            "capture_ms": 0.075738993473351,
+            "capture_encode_enqueue_ms": 0.6969970127101988,
+            "versions": 6,
+            "logged_total_ms": 67.79121799627319
+          },
+          "refresh_again": {
+            "native_ms": 23.26653600903228,
+            "capture_ms": 0.011720985639840364,
+            "capture_encode_enqueue_ms": 0.09735199273563921,
+            "versions": 0,
+            "logged_total_ms": 23.368025984382257
+          },
+          "refresh_steady": {
+            "native_ms": 22.744665009668097,
+            "capture_ms": 0.010386022040620446,
+            "capture_encode_enqueue_ms": 0.08817302295938134,
+            "versions": 0,
+            "logged_total_ms": 22.83545900718309
+          },
+          "move_4": {
+            "native_ms": 30.874610994942486,
+            "capture_ms": 0.1554930058773607,
+            "capture_encode_enqueue_ms": 1.719374005915597,
+            "versions": 72,
+            "logged_total_ms": 32.63722397969104
+          },
+          "listing": {
+            "native_ms": 26.600384997436777,
+            "capture_ms": 0.01601999974809587,
+            "capture_encode_enqueue_ms": 0.10255101369693875,
+            "versions": 0,
+            "logged_total_ms": 26.706339995143935
+          }
+        }
+      }
+    }
+  },
+  {
+    "case": "objects_plain",
+    "tree": "base",
+    "source": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a",
+    "sample": 1,
+    "data": {
+      "refresh_first": 70.37922600284219,
+      "refresh_again": 22.994103987002745,
+      "refresh_steady": 23.12665499630384,
+      "move_4": 36.161961004836485,
+      "listing": 21.996736992150545,
+      "perceived": 1200,
+      "logging": {
+        "enabled": true,
+        "scope": "native arena objective versions; no seats or game-summary snapshots",
+        "setup_ms_excluded": 73.67293300922029,
+        "path": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/native-m4-playable04/logs/objects_plain-base-1/c0051e41-a853-43ba-8837-6f62d6a0e89a/objective.dndlog",
+        "complete": true,
+        "failure": null,
+        "first_lost_batch": null,
+        "operations": {
+          "refresh_first": {
+            "native_ms": 70.37922600284219,
+            "capture_ms": 0.07349500083364546,
+            "capture_encode_enqueue_ms": 0.7829579990357161,
+            "versions": 6,
+            "logged_total_ms": 71.17127999663353
+          },
+          "refresh_again": {
+            "native_ms": 22.994103987002745,
+            "capture_ms": 0.012789008906111121,
+            "capture_encode_enqueue_ms": 0.10114599717780948,
+            "versions": 0,
+            "logged_total_ms": 23.098884004866704
+          },
+          "refresh_steady": {
+            "native_ms": 23.12665499630384,
+            "capture_ms": 0.01039900234900415,
+            "capture_encode_enqueue_ms": 0.09719599620439112,
+            "versions": 0,
+            "logged_total_ms": 23.22690299479291
+          },
+          "move_4": {
+            "native_ms": 36.161961004836485,
+            "capture_ms": 0.15961899771355093,
+            "capture_encode_enqueue_ms": 1.7777270113583654,
+            "versions": 72,
+            "logged_total_ms": 37.97663300065324
+          },
+          "listing": {
+            "native_ms": 21.996736992150545,
+            "capture_ms": 0.01348002115264535,
+            "capture_encode_enqueue_ms": 0.09108299855142832,
+            "versions": 0,
+            "logged_total_ms": 22.090393002144992
+          }
+        }
+      }
+    }
+  },
+  {
+    "case": "objects_plain",
+    "tree": "new",
+    "source": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m4-playable03",
+    "sample": 1,
+    "data": {
+      "refresh_first": 67.8588779992424,
+      "refresh_again": 22.92841800954193,
+      "refresh_steady": 23.49290600977838,
+      "move_4": 30.799960979493335,
+      "listing": 22.081570990849286,
+      "perceived": 1200,
+      "logging": {
+        "enabled": true,
+        "scope": "native arena objective versions; no seats or game-summary snapshots",
+        "setup_ms_excluded": 87.59710798040032,
+        "path": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/native-m4-playable04/logs/objects_plain-new-1/e4be4840-4f09-492c-9731-4fc1488a4796/objective.dndlog",
+        "complete": true,
+        "failure": null,
+        "first_lost_batch": null,
+        "operations": {
+          "refresh_first": {
+            "native_ms": 67.8588779992424,
+            "capture_ms": 0.0857410195749253,
+            "capture_encode_enqueue_ms": 0.7870250265114009,
+            "versions": 6,
+            "logged_total_ms": 68.65483499132097
+          },
+          "refresh_again": {
+            "native_ms": 22.92841800954193,
+            "capture_ms": 0.01140899257734418,
+            "capture_encode_enqueue_ms": 0.09761701221577823,
+            "versions": 0,
+            "logged_total_ms": 23.030442011076957
+          },
+          "refresh_steady": {
+            "native_ms": 23.49290600977838,
+            "capture_ms": 0.014461984392255545,
+            "capture_encode_enqueue_ms": 0.10605200077407062,
+            "versions": 0,
+            "logged_total_ms": 23.602667992236093
+          },
+          "move_4": {
+            "native_ms": 30.799960979493335,
+            "capture_ms": 0.16810899251140654,
+            "capture_encode_enqueue_ms": 1.7198479908984154,
+            "versions": 72,
+            "logged_total_ms": 32.55437398911454
+          },
+          "listing": {
+            "native_ms": 22.081570990849286,
+            "capture_ms": 0.015316996723413467,
+            "capture_encode_enqueue_ms": 0.0925219792407006,
+            "versions": 0,
+            "logged_total_ms": 22.17691097757779
+          }
+        }
+      }
+    }
+  },
+  {
+    "case": "objects_plain",
+    "tree": "base",
+    "source": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a",
+    "sample": 2,
+    "data": {
+      "refresh_first": 71.68235201970674,
+      "refresh_again": 24.92966700810939,
+      "refresh_steady": 23.371689982013777,
+      "move_4": 36.628256988478824,
+      "listing": 22.37431501271203,
+      "perceived": 1200,
+      "logging": {
+        "enabled": true,
+        "scope": "native arena objective versions; no seats or game-summary snapshots",
+        "setup_ms_excluded": 72.22735701361671,
+        "path": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/native-m4-playable04/logs/objects_plain-base-2/23b462e3-254a-467e-ae93-572c1aed8c50/objective.dndlog",
+        "complete": true,
+        "failure": null,
+        "first_lost_batch": null,
+        "operations": {
+          "refresh_first": {
+            "native_ms": 71.68235201970674,
+            "capture_ms": 0.07623201236128807,
+            "capture_encode_enqueue_ms": 0.7516120094805956,
+            "versions": 6,
+            "logged_total_ms": 72.44151501799934
+          },
+          "refresh_again": {
+            "native_ms": 24.92966700810939,
+            "capture_ms": 0.012315984349697828,
+            "capture_encode_enqueue_ms": 0.10225200094282627,
+            "versions": 0,
+            "logged_total_ms": 25.036323990207165
+          },
+          "refresh_steady": {
+            "native_ms": 23.371689982013777,
+            "capture_ms": 0.01088701537810266,
+            "capture_encode_enqueue_ms": 0.0929730013012886,
+            "versions": 0,
+            "logged_total_ms": 23.467878985684365
+          },
+          "move_4": {
+            "native_ms": 36.628256988478824,
+            "capture_ms": 0.1700329885352403,
+            "capture_encode_enqueue_ms": 1.8030779901891947,
+            "versions": 72,
+            "logged_total_ms": 38.4651169879362
+          },
+          "listing": {
+            "native_ms": 22.37431501271203,
+            "capture_ms": 0.013384997146204114,
+            "capture_encode_enqueue_ms": 0.07766799535602331,
+            "versions": 0,
+            "logged_total_ms": 22.454751015175134
+          }
+        }
+      }
+    }
+  },
+  {
+    "case": "objects_plain",
+    "tree": "new",
+    "source": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m4-playable03",
+    "sample": 2,
+    "data": {
+      "refresh_first": 71.3903849828057,
+      "refresh_again": 22.81295700231567,
+      "refresh_steady": 22.735241014743224,
+      "move_4": 31.850630999542773,
+      "listing": 22.506634995806962,
+      "perceived": 1200,
+      "logging": {
+        "enabled": true,
+        "scope": "native arena objective versions; no seats or game-summary snapshots",
+        "setup_ms_excluded": 79.51661999686621,
+        "path": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/native-m4-playable04/logs/objects_plain-new-2/5f65b609-a331-4d98-8d63-6d1dbb2dce4b/objective.dndlog",
+        "complete": true,
+        "failure": null,
+        "first_lost_batch": null,
+        "operations": {
+          "refresh_first": {
+            "native_ms": 71.3903849828057,
+            "capture_ms": 0.08273299317806959,
+            "capture_encode_enqueue_ms": 0.8723099890630692,
+            "versions": 6,
+            "logged_total_ms": 72.27054500253871
+          },
+          "refresh_again": {
+            "native_ms": 22.81295700231567,
+            "capture_ms": 0.010344985639676452,
+            "capture_encode_enqueue_ms": 0.09529999806545675,
+            "versions": 0,
+            "logged_total_ms": 22.913124004844576
+          },
+          "refresh_steady": {
+            "native_ms": 22.735241014743224,
+            "capture_ms": 0.010243995347991586,
+            "capture_encode_enqueue_ms": 0.09698199573904276,
+            "versions": 0,
+            "logged_total_ms": 22.835348005173728
+          },
+          "move_4": {
+            "native_ms": 31.850630999542773,
+            "capture_ms": 0.17436701455153525,
+            "capture_encode_enqueue_ms": 1.883657998405397,
+            "versions": 72,
+            "logged_total_ms": 33.769888017559424
+          },
+          "listing": {
+            "native_ms": 22.506634995806962,
+            "capture_ms": 0.015268014976754785,
+            "capture_encode_enqueue_ms": 0.09086300269700587,
+            "versions": 0,
+            "logged_total_ms": 22.60096400277689
+          }
+        }
+      }
+    }
+  },
+  {
+    "case": "objects_hidden",
+    "tree": "base",
+    "source": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a",
+    "sample": 0,
+    "data": {
+      "refresh_first": 78.57094399514608,
+      "refresh_again": 27.95218999381177,
+      "refresh_steady": 27.970841998467222,
+      "move_4": 44.784642988815904,
+      "listing": 17.60900899535045,
+      "perceived": 395,
+      "logging": {
+        "enabled": true,
+        "scope": "native arena objective versions; no seats or game-summary snapshots",
+        "setup_ms_excluded": 314.5410970028024,
+        "path": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/native-m4-playable04/logs/objects_hidden-base-0/74411497-c5de-4e8f-bb3c-2e366a5d1ffd/objective.dndlog",
+        "complete": true,
+        "failure": null,
+        "first_lost_batch": null,
+        "operations": {
+          "refresh_first": {
+            "native_ms": 78.57094399514608,
+            "capture_ms": 0.14016099157743156,
+            "capture_encode_enqueue_ms": 0.570040981983766,
+            "versions": 6,
+            "logged_total_ms": 79.14897697628476
+          },
+          "refresh_again": {
+            "native_ms": 27.95218999381177,
+            "capture_ms": 0.011461990652605891,
+            "capture_encode_enqueue_ms": 0.10140298400074244,
+            "versions": 0,
+            "logged_total_ms": 28.05709300446324
+          },
+          "refresh_steady": {
+            "native_ms": 27.970841998467222,
+            "capture_ms": 0.009948009392246604,
+            "capture_encode_enqueue_ms": 0.10599600500427186,
+            "versions": 0,
+            "logged_total_ms": 28.080869000405073
+          },
+          "move_4": {
+            "native_ms": 44.784642988815904,
+            "capture_ms": 0.17833299352787435,
+            "capture_encode_enqueue_ms": 1.9913319847546518,
+            "versions": 72,
+            "logged_total_ms": 46.81212501600385
+          },
+          "listing": {
+            "native_ms": 17.60900899535045,
+            "capture_ms": 0.013621000107377768,
+            "capture_encode_enqueue_ms": 0.08799799252301455,
+            "versions": 0,
+            "logged_total_ms": 17.699805001029745
+          }
+        }
+      }
+    }
+  },
+  {
+    "case": "objects_hidden",
+    "tree": "new",
+    "source": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m4-playable03",
+    "sample": 0,
+    "data": {
+      "refresh_first": 73.78321202122606,
+      "refresh_again": 28.41056598117575,
+      "refresh_steady": 27.46933200978674,
+      "move_4": 39.65720202540979,
+      "listing": 16.902681003557518,
+      "perceived": 395,
+      "logging": {
+        "enabled": true,
+        "scope": "native arena objective versions; no seats or game-summary snapshots",
+        "setup_ms_excluded": 309.2054970038589,
+        "path": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/native-m4-playable04/logs/objects_hidden-new-0/ff4e2082-32c0-425b-b815-fdb7ef353c47/objective.dndlog",
+        "complete": true,
+        "failure": null,
+        "first_lost_batch": null,
+        "operations": {
+          "refresh_first": {
+            "native_ms": 73.78321202122606,
+            "capture_ms": 0.13542899978347123,
+            "capture_encode_enqueue_ms": 0.6112510163802654,
+            "versions": 6,
+            "logged_total_ms": 74.40216100076213
+          },
+          "refresh_again": {
+            "native_ms": 28.41056598117575,
+            "capture_ms": 0.011845986591652036,
+            "capture_encode_enqueue_ms": 0.10918898624368012,
+            "versions": 0,
+            "logged_total_ms": 28.524091001600027
+          },
+          "refresh_steady": {
+            "native_ms": 27.46933200978674,
+            "capture_ms": 0.011113006621599197,
+            "capture_encode_enqueue_ms": 0.10097699123434722,
+            "versions": 0,
+            "logged_total_ms": 27.57309901062399
+          },
+          "move_4": {
+            "native_ms": 39.65720202540979,
+            "capture_ms": 0.17510098405182362,
+            "capture_encode_enqueue_ms": 1.9193629850633442,
+            "versions": 72,
+            "logged_total_ms": 41.61120700882748
+          },
+          "listing": {
+            "native_ms": 16.902681003557518,
+            "capture_ms": 0.013802986359223723,
+            "capture_encode_enqueue_ms": 0.08085998706519604,
+            "versions": 0,
+            "logged_total_ms": 16.986642993288115
+          }
+        }
+      }
+    }
+  },
+  {
+    "case": "objects_hidden",
+    "tree": "base",
+    "source": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a",
+    "sample": 1,
+    "data": {
+      "refresh_first": 77.97524699708447,
+      "refresh_again": 28.672368003753945,
+      "refresh_steady": 27.918755018617958,
+      "move_4": 44.052331999409944,
+      "listing": 17.07073100260459,
+      "perceived": 395,
+      "logging": {
+        "enabled": true,
+        "scope": "native arena objective versions; no seats or game-summary snapshots",
+        "setup_ms_excluded": 310.40208201739006,
+        "path": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/native-m4-playable04/logs/objects_hidden-base-1/4dc202b1-873a-4982-b56f-fbf18138cd7d/objective.dndlog",
+        "complete": true,
+        "failure": null,
+        "first_lost_batch": null,
+        "operations": {
+          "refresh_first": {
+            "native_ms": 77.97524699708447,
+            "capture_ms": 0.13492399011738598,
+            "capture_encode_enqueue_ms": 0.5790459981653839,
+            "versions": 6,
+            "logged_total_ms": 78.56211700709537
+          },
+          "refresh_again": {
+            "native_ms": 28.672368003753945,
+            "capture_ms": 0.012853997759521008,
+            "capture_encode_enqueue_ms": 0.11866501881740987,
+            "versions": 0,
+            "logged_total_ms": 28.795060992706567
+          },
+          "refresh_steady": {
+            "native_ms": 27.918755018617958,
+            "capture_ms": 0.010263989679515362,
+            "capture_encode_enqueue_ms": 0.10129099246114492,
+            "versions": 0,
+            "logged_total_ms": 28.023963008308783
+          },
+          "move_4": {
+            "native_ms": 44.052331999409944,
+            "capture_ms": 0.15708900173194706,
+            "capture_encode_enqueue_ms": 1.7590110073797405,
+            "versions": 72,
+            "logged_total_ms": 45.84434398566373
+          },
+          "listing": {
+            "native_ms": 17.07073100260459,
+            "capture_ms": 0.012575008440762758,
+            "capture_encode_enqueue_ms": 0.08078000973910093,
+            "versions": 0,
+            "logged_total_ms": 17.155749024823308
+          }
+        }
+      }
+    }
+  },
+  {
+    "case": "objects_hidden",
+    "tree": "new",
+    "source": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m4-playable03",
+    "sample": 1,
+    "data": {
+      "refresh_first": 78.92782698036171,
+      "refresh_again": 27.880339010152966,
+      "refresh_steady": 28.747585020028055,
+      "move_4": 39.71738100517541,
+      "listing": 16.879607981536537,
+      "perceived": 395,
+      "logging": {
+        "enabled": true,
+        "scope": "native arena objective versions; no seats or game-summary snapshots",
+        "setup_ms_excluded": 309.04538597678766,
+        "path": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/native-m4-playable04/logs/objects_hidden-new-1/335aa995-b2ef-4660-844f-a2c49fbb7340/objective.dndlog",
+        "complete": true,
+        "failure": null,
+        "first_lost_batch": null,
+        "operations": {
+          "refresh_first": {
+            "native_ms": 78.92782698036171,
+            "capture_ms": 0.17285399371758103,
+            "capture_encode_enqueue_ms": 0.7090219878591597,
+            "versions": 6,
+            "logged_total_ms": 79.64817900210619
+          },
+          "refresh_again": {
+            "native_ms": 27.880339010152966,
+            "capture_ms": 0.011591007933020592,
+            "capture_encode_enqueue_ms": 0.09908800711855292,
+            "versions": 0,
+            "logged_total_ms": 27.983324020169675
+          },
+          "refresh_steady": {
+            "native_ms": 28.747585020028055,
+            "capture_ms": 0.012405012967064977,
+            "capture_encode_enqueue_ms": 0.10724802268669009,
+            "versions": 0,
+            "logged_total_ms": 28.8596450118348
+          },
+          "move_4": {
+            "native_ms": 39.71738100517541,
+            "capture_ms": 0.16525699174962938,
+            "capture_encode_enqueue_ms": 1.8717210041359067,
+            "versions": 72,
+            "logged_total_ms": 41.630798019468784
+          },
+          "listing": {
+            "native_ms": 16.879607981536537,
+            "capture_ms": 0.014102988643571734,
+            "capture_encode_enqueue_ms": 0.08308098767884076,
+            "versions": 0,
+            "logged_total_ms": 16.96610398357734
+          }
+        }
+      }
+    }
+  },
+  {
+    "case": "objects_hidden",
+    "tree": "base",
+    "source": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/base-690559b93a",
+    "sample": 2,
+    "data": {
+      "refresh_first": 79.0603450150229,
+      "refresh_again": 28.09916401747614,
+      "refresh_steady": 30.92181502142921,
+      "move_4": 43.28518902184442,
+      "listing": 16.817512980196625,
+      "perceived": 395,
+      "logging": {
+        "enabled": true,
+        "scope": "native arena objective versions; no seats or game-summary snapshots",
+        "setup_ms_excluded": 311.1350719991606,
+        "path": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/native-m4-playable04/logs/objects_hidden-base-2/b57bdaf8-caf3-4cc1-81f1-419a0d4fe742/objective.dndlog",
+        "complete": true,
+        "failure": null,
+        "first_lost_batch": null,
+        "operations": {
+          "refresh_first": {
+            "native_ms": 79.0603450150229,
+            "capture_ms": 0.132200017105788,
+            "capture_encode_enqueue_ms": 0.5596260016318411,
+            "versions": 6,
+            "logged_total_ms": 79.62757302448153
+          },
+          "refresh_again": {
+            "native_ms": 28.09916401747614,
+            "capture_ms": 0.01119700027629733,
+            "capture_encode_enqueue_ms": 0.0986889936029911,
+            "versions": 0,
+            "logged_total_ms": 28.20144302677363
+          },
+          "refresh_steady": {
+            "native_ms": 30.92181502142921,
+            "capture_ms": 0.01200998667627573,
+            "capture_encode_enqueue_ms": 0.1061169896274805,
+            "versions": 0,
+            "logged_total_ms": 31.031384016387165
+          },
+          "move_4": {
+            "native_ms": 43.28518902184442,
+            "capture_ms": 0.16247600433416665,
+            "capture_encode_enqueue_ms": 1.7924340208992362,
+            "versions": 72,
+            "logged_total_ms": 45.11657802504487
+          },
+          "listing": {
+            "native_ms": 16.817512980196625,
+            "capture_ms": 0.014429999282583594,
+            "capture_encode_enqueue_ms": 0.08444700506515801,
+            "versions": 0,
+            "logged_total_ms": 16.90502298879437
+          }
+        }
+      }
+    }
+  },
+  {
+    "case": "objects_hidden",
+    "tree": "new",
+    "source": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/m4-playable03",
+    "sample": 2,
+    "data": {
+      "refresh_first": 70.99133799783885,
+      "refresh_again": 27.133469993714243,
+      "refresh_steady": 28.797614009818062,
+      "move_4": 40.39767899666913,
+      "listing": 17.667915992205963,
+      "perceived": 395,
+      "logging": {
+        "enabled": true,
+        "scope": "native arena objective versions; no seats or game-summary snapshots",
+        "setup_ms_excluded": 305.3945839928929,
+        "path": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/native-m4-playable04/logs/objects_hidden-new-2/46c26eb8-633e-449b-9988-382144f135d0/objective.dndlog",
+        "complete": true,
+        "failure": null,
+        "first_lost_batch": null,
+        "operations": {
+          "refresh_first": {
+            "native_ms": 70.99133799783885,
+            "capture_ms": 0.13199998647905886,
+            "capture_encode_enqueue_ms": 0.5780169740319252,
+            "versions": 6,
+            "logged_total_ms": 71.57801001449116
+          },
+          "refresh_again": {
+            "native_ms": 27.133469993714243,
+            "capture_ms": 0.01258301199413836,
+            "capture_encode_enqueue_ms": 0.09479699656367302,
+            "versions": 0,
+            "logged_total_ms": 27.23211600095965
+          },
+          "refresh_steady": {
+            "native_ms": 28.797614009818062,
+            "capture_ms": 0.014049990568310022,
+            "capture_encode_enqueue_ms": 0.11006300337612629,
+            "versions": 0,
+            "logged_total_ms": 28.91125701717101
+          },
+          "move_4": {
+            "native_ms": 40.39767899666913,
+            "capture_ms": 0.15753699699416757,
+            "capture_encode_enqueue_ms": 1.7922949919011444,
+            "versions": 72,
+            "logged_total_ms": 42.22878199652769
+          },
+          "listing": {
+            "native_ms": 17.667915992205963,
+            "capture_ms": 0.015240977518260479,
+            "capture_encode_enqueue_ms": 0.09218399645760655,
+            "versions": 0,
+            "logged_total_ms": 17.76385199627839
+          }
+        }
+      }
+    }
+  }
+]

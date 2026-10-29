@@ -105,6 +105,8 @@ PATH_CACHE_QUERIES = 128
 
 # Inclusive (min_x, min_y, max_x, max_y) cell box; None stands for an unbounded read.
 CellBox = Tuple[int, int, int, int]
+# One batch, one requester and one flat support plane. Never retained by the map.
+FlatBodyContacts = Tuple[Dict[PlanarPosition, bool], Dict[Tuple[PlanarPosition, PlanarPosition], bool]]
 # A transition between adjacent cells reads cells within this distance of its first cell:
 # its diagonal bridges and every crossing candidate next to the legs (`spatial_crossing_allows`).
 TRANSITION_READ_REACH = 2
@@ -1090,6 +1092,7 @@ class GridMap:
             tuple(sorted(senses.entities, key=str)),
             tuple(sorted(senses.objects, key=str)),
             tuple(sorted(senses.spatial_effects, key=str)),
+            senses.known_connectors,
         )
 
     @staticmethod
@@ -1815,6 +1818,11 @@ class GridMap:
         ignore_difficult_terrain: bool = False,
     ) -> Optional[int]:
         """Resolve an aperture's actual admission and ordinary terrain cost."""
+        if subjective:
+            observer = BaseBlock.get(requester_uuid)
+            knowledge = observer.get_senses() if observer is not None else None
+            if knowledge is None or (connector.uuid, connector.revision) not in knowledge.known_connectors:
+                return None
         if connector.owner_uuid is not None:
             owner = BaseBlock.get(connector.owner_uuid)
             if owner is None or not owner.is_active or self.get_object_placement(owner.uuid) is None:
@@ -2898,8 +2906,16 @@ class GridMap:
             return LandingKind.FALL
         return None
 
+    def admit_airborne_transfers(self, start: WorldPosition, ends: Iterable[WorldPosition],
+                                 requester_uuid: UUID, *, subjective: bool = False) -> frozenset[WorldPosition]:
+        """The same native admission, reusing flat cell/side facts within one query."""
+        contacts: FlatBodyContacts | None = ({}, {}) if len(self._cell_exists) == 1 else None
+        return frozenset(end for end in ends if self.admit_airborne_transfer(start, end, requester_uuid,
+                         subjective=subjective, flat_contacts=contacts) is not None)
+
     def admit_airborne_transfer(self, start: WorldPosition, end: WorldPosition,
                                 requester_uuid: UUID | None, *, subjective: bool = False,
+                                flat_contacts: FlatBodyContacts | None = None,
                                 ) -> Tuple[WorldPosition, ...] | None:
         """One supported transfer through the native one-step BODY contact band.
 
@@ -2924,12 +2940,14 @@ class GridMap:
                 requester_uuid, MovementMode.FLYING, subjective=subjective):
             return None
         return ((start, end) if self._support_contact_clear(start, end, PhysicalAccess.BODY,
-            requester_uuid, senses.objects.keys() if senses is not None else None) else None)
+            requester_uuid, senses.objects.keys() if senses is not None else None,
+            flat_contacts=flat_contacts) else None)
 
     def _support_contact_clear(self, start: WorldPosition, end: WorldPosition,
                                access: PhysicalAccess, requester_uuid: UUID | None,
                                known_objects: AbstractSet[UUID] | None,
-                               terminal_provider_uuid: UUID | None = None) -> bool:
+                               terminal_provider_uuid: UUID | None = None, *,
+                               flat_contacts: FlatBodyContacts | None = None) -> bool:
         """Contact through existing owner bands; endpoints and conditions are admitted by the caller."""
         ray = supercover_line(start[:2], end[:2])
         dx, dy, dz = end[0] - start[0], end[1] - start[1], end[2] - start[2]
@@ -2976,16 +2994,17 @@ class GridMap:
 
         def cell_allows(cell: PlanarPosition) -> bool:
             if flat:
+                if flat_contacts is not None and (cached := flat_contacts[0].get(cell)) is not None:
+                    return cached
                 position = (cell[0], cell[1], start[2])
                 tile = self._tiles.get(position)
-                if tile is None:
-                    return True
-                if tile.blocks_walking(mode=mode):
-                    return False
-                if any(self._spatial_conditions[identity].blocks_walking_at(position, requester_uuid, mode)
-                       for identity in tile.get_spatial_condition_uuids()):
-                    return False
-                return providers_allow(tile.get_center_object_uuids(start[2]), boundary=False)
+                allowed = tile is None or (not tile.blocks_walking(mode=mode)
+                    and not any(self._spatial_conditions[identity].blocks_walking_at(position, requester_uuid, mode)
+                                for identity in tile.get_spatial_condition_uuids())
+                    and providers_allow(tile.get_center_object_uuids(start[2]), boundary=False))
+                if flat_contacts is not None:
+                    flat_contacts[0][cell] = allowed
+                return allowed
             low, high = body_band(cell)
             identities: Set[UUID] = set()
             for tile in columns[cell]:
@@ -3002,14 +3021,29 @@ class GridMap:
             return providers_allow(identities, boundary=False)
 
         def side_allows(first: PlanarPosition, second: PlanarPosition) -> bool:
+            if flat and flat_contacts is not None and (cached := flat_contacts[1].get((first, second))) is not None:
+                return cached
             direction = self._transition_direction(first, second)
+            opposite = self._opposite_direction(direction)
+            if flat:
+                source = self._tiles.get((first[0], first[1], start[2]))
+                target = self._tiles.get((second[0], second[1], start[2]))
+                # Most transfer edges have no structure. Read the existing band
+                # occupancy before allocating and merging defensive owner sets.
+                if ((source is None or not source.has_boundary_objects(direction, start[2]))
+                        and (target is None or not target.has_boundary_objects(opposite, start[2]))):
+                    if flat_contacts is not None:
+                        flat_contacts[1][first, second] = True
+                    return True
+                identities = source.get_boundary_object_uuids(direction, start[2]) if source is not None else set()
+                if target is not None:
+                    identities.update(target.get_boundary_object_uuids(opposite, start[2]))
+                allowed = providers_allow(identities, boundary=True)
+                if flat_contacts is not None:
+                    flat_contacts[1][first, second] = allowed
+                return allowed
             identities: Set[UUID] = set()
-            for cell, side in ((first, direction), (second, self._opposite_direction(direction))):
-                if flat:
-                    tile = self._tiles.get((cell[0], cell[1], start[2]))
-                    if tile is not None:
-                        identities.update(tile.get_boundary_object_uuids(side, start[2]))
-                    continue
+            for cell, side in ((first, direction), (second, opposite)):
                 low, high = body_band(cell)
                 for tile in columns[cell]:
                     for height in range(math.floor(low), math.ceil(high)):
@@ -5594,6 +5628,10 @@ class GridMap:
         footprint_cells: List[WorldPosition] = []
         for identity, planes in self._condition_footprint_cells.items():
             if z not in planes:
+                continue
+            # Reuse the footprint's existing bounds before allocating four
+            # comparison arrays for an owner outside this route query.
+            if not boxes_intersect(self._condition_footprints[identity][z].box, box):
                 continue
             cell_xs, cell_ys = planes[z]
             inside = (cell_xs >= box[0]) & (cell_xs <= box[2]) & (cell_ys >= box[1]) & (cell_ys <= box[3])

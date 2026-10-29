@@ -83,7 +83,7 @@ def place_standard_directional_barrier(grid: GridMap) -> StandardBarrierObjects:
             blocked_channels=STANDARD_BLOCKING_CHANNELS,
         )
         wall.place_on_grid(
-            position,
+            (*position, 0),
             boundary_direction=CardinalDirection.WEST,
         )
         walls.append(wall)
@@ -95,7 +95,7 @@ def place_standard_directional_barrier(grid: GridMap) -> StandardBarrierObjects:
         is_open=False,
     )
     door.place_on_grid(
-        DOOR_POSITION,
+        (*DOOR_POSITION, 0),
         boundary_direction=CardinalDirection.WEST,
     )
 
@@ -105,7 +105,7 @@ def place_standard_directional_barrier(grid: GridMap) -> StandardBarrierObjects:
 def darken_arena(grid: GridMap) -> None:
     """Set every current arena tile to darkness."""
     for position in grid.get_all_tiles():
-        grid.set_tile_base_light((*position, 0), LightLevel.DARKNESS)
+        grid.set_tile_base_light(position, LightLevel.DARKNESS)
 
 
 def build_dark_standard_barrier_fixture(grid: GridMap) -> StandardBarrierObjects:

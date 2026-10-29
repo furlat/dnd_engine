@@ -14,7 +14,7 @@ function action(index: number, targetSet: number, targetType: sdk.PlayerAction['
 function discovery(): sdk.PlayerChoices {
   return {discovery_generation: 1, entity_uuid: uuid,
     subjects: [{uuid, kind: 'creature', name: 'Hero'}, {uuid: other, kind: 'object', name: 'Wall'}],
-    positions: [[-2, 3], [4, 5]], target_sets: [
+    positions: [[-2, 3, 0], [4, 5, 2]], target_sets: [
       [{kind: 'subject', index: 0, subject: 0, position: 0, secondary_set: 1},
        {kind: 'subject', index: 1, subject: 1, position: 1, secondary_set: 2},
        {kind: 'subject', index: 2, subject: 0, secondary_set: 3}],
@@ -24,6 +24,18 @@ function discovery(): sdk.PlayerChoices {
     object_actions: [action(3, 3, 'object', {availability_status: 'source_unaffordable', can_afford: false})]};
 }
 function decoded<T>(value: unknown, root = 'PlayerChoices'): T {return sdk.decode<T>(root, encoder.encode(JSON.stringify(value)));}
+
+test('stacked targets keep their floor in eligibility and free aim', () => {
+  const value = discovery(); value.positions = [[-2, 3, 0], [-2, 3, 2]];
+  const choices = decoded<sdk.PlayerChoices>(value);
+  const byPosition = sdk.positionEligibility(choices);
+  assert.deepEqual([...byPosition.keys()], ['-2,3,0', '-2,3,2']);
+  assert.notEqual(byPosition.get('-2,3,0')![0].binding, byPosition.get('-2,3,2')![0].binding);
+  const command = sdk.selectionFor(choices.entity_actions![0], [], [[-2, 3, 2]]);
+  assert.deepEqual(decoded<sdk.ActionSelection>(command, 'ActionSelection').extra_target_positions, [[-2, 3, 2]]);
+  for (const point of [[-2, 3], [-2, 3, 2.5], [-2, 3, true]])
+    assert.throws(() => decoded({...command, extra_target_positions: [point]}, 'ActionSelection'), sdk.ProtocolError);
+});
 
 function lazyChoicesResponse(): sdk.ChoicesResponse {
   return {kind: 'choices', game_id: 'test', game_epoch: uuid, audience_id: uuid,
@@ -52,7 +64,7 @@ const badLazyRelations: [string, (row: sdk.PlayerAction, choices: sdk.PlayerChoi
   ['null region', row => {row.position_region = null;}],
   ['invalid region', row => {(row.position_region as unknown as {candidate_source: string}).candidate_source = 'invented';}],
   ['unavailable nonempty', (row, choices) => {row.availability_status = 'no_valid_targets';
-    choices.positions = [[1, 0]]; choices.target_sets![0].push({kind: 'position', index: 0, position: 0});}],
+    choices.positions = [[1, 0, 0]]; choices.target_sets![0].push({kind: 'position', index: 0, position: 0});}],
   ['source affordable', row => {row.availability_status = 'source_unaffordable';}],
   ['other unaffordable', row => {row.can_afford = false;}],
   ['target set', row => {row.target_set = 999;}],
@@ -83,7 +95,7 @@ test('shared options retain branch indices, inheritance, self and ordered repeat
   assert.equal(sdk.bindingValue(first, 'is_path_hazardous'), false);
   assert.equal(sdk.bindingValue(first, 'path'), null);
   assert.deepEqual(sdk.bindingValue(first, 'opportunity_attack_exposures'), []);
-  assert.equal(sdk.positionEligibility(value).get('-2,3')?.[0].binding, first);
+  assert.equal(sdk.positionEligibility(value).get('-2,3,0')?.[0].binding, first);
   assert.equal(JSON.stringify(value), before); assert.equal(sdk.actionOptions(value, chain), value.target_sets![0]);
 });
 
@@ -115,14 +127,14 @@ for (const invalid of [true, '0', -1, 0.5]) test(`references do not coerce ${JSO
 test('preview local offset zero resolves only within its reply, including new coordinates', () => {
   const choices = decoded<sdk.PlayerChoices>(discovery());
   const value: sdk.PlayerSelectionPreview = {can_confirm: true,
-    subjects: [{uuid: other, kind: 'object'}], positions: [[99, -7]],
+    subjects: [{uuid: other, kind: 'object'}], positions: [[99, -7, 4]],
     target_sets: [[{kind: 'subject', index: 3, subject: 0, position: 0}]], next_target_set: 0,
     next_positions: [0], area_preview: 'computed'};
   const result = decoded<sdk.PlayerSelectionPreview>(value, 'PlayerSelectionPreview');
   const binding = sdk.nextOptions(result)[0];
-  assert.deepEqual(sdk.bindingPosition(result, binding), [99, -7]);
+  assert.deepEqual(sdk.bindingPosition(result, binding), [99, -7, 4]);
   assert.equal(sdk.bindingSubject(result, binding)?.uuid, other);
-  assert.deepEqual(sdk.previewPositions(result), [[99, -7]]);
+  assert.deepEqual(sdk.previewPositions(result), [[99, -7, 4]]);
   assert.deepEqual(sdk.previewPositions(result, true), []);
   assert.notDeepEqual(choices.positions![0], sdk.bindingPosition(result, binding));
   assert.equal(result.area_preview, 'computed'); assert.equal('affected_positions' in result, false);
@@ -133,7 +145,7 @@ test('preview local offset zero resolves only within its reply, including new co
 test('selected paths resolve shared positions and preserve explicit empty paths', () => {
   const value = discovery(); value.target_sets![0][0].path = [0, 1]; value.target_sets![0][0].safe_path = [];
   const result = decoded<sdk.PlayerChoices>(value); const target = sdk.actionOptions(result, sdk.allActions(result)[0])[0];
-  assert.deepEqual(sdk.bindingPath(result, target), [[-2, 3], [4, 5]]);
+  assert.deepEqual(sdk.bindingPath(result, target), [[-2, 3, 0], [4, 5, 2]]);
   assert.deepEqual(sdk.bindingPath(result, target, true), []);
   assert.equal(sdk.bindingPath(result, target)![0], result.positions![0]);
 });

@@ -1,0 +1,3237 @@
+{
+  "publications": {
+    "Expedition": 85,
+    "Survey": 85
+  },
+  "complete": true,
+  "seats": {
+    "Expedition": {
+      "tiles": 711,
+      "levels": [
+        0,
+        2,
+        4
+      ],
+      "actors": [
+        {
+          "name": "Survey Archer",
+          "position": [
+            3,
+            2,
+            2
+          ],
+          "hp": 20
+        },
+        {
+          "name": "Skeleton Archer",
+          "position": null,
+          "hp": -16
+        },
+        {
+          "name": "Skeleton Warrior",
+          "position": null,
+          "hp": -9
+        },
+        {
+          "name": "Ledge Fighter",
+          "position": [
+            18,
+            1,
+            2
+          ],
+          "hp": 29
+        }
+      ],
+      "committed_steps": [
+        {
+          "kind": "step",
+          "source_entity_uuid": "df0086cb-f5f1-41c2-8dc9-2f598920b298",
+          "from_position": [
+            14,
+            2,
+            0
+          ],
+          "to_position": [
+            15,
+            2,
+            0
+          ],
+          "from_elevation_feet": 0,
+          "to_elevation_feet": 0,
+          "disclosed_path": [
+            [
+              14,
+              2,
+              0
+            ],
+            [
+              15,
+              2,
+              0
+            ]
+          ],
+          "trajectory": "path",
+          "provocation_policy": "ordinary_exit",
+          "committed": true,
+          "resolved_speed_feet": 30,
+          "movement_mode": "walking",
+          "from_layer": "ground",
+          "to_layer": "ground"
+        },
+        {
+          "kind": "step",
+          "source_entity_uuid": "df0086cb-f5f1-41c2-8dc9-2f598920b298",
+          "from_position": [
+            15,
+            2,
+            0
+          ],
+          "to_position": [
+            16,
+            1,
+            0
+          ],
+          "from_elevation_feet": 0,
+          "to_elevation_feet": 0,
+          "disclosed_path": [
+            [
+              15,
+              2,
+              0
+            ],
+            [
+              16,
+              1,
+              0
+            ]
+          ],
+          "trajectory": "path",
+          "provocation_policy": "ordinary_exit",
+          "committed": true,
+          "resolved_speed_feet": 30,
+          "movement_mode": "walking",
+          "from_layer": "ground",
+          "to_layer": "ground"
+        },
+        {
+          "kind": "step",
+          "source_entity_uuid": "df0086cb-f5f1-41c2-8dc9-2f598920b298",
+          "from_position": [
+            16,
+            1,
+            0
+          ],
+          "to_position": [
+            17,
+            0,
+            0
+          ],
+          "from_elevation_feet": 0,
+          "to_elevation_feet": 0,
+          "disclosed_path": [
+            [
+              16,
+              1,
+              0
+            ],
+            [
+              17,
+              0,
+              0
+            ]
+          ],
+          "trajectory": "path",
+          "provocation_policy": "ordinary_exit",
+          "committed": true,
+          "resolved_speed_feet": 30,
+          "movement_mode": "walking",
+          "from_layer": "ground",
+          "to_layer": "ground"
+        },
+        {
+          "kind": "step",
+          "source_entity_uuid": "1fe1d4f5-706d-40b2-b585-781e8b6b2f52",
+          "from_position": [
+            18,
+            3,
+            2
+          ],
+          "to_position": [
+            15,
+            1,
+            2
+          ],
+          "from_elevation_feet": 10,
+          "to_elevation_feet": 10,
+          "disclosed_path": [
+            [
+              18,
+              3,
+              2
+            ],
+            [
+              15,
+              1,
+              2
+            ]
+          ],
+          "trajectory": "direct_arc",
+          "provocation_policy": "ordinary_exit",
+          "committed": true,
+          "resolved_speed_feet": 30,
+          "movement_mode": "walking",
+          "from_layer": "ground",
+          "to_layer": "ground"
+        },
+        {
+          "kind": "step",
+          "source_entity_uuid": "1fe1d4f5-706d-40b2-b585-781e8b6b2f52",
+          "from_position": [
+            15,
+            1,
+            2
+          ],
+          "to_position": [
+            16,
+            1,
+            0
+          ],
+          "from_elevation_feet": 10,
+          "to_elevation_feet": 0,
+          "disclosed_path": [
+            [
+              15,
+              1,
+              2
+            ],
+            [
+              16,
+              1,
+              0
+            ]
+          ],
+          "trajectory": "direct_arc",
+          "provocation_policy": "ordinary_exit",
+          "committed": true,
+          "resolved_speed_feet": 30,
+          "movement_mode": "walking",
+          "from_layer": "ground",
+          "to_layer": "ground"
+        },
+        {
+          "kind": "step",
+          "source_entity_uuid": "ac5896a5-9fc0-4e3b-98a3-04d6fb95ee82",
+          "from_position": [
+            18,
+            2,
+            2
+          ],
+          "to_position": [
+            17,
+            2,
+            2
+          ],
+          "from_elevation_feet": 10,
+          "to_elevation_feet": 10,
+          "disclosed_path": [
+            [
+              18,
+              2,
+              2
+            ],
+            [
+              17,
+              2,
+              2
+            ]
+          ],
+          "trajectory": "path",
+          "provocation_policy": "ordinary_exit",
+          "committed": true,
+          "resolved_speed_feet": 30,
+          "movement_mode": "walking",
+          "from_layer": "ground",
+          "to_layer": "ground"
+        },
+        {
+          "kind": "step",
+          "source_entity_uuid": "ac5896a5-9fc0-4e3b-98a3-04d6fb95ee82",
+          "from_position": [
+            17,
+            2,
+            2
+          ],
+          "to_position": [
+            17,
+            1,
+            0
+          ],
+          "from_elevation_feet": 10,
+          "to_elevation_feet": 0,
+          "disclosed_path": [
+            [
+              17,
+              2,
+              2
+            ],
+            [
+              17,
+              1,
+              0
+            ]
+          ],
+          "trajectory": "direct_arc",
+          "provocation_policy": "ordinary_exit",
+          "committed": true,
+          "resolved_speed_feet": 30,
+          "movement_mode": "walking",
+          "from_layer": "ground",
+          "to_layer": "ground"
+        },
+        {
+          "kind": "step",
+          "source_entity_uuid": "df0086cb-f5f1-41c2-8dc9-2f598920b298",
+          "from_position": [
+            17,
+            0,
+            0
+          ],
+          "to_position": [
+            17,
+            -1,
+            2
+          ],
+          "from_elevation_feet": 0,
+          "to_elevation_feet": 10,
+          "disclosed_path": [
+            [
+              17,
+              0,
+              0
+            ],
+            [
+              17,
+              -1,
+              2
+            ]
+          ],
+          "trajectory": "connector_transfer",
+          "provocation_policy": "ordinary_exit",
+          "committed": true,
+          "resolved_speed_feet": 30,
+          "from_layer": "ground",
+          "to_layer": "ground"
+        },
+        {
+          "kind": "step",
+          "source_entity_uuid": "df0086cb-f5f1-41c2-8dc9-2f598920b298",
+          "from_position": [
+            17,
+            -1,
+            2
+          ],
+          "to_position": [
+            18,
+            0,
+            2
+          ],
+          "from_elevation_feet": 10,
+          "to_elevation_feet": 10,
+          "disclosed_path": [
+            [
+              17,
+              -1,
+              2
+            ],
+            [
+              18,
+              0,
+              2
+            ]
+          ],
+          "trajectory": "path",
+          "provocation_policy": "ordinary_exit",
+          "committed": true,
+          "resolved_speed_feet": 30,
+          "movement_mode": "walking",
+          "from_layer": "ground",
+          "to_layer": "ground"
+        },
+        {
+          "kind": "step",
+          "source_entity_uuid": "df0086cb-f5f1-41c2-8dc9-2f598920b298",
+          "from_position": [
+            18,
+            0,
+            2
+          ],
+          "to_position": [
+            18,
+            1,
+            2
+          ],
+          "from_elevation_feet": 10,
+          "to_elevation_feet": 10,
+          "disclosed_path": [
+            [
+              18,
+              0,
+              2
+            ],
+            [
+              18,
+              1,
+              2
+            ]
+          ],
+          "trajectory": "path",
+          "provocation_policy": "ordinary_exit",
+          "committed": true,
+          "resolved_speed_feet": 30,
+          "movement_mode": "walking",
+          "from_layer": "ground",
+          "to_layer": "ground"
+        },
+        {
+          "kind": "step",
+          "source_entity_uuid": "1fe1d4f5-706d-40b2-b585-781e8b6b2f52",
+          "from_position": [
+            16,
+            1,
+            0
+          ],
+          "to_position": [
+            15,
+            1,
+            0
+          ],
+          "from_elevation_feet": 0,
+          "to_elevation_feet": 0,
+          "disclosed_path": [
+            [
+              16,
+              1,
+              0
+            ],
+            [
+              15,
+              1,
+              0
+            ]
+          ],
+          "trajectory": "path",
+          "provocation_policy": "ordinary_exit",
+          "committed": true,
+          "resolved_speed_feet": 30,
+          "movement_mode": "walking",
+          "from_layer": "ground",
+          "to_layer": "ground"
+        },
+        {
+          "kind": "step",
+          "source_entity_uuid": "1fe1d4f5-706d-40b2-b585-781e8b6b2f52",
+          "from_position": [
+            15,
+            1,
+            0
+          ],
+          "to_position": [
+            14,
+            1,
+            0
+          ],
+          "from_elevation_feet": 0,
+          "to_elevation_feet": 0,
+          "disclosed_path": [
+            [
+              15,
+              1,
+              0
+            ],
+            [
+              14,
+              1,
+              0
+            ]
+          ],
+          "trajectory": "path",
+          "provocation_policy": "ordinary_exit",
+          "committed": true,
+          "resolved_speed_feet": 30,
+          "movement_mode": "walking",
+          "from_layer": "ground",
+          "to_layer": "ground"
+        },
+        {
+          "kind": "step",
+          "source_entity_uuid": "1fe1d4f5-706d-40b2-b585-781e8b6b2f52",
+          "from_position": [
+            14,
+            1,
+            0
+          ],
+          "to_position": [
+            13,
+            1,
+            0
+          ],
+          "from_elevation_feet": 0,
+          "to_elevation_feet": 0,
+          "disclosed_path": [
+            [
+              14,
+              1,
+              0
+            ],
+            [
+              13,
+              1,
+              0
+            ]
+          ],
+          "trajectory": "path",
+          "provocation_policy": "ordinary_exit",
+          "committed": true,
+          "resolved_speed_feet": 30,
+          "movement_mode": "walking",
+          "from_layer": "ground",
+          "to_layer": "ground"
+        },
+        {
+          "kind": "step",
+          "source_entity_uuid": "ac5896a5-9fc0-4e3b-98a3-04d6fb95ee82",
+          "from_position": [
+            17,
+            1,
+            0
+          ],
+          "to_position": [
+            16,
+            1,
+            0
+          ],
+          "from_elevation_feet": 0,
+          "to_elevation_feet": 0,
+          "disclosed_path": [
+            [
+              17,
+              1,
+              0
+            ],
+            [
+              16,
+              1,
+              0
+            ]
+          ],
+          "trajectory": "path",
+          "provocation_policy": "ordinary_exit",
+          "committed": true,
+          "resolved_speed_feet": 30,
+          "movement_mode": "walking",
+          "from_layer": "ground",
+          "to_layer": "ground"
+        },
+        {
+          "kind": "step",
+          "source_entity_uuid": "ac5896a5-9fc0-4e3b-98a3-04d6fb95ee82",
+          "from_position": [
+            16,
+            1,
+            0
+          ],
+          "to_position": [
+            15,
+            1,
+            0
+          ],
+          "from_elevation_feet": 0,
+          "to_elevation_feet": 0,
+          "disclosed_path": [
+            [
+              16,
+              1,
+              0
+            ],
+            [
+              15,
+              1,
+              0
+            ]
+          ],
+          "trajectory": "path",
+          "provocation_policy": "ordinary_exit",
+          "committed": true,
+          "resolved_speed_feet": 30,
+          "movement_mode": "walking",
+          "from_layer": "ground",
+          "to_layer": "ground"
+        },
+        {
+          "kind": "step",
+          "source_entity_uuid": "ac5896a5-9fc0-4e3b-98a3-04d6fb95ee82",
+          "from_position": [
+            15,
+            1,
+            0
+          ],
+          "to_position": [
+            14,
+            1,
+            0
+          ],
+          "from_elevation_feet": 0,
+          "to_elevation_feet": 0,
+          "disclosed_path": [
+            [
+              15,
+              1,
+              0
+            ],
+            [
+              14,
+              1,
+              0
+            ]
+          ],
+          "trajectory": "path",
+          "provocation_policy": "ordinary_exit",
+          "committed": true,
+          "resolved_speed_feet": 30,
+          "movement_mode": "walking",
+          "from_layer": "ground",
+          "to_layer": "ground"
+        },
+        {
+          "kind": "step",
+          "source_entity_uuid": "ac5896a5-9fc0-4e3b-98a3-04d6fb95ee82",
+          "from_position": [
+            14,
+            1,
+            0
+          ],
+          "to_position": [
+            13,
+            1,
+            0
+          ],
+          "from_elevation_feet": 0,
+          "to_elevation_feet": 0,
+          "disclosed_path": [
+            [
+              14,
+              1,
+              0
+            ],
+            [
+              13,
+              1,
+              0
+            ]
+          ],
+          "trajectory": "path",
+          "provocation_policy": "ordinary_exit",
+          "committed": true,
+          "resolved_speed_feet": 30,
+          "movement_mode": "walking",
+          "from_layer": "ground",
+          "to_layer": "ground"
+        },
+        {
+          "kind": "step",
+          "source_entity_uuid": "ac5896a5-9fc0-4e3b-98a3-04d6fb95ee82",
+          "from_position": [
+            13,
+            1,
+            0
+          ],
+          "to_position": [
+            12,
+            1,
+            0
+          ],
+          "from_elevation_feet": 0,
+          "to_elevation_feet": 0,
+          "disclosed_path": [
+            [
+              13,
+              1,
+              0
+            ],
+            [
+              12,
+              1,
+              0
+            ]
+          ],
+          "trajectory": "path",
+          "provocation_policy": "ordinary_exit",
+          "committed": true,
+          "resolved_speed_feet": 30,
+          "movement_mode": "walking",
+          "from_layer": "ground",
+          "to_layer": "ground"
+        },
+        {
+          "kind": "step",
+          "source_entity_uuid": "ac5896a5-9fc0-4e3b-98a3-04d6fb95ee82",
+          "from_position": [
+            12,
+            1,
+            0
+          ],
+          "to_position": [
+            11,
+            1,
+            0
+          ],
+          "from_elevation_feet": 0,
+          "to_elevation_feet": 0,
+          "disclosed_path": [
+            [
+              12,
+              1,
+              0
+            ],
+            [
+              11,
+              1,
+              0
+            ]
+          ],
+          "trajectory": "path",
+          "provocation_policy": "ordinary_exit",
+          "committed": true,
+          "resolved_speed_feet": 30,
+          "movement_mode": "walking",
+          "from_layer": "ground",
+          "to_layer": "ground"
+        },
+        {
+          "kind": "step",
+          "source_entity_uuid": "1fe1d4f5-706d-40b2-b585-781e8b6b2f52",
+          "from_position": [
+            13,
+            1,
+            0
+          ],
+          "to_position": [
+            12,
+            1,
+            0
+          ],
+          "from_elevation_feet": 0,
+          "to_elevation_feet": 0,
+          "disclosed_path": [
+            [
+              13,
+              1,
+              0
+            ],
+            [
+              12,
+              1,
+              0
+            ]
+          ],
+          "trajectory": "path",
+          "provocation_policy": "ordinary_exit",
+          "committed": true,
+          "resolved_speed_feet": 30,
+          "movement_mode": "walking",
+          "from_layer": "ground",
+          "to_layer": "ground"
+        },
+        {
+          "kind": "step",
+          "source_entity_uuid": "1fe1d4f5-706d-40b2-b585-781e8b6b2f52",
+          "from_position": [
+            12,
+            1,
+            0
+          ],
+          "to_position": [
+            11,
+            1,
+            0
+          ],
+          "from_elevation_feet": 0,
+          "to_elevation_feet": 0,
+          "disclosed_path": [
+            [
+              12,
+              1,
+              0
+            ],
+            [
+              11,
+              1,
+              0
+            ]
+          ],
+          "trajectory": "path",
+          "provocation_policy": "ordinary_exit",
+          "committed": true,
+          "resolved_speed_feet": 30,
+          "movement_mode": "walking",
+          "from_layer": "ground",
+          "to_layer": "ground"
+        },
+        {
+          "kind": "step",
+          "source_entity_uuid": "1fe1d4f5-706d-40b2-b585-781e8b6b2f52",
+          "from_position": [
+            11,
+            1,
+            0
+          ],
+          "to_position": [
+            10,
+            1,
+            0
+          ],
+          "from_elevation_feet": 0,
+          "to_elevation_feet": 0,
+          "disclosed_path": [
+            [
+              11,
+              1,
+              0
+            ],
+            [
+              10,
+              1,
+              0
+            ]
+          ],
+          "trajectory": "path",
+          "provocation_policy": "ordinary_exit",
+          "committed": true,
+          "resolved_speed_feet": 30,
+          "movement_mode": "walking",
+          "from_layer": "ground",
+          "to_layer": "ground"
+        },
+        {
+          "kind": "step",
+          "source_entity_uuid": "1fe1d4f5-706d-40b2-b585-781e8b6b2f52",
+          "from_position": [
+            10,
+            1,
+            0
+          ],
+          "to_position": [
+            9,
+            1,
+            0
+          ],
+          "from_elevation_feet": 0,
+          "to_elevation_feet": 0,
+          "disclosed_path": [
+            [
+              10,
+              1,
+              0
+            ],
+            [
+              9,
+              1,
+              0
+            ]
+          ],
+          "trajectory": "path",
+          "provocation_policy": "ordinary_exit",
+          "committed": true,
+          "resolved_speed_feet": 30,
+          "movement_mode": "walking",
+          "from_layer": "ground",
+          "to_layer": "ground"
+        },
+        {
+          "kind": "step",
+          "source_entity_uuid": "1fe1d4f5-706d-40b2-b585-781e8b6b2f52",
+          "from_position": [
+            9,
+            1,
+            0
+          ],
+          "to_position": [
+            8,
+            1,
+            0
+          ],
+          "from_elevation_feet": 0,
+          "to_elevation_feet": 0,
+          "disclosed_path": [
+            [
+              9,
+              1,
+              0
+            ],
+            [
+              8,
+              1,
+              0
+            ]
+          ],
+          "trajectory": "path",
+          "provocation_policy": "ordinary_exit",
+          "committed": true,
+          "resolved_speed_feet": 30,
+          "movement_mode": "walking",
+          "from_layer": "ground",
+          "to_layer": "ground"
+        },
+        {
+          "kind": "step",
+          "source_entity_uuid": "1fe1d4f5-706d-40b2-b585-781e8b6b2f52",
+          "from_position": [
+            8,
+            1,
+            0
+          ],
+          "to_position": [
+            7,
+            1,
+            0
+          ],
+          "from_elevation_feet": 0,
+          "to_elevation_feet": 0,
+          "disclosed_path": [
+            [
+              8,
+              1,
+              0
+            ],
+            [
+              7,
+              1,
+              0
+            ]
+          ],
+          "trajectory": "path",
+          "provocation_policy": "ordinary_exit",
+          "committed": true,
+          "resolved_speed_feet": 30,
+          "movement_mode": "walking",
+          "from_layer": "ground",
+          "to_layer": "ground"
+        },
+        {
+          "kind": "step",
+          "source_entity_uuid": "ac5896a5-9fc0-4e3b-98a3-04d6fb95ee82",
+          "from_position": [
+            11,
+            1,
+            0
+          ],
+          "to_position": [
+            10,
+            1,
+            0
+          ],
+          "from_elevation_feet": 0,
+          "to_elevation_feet": 0,
+          "disclosed_path": [
+            [
+              11,
+              1,
+              0
+            ],
+            [
+              10,
+              1,
+              0
+            ]
+          ],
+          "trajectory": "path",
+          "provocation_policy": "ordinary_exit",
+          "committed": true,
+          "resolved_speed_feet": 30,
+          "movement_mode": "walking",
+          "from_layer": "ground",
+          "to_layer": "ground"
+        },
+        {
+          "kind": "step",
+          "source_entity_uuid": "ac5896a5-9fc0-4e3b-98a3-04d6fb95ee82",
+          "from_position": [
+            10,
+            1,
+            0
+          ],
+          "to_position": [
+            9,
+            1,
+            0
+          ],
+          "from_elevation_feet": 0,
+          "to_elevation_feet": 0,
+          "disclosed_path": [
+            [
+              10,
+              1,
+              0
+            ],
+            [
+              9,
+              1,
+              0
+            ]
+          ],
+          "trajectory": "path",
+          "provocation_policy": "ordinary_exit",
+          "committed": true,
+          "resolved_speed_feet": 30,
+          "movement_mode": "walking",
+          "from_layer": "ground",
+          "to_layer": "ground"
+        },
+        {
+          "kind": "step",
+          "source_entity_uuid": "ac5896a5-9fc0-4e3b-98a3-04d6fb95ee82",
+          "from_position": [
+            9,
+            1,
+            0
+          ],
+          "to_position": [
+            8,
+            1,
+            0
+          ],
+          "from_elevation_feet": 0,
+          "to_elevation_feet": 0,
+          "disclosed_path": [
+            [
+              9,
+              1,
+              0
+            ],
+            [
+              8,
+              1,
+              0
+            ]
+          ],
+          "trajectory": "path",
+          "provocation_policy": "ordinary_exit",
+          "committed": true,
+          "resolved_speed_feet": 30,
+          "movement_mode": "walking",
+          "from_layer": "ground",
+          "to_layer": "ground"
+        },
+        {
+          "kind": "step",
+          "source_entity_uuid": "ac5896a5-9fc0-4e3b-98a3-04d6fb95ee82",
+          "from_position": [
+            8,
+            1,
+            0
+          ],
+          "to_position": [
+            7,
+            1,
+            0
+          ],
+          "from_elevation_feet": 0,
+          "to_elevation_feet": 0,
+          "disclosed_path": [
+            [
+              8,
+              1,
+              0
+            ],
+            [
+              7,
+              1,
+              0
+            ]
+          ],
+          "trajectory": "path",
+          "provocation_policy": "ordinary_exit",
+          "committed": true,
+          "resolved_speed_feet": 30,
+          "movement_mode": "walking",
+          "from_layer": "ground",
+          "to_layer": "ground"
+        },
+        {
+          "kind": "step",
+          "source_entity_uuid": "ac5896a5-9fc0-4e3b-98a3-04d6fb95ee82",
+          "from_position": [
+            7,
+            1,
+            0
+          ],
+          "to_position": [
+            6,
+            1,
+            0
+          ],
+          "from_elevation_feet": 0,
+          "to_elevation_feet": 0,
+          "disclosed_path": [
+            [
+              7,
+              1,
+              0
+            ],
+            [
+              6,
+              1,
+              0
+            ]
+          ],
+          "trajectory": "path",
+          "provocation_policy": "ordinary_exit",
+          "committed": true,
+          "resolved_speed_feet": 30,
+          "movement_mode": "walking",
+          "from_layer": "ground",
+          "to_layer": "ground"
+        },
+        {
+          "kind": "step",
+          "source_entity_uuid": "ac5896a5-9fc0-4e3b-98a3-04d6fb95ee82",
+          "from_position": [
+            6,
+            1,
+            0
+          ],
+          "to_position": [
+            5,
+            1,
+            0
+          ],
+          "from_elevation_feet": 0,
+          "to_elevation_feet": 0,
+          "disclosed_path": [
+            [
+              6,
+              1,
+              0
+            ],
+            [
+              5,
+              1,
+              0
+            ]
+          ],
+          "trajectory": "path",
+          "provocation_policy": "ordinary_exit",
+          "committed": true,
+          "resolved_speed_feet": 30,
+          "movement_mode": "walking",
+          "from_layer": "ground",
+          "to_layer": "ground"
+        },
+        {
+          "kind": "step",
+          "source_entity_uuid": "1fe1d4f5-706d-40b2-b585-781e8b6b2f52",
+          "from_position": [
+            7,
+            1,
+            0
+          ],
+          "to_position": [
+            6,
+            1,
+            0
+          ],
+          "from_elevation_feet": 0,
+          "to_elevation_feet": 0,
+          "disclosed_path": [
+            [
+              7,
+              1,
+              0
+            ],
+            [
+              6,
+              1,
+              0
+            ]
+          ],
+          "trajectory": "path",
+          "provocation_policy": "ordinary_exit",
+          "committed": true,
+          "resolved_speed_feet": 30,
+          "movement_mode": "walking",
+          "from_layer": "ground",
+          "to_layer": "ground"
+        },
+        {
+          "kind": "step",
+          "source_entity_uuid": "1fe1d4f5-706d-40b2-b585-781e8b6b2f52",
+          "from_position": [
+            6,
+            1,
+            0
+          ],
+          "to_position": [
+            5,
+            1,
+            0
+          ],
+          "from_elevation_feet": 0,
+          "to_elevation_feet": 0,
+          "disclosed_path": [
+            [
+              6,
+              1,
+              0
+            ],
+            [
+              5,
+              1,
+              0
+            ]
+          ],
+          "trajectory": "path",
+          "provocation_policy": "ordinary_exit",
+          "committed": true,
+          "resolved_speed_feet": 30,
+          "movement_mode": "walking",
+          "from_layer": "ground",
+          "to_layer": "ground"
+        },
+        {
+          "kind": "step",
+          "source_entity_uuid": "1fe1d4f5-706d-40b2-b585-781e8b6b2f52",
+          "from_position": [
+            5,
+            1,
+            0
+          ],
+          "to_position": [
+            4,
+            1,
+            0
+          ],
+          "from_elevation_feet": 0,
+          "to_elevation_feet": 0,
+          "disclosed_path": [
+            [
+              5,
+              1,
+              0
+            ],
+            [
+              4,
+              1,
+              0
+            ]
+          ],
+          "trajectory": "path",
+          "provocation_policy": "ordinary_exit",
+          "committed": true,
+          "resolved_speed_feet": 30,
+          "movement_mode": "walking",
+          "from_layer": "ground",
+          "to_layer": "ground"
+        },
+        {
+          "kind": "step",
+          "source_entity_uuid": "1fe1d4f5-706d-40b2-b585-781e8b6b2f52",
+          "from_position": [
+            4,
+            1,
+            0
+          ],
+          "to_position": [
+            5,
+            1,
+            0
+          ],
+          "from_elevation_feet": 0,
+          "to_elevation_feet": 0,
+          "disclosed_path": [
+            [
+              4,
+              1,
+              0
+            ],
+            [
+              5,
+              1,
+              0
+            ]
+          ],
+          "trajectory": "path",
+          "provocation_policy": "ordinary_exit",
+          "committed": true,
+          "resolved_speed_feet": 30,
+          "movement_mode": "walking",
+          "from_layer": "ground",
+          "to_layer": "ground"
+        },
+        {
+          "kind": "step",
+          "source_entity_uuid": "1fe1d4f5-706d-40b2-b585-781e8b6b2f52",
+          "from_position": [
+            5,
+            1,
+            0
+          ],
+          "to_position": [
+            6,
+            1,
+            0
+          ],
+          "from_elevation_feet": 0,
+          "to_elevation_feet": 0,
+          "disclosed_path": [
+            [
+              5,
+              1,
+              0
+            ],
+            [
+              6,
+              1,
+              0
+            ]
+          ],
+          "trajectory": "path",
+          "provocation_policy": "ordinary_exit",
+          "committed": true,
+          "resolved_speed_feet": 30,
+          "movement_mode": "walking",
+          "from_layer": "ground",
+          "to_layer": "ground"
+        },
+        {
+          "kind": "step",
+          "source_entity_uuid": "1fe1d4f5-706d-40b2-b585-781e8b6b2f52",
+          "from_position": [
+            6,
+            1,
+            0
+          ],
+          "to_position": [
+            7,
+            1,
+            0
+          ],
+          "from_elevation_feet": 0,
+          "to_elevation_feet": 0,
+          "disclosed_path": [
+            [
+              6,
+              1,
+              0
+            ],
+            [
+              7,
+              1,
+              0
+            ]
+          ],
+          "trajectory": "path",
+          "provocation_policy": "ordinary_exit",
+          "committed": true,
+          "resolved_speed_feet": 30,
+          "movement_mode": "walking",
+          "from_layer": "ground",
+          "to_layer": "ground"
+        },
+        {
+          "kind": "step",
+          "source_entity_uuid": "1fe1d4f5-706d-40b2-b585-781e8b6b2f52",
+          "from_position": [
+            7,
+            1,
+            0
+          ],
+          "to_position": [
+            6,
+            1,
+            0
+          ],
+          "from_elevation_feet": 0,
+          "to_elevation_feet": 0,
+          "disclosed_path": [
+            [
+              7,
+              1,
+              0
+            ],
+            [
+              6,
+              1,
+              0
+            ]
+          ],
+          "trajectory": "path",
+          "provocation_policy": "ordinary_exit",
+          "committed": true,
+          "resolved_speed_feet": 30,
+          "movement_mode": "walking",
+          "from_layer": "ground",
+          "to_layer": "ground"
+        },
+        {
+          "kind": "step",
+          "source_entity_uuid": "1fe1d4f5-706d-40b2-b585-781e8b6b2f52",
+          "from_position": [
+            6,
+            1,
+            0
+          ],
+          "to_position": [
+            5,
+            1,
+            0
+          ],
+          "from_elevation_feet": 0,
+          "to_elevation_feet": 0,
+          "disclosed_path": [
+            [
+              6,
+              1,
+              0
+            ],
+            [
+              5,
+              1,
+              0
+            ]
+          ],
+          "trajectory": "path",
+          "provocation_policy": "ordinary_exit",
+          "committed": true,
+          "resolved_speed_feet": 30,
+          "movement_mode": "walking",
+          "from_layer": "ground",
+          "to_layer": "ground"
+        },
+        {
+          "kind": "step",
+          "source_entity_uuid": "1fe1d4f5-706d-40b2-b585-781e8b6b2f52",
+          "from_position": [
+            5,
+            1,
+            0
+          ],
+          "to_position": [
+            4,
+            1,
+            0
+          ],
+          "from_elevation_feet": 0,
+          "to_elevation_feet": 0,
+          "disclosed_path": [
+            [
+              5,
+              1,
+              0
+            ],
+            [
+              4,
+              1,
+              0
+            ]
+          ],
+          "trajectory": "path",
+          "provocation_policy": "ordinary_exit",
+          "committed": true,
+          "resolved_speed_feet": 30,
+          "movement_mode": "walking",
+          "from_layer": "ground",
+          "to_layer": "ground"
+        },
+        {
+          "kind": "step",
+          "source_entity_uuid": "1fe1d4f5-706d-40b2-b585-781e8b6b2f52",
+          "from_position": [
+            4,
+            1,
+            0
+          ],
+          "to_position": [
+            5,
+            1,
+            0
+          ],
+          "from_elevation_feet": 0,
+          "to_elevation_feet": 0,
+          "disclosed_path": [
+            [
+              4,
+              1,
+              0
+            ],
+            [
+              5,
+              1,
+              0
+            ]
+          ],
+          "trajectory": "path",
+          "provocation_policy": "ordinary_exit",
+          "committed": true,
+          "resolved_speed_feet": 30,
+          "movement_mode": "walking",
+          "from_layer": "ground",
+          "to_layer": "ground"
+        },
+        {
+          "kind": "step",
+          "source_entity_uuid": "1fe1d4f5-706d-40b2-b585-781e8b6b2f52",
+          "from_position": [
+            5,
+            1,
+            0
+          ],
+          "to_position": [
+            6,
+            1,
+            0
+          ],
+          "from_elevation_feet": 0,
+          "to_elevation_feet": 0,
+          "disclosed_path": [
+            [
+              5,
+              1,
+              0
+            ],
+            [
+              6,
+              1,
+              0
+            ]
+          ],
+          "trajectory": "path",
+          "provocation_policy": "ordinary_exit",
+          "committed": true,
+          "resolved_speed_feet": 30,
+          "movement_mode": "walking",
+          "from_layer": "ground",
+          "to_layer": "ground"
+        },
+        {
+          "kind": "step",
+          "source_entity_uuid": "1fe1d4f5-706d-40b2-b585-781e8b6b2f52",
+          "from_position": [
+            6,
+            1,
+            0
+          ],
+          "to_position": [
+            7,
+            1,
+            0
+          ],
+          "from_elevation_feet": 0,
+          "to_elevation_feet": 0,
+          "disclosed_path": [
+            [
+              6,
+              1,
+              0
+            ],
+            [
+              7,
+              1,
+              0
+            ]
+          ],
+          "trajectory": "path",
+          "provocation_policy": "ordinary_exit",
+          "committed": true,
+          "resolved_speed_feet": 30,
+          "movement_mode": "walking",
+          "from_layer": "ground",
+          "to_layer": "ground"
+        }
+      ]
+    },
+    "Survey": {
+      "tiles": 812,
+      "levels": [
+        0,
+        2,
+        4
+      ],
+      "actors": [
+        {
+          "name": "Ledge Fighter",
+          "position": [
+            18,
+            1,
+            2
+          ],
+          "hp": 29
+        },
+        {
+          "name": "Survey Archer",
+          "position": [
+            3,
+            2,
+            2
+          ],
+          "hp": 20
+        },
+        {
+          "name": "Skeleton Warrior",
+          "position": null,
+          "hp": -9
+        },
+        {
+          "name": "Skeleton Archer",
+          "position": null,
+          "hp": -16
+        }
+      ],
+      "committed_steps": [
+        {
+          "kind": "step",
+          "source_entity_uuid": "df0086cb-f5f1-41c2-8dc9-2f598920b298",
+          "from_position": [
+            14,
+            2,
+            0
+          ],
+          "to_position": [
+            15,
+            2,
+            0
+          ],
+          "from_elevation_feet": 0,
+          "to_elevation_feet": 0,
+          "disclosed_path": [
+            [
+              14,
+              2,
+              0
+            ],
+            [
+              15,
+              2,
+              0
+            ]
+          ],
+          "trajectory": "path",
+          "provocation_policy": "ordinary_exit",
+          "committed": true,
+          "resolved_speed_feet": 30,
+          "movement_mode": "walking",
+          "from_layer": "ground",
+          "to_layer": "ground"
+        },
+        {
+          "kind": "step",
+          "source_entity_uuid": "df0086cb-f5f1-41c2-8dc9-2f598920b298",
+          "from_position": [
+            15,
+            2,
+            0
+          ],
+          "to_position": [
+            16,
+            1,
+            0
+          ],
+          "from_elevation_feet": 0,
+          "to_elevation_feet": 0,
+          "disclosed_path": [
+            [
+              15,
+              2,
+              0
+            ],
+            [
+              16,
+              1,
+              0
+            ]
+          ],
+          "trajectory": "path",
+          "provocation_policy": "ordinary_exit",
+          "committed": true,
+          "resolved_speed_feet": 30,
+          "movement_mode": "walking",
+          "from_layer": "ground",
+          "to_layer": "ground"
+        },
+        {
+          "kind": "step",
+          "source_entity_uuid": "df0086cb-f5f1-41c2-8dc9-2f598920b298",
+          "from_position": [
+            16,
+            1,
+            0
+          ],
+          "to_position": [
+            17,
+            0,
+            0
+          ],
+          "from_elevation_feet": 0,
+          "to_elevation_feet": 0,
+          "disclosed_path": [
+            [
+              16,
+              1,
+              0
+            ],
+            [
+              17,
+              0,
+              0
+            ]
+          ],
+          "trajectory": "path",
+          "provocation_policy": "ordinary_exit",
+          "committed": true,
+          "resolved_speed_feet": 30,
+          "movement_mode": "walking",
+          "from_layer": "ground",
+          "to_layer": "ground"
+        },
+        {
+          "kind": "step",
+          "source_entity_uuid": "1fe1d4f5-706d-40b2-b585-781e8b6b2f52",
+          "from_position": [
+            18,
+            3,
+            2
+          ],
+          "to_position": [
+            15,
+            1,
+            2
+          ],
+          "from_elevation_feet": 10,
+          "to_elevation_feet": 10,
+          "disclosed_path": [
+            [
+              18,
+              3,
+              2
+            ],
+            [
+              15,
+              1,
+              2
+            ]
+          ],
+          "trajectory": "direct_arc",
+          "provocation_policy": "ordinary_exit",
+          "committed": true,
+          "resolved_speed_feet": 30,
+          "movement_mode": "walking",
+          "from_layer": "ground",
+          "to_layer": "ground"
+        },
+        {
+          "kind": "step",
+          "source_entity_uuid": "1fe1d4f5-706d-40b2-b585-781e8b6b2f52",
+          "from_position": [
+            15,
+            1,
+            2
+          ],
+          "to_position": [
+            16,
+            1,
+            0
+          ],
+          "from_elevation_feet": 10,
+          "to_elevation_feet": 0,
+          "disclosed_path": [
+            [
+              15,
+              1,
+              2
+            ],
+            [
+              16,
+              1,
+              0
+            ]
+          ],
+          "trajectory": "direct_arc",
+          "provocation_policy": "ordinary_exit",
+          "committed": true,
+          "resolved_speed_feet": 30,
+          "movement_mode": "walking",
+          "from_layer": "ground",
+          "to_layer": "ground"
+        },
+        {
+          "kind": "step",
+          "source_entity_uuid": "ac5896a5-9fc0-4e3b-98a3-04d6fb95ee82",
+          "from_position": [
+            18,
+            2,
+            2
+          ],
+          "to_position": [
+            17,
+            2,
+            2
+          ],
+          "from_elevation_feet": 10,
+          "to_elevation_feet": 10,
+          "disclosed_path": [
+            [
+              18,
+              2,
+              2
+            ],
+            [
+              17,
+              2,
+              2
+            ]
+          ],
+          "trajectory": "path",
+          "provocation_policy": "ordinary_exit",
+          "committed": true,
+          "resolved_speed_feet": 30,
+          "movement_mode": "walking",
+          "from_layer": "ground",
+          "to_layer": "ground"
+        },
+        {
+          "kind": "step",
+          "source_entity_uuid": "ac5896a5-9fc0-4e3b-98a3-04d6fb95ee82",
+          "from_position": [
+            17,
+            2,
+            2
+          ],
+          "to_position": [
+            17,
+            1,
+            0
+          ],
+          "from_elevation_feet": 10,
+          "to_elevation_feet": 0,
+          "disclosed_path": [
+            [
+              17,
+              2,
+              2
+            ],
+            [
+              17,
+              1,
+              0
+            ]
+          ],
+          "trajectory": "direct_arc",
+          "provocation_policy": "ordinary_exit",
+          "committed": true,
+          "resolved_speed_feet": 30,
+          "movement_mode": "walking",
+          "from_layer": "ground",
+          "to_layer": "ground"
+        },
+        {
+          "kind": "step",
+          "source_entity_uuid": "df0086cb-f5f1-41c2-8dc9-2f598920b298",
+          "from_position": [
+            17,
+            0,
+            0
+          ],
+          "to_position": [
+            17,
+            -1,
+            2
+          ],
+          "from_elevation_feet": 0,
+          "to_elevation_feet": 10,
+          "disclosed_path": [
+            [
+              17,
+              0,
+              0
+            ],
+            [
+              17,
+              -1,
+              2
+            ]
+          ],
+          "trajectory": "connector_transfer",
+          "provocation_policy": "ordinary_exit",
+          "committed": true,
+          "resolved_speed_feet": 30,
+          "from_layer": "ground",
+          "to_layer": "ground"
+        },
+        {
+          "kind": "step",
+          "source_entity_uuid": "df0086cb-f5f1-41c2-8dc9-2f598920b298",
+          "from_position": [
+            17,
+            -1,
+            2
+          ],
+          "to_position": [
+            18,
+            0,
+            2
+          ],
+          "from_elevation_feet": 10,
+          "to_elevation_feet": 10,
+          "disclosed_path": [
+            [
+              17,
+              -1,
+              2
+            ],
+            [
+              18,
+              0,
+              2
+            ]
+          ],
+          "trajectory": "path",
+          "provocation_policy": "ordinary_exit",
+          "committed": true,
+          "resolved_speed_feet": 30,
+          "movement_mode": "walking",
+          "from_layer": "ground",
+          "to_layer": "ground"
+        },
+        {
+          "kind": "step",
+          "source_entity_uuid": "df0086cb-f5f1-41c2-8dc9-2f598920b298",
+          "from_position": [
+            18,
+            0,
+            2
+          ],
+          "to_position": [
+            18,
+            1,
+            2
+          ],
+          "from_elevation_feet": 10,
+          "to_elevation_feet": 10,
+          "disclosed_path": [
+            [
+              18,
+              0,
+              2
+            ],
+            [
+              18,
+              1,
+              2
+            ]
+          ],
+          "trajectory": "path",
+          "provocation_policy": "ordinary_exit",
+          "committed": true,
+          "resolved_speed_feet": 30,
+          "movement_mode": "walking",
+          "from_layer": "ground",
+          "to_layer": "ground"
+        },
+        {
+          "kind": "step",
+          "source_entity_uuid": "1fe1d4f5-706d-40b2-b585-781e8b6b2f52",
+          "from_position": [
+            16,
+            1,
+            0
+          ],
+          "to_position": [
+            15,
+            1,
+            0
+          ],
+          "from_elevation_feet": 0,
+          "to_elevation_feet": 0,
+          "disclosed_path": [
+            [
+              16,
+              1,
+              0
+            ],
+            [
+              15,
+              1,
+              0
+            ]
+          ],
+          "trajectory": "path",
+          "provocation_policy": "ordinary_exit",
+          "committed": true,
+          "resolved_speed_feet": 30,
+          "movement_mode": "walking",
+          "from_layer": "ground",
+          "to_layer": "ground"
+        },
+        {
+          "kind": "step",
+          "source_entity_uuid": "1fe1d4f5-706d-40b2-b585-781e8b6b2f52",
+          "from_position": [
+            15,
+            1,
+            0
+          ],
+          "to_position": [
+            14,
+            1,
+            0
+          ],
+          "from_elevation_feet": 0,
+          "to_elevation_feet": 0,
+          "disclosed_path": [
+            [
+              15,
+              1,
+              0
+            ],
+            [
+              14,
+              1,
+              0
+            ]
+          ],
+          "trajectory": "path",
+          "provocation_policy": "ordinary_exit",
+          "committed": true,
+          "resolved_speed_feet": 30,
+          "movement_mode": "walking",
+          "from_layer": "ground",
+          "to_layer": "ground"
+        },
+        {
+          "kind": "step",
+          "source_entity_uuid": "ac5896a5-9fc0-4e3b-98a3-04d6fb95ee82",
+          "from_position": [
+            17,
+            1,
+            0
+          ],
+          "to_position": [
+            16,
+            1,
+            0
+          ],
+          "from_elevation_feet": 0,
+          "to_elevation_feet": 0,
+          "disclosed_path": [
+            [
+              17,
+              1,
+              0
+            ],
+            [
+              16,
+              1,
+              0
+            ]
+          ],
+          "trajectory": "path",
+          "provocation_policy": "ordinary_exit",
+          "committed": true,
+          "resolved_speed_feet": 30,
+          "movement_mode": "walking",
+          "from_layer": "ground",
+          "to_layer": "ground"
+        },
+        {
+          "kind": "step",
+          "source_entity_uuid": "ac5896a5-9fc0-4e3b-98a3-04d6fb95ee82",
+          "from_position": [
+            16,
+            1,
+            0
+          ],
+          "to_position": [
+            15,
+            1,
+            0
+          ],
+          "from_elevation_feet": 0,
+          "to_elevation_feet": 0,
+          "disclosed_path": [
+            [
+              16,
+              1,
+              0
+            ],
+            [
+              15,
+              1,
+              0
+            ]
+          ],
+          "trajectory": "path",
+          "provocation_policy": "ordinary_exit",
+          "committed": true,
+          "resolved_speed_feet": 30,
+          "movement_mode": "walking",
+          "from_layer": "ground",
+          "to_layer": "ground"
+        },
+        {
+          "kind": "step",
+          "source_entity_uuid": "ac5896a5-9fc0-4e3b-98a3-04d6fb95ee82",
+          "from_position": [
+            15,
+            1,
+            0
+          ],
+          "to_position": [
+            14,
+            1,
+            0
+          ],
+          "from_elevation_feet": 0,
+          "to_elevation_feet": 0,
+          "disclosed_path": [
+            [
+              15,
+              1,
+              0
+            ],
+            [
+              14,
+              1,
+              0
+            ]
+          ],
+          "trajectory": "path",
+          "provocation_policy": "ordinary_exit",
+          "committed": true,
+          "resolved_speed_feet": 30,
+          "movement_mode": "walking",
+          "from_layer": "ground",
+          "to_layer": "ground"
+        },
+        {
+          "kind": "step",
+          "source_entity_uuid": "1fe1d4f5-706d-40b2-b585-781e8b6b2f52",
+          "from_position": [
+            10,
+            1,
+            0
+          ],
+          "to_position": [
+            9,
+            1,
+            0
+          ],
+          "from_elevation_feet": 0,
+          "to_elevation_feet": 0,
+          "disclosed_path": [
+            [
+              10,
+              1,
+              0
+            ],
+            [
+              9,
+              1,
+              0
+            ]
+          ],
+          "trajectory": "path",
+          "provocation_policy": "ordinary_exit",
+          "committed": true,
+          "resolved_speed_feet": 30,
+          "movement_mode": "walking",
+          "from_layer": "ground",
+          "to_layer": "ground"
+        },
+        {
+          "kind": "step",
+          "source_entity_uuid": "1fe1d4f5-706d-40b2-b585-781e8b6b2f52",
+          "from_position": [
+            9,
+            1,
+            0
+          ],
+          "to_position": [
+            8,
+            1,
+            0
+          ],
+          "from_elevation_feet": 0,
+          "to_elevation_feet": 0,
+          "disclosed_path": [
+            [
+              9,
+              1,
+              0
+            ],
+            [
+              8,
+              1,
+              0
+            ]
+          ],
+          "trajectory": "path",
+          "provocation_policy": "ordinary_exit",
+          "committed": true,
+          "resolved_speed_feet": 30,
+          "movement_mode": "walking",
+          "from_layer": "ground",
+          "to_layer": "ground"
+        },
+        {
+          "kind": "step",
+          "source_entity_uuid": "1fe1d4f5-706d-40b2-b585-781e8b6b2f52",
+          "from_position": [
+            8,
+            1,
+            0
+          ],
+          "to_position": [
+            7,
+            1,
+            0
+          ],
+          "from_elevation_feet": 0,
+          "to_elevation_feet": 0,
+          "disclosed_path": [
+            [
+              8,
+              1,
+              0
+            ],
+            [
+              7,
+              1,
+              0
+            ]
+          ],
+          "trajectory": "path",
+          "provocation_policy": "ordinary_exit",
+          "committed": true,
+          "resolved_speed_feet": 30,
+          "movement_mode": "walking",
+          "from_layer": "ground",
+          "to_layer": "ground"
+        },
+        {
+          "kind": "step",
+          "source_entity_uuid": "ac5896a5-9fc0-4e3b-98a3-04d6fb95ee82",
+          "from_position": [
+            10,
+            1,
+            0
+          ],
+          "to_position": [
+            9,
+            1,
+            0
+          ],
+          "from_elevation_feet": 0,
+          "to_elevation_feet": 0,
+          "disclosed_path": [
+            [
+              10,
+              1,
+              0
+            ],
+            [
+              9,
+              1,
+              0
+            ]
+          ],
+          "trajectory": "path",
+          "provocation_policy": "ordinary_exit",
+          "committed": true,
+          "resolved_speed_feet": 30,
+          "movement_mode": "walking",
+          "from_layer": "ground",
+          "to_layer": "ground"
+        },
+        {
+          "kind": "step",
+          "source_entity_uuid": "ac5896a5-9fc0-4e3b-98a3-04d6fb95ee82",
+          "from_position": [
+            9,
+            1,
+            0
+          ],
+          "to_position": [
+            8,
+            1,
+            0
+          ],
+          "from_elevation_feet": 0,
+          "to_elevation_feet": 0,
+          "disclosed_path": [
+            [
+              9,
+              1,
+              0
+            ],
+            [
+              8,
+              1,
+              0
+            ]
+          ],
+          "trajectory": "path",
+          "provocation_policy": "ordinary_exit",
+          "committed": true,
+          "resolved_speed_feet": 30,
+          "movement_mode": "walking",
+          "from_layer": "ground",
+          "to_layer": "ground"
+        },
+        {
+          "kind": "step",
+          "source_entity_uuid": "ac5896a5-9fc0-4e3b-98a3-04d6fb95ee82",
+          "from_position": [
+            8,
+            1,
+            0
+          ],
+          "to_position": [
+            7,
+            1,
+            0
+          ],
+          "from_elevation_feet": 0,
+          "to_elevation_feet": 0,
+          "disclosed_path": [
+            [
+              8,
+              1,
+              0
+            ],
+            [
+              7,
+              1,
+              0
+            ]
+          ],
+          "trajectory": "path",
+          "provocation_policy": "ordinary_exit",
+          "committed": true,
+          "resolved_speed_feet": 30,
+          "movement_mode": "walking",
+          "from_layer": "ground",
+          "to_layer": "ground"
+        },
+        {
+          "kind": "step",
+          "source_entity_uuid": "ac5896a5-9fc0-4e3b-98a3-04d6fb95ee82",
+          "from_position": [
+            7,
+            1,
+            0
+          ],
+          "to_position": [
+            6,
+            1,
+            0
+          ],
+          "from_elevation_feet": 0,
+          "to_elevation_feet": 0,
+          "disclosed_path": [
+            [
+              7,
+              1,
+              0
+            ],
+            [
+              6,
+              1,
+              0
+            ]
+          ],
+          "trajectory": "path",
+          "provocation_policy": "ordinary_exit",
+          "committed": true,
+          "resolved_speed_feet": 30,
+          "movement_mode": "walking",
+          "from_layer": "ground",
+          "to_layer": "ground"
+        },
+        {
+          "kind": "step",
+          "source_entity_uuid": "ac5896a5-9fc0-4e3b-98a3-04d6fb95ee82",
+          "from_position": [
+            6,
+            1,
+            0
+          ],
+          "to_position": [
+            5,
+            1,
+            0
+          ],
+          "from_elevation_feet": 0,
+          "to_elevation_feet": 0,
+          "disclosed_path": [
+            [
+              6,
+              1,
+              0
+            ],
+            [
+              5,
+              1,
+              0
+            ]
+          ],
+          "trajectory": "path",
+          "provocation_policy": "ordinary_exit",
+          "committed": true,
+          "resolved_speed_feet": 30,
+          "movement_mode": "walking",
+          "from_layer": "ground",
+          "to_layer": "ground"
+        },
+        {
+          "kind": "step",
+          "source_entity_uuid": "1fe1d4f5-706d-40b2-b585-781e8b6b2f52",
+          "from_position": [
+            7,
+            1,
+            0
+          ],
+          "to_position": [
+            6,
+            1,
+            0
+          ],
+          "from_elevation_feet": 0,
+          "to_elevation_feet": 0,
+          "disclosed_path": [
+            [
+              7,
+              1,
+              0
+            ],
+            [
+              6,
+              1,
+              0
+            ]
+          ],
+          "trajectory": "path",
+          "provocation_policy": "ordinary_exit",
+          "committed": true,
+          "resolved_speed_feet": 30,
+          "movement_mode": "walking",
+          "from_layer": "ground",
+          "to_layer": "ground"
+        },
+        {
+          "kind": "step",
+          "source_entity_uuid": "1fe1d4f5-706d-40b2-b585-781e8b6b2f52",
+          "from_position": [
+            6,
+            1,
+            0
+          ],
+          "to_position": [
+            5,
+            1,
+            0
+          ],
+          "from_elevation_feet": 0,
+          "to_elevation_feet": 0,
+          "disclosed_path": [
+            [
+              6,
+              1,
+              0
+            ],
+            [
+              5,
+              1,
+              0
+            ]
+          ],
+          "trajectory": "path",
+          "provocation_policy": "ordinary_exit",
+          "committed": true,
+          "resolved_speed_feet": 30,
+          "movement_mode": "walking",
+          "from_layer": "ground",
+          "to_layer": "ground"
+        },
+        {
+          "kind": "step",
+          "source_entity_uuid": "1fe1d4f5-706d-40b2-b585-781e8b6b2f52",
+          "from_position": [
+            5,
+            1,
+            0
+          ],
+          "to_position": [
+            4,
+            1,
+            0
+          ],
+          "from_elevation_feet": 0,
+          "to_elevation_feet": 0,
+          "disclosed_path": [
+            [
+              5,
+              1,
+              0
+            ],
+            [
+              4,
+              1,
+              0
+            ]
+          ],
+          "trajectory": "path",
+          "provocation_policy": "ordinary_exit",
+          "committed": true,
+          "resolved_speed_feet": 30,
+          "movement_mode": "walking",
+          "from_layer": "ground",
+          "to_layer": "ground"
+        },
+        {
+          "kind": "step",
+          "source_entity_uuid": "1fe1d4f5-706d-40b2-b585-781e8b6b2f52",
+          "from_position": [
+            4,
+            1,
+            0
+          ],
+          "to_position": [
+            3,
+            1,
+            0
+          ],
+          "from_elevation_feet": 0,
+          "to_elevation_feet": 0,
+          "disclosed_path": [
+            [
+              4,
+              1,
+              0
+            ],
+            [
+              3,
+              1,
+              0
+            ]
+          ],
+          "trajectory": "path",
+          "provocation_policy": "ordinary_exit",
+          "committed": true,
+          "resolved_speed_feet": 30,
+          "movement_mode": "walking",
+          "from_layer": "ground",
+          "to_layer": "ground"
+        },
+        {
+          "kind": "step",
+          "source_entity_uuid": "1fe1d4f5-706d-40b2-b585-781e8b6b2f52",
+          "from_position": [
+            3,
+            1,
+            0
+          ],
+          "to_position": [
+            2,
+            1,
+            0
+          ],
+          "from_elevation_feet": 0,
+          "to_elevation_feet": 0,
+          "disclosed_path": [
+            [
+              3,
+              1,
+              0
+            ],
+            [
+              2,
+              1,
+              0
+            ]
+          ],
+          "trajectory": "path",
+          "provocation_policy": "ordinary_exit",
+          "committed": true,
+          "resolved_speed_feet": 30,
+          "movement_mode": "walking",
+          "from_layer": "ground",
+          "to_layer": "ground"
+        },
+        {
+          "kind": "step",
+          "source_entity_uuid": "1fe1d4f5-706d-40b2-b585-781e8b6b2f52",
+          "from_position": [
+            2,
+            1,
+            0
+          ],
+          "to_position": [
+            1,
+            1,
+            0
+          ],
+          "from_elevation_feet": 0,
+          "to_elevation_feet": 0,
+          "disclosed_path": [
+            [
+              2,
+              1,
+              0
+            ],
+            [
+              1,
+              1,
+              0
+            ]
+          ],
+          "trajectory": "path",
+          "provocation_policy": "ordinary_exit",
+          "committed": true,
+          "resolved_speed_feet": 30,
+          "movement_mode": "walking",
+          "from_layer": "ground",
+          "to_layer": "ground"
+        },
+        {
+          "kind": "step",
+          "source_entity_uuid": "1fe1d4f5-706d-40b2-b585-781e8b6b2f52",
+          "from_position": [
+            1,
+            1,
+            0
+          ],
+          "to_position": [
+            2,
+            1,
+            0
+          ],
+          "from_elevation_feet": 0,
+          "to_elevation_feet": 0,
+          "disclosed_path": [
+            [
+              1,
+              1,
+              0
+            ],
+            [
+              2,
+              1,
+              0
+            ]
+          ],
+          "trajectory": "path",
+          "provocation_policy": "ordinary_exit",
+          "committed": true,
+          "resolved_speed_feet": 30,
+          "movement_mode": "walking",
+          "from_layer": "ground",
+          "to_layer": "ground"
+        },
+        {
+          "kind": "step",
+          "source_entity_uuid": "1fe1d4f5-706d-40b2-b585-781e8b6b2f52",
+          "from_position": [
+            2,
+            1,
+            0
+          ],
+          "to_position": [
+            3,
+            1,
+            0
+          ],
+          "from_elevation_feet": 0,
+          "to_elevation_feet": 0,
+          "disclosed_path": [
+            [
+              2,
+              1,
+              0
+            ],
+            [
+              3,
+              1,
+              0
+            ]
+          ],
+          "trajectory": "path",
+          "provocation_policy": "ordinary_exit",
+          "committed": true,
+          "resolved_speed_feet": 30,
+          "movement_mode": "walking",
+          "from_layer": "ground",
+          "to_layer": "ground"
+        },
+        {
+          "kind": "step",
+          "source_entity_uuid": "1fe1d4f5-706d-40b2-b585-781e8b6b2f52",
+          "from_position": [
+            3,
+            1,
+            0
+          ],
+          "to_position": [
+            4,
+            1,
+            0
+          ],
+          "from_elevation_feet": 0,
+          "to_elevation_feet": 0,
+          "disclosed_path": [
+            [
+              3,
+              1,
+              0
+            ],
+            [
+              4,
+              1,
+              0
+            ]
+          ],
+          "trajectory": "path",
+          "provocation_policy": "ordinary_exit",
+          "committed": true,
+          "resolved_speed_feet": 30,
+          "movement_mode": "walking",
+          "from_layer": "ground",
+          "to_layer": "ground"
+        },
+        {
+          "kind": "step",
+          "source_entity_uuid": "1fe1d4f5-706d-40b2-b585-781e8b6b2f52",
+          "from_position": [
+            4,
+            1,
+            0
+          ],
+          "to_position": [
+            5,
+            1,
+            0
+          ],
+          "from_elevation_feet": 0,
+          "to_elevation_feet": 0,
+          "disclosed_path": [
+            [
+              4,
+              1,
+              0
+            ],
+            [
+              5,
+              1,
+              0
+            ]
+          ],
+          "trajectory": "path",
+          "provocation_policy": "ordinary_exit",
+          "committed": true,
+          "resolved_speed_feet": 30,
+          "movement_mode": "walking",
+          "from_layer": "ground",
+          "to_layer": "ground"
+        },
+        {
+          "kind": "step",
+          "source_entity_uuid": "1fe1d4f5-706d-40b2-b585-781e8b6b2f52",
+          "from_position": [
+            5,
+            1,
+            0
+          ],
+          "to_position": [
+            6,
+            1,
+            0
+          ],
+          "from_elevation_feet": 0,
+          "to_elevation_feet": 0,
+          "disclosed_path": [
+            [
+              5,
+              1,
+              0
+            ],
+            [
+              6,
+              1,
+              0
+            ]
+          ],
+          "trajectory": "path",
+          "provocation_policy": "ordinary_exit",
+          "committed": true,
+          "resolved_speed_feet": 30,
+          "movement_mode": "walking",
+          "from_layer": "ground",
+          "to_layer": "ground"
+        },
+        {
+          "kind": "step",
+          "source_entity_uuid": "1fe1d4f5-706d-40b2-b585-781e8b6b2f52",
+          "from_position": [
+            6,
+            1,
+            0
+          ],
+          "to_position": [
+            7,
+            1,
+            0
+          ],
+          "from_elevation_feet": 0,
+          "to_elevation_feet": 0,
+          "disclosed_path": [
+            [
+              6,
+              1,
+              0
+            ],
+            [
+              7,
+              1,
+              0
+            ]
+          ],
+          "trajectory": "path",
+          "provocation_policy": "ordinary_exit",
+          "committed": true,
+          "resolved_speed_feet": 30,
+          "movement_mode": "walking",
+          "from_layer": "ground",
+          "to_layer": "ground"
+        },
+        {
+          "kind": "step",
+          "source_entity_uuid": "1fe1d4f5-706d-40b2-b585-781e8b6b2f52",
+          "from_position": [
+            7,
+            1,
+            0
+          ],
+          "to_position": [
+            6,
+            1,
+            0
+          ],
+          "from_elevation_feet": 0,
+          "to_elevation_feet": 0,
+          "disclosed_path": [
+            [
+              7,
+              1,
+              0
+            ],
+            [
+              6,
+              1,
+              0
+            ]
+          ],
+          "trajectory": "path",
+          "provocation_policy": "ordinary_exit",
+          "committed": true,
+          "resolved_speed_feet": 30,
+          "movement_mode": "walking",
+          "from_layer": "ground",
+          "to_layer": "ground"
+        },
+        {
+          "kind": "step",
+          "source_entity_uuid": "1fe1d4f5-706d-40b2-b585-781e8b6b2f52",
+          "from_position": [
+            6,
+            1,
+            0
+          ],
+          "to_position": [
+            5,
+            1,
+            0
+          ],
+          "from_elevation_feet": 0,
+          "to_elevation_feet": 0,
+          "disclosed_path": [
+            [
+              6,
+              1,
+              0
+            ],
+            [
+              5,
+              1,
+              0
+            ]
+          ],
+          "trajectory": "path",
+          "provocation_policy": "ordinary_exit",
+          "committed": true,
+          "resolved_speed_feet": 30,
+          "movement_mode": "walking",
+          "from_layer": "ground",
+          "to_layer": "ground"
+        },
+        {
+          "kind": "step",
+          "source_entity_uuid": "1fe1d4f5-706d-40b2-b585-781e8b6b2f52",
+          "from_position": [
+            5,
+            1,
+            0
+          ],
+          "to_position": [
+            4,
+            1,
+            0
+          ],
+          "from_elevation_feet": 0,
+          "to_elevation_feet": 0,
+          "disclosed_path": [
+            [
+              5,
+              1,
+              0
+            ],
+            [
+              4,
+              1,
+              0
+            ]
+          ],
+          "trajectory": "path",
+          "provocation_policy": "ordinary_exit",
+          "committed": true,
+          "resolved_speed_feet": 30,
+          "movement_mode": "walking",
+          "from_layer": "ground",
+          "to_layer": "ground"
+        },
+        {
+          "kind": "step",
+          "source_entity_uuid": "1fe1d4f5-706d-40b2-b585-781e8b6b2f52",
+          "from_position": [
+            4,
+            1,
+            0
+          ],
+          "to_position": [
+            3,
+            1,
+            0
+          ],
+          "from_elevation_feet": 0,
+          "to_elevation_feet": 0,
+          "disclosed_path": [
+            [
+              4,
+              1,
+              0
+            ],
+            [
+              3,
+              1,
+              0
+            ]
+          ],
+          "trajectory": "path",
+          "provocation_policy": "ordinary_exit",
+          "committed": true,
+          "resolved_speed_feet": 30,
+          "movement_mode": "walking",
+          "from_layer": "ground",
+          "to_layer": "ground"
+        },
+        {
+          "kind": "step",
+          "source_entity_uuid": "1fe1d4f5-706d-40b2-b585-781e8b6b2f52",
+          "from_position": [
+            3,
+            1,
+            0
+          ],
+          "to_position": [
+            2,
+            1,
+            0
+          ],
+          "from_elevation_feet": 0,
+          "to_elevation_feet": 0,
+          "disclosed_path": [
+            [
+              3,
+              1,
+              0
+            ],
+            [
+              2,
+              1,
+              0
+            ]
+          ],
+          "trajectory": "path",
+          "provocation_policy": "ordinary_exit",
+          "committed": true,
+          "resolved_speed_feet": 30,
+          "movement_mode": "walking",
+          "from_layer": "ground",
+          "to_layer": "ground"
+        },
+        {
+          "kind": "step",
+          "source_entity_uuid": "1fe1d4f5-706d-40b2-b585-781e8b6b2f52",
+          "from_position": [
+            2,
+            1,
+            0
+          ],
+          "to_position": [
+            1,
+            1,
+            0
+          ],
+          "from_elevation_feet": 0,
+          "to_elevation_feet": 0,
+          "disclosed_path": [
+            [
+              2,
+              1,
+              0
+            ],
+            [
+              1,
+              1,
+              0
+            ]
+          ],
+          "trajectory": "path",
+          "provocation_policy": "ordinary_exit",
+          "committed": true,
+          "resolved_speed_feet": 30,
+          "movement_mode": "walking",
+          "from_layer": "ground",
+          "to_layer": "ground"
+        },
+        {
+          "kind": "step",
+          "source_entity_uuid": "1fe1d4f5-706d-40b2-b585-781e8b6b2f52",
+          "from_position": [
+            1,
+            1,
+            0
+          ],
+          "to_position": [
+            2,
+            1,
+            0
+          ],
+          "from_elevation_feet": 0,
+          "to_elevation_feet": 0,
+          "disclosed_path": [
+            [
+              1,
+              1,
+              0
+            ],
+            [
+              2,
+              1,
+              0
+            ]
+          ],
+          "trajectory": "path",
+          "provocation_policy": "ordinary_exit",
+          "committed": true,
+          "resolved_speed_feet": 30,
+          "movement_mode": "walking",
+          "from_layer": "ground",
+          "to_layer": "ground"
+        },
+        {
+          "kind": "step",
+          "source_entity_uuid": "1fe1d4f5-706d-40b2-b585-781e8b6b2f52",
+          "from_position": [
+            2,
+            1,
+            0
+          ],
+          "to_position": [
+            3,
+            1,
+            0
+          ],
+          "from_elevation_feet": 0,
+          "to_elevation_feet": 0,
+          "disclosed_path": [
+            [
+              2,
+              1,
+              0
+            ],
+            [
+              3,
+              1,
+              0
+            ]
+          ],
+          "trajectory": "path",
+          "provocation_policy": "ordinary_exit",
+          "committed": true,
+          "resolved_speed_feet": 30,
+          "movement_mode": "walking",
+          "from_layer": "ground",
+          "to_layer": "ground"
+        },
+        {
+          "kind": "step",
+          "source_entity_uuid": "1fe1d4f5-706d-40b2-b585-781e8b6b2f52",
+          "from_position": [
+            3,
+            1,
+            0
+          ],
+          "to_position": [
+            4,
+            1,
+            0
+          ],
+          "from_elevation_feet": 0,
+          "to_elevation_feet": 0,
+          "disclosed_path": [
+            [
+              3,
+              1,
+              0
+            ],
+            [
+              4,
+              1,
+              0
+            ]
+          ],
+          "trajectory": "path",
+          "provocation_policy": "ordinary_exit",
+          "committed": true,
+          "resolved_speed_feet": 30,
+          "movement_mode": "walking",
+          "from_layer": "ground",
+          "to_layer": "ground"
+        },
+        {
+          "kind": "step",
+          "source_entity_uuid": "1fe1d4f5-706d-40b2-b585-781e8b6b2f52",
+          "from_position": [
+            4,
+            1,
+            0
+          ],
+          "to_position": [
+            5,
+            1,
+            0
+          ],
+          "from_elevation_feet": 0,
+          "to_elevation_feet": 0,
+          "disclosed_path": [
+            [
+              4,
+              1,
+              0
+            ],
+            [
+              5,
+              1,
+              0
+            ]
+          ],
+          "trajectory": "path",
+          "provocation_policy": "ordinary_exit",
+          "committed": true,
+          "resolved_speed_feet": 30,
+          "movement_mode": "walking",
+          "from_layer": "ground",
+          "to_layer": "ground"
+        },
+        {
+          "kind": "step",
+          "source_entity_uuid": "1fe1d4f5-706d-40b2-b585-781e8b6b2f52",
+          "from_position": [
+            5,
+            1,
+            0
+          ],
+          "to_position": [
+            6,
+            1,
+            0
+          ],
+          "from_elevation_feet": 0,
+          "to_elevation_feet": 0,
+          "disclosed_path": [
+            [
+              5,
+              1,
+              0
+            ],
+            [
+              6,
+              1,
+              0
+            ]
+          ],
+          "trajectory": "path",
+          "provocation_policy": "ordinary_exit",
+          "committed": true,
+          "resolved_speed_feet": 30,
+          "movement_mode": "walking",
+          "from_layer": "ground",
+          "to_layer": "ground"
+        },
+        {
+          "kind": "step",
+          "source_entity_uuid": "1fe1d4f5-706d-40b2-b585-781e8b6b2f52",
+          "from_position": [
+            6,
+            1,
+            0
+          ],
+          "to_position": [
+            7,
+            1,
+            0
+          ],
+          "from_elevation_feet": 0,
+          "to_elevation_feet": 0,
+          "disclosed_path": [
+            [
+              6,
+              1,
+              0
+            ],
+            [
+              7,
+              1,
+              0
+            ]
+          ],
+          "trajectory": "path",
+          "provocation_policy": "ordinary_exit",
+          "committed": true,
+          "resolved_speed_feet": 30,
+          "movement_mode": "walking",
+          "from_layer": "ground",
+          "to_layer": "ground"
+        }
+      ]
+    }
+  }
+}

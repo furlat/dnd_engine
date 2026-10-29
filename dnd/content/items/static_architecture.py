@@ -18,11 +18,12 @@ from dnd.core.traversal_connectors import (
     TraversalConnectorKind,
 )
 from dnd.types.world import CardinalDirection, MovementMode
+from dnd.types.position import PlanarPosition, WorldPosition
 from dnd.types.world_placement import CARDINAL_DELTAS
 
 
-def _offset(position: tuple[int, int], local: tuple[int, int],
-            orientation: CardinalDirection) -> tuple[int, int]:
+def _offset(position: WorldPosition, local: PlanarPosition,
+            orientation: CardinalDirection) -> WorldPosition:
     x, y = local
     if orientation is CardinalDirection.NORTH:
         x, y = -y, x
@@ -30,21 +31,21 @@ def _offset(position: tuple[int, int], local: tuple[int, int],
         x, y = -x, -y
     elif orientation is CardinalDirection.SOUTH:
         x, y = y, -x
-    return position[0] + x, position[1] + y
+    return position[0] + x, position[1] + y, position[2]
 
 
 def _direction(direction: CardinalDirection, orientation: CardinalDirection) -> CardinalDirection:
-    rotated = _offset((0, 0), CARDINAL_DELTAS[direction], orientation)
+    rotated = _offset((0, 0, 0), CARDINAL_DELTAS[direction], orientation)[:2]
     return next(value for value, delta in CARDINAL_DELTAS.items() if delta == rotated)
 
 
-def _floor(position: tuple[int, int], height: int) -> None:
+def _floor(position: WorldPosition) -> None:
     tile = get_map().get_tile(*position)
-    if tile is None or tile.height != height or tile.get_movement_cost(MovementMode.WALKING) <= 0:
-        raise ValueError(f"Architecture requires a walkable H{height} floor at {position}")
+    if tile is None or tile.get_movement_cost(MovementMode.WALKING) <= 0:
+        raise ValueError(f"Architecture requires a walkable support at {position}")
 
 
-def _place(items: Sequence[tuple[WorldItem, tuple[int, int], int, CardinalDirection | None]],
+def _place(items: Sequence[tuple[WorldItem, WorldPosition, int, CardinalDirection | None]],
            orientation: CardinalDirection) -> tuple[WorldItem, ...]:
     """Use existing placement admission for the finite composition."""
     grid = get_map()
@@ -71,7 +72,7 @@ def _place(items: Sequence[tuple[WorldItem, tuple[int, int], int, CardinalDirect
     return tuple(item for item, *_ in items)
 
 
-def place_opening(position: tuple[int, int], *, span: Literal[1, 2],
+def place_opening(position: WorldPosition, *, span: Literal[1, 2],
                   orientation: CardinalDirection = CardinalDirection.EAST,
                   design: Literal["stone_arch", "empty_doorway89"] = "stone_arch") -> WorldItem:
     """One finite visual owner; its two coarse piers block, its opening does not.
@@ -90,14 +91,14 @@ def place_opening(position: tuple[int, int], *, span: Literal[1, 2],
         raise ValueError("An opening needs an existing floor")
     footprint = tuple((0, y) for y in range(-1, span + 1))
     for local in footprint:
-        _floor(_offset(position, local, orientation), tile.height)
+        _floor(_offset(position, local, orientation))
     key = (f"triskelion.open_arch.visual_v2_{'one' if span == 1 else 'two'}_cell"
            if design == "stone_arch" else "triskelion.empty_doorway89.complete_two_cell")
     item = build_passive_architecture(key)
     return _place(((item, position, tile.height, None),), orientation)[0]
 
 
-def place_overhead_beam(position: tuple[int, int], bearings: tuple[UUID, UUID], *,
+def place_overhead_beam(position: WorldPosition, bearings: tuple[UUID, UUID], *,
                         orientation: CardinalDirection = CardinalDirection.EAST,
                         singed: bool = False) -> WorldItem:
     """A fixed 4.9-cell beam at H2, admitted against both real F8 wall tops."""
@@ -119,31 +120,30 @@ def place_overhead_beam(position: tuple[int, int], bearings: tuple[UUID, UUID], 
             raise ValueError("Beam requires both matching intact terminal wall bearings")
     footprint = tuple((x, 0) for x in range(-2, 3))
     for local in footprint:
-        _floor(_offset(position, local, orientation), height)
+        _floor(_offset(position, local, orientation))
     key = ("triskelion.overhead_beam.singed_hewn_beam_v2" if singed
            else "triskelion.overhead_beam.clean_hewn_beam")
     item = build_passive_architecture(key)
     return _place(((item, position, height + 2, None),), orientation)[0]
 
 
-def place_spiral_stairs(position: tuple[int, int], *, authored_id: str,
+def place_spiral_stairs(position: WorldPosition, *, authored_id: str,
                         direction: Literal["up", "down"], movement_cost_feet: int,
                         orientation: CardinalDirection = CardinalDirection.EAST) -> TraversalConnector:
-    """Connect a real lower landing to its adjacent external south continuation.
+    """Connect explicit lower/upper supports at the supplied XYZ stair origin.
 
-    The two-by-two source body has one lower support per XY, never duplicate
-    upper treads. Downward stairs require H-2 across the shaft, with no H0 floor
-    left over it. The south continuation supplies the distinct upper support;
-    the east continuation supplies the lower entrance. This is one map only.
+    The two-by-two body is anchored on its lower floor. Its upper continuation
+    is two steps above that floor; direction selects route ordering/artwork.
+    Other floors at the same XY remain independent supports.
     """
     if direction not in ("up", "down"):
         raise ValueError("Unknown spiral stair direction")
-    lower_height = 0 if direction == "up" else -2
+    lower_height = position[2]
     for local in ((0, 0), (1, 0), (0, 1), (1, 1), (2, 0)):
-        _floor(_offset(position, local, orientation), lower_height)
+        _floor(_offset(position, local, orientation))
     lower = _offset(position, (1, 0), orientation)
-    upper = _offset(position, (1, -1), orientation)
-    _floor(upper, lower_height + 2)
+    upper = _offset((position[0], position[1], lower_height + 2), (1, -1), orientation)
+    _floor(upper)
     definition = TraversalConnectorDefinition(authored_id=authored_id,
         kind=TraversalConnectorKind.VERTICAL_STAIRS,
         presentation_key=f"triskelion.stair_exit.spiral_{direction}_2h.native_v1",
@@ -156,7 +156,7 @@ def place_spiral_stairs(position: tuple[int, int], *, authored_id: str,
     return connector
 
 
-def place_river_arch(position: tuple[int, int], *,
+def place_river_arch(position: WorldPosition, *,
                      orientation: CardinalDirection = CardinalDirection.EAST) -> WorldItem:
     """Two actual stone piers flank two swimming receivers; source shift is baked."""
     grid = get_map()
@@ -164,7 +164,7 @@ def place_river_arch(position: tuple[int, int], *,
     if origin is None:
         raise ValueError("River arch requires its two water receivers")
     for y in (-1, 2):
-        _floor(_offset(position, (0, y), orientation), origin.height)
+        _floor(_offset(position, (0, y), orientation))
     for y in (0, 1):
         tile = grid.get_tile(*_offset(position, (0, y), orientation))
         if tile is None or tile.height != origin.height or tile.get_movement_cost(MovementMode.SWIMMING) <= 0:
@@ -172,7 +172,7 @@ def place_river_arch(position: tuple[int, int], *,
     item = build_passive_architecture("triskelion.river110.arch")
     return _place(((item, position, origin.height, None),), orientation)[0]
 
-def place_timber_stairs(position: tuple[int, int], *, authored_id: str,
+def place_timber_stairs(position: WorldPosition, *, authored_id: str,
                         orientation: CardinalDirection = CardinalDirection.EAST) -> WorldItem:
     """One 2×3 H0/H2 flight, two lanes, 25-foot whole-flight transfers.
 
@@ -187,14 +187,14 @@ def place_timber_stairs(position: tuple[int, int], *, authored_id: str,
     height = tile.height
     cells = tuple(_offset(position, (x, y), orientation) for x in range(2) for y in range(3))
     for cell in cells:
-        _floor(cell, height)
+        _floor(cell)
         if grid.get_entities_at(cell) or any(grid.get_tile(*cell).get_center_object_bands()):
             raise ValueError("Stair flight receivers must be clear")
     endpoints = tuple((_offset(position, (lane, 3), orientation),
-                       _offset(position, (lane, -1), orientation)) for lane in range(2))
+                       _offset((position[0], position[1], height + 2), (lane, -1), orientation)) for lane in range(2))
     for lower, upper in endpoints:
-        _floor(lower, height)
-        _floor(upper, height + 2)
+        _floor(lower)
+        _floor(upper)
     body = build_passive_architecture("triskelion.auction114.flight")
     token = None
     try:
@@ -208,7 +208,7 @@ def place_timber_stairs(position: tuple[int, int], *, authored_id: str,
             provocation_policy=ConnectorProvocationPolicy.PROVOKES_SOURCE_EXIT)
             for lane, ends in enumerate(endpoints))
         grid.commit_object_sections((token,), connector_definitions=definitions,
-            clear_receivers=tuple((*cell, height) for cell in cells))
+            clear_receivers=cells)
     except BaseException:
         if grid.get_object_placement(body.uuid) is None:
             if token is not None:
@@ -219,7 +219,7 @@ def place_timber_stairs(position: tuple[int, int], *, authored_id: str,
     return body
 
 
-def place_skylight(position: tuple[int, int], *, ceiling_height_steps: int = 2,
+def place_skylight(position: WorldPosition, *, ceiling_height_steps: int = 2,
                     orientation: CardinalDirection = CardinalDirection.EAST) -> WorldItem:
     """A static 6×6 perimeter around an open 4×4 center and visual light shaft.
 
@@ -231,7 +231,7 @@ def place_skylight(position: tuple[int, int], *, ceiling_height_steps: int = 2,
     return _place(((body, position, ceiling_height_steps, None),), orientation)[0]
 
 
-def place_waterfall_ribbon(lip_position: tuple[int, int], *,
+def place_waterfall_ribbon(lip_position: WorldPosition, *,
                            orientation: CardinalDirection = CardinalDirection.EAST) -> WorldItem:
     """A three-step visual curtain anchored at a lip, independent of terrain depth.
 

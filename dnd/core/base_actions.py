@@ -183,6 +183,8 @@ class PositionDiscoveryContract(BaseModel):
     blocker can reject a command without leaking through the affordance set.
     """
 
+    requires_supported_transfer: bool = Field(default=False,
+        description="Prepare native BODY transfer admission for this query's landing candidates.")
     candidate_source: Literal["visible", "reachable"] = Field(
         default="visible",
         description="Subjective cell set from which position candidates are drawn.",

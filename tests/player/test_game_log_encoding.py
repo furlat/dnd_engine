@@ -11,6 +11,7 @@ from uuid import uuid4
 import pytest
 
 from dnd.core.base_actions import ActionEvent
+from dnd.actions import MovementEvent
 from dnd.core.combat_log import CombatLogEntry, CombatLogEntryType, EmptyLogData
 from dnd.core.condition_types import ConditionCategory
 from dnd.core.content.runtime import EffectiveHandlerPresentation, HandlerDispatchOutcome
@@ -123,10 +124,10 @@ def test_objective_encoding_preserves_private_evidence_and_record_metadata():
 
 @pytest.mark.parametrize('family', ['spatial_hint', 'wind'])
 def test_objective_encoding_keeps_json_field_serializers(family):
-    positions = {(7, 2), (1, 4), (1, 1)}
+    positions = {(7, 2, 0), (1, 4, 0), (1, 1, 0)}
     if family == 'spatial_hint':
         event = SpatialChangeEvent(source_entity_uuid=uuid4(), use_register=False,
-            change_type=SpatialChangeType.TILE_CHANGED, position=(1, 1),
+            change_type=SpatialChangeType.TILE_CHANGED, position=(1, 1, 0),
             senses_hint=SensesUpdateHint(light_changed_positions=positions,
                 directional_positions=positions, directional_neighbors=positions,
                 directional_channels_changed={WorldEdgeChannel.PROPAGATION, WorldEdgeChannel.MOVEMENT}))
@@ -138,10 +139,10 @@ def test_objective_encoding_keeps_json_field_serializers(family):
     assert encoded == encode_event(event)
     if family == 'spatial_hint':
         for name in ('light_changed_positions', 'directional_positions', 'directional_neighbors'):
-            assert encoded['senses_hint'][name] == [[1, 1], [1, 4], [7, 2]]
+            assert encoded['senses_hint'][name] == [[1, 1, 0], [1, 4, 0], [7, 2, 0]]
         assert encoded['senses_hint']['directional_channels_changed'] == ['movement', 'propagation']
     else:
-        assert encoded['positions'] == [[1, 1], [1, 4], [7, 2]]
+        assert encoded['positions'] == [[1, 1, 0], [1, 4, 0], [7, 2, 0]]
     assert encode_event(restored.versions[0].event) == encoded
 
 
@@ -228,3 +229,12 @@ def test_cyclic_log_is_an_encoding_failure():
     event = ActionEvent(source_entity_uuid=actor, use_register=False, combat_log=log)
     with pytest.raises(ValueError):
         encode_log_record(event_batch(event))
+
+
+def test_objective_move_without_stair_legs_round_trips_native_xyz():
+    event = MovementEvent(source_entity_uuid=uuid4(), use_register=False,
+        start_position=(1,2,2), end_position=(6,2,2), path=[(1,2,2),(6,2,2)])
+    _, restored = encode_and_read(event_batch(event))
+    movement = restored.versions[0].event
+    assert movement.start_position == (1,2,2) and movement.end_position == (6,2,2)
+    assert movement.connector_legs == {}

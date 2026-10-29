@@ -32,6 +32,7 @@ from dnd.core.content.identities import (
 from dnd.core.content.recipes import ContentRecipe
 from dnd.core.creature_types import DamageType
 from dnd.core.equipment_types import EquipmentSlot
+from dnd.types.position import WorldPosition
 
 
 _LOCAL_ID_PATTERN = re.compile(r"^[a-z][a-z0-9_]*(?:[.-][a-z0-9_]+)*$")
@@ -134,7 +135,7 @@ class EncounterCompatibilityIssue(BaseModel):
     message: str
     roster_slot_id: str | None = None
     member_id: str | None = None
-    position: tuple[int, int] | None = None
+    position: WorldPosition | None = None
 
 
 class EncounterCompatibilityReport(BaseModel):
@@ -577,7 +578,7 @@ class EncounterDeploymentRoleSlot(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     role: str
-    position: tuple[int, int]
+    position: WorldPosition
 
     @field_validator("role")
     @classmethod
@@ -591,7 +592,7 @@ class EncounterDeploymentZone(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     zone_id: str
-    ordered_slots: tuple[tuple[int, int], ...] = Field(min_length=1)
+    ordered_slots: tuple[WorldPosition, ...] = Field(min_length=1)
     role_slots: tuple[EncounterDeploymentRoleSlot, ...] = ()
     max_members: int | None = Field(default=None, ge=1)
 
@@ -871,7 +872,7 @@ class EncounterNotablePosition(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     label: str
-    position: tuple[int, int]
+    position: WorldPosition
 
     @field_validator("label")
     @classmethod

@@ -26,6 +26,8 @@ def scene():
     grid = get_map()
     grid.create_rectangle(0, 0, 3, 3, z=0)
     grid.create_rectangle(0, 0, 3, 3, z=2)
+    # An actual stair opening makes its lower landing observable from above.
+    grid.remove_tile(1, 1, 2)
     connector = grid.register_connector(TraversalConnectorDefinition(authored_id='connector.xyz.walk',
         kind=TraversalConnectorKind.VERTICAL_STAIRS, presentation_key='stairs.test',
         endpoint_positions=((1, 1, 0), (2, 1, 2)), movement_cost_feet=7,

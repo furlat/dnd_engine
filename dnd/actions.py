@@ -982,7 +982,7 @@ class Move(BaseAction):
                     traversal.connector_traversal = discovery
                     traversal.costs = ([] if remaining_grant is not None else
                         traversal._variant_costs(connector, discovery.movement_cost_feet))
-                    result = traversal.apply(effect_event)
+                    result = source_entity.perform(traversal, traversal.current_selection(), effect_event)
                     actual_end_position = source_entity.position
                     if result is None or result.canceled or result.end_position != to_pos:
                         termination_reason = MovementTerminationReason.STEP_CANCELED
@@ -3595,6 +3595,7 @@ class Jump(BaseAction):
     action_category: ActionCategory = Field(default=ActionCategory.MOVEMENT, description="Movement action category.")
     position_discovery: Optional[PositionDiscoveryContract] = Field(
         default_factory=lambda: PositionDiscoveryContract(
+            requires_supported_transfer=True,
             requires_subjective_walkable=True,
             requires_subjective_unoccupied=True,
             bounded_by_remaining_movement=True,
@@ -3759,8 +3760,10 @@ class Jump(BaseAction):
         if distance > max_range:
             return f"Position {end_pos} out of jump range ({distance}ft > {max_range}ft)"
 
-        if grid.admit_airborne_transfer(source_entity.position, end_pos, source_entity.uuid,
-                                       subjective=scan.subjective) is None:
+        admitted = (end_pos in scan.supported_transfers if scan.supported_transfers is not None else
+                    grid.admit_airborne_transfer(source_entity.position, end_pos, source_entity.uuid,
+                                                 subjective=scan.subjective) is not None)
+        if not admitted:
             return f"Path to {end_pos} is blocked"
 
         return None
@@ -5045,6 +5048,10 @@ class SpellAction(BaseAction):
 
     def _family_admission_error(self, scan: ActorScan, selection: ActionSelection) -> Optional[str]:
         """Casting entitlement, device concentration capacity, the source-item origin and its firing sector."""
+        # M4 exposes the playable support/movement milestone. M5 must qualify
+        # spell families before admitting them on worlds with multiple heights.
+        if len(get_map().cell_exists) > 1:
+            return "Spell behavior on multiple support heights is not available yet"
         return (self.casting_entitlement_error() or self._concentration_capacity_error()
                 or self._source_item_targeting_error() or self.spell_targeting_error(selection))
 

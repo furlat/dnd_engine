@@ -18,6 +18,7 @@ from dnd.core.traversal_connectors import (
     TraversalConnectorKind,
 )
 from dnd.types.physical_access import ContactPassage
+from dnd.types.position import WorldPosition
 from dnd.types.world import CardinalDirection, WorldEdgeChannel
 from dnd.types.world_placement import BoundaryStructure, BoundaryStructureKind, WorldPlacementKind, WorldPlacementSpec
 
@@ -77,7 +78,7 @@ class WindowAssembly:
 
 
 def place_window(
-    family: str, position: tuple[int, int], direction: CardinalDirection, *,
+    family: str, position: WorldPosition, direction: CardinalDirection, *,
     source_entity_uuid: UUID | None = None, wall_destroyed: bool = False,
     insert_destroyed: bool = False,
     wall_variant: ItemVisualVariantParameters | None = None,
@@ -90,26 +91,27 @@ def place_window(
         raise ValueError(f"{family} has no insert to select an appearance for")
     if profile.insert is not None:
         checked_boundary_variant(profile.insert.item_id, profile.insert_visual_variants, insert_variant)
+    dx, dy = {CardinalDirection.NORTH: (0, 1), CardinalDirection.SOUTH: (0, -1),
+              CardinalDirection.EAST: (1, 0), CardinalDirection.WEST: (-1, 0)}[direction]
+    destination = (position[0] + dx, position[1] + dy, position[2])
     source_uuid = source_entity_uuid or uuid4()
     wall = build_window_component(family, source_entity_uuid=source_uuid, destroyed=wall_destroyed,
         variant=wall_variant)
     insert = (build_window_component(family, insert=True, source_entity_uuid=source_uuid,
         supported_by_uuid=wall.uuid, destroyed=wall_destroyed or insert_destroyed, variant=insert_variant)
         if profile.insert is not None else None)
-    dx, dy = {CardinalDirection.NORTH: (0, 1), CardinalDirection.SOUTH: (0, -1),
-              CardinalDirection.EAST: (1, 0), CardinalDirection.WEST: (-1, 0)}[direction]
-    destination = (position[0] + dx, position[1] + dy)
     grid = get_map()
     try:
-        # A window always connects two supports, even while its insert blocks crossing.
-        if grid.get_tile(*destination) is None:
-            raise ValueError("window requires a support on each side")
+        # An upper window may face a void. Only real supports admit a passage.
+        source_tile = grid.get_tile(*position)
+        if source_tile is None:
+            raise ValueError("window requires an owner support")
         if profile.hinged:
             # Inward source sweep stays in the owner-side receiver, at the sill.
-            if (grid.get_entities_at(position) or grid.get_tile(*position).height != grid.get_tile(*destination).height
-                    or any(grid.get_tile(*position).get_center_object_bands())):
+            if (grid.get_entities_at(position)
+                    or any(source_tile.get_center_object_bands())):
                 raise ValueError("Hinged sash requires a clear coplanar inward receiver")
-        connector = None if wall_destroyed or not profile.traversable else TraversalConnectorDefinition(
+        connector = None if wall_destroyed or not profile.traversable or not grid.has_tile(*destination) else TraversalConnectorDefinition(
             authored_id=f"connector.window.{wall.uuid.hex}", kind=TraversalConnectorKind.PASSAGE,
             presentation_key="window", endpoint_positions=(position, destination),
             movement_cost_feet=0, aperture=ApertureTraversal(

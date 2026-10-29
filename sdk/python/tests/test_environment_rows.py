@@ -11,7 +11,7 @@ LOCK_EFFECT = {
 }
 LOCKED_CHEST = {'name': 'Iron-bound chest', 'map_char': 'Ω', 'item_effects': [LOCK_EFFECT]}
 FOUND_NEEDLE = {
-    'positions': {'x0': 3, 'y0': 2, 'width': 1, 'height': 1, 'bits': 'AQ=='}, 'trap_state': 'ready',
+    'positions': [{'z': 0, 'cells': {'x0': 3, 'y0': 2, 'width': 1, 'height': 1, 'bits': 'AQ=='}}], 'trap_state': 'ready',
     'anchor_item_uuid': '00000000-0000-0000-0000-0000000000c1',
 }
 

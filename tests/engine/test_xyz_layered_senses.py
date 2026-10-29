@@ -216,6 +216,29 @@ def test_declared_emitter_on_deck_does_not_shine_down_through_its_own_floor():
     assert (1, 0, 0) not in grid.get_light_source_affected_positions(light)
 
 
+def test_light_reentry_clears_only_its_own_removal_marker():
+    grid = get_map()
+    grid.create_rectangle(0, 0, 8, 1, z=0)
+    observer = actor('Light observer', (0, 0, 0))
+    door = DirectionalDoor(source_entity_uuid=uuid4(), item_id='test.light.door', is_open=True)
+    door.place_on_grid((2, 0, 0), boundary_direction=CardinalDirection.EAST)
+    near = grid.add_light_source((1, 0, 0), bright_radius_feet=5, dim_radius_feet=0)
+    far = grid.add_light_source((5, 0, 0), bright_radius_feet=5, dim_radius_feet=0)
+    observer.update_entity_senses(max_distance=20)
+    assert {near, far} <= observer.senses.light_sources.keys()
+    before, cursor = capture_senses_snapshot(observer.senses), EventQueue.event_cursor()
+    grid.remove_light_source(near)
+    door.close()
+    assert {near, far} <= observer.senses.light_source_removals.keys()
+    before = check_refresh_and_fold(observer, before, cursor)
+    cursor = EventQueue.event_cursor()
+    door.open()
+    assert far in observer.senses.light_sources
+    assert far not in observer.senses.light_source_removals
+    assert near in observer.senses.light_source_removals
+    check_refresh_and_fold(observer, before, cursor)
+
+
 def test_one_effect_observation_combines_receiver_floors_and_removes_once():
     grid = get_map()
     grid.create_rectangle(0, 0, 7, 1, z=0)

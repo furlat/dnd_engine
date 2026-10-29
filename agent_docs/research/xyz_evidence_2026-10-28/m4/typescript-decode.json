@@ -1,0 +1,10 @@
+{
+  "xyz_buildings": {
+    "Expedition": 85,
+    "Survey": 85
+  },
+  "xyz_exercise": {
+    "Expedition": 114,
+    "Survey": 127
+  }
+}

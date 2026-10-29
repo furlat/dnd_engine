@@ -16,14 +16,14 @@ from dnd.core.content.encounters import (
     EncounterRecipe,
 )
 from dnd.core.gridmap import GridMap
-from dnd.maps.authored_support import authored_support
+from dnd.types.position import WorldPosition
 from dnd.core.world_edges import (
     progressive_elevation_transition, transition_axis, world_edge_contribution_allows,
 )
 from dnd.types.world import MovementMode, WorldEdgeChannel
 
 
-ResolvedRosterPositions = dict[str, dict[str, tuple[int, int]]]
+ResolvedRosterPositions = dict[str, dict[str, WorldPosition]]
 
 
 def resolve_encounter_positions(
@@ -59,7 +59,7 @@ def resolve_encounter_positions(
             if position not in claimed_explicit_positions
         )
         fallback_index = 0
-        positions: dict[str, tuple[int, int]] = {}
+        positions: dict[str, WorldPosition] = {}
         for member in roster_slot.roster.members:
             position = explicit.get(member.deployment_role)
             if position is None and fallback_index < len(fallback_positions):
@@ -185,8 +185,9 @@ def check_encounter_compatibility(
             message="Two active encounter members share a spawn coordinate.",
         ))
     for roster_slot_id, member_id, position in active_positions:
-        x, y = position
-        if not (0 <= x < battlefield.width and 0 <= y < battlefield.height):
+        x, y, _ = position
+        ox, oy = battlefield.origin
+        if not (ox <= x < ox + battlefield.width and oy <= y < oy + battlefield.height):
             issues.append(EncounterCompatibilityIssue(
                 code=EncounterCompatibilityCode.OUT_OF_BOUNDS_SPAWN,
                 severity=EncounterCompatibilitySeverity.HARD,
@@ -221,9 +222,7 @@ def check_built_encounter_compatibility(
             "phase": EncounterCompatibilityPhase.BUILT,
         })
     issues = list(static_report.issues)
-    authored, _ = resolve_encounter_positions(recipe)
-    positions = {slot: {member: authored_support(grid, point) for member, point in rows.items()}
-        for slot, rows in authored.items()}
+    positions, _ = resolve_encounter_positions(recipe)
     for roster_slot_id, member_positions in positions.items():
         for member_id, position in member_positions.items():
             if not grid.is_walkable_for(position[0], position[1], position[2]):
@@ -235,7 +234,7 @@ def check_built_encounter_compatibility(
                     ),
                     roster_slot_id=roster_slot_id,
                     member_id=member_id,
-                    position=position[:2],
+                    position=position,
                 ))
             if grid.get_entities_at(position):
                 issues.append(EncounterCompatibilityIssue(
@@ -246,7 +245,7 @@ def check_built_encounter_compatibility(
                     ),
                     roster_slot_id=roster_slot_id,
                     member_id=member_id,
-                    position=position[:2],
+                    position=position,
                 ))
 
     if not _has_cross_faction_path(
@@ -276,7 +275,7 @@ def check_built_encounter_compatibility(
 
 
 def _has_cross_faction_path(
-    positions: Mapping[str, Mapping[str, tuple[int, int]]],
+    positions: Mapping[str, Mapping[str, WorldPosition]],
     faction_by_roster_slot: Mapping[str, str],
     grid: GridMap,
 ) -> bool:
@@ -310,8 +309,8 @@ def _has_cross_faction_path(
 
 def _has_interactable_topology_path(
     grid: GridMap,
-    start: tuple[int, int],
-    end: tuple[int, int],
+    start: WorldPosition,
+    end: WorldPosition,
 ) -> bool:
     """Return connectivity after treating closed open-state objects as usable.
 
@@ -338,10 +337,25 @@ def _has_interactable_topology_path(
             (1, 0),
             (1, 1),
         ):
-            candidate = (current[0] + dx, current[1] + dy)
-            if candidate in visited:
+            for support in grid.supports_at(current[0] + dx, current[1] + dy):
+                candidate = support.position
+                if candidate in visited:
+                    continue
+                if not _topology_transition_allows(grid, current, candidate):
+                    continue
+                visited.add(candidate)
+                pending.append(candidate)
+        for connector in grid.get_connectors_at(current):
+            if not connector.enabled or not grid.connector_supports_are_current(connector):
                 continue
-            if not _topology_transition_allows(grid, current, candidate):
+            first, second = connector.endpoints
+            candidate = (second.position if current == first.position else
+                         first.position if connector.bidirectional else None)
+            if candidate is None or candidate in visited or not _topology_cell_walkable(grid, candidate):
+                continue
+            # This preflight asks whether the authored route can be opened, not
+            # whether a particular actor can afford its action or movement cost.
+            if connector.aperture is not None and not _topology_transition_allows(grid, current, candidate):
                 continue
             visited.add(candidate)
             pending.append(candidate)
@@ -350,8 +364,8 @@ def _has_interactable_topology_path(
 
 def _topology_transition_allows(
     grid: GridMap,
-    from_position: tuple[int, int],
-    to_position: tuple[int, int],
+    from_position: WorldPosition,
+    to_position: WorldPosition,
 ) -> bool:
     if not _topology_cell_walkable(grid, to_position):
         return False
@@ -370,8 +384,8 @@ def _topology_transition_allows(
     if source is None or destination is None or source.height != destination.height:
         return False
     bridges = (
-        (from_position[0] + dx, from_position[1]),
-        (from_position[0], from_position[1] + dy),
+        (from_position[0] + dx, from_position[1], from_position[2]),
+        (from_position[0], from_position[1] + dy, from_position[2]),
     )
     return any(
         _topology_cell_walkable(grid, bridge)
@@ -391,7 +405,7 @@ def _topology_transition_allows(
 
 def _topology_cell_walkable(
     grid: GridMap,
-    position: tuple[int, int],
+    position: WorldPosition,
 ) -> bool:
     tile = grid.get_tile(*position)
     if tile is None or tile.blocks_walking():
@@ -408,8 +422,8 @@ def _topology_cell_walkable(
 
 def _topology_cardinal_transition_allows(
     grid: GridMap,
-    from_position: tuple[int, int],
-    to_position: tuple[int, int],
+    from_position: WorldPosition,
+    to_position: WorldPosition,
 ) -> bool:
     if (
         abs(to_position[0] - from_position[0])

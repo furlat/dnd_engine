@@ -148,6 +148,7 @@ class SensesView(Protocol):
     entities: Mapping[UUID, PerceivedContact]
     objects: Mapping[UUID, PerceivedContact]
     spatial_effects: Mapping[UUID, PerceivedSpatialEffect]
+    known_connectors: frozenset[tuple[UUID, int]]
 
     def get_feet_distance(self, position: WorldPosition) -> int:
         """Return grid distance to one position in rules feet."""

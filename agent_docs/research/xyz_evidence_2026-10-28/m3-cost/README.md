@@ -63,7 +63,9 @@ interleaved source processes, logging enabled; Gallery UUID seed 20261028.
   schema bookkeeping outside `total_ms`: its absolute CPU is **not** the CPU span
   of `total_ms`, and only equal wrapper spans are compared.
 - The Choices workload has one intentional rule difference: base has 660 target
-  rows, M2/M3 658, all with 125 action rows. `choices-target-difference.json`
+  rows, M2/M3 658, all with 125 action rows in the timing fixture. The separate
+  causal capture has 115 action rows in all three sources (the same 660/658
+  target counts); it is not the timed fixture. `choices-target-difference.json`
   identifies two old jumps through a movement-blocking statue; removing that
   statue restores both. Base used propagation, the approved transfer uses BODY.
   M2 and M3 normalized Choices match. Base is not labelled an identical target

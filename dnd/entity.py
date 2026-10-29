@@ -6291,6 +6291,12 @@ class Entity(BaseBlock):
         """Retain candidates the action admits (plan §14.3b) whose target-specialized costs are affordable."""
         executable: List[AvailableTarget] = []
         remaining_movement = self.action_economy.movement_remaining()
+        if contract.requires_supported_transfer:
+            scan = replace(scan, supported_transfers=get_map().admit_airborne_transfers(
+                self.position, (candidate.position for candidate in candidates
+                    if candidate.position is not None and (not contract.bounded_by_remaining_movement
+                        or candidate.path_cost is None or candidate.path_cost <= remaining_movement)),
+                self.uuid, subjective=scan.subjective))
         # Cost evaluation only reads the selected destination. Keep one detached
         # probe for this query instead of copying the full action for every cell.
         targeted_template = template.model_copy(deep=True)
@@ -6732,15 +6738,17 @@ class Entity(BaseBlock):
         exposure_seconds = 0.0
         target_model_seconds = 0.0
         walking = movement_mode == MovementMode.WALKING
-        # Walking costs are the senses' route costs; other modes price each path here.
-        walking_feet = [cost for _, cost in route_costs(paths_by_position)] if walking else []
+        # A flying leg may span many cells. Use its native tree cost just as
+        # walking does, rather than charging one destination cell per hop.
+        priced_by_tree = walking or movement_mode == MovementMode.FLYING
+        native_feet = [cost for _, cost in route_costs(paths_by_position)] if priced_by_tree else []
         for index, pos in enumerate(route_destinations(paths_by_position)):
             if pos == self.senses.position:
                 continue
             phase_started = time.perf_counter() if timing else 0.0
             normal_path: Optional[List[WorldPosition]] = None
-            if walking:
-                path_cost = walking_feet[index]
+            if priced_by_tree:
+                path_cost = native_feet[index]
             else:
                 normal_path = destination_path(paths_by_position, index)
                 path_cost = cached_path_cost_feet(normal_path)

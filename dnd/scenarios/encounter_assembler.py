@@ -41,7 +41,6 @@ from dnd.core.content.materialization import (
 from dnd.core.content.registration import get_content_declaration
 from dnd.core.events import EventQueue
 from dnd.core.gridmap import get_map
-from dnd.maps.authored_support import authored_support
 from dnd.core.modifiers import ResistanceModifier, ResistanceStatus
 from dnd.encounter import Encounter, setup_identity_grants
 from dnd.entity import Entity
@@ -454,9 +453,7 @@ def assemble_encounter_recipe(
             ),
         )
 
-    authored, _ = resolve_encounter_positions(recipe)
-    positions = {slot: {member: authored_support(get_map(), point) for member, point in rows.items()}
-        for slot, rows in authored.items()}
+    positions, _ = resolve_encounter_positions(recipe)
     by_roster: dict[str, tuple[Entity, ...]] = {}
     by_address: dict[tuple[str, str], Entity] = {}
     by_role: dict[str, Entity] = {}
@@ -533,7 +530,7 @@ def assemble_encounter_recipe(
     notable_positions = {
         **battlefield.notable_positions,
         **{
-            row.label: authored_support(get_map(), row.position)
+            row.label: row.position
             for row in recipe.notable_positions
         },
     }

@@ -189,7 +189,7 @@ test('tile field updates preserve omissions and explicit clears', () => {
     // A kept tile's scalars only: its conditions and residues have their own rows (player schema 16).
     {slope_axis: null, blocks_optics: false, walking_cost: 0, default_light: 0},
   ]) {
-    const value = {position: [-47, 20], changes};
+    const value = {position: [-47, 20, 2], changes};
     const decoded = sdk.decode<sdk.TileFieldUpdate>('TileFieldUpdate', encoder.encode(JSON.stringify(value)));
     assert.deepEqual(decoded, value);
     assert.equal('name' in decoded.changes, false);
@@ -201,5 +201,5 @@ test('tile field updates reject invalid values and identity fields', () => {
     // Changed resolved light travels as the world update's packed `resolved_light`.
     {resolved_light: 2}, {condition_names: null}, {walking_cost: -1},
     {walking_cost: true}, {walking_cost: 1.5}, {tile_uuid: uuid}, {position: [1, 0]}, {unknown: 1},
-  ]) assert.throws(() => sdk.decode('TileFieldUpdate', encoder.encode(JSON.stringify({position: [1, 0], changes}))), sdk.ProtocolError);
+  ]) assert.throws(() => sdk.decode('TileFieldUpdate', encoder.encode(JSON.stringify({position: [1, 0, 0], changes}))), sdk.ProtocolError);
 });

@@ -1925,9 +1925,14 @@
           "target_position": {
             "anyOf": [
               {
-                "maxItems": 2,
-                "minItems": 2,
+                "maxItems": 3,
+                "minItems": 3,
                 "prefixItems": [
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
                   {
                     "type": "integer",
                     "minimum": -9007199254740991,
@@ -2252,9 +2257,14 @@
           "extra_target_positions": {
             "default": [],
             "items": {
-              "maxItems": 2,
-              "minItems": 2,
+              "maxItems": 3,
+              "minItems": 3,
               "prefixItems": [
+                {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
                 {
                   "type": "integer",
                   "minimum": -9007199254740991,
@@ -2978,9 +2988,14 @@
             "title": "Geometry"
           },
           "reference_target": {
-            "maxItems": 2,
-            "minItems": 2,
+            "maxItems": 3,
+            "minItems": 3,
             "prefixItems": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
               {
                 "type": "integer",
                 "minimum": -9007199254740991,
@@ -3262,6 +3277,46 @@
         "type": "object",
         "additionalProperties": false
       },
+      "ApproachStep": {
+        "additionalProperties": false,
+        "properties": {
+          "position": {
+            "maxItems": 3,
+            "minItems": 3,
+            "prefixItems": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            ],
+            "title": "Position",
+            "type": "array"
+          },
+          "cost_feet": {
+            "minimum": 0,
+            "title": "Cost Feet",
+            "type": "integer",
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "position",
+          "cost_feet"
+        ],
+        "title": "ApproachStep",
+        "type": "object"
+      },
       "AreaReachFact": {
         "description": "One disclosed propagation stage, ordered by actual structural breaks.",
         "properties": {
@@ -3279,9 +3334,14 @@
           },
           "newly_reached_positions": {
             "items": {
-              "maxItems": 2,
-              "minItems": 2,
+              "maxItems": 3,
+              "minItems": 3,
               "prefixItems": [
+                {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
                 {
                   "type": "integer",
                   "minimum": -9007199254740991,
@@ -3529,9 +3589,14 @@
           "target_position": {
             "anyOf": [
               {
-                "maxItems": 2,
-                "minItems": 2,
+                "maxItems": 3,
+                "minItems": 3,
                 "prefixItems": [
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
                   {
                     "type": "integer",
                     "minimum": -9007199254740991,
@@ -3953,9 +4018,14 @@
           "contact_positions": {
             "default": [],
             "items": {
-              "maxItems": 2,
-              "minItems": 2,
+              "maxItems": 3,
+              "minItems": 3,
               "prefixItems": [
+                {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
                 {
                   "type": "integer",
                   "minimum": -9007199254740991,
@@ -4183,9 +4253,14 @@
           },
           "positions": {
             "items": {
-              "maxItems": 2,
-              "minItems": 2,
+              "maxItems": 3,
+              "minItems": 3,
               "prefixItems": [
+                {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
                 {
                   "type": "integer",
                   "minimum": -9007199254740991,
@@ -4226,9 +4301,14 @@
             "type": "string"
           },
           "position": {
-            "maxItems": 2,
-            "minItems": 2,
+            "maxItems": 3,
+            "minItems": 3,
             "prefixItems": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
               {
                 "type": "integer",
                 "minimum": -9007199254740991,
@@ -4249,9 +4329,14 @@
           "deposited_position": {
             "anyOf": [
               {
-                "maxItems": 2,
-                "minItems": 2,
+                "maxItems": 3,
+                "minItems": 3,
                 "prefixItems": [
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
                   {
                     "type": "integer",
                     "minimum": -9007199254740991,
@@ -6206,9 +6291,14 @@
             "type": "string"
           },
           "origin": {
-            "maxItems": 2,
-            "minItems": 2,
+            "maxItems": 3,
+            "minItems": 3,
             "prefixItems": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
               {
                 "type": "integer",
                 "minimum": -9007199254740991,
@@ -6299,9 +6389,14 @@
           },
           "start_position": {
             "description": "Starting grid position.",
-            "maxItems": 2,
-            "minItems": 2,
+            "maxItems": 3,
+            "minItems": 3,
             "prefixItems": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
               {
                 "type": "integer",
                 "minimum": -9007199254740991,
@@ -6318,9 +6413,14 @@
           },
           "end_position": {
             "description": "Ending grid position.",
-            "maxItems": 2,
-            "minItems": 2,
+            "maxItems": 3,
+            "minItems": 3,
             "prefixItems": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
               {
                 "type": "integer",
                 "minimum": -9007199254740991,
@@ -6338,9 +6438,14 @@
           "path": {
             "description": "Path cells traversed by the movement.",
             "items": {
-              "maxItems": 2,
-              "minItems": 2,
+              "maxItems": 3,
+              "minItems": 3,
               "prefixItems": [
+                {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
                 {
                   "type": "integer",
                   "minimum": -9007199254740991,
@@ -6376,9 +6481,14 @@
           "requested_end_position": {
             "anyOf": [
               {
-                "maxItems": 2,
-                "minItems": 2,
+                "maxItems": 3,
+                "minItems": 3,
                 "prefixItems": [
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
                   {
                     "type": "integer",
                     "minimum": -9007199254740991,
@@ -6438,9 +6548,14 @@
             "type": "string"
           },
           "objective_end_position": {
-            "maxItems": 2,
-            "minItems": 2,
+            "maxItems": 3,
+            "minItems": 3,
             "prefixItems": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
               {
                 "type": "integer",
                 "minimum": -9007199254740991,
@@ -7203,9 +7318,14 @@
             "type": "string"
           },
           "origin": {
-            "maxItems": 2,
-            "minItems": 2,
+            "maxItems": 3,
+            "minItems": 3,
             "prefixItems": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
               {
                 "type": "integer",
                 "minimum": -9007199254740991,
@@ -7277,9 +7397,14 @@
             "type": "string"
           },
           "center": {
-            "maxItems": 2,
-            "minItems": 2,
+            "maxItems": 3,
+            "minItems": 3,
             "prefixItems": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
               {
                 "type": "integer",
                 "minimum": -9007199254740991,
@@ -8086,9 +8211,14 @@
             "type": "string"
           },
           "position": {
-            "maxItems": 2,
-            "minItems": 2,
+            "maxItems": 3,
+            "minItems": 3,
             "prefixItems": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
               {
                 "type": "integer",
                 "minimum": -9007199254740991,
@@ -8225,9 +8355,14 @@
           "target_position": {
             "anyOf": [
               {
-                "maxItems": 2,
-                "minItems": 2,
+                "maxItems": 3,
+                "minItems": 3,
                 "prefixItems": [
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
                   {
                     "type": "integer",
                     "minimum": -9007199254740991,
@@ -10346,9 +10481,14 @@
             "type": "string"
           },
           "start_position": {
-            "maxItems": 2,
-            "minItems": 2,
+            "maxItems": 3,
+            "minItems": 3,
             "prefixItems": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
               {
                 "type": "integer",
                 "minimum": -9007199254740991,
@@ -10364,9 +10504,14 @@
             "type": "array"
           },
           "end_position": {
-            "maxItems": 2,
-            "minItems": 2,
+            "maxItems": 3,
+            "minItems": 3,
             "prefixItems": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
               {
                 "type": "integer",
                 "minimum": -9007199254740991,
@@ -10390,9 +10535,14 @@
           "disclosed_path": {
             "default": [],
             "items": {
-              "maxItems": 2,
-              "minItems": 2,
+              "maxItems": 3,
+              "minItems": 3,
               "prefixItems": [
+                {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
                 {
                   "type": "integer",
                   "minimum": -9007199254740991,
@@ -10527,9 +10677,14 @@
           "start_position": {
             "anyOf": [
               {
-                "maxItems": 2,
-                "minItems": 2,
+                "maxItems": 3,
+                "minItems": 3,
                 "prefixItems": [
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
                   {
                     "type": "integer",
                     "minimum": -9007199254740991,
@@ -10552,9 +10707,14 @@
           "end_position": {
             "anyOf": [
               {
-                "maxItems": 2,
-                "minItems": 2,
+                "maxItems": 3,
+                "minItems": 3,
                 "prefixItems": [
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
                   {
                     "type": "integer",
                     "minimum": -9007199254740991,
@@ -10653,9 +10813,14 @@
           "position": {
             "anyOf": [
               {
-                "maxItems": 2,
-                "minItems": 2,
+                "maxItems": 3,
+                "minItems": 3,
                 "prefixItems": [
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
                   {
                     "type": "integer",
                     "minimum": -9007199254740991,
@@ -12263,9 +12428,14 @@
           },
           "start_position": {
             "description": "Starting grid position.",
-            "maxItems": 2,
-            "minItems": 2,
+            "maxItems": 3,
+            "minItems": 3,
             "prefixItems": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
               {
                 "type": "integer",
                 "minimum": -9007199254740991,
@@ -12282,9 +12452,14 @@
           },
           "end_position": {
             "description": "Ending grid position.",
-            "maxItems": 2,
-            "minItems": 2,
+            "maxItems": 3,
+            "minItems": 3,
             "prefixItems": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
               {
                 "type": "integer",
                 "minimum": -9007199254740991,
@@ -12302,9 +12477,14 @@
           "path": {
             "description": "Path cells traversed by the movement.",
             "items": {
-              "maxItems": 2,
-              "minItems": 2,
+              "maxItems": 3,
+              "minItems": 3,
               "prefixItems": [
+                {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
                 {
                   "type": "integer",
                   "minimum": -9007199254740991,
@@ -12340,9 +12520,14 @@
           "requested_end_position": {
             "anyOf": [
               {
-                "maxItems": 2,
-                "minItems": 2,
+                "maxItems": 3,
+                "minItems": 3,
                 "prefixItems": [
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
                   {
                     "type": "integer",
                     "minimum": -9007199254740991,
@@ -12402,9 +12587,14 @@
             "type": "string"
           },
           "objective_end_position": {
-            "maxItems": 2,
-            "minItems": 2,
+            "maxItems": 3,
+            "minItems": 3,
             "prefixItems": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
               {
                 "type": "integer",
                 "minimum": -9007199254740991,
@@ -12449,6 +12639,30 @@
           "end_elevation_feet"
         ],
         "title": "JumpMovementLogData",
+        "type": "object"
+      },
+      "KnownApproachRoute": {
+        "additionalProperties": false,
+        "description": "Native walking route to a free support beside a currently perceived actor.\n\nCosts accumulate from the querying actor, without a current-turn budget.\nThe route is advice; execute only a destination offered by normal Choices.",
+        "properties": {
+          "actor_uuid": {
+            "format": "uuid",
+            "title": "Actor Uuid",
+            "type": "string"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/ApproachStep"
+            },
+            "title": "Steps",
+            "type": "array"
+          }
+        },
+        "required": [
+          "actor_uuid",
+          "steps"
+        ],
+        "title": "KnownApproachRoute",
         "type": "object"
       },
       "LandingKind": {
@@ -12578,9 +12792,14 @@
         "description": "A perceived light source's changed fields with their after-values; an anchor is a `uuids` index, None when\nit became undisclosed.",
         "properties": {
           "position": {
-            "maxItems": 2,
-            "minItems": 2,
+            "maxItems": 3,
+            "minItems": 3,
             "prefixItems": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
               {
                 "type": "integer",
                 "minimum": -9007199254740991,
@@ -12706,9 +12925,14 @@
             "maximum": 9007199254740991
           },
           "position": {
-            "maxItems": 2,
-            "minItems": 2,
+            "maxItems": 3,
+            "minItems": 3,
             "prefixItems": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
               {
                 "type": "integer",
                 "minimum": -9007199254740991,
@@ -12813,9 +13037,14 @@
             "type": "string"
           },
           "origin": {
-            "maxItems": 2,
-            "minItems": 2,
+            "maxItems": 3,
+            "minItems": 3,
             "prefixItems": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
               {
                 "type": "integer",
                 "minimum": -9007199254740991,
@@ -12900,9 +13129,14 @@
             "type": "string"
           },
           "origin": {
-            "maxItems": 2,
-            "minItems": 2,
+            "maxItems": 3,
+            "minItems": 3,
             "prefixItems": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
               {
                 "type": "integer",
                 "minimum": -9007199254740991,
@@ -12972,9 +13206,14 @@
           "origin_position": {
             "anyOf": [
               {
-                "maxItems": 2,
-                "minItems": 2,
+                "maxItems": 3,
+                "minItems": 3,
                 "prefixItems": [
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
                   {
                     "type": "integer",
                     "minimum": -9007199254740991,
@@ -13014,9 +13253,14 @@
           },
           "affected_positions": {
             "items": {
-              "maxItems": 2,
-              "minItems": 2,
+              "maxItems": 3,
+              "minItems": 3,
               "prefixItems": [
+                {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
                 {
                   "type": "integer",
                   "minimum": -9007199254740991,
@@ -13036,9 +13280,14 @@
           "end_position": {
             "anyOf": [
               {
-                "maxItems": 2,
-                "minItems": 2,
+                "maxItems": 3,
+                "minItems": 3,
                 "prefixItems": [
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
                   {
                     "type": "integer",
                     "minimum": -9007199254740991,
@@ -13131,9 +13380,14 @@
           "start_position": {
             "anyOf": [
               {
-                "maxItems": 2,
-                "minItems": 2,
+                "maxItems": 3,
+                "minItems": 3,
                 "prefixItems": [
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
                   {
                     "type": "integer",
                     "minimum": -9007199254740991,
@@ -13157,9 +13411,14 @@
           "end_position": {
             "anyOf": [
               {
-                "maxItems": 2,
-                "minItems": 2,
+                "maxItems": 3,
+                "minItems": 3,
                 "prefixItems": [
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
                   {
                     "type": "integer",
                     "minimum": -9007199254740991,
@@ -13183,9 +13442,14 @@
           "requested_end_position": {
             "anyOf": [
               {
-                "maxItems": 2,
-                "minItems": 2,
+                "maxItems": 3,
+                "minItems": 3,
                 "prefixItems": [
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
                   {
                     "type": "integer",
                     "minimum": -9007199254740991,
@@ -13209,9 +13473,14 @@
           "path": {
             "default": [],
             "items": {
-              "maxItems": 2,
-              "minItems": 2,
+              "maxItems": 3,
+              "minItems": 3,
               "prefixItems": [
+                {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
                 {
                   "type": "integer",
                   "minimum": -9007199254740991,
@@ -13325,9 +13594,14 @@
           },
           "start_position": {
             "description": "Starting grid position.",
-            "maxItems": 2,
-            "minItems": 2,
+            "maxItems": 3,
+            "minItems": 3,
             "prefixItems": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
               {
                 "type": "integer",
                 "minimum": -9007199254740991,
@@ -13344,9 +13618,14 @@
           },
           "end_position": {
             "description": "Ending grid position.",
-            "maxItems": 2,
-            "minItems": 2,
+            "maxItems": 3,
+            "minItems": 3,
             "prefixItems": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
               {
                 "type": "integer",
                 "minimum": -9007199254740991,
@@ -13364,9 +13643,14 @@
           "path": {
             "description": "Path cells traversed by the movement.",
             "items": {
-              "maxItems": 2,
-              "minItems": 2,
+              "maxItems": 3,
+              "minItems": 3,
               "prefixItems": [
+                {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
                 {
                   "type": "integer",
                   "minimum": -9007199254740991,
@@ -13402,9 +13686,14 @@
           "requested_end_position": {
             "anyOf": [
               {
-                "maxItems": 2,
-                "minItems": 2,
+                "maxItems": 3,
+                "minItems": 3,
                 "prefixItems": [
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
                   {
                     "type": "integer",
                     "minimum": -9007199254740991,
@@ -13595,9 +13884,14 @@
           "aoe_center": {
             "anyOf": [
               {
-                "maxItems": 2,
-                "minItems": 2,
+                "maxItems": 3,
+                "minItems": 3,
                 "prefixItems": [
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
                   {
                     "type": "integer",
                     "minimum": -9007199254740991,
@@ -14254,9 +14548,14 @@
         "description": "One native ten-foot cube, resolved from an admitted object contact.",
         "properties": {
           "minimum_position": {
-            "maxItems": 2,
-            "minItems": 2,
+            "maxItems": 3,
+            "minItems": 3,
             "prefixItems": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
               {
                 "type": "integer",
                 "minimum": -9007199254740991,
@@ -14593,9 +14892,14 @@
           "observed_path_segments": {
             "items": {
               "items": {
-                "maxItems": 2,
-                "minItems": 2,
+                "maxItems": 3,
+                "minItems": 3,
                 "prefixItems": [
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
                   {
                     "type": "integer",
                     "minimum": -9007199254740991,
@@ -14621,9 +14925,14 @@
           "start_position": {
             "anyOf": [
               {
-                "maxItems": 2,
-                "minItems": 2,
+                "maxItems": 3,
+                "minItems": 3,
                 "prefixItems": [
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
                   {
                     "type": "integer",
                     "minimum": -9007199254740991,
@@ -14647,9 +14956,14 @@
           "end_position": {
             "anyOf": [
               {
-                "maxItems": 2,
-                "minItems": 2,
+                "maxItems": 3,
+                "minItems": 3,
                 "prefixItems": [
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
                   {
                     "type": "integer",
                     "minimum": -9007199254740991,
@@ -14673,9 +14987,14 @@
           "path": {
             "default": [],
             "items": {
-              "maxItems": 2,
-              "minItems": 2,
+              "maxItems": 3,
+              "minItems": 3,
               "prefixItems": [
+                {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
                 {
                   "type": "integer",
                   "minimum": -9007199254740991,
@@ -14753,9 +15072,14 @@
           },
           "from_position": {
             "description": "Last route cell inside the hostile threat area.",
-            "maxItems": 2,
-            "minItems": 2,
+            "maxItems": 3,
+            "minItems": 3,
             "prefixItems": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
               {
                 "type": "integer",
                 "minimum": -9007199254740991,
@@ -14772,9 +15096,14 @@
           },
           "to_position": {
             "description": "First route cell outside the hostile threat area.",
-            "maxItems": 2,
-            "minItems": 2,
+            "maxItems": 3,
+            "minItems": 3,
             "prefixItems": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
               {
                 "type": "integer",
                 "minimum": -9007199254740991,
@@ -14922,9 +15251,14 @@
           },
           "position": {
             "items": {
-              "maxItems": 2,
-              "minItems": 2,
+              "maxItems": 3,
+              "minItems": 3,
               "prefixItems": [
+                {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
                 {
                   "type": "integer",
                   "minimum": -9007199254740991,
@@ -15033,6 +15367,27 @@
           "top_height_steps"
         ],
         "title": "PlacementColumns",
+        "type": "object",
+        "additionalProperties": false
+      },
+      "PlaneMask": {
+        "description": "One support plane's cells; Z is in five-foot steps, payload stays XY.",
+        "properties": {
+          "z": {
+            "title": "Z",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "cells": {
+            "$ref": "#/components/schemas/CellMask"
+          }
+        },
+        "required": [
+          "z",
+          "cells"
+        ],
+        "title": "PlaneMask",
         "type": "object",
         "additionalProperties": false
       },
@@ -15592,9 +15947,14 @@
           "range_origin": {
             "anyOf": [
               {
-                "maxItems": 2,
-                "minItems": 2,
+                "maxItems": 3,
+                "minItems": 3,
                 "prefixItems": [
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
                   {
                     "type": "integer",
                     "minimum": -9007199254740991,
@@ -15720,9 +16080,14 @@
           "positions": {
             "default": [],
             "items": {
-              "maxItems": 2,
-              "minItems": 2,
+              "maxItems": 3,
+              "minItems": 3,
               "prefixItems": [
+                {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
                 {
                   "type": "integer",
                   "minimum": -9007199254740991,
@@ -15833,6 +16198,21 @@
             },
             "title": "Handler Details",
             "type": "array"
+          },
+          "approach_routes": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/KnownApproachRoute"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Approach Routes"
           }
         },
         "required": [
@@ -15998,15 +16378,7 @@
               "retired_cells": [],
               "light_sources": [],
               "light_patches": [],
-              "cells": {
-                "bits": "",
-                "height": 0,
-                "width": 0,
-                "x0": 0,
-                "y0": 0
-              },
-              "light_levels": [],
-              "hazards": []
+              "cell_planes": []
             }
           },
           "resolutions": {
@@ -16112,15 +16484,7 @@
               "retired_cells": [],
               "light_sources": [],
               "light_patches": [],
-              "cells": {
-                "bits": "",
-                "height": 0,
-                "width": 0,
-                "x0": 0,
-                "y0": 0
-              },
-              "light_levels": [],
-              "hazards": []
+              "cell_planes": []
             }
           },
           "resolutions": {
@@ -16821,9 +17185,14 @@
           "positions": {
             "default": [],
             "items": {
-              "maxItems": 2,
-              "minItems": 2,
+              "maxItems": 3,
+              "minItems": 3,
               "prefixItems": [
+                {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
                 {
                   "type": "integer",
                   "minimum": -9007199254740991,
@@ -17102,9 +17471,14 @@
           "start_position": {
             "anyOf": [
               {
-                "maxItems": 2,
-                "minItems": 2,
+                "maxItems": 3,
+                "minItems": 3,
                 "prefixItems": [
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
                   {
                     "type": "integer",
                     "minimum": -9007199254740991,
@@ -17127,9 +17501,14 @@
           "end_position": {
             "anyOf": [
               {
-                "maxItems": 2,
-                "minItems": 2,
+                "maxItems": 3,
+                "minItems": 3,
                 "prefixItems": [
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
                   {
                     "type": "integer",
                     "minimum": -9007199254740991,
@@ -17567,8 +17946,8 @@
             "maximum": 9007199254740991
           },
           "player_schema_version": {
-            "const": 24,
-            "default": 24,
+            "const": 25,
+            "default": 25,
             "title": "Player Schema Version",
             "type": "integer",
             "minimum": -9007199254740991,
@@ -17810,9 +18189,14 @@
       "ResidueKey": {
         "properties": {
           "position": {
-            "maxItems": 2,
-            "minItems": 2,
+            "maxItems": 3,
+            "minItems": 3,
             "prefixItems": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
               {
                 "type": "integer",
                 "minimum": -9007199254740991,
@@ -17876,9 +18260,14 @@
         "description": "One material on one tile: whole for a key the client does not hold (its condition uuid present), else the\noccurrence's change (`amount` None: unchanged; the contributions it set).",
         "properties": {
           "position": {
-            "maxItems": 2,
-            "minItems": 2,
+            "maxItems": 3,
+            "minItems": 3,
             "prefixItems": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
               {
                 "type": "integer",
                 "minimum": -9007199254740991,
@@ -18253,9 +18642,14 @@
         "properties": {
           "path": {
             "items": {
-              "maxItems": 2,
-              "minItems": 2,
+              "maxItems": 3,
+              "minItems": 3,
               "prefixItems": [
+                {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
                 {
                   "type": "integer",
                   "minimum": -9007199254740991,
@@ -18278,9 +18672,14 @@
             "type": "number"
           },
           "affordable_endpoint": {
-            "maxItems": 2,
-            "minItems": 2,
+            "maxItems": 3,
+            "minItems": 3,
             "prefixItems": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
               {
                 "type": "integer",
                 "minimum": -9007199254740991,
@@ -18511,6 +18910,49 @@
         "title": "SensesType",
         "type": "string"
       },
+      "SensoryCellPlane": {
+        "description": "One explicit Z of the group's planar cell/value tables.",
+        "properties": {
+          "z": {
+            "title": "Z",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "cells": {
+            "$ref": "#/components/schemas/CellMask",
+            "default": {
+              "x0": 0,
+              "y0": 0,
+              "width": 0,
+              "height": 0,
+              "bits": ""
+            }
+          },
+          "light_levels": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/CellValues"
+            },
+            "title": "Light Levels",
+            "type": "array"
+          },
+          "hazards": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/CellValues"
+            },
+            "title": "Hazards",
+            "type": "array"
+          }
+        },
+        "required": [
+          "z"
+        ],
+        "title": "SensoryCellPlane",
+        "type": "object",
+        "additionalProperties": false
+      },
       "SensoryFact": {
         "description": "A settlement's change of the seat's composed perception; its values are rows of its group's `SensoryRows`.\n\nThe cells are the composed view's (Q1 (a)): `visible_cells_added` / `_removed` are subsets of the group's\n`cells`, `effective_light_levels_changed` of `light_levels` and `hazardous_cells_changed` of `hazards` (a value\nlist names one row per cell; a cell entering view without a value reads 0). The seen cells are not sent: the\nclient's seen cells are every cell it has seen visible. `entity_contacts_changed` / `object_contacts_changed`\nindex contact rows (set: entering, changed, or perceived by other members); `spatial_effects_added` sighting\nrows; `spatial_effects_patched` patch rows; `spatial_effect_cells_retired` retired rows; `light_sources_added`\nlight source rows; `light_sources_patched` light patch rows. The removed lists (`*_removed`) index `uuids`:\nthose records left the seat's perception. A list never names two rows of one identity.\n\n`observer_position` and the capability scalars are the anchor member's (the stream observer once it perceives):\n`observer_position` is present only when it changed, or `initial` (the seat's first perception, carrying every\nscalar). `spatial_effect_content` is the static content of each effect the seat has not received yet.",
         "properties": {
@@ -18528,9 +18970,14 @@
           "observer_position": {
             "anyOf": [
               {
-                "maxItems": 2,
-                "minItems": 2,
+                "maxItems": 3,
+                "minItems": 3,
                 "prefixItems": [
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
                   {
                     "type": "integer",
                     "minimum": -9007199254740991,
@@ -18792,9 +19239,14 @@
           "contact_positions": {
             "default": [],
             "items": {
-              "maxItems": 2,
-              "minItems": 2,
+              "maxItems": 3,
+              "minItems": 3,
               "prefixItems": [
+                {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
                 {
                   "type": "integer",
                   "minimum": -9007199254740991,
@@ -18894,7 +19346,10 @@
           "retired_cells": {
             "default": [],
             "items": {
-              "$ref": "#/components/schemas/CellMask"
+              "items": {
+                "$ref": "#/components/schemas/PlaneMask"
+              },
+              "type": "array"
             },
             "title": "Retired Cells",
             "type": "array"
@@ -18915,30 +19370,12 @@
             "title": "Light Patches",
             "type": "array"
           },
-          "cells": {
-            "$ref": "#/components/schemas/CellMask",
-            "default": {
-              "x0": 0,
-              "y0": 0,
-              "width": 0,
-              "height": 0,
-              "bits": ""
-            }
-          },
-          "light_levels": {
+          "cell_planes": {
             "default": [],
             "items": {
-              "$ref": "#/components/schemas/CellValues"
+              "$ref": "#/components/schemas/SensoryCellPlane"
             },
-            "title": "Light Levels",
-            "type": "array"
-          },
-          "hazards": {
-            "default": [],
-            "items": {
-              "$ref": "#/components/schemas/CellValues"
-            },
-            "title": "Hazards",
+            "title": "Cell Planes",
             "type": "array"
           }
         },
@@ -19267,9 +19704,14 @@
           "end_position": {
             "anyOf": [
               {
-                "maxItems": 2,
-                "minItems": 2,
+                "maxItems": 3,
+                "minItems": 3,
                 "prefixItems": [
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
                   {
                     "type": "integer",
                     "minimum": -9007199254740991,
@@ -19463,9 +19905,14 @@
           "anchor_position": {
             "anyOf": [
               {
-                "maxItems": 2,
-                "minItems": 2,
+                "maxItems": 3,
+                "minItems": 3,
                 "prefixItems": [
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
                   {
                     "type": "integer",
                     "minimum": -9007199254740991,
@@ -19753,9 +20200,14 @@
           },
           "affected_positions": {
             "items": {
-              "maxItems": 2,
-              "minItems": 2,
+              "maxItems": 3,
+              "minItems": 3,
               "prefixItems": [
+                {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
                 {
                   "type": "integer",
                   "minimum": -9007199254740991,
@@ -19947,44 +20399,36 @@
         "description": "The change of an effect perceived before and after the settlement: visible cells and seen volume cells\nadded and removed, upper volume surfaces added and removed by key, the member bitset when it changed, and the\nother changed fields. A field holding its default is left out.",
         "properties": {
           "positions_added": {
-            "$ref": "#/components/schemas/CellMask",
-            "default": {
-              "x0": 0,
-              "y0": 0,
-              "width": 0,
-              "height": 0,
-              "bits": ""
-            }
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/PlaneMask"
+            },
+            "title": "Positions Added",
+            "type": "array"
           },
           "positions_removed": {
-            "$ref": "#/components/schemas/CellMask",
-            "default": {
-              "x0": 0,
-              "y0": 0,
-              "width": 0,
-              "height": 0,
-              "bits": ""
-            }
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/PlaneMask"
+            },
+            "title": "Positions Removed",
+            "type": "array"
           },
           "volume_added": {
-            "$ref": "#/components/schemas/CellMask",
-            "default": {
-              "x0": 0,
-              "y0": 0,
-              "width": 0,
-              "height": 0,
-              "bits": ""
-            }
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/PlaneMask"
+            },
+            "title": "Volume Added",
+            "type": "array"
           },
           "volume_removed": {
-            "$ref": "#/components/schemas/CellMask",
-            "default": {
-              "x0": 0,
-              "y0": 0,
-              "width": 0,
-              "height": 0,
-              "bits": ""
-            }
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/PlaneMask"
+            },
+            "title": "Volume Removed",
+            "type": "array"
           },
           "upper_added": {
             "default": [],
@@ -20001,9 +20445,14 @@
               "minItems": 2,
               "prefixItems": [
                 {
-                  "maxItems": 2,
-                  "minItems": 2,
+                  "maxItems": 3,
+                  "minItems": 3,
                   "prefixItems": [
+                    {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
                     {
                       "type": "integer",
                       "minimum": -9007199254740991,
@@ -20076,7 +20525,11 @@
             "default": null
           },
           "positions": {
-            "$ref": "#/components/schemas/CellMask"
+            "items": {
+              "$ref": "#/components/schemas/PlaneMask"
+            },
+            "title": "Positions",
+            "type": "array"
           },
           "apparent_presence": {
             "default": false,
@@ -20214,9 +20667,14 @@
           "anchor_position": {
             "anyOf": [
               {
-                "maxItems": 2,
-                "minItems": 2,
+                "maxItems": 3,
+                "minItems": 3,
                 "prefixItems": [
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
                   {
                     "type": "integer",
                     "minimum": -9007199254740991,
@@ -20334,14 +20792,12 @@
             "default": null
           },
           "visible_volume_positions": {
-            "$ref": "#/components/schemas/CellMask",
-            "default": {
-              "x0": 0,
-              "y0": 0,
-              "width": 0,
-              "height": 0,
-              "bits": ""
-            }
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/PlaneMask"
+            },
+            "title": "Visible Volume Positions",
+            "type": "array"
           },
           "upper_volume_surfaces": {
             "default": [],
@@ -20384,9 +20840,14 @@
           "positions": {
             "default": [],
             "items": {
-              "maxItems": 2,
-              "minItems": 2,
+              "maxItems": 3,
+              "minItems": 3,
               "prefixItems": [
+                {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
                 {
                   "type": "integer",
                   "minimum": -9007199254740991,
@@ -20465,9 +20926,14 @@
           "removed_positions": {
             "default": [],
             "items": {
-              "maxItems": 2,
-              "minItems": 2,
+              "maxItems": 3,
+              "minItems": 3,
               "prefixItems": [
+                {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
                 {
                   "type": "integer",
                   "minimum": -9007199254740991,
@@ -20518,9 +20984,14 @@
             "title": "Entity Uuid"
           },
           "position": {
-            "maxItems": 2,
-            "minItems": 2,
+            "maxItems": 3,
+            "minItems": 3,
             "prefixItems": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
               {
                 "type": "integer",
                 "minimum": -9007199254740991,
@@ -20644,9 +21115,14 @@
           },
           "affected_positions": {
             "items": {
-              "maxItems": 2,
-              "minItems": 2,
+              "maxItems": 3,
+              "minItems": 3,
               "prefixItems": [
+                {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
                 {
                   "type": "integer",
                   "minimum": -9007199254740991,
@@ -20807,9 +21283,14 @@
           "source_position": {
             "anyOf": [
               {
-                "maxItems": 2,
-                "minItems": 2,
+                "maxItems": 3,
+                "minItems": 3,
                 "prefixItems": [
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
                   {
                     "type": "integer",
                     "minimum": -9007199254740991,
@@ -20905,9 +21386,14 @@
           "aoe_position": {
             "anyOf": [
               {
-                "maxItems": 2,
-                "minItems": 2,
+                "maxItems": 3,
+                "minItems": 3,
                 "prefixItems": [
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
                   {
                     "type": "integer",
                     "minimum": -9007199254740991,
@@ -21010,9 +21496,14 @@
             "anyOf": [
               {
                 "items": {
-                  "maxItems": 2,
-                  "minItems": 2,
+                  "maxItems": 3,
+                  "minItems": 3,
                   "prefixItems": [
+                    {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
                     {
                       "type": "integer",
                       "minimum": -9007199254740991,
@@ -21072,9 +21563,14 @@
           "target_position": {
             "anyOf": [
               {
-                "maxItems": 2,
-                "minItems": 2,
+                "maxItems": 3,
+                "minItems": 3,
                 "prefixItems": [
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
                   {
                     "type": "integer",
                     "minimum": -9007199254740991,
@@ -21403,9 +21899,14 @@
           },
           "positions": {
             "items": {
-              "maxItems": 2,
-              "minItems": 2,
+              "maxItems": 3,
+              "minItems": 3,
               "prefixItems": [
+                {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
                 {
                   "type": "integer",
                   "minimum": -9007199254740991,
@@ -21513,9 +22014,14 @@
             "type": "string"
           },
           "center": {
-            "maxItems": 2,
-            "minItems": 2,
+            "maxItems": 3,
+            "minItems": 3,
             "prefixItems": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
               {
                 "type": "integer",
                 "minimum": -9007199254740991,
@@ -21683,9 +22189,14 @@
             "type": "string"
           },
           "from_position": {
-            "maxItems": 2,
-            "minItems": 2,
+            "maxItems": 3,
+            "minItems": 3,
             "prefixItems": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
               {
                 "type": "integer",
                 "minimum": -9007199254740991,
@@ -21701,9 +22212,14 @@
             "type": "array"
           },
           "to_position": {
-            "maxItems": 2,
-            "minItems": 2,
+            "maxItems": 3,
+            "minItems": 3,
             "prefixItems": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
               {
                 "type": "integer",
                 "minimum": -9007199254740991,
@@ -21732,9 +22248,14 @@
           },
           "disclosed_path": {
             "items": {
-              "maxItems": 2,
-              "minItems": 2,
+              "maxItems": 3,
+              "minItems": 3,
               "prefixItems": [
+                {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
                 {
                   "type": "integer",
                   "minimum": -9007199254740991,
@@ -21840,9 +22361,14 @@
             "type": "string"
           },
           "from_position": {
-            "maxItems": 2,
-            "minItems": 2,
+            "maxItems": 3,
+            "minItems": 3,
             "prefixItems": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
               {
                 "type": "integer",
                 "minimum": -9007199254740991,
@@ -21858,9 +22384,14 @@
             "type": "array"
           },
           "to_position": {
-            "maxItems": 2,
-            "minItems": 2,
+            "maxItems": 3,
+            "minItems": 3,
             "prefixItems": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
               {
                 "type": "integer",
                 "minimum": -9007199254740991,
@@ -21890,9 +22421,14 @@
           },
           "disclosed_path": {
             "items": {
-              "maxItems": 2,
-              "minItems": 2,
+              "maxItems": 3,
+              "minItems": 3,
               "prefixItems": [
+                {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
                 {
                   "type": "integer",
                   "minimum": -9007199254740991,
@@ -22466,16 +23002,6 @@
             "format": "base64url",
             "title": "Resolved Light",
             "type": "string"
-          },
-          "elevation_steps": {
-            "default": [],
-            "items": {
-              "type": "integer",
-              "minimum": -9007199254740991,
-              "maximum": 9007199254740991
-            },
-            "title": "Elevation Steps",
-            "type": "array"
           }
         },
         "required": [
@@ -22496,9 +23022,14 @@
         "description": "A tile's own condition names after the occurrence (never its residues' names), in the tile's order.",
         "properties": {
           "position": {
-            "maxItems": 2,
-            "minItems": 2,
+            "maxItems": 3,
+            "minItems": 3,
             "prefixItems": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
               {
                 "type": "integer",
                 "minimum": -9007199254740991,
@@ -22533,9 +23064,14 @@
         "description": "A perceived tile's changed scalars, each with its after-value; its conditions and residues change through\ntheir own rows and its static part never changes.",
         "properties": {
           "position": {
-            "maxItems": 2,
-            "minItems": 2,
+            "maxItems": 3,
+            "minItems": 3,
             "prefixItems": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
               {
                 "type": "integer",
                 "minimum": -9007199254740991,
@@ -22590,9 +23126,14 @@
         "description": "A tile's fixed part, sent once per tile uuid: no writer changes it for one uuid (a replaced tile has a new\nuuid). `look` is its surface and name's `TileLook` content id.",
         "properties": {
           "position": {
-            "maxItems": 2,
-            "minItems": 2,
+            "maxItems": 3,
+            "minItems": 3,
             "prefixItems": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
               {
                 "type": "integer",
                 "minimum": -9007199254740991,
@@ -22817,9 +23358,14 @@
             "type": "string"
           },
           "source_position": {
-            "maxItems": 2,
-            "minItems": 2,
+            "maxItems": 3,
+            "minItems": 3,
             "prefixItems": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
               {
                 "type": "integer",
                 "minimum": -9007199254740991,
@@ -22835,9 +23381,14 @@
             "type": "array"
           },
           "destination_position": {
-            "maxItems": 2,
-            "minItems": 2,
+            "maxItems": 3,
+            "minItems": 3,
             "prefixItems": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
               {
                 "type": "integer",
                 "minimum": -9007199254740991,
@@ -23218,9 +23769,14 @@
         "description": "Upper volume permission; never permission to see its ground or occupants.\n\nA sample is visible above every plane: height > a*x + b*y + c.\nCoordinates and height use native grid/elevation steps, before animation.\nMultiple entries for the same cell represent alternative observations:\nsatisfying one complete entry is sufficient; planes within it remain AND.",
         "properties": {
           "position": {
-            "maxItems": 2,
-            "minItems": 2,
+            "maxItems": 3,
+            "minItems": 3,
             "prefixItems": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
               {
                 "type": "integer",
                 "minimum": -9007199254740991,
@@ -23604,6 +24160,67 @@
         "title": "WeaponSlot",
         "type": "string"
       },
+      "WorldCellPlane": {
+        "description": "One Z of a world update; shared identities are outside these batches.",
+        "properties": {
+          "z": {
+            "title": "Z",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "entered": {
+            "$ref": "#/components/schemas/CellMask",
+            "default": {
+              "x0": 0,
+              "y0": 0,
+              "width": 0,
+              "height": 0,
+              "bits": ""
+            }
+          },
+          "tiles_unchanged": {
+            "$ref": "#/components/schemas/CellMask",
+            "default": {
+              "x0": 0,
+              "y0": 0,
+              "width": 0,
+              "height": 0,
+              "bits": ""
+            }
+          },
+          "tile_columns": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TileColumns"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "resolved_light": {
+            "$ref": "#/components/schemas/CellValues",
+            "default": {
+              "cells": {
+                "bits": "",
+                "height": 0,
+                "width": 0,
+                "x0": 0,
+                "y0": 0
+              },
+              "values": ""
+            }
+          }
+        },
+        "required": [
+          "z"
+        ],
+        "title": "WorldCellPlane",
+        "type": "object",
+        "additionalProperties": false
+      },
       "WorldConnectorState": {
         "additionalProperties": false,
         "description": "Complete renderer-neutral state of one admitted connector.",
@@ -23642,9 +24259,14 @@
             "minItems": 2,
             "prefixItems": [
               {
-                "maxItems": 2,
-                "minItems": 2,
+                "maxItems": 3,
+                "minItems": 3,
                 "prefixItems": [
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
                   {
                     "type": "integer",
                     "minimum": -9007199254740991,
@@ -23659,9 +24281,14 @@
                 "type": "array"
               },
               {
-                "maxItems": 2,
-                "minItems": 2,
+                "maxItems": 3,
+                "minItems": 3,
                 "prefixItems": [
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
                   {
                     "type": "integer",
                     "minimum": -9007199254740991,
@@ -23790,9 +24417,14 @@
             "type": "string"
           },
           "position": {
-            "maxItems": 2,
-            "minItems": 2,
+            "maxItems": 3,
+            "minItems": 3,
             "prefixItems": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
               {
                 "type": "integer",
                 "minimum": -9007199254740991,
@@ -23901,9 +24533,14 @@
         "description": "One existing Tile supporting a committed object footprint.",
         "properties": {
           "position": {
-            "maxItems": 2,
-            "minItems": 2,
+            "maxItems": 3,
+            "minItems": 3,
             "prefixItems": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
               {
                 "type": "integer",
                 "minimum": -9007199254740991,
@@ -24011,25 +24648,13 @@
             "minimum": -9007199254740991,
             "maximum": 9007199254740991
           },
-          "entered": {
-            "$ref": "#/components/schemas/CellMask",
-            "default": {
-              "x0": 0,
-              "y0": 0,
-              "width": 0,
-              "height": 0,
-              "bits": ""
-            }
-          },
-          "tiles_unchanged": {
-            "$ref": "#/components/schemas/CellMask",
-            "default": {
-              "x0": 0,
-              "y0": 0,
-              "width": 0,
-              "height": 0,
-              "bits": ""
-            }
+          "cell_planes": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/WorldCellPlane"
+            },
+            "title": "Cell Planes",
+            "type": "array"
           },
           "tile_looks": {
             "default": [],
@@ -24047,17 +24672,6 @@
             "title": "Tile Statics",
             "type": "array"
           },
-          "tile_columns": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/TileColumns"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null
-          },
           "tile_conditions": {
             "default": [],
             "items": {
@@ -24073,19 +24687,6 @@
             },
             "title": "Tile Changes",
             "type": "array"
-          },
-          "resolved_light": {
-            "$ref": "#/components/schemas/CellValues",
-            "default": {
-              "cells": {
-                "bits": "",
-                "height": 0,
-                "width": 0,
-                "x0": 0,
-                "y0": 0
-              },
-              "values": ""
-            }
           },
           "residue_materials": {
             "default": [],

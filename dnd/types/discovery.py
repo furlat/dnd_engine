@@ -84,3 +84,6 @@ class ActorScan:
     restricted_grants: Tuple[RestrictedActionGrant, ...]
     active_encounter_uuid: Optional[UUID]
     jump_feet: int
+    # Optional result of the native transfer batch for this discovery only.
+    # Preview/execution scans omit it and perform fresh physical admission.
+    supported_transfers: FrozenSet[Position] | None = None

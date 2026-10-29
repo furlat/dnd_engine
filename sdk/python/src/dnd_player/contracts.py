@@ -131,6 +131,14 @@ type BaseAbilityScore = int
 type FlexibleAbilityBonus = int
 
 
+type PositionItem = int
+
+
+class ApproachStep(TypedDict):
+    position: list[PositionItem]
+    cost_feet: int
+
+
 type NewlyReachedPosition = int
 
 
@@ -209,9 +217,6 @@ type BodyPart = Literal[
 
 
 type Position = int
-
-
-type PositionItem = int
 
 
 type DepositedPositionItem = int
@@ -1093,6 +1098,11 @@ class JumpMovementLogData(TypedDict):
     end_elevation_feet: int
 
 
+class KnownApproachRoute(TypedDict):
+    actor_uuid: str
+    steps: list[ApproachStep]
+
+
 type LandingKind = Literal['ground', 'fall', 'controlled', 'impact']
 
 
@@ -1346,6 +1356,11 @@ class PendingReceipt(TypedDict):
     kind: NotRequired[Literal['pending']]
 
 
+class PlaneMask(TypedDict):
+    z: int
+    cells: CellMask
+
+
 type RangeOriginItem = int
 
 
@@ -1449,7 +1464,7 @@ class PreviewRequest(TypedDict):
 
 class ProtocolIdentity(TypedDict):
     protocol_version: NotRequired[Literal[1]]
-    player_schema_version: NotRequired[Literal[24]]
+    player_schema_version: NotRequired[Literal[25]]
     schema_digest: str
 
 
@@ -1542,17 +1557,17 @@ class SavingThrowLogData(TypedDict):
     source_name: NotRequired[str | None]
 
 
-type PathItem10Item = int
+type PathItem15Item = int
 
 
-type PathItem10 = list[PathItem10Item]
+type PathItem15 = list[PathItem15Item]
 
 
 type AffordableEndpointItem = int
 
 
 class SelectedRoute(TypedDict):
-    path: list[PathItem10]
+    path: list[PathItem15]
     cost_feet: float
     affordable_endpoint: list[AffordableEndpointItem]
     policy: Literal['normal', 'safe']
@@ -1583,6 +1598,13 @@ type SensesType = Literal[
     'Devils Sight',
     'See Invisible',
 ]
+
+
+class SensoryCellPlane(TypedDict):
+    z: int
+    cells: NotRequired[CellMask]
+    light_levels: NotRequired[list[CellValues]]
+    hazards: NotRequired[list[CellValues]]
 
 
 type ObserverPositionItem = int
@@ -1908,7 +1930,6 @@ class TileColumns(TypedDict):
     flags: str
     default_light: str
     resolved_light: str
-    elevation_steps: NotRequired[list[int]]
 
 
 class TileConditions(TypedDict):
@@ -2072,6 +2093,14 @@ class WeaponSetRow(TypedDict):
 
 
 type WeaponSlot = Literal['MELEE_MAIN', 'MELEE_OFF', 'RANGED_MAIN', 'RANGED_OFF']
+
+
+class WorldCellPlane(TypedDict):
+    z: int
+    entered: NotRequired[CellMask]
+    tiles_unchanged: NotRequired[CellMask]
+    tile_columns: NotRequired[TileColumns | None]
+    resolved_light: NotRequired[CellValues]
 
 
 type EndpointItem = int
@@ -3182,6 +3211,7 @@ class PlayerChoices(TypedDict):
     remaining_movement: NotRequired[int]
     world_interactions: NotRequired[list[AvailableWorldInteraction]]
     handler_details: NotRequired[list[AvailableHandlerInfo]]
+    approach_routes: NotRequired[list[KnownApproachRoute] | None]
 
 
 class PlayerHUDPatch(TypedDict):
@@ -3619,10 +3649,10 @@ class SightingChanges(TypedDict):
 
 
 class SpatialEffectPatch(TypedDict):
-    positions_added: NotRequired[CellMask]
-    positions_removed: NotRequired[CellMask]
-    volume_added: NotRequired[CellMask]
-    volume_removed: NotRequired[CellMask]
+    positions_added: NotRequired[list[PlaneMask]]
+    positions_removed: NotRequired[list[PlaneMask]]
+    volume_added: NotRequired[list[PlaneMask]]
+    volume_removed: NotRequired[list[PlaneMask]]
     upper_added: NotRequired[list[VolumeSurfaceSight]]
     upper_removed: NotRequired[list[list[UpperRemovedItem | list[list[float]]]]]
     members: NotRequired[MemberBits | None]
@@ -3631,7 +3661,7 @@ class SpatialEffectPatch(TypedDict):
 
 class SpatialEffectSighting(TypedDict):
     duration: NotRequired[ConditionDurationSummary | None]
-    positions: CellMask
+    positions: list[PlaneMask]
     apparent_presence: NotRequired[bool]
     trap_state: NotRequired[TrapState | None]
     pressed: NotRequired[bool | None]
@@ -3659,7 +3689,7 @@ class SpatialEffectSighting(TypedDict):
         Literal['line_of_effect', 'connected', 'ignore_barriers'] | None
     ]
     deposit_source: NotRequired[MaterialDepositSource | None]
-    visible_volume_positions: NotRequired[CellMask]
+    visible_volume_positions: NotRequired[list[PlaneMask]]
     upper_volume_surfaces: NotRequired[list[VolumeSurfaceSight]]
     suppressions: NotRequired[list[SpellSuppression]]
 
@@ -3755,24 +3785,19 @@ class SensoryRows(TypedDict):
     patch_uuid_index: NotRequired[list[int]]
     sighting_patches: NotRequired[list[SpatialEffectPatch]]
     retired_uuid_index: NotRequired[list[int]]
-    retired_cells: NotRequired[list[CellMask]]
+    retired_cells: NotRequired[list[list[PlaneMask]]]
     light_sources: NotRequired[list[LightRow]]
     light_patches: NotRequired[list[LightPatch]]
-    cells: NotRequired[CellMask]
-    light_levels: NotRequired[list[CellValues]]
-    hazards: NotRequired[list[CellValues]]
+    cell_planes: NotRequired[list[SensoryCellPlane]]
 
 
 class WorldUpdate(TypedDict):
     occurrence: int
-    entered: NotRequired[CellMask]
-    tiles_unchanged: NotRequired[CellMask]
+    cell_planes: NotRequired[list[WorldCellPlane]]
     tile_looks: NotRequired[list[TileLook]]
     tile_statics: NotRequired[list[TileStatic]]
-    tile_columns: NotRequired[TileColumns | None]
     tile_conditions: NotRequired[list[TileConditions]]
     tile_changes: NotRequired[list[TileFieldUpdate]]
-    resolved_light: NotRequired[CellValues]
     residue_materials: NotRequired[list[ResidueMaterial]]
     boundary_structures: NotRequired[list[BoundaryStructureStatic]]
     residues: NotRequired[list[ResidueRow]]

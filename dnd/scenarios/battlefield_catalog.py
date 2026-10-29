@@ -31,6 +31,7 @@ from dnd.core.content.battlefields import (
 )
 from dnd.core.gridmap import GridMap, get_map
 from dnd.maps.authored_support import authored_support
+from dnd.maps.xyz_buildings import battlefield_definition, build_xyz_buildings
 from dnd.core.base_block import BaseBlock, LightLevel
 from dnd.core.base_conditions import BaseCondition
 from dnd.core.base_tiles import Tile
@@ -47,6 +48,7 @@ from dnd.core.traversal_connectors import (
     TraversalConnectorKind,
 )
 from dnd.core.world_edges import ElevationSurfaceKind, SlopeAxis
+from dnd.types.position import WorldPosition
 from dnd.types.world import CardinalDirection
 from dnd.types.materials import Material, TileSurface
 from dnd.items.consumables import build_healing_potion
@@ -90,7 +92,7 @@ class BuiltBattlefield:
 
     definition: BattlefieldDefinition
     environment: StandardArenaObjects | None
-    notable_positions: dict[str, tuple[int, int]]
+    notable_positions: dict[str, WorldPosition]
     object_uuids: dict[str, UUID]
     spike_traps: tuple[tuple[UUID, tuple[tuple[int, int], ...]], ...] = ()
 
@@ -123,7 +125,7 @@ def _terrain_cell(
 ) -> BattlefieldPreviewCell:
     """Create one non-default preview terrain cell."""
     return BattlefieldPreviewCell(
-        position=position,
+        position=(*position, 0),
         terrain=terrain,
         walkable=walkable,
         walking_cost=walking_cost,
@@ -141,7 +143,7 @@ def _preview_object(
 ) -> BattlefieldPreviewObject:
     """Create one static preview object placement."""
     return BattlefieldPreviewObject(
-        position=position,
+        position=(*position, 0),
         kind=kind,
         label=label,
         blocked_directions=blocked_directions,
@@ -342,6 +344,7 @@ def _preview_for_battlefield(battlefield_id: str) -> BattlefieldPreview:
 
 
 BATTLEFIELDS: tuple[BattlefieldDefinition, ...] = (
+    battlefield_definition(), battlefield_definition(exercise=True),
     BattlefieldDefinition(
         battlefield_id="battlefield.lantern_crypt", title="The Lantern Crypt",
         width=22, height=14, light_level="darkness",
@@ -668,7 +671,7 @@ def _build_visual_vertical_seam(
     return BuiltBattlefield(
         definition=definition,
         environment=None,
-        notable_positions={
+        notable_positions={label: authored_support(get_map(), point) for label, point in ({
             "observer": (29, 31),
             "near_probe": (30, 31),
             "door": (31, 31),
@@ -687,7 +690,7 @@ def _build_visual_vertical_seam(
             "stair_lower": (16, 24),
             "stair_middle": (16, 23),
             "stair_upper": (16, 22),
-        },
+        }).items()},
         object_uuids=object_uuids,
     )
 
@@ -702,7 +705,7 @@ def _build_standard_hazards(
     environment = build_standard_arena_environment(grid)
     if open_door:
         environment.barrier.door.open()
-    door_position = grid.get_object_position(environment.barrier.door.uuid) or (7, 7)
+    door_position = grid.get_object_position(environment.barrier.door.uuid) or (7, 7, 0)
     return BuiltBattlefield(
         definition=definition,
         environment=environment,
@@ -800,7 +803,7 @@ def _build_lantern_crypt(
         notable_positions.update({"gallery_entry":(26,6),"gallery_nave":(46,6),
             "gallery_centre":(46,20),"gallery_far":(68,20),"gallery_guardian":(68,33)})
     return BuiltBattlefield(definition=definition,environment=None,
-        notable_positions=notable_positions,
+        notable_positions={label: authored_support(get_map(), point) for label, point in (notable_positions).items()},
         object_uuids=objects,spike_traps=((trap_uuid,((5,10),(6,10))),))
 
 
@@ -915,7 +918,7 @@ def _build_storehouse_demo(definition: BattlefieldDefinition, grid: GridMap) -> 
         item.place_on_grid(authored_support(get_map(), position))
         objects[key] = item.uuid
     return BuiltBattlefield(definition=definition, environment=None,
-        notable_positions={"entry": (2, 4), "door": (6, 4), "lever": (3, 4), "chest": (2, 3)},
+        notable_positions={label: authored_support(get_map(), point) for label, point in ({"entry": (2, 4), "door": (6, 4), "lever": (3, 4), "chest": (2, 3)}).items()},
         object_uuids=objects)
 
 
@@ -947,7 +950,7 @@ def _build_environment_workshop(definition: BattlefieldDefinition, grid: GridMap
     objects["lever"] = lever.uuid
     return BuiltBattlefield(
         definition=definition, environment=None,
-        notable_positions={"linked_trap": (5, 1), "other_trap": (7, 1)},
+        notable_positions={label: authored_support(get_map(), point) for label, point in ({"linked_trap": (5, 1), "other_trap": (7, 1)}).items()},
         object_uuids=objects,
         spike_traps=((linked_trap_uuid, ((5, 1),)), (other_trap_uuid, ((7, 1),))),
     )
@@ -993,7 +996,7 @@ def _build_environment_controls(definition: BattlefieldDefinition, grid: GridMap
     chest.place_on_grid(authored_support(get_map(), (3, 2)))
     objects["chest"] = chest.uuid
     return BuiltBattlefield(definition=definition, environment=None,
-        notable_positions={"door": (8, 4), "chest": (3, 2)}, object_uuids=objects)
+        notable_positions={label: authored_support(get_map(), point) for label, point in ({"door": (8, 4), "chest": (3, 2)}).items()}, object_uuids=objects)
 
 
 def _build_visibility_open_range(definition: BattlefieldDefinition, grid: GridMap) -> BuiltBattlefield:
@@ -1015,7 +1018,7 @@ def _build_visibility_two_doors(definition: BattlefieldDefinition, grid: GridMap
             wall = build_directional_wall(blocked_channels=STANDARD_BLOCKING_CHANNELS)
             wall.place_on_grid(authored_support(get_map(), (7, y)), boundary_direction=CardinalDirection.WEST)
     return BuiltBattlefield(definition=definition, environment=None,
-                            notable_positions={"first_door": (7, 5), "second_door": (7, 9)},
+                            notable_positions={label: authored_support(get_map(), point) for label, point in ({"first_door": (7, 5), "second_door": (7, 9)}).items()},
                             object_uuids=identities)
 
 
@@ -1026,7 +1029,7 @@ def _build_visibility_doorway(definition: BattlefieldDefinition, grid: GridMap) 
     if definition.battlefield_id.endswith("_open"):
         barrier.door.open()
     return BuiltBattlefield(definition=definition, environment=None,
-                            notable_positions={"door": DOOR_POSITION},
+                            notable_positions={label: authored_support(get_map(), point) for label, point in ({"door": DOOR_POSITION}).items()},
                             object_uuids={"door": barrier.door.uuid})
 
 
@@ -1091,8 +1094,8 @@ def _build_two_barriers(
     first = _place_directional_barrier(grid, column=5, door_y=first_door_y, label=labels[0])
     second = _place_directional_barrier(grid, column=9, door_y=second_door_y, label=labels[1])
     darken_arena(grid)
-    first_position = grid.get_object_position(first.door.uuid) or (5, first_door_y)
-    second_position = grid.get_object_position(second.door.uuid) or (9, second_door_y)
+    first_position = grid.get_object_position(first.door.uuid) or (5, first_door_y, 0)
+    second_position = grid.get_object_position(second.door.uuid) or (9, second_door_y, 0)
     return BuiltBattlefield(
         definition=definition,
         environment=None,
@@ -1142,7 +1145,7 @@ def _build_arcane_device_bright(
     return BuiltBattlefield(
         definition=definition,
         environment=None,
-        notable_positions={"fireball_cannon": (7, 7), "floor_potion": (6, 7)},
+        notable_positions={label: authored_support(get_map(), point) for label, point in ({"fireball_cannon": (7, 7), "floor_potion": (6, 7)}).items()},
         object_uuids={"fireball_cannon": cannon.uuid, "floor_potion": potion.uuid},
     )
 
@@ -1187,7 +1190,7 @@ def _build_field_cache_bright(
     return BuiltBattlefield(
         definition=definition,
         environment=None,
-        notable_positions={"field_cache": (5, 7)},
+        notable_positions={label: authored_support(get_map(), point) for label, point in ({"field_cache": (5, 7)}).items()},
         object_uuids={"field_cache": chest.uuid},
     )
 
@@ -1208,12 +1211,12 @@ def _build_multi_object_dark(
     return BuiltBattlefield(
         definition=definition,
         environment=environment,
-        notable_positions={
+        notable_positions={label: authored_support(get_map(), point) for label, point in ({
             "door": (7, 7),
             "control_cache": (5, 10),
             "wall_torch": (4, 10),
             "fireball_cannon": (6, 11),
-        },
+        }).items()},
         object_uuids={
             "door": environment.barrier.door.uuid,
             "control_cache": chest.uuid,
@@ -1341,12 +1344,12 @@ def _build_elevation_proving_ground(
     return BuiltBattlefield(
         definition=definition,
         environment=None,
-        notable_positions={
+        notable_positions={label: authored_support(get_map(), point) for label, point in ({
             "stairs_start": (5, 4),
             "stairs_top": (8, 4),
             "ramp_top": (5, 10),
             "ramp_end": (8, 10),
-        },
+        }).items()},
         object_uuids=connector_uuids,
     )
 
@@ -1357,14 +1360,20 @@ def _build_window_proving_ground(
 ) -> BuiltBattlefield:
     """Two ordinary authored assemblies for public recipe traversal captures."""
     create_standard_arena_floor(grid)
-    cleared = place_window("environment.window.fantasy_g7", (4, 6), CardinalDirection.EAST)
-    blocked = place_window("environment.window.fantasy_g8", (4, 8), CardinalDirection.EAST)
+    cleared = place_window("environment.window.fantasy_g7", (4, 6, 0), CardinalDirection.EAST)
+    blocked = place_window("environment.window.fantasy_g8", (4, 8, 0), CardinalDirection.EAST)
     objects = {"cleared_frame": cleared.wall.uuid, "blocked_frame": blocked.wall.uuid}
     if blocked.insert is not None:
         objects["blocked_insert"] = blocked.insert.uuid
     return BuiltBattlefield(definition=definition, environment=None,
-        notable_positions={"cleared_west": (4, 6), "cleared_east": (5, 6),
-            "blocked_west": (4, 8), "blocked_east": (5, 8)}, object_uuids=objects)
+        notable_positions={label: authored_support(get_map(), point) for label, point in ({"cleared_west": (4, 6), "cleared_east": (5, 6),
+            "blocked_west": (4, 8), "blocked_east": (5, 8)}).items()}, object_uuids=objects)
+
+
+def _build_xyz(definition: BattlefieldDefinition, grid: GridMap) -> BuiltBattlefield:
+    probes, objects = build_xyz_buildings(grid, exercise=definition.battlefield_id == 'battlefield.xyz_exercise')
+    return BuiltBattlefield(definition=definition, environment=None,
+        notable_positions=probes, object_uuids=objects)
 
 
 BattlefieldBuilder = Callable[
@@ -1373,6 +1382,8 @@ BattlefieldBuilder = Callable[
 ]
 
 _BUILDERS: dict[str, BattlefieldBuilder] = {
+    "battlefield.xyz_buildings": _build_xyz,
+    "battlefield.xyz_exercise": _build_xyz,
     "battlefield.lantern_gallery": _build_lantern_gallery,
     "battlefield.lantern_crypt": _build_lantern_crypt,
     "battlefield.storehouse_demo": _build_storehouse_demo,
@@ -1427,7 +1438,6 @@ def build_battlefield(battlefield_id: str) -> BuiltBattlefield:
     try:
         built = builder(definition, grid)
         built = replace(built,
-            notable_positions={key: authored_support(grid, position) for key, position in built.notable_positions.items()},
             spike_traps=tuple((identity, tuple(authored_support(grid, position) for position in positions))
                 for identity, positions in built.spike_traps))
         world_event = _world_initialized_event(built, grid)
@@ -1549,7 +1559,7 @@ def _materialize_authored_spike_traps(
     """Activate each reserved authored trap through its ordinary lifecycle."""
     traps = built.spike_traps
     if built.environment is not None:
-        traps += ((built.environment.spike_condition_uuid, tuple(SPIKE_ZONE_POSITIONS)),)
+        traps += ((built.environment.spike_condition_uuid, tuple(authored_support(get_map(), p) for p in SPIKE_ZONE_POSITIONS)),)
     for condition_uuid, positions in traps:
         condition = materialize_spike_trap_condition(
             set(positions), condition_uuid=condition_uuid, parent_event=parent_event,

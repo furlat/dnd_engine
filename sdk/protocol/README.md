@@ -3,12 +3,25 @@
 `player-api-v1.schema.json` is exported directly from existing native/player type
 owners and the finite `server/protocol.py` envelopes. Its generated field ledger lists the current public roots,
 shared definitions and source owners. `protocol-identity.json` binds
-protocol 1 and player schema 24 to the exact canonical schema digest in `protocol-identity.json`.
+protocol 1 and player schema 25 to the exact canonical schema digest in `protocol-identity.json`.
 
 - `openapi.json`: actual HTTP paths, request/response types, identity headers,
   finite errors and SSE record types. Also served at the running host's `/openapi.json`.
 - `field-ledger.json`: each reachable field, required/default shape and source owner.
 - The Python and TypeScript packages carry the same schema and digest.
+
+## XYZ feature branch (schema 25)
+
+Native positions, aim/route fields, authored deployments and SDK eligibility keys
+are XYZ. Packed world/sensory/footprint cells use Z-tagged planar batches.
+See [the current contract and client handoff](../../agent_docs/XYZ_WIRE_CONTRACT_2026-10-28.md)
+for exact ordering, reset rules, map IDs and shared `approach_routes` advice.
+Python/TypeScript are updated here; Godot remains a separate owner. Rebuild the
+SDK and restart the server together. Do not bypass the identity check.
+
+The older sections below record earlier schema changes. Their historical XY
+examples are not current coordinate definitions; current generated models and
+the XYZ handoff take precedence.
 
 ## Multi-edge boundary owners (schema 24)
 
@@ -395,7 +408,7 @@ as bright→dim→dark in order, including when the same cell changes more than 
 
 Rebuild/reinstall the SDK used by the frontend and restart the server from this
 checkout. Both SDKs remain transport/schema packages; client reduction belongs
-to the consuming application. The current identity (including compact choices below) is:
+to the consuming application. The schema-8 identity at that checkpoint was:
 
 ```json
 {

@@ -24,7 +24,7 @@ def discovery():
     return {'discovery_generation': 1, 'entity_uuid': UUID,
         'subjects': [{'uuid': UUID, 'kind': 'creature', 'name': 'Hero'},
                      {'uuid': OTHER, 'kind': 'object', 'name': 'Wall'}],
-        'positions': [[-2, 3], [4, 5]],
+        'positions': [[-2, 3, 0], [4, 5, 2]],
         'target_sets': [
             [{'kind': 'subject', 'index': 0, 'subject': 0, 'position': 0, 'secondary_set': 1},
              {'kind': 'subject', 'index': 1, 'subject': 1, 'position': 1, 'secondary_set': 2},
@@ -41,6 +41,21 @@ def discovery():
 
 def decoded(value, root='PlayerChoices'):
     return sdk.decode(root, json.dumps(value).encode())
+
+
+def test_stacked_targets_keep_their_floor_in_eligibility_and_free_aim():
+    value = discovery()
+    value['positions'] = [[-2, 3, 0], [-2, 3, 2]]
+    choices = decoded(value)
+    by_position = position_eligibility(choices)
+    assert set(by_position) == {(-2, 3, 0), (-2, 3, 2)}
+    assert by_position[(-2, 3, 0)][0][1]['subject'] == 0
+    assert by_position[(-2, 3, 2)][0][1]['subject'] == 1
+    command = selection_for(choices['entity_actions'][0], [], extra_target_positions=[[-2, 3, 2]])
+    assert decoded(command, 'ActionSelection')['extra_target_positions'] == [[-2, 3, 2]]
+    for point in ([-2, 3], [-2, 3, 2.5], [-2, 3, True]):
+        with pytest.raises(sdk.ProtocolError):
+            decoded({**command, 'extra_target_positions': [point]}, 'ActionSelection')
 
 
 def lazy_choices_response():
@@ -88,7 +103,7 @@ def test_lazy_region_does_not_bypass_admission(case):
         row['position_region']['candidate_source'] = 'invented'
     elif case == 'unavailable_nonempty':
         row['availability_status'] = 'no_valid_targets'
-        choices['positions'] = [[1, 0]]
+        choices['positions'] = [[1, 0, 0]]
         choices['target_sets'][0].append({'kind': 'position', 'index': 0, 'position': 0})
     elif case == 'source_affordable':
         row['availability_status'] = 'source_unaffordable'
@@ -124,7 +139,7 @@ def test_shared_options_preserve_branch_scope_repetition_self_and_omitted_defaul
     assert binding_value(first, 'is_path_hazardous') is False
     assert binding_value(first, 'path') is None
     assert binding_value(first, 'opportunity_attack_exposures') == []
-    assert position_eligibility(value)[(-2, 3)][0] == (chain, first)
+    assert position_eligibility(value)[(-2, 3, 0)][0] == (chain, first)
     assert value == before
     assert action_options(value, chain) is value['target_sets'][0]
 
@@ -179,13 +194,13 @@ def test_references_are_not_coerced(invalid):
 def test_preview_has_its_own_domains_and_distinguishes_deferred_from_computed_empty():
     choices = decoded(discovery())
     value = {'can_confirm': True, 'subjects': [{'uuid': OTHER, 'kind': 'object'}],
-        'positions': [[99, -7]], 'target_sets': [[{'kind': 'subject', 'index': 3, 'subject': 0, 'position': 0}]],
+        'positions': [[99, -7, 4]], 'target_sets': [[{'kind': 'subject', 'index': 3, 'subject': 0, 'position': 0}]],
         'next_target_set': 0, 'next_positions': [0], 'area_preview': 'computed'}
     result = decoded(value, 'PlayerSelectionPreview')
     binding = next_options(result)[0]
-    assert binding_position(result, binding) == [99, -7]
+    assert binding_position(result, binding) == [99, -7, 4]
     assert binding_subject(result, binding)['uuid'] == OTHER
-    assert preview_positions(result) == ([99, -7],)
+    assert preview_positions(result) == ([99, -7, 4],)
     assert preview_positions(result, affected=True) == ()
     assert choices['positions'][0] != binding_position(result, binding)
     assert result['area_preview'] == 'computed' and 'affected_positions' not in result
@@ -200,6 +215,6 @@ def test_selected_paths_resolve_shared_positions_without_expanding_other_options
     value['target_sets'][0][0].update(path=[0, 1], safe_path=[])
     result = decoded(value)
     target = action_options(result, next(all_actions(result)))[0]
-    assert binding_path(result, target) == [[-2, 3], [4, 5]]
+    assert binding_path(result, target) == [[-2, 3, 0], [4, 5, 2]]
     assert binding_path(result, target, safe=True) == []
     assert binding_path(result, target)[0] is result['positions'][0]
