@@ -6927,8 +6927,12 @@ class Entity(BaseBlock):
                     availability_status = ActionAvailabilityStatus.REQUIREMENTS_UNMET
                 else:
                     if registered_template.uuid not in region_open:
-                        region_open[registered_template.uuid] = any(
-                            template.target_position_error(cell) is None for cell in seen)
+                        # Try the actor's known cell before the unordered set.
+                        # XYZ hashes otherwise make short-range regions scan
+                        # hundreds of distant cells just to find one legal aim.
+                        region_open[registered_template.uuid] = (
+                            self.position in seen and template.target_position_error(self.position) is None
+                        ) or any(template.target_position_error(cell) is None for cell in seen)
                     availability_status = (ActionAvailabilityStatus.AVAILABLE if region_open[registered_template.uuid]
                                            else ActionAvailabilityStatus.NO_VALID_TARGETS)
                 if legal_only and (

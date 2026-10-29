@@ -20,6 +20,7 @@ from dnd.core.life_types import LifeState
 from dnd.core.events import EventQueue
 from dnd.core.content.descriptors import ContentVisibility
 from dnd.encounter import EncounterState, TurnState, conscious_factions
+from dnd.entity import Entity
 from dnd.player.application import AudienceRuntime, capture_application_operation, initialize_audiences, seat_content
 from dnd.player.commands import ActionSelection, CommandRejected
 from dnd.player.game_log import (LogHeader, LogBatch, LogEnd, OperationBoundary, SeatRecord, SeatCursor, prepare_interval)
@@ -27,7 +28,7 @@ from dnd.player.retirement import retire_settled_history
 from dnd.player.content import UIContentManifest
 from dnd.player.content_composition import ui_content_manifest
 from dnd.player.session import (Session, advance_controller, close_session, create_authored_session, create_session,
-    _player_choices_for_transport, encoded_player_choices, end_player_turn, equip_player_item, execute_player_action,
+    _choices_for_authorized_actor, encoded_player_choices, end_player_turn, equip_player_item, execute_player_action,
     preview_player_selection, preview_player_choice, execute_player_choice, toggle_player_handler, unequip_player_item, prepare_player_spells, study_player_spell_mastery)
 from dnd.runtime_reset import reset_engine_runtime
 from dnd.scenarios.encounter_catalog import encounter_recipe
@@ -198,7 +199,7 @@ def start(request: Start) -> tuple[Runtime, Reply, tuple[BaseModel, ...]]:
         raise
 
 
-def authorize(runtime: Runtime, seat: str, actor: UUID, revision: str, *, outside_encounter: bool = False) -> None:
+def authorize(runtime: Runtime, seat: str, actor: UUID, revision: str, *, outside_encounter: bool = False) -> Entity:
     audience = runtime.session.seats.get(seat)
     if audience is None or not audience.controls(actor):
         raise CommandRejected('not_your_turn')
@@ -211,9 +212,12 @@ def authorize(runtime: Runtime, seat: str, actor: UUID, revision: str, *, outsid
     if outside_encounter and runtime.session.encounter.state is EncounterState.ENDED:
         native = runtime.session.game.entities.get(actor)
         if native is not None and native.active_encounter_uuid is None:
-            return
+            return native
     if state.input_actor_uuid != actor:
         raise CommandRejected('not_your_turn')
+    native = runtime.session.encounter.get_current_entity()
+    assert native is not None and native.uuid == actor
+    return native
 
 
 def dispatch(runtime: Runtime, request: Request) -> tuple[Reply, tuple[BaseModel, ...], BaseModel | None]:
@@ -221,14 +225,14 @@ def dispatch(runtime: Runtime, request: Request) -> tuple[Reply, tuple[BaseModel
     if isinstance(request, (Start, EndGame, Close)):
         raise ValueError('Unexpected lifecycle request')
     if isinstance(request, (Choices, Preview, Command)):
-        authorize(runtime, request.seat_id, request.request.actor_uuid, request.request.state_revision,
+        actor = authorize(runtime, request.seat_id, request.request.actor_uuid, request.request.state_revision,
             outside_encounter=not isinstance(request, Command) or request.request.intent.kind != "end_turn")
     if isinstance(request, Choices):
         query = request.request
         publication = runtime.publications[request.seat_id]
         response = ChoicesResponse(**publication.cursor.model_dump(exclude={'sequence'}),
             state_revision=publication.state_revision, correlation_id=query.correlation_id, force_attack=query.force_attack,
-            choices=_player_choices_for_transport(session, query.actor_uuid, force_attack=query.force_attack, seat_id=request.seat_id))
+            choices=_choices_for_authorized_actor(session, actor, request.seat_id, force_attack=query.force_attack))
         return Reply(has_response=True), (), response
     if isinstance(request, Preview):
         query = request.request

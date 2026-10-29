@@ -394,5 +394,39 @@ this is not a full-matrix pass.
 Baseline-only `review-calibration12` completes the remaining faction/AI-on
 Gallery metrics, including three matching 50-turn long-game samples. The table
 now contains 596 metric limits, with every previously committed entry preserved.
-The 26 remaining faction/AI-on cases are being compared on frozen source10;
-no candidate result from that batch is claimed here yet.
+`review-matrix12` on frozen source10 passes Sleet Storm and Ice Storm, then
+stops at the fighter menu comparison. Exactly eight Jump targets disappear:
+seven cross the BODY-blocking Winged statue, and one crosses the Wooden chair.
+Removing the chair restores only its target; removing the statue afterward
+restores the other seven. This is the accepted BODY-transfer rule, not a new
+waiver. The driver now checks exact source-specific counts (393 base /385 new),
+the audited positions and Jump-only pool before normalizing; every other
+target, action, cost and command outcome still matches strictly. Raw menus stay
+intact. The original three pairs then fail eight of21 timing metrics; no new
+samples replace that result. See [the causal audit](research/xyz_evidence_2026-10-28/review/fighter-jump-audit12.json).
+
+The fighter profile finds an unordered free-aim existence search doing796 range
+checks after XYZ changes set order, versus25 at base. Trying the actor's cell
+first, only when it belongs to the same seen set and passes the same predicate,
+reduces this to one check. The original full search remains the fallback. Its
+55-test batch passes; `fighter13` passes17/21 fixed metrics, leaving only the
+first cached response slower (+0.034ms, allowance0.012ms).
+
+That request repeats worker turn/seat validation inside the session query.
+The serial worker now passes its immediately authorized Entity to the existing
+Choices calculation; session/AI callers retain the validating wrapper. Nothing
+caches authorization. All39 affected transport, defeated-seat, summon-control
+and AI checks pass, including three new rejection cases against a populated
+menu cache. Independent source reviews find no admission or lifecycle blocker.
+`fighter14` passes all21 original limits with exactly three alternating pairs:
+menu54.388ms versus54.484ms base, cached0.084ms versus0.078ms, Preview1.775ms
+versus3.752ms. All earlier failures remain. A repeated-hit diagnostic (15µs new,
+16µs base) is attribution only, not a replacement for the fixed first-hit gate.
+[Complete passing samples](research/xyz_evidence_2026-10-28/review/fighter-passed14.json).
+The complete Gallery matrix and final-source default suite remain open.
+
+One warmed existing120-foot flight query also closes the narrow temporary-memory
+check:1,382 supports,1,086 reached,4,589,225 bytes traced peak,532,209 bytes held
+with the result and1,993 bytes after releasing it and the route cache. This is
+allocation evidence, not RSS or timing; the recorded~456ms query limitation
+remains. [Memory evidence](research/xyz_evidence_2026-10-28/review/flight-memory14.json).

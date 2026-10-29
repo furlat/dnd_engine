@@ -368,12 +368,19 @@ def _player_choices_for_transport(session: Session, actor_uuid: UUID, *, force_a
                                   seat_id: str | None = None) -> PlayerChoices:
     """Worker-owned snapshot, encoded immediately; public callers use rich copies."""
     actor = _current_player(session, actor_uuid)
-    cache = session.discovery
     seat_id = seat_id or next(key for seats in (session.seats, session.ai_seats)
         for key, audience in seats.items() if audience.controls(actor_uuid))
     audience = session.seats.get(seat_id) or session.ai_seats.get(seat_id)
     if audience is None or not audience.controls(actor_uuid):
         raise CommandRejected("This actor is not controlled by this seat")
+    return _choices_for_authorized_actor(session, actor, seat_id, force_attack=force_attack)
+
+
+def _choices_for_authorized_actor(session: Session, actor: Entity, seat_id: str, *,
+                                  force_attack: bool = False) -> PlayerChoices:
+    """Immediate serial query after turn and seat authorization; retains no authorization state."""
+    actor_uuid = actor.uuid
+    cache = session.discovery
     if (cache.compact is not None and cache.compact.entity_uuid == actor_uuid
             and cache.seat_id == seat_id and cache.force_attack == force_attack
             and cache.discovery_revision == cache.revision and cache.cursor == EventQueue.event_cursor()):

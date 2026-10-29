@@ -82,6 +82,28 @@ def test_choices_wire_bytes_are_the_canonical_encoding_on_miss_and_hit(world):
         assert response_bytes(runtime.session, response) == response.model_dump_json().encode()
 
 
+@pytest.mark.parametrize('invalid', ['stale_revision', 'uncontrolled_actor', 'unknown_seat'])
+def test_cached_choices_still_require_current_seat_authorization(world, invalid):
+    runtime, seat, publication = world
+    first = request_choices(world)
+    cursor = EventQueue.event_cursor()
+    actor = publication.boundary.input_actor_uuid
+    revision = publication.state_revision
+    if invalid == 'stale_revision':
+        revision = 'old-state'
+    elif invalid == 'uncontrolled_actor':
+        actor = uuid4()
+    else:
+        seat = 'unknown-seat'
+    query = ChoicesRequest(actor_uuid=actor, state_revision=revision,
+        force_attack=False, correlation_id=uuid4())
+    reason = 'stale_state' if invalid == 'stale_revision' else 'not_your_turn'
+    with pytest.raises(CommandRejected, match=reason):
+        dispatch(runtime, Choices(seat_id=seat, request=query))
+    assert EventQueue.event_cursor() == cursor
+    assert request_choices(world).choices == first.choices
+
+
 @pytest.mark.parametrize('rich_first', [False, True])
 def test_compact_and_rich_queries_share_exact_admission_and_isolate_caller_mutation(world, rich_first):
     runtime, seat, publication = world

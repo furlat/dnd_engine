@@ -1,0 +1,21 @@
+{
+  "scope": "One warmed existing 120-foot flight query; allocation diagnostic, not a timing run or process RSS measurement.",
+  "source": "98a058e25d native navigation unchanged; working-tree free-aim optimization does not touch query",
+  "origin": [
+    8,
+    2,
+    0
+  ],
+  "budget_ft": 120,
+  "supports": 1382,
+  "reached": 1086,
+  "traced_retained_with_result_bytes": 532209,
+  "traced_peak_bytes": 4589225,
+  "traced_peak_above_retained_bytes": 4057016,
+  "traced_after_result_release_bytes": 1993,
+  "failed_diagnostic_invocations": [
+    "flight-memory14.log: missing PYTHONPATH; failed before imports",
+    "flight-memory14b.log: wrong tile-count accessor; query completed but report not written"
+  ],
+  "raw": ".runtime/xyz-migration/review-remaining05/flight-memory14.json"
+}

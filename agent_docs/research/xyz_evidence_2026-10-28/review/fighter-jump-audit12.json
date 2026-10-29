@@ -1,0 +1,177 @@
+{
+  "scope": "Correctness diagnostic only; preserved matrix12 timing samples compared separately.",
+  "source_commit": "98a058e25d",
+  "fixture": "choices_fighter / faction / AI on; seeded normal worker bootstrap",
+  "actor": {
+    "name": "Gallery ally 1",
+    "position": [
+      25,
+      12,
+      0
+    ]
+  },
+  "identity_seed": 20261028,
+  "pythonhashseed": 0,
+  "action_rows": 32,
+  "pooled_target_rows": {
+    "base": 393,
+    "new": 385
+  },
+  "jump_target_rows": {
+    "base": 85,
+    "new": 77
+  },
+  "other_actions_and_targets": "Exactly equal after coordinate/wire normalization; preview and command outcomes/events also equal.",
+  "chair_only_removal": {
+    "name": "Wooden chair",
+    "uuid": "0903632d-7c25-49a7-b052-02ee6681ddc0",
+    "position": [
+      30,
+      9,
+      0
+    ],
+    "targets": [
+      [
+        29,
+        12,
+        0
+      ],
+      [
+        30,
+        11,
+        0
+      ],
+      [
+        30,
+        12,
+        0
+      ],
+      [
+        30,
+        13,
+        0
+      ],
+      [
+        31,
+        9,
+        0
+      ],
+      [
+        31,
+        11,
+        0
+      ],
+      [
+        31,
+        12,
+        0
+      ],
+      [
+        31,
+        13,
+        0
+      ]
+    ],
+    "admitted_before": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "admitted_after_chair_removal": [
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false
+    ]
+  },
+  "chair_then_statue_removal": {
+    "name": "Winged statue",
+    "uuid": "6a348d2c-b2a8-4a3e-aeb1-7cb23c87657d",
+    "position": [
+      28,
+      12,
+      0
+    ],
+    "targets": [
+      [
+        29,
+        12,
+        0
+      ],
+      [
+        30,
+        11,
+        0
+      ],
+      [
+        30,
+        12,
+        0
+      ],
+      [
+        30,
+        13,
+        0
+      ],
+      [
+        31,
+        9,
+        0
+      ],
+      [
+        31,
+        11,
+        0
+      ],
+      [
+        31,
+        12,
+        0
+      ],
+      [
+        31,
+        13,
+        0
+      ]
+    ],
+    "admitted_before": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "admitted_after_removal": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "explanation": "Seven destinations cross the Winged statue; (31,9,0) crosses the Wooden chair. Both objects block BODY passage but pass PROPAGATION. Removing the chair restores exactly its one destination; then removing the statue restores all eight. Baseline Jump used PROPAGATION; the decided supported-transfer rule uses BODY. The existing one-step contact-band approximation is unchanged.",
+  "authorization": "XYZ migration plan section5.3: jumps use the same supported transfer and BODY passage as flight.",
+  "log_complete": true,
+  "diagnostic_failures": "audit12/audit13 reused seeded objective-log directory and report FileExistsError; raw captures remain ignored. audit14 uses a fresh log directory and completes.",
+  "raw": [
+    ".runtime/xyz-migration/choices-fighter-audit14.json",
+    ".runtime/xyz-migration/choices-fighter-audit14.run.json",
+    ".runtime/xyz-migration/review-matrix12/raw.json"
+  ],
+  "timing": "Eight of21 fighter timing metrics fail original fixed allowances. This rule audit does not waive them or rerun samples."
+}
