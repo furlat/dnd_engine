@@ -27,7 +27,7 @@ from dnd.core.shadowcast import compute_fov
 from dnd.core.layered_sight import LayeredGeometry, height_limits, layered_visibility, prepare_layered, query_bounds
 from dnd.core.navigation import (CARDINAL_COUNT, DIAGONAL_EPSILON, NO_CELLS_LAYER, NO_SIDES_LAYER, STEP_BITS,
     STEP_INDEX, STEPS, PathQuery, PathSearch, PathTree, Routes, flat_offsets, frozen_array, layer_key, lone_search, padded,
-    path_tree, reached_routes, remembered_cells, route, search_box, side_bit)
+    path_tree, reached_routes, remembered_cells, route, search_box, side_bit, body_wall_collisions)
 from dnd.core.base_block import BaseBlock, MovementMode, LightLevel
 from dnd.core.base_object import BaseObject
 from dnd.core.condition_types import HazardFilter
@@ -107,6 +107,35 @@ PATH_CACHE_QUERIES = 128
 CellBox = Tuple[int, int, int, int]
 # One batch, one requester and one flat support plane. Never retained by the map.
 FlatBodyContacts = Tuple[Dict[PlanarPosition, bool], Dict[Tuple[PlanarPosition, PlanarPosition], bool]]
+# One flight query's unchanged column facts: support heights, blocked body bands,
+# and blocked side bands. No ray/endpoint answer or map-owned cache is retained.
+BodyColumnFacts = Tuple[Tuple[int, ...], frozenset[int], Dict[CardinalDirection, frozenset[int]]]
+
+
+def contact_providers_allow(identities: Iterable[UUID], requester_uuid: UUID | None,
+                            access: PhysicalAccess, known_objects: AbstractSet[UUID] | None,
+                            terminal_provider_uuid: UUID | None, *, boundary: bool) -> bool:
+    mode = MovementMode.FLYING if access is PhysicalAccess.BODY else MovementMode.WALKING
+    for identity in identities:
+        if identity == terminal_provider_uuid or (known_objects is not None and identity not in known_objects):
+            continue
+        provider = BaseBlock.get(identity)
+        if provider is None:
+            continue
+        structure = provider.get_boundary_structure() if boundary else None
+        if access is PhysicalAccess.PROJECTILE:
+            if (WorldEdgeChannel.PROPAGATION in structure.blocked_channels if structure is not None
+                    else provider.blocks_propagation()):
+                return False
+            continue
+        policy = structure.contact_passage if structure is not None else provider.get_contact_passage()
+        blocked = (WorldEdgeChannel.MOVEMENT in structure.blocked_channels if structure is not None
+                   else provider.blocks_walking(requester_uuid, mode))
+        if not contact_passage_allows(policy, access, blocks_movement=blocked):
+            return False
+    return True
+
+
 # A transition between adjacent cells reads cells within this distance of its first cell:
 # its diagonal bridges and every crossing candidate next to the legs (`spatial_crossing_allows`).
 TRANSITION_READ_REACH = 2
@@ -2937,6 +2966,7 @@ class GridMap:
     def admit_airborne_transfer(self, start: WorldPosition, end: WorldPosition,
                                 requester_uuid: UUID | None, *, subjective: bool = False,
                                 flat_contacts: FlatBodyContacts | None = None,
+                                body_columns: Dict[PlanarPosition, BodyColumnFacts] | None = None,
                                 ) -> Tuple[WorldPosition, ...] | None:
         """One supported transfer through the native one-step BODY contact band.
 
@@ -2962,13 +2992,34 @@ class GridMap:
             return None
         return ((start, end) if self._support_contact_clear(start, end, PhysicalAccess.BODY,
             requester_uuid, senses.objects.keys() if senses is not None else None,
-            flat_contacts=flat_contacts) else None)
+            flat_contacts=flat_contacts, body_columns=body_columns) else None)
+
+    def _body_column_facts(self, tiles: Tuple[Tile, ...], requester_uuid: UUID | None,
+                           known_objects: AbstractSet[UUID] | None) -> BodyColumnFacts:
+        blocked: Set[int] = set()
+        sides: Dict[CardinalDirection, Set[int]] = {side: set() for side in CardinalDirection}
+        for tile in tiles:
+            if tile.blocks_walking(mode=MovementMode.FLYING) or any(condition.blocks_walking_at(
+                    tile.position, requester_uuid, MovementMode.FLYING) for condition in self.get_spatial_conditions_at(tile.position)):
+                blocked.add(tile.position[2])
+            for height, band in tile.get_center_object_bands():
+                if not contact_providers_allow(band.object_uuids, requester_uuid, PhysicalAccess.BODY,
+                                               known_objects, None, boundary=False):
+                    blocked.add(height)
+            for side in CardinalDirection:
+                for height, band in tile.get_boundary_object_bands(side):
+                    if not contact_providers_allow(band.object_uuids, requester_uuid, PhysicalAccess.BODY,
+                                                   known_objects, None, boundary=True):
+                        sides[side].add(height)
+        return (tuple(tile.position[2] for tile in tiles), frozenset(blocked),
+                {side: frozenset(heights) for side, heights in sides.items()})
 
     def _support_contact_clear(self, start: WorldPosition, end: WorldPosition,
                                access: PhysicalAccess, requester_uuid: UUID | None,
                                known_objects: AbstractSet[UUID] | None,
                                terminal_provider_uuid: UUID | None = None, *,
-                               flat_contacts: FlatBodyContacts | None = None) -> bool:
+                               flat_contacts: FlatBodyContacts | None = None,
+                               body_columns: Dict[PlanarPosition, BodyColumnFacts] | None = None) -> bool:
         """Contact through existing owner bands; endpoints and conditions are admitted by the caller."""
         ray = supercover_line(start[:2], end[:2])
         dx, dy, dz = end[0] - start[0], end[1] - start[1], end[2] - start[2]
@@ -2990,28 +3041,21 @@ class GridMap:
                     bands[cell] = min(first, last), max(first, last) + 1
                 else:
                     bands[cell] = min(start[2], end[2]), max(start[2], end[2]) + 1
-                columns[cell] = self.supports_at(*cell)
+                if body_columns is None:
+                    columns[cell] = self.supports_at(*cell)
             return bands[cell]
 
-        def providers_allow(identities: Set[UUID], *, boundary: bool) -> bool:
-            for identity in identities:
-                if identity == terminal_provider_uuid or (known_objects is not None and identity not in known_objects):
-                    continue
-                provider = BaseBlock.get(identity)
-                if provider is None:
-                    continue
-                structure = provider.get_boundary_structure() if boundary else None
-                if access is PhysicalAccess.PROJECTILE:
-                    if (WorldEdgeChannel.PROPAGATION in structure.blocked_channels if structure is not None
-                            else provider.blocks_propagation()):
-                        return False
-                    continue
-                policy = structure.contact_passage if structure is not None else provider.get_contact_passage()
-                blocked = (WorldEdgeChannel.MOVEMENT in structure.blocked_channels if structure is not None
-                           else provider.blocks_walking(requester_uuid, mode))
-                if not contact_passage_allows(policy, access, blocks_movement=blocked):
-                    return False
-            return True
+        def providers_allow(identities: Iterable[UUID], *, boundary: bool) -> bool:
+            return contact_providers_allow(identities, requester_uuid, access, known_objects,
+                                           terminal_provider_uuid, boundary=boundary)
+
+        def contact_column(cell: PlanarPosition) -> BodyColumnFacts:
+            assert body_columns is not None
+            facts = body_columns.get(cell)
+            if facts is None:
+                facts = self._body_column_facts(self.supports_at(*cell), requester_uuid, known_objects)
+                body_columns[cell] = facts
+            return facts
 
         def cell_allows(cell: PlanarPosition) -> bool:
             if flat:
@@ -3026,7 +3070,16 @@ class GridMap:
                 if flat_contacts is not None:
                     flat_contacts[0][cell] = allowed
                 return allowed
+            if body_columns is not None and not dz:
+                # Integer support slabs cannot intersect the open interval
+                # (z, z+1). Existing owner/condition bands still can block it.
+                return start[2] not in contact_column(cell)[1]
             low, high = body_band(cell)
+            if body_columns is not None:
+                heights, blocked, _ = contact_column(cell)
+                if any(low < z < high and not (squared and (*cell, z) in (start, end)) for z in heights):
+                    return False
+                return not any(low < height + 1 and high > height for height in blocked)
             identities: Set[UUID] = set()
             for tile in columns[cell]:
                 if low < tile.position[2] < high and not (squared and tile.position in (start, end)):
@@ -3063,6 +3116,15 @@ class GridMap:
                 if flat_contacts is not None:
                     flat_contacts[1][first, second] = allowed
                 return allowed
+            if body_columns is not None:
+                if not dz:
+                    return (start[2] not in contact_column(first)[2][direction]
+                            and start[2] not in contact_column(second)[2][opposite])
+                for cell, side in ((first, direction), (second, opposite)):
+                    low, high = body_band(cell)
+                    if any(low < height + 1 and high > height for height in contact_column(cell)[2][side]):
+                        return False
+                return True
             identities: Set[UUID] = set()
             for cell, side in ((first, direction), (second, opposite)):
                 low, high = body_band(cell)
@@ -5798,9 +5860,13 @@ class GridMap:
         costs = np.zeros(size + 1)
         allowed = np.zeros(size + 1, dtype=np.uint8)
         settled = np.zeros(size + 1, dtype=np.uint8)
+        slabs = (np.zeros(size + 1, dtype=bool)
+                 if query.mode is MovementMode.FLYING and len(planes) > 1 else None)
         for z, offset in planes.items():
-            _, _, _, _, _, terrain, walk, answers, known = self._path_plane_inputs(
+            _, _, _, _, exists, terrain, walk, answers, known = self._path_plane_inputs(
                 z, box, query, ignore_difficult_terrain)
+            if slabs is not None:
+                slabs[offset:offset + plane_size] = exists.ravel()
             enter[offset:offset + plane_size] = walk.ravel()
             costs[offset:offset + plane_size] = terrain.ravel()
             allowed[offset:offset + plane_size] = answers[:-1]
@@ -5823,6 +5889,13 @@ class GridMap:
         side_cache: Dict[Tuple[WorldPosition, WorldPosition], bool] = {}
         cell_cache: Dict[WorldPosition, bool] = {}
         landing_cache: Dict[WorldPosition, bool] = {}
+        flat_contacts: FlatBodyContacts | None = None
+        body_columns: Dict[PlanarPosition, BodyColumnFacts] | None = None
+        if query.mode is MovementMode.FLYING:
+            if len(planes) == 1:
+                flat_contacts = ({}, {})
+            else:
+                body_columns = {}
         requester = BaseBlock.get(query.requester_uuid) if query.requester_uuid is not None else None
         senses = requester.get_senses() if query.subjective and requester is not None else None
 
@@ -5841,6 +5914,20 @@ class GridMap:
         hop_x = x0 + (hop_cells % plane_size) // height
         hop_y = y0 + hop_cells % height
         hop_z = np.array(levels, dtype=np.int64)[hop_cells // plane_size]
+        wall_bands: Dict[int, np.ndarray] = {}
+        if slabs is not None:
+            assert body_columns is not None
+            known_objects = senses.objects.keys() if senses is not None else None
+            column_x, column_y = np.nonzero(np.any(slabs[:-1].reshape(len(planes), width, height), axis=0))
+            for xx, yy in zip(column_x.tolist(), column_y.tolist()):
+                position = x0+xx, y0+yy
+                facts = self._body_column_facts(self.supports_at(*position), query.requester_uuid, known_objects)
+                body_columns[position] = facts
+                for side, heights in facts[2].items():
+                    for z in heights:
+                        if z not in wall_bands:
+                            wall_bands[z] = np.zeros(plane_size, dtype=np.uint8)
+                        wall_bands[z][xx*height+yy] |= side_bit(side)
         while queue:
             priority, cell = heapq.heappop(queue)
             if cell in done:
@@ -5905,13 +5992,41 @@ class GridMap:
                                        np.abs(hop_z - source[2])) * 5
                 possible = ((distances > 0) & (distances + cost[cell] <= round(max_distance * 5))
                             & (distances + priority < priorities[hop_cells]))
+                if slabs is not None:
+                    # Reject only certain slab collisions. At this fraction the
+                    # midpoint of the existing one-step BODY band crosses the
+                    # slab. Its containing XY cell is on the supercover route
+                    # (including diagonal corner checks). Endpoint contacts keep
+                    # their existing exemption; all other answers still use the
+                    # complete native contact check below.
+                    for z, offset in planes.items():
+                        selected = np.flatnonzero(possible & (hop_z != source[2]))
+                        fraction = (z - source[2] - .5) / (hop_z[selected] - source[2])
+                        crossed = (fraction > 0) & (fraction < 1)
+                        selected, fraction = selected[crossed], fraction[crossed]
+                        if not selected.size:
+                            continue
+                        xx = np.floor(source[0] + fraction*(hop_x[selected]-source[0]) + .5).astype(np.int64)
+                        yy = np.floor(source[1] + fraction*(hop_y[selected]-source[1]) + .5).astype(np.int64)
+                        horizontal = (hop_x[selected] != source[0]) | (hop_y[selected] != source[1])
+                        endpoint = horizontal & (((xx == source[0]) & (yy == source[1]) & (z == source[2]))
+                            | ((xx == hop_x[selected]) & (yy == hop_y[selected]) & (z == hop_z[selected])))
+                        blocked = slabs[offset + (xx-x0)*height + yy-y0] & ~endpoint
+                        possible[selected[blocked]] = False
+                    selected = np.flatnonzero(possible)
+                    if wall_bands and selected.size >= 16:
+                        blocked = body_wall_collisions(source,
+                            np.column_stack((hop_x[selected], hop_y[selected], hop_z[selected])),
+                            (x0, y0, x0+width-1, y0+height-1), wall_bands)
+                        possible[selected[blocked]] = False
                 for row in np.flatnonzero(possible).tolist():
                     target = int(hop_cells[row])
                     if target in done:
                         continue
                     destination = int(hop_x[row]), int(hop_y[row]), int(hop_z[row])
                     if (landing_clear(destination) and self.admit_airborne_transfer(source, destination,
-                            query.requester_uuid, subjective=query.subjective) is not None):
+                            query.requester_uuid, subjective=query.subjective,
+                            flat_contacts=flat_contacts, body_columns=body_columns) is not None):
                         edges.append((target, int(distances[row]), 0., None))
             for target, units, preference, command in edges:
                 total = cost[cell] + units

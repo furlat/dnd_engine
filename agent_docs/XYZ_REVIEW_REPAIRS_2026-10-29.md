@@ -269,3 +269,68 @@ observer/light rebuild after door/glass/hole/movement/light mutations.
 
 Cross-floor AoE is explicitly deferred by the human. General climbing and actor
 mid-air positions remain outside scope; they are not hidden remaining tasks.
+
+## Remaining qualification resumed after 464b781cdb
+
+- Gust of Wind faction/AI-on passes all 33 held metrics on the same frozen
+  candidate04 source (native code at464b781cdb). All33 held metrics pass; this does
+  not qualify other seat/AI layouts.
+- The benchmark driver now records complete target pools/action identities
+  in a separate untimed process. Comparison permits only the two documented
+  statue-crossing jump endpoints in their audited faction/AI-on lane, keeps raw
+  reports, and compares remaining endpoints, walking paths, safety flags, action
+  costs, outcomes and the recorded long-game action/termination sequence. The saved base/M3 menus compare exactly under
+  that named rule; an extra target-count change is rejected.
+- Long-game qualification uses grouped request costs and whole-run/CPU totals,
+  not arbitrary per-request indexes. This does not remove aggregate workload
+  validation or enlarge existing allowances.
+- M7 inspection found unchanged archive-envelope versions despite XYZ payloads.
+  The bounded fix advances objective LogHeader 1→2, RecordedSequence 7→8 and
+  PlayerSequence 9→10. Live schema25 and objective framing stay unchanged. The
+  objective reader rejects old headers before snapshot decoding and directs the
+  caller to recorded code_commit and matching dependencies; no converter exists.
+  These envelope changes occur after default06 loaded, so fresh archive/SDK
+  checks are required in addition to that full-run result.
+
+- Archive changes are committed as `4ef8338420`. The focused archive/replay/SDK
+  batch passes154 Python checks; TypeScript passes87. The live schema25 digest
+  is unchanged. Independent anti-OOP and anti-slop archive reviews found no blocker.
+- `default06` finished8184 passed /1 failed /21xfail. Its replay subprocess
+  loaded the new header2 reader after the running parent had already loaded the
+  old header1 writer. Reading that exact log reproduces the intended early
+  version rejection. This is a mixed-source failed run, not a gameplay fix or a
+  passing full suite. `default07` passes **8187 /21xfail, zero failures** on stable production source4ef8338420 (836.61s).
+
+## Flight scaling cost repair after 4ef8338420
+
+The new scaling fixture first failed before measurement because its support
+enumeration expected Tile values instead of coordinate keys, then because it
+mistook the legacy sight kernel's padding perimeter for real receiver supports.
+Those are diagnostic-fixture repairs; native behavior was not changed for them.
+`scaling03` then exposed real flight costs:768 supports on three floors took
+299 ms at 60 feet and1,308 ms at 120 feet. The run stopped at the larger six-floor case.
+Profiling found 38,216 hop checks rebuilding unchanged column/body-band facts.
+
+The repair reuses those facts only inside the active flight query, rejects
+certain slab collisions in a batch, and batches wall-side collisions using the
+existing supercover routes and native one-step BODY interval. Both diagonal
+bridges remain required. Surviving hops still pass the original landing,
+spatial-crossing and complete body checks. No new flight rule, actor location,
+map-owned cache or geometry authority is introduced. Grounded paths build none
+of these flight arrays. Extracting the shared provider policy does add a function
+call to scalar contact checks, so flat Jump timing still needs qualification.
+
+Column/slab reuse alone left the full scene’s 120-foot query at 2,395 ms. Its profile
+showed 113,325 complete BODY checks, 110,568 rejected. Batched wall rejection
+reduces that warmed query to about 440 ms at 1,086 reached supports. A minimum batch
+of 16 candidates avoids slowing the common 30-foot query with tiny NumPy batches.
+The ordinary 30-foot scene query is about 9.6 ms (was 15 ms); 60 feet is 115 ms (was 790 ms).
+These are warm diagnostics, not fixed-flat gate passes. The complete 1/3/6-level,
+equal-support and with/without-stairs runs are still required on final source.
+
+All routes and costs agree exactly with frozen `4ef8338420` in six budget/scene
+cases, the long 120-foot scene, and 48 seeded sparse-world cases (including subjective
+knowledge and door changes). The updated 88-test native/seat batch passes. Two
+independent source reviews found no semantic blocker. The full `default07` pass
+precedes this optimization; it does not qualify later source automatically.
+Compact evidence: [flight cost and parity](research/xyz_evidence_2026-10-28/review/flight-cost05.json).

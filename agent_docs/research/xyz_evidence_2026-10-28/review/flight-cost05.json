@@ -1,0 +1,239 @@
+{
+  "base": "4ef8338420 frozen in review-candidate05",
+  "candidate": "flight-cost checkpoint following 4ef8338420",
+  "scope": "Three warm samples per source, diagnostic before/after; not the fixed flat gate. Cold setup and new-source full scaling remain separate.",
+  "rows": [
+    {
+      "layout": "flat",
+      "budget_ft": 120,
+      "reached": 256,
+      "base_wall_cpu_ms": [
+        [
+          27.912606,
+          27.751034
+        ],
+        [
+          21.153245,
+          21.03308
+        ],
+        [
+          20.720814,
+          20.603401
+        ]
+      ],
+      "new_wall_cpu_ms": [
+        [
+          8.337059,
+          8.292387
+        ],
+        [
+          8.33532,
+          8.292227
+        ],
+        [
+          8.221052,
+          8.178485
+        ]
+      ],
+      "routes_and_costs_equal": true
+    },
+    {
+      "layout": "three",
+      "budget_ft": 60,
+      "reached": 430,
+      "base_wall_cpu_ms": [
+        [
+          312.755904,
+          310.891216
+        ],
+        [
+          315.064112,
+          313.192441
+        ],
+        [
+          326.282287,
+          324.344579
+        ]
+      ],
+      "new_wall_cpu_ms": [
+        [
+          31.143724,
+          30.974073
+        ],
+        [
+          32.103423,
+          31.930773
+        ],
+        [
+          31.286379,
+          31.106476
+        ]
+      ],
+      "routes_and_costs_equal": true
+    },
+    {
+      "layout": "three",
+      "budget_ft": 120,
+      "reached": 768,
+      "base_wall_cpu_ms": [
+        [
+          1394.102814,
+          1385.433936
+        ],
+        [
+          1398.880206,
+          1390.055565
+        ],
+        [
+          1432.633217,
+          1442.564924
+        ]
+      ],
+      "new_wall_cpu_ms": [
+        [
+          73.824285,
+          73.422101
+        ],
+        [
+          73.690067,
+          73.290198
+        ],
+        [
+          73.684237,
+          73.284608
+        ]
+      ],
+      "routes_and_costs_equal": true
+    },
+    {
+      "layout": "six",
+      "budget_ft": 60,
+      "reached": 644,
+      "base_wall_cpu_ms": [
+        [
+          972.420672,
+          987.605571
+        ],
+        [
+          938.394915,
+          950.502746
+        ],
+        [
+          942.939168,
+          952.893907
+        ]
+      ],
+      "new_wall_cpu_ms": [
+        [
+          64.157415,
+          63.807295
+        ],
+        [
+          64.043797,
+          63.684643
+        ],
+        [
+          64.23284,
+          63.867646
+        ]
+      ],
+      "routes_and_costs_equal": true
+    },
+    {
+      "layout": "buildings",
+      "budget_ft": 30,
+      "reached": 207,
+      "base_wall_cpu_ms": [
+        [
+          15.054958,
+          15.204785
+        ],
+        [
+          15.106508,
+          15.259856
+        ],
+        [
+          14.796448,
+          14.94638
+        ]
+      ],
+      "new_wall_cpu_ms": [
+        [
+          10.034783,
+          10.003054
+        ],
+        [
+          9.671343,
+          9.617886
+        ],
+        [
+          9.63268,
+          9.579845
+        ]
+      ],
+      "routes_and_costs_equal": true
+    },
+    {
+      "layout": "buildings",
+      "budget_ft": 60,
+      "reached": 595,
+      "base_wall_cpu_ms": [
+        [
+          762.695562,
+          767.237275
+        ],
+        [
+          789.85722,
+          793.621779
+        ],
+        [
+          791.317636,
+          794.237207
+        ]
+      ],
+      "new_wall_cpu_ms": [
+        [
+          116.123859,
+          115.45976
+        ],
+        [
+          113.930016,
+          113.280694
+        ],
+        [
+          115.14382,
+          114.48763
+        ]
+      ],
+      "routes_and_costs_equal": true
+    }
+  ],
+  "long_buildings": {
+    "budget_ft": 120,
+    "reached": 1086,
+    "wall_cpu_ms": [
+      [
+        439.726899,
+        445.613993
+      ],
+      [
+        438.640298,
+        444.430247
+      ],
+      [
+        445.502081,
+        450.605191
+      ]
+    ],
+    "routes_and_costs_equal": true,
+    "intermediate_before_wall_batch_median_ms": 2395.235737
+  },
+  "randomized_route_queries": 48,
+  "focused_tests": 88,
+  "default_suite": {
+    "source": "4ef8338420",
+    "passed": 8187,
+    "xfailed": 21,
+    "failures": 0
+  }
+}

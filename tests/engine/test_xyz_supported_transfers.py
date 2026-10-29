@@ -147,6 +147,14 @@ def test_support_transfer_uses_body_channel_on_existing_owner_bands(barrier, all
         provider.place_on_grid((1, 0, 0), boundary_direction=CardinalDirection.EAST)
     admitted = grid.admit_airborne_transfer(actor.position, (3, 0, 2), actor.uuid)
     assert (admitted is not None) is allowed
+    paths = grid.compute_paths(actor.position, max_distance=6, requesting_entity_uuid=actor.uuid,
+                              movement_mode=MovementMode.FLYING)
+    assert (route_cost(paths, (3, 0, 2)) is not None) is allowed
+    if barrier in ('closed_door', 'open_door'):
+        provider.close() if allowed else provider.open()
+        changed = grid.compute_paths(actor.position, max_distance=6, requesting_entity_uuid=actor.uuid,
+                                     movement_mode=MovementMode.FLYING)
+        assert (route_cost(changed, (3, 0, 2)) is not None) is not allowed
 
 
 def test_vertical_transfer_cannot_pass_through_its_landing_slab():
