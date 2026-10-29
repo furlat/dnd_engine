@@ -11,6 +11,9 @@ from pathlib import Path
 from time import perf_counter_ns, process_time_ns, thread_time_ns
 
 sys.path.insert(0, str(Path.cwd()))
+AUDIT_CHOICES = '--audit-choices' in sys.argv
+if AUDIT_CHOICES:
+    sys.argv.remove('--audit-choices')
 generator = random.Random(20261028)
 uuid.uuid4 = lambda: uuid.UUID(int=generator.getrandbits(128), version=4)
 
@@ -18,6 +21,60 @@ from devtools.performance import gallery_crowd as gallery
 
 original = gallery.Measurement._run
 original_report = gallery.Measurement.report
+original_request = gallery.measured_request
+
+
+def choices_workload(value):
+    """Menu targets outside the timed request; normalize only the XY/XYZ wire shape.
+
+    Only Jump/flying paths changed deliberately from sampled air cells to
+    supported endpoints. Walking paths, safety flags and costs remain compared.
+    """
+    positions = [p if len(p) == 3 else [*p, 0] for p in value['positions']]
+    actions = [row for family in ('self_actions', 'entity_actions', 'position_actions', 'object_actions')
+               for row in value[family]]
+    def transfer(action):
+        return action['behavior_id'] == 'action.jump' or (action['behavior_id'] == 'action.move' and any(
+            f['key'] == 'movement' and f['value'] == 'flying' for f in action['variant_facets']))
+
+    transfer_pools = ({a['target_set'] for a in actions if transfer(a)}
+                      - {a['target_set'] for a in actions if not transfer(a)})
+    pools = []
+    for pool_index, pool in enumerate(value['target_sets']):
+        targets = []
+        for target in pool:
+            row = {key: item for key, item in target.items() if key != 'index'}
+            if 'position' in target:
+                row['position'] = positions[target['position']]
+            if 'subject' in target:
+                subject = value['subjects'][target['subject']]
+                row['subject'] = [subject['kind'], subject['name']]
+            for key in ('path', 'safe_path'):
+                if key in row:
+                    row[key] = [positions[index] for index in row[key]]
+            for key in ('opportunity_attack_exposures', 'safe_path_opportunity_attack_exposures'):
+                if key in row:
+                    row[key] = [{**exposure, 'from_position': positions[exposure['from_position']],
+                                 'to_position': positions[exposure['to_position']]} for exposure in row[key]]
+            if pool_index in transfer_pools:
+                for key in ('path', 'safe_path', 'opportunity_attack_exposures', 'safe_path_opportunity_attack_exposures'):
+                    row.pop(key, None)
+            targets.append(row)
+        pools.append(targets)
+    return {'pools': pools, 'actions': [
+        {key: row[key] for key in ('behavior_id', 'cast_at_level', 'can_afford', 'target_set',
+            'availability_status', 'cost_type', 'cost_amount', 'costs', 'conditional_costs',
+            'restricted_action_budget', 'variant_facets', 'target_type', 'position_selection',
+            'num_projectiles', 'allow_same_target', 'allocation_completion', 'item_charge_cost',
+            'item_stack_count', 'requires_concentration')}
+        for row in actions]}
+
+
+def measured_request(driver, mode, kind, request):
+    response, row = original_request(driver, mode, kind, request)
+    if kind == 'choices_miss':
+        row['choice_workload'] = choices_workload(response.choices.model_dump(mode='json'))
+    return response, row
 
 
 def measured(self, operation):
@@ -44,6 +101,8 @@ def report(self):
 
 gallery.Measurement._run = measured
 gallery.Measurement.report = report
+if AUDIT_CHOICES:
+    gallery.measured_request = measured_request
 
 if __name__ == '__main__':
     wall, cpu, main = perf_counter_ns(), process_time_ns(), thread_time_ns()

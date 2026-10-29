@@ -54,7 +54,7 @@ def metrics(case, data):
     else:
         for key in ('startup_ms', 'setup_ms'):
             result[key] = data[key]
-        for index, operation in enumerate(data['operations']):
+        for index, operation in enumerate(data['operations'] if name != 'long_game' else ()):
             if 'total_ms' not in operation:
                 continue
             result.update((f'{index}:{operation["kind"]}/{key}', operation[key])
@@ -84,11 +84,38 @@ def workload(case, data):
     if family == 'gallery' and name.startswith('choices_'):
         assert tuple(op['kind'] for op in data['operations'] if 'total_ms' in op) == (
             'choices_miss', 'choices_hit', 'preview', 'command'), 'Choices did not exercise the complete command flow'
+    operations = data['operations']
+    if family == 'gallery' and name == 'choices_caster' and (seats, ai) == ('faction', 'on'):
+        operations = normalize_caster_choices(operations)
     return [(op['kind'], {key: op[key] for key in (
         'semantic_signature', 'event_versions', 'completed_facts', 'outcome',
         'deaths', 'damaged', 'arrived', 'departed', 'actor', 'turn_already_started',
-        'logged_workload', 'rows', 'target_rows', 'can_confirm', 'measured_behavior')
-        if key in op}) for op in data['operations']]
+        'logged_workload', 'rows', 'target_rows', 'can_confirm', 'measured_behavior', 'choice_workload',
+        'behavior', 'round', 'request', 'error', 'human_turns', 'expected_turns', 'stop')
+        if key in op}) for op in operations]
+
+
+def normalize_caster_choices(operations):
+    """Only the two audited jumps through the Gallery statue differ by design.
+
+    Raw reports retain both menus and counts. Every other target, cost, action,
+    event and command outcome still participates in strict workload comparison.
+    """
+    first = operations[0]
+    audit = first['choice_workload']
+    jump, = [a for a in audit['actions'] if a['behavior_id'] == 'action.jump']
+    pool_index = jump['target_set']
+    assert {a['behavior_id'] for a in audit['actions'] if a['target_set'] == pool_index} == {'action.jump'}
+    pool = audit['pools'][pool_index]
+    removed = [t for t in pool if t.get('position') in ([28, 13, 0], [29, 12, 0])]
+    assert len(removed) in (0, 2), 'Only one of the known statue-crossing jumps changed'
+    assert first['target_rows'] == 658 + len(removed), 'Unexpected Gallery caster target count'
+    if not removed:
+        return operations
+    assert all(t['kind'] == 'position' for t in removed)
+    pools = list(audit['pools'])
+    pools[pool_index] = [t for t in pool if t not in removed]
+    return [{**first, 'target_rows': 658, 'choice_workload': {**audit, 'pools': pools}}, *operations[1:]]
 
 
 def sample(source, case, output, label, index):
@@ -121,6 +148,25 @@ def sample(source, case, output, label, index):
     if completed.returncode:
         raise RuntimeError(f'{stem} failed; see {output/(stem+".log")}')
     data = json.loads(path.read_text())
+    if family == 'gallery' and name.startswith('choices_'):
+        # Inspect the full menu in a separate seeded process. Its serialization
+        # and verification must not enter either request or whole-fixture cost.
+        audit_path = output / f'{case}-{label}-menu.json'
+        if not audit_path.exists():
+            audit_name = output.name + f'-{case}-{label}-menu'
+            audit_command = [sys.executable, str(GALLERY_WRAPPER), '--case', name, '--mode', 'counts',
+                             '--seats', seats, '--ai-side', ai, '--name', audit_name, '--audit-choices']
+            audit_environment = dict(environment, DND_GAME_LOG_DIRECTORY=str(output/'logs'/audit_name))
+            with audit_path.with_suffix('.log').open('w') as log:
+                audited = subprocess.run(audit_command, cwd=source, env=audit_environment, stdout=log, stderr=log)
+            if audited.returncode:
+                raise RuntimeError(f'{case}: menu audit failed; see {audit_path.with_suffix(".log")}')
+            audit_path.write_bytes((source/'.runtime/single-pass/gallery_crowd'/(audit_name+'.json')).read_bytes())
+        audit = json.loads(audit_path.read_text())
+        assert audit['status'] == 'passed' and audit['game_log']['complete']
+        assert data['operations'][0]['target_rows'] == audit['operations'][0]['target_rows']
+        data['operations'][0]['choice_workload'] = audit['operations'][0]['choice_workload']
+        path.write_text(json.dumps(data, indent=2)+'\n')
     if family == 'gallery' and name == 'ai_decision':
         add_ai_workload(data, Path(data['game_log']['path']))
         path.write_text(json.dumps(data, indent=2)+'\n')

@@ -1,0 +1,497 @@
+{
+  "gallery.gust_of_wind_walk/startup_ms": {
+    "base": [
+      1405.908573011402,
+      1390.9108990046661,
+      1378.2702820026316
+    ],
+    "new": [
+      1480.510724009946,
+      1383.9025850174949,
+      1460.3423429944087
+    ],
+    "delta_ms": 69.43144398974255,
+    "allowance_ms": 134.60323598701507,
+    "passed": true
+  },
+  "gallery.gust_of_wind_walk/setup_ms": {
+    "base": [
+      28.246379020856693,
+      29.848072008462623,
+      29.758754972135648
+    ],
+    "new": [
+      26.605167979141697,
+      29.062389978207648,
+      32.33522499795072
+    ],
+    "delta_ms": -0.6963649939280003,
+    "allowance_ms": 3.0977239657659084,
+    "passed": true
+  },
+  "gallery.gust_of_wind_walk/0:spell.gust_of_wind/total_ms": {
+    "base": [
+      36.31265301373787,
+      38.86776400031522,
+      39.60292899864726
+    ],
+    "new": [
+      36.427249026019126,
+      36.40645698760636,
+      40.05011101253331
+    ],
+    "delta_ms": -2.440514974296093,
+    "allowance_ms": 9.203941008308902,
+    "passed": true
+  },
+  "gallery.gust_of_wind_walk/0:spell.gust_of_wind/wrapper_wall_ms": {
+    "base": [
+      36.334405,
+      38.88985,
+      39.655846
+    ],
+    "new": [
+      36.44911,
+      36.428068,
+      40.073626
+    ],
+    "delta_ms": -2.4407400000000052,
+    "allowance_ms": 9.217169000000005,
+    "passed": true
+  },
+  "gallery.gust_of_wind_walk/0:spell.gust_of_wind/wrapper_process_cpu_ms": {
+    "base": [
+      36.313437,
+      38.664267,
+      39.449164
+    ],
+    "new": [
+      36.331977,
+      36.272326,
+      40.526147
+    ],
+    "delta_ms": -2.3322900000000004,
+    "allowance_ms": 9.486817000000002,
+    "passed": true
+  },
+  "gallery.gust_of_wind_walk/0:spell.gust_of_wind/wrapper_main_cpu_ms": {
+    "base": [
+      36.296926,
+      38.642786,
+      39.436094
+    ],
+    "new": [
+      36.315767,
+      36.255895,
+      40.509086
+    ],
+    "delta_ms": -2.327019,
+    "allowance_ms": 9.476137000000001,
+    "passed": true
+  },
+  "gallery.gust_of_wind_walk/1:move_to_27_10/total_ms": {
+    "base": [
+      43.6448719992768,
+      46.33057297905907,
+      46.059840999078006
+    ],
+    "new": [
+      44.29461099789478,
+      43.176392995519564,
+      46.980173006886616
+    ],
+    "delta_ms": -1.7652300011832267,
+    "allowance_ms": 10.363798995967954,
+    "passed": true
+  },
+  "gallery.gust_of_wind_walk/1:move_to_27_10/wrapper_wall_ms": {
+    "base": [
+      43.657615,
+      46.347212,
+      46.078768
+    ],
+    "new": [
+      44.310037,
+      43.191715,
+      46.999474
+    ],
+    "delta_ms": -1.7687309999999954,
+    "allowance_ms": 10.374884999999999,
+    "passed": true
+  },
+  "gallery.gust_of_wind_walk/1:move_to_27_10/wrapper_process_cpu_ms": {
+    "base": [
+      44.682388,
+      47.109237,
+      45.957527
+    ],
+    "new": [
+      45.170067,
+      44.047991,
+      48.579512
+    ],
+    "delta_ms": -0.7874599999999958,
+    "allowance_ms": 9.945896999999995,
+    "passed": true
+  },
+  "gallery.gust_of_wind_walk/1:move_to_27_10/wrapper_main_cpu_ms": {
+    "base": [
+      43.492262,
+      46.036965,
+      45.774613
+    ],
+    "new": [
+      44.059952,
+      42.881566,
+      47.438164
+    ],
+    "delta_ms": -1.7146609999999995,
+    "allowance_ms": 10.942223999999996,
+    "passed": true
+  },
+  "gallery.gust_of_wind_walk/2:move_to_28_10/total_ms": {
+    "base": [
+      42.849513003602624,
+      46.46311700344086,
+      47.81362699577585
+    ],
+    "new": [
+      44.53373100841418,
+      42.14736999711022,
+      48.24011999880895
+    ],
+    "delta_ms": -1.9293859950266778,
+    "allowance_ms": 8.461553981760517,
+    "passed": true
+  },
+  "gallery.gust_of_wind_walk/2:move_to_28_10/wrapper_wall_ms": {
+    "base": [
+      42.862116,
+      46.477352,
+      47.831025
+    ],
+    "new": [
+      44.574591,
+      42.159246,
+      48.258382
+    ],
+    "delta_ms": -1.9027610000000053,
+    "allowance_ms": 8.470012000000004,
+    "passed": true
+  },
+  "gallery.gust_of_wind_walk/2:move_to_28_10/wrapper_process_cpu_ms": {
+    "base": [
+      43.683624,
+      47.098177,
+      47.666164
+    ],
+    "new": [
+      45.234777,
+      42.817437,
+      49.57568
+    ],
+    "delta_ms": -1.8633999999999986,
+    "allowance_ms": 8.615571000000003,
+    "passed": true
+  },
+  "gallery.gust_of_wind_walk/2:move_to_28_10/wrapper_main_cpu_ms": {
+    "base": [
+      42.761245,
+      46.149697,
+      47.523842
+    ],
+    "new": [
+      44.332789,
+      41.890507,
+      48.70122
+    ],
+    "delta_ms": -1.816908000000005,
+    "allowance_ms": 8.752733000000006,
+    "passed": true
+  },
+  "gallery.gust_of_wind_walk/3:move_to_29_10/total_ms": {
+    "base": [
+      46.474208997096866,
+      48.71537699364126,
+      52.040709007997066
+    ],
+    "new": [
+      47.10179299581796,
+      45.778160012559965,
+      52.050646976567805
+    ],
+    "delta_ms": -1.613583997823298,
+    "allowance_ms": 3.553007001755759,
+    "passed": true
+  },
+  "gallery.gust_of_wind_walk/3:move_to_29_10/wrapper_wall_ms": {
+    "base": [
+      46.488074,
+      48.730267,
+      52.056589
+    ],
+    "new": [
+      47.117581,
+      45.792952,
+      52.069958
+    ],
+    "delta_ms": -1.6126859999999965,
+    "allowance_ms": 3.5546210000000045,
+    "passed": true
+  },
+  "gallery.gust_of_wind_walk/3:move_to_29_10/wrapper_process_cpu_ms": {
+    "base": [
+      46.576436,
+      49.419369,
+      51.869359
+    ],
+    "new": [
+      47.09405,
+      45.736978,
+      52.734523
+    ],
+    "delta_ms": -2.3253190000000004,
+    "allowance_ms": 4.449877000000001,
+    "passed": true
+  },
+  "gallery.gust_of_wind_walk/3:move_to_29_10/wrapper_main_cpu_ms": {
+    "base": [
+      46.404153,
+      48.388117,
+      51.715496
+    ],
+    "new": [
+      46.906863,
+      45.476262,
+      52.56861
+    ],
+    "delta_ms": -1.4812539999999998,
+    "allowance_ms": 3.778082000000005,
+    "passed": true
+  },
+  "gallery.gust_of_wind_walk/4:move_to_30_10/total_ms": {
+    "base": [
+      45.17834901344031,
+      45.55599298328161,
+      47.28961401269771
+    ],
+    "new": [
+      43.202958011534065,
+      42.31034900294617,
+      48.733679024735466
+    ],
+    "delta_ms": -2.3530349717475474,
+    "allowance_ms": 3.8481830270029604,
+    "passed": true
+  },
+  "gallery.gust_of_wind_walk/4:move_to_30_10/wrapper_wall_ms": {
+    "base": [
+      45.192523,
+      45.570691,
+      47.306691
+    ],
+    "new": [
+      43.216588,
+      42.324568,
+      48.749855
+    ],
+    "delta_ms": -2.354102999999995,
+    "allowance_ms": 3.851825000000005,
+    "passed": true
+  },
+  "gallery.gust_of_wind_walk/4:move_to_30_10/wrapper_process_cpu_ms": {
+    "base": [
+      45.943273,
+      45.530584,
+      47.247758
+    ],
+    "new": [
+      43.167102,
+      42.213224,
+      49.385036
+    ],
+    "delta_ms": -2.776170999999998,
+    "allowance_ms": 3.4104990000000015,
+    "passed": true
+  },
+  "gallery.gust_of_wind_walk/4:move_to_30_10/wrapper_main_cpu_ms": {
+    "base": [
+      45.081295,
+      45.284019,
+      46.962774
+    ],
+    "new": [
+      42.975438,
+      42.05935,
+      49.237482
+    ],
+    "delta_ms": -2.3085810000000038,
+    "allowance_ms": 4.202195000000003,
+    "passed": true
+  },
+  "gallery.gust_of_wind_walk/5:move_to_31_10/total_ms": {
+    "base": [
+      44.0805509861093,
+      49.553324992302805,
+      47.88607999216765
+    ],
+    "new": [
+      43.73856200254522,
+      42.57455701008439,
+      49.50113798258826
+    ],
+    "delta_ms": -4.147517989622429,
+    "allowance_ms": 1.6393509868066758,
+    "passed": true
+  },
+  "gallery.gust_of_wind_walk/5:move_to_31_10/wrapper_wall_ms": {
+    "base": [
+      44.094014,
+      49.569581,
+      47.901175
+    ],
+    "new": [
+      43.75165,
+      42.586967,
+      49.520141
+    ],
+    "delta_ms": -4.149525000000004,
+    "allowance_ms": 1.6409809999999965,
+    "passed": true
+  },
+  "gallery.gust_of_wind_walk/5:move_to_31_10/wrapper_process_cpu_ms": {
+    "base": [
+      44.176391,
+      49.407853,
+      47.827115
+    ],
+    "new": [
+      43.715726,
+      42.48075,
+      50.059876
+    ],
+    "delta_ms": -4.111389000000003,
+    "allowance_ms": 2.0550850000000054,
+    "passed": true
+  },
+  "gallery.gust_of_wind_walk/5:move_to_31_10/wrapper_main_cpu_ms": {
+    "base": [
+      44.020027,
+      49.229693,
+      47.592178
+    ],
+    "new": [
+      43.556112,
+      42.301986,
+      49.915762
+    ],
+    "delta_ms": -4.036065999999998,
+    "allowance_ms": 2.0339519999999993,
+    "passed": true
+  },
+  "gallery.gust_of_wind_walk/6:move_to_32_10/total_ms": {
+    "base": [
+      43.832306982949376,
+      51.595751981949434,
+      48.18118899129331
+    ],
+    "new": [
+      44.618162006372586,
+      44.59536899230443,
+      49.16261200560257
+    ],
+    "delta_ms": -3.5630269849207252,
+    "allowance_ms": 1.505972002632916,
+    "passed": true
+  },
+  "gallery.gust_of_wind_walk/6:move_to_32_10/wrapper_wall_ms": {
+    "base": [
+      43.845461,
+      51.612018,
+      48.196053
+    ],
+    "new": [
+      44.632656,
+      44.608975,
+      49.181476
+    ],
+    "delta_ms": -3.563397000000002,
+    "allowance_ms": 1.509246999999995,
+    "passed": true
+  },
+  "gallery.gust_of_wind_walk/6:move_to_32_10/wrapper_process_cpu_ms": {
+    "base": [
+      43.919329,
+      51.609074,
+      48.687822
+    ],
+    "new": [
+      44.553798,
+      45.396925,
+      49.709837
+    ],
+    "delta_ms": -3.290896999999994,
+    "allowance_ms": 2.55715,
+    "passed": true
+  },
+  "gallery.gust_of_wind_walk/6:move_to_32_10/wrapper_main_cpu_ms": {
+    "base": [
+      43.774567,
+      51.289339,
+      47.852424
+    ],
+    "new": [
+      44.387014,
+      44.2277,
+      49.535884
+    ],
+    "delta_ms": -3.4654099999999985,
+    "allowance_ms": 1.6976719999999972,
+    "passed": true
+  },
+  "gallery.gust_of_wind_walk/whole/wall_ms": {
+    "base": [
+      2658.427906,
+      2712.903429,
+      2708.325559
+    ],
+    "new": [
+      2704.277141,
+      2520.332174,
+      2771.406341
+    ],
+    "delta_ms": -4.048417999999856,
+    "allowance_ms": 85.18763399999989,
+    "passed": true
+  },
+  "gallery.gust_of_wind_walk/whole/process_cpu_ms": {
+    "base": [
+      2591.841877,
+      2634.060467,
+      2633.695999
+    ],
+    "new": [
+      2675.071486,
+      2545.799623,
+      2839.870322
+    ],
+    "delta_ms": 41.375486999999794,
+    "allowance_ms": 84.21741900000006,
+    "passed": true
+  },
+  "gallery.gust_of_wind_walk/whole/main_thread_cpu_ms": {
+    "base": [
+      2553.713384,
+      2596.395255,
+      2589.403062
+    ],
+    "new": [
+      2637.073505,
+      2504.325468,
+      2801.263775
+    ],
+    "delta_ms": 47.67044299999998,
+    "allowance_ms": 83.43472499999962,
+    "passed": true
+  }
+}
