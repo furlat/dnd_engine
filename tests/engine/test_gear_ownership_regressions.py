@@ -64,8 +64,8 @@ def test_anatomy_cannot_be_removed_replaced_or_looted(item_id, slot):
     anatomy = build_authored_item(item_id, wolf.uuid)
     wolf.install_initial_items(((anatomy, slot),))
     wolf.compose_entity()
-    game.deploy_entity(wolf, (1, 1))
-    other = actor(game, "Other", (2, 1))
+    game.deploy_entity(wolf, (1, 1, 0))
+    other = actor(game, "Other", (2, 1, 0))
     assert wolf.unequip_item(slot) is None
     assert wolf.equipment.get_item_by_slot(slot) is anatomy
     replacement = build_authored_item("weapon.dagger" if slot == WeaponSlot.MELEE_MAIN
@@ -77,14 +77,14 @@ def test_anatomy_cannot_be_removed_replaced_or_looted(item_id, slot):
     assert anatomy.owner_uuid == wolf.uuid
     game.remove_entity(wolf.uuid)
     assert wolf.equipment.get_item_by_slot(slot) is anatomy
-    game.deploy_entity(wolf, (1, 1))
+    game.deploy_entity(wolf, (1, 1, 0))
     assert wolf.equipment.get_item_by_slot(slot) is anatomy
 
 
 def test_unseen_dagger_bonus_does_not_leak_to_a_bow(monkeypatch):
     game = Game()
-    attacker = actor(game, "Attacker", (1, 1))
-    target = actor(game, "Target", (2, 1))
+    attacker = actor(game, "Attacker", (1, 1, 0))
+    target = actor(game, "Target", (2, 1, 0))
     equip(attacker, "weapon.assassin_dagger", WeaponSlot.MELEE_MAIN)
     equip(attacker, "weapon.shortbow", WeaponSlot.RANGED_MAIN)
     target.add_condition(Blinded(source_entity_uuid=target.uuid, target_entity_uuid=target.uuid))
@@ -99,8 +99,8 @@ def test_unseen_dagger_bonus_does_not_leak_to_a_bow(monkeypatch):
 
 def test_coating_is_owned_by_weapon_and_survives_transfer_and_expiry(monkeypatch):
     game = Game()
-    original = actor(game, "Original", (1, 1))
-    recipient = actor(game, "Recipient", (2, 1))
+    original = actor(game, "Original", (1, 1, 0))
+    recipient = actor(game, "Recipient", (2, 1, 0))
     weapon = equip(original, "weapon.circus.flaming_scimitar", WeaponSlot.MELEE_MAIN)
     coat(original, build_timed_fire_weapon_coat(original.uuid, rounds=2))
     assert "Flaming Coat" in weapon.active_conditions
@@ -121,7 +121,7 @@ def test_coating_is_owned_by_weapon_and_survives_transfer_and_expiry(monkeypatch
     assert "Flaming Coat" not in weapon.active_conditions
     assert ModifiableValue.get(bonus_uuid) is None
     assert [d.damage_type for d in weapon.get_extra_damages(None)] == [DamageType.FIRE]
-    target = actor(game, "Target", (3, 1))
+    target = actor(game, "Target", (3, 1, 0))
     Entity.update_all_entities_senses()
     monkeypatch.setattr(dice_module.random, "randint", lambda low, high: high)
     result = Attack(source_entity_uuid=recipient.uuid, target_entity_uuid=target.uuid,
@@ -133,7 +133,7 @@ def test_coating_is_owned_by_weapon_and_survives_transfer_and_expiry(monkeypatch
 
 def test_magical_crown_identity_and_modifier_cleanup():
     game = Game()
-    wearer = actor(game, "Wearer", (1, 1))
+    wearer = actor(game, "Wearer", (1, 1, 0))
     crown = build_authored_item("apparel.spellblade_crown", wearer.uuid)
     ordinary = build_authored_item("apparel.crown", wearer.uuid)
     assert crown.is_magical
@@ -151,8 +151,8 @@ def test_magical_crown_identity_and_modifier_cleanup():
 @pytest.mark.parametrize("unseen", [False, True])
 def test_dagger_bonus_applies_only_to_its_own_eligible_hit(monkeypatch, slot, unseen):
     game = Game()
-    attacker = actor(game, "Attacker", (1, 1))
-    target = actor(game, "Target", (2, 1))
+    attacker = actor(game, "Attacker", (1, 1, 0))
+    target = actor(game, "Target", (2, 1, 0))
     if slot == WeaponSlot.MELEE_OFF:
         equip(attacker, "weapon.shortsword", WeaponSlot.MELEE_MAIN)
     dagger = equip(attacker, "weapon.assassin_dagger", slot)
@@ -171,8 +171,8 @@ def test_dagger_bonus_applies_only_to_its_own_eligible_hit(monkeypatch, slot, un
 
 def test_ordinary_gear_remains_removable_and_lootable():
     game = Game()
-    first = actor(game, "First", (1, 1))
-    second = actor(game, "Second", (2, 1))
+    first = actor(game, "First", (1, 1, 0))
+    second = actor(game, "Second", (2, 1, 0))
     for identity, slot in [("weapon.dagger", WeaponSlot.MELEE_MAIN), ("armor.leather", BodyPart.BODY)]:
         item = equip(first, identity, slot)
         assert first.unequip_item(slot) is item
@@ -183,7 +183,7 @@ def test_ordinary_gear_remains_removable_and_lootable():
 
 def test_separate_weapons_keep_independent_coatings():
     game = Game()
-    owner = actor(game, "Owner", (1, 1))
+    owner = actor(game, "Owner", (1, 1, 0))
     main = equip(owner, "weapon.dagger", WeaponSlot.MELEE_MAIN)
     off = equip(owner, "weapon.shortsword", WeaponSlot.MELEE_OFF)
     coat(owner, build_authored_item("consumable.weapon_coat.fire", owner.uuid))
@@ -196,7 +196,7 @@ def test_separate_weapons_keep_independent_coatings():
 
 def test_same_weapon_reapplication_replaces_only_the_previous_coat():
     game = Game()
-    owner = actor(game, "Owner", (1, 1))
+    owner = actor(game, "Owner", (1, 1, 0))
     weapon = equip(owner, "weapon.circus.flaming_scimitar", WeaponSlot.MELEE_MAIN)
     coat(owner, build_timed_fire_weapon_coat(owner.uuid, rounds=1))
     coat(owner, build_authored_item("consumable.weapon_coat.fire", owner.uuid))
@@ -209,8 +209,8 @@ def test_same_weapon_reapplication_replaces_only_the_previous_coat():
 
 def test_transferred_concentration_coat_keeps_original_sustainer():
     game = Game()
-    original = actor(game, "Original", (1, 1))
-    recipient = actor(game, "Recipient", (2, 1))
+    original = actor(game, "Original", (1, 1, 0))
+    recipient = actor(game, "Recipient", (2, 1, 0))
     weapon = equip(original, "weapon.dagger", WeaponSlot.MELEE_MAIN)
     coat(original, build_authored_item("consumable.weapon_coat.concentration_fire", original.uuid))
     assert "Concentrating" in original.active_conditions
@@ -227,7 +227,7 @@ def test_transferred_concentration_coat_keeps_original_sustainer():
 
 def test_weapon_retirement_cleans_coat_and_concentration():
     game = Game()
-    original = actor(game, "Original", (1, 1))
+    original = actor(game, "Original", (1, 1, 0))
     weapon = equip(original, "weapon.dagger", WeaponSlot.MELEE_MAIN)
     coat(original, build_authored_item("consumable.weapon_coat.concentration_fire", original.uuid))
     weapon.retire()
@@ -238,8 +238,8 @@ def test_weapon_retirement_cleans_coat_and_concentration():
 
 def test_drop_and_transfer_do_not_consume_the_application_round():
     game = Game()
-    original = actor(game, "Original", (1, 1))
-    recipient = actor(game, "Recipient", (2, 1))
+    original = actor(game, "Original", (1, 1, 0))
+    recipient = actor(game, "Recipient", (2, 1, 0))
     weapon = equip(original, "weapon.dagger", WeaponSlot.MELEE_MAIN)
     interval = uuid4()
     original.on_turn_start(interval, round_number=1)
@@ -256,7 +256,7 @@ def test_drop_and_transfer_do_not_consume_the_application_round():
 
 def test_vetoed_coat_replacement_leaves_no_provisional_damage():
     game = Game()
-    owner = actor(game, "Owner", (1, 1))
+    owner = actor(game, "Owner", (1, 1, 0))
     weapon = equip(owner, "weapon.dagger", WeaponSlot.MELEE_MAIN)
     coat(owner, build_authored_item("consumable.weapon_coat.fire", owner.uuid))
     previous = weapon.active_conditions["Flaming Coat"]
@@ -285,8 +285,8 @@ def test_vetoed_coat_replacement_leaves_no_provisional_damage():
 
 def test_floor_round_boundary_preserves_coat_duration_through_pickup():
     game = Game()
-    first = actor(game, "First", (1, 1))
-    second = actor(game, "Second", (2, 1))
+    first = actor(game, "First", (1, 1, 0))
+    second = actor(game, "Second", (2, 1, 0))
     encounter = Encounter(source_entity_uuid=uuid4())
     for participant in (first, second):
         encounter.add_combatant(participant, PassController(source_entity_uuid=participant.uuid))
@@ -314,9 +314,9 @@ def test_floor_round_boundary_preserves_coat_duration_through_pickup():
 ])
 def test_disintegrate_observes_explicit_wearable_magic(identity, protected):
     game = Game()
-    caster = actor(game, "Caster", (1, 1), slots={6: 1})
+    caster = actor(game, "Caster", (1, 1, 0), slots={6: 1})
     item = build_authored_item(identity, caster.uuid)
-    item.place_on_grid((2, 1))
+    item.place_on_grid((2, 1, 0))
     Entity.update_all_entities_senses()
     result = Disintegrate(source_entity_uuid=caster.uuid, target_entity_uuid=item.uuid).apply()
     assert result is not None
@@ -328,7 +328,7 @@ def test_disintegrate_observes_explicit_wearable_magic(identity, protected):
 @pytest.mark.parametrize("phase", [EventPhase.DECLARATION, EventPhase.EXECUTION, EventPhase.EFFECT])
 def test_rejected_concentration_preserves_previous_physical_coat(existing, phase):
     game = Game()
-    owner = actor(game, "Owner", (1, 1))
+    owner = actor(game, "Owner", (1, 1, 0))
     weapon = equip(owner, "weapon.dagger", WeaponSlot.MELEE_MAIN)
     if existing:
         coat(owner, build_authored_item("consumable.weapon_coat.fire", owner.uuid))
@@ -362,7 +362,7 @@ def test_rejected_concentration_preserves_previous_physical_coat(existing, phase
 
 def test_rejected_existing_concentration_removal_preserves_coated_weapon():
     game = Game()
-    owner = actor(game, "Owner", (1, 1))
+    owner = actor(game, "Owner", (1, 1, 0))
     weapon = equip(owner, "weapon.dagger", WeaponSlot.MELEE_MAIN)
     coat(owner, build_authored_item("consumable.weapon_coat.concentration_fire", owner.uuid))
     previous = weapon.active_conditions["Flaming Coat"]
@@ -390,7 +390,7 @@ def test_rejected_existing_concentration_removal_preserves_coated_weapon():
 @pytest.mark.parametrize("slots", [1, 2])
 def test_concentration_coat_replacement_removes_each_old_condition_once(slots):
     game = Game()
-    owner = actor(game, "Owner", (1, 1))
+    owner = actor(game, "Owner", (1, 1, 0))
     weapon = equip(owner, "weapon.dagger", WeaponSlot.MELEE_MAIN)
     if slots == 2:
         add_modifier(owner.max_concentration_slots, Channel.SELF_STATIC, Kind.VALUE, NumericalModifier(
@@ -419,7 +419,7 @@ def test_concentration_coat_replacement_removes_each_old_condition_once(slots):
 
 def test_coat_reapplication_preserves_a_pending_unused_concentration_slot():
     game = Game()
-    owner = actor(game, "Owner", (1, 1))
+    owner = actor(game, "Owner", (1, 1, 0))
     add_modifier(owner.max_concentration_slots, Channel.SELF_STATIC, Kind.VALUE, NumericalModifier(
         name="Second slot", value=1, source_entity_uuid=owner.uuid, target_entity_uuid=owner.uuid))
     weapon = equip(owner, "weapon.dagger", WeaponSlot.MELEE_MAIN)
@@ -432,7 +432,7 @@ def test_coat_reapplication_preserves_a_pending_unused_concentration_slot():
 
 def test_rejected_multislot_concentration_replacement_preserves_all_children():
     game = Game()
-    owner = actor(game, "Owner", (1, 1))
+    owner = actor(game, "Owner", (1, 1, 0))
     add_modifier(owner.max_concentration_slots, Channel.SELF_STATIC, Kind.VALUE, NumericalModifier(
         name="Second slot", value=1, source_entity_uuid=owner.uuid, target_entity_uuid=owner.uuid))
     weapon = equip(owner, "weapon.dagger", WeaponSlot.MELEE_MAIN)
@@ -468,7 +468,7 @@ def test_rejected_multislot_concentration_replacement_preserves_all_children():
 @pytest.mark.parametrize("phase", [EventPhase.DECLARATION, EventPhase.EXECUTION, EventPhase.EFFECT])
 def test_rejected_concentration_reapplication_preserves_original_coat(phase):
     game = Game()
-    owner = actor(game, "Owner", (1, 1))
+    owner = actor(game, "Owner", (1, 1, 0))
     weapon = equip(owner, "weapon.dagger", WeaponSlot.MELEE_MAIN)
     coat(owner, build_authored_item("consumable.weapon_coat.concentration_fire", owner.uuid))
     previous = weapon.active_conditions["Flaming Coat"]

@@ -39,10 +39,10 @@ def contact():
     previous_random = random.getstate()
     random.seed(6)
     session = create_session(player_builds=(prepared_build(CharacterClass.WIZARD, 11),),
-        enemy_positions=((14, 10), (14, 12)))
+        enemy_positions=((14, 10, 0), (14, 12, 0)))
     caster = session.game.entities[session.player_uuids[0]]
     target = next(actor for actor in session.game.entities.values()
-        if actor.position == (14, 10) and caster.is_enemy(actor))
+        if actor.position == (14, 10, 0) and caster.is_enemy(actor))
     add_modifier(target.health.max_hit_points_bonus, Channel.SELF_STATIC, Kind.VALUE,
         NumericalModifier(name='Survive attributed summon attacks', value=500, source_entity_uuid=target.uuid))
     add_modifier(target.equipment.ac_bonus, Channel.SELF_STATIC, Kind.VALUE,
@@ -57,7 +57,7 @@ def contact():
         # Native slot-six admission is real. The separately known worker choice
         # omission for Myrmidons is not changed or claimed solved by this test.
         result = ConjureElemental(source_entity_uuid=caster.uuid, form_id=form,
-            cast_at_level=rank, end_position=(13, 10)).apply()
+            cast_at_level=rank, end_position=(13, 10, 0)).apply()
         assert result is not None and not result.canceled
         identity, = set(session.game.entities) - before
         actor = session.game.entities[identity]

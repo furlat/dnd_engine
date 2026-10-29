@@ -6,13 +6,34 @@
  "rule": "Roots whose versions interleave arrive as one group, in native order: the box the root places at occurrence 2 is removed by the nested root at occurrence 3, so the client ends without it (folded per root in completion order, the removal would precede the placement). A branch of the root keeps the parentless nested lineage inside its interval.",
  "initial": {
   "occurrence": 0,
-  "entered": {
-   "x0": 0,
-   "y0": 0,
-   "width": 3,
-   "height": 1,
-   "bits": "Bw=="
-  },
+  "cell_planes": [
+   {
+    "z": 0,
+    "entered": {
+     "x0": 0,
+     "y0": 0,
+     "width": 3,
+     "height": 1,
+     "bits": "Bw=="
+    },
+    "tile_columns": {
+     "cells": {
+      "x0": 0,
+      "y0": 0,
+      "width": 3,
+      "height": 1,
+      "bits": "Bw=="
+     },
+     "walking_cost": "AQEB",
+     "flying_cost": "AQEB",
+     "swimming_cost": "AAAA",
+     "burrowing_cost": "AAAA",
+     "flags": "AAAA",
+     "default_light": "AwMD",
+     "resolved_light": "AwMD"
+    }
+   }
+  ],
   "tile_looks": [
    {
     "look_id": "652de935c25693e0",
@@ -28,44 +49,31 @@
    {
     "position": [
      0,
+     0,
      0
     ],
-    "tile_uuid": "00000000-0000-4000-8000-000100000000",
+    "tile_uuid": "8f180dbd-8586-56e4-abe8-3097e6d257eb",
     "look": "652de935c25693e0"
    },
    {
     "position": [
      1,
+     0,
      0
     ],
-    "tile_uuid": "00000000-0000-4000-8000-000100001000",
+    "tile_uuid": "d8b7f1dc-b235-5cdc-975a-1e7148f7f67e",
     "look": "652de935c25693e0"
    },
    {
     "position": [
      2,
+     0,
      0
     ],
-    "tile_uuid": "00000000-0000-4000-8000-000100002000",
+    "tile_uuid": "0d1cdf64-8c91-57a7-ab4a-afeaeda6ff75",
     "look": "652de935c25693e0"
    }
-  ],
-  "tile_columns": {
-   "cells": {
-    "x0": 0,
-    "y0": 0,
-    "width": 3,
-    "height": 1,
-    "bits": "Bw=="
-   },
-   "walking_cost": "AQEB",
-   "flying_cost": "AQEB",
-   "swimming_cost": "AAAA",
-   "burrowing_cost": "AAAA",
-   "flags": "AAAA",
-   "default_light": "AwMD",
-   "resolved_light": "AwMD"
-  }
+  ]
  },
  "group": {
   "lineage": 1,
@@ -139,6 +147,7 @@
       "position": [
        [
         1,
+        0,
         0
        ]
       ],

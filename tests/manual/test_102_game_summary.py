@@ -105,7 +105,7 @@ def _snapshots() -> tuple[
             temporary_hit_points=0,
             life_state=LifeState.ALIVE,
             is_defeated=False,
-            position=(1, 1),
+            position=(1, 1, 0),
             resources={"spell_slot_1": 2},
         ),
         EntitySnapshotV1(
@@ -117,7 +117,7 @@ def _snapshots() -> tuple[
             temporary_hit_points=3,
             life_state=LifeState.ALIVE,
             is_defeated=False,
-            position=(6, 1),
+            position=(6, 1, 0),
         ),
     )
     final = (
@@ -130,7 +130,7 @@ def _snapshots() -> tuple[
             temporary_hit_points=0,
             life_state=LifeState.ALIVE,
             is_defeated=False,
-            position=(4, 1),
+            position=(4, 1, 0),
             resources={"spell_slot_1": 1},
         ),
         EntitySnapshotV1(
@@ -142,7 +142,7 @@ def _snapshots() -> tuple[
             temporary_hit_points=0,
             life_state=LifeState.DEAD,
             is_defeated=True,
-            position=(8, 1),
+            position=(8, 1, 0),
             condition_semantic_keys=(PRONE_CONTENT_IDENTITY,),
         ),
     )
@@ -222,18 +222,18 @@ def _representative_evidence() -> tuple[list[Event], list[CombatLogEntry]]:
     movement = MovementEvent(
         name="Move",
         source_entity_name="Aria",
-        start_position=(1, 1),
-        end_position=(3, 1),
-        path=[(1, 1), (2, 1), (3, 1)],
+        start_position=(1, 1, 0),
+        end_position=(3, 1, 0),
+        path=[(1, 1, 0), (2, 1, 0), (3, 1, 0)],
         costs=[BaseCost(name="Movement", cost_type="movement", cost=10)],
         **_completed_event_kwargs(source_uuid=HERO_UUID, seconds=3),
     )
     jump = JumpEvent(
         source_entity_name="Aria",
-        start_position=(3, 1),
-        end_position=(4, 1),
+        start_position=(3, 1, 0),
+        end_position=(4, 1, 0),
         jump_distance=15,
-        path=[(3, 1), (4, 1)],
+        path=[(3, 1, 0), (4, 1, 0)],
         costs=[
             BaseCost(name="Jump", cost_type="bonus_actions", cost=1),
             BaseCost(name="Jump movement", cost_type="movement", cost=15),
@@ -361,8 +361,8 @@ def _representative_evidence() -> tuple[list[Event], list[CombatLogEntry]]:
         target_entity_uuid=GOBLIN_UUID,
         source_entity_name="Aria",
         target_entity_name="Goblin Captain",
-        start_position=(6, 1),
-        end_position=(8, 1),
+        start_position=(6, 1, 0),
+        end_position=(8, 1, 0),
         direction=(1, 0),
         intended_distance=10,
         actual_distance=10,

@@ -18,7 +18,7 @@ from tests.manual.spell_regression_support import (
 ))
 def test_sensory_cast_has_full_duration_and_preserves_concentration(spell_type, name, rounds):
     reset_spell_regression_arena(8, 8)
-    caster = create_spell_regression_actor("Caster", (2, 2), "heroes", spell_slots={2: 3, 6: 1})
+    caster = create_spell_regression_actor("Caster", (2, 2, 0), "heroes", spell_slots={2: 3, 6: 1})
     Entity.update_all_entities_senses()
     bark = Barkskin(source_entity_uuid=caster.uuid, target_entity_uuid=caster.uuid).apply()
     assert bark is not None and not bark.canceled
@@ -35,7 +35,7 @@ def test_sensory_cast_has_full_duration_and_preserves_concentration(spell_type, 
 
 def test_darkvision_removal_preserves_innate_longer_vision():
     reset_spell_regression_arena(8, 8)
-    caster = create_spell_regression_actor("Caster", (2, 2), "heroes", spell_slots={2: 1})
+    caster = create_spell_regression_actor("Caster", (2, 2, 0), "heroes", spell_slots={2: 1})
     innate = SenseMode(sense_type=SensesType.DARKVISION, range_feet=120)
     caster.senses.sense_modes.append(innate)
     Entity.update_all_entities_senses()

@@ -25,7 +25,7 @@ from dnd.content.characters.fighter_grants import apply_fighter_level
 from dnd.content.characters.barbarian_grants import apply_barbarian_level
 from tests.progression.test_direct_fighter_progression import _fighter_level
 from tests.progression.test_direct_barbarian_progression import _barbarian_level
-from dnd.core.cells import mask_positions
+from dnd.core.planes import plane_positions as mask_positions
 
 
 @pytest.fixture
@@ -33,7 +33,7 @@ def scene():
     reset_engine_runtime(grid_size=(8, 8))
     game = Game()
     actors = []
-    for name, position in (("Owner", (3, 3)), ("Observer", (5, 3))):
+    for name, position in (("Owner", (3, 3, 0)), ("Observer", (5, 3, 0))):
         actor = Entity.create(uuid4(), name, config=EntityConfig(
             action_economy=ActionEconomyConfig(spell_slots={1: 3, 2: 2}),
             health=HealthConfig(max_hit_points_bonus=200)))

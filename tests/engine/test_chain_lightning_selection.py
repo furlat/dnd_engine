@@ -19,10 +19,10 @@ from tests.manual.spell_regression_support import create_spell_regression_actor,
 @pytest.fixture
 def scene():
     reset_spell_regression_arena(30, 12)
-    caster = create_spell_regression_actor('Caster', (2, 5), 'heroes', spell_slots={6: 2, 7: 2, 8: 2, 9: 2})
+    caster = create_spell_regression_actor('Caster', (2, 5, 0), 'heroes', spell_slots={6: 2, 7: 2, 8: 2, 9: 2})
     recipients = [create_spell_regression_actor(name, pos, 'monsters') for name, pos in
-                  [('Primary', (8, 5)), ('Secondary', (14, 5)), ('Invalid chained target', (20, 5)),
-                   ('Other secondary', (9, 8))]]
+                  [('Primary', (8, 5, 0)), ('Secondary', (14, 5, 0)), ('Invalid chained target', (20, 5, 0)),
+                   ('Other secondary', (9, 8, 0))]]
     for recipient in recipients:
         force_save_result(recipient, 'dexterity', succeeds=False)
     Entity.update_all_entities_senses(max_distance=300)
@@ -95,9 +95,9 @@ def test_invalid_secondary_does_not_spend_or_select_a_replacement(scene, invalid
 
 def test_object_is_an_explicit_primary_or_secondary_and_save_halves_only_its_recipient(scene):
     caster, (primary, _, _, _) = scene
-    secondary = create_spell_regression_actor('Saved recipient', (12, 7), 'monsters')
+    secondary = create_spell_regression_actor('Saved recipient', (12, 7, 0), 'monsters')
     item = build_authored_item('environment.furniture.clay_stove', caster.uuid)
-    item.place_on_grid((7, 7))
+    item.place_on_grid((7, 7, 0))
     Entity.update_all_entities_senses(max_distance=300)
     force_save_result(secondary, 'dexterity', succeeds=True)
     row, option = choice(caster, item)
@@ -112,7 +112,7 @@ def test_object_is_an_explicit_primary_or_secondary_and_save_halves_only_its_rec
 
 def test_secondary_uses_primary_contact_across_caster_diagonal(scene):
     caster, (primary, _, _, _) = scene
-    secondary = create_spell_regression_actor('Corner secondary', (8, 11), 'monsters')
+    secondary = create_spell_regression_actor('Corner secondary', (8, 11, 0), 'monsters')
     force_save_result(secondary, 'dexterity', succeeds=False)
     Entity.update_all_entities_senses(max_distance=300)
     row, option = choice(caster, primary)

@@ -8,48 +8,17 @@ import json
 from pathlib import Path
 from statistics import median
 from time import perf_counter_ns, process_time_ns
-from uuid import uuid4
-
 from dnd.core.gridmap import get_map
-from dnd.items.environment import DirectionalDoor, DirectionalWall
+from dnd.maps.xyz_buildings import build_xyz_buildings, scene_data
 from dnd.runtime_reset import reset_engine_runtime
-from dnd.types.materials import Material, TileSurface
-from dnd.types.world import CardinalDirection, LightLevel, WorldEdgeChannel
-from dnd.types.world_placement import BoundaryStructureKind
-
-EVIDENCE = Path('agent_docs/research/xyz_evidence_2026-10-28')
-DIRECTIONS = {'east': CardinalDirection.EAST, 'south': CardinalDirection.NORTH}
-DELTAS = {'east': (1, 0), 'south': (0, 1)}
-OPPOSITE = {CardinalDirection.EAST: CardinalDirection.WEST, CardinalDirection.NORTH: CardinalDirection.SOUTH}
+from dnd.types.world import LightLevel, WorldEdgeChannel
 
 
-def build(document, default_light=LightLevel.BRIGHT_LIGHT):
+def build(default_light=LightLevel.BRIGHT_LIGHT):
     reset_engine_runtime()
     grid = get_map()
     grid.disable_events()
-    for row in document['floors']:
-        grid.set_tile(row['x'], row['y'], row['z'], fire_event=False, default_light=default_light,
-                      surface=TileSurface(base_material=Material.WOOD if row['material'] == 'wood' else Material.STONE))
-    for row in document['edges']:
-        position = row['x'], row['y'], row['z']
-        direction = DIRECTIONS[row['side']]
-        if not grid.has_tile(*position):
-            dx, dy = DELTAS[row['side']]
-            position = row['x']+dx, row['y']+dy, row['z']
-            direction = OPPOSITE[direction]
-        if not grid.has_tile(*position):
-            # A cliff is supported by its upper terrain and extends down its face.
-            position = row['x'], row['y'], row['z']+row['height']
-            direction = DIRECTIONS[row['side']]
-        if row['kind'] == 'door':
-            provider = DirectionalDoor(source_entity_uuid=uuid4(), item_id='xyz.fixture.door', is_open=row['open'])
-        else:
-            channels = ((WorldEdgeChannel.MOVEMENT, WorldEdgeChannel.PROPAGATION) if row['kind'] == 'window'
-                        else (WorldEdgeChannel.MOVEMENT, WorldEdgeChannel.OPTICAL, WorldEdgeChannel.PROPAGATION))
-            provider = DirectionalWall(source_entity_uuid=uuid4(), item_id='xyz.fixture.'+row['kind'],
-                structure_kind=BoundaryStructureKind.CLIFF if row['kind'] == 'cliff' else BoundaryStructureKind.WALL,
-                blocked_channels=channels)
-        provider.place_on_grid(position, boundary_direction=direction, base_height_steps=row['z'])
+    build_xyz_buildings(grid, default_light=default_light)
     grid.enable_events(flush_pending=False)
     return grid
 
@@ -59,8 +28,8 @@ def main():
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--samples', type=int, default=20)
     args = parser.parse_args()
-    document = json.loads((EVIDENCE/'connected-buildings.json').read_text())
-    grid = build(document)
+    document = scene_data()
+    grid = build()
     rows = []
     for probe in document['probes']:
         origin = tuple(probe['point'])

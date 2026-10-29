@@ -37,13 +37,13 @@ def cannon(source, *, range_feet):
         cast_origin="source_item", alt_range=range_feet, target_sector_degrees=45)
     item = build_spell_device(item_id="environment.fireball_cannon", name="Fire Bolt device",
         spell_templates=[grant], charges=1)
-    item.place_on_grid((3, 5))
+    item.place_on_grid((3, 5, 0))
     return item
 
 
 def test_object_spell_range_uses_device_emitter_in_discovery_and_execution():
-    source = create_caster((2, 5))
-    target = prop(source, (4, 5))
+    source = create_caster((2, 5, 0))
+    target = prop(source, (4, 5, 0))
     device = cannon(source, range_feet=5)
     Entity.update_all_entities_senses()
     force_spell_attack_hit(source)
@@ -54,15 +54,15 @@ def test_object_spell_range_uses_device_emitter_in_discovery_and_execution():
     with fixed_dice_faces(18, 2):
         result = execute_use_action(source, device.uuid, info.template_name, selection)
     assert isinstance(result, SpellEvent) and not result.canceled
-    assert result.effect_source_position == (3, 5)
-    assert result.target_kind == "object" and result.target_position == (4, 5)
+    assert result.effect_source_position == (3, 5, 0)
+    assert result.target_kind == "object" and result.target_position == (4, 5, 0)
     assert target.get_hp() < before and device.charges == 0
 
 
 @pytest.mark.parametrize("target_kind", ["object", "creature"])
 def test_mixed_spell_targeting_rechecks_device_sector_without_spending(target_kind):
-    source = create_caster((2, 5))
-    target = prop(source, (3, 7)) if target_kind == "object" else create_caster((3, 7))
+    source = create_caster((2, 5, 0))
+    target = prop(source, (3, 7, 0)) if target_kind == "object" else create_caster((3, 7, 0))
     device = cannon(source, range_feet=30)
     Entity.update_all_entities_senses()
     action = device.get_use_actions(source.uuid)[0]
@@ -76,8 +76,8 @@ def test_mixed_spell_targeting_rechecks_device_sector_without_spending(target_ki
 
 
 def test_canceled_object_spell_effect_does_not_roll_or_apply_damage():
-    source = create_caster((2, 5))
-    target = prop(source, (4, 5))
+    source = create_caster((2, 5, 0))
+    target = prop(source, (4, 5, 0))
     Entity.update_all_entities_senses()
     force_spell_attack_hit(source)
 
@@ -101,9 +101,9 @@ def test_canceled_object_spell_effect_does_not_roll_or_apply_damage():
 
 
 def test_globe_blocks_fire_bolt_against_an_object_before_damage():
-    source = create_caster((1, 5))
-    owner = create_caster((6, 5))
-    target = prop(source, (6, 5))
+    source = create_caster((1, 5, 0))
+    owner = create_caster((6, 5, 0))
+    target = prop(source, (6, 5, 0))
     Entity.update_all_entities_senses()
     globe = GlobeOfInvulnerability(source_entity_uuid=owner.uuid, costs=[], alt_skip_slot=True).apply()
     assert globe is not None and not globe.canceled
@@ -117,8 +117,8 @@ def test_globe_blocks_fire_bolt_against_an_object_before_damage():
 
 
 def test_fire_bolt_rechecks_object_after_execution_handlers_destroy_it():
-    source = create_caster((2, 5))
-    target = prop(source, (4, 5))
+    source = create_caster((2, 5, 0))
+    target = prop(source, (4, 5, 0))
     Entity.update_all_entities_senses()
 
     def destroy_target(event, _source):
@@ -138,11 +138,11 @@ def test_fire_bolt_rechecks_object_after_execution_handlers_destroy_it():
 
 
 def test_true_strike_uses_selected_bow_range_for_an_object():
-    source = create_caster((2, 5))
+    source = create_caster((2, 5, 0))
     bow = build_authored_item("weapon.longbow", source.uuid)
     assert source.inventory.add_item(bow)
     assert source.equip_item(bow.uuid, WeaponSlot.RANGED_MAIN)
-    target = prop(source, (8, 5))
+    target = prop(source, (8, 5, 0))
     Entity.update_all_entities_senses()
     action = TrueStrike(source_entity_uuid=source.uuid, target_entity_uuid=target.uuid,
         weapon_slot=WeaponSlot.RANGED_MAIN)

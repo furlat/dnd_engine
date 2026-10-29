@@ -22,8 +22,8 @@ def reset_controller_catalogue_state(width: int = 10, height: int = 8) -> None:
 
 
 def create_controller_pair(
-    hero_position: tuple[int, int] = (1, 1),
-    monster_position: tuple[int, int] = (2, 1),
+    hero_position: tuple[int, int, int] = (1, 1, 0),
+    monster_position: tuple[int, int, int] = (2, 1, 0),
 ) -> tuple[Entity, Entity]:
     """Create opposing combatants for controller examples.
 
@@ -48,7 +48,7 @@ def create_controller_pair(
 
 def create_melee_only_skeleton(
     name: str,
-    position: tuple[int, int],
+    position: tuple[int, int, int],
     faction: str,
 ) -> Entity:
     """Create a skeleton whose available attacks are melee-only.

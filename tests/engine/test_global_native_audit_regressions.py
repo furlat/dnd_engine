@@ -108,7 +108,7 @@ def test_class_action_benefit_requires_own_effect_admission(game, class_id, leve
     if class_id is CharacterClass.SORCERER:
         build = replace(build, class_levels=tuple(sorcerer_level(n) for n in range(1, level + 1)))
     actor = create_character(replace(build, faction="heroes"))
-    game.deploy_entity(actor, (2, 2))
+    game.deploy_entity(actor, (2, 2, 0))
     if action_type is SecondWind:
         actor.receive_damage(8, DamageType.FORCE, actor.uuid)
     elif action_type is ConvertSlotToSP:
@@ -151,19 +151,19 @@ def test_class_action_benefit_requires_own_effect_admission(game, class_id, leve
 ])
 def test_authored_monster_benefit_requires_own_effect_admission(game, creature_id, action_type, refused):
     if creature_id == "skeleton_archer":
-        actor = create_skeleton_archer(name="Archer", position=(2, 2), faction="monsters")
+        actor = create_skeleton_archer(name="Archer", position=(2, 2, 0), faction="monsters")
     else:
         actor = materialize_creature(
             SRD_CREATURE_RECIPES_BY_ID[creature_id], runtime_entity_uuid=uuid4(),
-            display_name=creature_id, faction="monsters", position=(2, 2),
+            display_name=creature_id, faction="monsters", position=(2, 2, 0),
             deployment_role=CreatureDeploymentRole(role_id=f"audit.{creature_id}"),
             possession_mode=CreaturePossessionMode.INCLUDE_DEFAULT_POSSESSIONS,
         )
     actor.compose_entity()
-    game.deploy_entity(actor, (2, 2))
-    target = create_skeleton(name="Recipient", position=(4, 2), faction="heroes")
+    game.deploy_entity(actor, (2, 2, 0))
+    target = create_skeleton(name="Recipient", position=(4, 2, 0), faction="heroes")
     target.compose_entity()
-    game.deploy_entity(target, (4, 2))
+    game.deploy_entity(target, (4, 2, 0))
     Entity.update_all_entities_senses()
     before = (frozenset(actor.active_conditions), frozenset(target.active_conditions),
               frozenset(condition.uuid for condition in get_map().get_spatial_conditions()))
@@ -230,13 +230,13 @@ def test_authored_item_benefit_requires_own_effect_admission(game, item_id, refu
 @pytest.mark.parametrize("item_id", ["equipment.portable_torch", "environment.wall_torch"])
 def test_torch_use_requires_own_effect_admission(game, start_lit, refused, item_id):
     grid = get_map()
-    grid.create_rectangle(0, 0, 20, 5, default_light=LightLevel.DARKNESS)
+    grid.create_rectangle(0, 0, 20, 5, default_light=LightLevel.DARKNESS, z=0)
     actor = combatant(game)
     torch = build_authored_item(item_id, actor.uuid)
     if item_id == "equipment.portable_torch":
         assert actor.loot_item(torch)
     else:
-        torch.place_on_grid((3, 2))
+        torch.place_on_grid((3, 2, 0))
         actor.update_entity_senses(max_distance=10)
     if start_lit:
         use_name = torch.get_use_actions(actor.uuid)[0].get_discovery_template_name()
@@ -244,7 +244,7 @@ def test_torch_use_requires_own_effect_admission(game, start_lit, refused, item_
         assert initial is not None
         assert not initial.canceled
     assert torch.is_lit is start_lit
-    light_before = grid.get_tile(3, 2).resolved_light_level
+    light_before = grid.get_tile(3, 2, 0).resolved_light_level
     refusals = refuse_effect(actor, EventType.BASE_ACTION) if refused else []
     use_name = torch.get_use_actions(actor.uuid)[0].get_discovery_template_name()
     result = execute_use_action(actor, torch.uuid, use_name)
@@ -253,14 +253,14 @@ def test_torch_use_requires_own_effect_admission(game, start_lit, refused, item_
     assert result.canceled is refused
     assert bool(refusals) is refused
     assert lit_after is (start_lit if refused else not start_lit)
-    assert (grid.get_tile(3, 2).resolved_light_level == light_before) is refused
+    assert (grid.get_tile(3, 2, 0).resolved_light_level == light_before) is refused
 
 
 @pytest.mark.parametrize("refused", refusal_cases("GA-03: refused feature condition leaves grants"))
 @pytest.mark.parametrize("condition_type", [SecondWindFeature, ActionSurgeFeature, LuckyFeature, RampageAvailable])
 def test_rejected_feature_membership_has_no_action_or_resource_grant(game, condition_type, refused):
     actor = create_character(prepared_build(CharacterClass.WIZARD, 1))
-    game.deploy_entity(actor, (2, 2))
+    game.deploy_entity(actor, (2, 2, 0))
     before = (frozenset(actor.action_economy.resources), frozenset(a.uuid for a in actor.registered_actions))
     refusals = refuse_effect(actor, EventType.CONDITION_APPLICATION, recipient=True) if refused else []
     condition = condition_type(source_entity_uuid=actor.uuid, target_entity_uuid=actor.uuid)
@@ -276,7 +276,7 @@ def test_rejected_feature_membership_has_no_action_or_resource_grant(game, condi
 @pytest.mark.parametrize("refused", [False, True], ids=["admitted", "refused"])
 def test_enhance_ability_temp_hp_requires_condition_admission(game, refused):
     caster = combatant(game)
-    target = combatant(game, "Recipient", (3, 2))
+    target = combatant(game, "Recipient", (3, 2, 0))
     refusals = refuse_effect(target, EventType.CONDITION_APPLICATION, recipient=True) if refused else []
     with fixed_dice_faces(*([4] * 20)):
         result = EnhanceAbility(
@@ -297,9 +297,9 @@ def test_enhance_ability_temp_hp_requires_condition_admission(game, refused):
 ])
 def test_torch_transfer_releases_old_carrier_light(game, transfer):
     grid = get_map()
-    grid.create_rectangle(0, 0, 20, 5, default_light=LightLevel.DARKNESS)
+    grid.create_rectangle(0, 0, 20, 5, default_light=LightLevel.DARKNESS, z=0)
     first = combatant(game)
-    second = combatant(game, "New holder", (15, 2))
+    second = combatant(game, "New holder", (15, 2, 0))
     torch = build_authored_item("equipment.portable_torch", first.uuid)
     first.loot_item(torch)
     use_name = torch.get_use_actions(first.uuid)[0].get_discovery_template_name()
@@ -307,13 +307,13 @@ def test_torch_transfer_releases_old_carrier_light(game, transfer):
     assert result is not None
     assert not result.canceled
     assert torch.is_lit
-    assert grid.get_tile(2, 2).resolved_light_level is LightLevel.VERY_BRIGHT
-    assert grid.get_tile(15, 2).resolved_light_level is LightLevel.DARKNESS
+    assert grid.get_tile(2, 2, 0).resolved_light_level is LightLevel.VERY_BRIGHT
+    assert grid.get_tile(15, 2, 0).resolved_light_level is LightLevel.DARKNESS
     if transfer:
         assert first.inventory.transfer_to(torch.uuid, second.inventory)
         assert torch.owner_uuid == second.uuid
     # Either native reanchoring or extinguishing can satisfy this invariant.
-    old_carrier_light = grid.get_tile(2, 2).resolved_light_level
+    old_carrier_light = grid.get_tile(2, 2, 0).resolved_light_level
     assert old_carrier_light is (
         LightLevel.DARKNESS if transfer else LightLevel.VERY_BRIGHT
     )
@@ -323,7 +323,7 @@ def test_torch_transfer_releases_old_carrier_light(game, transfer):
 @pytest.mark.parametrize("spell_type", [MagicMissile, AcidSplash, Bless, MassHeal])
 def test_each_spell_target_application_requires_its_own_admission(game, spell_type, refused):
     caster = high_actor(game)
-    target = high_actor(game, "Recipient", (3, 2), "heroes" if spell_type in (Bless, MassHeal) else "foes")
+    target = high_actor(game, "Recipient", (3, 2, 0), "heroes" if spell_type in (Bless, MassHeal) else "foes")
     if spell_type is MassHeal:
         target.receive_damage(25, DamageType.FORCE, caster.uuid)
     force_save_result(target, "dexterity", succeeds=False)

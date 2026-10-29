@@ -40,6 +40,50 @@ def actor(name, position):
     return create_test_entity(name=name, config=EntityConfig(position=position, faction=name))
 
 
+@pytest.mark.parametrize('upper', ['distant', 'ceiling'])
+@pytest.mark.parametrize('layered', [False, True], ids=['solid-flat-room', 'layered-room-with-gap'])
+def test_explicit_room_blockers_and_layered_gaps_are_stable_when_adding_a_plane(upper, layered):
+    grid = get_map()
+    grid.create_rectangle(0, 0, 9, 7, z=0)
+    wall = DirectionalWall(source_entity_uuid=uuid4(), item_id='test.xyz.flat_parity')
+    wall.place_on_grid((4, 3, 0), boundary_direction=CardinalDirection.EAST)
+    grid.set_tile(3, 2, 0, blocks_optics=True, blocks_propagation=True)
+    if layered:
+        grid.set_tile(40, 40, 4)
+        grid.remove_tile(5, 4, 0)
+    origins = ((1, 1, 0), (7, 3, 0), (4, 5, 0))
+    queries = (grid.compute_fov, grid.compute_propagation_fov)
+    baseline = {(index, origin): set(query(origin, 8))
+                for index, query in enumerate(queries) for origin in origins}
+    if upper == 'distant':
+        grid.set_tile(100, 100, 2)
+    else:
+        grid.create_rectangle(0, 0, 9, 7, z=2)
+    for index, query in enumerate(queries):
+        for origin in origins:
+            assert {p for p in query(origin, 8) if p[2] == 0} == baseline[index, origin]
+
+
+def test_legacy_flat_void_and_implicit_layered_air_are_distinct_without_air_tiles():
+    grid = get_map()
+    grid.create_rectangle(0, 0, 7, 1, z=0)
+    grid.remove_tile(3, 0, 0)
+    wall = DirectionalWall(source_entity_uuid=uuid4(), item_id='test.xyz.gap_boundary')
+    wall.place_on_grid((0, 0, 0), boundary_direction=CardinalDirection.NORTH)
+    queries = (grid.compute_fov, grid.compute_propagation_fov)
+    for query in queries:
+        assert (6, 0, 0) not in query((0, 0, 0), 8)
+    supports = set(grid.get_all_tiles())
+    grid.set_tile(40, 40, 2)
+    for query in queries:
+        assert (6, 0, 0) in query((0, 0, 0), 8)
+    assert set(grid.get_all_tiles()) == supports | {(40, 40, 2)}
+    assert not grid.has_tile(3, 0, 0)
+    grid.set_tile(4, 0, 0, blocks_optics=True, blocks_propagation=True)
+    for query in queries:
+        assert (6, 0, 0) not in query((0, 0, 0), 8)
+
+
 def visible(observer):
     return set(plane_positions(capture_senses_snapshot(observer.senses).visible))
 

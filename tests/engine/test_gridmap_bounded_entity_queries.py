@@ -23,12 +23,12 @@ BOUNDS = (
     (5, 5, 4, 4),
 )
 RADII = (
-    ((BORDER, BORDER), 30),
-    ((BORDER - 1, BORDER - 1), 5),
-    ((BORDER - 1, BORDER - 1), 7),
-    ((2 * BORDER - 1, BORDER), 60),
-    ((0, 0), 300),
-    ((BORDER + 1, BORDER), 0),
+    ((BORDER, BORDER, 0), 30),
+    ((BORDER - 1, BORDER - 1, 0), 5),
+    ((BORDER - 1, BORDER - 1, 0), 7),
+    ((2 * BORDER - 1, BORDER, 0), 60),
+    ((0, 0, 0), 300),
+    ((BORDER + 1, BORDER, 0), 0),
 )
 
 
@@ -48,9 +48,9 @@ def check() -> None:
 
 def test_box_and_radius_reads_equal_a_brute_force_filter_across_chunks_and_life_states() -> None:
     reset_spell_regression_arena(3 * BORDER, 3 * BORDER)
-    positions = [(BORDER - 1, BORDER - 1), (BORDER, BORDER - 1), (BORDER - 1, BORDER), (BORDER, BORDER),
-                 (BORDER + 1, BORDER), (2 * BORDER - 1, BORDER), (2 * BORDER, BORDER), (0, 0), (1, 1),
-                 (3 * BORDER - 1, 3 * BORDER - 1), (BORDER, 2 * BORDER + 3)]
+    positions = [(BORDER - 1, BORDER - 1, 0), (BORDER, BORDER - 1, 0), (BORDER - 1, BORDER, 0), (BORDER, BORDER, 0),
+                 (BORDER + 1, BORDER, 0), (2 * BORDER - 1, BORDER, 0), (2 * BORDER, BORDER, 0), (0, 0, 0), (1, 1, 0),
+                 (3 * BORDER - 1, 3 * BORDER - 1, 0), (BORDER, 2 * BORDER + 3, 0)]
     actors = [create_spell_regression_actor(f"Creature {index}", position, "heroes" if index % 2 else "monsters")
               for index, position in enumerate(positions)]
     dying, dead, disintegrated, suspended = actors[1], actors[3], actors[5], actors[6]
@@ -63,6 +63,6 @@ def test_box_and_radius_reads_equal_a_brute_force_filter_across_chunks_and_life_
     assert dying.health.life_state is LifeState.DYING and dead.health.life_state is LifeState.DEAD
     assert dead.is_deployed and not suspended.is_deployed
     check()
-    Entity.update_entity_position(actors[4], (BORDER + 2, BORDER - 1))
-    Entity.update_entity_position(actors[0], (BORDER, BORDER + 1))
+    Entity.update_entity_position(actors[4], (BORDER + 2, BORDER - 1, 0))
+    Entity.update_entity_position(actors[0], (BORDER, BORDER + 1, 0))
     check()

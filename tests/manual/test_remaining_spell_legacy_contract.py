@@ -97,13 +97,13 @@ def test_call_lightning_grants_repeatable_strike_and_cleans_on_replacement() -> 
     reset_spell_regression_arena(24, 12)
     caster = create_spell_regression_actor(
         "Call Lightning Caster",
-        (2, 5),
+        (2, 5, 0),
         "heroes",
         spell_slots={1: 1, 3: 1},
     )
     target = create_spell_regression_actor(
         "Call Lightning Target",
-        (7, 5),
+        (7, 5, 0),
         "monsters",
     )
     force_save_result(target, "dexterity", succeeds=False)
@@ -164,12 +164,12 @@ def test_shocking_grasp_damage_scaling_metal_advantage_and_reaction_lifecycle() 
     reset_spell_regression_arena(12, 8)
     caster = create_spell_regression_actor(
         "Shocking Grasp Caster",
-        (2, 3),
+        (2, 3, 0),
         "heroes",
     )
     target = create_spell_regression_actor(
         "Metal Target",
-        (3, 3),
+        (3, 3, 0),
         "monsters",
     )
     target.equipment.equip(
@@ -207,7 +207,7 @@ def test_shocking_grasp_damage_scaling_metal_advantage_and_reaction_lifecycle() 
 
     distant = create_spell_regression_actor(
         "Distant Grasp Target",
-        (5, 3),
+        (5, 3, 0),
         "monsters",
     )
     Entity.update_all_entities_senses(max_distance=60)
@@ -231,18 +231,18 @@ def test_guiding_bolt_hit_upcast_mark_and_first_attack_cleanup() -> None:
     reset_spell_regression_arena(18, 9)
     caster = create_spell_regression_actor(
         "Guiding Bolt Caster",
-        (2, 4),
+        (2, 4, 0),
         "heroes",
         spell_slots={3: 1},
     )
     target = create_spell_regression_actor(
         "Guiding Bolt Target",
-        (7, 4),
+        (7, 4, 0),
         "monsters",
     )
     attacker = create_spell_regression_actor(
         "Mark Consumer",
-        (8, 4),
+        (8, 4, 0),
         "heroes",
     )
     attacker.equipment.equip(
@@ -287,13 +287,13 @@ def test_guiding_bolt_actual_cast_expires_at_end_of_casters_next_turn() -> None:
     reset_spell_regression_arena(18, 8)
     caster = create_spell_regression_actor(
         "Guiding Bolt Duration Caster",
-        (2, 3),
+        (2, 3, 0),
         "heroes",
         spell_slots={1: 1},
     )
     target = create_spell_regression_actor(
         "Guiding Bolt Duration Target",
-        (7, 3),
+        (7, 3, 0),
         "monsters",
     )
     Entity.update_all_entities_senses(max_distance=90)
@@ -338,13 +338,13 @@ def test_power_word_stun_threshold_range_and_repeat_save_cleanup() -> None:
     reset_spell_regression_arena(20, 8)
     caster = create_spell_regression_actor(
         "Power Word Caster",
-        (1, 3),
+        (1, 3, 0),
         "heroes",
         spell_slots={8: 3},
     )
     threshold_target = create_spell_regression_actor(
         "Threshold Target",
-        (5, 3),
+        (5, 3, 0),
         "monsters",
     )
     set_hp(threshold_target, 150)
@@ -370,7 +370,7 @@ def test_power_word_stun_threshold_range_and_repeat_save_cleanup() -> None:
     caster.action_economy.reset_all_costs()
     above_target = create_spell_regression_actor(
         "Above Threshold Target",
-        (6, 3),
+        (6, 3, 0),
         "monsters",
     )
     set_hp(above_target, 151)
@@ -390,7 +390,7 @@ def test_power_word_stun_threshold_range_and_repeat_save_cleanup() -> None:
     caster.action_economy.reset_all_costs()
     distant = create_spell_regression_actor(
         "Distant Power Word Target",
-        (14, 3),
+        (14, 3, 0),
         "monsters",
     )
     set_hp(distant, 100)
@@ -412,7 +412,7 @@ def test_expeditious_retreat_grant_cost_discovery_and_concentration_cleanup() ->
     reset_spell_regression_arena(14, 9)
     caster = create_spell_regression_actor(
         "Retreat Caster",
-        (3, 4),
+        (3, 4, 0),
         "heroes",
         spell_slots={1: 1, 2: 1},
     )
@@ -461,13 +461,13 @@ def test_jump_spell_composes_modifiers_targets_ally_and_expands_discovery() -> N
     reset_spell_regression_arena(24, 16)
     caster = create_spell_regression_actor(
         "Jump Spell Caster",
-        (7, 7),
+        (7, 7, 0),
         "heroes",
         spell_slots={1: 1},
     )
     ally = create_spell_regression_actor(
         "Jump Spell Ally",
-        (8, 7),
+        (8, 7, 0),
         "heroes",
         strength=10,
     )
@@ -489,7 +489,7 @@ def test_jump_spell_composes_modifiers_targets_ally_and_expands_discovery() -> N
         row for row in before.position_actions if row.template_name == "Jump"
     )
     before_positions = {target.position for target in before_row.valid_targets}
-    assert (14, 7) not in before_positions
+    assert (14, 7, 0) not in before_positions
 
     result = JumpSpell(
         source_entity_uuid=caster.uuid,
@@ -512,7 +512,7 @@ def test_jump_spell_composes_modifiers_targets_ally_and_expands_discovery() -> N
         row for row in after.position_actions if row.template_name == "Jump"
     )
     after_positions = {target.position for target in after_row.valid_targets}
-    assert (14, 7) in after_positions
+    assert (14, 7, 0) in after_positions
 
     caster.remove_condition("Concentrating")
 
@@ -529,12 +529,12 @@ def test_ray_of_frost_hit_and_slow_expire_on_caster_turn_not_target_turn() -> No
     reset_spell_regression_arena(16, 9)
     caster = create_spell_regression_actor(
         "Ray Caster",
-        (2, 4),
+        (2, 4, 0),
         "heroes",
     )
     target = create_spell_regression_actor(
         "Ray Target",
-        (7, 4),
+        (7, 4, 0),
         "monsters",
     )
     Entity.update_all_entities_senses(max_distance=80)
@@ -575,17 +575,17 @@ def test_acid_splash_two_target_damage_and_proximity_validation() -> None:
     reset_spell_regression_arena(18, 10)
     caster = create_spell_regression_actor(
         "Acid Splash Caster",
-        (2, 4),
+        (2, 4, 0),
         "heroes",
     )
     first = create_spell_regression_actor(
         "First Acid Target",
-        (7, 4),
+        (7, 4, 0),
         "monsters",
     )
     second = create_spell_regression_actor(
         "Second Acid Target",
-        (8, 4),
+        (8, 4, 0),
         "monsters",
     )
     force_save_result(first, "dexterity", succeeds=False)
@@ -610,17 +610,17 @@ def test_acid_splash_two_target_damage_and_proximity_validation() -> None:
     reset_spell_regression_arena(18, 10)
     caster = create_spell_regression_actor(
         "Separated Acid Caster",
-        (2, 4),
+        (2, 4, 0),
         "heroes",
     )
     first = create_spell_regression_actor(
         "Separated First",
-        (7, 4),
+        (7, 4, 0),
         "monsters",
     )
     second = create_spell_regression_actor(
         "Separated Second",
-        (9, 4),
+        (9, 4, 0),
         "monsters",
     )
     Entity.update_all_entities_senses(max_distance=90)
@@ -641,28 +641,28 @@ def test_multi_target_ally_filter_is_unique_bounded_and_atomic() -> None:
     reset_spell_regression_arena(16, 10)
     caster = create_spell_regression_actor(
         "Ally Filter Caster",
-        (2, 4),
+        (2, 4, 0),
         "heroes",
         spell_slots={1: 2},
     )
     first = create_spell_regression_actor(
         "First Ally",
-        (3, 4),
+        (3, 4, 0),
         "heroes",
     )
     second = create_spell_regression_actor(
         "Second Ally",
-        (2, 5),
+        (2, 5, 0),
         "heroes",
     )
     overflow = create_spell_regression_actor(
         "Overflow Ally",
-        (3, 5),
+        (3, 5, 0),
         "heroes",
     )
     enemy = create_spell_regression_actor(
         "Ally Filter Enemy",
-        (5, 4),
+        (5, 4, 0),
         "monsters",
     )
     Entity.update_all_entities_senses(max_distance=80)
@@ -712,18 +712,18 @@ def test_bane_links_only_failed_saves_and_cleans_up_with_concentration() -> None
     reset_spell_regression_arena(16, 10)
     caster = create_spell_regression_actor(
         "Bane Caster",
-        (2, 4),
+        (2, 4, 0),
         "monsters",
         spell_slots={1: 1},
     )
     failed = create_spell_regression_actor(
         "Baned Enemy",
-        (4, 4),
+        (4, 4, 0),
         "heroes",
     )
     passed = create_spell_regression_actor(
         "Resisting Enemy",
-        (5, 4),
+        (5, 4, 0),
         "heroes",
     )
     force_save_result(failed, "charisma", succeeds=False)
@@ -762,18 +762,18 @@ def test_sunbeam_initial_and_repeat_line_share_concentration_owned_action() -> N
     reset_spell_regression_arena(24, 12)
     caster = create_spell_regression_actor(
         "Sunbeam Caster",
-        (2, 5),
+        (2, 5, 0),
         "heroes",
         spell_slots={6: 1},
     )
     failed = create_spell_regression_actor(
         "Failed Sunbeam Target",
-        (7, 5),
+        (7, 5, 0),
         "monsters",
     )
     passed = create_spell_regression_actor(
         "Passed Sunbeam Target",
-        (10, 5),
+        (10, 5, 0),
         "monsters",
     )
     force_save_result(failed, "constitution", succeeds=False)
@@ -789,7 +789,7 @@ def test_sunbeam_initial_and_repeat_line_share_concentration_owned_action() -> N
     ):
         result = Sunbeam(
             source_entity_uuid=caster.uuid,
-            end_position=(14, 5),
+            end_position=(14, 5, 0),
             cast_at_level=6,
         ).apply()
 
@@ -815,7 +815,7 @@ def test_sunbeam_initial_and_repeat_line_share_concentration_owned_action() -> N
         10,
         *([3] * 6),
     ):
-        repeat = strike_template.instantiate(end_position=(14, 5)).apply()
+        repeat = strike_template.instantiate(end_position=(14, 5, 0)).apply()
 
     assert repeat is not None
     assert not repeat.canceled
@@ -829,7 +829,7 @@ def test_sunbeam_initial_and_repeat_line_share_concentration_owned_action() -> N
     caster.action_economy.reset_all_costs()
     orphaned = SunbeamStrike(
         source_entity_uuid=caster.uuid,
-        end_position=(14, 5),
+        end_position=(14, 5, 0),
         spell_dc=strike_template.spell_dc,
         grant_condition_uuid=strike_template.grant_condition_uuid,
     ).apply()
@@ -842,13 +842,13 @@ def test_scorching_ray_executes_every_base_and_upcast_projectile() -> None:
     reset_spell_regression_arena(20, 8)
     caster = create_spell_regression_actor(
         "Scorching Ray Caster",
-        (2, 3),
+        (2, 3, 0),
         "heroes",
         spell_slots={3: 1},
     )
     target = create_spell_regression_actor(
         "Scorching Ray Target",
-        (8, 3),
+        (8, 3, 0),
         "monsters",
     )
     Entity.update_all_entities_senses(max_distance=100)
@@ -882,13 +882,13 @@ def test_blur_and_blindness_deafness_execute_distinct_lifecycles() -> None:
     reset_spell_regression_arena(16, 8)
     blur_caster = create_spell_regression_actor(
         "Blur Caster",
-        (2, 3),
+        (2, 3, 0),
         "heroes",
         spell_slots={2: 1},
     )
     attacker = create_spell_regression_actor(
         "Blur Attacker",
-        (3, 3),
+        (3, 3, 0),
         "monsters",
     )
     Entity.update_all_entities_senses(max_distance=80)
@@ -916,18 +916,18 @@ def test_blur_and_blindness_deafness_execute_distinct_lifecycles() -> None:
     reset_spell_regression_arena(16, 8)
     caster = create_spell_regression_actor(
         "Blindness Caster",
-        (2, 3),
+        (2, 3, 0),
         "heroes",
         spell_slots={3: 1},
     )
     first = create_spell_regression_actor(
         "First Deafened Target",
-        (6, 3),
+        (6, 3, 0),
         "monsters",
     )
     second = create_spell_regression_actor(
         "Second Deafened Target",
-        (7, 3),
+        (7, 3, 0),
         "monsters",
     )
     force_save_result(first, "constitution", succeeds=False)
@@ -969,18 +969,18 @@ def test_fear_and_hypnotic_pattern_execute_area_and_cleanup_rules() -> None:
     reset_spell_regression_arena(20, 12)
     caster = create_spell_regression_actor(
         "Fear Caster",
-        (5, 5),
+        (5, 5, 0),
         "heroes",
         spell_slots={3: 1},
     )
     in_cone = create_spell_regression_actor(
         "Fear Target",
-        (8, 5),
+        (8, 5, 0),
         "monsters",
     )
     behind = create_spell_regression_actor(
         "Behind Fear Caster",
-        (2, 5),
+        (2, 5, 0),
         "monsters",
     )
     force_save_result(in_cone, "wisdom", succeeds=False)
@@ -990,7 +990,7 @@ def test_fear_and_hypnotic_pattern_execute_area_and_cleanup_rules() -> None:
     with fixed_dice_faces(10):
         fear_result = Fear(
             source_entity_uuid=caster.uuid,
-            end_position=(12, 5),
+            end_position=(12, 5, 0),
             cast_at_level=3,
         ).apply()
 
@@ -1009,18 +1009,18 @@ def test_fear_and_hypnotic_pattern_execute_area_and_cleanup_rules() -> None:
     reset_spell_regression_arena(22, 14)
     caster = create_spell_regression_actor(
         "Pattern Caster",
-        (2, 6),
+        (2, 6, 0),
         "heroes",
         spell_slots={3: 1},
     )
     target = create_spell_regression_actor(
         "Pattern Target",
-        (9, 6),
+        (9, 6, 0),
         "monsters",
     )
     outside = create_spell_regression_actor(
         "Outside Pattern",
-        (18, 12),
+        (18, 12, 0),
         "monsters",
     )
     force_save_result(target, "wisdom", succeeds=False)
@@ -1030,7 +1030,7 @@ def test_fear_and_hypnotic_pattern_execute_area_and_cleanup_rules() -> None:
     with fixed_dice_faces(10):
         pattern_result = HypnoticPattern(
             source_entity_uuid=caster.uuid,
-            end_position=(9, 6),
+            end_position=(9, 6, 0),
             cast_at_level=3,
         ).apply()
 
@@ -1058,30 +1058,30 @@ def test_position_aoe_preview_execution_preserves_filters_and_cardinality() -> N
     reset_spell_regression_arena(18, 12)
     caster = create_spell_regression_actor(
         "AoE Caster",
-        (5, 5),
+        (5, 5, 0),
         "heroes",
         spell_slots={3: 2},
     )
     ally = create_spell_regression_actor(
         "AoE Ally",
-        (6, 5),
+        (6, 5, 0),
         "heroes",
     )
     enemies = [
         create_spell_regression_actor(
             "AoE Enemy One",
-            (7, 5),
+            (7, 5, 0),
             "monsters",
         ),
         create_spell_regression_actor(
             "AoE Enemy Two",
-            (7, 6),
+            (7, 6, 0),
             "monsters",
         ),
     ]
     outsider = create_spell_regression_actor(
         "AoE Outsider",
-        (15, 10),
+        (15, 10, 0),
         "monsters",
     )
     for enemy in enemies:
@@ -1090,7 +1090,7 @@ def test_position_aoe_preview_execution_preserves_filters_and_cardinality() -> N
 
     all_targets = Fireball(
         source_entity_uuid=caster.uuid,
-        end_position=(6, 5),
+        end_position=(6, 5, 0),
         cast_at_level=3,
         include_self=True,
         valid_target_filter="all",
@@ -1103,7 +1103,7 @@ def test_position_aoe_preview_execution_preserves_filters_and_cardinality() -> N
 
     enemy_only = Fireball(
         source_entity_uuid=caster.uuid,
-        end_position=(6, 5),
+        end_position=(6, 5, 0),
         cast_at_level=3,
         include_self=False,
         valid_target_filter="enemies",
@@ -1143,7 +1143,7 @@ def test_position_aoe_preview_execution_preserves_filters_and_cardinality() -> N
     reset_spell_regression_arena(18, 12)
     caster = create_spell_regression_actor(
         "Preview AoE Caster",
-        (5, 5),
+        (5, 5, 0),
         "heroes",
         spell_slots={3: 1},
     )
@@ -1152,23 +1152,23 @@ def test_position_aoe_preview_execution_preserves_filters_and_cardinality() -> N
         caster,
         create_spell_regression_actor(
             "Preview AoE Ally",
-            (6, 5),
+            (6, 5, 0),
             "heroes",
         ),
         create_spell_regression_actor(
             "Preview AoE Enemy One",
-            (7, 5),
+            (7, 5, 0),
             "monsters",
         ),
         create_spell_regression_actor(
             "Preview AoE Enemy Two",
-            (7, 6),
+            (7, 6, 0),
             "monsters",
         ),
     ]
     preview_outsider = create_spell_regression_actor(
         "Preview AoE Outsider",
-        (15, 10),
+        (15, 10, 0),
         "monsters",
     )
     Entity.update_all_entities_senses(max_distance=90)
@@ -1184,7 +1184,7 @@ def test_position_aoe_preview_execution_preserves_filters_and_cardinality() -> N
     target = next(
         candidate
         for candidate in fireball.valid_targets
-        if candidate.position == (6, 5)
+        if candidate.position == (6, 5, 0)
     )
     preview_ids = set(target.affected_entity_uuids or [])
     assert target.affected_count == 4
@@ -1225,21 +1225,21 @@ def test_magic_missile_preserves_dart_distribution_upcast_and_enemy_filter() -> 
     reset_spell_regression_arena(16, 10)
     caster = create_spell_regression_actor(
         "Magic Missile Caster",
-        (2, 2),
+        (2, 2, 0),
         "heroes",
         spell_slots={1: 3, 3: 1},
     )
     enemies = [
         create_spell_regression_actor(
             f"Magic Missile Enemy {index}",
-            (4 + index, 2),
+            (4 + index, 2, 0),
             "monsters",
         )
         for index in range(3)
     ]
     ally = create_spell_regression_actor(
         "Magic Missile Ally",
-        (3, 3),
+        (3, 3, 0),
         "heroes",
     )
     Entity.update_all_entities_senses(max_distance=80)
@@ -1333,7 +1333,7 @@ def test_self_range_aoe_discovery_survives_zero_visible_enemies() -> None:
     reset_spell_regression_arena(16, 12)
     caster = create_spell_regression_actor(
         "Solo AoE Caster",
-        (5, 5),
+        (5, 5, 0),
         "heroes",
         spell_slots={1: 2, 2: 1, 3: 2},
     )
@@ -1378,7 +1378,7 @@ def test_self_range_aoe_discovery_survives_zero_visible_enemies() -> None:
 
     enemy = create_spell_regression_actor(
         "Visible AoE Enemy",
-        (5, 7),
+        (5, 7, 0),
         "monsters",
     )
     Entity.update_all_entities_senses(max_distance=80)
@@ -1401,23 +1401,23 @@ def test_close_area_spells_execute_save_geometry_damage_and_push_rules() -> None
     reset_spell_regression_arena(20, 12)
     caster = create_spell_regression_actor(
         "Close Area Caster",
-        (5, 5),
+        (5, 5, 0),
         "heroes",
         spell_slots={2: 1},
     )
     failed = create_spell_regression_actor(
         "Cone Failure",
-        (7, 5),
+        (7, 5, 0),
         "monsters",
     )
     passed = create_spell_regression_actor(
         "Cone Success",
-        (6, 5),
+        (6, 5, 0),
         "monsters",
     )
     behind = create_spell_regression_actor(
         "Behind Cone",
-        (3, 5),
+        (3, 5, 0),
         "monsters",
     )
     force_save_result(failed, "dexterity", succeeds=False)
@@ -1432,7 +1432,7 @@ def test_close_area_spells_execute_save_geometry_damage_and_push_rules() -> None
     with fixed_dice_faces(*([4] * 40)):
         burning_result = BurningHands(
             source_entity_uuid=caster.uuid,
-            end_position=(12, 5),
+            end_position=(12, 5, 0),
             cast_at_level=2,
         ).apply()
 
@@ -1449,7 +1449,7 @@ def test_close_area_spells_execute_save_geometry_damage_and_push_rules() -> None
     grid = get_map()
     grid.set_tile(
         6,
-        5,
+        5, 0,
         walking_cost=0,
         flying_cost=0,
         blocks_optics=True,
@@ -1458,13 +1458,13 @@ def test_close_area_spells_execute_save_geometry_damage_and_push_rules() -> None
     )
     caster = create_spell_regression_actor(
         "Blocked Cone Caster",
-        (5, 5),
+        (5, 5, 0),
         "heroes",
         spell_slots={1: 1},
     )
     blocked = create_spell_regression_actor(
         "Blocked Cone Target",
-        (8, 5),
+        (8, 5, 0),
         "monsters",
     )
     force_save_result(blocked, "dexterity", succeeds=False)
@@ -1474,7 +1474,7 @@ def test_close_area_spells_execute_save_geometry_damage_and_push_rules() -> None
     with fixed_dice_faces(*([4] * 20)):
         blocked_result = BurningHands(
             source_entity_uuid=caster.uuid,
-            end_position=(10, 5),
+            end_position=(10, 5, 0),
             cast_at_level=1,
         ).apply()
 
@@ -1486,18 +1486,18 @@ def test_close_area_spells_execute_save_geometry_damage_and_push_rules() -> None
     reset_spell_regression_arena(20, 12)
     caster = create_spell_regression_actor(
         "Thunderwave Caster",
-        (5, 5),
+        (5, 5, 0),
         "heroes",
         spell_slots={1: 1},
     )
     failed = create_spell_regression_actor(
         "Thunderwave Failure",
-        (7, 5),
+        (7, 5, 0),
         "monsters",
     )
     passed = create_spell_regression_actor(
         "Thunderwave Success",
-        (7, 6),
+        (7, 6, 0),
         "monsters",
     )
     force_save_result(failed, "constitution", succeeds=False)
@@ -1510,7 +1510,7 @@ def test_close_area_spells_execute_save_geometry_damage_and_push_rules() -> None
     with fixed_dice_faces(*([4] * 40)):
         thunder_result = Thunderwave(
             source_entity_uuid=caster.uuid,
-            end_position=(12, 5),
+            end_position=(12, 5, 0),
             cast_at_level=1,
         ).apply()
 
@@ -1518,7 +1518,7 @@ def test_close_area_spells_execute_save_geometry_damage_and_push_rules() -> None
     assert not thunder_result.canceled
     assert failed_hp - get_hp(failed) == 8
     assert passed_hp - get_hp(passed) == 4
-    assert failed.position == (9, 5)
+    assert failed.position == (9, 5, 0)
     assert passed.position == passed_position
     assert caster.action_economy.actions.normalized_score == 0
     assert caster.action_economy.spell_slot_1.normalized_score == 0
@@ -1529,26 +1529,26 @@ def test_fireball_executes_save_upcast_relationship_and_aggregation_matrix() -> 
     reset_spell_regression_arena(24, 14)
     caster = create_spell_regression_actor(
         "Fireball Matrix Caster",
-        (2, 6),
+        (2, 6, 0),
         "heroes",
         spell_slots={4: 1},
         hit_die_count=100,
     )
     ally = create_spell_regression_actor(
         "Fireball Matrix Ally",
-        (6, 5),
+        (6, 5, 0),
         "heroes",
         hit_die_count=100,
     )
     failed = create_spell_regression_actor(
         "Fireball Matrix Failure",
-        (6, 6),
+        (6, 6, 0),
         "monsters",
         hit_die_count=100,
     )
     passed = create_spell_regression_actor(
         "Fireball Matrix Success",
-        (7, 6),
+        (7, 6, 0),
         "monsters",
         hit_die_count=100,
     )
@@ -1564,7 +1564,7 @@ def test_fireball_executes_save_upcast_relationship_and_aggregation_matrix() -> 
     with fixed_dice_faces(*([4] * 100)):
         result = Fireball(
             source_entity_uuid=caster.uuid,
-            end_position=(6, 6),
+            end_position=(6, 6, 0),
             cast_at_level=4,
         ).apply()
 
@@ -1593,18 +1593,18 @@ def test_fireball_executes_save_upcast_relationship_and_aggregation_matrix() -> 
     reset_spell_regression_arena(16, 10)
     careful = create_spell_regression_actor(
         "Careful Fireball Caster",
-        (5, 4),
+        (5, 4, 0),
         "heroes",
         spell_slots={3: 1},
     )
     protected_ally = create_spell_regression_actor(
         "Protected Fireball Ally",
-        (6, 4),
+        (6, 4, 0),
         "heroes",
     )
     only_enemy = create_spell_regression_actor(
         "Only Fireball Enemy",
-        (7, 4),
+        (7, 4, 0),
         "monsters",
     )
     force_save_result(only_enemy, "dexterity", succeeds=False)
@@ -1616,7 +1616,7 @@ def test_fireball_executes_save_upcast_relationship_and_aggregation_matrix() -> 
     with fixed_dice_faces(*([3] * 50)):
         careful_result = Fireball(
             source_entity_uuid=careful.uuid,
-            end_position=(6, 4),
+            end_position=(6, 4, 0),
             cast_at_level=3,
             valid_target_filter="enemies",
             include_self=False,
@@ -1636,19 +1636,19 @@ def test_fireball_enforces_cast_los_range_and_explosion_occlusion() -> None:
     grid = get_map()
     caster = create_spell_regression_actor(
         "Fireball Geometry Caster",
-        (2, 5),
+        (2, 5, 0),
         "heroes",
         spell_slots={3: 2},
     )
     hidden = create_spell_regression_actor(
         "Hidden Fireball Target",
-        (8, 5),
+        (8, 5, 0),
         "monsters",
     )
     for y in range(12):
         grid.set_tile(
             5,
-            y,
+            y, 0,
             walking_cost=0,
             flying_cost=0,
             blocks_optics=True,
@@ -1671,13 +1671,13 @@ def test_fireball_enforces_cast_los_range_and_explosion_occlusion() -> None:
     reset_spell_regression_arena(45, 12)
     caster = create_spell_regression_actor(
         "Long Fireball Caster",
-        (1, 5),
+        (1, 5, 0),
         "heroes",
         spell_slots={3: 1},
     )
     distant = create_spell_regression_actor(
         "Distant Fireball Target",
-        (33, 5),
+        (33, 5, 0),
         "monsters",
     )
     Entity.update_all_entities_senses(max_distance=250)
@@ -1696,24 +1696,24 @@ def test_fireball_enforces_cast_los_range_and_explosion_occlusion() -> None:
     grid = get_map()
     caster = create_spell_regression_actor(
         "Occlusion Fireball Caster",
-        (1, 5),
+        (1, 5, 0),
         "heroes",
         spell_slots={3: 1},
     )
     visible = create_spell_regression_actor(
         "Visible Explosion Target",
-        (5, 5),
+        (5, 5, 0),
         "monsters",
     )
     behind_wall = create_spell_regression_actor(
         "Occluded Explosion Target",
-        (8, 5),
+        (8, 5, 0),
         "monsters",
     )
     # Connected Fireball propagation bends around isolated cells; a continuous
     # barrier is required to separate the two halves of this map.
     for y in range(12):
-        grid.set_tile(7, y, walking_cost=0, flying_cost=0, blocks_optics=True,
+        grid.set_tile(7, y, 0, walking_cost=0, flying_cost=0, blocks_optics=True,
                       blocks_propagation=True, name="Explosion Wall")
     force_save_result(visible, "dexterity", succeeds=False)
     force_save_result(behind_wall, "dexterity", succeeds=False)
@@ -1741,18 +1741,18 @@ def test_thunderwave_push_stops_before_walls_and_occupied_cells() -> None:
     grid = get_map()
     caster = create_spell_regression_actor(
         "Wall Thunderwave Caster",
-        (5, 4),
+        (5, 4, 0),
         "heroes",
         spell_slots={1: 1},
     )
     target = create_spell_regression_actor(
         "Wall Thunderwave Target",
-        (7, 4),
+        (7, 4, 0),
         "monsters",
     )
     grid.set_tile(
         8,
-        4,
+        4, 0,
         walking_cost=0,
         flying_cost=0,
         blocks_propagation=True,
@@ -1766,31 +1766,31 @@ def test_thunderwave_push_stops_before_walls_and_occupied_cells() -> None:
     with fixed_dice_faces(*([4] * 40)):
         wall_result = Thunderwave(
             source_entity_uuid=caster.uuid,
-            end_position=(12, 4),
+            end_position=(12, 4, 0),
             cast_at_level=1,
         ).apply()
 
     assert isinstance(wall_result, SpellEvent)
     assert not wall_result.canceled
     assert target_hp - get_hp(target) == 8
-    assert target.position == (7, 4)
+    assert target.position == (7, 4, 0)
     assert get_hp(caster) == caster_hp
 
     reset_spell_regression_arena(16, 10)
     caster = create_spell_regression_actor(
         "Occupied Thunderwave Caster",
-        (5, 4),
+        (5, 4, 0),
         "heroes",
         spell_slots={1: 1},
     )
     target = create_spell_regression_actor(
         "Occupied Thunderwave Target",
-        (7, 4),
+        (7, 4, 0),
         "monsters",
     )
     blocker = create_spell_regression_actor(
         "Thunderwave Entity Blocker",
-        (8, 4),
+        (8, 4, 0),
         "monsters",
     )
     force_save_result(target, "constitution", succeeds=False)
@@ -1801,11 +1801,11 @@ def test_thunderwave_push_stops_before_walls_and_occupied_cells() -> None:
     with fixed_dice_faces(*([4] * 40)):
         occupied_result = Thunderwave(
             source_entity_uuid=caster.uuid,
-            end_position=(12, 4),
+            end_position=(12, 4, 0),
             cast_at_level=1,
         ).apply()
 
     assert isinstance(occupied_result, SpellEvent)
     assert not occupied_result.canceled
-    assert target.position == (7, 4)
+    assert target.position == (7, 4, 0)
     assert blocker.position == blocker_position

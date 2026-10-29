@@ -55,8 +55,8 @@ def defeat_configuration(path, mode):
         }))
     deployment = EncounterDeploymentSpec.create(deployment_id='deployment.caster_defeat',
         title='Caster defeat', battlefield_id=config.recipe.battlefield_id, zones=(
-            EncounterDeploymentZone(zone_id='amber', ordered_slots=((3, 7), (10, 12))),
-            EncounterDeploymentZone(zone_id='blue', ordered_slots=((9, 7),)),
+            EncounterDeploymentZone(zone_id='amber', ordered_slots=((3, 7, 0), (10, 12, 0))),
+            EncounterDeploymentZone(zone_id='blue', ordered_slots=((9, 7, 0),)),
         ))
     recipe = EncounterRecipe.create(encounter_id='encounter.caster_defeat', title='Caster defeat',
         battlefield_id=config.recipe.battlefield_id, deployment=deployment, roster_slots=tuple(slots),
@@ -161,15 +161,15 @@ def test_weapon_moves_resets_and_departs_with_only_its_caster(tmp_path, mode):
         consume(initial)
         initial_controlled = runtime.session.seats['amber'].controlled
         caster = next(identity for identity in initial_controlled
-            if runtime.session.game.entities[identity].position == (3, 7))
+            if runtime.session.game.entities[identity].position == (3, 7, 0))
         ally, = set(initial_controlled) - {caster}
         attacker, = runtime.session.seats['blue'].controlled
         before = set(runtime.session.seats['amber'].controlled)
-        cast_at(caster, 'spell.spiritual_weapon', 2, (3, 12))
+        cast_at(caster, 'spell.spiritual_weapon', 2, (3, 12, 0))
         summon, = set(runtime.session.seats['amber'].controlled) - before
-        move_weapon(summon, (4, 12))
+        move_weapon(summon, (4, 12, 0))
         before = set(runtime.session.seats['amber'].controlled)
-        cast_at(ally, 'spell.spiritual_weapon', 2, (11, 12))
+        cast_at(ally, 'spell.spiritual_weapon', 2, (11, 12, 0))
         other_summon, = set(runtime.session.seats['amber'].controlled) - before
         assert states['amber'].audience.controls(summon)
         assert states['amber'].audience.controls(other_summon)
@@ -177,7 +177,7 @@ def test_weapon_moves_resets_and_departs_with_only_its_caster(tmp_path, mode):
         assert runtime.session.game.entities[summon].action_economy.movement_remaining(MovementMode.FLYING) == 20
         assert runtime.session.game.entities[summon].action_economy.movement_spent() == 0
 
-        records = cast_at(attacker, 'spell.fireball', 3, (3, 7))
+        records = cast_at(attacker, 'spell.fireball', 3, (3, 7, 0))
         assert runtime.session.game.entities[caster].health.life_state is LifeState.DYING
         assert runtime.session.game.entities[caster].get_normal_hp() == 0
         assert summon not in runtime.session.game.entities
@@ -305,13 +305,13 @@ def test_http_bootstrap_and_reattached_replay_exclude_defeated_casters_weapon(tm
                     if states['amber'].actors[identity].name == 'Amber scout 1')
                 ally, = set(initial_controlled) - {caster}
                 attacker, = host.seats['blue'].publication.audience.controlled
-                await cast_at(caster, 'spell.spiritual_weapon', 2, (3, 12))
+                await cast_at(caster, 'spell.spiritual_weapon', 2, (3, 12, 0))
                 summon, = set(host.seats['amber'].publication.audience.controlled) - {caster, ally}
                 before = await client.get('/api/v1/bootstrap', headers=headers['amber'])
                 assert before.status_code == 200, before.text
                 assert str(summon) in before.json()['audience']['controlled']
                 for _ in range(2):
-                    await cast_at(attacker, 'spell.fireball', 3, (3, 7))
+                    await cast_at(attacker, 'spell.fireball', 3, (3, 7, 0))
                     if states['amber'].actors[caster].life_state is not LifeState.ALIVE:
                         break
                     await submit('blue', EndTurnIntent())

@@ -1,4 +1,4 @@
-"""Golden vectors of the schema-16 sensory client fold (EVENT_NATIVE_PUBLICATION_PLAN_2026-10-18 §3.1, §3.2).
+"""Golden vectors of the schema-25 sensory client fold (EVENT_NATIVE_PUBLICATION_PLAN_2026-10-18 §3.1, §3.2).
 
 A vector is a seat's audience and a sequence of received groups, each one composed `SensoryFact` with its group's
 `SensoryRows`, together with the client state expected after each group. The expected states are written here by
@@ -28,8 +28,10 @@ from uuid import UUID
 
 from pydantic import TypeAdapter
 
-from dnd.core.cells import (flag_bits, mask_from_positions, shared_cells, shared_values, values_from_items,
-    zeros_left_out)
+from dnd.core.cells import flag_bits, values_from_items
+from dnd.core.planes import pack_planes
+from dnd.player.cell_planes import shared_sensory_planes
+from dnd.types.cells import PlaneValues
 from dnd.core.content.identities import ContentDefinitionKind, ContentRef
 from dnd.player.facts import (LightChanges, LightPatch, LightRow, SensoryFact, SensoryRows, SpatialEffectContent,
     SpatialEffectPatch, SpatialEffectSighting)
@@ -41,7 +43,7 @@ DIRECTORY = ROOT / "sdk" / "protocol" / "fold-vectors" / "sensory"
 ROWS = TypeAdapter(SensoryRows)
 FACT = TypeAdapter(SensoryFact)
 
-Position = tuple[int, int]
+Position = tuple[int, int, int]
 A, B = UUID("00000000-0000-4000-8000-00000000000a"), UUID("00000000-0000-4000-8000-00000000000b")
 GOBLIN, CHEST = UUID("00000000-0000-4000-8000-000000001001"), UUID("00000000-0000-4000-8000-000000002001")
 FOG, TRAP = UUID("00000000-0000-4000-8000-000000003001"), UUID("00000000-0000-4000-8000-000000003002")
@@ -107,10 +109,14 @@ def _group(step: Step, several: bool) -> tuple[SensoryRows, SensoryFact]:
     def uuid(identity: UUID) -> int:
         return uuids.setdefault(identity, len(uuids))
 
-    added, removed = mask_from_positions(step.added), mask_from_positions(step.removed)
-    cells, (added_bits, removed_bits) = shared_cells([added, removed])
-    light_tables, (light_bits,) = shared_values([zeros_left_out(values_from_items(step.light), added)])
-    hazard_tables, (hazard_bits,) = shared_values([zeros_left_out(values_from_items(step.hazard), added)])
+    def values(items):
+        by_z = {}
+        for (x, y, z), value in items.items():
+            by_z.setdefault(z, {})[x, y] = value
+        return tuple(PlaneValues(z, values_from_items(rows)) for z, rows in sorted(by_z.items()))
+
+    planes, (added_bits, removed_bits), (light_bits,), (hazard_bits,) = shared_sensory_planes(
+        [pack_planes(step.added)], [pack_planes(step.removed)], [values(step.light)], [values(step.hazard)])
     contact_index = [uuid(row.identity) for row in step.contacts]
     entity_removed = tuple(uuid(identity) for identity, is_object in step.contacts_removed if not is_object)
     object_removed = tuple(uuid(identity) for identity, is_object in step.contacts_removed if is_object)
@@ -141,9 +147,8 @@ def _group(step: Step, several: bool) -> tuple[SensoryRows, SensoryFact]:
         sighting_uuid_index=tuple(sightings), sightings=tuple(sighting for _, sighting, _ in step.effects_added),
         sighting_members=tuple(members for _, _, members in step.effects_added) if several else (),
         patch_uuid_index=tuple(patches), sighting_patches=tuple(patch for _, patch in step.patches),
-        retired_uuid_index=tuple(retired), retired_cells=tuple(mask_from_positions(cells) for _, cells in step.retired),
-        light_sources=lights, light_patches=light_patches, cells=cells, light_levels=light_tables,
-        hazards=hazard_tables)
+        retired_uuid_index=tuple(retired), retired_cells=tuple(pack_planes(cells) for _, cells in step.retired),
+        light_sources=lights, light_patches=light_patches, cell_planes=planes)
     entities = tuple(index for index, row in enumerate(step.contacts) if not row.is_object)
     objects = tuple(index for index, row in enumerate(step.contacts) if row.is_object)
     fact = SensoryFact(initial=step.initial, observer_position=step.position,
@@ -168,7 +173,7 @@ def _cells(*positions: Position) -> list[list[int]]:
 
 
 def _lit(level: int, *positions: Position) -> dict[str, int]:
-    return {f"{x},{y}": level for x, y in positions}
+    return {f"{x},{y},{z}": level for x, y, z in positions}
 
 
 def expect(*, visible: tuple[Position, ...], seen: tuple[Position, ...], light: dict[str, int], position: Position,
@@ -202,7 +207,7 @@ def light(position: Position, *, bright: int = 20, dim: int = 40, anchor_entity:
 
 def sighting(*positions: Position, apparent: bool = True, anchor: Position | None = None,
              trap_state: str | None = None) -> SpatialEffectSighting:
-    return SpatialEffectSighting(positions=mask_from_positions(positions), apparent_presence=apparent,
+    return SpatialEffectSighting(positions=pack_planes(positions), apparent_presence=apparent,
         anchor_position=anchor, trap_state=TrapState(trap_state) if trap_state is not None else None)
 
 
@@ -211,153 +216,166 @@ def first(**values: Any) -> Step:
     return Step(initial=True, passive=12, visual_access=1, sense_modes=(DARKVISION,), **values)
 
 
-ROW = ((1, 1), (2, 1), (3, 1), (4, 1))
+ROW = ((1, 1, 0), (2, 1, 0), (3, 1, 0), (4, 1, 0))
 
 
 def vectors() -> dict[str, tuple[str, tuple[UUID, ...], list[Step]]]:
     """Each vector: the rule it pins, the seat's observers, its steps."""
     g, c, f, t, l = str(GOBLIN), str(CHEST), str(FOG), str(TRAP), str(TORCH)
+    lower, upper = (4, 4, 0), (4, 4, 2)
     return {
+        "v9_same_xy_cells_have_independent_visibility_and_light": (
+            "Plane row indexes preserve both cells at the same XY. Removing the lower visible cell "
+            "keeps the upper light; re-entering and changing each light addresses the exact Z.", (A, B), [
+            first(position=lower, added=(lower, upper), light={lower: 1, upper: 3},
+                expected=expect(visible=(lower, upper), seen=(lower, upper),
+                    light={"4,4,0": 1, "4,4,2": 3}, position=lower)),
+            Step(removed=(lower,), expected=expect(visible=(upper,), seen=(lower, upper),
+                light={"4,4,2": 3}, position=lower)),
+            Step(added=(lower,), light={lower: 2, upper: 1},
+                expected=expect(visible=(lower, upper), seen=(lower, upper),
+                    light={"4,4,0": 2, "4,4,2": 1}, position=lower)),
+        ]),
         "v1_seen_cells_are_every_cell_seen_visible": (
             "The seen cells are not sent: every cell the seat has seen visible is seen; the composed view's cells, "
             "light and position change as the facts say.", (A,), [
-            first(position=(2, 2), added=((1, 2), (2, 2), (3, 2)), light={(1, 2): 3, (2, 2): 3, (3, 2): 3},
-                 expected=expect(visible=((1, 2), (2, 2), (3, 2)), seen=((1, 2), (2, 2), (3, 2)),
-                                 light=_lit(3, (1, 2), (2, 2), (3, 2)), position=(2, 2))),
-            Step(removed=((1, 2),), added=((4, 2),), light={(4, 2): 2},
-                 expected=expect(visible=((2, 2), (3, 2), (4, 2)), seen=((1, 2), (2, 2), (3, 2), (4, 2)),
-                                 light={**_lit(3, (2, 2), (3, 2)), **_lit(2, (4, 2))}, position=(2, 2))),
-            Step(position=(9, 9), removed=((2, 2), (3, 2), (4, 2)), added=((9, 9),), light={(9, 9): 3},
-                 expected=expect(visible=((9, 9),), seen=((1, 2), (2, 2), (3, 2), (4, 2), (9, 9)),
-                                 light=_lit(3, (9, 9)), position=(9, 9))),
+            first(position=(2, 2, 0), added=((1, 2, 0), (2, 2, 0), (3, 2, 0)), light={(1, 2, 0): 3, (2, 2, 0): 3, (3, 2, 0): 3},
+                 expected=expect(visible=((1, 2, 0), (2, 2, 0), (3, 2, 0)), seen=((1, 2, 0), (2, 2, 0), (3, 2, 0)),
+                                 light=_lit(3, (1, 2, 0), (2, 2, 0), (3, 2, 0)), position=(2, 2, 0))),
+            Step(removed=((1, 2, 0),), added=((4, 2, 0),), light={(4, 2, 0): 2},
+                 expected=expect(visible=((2, 2, 0), (3, 2, 0), (4, 2, 0)), seen=((1, 2, 0), (2, 2, 0), (3, 2, 0), (4, 2, 0)),
+                                 light={**_lit(3, (2, 2, 0), (3, 2, 0)), **_lit(2, (4, 2, 0))}, position=(2, 2, 0))),
+            Step(position=(9, 9, 0), removed=((2, 2, 0), (3, 2, 0), (4, 2, 0)), added=((9, 9, 0),), light={(9, 9, 0): 3},
+                 expected=expect(visible=((9, 9, 0),), seen=((1, 2, 0), (2, 2, 0), (3, 2, 0), (4, 2, 0), (9, 9, 0)),
+                                 light=_lit(3, (9, 9, 0)), position=(9, 9, 0))),
         ]),
         "v2_contacts_carry_their_members": (
             "Each contact row names the members perceiving it; a row whose members alone change is sent again; a "
             "removed contact is gone with its members.", (A, B), [
-            first(position=(5, 4), added=((5, 5), (6, 5)), light={(5, 5): 3, (6, 5): 3},
-                 contacts=(Contact(GOBLIN, (5, 5), members=1), Contact(CHEST, (6, 5), members=1, is_object=True)),
-                 expected=expect(visible=((5, 5), (6, 5)), seen=((5, 5), (6, 5)), light=_lit(3, (5, 5), (6, 5)),
-                                 position=(5, 4), entities={g: contact((5, 5), members=1)},
-                                 objects={c: contact((6, 5), members=1)})),
-            Step(contacts=(Contact(GOBLIN, (5, 5), members=3),),
-                 expected=expect(visible=((5, 5), (6, 5)), seen=((5, 5), (6, 5)), light=_lit(3, (5, 5), (6, 5)),
-                                 position=(5, 4), entities={g: contact((5, 5), members=3)},
-                                 objects={c: contact((6, 5), members=1)})),
-            Step(contacts=(Contact(GOBLIN, (6, 5), visual=False, members=2),
-                           Contact(CHEST, (6, 5), members=3, is_object=True)),
-                 expected=expect(visible=((5, 5), (6, 5)), seen=((5, 5), (6, 5)), light=_lit(3, (5, 5), (6, 5)),
-                                 position=(5, 4), entities={g: contact((6, 5), visual=False, members=2)},
-                                 objects={c: contact((6, 5), members=3)})),
+            first(position=(5, 4, 0), added=((5, 5, 0), (6, 5, 0)), light={(5, 5, 0): 3, (6, 5, 0): 3},
+                 contacts=(Contact(GOBLIN, (5, 5, 0), members=1), Contact(CHEST, (6, 5, 0), members=1, is_object=True)),
+                 expected=expect(visible=((5, 5, 0), (6, 5, 0)), seen=((5, 5, 0), (6, 5, 0)), light=_lit(3, (5, 5, 0), (6, 5, 0)),
+                                 position=(5, 4, 0), entities={g: contact((5, 5, 0), members=1)},
+                                 objects={c: contact((6, 5, 0), members=1)})),
+            Step(contacts=(Contact(GOBLIN, (5, 5, 0), members=3),),
+                 expected=expect(visible=((5, 5, 0), (6, 5, 0)), seen=((5, 5, 0), (6, 5, 0)), light=_lit(3, (5, 5, 0), (6, 5, 0)),
+                                 position=(5, 4, 0), entities={g: contact((5, 5, 0), members=3)},
+                                 objects={c: contact((6, 5, 0), members=1)})),
+            Step(contacts=(Contact(GOBLIN, (6, 5, 0), visual=False, members=2),
+                           Contact(CHEST, (6, 5, 0), members=3, is_object=True)),
+                 expected=expect(visible=((5, 5, 0), (6, 5, 0)), seen=((5, 5, 0), (6, 5, 0)), light=_lit(3, (5, 5, 0), (6, 5, 0)),
+                                 position=(5, 4, 0), entities={g: contact((6, 5, 0), visual=False, members=2)},
+                                 objects={c: contact((6, 5, 0), members=3)})),
             Step(contacts_removed=((GOBLIN, False),),
-                 expected=expect(visible=((5, 5), (6, 5)), seen=((5, 5), (6, 5)), light=_lit(3, (5, 5), (6, 5)),
-                                 position=(5, 4), objects={c: contact((6, 5), members=3)})),
+                 expected=expect(visible=((5, 5, 0), (6, 5, 0)), seen=((5, 5, 0), (6, 5, 0)), light=_lit(3, (5, 5, 0), (6, 5, 0)),
+                                 position=(5, 4, 0), objects={c: contact((6, 5, 0), members=3)})),
         ]),
         "v3_a_walking_torch_is_patched_by_position": (
             "A light source enters whole, then travels as its changed fields only (a carried torch: its position, "
             "its anchor once undisclosed), and leaves by key; light sources carry no members.", (A, B), [
-            first(position=(4, 5), added=((5, 5), (6, 5), (7, 5)), light={(5, 5): 3, (6, 5): 3, (7, 5): 3},
-                 contacts=(Contact(GOBLIN, (5, 5), members=3),), lights_added=(Light(TORCH, (5, 5), anchor_entity=GOBLIN),),
-                 expected=expect(visible=((5, 5), (6, 5), (7, 5)), seen=((5, 5), (6, 5), (7, 5)),
-                                 light=_lit(3, (5, 5), (6, 5), (7, 5)), position=(4, 5),
-                                 entities={g: contact((5, 5), members=3)},
-                                 lights={l: light((5, 5), anchor_entity=GOBLIN)})),
-            Step(contacts=(Contact(GOBLIN, (6, 5), members=3),), light_patches=((TORCH, {"position": (6, 5)}),),
-                 expected=expect(visible=((5, 5), (6, 5), (7, 5)), seen=((5, 5), (6, 5), (7, 5)),
-                                 light=_lit(3, (5, 5), (6, 5), (7, 5)), position=(4, 5),
-                                 entities={g: contact((6, 5), members=3)},
-                                 lights={l: light((6, 5), anchor_entity=GOBLIN)})),
+            first(position=(4, 5, 0), added=((5, 5, 0), (6, 5, 0), (7, 5, 0)), light={(5, 5, 0): 3, (6, 5, 0): 3, (7, 5, 0): 3},
+                 contacts=(Contact(GOBLIN, (5, 5, 0), members=3),), lights_added=(Light(TORCH, (5, 5, 0), anchor_entity=GOBLIN),),
+                 expected=expect(visible=((5, 5, 0), (6, 5, 0), (7, 5, 0)), seen=((5, 5, 0), (6, 5, 0), (7, 5, 0)),
+                                 light=_lit(3, (5, 5, 0), (6, 5, 0), (7, 5, 0)), position=(4, 5, 0),
+                                 entities={g: contact((5, 5, 0), members=3)},
+                                 lights={l: light((5, 5, 0), anchor_entity=GOBLIN)})),
+            Step(contacts=(Contact(GOBLIN, (6, 5, 0), members=3),), light_patches=((TORCH, {"position": (6, 5, 0)}),),
+                 expected=expect(visible=((5, 5, 0), (6, 5, 0), (7, 5, 0)), seen=((5, 5, 0), (6, 5, 0), (7, 5, 0)),
+                                 light=_lit(3, (5, 5, 0), (6, 5, 0), (7, 5, 0)), position=(4, 5, 0),
+                                 entities={g: contact((6, 5, 0), members=3)},
+                                 lights={l: light((6, 5, 0), anchor_entity=GOBLIN)})),
             Step(contacts_removed=((GOBLIN, False),), light_patches=((TORCH, {"anchor_entity": None}),),
-                 expected=expect(visible=((5, 5), (6, 5), (7, 5)), seen=((5, 5), (6, 5), (7, 5)),
-                                 light=_lit(3, (5, 5), (6, 5), (7, 5)), position=(4, 5), lights={l: light((6, 5))})),
+                 expected=expect(visible=((5, 5, 0), (6, 5, 0), (7, 5, 0)), seen=((5, 5, 0), (6, 5, 0), (7, 5, 0)),
+                                 light=_lit(3, (5, 5, 0), (6, 5, 0), (7, 5, 0)), position=(4, 5, 0), lights={l: light((6, 5, 0))})),
             Step(lights_removed=(TORCH,),
-                 expected=expect(visible=((5, 5), (6, 5), (7, 5)), seen=((5, 5), (6, 5), (7, 5)),
-                                 light=_lit(3, (5, 5), (6, 5), (7, 5)), position=(4, 5))),
+                 expected=expect(visible=((5, 5, 0), (6, 5, 0), (7, 5, 0)), seen=((5, 5, 0), (6, 5, 0), (7, 5, 0)),
+                                 light=_lit(3, (5, 5, 0), (6, 5, 0), (7, 5, 0)), position=(4, 5, 0))),
         ]),
         "v4_an_apparent_effect_is_remembered_until_seen_without_it": (
             "An effect is perceived as its visible part; cells leaving it are remembered, and so is the whole effect "
             "when it leaves perception; an apparent effect's remembered cell seen without it is forgotten; a "
             "re-entering effect's perceived cells are no longer memory.", (A, B), [
-            first(position=(1, 0), added=ROW, light={cell: 3 for cell in ROW},
-                 effects_added=((FOG, sighting((2, 1), (3, 1), anchor=(2, 1)), 1),), content={FOG: _content("fog")},
-                 expected=expect(visible=ROW, seen=ROW, light=_lit(3, *ROW), position=(1, 0),
-                                 effects={f: effect("Fog", (2, 1), (3, 1), members=1, anchor=(2, 1))})),
-            Step(patches=((FOG, SpatialEffectPatch(positions_added=mask_from_positions([(4, 1)]), members=3,
-                                                   changes={"anchor_position": (3, 1)})),),
-                 expected=expect(visible=ROW, seen=ROW, light=_lit(3, *ROW), position=(1, 0),
-                                 effects={f: effect("Fog", (2, 1), (3, 1), (4, 1), members=3, anchor=(3, 1))})),
-            Step(removed=((3, 1), (4, 1)),
-                 patches=((FOG, SpatialEffectPatch(positions_removed=mask_from_positions([(3, 1), (4, 1)]),
+            first(position=(1, 0, 0), added=ROW, light={cell: 3 for cell in ROW},
+                 effects_added=((FOG, sighting((2, 1, 0), (3, 1, 0), anchor=(2, 1, 0)), 1),), content={FOG: _content("fog")},
+                 expected=expect(visible=ROW, seen=ROW, light=_lit(3, *ROW), position=(1, 0, 0),
+                                 effects={f: effect("Fog", (2, 1, 0), (3, 1, 0), members=1, anchor=(2, 1, 0))})),
+            Step(patches=((FOG, SpatialEffectPatch(positions_added=pack_planes([(4, 1, 0)]), members=3,
+                                                   changes={"anchor_position": (3, 1, 0)})),),
+                 expected=expect(visible=ROW, seen=ROW, light=_lit(3, *ROW), position=(1, 0, 0),
+                                 effects={f: effect("Fog", (2, 1, 0), (3, 1, 0), (4, 1, 0), members=3, anchor=(3, 1, 0))})),
+            Step(removed=((3, 1, 0), (4, 1, 0)),
+                 patches=((FOG, SpatialEffectPatch(positions_removed=pack_planes([(3, 1, 0), (4, 1, 0)]),
                                                    members=1)),),
-                 expected=expect(visible=((1, 1), (2, 1)), seen=ROW, light=_lit(3, (1, 1), (2, 1)), position=(1, 0),
-                                 effects={f: effect("Fog", (2, 1), members=1, anchor=(3, 1))},
-                                 remembered={f: _cells((3, 1), (4, 1))})),
-            Step(removed=((2, 1),), effects_removed=(FOG,),
-                 expected=expect(visible=((1, 1),), seen=ROW, light=_lit(3, (1, 1)), position=(1, 0),
-                                 remembered={f: _cells((2, 1), (3, 1), (4, 1))})),
-            Step(added=((3, 1),), light={(3, 1): 3},
-                 expected=expect(visible=((1, 1), (3, 1)), seen=ROW, light=_lit(3, (1, 1), (3, 1)), position=(1, 0),
-                                 remembered={f: _cells((2, 1), (4, 1))})),
-            Step(added=((4, 1),), light={(4, 1): 3}, effects_added=((FOG, sighting((4, 1)), 2),),
-                 expected=expect(visible=((1, 1), (3, 1), (4, 1)), seen=ROW, light=_lit(3, (1, 1), (3, 1), (4, 1)),
-                                 position=(1, 0), effects={f: effect("Fog", (4, 1), members=2)},
-                                 remembered={f: _cells((2, 1))})),
+                 expected=expect(visible=((1, 1, 0), (2, 1, 0)), seen=ROW, light=_lit(3, (1, 1, 0), (2, 1, 0)), position=(1, 0, 0),
+                                 effects={f: effect("Fog", (2, 1, 0), members=1, anchor=(3, 1, 0))},
+                                 remembered={f: _cells((3, 1, 0), (4, 1, 0))})),
+            Step(removed=((2, 1, 0),), effects_removed=(FOG,),
+                 expected=expect(visible=((1, 1, 0),), seen=ROW, light=_lit(3, (1, 1, 0)), position=(1, 0, 0),
+                                 remembered={f: _cells((2, 1, 0), (3, 1, 0), (4, 1, 0))})),
+            Step(added=((3, 1, 0),), light={(3, 1, 0): 3},
+                 expected=expect(visible=((1, 1, 0), (3, 1, 0)), seen=ROW, light=_lit(3, (1, 1, 0), (3, 1, 0)), position=(1, 0, 0),
+                                 remembered={f: _cells((2, 1, 0), (4, 1, 0))})),
+            Step(added=((4, 1, 0),), light={(4, 1, 0): 3}, effects_added=((FOG, sighting((4, 1, 0)), 2),),
+                 expected=expect(visible=((1, 1, 0), (3, 1, 0), (4, 1, 0)), seen=ROW, light=_lit(3, (1, 1, 0), (3, 1, 0), (4, 1, 0)),
+                                 position=(1, 0, 0), effects={f: effect("Fog", (4, 1, 0), members=2)},
+                                 remembered={f: _cells((2, 1, 0))})),
         ]),
         "v5_a_found_trap_is_forgotten_only_when_a_finder_sees_it_gone": (
             "A concealed effect's remembered cell seen by a member that never found it stays remembered; it is "
             "forgotten when the settlement retires it (a member that held it saw it gone).", (A, B), [
-            first(position=(1, 0), added=((1, 1), (2, 1)), light={(1, 1): 3, (2, 1): 3},
-                 effects_added=((TRAP, sighting((2, 1), apparent=False, trap_state="ready"), 1),),
+            first(position=(1, 0, 0), added=((1, 1, 0), (2, 1, 0)), light={(1, 1, 0): 3, (2, 1, 0): 3},
+                 effects_added=((TRAP, sighting((2, 1, 0), apparent=False, trap_state="ready"), 1),),
                  content={TRAP: _content("trap")},
-                 expected=expect(visible=((1, 1), (2, 1)), seen=((1, 1), (2, 1)), light=_lit(3, (1, 1), (2, 1)),
-                                 position=(1, 0),
-                                 effects={t: effect("Trap", (2, 1), members=1, apparent=False, trap_state="ready")})),
-            Step(removed=((2, 1),), effects_removed=(TRAP,),
-                 expected=expect(visible=((1, 1),), seen=((1, 1), (2, 1)), light=_lit(3, (1, 1)), position=(1, 0),
-                                 remembered={t: _cells((2, 1))})),
-            Step(added=((2, 1),), light={(2, 1): 3},
-                 expected=expect(visible=((1, 1), (2, 1)), seen=((1, 1), (2, 1)), light=_lit(3, (1, 1), (2, 1)),
-                                 position=(1, 0), remembered={t: _cells((2, 1))})),
-            Step(retired=((TRAP, ((2, 1),)),),
-                 expected=expect(visible=((1, 1), (2, 1)), seen=((1, 1), (2, 1)), light=_lit(3, (1, 1), (2, 1)),
-                                 position=(1, 0))),
+                 expected=expect(visible=((1, 1, 0), (2, 1, 0)), seen=((1, 1, 0), (2, 1, 0)), light=_lit(3, (1, 1, 0), (2, 1, 0)),
+                                 position=(1, 0, 0),
+                                 effects={t: effect("Trap", (2, 1, 0), members=1, apparent=False, trap_state="ready")})),
+            Step(removed=((2, 1, 0),), effects_removed=(TRAP,),
+                 expected=expect(visible=((1, 1, 0),), seen=((1, 1, 0), (2, 1, 0)), light=_lit(3, (1, 1, 0)), position=(1, 0, 0),
+                                 remembered={t: _cells((2, 1, 0))})),
+            Step(added=((2, 1, 0),), light={(2, 1, 0): 3},
+                 expected=expect(visible=((1, 1, 0), (2, 1, 0)), seen=((1, 1, 0), (2, 1, 0)), light=_lit(3, (1, 1, 0), (2, 1, 0)),
+                                 position=(1, 0, 0), remembered={t: _cells((2, 1, 0))})),
+            Step(retired=((TRAP, ((2, 1, 0),)),),
+                 expected=expect(visible=((1, 1, 0), (2, 1, 0)), seen=((1, 1, 0), (2, 1, 0)), light=_lit(3, (1, 1, 0), (2, 1, 0)),
+                                 position=(1, 0, 0))),
         ]),
         "v6_an_effect_that_ends_in_view_leaves_nothing": (
             "An effect that ends while its members see it leaves perception with all its cells retired: nothing "
             "is remembered.", (A, B), [
-            first(position=(1, 0), added=((1, 1), (2, 1)), light={(1, 1): 3, (2, 1): 3},
-                 effects_added=((FOG, sighting((1, 1), (2, 1)), 3),), content={FOG: _content("fog")},
-                 expected=expect(visible=((1, 1), (2, 1)), seen=((1, 1), (2, 1)), light=_lit(3, (1, 1), (2, 1)),
-                                 position=(1, 0), effects={f: effect("Fog", (1, 1), (2, 1), members=3)})),
-            Step(effects_removed=(FOG,), retired=((FOG, ((1, 1), (2, 1))),),
-                 expected=expect(visible=((1, 1), (2, 1)), seen=((1, 1), (2, 1)), light=_lit(3, (1, 1), (2, 1)),
-                                 position=(1, 0))),
+            first(position=(1, 0, 0), added=((1, 1, 0), (2, 1, 0)), light={(1, 1, 0): 3, (2, 1, 0): 3},
+                 effects_added=((FOG, sighting((1, 1, 0), (2, 1, 0)), 3),), content={FOG: _content("fog")},
+                 expected=expect(visible=((1, 1, 0), (2, 1, 0)), seen=((1, 1, 0), (2, 1, 0)), light=_lit(3, (1, 1, 0), (2, 1, 0)),
+                                 position=(1, 0, 0), effects={f: effect("Fog", (1, 1, 0), (2, 1, 0), members=3)})),
+            Step(effects_removed=(FOG,), retired=((FOG, ((1, 1, 0), (2, 1, 0))),),
+                 expected=expect(visible=((1, 1, 0), (2, 1, 0)), seen=((1, 1, 0), (2, 1, 0)), light=_lit(3, (1, 1, 0), (2, 1, 0)),
+                                 position=(1, 0, 0))),
         ]),
         "v7_anchor_scalars_are_sent_when_they_change": (
             "The first fact carries the position and every capability; later facts carry a scalar only when it "
             "changed (the rest keep their values); paths stay dirty once dirty.", (A,), [
-            Step(initial=True, position=(0, 0), passive=10, visual_access=2, sense_modes=(DARKVISION,),
-                 added=((0, 0),), light={(0, 0): 3},
-                 expected=expect(visible=((0, 0),), seen=((0, 0),), light=_lit(3, (0, 0)), position=(0, 0),
+            Step(initial=True, position=(0, 0, 0), passive=10, visual_access=2, sense_modes=(DARKVISION,),
+                 added=((0, 0, 0),), light={(0, 0, 0): 3},
+                 expected=expect(visible=((0, 0, 0),), seen=((0, 0, 0),), light=_lit(3, (0, 0, 0)), position=(0, 0, 0),
                                  passive=10, visual_access=2)),
             Step(passive=13,
-                 expected=expect(visible=((0, 0),), seen=((0, 0),), light=_lit(3, (0, 0)), position=(0, 0),
+                 expected=expect(visible=((0, 0, 0),), seen=((0, 0, 0),), light=_lit(3, (0, 0, 0)), position=(0, 0, 0),
                                  passive=13, visual_access=2)),
-            Step(position=(1, 0), added=((1, 0),), light={(1, 0): 3}, visual_access=1, paths_dirty=True,
-                 expected=expect(visible=((0, 0), (1, 0)), seen=((0, 0), (1, 0)), light=_lit(3, (0, 0), (1, 0)),
-                                 position=(1, 0), passive=13, visual_access=1, paths_dirty=True)),
+            Step(position=(1, 0, 0), added=((1, 0, 0),), light={(1, 0, 0): 3}, visual_access=1, paths_dirty=True,
+                 expected=expect(visible=((0, 0, 0), (1, 0, 0)), seen=((0, 0, 0), (1, 0, 0)), light=_lit(3, (0, 0, 0), (1, 0, 0)),
+                                 position=(1, 0, 0), passive=13, visual_access=1, paths_dirty=True)),
             Step(sense_modes=(),
-                 expected=expect(visible=((0, 0), (1, 0)), seen=((0, 0), (1, 0)), light=_lit(3, (0, 0), (1, 0)),
-                                 position=(1, 0), passive=13, visual_access=1, paths_dirty=True, sense_modes=())),
+                 expected=expect(visible=((0, 0, 0), (1, 0, 0)), seen=((0, 0, 0), (1, 0, 0)), light=_lit(3, (0, 0, 0), (1, 0, 0)),
+                                 position=(1, 0, 0), passive=13, visual_access=1, paths_dirty=True, sense_modes=())),
         ]),
         "v8_a_one_observer_seat_sends_no_member_columns": (
             "A seat with one observer leaves the member columns out: every contact and effect is that observer's.",
             (A,), [
-            first(position=(1, 0), added=((1, 1), (2, 1)), light={(1, 1): 3, (2, 1): 3},
-                 contacts=(Contact(GOBLIN, (1, 1)),), effects_added=((FOG, sighting((2, 1)), 1),),
+            first(position=(1, 0, 0), added=((1, 1, 0), (2, 1, 0)), light={(1, 1, 0): 3, (2, 1, 0): 3},
+                 contacts=(Contact(GOBLIN, (1, 1, 0)),), effects_added=((FOG, sighting((2, 1, 0)), 1),),
                  content={FOG: _content("fog")},
-                 expected=expect(visible=((1, 1), (2, 1)), seen=((1, 1), (2, 1)), light=_lit(3, (1, 1), (2, 1)),
-                                 position=(1, 0), entities={g: contact((1, 1))},
-                                 effects={f: effect("Fog", (2, 1), members=1)})),
+                 expected=expect(visible=((1, 1, 0), (2, 1, 0)), seen=((1, 1, 0), (2, 1, 0)), light=_lit(3, (1, 1, 0), (2, 1, 0)),
+                                 position=(1, 0, 0), entities={g: contact((1, 1, 0))},
+                                 effects={f: effect("Fog", (2, 1, 0), members=1)})),
         ]),
     }
 

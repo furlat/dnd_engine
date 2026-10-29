@@ -223,8 +223,8 @@ def turning_recipe(*, caster_premade=CLERIC_PREMADE_ID):
                 controller=RosterControllerKind.HUMAN, participant_name=side)))
     deployment = EncounterDeploymentSpec.create(deployment_id="deployment.passive_turning",
         title="Passive turning", battlefield_id=battlefield, zones=(
-            EncounterDeploymentZone(zone_id="cleric", ordered_slots=((6, 6),)),
-            EncounterDeploymentZone(zone_id="undead", ordered_slots=((8, 6),)),
+            EncounterDeploymentZone(zone_id="cleric", ordered_slots=((6, 6, 0),)),
+            EncounterDeploymentZone(zone_id="undead", ordered_slots=((8, 6, 0),)),
         ))
     return EncounterRecipe.create(encounter_id="encounter.passive_turning", title="Passive turning",
         battlefield_id=battlefield, deployment=deployment, roster_slots=tuple(slots),
@@ -273,7 +273,7 @@ def test_weapon_rider_components_keep_exact_sources_and_affinity_results(
     caster = runtime.session.game.entities[runtime.session.player_uuids[0]]
     world = await_actor(runtime, caster.uuid)
     target = next(actor for actor in runtime.session.game.entities.values() if caster.is_enemy(actor))
-    target.move((caster.position[0] + 1, caster.position[1]))
+    target.move((caster.position[0] + 1, caster.position[1], 0))
     if outcome == "immune":
         add_modifier(target.health.damage_reduction, Channel.SELF_STATIC, Kind.RESISTANCE,
             ResistanceModifier(name="Authored rider immunity", source_entity_uuid=target.uuid,
@@ -321,7 +321,7 @@ def test_rider_attribution_respects_independent_sight_and_packet_defense(workers
     caster = next(actor for actor in runtime.session.game.entities.values() if actor.faction == "cleric")
     target = next(actor for actor in runtime.session.game.entities.values() if caster.is_enemy(actor))
     cursor = EventQueue.event_cursor()
-    target.move((caster.position[0] + 1, caster.position[1]))
+    target.move((caster.position[0] + 1, caster.position[1], 0))
     register_spell(caster, DivineFavor, caster_level=5)
     settle_native_setup(runtime, cursor)
     execute(await_actor(runtime, caster.uuid), "spell.divine_favor")

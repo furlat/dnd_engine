@@ -82,7 +82,7 @@ def cast(spell_type, caster, target=None, **kwargs):
 @pytest.mark.parametrize("category", [RollType.ATTACK, RollType.SAVE, RollType.CHECK])
 def test_d4_riders_use_fixed_faces_only_for_their_roll_categories(game, spell_type, sign, categories, category):
     caster = actor(game)
-    recipient = actor(game, "Recipient", (3, 2), "foes" if spell_type is Bane else "heroes")
+    recipient = actor(game, "Recipient", (3, 2, 0), "foes" if spell_type is Bane else "heroes")
     force_save_result(recipient, "charisma", succeeds=False)
     cast(spell_type, caster, recipient)
     eligible = category in categories
@@ -105,9 +105,9 @@ def test_d4_riders_use_fixed_faces_only_for_their_roll_categories(game, spell_ty
 
 def test_bless_bane_and_resistance_compose_through_native_handlers(game):
     caster = actor(game)
-    baner = actor(game, "Baner", (2, 3), "foes")
-    protector = actor(game, "Protector", (3, 3))
-    recipient = actor(game, "Recipient", (3, 2))
+    baner = actor(game, "Baner", (2, 3, 0), "foes")
+    protector = actor(game, "Protector", (3, 3, 0))
+    recipient = actor(game, "Recipient", (3, 2, 0))
     force_save_result(recipient, "charisma", succeeds=False)
     cast(Bless, caster, recipient)
     cast(Bane, baner, recipient)
@@ -139,15 +139,15 @@ def test_hp_pools_use_fixed_base_and_upcast_faces_and_cache_selection(game, spel
     caster = actor(game)
     count = base_count + 2 * (level - 1)
     total = count * 2
-    first = pool_recipient(game, 1, "Exact fit", (3, 3), total)
-    later = pool_recipient(game, 2, "Too expensive", (4, 4), total + 1)
-    immune = pool_recipient(game, 3, "Immune", (4, 3), 1)
+    first = pool_recipient(game, 1, "Exact fit", (3, 3, 0), total)
+    later = pool_recipient(game, 2, "Too expensive", (4, 4, 0), total + 1)
+    immune = pool_recipient(game, 3, "Immune", (4, 3, 0), 1)
     immune.add_condition_immunity("Charmed" if spell_type is Sleep else "Blinded", immunity_name="Pool filter")
-    sightless = pool_recipient(game, 4, "Excluded state", (3, 4), 1)
+    sightless = pool_recipient(game, 4, "Excluded state", (3, 4, 0), 1)
     exclusion = Unconscious if spell_type is Sleep else Blinded
     sightless.add_condition(exclusion(source_entity_uuid=sightless.uuid, target_entity_uuid=sightless.uuid))
     Entity.update_all_entities_senses()
-    spell = spell_type(source_entity_uuid=caster.uuid, end_position=(5, 5), cast_at_level=level, alt_skip_slot=True)
+    spell = spell_type(source_entity_uuid=caster.uuid, end_position=(5, 5, 0), cast_at_level=level, alt_skip_slot=True)
     assert spell.get_hp_pool_dice() == (count, sides)
     with fixed_dice_faces(*([2] * count), 7):
         selected = spell.get_all_targets()
@@ -155,7 +155,7 @@ def test_hp_pools_use_fixed_base_and_upcast_faces_and_cache_selection(game, spel
         following = ordinary_roll(caster)
     assert selected == repeated == [first.uuid]
     assert spell.aoe_shape is not None
-    area = objective_footprint(spell.aoe_shape, (5, 5), caster.position)
+    area = objective_footprint(spell.aoe_shape, (5, 5, 0), caster.position)
     assert {first.position, later.position, immune.position, sightless.position} <= area
     assert later.uuid not in selected and immune.uuid not in selected and sightless.uuid not in selected
     assert spell.hp_pool_rolled == total and spell.hp_pool_remaining == 0
@@ -169,10 +169,10 @@ def test_hp_pools_use_fixed_base_and_upcast_faces_and_cache_selection(game, spel
 @pytest.mark.parametrize("spell_type,count", [(Sleep, 5), (ColorSpray, 6)])
 def test_hp_pool_equal_hp_order_is_preserved_with_explicit_identities(game, spell_type, count):
     caster = actor(game)
-    lower = pool_recipient(game, 11, "Lower UUID", (3, 2), count)
-    higher = pool_recipient(game, 12, "Higher UUID", (4, 2), count)
+    lower = pool_recipient(game, 11, "Lower UUID", (3, 2, 0), count)
+    higher = pool_recipient(game, 12, "Higher UUID", (4, 2, 0), count)
     Entity.update_all_entities_senses()
-    spell = spell_type(source_entity_uuid=caster.uuid, end_position=(5, 2), alt_skip_slot=True)
+    spell = spell_type(source_entity_uuid=caster.uuid, end_position=(5, 2, 0), alt_skip_slot=True)
     with fixed_dice_faces(*([1] * count)):
         selected = spell.get_all_targets()
     assert selected == [lower.uuid]
@@ -181,7 +181,7 @@ def test_hp_pool_equal_hp_order_is_preserved_with_explicit_identities(game, spel
 
 def prismatic_target(game):
     caster = actor(game)
-    target = actor(game, "Target", (4, 2), "foes")
+    target = actor(game, "Target", (4, 2, 0), "foes")
     for ability in ("dexterity", "constitution", "wisdom"):
         force_save_result(target, ability, succeeds=False)
     return caster, target
@@ -235,7 +235,7 @@ def test_prismatic_exhausted_color_choice_does_not_fall_back_to_randomness(game)
 ])
 def test_great_weapon_fighting_fixed_faces_control_actual_attack_damage(game, weapon_id, offhand, slot, faces, expected):
     attacker = actor(game)
-    target = actor(game, "Target", (3, 2), "foes")
+    target = actor(game, "Target", (3, 2, 0), "foes")
     assert attacker.equipment.equip(build_authored_item(weapon_id, attacker.uuid), WeaponSlot.MELEE_MAIN)
     if offhand is not None:
         assert attacker.equipment.equip(build_authored_item(offhand, attacker.uuid), WeaponSlot.MELEE_OFF)
@@ -262,7 +262,7 @@ def test_great_weapon_fighting_fixed_faces_control_actual_attack_damage(game, we
 
 def test_great_weapon_fighting_leaves_extra_damage_packet_faces_unchanged(game):
     attacker = actor(game)
-    target = actor(game, "Target", (3, 2), "foes")
+    target = actor(game, "Target", (3, 2, 0), "foes")
     assert attacker.equipment.equip(build_authored_item("weapon.greatsword", attacker.uuid), WeaponSlot.MELEE_MAIN)
     attacker.equipment.extra_attack_damage_dices.append(4)
     attacker.equipment.extra_attack_damage_dices_numbers.append(1)

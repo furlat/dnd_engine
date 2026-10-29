@@ -38,7 +38,7 @@ def completed_since(cursor):
 
 def test_destruction_is_the_causal_owner_of_physical_change_and_keeps_surface_state(world):
     door = build_authored_door("environment.door.desert_c7", hit_points=4)
-    original = door.place_on_grid((2, 2), boundary_direction=CardinalDirection.EAST)
+    original = door.place_on_grid((2, 2, 0), boundary_direction=CardinalDirection.EAST)
     ash = ObjectResidueCondition(source_entity_uuid=door.uuid, target_entity_uuid=door.uuid,
         name="Ashen", description="Scorched wood", profile=ASHEN_RESIDUE,
         faces=(CardinalDirection.WEST,))
@@ -62,7 +62,7 @@ def test_destruction_is_the_causal_owner_of_physical_change_and_keeps_surface_st
     assert destruction.resulting_state.surface_residues == before.surface_residues
     assert geometry.object_state.integrity is ItemIntegrity.DESTROYED
     assert geometry.object_boundary_structure.blocked_channels == ()
-    assert get_map().can_transition((2, 2), (3, 2))
+    assert get_map().can_transition((2, 2, 0), (3, 2, 0))
     assert BaseBlock.get(door.uuid) is door
     versions = [event.phase for _, event in EventQueue.iter_events_since(cursor)
                 if isinstance(event, ItemDestructionEvent)]
@@ -80,7 +80,7 @@ def test_destruction_is_the_causal_owner_of_physical_change_and_keeps_surface_st
 @pytest.mark.parametrize("damage_type", (DamageType.BLUDGEONING, DamageType.FIRE))
 def test_barrel_spill_and_ignition_remain_descendants_of_destruction(world, damage_type):
     barrel = build_oil_barrel(uuid4())
-    barrel.place_on_grid((2, 2))
+    barrel.place_on_grid((2, 2, 0))
     cursor = EventQueue.event_cursor()
     barrel.receive_damage(12, damage_type, barrel.uuid)
     events = completed_since(cursor)
@@ -127,20 +127,20 @@ def test_initial_wreck_starts_inert_without_replaying_destruction(world):
     # The ordinary door composes its default Health and aftermath itself.
     door = DirectionalDoor(source_entity_uuid=uuid4(), item_id="environment.directional_door",
                            name="Door", integrity=ItemIntegrity.DESTROYED)
-    door.place_on_grid((2, 2), boundary_direction=CardinalDirection.EAST)
+    door.place_on_grid((2, 2, 0), boundary_direction=CardinalDirection.EAST)
     state = door.to_item_presentation_state()
     assert state.name == "Broken Door"
     assert state.integrity is ItemIntegrity.DESTROYED
     assert state.current_hit_points == door.get_hp() == 0
     assert not state.is_targetable and not state.is_usable and not door.is_breakable()
     assert door.get_use_actions(uuid4()) == []
-    assert get_map().can_transition((2, 2), (3, 2))
+    assert get_map().can_transition((2, 2, 0), (3, 2, 0))
     assert not any(isinstance(event, ItemDestructionEvent) for event in completed_since(cursor))
 
 
 def test_direct_destruction_resolves_durability_without_inventing_damage(world):
     door = build_authored_door("environment.door.desert_c7", hit_points=4)
-    door.place_on_grid((2, 2), boundary_direction=CardinalDirection.EAST)
+    door.place_on_grid((2, 2, 0), boundary_direction=CardinalDirection.EAST)
     cursor = EventQueue.event_cursor()
     door.destroy()
     events = completed_since(cursor)

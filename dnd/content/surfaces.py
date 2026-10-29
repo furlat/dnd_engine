@@ -137,8 +137,10 @@ def _wall_feet(walls: Sequence[WorldObjectState], height: int) -> list[tuple[int
             axis, offset = 1, .5 if direction is CardinalDirection.NORTH else -.5
         else:
             continue
-        feet.append((axis, placement.position[axis] + offset,
-            placement.position[1 - axis] - .5, placement.position[1 - axis] + .5))
+        for position in placement.positions:
+            if height in placement.band_heights(position):
+                feet.append((axis, position[axis] + offset,
+                    position[1 - axis] - .5, position[1 - axis] + .5))
     return feet
 
 
@@ -172,10 +174,10 @@ def _check_wall_contacts(profile: FloorDressingProfile, anchor: tuple[float, flo
         raise ValueError("Old edge web requires continuous actual wall feet along its authored contact")
 
 
-def floor_dressing_surfaces(receivers: Mapping[tuple[int, int], WorldTileState], appearance_key: str,
-                           anchor: tuple[float, float], *,
+def floor_dressing_surfaces(receivers: Mapping[tuple[int, int, int], WorldTileState], appearance_key: str,
+                           anchor: tuple[float, float, int], *,
                            quarter_turns: Literal[0, 1, 2, 3] = 0,
-                           walls: Sequence[WorldObjectState] = ()) -> dict[tuple[int, int], TileSurface]:
+                           walls: Sequence[WorldObjectState] = ()) -> dict[tuple[int, int, int], TileSurface]:
     """Compose a finite patch on existing coplanar supports, before world authoring.
 
     Each result covers only its recipient cell. Apply those surfaces through
@@ -184,18 +186,20 @@ def floor_dressing_surfaces(receivers: Mapping[tuple[int, int], WorldTileState],
     """
     profile = FLOOR_DRESSINGS[appearance_key]
     # Validate the public value before geometry uses its rotation or floats.
-    SurfaceDecoration(appearance_key=appearance_key, anchor_offset=anchor, quarter_turns=quarter_turns)
+    if len(anchor) != 3 or type(anchor[2]) is not int:
+        raise ValueError("A dressing anchor requires an exact support Z")
+    SurfaceDecoration(appearance_key=appearance_key, anchor_offset=anchor[:2], quarter_turns=quarter_turns)
     if not all(isfinite(coordinate) for coordinate in anchor):
         raise ValueError("A dressing anchor must be finite")
     width, depth = (profile.width, profile.depth) if quarter_turns % 2 == 0 else (profile.depth, profile.width)
     xs = range(floor(anchor[0] - width / 2 + .5), ceil(anchor[0] + width / 2 + .5))
     ys = range(floor(anchor[1] - depth / 2 + .5), ceil(anchor[1] + depth / 2 + .5))
-    positions = tuple((x, y) for x in xs for y in ys)
+    positions = tuple((x, y, anchor[2]) for x in xs for y in ys)
     if any(position not in receivers for position in positions):
         raise ValueError("Permanent floor dressing requires every receiving floor cell")
     if len({receivers[position].elevation_steps for position in positions}) != 1:
         raise ValueError("Permanent floor dressing requires coplanar receiving floors")
-    _check_wall_contacts(profile, anchor, quarter_turns, walls, receivers[positions[0]].elevation_steps)
+    _check_wall_contacts(profile, anchor[:2], quarter_turns, walls, receivers[positions[0]].elevation_steps)
     result = {}
     for position in positions:
         surface = receivers[position].surface

@@ -28,7 +28,7 @@ def _materialize(creature_id: str):
         runtime_entity_uuid=uuid4(),
         display_name=declaration.descriptor.display_name,
         faction="monsters",
-        position=(2, 2),
+        position=(2, 2, 0),
         deployment_role=CreatureDeploymentRole(
             role_id=f"tests.srd_possessions.{creature_id}",
         ),
@@ -43,7 +43,7 @@ def _materialize_configured(creature_id: str):
         runtime_entity_uuid=uuid4(),
         display_name=declaration.descriptor.display_name,
         faction="monsters",
-        position=(2, 2),
+        position=(2, 2, 0),
         deployment_role=CreatureDeploymentRole(
             role_id=f"tests.configured_srd_possessions.{creature_id}",
         ),

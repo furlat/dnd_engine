@@ -21,6 +21,7 @@ from contextlib import contextmanager
 from collections.abc import Iterable, Iterator
 import logging
 
+from dnd.types.position import WorldPosition
 from dnd.core.base_object import BaseObject
 from dnd.core.condition_types import ConditionRemovalTrigger
 from dnd.core.dice import Dice, RollType
@@ -91,7 +92,7 @@ def _id_string(identity: UUID) -> str:
     return text
 
 
-Located = Tuple[Tuple[UUID, Optional[Tuple[int, int]]], ...]
+Located = Tuple[Tuple[UUID, Optional[WorldPosition]], ...]
 
 
 @dataclass
@@ -121,7 +122,7 @@ def _compute_perceivers(event: Event) -> Set[str]:
     """Return observer UUIDs that should receive an event log (a fresh set of shared id strings)."""
     grid = get_map()
 
-    positions: Set[Tuple[int, int]] = event.get_affected_positions()
+    positions: Set[WorldPosition] = event.get_affected_positions()
 
     participant_uuids = event.get_participant_entity_uuids()
     for uuid in participant_uuids:

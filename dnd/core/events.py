@@ -871,7 +871,12 @@ class WorldModifiedEvent(Event):
                 if type(state) is not WorldTileState:
                     raise ValueError("Tile target requires WorldTileState")
                 if state.position != self.tile_position:
-                    raise ValueError("Tile state position must match target")
+                    # A support-height edit retains TileUUID while rekeying Z.
+                    if not (state is self.after and type(self.before) is WorldTileState
+                            and self.before.position == self.tile_position
+                            and state.tile_uuid == self.before.tile_uuid
+                            and state.position[:2] == self.tile_position[:2]):
+                        raise ValueError("Tile state position must match target or retain its identity in a height edit")
             elif self.object_uuid is not None:
                 if type(state) is not WorldObjectState:
                     raise ValueError("object target requires WorldObjectState")

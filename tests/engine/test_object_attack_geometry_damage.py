@@ -34,7 +34,7 @@ def arena() -> Iterator[Game]:
     reset_engine_runtime()
 
 
-def actor(game: Game, position: tuple[int, int]) -> Entity:
+def actor(game: Game, position: tuple[int, int, int]) -> Entity:
     entity = Entity.create(uuid4(), "Attacker", config=EntityConfig(position=position))
     entity.compose_entity()
     game.deploy_entity(entity, position)
@@ -56,7 +56,7 @@ def prop(*, hp: int = 30, immune_fire: bool = False,
 @pytest.mark.parametrize("hp,expected_break", [(30, False), (6, True)])
 def test_real_mixed_damage_retains_rolls_and_resolves_each_affinity_once(arena, hp, expected_break):
     item = prop(hp=hp, immune_fire=True)
-    item.place_on_grid((2, 2))
+    item.place_on_grid((2, 2, 0))
     specs = [Damage(source_entity_uuid=item.uuid, target_entity_uuid=item.uuid,
         damage_type=damage_type, dice_numbers=1, damage_dice=6,
         damage_bonus=parts(ModifiableValue(source_entity_uuid=item.uuid, base=0)))
@@ -85,57 +85,57 @@ def test_real_mixed_damage_retains_rolls_and_resolves_each_affinity_once(arena, 
 
 
 def test_ranged_contact_uses_rotated_far_support_and_manual_use_stays_five_feet(arena):
-    attacker = actor(arena, (3, 6))
+    attacker = actor(arena, (3, 6, 0))
     item = prop(offsets=((0, 0), (1, 0)))
-    item.place_on_grid((3, 2), orientation=CardinalDirection.NORTH)
+    item.place_on_grid((3, 2, 0), orientation=CardinalDirection.NORTH)
     grid = get_map()
     assert grid.manual_object_contact(attacker.uuid, item.uuid) is None
     assert grid.attack_object_contact(attacker.uuid, item.uuid,
         range_feet=10, access=PhysicalAccess.WEAPON) is None
     assert grid.attack_object_contact(attacker.uuid, item.uuid,
-        range_feet=15, access=PhysicalAccess.PROJECTILE) == (3, 3)
+        range_feet=15, access=PhysicalAccess.PROJECTILE) == (3, 3, 0)
     blocker = prop()
-    blocker.place_on_grid((3, 5))
+    blocker.place_on_grid((3, 5, 0))
     assert grid.attack_object_contact(attacker.uuid, item.uuid,
         range_feet=60, access=PhysicalAccess.PROJECTILE) is None
 
 
-@pytest.mark.parametrize("position", [(1, 2), (6, 2)])
+@pytest.mark.parametrize("position", [(1, 2, 0), (6, 2, 0)])
 def test_boundary_target_is_contactable_from_either_side_without_exempting_other_walls(arena, position):
     attacker = actor(arena, position)
     door = build_authored_door("environment.door.desert_c7")
-    door.place_on_grid((3, 2), boundary_direction=CardinalDirection.EAST)
+    door.place_on_grid((3, 2, 0), boundary_direction=CardinalDirection.EAST)
     grid = get_map()
-    contact = (3, 2) if position[0] < 3 else (4, 2)
+    contact = (3, 2, 0) if position[0] < 3 else (4, 2, 0)
     assert grid.attack_object_contact(attacker.uuid, door.uuid,
         range_feet=15, access=PhysicalAccess.PROJECTILE) == contact
     obstruction = build_directional_wall()
-    obstruction.place_on_grid((2 if position[0] < 3 else 5, 2),
+    obstruction.place_on_grid((2 if position[0] < 3 else 5, 2, 0),
         boundary_direction=CardinalDirection.EAST)
     assert grid.attack_object_contact(attacker.uuid, door.uuid,
         range_feet=30, access=PhysicalAccess.PROJECTILE) is None
 
 
 def test_parent_aperture_still_restricts_heavy_contact_with_its_insert(arena):
-    attacker = actor(arena, (1, 2))
-    assembly = place_window("environment.window.fantasy_g9", (3, 2), CardinalDirection.EAST)
+    attacker = actor(arena, (1, 2, 0))
+    assembly = place_window("environment.window.fantasy_g9", (3, 2, 0), CardinalDirection.EAST)
     assert assembly.insert is not None
     # The observer contacts the near-side insert directly. Targeting something
     # beyond the assembly instead must obey both parent and insert providers.
     target = prop()
-    target.place_on_grid((5, 2))
+    target.place_on_grid((5, 2, 0))
     grid = get_map()
     assert grid.attack_object_contact(attacker.uuid, assembly.insert.uuid,
-        range_feet=15, access=PhysicalAccess.LIGHT_WEAPON) == (3, 2)
+        range_feet=15, access=PhysicalAccess.LIGHT_WEAPON) == (3, 2, 0)
     assert grid.attack_object_contact(attacker.uuid, target.uuid,
         range_feet=30, access=PhysicalAccess.PROJECTILE) is None
     assembly.insert.receive_damage(100, DamageType.BLUDGEONING, attacker.uuid)
     assert grid.attack_object_contact(attacker.uuid, target.uuid,
-        range_feet=30, access=PhysicalAccess.PROJECTILE) == (5, 2)
+        range_feet=30, access=PhysicalAccess.PROJECTILE) == (5, 2, 0)
     assert grid.attack_object_contact(attacker.uuid, target.uuid,
         range_feet=30, access=PhysicalAccess.WEAPON) is None
     assert grid.attack_object_contact(attacker.uuid, target.uuid,
-        range_feet=30, access=PhysicalAccess.LIGHT_WEAPON) == (5, 2)
+        range_feet=30, access=PhysicalAccess.LIGHT_WEAPON) == (5, 2, 0)
 
 
 def test_area_contact_finds_unreached_side_door_and_requeries_after_real_break(arena):
@@ -144,30 +144,30 @@ def test_area_contact_finds_unreached_side_door_and_requeries_after_real_break(a
     for x in range(6):
         for direction in (CardinalDirection.NORTH, CardinalDirection.SOUTH):
             wall = build_directional_wall()
-            wall.place_on_grid((x, 2), boundary_direction=direction)
+            wall.place_on_grid((x, 2, 0), boundary_direction=direction)
     door = build_authored_door("environment.door.desert_c7", hit_points=4)
-    door.place_on_grid((3, 2), boundary_direction=CardinalDirection.WEST)
+    door.place_on_grid((3, 2, 0), boundary_direction=CardinalDirection.WEST)
     beyond = prop()
-    beyond.place_on_grid((4, 2))
-    origin = (1, 2)
+    beyond.place_on_grid((4, 2, 0))
+    origin = (1, 2, 0)
     area = Sphere(radius_feet=15, propagation="connected")
     reached = objective_footprint(area, origin, origin)
-    geometry = circle_positions(origin, 3, include_center=True)
+    geometry = {(*cell, origin[2]) for cell in circle_positions(origin[:2], 3, include_center=True)}
     before = grid.area_object_contacts(set(reached), geometric_positions=geometry, origin=origin)
-    assert (3, 2) not in reached
-    assert before[door.uuid] == (2, 2)
+    assert (3, 2, 0) not in reached
+    assert before[door.uuid] == (2, 2, 0)
     assert beyond.uuid not in before
     door.receive_damage(4, DamageType.FIRE, door.uuid)
     reached = objective_footprint(area, origin, origin)
     after = grid.area_object_contacts(set(reached), geometric_positions=geometry, origin=origin)
-    assert after[beyond.uuid] == (4, 2)
-    assert (5, 2) not in reached  # No radius restart at the breach.
+    assert after[beyond.uuid] == (4, 2, 0)
+    assert (5, 2, 0) not in reached  # No radius restart at the breach.
 
 
 def test_authored_native_object_defenses_follow_material_and_assembly(arena):
     assert build_world_prop("environment.furniture.table").armor_class == 15
     assert build_authored_door("environment.door.desert_c7").armor_class == 15
     assert build_authored_door("environment.door.desert_c1").armor_class == 19
-    assembly = place_window("environment.window.fantasy_a4", (3, 2), CardinalDirection.EAST)
+    assembly = place_window("environment.window.fantasy_a4", (3, 2, 0), CardinalDirection.EAST)
     assert assembly.wall.armor_class == 17
     assert assembly.insert is not None and assembly.insert.armor_class == 19

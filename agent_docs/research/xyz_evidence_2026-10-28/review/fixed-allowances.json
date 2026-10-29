@@ -1,0 +1,6190 @@
+{
+  "native.traps/fire_one": {
+    "allowance_ms": 0.21062599262222648,
+    "baseline_samples": [
+      11.447381984908134,
+      11.304379993816838,
+      11.236755992285907
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/traps-0.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/traps-1.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/traps-2.json",
+        "sample": 2
+      }
+    ]
+  },
+  "native.traps/fire_one/logged_total_ms": {
+    "allowance_ms": 0.23395498283207417,
+    "baseline_samples": [
+      12.084511981811374,
+      11.897983000380918,
+      11.8505569989793
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/traps-0.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/traps-1.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/traps-2.json",
+        "sample": 2
+      }
+    ]
+  },
+  "native.traps/listing": {
+    "allowance_ms": 0.36444401484914124,
+    "baseline_samples": [
+      15.544121008133516,
+      15.179676993284374,
+      15.508053009398282
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/traps-0.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/traps-1.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/traps-2.json",
+        "sample": 2
+      }
+    ]
+  },
+  "native.traps/listing/logged_total_ms": {
+    "allowance_ms": 0.374775001546368,
+    "baseline_samples": [
+      15.638467011740431,
+      15.263692010194063,
+      15.593818010529503
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/traps-0.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/traps-1.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/traps-2.json",
+        "sample": 2
+      }
+    ]
+  },
+  "native.traps/move_4": {
+    "allowance_ms": 2.137067000148818,
+    "baseline_samples": [
+      65.95678700250573,
+      65.6791249930393,
+      63.81972000235692
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/traps-0.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/traps-1.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/traps-2.json",
+        "sample": 2
+      }
+    ]
+  },
+  "native.traps/move_4/logged_total_ms": {
+    "allowance_ms": 2.355255011934787,
+    "baseline_samples": [
+      68.07733600726351,
+      67.64194398419932,
+      65.72208099532872
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/traps-0.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/traps-1.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/traps-2.json",
+        "sample": 2
+      }
+    ]
+  },
+  "native.traps/refresh_again": {
+    "allowance_ms": 14.358115964569151,
+    "baseline_samples": [
+      154.3058889801614,
+      140.2278490131721,
+      139.94777301559225
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/traps-0.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/traps-1.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/traps-2.json",
+        "sample": 2
+      }
+    ]
+  },
+  "native.traps/refresh_again/logged_total_ms": {
+    "allowance_ms": 14.366736984811723,
+    "baseline_samples": [
+      154.42262799479067,
+      140.34445100696757,
+      140.05589100997895
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/traps-0.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/traps-1.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/traps-2.json",
+        "sample": 2
+      }
+    ]
+  },
+  "native.traps/refresh_first": {
+    "allowance_ms": 9.778111008927226,
+    "baseline_samples": [
+      184.57934199250303,
+      187.09233397385105,
+      194.35745300143026
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/traps-0.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/traps-1.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/traps-2.json",
+        "sample": 2
+      }
+    ]
+  },
+  "native.traps/refresh_first/logged_total_ms": {
+    "allowance_ms": 9.785075031686574,
+    "baseline_samples": [
+      186.1327859805897,
+      188.58445499790832,
+      195.91786101227626
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/traps-0.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/traps-1.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/traps-2.json",
+        "sample": 2
+      }
+    ]
+  },
+  "native.traps/refresh_steady": {
+    "allowance_ms": 2.2662910050712526,
+    "baseline_samples": [
+      95.92508501373231,
+      93.65879400866106,
+      94.25016297609545
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/traps-0.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/traps-1.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/traps-2.json",
+        "sample": 2
+      }
+    ]
+  },
+  "native.traps/refresh_steady/logged_total_ms": {
+    "allowance_ms": 2.263046015286818,
+    "baseline_samples": [
+      96.04430600302294,
+      93.78125998773612,
+      94.36303097754717
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/traps-0.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/traps-1.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/traps-2.json",
+        "sample": 2
+      }
+    ]
+  },
+  "native.traps/search": {
+    "allowance_ms": 0.1587779843248427,
+    "baseline_samples": [
+      7.201733998954296,
+      7.232618023408577,
+      7.360511983279139
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/traps-0.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/traps-1.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/traps-2.json",
+        "sample": 2
+      }
+    ]
+  },
+  "native.traps/search/logged_total_ms": {
+    "allowance_ms": 0.15701400116086006,
+    "baseline_samples": [
+      7.671503000892699,
+      7.69107200903818,
+      7.828517002053559
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/traps-0.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/traps-1.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/traps-2.json",
+        "sample": 2
+      }
+    ]
+  },
+  "native.traps/setup_ms": {
+    "allowance_ms": 2.2591680171899498,
+    "baseline_samples": [
+      156.69122801045887,
+      158.63115101819858,
+      156.37198300100863
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/traps-0.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/traps-1.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/traps-2.json",
+        "sample": 2
+      }
+    ]
+  },
+  "native.traps/whole/main_thread_cpu_ms": {
+    "allowance_ms": 15.30986700000085,
+    "baseline_samples": [
+      2878.2076509999997,
+      2882.2968370000003,
+      2893.5175180000006
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/traps-0.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/traps-1.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/traps-2.json",
+        "sample": 2
+      }
+    ]
+  },
+  "native.traps/whole/process_cpu_ms": {
+    "allowance_ms": 15.233222000000751,
+    "baseline_samples": [
+      2905.078643,
+      2910.2327849999997,
+      2920.3118650000006
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/traps-0.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/traps-1.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/traps-2.json",
+        "sample": 2
+      }
+    ]
+  },
+  "native.traps/whole/wall_ms": {
+    "allowance_ms": 52.25614600931294,
+    "baseline_samples": [
+      2995.6522019929253,
+      3002.876323997043,
+      2950.62017798773
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/traps-0.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/traps-1.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/traps-2.json",
+        "sample": 2
+      }
+    ]
+  },
+  "native.objects_plain/listing": {
+    "allowance_ms": 1.354487962089479,
+    "baseline_samples": [
+      24.15423301863484,
+      24.43702198797837,
+      25.50872098072432
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/objects-fixed-seed.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/objects-fixed-seed.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/objects-fixed-seed.json",
+        "sample": 2
+      }
+    ]
+  },
+  "native.objects_plain/listing/logged_total_ms": {
+    "allowance_ms": 1.3461039925459772,
+    "baseline_samples": [
+      24.274366995086893,
+      24.54160200431943,
+      25.62047098763287
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/objects-fixed-seed.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/objects-fixed-seed.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/objects-fixed-seed.json",
+        "sample": 2
+      }
+    ]
+  },
+  "native.objects_plain/move_4": {
+    "allowance_ms": 1.7104150028899312,
+    "baseline_samples": [
+      38.145127007737756,
+      38.7885750096757,
+      37.078160006785765
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/objects-fixed-seed.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/objects-fixed-seed.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/objects-fixed-seed.json",
+        "sample": 2
+      }
+    ]
+  },
+  "native.objects_plain/move_4/logged_total_ms": {
+    "allowance_ms": 1.7941910191439092,
+    "baseline_samples": [
+      40.12955600046553,
+      40.92753800796345,
+      39.13334698881954
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/objects-fixed-seed.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/objects-fixed-seed.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/objects-fixed-seed.json",
+        "sample": 2
+      }
+    ]
+  },
+  "native.objects_plain/refresh_again": {
+    "allowance_ms": 2.5496969756204635,
+    "baseline_samples": [
+      25.408473011339083,
+      27.096525998786092,
+      27.958169986959547
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/objects-fixed-seed.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/objects-fixed-seed.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/objects-fixed-seed.json",
+        "sample": 2
+      }
+    ]
+  },
+  "native.objects_plain/refresh_again/logged_total_ms": {
+    "allowance_ms": 2.5460069882683456,
+    "baseline_samples": [
+      25.521699019009247,
+      27.21295101218857,
+      28.067706007277593
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/objects-fixed-seed.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/objects-fixed-seed.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/objects-fixed-seed.json",
+        "sample": 2
+      }
+    ]
+  },
+  "native.objects_plain/refresh_first": {
+    "allowance_ms": 2.7541669842321426,
+    "baseline_samples": [
+      78.88517100946046,
+      80.56892998865806,
+      77.81476300442591
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/objects-fixed-seed.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/objects-fixed-seed.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/objects-fixed-seed.json",
+        "sample": 2
+      }
+    ]
+  },
+  "native.objects_plain/refresh_first/logged_total_ms": {
+    "allowance_ms": 2.7589450182858855,
+    "baseline_samples": [
+      79.66988498810679,
+      81.33809501305223,
+      78.57914999476634
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/objects-fixed-seed.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/objects-fixed-seed.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/objects-fixed-seed.json",
+        "sample": 2
+      }
+    ]
+  },
+  "native.objects_plain/refresh_steady": {
+    "allowance_ms": 0.5904349964112043,
+    "baseline_samples": [
+      26.25875099329278,
+      26.484222005819902,
+      25.893787009408697
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/objects-fixed-seed.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/objects-fixed-seed.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/objects-fixed-seed.json",
+        "sample": 2
+      }
+    ]
+  },
+  "native.objects_plain/refresh_steady/logged_total_ms": {
+    "allowance_ms": 0.6036830018274486,
+    "baseline_samples": [
+      26.389877020847052,
+      26.60607799771242,
+      26.00239499588497
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/objects-fixed-seed.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/objects-fixed-seed.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/objects-fixed-seed.json",
+        "sample": 2
+      }
+    ]
+  },
+  "native.objects_plain/setup_ms": {
+    "allowance_ms": 1607.0170410093851,
+    "baseline_samples": [
+      2400.54545601015,
+      1760.6258709856775,
+      793.5284150007647
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/objects-fixed-seed.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/objects-fixed-seed.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/objects-fixed-seed.json",
+        "sample": 2
+      }
+    ]
+  },
+  "native.objects_hidden/listing": {
+    "allowance_ms": 0.6899409927427769,
+    "baseline_samples": [
+      19.066270993789658,
+      18.37633000104688,
+      18.541213998105377
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/objects-fixed-seed.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/objects-fixed-seed.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/objects-fixed-seed.json",
+        "sample": 2
+      }
+    ]
+  },
+  "native.objects_hidden/listing/logged_total_ms": {
+    "allowance_ms": 0.6499740411527455,
+    "baseline_samples": [
+      19.168885017279536,
+      18.51891097612679,
+      18.652545986697078
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/objects-fixed-seed.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/objects-fixed-seed.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/objects-fixed-seed.json",
+        "sample": 2
+      }
+    ]
+  },
+  "native.objects_hidden/move_4": {
+    "allowance_ms": 1.9686779705807567,
+    "baseline_samples": [
+      46.86966200824827,
+      45.33775002346374,
+      47.3064279940445
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/objects-fixed-seed.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/objects-fixed-seed.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/objects-fixed-seed.json",
+        "sample": 2
+      }
+    ]
+  },
+  "native.objects_hidden/move_4/logged_total_ms": {
+    "allowance_ms": 2.0088989986106753,
+    "baseline_samples": [
+      48.89031400671229,
+      47.26591700455174,
+      49.274816003162414
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/objects-fixed-seed.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/objects-fixed-seed.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/objects-fixed-seed.json",
+        "sample": 2
+      }
+    ]
+  },
+  "native.objects_hidden/refresh_again": {
+    "allowance_ms": 3.197154001099989,
+    "baseline_samples": [
+      30.95036599552259,
+      31.65139301563613,
+      34.14751999662258
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/objects-fixed-seed.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/objects-fixed-seed.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/objects-fixed-seed.json",
+        "sample": 2
+      }
+    ]
+  },
+  "native.objects_hidden/refresh_again/logged_total_ms": {
+    "allowance_ms": 3.201476007234305,
+    "baseline_samples": [
+      31.06251999270171,
+      31.758710014401004,
+      34.263995999936014
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/objects-fixed-seed.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/objects-fixed-seed.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/objects-fixed-seed.json",
+        "sample": 2
+      }
+    ]
+  },
+  "native.objects_hidden/refresh_first": {
+    "allowance_ms": 4.101125028682873,
+    "baseline_samples": [
+      85.95594399957918,
+      84.57232499495149,
+      88.67345002363436
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/objects-fixed-seed.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/objects-fixed-seed.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/objects-fixed-seed.json",
+        "sample": 2
+      }
+    ]
+  },
+  "native.objects_hidden/refresh_first/logged_total_ms": {
+    "allowance_ms": 4.091838025487959,
+    "baseline_samples": [
+      86.62112400634214,
+      85.24148998549208,
+      89.33332801098004
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/objects-fixed-seed.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/objects-fixed-seed.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/objects-fixed-seed.json",
+        "sample": 2
+      }
+    ]
+  },
+  "native.objects_hidden/refresh_steady": {
+    "allowance_ms": 2.368113026022911,
+    "baseline_samples": [
+      35.16576800029725,
+      32.79765497427434,
+      35.09092499734834
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/objects-fixed-seed.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/objects-fixed-seed.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/objects-fixed-seed.json",
+        "sample": 2
+      }
+    ]
+  },
+  "native.objects_hidden/refresh_steady/logged_total_ms": {
+    "allowance_ms": 2.3654750257264823,
+    "baseline_samples": [
+      35.27763701276854,
+      32.912161987042055,
+      35.20476300036535
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/objects-fixed-seed.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/objects-fixed-seed.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/objects-fixed-seed.json",
+        "sample": 2
+      }
+    ]
+  },
+  "native.objects_hidden/setup_ms": {
+    "allowance_ms": 1848.2809510023799,
+    "baseline_samples": [
+      2665.850530989701,
+      817.569579987321,
+      838.2705230033025
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/objects-fixed-seed.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/objects-fixed-seed.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/objects-fixed-seed.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.fireball/0:spell.fireball/total_ms": {
+    "allowance_ms": 12.487943022279069,
+    "baseline_samples": [
+      163.33591300644912,
+      150.84796998417005,
+      153.61798799131066
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.fireball/setup_ms": {
+    "allowance_ms": 0.5028370069339871,
+    "baseline_samples": [
+      30.38641100283712,
+      30.88924800977111,
+      30.415734014241025
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.fireball/startup_ms": {
+    "allowance_ms": 150.78036600607447,
+    "baseline_samples": [
+      1552.5364330096636,
+      1472.8428840171546,
+      1401.7560670035891
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.caster_steps/0:move_to_27_10/total_ms": {
+    "allowance_ms": 2.0808459958061576,
+    "baseline_samples": [
+      35.19903100095689,
+      36.50937500060536,
+      34.4285290047992
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.caster_steps/1:move_to_28_10/total_ms": {
+    "allowance_ms": 1.0003599745687097,
+    "baseline_samples": [
+      36.73341101966798,
+      37.73377099423669,
+      37.690151017159224
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.caster_steps/2:move_to_27_10/total_ms": {
+    "allowance_ms": 2.6148089964408427,
+    "baseline_samples": [
+      36.09386601601727,
+      35.013307991903275,
+      33.47905701957643
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.caster_steps/setup_ms": {
+    "allowance_ms": 2.3968179884832352,
+    "baseline_samples": [
+      28.222723020007834,
+      30.61954100849107,
+      30.55303599103354
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.caster_steps/startup_ms": {
+    "allowance_ms": 17.043401981936768,
+    "baseline_samples": [
+      1407.4584860063624,
+      1390.4150840244256,
+      1401.0299549845513
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.choices_caster/0:choices_miss/total_ms": {
+    "allowance_ms": 5.239944002823904,
+    "baseline_samples": [
+      143.82163301343098,
+      144.0986240049824,
+      138.8586800021585
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.choices_caster/1:choices_hit/total_ms": {
+    "allowance_ms": 0.012039992725476623,
+    "baseline_samples": [
+      0.13639600365422666,
+      0.1256809919141233,
+      0.12435601092875004
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.choices_caster/2:preview/total_ms": {
+    "allowance_ms": 0.03025500336661935,
+    "baseline_samples": [
+      5.821962986374274,
+      5.852217989740893,
+      5.8314290072303265
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.choices_caster/3:command/total_ms": {
+    "allowance_ms": 3.1841389718465507,
+    "baseline_samples": [
+      85.97670000744984,
+      88.48666699486785,
+      89.16083897929639
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.choices_caster/setup_ms": {
+    "allowance_ms": 0.3049609949812293,
+    "baseline_samples": [
+      18.733645003521815,
+      19.038605998503044,
+      18.84687499841675
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.choices_caster/startup_ms": {
+    "allowance_ms": 19.71735298866406,
+    "baseline_samples": [
+      1580.345110007329,
+      1597.8541049989872,
+      1578.136752010323
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.room_reentry/0:move_to_21_6/total_ms": {
+    "allowance_ms": 4.023021960165352,
+    "baseline_samples": [
+      45.33525701845065,
+      49.358278978616,
+      45.41534499730915
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.room_reentry/10:move_to_21_6/total_ms": {
+    "allowance_ms": 1.3671359629370272,
+    "baseline_samples": [
+      33.7242069945205,
+      33.1909230153542,
+      34.55805897829123
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.room_reentry/11:move_to_22_6/total_ms": {
+    "allowance_ms": 2.69287996343337,
+    "baseline_samples": [
+      32.07923501031473,
+      34.7721149737481,
+      33.25727800256573
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.room_reentry/1:move_to_20_6/total_ms": {
+    "allowance_ms": 5.01176601392217,
+    "baseline_samples": [
+      32.713541004341096,
+      37.49426201102324,
+      32.48249599710107
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.room_reentry/2:move_to_19_6/total_ms": {
+    "allowance_ms": 4.742263030493632,
+    "baseline_samples": [
+      34.39672102103941,
+      38.57478601275943,
+      33.8325229822658
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.room_reentry/3:move_to_18_5/total_ms": {
+    "allowance_ms": 3.70447599561885,
+    "baseline_samples": [
+      35.44822899857536,
+      36.62543700193055,
+      32.9209610063117
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.room_reentry/4:move_to_18_4/total_ms": {
+    "allowance_ms": 3.9713840233162045,
+    "baseline_samples": [
+      31.80308800074272,
+      33.99035701295361,
+      30.018972989637405
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.room_reentry/5:door_close/total_ms": {
+    "allowance_ms": 3.7595850008074194,
+    "baseline_samples": [
+      56.940504000522196,
+      60.700089001329616,
+      59.2221989936661
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.room_reentry/6:door_open/total_ms": {
+    "allowance_ms": 1.3949989806860685,
+    "baseline_samples": [
+      59.58607900538482,
+      60.981077986070886,
+      60.06529298610985
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.room_reentry/7:move_to_18_5/total_ms": {
+    "allowance_ms": 0.9858100092969835,
+    "baseline_samples": [
+      34.63957700296305,
+      35.41522202431224,
+      34.42941201501526
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.room_reentry/8:move_to_19_6/total_ms": {
+    "allowance_ms": 3.037347982171923,
+    "baseline_samples": [
+      33.14964100718498,
+      36.186988989356905,
+      34.57069699652493
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.room_reentry/9:move_to_20_6/total_ms": {
+    "allowance_ms": 2.6132850034628063,
+    "baseline_samples": [
+      35.34756801673211,
+      33.907126984559,
+      32.734283013269305
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.room_reentry/setup_ms": {
+    "allowance_ms": 3.6236849846318364,
+    "baseline_samples": [
+      30.166248994646594,
+      26.542564010014758,
+      27.839797985507175
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.room_reentry/startup_ms": {
+    "allowance_ms": 18.81767899612896,
+    "baseline_samples": [
+      1386.5753159916494,
+      1369.020262005506,
+      1387.837941001635
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.ai_decision/0:ai_decision/total_ms": {
+    "allowance_ms": 2.1666730172000825,
+    "baseline_samples": [
+      16.22564101126045,
+      15.977917006239295,
+      14.058967994060367
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.ai_decision/1:ai_decision/total_ms": {
+    "allowance_ms": 3.020290983840823,
+    "baseline_samples": [
+      76.30095799686387,
+      76.91330698435195,
+      73.89301600051112
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.ai_decision/2:ai_decision/total_ms": {
+    "allowance_ms": 6.1305739800445735,
+    "baseline_samples": [
+      70.62569301342592,
+      76.22062298469245,
+      76.75626699347049
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.ai_decision/3:ai_decision/total_ms": {
+    "allowance_ms": 8.190056018065661,
+    "baseline_samples": [
+      53.87565298588015,
+      60.081314004492015,
+      51.89125798642635
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.ai_decision/4:ai_decision/total_ms": {
+    "allowance_ms": 27.427881985204294,
+    "baseline_samples": [
+      186.60689299576916,
+      182.2883790009655,
+      159.17901101056486
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.ai_decision/setup_ms": {
+    "allowance_ms": 1.700830995105207,
+    "baseline_samples": [
+      32.34450099989772,
+      31.517843017354608,
+      30.64367000479251
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.ai_decision/startup_ms": {
+    "allowance_ms": 39.02124598971568,
+    "baseline_samples": [
+      1444.6410090022255,
+      1444.7229409997817,
+      1405.701695010066
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.fireball/0:spell.fireball/wrapper_main_cpu_ms": {
+    "allowance_ms": 11.202269999999999,
+    "baseline_samples": [
+      152.121364,
+      153.629416,
+      163.323634
+    ],
+    "source_records": [
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 0
+      },
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 1
+      },
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.fireball/0:spell.fireball/wrapper_process_cpu_ms": {
+    "allowance_ms": 11.175007000000022,
+    "baseline_samples": [
+      152.288379,
+      153.761349,
+      163.463386
+    ],
+    "source_records": [
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 0
+      },
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 1
+      },
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.fireball/0:spell.fireball/wrapper_wall_ms": {
+    "allowance_ms": 10.969228000000015,
+    "baseline_samples": [
+      152.722054,
+      151.227975,
+      162.197203
+    ],
+    "source_records": [
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 0
+      },
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 1
+      },
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.room_reentry/0:move_to_21_6/wrapper_main_cpu_ms": {
+    "allowance_ms": 0.5852720000000033,
+    "baseline_samples": [
+      44.294508,
+      44.307158,
+      43.721886
+    ],
+    "source_records": [
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 0
+      },
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 1
+      },
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.room_reentry/0:move_to_21_6/wrapper_process_cpu_ms": {
+    "allowance_ms": 0.6034039999999976,
+    "baseline_samples": [
+      44.311228,
+      44.35503,
+      43.751626
+    ],
+    "source_records": [
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 0
+      },
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 1
+      },
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.room_reentry/0:move_to_21_6/wrapper_wall_ms": {
+    "allowance_ms": 0.6370900000000006,
+    "baseline_samples": [
+      44.501364,
+      44.368964,
+      43.864274
+    ],
+    "source_records": [
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 0
+      },
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 1
+      },
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.room_reentry/10:move_to_21_6/wrapper_main_cpu_ms": {
+    "allowance_ms": 1.6413060000000002,
+    "baseline_samples": [
+      29.637294,
+      31.2786,
+      29.836098
+    ],
+    "source_records": [
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 0
+      },
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 1
+      },
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.room_reentry/10:move_to_21_6/wrapper_process_cpu_ms": {
+    "allowance_ms": 1.6605050000000006,
+    "baseline_samples": [
+      29.795247,
+      31.455752,
+      30.034902
+    ],
+    "source_records": [
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 0
+      },
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 1
+      },
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.room_reentry/10:move_to_21_6/wrapper_wall_ms": {
+    "allowance_ms": 1.5387929999999983,
+    "baseline_samples": [
+      29.809228,
+      31.348021,
+      29.993469
+    ],
+    "source_records": [
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 0
+      },
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 1
+      },
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.room_reentry/11:move_to_22_6/wrapper_main_cpu_ms": {
+    "allowance_ms": 2.715937000000004,
+    "baseline_samples": [
+      30.037003,
+      32.75294,
+      30.35574
+    ],
+    "source_records": [
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 0
+      },
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 1
+      },
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.room_reentry/11:move_to_22_6/wrapper_process_cpu_ms": {
+    "allowance_ms": 2.3923710000000007,
+    "baseline_samples": [
+      30.655979,
+      32.893664,
+      30.501293
+    ],
+    "source_records": [
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 0
+      },
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 1
+      },
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.room_reentry/11:move_to_22_6/wrapper_wall_ms": {
+    "allowance_ms": 2.5754710000000003,
+    "baseline_samples": [
+      30.259982,
+      32.835453,
+      30.484469
+    ],
+    "source_records": [
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 0
+      },
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 1
+      },
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.room_reentry/1:move_to_20_6/wrapper_main_cpu_ms": {
+    "allowance_ms": 0.8631670000000007,
+    "baseline_samples": [
+      28.927469,
+      29.790636,
+      29.377938
+    ],
+    "source_records": [
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 0
+      },
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 1
+      },
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.room_reentry/1:move_to_20_6/wrapper_process_cpu_ms": {
+    "allowance_ms": 0.9375,
+    "baseline_samples": [
+      29.069122,
+      30.006622,
+      29.53069
+    ],
+    "source_records": [
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 0
+      },
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 1
+      },
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.room_reentry/1:move_to_20_6/wrapper_wall_ms": {
+    "allowance_ms": 0.7846060000000001,
+    "baseline_samples": [
+      29.091755,
+      29.876361,
+      29.501536
+    ],
+    "source_records": [
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 0
+      },
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 1
+      },
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.room_reentry/2:move_to_19_6/wrapper_main_cpu_ms": {
+    "allowance_ms": 0.5015669999999979,
+    "baseline_samples": [
+      30.005216,
+      30.272757,
+      30.506783
+    ],
+    "source_records": [
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 0
+      },
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 1
+      },
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.room_reentry/2:move_to_19_6/wrapper_process_cpu_ms": {
+    "allowance_ms": 0.47523600000000243,
+    "baseline_samples": [
+      30.18931,
+      30.493873,
+      30.664546
+    ],
+    "source_records": [
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 0
+      },
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 1
+      },
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.room_reentry/2:move_to_19_6/wrapper_wall_ms": {
+    "allowance_ms": 0.4406789999999994,
+    "baseline_samples": [
+      30.205026,
+      30.346358,
+      30.645705
+    ],
+    "source_records": [
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 0
+      },
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 1
+      },
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.room_reentry/3:move_to_18_5/wrapper_main_cpu_ms": {
+    "allowance_ms": 1.951673999999997,
+    "baseline_samples": [
+      30.913381,
+      32.865055,
+      32.179713
+    ],
+    "source_records": [
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 0
+      },
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 1
+      },
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.room_reentry/3:move_to_18_5/wrapper_process_cpu_ms": {
+    "allowance_ms": 2.3553219999999975,
+    "baseline_samples": [
+      31.099616,
+      33.454938,
+      32.833636
+    ],
+    "source_records": [
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 0
+      },
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 1
+      },
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.room_reentry/3:move_to_18_5/wrapper_wall_ms": {
+    "allowance_ms": 1.8673280000000005,
+    "baseline_samples": [
+      31.130919,
+      32.998247,
+      32.401648
+    ],
+    "source_records": [
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 0
+      },
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 1
+      },
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.room_reentry/4:move_to_18_4/wrapper_main_cpu_ms": {
+    "allowance_ms": 1.2434550000000009,
+    "baseline_samples": [
+      27.57434,
+      28.817795,
+      28.461749
+    ],
+    "source_records": [
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 0
+      },
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 1
+      },
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.room_reentry/4:move_to_18_4/wrapper_process_cpu_ms": {
+    "allowance_ms": 1.2927700000000009,
+    "baseline_samples": [
+      27.708333,
+      29.001103,
+      28.607683
+    ],
+    "source_records": [
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 0
+      },
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 1
+      },
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.room_reentry/4:move_to_18_4/wrapper_wall_ms": {
+    "allowance_ms": 1.1531889999999976,
+    "baseline_samples": [
+      27.741949,
+      28.895138,
+      28.579361
+    ],
+    "source_records": [
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 0
+      },
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 1
+      },
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.room_reentry/5:door_close/wrapper_main_cpu_ms": {
+    "allowance_ms": 3.288615,
+    "baseline_samples": [
+      53.331241,
+      55.284794,
+      56.619856
+    ],
+    "source_records": [
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 0
+      },
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 1
+      },
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.room_reentry/5:door_close/wrapper_process_cpu_ms": {
+    "allowance_ms": 3.4091160000000045,
+    "baseline_samples": [
+      53.363972,
+      55.55552,
+      56.773088
+    ],
+    "source_records": [
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 0
+      },
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 1
+      },
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.room_reentry/5:door_close/wrapper_wall_ms": {
+    "allowance_ms": 3.2821969999999965,
+    "baseline_samples": [
+      53.579005,
+      55.387043,
+      56.861202
+    ],
+    "source_records": [
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 0
+      },
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 1
+      },
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.room_reentry/6:door_open/wrapper_main_cpu_ms": {
+    "allowance_ms": 2.586851000000003,
+    "baseline_samples": [
+      56.004217,
+      57.475689,
+      58.591068
+    ],
+    "source_records": [
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 0
+      },
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 1
+      },
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.room_reentry/6:door_open/wrapper_process_cpu_ms": {
+    "allowance_ms": 2.415495,
+    "baseline_samples": [
+      57.05514,
+      58.47772,
+      59.470635
+    ],
+    "source_records": [
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 0
+      },
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 1
+      },
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.room_reentry/6:door_open/wrapper_wall_ms": {
+    "allowance_ms": 2.5032020000000017,
+    "baseline_samples": [
+      56.347167,
+      57.644625,
+      58.850369
+    ],
+    "source_records": [
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 0
+      },
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 1
+      },
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.room_reentry/7:move_to_18_5/wrapper_main_cpu_ms": {
+    "allowance_ms": 0.6101209999999995,
+    "baseline_samples": [
+      30.404741,
+      30.609905,
+      31.014862
+    ],
+    "source_records": [
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 0
+      },
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 1
+      },
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.room_reentry/7:move_to_18_5/wrapper_process_cpu_ms": {
+    "allowance_ms": 0.518107999999998,
+    "baseline_samples": [
+      31.359742,
+      31.453824,
+      31.87785
+    ],
+    "source_records": [
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 0
+      },
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 1
+      },
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.room_reentry/7:move_to_18_5/wrapper_wall_ms": {
+    "allowance_ms": 0.5281990000000008,
+    "baseline_samples": [
+      30.659041,
+      30.726235,
+      31.18724
+    ],
+    "source_records": [
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 0
+      },
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 1
+      },
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.room_reentry/8:move_to_19_6/wrapper_main_cpu_ms": {
+    "allowance_ms": 2.225638,
+    "baseline_samples": [
+      30.455462,
+      32.6811,
+      31.854542
+    ],
+    "source_records": [
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 0
+      },
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 1
+      },
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.room_reentry/8:move_to_19_6/wrapper_process_cpu_ms": {
+    "allowance_ms": 2.955173000000002,
+    "baseline_samples": [
+      30.670915,
+      33.626088,
+      32.062855
+    ],
+    "source_records": [
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 0
+      },
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 1
+      },
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.room_reentry/8:move_to_19_6/wrapper_wall_ms": {
+    "allowance_ms": 2.189320000000002,
+    "baseline_samples": [
+      30.65862,
+      32.84794,
+      32.006831
+    ],
+    "source_records": [
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 0
+      },
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 1
+      },
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.room_reentry/9:move_to_20_6/wrapper_main_cpu_ms": {
+    "allowance_ms": 2.6215960000000003,
+    "baseline_samples": [
+      29.825137,
+      32.446733,
+      31.591316
+    ],
+    "source_records": [
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 0
+      },
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 1
+      },
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.room_reentry/9:move_to_20_6/wrapper_process_cpu_ms": {
+    "allowance_ms": 3.0667040000000014,
+    "baseline_samples": [
+      29.991371,
+      33.058075,
+      31.777669
+    ],
+    "source_records": [
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 0
+      },
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 1
+      },
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.room_reentry/9:move_to_20_6/wrapper_wall_ms": {
+    "allowance_ms": 2.587518999999997,
+    "baseline_samples": [
+      29.993438,
+      32.580957,
+      31.69979
+    ],
+    "source_records": [
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 0
+      },
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 1
+      },
+      {
+        "file": ".runtime/xyz-migration/m4-gallery-cpu05/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.cloudkill/0:spell.cloudkill/total_ms": {
+    "allowance_ms": 2.9232520319055766,
+    "baseline_samples": [
+      68.0839339911472,
+      65.71421699482016,
+      68.63746902672574
+    ],
+    "source_records": [
+      {
+        "file": ".runtime/xyz-migration/m5-gallery01/raw.json",
+        "sample": 0
+      },
+      {
+        "file": ".runtime/xyz-migration/m5-gallery01/raw.json",
+        "sample": 1
+      },
+      {
+        "file": ".runtime/xyz-migration/m5-gallery01/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.cloudkill/0:spell.cloudkill/wrapper_main_cpu_ms": {
+    "allowance_ms": 2.8874309999999923,
+    "baseline_samples": [
+      68.138508,
+      65.386239,
+      68.27367
+    ],
+    "source_records": [
+      {
+        "file": ".runtime/xyz-migration/m5-gallery01/raw.json",
+        "sample": 0
+      },
+      {
+        "file": ".runtime/xyz-migration/m5-gallery01/raw.json",
+        "sample": 1
+      },
+      {
+        "file": ".runtime/xyz-migration/m5-gallery01/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.cloudkill/0:spell.cloudkill/wrapper_process_cpu_ms": {
+    "allowance_ms": 2.9013810000000007,
+    "baseline_samples": [
+      68.151837,
+      65.403559,
+      68.30494
+    ],
+    "source_records": [
+      {
+        "file": ".runtime/xyz-migration/m5-gallery01/raw.json",
+        "sample": 0
+      },
+      {
+        "file": ".runtime/xyz-migration/m5-gallery01/raw.json",
+        "sample": 1
+      },
+      {
+        "file": ".runtime/xyz-migration/m5-gallery01/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.cloudkill/0:spell.cloudkill/wrapper_wall_ms": {
+    "allowance_ms": 2.936029000000005,
+    "baseline_samples": [
+      68.108463,
+      65.737864,
+      68.673893
+    ],
+    "source_records": [
+      {
+        "file": ".runtime/xyz-migration/m5-gallery01/raw.json",
+        "sample": 0
+      },
+      {
+        "file": ".runtime/xyz-migration/m5-gallery01/raw.json",
+        "sample": 1
+      },
+      {
+        "file": ".runtime/xyz-migration/m5-gallery01/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.cloudkill/1:concentration_drop/total_ms": {
+    "allowance_ms": 5.885927035706118,
+    "baseline_samples": [
+      75.51276701269671,
+      69.6268399769906,
+      74.84879001276568
+    ],
+    "source_records": [
+      {
+        "file": ".runtime/xyz-migration/m5-gallery01/raw.json",
+        "sample": 0
+      },
+      {
+        "file": ".runtime/xyz-migration/m5-gallery01/raw.json",
+        "sample": 1
+      },
+      {
+        "file": ".runtime/xyz-migration/m5-gallery01/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.cloudkill/1:concentration_drop/wrapper_main_cpu_ms": {
+    "allowance_ms": 6.293982999999997,
+    "baseline_samples": [
+      75.492704,
+      69.198721,
+      74.316069
+    ],
+    "source_records": [
+      {
+        "file": ".runtime/xyz-migration/m5-gallery01/raw.json",
+        "sample": 0
+      },
+      {
+        "file": ".runtime/xyz-migration/m5-gallery01/raw.json",
+        "sample": 1
+      },
+      {
+        "file": ".runtime/xyz-migration/m5-gallery01/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.cloudkill/1:concentration_drop/wrapper_process_cpu_ms": {
+    "allowance_ms": 7.089091999999994,
+    "baseline_samples": [
+      78.140363,
+      71.051271,
+      77.31226
+    ],
+    "source_records": [
+      {
+        "file": ".runtime/xyz-migration/m5-gallery01/raw.json",
+        "sample": 0
+      },
+      {
+        "file": ".runtime/xyz-migration/m5-gallery01/raw.json",
+        "sample": 1
+      },
+      {
+        "file": ".runtime/xyz-migration/m5-gallery01/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.cloudkill/1:concentration_drop/wrapper_wall_ms": {
+    "allowance_ms": 5.886084999999994,
+    "baseline_samples": [
+      75.528921,
+      69.642836,
+      74.863014
+    ],
+    "source_records": [
+      {
+        "file": ".runtime/xyz-migration/m5-gallery01/raw.json",
+        "sample": 0
+      },
+      {
+        "file": ".runtime/xyz-migration/m5-gallery01/raw.json",
+        "sample": 1
+      },
+      {
+        "file": ".runtime/xyz-migration/m5-gallery01/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.cloudkill/setup_ms": {
+    "allowance_ms": 1.039396011037752,
+    "baseline_samples": [
+      29.764245002297685,
+      29.12523498525843,
+      30.164630996296182
+    ],
+    "source_records": [
+      {
+        "file": ".runtime/xyz-migration/m5-gallery01/raw.json",
+        "sample": 0
+      },
+      {
+        "file": ".runtime/xyz-migration/m5-gallery01/raw.json",
+        "sample": 1
+      },
+      {
+        "file": ".runtime/xyz-migration/m5-gallery01/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.cloudkill/startup_ms": {
+    "allowance_ms": 10.184986022068188,
+    "baseline_samples": [
+      1378.7195439799689,
+      1387.4836470058654,
+      1388.904530002037
+    ],
+    "source_records": [
+      {
+        "file": ".runtime/xyz-migration/m5-gallery01/raw.json",
+        "sample": 0
+      },
+      {
+        "file": ".runtime/xyz-migration/m5-gallery01/raw.json",
+        "sample": 1
+      },
+      {
+        "file": ".runtime/xyz-migration/m5-gallery01/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.wall_of_stone/0:spell.wall_of_stone/total_ms": {
+    "allowance_ms": 7.051094027701765,
+    "baseline_samples": [
+      112.44273599004373,
+      117.33445202116854,
+      110.28335799346678
+    ],
+    "source_records": [
+      {
+        "file": ".runtime/xyz-migration/m5-gallery01/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 1
+      }
+    ]
+  },
+  "gallery.wall_of_stone/0:spell.wall_of_stone/wrapper_main_cpu_ms": {
+    "allowance_ms": 7.740925000000004,
+    "baseline_samples": [
+      113.445307,
+      117.263149,
+      109.522224
+    ],
+    "source_records": [
+      {
+        "file": ".runtime/xyz-migration/m5-gallery01/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 1
+      }
+    ]
+  },
+  "gallery.wall_of_stone/0:spell.wall_of_stone/wrapper_process_cpu_ms": {
+    "allowance_ms": 7.700504999999993,
+    "baseline_samples": [
+      113.5934,
+      117.35322,
+      109.652715
+    ],
+    "source_records": [
+      {
+        "file": ".runtime/xyz-migration/m5-gallery01/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 1
+      }
+    ]
+  },
+  "gallery.wall_of_stone/0:spell.wall_of_stone/wrapper_wall_ms": {
+    "allowance_ms": 7.05167999999999,
+    "baseline_samples": [
+      112.471719,
+      117.361274,
+      110.309594
+    ],
+    "source_records": [
+      {
+        "file": ".runtime/xyz-migration/m5-gallery01/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 1
+      }
+    ]
+  },
+  "gallery.wall_of_stone/setup_ms": {
+    "allowance_ms": 0.7097510097082704,
+    "baseline_samples": [
+      28.99642300326377,
+      28.2866719935555,
+      28.89818698167801
+    ],
+    "source_records": [
+      {
+        "file": ".runtime/xyz-migration/m5-gallery01/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 1
+      }
+    ]
+  },
+  "gallery.wall_of_stone/startup_ms": {
+    "allowance_ms": 111.24545900383964,
+    "baseline_samples": [
+      1361.3584660051856,
+      1472.6039250090253,
+      1377.353421994485
+    ],
+    "source_records": [
+      {
+        "file": ".runtime/xyz-migration/m5-gallery01/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 1
+      }
+    ]
+  },
+  "gallery.delayed_blast_fireball/0:spell.delayed_blast_fireball/total_ms": {
+    "allowance_ms": 0.863966008182615,
+    "baseline_samples": [
+      33.578415983356535,
+      33.91811400069855,
+      33.05414799251594
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.delayed_blast_fireball/0:spell.delayed_blast_fireball/wrapper_main_cpu_ms": {
+    "allowance_ms": 1.0660930000000022,
+    "baseline_samples": [
+      33.403654,
+      34.085119,
+      33.019026
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.delayed_blast_fireball/0:spell.delayed_blast_fireball/wrapper_process_cpu_ms": {
+    "allowance_ms": 1.0552139999999994,
+    "baseline_samples": [
+      33.408575,
+      34.09796,
+      33.042746
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.delayed_blast_fireball/0:spell.delayed_blast_fireball/wrapper_wall_ms": {
+    "allowance_ms": 0.8648590000000027,
+    "baseline_samples": [
+      33.599428,
+      33.939124,
+      33.074265
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.delayed_blast_fireball/setup_ms": {
+    "allowance_ms": 5.3910010028630495,
+    "baseline_samples": [
+      28.62914901925251,
+      34.02015002211556,
+      29.350155993597582
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.delayed_blast_fireball/startup_ms": {
+    "allowance_ms": 43.79927899572067,
+    "baseline_samples": [
+      1424.1186199942604,
+      1380.3193409985397,
+      1380.604918987956
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.choices_caster/0:choices_miss/wrapper_main_cpu_ms": {
+    "allowance_ms": 8.746661999999986,
+    "baseline_samples": [
+      137.092868,
+      145.83953,
+      139.396497
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.choices_caster/0:choices_miss/wrapper_process_cpu_ms": {
+    "allowance_ms": 8.826183000000015,
+    "baseline_samples": [
+      137.163839,
+      145.990022,
+      139.500699
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.choices_caster/0:choices_miss/wrapper_wall_ms": {
+    "allowance_ms": 5.528731999999991,
+    "baseline_samples": [
+      138.01194,
+      143.540672,
+      139.864427
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.choices_caster/1:choices_hit/wrapper_main_cpu_ms": {
+    "allowance_ms": 0.032541,
+    "baseline_samples": [
+      0.113752,
+      0.146293,
+      0.116763
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.choices_caster/1:choices_hit/wrapper_process_cpu_ms": {
+    "allowance_ms": 0.03361199999999999,
+    "baseline_samples": [
+      0.120272,
+      0.153884,
+      0.125963
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.choices_caster/1:choices_hit/wrapper_wall_ms": {
+    "allowance_ms": 0.030557,
+    "baseline_samples": [
+      0.122579,
+      0.153136,
+      0.128199
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.choices_caster/2:preview/wrapper_main_cpu_ms": {
+    "allowance_ms": 2.9486930000000005,
+    "baseline_samples": [
+      5.685502,
+      8.634195,
+      5.851815
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.choices_caster/2:preview/wrapper_process_cpu_ms": {
+    "allowance_ms": 2.947853000000001,
+    "baseline_samples": [
+      5.685852,
+      8.633705,
+      5.852105
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.choices_caster/2:preview/wrapper_wall_ms": {
+    "allowance_ms": 2.7818390000000006,
+    "baseline_samples": [
+      5.720702,
+      8.502541,
+      5.870215
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.choices_caster/3:command/wrapper_main_cpu_ms": {
+    "allowance_ms": 6.220773000000008,
+    "baseline_samples": [
+      83.158869,
+      89.379642,
+      86.527021
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.choices_caster/3:command/wrapper_process_cpu_ms": {
+    "allowance_ms": 6.16476200000001,
+    "baseline_samples": [
+      83.281151,
+      89.445913,
+      86.615663
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.choices_caster/3:command/wrapper_wall_ms": {
+    "allowance_ms": 4.3336829999999935,
+    "baseline_samples": [
+      83.74288,
+      88.076563,
+      86.853339
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.turn_undead/0:action.class.cleric.turn_undead/total_ms": {
+    "allowance_ms": 5.745344009483233,
+    "baseline_samples": [
+      39.54336998867802,
+      43.85281400755048,
+      45.288713998161256
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.turn_undead/0:action.class.cleric.turn_undead/wrapper_main_cpu_ms": {
+    "allowance_ms": 2.495322999999999,
+    "baseline_samples": [
+      39.282561,
+      40.453056,
+      41.777884
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.turn_undead/0:action.class.cleric.turn_undead/wrapper_process_cpu_ms": {
+    "allowance_ms": 2.5031329999999983,
+    "baseline_samples": [
+      39.297561,
+      40.465145,
+      41.800694
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.turn_undead/0:action.class.cleric.turn_undead/wrapper_wall_ms": {
+    "allowance_ms": 5.751066000000002,
+    "baseline_samples": [
+      39.566373,
+      43.880541,
+      45.317439
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.turn_undead/setup_ms": {
+    "allowance_ms": 2.231382008176297,
+    "baseline_samples": [
+      30.948965984862298,
+      31.001103983726352,
+      33.180347993038595
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.turn_undead/startup_ms": {
+    "allowance_ms": 200.02298499457538,
+    "baseline_samples": [
+      1359.3430860200897,
+      1485.4938499920536,
+      1559.366071014665
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.caster_steps/0:move_to_27_10/wrapper_main_cpu_ms": {
+    "allowance_ms": 7.369543,
+    "baseline_samples": [
+      45.925738,
+      38.556195,
+      43.23593
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.caster_steps/0:move_to_27_10/wrapper_process_cpu_ms": {
+    "allowance_ms": 7.369564000000004,
+    "baseline_samples": [
+      45.943589,
+      38.574025,
+      43.25055
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.caster_steps/0:move_to_27_10/wrapper_wall_ms": {
+    "allowance_ms": 10.579898,
+    "baseline_samples": [
+      45.922748,
+      35.34285,
+      43.235146
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.caster_steps/1:move_to_28_10/wrapper_main_cpu_ms": {
+    "allowance_ms": 7.081910999999998,
+    "baseline_samples": [
+      44.825528,
+      37.743617,
+      42.442548
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.caster_steps/1:move_to_28_10/wrapper_process_cpu_ms": {
+    "allowance_ms": 7.010427999999997,
+    "baseline_samples": [
+      45.630244,
+      38.619816,
+      42.603651
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.caster_steps/1:move_to_28_10/wrapper_wall_ms": {
+    "allowance_ms": 10.213176999999995,
+    "baseline_samples": [
+      44.909682,
+      34.696505,
+      42.485103
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.caster_steps/2:move_to_27_10/wrapper_main_cpu_ms": {
+    "allowance_ms": 8.805912999999997,
+    "baseline_samples": [
+      44.393829,
+      35.587916,
+      42.823381
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.caster_steps/2:move_to_27_10/wrapper_process_cpu_ms": {
+    "allowance_ms": 8.935095000000004,
+    "baseline_samples": [
+      45.248567,
+      36.313472,
+      42.972703
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.caster_steps/2:move_to_27_10/wrapper_wall_ms": {
+    "allowance_ms": 11.783831,
+    "baseline_samples": [
+      44.505794,
+      32.721963,
+      42.874077
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.gust_of_wind_walk/0:spell.gust_of_wind/total_ms": {
+    "allowance_ms": 9.203941008308902,
+    "baseline_samples": [
+      44.52058800961822,
+      35.31664700130932,
+      35.91335497912951
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.gust_of_wind_walk/0:spell.gust_of_wind/wrapper_main_cpu_ms": {
+    "allowance_ms": 9.476137000000001,
+    "baseline_samples": [
+      44.845084,
+      35.368947,
+      35.811876
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.gust_of_wind_walk/0:spell.gust_of_wind/wrapper_process_cpu_ms": {
+    "allowance_ms": 9.486817000000002,
+    "baseline_samples": [
+      44.869244,
+      35.382427,
+      35.826947
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.gust_of_wind_walk/0:spell.gust_of_wind/wrapper_wall_ms": {
+    "allowance_ms": 9.217169000000005,
+    "baseline_samples": [
+      44.554149,
+      35.33698,
+      35.934889
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.gust_of_wind_walk/1:move_to_27_10/total_ms": {
+    "allowance_ms": 10.363798995967954,
+    "baseline_samples": [
+      54.225644998950884,
+      44.82585200457834,
+      43.86184600298293
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.gust_of_wind_walk/1:move_to_27_10/wrapper_main_cpu_ms": {
+    "allowance_ms": 10.942223999999996,
+    "baseline_samples": [
+      54.539142,
+      44.783439,
+      43.596918
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.gust_of_wind_walk/1:move_to_27_10/wrapper_process_cpu_ms": {
+    "allowance_ms": 9.945896999999995,
+    "baseline_samples": [
+      54.795517,
+      46.192189,
+      44.84962
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.gust_of_wind_walk/1:move_to_27_10/wrapper_wall_ms": {
+    "allowance_ms": 10.374884999999999,
+    "baseline_samples": [
+      54.25103,
+      44.842668,
+      43.876145
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.gust_of_wind_walk/2:move_to_28_10/total_ms": {
+    "allowance_ms": 8.461553981760517,
+    "baseline_samples": [
+      52.20262997318059,
+      43.741075991420075,
+      47.78029699809849
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.gust_of_wind_walk/2:move_to_28_10/wrapper_main_cpu_ms": {
+    "allowance_ms": 8.752733000000006,
+    "baseline_samples": [
+      52.477048,
+      43.724315,
+      47.560064
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.gust_of_wind_walk/2:move_to_28_10/wrapper_process_cpu_ms": {
+    "allowance_ms": 8.615571000000003,
+    "baseline_samples": [
+      53.388727,
+      44.773156,
+      48.410741
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.gust_of_wind_walk/2:move_to_28_10/wrapper_wall_ms": {
+    "allowance_ms": 8.470012000000004,
+    "baseline_samples": [
+      52.223047,
+      43.753035,
+      47.799633
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.gust_of_wind_walk/3:move_to_29_10/total_ms": {
+    "allowance_ms": 3.553007001755759,
+    "baseline_samples": [
+      52.74361599003896,
+      49.1906089882832,
+      50.152522017015144
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.gust_of_wind_walk/3:move_to_29_10/wrapper_main_cpu_ms": {
+    "allowance_ms": 3.778082000000005,
+    "baseline_samples": [
+      52.984045,
+      49.205963,
+      49.959304
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.gust_of_wind_walk/3:move_to_29_10/wrapper_process_cpu_ms": {
+    "allowance_ms": 4.449877000000001,
+    "baseline_samples": [
+      53.894056,
+      49.444179,
+      50.124149
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.gust_of_wind_walk/3:move_to_29_10/wrapper_wall_ms": {
+    "allowance_ms": 3.5546210000000045,
+    "baseline_samples": [
+      52.762295,
+      49.207674,
+      50.164664
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.gust_of_wind_walk/4:move_to_30_10/total_ms": {
+    "allowance_ms": 3.8481830270029604,
+    "baseline_samples": [
+      48.72616601642221,
+      44.87798298941925,
+      47.15448900242336
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.gust_of_wind_walk/4:move_to_30_10/wrapper_main_cpu_ms": {
+    "allowance_ms": 4.202195000000003,
+    "baseline_samples": [
+      49.039858,
+      44.837663,
+      46.97423
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.gust_of_wind_walk/4:move_to_30_10/wrapper_process_cpu_ms": {
+    "allowance_ms": 3.4104990000000015,
+    "baseline_samples": [
+      49.188912,
+      45.778413,
+      47.132843
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.gust_of_wind_walk/4:move_to_30_10/wrapper_wall_ms": {
+    "allowance_ms": 3.851825000000005,
+    "baseline_samples": [
+      48.742817,
+      44.890992,
+      47.172651
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.gust_of_wind_walk/5:move_to_31_10/total_ms": {
+    "allowance_ms": 1.6393509868066758,
+    "baseline_samples": [
+      47.95927001396194,
+      46.319919027155265,
+      46.39625400886871
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.gust_of_wind_walk/5:move_to_31_10/wrapper_main_cpu_ms": {
+    "allowance_ms": 2.0339519999999993,
+    "baseline_samples": [
+      48.245486,
+      46.315046,
+      46.211534
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.gust_of_wind_walk/5:move_to_31_10/wrapper_process_cpu_ms": {
+    "allowance_ms": 2.0550850000000054,
+    "baseline_samples": [
+      48.418981,
+      46.505621,
+      46.363896
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.gust_of_wind_walk/5:move_to_31_10/wrapper_wall_ms": {
+    "allowance_ms": 1.6409809999999965,
+    "baseline_samples": [
+      47.974908,
+      46.333927,
+      46.413574
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.gust_of_wind_walk/6:move_to_32_10/total_ms": {
+    "allowance_ms": 1.505972002632916,
+    "baseline_samples": [
+      47.4277260072995,
+      48.69625600986183,
+      47.19028400722891
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.gust_of_wind_walk/6:move_to_32_10/wrapper_main_cpu_ms": {
+    "allowance_ms": 1.6976719999999972,
+    "baseline_samples": [
+      47.662025,
+      48.671997,
+      46.974325
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.gust_of_wind_walk/6:move_to_32_10/wrapper_process_cpu_ms": {
+    "allowance_ms": 2.55715,
+    "baseline_samples": [
+      48.534145,
+      49.721029,
+      47.163879
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.gust_of_wind_walk/6:move_to_32_10/wrapper_wall_ms": {
+    "allowance_ms": 1.509246999999995,
+    "baseline_samples": [
+      47.441655,
+      48.713601,
+      47.204354
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.gust_of_wind_walk/setup_ms": {
+    "allowance_ms": 3.0977239657659084,
+    "baseline_samples": [
+      31.467247987166047,
+      28.36952402140014,
+      30.332188995089382
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.gust_of_wind_walk/startup_ms": {
+    "allowance_ms": 134.60323598701507,
+    "baseline_samples": [
+      1507.003923994489,
+      1372.400688007474,
+      1415.706653991947
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.summon_retirement/0:spell.conjure_animals/total_ms": {
+    "allowance_ms": 3.3945389732252806,
+    "baseline_samples": [
+      42.53612901084125,
+      45.93066798406653,
+      45.01390899531543
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.summon_retirement/0:spell.conjure_animals/wrapper_main_cpu_ms": {
+    "allowance_ms": 2.7860390000000024,
+    "baseline_samples": [
+      42.907098,
+      45.693137,
+      45.084604
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.summon_retirement/0:spell.conjure_animals/wrapper_process_cpu_ms": {
+    "allowance_ms": 2.786760000000001,
+    "baseline_samples": [
+      42.923758,
+      45.710518,
+      45.099266
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.summon_retirement/0:spell.conjure_animals/wrapper_wall_ms": {
+    "allowance_ms": 3.396104000000001,
+    "baseline_samples": [
+      42.565367,
+      45.961471,
+      45.044252
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.summon_retirement/1:concentration_drop/total_ms": {
+    "allowance_ms": 1.5777800290379673,
+    "baseline_samples": [
+      35.43550497852266,
+      37.013285007560626,
+      36.81084999698214
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.summon_retirement/1:concentration_drop/wrapper_main_cpu_ms": {
+    "allowance_ms": 1.1949180000000013,
+    "baseline_samples": [
+      35.629903,
+      36.777096,
+      36.824821
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.summon_retirement/1:concentration_drop/wrapper_process_cpu_ms": {
+    "allowance_ms": 0.44709599999999483,
+    "baseline_samples": [
+      37.124208,
+      37.534529,
+      37.571304
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.summon_retirement/1:concentration_drop/wrapper_wall_ms": {
+    "allowance_ms": 1.5805870000000013,
+    "baseline_samples": [
+      35.447749,
+      37.028336,
+      36.824938
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.summon_retirement/setup_ms": {
+    "allowance_ms": 2.2805109911132604,
+    "baseline_samples": [
+      29.008708021137863,
+      31.289219012251124,
+      29.41493401885964
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.summon_retirement/startup_ms": {
+    "allowance_ms": 35.13478999957442,
+    "baseline_samples": [
+      1398.1939149962272,
+      1363.0591249966528,
+      1376.762399013387
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.spirit_guardians_walk/0:spell.spirit_guardians/total_ms": {
+    "allowance_ms": 6.029874988598749,
+    "baseline_samples": [
+      46.802052995190024,
+      42.36817100900225,
+      40.772178006591275
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery03/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery03/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery03/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.spirit_guardians_walk/0:spell.spirit_guardians/wrapper_main_cpu_ms": {
+    "allowance_ms": 4.2967179999999985,
+    "baseline_samples": [
+      44.930557,
+      42.271935,
+      40.633839
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery03/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery03/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery03/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.spirit_guardians_walk/0:spell.spirit_guardians/wrapper_process_cpu_ms": {
+    "allowance_ms": 4.2977789999999985,
+    "baseline_samples": [
+      44.946348,
+      42.284665,
+      40.648569
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery03/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery03/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery03/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.spirit_guardians_walk/0:spell.spirit_guardians/wrapper_wall_ms": {
+    "allowance_ms": 6.031058000000002,
+    "baseline_samples": [
+      46.824952,
+      42.390325,
+      40.793894
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery03/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery03/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery03/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.spirit_guardians_walk/1:move_to_29_7/total_ms": {
+    "allowance_ms": 0.5685859941877425,
+    "baseline_samples": [
+      103.8714419992175,
+      103.74281599069946,
+      104.3114019848872
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery03/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery03/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery03/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.spirit_guardians_walk/1:move_to_29_7/wrapper_main_cpu_ms": {
+    "allowance_ms": 1.8573949999999968,
+    "baseline_samples": [
+      105.211001,
+      103.353606,
+      103.841153
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery03/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery03/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery03/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.spirit_guardians_walk/1:move_to_29_7/wrapper_process_cpu_ms": {
+    "allowance_ms": 1.8357200000000091,
+    "baseline_samples": [
+      106.606908,
+      104.771188,
+      105.719542
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery03/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery03/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery03/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.spirit_guardians_walk/1:move_to_29_7/wrapper_wall_ms": {
+    "allowance_ms": 0.5683950000000095,
+    "baseline_samples": [
+      103.89294,
+      103.761811,
+      104.330206
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery03/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery03/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery03/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.spirit_guardians_walk/2:move_to_32_7/total_ms": {
+    "allowance_ms": 3.4685790014918894,
+    "baseline_samples": [
+      89.61688601993956,
+      89.0621239959728,
+      92.53070299746469
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery03/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery03/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery03/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.spirit_guardians_walk/2:move_to_32_7/wrapper_main_cpu_ms": {
+    "allowance_ms": 3.370915999999994,
+    "baseline_samples": [
+      90.786461,
+      88.748675,
+      92.119591
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery03/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery03/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery03/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.spirit_guardians_walk/2:move_to_32_7/wrapper_process_cpu_ms": {
+    "allowance_ms": 3.4116479999999996,
+    "baseline_samples": [
+      92.211601,
+      90.140014,
+      93.551662
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery03/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery03/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery03/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.spirit_guardians_walk/2:move_to_32_7/wrapper_wall_ms": {
+    "allowance_ms": 3.4730399999999975,
+    "baseline_samples": [
+      89.630521,
+      89.075644,
+      92.548684
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery03/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery03/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery03/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.spirit_guardians_walk/3:move_to_35_7/total_ms": {
+    "allowance_ms": 1.644223986659199,
+    "baseline_samples": [
+      88.87875801883638,
+      90.0129149958957,
+      90.52298200549558
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery03/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery03/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery03/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.spirit_guardians_walk/3:move_to_35_7/wrapper_main_cpu_ms": {
+    "allowance_ms": 0.46897099999999625,
+    "baseline_samples": [
+      90.049154,
+      89.682818,
+      90.151789
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery03/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery03/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery03/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.spirit_guardians_walk/3:move_to_35_7/wrapper_process_cpu_ms": {
+    "allowance_ms": 1.4664530000000013,
+    "baseline_samples": [
+      91.859716,
+      90.598537,
+      90.393263
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery03/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery03/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery03/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.spirit_guardians_walk/3:move_to_35_7/wrapper_wall_ms": {
+    "allowance_ms": 1.683023999999989,
+    "baseline_samples": [
+      88.894445,
+      90.025715,
+      90.577469
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery03/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery03/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery03/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.spirit_guardians_walk/4:move_to_38_7/total_ms": {
+    "allowance_ms": 0.9243389940820634,
+    "baseline_samples": [
+      97.49521801131777,
+      97.86000699386932,
+      98.41955700539984
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery03/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery03/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery03/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.spirit_guardians_walk/4:move_to_38_7/wrapper_main_cpu_ms": {
+    "allowance_ms": 1.2821840000000009,
+    "baseline_samples": [
+      98.784379,
+      97.502195,
+      97.977936
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery03/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery03/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery03/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.spirit_guardians_walk/4:move_to_38_7/wrapper_process_cpu_ms": {
+    "allowance_ms": 0.11901999999999191,
+    "baseline_samples": [
+      99.029365,
+      98.910345,
+      98.911916
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery03/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery03/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery03/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.spirit_guardians_walk/4:move_to_38_7/wrapper_wall_ms": {
+    "allowance_ms": 0.9252970000000005,
+    "baseline_samples": [
+      97.508467,
+      97.874864,
+      98.433764
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery03/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery03/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery03/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.spirit_guardians_walk/5:move_to_41_7/total_ms": {
+    "allowance_ms": 3.05421301163733,
+    "baseline_samples": [
+      113.27342499862425,
+      110.21921198698692,
+      110.89743199408986
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery03/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery03/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery03/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.spirit_guardians_walk/5:move_to_41_7/wrapper_main_cpu_ms": {
+    "allowance_ms": 4.6265439999999955,
+    "baseline_samples": [
+      114.464564,
+      109.83802,
+      110.361096
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery03/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery03/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery03/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.spirit_guardians_walk/5:move_to_41_7/wrapper_process_cpu_ms": {
+    "allowance_ms": 4.815342000000001,
+    "baseline_samples": [
+      114.998028,
+      110.182686,
+      110.881478
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery03/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery03/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery03/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.spirit_guardians_walk/5:move_to_41_7/wrapper_wall_ms": {
+    "allowance_ms": 3.052036000000001,
+    "baseline_samples": [
+      113.290137,
+      110.238101,
+      110.919249
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery03/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery03/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery03/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.spirit_guardians_walk/6:move_to_44_7/total_ms": {
+    "allowance_ms": 3.4128690022043884,
+    "baseline_samples": [
+      112.2209669847507,
+      109.92293700110167,
+      108.80809798254631
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery03/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery03/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery03/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.spirit_guardians_walk/6:move_to_44_7/wrapper_main_cpu_ms": {
+    "allowance_ms": 5.149441999999993,
+    "baseline_samples": [
+      113.441367,
+      109.511462,
+      108.291925
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery03/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery03/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery03/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.spirit_guardians_walk/6:move_to_44_7/wrapper_process_cpu_ms": {
+    "allowance_ms": 6.3508449999999925,
+    "baseline_samples": [
+      115.554791,
+      110.256839,
+      109.203946
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery03/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery03/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery03/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.spirit_guardians_walk/6:move_to_44_7/wrapper_wall_ms": {
+    "allowance_ms": 3.4121219999999965,
+    "baseline_samples": [
+      112.237241,
+      109.939028,
+      108.825119
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery03/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery03/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery03/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.spirit_guardians_walk/setup_ms": {
+    "allowance_ms": 1.467230002162978,
+    "baseline_samples": [
+      28.27069300110452,
+      29.727323999395594,
+      28.260093997232616
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery03/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery03/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery03/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.spirit_guardians_walk/startup_ms": {
+    "allowance_ms": 131.0665860073641,
+    "baseline_samples": [
+      1473.5811630089302,
+      1345.7196000090335,
+      1342.514577001566
+    ],
+    "source_records": [
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery03/raw.json",
+        "sample": 0
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery03/raw.json",
+        "sample": 1
+      },
+      {
+        "file": "agent_docs/research/xyz_evidence_2026-10-28/m5/timing/m5-gallery03/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "content.sparse/0:choices_cold/process_cpu_ms": {
+    "allowance_ms": 2.2254960000003265,
+    "baseline_samples": [
+      19.878216999999587,
+      21.508504000000706,
+      22.103712999999914
+    ],
+    "source_records": [
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "content.sparse/0:choices_cold/wall_ms": {
+    "allowance_ms": 2.371067996136844,
+    "baseline_samples": [
+      19.103833998087794,
+      20.90322200092487,
+      21.474901994224638
+    ],
+    "source_records": [
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "content.sparse/1:choices_warm/process_cpu_ms": {
+    "allowance_ms": 0.052712000000454395,
+    "baseline_samples": [
+      0.10421200000010344,
+      0.15419400000027395,
+      0.10148199999981955
+    ],
+    "source_records": [
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "content.sparse/1:choices_warm/wall_ms": {
+    "allowance_ms": 0.052624003728851676,
+    "baseline_samples": [
+      0.10379200102761388,
+      0.1549030130263418,
+      0.10227900929749012
+    ],
+    "source_records": [
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "content.sparse/2:move/process_cpu_ms": {
+    "allowance_ms": 1.4371480000008319,
+    "baseline_samples": [
+      12.382952999999475,
+      13.820101000000307,
+      13.331442000000138
+    ],
+    "source_records": [
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "content.sparse/2:move/wall_ms": {
+    "allowance_ms": 1.5493639803025872,
+    "baseline_samples": [
+      12.115860008634627,
+      13.665223988937214,
+      13.212210003985092
+    ],
+    "source_records": [
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "content.sparse/3:choices_after_move/process_cpu_ms": {
+    "allowance_ms": 2.455774999999605,
+    "baseline_samples": [
+      14.619144000000084,
+      17.07491899999969,
+      16.916490999999922
+    ],
+    "source_records": [
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "content.sparse/3:choices_after_move/wall_ms": {
+    "allowance_ms": 2.5020180037245154,
+    "baseline_samples": [
+      14.159284997731447,
+      16.661303001455963,
+      16.568327002460137
+    ],
+    "source_records": [
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "content.sparse/4:open_door/process_cpu_ms": {
+    "allowance_ms": 1.388315000000695,
+    "baseline_samples": [
+      14.214615999999403,
+      15.602931000000098,
+      14.972292000000387
+    ],
+    "source_records": [
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "content.sparse/4:open_door/wall_ms": {
+    "allowance_ms": 1.4957350213080645,
+    "baseline_samples": [
+      13.842407002812251,
+      15.338142024120316,
+      14.751531998626888
+    ],
+    "source_records": [
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "content.sparse/5:close_door/process_cpu_ms": {
+    "allowance_ms": 3.7216719999992876,
+    "baseline_samples": [
+      11.035024999999976,
+      10.98378400000044,
+      14.705455999999728
+    ],
+    "source_records": [
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "content.sparse/5:close_door/wall_ms": {
+    "allowance_ms": 3.452196018770337,
+    "baseline_samples": [
+      10.487188003025949,
+      10.506567981792614,
+      13.939384021796286
+    ],
+    "source_records": [
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "content.sparse/log_finish_and_drain/process_cpu_ms": {
+    "allowance_ms": 0.25280499999968953,
+    "baseline_samples": [
+      0.7230760000007663,
+      0.7085550000001106,
+      0.9613599999998002
+    ],
+    "source_records": [
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "content.sparse/log_finish_and_drain/wall_ms": {
+    "allowance_ms": 0.3477629797998816,
+    "baseline_samples": [
+      100.9694579988718,
+      101.2507289997302,
+      101.31722097867168
+    ],
+    "source_records": [
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "content.sparse/setup/process_cpu_ms": {
+    "allowance_ms": 12.364741000000734,
+    "baseline_samples": [
+      57.92747699999978,
+      70.29221800000052,
+      63.23585599999948
+    ],
+    "source_records": [
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "content.sparse/setup/wall_ms": {
+    "allowance_ms": 12.291947001358494,
+    "baseline_samples": [
+      53.89873299282044,
+      66.19067999417894,
+      60.69095598650165
+    ],
+    "source_records": [
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "content.sparse/startup/process_cpu_ms": {
+    "allowance_ms": 19.795441000001176,
+    "baseline_samples": [
+      309.1912709999996,
+      328.98671200000075,
+      324.82852399999996
+    ],
+    "source_records": [
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "content.sparse/startup/wall_ms": {
+    "allowance_ms": 23.447585990652442,
+    "baseline_samples": [
+      305.13200600398704,
+      328.5795919946395,
+      323.4179739956744
+    ],
+    "source_records": [
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "content.sparse/whole_fixture/process_cpu_ms": {
+    "allowance_ms": 39.27595500000086,
+    "baseline_samples": [
+      445.53204199999993,
+      484.8079970000008,
+      478.20695900000044
+    ],
+    "source_records": [
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "content.sparse/whole_fixture/wall_ms": {
+    "allowance_ms": 43.70187898166478,
+    "baseline_samples": [
+      535.1945270085707,
+      578.8964059902355,
+      572.5127430050634
+    ],
+    "source_records": [
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "content.visible-100/0:choices_cold/process_cpu_ms": {
+    "allowance_ms": 2.4252650000002873,
+    "baseline_samples": [
+      25.52443599999954,
+      27.151362000000567,
+      27.949700999999827
+    ],
+    "source_records": [
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "content.visible-100/0:choices_cold/wall_ms": {
+    "allowance_ms": 2.0785719680134207,
+    "baseline_samples": [
+      23.456370021449402,
+      23.488934006309137,
+      25.534941989462823
+    ],
+    "source_records": [
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "content.visible-100/1:choices_warm/process_cpu_ms": {
+    "allowance_ms": 0.013400000000274304,
+    "baseline_samples": [
+      0.07721199999988215,
+      0.07786200000037269,
+      0.09061200000015646
+    ],
+    "source_records": [
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "content.visible-100/1:choices_warm/wall_ms": {
+    "allowance_ms": 0.013409968232735991,
+    "baseline_samples": [
+      0.07820699829608202,
+      0.07709400961175561,
+      0.0905039778444916
+    ],
+    "source_records": [
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "content.visible-100/2:move/process_cpu_ms": {
+    "allowance_ms": 0.9275760000004851,
+    "baseline_samples": [
+      13.876543999999491,
+      14.804119999999976,
+      14.803013999999948
+    ],
+    "source_records": [
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "content.visible-100/2:move/wall_ms": {
+    "allowance_ms": 0.8508779865223914,
+    "baseline_samples": [
+      13.682940014405176,
+      14.27362600225024,
+      14.533818000927567
+    ],
+    "source_records": [
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "content.visible-100/3:choices_after_move/process_cpu_ms": {
+    "allowance_ms": 1.2337449999995087,
+    "baseline_samples": [
+      21.02945700000003,
+      22.074852000000256,
+      22.263201999999538
+    ],
+    "source_records": [
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "content.visible-100/3:choices_after_move/wall_ms": {
+    "allowance_ms": 0.952962989686057,
+    "baseline_samples": [
+      20.787574001587927,
+      21.387048007454723,
+      21.740536991273984
+    ],
+    "source_records": [
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "content.visible-100/4:open_door/process_cpu_ms": {
+    "allowance_ms": 1.388979999998874,
+    "baseline_samples": [
+      15.281846000000598,
+      16.670825999999472,
+      15.55758199999957
+    ],
+    "source_records": [
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "content.visible-100/4:open_door/wall_ms": {
+    "allowance_ms": 0.9571210248395801,
+    "baseline_samples": [
+      15.12380997883156,
+      16.08093100367114,
+      15.184418996796012
+    ],
+    "source_records": [
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "content.visible-100/5:close_door/process_cpu_ms": {
+    "allowance_ms": 1.1210869999995765,
+    "baseline_samples": [
+      12.690958000000307,
+      13.812044999999884,
+      13.158852999999304
+    ],
+    "source_records": [
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "content.visible-100/5:close_door/wall_ms": {
+    "allowance_ms": 0.785529991844669,
+    "baseline_samples": [
+      12.351359997410327,
+      13.136889989254996,
+      12.623857997823507
+    ],
+    "source_records": [
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "content.visible-100/log_finish_and_drain/process_cpu_ms": {
+    "allowance_ms": 0.1287030000005629,
+    "baseline_samples": [
+      0.8302320000002084,
+      0.8219269999996115,
+      0.9506300000001744
+    ],
+    "source_records": [
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "content.visible-100/log_finish_and_drain/wall_ms": {
+    "allowance_ms": 0.055630982387810946,
+    "baseline_samples": [
+      101.1510269891005,
+      101.10451900982298,
+      101.09539600671269
+    ],
+    "source_records": [
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "content.visible-100/setup/process_cpu_ms": {
+    "allowance_ms": 25.2040209999995,
+    "baseline_samples": [
+      321.1718810000006,
+      327.1071860000001,
+      346.3759020000001
+    ],
+    "source_records": [
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "content.visible-100/setup/wall_ms": {
+    "allowance_ms": 19.781420996878296,
+    "baseline_samples": [
+      317.4978579918388,
+      317.2121370153036,
+      336.9935580121819
+    ],
+    "source_records": [
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "content.visible-100/startup/process_cpu_ms": {
+    "allowance_ms": 19.896504000000107,
+    "baseline_samples": [
+      278.4138089999999,
+      280.0642230000001,
+      298.310313
+    ],
+    "source_records": [
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "content.visible-100/startup/wall_ms": {
+    "allowance_ms": 20.524419989669695,
+    "baseline_samples": [
+      278.55492499656975,
+      274.2285630083643,
+      294.752982998034
+    ],
+    "source_records": [
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "content.visible-100/whole_fixture/process_cpu_ms": {
+    "allowance_ms": 51.08337299999994,
+    "baseline_samples": [
+      694.2339310000003,
+      708.1868920000005,
+      745.3173040000003
+    ],
+    "source_records": [
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "content.visible-100/whole_fixture/wall_ms": {
+    "allowance_ms": 41.846391977742314,
+    "baseline_samples": [
+      788.0185919930227,
+      786.487258010311,
+      828.3336499880534
+    ],
+    "source_records": [
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 0
+      },
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 1
+      },
+      {
+        "file": ".runtime/xyz-migration/content-m6-candidate02/raw.json",
+        "sample": 2
+      }
+    ]
+  },
+  "gallery.choices_caster@character@off/startup_ms": {
+    "allowance_ms": 167.530255013844,
+    "baseline_samples": [
+      2323.5748329898342,
+      2213.0265349987894,
+      2156.0445779759903
+    ],
+    "source": "agent_docs/research/xyz_evidence_2026-10-28/m0/character-control.json",
+    "samples": [
+      0,
+      1,
+      2
+    ]
+  },
+  "gallery.choices_caster@character@off/setup_ms": {
+    "allowance_ms": 0.823494017822668,
+    "baseline_samples": [
+      18.389984994428232,
+      17.853797995485365,
+      17.566490976605564
+    ],
+    "source": "agent_docs/research/xyz_evidence_2026-10-28/m0/character-control.json",
+    "samples": [
+      0,
+      1,
+      2
+    ]
+  },
+  "gallery.choices_caster@character@off/0:choices_miss/total_ms": {
+    "allowance_ms": 1.8032579973805696,
+    "baseline_samples": [
+      119.42722700769082,
+      119.95018902234733,
+      121.23048500507139
+    ],
+    "source": "agent_docs/research/xyz_evidence_2026-10-28/m0/character-control.json",
+    "samples": [
+      0,
+      1,
+      2
+    ]
+  },
+  "gallery.choices_caster@character@off/1:choices_hit/total_ms": {
+    "allowance_ms": 0.01330403028987348,
+    "baseline_samples": [
+      0.13102800585329533,
+      0.11998499394394457,
+      0.11772397556342185
+    ],
+    "source": "agent_docs/research/xyz_evidence_2026-10-28/m0/character-control.json",
+    "samples": [
+      0,
+      1,
+      2
+    ]
+  },
+  "gallery.choices_caster@character@off/2:preview/total_ms": {
+    "allowance_ms": 0.6879360298626125,
+    "baseline_samples": [
+      6.3792050059419125,
+      5.6912689760793,
+      5.8631880092434585
+    ],
+    "source": "agent_docs/research/xyz_evidence_2026-10-28/m0/character-control.json",
+    "samples": [
+      0,
+      1,
+      2
+    ]
+  },
+  "gallery.choices_caster@character@off/3:command/total_ms": {
+    "allowance_ms": 4.628927010344341,
+    "baseline_samples": [
+      383.1701689923648,
+      387.7990960027091,
+      385.85595099721104
+    ],
+    "source": "agent_docs/research/xyz_evidence_2026-10-28/m0/character-control.json",
+    "samples": [
+      0,
+      1,
+      2
+    ]
+  },
+  "gallery.ai_decision/complete_turn/total_ms": {
+    "allowance_ms": 35.70301999570802,
+    "baseline_samples": [
+      403.63483800319955,
+      411.4815399807412,
+      375.7785199850332
+    ],
+    "source": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json",
+    "samples": [
+      0,
+      1,
+      2
+    ]
+  },
+  "gallery.spirit_guardians_walk/whole/wall_ms": {
+    "allowance_ms": 71.91574200000014,
+    "baseline_samples": [
+      3299.326312,
+      3260.157244,
+      3227.41057
+    ],
+    "source": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/review-area-cost-calibration01/raw.json",
+    "samples": [
+      0,
+      1,
+      2
+    ]
+  },
+  "gallery.spirit_guardians_walk/whole/process_cpu_ms": {
+    "allowance_ms": 67.01398500000005,
+    "baseline_samples": [
+      3185.666498,
+      3149.419838,
+      3118.652513
+    ],
+    "source": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/review-area-cost-calibration01/raw.json",
+    "samples": [
+      0,
+      1,
+      2
+    ]
+  },
+  "gallery.spirit_guardians_walk/whole/main_thread_cpu_ms": {
+    "allowance_ms": 67.92266100000006,
+    "baseline_samples": [
+      3135.209487,
+      3099.671214,
+      3067.286826
+    ],
+    "source": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/review-area-cost-calibration01/raw.json",
+    "samples": [
+      0,
+      1,
+      2
+    ]
+  },
+  "gallery.gust_of_wind_walk/whole/wall_ms": {
+    "allowance_ms": 85.18763399999989,
+    "baseline_samples": [
+      2828.300525,
+      2885.75016,
+      2800.562526
+    ],
+    "source": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/review-area-cost-calibration01/raw.json",
+    "samples": [
+      0,
+      1,
+      2
+    ]
+  },
+  "gallery.gust_of_wind_walk/whole/process_cpu_ms": {
+    "allowance_ms": 84.21741900000006,
+    "baseline_samples": [
+      2710.144546,
+      2771.465593,
+      2687.248174
+    ],
+    "source": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/review-area-cost-calibration01/raw.json",
+    "samples": [
+      0,
+      1,
+      2
+    ]
+  },
+  "gallery.gust_of_wind_walk/whole/main_thread_cpu_ms": {
+    "allowance_ms": 83.43472499999962,
+    "baseline_samples": [
+      2671.034108,
+      2732.24909,
+      2648.814365
+    ],
+    "source": "/home/tommaso/.codex/worktrees/xyz3d/dnd_engine/.runtime/xyz-migration/review-area-cost-calibration01/raw.json",
+    "samples": [
+      0,
+      1,
+      2
+    ]
+  }
+}

@@ -22,7 +22,7 @@ def test_discarded_torch_queries_release_actions_while_held_choices_execute(worl
         assert owner.loot_item(torch)
     else:
         torch = build_standing_torch() if kind == 'standing' else build_wall_torch()
-        torch.place_on_grid((5, 6))
+        torch.place_on_grid((5, 6, 0))
     owner.update_entity_senses(max_distance=8)
     history = []
     for expected_lit in (True, False, True):

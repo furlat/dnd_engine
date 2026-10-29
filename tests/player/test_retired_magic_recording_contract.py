@@ -18,7 +18,7 @@ from tests.engine.test_continual_flame_items import game as game, actor, cast
 def old_ordinary_item_event(game):
     caster = actor(game)
     item = build_authored_item("weapon.club", caster.uuid)
-    item.place_on_grid((3, 2))
+    item.place_on_grid((3, 2, 0))
     cast(ContinualFlame, caster, item)
     current = item.publish_location_state(ItemLocation.FLOOR)
     payload = encode_event(current)
@@ -68,7 +68,7 @@ def test_current_opaque_context_roundtrips_unchanged(context):
 def test_archived_destruction_and_spatial_item_snapshots_obey_retired_field_contract(game, snapshot_field, active):
     caster = actor(game)
     wall = build_directional_wall()
-    wall.place_on_grid((7, 2), boundary_direction=CardinalDirection.EAST)
+    wall.place_on_grid((7, 2, 0), boundary_direction=CardinalDirection.EAST)
     wall.receive_damage(10000, DamageType.FORCE, caster.uuid)
     family = SpatialChangeEvent if snapshot_field == "object_state" else ItemDestructionEvent
     event = next(event for _, event in EventQueue.iter_events_since(0)

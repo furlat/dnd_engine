@@ -28,10 +28,10 @@ from tests.manual.spell_regression_support import (
 def _arena() -> tuple[Entity, Entity]:
     reset_spell_regression_arena(14, 9)
     warded = create_spell_regression_actor(
-        "Warded", (4, 3), "protected", spell_slots={1: 4, 2: 2, 3: 2},
+        "Warded", (4, 3, 0), "protected", spell_slots={1: 4, 2: 2, 3: 2},
     )
     attacker = create_spell_regression_actor(
-        "Attacker", (5, 3), "hostile", spell_slots={1: 3, 2: 3, 3: 3, 8: 1},
+        "Attacker", (5, 3, 0), "hostile", spell_slots={1: 3, 2: 3, 3: 3, 8: 1},
     )
     Entity.update_all_entities_senses()
     cast = Sanctuary(source_entity_uuid=warded.uuid, target_entity_uuid=warded.uuid).apply()
@@ -123,7 +123,7 @@ def test_weapon_attack_preserves_existing_cost_boundary(saves: bool) -> None:
 @pytest.mark.parametrize("spell_type", [AcidSplash, MagicMissile, ScorchingRay])
 def test_extra_selected_warded_target_blocks_entire_unpaid_allocation(spell_type: type[SpellAction]) -> None:
     warded, attacker = _arena()
-    other = create_spell_regression_actor("Other recipient", (4, 4), "protected")
+    other = create_spell_regression_actor("Other recipient", (4, 4, 0), "protected")
     Entity.update_all_entities_senses()
     force_save_result(attacker, "wisdom", succeeds=False)
     before = _resources(attacker)
@@ -192,7 +192,7 @@ def test_self_break_depends_on_harmful_enemy_effect(spell_type: type[SpellAction
 
 def test_empty_harmful_zone_does_not_break_sanctuary() -> None:
     caster, _enemy = _arena()
-    result = Entangle(source_entity_uuid=caster.uuid, end_position=(11, 7)).apply()
+    result = Entangle(source_entity_uuid=caster.uuid, end_position=(11, 7, 0)).apply()
     assert result is not None and result.phase is EventPhase.COMPLETION
     assert "Sanctuary" in caster.active_conditions
 

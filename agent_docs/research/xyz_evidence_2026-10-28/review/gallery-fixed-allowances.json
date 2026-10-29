@@ -1,0 +1,236 @@
+{
+  "fireball/faction/on/0:spell.fireball": {
+    "allowance_ms": 12.487943022279069,
+    "baseline_samples": [
+      163.33591300644912,
+      150.84796998417005,
+      153.61798799131066
+    ],
+    "source": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json"
+  },
+  "caster_steps/faction/on/0:move_to_27_10": {
+    "allowance_ms": 2.0808459958061576,
+    "baseline_samples": [
+      35.19903100095689,
+      36.50937500060536,
+      34.4285290047992
+    ],
+    "source": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json"
+  },
+  "caster_steps/faction/on/1:move_to_28_10": {
+    "allowance_ms": 1.0003599745687097,
+    "baseline_samples": [
+      36.73341101966798,
+      37.73377099423669,
+      37.690151017159224
+    ],
+    "source": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json"
+  },
+  "caster_steps/faction/on/2:move_to_27_10": {
+    "allowance_ms": 2.6148089964408427,
+    "baseline_samples": [
+      36.09386601601727,
+      35.013307991903275,
+      33.47905701957643
+    ],
+    "source": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json"
+  },
+  "choices_caster/faction/on/0:choices_miss": {
+    "allowance_ms": 5.239944002823904,
+    "baseline_samples": [
+      143.82163301343098,
+      144.0986240049824,
+      138.8586800021585
+    ],
+    "source": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json"
+  },
+  "choices_caster/faction/on/1:choices_hit": {
+    "allowance_ms": 0.012039992725476623,
+    "baseline_samples": [
+      0.13639600365422666,
+      0.1256809919141233,
+      0.12435601092875004
+    ],
+    "source": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json"
+  },
+  "choices_caster/faction/on/2:preview": {
+    "allowance_ms": 0.03025500336661935,
+    "baseline_samples": [
+      5.821962986374274,
+      5.852217989740893,
+      5.8314290072303265
+    ],
+    "source": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json"
+  },
+  "choices_caster/faction/on/3:command": {
+    "allowance_ms": 3.1841389718465507,
+    "baseline_samples": [
+      85.97670000744984,
+      88.48666699486785,
+      89.16083897929639
+    ],
+    "source": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json"
+  },
+  "room_reentry/faction/on/0:move_to_21_6": {
+    "allowance_ms": 4.023021960165352,
+    "baseline_samples": [
+      45.33525701845065,
+      49.358278978616,
+      45.41534499730915
+    ],
+    "source": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json"
+  },
+  "room_reentry/faction/on/1:move_to_20_6": {
+    "allowance_ms": 5.01176601392217,
+    "baseline_samples": [
+      32.713541004341096,
+      37.49426201102324,
+      32.48249599710107
+    ],
+    "source": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json"
+  },
+  "room_reentry/faction/on/2:move_to_19_6": {
+    "allowance_ms": 4.742263030493632,
+    "baseline_samples": [
+      34.39672102103941,
+      38.57478601275943,
+      33.8325229822658
+    ],
+    "source": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json"
+  },
+  "room_reentry/faction/on/3:move_to_18_5": {
+    "allowance_ms": 3.70447599561885,
+    "baseline_samples": [
+      35.44822899857536,
+      36.62543700193055,
+      32.9209610063117
+    ],
+    "source": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json"
+  },
+  "room_reentry/faction/on/4:move_to_18_4": {
+    "allowance_ms": 3.9713840233162045,
+    "baseline_samples": [
+      31.80308800074272,
+      33.99035701295361,
+      30.018972989637405
+    ],
+    "source": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json"
+  },
+  "room_reentry/faction/on/5:door_close": {
+    "allowance_ms": 3.7595850008074194,
+    "baseline_samples": [
+      56.940504000522196,
+      60.700089001329616,
+      59.2221989936661
+    ],
+    "source": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json"
+  },
+  "room_reentry/faction/on/6:door_open": {
+    "allowance_ms": 1.3949989806860685,
+    "baseline_samples": [
+      59.58607900538482,
+      60.981077986070886,
+      60.06529298610985
+    ],
+    "source": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json"
+  },
+  "room_reentry/faction/on/7:move_to_18_5": {
+    "allowance_ms": 0.9858100092969835,
+    "baseline_samples": [
+      34.63957700296305,
+      35.41522202431224,
+      34.42941201501526
+    ],
+    "source": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json"
+  },
+  "room_reentry/faction/on/8:move_to_19_6": {
+    "allowance_ms": 3.037347982171923,
+    "baseline_samples": [
+      33.14964100718498,
+      36.186988989356905,
+      34.57069699652493
+    ],
+    "source": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json"
+  },
+  "room_reentry/faction/on/9:move_to_20_6": {
+    "allowance_ms": 2.6132850034628063,
+    "baseline_samples": [
+      35.34756801673211,
+      33.907126984559,
+      32.734283013269305
+    ],
+    "source": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json"
+  },
+  "room_reentry/faction/on/10:move_to_21_6": {
+    "allowance_ms": 1.3671359629370272,
+    "baseline_samples": [
+      33.7242069945205,
+      33.1909230153542,
+      34.55805897829123
+    ],
+    "source": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json"
+  },
+  "room_reentry/faction/on/11:move_to_22_6": {
+    "allowance_ms": 2.69287996343337,
+    "baseline_samples": [
+      32.07923501031473,
+      34.7721149737481,
+      33.25727800256573
+    ],
+    "source": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json"
+  },
+  "ai_decision/faction/on/turn_total": {
+    "allowance_ms": 35.70301999570802,
+    "baseline_samples": [
+      403.63483800319955,
+      411.4815399807412,
+      375.7785199850332
+    ],
+    "source": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json"
+  },
+  "ai_decision/faction/on/ai_decision": {
+    "allowance_ms": 7.140603999141604,
+    "baseline_samples": [
+      80.72696760063991,
+      82.29630799614824,
+      75.15570399700664
+    ],
+    "source": "agent_docs/research/xyz_evidence_2026-10-28/m0/gallery.json"
+  },
+  "choices_caster/character/off/0:choices_miss": {
+    "allowance_ms": 1.8032579973805696,
+    "baseline_samples": [
+      119.42722700769082,
+      119.95018902234733,
+      121.23048500507139
+    ],
+    "source": "agent_docs/research/xyz_evidence_2026-10-28/m0/character-control.json"
+  },
+  "choices_caster/character/off/1:choices_hit": {
+    "allowance_ms": 0.01330403028987348,
+    "baseline_samples": [
+      0.13102800585329533,
+      0.11998499394394457,
+      0.11772397556342185
+    ],
+    "source": "agent_docs/research/xyz_evidence_2026-10-28/m0/character-control.json"
+  },
+  "choices_caster/character/off/2:preview": {
+    "allowance_ms": 0.6879360298626125,
+    "baseline_samples": [
+      6.3792050059419125,
+      5.6912689760793,
+      5.8631880092434585
+    ],
+    "source": "agent_docs/research/xyz_evidence_2026-10-28/m0/character-control.json"
+  },
+  "choices_caster/character/off/3:command": {
+    "allowance_ms": 4.628927010344341,
+    "baseline_samples": [
+      383.1701689923648,
+      387.7990960027091,
+      385.85595099721104
+    ],
+    "source": "agent_docs/research/xyz_evidence_2026-10-28/m0/character-control.json"
+  }
+}

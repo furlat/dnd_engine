@@ -128,9 +128,9 @@ def use(actor, item, name):
 
 @pytest.mark.parametrize("outcome", ("clear", "jammed"))
 def test_a_door_keeps_its_look_through_open_close_damage_and_destruction(arena, outcome):
-    attacker = armed_actor(arena, (4, 3))
+    attacker = armed_actor(arena, (4, 3, 0))
     door = build_authored_door("environment.door.fantasy_a1", destruction_outcome=outcome, hit_points=12)
-    door.place_on_grid((3, 3), boundary_direction=CardinalDirection.EAST, orientation=CardinalDirection.SOUTH)
+    door.place_on_grid((3, 3, 0), boundary_direction=CardinalDirection.EAST, orientation=CardinalDirection.SOUTH)
     with looks_stay_constant() as written:
         use(attacker, door, "Open Door")
         use(attacker, door, "Close Door")
@@ -145,9 +145,9 @@ def test_a_chest_and_its_contents_keep_their_looks_through_loot():
     built = build_battlefield("battlefield.field_cache_bright")
     game = Game()
     try:
-        actor = Entity.create(uuid4(), "Collector", config=EntityConfig(position=(4, 7)))
+        actor = Entity.create(uuid4(), "Collector", config=EntityConfig(position=(4, 7, 0)))
         actor.compose_entity()
-        game.deploy_entity(actor, (4, 7))
+        game.deploy_entity(actor, (4, 7, 0))
         actor.update_entity_senses(max_distance=12)
         chest = BaseBlock.get(built.object_uuids["field_cache"])
         assert isinstance(chest, StorageChest)
@@ -171,13 +171,13 @@ def test_a_chest_and_its_contents_keep_their_looks_through_loot():
 def test_a_wall_of_stone_section_keeps_its_look_through_a_disintegrate_cut():
     reset_spell_regression_arena(18, 9)
     try:
-        caster = create_spell_regression_actor("Caster", (2, 4), "heroes", spell_slots={5: 2, 6: 2})
+        caster = create_spell_regression_actor("Caster", (2, 4, 0), "heroes", spell_slots={5: 2, 6: 2})
         for tile in get_map().get_all_tiles().values():
             tile.surface = tile.surface.model_copy(update={"base_material": Material.STONE})
         Entity.update_all_entities_senses(max_distance=100)
         with looks_stay_constant() as written:
-            raised = WallOfStone(source_entity_uuid=caster.uuid, end_position=(5, 6),
-                extra_target_positions=[(9, 6)], stone_panel_width_feet=20).apply()
+            raised = WallOfStone(source_entity_uuid=caster.uuid, end_position=(5, 6, 0),
+                extra_target_positions=[(9, 6, 0)], stone_panel_width_feet=20).apply()
             assert raised is not None and not raised.canceled
             zone, = (row for row in get_map().get_spatial_conditions() if isinstance(row, WallOfStoneZone))
             identity, = zone.sections

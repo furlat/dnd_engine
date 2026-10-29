@@ -55,19 +55,19 @@ def edges(plate_uuid, cursor=0) -> list[bool]:
 
 @pytest.mark.parametrize("target_kind", ("door", "light"))
 def test_held_plate_tracks_all_ground_occupants_and_installation(game, target_kind):
-    first = actor(game, (2, 1))
-    second = actor(game, (1, 2))
+    first = actor(game, (2, 1, 0))
+    second = actor(game, (1, 2, 0))
     target = build_directional_door() if target_kind == "door" else build_standing_torch()
     if target_kind == "door":
-        target.place_on_grid((8, 1), boundary_direction=CardinalDirection.EAST)
+        target.place_on_grid((8, 1, 0), boundary_direction=CardinalDirection.EAST)
     else:
-        target.place_on_grid((8, 1))
-    plate = materialize_pressure_plate({(2, 1), (2, 2)},
+        target.place_on_grid((8, 1, 0))
+    plate = materialize_pressure_plate({(2, 1, 0), (2, 2, 0)},
         ControlLink(target_item_uuid=target.uuid, target_kind=target_kind))
     assert plate.pressed and edges(plate.uuid) == [True]
     assert control_value(target)
-    Entity.update_entity_position(second, (2, 2))
-    Entity.update_entity_position(first, (3, 1))
+    Entity.update_entity_position(second, (2, 2, 0))
+    Entity.update_entity_position(first, (3, 1, 0))
     assert plate.pressed and edges(plate.uuid) == [True]
     game.remove_entity(second.uuid)
     assert not plate.pressed and edges(plate.uuid) == [True, False]
@@ -75,66 +75,66 @@ def test_held_plate_tracks_all_ground_occupants_and_installation(game, target_ki
 
 
 def test_multi_cell_walk_has_only_outer_press_and_release(game):
-    traveler = actor(game, (0, 1))
+    traveler = actor(game, (0, 1, 0))
     torch = build_standing_torch()
-    torch.place_on_grid((8, 1))
-    plate = materialize_pressure_plate({(1, 1), (2, 1)},
+    torch.place_on_grid((8, 1, 0))
+    plate = materialize_pressure_plate({(1, 1, 0), (2, 1, 0)},
         ControlLink(target_item_uuid=torch.uuid, target_kind="light"))
     traveler.update_entity_senses()
-    result = Move(source_entity_uuid=traveler.uuid, end_position=(3, 1),
-        path=[(0, 1), (1, 1), (2, 1), (3, 1)], prefer_safe=False).apply()
+    result = Move(source_entity_uuid=traveler.uuid, end_position=(3, 1, 0),
+        path=[(0, 1, 0), (1, 1, 0), (2, 1, 0), (3, 1, 0)], prefer_safe=False).apply()
     assert result is not None and not result.canceled
     assert edges(plate.uuid) == [True, False]
     assert not torch.is_lit
 
 
 @pytest.mark.parametrize("movement,position,expected", (
-    ("jump", (1, 1), []), ("jump", (3, 1), [True]),
-    ("misty_step", (1, 1), []), ("misty_step", (3, 1), [True]),
+    ("jump", (1, 1, 0), []), ("jump", (3, 1, 0), [True]),
+    ("misty_step", (1, 1, 0), []), ("misty_step", (3, 1, 0), [True]),
 ))
 def test_jump_and_teleport_press_only_at_ground_arrival(game, movement, position, expected):
-    traveler = actor(game, (0, 1))
+    traveler = actor(game, (0, 1, 0))
     torch = build_standing_torch()
-    torch.place_on_grid((8, 1))
+    torch.place_on_grid((8, 1, 0))
     plate = materialize_pressure_plate({position}, ControlLink(target_item_uuid=torch.uuid, target_kind="light"))
     traveler.update_entity_senses()
     command = Jump if movement == "jump" else MistyStep
-    result = command(source_entity_uuid=traveler.uuid, end_position=(3, 1)).apply()
+    result = command(source_entity_uuid=traveler.uuid, end_position=(3, 1, 0)).apply()
     assert result is not None and not result.canceled
     assert traveler.occupancy_layer is OccupancyLayer.GROUND
     assert edges(plate.uuid) == expected
 
 
 def test_takeoff_releases_and_removal_withdraws_held_input(game):
-    traveler = actor(game, (1, 1))
+    traveler = actor(game, (1, 1, 0))
     torch = build_standing_torch()
-    torch.place_on_grid((8, 1))
-    plate = materialize_pressure_plate({(1, 1)}, ControlLink(target_item_uuid=torch.uuid, target_kind="light"))
-    result = Jump(source_entity_uuid=traveler.uuid, end_position=(3, 1)).apply()
+    torch.place_on_grid((8, 1, 0))
+    plate = materialize_pressure_plate({(1, 1, 0)}, ControlLink(target_item_uuid=torch.uuid, target_kind="light"))
+    result = Jump(source_entity_uuid=traveler.uuid, end_position=(3, 1, 0)).apply()
     assert result is not None and not result.canceled
     assert edges(plate.uuid) == [True, False]
-    Entity.update_entity_position(traveler, (1, 1))
+    Entity.update_entity_position(traveler, (1, 1, 0))
     assert torch.is_lit
     assert plate.deactivate()
     assert not torch.is_lit
 
 
 def test_pulse_activates_spikes_without_lowering_them_on_release(game):
-    traveler = actor(game, (0, 1))
-    spikes = materialize_spike_trap_condition({(7, 1)}, trap_state=TrapState.READY)
-    plate = materialize_pressure_plate({(1, 1)}, ActivationLink(target_condition_uuid=spikes.uuid))
-    Entity.update_entity_position(traveler, (1, 1))
+    traveler = actor(game, (0, 1, 0))
+    spikes = materialize_spike_trap_condition({(7, 1, 0)}, trap_state=TrapState.READY)
+    plate = materialize_pressure_plate({(1, 1, 0)}, ActivationLink(target_condition_uuid=spikes.uuid))
+    Entity.update_entity_position(traveler, (1, 1, 0))
     assert spikes.trap_state is TrapState.ACTIVATED
-    Entity.update_entity_position(traveler, (2, 1))
+    Entity.update_entity_position(traveler, (2, 1, 0))
     assert not plate.pressed and spikes.trap_state is TrapState.ACTIVATED
 
 
 def test_nested_transfer_releases_the_plate_without_a_duplicate_press(game):
-    traveler = actor(game, (0, 1))
-    portal = materialize_portal({(1, 1)}, (7, 1), trap_state=TrapState.READY)
-    plate = materialize_pressure_plate({(1, 1)}, ActivationLink(target_condition_uuid=portal.uuid))
-    Entity.update_entity_position(traveler, (1, 1))
-    assert traveler.position == (7, 1)
+    traveler = actor(game, (0, 1, 0))
+    portal = materialize_portal({(1, 1, 0)}, (7, 1, 0), trap_state=TrapState.READY)
+    plate = materialize_pressure_plate({(1, 1, 0)}, ActivationLink(target_condition_uuid=portal.uuid))
+    Entity.update_entity_position(traveler, (1, 1, 0))
+    assert traveler.position == (7, 1, 0)
     assert not plate.pressed
     # The portal can run before the sensor's entry callback. No stale entry may
     # manufacture pressure once the creature has already transferred away.
@@ -142,10 +142,10 @@ def test_nested_transfer_releases_the_plate_without_a_duplicate_press(game):
 
 
 def test_deployed_body_keeps_plate_pressed_until_removed(game):
-    traveler = actor(game, (1, 1))
+    traveler = actor(game, (1, 1, 0))
     torch = build_standing_torch()
-    torch.place_on_grid((8, 1))
-    plate = materialize_pressure_plate({(1, 1)}, ControlLink(target_item_uuid=torch.uuid, target_kind="light"))
+    torch.place_on_grid((8, 1, 0))
+    plate = materialize_pressure_plate({(1, 1, 0)}, ControlLink(target_item_uuid=torch.uuid, target_kind="light"))
     traveler.receive_damage(999, DamageType.BLUDGEONING, uuid4())
     assert traveler.is_deployed and plate.pressed and torch.is_lit
     assert edges(plate.uuid) == [True]

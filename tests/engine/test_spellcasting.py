@@ -60,12 +60,12 @@ def reset_spell_state(width: int = 8, height: int = 4) -> None:
     BaseObject._registry.clear()
     BaseBlock._registry.clear()
     ModifiableValue._registry.clear()
-    get_map().create_rectangle(0, 0, width, height)
+    get_map().create_rectangle(0, 0, width, height, z=0)
 
 
 def create_spellcaster(
     name: str = "Wizard",
-    position: tuple[int, int] = (0, 0),
+    position: tuple[int, int] = (0, 0, 0),
     spell_slots: Optional[dict[int, int]] = None,
     spellcasting: Optional[SpellcastingConfig] = None,
     proficiency_bonus: int = 3,
@@ -94,7 +94,7 @@ def create_spellcaster(
 
 def create_spell_target(
     name: str = "Target",
-    position: tuple[int, int] = (1, 0),
+    position: tuple[int, int] = (1, 0, 0),
     faction: str = "monsters",
 ) -> Entity:
     """Create a durable target entity."""
@@ -439,7 +439,7 @@ def test_eb_14_007_registered_spells_surface_executable_slot_variants() -> None:
     """EB-14-007: discovery exposes executable spell-slot variants."""
     reset_spell_state()
     caster = create_spellcaster(spell_slots={1: 1, 3: 1})
-    target = create_spell_target(position=(1, 0))
+    target = create_spell_target(position=(1, 0, 0))
     Entity.update_all_entities_senses()
     register_spell(caster, MagicMissile, caster_level=5)
     register_spell(caster, FireBolt, caster_level=5)
@@ -496,7 +496,7 @@ def test_eb_14_019_generated_upcast_variant_executes_with_higher_slot() -> None:
     """EB-14-019: generated variants can execute at their upcast level."""
     reset_spell_state()
     caster = create_spellcaster(spell_slots={1: 1, 3: 1})
-    target = create_spell_target(position=(1, 0))
+    target = create_spell_target(position=(1, 0, 0))
     Entity.update_all_entities_senses()
 
     template = MagicMissile(source_entity_uuid=caster.uuid, template=True)
@@ -521,7 +521,7 @@ def test_eb_14_008_magic_missile_convolution_aggregates_child_casts() -> None:
     """EB-14-008: multi-target spells aggregate per-target child applications."""
     reset_spell_state()
     caster = create_spellcaster(spell_slots={1: 1})
-    target = create_spell_target(position=(1, 0))
+    target = create_spell_target(position=(1, 0, 0))
     Entity.update_all_entities_senses()
     initial_hp = get_hp(target)
 
@@ -649,7 +649,7 @@ def test_eb_14_012_spell_action_overrides_change_template_costs_not_slot_variant
     """EB-14-012: temporary spell overrides affect templates, but variants still require slots."""
     reset_spell_state()
     caster = create_spellcaster(spell_slots={})
-    target = create_spell_target(position=(1, 0))
+    target = create_spell_target(position=(1, 0, 0))
     Entity.update_all_entities_senses()
     register_spell(caster, MagicMissile, caster_level=5)
 
@@ -692,8 +692,8 @@ def test_eb_14_012_spell_action_overrides_change_template_costs_not_slot_variant
 def test_eb_14_018_spell_range_overrides_affect_discovery_and_clear_cleanly() -> None:
     """EB-14-018: alt_range changes spell discovery and clear restores it."""
     reset_spell_state(width=32, height=2)
-    caster = create_spellcaster(position=(0, 0), spell_slots={})
-    far_target = create_spell_target(position=(26, 0))
+    caster = create_spellcaster(position=(0, 0, 0), spell_slots={})
+    far_target = create_spell_target(position=(26, 0, 0))
     Entity.update_all_entities_senses(max_distance=32)
     register_spell(caster, FireBolt, caster_level=5)
 
@@ -733,7 +733,7 @@ def test_eb_14_013_registered_cantrip_makes_entity_spellcaster() -> None:
     """EB-14-013: registered cantrip templates make is_spellcaster true."""
     reset_spell_state()
     caster = create_spellcaster(spell_slots={})
-    target = create_spell_target(position=(1, 0))
+    target = create_spell_target(position=(1, 0, 0))
     Entity.update_all_entities_senses()
 
     assert caster.is_spellcaster is False
@@ -829,7 +829,7 @@ def test_eb_14_015_damage_and_death_break_concentration_deterministically() -> N
     assert "Concentrating" not in caster.active_conditions
     assert "Book Fragile Effect" not in caster.active_conditions
 
-    dying_caster = create_spellcaster(name="Death-Test Wizard", position=(2, 0))
+    dying_caster = create_spellcaster(name="Death-Test Wizard", position=(2, 0, 0))
     death_cast = BookNamedConcentrationSpell(
         source_entity_uuid=dying_caster.uuid,
         name="Book Death Concentration",
@@ -862,8 +862,8 @@ def test_eb_14_016_multi_target_concentration_reuses_one_slot() -> None:
     """EB-14-016: one multi-target concentration cast reuses one slot."""
     reset_spell_state()
     caster = create_spellcaster()
-    first_target = create_spell_target(name="First Target", position=(1, 0))
-    second_target = create_spell_target(name="Second Target", position=(2, 0))
+    first_target = create_spell_target(name="First Target", position=(1, 0, 0))
+    second_target = create_spell_target(name="Second Target", position=(2, 0, 0))
     Entity.update_all_entities_senses()
 
     spell = BookMultiTargetConcentrationSpell(

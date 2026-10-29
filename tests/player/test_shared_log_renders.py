@@ -34,7 +34,7 @@ def test_seats_deciding_alike_share_one_rendering_of_each_entry(session):
         uuid5(sorcerer, 'shared-logs'), {level: 4 for level in range(1, 10)})
     actors = tuple(session.game.entities)
     native = {}
-    for step in SCENARIO[:-1] + (Step('fighter walks into the darkness', move(0, (10, 10))),):
+    for step in SCENARIO[:-1] + (Step('fighter walks into the darkness', move(0, (10, 10, 0))),):
         start = EventQueue.event_cursor()
         step.act(session)
         roots = tuple(event for _, event in EventQueue.iter_events_since(start) if event.parent_lineage is None

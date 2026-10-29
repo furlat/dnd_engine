@@ -182,7 +182,7 @@ USABLE_CASES: dict[str, CoverageRecord] = {
 def reset_item_world(width: int = 20, height: int = 20) -> None:
     """Reset global engine state and create one bright floor."""
     reset_combat_state()
-    get_map().create_rectangle(0, 0, width, height)
+    get_map().create_rectangle(0, 0, width, height, z=0)
 
 
 def create_actor(
@@ -317,9 +317,9 @@ def test_stack_identity_limits_weight_and_full_slot_merge() -> None:
 def test_stacked_scroll_has_one_discovered_row_and_consumes_one_copy() -> None:
     """A stack publishes one item-bound action row and spends one represented copy."""
     reset_item_world()
-    caster = create_actor((1, 5), name="Caster")
+    caster = create_actor((1, 5, 0), name="Caster")
     target = create_actor(
-        (8, 5),
+        (8, 5, 0),
         name="Target",
         faction="monsters",
         hit_dice_count=50,
@@ -374,7 +374,7 @@ def test_stacked_scroll_has_one_discovered_row_and_consumes_one_copy() -> None:
 def test_elemental_coat_stacks_stay_distinct_and_lightning_applies() -> None:
     """Element identity controls coat stacking and the applied damage packet."""
     reset_item_world()
-    actor = create_actor((3, 3))
+    actor = create_actor((3, 3, 0))
     sword = build_authored_item("weapon.longsword", actor.uuid)
     assert actor.equipment.equip(sword, WeaponSlot.MELEE_MAIN)
     first_fire = build_fire_weapon_coat(actor.uuid)
@@ -421,15 +421,15 @@ def test_elemental_coat_stacks_stay_distinct_and_lightning_applies() -> None:
 def test_override_and_default_door_actions_toggle_spatial_state() -> None:
     """Two exact canonical door roots discover and commit independent state."""
     reset_item_world()
-    actor = create_actor((3, 3))
+    actor = create_actor((3, 3, 0))
     override_door = build_directional_door(display_name="Override Door")
     default_door = build_directional_door()
     override_door.place_on_grid(
-        (4, 3),
+        (4, 3, 0),
         boundary_direction=CardinalDirection.WEST,
     )
     default_door.place_on_grid(
-        (3, 4),
+        (3, 4, 0),
         boundary_direction=CardinalDirection.SOUTH,
     )
     Entity.update_all_entities_senses()
@@ -443,7 +443,7 @@ def test_override_and_default_door_actions_toggle_spatial_state() -> None:
         "Open Door"
     ]
     grid = get_map()
-    transitions = (((3, 3), (4, 3)), ((3, 3), (3, 4)))
+    transitions = (((3, 3, 0), (4, 3, 0)), ((3, 3, 0), (3, 4, 0)))
     for origin, destination in transitions:
         assert not grid.can_transition(origin, destination)
         assert not grid.can_optical_transition(origin, destination)
@@ -474,15 +474,15 @@ def test_override_and_default_door_actions_toggle_spatial_state() -> None:
 def test_lever_depletion_disables_only_its_linked_trap() -> None:
     """A spent lever leaves its linked trap present but no longer hazardous."""
     reset_item_world()
-    actor = create_actor((5, 5))
-    linked_condition = materialize_spike_trap_condition({(3, 3)})
-    other_condition = materialize_spike_trap_condition({(7, 7)})
+    actor = create_actor((5, 5, 0))
+    linked_condition = materialize_spike_trap_condition({(3, 3, 0)})
+    other_condition = materialize_spike_trap_condition({(7, 7, 0)})
     lever = build_trap_lever(
         linked_condition.uuid,
         charges=1,
     )
     lever.max_charges = 1
-    lever.place_on_grid((5, 6))
+    lever.place_on_grid((5, 6, 0))
     Entity.update_all_entities_senses()
 
     rows = item_rows(actor, lever.uuid)
@@ -497,24 +497,24 @@ def test_lever_depletion_disables_only_its_linked_trap() -> None:
     grid = get_map()
     assert linked_condition.applied
     assert grid.has_spatial_condition(linked_condition.uuid)
-    assert grid.get_spatial_conditions_at((3, 3)) == [linked_condition]
-    assert not grid.is_position_hazardous_for(3, 3, actor.uuid)
+    assert grid.get_spatial_conditions_at((3, 3, 0)) == [linked_condition]
+    assert not grid.is_position_hazardous_for(3, 3, 0, actor.uuid)
     assert other_condition.applied
     assert grid.has_spatial_condition(other_condition.uuid)
-    assert grid.get_spatial_conditions_at((7, 7)) == [other_condition]
+    assert grid.get_spatial_conditions_at((7, 7, 0)) == [other_condition]
 
 
 def test_chest_discovery_loot_and_empty_state_are_one_contract() -> None:
     """Loot All transfers every nested item and then vanishes from discovery."""
     reset_item_world()
-    actor = create_actor((5, 5))
+    actor = create_actor((5, 5, 0))
     chest = build_storage_chest("Loot Chest", include_loot_all_action=True, is_open=True)
     chest.chest_inventory.source_entity_uuid = chest.uuid
     sword = build_authored_item("weapon.shortsword", chest.uuid)
     potion = build_healing_potion(chest.uuid)
     assert chest.chest_inventory.add_item(sword)
     assert chest.chest_inventory.add_item(potion)
-    chest.place_on_grid((6, 5))
+    chest.place_on_grid((6, 5, 0))
     Entity.update_all_entities_senses()
 
     rows = [row for row in item_rows(actor, chest.uuid) if row.template_name.startswith("Loot All")]
@@ -537,13 +537,13 @@ def test_chest_discovery_loot_and_empty_state_are_one_contract() -> None:
 def test_multi_action_environment_item_executes_and_depletes() -> None:
     """One finite environment item owns two independent effects and one charge pool."""
     reset_item_world()
-    actor = create_actor((5, 5))
+    actor = create_actor((5, 5, 0))
     set_hp(actor, get_hp(actor) - 10)
     before = get_hp(actor)
     campfire = build_campfire(uuid4())
     campfire.charges = 2
     campfire.max_charges = 2
-    campfire.place_on_grid((5, 6))
+    campfire.place_on_grid((5, 6, 0))
     Entity.update_all_entities_senses()
 
     rows = item_rows(actor, campfire.uuid)
@@ -569,7 +569,7 @@ def test_multi_action_environment_item_executes_and_depletes() -> None:
 def test_nonusable_and_out_of_range_objects_do_not_surface_use_rows() -> None:
     """Floor discovery excludes plain objects and usable objects beyond five feet."""
     reset_item_world()
-    actor = create_actor((1, 1))
+    actor = create_actor((1, 1, 0))
     rock = BaseItem(
         source_entity_uuid=uuid4(),
         item_id="test.item.rock",
@@ -577,9 +577,9 @@ def test_nonusable_and_out_of_range_objects_do_not_surface_use_rows() -> None:
         is_pickable=False,
     )
     far_door = build_directional_door()
-    rock.place_on_grid((2, 1))
+    rock.place_on_grid((2, 1, 0))
     far_door.place_on_grid(
-        (8, 8),
+        (8, 8, 0),
         boundary_direction=CardinalDirection.WEST,
     )
     Entity.update_all_entities_senses()

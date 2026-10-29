@@ -41,7 +41,7 @@ def arena() -> Iterator[Game]:
         reset_engine_runtime()
 
 
-def actor(game: Game, position=(2, 3)) -> Entity:
+def actor(game: Game, position=(2, 3, 0)) -> Entity:
     entity = Entity.create(uuid4(), "Traveler", config=EntityConfig(position=position,
         action_economy=ActionEconomyConfig(spell_slots={4: 1}),
         ability_scores=AbilityScoresConfig(strength=AbilityConfig(ability_score=18)),
@@ -97,10 +97,10 @@ def test_failed_save_captures_success_leaves_sprung_empty(arena, saved):
 
 
 def test_empty_activation_closes_without_harming_later_entry(arena):
-    target = actor(arena, (1, 3))
-    jaw = materialize_jaw_trap((2, 3))
+    target = actor(arena, (1, 3, 0))
+    jaw = materialize_jaw_trap((2, 3, 0))
     assert pulse(jaw).committed and jaw.trap_state is TrapState.ACTIVATED
-    Entity.update_entity_position(target, (2, 3))
+    Entity.update_entity_position(target, (2, 3, 0))
     assert target.get_hp() == 80 and not jaw.linked_conditions
 
 
@@ -136,9 +136,9 @@ def test_reset_or_disable_releases_exact_capture(arena, state):
     assert jaw.set_trap_state(state, parent_event=cause)
     cause.phase_to(EventPhase.COMPLETION)
     assert not jaw.linked_conditions and "Restrained" not in target.active_conditions
-    Entity.update_entity_position(target, (1, 3))
+    Entity.update_entity_position(target, (1, 3, 0))
     with fixed_dice_faces(*((1, 4) if state is TrapState.READY else ())):
-        Entity.update_entity_position(target, (2, 3))
+        Entity.update_entity_position(target, (2, 3, 0))
     assert target.get_hp() == (73 if state is TrapState.READY else 77)
     assert ("Restrained" in target.active_conditions) is (state is TrapState.READY)
 
@@ -149,7 +149,7 @@ def test_capture_follows_real_departure_and_owner_lifecycle(arena, removal):
     jaw = materialize_jaw_trap(target.position)
     pulse(jaw, 1, 3)
     if removal == "leave":
-        Entity.update_entity_position(target, (3, 3))
+        Entity.update_entity_position(target, (3, 3, 0))
         assert jaw.applied
     else:
         assert jaw.deactivate() is not None
@@ -158,14 +158,14 @@ def test_capture_follows_real_departure_and_owner_lifecycle(arena, removal):
     assert not any(isinstance(action, (ForceJawOpen, SlipFreeOfJaw)) for action in target.registered_actions)
 
 
-@pytest.mark.parametrize("mode,trap_position,captured", (("walk", (1, 3), True),
-    ("jump", (1, 3), False), ("jump", (3, 3), True)))
+@pytest.mark.parametrize("mode,trap_position,captured", (("walk", (1, 3, 0), True),
+    ("jump", (1, 3, 0), False), ("jump", (3, 3, 0), True)))
 def test_real_movement_only_ground_contact_closes_jaw(arena, mode, trap_position, captured):
-    target = actor(arena, (0, 3))
+    target = actor(arena, (0, 3, 0))
     jaw = materialize_jaw_trap(trap_position)
     Entity.update_all_entities_senses()
-    action = (Jump(source_entity_uuid=target.uuid, end_position=(3, 3)) if mode == "jump" else
-        Move(source_entity_uuid=target.uuid, end_position=(3, 3), path=[(0, 3), (1, 3), (2, 3), (3, 3)], prefer_safe=False))
+    action = (Jump(source_entity_uuid=target.uuid, end_position=(3, 3, 0)) if mode == "jump" else
+        Move(source_entity_uuid=target.uuid, end_position=(3, 3, 0), path=[(0, 3, 0), (1, 3, 0), (2, 3, 0), (3, 3, 0)], prefer_safe=False))
     with fixed_dice_faces(*((1, 4) if captured else ())):
         result = action.apply()
     assert result is not None and not result.canceled
@@ -173,7 +173,7 @@ def test_real_movement_only_ground_contact_closes_jaw(arena, mode, trap_position
     assert target.get_hp() == (76 if captured else 80)
     assert ("Restrained" in target.active_conditions) is captured
     assert jaw.trap_state is (TrapState.ACTIVATED if captured else TrapState.READY)
-    assert target.position == (trap_position if captured else (3, 3))
+    assert target.position == (trap_position if captured else (3, 3, 0))
 
 
 def web_source(target: Entity) -> WebRestrained:
@@ -245,11 +245,11 @@ def test_freedom_of_movement_escapes_only_the_mundane_lease_for_five_feet(arena)
 
 
 def test_actual_lever_reset_releases_capture_then_disable_and_arm(arena):
-    captive = actor(arena, (2, 3))
-    operator = actor(arena, (1, 2))
+    captive = actor(arena, (2, 3, 0))
+    operator = actor(arena, (1, 2, 0))
     jaw = materialize_jaw_trap(captive.position)
     lever = build_trap_lever(jaw.uuid, allow_activation=True, charges=-1)
-    lever.place_on_grid((2, 2))
+    lever.place_on_grid((2, 2, 0))
     pulse(jaw, 1, 4)
     Entity.update_all_entities_senses()
     for action, expected in (("Reset Trap", TrapState.READY), ("Deactivate Trap", TrapState.DEACTIVATED),
@@ -262,9 +262,9 @@ def test_actual_lever_reset_releases_capture_then_disable_and_arm(arena):
         assert jaw.trap_state is expected
         assert lever.is_engaged is not previous_handle, "Every successful physical pull moves the handle"
         assert "Restrained" not in captive.active_conditions and not jaw.linked_conditions
-    Entity.update_entity_position(captive, (3, 3))
+    Entity.update_entity_position(captive, (3, 3, 0))
     with fixed_dice_faces(1, 4):
-        Entity.update_entity_position(captive, (2, 3))
+        Entity.update_entity_position(captive, (2, 3, 0))
     assert "Restrained" in captive.active_conditions and captive.get_hp() == 72
     result = execute_use_action(operator, lever.uuid, "Reset Trap")
     assert result is not None and not result.canceled
@@ -274,11 +274,11 @@ def test_actual_lever_reset_releases_capture_then_disable_and_arm(arena):
 
 @pytest.mark.parametrize("kind", ("finite", "gas"))
 def test_actual_lever_supports_arm_and_reset_for_pulse_mechanisms(arena, kind):
-    operator = actor(arena, (6, 3))
-    mechanism = (materialize_finite_trap((0, 3), geometry=LaneGeometry(range_feet=5), rearm_after_activation=False)
-                 if kind == "finite" else materialize_gas_vent((0, 3), rearm_after_activation=False))
+    operator = actor(arena, (6, 3, 0))
+    mechanism = (materialize_finite_trap((0, 3, 0), geometry=LaneGeometry(range_feet=5), rearm_after_activation=False)
+                 if kind == "finite" else materialize_gas_vent((0, 3, 0), rearm_after_activation=False))
     lever = build_trap_lever(mechanism.uuid, allow_activation=True, charges=-1)
-    lever.place_on_grid((5, 3))
+    lever.place_on_grid((5, 3, 0))
     Entity.update_all_entities_senses()
     assert pulse(mechanism).committed and mechanism.trap_state is TrapState.ACTIVATED
     for action, expected in (("Reset Trap", TrapState.READY), ("Deactivate Trap", TrapState.DEACTIVATED),
@@ -312,9 +312,9 @@ def test_removal_veto_keeps_capture_closed_and_escape_does_not_claim_success(are
     assert not jaw.set_trap_state(TrapState.READY, parent_event=cause)
     assert not jaw.set_trap_state(TrapState.DEACTIVATED, parent_event=cause)
     cause.phase_to(EventPhase.COMPLETION)
-    operator = actor(arena, (1, 2))
+    operator = actor(arena, (1, 2, 0))
     lever = build_trap_lever(jaw.uuid, allow_activation=True, charges=3)
-    lever.place_on_grid((2, 2))
+    lever.place_on_grid((2, 2, 0))
     Entity.update_all_entities_senses()
     refused = execute_use_action(operator, lever.uuid, "Reset Trap")
     assert refused is not None and refused.canceled

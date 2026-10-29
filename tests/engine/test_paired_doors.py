@@ -58,19 +58,19 @@ def changes_since(cursor, leaves):
 
 
 @pytest.mark.parametrize('direction,second,across', (
-    (CardinalDirection.EAST, (3, 4), (1, 0)),
-    (CardinalDirection.NORTH, (2, 3), (0, 1)),
-    (CardinalDirection.WEST, (3, 2), (-1, 0)),
-    (CardinalDirection.SOUTH, (4, 3), (0, -1)),
+    (CardinalDirection.EAST, (3, 4, 0), (1, 0)),
+    (CardinalDirection.NORTH, (2, 3, 0), (0, 1)),
+    (CardinalDirection.WEST, (3, 2, 0), (-1, 0)),
+    (CardinalDirection.SOUTH, (4, 3, 0), (0, -1)),
 ))
 @pytest.mark.parametrize('operating_leaf,from_across', ((0, False), (1, True)))
 def test_existing_actions_change_both_native_edges_and_publish_each_leaf(
         arena, direction, second, across, operating_leaf, from_across):
-    leaves = place_door91((3, 3), direction)
+    leaves = place_door91((3, 3, 0), direction)
     frame = fixed_masonry()
     frame_placement = get_map().get_object_placement(frame.uuid)
-    anchors = ((3, 3), second)
-    destinations = tuple((x + across[0], y + across[1]) for x, y in anchors)
+    anchors = ((3, 3, 0), second)
+    destinations = tuple((x + across[0], y + across[1], z) for x, y, z in anchors)
     operator = actor(arena, (destinations if from_across else anchors)[operating_leaf])
     assert tuple(leaf.position for leaf in leaves) == anchors
     assert leaves[0].health is not leaves[1].health
@@ -109,22 +109,22 @@ def test_existing_actions_change_both_native_edges_and_publish_each_leaf(
 
 @pytest.mark.parametrize('locked_leaf', (0, 1))
 def test_held_leaf_rejects_open_without_changing_either_leaf(arena, locked_leaf):
-    leaves = place_door91((3, 3), CardinalDirection.EAST)
-    operator = actor(arena, (3, 3))
+    leaves = place_door91((3, 3, 0), CardinalDirection.EAST)
+    operator = actor(arena, (3, 3, 0))
     install_lock(leaves[locked_leaf])
     cursor = EventQueue.event_cursor()
     result = operate(operator, leaves[0], 'Open Door')
     assert result.canceled
     assert not any(leaf.is_open for leaf in leaves)
     assert changes_since(cursor, leaves) == []
-    assert not get_map().can_transition((3, 3), (4, 3))
-    assert not get_map().can_transition((3, 4), (4, 4))
+    assert not get_map().can_transition((3, 3, 0), (4, 3, 0))
+    assert not get_map().can_transition((3, 4, 0), (4, 4, 0))
 
 
 @pytest.mark.parametrize('broken_leaf', (0, 1))
 @pytest.mark.parametrize('initially_open', (False, True))
 def test_remaining_leaf_operates_without_restoring_destroyed_leaf(arena, broken_leaf, initially_open):
-    leaves = place_door91((3, 3), CardinalDirection.EAST, is_open=initially_open)
+    leaves = place_door91((3, 3, 0), CardinalDirection.EAST, is_open=initially_open)
     frame = fixed_masonry()
     fixed = get_map().get_object_placement(frame.uuid)
     broken, survivor = leaves[broken_leaf], leaves[1 - broken_leaf]
@@ -142,7 +142,7 @@ def test_remaining_leaf_operates_without_restoring_destroyed_leaf(arena, broken_
         assert broken.to_item_presentation_state() == remnant
         assert get_map().get_object_placement(broken.uuid) == placement
         assert [event.object_uuid for event in changes_since(cursor, leaves)] == [survivor.uuid]
-        assert get_map().can_transition(broken.position, (broken.position[0] + 1, broken.position[1]))
+        assert get_map().can_transition(broken.position, (broken.position[0] + 1, broken.position[1], 0))
         assert frame.is_active and get_map().get_object_placement(frame.uuid) == fixed
     assert broken.retire()
     assert get_map().get_object_placement(frame.uuid) == fixed
@@ -152,14 +152,14 @@ def test_remaining_leaf_operates_without_restoring_destroyed_leaf(arena, broken_
 def test_rejected_pair_placement_leaves_no_first_leaf(arena, failure):
     grid = get_map()
     if failure == 'missing_support':
-        grid.remove_tile(3, 4)
+        grid.remove_tile(3, 4, 0)
     elif failure == 'missing_pier':
-        grid.remove_tile(3, 2)
+        grid.remove_tile(3, 2, 0)
     elif failure == 'occupied_pier':
-        actor(arena, (3, 5))
+        actor(arena, (3, 5, 0))
     elif failure == 'occupied_second_edge':
         wall = build_directional_wall()
-        wall.place_on_grid((3, 4), boundary_direction=CardinalDirection.EAST)
+        wall.place_on_grid((3, 4, 0), boundary_direction=CardinalDirection.EAST)
     before = grid.iter_object_placements()
     placed = 0
 
@@ -178,7 +178,7 @@ def test_rejected_pair_placement_leaves_no_first_leaf(arena, failure):
     EventQueue.add_event_handler(handler)
     try:
         with pytest.raises(ValueError):
-            place_door91((3, 3), CardinalDirection.EAST)
+            place_door91((3, 3, 0), CardinalDirection.EAST)
     finally:
         EventQueue.remove_event_handler(handler)
     assert grid.iter_object_placements() == before
@@ -187,8 +187,8 @@ def test_rejected_pair_placement_leaves_no_first_leaf(arena, failure):
 @pytest.mark.parametrize('initially_open', (False, True))
 @pytest.mark.parametrize('rejection', ('action_effect', 'second_declaration', 'second_execution'))
 def test_action_or_either_boundary_admission_rejects_before_pair_mutation(arena, initially_open, rejection):
-    leaves = place_door91((3, 3), CardinalDirection.EAST, is_open=initially_open)
-    operator = actor(arena, (3, 3))
+    leaves = place_door91((3, 3, 0), CardinalDirection.EAST, is_open=initially_open)
+    operator = actor(arena, (3, 3, 0))
     cursor = EventQueue.event_cursor()
     event_type, phase = ((EventType.BASE_ACTION, EventPhase.EFFECT) if rejection == 'action_effect'
         else (EventType.SPATIAL_OBJECT_CHANGED,
@@ -210,20 +210,20 @@ def test_action_or_either_boundary_admission_rejects_before_pair_mutation(arena,
     assert result.canceled
     assert tuple(leaf.is_open for leaf in leaves) == (initially_open, initially_open)
     assert changes_since(cursor, leaves) == []
-    assert all(get_map().can_transition((3, y), (4, y)) is initially_open for y in (3, 4))
+    assert all(get_map().can_transition((3, y, 0), (4, y, 0)) is initially_open for y in (3, 4))
 
 
 @pytest.mark.parametrize('observer_failure', (False, True))
 def test_boundary_effect_observers_see_both_committed_leaves_and_cannot_roll_them_back(arena, observer_failure):
-    leaves = place_door91((3, 3), CardinalDirection.EAST)
-    operator = actor(arena, (3, 3))
+    leaves = place_door91((3, 3, 0), CardinalDirection.EAST)
+    operator = actor(arena, (3, 3, 0))
     cursor = EventQueue.event_cursor()
     observed = []
 
     def observe(event, _source):
         observed.append(event.object_uuid)
         assert all(leaf.is_open for leaf in leaves)
-        assert all(get_map().can_transition((3, y), (4, y)) for y in (3, 4))
+        assert all(get_map().can_transition((3, y, 0), (4, y, 0)) for y in (3, 4))
         if observer_failure:
             raise RuntimeError('Observer failed after commit')
         return event.cancel('Too late to veto a committed effect')
@@ -247,8 +247,8 @@ def test_boundary_effect_observers_see_both_committed_leaves_and_cannot_roll_the
 
 def test_single_door_keeps_the_same_boundary_admission_contract(arena):
     door = build_directional_door()
-    door.place_on_grid((3, 3), boundary_direction=CardinalDirection.EAST)
-    operator = actor(arena, (3, 3))
+    door.place_on_grid((3, 3, 0), boundary_direction=CardinalDirection.EAST)
+    operator = actor(arena, (3, 3, 0))
 
     def reject(event, _source):
         return event.cancel('Single door rejected')
@@ -259,8 +259,8 @@ def test_single_door_keeps_the_same_boundary_admission_contract(arena):
     EventQueue.add_event_handler(handler)
     try:
         assert operate(operator, door, 'Open Door').canceled
-        assert not door.is_open and not get_map().can_transition((3, 3), (4, 3))
+        assert not door.is_open and not get_map().can_transition((3, 3, 0), (4, 3, 0))
     finally:
         EventQueue.remove_event_handler(handler)
     assert not operate(operator, door, 'Open Door').canceled
-    assert door.is_open and get_map().can_transition((3, 3), (4, 3))
+    assert door.is_open and get_map().can_transition((3, 3, 0), (4, 3, 0))

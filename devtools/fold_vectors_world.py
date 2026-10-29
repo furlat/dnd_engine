@@ -1,4 +1,4 @@
-"""Golden vectors of the schema-16 world client fold (EVENT_NATIVE_PUBLICATION_PLAN_2026-10-18 §3.3-§3.5).
+"""Golden vectors of the schema-25 world client fold (EVENT_NATIVE_PUBLICATION_PLAN_2026-10-18 §3.3-§3.5).
 
 A vector is a seat's audience and a sequence of received world updates, with the client world expected after each.
 The expected worlds are written here by hand from the client's rules, never dumped from the fold:
@@ -24,17 +24,18 @@ import argparse
 from dataclasses import dataclass, replace
 import json
 from pathlib import Path
-from uuid import UUID
+from uuid import NAMESPACE_URL, UUID, uuid5
 
 from pydantic import TypeAdapter
 
-from dnd.core.cells import mask_from_positions, values_from_items
+from dnd.core.planes import pack_planes
+from dnd.player.cell_planes import world_cell_planes
 from dnd.core.traversal_connectors import ConnectorProvocationPolicy, TraversalConnectorKind
 from dnd.core.world_edges import ElevationSurfaceKind, SlopeAxis
 from dnd.player.facts import (BoundaryStructureStatic, ContainedItem, ContainerContents, ContentsChange, ContributionRow,
     FloorItem, ObjectColumns, ObjectRow, ResidueKey, ResidueMaterial, ResidueRow, TileConditions, TileFieldUpdate, TileLook, TileStatic,
     WorldUpdate)
-from dnd.player.world_columns import (pack_object_rows, pack_placement, pack_tile_columns, split_floor_item, structure_id,
+from dnd.player.world_columns import (pack_object_rows, pack_placement, split_floor_item, structure_id,
     tile_look_id)
 from dnd.types.event_facts import WorldConnectorState, WorldTileState
 from dnd.types.materials import Material, TileSurface
@@ -49,7 +50,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DIRECTORY = ROOT / "sdk" / "protocol" / "fold-vectors" / "world"
 UPDATE = TypeAdapter(WorldUpdate)
 
-Position = tuple[int, int]
+Position = tuple[int, int, int]
 A, B = UUID("00000000-0000-4000-8000-00000000000a"), UUID("00000000-0000-4000-8000-00000000000b")
 BOX, TORCH, WALL, CHEST = (UUID(f"00000000-0000-4000-8000-00000000200{index}") for index in range(1, 5))
 POTION, ROPE, STONE_WALL = (UUID(f"00000000-0000-4000-8000-00000000300{index}") for index in range(1, 4))
@@ -67,15 +68,14 @@ STONE = TileSurface(base_material=Material.STONE)
 
 def tile_uuid(position: Position, generation: int = 0) -> UUID:
     """A tile's uuid: one per cell per replacement."""
-    x, y = position
-    return UUID(f"00000000-0000-4000-8000-0001{generation:02d}{x:03d}{y:03d}")
+    return uuid5(NAMESPACE_URL, f"fold-vector-tile:{position}:{generation}")
 
 
 def tile(position: Position, *, generation: int = 0, light: LightLevel = LightLevel.BRIGHT_LIGHT,
          walking_cost: int = 1, blocks_optics: bool = False) -> WorldTileState:
     return WorldTileState(tile_uuid=tile_uuid(position, generation), position=position, surface=STONE,
         name="Stone floor", blocks_optics=blocks_optics, blocks_propagation=blocks_optics, walking_cost=walking_cost,
-        flying_cost=1, swimming_cost=0, burrowing_cost=0, elevation_steps=0,
+        flying_cost=1, swimming_cost=0, burrowing_cost=0, elevation_steps=position[2],
         surface_kind=ElevationSurfaceKind.ORDINARY, default_light=light, resolved_light=light)
 
 
@@ -98,7 +98,8 @@ def placement(identity: UUID, position: Position, direction: CardinalDirection |
     owner = tile_uuid(position)
     return WorldObjectPlacement(object_uuid=identity, tile_uuid=owner, position=position,
         kind=WorldPlacementKind.BOUNDARY if direction is not None else WorldPlacementKind.CENTER,
-        occupies_bands=direction is None, boundary_direction=direction, base_height_steps=0, top_height_steps=2,
+        occupies_bands=direction is None, boundary_direction=direction,
+        base_height_steps=position[2], top_height_steps=position[2] + 2,
         covered_supports=(WorldObjectSupport(position=position, tile_uuid=owner),))
 
 
@@ -120,7 +121,8 @@ def look_and_row(value: FloorItem, at: WorldObjectPlacement | None, *, members: 
 def connector(identity: UUID, endpoints: tuple[Position, Position]) -> WorldConnectorState:
     return WorldConnectorState(connector_uuid=identity, authored_id=f"connector.{identity.int}",
         kind=TraversalConnectorKind.LADDER, presentation_key="ladder", endpoints=endpoints,
-        support_tile_uuids=(tile_uuid(endpoints[0]), tile_uuid(endpoints[1])), endpoint_elevations_feet=(0, 10),
+        support_tile_uuids=(tile_uuid(endpoints[0]), tile_uuid(endpoints[1])),
+        endpoint_elevations_feet=tuple(p[2] * 5 for p in endpoints),
         movement_cost_feet=10, bidirectional=True, enabled=True,
         provocation_policy=ConnectorProvocationPolicy.DOES_NOT_PROVOKE)
 
@@ -130,9 +132,10 @@ def entering(occurrence: int, tiles: tuple[WorldTileState, ...], *, statics: tup
     """An update entering these cells: their tiles (static rows for `statics`, default all; look rows for the
     looks of `looks`, default those statics') and the given rows."""
     statics = tiles if statics is None else statics
-    return WorldUpdate(occurrence=occurrence, entered=mask_from_positions(cells or tuple(row.position for row in tiles)),
+    return WorldUpdate(occurrence=occurrence, cell_planes=world_cell_planes(
+        pack_planes(cells or tuple(row.position for row in tiles)), set(), {row.position: row for row in tiles}, {}),
         tile_looks=tile_looks(statics if looks is None else looks), tile_statics=tuple(static(row) for row in statics),
-        tile_columns=pack_tile_columns({row.position: row for row in tiles}), **rows)
+        **rows)
 
 
 BLOOD = ResidueMaterial(residue_id="residue.blood", name="Blood", description="A pool of blood.", max_amount=3)
@@ -175,60 +178,79 @@ def object_view(at: WorldObjectPlacement, *, members: int = 1, name: str, is_ope
 
 
 def vectors() -> dict[str, tuple[str, tuple[UUID, ...], list[Step]]]:
-    floor = {position: tile(position) for position in ((0, 0), (1, 0), (2, 0), (3, 0))}
-    t = {f"{x},{y}": tile_view(row) for (x, y), row in floor.items()}
-    box_at, torch_at, chest_at = placement(BOX, (1, 0)), placement(TORCH, (2, 0)), placement(CHEST, (3, 0))
+    floor = {position: tile(position) for position in ((0, 0, 0), (1, 0, 0), (2, 0, 0), (3, 0, 0))}
+    t = {f"{x},{y},{z}": tile_view(row) for (x, y, z), row in floor.items()}
+    box_at, torch_at, chest_at = placement(BOX, (1, 0, 0)), placement(TORCH, (2, 0, 0)), placement(CHEST, (3, 0, 0))
     box_look, box_at_1 = look_and_row(item(BOX, "Box"), box_at)
     torch_look, torch_row = look_and_row(item(TORCH, "Torch", supported_by_uuid=WALL), torch_at)
     wall = item(WALL, "Wall", maximum_hit_points=30, current_hit_points=30)
-    wall_at = placement(WALL, (0, 0), CardinalDirection.NORTH)
+    wall_at = placement(WALL, (0, 0, 0), CardinalDirection.NORTH)
     wall_look, _ = split_floor_item(wall)
-    north_cell = tile((0, 1))
+    north_cell = tile((0, 1, 0))
     chest = item(CHEST, "Chest", is_open=True)
     chest_look, chest_row = look_and_row(chest, chest_at)
     potion_look, potion_state = split_floor_item(item(POTION, "Potion"))
     rope_look, rope_state = split_floor_item(item(ROPE, "Rope"))
     construction = item(STONE_WALL, "Stone wall", construction_suppressions=(
-        SpellSuppression(provider_uuid=FOG, positions=((2, 0), (3, 0))),))
-    construction_at = placement(STONE_WALL, (0, 0))
+        SpellSuppression(provider_uuid=FOG, positions=((2, 0, 0), (3, 0, 0))),))
+    construction_at = placement(STONE_WALL, (0, 0, 0))
     construction_look, construction_row = look_and_row(construction, construction_at)
-    replaced = tile((1, 0), generation=1, walking_cost=2)
+    replaced = tile((1, 0, 0), generation=1, walking_cost=2)
     # w12: every scalar a tile column carries, at values other than the floor's.
     wood = TileSurface(base_material=Material.WOOD)
     varied = (
-        tile((0, 0)).model_copy(update={"surface_kind": ElevationSurfaceKind.STAIRS,
+        tile((0, 0, 3)).model_copy(update={"surface_kind": ElevationSurfaceKind.STAIRS,
             "slope_axis": SlopeAxis.NORTH_SOUTH, "elevation_steps": 3, "walking_cost": 2, "flying_cost": 0}),
-        tile((1, 0)).model_copy(update={"surface_kind": ElevationSurfaceKind.RAMP, "slope_axis": SlopeAxis.EAST_WEST,
+        tile((1, 0, -2)).model_copy(update={"surface_kind": ElevationSurfaceKind.RAMP, "slope_axis": SlopeAxis.EAST_WEST,
             "elevation_steps": -2, "swimming_cost": 7, "burrowing_cost": 255, "blocks_propagation": True,
             "default_light": LightLevel.DARKNESS, "resolved_light": LightLevel.DIM_LIGHT}),
-        tile((2, 0)).model_copy(update={"blocks_optics": True, "blocks_propagation": False, "surface": wood,
+        tile((2, 0, 0)).model_copy(update={"blocks_optics": True, "blocks_propagation": False, "surface": wood,
             "name": "Plank wall", "default_light": LightLevel.DIM_LIGHT, "resolved_light": LightLevel.BRIGHT_LIGHT}))
     # w11: a centre object at its defaults; a two-cell object raised off the floor with a removed band; a boundary
     # with an orientation; an object naming another tile than the cell's held static row; two walls of one
     # structure.
-    crate_at = placement(CRATE, (1, 0))
-    cart_at = WorldObjectPlacement(object_uuid=CART, tile_uuid=tile_uuid((2, 0)), position=(2, 0),
+    crate_at = placement(CRATE, (1, 0, 0))
+    cart_at = WorldObjectPlacement(object_uuid=CART, tile_uuid=tile_uuid((2, 0, 0)), position=(2, 0, 0),
         kind=WorldPlacementKind.CENTER, occupies_bands=False, base_height_steps=1, top_height_steps=3,
-        covered_supports=(WorldObjectSupport(position=(2, 0), tile_uuid=tile_uuid((2, 0))),
-                          WorldObjectSupport(position=(3, 0), tile_uuid=tile_uuid((3, 0)))),
+        covered_supports=(WorldObjectSupport(position=(2, 0, 0), tile_uuid=tile_uuid((2, 0, 0))),
+                          WorldObjectSupport(position=(3, 0, 0), tile_uuid=tile_uuid((3, 0, 0)))),
         removed_bands=((3, 0, 2),))
-    sign_at = placement(SIGN, (3, 0), CardinalDirection.EAST).model_copy(update={"orientation": CardinalDirection.NORTH})
-    older = tile_uuid((0, 0), generation=7)
-    banner_at = WorldObjectPlacement(object_uuid=BANNER, tile_uuid=older, position=(0, 0),
+    sign_at = placement(SIGN, (3, 0, 0), CardinalDirection.EAST).model_copy(update={"orientation": CardinalDirection.NORTH})
+    older = tile_uuid((0, 0, 0), generation=7)
+    banner_at = WorldObjectPlacement(object_uuid=BANNER, tile_uuid=older, position=(0, 0, 0),
         kind=WorldPlacementKind.CENTER, occupies_bands=True, base_height_steps=0, top_height_steps=2,
-        covered_supports=(WorldObjectSupport(position=(0, 0), tile_uuid=older),))
-    east_wall_at = placement(EAST_WALL, (2, 0), CardinalDirection.EAST)
+        covered_supports=(WorldObjectSupport(position=(0, 0, 0), tile_uuid=older),))
+    east_wall_at = placement(EAST_WALL, (2, 0, 0), CardinalDirection.EAST)
     walled = replace(wall, boundary_structure=STONE_WALL_STRUCTURE)
     placed = (look_and_row(item(CRATE, "Crate"), crate_at), look_and_row(item(CART, "Cart"), cart_at),
               look_and_row(item(SIGN, "Sign", visual_item_name="Sign"), sign_at),
               look_and_row(item(BANNER, "Banner"), banner_at),
               look_and_row(walled, wall_at), look_and_row(replace(walled, item_uuid=EAST_WALL), east_wall_at))
     # w14: a cell holding conditions and a residue re-enters unchanged, with the box on it.
-    held_cell = {**t, "1,0": tile_view(floor[(1, 0)], conditions=("Difficult terrain", "Blood"),
+    held_cell = {**t, "1,0,0": tile_view(floor[(1, 0, 0)], conditions=("Difficult terrain", "Blood"),
                                        residues={"residue.blood": {"amount": 1, "contributions": 1}})}
     # w13: a closed chest opens in view while a torch is placed: one update's rows, the chest's without a placement.
     _, closed_row = look_and_row(replace(chest, is_open=False), chest_at)
+    lower, upper = tile((4, 4, 0)), tile((4, 4, 2), light=LightLevel.DIM_LIGHT)
+    lower_at, upper_at = placement(BOX, lower.position), placement(TORCH, upper.position)
+    lower_look, lower_row = look_and_row(item(BOX, "Box"), lower_at)
+    upper_look, upper_row = look_and_row(item(TORCH, "Torch"), upper_at)
     return {
+        "w15_removing_one_floor_preserves_the_other_at_the_same_xy": (
+            "Entered cells reset only their XYZ support; a missing lower tile and object do not erase "
+            "the upper tile, its light or its object at the same XY.", (A,), [
+            Step(entering(0, (lower, upper), object_looks=(lower_look, upper_look),
+                objects=rows(lower_row, upper_row)),
+                view({"4,4,0": tile_view(lower), "4,4,2": tile_view(upper)},
+                     {str(BOX): object_view(lower_at, name="Box"),
+                      str(TORCH): object_view(upper_at, name="Torch")})),
+            Step(entering(1, (), cells=(lower.position,)),
+                view({"4,4,2": tile_view(upper)}, {str(TORCH): object_view(upper_at, name="Torch")})),
+            Step(entering(2, (lower,), statics=(), looks=(), object_looks=(), objects=rows(lower_row)),
+                view({"4,4,0": tile_view(lower), "4,4,2": tile_view(upper)},
+                     {str(BOX): object_view(lower_at, name="Box"),
+                      str(TORCH): object_view(upper_at, name="Torch")})),
+        ]),
         "w1_an_object_moved_unseen_is_dropped_when_its_cell_reenters": (
             "Entered cells are authoritative: an object the client holds on a cell entering view without it is gone.",
             (A,), [
@@ -236,7 +258,7 @@ def vectors() -> dict[str, tuple[str, tuple[UUID, ...], list[Step]]]:
                  view(t, {str(BOX): object_view(box_at, name="Box")})),
             # The box is moved while the seat sees neither cell: nothing is sent, the client keeps its last sight.
             Step(WorldUpdate(occurrence=1), view(t, {str(BOX): object_view(box_at, name="Box")})),
-            Step(entering(2, (floor[(1, 0)],), statics=()), view(t)),
+            Step(entering(2, (floor[(1, 0, 0)],), statics=()), view(t)),
         ]),
         "w2_an_object_seen_gone_is_removed": (
             "A seat that sees an object's support without it is told so; other objects stay.",
@@ -251,7 +273,7 @@ def vectors() -> dict[str, tuple[str, tuple[UUID, ...], list[Step]]]:
             Step(entering(0, tuple(floor.values()), object_looks=(chest_look, potion_look), objects=rows(chest_row,),
                           contents=(ContainerContents(container_uuid=CHEST,
                               items=(ContainedItem(item_uuid=POTION, state=potion_state),)),),
-                          connectors=(connector(LADDER, ((0, 0), (1, 0))),)),
+                          connectors=(connector(LADDER, ((0, 0, 0), (1, 0, 0))),)),
                  view(t, {str(CHEST): object_view(chest_at, name="Chest", is_open=True, contents=[str(POTION)])},
                       (LADDER,))),
             Step(WorldUpdate(occurrence=1),
@@ -262,23 +284,23 @@ def vectors() -> dict[str, tuple[str, tuple[UUID, ...], list[Step]]]:
             "A wall's residues are authoritative for the faces seen now; the others keep their last sight, and a "
             "face cleaned in view goes.",
             (A,), [
-            Step(entering(0, (floor[(0, 0)],), object_looks=(wall_look,), objects=rows(look_and_row(replace(wall,
+            Step(entering(0, (floor[(0, 0, 0)],), object_looks=(wall_look,), objects=rows(look_and_row(replace(wall,
                      surface_residues=(wall_residue(BLOOD_ON_WALL, "residue.blood", CardinalDirection.SOUTH),)),
                      wall_at, faces=(CardinalDirection.SOUTH,))[1],)),
-                 view({"0,0": tile_view(floor[(0, 0)])}, {str(WALL): object_view(wall_at, name="Wall",
+                 view({"0,0,0": tile_view(floor[(0, 0, 0)])}, {str(WALL): object_view(wall_at, name="Wall",
                      faces={str(BLOOD_ON_WALL): ["south"]})})),
             # The far side comes into view: its soot is seen there, the blood on the near face is not seen now.
             Step(entering(1, (north_cell,), looks=(), objects=rows(look_and_row(replace(wall, surface_residues=(
                      wall_residue(SOOT_ON_WALL, "residue.soot", CardinalDirection.NORTH),)),
                      None, faces=(CardinalDirection.NORTH,))[1],)),
-                 view({"0,0": tile_view(floor[(0, 0)]), "0,1": tile_view(north_cell)},
+                 view({"0,0,0": tile_view(floor[(0, 0, 0)]), "0,1,0": tile_view(north_cell)},
                       {str(WALL): object_view(wall_at, name="Wall",
                           faces={str(BLOOD_ON_WALL): ["south"], str(SOOT_ON_WALL): ["north"]})})),
             # The near face is washed while both faces are seen: its blood goes, the soot stays.
             Step(WorldUpdate(occurrence=2, objects=rows(look_and_row(replace(wall, surface_residues=(
                      wall_residue(SOOT_ON_WALL, "residue.soot", CardinalDirection.NORTH),)),
                      None, faces=(CardinalDirection.NORTH, CardinalDirection.SOUTH))[1],)),
-                 view({"0,0": tile_view(floor[(0, 0)]), "0,1": tile_view(north_cell)},
+                 view({"0,0,0": tile_view(floor[(0, 0, 0)]), "0,1,0": tile_view(north_cell)},
                       {str(WALL): object_view(wall_at, name="Wall", faces={str(SOOT_ON_WALL): ["north"]})})),
         ]),
         "w5_suppressed_cells_retire_where_they_enter_view": (
@@ -287,20 +309,20 @@ def vectors() -> dict[str, tuple[str, tuple[UUID, ...], list[Step]]]:
             (A,), [
             Step(entering(0, tuple(floor.values()), object_looks=(construction_look,), objects=rows(construction_row,)),
                  view(t, {str(STONE_WALL): object_view(construction_at, name="Stone wall",
-                     suppressions={str(FOG): [[2, 0], [3, 0]]})})),
-            Step(entering(1, (floor[(3, 0)],), statics=()),
-                 view(t, {str(STONE_WALL): object_view(construction_at, name="Stone wall", suppressions={str(FOG): [[2, 0]]})})),
+                     suppressions={str(FOG): [[2, 0, 0], [3, 0, 0]]})})),
+            Step(entering(1, (floor[(3, 0, 0)],), statics=()),
+                 view(t, {str(STONE_WALL): object_view(construction_at, name="Stone wall", suppressions={str(FOG): [[2, 0, 0]]})})),
             Step(WorldUpdate(occurrence=2, objects=rows(look_and_row(replace(construction, construction_suppressions=(
-                     SpellSuppression(provider_uuid=FOG, positions=((1, 0),)),)), None)[1],)),
-                 view(t, {str(STONE_WALL): object_view(construction_at, name="Stone wall", suppressions={str(FOG): [[1, 0]]})})),
+                     SpellSuppression(provider_uuid=FOG, positions=((1, 0, 0),)),)), None)[1],)),
+                 view(t, {str(STONE_WALL): object_view(construction_at, name="Stone wall", suppressions={str(FOG): [[1, 0, 0]]})})),
         ]),
         "w6_a_connector_is_reset_by_its_cells_and_upserted_in_view": (
             "A connector reaching an entered cell is dropped unless sent again; one added in view is upserted.",
             (A,), [
-            Step(entering(0, tuple(floor.values()), connectors=(connector(LADDER, ((0, 0), (1, 0))),)),
+            Step(entering(0, tuple(floor.values()), connectors=(connector(LADDER, ((0, 0, 0), (1, 0, 0))),)),
                  view(t, {}, (LADDER,))),
-            Step(entering(1, (floor[(0, 0)],), statics=()), view(t)),
-            Step(WorldUpdate(occurrence=2, connectors=(connector(ROPE_LINE, ((2, 0), (3, 0))),)), view(t, {}, (ROPE_LINE,))),
+            Step(entering(1, (floor[(0, 0, 0)],), statics=()), view(t)),
+            Step(WorldUpdate(occurrence=2, connectors=(connector(ROPE_LINE, ((2, 0, 0), (3, 0, 0))),)), view(t, {}, (ROPE_LINE,))),
             Step(WorldUpdate(occurrence=3, connectors_removed=(ROPE_LINE,)), view(t)),
         ]),
         "w7_a_tile_reenters_with_its_current_values": (
@@ -308,33 +330,33 @@ def vectors() -> dict[str, tuple[str, tuple[UUID, ...], list[Step]]]:
             "with its new static row.",
             (A,), [
             Step(entering(0, tuple(floor.values())), view(t)),
-            Step(entering(1, (tile((1, 0), light=LightLevel.DIM_LIGHT),), statics=(),
-                          tile_conditions=(TileConditions(position=(1, 0), names=("Difficult terrain",)),)),
-                 view({**t, "1,0": tile_view(tile((1, 0), light=LightLevel.DIM_LIGHT),
+            Step(entering(1, (tile((1, 0, 0), light=LightLevel.DIM_LIGHT),), statics=(),
+                          tile_conditions=(TileConditions(position=(1, 0, 0), names=("Difficult terrain",)),)),
+                 view({**t, "1,0,0": tile_view(tile((1, 0, 0), light=LightLevel.DIM_LIGHT),
                                              conditions=("Difficult terrain",))})),
-            Step(WorldUpdate(occurrence=2, tile_changes=(TileFieldUpdate(position=(1, 0),
-                     changes={"walking_cost": 2}),), resolved_light=values_from_items({(1, 0): 3})),
-                 view({**t, "1,0": tile_view(tile((1, 0), light=LightLevel.DIM_LIGHT).model_copy(update={
+            Step(WorldUpdate(occurrence=2, tile_changes=(TileFieldUpdate(position=(1, 0, 0),
+                     changes={"walking_cost": 2}),), cell_planes=world_cell_planes((), set(), {}, {(1, 0, 0): 3})),
+                 view({**t, "1,0,0": tile_view(tile((1, 0, 0), light=LightLevel.DIM_LIGHT).model_copy(update={
                      "walking_cost": 2, "resolved_light": LightLevel.BRIGHT_LIGHT}),
                      conditions=("Difficult terrain",))})),
-            Step(entering(3, (replaced,), looks=()), view({**t, "1,0": tile_view(replaced)})),
+            Step(entering(3, (replaced,), looks=()), view({**t, "1,0,0": tile_view(replaced)})),
         ]),
         "w8_residues_are_keyed_by_cell_and_material": (
             "A new material arrives whole; a known one changes its amount and the contributions it set or appended; "
             "a removal takes it and its name away.",
             (A,), [
             Step(entering(0, tuple(floor.values())), view(t)),
-            Step(WorldUpdate(occurrence=1, residue_materials=(BLOOD,), residues=(ResidueRow(position=(1, 0),
+            Step(WorldUpdate(occurrence=1, residue_materials=(BLOOD,), residues=(ResidueRow(position=(1, 0, 0),
                      residue_id="residue.blood", condition_uuid=BLOOD_AT_1_0, amount=1,
                      contributions=(ContributionRow(index=0, contribution=SPLASH),)),)),
-                 view({**t, "1,0": tile_view(floor[(1, 0)], conditions=("Blood",),
+                 view({**t, "1,0,0": tile_view(floor[(1, 0, 0)], conditions=("Blood",),
                                              residues={"residue.blood": {"amount": 1, "contributions": 1}})})),
-            Step(WorldUpdate(occurrence=2, residues=(ResidueRow(position=(1, 0), residue_id="residue.blood", amount=3,
+            Step(WorldUpdate(occurrence=2, residues=(ResidueRow(position=(1, 0, 0), residue_id="residue.blood", amount=3,
                      contributions=(ContributionRow(index=0, contribution=SPLASH.model_copy(update={"amount": 2})),
                                     ContributionRow(index=1, contribution=SPATTER))),)),
-                 view({**t, "1,0": tile_view(floor[(1, 0)], conditions=("Blood",),
+                 view({**t, "1,0,0": tile_view(floor[(1, 0, 0)], conditions=("Blood",),
                                              residues={"residue.blood": {"amount": 3, "contributions": 2}})})),
-            Step(WorldUpdate(occurrence=3, residues_removed=(ResidueKey(position=(1, 0), residue_id="residue.blood"),)),
+            Step(WorldUpdate(occurrence=3, residues_removed=(ResidueKey(position=(1, 0, 0), residue_id="residue.blood"),)),
                  view(t)),
         ]),
         "w9_contents_are_whole_on_grant_and_kept_when_it_is_lost": (
@@ -370,10 +392,10 @@ def vectors() -> dict[str, tuple[str, tuple[UUID, ...], list[Step]]]:
         ]),
         "w12_tile_columns_carry_every_scalar": (
             "An entered tile's scalars travel as one byte per cell per column: the four costs, default and objective "
-            "light, the flags (optics, propagation, surface kind, slope axis) and signed elevations; its surface "
+            "light and flags (optics, propagation, surface kind, slope axis); each plane owns its signed Z; its surface "
             "and name are its static row.",
             (A,), [
-            Step(entering(0, varied), view({f"{x},{y}": tile_view(row) for (x, y), row in
+            Step(entering(0, varied), view({f"{x},{y},{z}": tile_view(row) for (x, y, z), row in
                                             ((row.position, row) for row in varied)})),
         ]),
         "w13_one_update_mixes_placed_and_unplaced_rows": (
@@ -395,15 +417,15 @@ def vectors() -> dict[str, tuple[str, tuple[UUID, ...], list[Step]]]:
             "always (the torch there, neither sent nor unchanged, is dropped).",
             (A,), [
             Step(entering(0, tuple(floor.values()), object_looks=(box_look, torch_look), objects=rows(box_at_1, torch_row),
-                          tile_conditions=(TileConditions(position=(1, 0), names=("Difficult terrain",)),),
-                          residue_materials=(BLOOD,), residues=(ResidueRow(position=(1, 0), residue_id="residue.blood",
+                          tile_conditions=(TileConditions(position=(1, 0, 0), names=("Difficult terrain",)),),
+                          residue_materials=(BLOOD,), residues=(ResidueRow(position=(1, 0, 0), residue_id="residue.blood",
                               condition_uuid=BLOOD_AT_1_0, amount=1,
                               contributions=(ContributionRow(index=0, contribution=SPLASH),)),)),
                  view(held_cell, {str(BOX): object_view(box_at, name="Box"),
                                   str(TORCH): object_view(torch_at, name="Torch")})),
-            Step(WorldUpdate(occurrence=1, entered=mask_from_positions(((1, 0), (2, 0))),
-                             tiles_unchanged=mask_from_positions(((1, 0),)),
-                             tile_columns=pack_tile_columns({(2, 0): floor[(2, 0)]}), objects_unchanged=(BOX,)),
+            Step(WorldUpdate(occurrence=1, cell_planes=world_cell_planes(
+                pack_planes(((1, 0, 0), (2, 0, 0))), {(1, 0, 0)}, {(2, 0, 0): floor[(2, 0, 0)]}, {}),
+                objects_unchanged=(BOX,)),
                  view(held_cell, {str(BOX): object_view(box_at, name="Box")})),
         ]),
         "w11_placements_and_structures_decode_exactly": (

@@ -33,7 +33,7 @@ def materialize(creature_id: str, position: tuple[int, int],
 @pytest.mark.parametrize("mode", tuple(CreaturePossessionMode))
 def test_dretch_keeps_native_fiend_facts_and_intrinsic_equipment(mode: CreaturePossessionMode) -> None:
     reset_engine_runtime(grid_size=(8, 8))
-    actor = materialize("dretch", (2, 2), mode)
+    actor = materialize("dretch", (2, 2, 0), mode)
     assert actor.content_ref == SRD_CREATURE_RECIPES_BY_ID["dretch"].ref
     assert (actor.creature_type, actor.size) == (CreatureType.FIEND, Size.SMALL)
     # The established roster uses character hit-die conversion: 22, not the
@@ -62,7 +62,7 @@ def test_dretch_keeps_native_fiend_facts_and_intrinsic_equipment(mode: CreatureP
 ))
 def test_dretch_native_damage_and_condition_defenses(damage_type: DamageType, loss: int) -> None:
     reset_engine_runtime(grid_size=(8, 8))
-    actor, source = materialize("dretch", (2, 2)), materialize("commoner", (3, 2))
+    actor, source = materialize("dretch", (2, 2, 0)), materialize("commoner", (3, 2, 0))
     game = Game()
     for entity in (actor, source):
         entity.compose_entity()
@@ -77,7 +77,7 @@ def test_dretch_native_damage_and_condition_defenses(damage_type: DamageType, lo
 
 def test_discovered_dretch_multiattack_spends_one_action_for_bite_then_claws() -> None:
     reset_engine_runtime(grid_size=(8, 8))
-    actor, target = materialize("dretch", (2, 2)), materialize("commoner", (3, 2))
+    actor, target = materialize("dretch", (2, 2, 0)), materialize("commoner", (3, 2, 0))
     game = Game()
     for entity in (actor, target):
         entity.compose_entity()

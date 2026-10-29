@@ -186,7 +186,7 @@ def test_removing_level_book_knowledge_retires_entitlement_but_scribed_knowledge
             build,
             class_levels=build.class_levels[:1],
             prepared_spells=actor.prepared_spell_selections,
-            position=(4, 4),
+            position=(4, 4, 0),
         )
     )
     assert "spell.magic_missile" not in spells(
@@ -204,6 +204,6 @@ def test_removing_level_book_knowledge_retires_entitlement_but_scribed_knowledge
         scribed_spell_ids=actor.scribed_spell_ids,
         prepared_spells=actor.prepared_spell_selections,
     )
-    rebuilt = create_character(replace(captured, position=(2, 2)))
+    rebuilt = create_character(replace(captured, position=(2, 2, 0)))
     assert "spell.magic_missile" in wizard_book(rebuilt)
     assert "spell.magic_missile" in spells(rebuilt, CharacterClass.WIZARD)

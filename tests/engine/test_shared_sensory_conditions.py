@@ -20,9 +20,9 @@ from tests.engine.test_condition_lifecycle import EngineBookMarkerCondition
 
 def actors() -> tuple[Entity, Entity, Entity]:
     reset_spell_regression_arena(20, 15)
-    source = create_spell_regression_actor("Source", (2, 7), "heroes", spell_slots={1: 3, 2: 3})
-    other = create_spell_regression_actor("Other", (7, 6), "heroes", spell_slots={1: 3, 2: 3})
-    target = create_spell_regression_actor("Target", (8, 7), "monsters", hit_die_count=1)
+    source = create_spell_regression_actor("Source", (2, 7, 0), "heroes", spell_slots={1: 3, 2: 3})
+    other = create_spell_regression_actor("Other", (7, 6, 0), "heroes", spell_slots={1: 3, 2: 3})
+    target = create_spell_regression_actor("Target", (8, 7, 0), "monsters", hit_die_count=1)
     Entity.update_all_entities_senses(max_distance=120)
     return source, other, target
 
@@ -77,7 +77,7 @@ def test_silence_and_deafness_share_one_effective_lifetime(first_cast, first_rem
 @pytest.mark.parametrize("first_remove", ("Color Spray", "Blindness/Deafness"))
 def test_color_spray_and_blindness_preserve_visual_denial(first_remove) -> None:
     source, other, target = actors()
-    spray = ColorSpray(source_entity_uuid=other.uuid, end_position=(10, 8), cast_at_level=1)
+    spray = ColorSpray(source_entity_uuid=other.uuid, end_position=(10, 8, 0), cast_at_level=1)
     with fixed_dice_faces(*([10] * 6)):
         result = spray.apply()
     assert result is not None and not result.canceled and "Color Spray" in target.active_conditions

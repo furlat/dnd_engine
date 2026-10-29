@@ -35,12 +35,12 @@ def nimbus_arena():
     random.seed(6)
     build = prepared_build(CharacterClass.PALADIN, 20)
     session = create_session(player_builds=(replace(build, name='First Paladin'),
-        replace(build, name='Second Paladin')), player_positions=((12, 10), (13, 10)),
-        enemy_positions=((14, 10), (14, 12)))
+        replace(build, name='Second Paladin')), player_positions=((12, 10, 0), (13, 10, 0)),
+        enemy_positions=((14, 10, 0), (14, 12, 0)))
     try:
         owners = tuple(session.game.entities[identity] for identity in session.player_uuids)
         enemy = next(actor for actor in session.game.entities.values()
-            if owners[0].is_enemy(actor) and actor.position == (14, 10))
+            if owners[0].is_enemy(actor) and actor.position == (14, 10, 0))
         add_modifier(enemy.health.max_hit_points_bonus, Channel.SELF_STATIC, Kind.VALUE,
             NumericalModifier(name='Survive distinct Nimbus contacts', value=100,
                 source_entity_uuid=enemy.uuid))

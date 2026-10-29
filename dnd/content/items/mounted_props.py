@@ -43,7 +43,7 @@ def prepare_mounted_item(item: BaseItem, wall_uuid: UUID) -> PreparedObjectPlace
                 for row in wall.face_appearances)):
         raise ValueError('Chains require the exact painted redwood F8 receiving face')
     dx, dy = CARDINAL_DELTAS[direction]
-    floor_position = placement.position[0] + dx, placement.position[1] + dy
+    floor_position = placement.position[0] + dx, placement.position[1] + dy, placement.base_height_steps
     floor = grid.get_tile(*floor_position)
     if floor is None or floor.height != placement.base_height_steps:
         raise ValueError('Mount requires its existing adjacent floor at the wall base')

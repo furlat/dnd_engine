@@ -1,5 +1,6 @@
 """Permanent floor glass: one visible terrain owner, with no injury trigger."""
 
+from dnd.types.position import WorldPosition
 from dataclasses import dataclass
 from hashlib import sha256
 from math import ceil, floor
@@ -44,7 +45,7 @@ GLASS_SOURCES = MappingProxyType({
     ) for q in range(4))),
 })
 
-def glass_patch_cells(anchor: tuple[int, int], quarter_turns: int = 0, *, source_key: str = "glass293") -> tuple[set[tuple[int, int]], set[tuple[int, int]]]:
+def glass_patch_cells(anchor: WorldPosition, quarter_turns: int = 0, *, source_key: str = "glass293") -> tuple[set[WorldPosition], set[WorldPosition]]:
     """Return actual source receivers and the separately authored terrain cells."""
     if quarter_turns not in GLASS_SHARD_REFS:
         raise ValueError("Glass rotation must be a cardinal quarter turn")
@@ -56,15 +57,15 @@ def glass_patch_cells(anchor: tuple[int, int], quarter_turns: int = 0, *, source
     source = GLASS_SOURCES[source_key]
     x0, x1, y0, y1 = source.bounds
     corners = tuple(rotated((x, y)) for x in (x0, x1) for y in (y0, y1))
-    receivers = {(anchor[0] + x, anchor[1] + y)
+    receivers = {(anchor[0] + x, anchor[1] + y, anchor[2])
         for x in range(floor(min(p[0] for p in corners) + .5), ceil(max(p[0] for p in corners) + .5))
         for y in range(floor(min(p[1] for p in corners) + .5), ceil(max(p[1] for p in corners) + .5))}
-    terrain = {(anchor[0] + int(x), anchor[1] + int(y))
+    terrain = {(anchor[0] + int(x), anchor[1] + int(y), anchor[2])
         for x, y in map(rotated, source.terrain_offsets)}
     return receivers, terrain
 
 
-def validate_glass_receivers(anchor: tuple[int, int], quarter_turns: int = 0, *, source_key: str = "glass293") -> tuple[set[tuple[int, int]], set[tuple[int, int]]]:
+def validate_glass_receivers(anchor: WorldPosition, quarter_turns: int = 0, *, source_key: str = "glass293") -> tuple[set[WorldPosition], set[WorldPosition]]:
     receivers, terrain = glass_patch_cells(anchor, quarter_turns, source_key=source_key)
     grid = get_map()
     tiles = [grid.get_tile(*p) for p in receivers]
@@ -75,7 +76,7 @@ def validate_glass_receivers(anchor: tuple[int, int], quarter_turns: int = 0, *,
     return receivers, terrain
 
 
-def place_glass_shards(anchor: tuple[int, int], *, parent_event: Event | None = None,
+def place_glass_shards(anchor: WorldPosition, *, parent_event: Event | None = None,
                        quarter_turns: int = 0, source_entity_uuid: UUID | None = None,
                        source_key: str = "glass293") -> AreaCondition:
     """Admit the unchanged asymmetric source and activate its finite ground patch."""
@@ -87,13 +88,13 @@ def place_glass_shards(anchor: tuple[int, int], *, parent_event: Event | None = 
     return patch
 
 
-def _activate_glass(anchor: tuple[int, int], quarter_turns: int, source: UUID,
-                    receivers: set[tuple[int, int]], terrain: set[tuple[int, int]],
+def _activate_glass(anchor: WorldPosition, quarter_turns: int, source: UUID,
+                    receivers: set[WorldPosition], terrain: set[WorldPosition],
                     parent_event: Event | None, *, source_key: str = "glass293") -> AreaCondition | None:
     patch = AreaCondition(source_entity_uuid=source, name="Glass shards",
         description="Broken glass makes these floor cells difficult terrain.",
         content_ref=GLASS_SOURCES[source_key].refs[quarter_turns], position=anchor, affected_positions=receivers,
-        terrain_offsets={(x - anchor[0], y - anchor[1]) for x, y in terrain},
+        terrain_offsets={(x - anchor[0], y - anchor[1]) for x, y, _z in terrain},
         area=None, has_visible_presence=True, adds_difficult_terrain=True,
         layer=SpatialEffectLayer.GROUND_SURFACE, occupancy_policy=SpatialEffectOccupancyPolicy.OVERLAPPING,
         duration=Duration(duration=None, duration_type=DurationType.PERMANENT))
@@ -109,7 +110,7 @@ class BreakGlassPatch(BaseCondition):
     creates = (AreaCondition,)
     name: str = "Glass break deposit"
     condition_category: ConditionCategory = ConditionCategory.INTERNAL
-    receiving_anchor: tuple[int, int]
+    receiving_anchor: WorldPosition
     source_placement: WorldObjectPlacement
     quarter_turns: int = 0
     attempted: bool = False
@@ -132,7 +133,7 @@ class BreakGlassPatch(BaseCondition):
             receivers, terrain, cause)
 
 
-def install_glass_break(item: BaseItem, receiving_anchor: tuple[int, int], *,
+def install_glass_break(item: BaseItem, receiving_anchor: WorldPosition, *,
                         quarter_turns: int = 0, parent_event: Event | None = None) -> None:
     """Author a fixed breakable object's floor deposit; no default glass behavior."""
     placement = get_map().get_object_placement(item.uuid)

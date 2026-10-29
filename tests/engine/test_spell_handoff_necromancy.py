@@ -29,9 +29,9 @@ from dnd.core.values import Channel, Kind, add_modifier
 
 def scene(*, creature_type=CreatureType.HUMANOID):
     reset_spell_regression_arena(26, 8)
-    caster = create_spell_regression_actor("Caster", (2, 2), "heroes",
+    caster = create_spell_regression_actor("Caster", (2, 2, 0), "heroes",
         spell_slots={4: 2, 5: 2, 6: 3, 7: 2, 9: 2})
-    target = create_spell_regression_actor("Target", (5, 2), "foes", creature_type=creature_type)
+    target = create_spell_regression_actor("Target", (5, 2, 0), "foes", creature_type=creature_type)
     Entity.update_all_entities_senses(max_distance=140)
     return caster, target
 
@@ -108,7 +108,7 @@ def test_eyebite_initial_strike_costs_once_and_expires_all_owned_effects(choice,
 def test_eyebite_initial_target_admission_precedes_payment(invalid):
     caster, target = scene()
     if invalid == "range":
-        Entity.update_entity_position(target, (24, 2))
+        Entity.update_entity_position(target, (24, 2, 0))
     else:
         target.set_invisible(True)
     Entity.update_all_entities_senses(max_distance=140)
@@ -362,7 +362,7 @@ def test_harm_disease_or_maximum_restoration_retires_all_casts(restoration):
     cast_harm(caster, target, face=2)
     cast_harm(caster, target, face=3)
     normal = target.get_normal_hp()
-    Entity.update_entity_position(caster, (4, 2))
+    Entity.update_entity_position(caster, (4, 2, 0))
     caster.action_economy.reset_all_costs()
     Entity.update_all_entities_senses(max_distance=140)
     event = restoration(source_entity_uuid=caster.uuid, target_entity_uuid=target.uuid, alt_skip_slot=True).apply()
@@ -376,16 +376,16 @@ def test_harm_disease_or_maximum_restoration_retires_all_casts(restoration):
 @pytest.mark.parametrize("slot,expected", [(6, 16), (7, 20), (9, 28)])
 def test_circle_death_uses_sixty_foot_radius_and_one_owned_damage_per_recipient(slot, expected):
     reset_spell_regression_arena(36, 8)
-    caster = create_spell_regression_actor("Caster", (2, 2), "heroes", spell_slots={slot: 1})
-    close = create_spell_regression_actor("Close", (18, 3), "foes")
-    edge = create_spell_regression_actor("Edge", (30, 2), "foes")
-    outside = create_spell_regression_actor("Outside", (31, 2), "foes")
+    caster = create_spell_regression_actor("Caster", (2, 2, 0), "heroes", spell_slots={slot: 1})
+    close = create_spell_regression_actor("Close", (18, 3, 0), "foes")
+    edge = create_spell_regression_actor("Edge", (30, 2, 0), "foes")
+    outside = create_spell_regression_actor("Outside", (31, 2, 0), "foes")
     for target in (close, edge, outside):
         force_save_result(target, "constitution", succeeds=False)
     Entity.update_all_entities_senses(max_distance=180)
     before = {target.uuid: target.get_normal_hp() for target in (caster, close, edge, outside)}
     with fixed_dice_faces(*([2] * 100)):
-        event = CircleOfDeath(source_entity_uuid=caster.uuid, end_position=(18, 2), cast_at_level=slot).apply()
+        event = CircleOfDeath(source_entity_uuid=caster.uuid, end_position=(18, 2, 0), cast_at_level=slot).apply()
     assert event is not None and not event.canceled
     assert close.get_normal_hp() == before[close.uuid] - expected
     assert edge.get_normal_hp() == before[edge.uuid] - expected
@@ -499,7 +499,7 @@ def test_harm_admission_temp_hp_uses_completed_damage_for_its_reduction():
 
 def overlapping_panicked():
     first, target = scene()
-    second = create_spell_regression_actor("Second Caster", (8, 2), "heroes", spell_slots={6: 2})
+    second = create_spell_regression_actor("Second Caster", (8, 2, 0), "heroes", spell_slots={6: 2})
     Entity.update_all_entities_senses(max_distance=140)
     cast_eyebite(first, target, "panicked")
     shared_uuid = target.active_conditions["Frightened"].uuid
@@ -538,26 +538,26 @@ def test_panicked_sources_constrain_only_their_own_visible_directions():
     first, second, target, _ = overlapping_panicked()
     first.set_invisible(True)
     Entity.update_all_entities_senses(max_distance=140)
-    result = Move(source_entity_uuid=target.uuid, end_position=(6, 2)).apply()
+    result = Move(source_entity_uuid=target.uuid, end_position=(6, 2, 0)).apply()
     assert result is not None
-    assert target.position == (5, 2)
+    assert target.position == (5, 2, 0)
     assert target.action_economy.movement_spent() == 0
     second.remove_condition("Concentrating")
-    result = Move(source_entity_uuid=target.uuid, end_position=(6, 2)).apply()
+    result = Move(source_entity_uuid=target.uuid, end_position=(6, 2, 0)).apply()
     assert result is not None and not result.canceled
-    assert target.position == (6, 2)
+    assert target.position == (6, 2, 0)
     assert target.action_economy.movement_spent() == 5
     first.set_invisible(False)
     Entity.update_all_entities_senses(max_distance=140)
-    result = Move(source_entity_uuid=target.uuid, end_position=(5, 2)).apply()
+    result = Move(source_entity_uuid=target.uuid, end_position=(5, 2, 0)).apply()
     assert result is not None
-    assert target.position == (6, 2)
+    assert target.position == (6, 2, 0)
     assert target.action_economy.movement_spent() == 5
 
 
 def test_panicked_borrows_ordinary_fear_without_changing_its_movement_lock():
     ordinary_source, target = scene()
-    caster = create_spell_regression_actor("Eyebite Caster", (8, 2), "heroes", spell_slots={6: 1})
+    caster = create_spell_regression_actor("Eyebite Caster", (8, 2, 0), "heroes", spell_slots={6: 1})
     Entity.update_all_entities_senses(max_distance=140)
     ordinary = Frightened(source_entity_uuid=ordinary_source.uuid, target_entity_uuid=target.uuid)
     target.add_condition(ordinary)
@@ -580,7 +580,7 @@ def test_panicked_borrows_ordinary_fear_without_changing_its_movement_lock():
 
 def test_later_ordinary_fear_keeps_panicked_ownership_until_its_cast_ends():
     caster, target = scene()
-    other = create_spell_regression_actor("Ordinary Fear", (8, 2), "heroes")
+    other = create_spell_regression_actor("Ordinary Fear", (8, 2, 0), "heroes")
     cast_eyebite(caster, target, "panicked")
     ordinary = Frightened(source_entity_uuid=other.uuid, target_entity_uuid=target.uuid)
     target.add_condition(ordinary)
@@ -612,7 +612,7 @@ def test_removing_shared_frightened_retires_all_panicked_contributions():
 
 def test_expired_ordinary_fear_releases_its_rules_but_keeps_live_panicked_membership():
     ordinary_source, target = scene()
-    caster = create_spell_regression_actor("Eyebite Caster", (8, 2), "heroes", spell_slots={6: 1})
+    caster = create_spell_regression_actor("Eyebite Caster", (8, 2, 0), "heroes", spell_slots={6: 1})
     Entity.update_all_entities_senses(max_distance=140)
     ordinary = Frightened(source_entity_uuid=ordinary_source.uuid, target_entity_uuid=target.uuid,
         duration=Duration(duration_type=DurationType.ROUNDS, duration=2))
@@ -633,16 +633,16 @@ def test_expired_ordinary_fear_releases_its_rules_but_keeps_live_panicked_member
 
 def test_residue_fear_ending_does_not_remove_a_borrowing_eyebite_cast():
     caster, target = scene()
-    tile = get_map().get_tile(6, 2)
+    tile = get_map().get_tile(6, 2, 0)
     assert tile is not None
     assert deposit_residue(tile, DREAD_RESIDUE) is not None
     force_save_result(target, "wisdom", succeeds=False)
     target.action_economy.consume("movement", 25)
     Entity.update_all_entities_senses(max_distance=140)
     with fixed_dice_faces(10):
-        result = Move(source_entity_uuid=target.uuid, end_position=(6, 2), path=[(5, 2), (6, 2)]).apply()
+        result = Move(source_entity_uuid=target.uuid, end_position=(6, 2, 0), path=[(5, 2, 0), (6, 2, 0)]).apply()
     assert result is not None and not result.canceled
-    assert target.position == (6, 2)
+    assert target.position == (6, 2, 0)
     fear_uuid = target.active_conditions["Frightened"].uuid
     cast_eyebite(caster, target, "panicked")
     assert remove_tile_residue(tile, DREAD_RESIDUE.residue_id)

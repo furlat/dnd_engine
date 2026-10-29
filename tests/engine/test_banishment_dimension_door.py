@@ -19,15 +19,15 @@ from dnd.spells.abjuration import Banishment
 from dnd.spells.conjuration import DimensionDoor
 from dnd.types.actor import SpatialDisposition
 from tests.manual.spell_regression_support import create_spell_regression_actor, force_save_result, reset_spell_regression_arena
-from dnd.types.cells import cell_in
+from dnd.core.planes import plane_contains as cell_in
 
 
 @pytest.fixture
 def scene():
     reset_spell_regression_arena(18, 8)
-    caster = create_spell_regression_actor("Caster", (2, 2), "heroes", spell_slots={4: 3, 5: 1})
-    companion = create_spell_regression_actor("Companion", (3, 2), "heroes")
-    enemy = create_spell_regression_actor("Enemy", (5, 2), "enemies")
+    caster = create_spell_regression_actor("Caster", (2, 2, 0), "heroes", spell_slots={4: 3, 5: 1})
+    companion = create_spell_regression_actor("Companion", (3, 2, 0), "heroes")
+    enemy = create_spell_regression_actor("Enemy", (5, 2, 0), "enemies")
     force_save_result(enemy, "charisma", succeeds=False)
     Entity.update_all_entities_senses(max_distance=125)
     yield caster, companion, enemy
@@ -53,10 +53,11 @@ def test_dimension_door_commits_all_travelers_before_arrival_reactions(scene, wi
     caster, companion, _ = scene
     item = build_authored_item("weapon.club", companion.uuid)
     assert companion.loot_item(item)
-    destination = (12, 2)
-    for point in (destination, (13, 2)):
+    destination = (12, 2, 0)
+    for point in (destination, (13, 2, 0)):
         get_map().set_tile_elevation(point, height=2,
             surface_kind=ElevationSurfaceKind.ORDINARY, slope_axis=None)
+    destination = (12, 2, 2)
     Entity.update_all_entities_senses(max_distance=125)
     observed = []
     def arrival(event, _):
@@ -68,7 +69,7 @@ def test_dimension_door_commits_all_travelers_before_arrival_reactions(scene, wi
     cursor = EventQueue.event_cursor()
     result = door(caster, companion if with_companion else caster, destination)
     assert result is not None and not result.canceled
-    expected_companion = (13, 2) if with_companion else (3, 2)
+    expected_companion = (13, 2, 2) if with_companion else (3, 2, 0)
     assert (caster.position, companion.position) == (destination, expected_companion)
     assert observed and all(row == (destination, expected_companion) for row in observed)
     assert item.uuid in companion.inventory.items
@@ -85,7 +86,7 @@ def test_dimension_door_commits_all_travelers_before_arrival_reactions(scene, wi
 @pytest.mark.parametrize("blocker", ["occupant", "support", "missing"])
 def test_unseen_destination_is_selectable_and_paid_mishap_damages_both(scene, blocker):
     caster, companion, enemy = scene
-    destination = (16, 6)
+    destination = (16, 6, 0)
     if blocker == "occupant":
         Entity.update_entity_position(enemy, destination)
     elif blocker == "support":
@@ -93,7 +94,7 @@ def test_unseen_destination_is_selectable_and_paid_mishap_damages_both(scene, bl
     else:
         get_map().remove_tile(*destination)
     for y in range(8):
-        get_map().set_tile(9, y, walking_cost=0, blocks_optics=True)
+        get_map().set_tile(9, y, 0, walking_cost=0, blocks_optics=True)
     Entity.update_all_entities_senses(max_distance=125)
     assert not (cell_in(capture_senses_snapshot(caster.senses).visible, destination))
     register_spell(caster, DimensionDoor)
@@ -105,7 +106,7 @@ def test_unseen_destination_is_selectable_and_paid_mishap_damages_both(scene, bl
     with fixed_dice_faces(*([2] * 80)):
         result = execute_available_action(caster, row, selected, extra_target_positions=[destination])
     assert result is not None and not result.canceled
-    assert (caster.position, companion.position) == ((2, 2), (3, 2))
+    assert (caster.position, companion.position) == ((2, 2, 0), (3, 2, 0))
     assert (caster.get_normal_hp(), companion.get_normal_hp()) == (hp[0] - 8, hp[1] - 8)
     assert caster.action_economy.actions.normalized_score == 0
     assert caster.action_economy.spell_slot_4.normalized_score == 2
@@ -118,11 +119,11 @@ def test_invalid_companion_or_coordinate_rejects_before_payment(scene, invalid):
     if invalid == "large":
         companion.size = Size.LARGE
     if invalid == "far":
-        Entity.update_entity_position(companion, (4, 2))
+        Entity.update_entity_position(companion, (4, 2, 0))
     Entity.update_all_entities_senses(max_distance=125)
-    result = door(caster, target, (100, 100) if invalid == "outside" else (12, 2))
+    result = door(caster, target, (100, 100, 0) if invalid == "outside" else (12, 2, 0))
     assert result is not None and result.canceled
-    assert caster.position == (2, 2)
+    assert caster.position == (2, 2, 0)
     assert caster.action_economy.actions.normalized_score == 1
     assert caster.action_economy.spell_slot_4.normalized_score == 3
 
@@ -133,9 +134,9 @@ def test_rejected_passenger_cannot_partially_teleport_caster(scene):
         event_processor=lambda event, _: event.cancel(status_message="Prevented"),
         trigger_conditions=[Trigger(event_type=EventType.PORTAL_TRANSFER, event_phase=EventPhase.EXECUTION,
             event_target_entity_uuid=companion.uuid)]))
-    result = door(caster, companion, (12, 2))
+    result = door(caster, companion, (12, 2, 0))
     assert result is not None and not result.canceled
-    assert (caster.position, companion.position) == ((2, 2), (3, 2))
+    assert (caster.position, companion.position) == ((2, 2, 0), (3, 2, 0))
     assert caster.action_economy.spell_slot_4.normalized_score == 2
 
 
@@ -219,22 +220,22 @@ def test_dimension_door_mishap_can_kill_caster_without_canceling_passenger_damag
     result = door(caster, companion, enemy.position)
     assert result is not None and not result.canceled
     assert caster.get_normal_hp() <= 0 and companion.get_normal_hp() == hp - 8
-    assert caster.position == (2, 2) and companion.position == (3, 2)
+    assert caster.position == (2, 2, 0) and companion.position == (3, 2, 0)
 
 
 def test_dimension_door_unseen_open_space_succeeds_but_out_of_range_rejects(scene):
     caster, companion, _ = scene
     for y in range(8):
-        get_map().set_tile(9, y, walking_cost=0, blocks_optics=True)
-    get_map().set_tile(105, 2)
+        get_map().set_tile(9, y, 0, walking_cost=0, blocks_optics=True)
+    get_map().set_tile(105, 2, 0)
     Entity.update_all_entities_senses(max_distance=125)
-    assert not cell_in(capture_senses_snapshot(caster.senses).visible, (12, 2))
-    rejected = door(caster, caster, (105, 2))
+    assert not cell_in(capture_senses_snapshot(caster.senses).visible, (12, 2, 0))
+    rejected = door(caster, caster, (105, 2, 0))
     assert rejected is not None and rejected.canceled
     assert caster.action_economy.spell_slot_4.normalized_score == 3
-    result = door(caster, companion, (12, 2))
+    result = door(caster, companion, (12, 2, 0))
     assert result is not None and not result.canceled
-    assert caster.position == (12, 2) and companion.position == (13, 2)
+    assert caster.position == (12, 2, 0) and companion.position == (13, 2, 0)
 
 
 def test_banishment_resistance_spends_cast_and_absence_keeps_other_duration_clock(scene):

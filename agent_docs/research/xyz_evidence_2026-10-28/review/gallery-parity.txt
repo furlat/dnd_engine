@@ -1,0 +1,2 @@
+24 human turns per run, native AI, 1,136 operations. Retirement off/on.
+COMPARE events/logs identical; published updates byte-identical

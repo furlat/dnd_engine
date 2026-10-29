@@ -249,7 +249,7 @@ class TileSpillProbeItem(BaseItem):
             return
         grid = get_map()
         for dx, dy in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)):
-            tile = grid.get_tile(position[0] + dx, position[1] + dy)
+            tile = grid.get_tile(position[0] + dx, position[1] + dy, 0)
             if tile is None:
                 continue
             tile.add_condition(
@@ -319,7 +319,7 @@ class AuraProbeItem(BaseItem):
 def reset_item_world(width: int = 12, height: int = 12) -> None:
     """Reset global engine state and create one bright floor."""
     reset_combat_state()
-    get_map().create_rectangle(0, 0, width, height)
+    get_map().create_rectangle(0, 0, width, height, z=0)
 
 
 def create_actor(
@@ -437,7 +437,7 @@ def test_base_item_value_damage_affinity_and_destroy_contract() -> None:
             vulnerabilities=[DamageType.FIRE],
         ),
     )
-    breakable.place_on_grid((5, 5))
+    breakable.place_on_grid((5, 5, 0))
 
     assert breakable.is_breakable()
     assert breakable.get_max_hp() == 16
@@ -462,13 +462,13 @@ def test_grid_clear_synchronizes_each_floor_item_exactly_once() -> None:
     grid = get_map()
     first = GridRemovalProbeItem(item_id="fixture.gridremovalprobeitem", source_entity_uuid=uuid4(), name="First")
     second = GridRemovalProbeItem(item_id="fixture.gridremovalprobeitem", source_entity_uuid=uuid4(), name="Second")
-    first.place_on_grid((2, 2))
-    second.place_on_grid((3, 2))
+    first.place_on_grid((2, 2, 0))
+    second.place_on_grid((3, 2, 0))
 
     grid.clear()
 
-    assert first.removal_calls == [((2, 2), True)]
-    assert second.removal_calls == [((3, 2), True)]
+    assert first.removal_calls == [((2, 2, 0), True)]
+    assert second.removal_calls == [((3, 2, 0), True)]
     for item in (first, second):
         assert grid.get_object_position(item.uuid) is None
         assert item.tile_uuid is None
@@ -478,13 +478,13 @@ def test_grid_clear_synchronizes_each_floor_item_exactly_once() -> None:
 def test_lifecycle_hooks_receive_authoritative_context_in_order() -> None:
     """Loot, drop, and destroy hooks observe the committed location for that phase."""
     reset_item_world()
-    actor = create_actor((4, 4))
+    actor = create_actor((4, 4, 0))
     item = LifecycleProbeItem(item_id="fixture.lifecycleprobeitem", source_entity_uuid=uuid4(), name="Tracked")
-    item.place_on_grid((5, 4))
+    item.place_on_grid((5, 4, 0))
     original_tile_uuid = item.tile_uuid
 
     assert actor.loot_item(item)
-    assert actor.drop_item(item.uuid, position=(4, 5)) is item
+    assert actor.drop_item(item.uuid, position=(4, 5, 0)) is item
     dropped_tile_uuid = item.tile_uuid
     item.destroy()
 
@@ -501,14 +501,14 @@ def test_lifecycle_hooks_receive_authoritative_context_in_order() -> None:
             actor.uuid,
             None,
             dropped_tile_uuid,
-            (4, 5),
+            (4, 5, 0),
         ),
         (
             "destroy",
             None,
             None,
             dropped_tile_uuid,
-            (4, 5),
+            (4, 5, 0),
         ),
     ]
     assert original_tile_uuid is not None
@@ -527,11 +527,11 @@ def test_destroy_hook_can_use_floor_context_before_cleanup() -> None:
         is_targetable=True,
         health=BaseItem.create_item_health(source_uuid, hp=8),
     )
-    item.place_on_grid((5, 5))
+    item.place_on_grid((5, 5, 0))
 
     item.receive_damage(100, DamageType.BLUDGEONING, uuid4())
 
-    for position in ((5, 5), (6, 5), (4, 5), (5, 6), (5, 4)):
+    for position in ((5, 5, 0), (6, 5, 0), (4, 5, 0), (5, 6, 0), (5, 4, 0)):
         tile = get_map().get_tile(*position)
         assert tile is not None
         marker = tile.active_conditions["Lifecycle Spill"]
@@ -545,11 +545,11 @@ def test_loot_hook_can_apply_condition_and_bounded_healing() -> None:
     """Pickup extensions can mutate the looter while core healing still caps at max."""
     for missing_hp, expected_healing in ((20, 10), (3, 3)):
         reset_item_world()
-        actor = create_actor((3, 3))
+        actor = create_actor((3, 3, 0))
         set_hp(actor, get_max_hp(actor) - missing_hp)
         before = get_hp(actor)
         item = LootEffectProbeItem(item_id="fixture.looteffectprobeitem", source_entity_uuid=uuid4(), name="Cursed Herb")
-        item.place_on_grid((4, 3))
+        item.place_on_grid((4, 3, 0))
 
         assert actor.loot_item(item)
 
@@ -562,10 +562,10 @@ def test_loot_hook_can_apply_condition_and_bounded_healing() -> None:
 def test_loot_drop_hooks_move_an_owned_modifier_between_actors() -> None:
     """An item extension removes its modifier from the old holder before reuse."""
     reset_item_world()
-    first = create_actor((3, 3), name="First")
-    second = create_actor((4, 3), name="Second", faction="others")
+    first = create_actor((3, 3, 0), name="First")
+    second = create_actor((4, 3, 0), name="Second", faction="others")
     item = AuraProbeItem(item_id="fixture.auraprobeitem", source_entity_uuid=uuid4(), name="Aura")
-    item.place_on_grid((3, 4))
+    item.place_on_grid((3, 4, 0))
     first_base = first.ac_bonus().normalized_score
     second_base = second.ac_bonus().normalized_score
 

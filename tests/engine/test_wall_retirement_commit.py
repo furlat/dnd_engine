@@ -79,18 +79,18 @@ def test_canceled_concentration_replacement_preserves_wall_and_section_authority
     assert grid.get_spatial_condition(wall.uuid) is wall and wall.applied
     assert all(BaseBlock.get(identity) is item and grid.get_object_placement(identity) == placement
                for identity, item, placement in sections)
-    assert not grid.can_transition((7, 4), (7, 5), caster.uuid)
+    assert not grid.can_transition((7, 4, 0), (7, 5, 0), caster.uuid)
 
 
 def test_stone_replacement_commits_reopened_lighting_before_publication():
     caster = scene(5)
     grid = get_map()
-    target = (7, 7)
+    target = (7, 7, 0)
     grid.set_tile_base_light(target, LightLevel.DARKNESS)
     tile = grid.get_tile(*target)
     assert tile is not None
     cast(WallOfStone, caster)
-    grid.add_light_source((7, 3), bright_radius_feet=30, dim_radius_feet=0)
+    grid.add_light_source((7, 3, 0), bright_radius_feet=30, dim_radius_feet=0)
     assert tile.resolved_light_level is LightLevel.DARKNESS
     incoming = Concentrating(source_entity_uuid=caster.uuid, target_entity_uuid=caster.uuid,
                              spell_name='Replacement')

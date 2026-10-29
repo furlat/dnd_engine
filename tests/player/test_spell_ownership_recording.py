@@ -25,7 +25,7 @@ from tests.manual.spell_regression_support import force_save_result
 
 @pytest.mark.parametrize("kind,fields", [
     (ActionEvent, {}), (AttackEvent, {"weapon_slot": WeaponSlot.MELEE_MAIN}), (SpellEvent, {}), (ShoveEvent, {}),
-    (MovementEvent, {"start_position": (1, 1), "end_position": (2, 1)}),
+    (MovementEvent, {"start_position": (1, 1, 0), "end_position": (2, 1, 0)}),
 ])
 def test_previous_native_recordings_omit_new_optional_admission_facts(kind, fields):
     native = kind(source_entity_uuid=uuid4(),phase=EventPhase.COMPLETION,use_register=False,**fields)
@@ -41,8 +41,8 @@ def test_previous_native_recordings_omit_new_optional_admission_facts(kind, fiel
 
 def test_real_harm_cast_and_reduction_admission_capture_project_and_replay(world):
     game, built, _ = world
-    caster = high_actor(game,position=(8, 8))
-    target = high_actor(game, "Target", (9, 8), "foes")
+    caster = high_actor(game,position=(8, 8, 0))
+    target = high_actor(game, "Target", (9, 8, 0), "foes")
     audience = PlayerAudience(controlled=(caster.uuid,target.uuid),observers=(caster.uuid,))
     native_initial = capture_interval(name="Ownership facts",start_cursor=0,
         end_cursor=EventQueue.event_cursor(),observer_uuid=caster.uuid,battlefield_id=built.definition.battlefield_id,audience=audience)

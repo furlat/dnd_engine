@@ -31,25 +31,25 @@ from tests.manual.spell_regression_support import force_save_result
 def test_dancing_lights_moves_owned_light_and_concentration_removes_repeat(game):
     caster=combatant(game)
     grid=get_map()
-    grid.set_tile_base_light((16,2),LightLevel.DARKNESS)
-    result=DancingLights(source_entity_uuid=caster.uuid,end_position=(5,2)).apply()
+    grid.set_tile_base_light((16,2, 0),LightLevel.DARKNESS)
+    result=DancingLights(source_entity_uuid=caster.uuid,end_position=(5,2, 0)).apply()
     assert result is not None and not result.canceled
-    grid.set_tile_base_light((5,2),LightLevel.DARKNESS)
-    assert grid.get_tile(5,2).resolved_light_level==LightLevel.BRIGHT_LIGHT
+    grid.set_tile_base_light((5,2, 0),LightLevel.DARKNESS)
+    assert grid.get_tile(5,2, 0).resolved_light_level==LightLevel.BRIGHT_LIGHT
     action=next(action for action in caster.registered_actions if isinstance(action,MoveDancingLights))
     caster.action_economy.reset_all_costs()
-    result=action.instantiate(end_position=(11,2)).apply()
+    result=action.instantiate(end_position=(11,2, 0)).apply()
     assert result is not None and not result.canceled
     assert caster.action_economy.bonus_actions.normalized_score==0
-    assert grid.get_tile(16,2).resolved_light_level==LightLevel.BRIGHT_LIGHT
+    assert grid.get_tile(16,2, 0).resolved_light_level==LightLevel.BRIGHT_LIGHT
     caster.remove_condition('Concentrating')
     assert not any(isinstance(action,MoveDancingLights) for action in caster.registered_actions)
-    assert grid.get_tile(16,2).resolved_light_level==LightLevel.DARKNESS
+    assert grid.get_tile(16,2, 0).resolved_light_level==LightLevel.DARKNESS
 
 
 def test_phantasmal_force_tracks_external_positive_damage_and_ends_on_repeat_save(game):
     caster=combatant(game)
-    target=combatant(game,'Enemy',(5,2),'foes')
+    target=combatant(game,'Enemy',(5,2, 0),'foes')
     force_save_result(target,'intelligence',succeeds=False)
     cast(PhantasmalForce,caster,target)
     hp=target.get_hp()
@@ -78,11 +78,11 @@ def position_cast(spell,caster,position,**kwargs):
 
 def test_create_destroy_water_preserves_direct_rain_lease(game):
     caster=combatant(game)
-    target=combatant(game,'Enemy',(5,2),'foes')
-    position_cast(CreateOrDestroyWater,caster,(5,2))
+    target=combatant(game,'Enemy',(5,2, 0),'foes')
+    position_cast(CreateOrDestroyWater,caster,(5,2, 0))
     assert 'Wet' in set(target.active_conditions)
     assert any(isinstance(field,WetSurface) for field in get_map().get_spatial_conditions())
-    position_cast(CreateOrDestroyWater,caster,(5,2),mode='destroy')
+    position_cast(CreateOrDestroyWater,caster,(5,2, 0),mode='destroy')
     assert not any(isinstance(field,WetSurface) for field in get_map().get_spatial_conditions())
     assert 'Wet' in set(target.active_conditions)
     for _ in range(3):target.on_turn_start()
@@ -92,10 +92,10 @@ def test_create_destroy_water_preserves_direct_rain_lease(game):
 @pytest.mark.parametrize('element,field_type',[('acid',SpellAcidSurface),('poison',SimpleToxinSurface),('fire',FireSurface)])
 def test_orb_ground_cast_creates_patch_without_initial_hit_damage(game,element,field_type):
     caster=combatant(game)
-    target=combatant(game,'Enemy',(5,2),'foes')
+    target=combatant(game,'Enemy',(5,2, 0),'foes')
     force_save_result(target,'constitution',succeeds=False)
     hp=target.get_hp()
-    position_cast(ChromaticOrb,caster,(5,2),element=element,target_mode='ground')
+    position_cast(ChromaticOrb,caster,(5,2, 0),element=element,target_mode='ground')
     assert target.get_hp()==hp
     assert any(isinstance(field,field_type) for field in get_map().get_spatial_conditions())
     if element=='poison':
@@ -105,19 +105,19 @@ def test_orb_ground_cast_creates_patch_without_initial_hit_damage(game,element,f
 
 def test_acid_patch_penalty_nonstacking_and_movement_restores_ac(game):
     caster=combatant(game)
-    target=combatant(game,'Enemy',(5,2),'foes')
+    target=combatant(game,'Enemy',(5,2, 0),'foes')
     baseline=target.ac_bonus().normalized_score
-    position_cast(ChromaticOrb,caster,(5,2),element='acid',target_mode='ground')
-    position_cast(ChromaticOrb,caster,(5,2),element='acid',target_mode='ground')
+    position_cast(ChromaticOrb,caster,(5,2, 0),element='acid',target_mode='ground')
+    position_cast(ChromaticOrb,caster,(5,2, 0),element='acid',target_mode='ground')
     assert target.ac_bonus().normalized_score==baseline-2
-    target.move((10,2))
+    target.move((10,2, 0))
     assert target.ac_bonus().normalized_score==baseline
 
 
 @pytest.mark.parametrize('hit',[False,True])
 def test_acid_arrow_miss_half_has_no_hex_or_delayed_tick(game,hit):
     caster=combatant(game)
-    target=combatant(game,'Enemy',(5,2),'foes')
+    target=combatant(game,'Enemy',(5,2, 0),'foes')
     cast(Hex,caster,target)
     hp=target.get_hp()
     with fixed_dice_faces(15 if hit else 1,*([2]*10)):
@@ -134,14 +134,14 @@ def test_acid_arrow_miss_half_has_no_hex_or_delayed_tick(game,hit):
 
 def test_moonbeam_initial_and_entry_share_one_turn_allowance_and_move(game):
     caster=combatant(game)
-    target=combatant(game,'Enemy',(5,2),'foes')
-    other=combatant(game,'Other',(7,2),'foes')
+    target=combatant(game,'Enemy',(5,2, 0),'foes')
+    other=combatant(game,'Other',(7,2, 0),'foes')
     for actor in (target,other):force_save_result(actor,'constitution',succeeds=False)
     turn=EventQueue.begin_turn_execution()
     hp=target.get_hp()
-    with fixed_dice_faces(5,3,3):position_cast(Moonbeam,caster,(5,2))
+    with fixed_dice_faces(5,3,3):position_cast(Moonbeam,caster,(5,2, 0))
     assert target.get_hp()==hp-6
-    target.move((6,2));target.move((5,2))
+    target.move((6,2, 0));target.move((5,2, 0))
     assert target.get_hp()==hp-6
     EventQueue.end_turn_execution(turn)
     turn=EventQueue.begin_turn_execution()
@@ -161,7 +161,7 @@ def test_moonbeam_initial_and_entry_share_one_turn_allowance_and_move(game):
 
 def test_rejected_moonbeam_concentration_has_no_initial_damage_or_field(game):
     caster=combatant(game)
-    target=combatant(game,'Enemy',(5,2),'foes')
+    target=combatant(game,'Enemy',(5,2, 0),'foes')
     hp=target.get_hp()
     def veto(event,source):
         if isinstance(event,ConditionApplicationEvent) and event.condition.name=='Concentrating':
@@ -178,33 +178,33 @@ def test_rejected_moonbeam_concentration_has_no_initial_damage_or_field(game):
 
 def test_plant_growth_strongest_cost_partial_fire_and_flight_bypass(game):
     caster=combatant(game)
-    position_cast(PlantGrowth,caster,(5,2))
-    position_cast(PlantGrowth,caster,(5,2))
+    position_cast(PlantGrowth,caster,(5,2, 0))
+    position_cast(PlantGrowth,caster,(5,2, 0))
     grid=get_map()
-    assert grid.get_tile(5,2).get_movement_cost(MovementMode.WALKING)==4
-    assert grid.get_tile(5,2).get_movement_cost(MovementMode.FLYING)==1
-    assert grid.movement_edge_cost_units((4,2),(5,2),MovementMode.WALKING,ignore_difficult_terrain=True)==1
+    assert grid.get_tile(5,2, 0).get_movement_cost(MovementMode.WALKING)==4
+    assert grid.get_tile(5,2, 0).get_movement_cost(MovementMode.FLYING)==1
+    assert grid.movement_edge_cost_units((4,2, 0),(5,2, 0),MovementMode.WALKING,ignore_difficult_terrain=True)==1
     parent=Event(source_entity_uuid=caster.uuid,event_type=EventType.BASE_ACTION)
-    ignite_surface_contacts(parent,{(5,2)})
-    assert grid.get_tile(5,2).get_movement_cost(MovementMode.WALKING)==1
-    assert grid.get_tile(6,2).get_movement_cost(MovementMode.WALKING)==4
+    ignite_surface_contacts(parent,{(5,2, 0)})
+    assert grid.get_tile(5,2, 0).get_movement_cost(MovementMode.WALKING)==1
+    assert grid.get_tile(6,2, 0).get_movement_cost(MovementMode.WALKING)==4
 
 
 @pytest.mark.parametrize('payload',['acid','cold','fire','lightning','thunder','sleep','detonation'])
 def test_glyph_hostile_occupancy_triggers_once_and_affects_all_factions(game,payload):
     caster=combatant(game)
-    enemy=combatant(game,'Enemy',(7,2),'foes')
-    ally=combatant(game,'Ally',(7,3))
+    enemy=combatant(game,'Enemy',(7,2, 0),'foes')
+    ally=combatant(game,'Ally',(7,3, 0))
     for target in (enemy,ally):force_save_result(target,'dexterity',succeeds=False)
     hp=[enemy.get_hp(),ally.get_hp()]
-    with fixed_dice_faces(*([3]*30)):position_cast(GlyphOfWarding,caster,(7,2),payload=payload)
+    with fixed_dice_faces(*([3]*30)):position_cast(GlyphOfWarding,caster,(7,2, 0),payload=payload)
     assert not any(field.get_display_name()=='Glyph of Warding' for field in get_map().get_spatial_conditions())
     assert 'Glyph of Warding Sustain' not in set(caster.active_conditions)
     if payload=='sleep':
         assert 'Glyph Sleep' in set(enemy.active_conditions)
         assert 'Glyph Sleep' in set(ally.active_conditions)
     elif payload=='detonation':
-        assert enemy.position!=(7,2) and ally.position!=(7,3)
+        assert enemy.position!=(7,2, 0) and ally.position!=(7,3, 0)
     else:
         assert [enemy.get_hp(),ally.get_hp()]==[value-15 for value in hp]
 
@@ -212,7 +212,7 @@ def test_glyph_hostile_occupancy_triggers_once_and_affects_all_factions(game,pay
 @pytest.mark.parametrize('spell,field_type',[(RayOfFrost,IceSurface),(LightningBolt,ElectrifiedWater),(FireBolt,SteamCloud)])
 def test_native_elemental_spells_transform_created_water(game,spell,field_type):
     caster=combatant(game)
-    enemy=combatant(game,'Enemy',(6,2),'foes')
+    enemy=combatant(game,'Enemy',(6,2, 0),'foes')
     position_cast(CreateOrDestroyWater,caster,enemy.position)
     force_save_result(enemy,'dexterity',succeeds=False)
     with fixed_dice_faces(15,*([2]*40)):
@@ -224,7 +224,7 @@ def test_native_elemental_spells_transform_created_water(game,spell,field_type):
 
 def test_successful_ally_shove_wakes_glyph_sleep_without_damage(game):
     caster=combatant(game)
-    ally=combatant(game,'Sleeping ally',(3,2))
+    ally=combatant(game,'Sleeping ally',(3,2, 0))
     ally.add_condition(GlyphSleepEffect(source_entity_uuid=caster.uuid,target_entity_uuid=ally.uuid))
     hp=ally.get_hp()
     assert 'Glyph Sleep' in set(ally.active_conditions)

@@ -17,15 +17,15 @@ def test_spike_zone_activation_and_deactivation_are_one_shared_hazard() -> None:
     """One shared handler and tile markers activate and retire atomically."""
     reset_combat_state()
     grid = get_map()
-    grid.create_rectangle(0, 0, 10, 8)
-    positions = {(2, 4), (3, 4), (4, 4)}
+    grid.create_rectangle(0, 0, 10, 8, z=0)
+    positions = {(2, 4, 0), (3, 4, 0), (4, 4, 0)}
     condition = materialize_spike_trap_condition(positions)
     tiles = [grid.get_tile(*position) for position in sorted(positions)]
     assert all(tile is not None for tile in tiles)
     handler_uuid = condition.spatial_handler_uuids[0]
     observer = compose_and_deploy(create_skeleton(
         name="Spike Hazard Observer",
-        position=(0, 4),
+        position=(0, 4, 0),
     ))
 
     assert {tile.position for tile in tiles} == positions
@@ -74,20 +74,20 @@ def test_spike_zone_applies_damage_for_each_committed_entry() -> None:
     """Each objective entry resolves the network's one shared handler."""
     reset_combat_state()
     grid = get_map()
-    grid.create_rectangle(0, 0, 10, 8)
-    materialize_spike_trap_condition({(2, 4), (3, 4), (4, 4)})
+    grid.create_rectangle(0, 0, 10, 8, z=0)
+    materialize_spike_trap_condition({(2, 4, 0), (3, 4, 0), (4, 4, 0)})
     walker = compose_and_deploy(create_skeleton(
         name="Spike Step Walker",
-        position=(0, 4),
+        position=(0, 4, 0),
     ))
     hp_before = get_hp(walker)
 
     with patch("dnd.core.dice.random.randint", return_value=2):
-        Entity.update_entity_position(walker, (2, 4))
-        Entity.update_entity_position(walker, (3, 4))
-        Entity.update_entity_position(walker, (4, 4))
+        Entity.update_entity_position(walker, (2, 4, 0))
+        Entity.update_entity_position(walker, (3, 4, 0))
+        Entity.update_entity_position(walker, (4, 4, 0))
 
-    assert walker.position == (4, 4)
+    assert walker.position == (4, 4, 0)
     assert hp_before - get_hp(walker) == 12
     damage_logs = [
         event.combat_log
@@ -103,17 +103,17 @@ def test_lethal_spike_entry_commits_canonical_life_state() -> None:
     """Lethal entry commits canonical death rather than a Dead condition."""
     reset_combat_state()
     grid = get_map()
-    grid.create_rectangle(0, 0, 10, 8)
-    materialize_spike_trap_condition({(2, 4), (3, 4), (4, 4)})
+    grid.create_rectangle(0, 0, 10, 8, z=0)
+    materialize_spike_trap_condition({(2, 4, 0), (3, 4, 0), (4, 4, 0)})
     walker = compose_and_deploy(create_skeleton(
         name="Lethal Spike Walker",
-        position=(0, 4),
+        position=(0, 4, 0),
     ))
     set_hp(walker, 2)
 
     with patch("dnd.core.dice.random.randint", return_value=4):
-        Entity.update_entity_position(walker, (2, 4))
+        Entity.update_entity_position(walker, (2, 4, 0))
 
-    assert walker.position == (2, 4)
+    assert walker.position == (2, 4, 0)
     assert walker.health.life_state is LifeState.DEAD
     assert "Dead" not in walker.active_conditions

@@ -82,14 +82,14 @@ def _create_actor(
 def _reset_grid() -> None:
     """Reset engine registries and create a small deterministic arena."""
     reset_engine_runtime()
-    get_map().create_rectangle(0, 0, 10, 6)
+    get_map().create_rectangle(0, 0, 10, 6, z=0)
 
 
 def test_shape_snapshots_preserve_every_runtime_geometry_parameter() -> None:
     """Every concrete AoE shape has one exact immutable cold representation."""
     _reset_grid()
-    caster_position = (2, 2)
-    target = (5, 4)
+    caster_position = (2, 2, 0)
+    target = (5, 4, 0)
 
     sphere = Sphere(radius_feet=20).presentation_geometry(target, caster_position)
     cone = Cone(length_feet=30, angle_degrees=70).presentation_geometry(target, caster_position)
@@ -136,10 +136,10 @@ def test_shape_snapshots_preserve_every_runtime_geometry_parameter() -> None:
 def test_spell_event_keeps_declaration_geometry_through_completion() -> None:
     """A completed spell never needs its live action to recover area geometry."""
     _reset_grid()
-    caster = _create_actor("Geometry Mage", (1, 1), "heroes")
+    caster = _create_actor("Geometry Mage", (1, 1, 0), "heroes")
     spell = Fireball(
         source_entity_uuid=caster.uuid,
-        end_position=(4, 2),
+        end_position=(4, 2, 0),
         template=False,
     )
 
@@ -147,7 +147,7 @@ def test_spell_event_keeps_declaration_geometry_through_completion() -> None:
 
     assert isinstance(declaration, SpellEvent)
     assert declaration.area_geometry == SpherePresentationGeometry(
-        center=(4, 2),
+        center=(4, 2, 0),
         radius_feet=20,
     )
     execution = declaration.phase_to(EventPhase.EXECUTION)
@@ -156,7 +156,7 @@ def test_spell_event_keeps_declaration_geometry_through_completion() -> None:
     assert completion.area_geometry == declaration.area_geometry
     assert completion.model_dump(mode="json")["area_geometry"] == {
         "shape": "sphere",
-        "center": [4, 2],
+        "center": [4, 2, 0],
         "radius_feet": 20,
     }
 
@@ -166,11 +166,11 @@ def test_duplicate_spell_targets_receive_stable_ordered_application_ids() -> Non
     _reset_grid()
     caster = _create_actor(
         "Missile Mage",
-        (1, 1),
+        (1, 1, 0),
         "heroes",
         spell_slots={1: 1},
     )
-    target = _create_actor("Training Target", (2, 1), "monsters")
+    target = _create_actor("Training Target", (2, 1, 0), "monsters")
     Entity.update_all_entities_senses(max_distance=30)
     spell = MagicMissile(
         source_entity_uuid=caster.uuid,
@@ -260,11 +260,11 @@ def test_drink_event_rejects_missing_or_mismatched_item_snapshot() -> None:
 def test_item_backed_spell_variant_carries_its_scroll_snapshot() -> None:
     """Model-copy spell variants retain the same cold item-use guarantee."""
     _reset_grid()
-    user = _create_actor("Scroll Reader", (1, 1), "heroes")
+    user = _create_actor("Scroll Reader", (1, 1, 0), "heroes")
     scroll = build_authored_item("spell_item.scroll_fireball", user.uuid)
     assert isinstance(scroll, SpellGrantingItem)
     action = scroll.get_use_actions(user.uuid)[0]
-    action.end_position = (4, 2)
+    action.end_position = (4, 2, 0)
 
     declaration = action._create_declaration_event(use_register=False)
 

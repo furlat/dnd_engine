@@ -61,8 +61,8 @@ def test_worker_accepts_help_ally_returned_by_its_own_preview():
     config = combat_configuration('melee', Path('/unused-memory-only-configuration'))
     deployment = EncounterDeploymentSpec.create(deployment_id='deployment.help_discovery',
         title='Adjacent assistance', battlefield_id=config.recipe.battlefield_id,
-        zones=(EncounterDeploymentZone(zone_id='amber', ordered_slots=((4, 6), (4, 7))),
-               EncounterDeploymentZone(zone_id='blue', ordered_slots=((5, 6), (11, 7)))))
+        zones=(EncounterDeploymentZone(zone_id='amber', ordered_slots=((4, 6, 0), (4, 7, 0))),
+               EncounterDeploymentZone(zone_id='blue', ordered_slots=((5, 6, 0), (11, 7, 0)))))
     recipe = EncounterRecipe.create(encounter_id='encounter.help_discovery', title='Help discovery',
         battlefield_id=config.recipe.battlefield_id, deployment=deployment,
         roster_slots=config.recipe.roster_slots, opening_policy=config.recipe.opening_policy)
@@ -137,7 +137,7 @@ def test_worker_offers_spare_dying_for_seen_zero_hp_patient_without_attack_targe
     runtime, seat, publication = world
     actor = runtime.session.game.entities[publication.boundary.input_actor_uuid]
     patient = next(entity for entity in runtime.session.game.entities.values() if actor.is_enemy(entity))
-    patient.move((4, 7))
+    patient.move((4, 7, 0))
     patient.uses_death_saves = True
     patient.receive_damage(patient.get_normal_hp(), DamageType.FORCE, actor.uuid)
     assert patient.health.life_state is LifeState.DYING
@@ -188,7 +188,7 @@ def test_worker_offers_and_executes_existing_spell_choices(world, spell, behavio
     target = (actor if spell is ProtectionFromEnergy else
         next(entity for entity in runtime.session.game.entities.values() if actor.is_enemy(entity)))
     if target is not actor:
-        target.move((4, 7))
+        target.move((4, 7, 0))
         force_save_result(target, 'constitution' if spell is BlindnessDeafness else 'wisdom',
             succeeds=False)
     register_spell(actor, spell, caster_level=7)

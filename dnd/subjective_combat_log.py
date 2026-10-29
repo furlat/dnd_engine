@@ -19,6 +19,7 @@ from dnd.core.combat_log import (
 )
 from dnd.core.elevation import support_distance_feet
 from dnd.types.event_facts import MovementTrajectory
+from dnd.types.position import WorldPosition
 
 
 @dataclass(slots=True)
@@ -142,7 +143,7 @@ def _content_of(data: CombatLogData) -> tuple[str, ...]:
 
 def _render(log: CombatLogEntry, visible: bool, children: list[CombatLogEntry], child_indices: dict[int, int],
             source: str, target: str | None, source_known: bool, target_known: bool, hidden_ids: set[str],
-            hidden_names: set[str], positions: set[tuple[int, int]], admitted: set[tuple[int, int]],
+            hidden_names: set[str], positions: set[WorldPosition], admitted: set[WorldPosition],
             owned_movement: bool, connectors: frozenset[str], content_ids: frozenset[str]) -> CombatLogEntry:
     """An entry as the seat's decisions show it: a pure function of them (shared by `SharedRenders`)."""
     hidden_positions = positions - admitted
@@ -218,7 +219,7 @@ def _hidden_identities(log: CombatLogEntry, identified: set[str], controlled: fr
     return hidden_ids, hidden_names
 
 
-def _positions(data: CombatLogData) -> set[tuple[int, int]]:
+def _positions(data: CombatLogData) -> set[WorldPosition]:
     """Only declared geometry fields are coordinates; dice and vectors never are."""
     match data:
         case MovementLogData() | JumpMovementLogData() | ConnectorMovementLogData():
@@ -244,7 +245,7 @@ def _positions(data: CombatLogData) -> set[tuple[int, int]]:
             return set()
 
 
-def _movement(log: CombatLogEntry, data: CombatLogData, source: str, target: str | None, admitted: set[tuple[int, int]],
+def _movement(log: CombatLogEntry, data: CombatLogData, source: str, target: str | None, admitted: set[WorldPosition],
               children: list[CombatLogEntry], connectors: frozenset[str], texts: tuple[str, str, str]
               ) -> tuple[CombatLogData, str, str, str, list[CombatLogEntry]]:
     if data.kind == "step_movement":
@@ -292,7 +293,7 @@ def _movement(log: CombatLogEntry, data: CombatLogData, source: str, target: str
             return data, text, text, f"{text} ({data.movement_cost:g}ft)", children
         text = f"{{cyan:{source}}} moves outside current perception"
         return UnlocatedMovementLogData(), text, text, text, children
-    segments: list[list[tuple[int, int]]] = []
+    segments: list[list[WorldPosition]] = []
     observed_distance = 0.0
     observed_cost = 0.0
     visible_steps = [(child, child.data) for child in children if child.data.kind == "step_movement"
@@ -335,7 +336,7 @@ def _damage_rolls(values: list[DamageRollDisplay], clean: Callable[[str], str]) 
     return [value.model_copy(update={"bonus_breakdown": _breakdowns(value.bonus_breakdown, clean)}) for value in values]
 
 
-def _project_data(data: CombatLogData, clean: Callable[[str], str], hidden_ids: set[str], admitted: set[tuple[int, int]],
+def _project_data(data: CombatLogData, clean: Callable[[str], str], hidden_ids: set[str], admitted: set[WorldPosition],
                   source_known: bool, content_ids: frozenset[str]) -> CombatLogData:
     identity = lambda value: "" if value in hidden_ids else value
     position = lambda value: value if value in admitted else None
@@ -484,7 +485,7 @@ def _sanitize_text(
     text: str,
     hidden_uuids: set[str],
     hidden_names: set[str],
-    hidden_positions: set[tuple[int, int]],
+    hidden_positions: set[WorldPosition],
 ) -> str:
     sanitized = text
     for hidden_uuid in hidden_uuids:
@@ -497,7 +498,7 @@ def _sanitize_text(
             if _is_dice_pair(sanitized, match.start())
             else (
                 "Unknown position"
-                if (int(match.group(1)), int(match.group(2)))
+                if (int(match.group(1)), int(match.group(2)), int(match.group(3)))
                 in hidden_positions
                 else match.group(0)
             )
@@ -508,13 +509,13 @@ def _sanitize_text(
 
 _POSITION_TEXT = re.compile(
     r"(?<!\w)(?:\(\s*|\[\s*)?(-?\d+)\s*,\s*(-?\d+)"
-    r"(?:\s*\)|\s*\])?(?!\w)"
+    r"\s*,\s*(-?\d+)(?:\s*\)|\s*\])?(?!\w)"
 )
 
 
-def _positions_in_text(text: str) -> set[tuple[int, int]]:
+def _positions_in_text(text: str) -> set[WorldPosition]:
     return {
-        (int(match.group(1)), int(match.group(2)))
+        (int(match.group(1)), int(match.group(2)), int(match.group(3)))
         for match in _POSITION_TEXT.finditer(text)
         if not _is_dice_pair(text, match.start())
     }

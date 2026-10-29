@@ -24,7 +24,7 @@ from dnd.core.values import Channel, Kind, add_modifier
 
 def test_goodberry_real_bonus_action_consumption_and_source_long_rest(game):
     caster=combatant(game)
-    ally=combatant(game,'Ally',(3,2))
+    ally=combatant(game,'Ally',(3,2, 0))
     cast(Goodberry,caster,ally)
     berries=[item for item in ally.inventory.items.values() if isinstance(item,GoodberryItem)]
     assert len(berries)==4
@@ -56,8 +56,8 @@ def test_goodberry_capacity_failure_spends_nothing_and_creates_nothing(game):
 
 def test_dragons_breath_recipient_pays_repeat_with_original_dc(game):
     caster=combatant(game)
-    ally=combatant(game,'Ally',(3,2),intelligence=8)
-    enemy=combatant(game,'Enemy',(5,2),'foes')
+    ally=combatant(game,'Ally',(3,2, 0),intelligence=8)
+    enemy=combatant(game,'Enemy',(5,2, 0),'foes')
     force_save_result(enemy,'dexterity',succeeds=False)
     cast(DragonsBreath,caster,ally,element='cold',cast_at_level=3)
     assert caster.action_economy.bonus_actions.normalized_score==0
@@ -80,7 +80,7 @@ def test_dragons_breath_recipient_pays_repeat_with_original_dc(game):
 @pytest.mark.parametrize('resistance',[False,True])
 def test_vampiric_own_damage_healing_excludes_same_type_hex_and_repeat_slot(game,resistance):
     caster=combatant(game)
-    enemy=combatant(game,'Enemy',(3,2),'foes')
+    enemy=combatant(game,'Enemy',(3,2, 0),'foes')
     add_modifier(caster.max_concentration_slots, Channel.SELF_STATIC, Kind.VALUE, NumericalModifier(
         name="Native second concentration slot",value=1,source_entity_uuid=caster.uuid,target_entity_uuid=caster.uuid))
     caster.receive_damage(50,DamageType.FORCE,enemy.uuid)
@@ -105,7 +105,7 @@ def test_vampiric_own_damage_healing_excludes_same_type_hex_and_repeat_slot(game
 
 def test_flame_blade_real_item_spell_accuracy_damage_and_drop_retirement(game):
     caster=combatant(game)
-    enemy=combatant(game,'Enemy',(3,2),'foes')
+    enemy=combatant(game,'Enemy',(3,2, 0),'foes')
     old=equip(caster)
     cast(FlameBlade,caster)
     blade=caster.equipment.get_weapon(WeaponSlot.MELEE_MAIN)
@@ -126,21 +126,21 @@ def test_flame_blade_real_item_spell_accuracy_damage_and_drop_retirement(game):
 @pytest.mark.parametrize('state',['dead','dying','stable'])
 def test_revivify_companion_one_hp_and_optional_relocation(game,state):
     caster=combatant(game)
-    ally=combatant(game,'Ally',(4,2))
+    ally=combatant(game,'Ally',(4,2, 0))
     ally.is_player_companion=True
     ally.uses_death_saves=state!='dead'
     ally.receive_damage(ally.get_hp(),DamageType.FORCE,caster.uuid)
     if state=='stable':ally.stabilize()
     assert ally.health.life_state=={'dead':LifeState.DEAD,'dying':LifeState.DYING,'stable':LifeState.STABLE}[state]
-    cast(Revivify,caster,ally,relocate=True,end_position=(4,3))
+    cast(Revivify,caster,ally,relocate=True,end_position=(4,3, 0))
     assert ally.health.life_state is LifeState.ALIVE
     assert ally.get_normal_hp()==1
-    assert ally.position==(4,3)
+    assert ally.position==(4,3, 0)
 
 
 def test_revivify_rejects_noncompanion_and_disintegrated_remains_before_cost(game):
     caster=combatant(game)
-    ally=combatant(game,'Ally',(4,2))
+    ally=combatant(game,'Ally',(4,2, 0))
     ally.receive_damage(ally.get_hp(),DamageType.FORCE,caster.uuid)
     assert not Revivify(source_entity_uuid=caster.uuid,target_entity_uuid=ally.uuid).pre_validate()
     ally.is_player_companion=True
@@ -152,7 +152,7 @@ def test_revivify_rejects_noncompanion_and_disintegrated_remains_before_cost(gam
 @pytest.mark.parametrize("flat_reduction,temp_hp,target_hp",[(4,0,200),(0,20,200),(0,0,1)])
 def test_vampiric_post_mitigation_includes_temporary_hp_and_overkill_but_not_hex(game,flat_reduction,temp_hp,target_hp):
     caster=combatant(game)
-    enemy=combatant(game,'Enemy',(3,2),'foes')
+    enemy=combatant(game,'Enemy',(3,2, 0),'foes')
     add_modifier(caster.max_concentration_slots, Channel.SELF_STATIC, Kind.VALUE, NumericalModifier(
         name="Native second concentration slot",value=1,source_entity_uuid=caster.uuid,target_entity_uuid=caster.uuid))
     caster.receive_damage(50,DamageType.FORCE,enemy.uuid)
@@ -180,7 +180,7 @@ def test_flame_blade_no_inventory_capacity_spends_nothing(game):
 
 def test_flame_blade_transfer_retires_exact_blade_and_preserves_other_weapon(game):
     caster=combatant(game)
-    ally=combatant(game,'Ally',(3,2))
+    ally=combatant(game,'Ally',(3,2, 0))
     old=equip(caster)
     cast(FlameBlade,caster)
     blade=caster.equipment.get_weapon(WeaponSlot.MELEE_MAIN)
@@ -196,24 +196,24 @@ def test_flame_blade_transfer_retires_exact_blade_and_preserves_other_weapon(gam
 @pytest.mark.parametrize('blocked_event',[EventType.REVIVE,EventType.PORTAL_TRANSFER])
 def test_revivify_native_admission_veto_preserves_death_position_and_payment(game,blocked_event):
     caster=combatant(game)
-    ally=combatant(game,'Ally',(4,2))
+    ally=combatant(game,'Ally',(4,2, 0))
     ally.is_player_companion=True
     ally.receive_damage(ally.get_hp(),DamageType.FORCE,caster.uuid)
     def veto(event,_):return event.cancel(status_message='Native admission veto')
     EventQueue.add_event_handler(EventHandler(source_entity_uuid=caster.uuid,name='Revival veto',
         trigger_conditions=[Trigger(event_type=blocked_event,event_phase=EventPhase.DECLARATION)],event_processor=veto))
     slots=caster.action_economy.spell_slot_3.normalized_score
-    result=Revivify(source_entity_uuid=caster.uuid,target_entity_uuid=ally.uuid,relocate=True,end_position=(4,3)).apply()
+    result=Revivify(source_entity_uuid=caster.uuid,target_entity_uuid=ally.uuid,relocate=True,end_position=(4,3, 0)).apply()
     assert result is not None and result.canceled
-    assert ally.health.life_state is LifeState.DEAD and ally.position==(4,2)
+    assert ally.health.life_state is LifeState.DEAD and ally.position==(4,2, 0)
     assert caster.action_economy.actions.normalized_score==1
     assert caster.action_economy.spell_slot_3.normalized_score==slots
 
 
 def test_ally_breath_uses_original_caster_dc_and_no_recipient_damage_bonus(game):
     caster=combatant(game)
-    ally=combatant(game,'Ally',(3,2),intelligence=8)
-    enemy=combatant(game,'Enemy',(5,2),'foes')
+    ally=combatant(game,'Ally',(3,2, 0),intelligence=8)
+    enemy=combatant(game,'Enemy',(5,2, 0),'foes')
     add_modifier(ally.spellcasting.spell_damage_bonus, Channel.SELF_STATIC, Kind.VALUE, NumericalModifier(
         name='Recipient extra damage',value=25,source_entity_uuid=ally.uuid))
     cast(DragonsBreath,caster,ally,element='acid')

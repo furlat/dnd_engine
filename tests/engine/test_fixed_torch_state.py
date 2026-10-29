@@ -22,11 +22,11 @@ def test_fixed_torch_actions_record_lit_after_values_and_preserve_parentage(
     reset_engine_runtime(grid_size=(4, 4))
     game = Game()
     try:
-        actor = Entity.create(uuid4(), "Operator", config=EntityConfig(position=(1, 1)))
+        actor = Entity.create(uuid4(), "Operator", config=EntityConfig(position=(1, 1, 0)))
         actor.compose_entity()
         game.deploy_entity(actor, actor.position)
         fixture = build_standing_torch() if fixture_kind == "standing" else build_wall_torch()
-        fixture.place_on_grid((2, 1))
+        fixture.place_on_grid((2, 1, 0))
         actor.update_entity_senses(max_distance=4)
         recorded = WorldFacts()
 
@@ -49,7 +49,7 @@ def test_fixed_torch_actions_record_lit_after_values_and_preserve_parentage(
             assert fact.location is ItemLocation.FLOOR
             assert fact.item_state.is_lit is expected_lit
             assert fact.world_placement is not None
-            assert fact.world_placement.position == (2, 1)
+            assert fact.world_placement.position == (2, 1, 0)
             assert fact.parent_event is not None
             parent = EventQueue.get_event_by_uuid(fact.parent_event)
             assert parent is not None

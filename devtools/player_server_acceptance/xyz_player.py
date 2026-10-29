@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 from uuid import uuid4
 
-from dnd_player import (Follower, action_options, attach, binding_position,
+from dnd_player import (ApiError, Follower, action_options, attach, binding_position,
     choices, connect, follow, selection_for, all_actions, binding_subject, binding_value, binding_path,
     preview, receipt, status, submit_command, wait_for_cursor)
 
@@ -147,6 +147,7 @@ async def play():
     trace = []
     reconnected = False
     encounter_ended = False
+    session_closed = False
     try:
         async with asyncio.timeout(120):
             while not task.done():
@@ -156,6 +157,7 @@ async def play():
                     await wait_for_cursor(follower, head)
                 if current['boundary']['lifecycle'] == 'outside_encounter':
                     encounter_ended = True
+                    (output / 'encounter-ended.json').write_text(json.dumps({'cursor': follower.consumed}))
                     break
                 actor = current['boundary']['input_actor_uuid']
                 if actor is None or current['boundary']['lifecycle'] not in ('waiting_for_human', 'waiting_for_codex'):
@@ -215,12 +217,41 @@ async def play():
                     reconnected = True
                 if commands > 80:
                     raise AssertionError('Encounter did not terminate')
-            if not encounter_ended:
+            if encounter_ended:
+                # The operator closes the completed session after both independent
+                # clients have consumed its final combat publication. Winning seats
+                # report closed, not the defeated faction's terminal lifecycle.
+                try:
+                    await task
+                except ApiError as error:
+                    if error.value['code'] != 'game_closed':
+                        raise
+                final = await status(connection)
+                assert final['boundary']['lifecycle'] == 'closed', final
+                assert final['final_cursor'] == follower.consumed
+                await connection.http.aclose()
+                connection = await connect(os.environ['PLAYER_URL'], os.environ['PLAYER_TOKEN'])
+                await attach(connection, {'acquisition_id': str(uuid4()),
+                    'expected_attachment_epoch': connection.bootstrap['status']['attachment_epoch']})
+                # Replay the retained prefix with a fresh follower after native
+                # retirement. consume() checks every recorded byte independently.
+                follower = Follower(connection, consume)
+                task = asyncio.create_task(follow(follower))
+                try:
+                    await task
+                except ApiError as error:
+                    if error.value['code'] != 'game_closed':
+                        raise
+                assert follower.consumed == final['final_cursor']
+                session_closed = True
+            else:
                 await task
         if os.environ.get('PLAYER_SCENE')=='xyz_exercise':
             assert all(stage==len(EXERCISE_STEPS[names[actor]]) for actor,stage in stages.items()), {names[a]:s for a,s in stages.items()}
         (output / 'result.json').write_text(json.dumps({'language': 'python', 'commands': commands,
-            'records': count, 'bytes': byte_count, 'final_cursor': follower.consumed, 'terminal': follower.completed, 'stages':{names[actor]:stage for actor,stage in stages.items()}, 'reconnected':reconnected, 'encounter_ended':encounter_ended}))
+            'records': count, 'bytes': byte_count, 'final_cursor': follower.consumed, 'terminal': follower.completed,
+            'session_closed': session_closed, 'stages':{names[actor]:stage for actor,stage in stages.items()},
+            'reconnected':reconnected, 'encounter_ended':encounter_ended}))
     finally:
         task.cancel()
         await asyncio.gather(task, return_exceptions=True)

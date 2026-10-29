@@ -34,8 +34,8 @@ def cast_world(visibility, *, death_saves=True):
     built = build_battlefield('battlefield.open_floor_bright')
     game = Game()
     try:
-        caster = create_premade_character(SORCERER_PREMADE_ID, position=(5, 5), faction='red')
-        target = create_premade_character(SORCERER_PREMADE_ID, position=(8, 5), faction='blue')
+        caster = create_premade_character(SORCERER_PREMADE_ID, position=(5, 5, 0), faction='red')
+        target = create_premade_character(SORCERER_PREMADE_ID, position=(8, 5, 0), faction='blue')
         target.uses_death_saves = death_saves
         for actor in (caster, target):
             game.deploy_entity(actor, actor.position)

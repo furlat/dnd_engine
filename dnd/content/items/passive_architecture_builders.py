@@ -12,7 +12,7 @@ from dnd.types.world_placement import WorldPlacementKind, WorldPlacementSpec
 class PassiveArchitectureProfile:
     item_id: str
     name: str
-    visual_item_name: str
+    visual_item_name: str | None
     footprint: tuple[tuple[int, int], ...]
     solid: bool = False
     removed: tuple[tuple[int, int, int], ...] = ()
@@ -21,6 +21,10 @@ class PassiveArchitectureProfile:
 
 
 _PROFILES = (
+    PassiveArchitectureProfile("triskelion.entrance.timber_abutment", "Timber bridge abutment",
+        None, ((0, 0),), solid=True),
+    PassiveArchitectureProfile("triskelion.entrance.stone_abutment", "Stone bridge abutment",
+        None, ((0, 0),), solid=True),
     PassiveArchitectureProfile("triskelion.skylight109.opening", "Open skylight with light shaft",
         "triskelion.skylight109.opening",
         tuple((x, y) for x in range(6) for y in range(6) if x in (0, 5) or y in (0, 5))),

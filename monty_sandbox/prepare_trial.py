@@ -31,8 +31,8 @@ def summoner_duel_configuration(directory: Path, seed: int) -> ServerConfig:
     }) for slot in original.roster_slots)
     deployment = EncounterDeploymentSpec.create(deployment_id='deployment.monty_summoners',
         title='Mirrored summoners', battlefield_id=original.battlefield_id, zones=(
-            EncounterDeploymentZone(zone_id='amber', ordered_slots=((4, 7),)),
-            EncounterDeploymentZone(zone_id='blue', ordered_slots=((10, 7),))))
+            EncounterDeploymentZone(zone_id='amber', ordered_slots=((4, 7, 0),)),
+            EncounterDeploymentZone(zone_id='blue', ordered_slots=((10, 7, 0),))))
     recipe = EncounterRecipe.create(encounter_id='encounter.monty_summoners', title='Monty summoner duel',
         battlefield_id=original.battlefield_id, deployment=deployment, roster_slots=slots,
         opening_policy=original.opening_policy)

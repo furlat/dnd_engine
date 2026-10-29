@@ -69,8 +69,8 @@ def test_live_memberships_reach_the_controller_with_durations_and_the_observer_w
     clients = {seat: reduce_initialization(INITIALIZATION.validate_json(INITIALIZATION.dump_json(initial)))
                for seat, initial in initializations.items()}
     rows: dict[str, list[ConditionRow]] = {seat: [] for seat in runtimes}
-    for step in (Step('darkness west of the party', cast(Darkness, (6, 11), 2)),
-                 Step('fireball on the goblins', cast(Fireball, (14, 11), 3))):
+    for step in (Step('darkness west of the party', cast(Darkness, (6, 11, 0), 2)),
+                 Step('fireball on the goblins', cast(Fireball, (14, 11, 0), 3))):
         start = EventQueue.event_cursor()
         step.act(session)
         updates = capture_application_operation(runtimes, operation_since(session, start), catalog)

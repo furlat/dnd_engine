@@ -22,8 +22,8 @@ def test_new_sorcerer_cantrips_and_first_level_spells_learn_from_exact_class_sou
     choices=tuple(ClassChoiceSelection(choice.choice_id,replacements.get(choice.choice_id,choice.values)) for choice in first.choices)
     apply_sorcerer_level(caster,replace(first,choices=choices))
     caster.compose_entity()
-    game.deploy_entity(caster,(2,2))
-    enemy=combatant(game,'Enemy',(5,2),'foes')
+    game.deploy_entity(caster,(2,2, 0))
+    enemy=combatant(game,'Enemy',(5,2, 0),'foes')
     for spell in (SorcerousBurst,DancingLights,ChromaticOrb,RayOfSickness):
         action=next(action for action in caster.registered_actions if isinstance(action,spell))
         assert action.spellcasting_source_id in caster.spellcasting.sources

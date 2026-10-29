@@ -1,0 +1,592 @@
+{
+ "name": "w15_removing_one_floor_preserves_the_other_at_the_same_xy",
+ "rule": "Entered cells reset only their XYZ support; a missing lower tile and object do not erase the upper tile, its light or its object at the same XY.",
+ "observers": [
+  "00000000-0000-4000-8000-00000000000a"
+ ],
+ "steps": [
+  {
+   "update": {
+    "occurrence": 0,
+    "cell_planes": [
+     {
+      "z": 0,
+      "entered": {
+       "x0": 4,
+       "y0": 4,
+       "width": 1,
+       "height": 1,
+       "bits": "AQ=="
+      },
+      "tile_columns": {
+       "cells": {
+        "x0": 4,
+        "y0": 4,
+        "width": 1,
+        "height": 1,
+        "bits": "AQ=="
+       },
+       "walking_cost": "AQ==",
+       "flying_cost": "AQ==",
+       "swimming_cost": "AA==",
+       "burrowing_cost": "AA==",
+       "flags": "AA==",
+       "default_light": "Aw==",
+       "resolved_light": "Aw=="
+      }
+     },
+     {
+      "z": 2,
+      "entered": {
+       "x0": 4,
+       "y0": 4,
+       "width": 1,
+       "height": 1,
+       "bits": "AQ=="
+      },
+      "tile_columns": {
+       "cells": {
+        "x0": 4,
+        "y0": 4,
+        "width": 1,
+        "height": 1,
+        "bits": "AQ=="
+       },
+       "walking_cost": "AQ==",
+       "flying_cost": "AQ==",
+       "swimming_cost": "AA==",
+       "burrowing_cost": "AA==",
+       "flags": "AA==",
+       "default_light": "Ag==",
+       "resolved_light": "Ag=="
+      }
+     }
+    ],
+    "tile_looks": [
+     {
+      "look_id": "652de935c25693e0",
+      "surface": {
+       "base_material": "stone",
+       "layers": [],
+       "description": ""
+      },
+      "name": "Stone floor"
+     }
+    ],
+    "tile_statics": [
+     {
+      "position": [
+       4,
+       4,
+       0
+      ],
+      "tile_uuid": "0affa3df-7738-56ce-b72c-1ae90dffb5af",
+      "look": "652de935c25693e0"
+     },
+     {
+      "position": [
+       4,
+       4,
+       2
+      ],
+      "tile_uuid": "981af6e1-1f11-5314-88f7-906bfbac0799",
+      "look": "652de935c25693e0"
+     }
+    ],
+    "object_looks": [
+     {
+      "item_uuid": "00000000-0000-4000-8000-000000002001",
+      "item_id": "item.fold_vectors.box",
+      "contact_passage": "structural"
+     },
+     {
+      "item_uuid": "00000000-0000-4000-8000-000000002002",
+      "item_id": "item.fold_vectors.torch",
+      "contact_passage": "structural"
+     }
+    ],
+    "objects": {
+     "item_uuids": [
+      "00000000-0000-4000-8000-000000002001",
+      "00000000-0000-4000-8000-000000002002"
+     ],
+     "name": [
+      "Box",
+      "Torch"
+     ],
+     "visual_item_name": {
+      "values": [
+       "box",
+       "torch"
+      ]
+     },
+     "map_char": [
+      "B",
+      "T"
+     ],
+     "placements": {
+      "position": [
+       [
+        4,
+        4,
+        0
+       ],
+       [
+        4,
+        4,
+        2
+       ]
+      ],
+      "top_height_steps": [
+       2,
+       4
+      ],
+      "base_height_steps": {
+       "rows": {
+        "start": 0,
+        "bits": "Ag=="
+       },
+       "values": [
+        2
+       ]
+      }
+     }
+    }
+   },
+   "expected": {
+    "tiles": {
+     "4,4,0": {
+      "tile": {
+       "tile_uuid": "0affa3df-7738-56ce-b72c-1ae90dffb5af",
+       "position": [
+        4,
+        4,
+        0
+       ],
+       "surface": {
+        "base_material": "stone",
+        "layers": [],
+        "description": ""
+       },
+       "name": "Stone floor",
+       "blocks_optics": false,
+       "blocks_propagation": false,
+       "walking_cost": 1,
+       "flying_cost": 1,
+       "swimming_cost": 0,
+       "burrowing_cost": 0,
+       "elevation_steps": 0,
+       "surface_kind": "ordinary",
+       "slope_axis": null,
+       "default_light": 3,
+       "resolved_light": 3,
+       "condition_names": [],
+       "residues": []
+      },
+      "conditions": [],
+      "residues": {}
+     },
+     "4,4,2": {
+      "tile": {
+       "tile_uuid": "981af6e1-1f11-5314-88f7-906bfbac0799",
+       "position": [
+        4,
+        4,
+        2
+       ],
+       "surface": {
+        "base_material": "stone",
+        "layers": [],
+        "description": ""
+       },
+       "name": "Stone floor",
+       "blocks_optics": false,
+       "blocks_propagation": false,
+       "walking_cost": 1,
+       "flying_cost": 1,
+       "swimming_cost": 0,
+       "burrowing_cost": 0,
+       "elevation_steps": 2,
+       "surface_kind": "ordinary",
+       "slope_axis": null,
+       "default_light": 2,
+       "resolved_light": 2,
+       "condition_names": [],
+       "residues": []
+      },
+      "conditions": [],
+      "residues": {}
+     }
+    },
+    "objects": {
+     "00000000-0000-4000-8000-000000002001": {
+      "placement": {
+       "object_uuid": "00000000-0000-4000-8000-000000002001",
+       "tile_uuid": "0affa3df-7738-56ce-b72c-1ae90dffb5af",
+       "position": [
+        4,
+        4,
+        0
+       ],
+       "kind": "center",
+       "occupies_bands": true,
+       "boundary_direction": null,
+       "base_height_steps": 0,
+       "top_height_steps": 2,
+       "orientation": null,
+       "covered_supports": [
+        {
+         "position": [
+          4,
+          4,
+          0
+         ],
+         "tile_uuid": "0affa3df-7738-56ce-b72c-1ae90dffb5af"
+        }
+       ],
+       "removed_bands": []
+      },
+      "members": 1,
+      "name": "Box",
+      "visual_item_name": "box",
+      "is_open": null,
+      "faces": {},
+      "suppressions": {},
+      "contents": null,
+      "structure": null
+     },
+     "00000000-0000-4000-8000-000000002002": {
+      "placement": {
+       "object_uuid": "00000000-0000-4000-8000-000000002002",
+       "tile_uuid": "981af6e1-1f11-5314-88f7-906bfbac0799",
+       "position": [
+        4,
+        4,
+        2
+       ],
+       "kind": "center",
+       "occupies_bands": true,
+       "boundary_direction": null,
+       "base_height_steps": 2,
+       "top_height_steps": 4,
+       "orientation": null,
+       "covered_supports": [
+        {
+         "position": [
+          4,
+          4,
+          2
+         ],
+         "tile_uuid": "981af6e1-1f11-5314-88f7-906bfbac0799"
+        }
+       ],
+       "removed_bands": []
+      },
+      "members": 1,
+      "name": "Torch",
+      "visual_item_name": "torch",
+      "is_open": null,
+      "faces": {},
+      "suppressions": {},
+      "contents": null,
+      "structure": null
+     }
+    },
+    "connectors": []
+   }
+  },
+  {
+   "update": {
+    "occurrence": 1,
+    "cell_planes": [
+     {
+      "z": 0,
+      "entered": {
+       "x0": 4,
+       "y0": 4,
+       "width": 1,
+       "height": 1,
+       "bits": "AQ=="
+      }
+     }
+    ]
+   },
+   "expected": {
+    "tiles": {
+     "4,4,2": {
+      "tile": {
+       "tile_uuid": "981af6e1-1f11-5314-88f7-906bfbac0799",
+       "position": [
+        4,
+        4,
+        2
+       ],
+       "surface": {
+        "base_material": "stone",
+        "layers": [],
+        "description": ""
+       },
+       "name": "Stone floor",
+       "blocks_optics": false,
+       "blocks_propagation": false,
+       "walking_cost": 1,
+       "flying_cost": 1,
+       "swimming_cost": 0,
+       "burrowing_cost": 0,
+       "elevation_steps": 2,
+       "surface_kind": "ordinary",
+       "slope_axis": null,
+       "default_light": 2,
+       "resolved_light": 2,
+       "condition_names": [],
+       "residues": []
+      },
+      "conditions": [],
+      "residues": {}
+     }
+    },
+    "objects": {
+     "00000000-0000-4000-8000-000000002002": {
+      "placement": {
+       "object_uuid": "00000000-0000-4000-8000-000000002002",
+       "tile_uuid": "981af6e1-1f11-5314-88f7-906bfbac0799",
+       "position": [
+        4,
+        4,
+        2
+       ],
+       "kind": "center",
+       "occupies_bands": true,
+       "boundary_direction": null,
+       "base_height_steps": 2,
+       "top_height_steps": 4,
+       "orientation": null,
+       "covered_supports": [
+        {
+         "position": [
+          4,
+          4,
+          2
+         ],
+         "tile_uuid": "981af6e1-1f11-5314-88f7-906bfbac0799"
+        }
+       ],
+       "removed_bands": []
+      },
+      "members": 1,
+      "name": "Torch",
+      "visual_item_name": "torch",
+      "is_open": null,
+      "faces": {},
+      "suppressions": {},
+      "contents": null,
+      "structure": null
+     }
+    },
+    "connectors": []
+   }
+  },
+  {
+   "update": {
+    "occurrence": 2,
+    "cell_planes": [
+     {
+      "z": 0,
+      "entered": {
+       "x0": 4,
+       "y0": 4,
+       "width": 1,
+       "height": 1,
+       "bits": "AQ=="
+      },
+      "tile_columns": {
+       "cells": {
+        "x0": 4,
+        "y0": 4,
+        "width": 1,
+        "height": 1,
+        "bits": "AQ=="
+       },
+       "walking_cost": "AQ==",
+       "flying_cost": "AQ==",
+       "swimming_cost": "AA==",
+       "burrowing_cost": "AA==",
+       "flags": "AA==",
+       "default_light": "Aw==",
+       "resolved_light": "Aw=="
+      }
+     }
+    ],
+    "objects": {
+     "item_uuids": [
+      "00000000-0000-4000-8000-000000002001"
+     ],
+     "name": [
+      "Box"
+     ],
+     "visual_item_name": {
+      "values": [
+       "box"
+      ]
+     },
+     "map_char": [
+      "B"
+     ],
+     "placements": {
+      "position": [
+       [
+        4,
+        4,
+        0
+       ]
+      ],
+      "top_height_steps": [
+       2
+      ]
+     }
+    }
+   },
+   "expected": {
+    "tiles": {
+     "4,4,0": {
+      "tile": {
+       "tile_uuid": "0affa3df-7738-56ce-b72c-1ae90dffb5af",
+       "position": [
+        4,
+        4,
+        0
+       ],
+       "surface": {
+        "base_material": "stone",
+        "layers": [],
+        "description": ""
+       },
+       "name": "Stone floor",
+       "blocks_optics": false,
+       "blocks_propagation": false,
+       "walking_cost": 1,
+       "flying_cost": 1,
+       "swimming_cost": 0,
+       "burrowing_cost": 0,
+       "elevation_steps": 0,
+       "surface_kind": "ordinary",
+       "slope_axis": null,
+       "default_light": 3,
+       "resolved_light": 3,
+       "condition_names": [],
+       "residues": []
+      },
+      "conditions": [],
+      "residues": {}
+     },
+     "4,4,2": {
+      "tile": {
+       "tile_uuid": "981af6e1-1f11-5314-88f7-906bfbac0799",
+       "position": [
+        4,
+        4,
+        2
+       ],
+       "surface": {
+        "base_material": "stone",
+        "layers": [],
+        "description": ""
+       },
+       "name": "Stone floor",
+       "blocks_optics": false,
+       "blocks_propagation": false,
+       "walking_cost": 1,
+       "flying_cost": 1,
+       "swimming_cost": 0,
+       "burrowing_cost": 0,
+       "elevation_steps": 2,
+       "surface_kind": "ordinary",
+       "slope_axis": null,
+       "default_light": 2,
+       "resolved_light": 2,
+       "condition_names": [],
+       "residues": []
+      },
+      "conditions": [],
+      "residues": {}
+     }
+    },
+    "objects": {
+     "00000000-0000-4000-8000-000000002001": {
+      "placement": {
+       "object_uuid": "00000000-0000-4000-8000-000000002001",
+       "tile_uuid": "0affa3df-7738-56ce-b72c-1ae90dffb5af",
+       "position": [
+        4,
+        4,
+        0
+       ],
+       "kind": "center",
+       "occupies_bands": true,
+       "boundary_direction": null,
+       "base_height_steps": 0,
+       "top_height_steps": 2,
+       "orientation": null,
+       "covered_supports": [
+        {
+         "position": [
+          4,
+          4,
+          0
+         ],
+         "tile_uuid": "0affa3df-7738-56ce-b72c-1ae90dffb5af"
+        }
+       ],
+       "removed_bands": []
+      },
+      "members": 1,
+      "name": "Box",
+      "visual_item_name": "box",
+      "is_open": null,
+      "faces": {},
+      "suppressions": {},
+      "contents": null,
+      "structure": null
+     },
+     "00000000-0000-4000-8000-000000002002": {
+      "placement": {
+       "object_uuid": "00000000-0000-4000-8000-000000002002",
+       "tile_uuid": "981af6e1-1f11-5314-88f7-906bfbac0799",
+       "position": [
+        4,
+        4,
+        2
+       ],
+       "kind": "center",
+       "occupies_bands": true,
+       "boundary_direction": null,
+       "base_height_steps": 2,
+       "top_height_steps": 4,
+       "orientation": null,
+       "covered_supports": [
+        {
+         "position": [
+          4,
+          4,
+          2
+         ],
+         "tile_uuid": "981af6e1-1f11-5314-88f7-906bfbac0799"
+        }
+       ],
+       "removed_bands": []
+      },
+      "members": 1,
+      "name": "Torch",
+      "visual_item_name": "torch",
+      "is_open": null,
+      "faces": {},
+      "suppressions": {},
+      "contents": null,
+      "structure": null
+     }
+    },
+    "connectors": []
+   }
+  }
+ ]
+}

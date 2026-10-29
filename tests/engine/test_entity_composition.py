@@ -59,7 +59,7 @@ def reset_entity_state() -> None:
     BaseObject._registry.clear()
     BaseBlock._registry.clear()
     ModifiableValue._registry.clear()
-    get_map().create_rectangle(0, 0, 20, 20)
+    get_map().create_rectangle(0, 0, 20, 20, z=0)
 
 
 @contextmanager
@@ -84,7 +84,7 @@ def fixed_randint(*results: int) -> Iterator[None]:
 
 def configured_entity(
     name: str = "Engine Book Hero",
-    position: tuple[int, int] = (2, 3),
+    position: tuple[int, int] = (2, 3, 0),
     faction: str | None = "heroes",
 ) -> Entity:
     """Create a deterministic entity with non-default composition."""
@@ -155,8 +155,8 @@ def test_eb_06_001_entity_create_wires_identity_registries_and_blocks() -> None:
     assert entity.uuid == entity.source_entity_uuid
     assert Entity.get(entity.uuid) is entity
     assert BaseBlock.get(entity.uuid) is entity
-    assert entity.uuid in get_map().get_entities_at((2, 3))
-    assert get_map().get_entity_position(entity.uuid) == (2, 3)
+    assert entity.uuid in get_map().get_entities_at((2, 3, 0))
+    assert get_map().get_entity_position(entity.uuid) == (2, 3, 0)
 
     top_level_blocks = [
         entity.ability_scores,
@@ -177,7 +177,7 @@ def test_eb_06_001_entity_create_wires_identity_registries_and_blocks() -> None:
     assert entity.ability_scores.strength.source_entity_uuid == entity.uuid
     assert entity.skill_set.athletics.source_entity_uuid == entity.uuid
     assert entity.saving_throws.dexterity_saving_throw.source_entity_uuid == entity.uuid
-    assert entity.senses.position == (2, 3)
+    assert entity.senses.position == (2, 3, 0)
     assert entity.faction == "heroes"
     assert entity.weight == 180
 
@@ -263,10 +263,10 @@ def test_eb_06_004_action_economy_resources_recharge_by_type() -> None:
 def test_eb_06_005_factions_define_allies_and_enemies() -> None:
     """EB-06-005: faction logic drives ally/enemy classification."""
     reset_entity_state()
-    hero = configured_entity("Hero", (0, 0), "heroes")
-    ally = configured_entity("Ally", (1, 0), "heroes")
-    enemy = configured_entity("Enemy", (2, 0), "monsters")
-    neutral = configured_entity("Neutral", (3, 0), None)
+    hero = configured_entity("Hero", (0, 0, 0), "heroes")
+    ally = configured_entity("Ally", (1, 0, 0), "heroes")
+    enemy = configured_entity("Enemy", (2, 0, 0), "monsters")
+    neutral = configured_entity("Neutral", (3, 0, 0), None)
 
     assert hero.is_ally(hero) is True
     assert hero.is_enemy(hero) is False
@@ -282,8 +282,8 @@ def test_eb_06_005_factions_define_allies_and_enemies() -> None:
 def test_eb_06_006_targeted_skill_bonus_imports_target_outgoing_modifiers() -> None:
     """EB-06-006: high-level skill bonuses apply target outgoing channels."""
     reset_entity_state()
-    actor = configured_entity("Actor", (0, 0), "heroes")
-    target = configured_entity("Target", (1, 0), "monsters")
+    actor = configured_entity("Actor", (0, 0, 0), "heroes")
+    target = configured_entity("Target", (1, 0, 0), "monsters")
     base_athletics = actor.skill_bonus(None, "athletics").normalized_score
 
     add_modifier(target.skill_set.athletics.skill_bonus, Channel.TO_TARGET_STATIC, Kind.VALUE, NumericalModifier.create(
@@ -302,8 +302,8 @@ def test_eb_06_006_targeted_skill_bonus_imports_target_outgoing_modifiers() -> N
 def test_eb_06_007_standard_actions_register_templates_and_handlers() -> None:
     """EB-06-007: setup_standard_actions registers reusable action templates."""
     reset_entity_state()
-    get_map().create_rectangle(0, 0, 8, 8)
-    entity = configured_entity("Actor", (1, 1), "heroes")
+    get_map().create_rectangle(0, 0, 8, 8, z=0)
+    entity = configured_entity("Actor", (1, 1, 0), "heroes")
 
     setup_standard_actions(entity)
 
@@ -367,7 +367,7 @@ def test_eb_06_009_bare_entity_creation_registers_and_normalizes_defaults() -> N
     assert Entity.get(source_uuid) is entity
     assert entity.is_deployed is False
     assert get_map().get_entity_position(source_uuid) is None
-    assert entity.senses.position == (0, 0)
+    assert entity.senses.position == (0, 0, 0)
     assert entity.appearance.source_entity_uuid == source_uuid
     assert entity.ability_scores.source_entity_uuid == source_uuid
     assert entity.health.source_entity_uuid == source_uuid
@@ -409,24 +409,24 @@ def test_eb_06_010_configured_entity_defaults_to_zero_hit_points() -> None:
 def test_eb_06_011_visible_entities_filter_into_allies_and_enemies() -> None:
     """EB-06-011: senses entities are filtered through faction relationships."""
     reset_entity_state()
-    get_map().create_rectangle(0, 0, 8, 8)
-    hero = configured_entity("Hero", (2, 2), "heroes")
-    ally = configured_entity("Ally", (2, 3), "heroes")
-    enemy = configured_entity("Enemy", (3, 2), "monsters")
-    neutral = configured_entity("Neutral", (3, 3), None)
+    get_map().create_rectangle(0, 0, 8, 8, z=0)
+    hero = configured_entity("Hero", (2, 2, 0), "heroes")
+    ally = configured_entity("Ally", (2, 3, 0), "heroes")
+    enemy = configured_entity("Enemy", (3, 2, 0), "monsters")
+    neutral = configured_entity("Neutral", (3, 3, 0), None)
 
     Entity.update_all_entities_senses()
     setup_standard_actions(hero)
 
     assert hero.senses.entities == {
-        enemy.uuid: PerceivedContact(position=(3, 2), visual=True),
-        neutral.uuid: PerceivedContact(position=(3, 3), visual=True),
-        ally.uuid: PerceivedContact(position=(2, 3), visual=True),
+        enemy.uuid: PerceivedContact(position=(3, 2, 0), visual=True),
+        neutral.uuid: PerceivedContact(position=(3, 3, 0), visual=True),
+        ally.uuid: PerceivedContact(position=(2, 3, 0), visual=True),
     }
-    assert hero.get_visible_allies() == {ally.uuid: (2, 3)}
+    assert hero.get_visible_allies() == {ally.uuid: (2, 3, 0)}
     assert hero.get_visible_enemies() == {
-        enemy.uuid: (3, 2),
-        neutral.uuid: (3, 3),
+        enemy.uuid: (3, 2, 0),
+        neutral.uuid: (3, 3, 0),
     }
 
     assert entity_action_target_uuids(hero, "Shove", "enemies") == {
@@ -444,8 +444,8 @@ def test_eb_06_011_visible_entities_filter_into_allies_and_enemies() -> None:
 def test_eb_06_012_equipped_weapons_create_and_remove_attack_templates() -> None:
     """EB-06-012: weapon equip events preserve the ordinary unarmed fallback."""
     reset_entity_state()
-    get_map().create_rectangle(0, 0, 8, 8)
-    entity = configured_entity("Actor", (1, 1), "heroes")
+    get_map().create_rectangle(0, 0, 8, 8, z=0)
+    entity = configured_entity("Actor", (1, 1, 0), "heroes")
     setup_standard_actions(entity)
 
     unarmed = entity.get_action_template("Attack_MELEE_MAIN")
@@ -484,8 +484,8 @@ def test_eb_06_012_equipped_weapons_create_and_remove_attack_templates() -> None
 def test_eb_06_013_saving_throw_and_skill_check_execute_event_phases() -> None:
     """EB-06-013: entity checks run full request and d20 event histories."""
     reset_entity_state()
-    source = configured_entity("Caller", (0, 0), "heroes")
-    target = configured_entity("Target", (1, 0), "heroes")
+    source = configured_entity("Caller", (0, 0, 0), "heroes")
+    target = configured_entity("Target", (1, 0, 0), "heroes")
 
     save_request = source.create_saving_throw_request(
         target_entity_uuid=target.uuid,
@@ -577,7 +577,7 @@ def test_eb_06_013_saving_throw_and_skill_check_execute_event_phases() -> None:
 def test_eb_06_014_repeated_standard_action_setup_replaces_handlers() -> None:
     """EB-06-014: setup_standard_actions is idempotent for standard handlers."""
     reset_entity_state()
-    entity = configured_entity("Actor", (0, 0), "heroes")
+    entity = configured_entity("Actor", (0, 0, 0), "heroes")
 
     setup_standard_actions(entity)
     first_global_handlers = list(EventQueue._event_handlers_by_source_entity_uuid[entity.uuid])
@@ -615,8 +615,8 @@ def test_eb_06_014_repeated_standard_action_setup_replaces_handlers() -> None:
 def test_eb_06_015_entity_long_rest_and_revival_reduce_exhaustion() -> None:
     """EB-06-015: entity rest and revival lifecycle reduces Exhaustion."""
     reset_entity_state()
-    source = configured_entity("Rest Source", (0, 0), "heroes")
-    entity = configured_entity("Resting Hero", (1, 0), "heroes")
+    source = configured_entity("Rest Source", (0, 0, 0), "heroes")
+    entity = configured_entity("Resting Hero", (1, 0, 0), "heroes")
     setup_standard_actions(entity)
     base_movement = entity.action_economy.movement_remaining()
 
@@ -678,8 +678,8 @@ def test_eb_06_015_entity_long_rest_and_revival_reduce_exhaustion() -> None:
 def test_eb_06_016_long_rest_restores_hp_and_expires_temporary_hp() -> None:
     """EB-06-016: long rest restores normal HP and expires temporary HP."""
     reset_entity_state()
-    source = configured_entity("Rest Source", (0, 0), "heroes")
-    entity = configured_entity("Wounded Hero", (1, 0), "heroes")
+    source = configured_entity("Rest Source", (0, 0, 0), "heroes")
+    entity = configured_entity("Wounded Hero", (1, 0, 0), "heroes")
     normal_max_hp = get_max_hp(entity)
 
     assert entity.get_hp() == normal_max_hp + 5
@@ -702,7 +702,7 @@ def test_eb_06_016_long_rest_restores_hp_and_expires_temporary_hp() -> None:
     assert entity.health.temporary_hit_points.normalized_score == 0
     assert entity.get_hp() == normal_max_hp
 
-    dead_entity = configured_entity("Dead Rester", (2, 0), "heroes")
+    dead_entity = configured_entity("Dead Rester", (2, 0, 0), "heroes")
     setup_standard_actions(dead_entity)
     dead_entity.action_economy.consume("spell_slot_1", 1)
     dead_entity.receive_damage(dead_entity.get_hp(), DamageType.SLASHING, source.uuid)
@@ -717,8 +717,8 @@ def test_eb_06_016_long_rest_restores_hp_and_expires_temporary_hp() -> None:
 def test_eb_06_017_hit_dice_spend_for_short_rest_and_recover_on_long_rest() -> None:
     """EB-06-017: Hit Dice can be spent to heal and recovered on long rest."""
     reset_entity_state()
-    source = configured_entity("Rest Source", (0, 0), "heroes")
-    entity = configured_entity("Hit Dice Hero", (1, 0), "heroes")
+    source = configured_entity("Rest Source", (0, 0, 0), "heroes")
+    entity = configured_entity("Hit Dice Hero", (1, 0, 0), "heroes")
     normal_max_hp = get_max_hp(entity)
     hit_dice = entity.health.hit_dices[0]
 

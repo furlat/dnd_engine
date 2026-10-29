@@ -85,7 +85,7 @@ def armed_reactor(game: Game, position: tuple[int, int], *, paralyzing: bool = F
     return reactor
 
 
-def pool(position: tuple[int, int] = (1, 1)):
+def pool(position: tuple[int, int] = (1, 1, 0)):
     tile = get_map().get_tile(*position)
     assert tile is not None
     state = deposit_residue(tile, DREAD_RESIDUE)
@@ -110,17 +110,17 @@ def completed(cursor: int) -> list[Event]:
 def test_save_and_immunity_control_paid_retreat(
     game: Game, save_face: int, immune: bool, retreat: bool,
 ) -> None:
-    traveler = actor(game, (0, 1))
+    traveler = actor(game, (0, 1, 0))
     pool()
     if immune:
         traveler.add_condition_immunity("Frightened", immunity_name="Native fear immunity")
     cursor = EventQueue.event_cursor()
     with fixed_dice_faces(save_face):
-        result = walk(traveler, [(0, 1), (1, 1), (2, 1)])
+        result = walk(traveler, [(0, 1, 0), (1, 1, 0), (2, 1, 0)])
 
     assert not result.canceled
-    assert result.end_position == traveler.position == ((0, 1) if retreat else (2, 1))
-    assert result.requested_end_position == (2, 1)
+    assert result.end_position == traveler.position == ((0, 1, 0) if retreat else (2, 1, 0))
+    assert result.requested_end_position == (2, 1, 0)
     assert traveler.action_economy.movement_remaining() == 20
     assert "Frightened" not in traveler.active_conditions
     events = completed(cursor)
@@ -133,8 +133,8 @@ def test_save_and_immunity_control_paid_retreat(
     assert len(applied) == len(removed) == int(retreat)
     steps = [event for event in events if isinstance(event, StepMovementEvent) and event.committed]
     assert [(step.from_position, step.to_position) for step in steps] == (
-        [((0, 1), (1, 1)), ((1, 1), (0, 1))] if retreat
-        else [((0, 1), (1, 1)), ((1, 1), (2, 1))])
+        [((0, 1, 0), (1, 1, 0)), ((1, 1, 0), (0, 1, 0))] if retreat
+        else [((0, 1, 0), (1, 1, 0)), ((1, 1, 0), (2, 1, 0))])
     for event in (*saves, *applied, *removed, *steps):
         ancestor = event
         while (parent := ancestor.get_parent_event()) is not None:
@@ -143,63 +143,63 @@ def test_save_and_immunity_control_paid_retreat(
 
 
 def test_exhausted_entrant_stays_frightened_then_pays_for_later_reverse_move(game: Game) -> None:
-    traveler = actor(game, (0, 1), movement=5)
+    traveler = actor(game, (0, 1, 0), movement=5)
     pool()
     with fixed_dice_faces(1):
-        result = walk(traveler, [(0, 1), (1, 1)])
-    assert not result.canceled and traveler.position == (1, 1)
+        result = walk(traveler, [(0, 1, 0), (1, 1, 0)])
+    assert not result.canceled and traveler.position == (1, 1, 0)
     assert "Frightened" in traveler.active_conditions
     assert traveler.action_economy.movement_remaining() == 0
     assert traveler.skill_set.athletics.skill_bonus.advantage is AdvantageStatus.DISADVANTAGE
     traveler.on_turn_end()
     traveler.on_turn_start(round_number=2)
-    assert traveler.position == (1, 1) and "Frightened" in traveler.active_conditions
+    assert traveler.position == (1, 1, 0) and "Frightened" in traveler.active_conditions
     refreshed = traveler.action_economy.movement_remaining()
-    forward = walk(traveler, [(1, 1), (2, 1)])
-    assert forward.canceled and traveler.position == (1, 1)
+    forward = walk(traveler, [(1, 1, 0), (2, 1, 0)])
+    assert forward.canceled and traveler.position == (1, 1, 0)
     assert traveler.action_economy.movement_remaining() == refreshed
-    result = walk(traveler, [(1, 1), (0, 1)])
-    assert not result.canceled and traveler.position == (0, 1)
+    result = walk(traveler, [(1, 1, 0), (0, 1, 0)])
+    assert not result.canceled and traveler.position == (0, 1, 0)
     assert traveler.action_economy.movement_remaining() == refreshed - 5
     assert "Frightened" not in traveler.active_conditions
 
 
 def test_jump_landing_uses_last_airborne_step_as_retreat_origin(game: Game) -> None:
-    traveler = actor(game, (0, 1))
-    pool((2, 1))
+    traveler = actor(game, (0, 1, 0))
+    pool((2, 1, 0))
     with fixed_dice_faces(1):
-        result = Jump(source_entity_uuid=traveler.uuid, end_position=(2, 1)).apply()
+        result = Jump(source_entity_uuid=traveler.uuid, end_position=(2, 1, 0)).apply()
     assert isinstance(result, JumpEvent) and not result.canceled
-    assert result.end_position == result.objective_end_position == traveler.position == (1, 1)
+    assert result.end_position == result.objective_end_position == traveler.position == (1, 1, 0)
     assert traveler.occupancy_layer is OccupancyLayer.GROUND
     assert traveler.action_economy.movement_remaining() == 15
     assert "Frightened" not in traveler.active_conditions
 
 
 def test_occupied_retreat_cell_blocks_jump_response_until_real_exit_is_clear(game: Game) -> None:
-    traveler = actor(game, (0, 1))
-    blocker = actor(game, (1, 1))
-    pool((2, 1))
+    traveler = actor(game, (0, 1, 0))
+    blocker = actor(game, (1, 1, 0))
+    pool((2, 1, 0))
     with fixed_dice_faces(1):
-        result = Jump(source_entity_uuid=traveler.uuid, end_position=(2, 1)).apply()
+        result = Jump(source_entity_uuid=traveler.uuid, end_position=(2, 1, 0)).apply()
     assert result is not None and not result.canceled
-    assert traveler.position == (2, 1) and "Frightened" in traveler.active_conditions
+    assert traveler.position == (2, 1, 0) and "Frightened" in traveler.active_conditions
     assert traveler.action_economy.movement_remaining() == 20
-    assert not walk(blocker, [(1, 1), (1, 0)]).canceled
-    assert not walk(traveler, [(2, 1), (1, 1)]).canceled
-    assert traveler.position == (1, 1) and "Frightened" not in traveler.active_conditions
+    assert not walk(blocker, [(1, 1, 0), (1, 0, 0)]).canceled
+    assert not walk(traveler, [(2, 1, 0), (1, 1, 0)]).canceled
+    assert traveler.position == (1, 1, 0) and "Frightened" not in traveler.active_conditions
     assert traveler.action_economy.movement_remaining() == 15
 
 
 def test_donor_departure_visibility_and_actual_source_removal(game: Game) -> None:
-    traveler = actor(game, (0, 1), movement=5)
-    donor = actor(game, (1, 1))
+    traveler = actor(game, (0, 1, 0), movement=5)
+    donor = actor(game, (1, 1, 0))
     install_body_response(donor, DREAD_BODY_RESPONSE)
     donor.receive_damage(1, DamageType.SLASHING, traveler.uuid)
     game.remove_entity(donor.uuid)
     Entity.update_all_entities_senses()
     with fixed_dice_faces(1):
-        result = walk(traveler, [(0, 1), (1, 1)])
+        result = walk(traveler, [(0, 1, 0), (1, 1, 0)])
     assert not result.canceled and "Frightened" in traveler.active_conditions
     assert traveler.equipment.attack_bonus.advantage is AdvantageStatus.DISADVANTAGE
     blindness = Blinded(source_entity_uuid=traveler.uuid, target_entity_uuid=traveler.uuid)
@@ -207,31 +207,31 @@ def test_donor_departure_visibility_and_actual_source_removal(game: Game) -> Non
     assert traveler.skill_set.athletics.skill_bonus.advantage is AdvantageStatus.NONE
     traveler.remove_condition_by_uuid(blindness.uuid)
     assert traveler.skill_set.athletics.skill_bonus.advantage is AdvantageStatus.DISADVANTAGE
-    tile = get_map().get_tile(1, 1)
+    tile = get_map().get_tile(1, 1, 0)
     assert tile is not None and remove_tile_residue(tile, DREAD_RESIDUE.residue_id)
     assert "Frightened" not in traveler.active_conditions
     assert traveler.equipment.attack_bonus.advantage is AdvantageStatus.NONE
 
 
 def test_teleport_entry_pays_one_adjacent_step_toward_actual_departure(game: Game) -> None:
-    traveler = actor(game, (0, 1), caster=True)
-    pool((4, 1))
+    traveler = actor(game, (0, 1, 0), caster=True)
+    pool((4, 1, 0))
     cursor = EventQueue.event_cursor()
     with fixed_dice_faces(1):
-        result = MistyStep(source_entity_uuid=traveler.uuid, end_position=(4, 1)).apply()
+        result = MistyStep(source_entity_uuid=traveler.uuid, end_position=(4, 1, 0)).apply()
     assert isinstance(result, SpellEvent) and not result.canceled
-    assert traveler.position == (3, 1)
+    assert traveler.position == (3, 1, 0)
     assert traveler.action_economy.movement_remaining() == 25
     assert traveler.action_economy.bonus_actions.normalized_score == 0
     assert traveler.action_economy.spell_slot_2.normalized_score == 0
     assert "Frightened" not in traveler.active_conditions
     steps = [event for event in completed(cursor)
              if isinstance(event, StepMovementEvent) and event.committed]
-    assert [(step.from_position, step.to_position) for step in steps] == [((4, 1), (3, 1))]
+    assert [(step.from_position, step.to_position) for step in steps] == [((4, 1, 0), (3, 1, 0))]
     entries = [event for event in completed(cursor) if isinstance(event, SpatialChangeEvent)
                and event.change_type is SpatialChangeType.ENTITY_ENTERED]
     assert [(entry.old_position, entry.position) for entry in entries] == [
-        ((0, 1), (4, 1)), ((4, 1), (3, 1)),
+        ((0, 1, 0), (4, 1, 0)), ((4, 1, 0), (3, 1, 0)),
     ]
     retreat = steps[0].get_parent_event()
     assert isinstance(retreat, MovementEvent)
@@ -239,13 +239,13 @@ def test_teleport_entry_pays_one_adjacent_step_toward_actual_departure(game: Gam
 
 
 def test_paid_retreat_uses_ordinary_opportunity_attack_rules(game: Game) -> None:
-    traveler = actor(game, (0, 1))
-    reactor = armed_reactor(game, (2, 1))
+    traveler = actor(game, (0, 1, 0))
+    reactor = armed_reactor(game, (2, 1, 0))
     pool()
     cursor, health = EventQueue.event_cursor(), traveler.get_hp()
     with fixed_dice_faces(1, 18, 2):
-        result = walk(traveler, [(0, 1), (1, 1)])
-    assert not result.canceled and traveler.position == (0, 1)
+        result = walk(traveler, [(0, 1, 0), (1, 1, 0)])
+    assert not result.canceled and traveler.position == (0, 1, 0)
     assert traveler.action_economy.movement_remaining() == 20
     assert traveler.get_hp() < health
     attacks = [event for event in completed(cursor) if isinstance(event, AttackEvent)]
@@ -253,39 +253,39 @@ def test_paid_retreat_uses_ordinary_opportunity_attack_rules(game: Game) -> None
     assert reactor.action_economy.reactions.normalized_score == 0
 
 
-def test_interrupted_jump_records_retreat_from_its_last_committed_step(game: Game) -> None:
-    traveler = actor(game, (0, 1))
-    armed_reactor(game, (1, 0), paralyzing=True)
-    pool((2, 1))
+def test_jump_interrupted_at_takeoff_never_enters_the_residue(game: Game) -> None:
+    traveler = actor(game, (0, 1, 0))
+    armed_reactor(game, (1, 0, 0), paralyzing=True)
+    pool((2, 1, 0))
     with fixed_dice_faces(18, 2, 1, 1):
-        result = Jump(source_entity_uuid=traveler.uuid, end_position=(3, 1)).apply()
+        result = Jump(source_entity_uuid=traveler.uuid, end_position=(3, 1, 0)).apply()
     assert result is not None and not result.canceled
-    assert traveler.position == (2, 1) and traveler.occupancy_layer is OccupancyLayer.GROUND
-    assert {"Paralyzed", "Frightened"} <= traveler.active_conditions.keys()
+    # The accepted supported-hop rule resolves interruption at takeoff, before
+    # any intermediate position or residue entry is committed.
+    assert traveler.position == (0, 1, 0) and traveler.occupancy_layer is OccupancyLayer.GROUND
+    assert "Paralyzed" in traveler.active_conditions and "Frightened" not in traveler.active_conditions
     assert traveler.action_economy.movement_remaining() == 0
     assert traveler.remove_condition("Paralyzed")
-    assert traveler.action_economy.movement_remaining() == 20
-    assert not walk(traveler, [(2, 1), (1, 1)]).canceled
-    assert traveler.position == (1, 1) and "Frightened" not in traveler.active_conditions
-    assert traveler.action_economy.movement_remaining() == 15
+    assert traveler.action_economy.movement_remaining() == 30
+
 
 
 def test_shove_entry_stops_for_a_paid_reverse_step(game: Game) -> None:
-    shover = actor(game, (0, 1))
-    traveler = actor(game, (1, 1))
-    pool((2, 1))
+    shover = actor(game, (0, 1, 0))
+    traveler = actor(game, (1, 1, 0))
+    pool((2, 1, 0))
     cursor = EventQueue.event_cursor()
     with fixed_dice_faces(1):
         result = Shove(source_entity_uuid=shover.uuid, target_entity_uuid=traveler.uuid).apply()
     assert isinstance(result, ShoveEvent) and not result.canceled
-    assert result.end_position == traveler.position == (1, 1)
+    assert result.end_position == traveler.position == (1, 1, 0)
     assert result.push_distance == 5
     assert traveler.action_economy.movement_remaining() == 25
     assert shover.action_economy.movement_remaining() == 30
     assert "Frightened" not in traveler.active_conditions
     forced = [event for event in completed(cursor) if isinstance(event, ForcedMovementEvent)]
     assert len(forced) == 1 and forced[0].actual_distance == 5
-    assert forced[0].end_position == (2, 1)
+    assert forced[0].end_position == (2, 1, 0)
     events = completed(cursor)
     retreat = next(event for event in events if isinstance(event, MovementEvent))
     assert events.index(forced[0]) < events.index(retreat)
@@ -293,7 +293,7 @@ def test_shove_entry_stops_for_a_paid_reverse_step(game: Game) -> None:
 
 def test_telekinesis_granted_move_retains_incoming_contact_before_paid_retreat(game: Game) -> None:
     caster = Entity.create(uuid4(), "Telekinetic caster", config=EntityConfig(
-        position=(0, 1), faction="heroes",
+        position=(0, 1, 0), faction="heroes",
         action_economy=ActionEconomyConfig(spell_slots={5: 1}),
         spellcasting=SpellcastingConfig(spellcasting_ability="intelligence"),
     ))
@@ -301,14 +301,14 @@ def test_telekinesis_granted_move_retains_incoming_contact_before_paid_retreat(g
     register_spell(caster, Telekinesis)
     caster.compose_entity()
     game.deploy_entity(caster, caster.position)
-    traveler = actor(game, (1, 1), faction="enemies")
-    pool((4, 1))
+    traveler = actor(game, (1, 1, 0), faction="enemies")
+    pool((4, 1, 0))
     cursor = EventQueue.event_cursor()
     with fixed_dice_faces(*([1] * 16)):
         result = Telekinesis(source_entity_uuid=caster.uuid, target_entity_uuid=traveler.uuid,
-            end_position=(4, 1)).apply()
+            end_position=(4, 1, 0)).apply()
     assert result is not None and not result.canceled
-    assert traveler.position == (3, 1)
+    assert traveler.position == (3, 1, 0)
     assert traveler.action_economy.movement_remaining() == 25
     assert "Frightened" not in traveler.active_conditions
     assert caster.get_action_template("Telekinesis: Move") is not None
@@ -316,7 +316,7 @@ def test_telekinesis_granted_move_retains_incoming_contact_before_paid_retreat(g
     incoming, = (event for event in events if isinstance(event, ForcedMovementEvent))
     retreat, = (event for event in events if isinstance(event, MovementEvent))
     assert (incoming.start_position, incoming.end_position, incoming.actual_distance) == (
-        (1, 1), (4, 1), 15,
+        (1, 1, 0), (4, 1, 0), 15,
     )
     assert events.index(incoming) < events.index(retreat)
-    assert (retreat.start_position, retreat.end_position) == ((4, 1), (3, 1))
+    assert (retreat.start_position, retreat.end_position) == ((4, 1, 0), (3, 1, 0))

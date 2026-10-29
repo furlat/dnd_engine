@@ -147,7 +147,7 @@ def test_condition_removal_manifest_accounts_for_all_10_cases() -> None:
 def test_feature_condition_removal_cleans_actions_and_resources() -> None:
     """Feature cleanup owns everything the feature registered."""
     reset_class_tutorial_state()
-    barbarian = create_class_actor("Removal Barbarian", (1, 1))
+    barbarian = create_class_actor("Removal Barbarian", (1, 1, 0))
     rage = RageFeature(
         source_entity_uuid=barbarian.uuid,
         target_entity_uuid=barbarian.uuid,
@@ -166,7 +166,7 @@ def test_feature_condition_removal_cleans_actions_and_resources() -> None:
     assert "rage" not in barbarian.action_economy.resources
 
     reset_class_tutorial_state()
-    fighter = create_class_actor("Removal Fighter", (1, 1))
+    fighter = create_class_actor("Removal Fighter", (1, 1, 0))
     second_wind = SecondWindFeature(
         source_entity_uuid=fighter.uuid,
         target_entity_uuid=fighter.uuid,
@@ -206,7 +206,7 @@ def test_base_condition_cleanup_contains_no_hidden_late_import() -> None:
 def test_tile_uses_the_same_successful_condition_removal_lifecycle() -> None:
     """Tile conditions index and clean by UUID without Entity coupling."""
     reset_condition_state()
-    tile = get_map().get_tile(4, 4)
+    tile = get_map().get_tile(4, 4, 0)
     assert tile is not None
     condition = EngineBookMarkerCondition(
         name="Tile Removal Marker",

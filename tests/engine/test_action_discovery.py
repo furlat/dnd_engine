@@ -74,13 +74,13 @@ def reset_action_state() -> None:
     BaseObject._registry.clear()
     BaseBlock._registry.clear()
     ModifiableValue._registry.clear()
-    get_map().create_rectangle(0, 0, 20, 20)
+    get_map().create_rectangle(0, 0, 20, 20, z=0)
     _action_game = Game()
 
 
 def configured_entity(
     name: str = "Hero",
-    position: tuple[int, int] = (2, 2),
+    position: tuple[int, int] = (2, 2, 0),
     faction: str | None = "heroes",
 ) -> Entity:
     """Create a deterministic entity with standard actions registered."""
@@ -162,8 +162,8 @@ def test_eb_09_001_templates_must_be_registered_and_instantiated() -> None:
 def test_eb_09_002_standard_actions_discover_self_position_and_entity_groups() -> None:
     """EB-09-002: standard setup produces grouped available actions."""
     reset_action_state()
-    goblin = create_goblin(name="Goblin", position=(5, 5), faction="heroes")
-    skeleton = create_skeleton(name="Skeleton", position=(6, 5), faction="monsters")
+    goblin = create_goblin(name="Goblin", position=(5, 5, 0), faction="heroes")
+    skeleton = create_skeleton(name="Skeleton", position=(6, 5, 0), faction="monsters")
     Entity.update_all_entities_senses()
 
     available = get_available_actions(goblin)
@@ -262,9 +262,9 @@ def test_eb_09_003_execute_by_index_instantiates_and_applies_costs() -> None:
 def test_eb_09_004_floor_objects_create_object_actions_and_can_be_picked_up() -> None:
     """EB-09-004: visible floor objects surface OBJECT actions."""
     reset_action_state()
-    entity = configured_entity(position=(3, 3))
+    entity = configured_entity(position=(3, 3, 0))
     potion = build_healing_potion(uuid4())
-    potion.place_on_grid((4, 3))
+    potion.place_on_grid((4, 3, 0))
     Entity.update_all_entities_senses()
 
     available = get_available_actions(entity)
@@ -288,7 +288,7 @@ def test_eb_09_004_floor_objects_create_object_actions_and_can_be_picked_up() ->
 def test_eb_09_005_inventory_use_actions_are_routed_and_consume_charges() -> None:
     """EB-09-005: inventory use actions appear with item metadata and execute by index."""
     reset_action_state()
-    entity = configured_entity(position=(3, 3))
+    entity = configured_entity(position=(3, 3, 0))
     potion = build_healing_potion(entity.uuid)
     assert entity.loot_item(potion)
 
@@ -314,11 +314,11 @@ def test_eb_09_005_inventory_use_actions_are_routed_and_consume_charges() -> Non
 def test_eb_09_006_nearby_environment_use_actions_are_distance_gated() -> None:
     """EB-09-006: environment UsableItem actions only appear within 5 feet."""
     reset_action_state()
-    entity = configured_entity(position=(3, 3))
+    entity = configured_entity(position=(3, 3, 0))
     nearby = build_healing_potion(uuid4())
     far = build_healing_potion(uuid4())
-    nearby.place_on_grid((4, 3))
-    far.place_on_grid((8, 8))
+    nearby.place_on_grid((4, 3, 0))
+    far.place_on_grid((8, 8, 0))
     Entity.update_all_entities_senses()
 
     available = get_available_actions(entity)
@@ -364,10 +364,10 @@ def test_eb_09_007_action_overrides_change_cost_display_and_consumption() -> Non
 def test_eb_09_008_target_filters_and_dead_targets_shape_entity_actions() -> None:
     """EB-09-008: target_filter and include_dead control entity target pools."""
     reset_action_state()
-    hero = create_goblin(name="Hero", position=(5, 5), faction="heroes")
-    ally = create_goblin(name="Ally", position=(5, 6), faction="heroes")
-    enemy = create_skeleton(name="Enemy", position=(6, 5), faction="monsters")
-    dead_enemy = create_skeleton(name="Dead Enemy", position=(6, 6), faction="monsters")
+    hero = create_goblin(name="Hero", position=(5, 5, 0), faction="heroes")
+    ally = create_goblin(name="Ally", position=(5, 6, 0), faction="heroes")
+    enemy = create_skeleton(name="Enemy", position=(6, 5, 0), faction="monsters")
+    dead_enemy = create_skeleton(name="Dead Enemy", position=(6, 6, 0), faction="monsters")
     dead_enemy.health.take_damage(999, DamageType.BLUDGEONING, hero.uuid)
     Entity.update_all_entities_senses()
 
@@ -404,7 +404,7 @@ def test_eb_09_009_registered_multi_entity_spell_discovers_and_executes() -> Non
         action_economy=ActionEconomyConfig(spell_slots={1: 2}),
         spellcasting=SpellcastingConfig(spellcasting_ability="intelligence"),
         proficiency_bonus=3,
-        position=(1, 1),
+        position=(1, 1, 0),
         faction="heroes",
     )
     caster = create_test_entity(
@@ -414,9 +414,9 @@ def test_eb_09_009_registered_multi_entity_spell_discovers_and_executes() -> Non
     )
     setup_standard_actions(caster)
     targets = [
-        create_skeleton(name="Target 1", position=(3, 1), faction="monsters"),
-        create_skeleton(name="Target 2", position=(3, 2), faction="monsters"),
-        create_skeleton(name="Target 3", position=(3, 3), faction="monsters"),
+        create_skeleton(name="Target 1", position=(3, 1, 0), faction="monsters"),
+        create_skeleton(name="Target 2", position=(3, 2, 0), faction="monsters"),
+        create_skeleton(name="Target 3", position=(3, 3, 0), faction="monsters"),
     ]
     Entity.update_all_entities_senses()
     register_spell(caster, MagicMissile, caster_level=5)
@@ -480,7 +480,7 @@ def test_eb_09_010_registered_position_aoe_spell_previews_and_executes() -> None
         action_economy=ActionEconomyConfig(spell_slots={3: 1}),
         spellcasting=SpellcastingConfig(spellcasting_ability="intelligence"),
         proficiency_bonus=3,
-        position=(1, 1),
+        position=(1, 1, 0),
         faction="heroes",
     )
     caster = create_test_entity(
@@ -506,23 +506,23 @@ def test_eb_09_010_registered_position_aoe_spell_previews_and_executes() -> None
         create_test_entity(
             source_id=uuid4(),
             name="Goblin 1",
-            config=creature_config.model_copy(update={"position": (6, 6), "faction": "monsters"}),
+            config=creature_config.model_copy(update={"position": (6, 6, 0), "faction": "monsters"}),
         ),
         create_test_entity(
             source_id=uuid4(),
             name="Goblin 2",
-            config=creature_config.model_copy(update={"position": (7, 6), "faction": "monsters"}),
+            config=creature_config.model_copy(update={"position": (7, 6, 0), "faction": "monsters"}),
         ),
         create_test_entity(
             source_id=uuid4(),
             name="Ally",
-            config=creature_config.model_copy(update={"position": (6, 7), "faction": "heroes"}),
+            config=creature_config.model_copy(update={"position": (6, 7, 0), "faction": "heroes"}),
         ),
     ]
     outsider = create_test_entity(
         source_id=uuid4(),
         name="Outsider",
-        config=creature_config.model_copy(update={"position": (12, 12), "faction": "monsters"}),
+        config=creature_config.model_copy(update={"position": (12, 12, 0), "faction": "monsters"}),
     )
     Entity.update_all_entities_senses()
     register_spell(caster, Fireball, caster_level=5)
@@ -530,7 +530,7 @@ def test_eb_09_010_registered_position_aoe_spell_previews_and_executes() -> None
     available = get_available_actions(caster)
     fireball_info = find_action(available, "Fireball__slot_3")
     center_target = next(
-        target for target in fireball_info.valid_targets if target.position == (6, 6)
+        target for target in fireball_info.valid_targets if target.position == (6, 6, 0)
     )
 
     assert fireball_info.target_type == TargetType.POSITION_AOE
@@ -550,7 +550,7 @@ def test_eb_09_010_registered_position_aoe_spell_previews_and_executes() -> None
         creature.uuid for creature in affected
     }
     assert outsider.uuid not in set(center_target.affected_entity_uuids or [])
-    assert (6, 6) in set(center_target.affected_positions or [])
+    assert (6, 6, 0) in set(center_target.affected_positions or [])
 
     hp_before = {
         creature.uuid: creature.get_hp()
@@ -567,7 +567,7 @@ def test_eb_09_010_registered_position_aoe_spell_previews_and_executes() -> None
     assert not result.canceled
     spell_result = cast(SpellEvent, result)
     assert spell_result.total_targets == 3
-    assert spell_result.aoe_position == (6, 6)
+    assert spell_result.aoe_position == (6, 6, 0)
     assert spell_result.aoe_shape_type == "sphere"
     assert spell_result.aoe_radius_ft == 20
     assert spell_result.total_damage > 0
@@ -588,7 +588,7 @@ def test_eb_09_011_move_discovery_marks_hazardous_and_safe_paths() -> None:
     """EB-09-011: Move targets expose hazardous paths and safe alternatives."""
     reset_action_state()
     grid = get_map()
-    hazard_position = (5, 5)
+    hazard_position = (5, 5, 0)
     hazard_tile = grid.get_tile(*hazard_position)
     assert hazard_tile is not None
     hazard = BaseCondition(
@@ -599,13 +599,13 @@ def test_eb_09_011_move_discovery_marks_hazardous_and_safe_paths() -> None:
     )
     hazard_tile.add_condition(hazard)
 
-    scout = create_skeleton(name="Scout", position=(5, 3), faction="heroes")
+    scout = create_skeleton(name="Scout", position=(5, 3, 0), faction="heroes")
     Entity.update_all_entities_senses()
 
     available = get_available_actions(scout)
     move_info = find_action(available, "Move")
     hazard_target = next(
-        target for target in move_info.valid_targets if target.position == (5, 6)
+        target for target in move_info.valid_targets if target.position == (5, 6, 0)
     )
 
     assert hazard_target.is_path_hazardous is True
@@ -615,7 +615,7 @@ def test_eb_09_011_move_discovery_marks_hazardous_and_safe_paths() -> None:
     assert hazard_position in hazard_target.path[1:]
     assert hazard_position not in hazard_target.safe_path[1:]
     assert all(
-        not grid.is_position_hazardous_for(step[0], step[1], scout.uuid)
+        not grid.is_position_hazardous_for(step[0], step[1], 0, scout.uuid)
         for step in hazard_target.safe_path[1:]
     )
 
@@ -641,7 +641,7 @@ def test_eb_09_011_move_discovery_marks_hazardous_and_safe_paths() -> None:
 def test_eb_09_012_attack_object_discovers_and_destroys_breakables() -> None:
     """EB-09-012: Normal Attack discovers and destroys nearby breakables."""
     reset_action_state()
-    entity = configured_entity(position=(3, 3))
+    entity = configured_entity(position=(3, 3, 0))
     crate_source = uuid4()
     crate = BaseItem(
         source_entity_uuid=crate_source,
@@ -657,7 +657,7 @@ def test_eb_09_012_attack_object_discovers_and_destroys_breakables() -> None:
         ),
         weight=50,
     )
-    crate.place_on_grid((4, 3))
+    crate.place_on_grid((4, 3, 0))
     Entity.update_all_entities_senses()
 
     available = get_available_actions(entity)
@@ -675,7 +675,7 @@ def test_eb_09_012_attack_object_discovers_and_destroys_breakables() -> None:
     assert attack_info.cost_amount == 1
     assert crate_target.target_name == "Training Crate"
     assert crate_target.distance == 5
-    assert get_map().get_object_position(crate.uuid) == (4, 3)
+    assert get_map().get_object_position(crate.uuid) == (4, 3, 0)
 
     with fixed_dice_faces(18, 1):
         result = execute_by_index(

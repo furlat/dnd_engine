@@ -196,62 +196,62 @@ def test_entity_creation_prints_actor_position_and_map_lookup(capsys) -> None:
     reset_identity_state()
     hero_id = uuid4()
 
-    get_map().create_rectangle(0, 0, 6, 7)
+    get_map().create_rectangle(0, 0, 6, 7, z=0)
 
     hero = compose_and_deploy(Entity.create(
         source_entity_uuid=hero_id,
         name="Hero",
-        config=EntityConfig(position=(2, 3)),
+        config=EntityConfig(position=(2, 3, 0)),
     ))
 
     creation_lines = [
         f"created actor: {hero.name} at {hero.position}",
         f"entity lookup: {Entity.get(hero_id) is hero}",
         f"block lookup: {BaseBlock.get(hero_id) is hero}",
-        f"position index count: {len(get_map().get_entities_at((2, 3)))}",
+        f"position index count: {len(get_map().get_entities_at((2, 3, 0)))}",
         f"map position: {get_map().get_entity_position(hero_id)}",
     ]
 
     print("\n".join(creation_lines))
 
     expected_creation_lines = [
-        "created actor: Hero at (2, 3)",
+        "created actor: Hero at (2, 3, 0)",
         "entity lookup: True",
         "block lookup: True",
         "position index count: 1",
-        "map position: (2, 3)",
+        "map position: (2, 3, 0)",
     ]
     assert hero.uuid == hero_id
     assert Entity.get(hero_id) is hero
     assert BaseBlock.get(hero_id) is hero
-    assert hero.uuid in get_map().get_entities_at((2, 3))
-    assert get_map().get_entity_position(hero_id) == (2, 3)
+    assert hero.uuid in get_map().get_entities_at((2, 3, 0))
+    assert get_map().get_entity_position(hero_id) == (2, 3, 0)
     assert creation_lines == expected_creation_lines
 
-    Entity.update_entity_position(hero, (4, 5))
+    Entity.update_entity_position(hero, (4, 5, 0))
 
     movement_lines = [
         f"moved actor: {hero.name} to {hero.position}",
         f"senses position: {hero.senses.position}",
-        f"old cell contains hero: {hero.uuid in get_map().get_entities_at((2, 3))}",
-        f"new cell contains hero: {hero.uuid in get_map().get_entities_at((4, 5))}",
+        f"old cell contains hero: {hero.uuid in get_map().get_entities_at((2, 3, 0))}",
+        f"new cell contains hero: {hero.uuid in get_map().get_entities_at((4, 5, 0))}",
         f"map position: {get_map().get_entity_position(hero_id)}",
     ]
 
     print("\n".join(movement_lines))
 
     expected_movement_lines = [
-        "moved actor: Hero to (4, 5)",
-        "senses position: (4, 5)",
+        "moved actor: Hero to (4, 5, 0)",
+        "senses position: (4, 5, 0)",
         "old cell contains hero: False",
         "new cell contains hero: True",
-        "map position: (4, 5)",
+        "map position: (4, 5, 0)",
     ]
-    assert hero.position == (4, 5)
-    assert hero.senses.position == (4, 5)
-    assert hero.uuid not in get_map().get_entities_at((2, 3))
-    assert hero.uuid in get_map().get_entities_at((4, 5))
-    assert get_map().get_entity_position(hero_id) == (4, 5)
+    assert hero.position == (4, 5, 0)
+    assert hero.senses.position == (4, 5, 0)
+    assert hero.uuid not in get_map().get_entities_at((2, 3, 0))
+    assert hero.uuid in get_map().get_entities_at((4, 5, 0))
+    assert get_map().get_entity_position(hero_id) == (4, 5, 0)
     assert movement_lines == expected_movement_lines
     assert capsys.readouterr().out.splitlines() == (
         expected_creation_lines + expected_movement_lines

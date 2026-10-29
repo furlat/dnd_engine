@@ -2,11 +2,12 @@
 import argparse
 import json
 from pathlib import Path
+import struct
 
 from pydantic import TypeAdapter
 
 from dnd.player.facts import PlayerState
-from dnd.player.game_log import LogBatch, read_game_log
+from dnd.player.game_log import LogBatch, LogEnd, read_game_log
 from dnd.player.game_replay import replay_game_log
 from dnd.player.reduction import reduce_initialization, reduce_operation
 from server.protocol import InitializationResponse, PlayerOperation
@@ -16,6 +17,21 @@ STATE = TypeAdapter(PlayerState)
 
 
 def check(directory: Path, objective: Path) -> dict:
+    end = None
+    for record in read_game_log(objective):
+        end = record
+    assert isinstance(end, LogEnd) and end.complete, 'Objective log did not finish completely'
+    archive = objective.parent / 'players'
+    manifest = json.loads((archive / 'manifest.json').read_text())
+    assert manifest['complete'], manifest
+    for seat, entry in manifest['audiences'].items():
+        assert entry['copied'] and entry['record_count'] == entry['assigned_record_count']
+        with (archive / entry['file']).open('rb') as source:
+            for sequence in range(entry['record_count']):
+                length, = struct.unpack('!I', source.read(4))
+                raw = source.read(length)
+                assert raw == (directory / seat / f'{sequence:06}.json').read_bytes(), (seat, sequence)
+            assert source.tell() == entry['committed_bytes'] and not source.read(1)
     publication_batches = {record.batch: record.boundary.publications
         for record in read_game_log(objective) if isinstance(record, LogBatch)}
     # Recorded seat receipts suffice; offline evidence must not carry server credentials.
@@ -52,7 +68,7 @@ def check(directory: Path, objective: Path) -> dict:
         receipt = json.loads((directory / seat / 'result.json').read_text())
         assert counts[seat] == receipt['records']
         assert last_sequences[seat] == receipt['final_cursor']['sequence']
-    return dict(publications=counts, complete=True, seats={seat:dict(
+    return dict(publications=counts, complete=True, player_archives_verified=True, seats={seat:dict(
         tiles=len(state.tiles), levels=sorted({p[2] for p in state.tiles}),
         actors=[dict(name=actor.name,position=actor.last_visual_position,hp=actor.normal_hp)
                 for actor in state.actors.values()],

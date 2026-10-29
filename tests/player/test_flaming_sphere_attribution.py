@@ -40,12 +40,12 @@ def sphere_arena():
         scribed_spell_ids=("spell.flaming_sphere",), prepared_spells=(
             PreparedSpellSelection("class.wizard.spellcasting", ("spell.flaming_sphere",)),))
     session = create_session(player_builds=(replace(build, name="First summoner"),
-        replace(build, name="Second summoner")), player_positions=((10, 10), (10, 12)),
-        enemy_positions=((13, 10), (14, 12)))
+        replace(build, name="Second summoner")), player_positions=((10, 10, 0), (10, 12, 0)),
+        enemy_positions=((13, 10, 0), (14, 12, 0)))
     try:
         casters = tuple(session.game.entities[identity] for identity in session.player_uuids)
         enemy = next(actor for actor in session.game.entities.values()
-            if casters[0].is_enemy(actor) and actor.position == (13, 10))
+            if casters[0].is_enemy(actor) and actor.position == (13, 10, 0))
         add_modifier(enemy.health.max_hit_points_bonus, Channel.SELF_STATIC, Kind.VALUE,
             NumericalModifier(name="Survive independent sphere contacts", value=100,
                 source_entity_uuid=enemy.uuid))
@@ -62,7 +62,7 @@ def cast_spheres(session, casters, audiences, catalog):
     """Cast two independent prepared spheres and retain their public births."""
     zones = {}
     births = []
-    for caster, position in zip(casters, ((12, 10), (13, 11)), strict=True):
+    for caster, position in zip(casters, ((12, 10, 0), (13, 11, 0)), strict=True):
         template, = (action for action in caster.registered_actions
             if isinstance(action, SpellAction) and action.semantic_key == "spell.flaming_sphere")
         variant, = (variant for variant in template.discovery_forms(caster.action_scan(subjective=True))

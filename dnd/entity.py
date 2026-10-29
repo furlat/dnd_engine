@@ -5269,7 +5269,7 @@ class Entity(BaseBlock):
         path_max_distance: Optional[int] = None,
     ) -> None:
         """Materialize derived navigation without changing perception."""
-        effective_path_distance = max_distance if path_max_distance is None else path_max_distance
+        effective_path_distance = path_max_distance or max_distance
         self._materialize_navigation_distance(effective_path_distance)
 
     def _position_action_forms(self) -> Dict[UUID, List[BaseAction]]:

@@ -24,11 +24,11 @@ def test_selected_residue_workshop_has_native_bodies_and_usable_trap_lever() -> 
             if action.source_item_uuid == lever_uuid
             for target in action.valid_targets
         )
-        assert get_map().is_position_hazardous_for(5, 1, hero.uuid)
+        assert get_map().is_position_hazardous_for(5, 1, 0, hero.uuid)
         result = execute_by_index(hero, action.template_name, target.index, available=available)
         assert result is not None and not result.canceled
-        assert not get_map().is_position_hazardous_for(5, 1, hero.uuid)
-        assert get_map().is_position_hazardous_for(7, 1, hero.uuid)
+        assert not get_map().is_position_hazardous_for(5, 1, 0, hero.uuid)
+        assert get_map().is_position_hazardous_for(7, 1, 0, hero.uuid)
 
         cursor = EventQueue.event_cursor()
         expected = {hero.uuid: "body.blood"}

@@ -20,7 +20,7 @@ from dnd.player.facts import PlayerState, PlayerUpdate, SensoryFact
 from dnd.player.retirement import retire_settled_history
 from dnd.player.reduction import reduce_initialization, reduce_operation
 from dnd.player.session import publish_sheets
-from dnd.types.cells import cell_in
+from dnd.core.planes import plane_contains as cell_in
 from dnd.types.senses import SensesSnapshot
 from tests.player.test_emitted_update_replica import INITIALIZATION, SCENARIO, operation_since
 from tests.player.test_emitted_update_replica import session as session  # the fixture

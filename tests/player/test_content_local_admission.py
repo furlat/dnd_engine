@@ -51,7 +51,7 @@ def operation_since(session, start):
 def transient_guardian(session):
     start = EventQueue.event_cursor()
     guardian = build_guardian_of_faith_object(session.player_uuids[0])
-    guardian.place_on_grid((12, 12))
+    guardian.place_on_grid((12, 12, 0))
     assert guardian.retire()
     return guardian, operation_since(session, start)
 

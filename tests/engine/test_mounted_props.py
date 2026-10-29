@@ -31,15 +31,15 @@ def arena():
 
 def wall(direction=CardinalDirection.EAST, *, base=0):
     result = build_directional_wall()
-    result.place_on_grid((3, 3), boundary_direction=direction, base_height_steps=base)
+    result.place_on_grid((3, 3, 0), boundary_direction=direction, base_height_steps=base)
     return result
 
 
 @pytest.mark.parametrize('direction,floor,rack_rotation', (
-    (CardinalDirection.EAST, (4, 3), CardinalDirection.NORTH),
-    (CardinalDirection.NORTH, (3, 4), CardinalDirection.WEST),
-    (CardinalDirection.WEST, (2, 3), CardinalDirection.SOUTH),
-    (CardinalDirection.SOUTH, (3, 2), CardinalDirection.EAST),
+    (CardinalDirection.EAST, (4, 3, 0), CardinalDirection.NORTH),
+    (CardinalDirection.NORTH, (3, 4, 0), CardinalDirection.WEST),
+    (CardinalDirection.WEST, (2, 3, 0), CardinalDirection.SOUTH),
+    (CardinalDirection.SOUTH, (3, 2, 0), CardinalDirection.EAST),
 ))
 @pytest.mark.parametrize('kind', ('rack', 'cresset'))
 def test_mount_keeps_exact_wall_and_real_adjacent_floor(arena, direction, floor, rack_rotation, kind):
@@ -62,7 +62,7 @@ def test_mounted_rack_uses_real_loot_and_preserves_depletion(arena):
     rack = place_wall_rack(receiver.uuid, look='swords', capacity=2)
     stock = tuple(build_authored_item('weapon.longsword', rack.uuid) for _ in range(2))
     assert all(rack.chest_inventory.add_item(item) for item in stock)
-    operator = Entity.create(uuid4(), 'Rack user', config=EntityConfig(position=(4, 3)))
+    operator = Entity.create(uuid4(), 'Rack user', config=EntityConfig(position=(4, 3, 0)))
     setup_standard_actions(operator)
     operator.compose_entity()
     arena.deploy_entity(operator, operator.position)
@@ -89,8 +89,8 @@ def test_destroyed_mount_spills_exact_stock_on_receiving_floor(arena, destroy_wa
     (receiver if destroy_wall else rack).receive_damage(100, DamageType.BLUDGEONING, uuid4())
     assert rack.integrity is ItemIntegrity.DESTROYED
     assert not rack.chest_inventory.items
-    assert get_map().get_object_placement(sword.uuid).position == (4, 3)
-    assert get_map().get_object_placement(rack.uuid).position == (4, 3)
+    assert get_map().get_object_placement(sword.uuid).position == (4, 3, 0)
+    assert get_map().get_object_placement(rack.uuid).position == (4, 3, 0)
     assert sword.is_active
 
 
@@ -98,11 +98,11 @@ def test_destroyed_mount_spills_exact_stock_on_receiving_floor(arena, destroy_wa
 def test_invalid_or_rejected_mount_preserves_unplaced_display_stock(arena, failure):
     if failure == 'door':
         receiver = build_directional_door()
-        receiver.place_on_grid((3, 3), boundary_direction=CardinalDirection.EAST)
+        receiver.place_on_grid((3, 3, 0), boundary_direction=CardinalDirection.EAST)
     else:
         receiver = wall(base=1 if failure == 'wrong_base' else 0)
     if failure == 'missing_floor':
-        get_map().remove_tile(4, 3)
+        get_map().remove_tile(4, 3, 0)
     rack = build_display_prop('environment.furniture.wall_rack', supported_by_uuid=receiver.uuid)
     sword = build_authored_item('weapon.longsword', rack.uuid)
     assert rack.chest_inventory.add_item(sword)

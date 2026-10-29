@@ -1,10 +1,14 @@
 # XYZ data contract — feature-branch schema 25
 
-Status: M1 specification implemented through M4 on `feature/xyz3d`. The backend
-and generated Python/TypeScript SDKs now use **schema 25**. Godot migration is
-owned by the human’s client agent and is not qualified here. Schema-24 clients
-are rejected by the existing handshake. M4 backend qualification passes, including
-native and Gallery flat timing gates. M5–M8 and Godot acceptance remain open.
+**Review correction (29 October):** live schemas and reference folds are implemented,
+but full migration acceptance remains open. The four shared golden-vector families
+now use XYZ, including independent stacked-cell examples. Current grouped checks
+pass 115 Python SDK tests and 87 TypeScript SDK tests. These do not qualify all
+legacy gameplay, terminal matches or performance; see [the review worklist](XYZ_REVIEW_REPAIRS_2026-10-29.md).
+
+The backend and generated Python/TypeScript SDKs use **schema 25**. Godot migration
+belongs to the client owner and has not been performed or qualified here.
+Schema-24 clients are rejected by the existing handshake.
 
 ## Coordinates and ownership
 
@@ -76,11 +80,13 @@ one-cell mask and the respective `CellValues.values` byte (`AQ==`, `Aw==`).
 Visible-row indexes are lower=0, upper=1; `RowBits(start=0,bits="Ag==")` names
 only upstairs. A lower-floor removal must not remove upper light or effect state.
 
-`tests/engine/test_xyz_cell_contract.py` checks the packed-set portion;
-`tests/player/test_xyz_plane_publication.py` checks actual producer/reducer
-updates. Both SDK suites pass. The M4 live recordings decode in both SDKs and
-match fresh objective replay at every external publication (411 frames in the
-latest two matches). Godot consumption remains a separate acceptance check.
+`tests/engine/test_xyz_cell_contract.py` checks packed sets;
+`tests/player/test_xyz_plane_publication.py` checks producer/reducer updates.
+Shared golden files `world/w15` and `sensory/v9` demonstrate separate same-XY
+identities, removal, re-entry and lighting. The backend golden consumers pass.
+Earlier M4 recordings exercise scripted worker operations; they are not evidence
+of the required autonomous terminal SDK games. Godot consumption and those games
+remain separate acceptance checks.
 
 ## Live activation and archives
 
@@ -118,22 +124,42 @@ with their existing assembly asset kinds.
 positions, eligibility keys, route points and all selected aims preserve Z.
 Normal Move previews use native path costs; one flight hop may cost many feet.
 
-On stacked worlds, the existing Choices response includes `approach_routes`, a
-shared query result available to every seat. Each row names a currently perceived
-`actor_uuid` and a sequence of `{position, cost_feet}` steps from the querying
-actor to a free adjacent support. Fees accumulate along native subjective walking
-routes without imposing this turn’s budget. Every path cell is observed or
-remembered, and connectors must have been observed at their current revision.
-This is navigation advice, not extra action eligibility: execute only a binding
-actually offered by Choices. Null/omitted means the long-route query was not
-needed on a flat map; `[]` means no admitted route. Walking advice does not
-replace flight/jump scoring, and zero-cost stairs still advance along a route.
+When the seat knows supports on another floor, Choices may include
+`approach_routes` to currently perceived **enemies**. Each row names an
+`actor_uuid` and `{position, cost_feet}` steps; `position` is an index into this
+same response's `positions` table. It is not a raw XYZ tuple. Costs accumulate
+along native subjective walking routes up to a 120-foot advisory lookahead.
+Every step is observed or remembered, and connectors must have been observed at
+their current revision. This limit does not limit action eligibility or movement.
+Execute only commands offered by Choices. Omitted advice means no query was
+needed; an empty list means no admitted route was found. Neither suppresses
+ordinary walking. Hidden extra floors must not enable advice or disclose geometry.
 
-M4 is a movement/sensory milestone. Spell-family admission temporarily rejects
-spells on worlds with multiple support heights until M5 qualifies their effects.
-Choices, Preview and execution share that rejection. No existing single-height
-spell behavior is intentionally changed. This is a pending implementation stage,
-not a new permanent gameplay rule.
+Production currently retains M5's own-floor area fallback. Its original timing
+used the wrong prototype, so this fallback is **not qualified or accepted**.
+The planned shared XY footprint plus height-table/opening filter is being
+measured before the final rule is settled. Explicitly heighted walls and volumes
+retain their physical bands. Ranged targeting, sight, light and supported
+transfers already cross floors.
+
+## Client integration checklist
+
+Use exact XYZ for tile dictionaries, actors, effects, eligibility, picks and
+commands. Two visible supports at the same XY must remain separately selectable;
+choose the rendered support or an explicit viewed floor, never an arbitrary first
+entry. Scene cutaways and layer transparency are presentation controls and do not
+change the server's perception or hidden geometry.
+
+Floor elevation is `position.z * 5` feet. Placement `base_height_steps` and
+`top_height_steps` are absolute physical bounds, not offsets to add to Z again.
+A mounted object can have a support below its physical base. Preserve that
+separation when rendering walls, windows and objects; do not double elevation.
+
+Fold all cell planes into one update before applying shared identity rows once.
+Journal/reconnect state must retain XYZ keys and the packet's concatenated row
+index convention. Reject malformed two-coordinate native positions instead of
+silently choosing Z0. Existing archive logs keep their original schema/commit;
+this migration does not rewrite archives.
 
 The sight algorithm remains shared **2D traversal + precomputed centre height
 limits**, with six-foot creature samples. No client-side ray or angle solver is

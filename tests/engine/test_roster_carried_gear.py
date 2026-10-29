@@ -39,9 +39,9 @@ def actor(game, name, position):
     ("tool.crowbar", WeaponSlot.MELEE_MAIN), ("tool.banner", WeaponSlot.MELEE_MAIN),
     ("weapon.musket", WeaponSlot.RANGED_MAIN)))
 def test_carried_gear_uses_normal_attack_and_transfer(game, monkeypatch, item_id, slot):
-    owner = actor(game, "Owner", (1, 1))
-    recipient = actor(game, "Recipient", (1, 2))
-    target = actor(game, "Target", (2, 1))
+    owner = actor(game, "Owner", (1, 1, 0))
+    recipient = actor(game, "Recipient", (1, 2, 0))
+    target = actor(game, "Target", (2, 1, 0))
     item = build_authored_item(item_id, owner.uuid)
     assert owner.loot_item(item) and owner.equip_item(item.uuid, slot)
     Entity.update_all_entities_senses()
@@ -61,7 +61,7 @@ def test_backpack_is_disclosed_at_birth_and_keeps_cloak_slot(game):
     cloak = build_authored_item("apparel.cloak", owner.uuid)
     owner.install_initial_items(((quiver, BodyPart.BACKPACK), (cloak, BodyPart.CLOAK)))
     owner.compose_entity()
-    game.deploy_entity(owner, (1, 1))
+    game.deploy_entity(owner, (1, 1, 0))
     births = [event for _, event in EventQueue.iter_events_since(0)
         if isinstance(event, EntityCreatedEvent) and event.entity_uuid == owner.uuid]
     assert len(births) == 1
@@ -75,13 +75,13 @@ def test_backpack_is_disclosed_at_birth_and_keeps_cloak_slot(game):
     assert owner.ac_bonus().normalized_score == 10
     assert owner.unequip_item(BodyPart.BACKPACK) is canister
     assert owner.drop_item(canister.uuid)
-    recipient = actor(game, "Recipient", (1, 2))
+    recipient = actor(game, "Recipient", (1, 2, 0))
     assert recipient.loot_item(canister) and recipient.equip_item(canister.uuid, BodyPart.BACKPACK)
     assert recipient.equipment.backpack is canister
 
 
 def test_vetoed_backpack_replacement_keeps_both_items_and_owner(game):
-    owner = actor(game, "Owner", (1, 1))
+    owner = actor(game, "Owner", (1, 1, 0))
     quiver = build_authored_item("gear.quiver", owner.uuid)
     canister = build_authored_item("gear.canister", owner.uuid)
     assert owner.loot_item(quiver) and owner.equip_item(quiver.uuid, BodyPart.BACKPACK)
@@ -96,7 +96,7 @@ def test_vetoed_backpack_replacement_keeps_both_items_and_owner(game):
 
 @pytest.mark.parametrize("item_id", ("weapon.musket", "weapon.longbow"))
 def test_two_handed_ranged_weapon_reserves_both_ranged_hands(game, item_id):
-    owner = actor(game, "Owner", (1, 1))
+    owner = actor(game, "Owner", (1, 1, 0))
     # Author a legal light ranged fixture through the public definition path;
     # the existing spy possession profile does not declare offhand eligibility.
     offhand = materialize_item_definition(replace(
@@ -112,8 +112,8 @@ def test_two_handed_ranged_weapon_reserves_both_ranged_hands(game, item_id):
 
 
 def test_saddle_is_an_ordinary_transferable_inventory_possession(game):
-    owner = actor(game, "Owner", (1, 1))
-    recipient = actor(game, "Recipient", (1, 2))
+    owner = actor(game, "Owner", (1, 1, 0))
+    recipient = actor(game, "Recipient", (1, 2, 0))
     tack = build_authored_item("gear.saddle", owner.uuid)
     assert owner.loot_item(tack) and owner.drop_item(tack.uuid)
     assert recipient.loot_item(tack) and recipient.inventory.has_item(tack.uuid)
@@ -121,7 +121,7 @@ def test_saddle_is_an_ordinary_transferable_inventory_possession(game):
 
 
 def test_backpack_and_cloak_preserve_mage_armor_but_body_armor_ends_it(game):
-    owner = actor(game, "Owner", (1, 1))
+    owner = actor(game, "Owner", (1, 1, 0))
     assert owner.add_condition(MageArmorCondition(source_entity_uuid=owner.uuid, target_entity_uuid=owner.uuid))
     ac = owner.ac_bonus().normalized_score
     for item_id, slot in (("gear.quiver", BodyPart.BACKPACK),

@@ -61,14 +61,14 @@ EXPECTED = (
 @pytest.fixture
 def game():
     reset_engine_runtime(grid_size=(16,12))
-    get_map().create_rectangle(0,0,16,12)
+    get_map().create_rectangle(0,0,16,12, z=0)
     result = Game()
     yield result
     result.close()
     reset_engine_runtime(grid_size=(16,12))
 
 
-def npc(game,key,*,mode=CreaturePossessionMode.INCLUDE_DEFAULT_POSSESSIONS,position=(4,4)):
+def npc(game,key,*,mode=CreaturePossessionMode.INCLUDE_DEFAULT_POSSESSIONS,position=(4,4, 0)):
     result = materialize_creature(HUMANOID_ROSTER_RECIPES_BY_ID[key],runtime_entity_uuid=uuid4(),
         display_name=key,faction="roster",position=position,
         deployment_role=CreatureDeploymentRole(role_id="test.roster"),possession_mode=mode)
@@ -77,7 +77,7 @@ def npc(game,key,*,mode=CreaturePossessionMode.INCLUDE_DEFAULT_POSSESSIONS,posit
     return result
 
 
-def target(game,position=(5,4)):
+def target(game,position=(5,4, 0)):
     actor = Entity.create(uuid4(),"Target",config=EntityConfig(faction="opponents",
         health=HealthConfig(max_hit_points_bonus=1000)))
     actor.compose_entity()
@@ -177,7 +177,7 @@ def test_assassin_kits_supply_finite_real_vials_and_four_sneak_dice(game,key):
 ])
 def test_real_weapon_selection_ordinary_attack_and_transfer(game,key,slot,kind):
     actor = npc(game,key)
-    victim = target(game,position=(7,4) if slot is WeaponSlot.RANGED_MAIN else (5,4))
+    victim = target(game,position=(7,4, 0) if slot is WeaponSlot.RANGED_MAIN else (5,4, 0))
     weapon = actor.equipment.get_weapon(slot)
     assert weapon is not None and weapon.item_id == f"weapon.{kind}"
     attack = next(action for action in actor.registered_actions if isinstance(action,Attack) and action.weapon_slot is slot)
@@ -220,7 +220,7 @@ def test_commander_archmage_retains_spellcasting_and_actual_defenses(game):
 
 def test_commander_counterspell_spends_actual_third_level_slot_and_reaction(game):
     commander = npc(game,"enemy_magister_nine")
-    caster = target(game,position=(8,4))
+    caster = target(game,position=(8,4, 0))
     caster.action_economy.spell_slot_value(1).base = 1
     register_spell(caster,MagicMissile)
     missile = next(action for action in caster.registered_actions if isinstance(action,MagicMissile))
@@ -243,7 +243,7 @@ def test_native_caster_selections_and_spell_attack_scaling(game,key,spell):
     offered = get_available_actions(actor,legal_only=False)
     assert spell in {action.behavior_id for action in offered.all_actions}
     if key != "barbarian_sun_ring":
-        victim = target(game,position=(8,4))
+        victim = target(game,position=(8,4, 0))
         firebolt = next(action for action in actor.registered_actions if isinstance(action,FireBolt))
         assert firebolt.caster_level == 9
         before = victim.get_normal_hp()
@@ -255,12 +255,12 @@ def test_native_caster_selections_and_spell_attack_scaling(game,key,spell):
 
 def test_cinderplate_innate_burning_hands_costs_one_daily_use(game):
     actor = npc(game,"barbarian_cinderplate")
-    victim = target(game,position=(6,4))
+    victim = target(game,position=(6,4, 0))
     spell = next(action for action in actor.registered_actions if isinstance(action,BurningHands))
     resource_name = "innate.spell.burning_hands.1"
     assert actor.action_economy.get_resource_current(resource_name) == 1
     with fixed_dice_faces(1,2,2,2):
-        event = actor.perform(spell,ActionSelection(template_uuid=spell.uuid,positions=((6,4),)))
+        event = actor.perform(spell,ActionSelection(template_uuid=spell.uuid,positions=((6,4, 0),)))
     assert event is not None and not event.canceled
     assert actor.action_economy.get_resource_current(resource_name) == 0
     assert actor.action_economy.actions.normalized_score == 0
@@ -320,8 +320,8 @@ def test_assassin_supplies_consume_three_to_zero_across_transfer(game):
 
 def test_gateplate_protection_competes_with_parry_for_one_reaction(game):
     defender = npc(game,"enemy_gateplate")
-    ally = npc(game,"enemy_dockwall",position=(4,5))
-    attacker = target(game,position=(5,4))
+    ally = npc(game,"enemy_dockwall",position=(4,5, 0))
+    attacker = target(game,position=(5,4, 0))
     template = next(action for action in attacker.registered_actions
         if isinstance(action,Attack) and action.weapon_slot is WeaponSlot.MELEE_MAIN)
     first = perform(attacker,template,ally,faces=(15,5,1))

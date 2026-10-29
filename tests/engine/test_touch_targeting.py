@@ -24,9 +24,9 @@ def scene(spell_type, *, dark=True):
     if dark:
         for x in range(8):
             for y in range(8):
-                get_map().set_tile(x, y, tile=dark_floor_factory((x, y)), fire_event=False)
-    caster = create_spell_regression_actor("Caster", (2, 2), "heroes", spell_slots={spell_type(source_entity_uuid=uuid4()).spell_level: 2, 2: 2})
-    ally = create_spell_regression_actor("Ally", (3, 2), "heroes")
+                get_map().set_tile(x, y, 0, tile=dark_floor_factory((x, y, 0)), fire_event=False)
+    caster = create_spell_regression_actor("Caster", (2, 2, 0), "heroes", spell_slots={spell_type(source_entity_uuid=uuid4()).spell_level: 2, 2: 2})
+    ally = create_spell_regression_actor("Ally", (3, 2, 0), "heroes")
     register_spell(caster, spell_type)
     register_spell(caster, FireBolt)
     Entity.update_all_entities_senses()
@@ -36,6 +36,21 @@ def scene(spell_type, *, dark=True):
 def recipients(caster, name):
     return {target.target_uuid for row in caster.get_available_actions().entity_actions
             if row.display_name.startswith(name) for target in row.valid_targets}
+
+
+@pytest.mark.parametrize("destination,admitted", [((3, 2, 1), True), ((3, 2, 2), False), ((2, 2, 1), False)])
+def test_touch_grant_checks_height_and_floor_barriers(destination, admitted):
+    caster, ally = scene(Longstrider)
+    get_map().set_tile(*destination)
+    Entity.update_entity_position(ally, destination)
+    Entity.update_all_entities_senses()
+    assert (ally.uuid in recipients(caster, "Longstrider")) is admitted
+    before = caster.action_economy.actions.normalized_score
+    result = Longstrider(source_entity_uuid=caster.uuid, target_entity_uuid=ally.uuid).apply()
+    assert result is not None and result.canceled is not admitted
+    assert ("Longstrider" in ally.active_conditions) is admitted
+    if not admitted:
+        assert caster.action_economy.actions.normalized_score == before
 
 
 @pytest.mark.parametrize("spell_type", [DarkvisionSpell, TrueSeeing, Longstrider])
@@ -62,9 +77,9 @@ def test_touch_grants_do_not_disclose_or_accept_ineligible_recipients(spell_type
     elif concealment == "hidden":
         ally.set_stealth_dc(100)
     elif concealment == "distant":
-        Entity.update_entity_position(ally, (5, 2))
+        Entity.update_entity_position(ally, (5, 2, 0))
     elif concealment == "undeployed":
-        ally = Entity.create(uuid4(), "Unplaced", config=EntityConfig(position=(3, 2), faction="heroes"))
+        ally = Entity.create(uuid4(), "Unplaced", config=EntityConfig(position=(3, 2, 0), faction="heroes"))
         ally.compose_entity()
     elif concealment == "dead":
         ally.receive_damage(1000, DamageType.FORCE, caster.uuid)
@@ -81,7 +96,7 @@ def test_touch_grants_do_not_disclose_or_accept_ineligible_recipients(spell_type
 @pytest.mark.parametrize("spell_type", [DarkvisionSpell, TrueSeeing, Longstrider])
 def test_touch_grant_requires_real_window_contact_even_when_window_unseen(spell_type):
     caster, ally = scene(spell_type)
-    assembly = place_window("environment.window.fantasy_g8", (2, 2), CardinalDirection.EAST)
+    assembly = place_window("environment.window.fantasy_g8", (2, 2, 0), CardinalDirection.EAST)
     assert assembly.insert is not None
     assert ally.uuid not in recipients(caster, spell_type(source_entity_uuid=uuid4()).name)
     result = spell_type(source_entity_uuid=caster.uuid, target_entity_uuid=ally.uuid).apply()
@@ -95,8 +110,8 @@ def test_touch_grant_requires_real_window_contact_even_when_window_unseen(spell_
 @pytest.mark.parametrize("spell_type", [DarkvisionSpell, TrueSeeing, Longstrider])
 def test_touch_grant_cannot_reach_diagonally_around_a_closed_boundary(spell_type):
     caster, ally = scene(spell_type)
-    Entity.update_entity_position(ally, (3, 3))
-    place_window("environment.window.fantasy_g8", (2, 2), CardinalDirection.EAST)
+    Entity.update_entity_position(ally, (3, 3, 0))
+    place_window("environment.window.fantasy_g8", (2, 2, 0), CardinalDirection.EAST)
     assert ally.uuid not in recipients(caster, spell_type(source_entity_uuid=uuid4()).name)
     before = caster.action_economy.actions.normalized_score
     result = spell_type(source_entity_uuid=caster.uuid, target_entity_uuid=ally.uuid).apply()
@@ -123,7 +138,7 @@ def test_item_grant_uses_the_same_unseen_contact_candidates_and_execution(spell_
 @pytest.mark.parametrize("slot", [1, 2])
 def test_longstrider_upcast_admits_all_touch_recipients_before_spending(slot):
     caster, ally = scene(Longstrider)
-    other = create_spell_regression_actor("Other ally", (2, 3), "heroes")
+    other = create_spell_regression_actor("Other ally", (2, 3, 0), "heroes")
     Entity.update_all_entities_senses()
     before = caster.action_economy.actions.normalized_score
     result = Longstrider(source_entity_uuid=caster.uuid, target_entity_uuid=ally.uuid,

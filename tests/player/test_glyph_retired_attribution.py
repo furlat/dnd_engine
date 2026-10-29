@@ -40,10 +40,10 @@ def glyph_arena():
     build = replace(prepared_build(CharacterClass.WIZARD, 7),
         scribed_spell_ids=('spell.glyph_of_warding',), prepared_spells=(
             PreparedSpellSelection('class.wizard.spellcasting', ('spell.glyph_of_warding',)),))
-    session = create_session(player_builds=(build,), enemy_positions=((14, 12), (14, 14)))
+    session = create_session(player_builds=(build,), enemy_positions=((14, 12, 0), (14, 14, 0)))
     try:
         caster = session.game.entities[session.player_uuids[0]]
-        enemy = next(actor for actor in session.game.entities.values() if actor.position == (14, 12))
+        enemy = next(actor for actor in session.game.entities.values() if actor.position == (14, 12, 0))
         add_modifier(enemy.health.max_hit_points_bonus, Channel.SELF_STATIC, Kind.VALUE,
             NumericalModifier(name='Survive the real Glyph payload', value=100, source_entity_uuid=enemy.uuid))
         force_save_result(enemy, 'dexterity', succeeds=False)
@@ -66,7 +66,7 @@ def cast_glyph(session, caster, audiences, catalog, payload):
         if row.behavior_id == 'spell.glyph_of_warding'
         and any(facet.key == 'form' and facet.value == payload for facet in row.variant_facets))
     cursor = EventQueue.event_cursor()
-    result = execute_available_action(caster, row, free_aim_target(row, (11, 10)), cast_at_level=3)
+    result = execute_available_action(caster, row, free_aim_target(row, (11, 10, 0)), cast_at_level=3)
     assert result is not None and not result.canceled
     updates = capture(session, audiences, catalog, cursor)
     zone, = (zone for zone in get_map().get_spatial_conditions() if isinstance(zone, GlyphOfWardingZone))
@@ -80,10 +80,10 @@ def enter_glyph(session, enemy, audiences, catalog):
     with fixed_dice_faces(*([3] * 100)):
         row = next(row for row in get_available_actions(enemy).position_actions
             if row.behavior_id == 'action.move'
-            and any(target.position == (12, 11) for target in row.valid_targets))
-        target = next(target for target in row.valid_targets if target.position == (12, 11))
+            and any(target.position == (12, 11, 0) for target in row.valid_targets))
+        target = next(target for target in row.valid_targets if target.position == (12, 11, 0))
         result = execute_available_action(enemy, row, target)
-    assert result is not None and not result.canceled and enemy.position == (12, 11)
+    assert result is not None and not result.canceled and enemy.position == (12, 11, 0)
     assert enemy.get_normal_hp() == hp - 15
     native = [event for _, event in EventQueue.iter_events_since(cursor)
         if isinstance(event, DamageAppliedEvent) and event.phase is EventPhase.COMPLETION

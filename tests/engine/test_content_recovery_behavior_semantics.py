@@ -144,19 +144,19 @@ def test_monster_parry_activates_exact_reaction_and_spends_one_reaction() -> Non
         game,
         create_goblin(
             name="Parry Defender",
-            position=(2, 2),
+            position=(2, 2, 0),
             faction="heroes",
         ),
-        (2, 2),
+        (2, 2, 0),
     )
     attacker = _deploy_factory_entity(
         game,
         create_goblin(
             name="Parry Attacker",
-            position=(2, 3),
+            position=(2, 3, 0),
             faction="monsters",
         ),
-        (2, 3),
+        (2, 3, 0),
     )
     defender.add_condition(
         ParryFeature(
@@ -191,19 +191,19 @@ def test_divine_smite_appends_radiant_packet_and_spends_exact_slot() -> None:
         game,
         create_goblin(
             name="Smite Attacker",
-            position=(2, 2),
+            position=(2, 2, 0),
             faction="heroes",
         ),
-        (2, 2),
+        (2, 2, 0),
     )
     target = _deploy_factory_entity(
         game,
         create_skeleton(
             name="Smite Target",
-            position=(2, 3),
+            position=(2, 3, 0),
             faction="monsters",
         ),
-        (2, 3),
+        (2, 3, 0),
     )
     paladin.action_economy.spell_slot_1.base = 1
     handler = create_divine_smite_handler(paladin.uuid, 1)
@@ -241,14 +241,14 @@ def test_counterspell_commits_both_casts_exact_bindings_and_one_cancel() -> None
     caster = _counterspell_caster(
         game,
         name="Caster",
-        position=(2, 2),
+        position=(2, 2, 0),
         faction="heroes",
         spell_slots={1: 1},
     )
     counterspeller = _counterspell_caster(
         game,
         name="Abjurer",
-        position=(6, 2),
+        position=(6, 2, 0),
         faction="monsters",
         spell_slots={3: 1},
     )
@@ -337,21 +337,21 @@ def test_counterspell_ignores_allied_spells_without_spending() -> None:
     caster = _counterspell_caster(
         game,
         name="Caster",
-        position=(2, 2),
+        position=(2, 2, 0),
         faction="heroes",
         spell_slots={1: 1},
     )
     ally = _counterspell_caster(
         game,
         name="Allied Abjurer",
-        position=(6, 2),
+        position=(6, 2, 0),
         faction="heroes",
         spell_slots={3: 1},
     )
     target = _counterspell_caster(
         game,
         name="Target",
-        position=(8, 2),
+        position=(8, 2, 0),
         faction="monsters",
         spell_slots={},
     )
@@ -377,14 +377,14 @@ def test_counterspell_committed_quickened_cast_consumes_override() -> None:
     caster = _counterspell_caster(
         game,
         name="Quickened Caster",
-        position=(2, 2),
+        position=(2, 2, 0),
         faction="heroes",
         spell_slots={3: 2},
     )
     counterspeller = _counterspell_caster(
         game,
         name="Abjurer",
-        position=(6, 2),
+        position=(6, 2, 0),
         faction="monsters",
         spell_slots={3: 1},
     )
@@ -409,7 +409,7 @@ def test_counterspell_committed_quickened_cast_consumes_override() -> None:
     assert "MetamagicActive" in caster.active_conditions
     assert template.effective_costs[0].cost_type == "bonus_actions"
 
-    invalid = template.instantiate(end_position=(39, 7)).apply()
+    invalid = template.instantiate(end_position=(39, 7, 0)).apply()
     assert isinstance(invalid, SpellEvent)
     assert invalid.canceled_from_phase is EventPhase.DECLARATION
     assert "MetamagicActive" in caster.active_conditions
@@ -437,14 +437,14 @@ def test_counterspell_uses_third_rank_floor_for_low_spells_and_cantrips() -> Non
     caster = _counterspell_caster(
         game,
         name="Caster",
-        position=(2, 2),
+        position=(2, 2, 0),
         faction="heroes",
         spell_slots={1: 1},
     )
     counterspeller = _counterspell_caster(
         game,
         name="Abjurer",
-        position=(6, 2),
+        position=(6, 2, 0),
         faction="monsters",
         spell_slots={1: 1, 2: 1, 3: 1},
     )
@@ -466,14 +466,14 @@ def test_counterspell_uses_third_rank_floor_for_low_spells_and_cantrips() -> Non
     caster = _counterspell_caster(
         game,
         name="Caster",
-        position=(2, 2),
+        position=(2, 2, 0),
         faction="heroes",
         spell_slots={},
     )
     counterspeller = _counterspell_caster(
         game,
         name="Abjurer",
-        position=(6, 2),
+        position=(6, 2, 0),
         faction="monsters",
         spell_slots={3: 1},
     )
@@ -499,14 +499,14 @@ def test_counterspell_check_outcomes_spend_exact_committed_resources() -> None:
     caster = _counterspell_caster(
         game,
         name="Caster",
-        position=(2, 2),
+        position=(2, 2, 0),
         faction="heroes",
         spell_slots={5: 1},
     )
     counterspeller = _counterspell_caster(
         game,
         name="Abjurer",
-        position=(6, 2),
+        position=(6, 2, 0),
         faction="monsters",
         spell_slots={3: 1},
     )
@@ -531,14 +531,14 @@ def test_counterspell_check_outcomes_spend_exact_committed_resources() -> None:
     caster = _counterspell_caster(
         game,
         name="Caster",
-        position=(2, 2),
+        position=(2, 2, 0),
         faction="heroes",
         spell_slots={1: 1, 5: 1},
     )
     counterspeller = _counterspell_caster(
         game,
         name="Abjurer",
-        position=(6, 2),
+        position=(6, 2, 0),
         faction="monsters",
         spell_slots={3: 1},
     )

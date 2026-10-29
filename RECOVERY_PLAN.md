@@ -1,87 +1,14 @@
-We are working on NDClient.
+Current task: complete `feature/xyz3d` under the [XYZ migration plan](agent_docs/plans/XYZ_GAME_MIGRATION_PLAN_2026-10-28.md). Follow the [29 October review repairs](agent_docs/XYZ_REVIEW_REPAIRS_2026-10-29.md). Core implementation and SDK conformance are in place. Full default05 passed 8,184/21xfail before the later attached-area boundary repair (94 focused checks). Independent two-agent SDK gameplay, replay/archive, fixed-world soaks and 24-turn Gallery memory/parity now have evidence. Performance remains open: visible-100 passes all20 fixed metrics; Guardians remains unqualified: the latest small-footprint optimization passes 129 checks but its three-pair full lane fails 19/33 metrics, up to +9.41ms per operation. Keep the failed evidence; do not widen allowances. The human now defers cross-floor AoE; keep production areas on their own floor. Focus on the Spirit Guardians cost, then commit the reviewed repairs as a checkpoint; the remaining full timing matrix stays open. No regression waiver. Godot belongs to the client owner.
 
-On 28 October the human authorized implementation of the complete XYZ migration,
-with minimal 3D regressions and no existing 2D benchmark regression. The active
-work is M6 content/authoring migration after the completed M5 combat/effect
-checkpoint, including its own-floor AoE fallback and measured flat cost gates of the [XYZ plan](agent_docs/plans/XYZ_GAME_MIGRATION_PLAN_2026-10-28.md),
-from clean baseline `690559b93a` on `feature/xyz3d`. This authorization supersedes
-the planning-only status below; the settled scope and early timing gates remain.
-Implementation progress and evidence belong in the plan's completion record.
-During M3 the human reaffirmed shared 2D traversal plus the precomputed centre
-height-limit table (six-foot samples). That supersedes the historical floor-gap
-preference below. Native integration now uses that table; M3 is qualified as recorded in the
-plan and its m3-cost evidence. No full 3D rays or corner retries are part of production sight.
+The latest user explicitly authorized restoring the Triskelion terrace undercroft and bridge banks with XYZ. The centre height table and no general climbing remain settled. Current work order and recorded failures are in the review-repair note.
 
-The Triskelion content sprint is closed at `38c4b0e63f`. The human requested a new
-`feature/astra-maps` branch and a deep research study before map-authoring work.
-See [map authoring and procedural generation](agent_docs/research/MAP_AUTHORING_AND_PROCEDURAL_GENERATION_STUDY_2026-10-28.md)
-for the current code inventory, room/connector/furnishing algorithms, external
-research and proposed server interface. This is research only; its suggested
-implementation sequence is not yet an implemented or approved delivery plan.
-The subsequent [map discussion notes](agent_docs/research/MAP_AUTHORING_DISCUSSION_NOTES_2026-10-28.md)
-record the human's pivot back to XYZ on `feature/xyz3d` in a separate worktree.
-First compare structure/vision/light/AoE rules visually; no engine migration or
-spatial algorithm is selected by that request. The human explicitly forbids
-reusing the old XYZ plan: it is failure evidence only. Continue from the already
-discussed principles, not from that plan's architecture or implementation order.
+Map research and sandbox history are in the [authoring study](agent_docs/research/MAP_AUTHORING_AND_PROCEDURAL_GENERATION_STUDY_2026-10-28.md),
+[discussion notes](agent_docs/research/MAP_AUTHORING_DISCUSSION_NOTES_2026-10-28.md)
+and [sandbox plan](agent_docs/plans/XYZ_PIXI_SANDBOX_PLAN_2026-10-28.md).
+The human authorized the current whole-game migration after those studies.
+The old XYZ plan is failure evidence only; do not reuse its architecture.
 
-The human subsequently authorized a runnable Pixi sandbox and new experimental
-XYZ solvers, built inside this worktree from MapEditor conventions. Follow
-[the playground plan](agent_docs/plans/XYZ_PIXI_SANDBOX_PLAN_2026-10-28.md).
-`mapeditor/` now contains the editable facing-building fixture, real artwork,
-cross-floor point probes, a reference solver and a shared-XY NumPy candidate,
-with per-call timings. See [run instructions and prototype rules](mapeditor/README.md).
-This is isolated experimentation; production spatial algorithms remain unchanged.
-The latest human direction favors minimal plausible 2D-based floor rules over
-exact 3D angles. The playground now defaults to `2D + floor openings`, reusing
-production 2D routes with packed floor masks (~0.11 ms kernel on 1,402 supports;
-ground-only production baseline ~0.12 ms on 646 tiles). The previous 3D point
-solvers remain selectable. Preparation, handler and HTTP costs are separate;
-the playground plan and README record the approximations and measured limits.
-The latest optional modes add precomputed height bounds (~0.13 ms after the
-batched-floor optimization) and four source corners plus centre (~0.23 ms). Both share the 2D wall pass; corners fix
-the cliff-lip sampling artefact but do not add peeking around walls. Floor-only
-centre/five-source results match independent geometric checks on all 25 probes.
-The current default adds broad/spiral stairs across both buildings and onto the
-cliff rim (six assemblies, ten links, 29 probes). Move now offers a destination
-and shortest-route overlay/cost. The No stairs preset preserves the sensory
-benchmark. Movement uses prepared support adjacency and authored transfers;
-55 API checks and stair editing/path browser checks pass.
-
-The human now requested a complete whole-game XYZ migration plan and explicitly
-asked for the exact facing-buildings/cliff/stairs scene to become playable in
-the game. See [the whole-game XYZ migration plan](agent_docs/plans/XYZ_GAME_MIGRATION_PLAN_2026-10-28.md).
-It covers support ownership, retained planar kernels, movement/senses/combat,
-seat memory and AI, protocol/SDK/Godot changes, content, logs/replay, and measured
-acceptance gates. The exact scene is the first playable whole-stack delivery.
-This is planning, not a completed or started production migration. The old XYZ
-plan remains rejected as architecture. The human's rule handoff fixes sight,
-height, range, areas and support-to-support flight. The later direct decision
-excludes general climbing; ropes/wall ladders may later supply explicit item or
-fixture transfers, without requiring a climbing animation.
-The human subsequently approved using the old plan's failure cases only, not
-its architecture. See the [case-to-scene matrix](agent_docs/plans/XYZ_GAME_FAILURE_CASES_2026-10-28.md).
-The revised plan includes support-to-support flight/jumps and first-support
-landings for drops/shoves, early flat-performance gates, and one shared exercise
-variant of the current map:
-floor holes, a 1×1 tower at Z=2, short-jump pads and multiple actors performing
-a short legal sequence. These additions are planned, not yet in the running app.
-The [authoritative human-rule handoff](agent_docs/XYZ_PLAN_REVIEW_HANDOFF_2026-10-28.md)
-rejects all actor air positions: every commit/turn end remains in a Tile; transfer
-interruption stays at take-off. Sight is centre-only at six feet for every
-creature, distance keeps the support-distance rule, and cross-floor AoE repeats
-flat kernels with hole checks or uses the decided own-floor fallback if slower.
-The mid-air scope in checkpoint `8ad31b86e3` was an assistant error and is removed;
-it was never implemented. Python/TypeScript SDK updates remain backend work;
-Godot remains with the human's client agent. No implementation is authorized by
-this plan revision.
-The [lean addendum](agent_docs/XYZ_PLAN_LEAN_ADDENDUM_2026-10-28.md) originally preferred
-floor-opening sight; the human superseded that choice during M3 with the centre
-height-limit table. Existing placement storey ranges and a plain Z-to-planar-
-layer table remain the scope. It rejects occupied height edits and retains today's no-known-route
-AI behavior. Jump height and existing Telekinesis supported transfers are named
-acceptance cases. No rule remains open; no extra wall/slot/climbing system is
-part of this migration.
+Earlier, separate work is retained below as historical context.
 
 For the current memory and game-log work, follow the
 [revised plan](agent_docs/plans/MEMORY_AND_GAME_LOG_PLAN_2026-10-26.md).

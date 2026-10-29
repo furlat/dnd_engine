@@ -35,7 +35,7 @@ EXPECTED = (
 @pytest.fixture
 def game():
     reset_engine_runtime(grid_size=(10,10))
-    get_map().create_rectangle(0,0,10,10)
+    get_map().create_rectangle(0,0,10,10, z=0)
     result = Game()
     yield result
     result.close()
@@ -44,10 +44,10 @@ def game():
 
 def goblin(game, key, mode=CreaturePossessionMode.INCLUDE_DEFAULT_POSSESSIONS):
     actor = materialize_creature(RECIPES[key], runtime_entity_uuid=uuid4(), display_name=key,
-        faction="goblins", position=(4,4), deployment_role=CreatureDeploymentRole(role_id="test.ordinary"),
+        faction="goblins", position=(4,4, 0), deployment_role=CreatureDeploymentRole(role_id="test.ordinary"),
         possession_mode=mode)
     actor.compose_entity()
-    game.deploy_entity(actor, (4,4))
+    game.deploy_entity(actor, (4,4, 0))
     return actor
 
 
@@ -81,8 +81,8 @@ def test_ordinary_roster_stats_and_optional_manufactured_gear(game,key,hp,ac,spe
 
 def test_pistol_uses_normal_attack_budget_and_survives_loot(game):
     shooter = goblin(game,"goblin_gutterknife")
-    victim = ordinary(game,(7,4))
-    recipient = ordinary(game,(4,5),"goblins")
+    victim = ordinary(game,(7,4, 0))
+    recipient = ordinary(game,(4,5, 0),"goblins")
     Entity.update_all_entities_senses()
     weapon = shooter.equipment.get_weapon(WeaponSlot.RANGED_MAIN)
     assert weapon is not None and weapon.weapon_kind is WeaponKind.PISTOL
@@ -103,7 +103,7 @@ def test_pistol_uses_normal_attack_budget_and_survives_loot(game):
 
 def test_selected_robe_keeps_palette_when_looted_by_modular_character(game):
     owner = goblin(game,"goblin_redcap")
-    recipient = ordinary(game,(4,5))
+    recipient = ordinary(game,(4,5, 0))
     robe = owner.unequip_item(BodyPart.BODY)
     assert robe is not None and robe.visual_variant_id == "roster.51a81ec5104c"
     assert owner.drop_item(robe.uuid) and recipient.loot_item(robe)
@@ -115,7 +115,7 @@ def test_selected_robe_keeps_palette_when_looted_by_modular_character(game):
 @pytest.mark.parametrize("key", ("goblin_briarling","goblin_gloomplate"))
 def test_two_weapon_multiattack_is_one_action_with_two_owned_weapon_hits(game,key):
     owner = goblin(game,key)
-    victim = ordinary(game,(5,4))
+    victim = ordinary(game,(5,4, 0))
     Entity.update_all_entities_senses()
     template = next(action for action in owner.registered_actions if isinstance(action,MultiattackAction))
     cursor = EventQueue.event_cursor()
@@ -131,8 +131,8 @@ def test_two_weapon_multiattack_is_one_action_with_two_owned_weapon_hits(game,ke
 @pytest.mark.parametrize("key", ("goblin_ironhide","goblin_packtrail","goblin_ashhide","goblin_buckler_hex"))
 def test_guard_protection_uses_existing_single_reaction_and_requires_shield(game,key):
     guard = goblin(game,key)
-    ally = ordinary(game,(4,5),"goblins")
-    enemy = ordinary(game,(4,6))
+    ally = ordinary(game,(4,5, 0),"goblins")
+    enemy = ordinary(game,(4,6, 0))
     Entity.update_all_entities_senses()
     first = Attack(source_entity_uuid=enemy.uuid,target_entity_uuid=ally.uuid,weapon_slot=WeaponSlot.MELEE_MAIN).apply()
     assert first is not None and not first.canceled

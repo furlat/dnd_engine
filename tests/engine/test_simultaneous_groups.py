@@ -62,22 +62,22 @@ def assert_matches_cold_recompute(*observers: Entity) -> None:
 
 def _world():
     reset_senses_state(width=10, height=3, default_light=LightLevel.DARKNESS)
-    observers = [create_skeleton(name=f"Observer {index}", position=(index * 3, 1), darkvision=True)
+    observers = [create_skeleton(name=f"Observer {index}", position=(index * 3, 1, 0), darkvision=True)
         for index in range(3)]
     for observer in observers:
         observer.materialize_navigation(max_distance=5)
     # A standing zone fixes the propagation solver choice for the whole test (PD1a removes the flip).
-    _zone(observers[0].uuid, "Standing", {(9, 2)}).activate(parent_event=_cause(observers[0].uuid))
+    _zone(observers[0].uuid, "Standing", {(9, 2, 0)}).activate(parent_event=_cause(observers[0].uuid))
     return observers
 
 
 def _changes(source: Entity) -> None:
     """Several objective changes of one logical instant: terrain, light, a wall."""
     grid = get_map()
-    _zone(source.uuid, "Mud A", {(1, 0), (2, 0)}).activate(parent_event=_cause(source.uuid))
-    _zone(source.uuid, "Mud B", {(5, 0), (6, 0)}).activate(parent_event=_cause(source.uuid))
-    grid.add_light_source((4, 1), bright_radius_feet=10, dim_radius_feet=5)
-    grid.set_tile(4, 0, blocks_optics=True, blocks_propagation=True, default_light=LightLevel.DARKNESS)
+    _zone(source.uuid, "Mud A", {(1, 0, 0), (2, 0, 0)}).activate(parent_event=_cause(source.uuid))
+    _zone(source.uuid, "Mud B", {(5, 0, 0), (6, 0, 0)}).activate(parent_event=_cause(source.uuid))
+    grid.add_light_source((4, 1, 0), bright_radius_feet=10, dim_radius_feet=5)
+    grid.set_tile(4, 0, 0, blocks_optics=True, blocks_propagation=True, default_light=LightLevel.DARKNESS)
 
 
 def test_a_group_settles_each_affected_observer_once_and_matches_a_cold_recompute() -> None:
@@ -118,15 +118,15 @@ def test_the_same_changes_outside_a_group_settle_per_fact_and_agree() -> None:
 def test_a_plate_released_gas_cloud_settles_observers_as_a_cold_recompute_would() -> None:
     """Plate pulse → vent → cloud is one instant (plan §5.2 trap/plate entry)."""
     reset_senses_state(width=10, height=3)
-    observers = [create_skeleton(name=f"Observer {index}", position=(index * 3, 0), darkvision=True)
+    observers = [create_skeleton(name=f"Observer {index}", position=(index * 3, 0, 0), darkvision=True)
         for index in range(3)]
-    traveler = create_skeleton(name="Traveler", position=(4, 2), darkvision=True)
-    vent = materialize_gas_vent((7, 2), gas=GasCloudSpec(radius_feet=5, optical_obscurement=OpticalObscurement.HEAVY))
-    materialize_pressure_plate({(5, 2)}, ActivationLink(target_condition_uuid=vent.uuid))
+    traveler = create_skeleton(name="Traveler", position=(4, 2, 0), darkvision=True)
+    vent = materialize_gas_vent((7, 2, 0), gas=GasCloudSpec(radius_feet=5, optical_obscurement=OpticalObscurement.HEAVY))
+    materialize_pressure_plate({(5, 2, 0)}, ActivationLink(target_condition_uuid=vent.uuid))
     Entity.update_all_entities_senses()
     turn = EventQueue.begin_turn_execution()
     try:
-        Entity.update_entity_position(traveler, (5, 2), parent_event=_cause(traveler.uuid).uuid)
+        Entity.update_entity_position(traveler, (5, 2, 0), parent_event=_cause(traveler.uuid).uuid)
         assert any(isinstance(condition, GasCloud) for condition in get_map().get_spatial_conditions())
     finally:
         EventQueue.end_turn_execution(turn)
@@ -136,18 +136,18 @@ def test_a_plate_released_gas_cloud_settles_observers_as_a_cold_recompute_would(
 def test_an_anchored_zone_following_each_step_settles_as_a_cold_recompute_would() -> None:
     """The zone moves inside the step, before the step's own contacts settle (plan §5.1 P-e)."""
     reset_senses_state(width=10, height=3)
-    observers = [create_skeleton(name=f"Observer {index}", position=(index * 4, 0), darkvision=True)
+    observers = [create_skeleton(name=f"Observer {index}", position=(index * 4, 0, 0), darkvision=True)
         for index in range(3)]
-    walker = create_skeleton(name="Walker", position=(1, 2), darkvision=True)
+    walker = create_skeleton(name="Walker", position=(1, 2, 0), darkvision=True)
     zone = AreaCondition(name="Following Mud", source_entity_uuid=walker.uuid, content_ref=ContentRef(
             pack_id="test.groups", definition_kind=ContentDefinitionKind.CONDITION,
             content_id="condition.groups.following_mud", content_version=1, definition_contract_hash="0" * 64),
-        position=(1, 2), affected_positions={(1, 2), (2, 2)}, layer=SpatialEffectLayer.FIELD,
+        position=(1, 2, 0), affected_positions={(1, 2, 0), (2, 2, 0)}, layer=SpatialEffectLayer.FIELD,
         occupancy_policy=SpatialEffectOccupancyPolicy.OVERLAPPING, adds_difficult_terrain=True,
         hazard_filter=HazardFilter.ALL, anchor_kind=SpatialEffectAnchorKind.ENTITY, anchor_uuid=walker.uuid)
     zone.activate(parent_event=_cause(walker.uuid))
     Entity.update_all_entities_senses()
     for x in range(2, 6):
-        Entity.update_entity_position(walker, (x, 2), parent_event=_cause(walker.uuid).uuid)
-        assert zone.position == (x, 2)
+        Entity.update_entity_position(walker, (x, 2, 0), parent_event=_cause(walker.uuid).uuid)
+        assert zone.position == (x, 2, 0)
         assert_matches_cold_recompute(*observers, walker)

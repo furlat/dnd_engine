@@ -33,9 +33,9 @@ def cache_world():
     reset_engine_runtime()
     built = build_battlefield("battlefield.field_cache_bright")
     game = Game()
-    actor = Entity.create(uuid4(), "Collector", config=EntityConfig(position=(4, 7)))
+    actor = Entity.create(uuid4(), "Collector", config=EntityConfig(position=(4, 7, 0)))
     actor.compose_entity()
-    game.deploy_entity(actor, (4, 7))
+    game.deploy_entity(actor, (4, 7, 0))
     actor.update_entity_senses(max_distance=12)
     chest = BaseBlock.get(built.object_uuids["field_cache"])
     assert isinstance(chest, StorageChest)
@@ -140,9 +140,9 @@ def test_stale_single_loot_cannot_transfer_after_authority_changes(cache_world, 
         result = execute_available_action(actor, chosen, chosen.valid_targets[0])
         assert result is not None and not result.canceled
     elif interference == "other_holder":
-        other = Entity.create(uuid4(), "Other collector", config=EntityConfig(position=(4, 8)))
+        other = Entity.create(uuid4(), "Other collector", config=EntityConfig(position=(4, 8, 0)))
         other.compose_entity()
-        game.deploy_entity(other, (4, 8))
+        game.deploy_entity(other, (4, 8, 0))
         assert other.loot_item(chest.chest_inventory.items[chosen.loot_item_uuid])
     else:
         actor.inventory.max_slots = 0
@@ -165,7 +165,7 @@ def test_full_stack_merge_removes_source_child_in_cold_view(cache_world):
     assert actor.loot_item(held)
     # Public world authoring publishes this exact native fixture's children;
     # the catalog-transfer test above uses unchanged authored contents.
-    place_world_item(chest, (4, 8), author_uuid=actor.uuid)
+    place_world_item(chest, (4, 8, 0), author_uuid=actor.uuid)
     actor.update_entity_senses(max_distance=12)
     use(actor, chest, "Open Chest")
     session = SessionProjection()
@@ -229,7 +229,7 @@ def test_partial_loot_all_keeps_exact_remaining_contents_visible(cache_world):
 def test_broken_retained_storage_is_disclosed_but_floor_item_is_not_storage(cache_world):
     _, built, actor, chest = cache_world
     floor = BaseItem(source_entity_uuid=actor.uuid, item_id="test.floor", name="Floor item")
-    place_world_item(floor, (4, 8), author_uuid=actor.uuid)
+    place_world_item(floor, (4, 8, 0), author_uuid=actor.uuid)
     children = set(chest.chest_inventory.items)
     # Native placement admission rejects spilling; the same container retains
     # its items, so both native Loot and public contents must remain available.

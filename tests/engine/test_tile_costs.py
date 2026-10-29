@@ -24,7 +24,7 @@ def test_ordinary_tile_queries_allocate_no_modifier_graphs() -> None:
     values = set(ModifiableValue._registry)
     objects = set(BaseObject._registry)
 
-    tile = Tile.create((0, 0), walking_cost=2, flying_cost=3)
+    tile = Tile.create((0, 0, 0), walking_cost=2, flying_cost=3)
 
     assert tuple(tile.get_movement_cost(mode) for mode in MovementMode) == (2, 3, 0, 0)
     assert not tile.blocks_walking(mode=MovementMode.WALKING)
@@ -42,10 +42,10 @@ def test_movement_edits_preserve_mode_caps_and_removable_identity(
     """Each mode remains independent; blocked ground modes keep their zero cap."""
     reset_engine_runtime()
     tile = Tile.create(
-        (0, 0), walking_cost=base, flying_cost=base,
+        (0, 0, 0), walking_cost=base, flying_cost=base,
         swimming_cost=base, burrowing_cost=base,
     )
-    sibling = Tile.create((1, 0))
+    sibling = Tile.create((1, 0, 0))
     sibling_costs = tuple(sibling.get_movement_cost(item) for item in MovementMode)
     value = tile.edit_movement_cost(mode)
     modifier_uuid = add_modifier(value, Channel.SELF_STATIC, Kind.VALUE, NumericalModifier.create(
@@ -72,7 +72,7 @@ def test_movement_edits_preserve_mode_caps_and_removable_identity(
 def test_terrain_authoring_compares_base_while_world_projection_reports_effective_cost() -> None:
     """Reapplying authored terrain must preserve an active cost modifier and its owner."""
     reset_engine_runtime()
-    tile = get_map().set_tile(0, 0, fire_event=False)
+    tile = get_map().set_tile(0, 0, 0, fire_event=False)
     value = tile.edit_movement_cost(MovementMode.WALKING)
     add_modifier(value, Channel.SELF_STATIC, Kind.VALUE, NumericalModifier.create(
         source_entity_uuid=tile.uuid, name="Difficult terrain", value=1,
@@ -80,8 +80,8 @@ def test_terrain_authoring_compares_base_while_world_projection_reports_effectiv
     cursor = EventQueue.event_cursor()
 
     assert project_world_tile(tile).walking_cost == 2
-    assert set_world_tile((0, 0), author_uuid=uuid4(), surface=tile.surface) is None
+    assert set_world_tile((0, 0, 0), author_uuid=uuid4(), surface=tile.surface) is None
     assert EventQueue.event_cursor() == cursor
-    assert get_map().get_tile(0, 0) is tile
+    assert get_map().get_tile(0, 0, 0) is tile
     assert tile.get_movement_cost(MovementMode.WALKING) == 2
     assert ModifiableValue.get(value.uuid) is value

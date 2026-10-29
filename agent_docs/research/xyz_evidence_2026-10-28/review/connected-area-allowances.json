@@ -1,0 +1,86 @@
+{
+  "connected/single_hole": {
+    "samples": [
+      {
+        "wall_ms": 0.554754,
+        "cpu_ms": 0.546762,
+        "cells": 35
+      },
+      {
+        "wall_ms": 0.511185,
+        "cpu_ms": 0.50252,
+        "cells": 35
+      },
+      {
+        "wall_ms": 0.507451,
+        "cpu_ms": 0.498861,
+        "cells": 35
+      }
+    ],
+    "wall_ms": 0.047302999999999984,
+    "cpu_ms": 0.04790099999999997
+  },
+  "connected/aligned_shaft": {
+    "samples": [
+      {
+        "wall_ms": 0.681485,
+        "cpu_ms": 0.671195,
+        "cells": 43
+      },
+      {
+        "wall_ms": 0.651092,
+        "cpu_ms": 0.641154,
+        "cells": 43
+      },
+      {
+        "wall_ms": 0.614411,
+        "cpu_ms": 0.603943,
+        "cells": 43
+      }
+    ],
+    "wall_ms": 0.06707399999999997,
+    "cpu_ms": 0.06725199999999998
+  },
+  "connected/balcony": {
+    "samples": [
+      {
+        "wall_ms": 0.278766,
+        "cpu_ms": 0.274046,
+        "cells": 18
+      },
+      {
+        "wall_ms": 0.272895,
+        "cpu_ms": 0.268325,
+        "cells": 18
+      },
+      {
+        "wall_ms": 0.294802,
+        "cpu_ms": 0.290967,
+        "cells": 18
+      }
+    ],
+    "wall_ms": 0.02190700000000001,
+    "cpu_ms": 0.022641999999999995
+  },
+  "connected/courtyard": {
+    "samples": [
+      {
+        "wall_ms": 0.18718,
+        "cpu_ms": 0.184014,
+        "cells": 48
+      },
+      {
+        "wall_ms": 0.181075,
+        "cpu_ms": 0.178084,
+        "cells": 48
+      },
+      {
+        "wall_ms": 0.179417,
+        "cpu_ms": 0.176414,
+        "cells": 48
+      }
+    ],
+    "wall_ms": 0.00776300000000002,
+    "cpu_ms": 0.007600000000000023
+  }
+}

@@ -42,9 +42,9 @@ def test_ally_exhales_original_casters_element_then_loses_exact_grant_in_both_se
         controller=RosterControllerKind.AI, participant_name="undead", policy_id=BASIC_POLICY_ID)})
     deployment = EncounterDeploymentSpec.create(deployment_id="deployment.ally_breath",
         title="Ally breath", battlefield_id=base.battlefield_id, zones=(
-            EncounterDeploymentZone(zone_id="cleric", ordered_slots=((6, 6),)),
-            EncounterDeploymentZone(zone_id="ally", ordered_slots=((7, 6),)),
-            EncounterDeploymentZone(zone_id="undead", ordered_slots=((10, 6),))))
+            EncounterDeploymentZone(zone_id="cleric", ordered_slots=((6, 6, 0),)),
+            EncounterDeploymentZone(zone_id="ally", ordered_slots=((7, 6, 0),)),
+            EncounterDeploymentZone(zone_id="undead", ordered_slots=((10, 6, 0),))))
     recipe = EncounterRecipe.create(encounter_id="encounter.ally_breath", title="Ally breath",
         battlefield_id=base.battlefield_id, deployment=deployment,
         roster_slots=(caster_slot.model_copy(update={"roster": caster_roster}), ally_slot, foe_slot),

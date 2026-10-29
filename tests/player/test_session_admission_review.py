@@ -50,16 +50,16 @@ def test_movement_preview_matches_execution_route_preference(prefer_safe):
                 break
         actor = session.encounter.get_current_entity()
         assert actor is not None
-        x, y = actor.position
-        hazard = get_map().get_tile(x - 2, y)
+        x, y, z = actor.position
+        hazard = get_map().get_tile(x - 2, y, 0)
         assert hazard is not None
         hazard.add_condition(BaseCondition(name="Visible route hazard", source_entity_uuid=uuid4(),
             target_entity_uuid=hazard.uuid, hazard_filter=HazardFilter.ALL))
         Entity.update_all_entities_senses()
         choices = discover_player_actions(session, actor.uuid)
         move = next(row for row in choices.position_actions if row.behavior_id == "action.move"
-            and any(target.position == (x - 3, y) for target in row.valid_targets))
-        target = next(row for row in move.valid_targets if row.position == (x - 3, y))
+            and any(target.position == (x - 3, y, 0) for target in row.valid_targets))
+        target = next(row for row in move.valid_targets if row.position == (x - 3, y, 0))
         assert target.path is not None and target.safe_path is not None
         assert target.path != target.safe_path
         before = EventQueue.event_cursor(), random.getstate(), actor.action_economy.movement_remaining()

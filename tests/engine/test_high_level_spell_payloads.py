@@ -39,7 +39,7 @@ def payload(actor):
 
 def test_freezing_launch_con_half_and_real_ice(game):
     caster = high_actor(game)
-    victim = high_actor(game, "Victim", (8, 2), "foes")
+    victim = high_actor(game, "Victim", (8, 2, 0), "foes")
     force_save_result(victim, "constitution", succeeds=True)
     hp = victim.get_hp()
     with fixed_dice_faces(*([2] * 100)):
@@ -53,8 +53,8 @@ def test_freezing_launch_con_half_and_real_ice(game):
 
 def test_portable_freezing_transfer_then_throw_retains_power_and_retires_once(game):
     caster = high_actor(game)
-    holder = high_actor(game, "Holder", (3, 2))
-    victim = high_actor(game, "Victim", (10, 2), "foes")
+    holder = high_actor(game, "Holder", (3, 2, 0))
+    victim = high_actor(game, "Victim", (10, 2, 0), "foes")
     force_save_result(victim, "constitution", succeeds=False)
     cast(FreezingSphere, caster, holder, delivery="portable")
     item = payload(holder)
@@ -81,7 +81,7 @@ def test_portable_freezing_transfer_then_throw_retains_power_and_retires_once(ga
     assert victim.get_hp() == hp - 20
 
 
-@pytest.mark.parametrize("destination", [(17, 7), (80, 80)])
+@pytest.mark.parametrize("destination", [(17, 7, 0), (80, 80, 0)])
 def test_invalid_payload_throw_keeps_item_and_cost(game, destination):
     caster = high_actor(game)
     cast(FreezingSphere, caster, caster, delivery="portable")
@@ -104,20 +104,20 @@ def test_delayed_bead_growth_concentration_release_and_floor_throw_cannot_bypass
     game,
 ):
     caster = high_actor(game)
-    toucher = high_actor(game, "Toucher", (8, 3))
-    victim = high_actor(game, "Victim", (9, 2), "foes")
+    toucher = high_actor(game, "Toucher", (8, 3, 0))
+    victim = high_actor(game, "Victim", (9, 2, 0), "foes")
     force_save_result(victim, "dexterity", succeeds=False)
-    cast(DelayedBlastFireball, caster, end_position=(8, 2))
+    cast(DelayedBlastFireball, caster, end_position=(8, 2, 0))
     item = next(
         item for item in BaseItem.get_all_items() if isinstance(item, SpellPayloadItem)
     )
-    assert item.dice_count == 12 and get_map().get_object_position(item.uuid) == (8, 2)
+    assert item.dice_count == 12 and get_map().get_object_position(item.uuid) == (8, 2, 0)
     caster.on_turn_end()
     assert item.dice_count == 13
     direct = ThrowSpellPayload(
         source_entity_uuid=toucher.uuid,
         source_item_uuid=item.uuid,
-        end_position=(12, 2),
+        end_position=(12, 2, 0),
     ).apply()
     assert (
         direct is not None
@@ -133,11 +133,11 @@ def test_delayed_bead_growth_concentration_release_and_floor_throw_cannot_bypass
 @pytest.mark.parametrize("success,throw", [(False, False), (True, False), (True, True)])
 def test_delayed_touch_pays_action_and_pickup_or_throw_obeys_save(game, success, throw):
     caster = high_actor(game)
-    holder = high_actor(game, "Holder", (8, 3))
-    victim = high_actor(game, "Victim", (11, 2), "foes")
+    holder = high_actor(game, "Holder", (8, 3, 0))
+    victim = high_actor(game, "Victim", (11, 2, 0), "foes")
     force_save_result(holder, "dexterity", succeeds=success)
     force_save_result(victim, "dexterity", succeeds=False)
-    cast(DelayedBlastFireball, caster, end_position=(8, 2))
+    cast(DelayedBlastFireball, caster, end_position=(8, 2, 0))
     item = next(
         item for item in BaseItem.get_all_items() if isinstance(item, SpellPayloadItem)
     )
@@ -167,9 +167,9 @@ def test_delayed_touch_pays_action_and_pickup_or_throw_obeys_save(game, success,
 
 def test_payload_deadline_veto_caps_growth_and_later_retires_once(game):
     caster = high_actor(game)
-    victim = high_actor(game, "Victim", (10, 2), "foes")
+    victim = high_actor(game, "Victim", (10, 2, 0), "foes")
     force_save_result(victim, "dexterity", succeeds=False)
-    cast(DelayedBlastFireball, caster, end_position=(8, 2))
+    cast(DelayedBlastFireball, caster, end_position=(8, 2, 0))
     item = next(
         item for item in BaseItem.get_all_items() if isinstance(item, SpellPayloadItem)
     )
@@ -207,7 +207,7 @@ def test_payload_deadline_veto_caps_growth_and_later_retires_once(game):
 
 def test_freezing_throw_owner_removal_veto_preserves_item_and_payload(game):
     caster = high_actor(game)
-    victim = high_actor(game, "Victim", (8, 2), "foes")
+    victim = high_actor(game, "Victim", (8, 2, 0), "foes")
     cast(FreezingSphere, caster, caster, delivery="portable")
     item = payload(caster)
     caster.action_economy.reset_all_costs()
@@ -247,8 +247,8 @@ def test_freezing_throw_owner_removal_veto_preserves_item_and_payload(game):
 
 def test_world_close_retires_spell_payload_without_gameplay_blast(game):
     caster = high_actor(game)
-    victim = high_actor(game, "Victim", (8, 2), "foes")
-    cast(DelayedBlastFireball, caster, end_position=(8, 2))
+    victim = high_actor(game, "Victim", (8, 2, 0), "foes")
+    cast(DelayedBlastFireball, caster, end_position=(8, 2, 0))
     item = next(
         item for item in BaseItem.get_all_items() if isinstance(item, SpellPayloadItem)
     )
@@ -259,12 +259,12 @@ def test_world_close_retires_spell_payload_without_gameplay_blast(game):
 
 def test_freezing_blast_before_force_wall_cannot_harm_or_ice_far_side(game):
     caster = high_actor(game)
-    wall_caster = high_actor(game, "Wall caster", (3, 6))
-    victim = high_actor(game, "Victim", (10, 2), "foes")
-    cast(WallOfForce, wall_caster, end_position=(8, 1), extra_target_positions=[(8, 7)])
+    wall_caster = high_actor(game, "Wall caster", (3, 6, 0))
+    victim = high_actor(game, "Victim", (10, 2, 0), "foes")
+    cast(WallOfForce, wall_caster, end_position=(8, 1, 0), extra_target_positions=[(8, 7, 0)])
     hp = victim.get_hp()
     with fixed_dice_faces(*([2] * 300)):
-        cast(FreezingSphere, caster, end_position=(7, 2))
+        cast(FreezingSphere, caster, end_position=(7, 2, 0))
     assert victim.get_hp() == hp
     assert not any(
         victim.position in zone.affected_positions and zone.name == "Ice Surface"
@@ -277,12 +277,12 @@ def test_freezing_blast_before_force_wall_cannot_harm_or_ice_far_side(game):
 @pytest.mark.parametrize("ending", ["destruction", "rest", "caster_death"])
 def test_portable_gameplay_ending_explodes_once_at_holder_position(game, ending):
     caster = high_actor(game)
-    holder = high_actor(game, "Holder", (3, 2))
-    victim = high_actor(game, "Victim", (8, 2), "foes")
+    holder = high_actor(game, "Holder", (3, 2, 0))
+    victim = high_actor(game, "Victim", (8, 2, 0), "foes")
     force_save_result(victim, "constitution", succeeds=False)
     cast(FreezingSphere, caster, holder, delivery="portable")
     item = payload(holder)
-    holder.move((8, 3))
+    holder.move((8, 3, 0))
     hp = victim.get_hp()
     with fixed_dice_faces(*([2] * 400)):
         if ending == "destruction":
@@ -300,17 +300,17 @@ def test_portable_gameplay_ending_explodes_once_at_holder_position(game, ending)
 def test_payload_ended_inside_a_fireball_detonates_after_the_fireball_resolved(game):
     """A payload ended inside a simultaneous area blasts in phase B (plan §5.6)."""
     caster = high_actor(game)
-    holder = high_actor(game, "Holder", (3, 2))
-    victim = high_actor(game, "Victim", (8, 2), "foes")
-    enemy = high_actor(game, "Enemy", (12, 6), "foes")
+    holder = high_actor(game, "Holder", (3, 2, 0))
+    victim = high_actor(game, "Victim", (8, 2, 0), "foes")
+    enemy = high_actor(game, "Enemy", (12, 6, 0), "foes")
     force_save_result(victim, "constitution", succeeds=False)
     cast(FreezingSphere, caster, holder, delivery="portable")
     item = payload(holder)
-    holder.move((8, 3))
+    holder.move((8, 3, 0))
     set_hp(caster, 1)
     cursor = EventQueue.event_cursor()
     with fixed_dice_faces(*([2] * 400)):
-        cast(Fireball, enemy, end_position=(5, 2))
+        cast(Fireball, enemy, end_position=(5, 2, 0))
     assert BaseBlock.get(item.uuid) is None
     damage = [(index, event.source_entity_uuid) for index, event in EventQueue.iter_events_since(cursor)
               if isinstance(event, DamageAppliedEvent) and event.phase is EventPhase.COMPLETION

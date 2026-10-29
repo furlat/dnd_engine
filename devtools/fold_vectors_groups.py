@@ -37,8 +37,8 @@ def node(occurrence: int, phase: EventPhase, *, children: tuple[int, ...] = ()) 
 
 
 def vectors() -> dict[str, dict]:
-    floor = tuple(tile(position) for position in ((0, 0), (1, 0), (2, 0)))
-    box_look, box_row = look_and_row(item(BOX, "Box"), placement(BOX, (1, 0)))
+    floor = tuple(tile(position) for position in ((0, 0, 0), (1, 0, 0), (2, 0, 0)))
+    box_look, box_row = look_and_row(item(BOX, "Box"), placement(BOX, (1, 0, 0)))
     # Root lineage 1 runs over occurrences 1-4; lineage 3, a root of its own, starts and completes inside it.
     group = PlayerLineage(lineage=1, root=3,
         events=(node(1, EventPhase.EXECUTION, children=(2,)),

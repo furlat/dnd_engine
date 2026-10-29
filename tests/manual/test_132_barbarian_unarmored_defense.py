@@ -44,7 +44,7 @@ def _create_test_barbarian(
             ),
             health=HealthConfig(),
             proficiency_bonus=2,
-            position=(0, 0),
+            position=(0, 0, 0),
             faction="heroes",
         ),
     )

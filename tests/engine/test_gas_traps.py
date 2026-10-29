@@ -91,8 +91,8 @@ def descends_from(event: Event, ancestor: Event) -> bool:
 def test_release_uses_one_native_save_and_distinguishes_poison_immunities(
     arena, save, damage_immune, condition_immune, loss, poisoned,
 ):
-    target = actor(arena, (3, 2), damage_immune=damage_immune, condition_immune=condition_immune)
-    vent = materialize_gas_vent((3, 2), gas=GasCloudSpec(radius_feet=5))
+    target = actor(arena, (3, 2, 0), damage_immune=damage_immune, condition_immune=condition_immune)
+    vent = materialize_gas_vent((3, 2, 0), gas=GasCloudSpec(radius_feet=5))
     cursor = EventQueue.event_cursor()
     result = pulse(vent, save, 4)
     cloud, = clouds()
@@ -115,14 +115,14 @@ def test_release_uses_one_native_save_and_distinguishes_poison_immunities(
 
 def test_appearance_and_entry_share_one_exposure_and_turn_start_is_its_own_trigger(arena):
     # Arrival and start of turn are separate SRD triggers, each with its own first-per-turn fence (human Q2).
-    target = actor(arena, (3, 2))
-    vent = materialize_gas_vent((3, 2), gas=GasCloudSpec(radius_feet=0))
+    target = actor(arena, (3, 2, 0))
+    vent = materialize_gas_vent((3, 2, 0), gas=GasCloudSpec(radius_feet=0))
     turn = EventQueue.begin_turn_execution()
     try:
         pulse(vent, 1, 4)
         command = cause(target.uuid)
-        Entity.update_entity_position(target, (4, 2), parent_event=command.uuid)
-        Entity.update_entity_position(target, (3, 2), parent_event=command.uuid)
+        Entity.update_entity_position(target, (4, 2, 0), parent_event=command.uuid)
+        Entity.update_entity_position(target, (3, 2, 0), parent_event=command.uuid)
         command.phase_to(EventPhase.COMPLETION)
         assert target.get_hp() == 76
         with fixed_dice_faces(1, 4):
@@ -140,38 +140,38 @@ def test_appearance_and_entry_share_one_exposure_and_turn_start_is_its_own_trigg
 
 
 def test_walking_across_several_cloud_cells_exposes_once(arena):
-    target = actor(arena, (0, 2))
-    vent = materialize_gas_vent((3, 2), gas=GasCloudSpec(radius_feet=10))
+    target = actor(arena, (0, 2, 0))
+    vent = materialize_gas_vent((3, 2, 0), gas=GasCloudSpec(radius_feet=10))
     pulse(vent)
     target.update_entity_senses()
     turn = EventQueue.begin_turn_execution()
     try:
         with fixed_dice_faces(1, 4):
-            result = Move(source_entity_uuid=target.uuid, end_position=(4, 2),
-                path=[(x, 2) for x in range(5)], prefer_safe=False).apply()
+            result = Move(source_entity_uuid=target.uuid, end_position=(4, 2, 0),
+                path=[(x, 2, 0) for x in range(5)], prefer_safe=False).apply()
         assert result is not None and not result.canceled
-        assert target.position == (4, 2) and target.get_hp() == 76
+        assert target.position == (4, 2, 0) and target.get_hp() == 76
     finally:
         EventQueue.end_turn_execution(turn)
 
 
-@pytest.mark.parametrize("cloud_position,expected_loss", (((1, 2), 0), ((3, 2), 4)))
+@pytest.mark.parametrize("cloud_position,expected_loss", (((1, 2, 0), 0), ((3, 2, 0), 4)))
 def test_jump_skips_low_cloud_crossing_but_landing_makes_ground_contact(arena, cloud_position, expected_loss):
-    target = actor(arena, (0, 2))
+    target = actor(arena, (0, 2, 0))
     vent = materialize_gas_vent(cloud_position, gas=GasCloudSpec(radius_feet=0))
     pulse(vent)
     target.update_entity_senses()
     with fixed_dice_faces(*((1, 4) if expected_loss else ())):
-        result = Jump(source_entity_uuid=target.uuid, end_position=(3, 2)).apply()
+        result = Jump(source_entity_uuid=target.uuid, end_position=(3, 2, 0)).apply()
     assert result is not None and not result.canceled
-    assert target.position == (3, 2) and target.occupancy_layer is OccupancyLayer.GROUND
+    assert target.position == (3, 2, 0) and target.occupancy_layer is OccupancyLayer.GROUND
     assert target.get_hp() == 80 - expected_loss
 
 
 @pytest.mark.parametrize("remove_vent", (False, True))
 def test_released_cloud_and_poisoning_outlive_disabled_or_removed_vent(arena, remove_vent):
-    target = actor(arena, (3, 2))
-    vent = materialize_gas_vent((3, 2), gas=GasCloudSpec(
+    target = actor(arena, (3, 2, 0))
+    vent = materialize_gas_vent((3, 2, 0), gas=GasCloudSpec(
         radius_feet=0, duration_rounds=2, poisoned_duration_rounds=3))
     pulse(vent, 1, 4)
     cloud, = clouds()
@@ -196,8 +196,8 @@ def test_released_cloud_and_poisoning_outlive_disabled_or_removed_vent(arena, re
 
 
 def test_new_same_gas_replaces_overlap_without_erasing_older_remainder(arena):
-    first = materialize_gas_vent((2, 2), gas=GasCloudSpec(radius_feet=5))
-    second = materialize_gas_vent((3, 2), gas=GasCloudSpec(radius_feet=5))
+    first = materialize_gas_vent((2, 2, 0), gas=GasCloudSpec(radius_feet=5))
+    second = materialize_gas_vent((3, 2, 0), gas=GasCloudSpec(radius_feet=5))
     pulse(first)
     old, = clouds()
     original = set(old.affected_positions)
@@ -214,44 +214,44 @@ def test_new_same_gas_replaces_overlap_without_erasing_older_remainder(arena):
 @pytest.mark.parametrize("open_door", (False, True))
 def test_release_footprint_follows_current_boundary_propagation(arena, open_door):
     door = build_directional_door(is_open=open_door)
-    door.place_on_grid((3, 2), boundary_direction=CardinalDirection.EAST)
-    vent = materialize_gas_vent((3, 2), gas=GasCloudSpec(radius_feet=5))
+    door.place_on_grid((3, 2, 0), boundary_direction=CardinalDirection.EAST)
+    vent = materialize_gas_vent((3, 2, 0), gas=GasCloudSpec(radius_feet=5))
     result = pulse(vent)
     cloud, = clouds()
-    assert ((4, 2) in cloud.affected_positions) is open_door
+    assert ((4, 2, 0) in cloud.affected_positions) is open_door
     assert set(result.affected_positions) == cloud.affected_positions
 
 
 @pytest.mark.parametrize("obscurement", (None, OpticalObscurement.HEAVY))
 def test_authored_obscuration_and_native_wind_dispersal(arena, obscurement):
-    vent = materialize_gas_vent((3, 2), gas=GasCloudSpec(radius_feet=5, optical_obscurement=obscurement))
+    vent = materialize_gas_vent((3, 2, 0), gas=GasCloudSpec(radius_feet=5, optical_obscurement=obscurement))
     pulse(vent)
     cloud, = clouds()
-    assert OBSCUREMENT_SETS[get_map().optical_obscurement_bits_at((3, 2))] == (
+    assert OBSCUREMENT_SETS[get_map().optical_obscurement_bits_at((3, 2, 0))] == (
         set() if obscurement is None else {obscurement})
     original = set(cloud.affected_positions)
     for intensity in (SpatialEffectInteractionIntensity.MINOR, SpatialEffectInteractionIntensity.MODERATE):
         event = EventQueue.publish_declaration(SpatialEffectInteractionEvent(
             source_entity_uuid=uuid4(), operation=SpatialEffectInteractionOperation.DISPERSE,
-            positions=((3, 2),), intensity=intensity, use_register=False))
+            positions=((3, 2, 0),), intensity=intensity, use_register=False))
         event = event.phase_to(EventPhase.EXECUTION).phase_to(EventPhase.EFFECT)
         event.phase_to(EventPhase.COMPLETION)
         assert cloud.affected_positions == (original if intensity is SpatialEffectInteractionIntensity.MINOR
-                                            else original - {(3, 2)})
-    assert not get_map().optical_obscurement_bits_at((3, 2))
+                                            else original - {(3, 2, 0)})
+    assert not get_map().optical_obscurement_bits_at((3, 2, 0))
     assert vent.is_active_spatial_condition() and vent.trap_state is TrapState.READY
 
 
 def test_real_plate_walk_releases_once_per_press_and_keeps_cloud_on_release(arena):
-    traveler = actor(arena, (0, 2))
-    recipient = actor(arena, (4, 2))
-    vent = materialize_gas_vent((4, 2), gas=GasCloudSpec(radius_feet=0))
-    plate = materialize_pressure_plate({(1, 2), (1, 3)}, ActivationLink(target_condition_uuid=vent.uuid))
+    traveler = actor(arena, (0, 2, 0))
+    recipient = actor(arena, (4, 2, 0))
+    vent = materialize_gas_vent((4, 2, 0), gas=GasCloudSpec(radius_feet=0))
+    plate = materialize_pressure_plate({(1, 2, 0), (1, 3, 0)}, ActivationLink(target_condition_uuid=vent.uuid))
     cursor = EventQueue.event_cursor()
     turn = EventQueue.begin_turn_execution()
     try:
         for destination, faces, expected_pulses in (
-            ((1, 2), (1, 4), 1), ((1, 3), (), 1), ((2, 3), (), 1), ((1, 3), (1, 3), 2),
+            ((1, 2, 0), (1, 4), 1), ((1, 3, 0), (), 1), ((2, 3, 0), (), 1), ((1, 3, 0), (1, 3), 2),
         ):
             traveler.update_entity_senses()
             with fixed_dice_faces(*faces):

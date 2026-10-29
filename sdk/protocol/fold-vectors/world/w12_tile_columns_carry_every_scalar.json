@@ -1,6 +1,6 @@
 {
  "name": "w12_tile_columns_carry_every_scalar",
- "rule": "An entered tile's scalars travel as one byte per cell per column: the four costs, default and objective light, the flags (optics, propagation, surface kind, slope axis) and signed elevations; its surface and name are its static row.",
+ "rule": "An entered tile's scalars travel as one byte per cell per column: the four costs, default and objective light and flags (optics, propagation, surface kind, slope axis); each plane owns its signed Z; its surface and name are its static row.",
  "observers": [
   "00000000-0000-4000-8000-00000000000a"
  ],
@@ -8,13 +8,86 @@
   {
    "update": {
     "occurrence": 0,
-    "entered": {
-     "x0": 0,
-     "y0": 0,
-     "width": 3,
-     "height": 1,
-     "bits": "Bw=="
-    },
+    "cell_planes": [
+     {
+      "z": -2,
+      "entered": {
+       "x0": 1,
+       "y0": 0,
+       "width": 1,
+       "height": 1,
+       "bits": "AQ=="
+      },
+      "tile_columns": {
+       "cells": {
+        "x0": 1,
+        "y0": 0,
+        "width": 1,
+        "height": 1,
+        "bits": "AQ=="
+       },
+       "walking_cost": "AQ==",
+       "flying_cost": "AQ==",
+       "swimming_cost": "Bw==",
+       "burrowing_cost": "_w==",
+       "flags": "Kg==",
+       "default_light": "AQ==",
+       "resolved_light": "Ag=="
+      }
+     },
+     {
+      "z": 0,
+      "entered": {
+       "x0": 2,
+       "y0": 0,
+       "width": 1,
+       "height": 1,
+       "bits": "AQ=="
+      },
+      "tile_columns": {
+       "cells": {
+        "x0": 2,
+        "y0": 0,
+        "width": 1,
+        "height": 1,
+        "bits": "AQ=="
+       },
+       "walking_cost": "AQ==",
+       "flying_cost": "AQ==",
+       "swimming_cost": "AA==",
+       "burrowing_cost": "AA==",
+       "flags": "AQ==",
+       "default_light": "Ag==",
+       "resolved_light": "Aw=="
+      }
+     },
+     {
+      "z": 3,
+      "entered": {
+       "x0": 0,
+       "y0": 0,
+       "width": 1,
+       "height": 1,
+       "bits": "AQ=="
+      },
+      "tile_columns": {
+       "cells": {
+        "x0": 0,
+        "y0": 0,
+        "width": 1,
+        "height": 1,
+        "bits": "AQ=="
+       },
+       "walking_cost": "Ag==",
+       "flying_cost": "AA==",
+       "swimming_cost": "AA==",
+       "burrowing_cost": "AA==",
+       "flags": "FA==",
+       "default_light": "Aw==",
+       "resolved_light": "Aw=="
+      }
+     }
+    ],
     "tile_looks": [
      {
       "look_id": "652de935c25693e0",
@@ -39,58 +112,41 @@
      {
       "position": [
        0,
-       0
+       0,
+       3
       ],
-      "tile_uuid": "00000000-0000-4000-8000-000100000000",
+      "tile_uuid": "e4da7698-aef6-50b4-9d35-259661d1694a",
       "look": "652de935c25693e0"
      },
      {
       "position": [
        1,
-       0
+       0,
+       -2
       ],
-      "tile_uuid": "00000000-0000-4000-8000-000100001000",
+      "tile_uuid": "ab1f5753-d4f4-5fe2-a4ba-3115c6f00db1",
       "look": "652de935c25693e0"
      },
      {
       "position": [
        2,
+       0,
        0
       ],
-      "tile_uuid": "00000000-0000-4000-8000-000100002000",
+      "tile_uuid": "0d1cdf64-8c91-57a7-ab4a-afeaeda6ff75",
       "look": "44dfc9fff6198e55"
      }
-    ],
-    "tile_columns": {
-     "cells": {
-      "x0": 0,
-      "y0": 0,
-      "width": 3,
-      "height": 1,
-      "bits": "Bw=="
-     },
-     "walking_cost": "AgEB",
-     "flying_cost": "AAEB",
-     "swimming_cost": "AAcA",
-     "burrowing_cost": "AP8A",
-     "flags": "FCoB",
-     "default_light": "AwEC",
-     "resolved_light": "AwID",
-     "elevation_steps": [
-      3,
-      -2,
-      0
-     ]
-    }
+    ]
    },
    "expected": {
     "tiles": {
-     "0,0": {
+     "0,0,3": {
       "tile": {
-       "tile_uuid": "00000000-0000-4000-8000-000100000000",
+       "tile_uuid": "e4da7698-aef6-50b4-9d35-259661d1694a",
        "position": [
         0,
-        0
+        0,
+        3
        ],
        "surface": {
         "base_material": "stone",
@@ -115,12 +171,13 @@
       "conditions": [],
       "residues": {}
      },
-     "1,0": {
+     "1,0,-2": {
       "tile": {
-       "tile_uuid": "00000000-0000-4000-8000-000100001000",
+       "tile_uuid": "ab1f5753-d4f4-5fe2-a4ba-3115c6f00db1",
        "position": [
         1,
-        0
+        0,
+        -2
        ],
        "surface": {
         "base_material": "stone",
@@ -145,11 +202,12 @@
       "conditions": [],
       "residues": {}
      },
-     "2,0": {
+     "2,0,0": {
       "tile": {
-       "tile_uuid": "00000000-0000-4000-8000-000100002000",
+       "tile_uuid": "0d1cdf64-8c91-57a7-ab4a-afeaeda6ff75",
        "position": [
         2,
+        0,
         0
        ],
        "surface": {

@@ -49,10 +49,10 @@ def _tile_rows(cursor: int) -> list[dict[tuple[int, int], int]]:
 def test_terrain_install_and_removal_each_publish_one_tile_fact() -> None:
     """Difficult terrain over six cells is one committed tile fact, not six."""
     reset_senses_state(width=8, height=3)
-    observer = create_skeleton(name="Observer", position=(0, 1), darkvision=False)
-    cells = {(x, 1) for x in range(3, 7)} | {(3, 0), (4, 0)}
+    observer = create_skeleton(name="Observer", position=(0, 1, 0), darkvision=False)
+    cells = {(x, 1, 0) for x in range(3, 7)} | {(3, 0, 0), (4, 0, 0)}
     zone = AreaCondition(name="Test mud", source_entity_uuid=observer.uuid, content_ref=_content_ref("mud"),
-        position=(3, 1), affected_positions=set(cells), layer=SpatialEffectLayer.GROUND_SURFACE,
+        position=(3, 1, 0), affected_positions=set(cells), layer=SpatialEffectLayer.GROUND_SURFACE,
         occupancy_policy=SpatialEffectOccupancyPolicy.OVERLAPPING, adds_difficult_terrain=True)
 
     cursor = EventQueue.event_cursor()
@@ -69,8 +69,8 @@ def test_terrain_install_and_removal_each_publish_one_tile_fact() -> None:
 def test_duration_tick_refreshes_the_effect_without_resolving_observers() -> None:
     """A surviving tick changes only the observed duration: one reducer pass, no recompute."""
     reset_senses_state(width=8, height=3)
-    observer = create_skeleton(name="Observer", position=(0, 1), darkvision=False)
-    zone = FogCloudZone(source_entity_uuid=observer.uuid, position=(4, 0), affected_positions={(4, 0), (4, 1)})
+    observer = create_skeleton(name="Observer", position=(0, 1, 0), darkvision=False)
+    zone = FogCloudZone(source_entity_uuid=observer.uuid, position=(4, 0, 0), affected_positions={(4, 0, 0), (4, 1, 0)})
     zone.duration.duration_type = DurationType.ROUNDS
     zone.duration.duration = 3
     assert zone.activate(parent_event=_cause(observer.uuid)) is not None
@@ -88,13 +88,13 @@ def test_duration_tick_refreshes_the_effect_without_resolving_observers() -> Non
 def test_one_blocker_change_publishes_one_light_fact_for_every_source_it_moves() -> None:
     """Two torches re-lit by one new wall: one light fact for the cause, not one per source."""
     reset_senses_state(width=9, height=3, default_light=LightLevel.DARKNESS)
-    create_skeleton(name="Observer", position=(0, 1), darkvision=False)
+    create_skeleton(name="Observer", position=(0, 1, 0), darkvision=False)
     grid = get_map()
-    grid.add_light_source((2, 1), bright_radius_feet=15, dim_radius_feet=0)
-    grid.add_light_source((6, 1), bright_radius_feet=15, dim_radius_feet=0)
+    grid.add_light_source((2, 1, 0), bright_radius_feet=15, dim_radius_feet=0)
+    grid.add_light_source((6, 1, 0), bright_radius_feet=15, dim_radius_feet=0)
 
     cursor = EventQueue.event_cursor()
-    grid.set_tile(4, 1, blocks_optics=True, blocks_propagation=True, default_light=LightLevel.DARKNESS)
+    grid.set_tile(4, 1, 0, blocks_optics=True, blocks_propagation=True, default_light=LightLevel.DARKNESS)
     light_facts = (_completed(cursor, EventType.SPATIAL_LIGHT_CHANGED)
         + _completed(cursor, EventType.SPATIAL_LIGHT_SOURCES_CHANGED))
     assert len(light_facts) == 1
@@ -109,9 +109,9 @@ def test_observers_settled_together_share_one_settlement() -> None:
     """One change settles every observer it reaches in one pass, marked as one settlement; the next change is
     another settlement."""
     reset_senses_state(width=8, height=3)
-    first = create_skeleton(name="First", position=(0, 1), darkvision=False)
-    second = create_skeleton(name="Second", position=(7, 1), darkvision=False)
-    zone = FogCloudZone(source_entity_uuid=first.uuid, position=(4, 0), affected_positions={(4, 0), (4, 1)})
+    first = create_skeleton(name="First", position=(0, 1, 0), darkvision=False)
+    second = create_skeleton(name="Second", position=(7, 1, 0), darkvision=False)
+    zone = FogCloudZone(source_entity_uuid=first.uuid, position=(4, 0, 0), affected_positions={(4, 0, 0), (4, 1, 0)})
 
     cursor = EventQueue.event_cursor()
     assert zone.activate(parent_event=_cause(first.uuid)) is not None

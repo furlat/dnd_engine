@@ -39,10 +39,10 @@ def landing_world():
     session = create_session(player_builds=(build,))
     try:
         caster = session.game.entities[session.player_uuids[0]]
-        target = next(actor for actor in session.game.entities.values() if actor.position == (14, 10))
+        target = next(actor for actor in session.game.entities.values() if actor.position == (14, 10, 0))
         session.seats['witness'] = PlayerAudience((), (target.uuid,))
         template = next(action for action in caster.registered_actions if isinstance(action, ConjureElemental))
-        spell = template.instantiate(form_id='earth_myrmidon', cast_at_level=6, end_position=(11, 10))
+        spell = template.instantiate(form_id='earth_myrmidon', cast_at_level=6, end_position=(11, 10, 0))
         with fixed_dice_faces(*([2] * 300)):
             result = caster.perform(spell, spell.current_selection())
         assert result is not None and not result.canceled
@@ -57,7 +57,7 @@ def landing_world():
 
 def burrow(actor):
     template, = (action for action in actor.registered_actions if isinstance(action, MyrmidonBurrow))
-    action = template.instantiate(end_position=(13, 10))
+    action = template.instantiate(end_position=(13, 10, 0))
     with fixed_dice_faces(*([2] * 300)):
         result = actor.perform(action, action.current_selection())
     assert result is not None and not result.canceled
@@ -74,7 +74,7 @@ def test_real_burrow_landing_identity_parentage_and_costs_reach_both_seats():
         native_events = tuple(event for _, event in EventQueue.iter_events_since(cursor))
         updates = capture_application_operation(audiences, operation_since(session, cursor), catalog)
 
-        assert actor.position == (13, 10)
+        assert actor.position == (13, 10, 0)
         assert actor.action_economy.bonus_actions.normalized_score == 0
         assert actor.action_economy.movement_spent() == 20
         assert actor.action_economy.actions.normalized_score == actions

@@ -54,14 +54,14 @@ def game():
 def summon(game,key,mode=CreaturePossessionMode.INCLUDE_DEFAULT_POSSESSIONS):
     recipe={**ZOMBIE_ROSTER_RECIPES_BY_ID,**UNDEAD_ROSTER_RECIPES_BY_ID}[key]
     entity=materialize_creature(recipe,runtime_entity_uuid=uuid4(),display_name=key,
-        faction="undead",position=(2,2),deployment_role=CreatureDeploymentRole(role_id="tests.npc_roster"),
+        faction="undead",position=(2,2, 0),deployment_role=CreatureDeploymentRole(role_id="tests.npc_roster"),
         possession_mode=mode)
     entity.compose_entity()
     game.deploy_entity(entity,entity.position)
     return entity
 
 
-def victim(game,position=(3,2)):
+def victim(game,position=(3,2, 0)):
     entity=Entity.create(uuid4(),"Target",config=EntityConfig(faction="living",
         health=HealthConfig(max_hit_points_bonus=500)))
     entity.compose_entity()
@@ -167,7 +167,7 @@ def test_wight_melee_can_replace_one_selected_weapon_attack_with_life_drain(game
 
 def test_dark_archer_does_not_put_life_drain_on_arrows(game):
     actor=summon(game,"undead_black_fletch")
-    target=victim(game,(6,2))
+    target=victim(game,(6,2, 0))
     before=target.get_max_hp()
     multi=next(action for action in actor.registered_actions if isinstance(action,MultiattackAction))
     with fixed_dice_faces(15,2,15,2):
@@ -201,7 +201,7 @@ def test_ravager_innate_burning_hands_has_actual_cha_source_and_daily_use(game):
 
 def test_necromancer_is_actual_archmage_with_both_defenses_and_owned_native_spells(game):
     actor=summon(game,"undead_ossuary_hierophant")
-    target=victim(game,(6,2))
+    target=victim(game,(6,2, 0))
     assert actor.skill_bonus(None,"arcana").normalized_score==13
     assert actor.skill_bonus(None,"history").normalized_score==13
     assert len(actor.creature_proficiencies.language_sources)==6

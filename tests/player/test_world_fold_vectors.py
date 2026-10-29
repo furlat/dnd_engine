@@ -1,4 +1,4 @@
-"""The schema-16 world golden vectors fold to their expected client worlds (plan §3.3-§3.5).
+"""The schema-25 world golden vectors fold to their expected client worlds (plan §3.3-§3.5).
 
 Each file of `sdk/protocol/fold-vectors/world/` is a seat's audience and a sequence of received world updates with
 the client world expected after each, written by hand (`devtools/fold_vectors_world.py`). Godot folds the same files.
@@ -36,13 +36,13 @@ TWO = [*ONE, str(UUID("00000000-0000-4000-8000-00000000000b"))]
 def client_world_view(memory: PlayerState) -> dict:
     """What the client holds of the world, in the vectors' expected shape."""
     return {
-        "tiles": {f"{x},{y}": {"tile": TILE.dump_python(tile.model_copy(update={"condition_names": (),
+        "tiles": {f"{x},{y},{z}": {"tile": TILE.dump_python(tile.model_copy(update={"condition_names": (),
                                                                                "residues": ()}), mode="json"),
                                "conditions": list(tile.condition_names),
                                "residues": {row.residue_id: {"amount": row.amount,
                                                              "contributions": len(row.contributions)}
                                             for row in tile.residues}}
-                  for (x, y), tile in memory.tiles.items()},
+                  for (x, y, z), tile in memory.tiles.items()},
         "objects": {str(identity): {"placement": PLACEMENT.dump_python(obj.placement, mode="json"),
                                     "members": memory.object_members[identity], "name": obj.item.name,
                                     "visual_item_name": obj.item.visual_item_name, "is_open": obj.item.is_open,
@@ -91,7 +91,7 @@ def test_keyed_rows_require_what_they_change():
     first = _vector("w1_an_object_moved_unseen_is_dropped_when_its_cell_reenters")["steps"][0]
     with pytest.raises(ValueError, match="already known tile"):
         fold_world_update(seat(ONE), WorldUpdate(occurrence=0, tile_changes=(
-            TileFieldUpdate(position=(9, 9), changes={"walking_cost": 2}),)))
+            TileFieldUpdate(position=(9, 9, 0), changes={"walking_cost": 2}),)))
     with pytest.raises(ValueError, match="names an object the client holds"):
         fold_world_update(seat(ONE), WorldUpdate(occurrence=0, objects_removed=(
             first["update"]["objects"]["item_uuids"][0],)))
@@ -103,9 +103,11 @@ def test_keyed_rows_require_what_they_change():
 def test_tile_column_bytes_follow_the_documented_layout():
     """w12's columns as the Godot note lays them out: flags bit 0 optics, bit 1 propagation, bits 2-3 surface kind
     (ordinary, stairs, ramp), bits 4-5 slope axis (none, north-south, east-west); signed elevations."""
-    columns = UPDATE.validate_json(json.dumps(_vector("w12_tile_columns_carry_every_scalar")["steps"][0]["update"])).tile_columns
-    assert columns is not None
-    assert list(columns.flags) == [0b010100, 0b101010, 0b000001]
-    assert list(columns.burrowing_cost) == [0, 255, 0] and list(columns.swimming_cost) == [0, 7, 0]
-    assert columns.elevation_steps == (3, -2, 0)
-    assert list(columns.default_light) == [3, 1, 2] and list(columns.resolved_light) == [3, 2, 3]
+    planes = UPDATE.validate_json(json.dumps(
+        _vector("w12_tile_columns_carry_every_scalar")["steps"][0]["update"])).cell_planes
+    columns = {plane.z: plane.tile_columns for plane in planes}
+    assert tuple(columns) == (-2, 0, 3)
+    assert {z: list(row.flags) for z, row in columns.items()} == {-2: [0b101010], 0: [0b000001], 3: [0b010100]}
+    assert list(columns[-2].burrowing_cost) == [255] and list(columns[-2].swimming_cost) == [7]
+    assert {z: list(row.default_light) for z, row in columns.items()} == {-2: [1], 0: [2], 3: [3]}
+    assert {z: list(row.resolved_light) for z, row in columns.items()} == {-2: [2], 0: [3], 3: [3]}

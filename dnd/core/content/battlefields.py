@@ -134,7 +134,7 @@ class BattlefieldDefinition(BaseModel):
         description="Stable battlefield catalog identifier.",
     )
     title: str = Field(description="Human-readable battlefield title.")
-    origin: PlanarPosition = (0, 0)
+    origin: PlanarPosition = Field(default=(0, 0), description="Lower XY corner of the battlefield bounds.")
     width: int = Field(
         default=15,
         ge=1,

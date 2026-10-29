@@ -31,7 +31,7 @@ def battle():
     encounter = Encounter(source_entity_uuid=uuid4(), name="Living membership")
     for i, faction in enumerate(("party", "party", "enemy", "enemy")):
         actor = Entity.create(source_entity_uuid=uuid4(), name=f"Actor {i}",
-                              config=EntityConfig(position=(i + 1, 2), faction=faction))
+                              config=EntityConfig(position=(i + 1, 2, 0), faction=faction))
         actor.compose_entity()
         game.deploy_entity(actor, actor.position)
         encounter.add_combatant(actor, HumanController(source_entity_uuid=actor.uuid))
@@ -53,7 +53,7 @@ def test_live_join_before_current_keeps_turn_and_ai_budget():
     joins = []
     for offset in (0, 1):
         incoming = Entity.create(source_entity_uuid=uuid4(), name="New ally",
-            config=EntityConfig(position=(6 + offset, 2), faction="party"))
+            config=EntityConfig(position=(6 + offset, 2, 0), faction="party"))
         controller = HumanController(source_entity_uuid=incoming.uuid)
         join = encounter.prepare_combatant_join(incoming, controller, after_uuid=anchor.uuid)
         assert incoming.uuid not in encounter.combatants
@@ -131,7 +131,7 @@ def test_last_current_departure_wraps_once_to_next_round(advance):
 
 def test_pending_departure_cannot_react_before_membership_unwinds():
     _, encounter, (departing, _, mover, _) = battle()
-    Entity.update_entity_position(mover, (1, 3))
+    Entity.update_entity_position(mover, (1, 3, 0))
     setup_standard_actions(departing)
     setup_standard_actions(mover)
     weapon = build_authored_item("weapon.longsword", departing.uuid)
@@ -144,9 +144,9 @@ def test_pending_departure_cannot_react_before_membership_unwinds():
     with encounter.membership_execution():
         encounter.request_combatant_leave(departing.uuid)
         assert departing.uuid in encounter.combatants
-        event = Move(source_entity_uuid=mover.uuid, end_position=(1, 4)).apply()
+        event = Move(source_entity_uuid=mover.uuid, end_position=(1, 4, 0)).apply()
         assert event is not None and not event.canceled
-        assert mover.position == (1, 4)
+        assert mover.position == (1, 4, 0)
         assert mover.get_hp() == hp
         assert departing.action_economy.reactions.normalized_score == 1
     assert not any(event.phase is EventPhase.COMPLETION and event.source_entity_uuid == departing.uuid

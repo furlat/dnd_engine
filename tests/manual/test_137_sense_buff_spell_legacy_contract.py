@@ -24,10 +24,10 @@ from dnd.spells.illusion import Invisibility
 from dnd.spells.transmutation import DarkvisionSpell
 from tests.engine.support import (
     deal_damage_to,
-    force_attack_hit,
+    force_spell_attack_hit,
     get_hp,
     has_condition,
-    remove_attack_modifier,
+    remove_spell_attack_modifier,
     reset_combat_state,
 )
 from tests.manual.spell_regression_support import (
@@ -35,7 +35,7 @@ from tests.manual.spell_regression_support import (
     force_save_result,
     reset_spell_regression_arena,
 )
-from dnd.types.cells import value_at
+from tests.sensory_planes import value_at
 
 
 def _caster(
@@ -91,8 +91,8 @@ def _reset_dark_arena(width: int = 16, height: int = 7) -> None:
         for y in range(height):
             grid.set_tile(
                 x,
-                y,
-                tile=dark_floor_factory((x, y)),
+                y, 0,
+                tile=dark_floor_factory((x, y, 0)),
                 fire_event=False,
             )
 
@@ -163,7 +163,7 @@ def _fire_bolt_target_index(
 def test_darkvision_self_lifecycle_and_owned_cleanup() -> None:
     """Self grant is nonconcentration and owned removal is reactive."""
     reset_spell_regression_arena(14, 7)
-    caster = _caster("Darkvision Caster", (2, 3), spell_slots={2: 1})
+    caster = _caster("Darkvision Caster", (2, 3, 0), spell_slots={2: 1})
     Entity.update_all_entities_senses(max_distance=60)
     assert not _has_sense(caster, SensesType.DARKVISION)
 
@@ -185,9 +185,9 @@ def test_darkvision_self_lifecycle_and_owned_cleanup() -> None:
 def test_darkvision_ally_touch_range_accepts_adjacent_and_rejects_far() -> None:
     """Old case 2: ally targeting obeys exact five-foot reach."""
     reset_spell_regression_arena(14, 7)
-    caster = _caster("Touch Caster", (2, 3), spell_slots={2: 2})
-    ally = _caster("Adjacent Ally", (3, 3), spell_slots={})
-    far_ally = _caster("Far Ally", (5, 3), spell_slots={})
+    caster = _caster("Touch Caster", (2, 3, 0), spell_slots={2: 2})
+    ally = _caster("Adjacent Ally", (3, 3, 0), spell_slots={})
+    far_ally = _caster("Far Ally", (5, 3, 0), spell_slots={})
     Entity.update_all_entities_senses(max_distance=60)
 
     adjacent = _cast_darkvision(caster, ally)
@@ -203,8 +203,8 @@ def test_darkvision_ally_touch_range_accepts_adjacent_and_rejects_far() -> None:
 def test_darkvision_survives_a_new_concentration_spell() -> None:
     """Darkvision on an ally survives starting another concentration spell."""
     reset_spell_regression_arena(14, 7)
-    caster = _caster("Replacing Caster", (2, 3), spell_slots={2: 2})
-    ally = _caster("Darkvision Ally", (3, 3), spell_slots={})
+    caster = _caster("Replacing Caster", (2, 3, 0), spell_slots={2: 2})
+    ally = _caster("Darkvision Ally", (3, 3, 0), spell_slots={})
     Entity.update_all_entities_senses(max_distance=60)
     assert not _cast_darkvision(caster, ally).canceled
 
@@ -227,8 +227,8 @@ def test_darkvision_survives_a_new_concentration_spell() -> None:
 def test_see_invisibility_reveals_invisible_entity_without_concentration() -> None:
     """Old case 4: the self sense immediately restores invisible perception."""
     reset_spell_regression_arena(14, 7)
-    caster = _caster("See Invisible Caster", (2, 3), spell_slots={2: 1})
-    enemy = _enemy("Invisible Enemy", (5, 3))
+    caster = _caster("See Invisible Caster", (2, 3, 0), spell_slots={2: 1})
+    enemy = _enemy("Invisible Enemy", (5, 3, 0))
     Entity.update_all_entities_senses(max_distance=60)
     enemy.add_condition(
         Invisible(source_entity_uuid=enemy.uuid, target_entity_uuid=enemy.uuid)
@@ -250,8 +250,8 @@ def test_see_invisibility_reveals_invisible_entity_without_concentration() -> No
 def test_see_invisibility_one_hour_expiry_removes_sense_and_visibility() -> None:
     """Old case 5: duration cleanup reactively hides the invisible target."""
     reset_spell_regression_arena(14, 7)
-    caster = _caster("Expiring Sight", (2, 3), spell_slots={2: 1})
-    enemy = _enemy("Hidden Again", (5, 3))
+    caster = _caster("Expiring Sight", (2, 3, 0), spell_slots={2: 1})
+    enemy = _enemy("Hidden Again", (5, 3, 0))
     Entity.update_all_entities_senses(max_distance=60)
     enemy.add_condition(
         Invisible(source_entity_uuid=enemy.uuid, target_entity_uuid=enemy.uuid)
@@ -272,9 +272,9 @@ def test_see_invisibility_one_hour_expiry_removes_sense_and_visibility() -> None
 def test_true_seeing_ally_grants_120_foot_truesight_without_concentration() -> None:
     """Old case 6: adjacent ally receives duration and invisible perception."""
     reset_spell_regression_arena(16, 7)
-    caster = _caster("True Seeing Caster", (2, 3), spell_slots={6: 1})
-    ally = _caster("True Seeing Ally", (3, 3), spell_slots={})
-    enemy = _enemy("Invisible True Target", (7, 3))
+    caster = _caster("True Seeing Caster", (2, 3, 0), spell_slots={6: 1})
+    ally = _caster("True Seeing Ally", (3, 3, 0), spell_slots={})
+    enemy = _enemy("Invisible True Target", (7, 3, 0))
     Entity.update_all_entities_senses(max_distance=80)
     enemy.add_condition(
         Invisible(source_entity_uuid=enemy.uuid, target_entity_uuid=enemy.uuid)
@@ -296,8 +296,8 @@ def test_true_seeing_ally_grants_120_foot_truesight_without_concentration() -> N
 def test_true_seeing_ten_round_expiry_removes_truesight() -> None:
     """Old case 7: the owned truesight mode expires at exactly ten rounds."""
     reset_spell_regression_arena(14, 7)
-    caster = _caster("True Duration Caster", (2, 3), spell_slots={6: 1})
-    ally = _caster("True Duration Ally", (3, 3), spell_slots={})
+    caster = _caster("True Duration Caster", (2, 3, 0), spell_slots={6: 1})
+    ally = _caster("True Duration Ally", (3, 3, 0), spell_slots={})
     Entity.update_all_entities_senses(max_distance=60)
     assert not _cast_true_seeing(caster, ally).canceled
 
@@ -311,8 +311,8 @@ def test_true_seeing_ten_round_expiry_removes_truesight() -> None:
 def test_true_seeing_rejects_target_beyond_touch_range() -> None:
     """Old case 8: a visible ally fifteen feet away is not a legal target."""
     reset_spell_regression_arena(14, 7)
-    caster = _caster("True Range Caster", (2, 3), spell_slots={6: 1})
-    ally = _caster("True Range Ally", (5, 3), spell_slots={})
+    caster = _caster("True Range Caster", (2, 3, 0), spell_slots={6: 1})
+    ally = _caster("True Range Ally", (5, 3, 0), spell_slots={})
     Entity.update_all_entities_senses(max_distance=60)
 
     result = _cast_true_seeing(caster, ally)
@@ -325,8 +325,8 @@ def test_true_seeing_rejects_target_beyond_touch_range() -> None:
 def test_direct_darkvision_effect_removal_reverses_concentration_link() -> None:
     """Old case 9: removing the child closes its exact concentration owner."""
     reset_spell_regression_arena(14, 7)
-    caster = _caster("Reverse Link Caster", (2, 3), spell_slots={2: 1})
-    ally = _caster("Reverse Link Ally", (3, 3), spell_slots={})
+    caster = _caster("Reverse Link Caster", (2, 3, 0), spell_slots={2: 1})
+    ally = _caster("Reverse Link Ally", (3, 3, 0), spell_slots={})
     Entity.update_all_entities_senses(max_distance=60)
     assert not _cast_darkvision(caster, ally).canceled
 
@@ -340,7 +340,7 @@ def test_direct_darkvision_effect_removal_reverses_concentration_link() -> None:
 def test_multiple_nonconcentration_sense_buffs_clean_up_independently() -> None:
     """Old case 10: removing See Invisibility preserves True Seeing."""
     reset_spell_regression_arena(14, 7)
-    caster = _caster("Multi Sense Caster", (2, 3), spell_slots={2: 1, 6: 1})
+    caster = _caster("Multi Sense Caster", (2, 3, 0), spell_slots={2: 1, 6: 1})
     Entity.update_all_entities_senses(max_distance=60)
     assert not _cast_see_invisibility(caster).canceled
     caster.action_economy.reset_all_costs()
@@ -357,8 +357,8 @@ def test_multiple_nonconcentration_sense_buffs_clean_up_independently() -> None:
 def test_darkvision_reactively_reveals_dark_target_and_cleanup_hides_it() -> None:
     """Old case 11: dark-light resolution and entity visibility change in place."""
     _reset_dark_arena()
-    caster = _caster("Dark Reactive Caster", (2, 3), spell_slots={2: 1})
-    enemy = _enemy("Dark Reactive Enemy", (5, 3))
+    caster = _caster("Dark Reactive Caster", (2, 3, 0), spell_slots={2: 1})
+    enemy = _enemy("Dark Reactive Enemy", (5, 3, 0))
     Entity.update_all_entities_senses(max_distance=70)
     tile = get_map().get_tile(*enemy.position)
     assert tile is not None
@@ -381,8 +381,8 @@ def test_darkvision_reactively_reveals_dark_target_and_cleanup_hides_it() -> Non
 def test_see_invisibility_emits_reactive_add_and_remove_deltas() -> None:
     """Old case 12: grant and expiry publish parented sensory replacements."""
     reset_spell_regression_arena(14, 7)
-    caster = _caster("See Reactive Caster", (2, 3), spell_slots={2: 1})
-    enemy = _enemy("See Reactive Enemy", (5, 3))
+    caster = _caster("See Reactive Caster", (2, 3, 0), spell_slots={2: 1})
+    enemy = _enemy("See Reactive Enemy", (5, 3, 0))
     Entity.update_all_entities_senses(max_distance=60)
     enemy.add_condition(
         Invisible(source_entity_uuid=enemy.uuid, target_entity_uuid=enemy.uuid)
@@ -410,9 +410,9 @@ def test_see_invisibility_emits_reactive_add_and_remove_deltas() -> None:
 def test_true_seeing_reactively_pierces_darkness_and_invisibility() -> None:
     """Old case 13: truesight handles both concealment sources as one grant."""
     _reset_dark_arena()
-    caster = _caster("True Reactive Caster", (2, 3), spell_slots={6: 1})
-    ally = _caster("True Reactive Ally", (3, 3), spell_slots={})
-    enemy = _enemy("True Reactive Enemy", (6, 3))
+    caster = _caster("True Reactive Caster", (2, 3, 0), spell_slots={6: 1})
+    ally = _caster("True Reactive Ally", (3, 3, 0), spell_slots={})
+    enemy = _enemy("True Reactive Enemy", (6, 3, 0))
     Entity.update_all_entities_senses(max_distance=70)
     enemy.add_condition(
         Invisible(source_entity_uuid=enemy.uuid, target_entity_uuid=enemy.uuid)
@@ -430,9 +430,9 @@ def test_true_seeing_reactively_pierces_darkness_and_invisibility() -> None:
 def test_darkvision_on_ally_reactively_tracks_owned_removal() -> None:
     """The affected ally recomputes senses on removal."""
     _reset_dark_arena()
-    caster = _caster("Ally Reactive Caster", (2, 3), spell_slots={2: 1})
-    ally = _caster("Ally Reactive Target", (3, 3), spell_slots={})
-    enemy = _enemy("Ally Reactive Enemy", (6, 3))
+    caster = _caster("Ally Reactive Caster", (2, 3, 0), spell_slots={2: 1})
+    ally = _caster("Ally Reactive Target", (3, 3, 0), spell_slots={})
+    enemy = _enemy("Ally Reactive Enemy", (6, 3, 0))
     Entity.update_all_entities_senses(max_distance=70)
     assert enemy.uuid not in ally.senses.entities
 
@@ -447,8 +447,8 @@ def test_darkvision_on_ally_reactively_tracks_owned_removal() -> None:
 def test_darkvision_controls_discovery_and_real_spell_execution_in_darkness() -> None:
     """Old case 15: visibility feeds action discovery and the execution route."""
     _reset_dark_arena()
-    caster = _caster("Dark Attack Caster", (2, 3), spell_slots={2: 1})
-    enemy = _enemy("Dark Attack Enemy", (5, 3))
+    caster = _caster("Dark Attack Caster", (2, 3, 0), spell_slots={2: 1})
+    enemy = _enemy("Dark Attack Enemy", (5, 3, 0))
     register_spell(caster, FireBolt, caster_level=5)
     Entity.update_all_entities_senses(max_distance=70)
     assert enemy.uuid not in caster.senses.entities
@@ -461,7 +461,7 @@ def test_darkvision_controls_discovery_and_real_spell_execution_in_darkness() ->
     caster.action_economy.reset_all_costs()
     target_index, available = _fire_bolt_target_index(caster, enemy)
     hp_before = get_hp(enemy)
-    hit_modifier = force_attack_hit(caster)
+    hit_modifier = force_spell_attack_hit(caster)
     try:
         attack = execute_by_index(
             caster,
@@ -470,7 +470,7 @@ def test_darkvision_controls_discovery_and_real_spell_execution_in_darkness() ->
             available=available,
         )
     finally:
-        remove_attack_modifier(caster, hit_modifier)
+        remove_spell_attack_modifier(caster, hit_modifier)
     assert isinstance(attack, SpellEvent)
     assert not attack.canceled
     assert get_hp(enemy) < hp_before
@@ -486,8 +486,8 @@ def test_darkvision_controls_discovery_and_real_spell_execution_in_darkness() ->
 def test_see_invisibility_controls_discovery_and_real_spell_execution() -> None:
     """Old case 16: invisible targets enter and leave the executable action row."""
     reset_spell_regression_arena(14, 7)
-    caster = _caster("See Attack Caster", (2, 3), spell_slots={2: 1})
-    enemy = _enemy("See Attack Enemy", (5, 3))
+    caster = _caster("See Attack Caster", (2, 3, 0), spell_slots={2: 1})
+    enemy = _enemy("See Attack Enemy", (5, 3, 0))
     register_spell(caster, FireBolt, caster_level=5)
     Entity.update_all_entities_senses(max_distance=60)
     enemy.add_condition(
@@ -501,7 +501,7 @@ def test_see_invisibility_controls_discovery_and_real_spell_execution() -> None:
     assert not _cast_see_invisibility(caster).canceled
     caster.action_economy.reset_all_costs()
     target_index, available = _fire_bolt_target_index(caster, enemy)
-    hit_modifier = force_attack_hit(caster)
+    hit_modifier = force_spell_attack_hit(caster)
     try:
         attack = execute_by_index(
             caster,
@@ -510,7 +510,7 @@ def test_see_invisibility_controls_discovery_and_real_spell_execution() -> None:
             available=available,
         )
     finally:
-        remove_attack_modifier(caster, hit_modifier)
+        remove_spell_attack_modifier(caster, hit_modifier)
     assert isinstance(attack, SpellEvent)
     assert not attack.canceled
 

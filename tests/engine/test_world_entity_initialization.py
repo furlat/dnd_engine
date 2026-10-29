@@ -72,10 +72,10 @@ def test_visual_terrace_walks_up_and_down_the_stairs_not_through_cliff_edges() -
     for a, b in ((lower, middle), (middle, upper)):
         assert grid.can_transition(a, b)
         assert grid.can_transition(b, a)
-    for a, b in (((14, 22), (13, 22)), (middle, (15, 23)), (middle, (17, 23))):
-        assert not grid.can_transition(a, b)
-        assert not grid.can_transition(b, a)
-    assert grid.can_transition(upper, (15, 22))  # Same-height sideways remains legal.
+    for high, low in (((14, 22, 2), (13, 22, 0)), ((15, 23, 2), middle), ((17, 23, 2), middle)):
+        assert grid.can_transition(high, low)  # Supported voluntary drops are now legal.
+        assert not grid.can_transition(low, high)
+    assert grid.can_transition(upper, (15, 22, 2))  # Same-height sideways remains legal.
     actor = Entity.create(source_entity_uuid=uuid4(), name="Stair walker",
                           config=EntityConfig(position=lower))
     actor.compose_entity()
@@ -90,7 +90,7 @@ def test_visual_terrace_walks_up_and_down_the_stairs_not_through_cliff_edges() -
         assert result is not None and not result.canceled, result.status_message
         assert actor.position == destination
         if destination == middle:
-            for bank in ((15, 23), (17, 23)):
+            for bank in ((15, 23, 2), (17, 23, 2)):
                 movement_before = actor.action_economy.movement_remaining()
                 result = Move(source_entity_uuid=actor.uuid, end_position=bank,
                               path=[destination, bank]).apply()
@@ -120,9 +120,9 @@ def test_visual_vertical_seam_world_has_exact_cold_and_settled_facts() -> None:
     assert all(tile.default_light is LightLevel.DARKNESS for tile in world.tiles)
     assert {tile.position: tile.elevation_steps for tile in world.tiles
             if tile.elevation_steps != 0} == {
-        **{(x, y): 2 for x in range(14, 19) for y in range(18, 25)
+        **{(x, y, 2): 2 for x in range(14, 19) for y in range(18, 25)
            if (x, y) not in ((16, 24), (16, 23))},
-        (16, 23): 1,
+        (16, 23, 1): 1,
     }
     assert all(
         (tile.walking_cost, tile.swimming_cost) == (
@@ -163,38 +163,38 @@ def test_visual_vertical_seam_world_has_exact_cold_and_settled_facts() -> None:
         (row.placement.position, row.placement.boundary_direction)
         for row in barriers
     } == {
-        *(((24, y), CardinalDirection.WEST) for y in range(26, 38)),
-        *(((31, y), CardinalDirection.EAST) for y in range(26, 38)),
-        *(((x, 26), CardinalDirection.SOUTH) for x in range(24, 32)),
-        *(((x, 37), CardinalDirection.NORTH) for x in range(24, 32)),
-        *(((35, y), CardinalDirection.WEST) for y in range(38, 45)),
-        *(((42, y), CardinalDirection.EAST) for y in range(38, 45)),
-        *(((x, 44), CardinalDirection.NORTH) for x in range(35, 43)),
+        *(((24, y, 0), CardinalDirection.WEST) for y in range(26, 38)),
+        *(((31, y, 0), CardinalDirection.EAST) for y in range(26, 38)),
+        *(((x, 26, 0), CardinalDirection.SOUTH) for x in range(24, 32)),
+        *(((x, 37, 0), CardinalDirection.NORTH) for x in range(24, 32)),
+        *(((35, y, 0), CardinalDirection.WEST) for y in range(38, 45)),
+        *(((42, y, 0), CardinalDirection.EAST) for y in range(38, 45)),
+        *(((x, 44, 0), CardinalDirection.NORTH) for x in range(35, 43)),
         *(
-            ((x, 38), CardinalDirection.SOUTH)
+            ((x, 38, 0), CardinalDirection.SOUTH)
             for x in range(35, 43)
             if x not in {38, 39}
         ),
     }
     by_position = {tile.position: tile for tile in world.tiles}
     assert all(
-        by_position[(x, y)].surface.base_material is Material.WOOD
+        by_position[(x, y, 0)].surface.base_material is Material.WOOD
         for x in range(24, 32)
         for y in range(26, 38)
     )
     assert all(
-        by_position[(x, y)].surface.base_material is Material.WOOD
+        by_position[(x, y, 0)].surface.base_material is Material.WOOD
         for x in range(35, 43)
         for y in range(38, 45)
     )
     assert all(
-        by_position[(x, y)].surface.base_material is Material.WATER
+        by_position[(x, y, 0)].surface.base_material is Material.WATER
         for x in range(34, 42)
         for y in range(27, 36)
     )
-    assert built.notable_positions["storehouse_entrance"] == (38, 38)
+    assert built.notable_positions["storehouse_entrance"] == (38, 38, 0)
     assert not any(
-        row.placement.position in {(38, 38), (39, 38)}
+        row.placement.position in {(38, 38, 0), (39, 38, 0)}
         and row.placement.boundary_direction is CardinalDirection.SOUTH
         for row in barriers
     )
@@ -215,7 +215,7 @@ def test_visual_vertical_seam_world_has_exact_cold_and_settled_facts() -> None:
         and event.phase is EventPhase.COMPLETION
     )
     assert len(fixture_updates) == 1
-    assert fixture_updates[0].position == (29, 32)
+    assert fixture_updates[0].position == (29, 32, 0)
     assert fixture_updates[0].item_state.is_lit is True
 
     door = DirectionalDoor.get(door_uuid)
@@ -762,7 +762,7 @@ def test_cold_elevation_and_connector_values_round_trip_exactly() -> None:
     assert isinstance(world, WorldInitializedEvent)
 
     by_position = {row.position: row for row in world.tiles}
-    for position in ((5, 4), (6, 4), (7, 4), (6, 10), (7, 10)):
+    for position in ((5, 4, 0), (6, 4, 1), (7, 4, 2), (6, 10, 2), (7, 10, 1)):
         tile = get_map().get_tile(*position)
         assert tile is not None
         assert (
@@ -803,7 +803,7 @@ def test_entity_birth_is_one_complete_fact_and_precedes_deployment() -> None:
     entity = Entity.create(
         source_entity_uuid=uuid4(),
         name="Composed actor",
-        config=EntityConfig(position=(2, 1), faction="heroes"),
+        config=EntityConfig(position=(2, 1, 0), faction="heroes"),
     )
     setup_standard_actions(entity)
     entity.health.add_temporary_hit_points(7, uuid4())
@@ -833,7 +833,7 @@ def test_entity_birth_is_one_complete_fact_and_precedes_deployment() -> None:
         entity.compose_entity()
 
     game = Game()
-    game.deploy_entity(entity, (2, 1))
+    game.deploy_entity(entity, (2, 1, 0))
     events = _events()
     created_index = events.index(created)
     entered_index = next(
@@ -854,7 +854,7 @@ def test_rich_entity_birth_matches_all_declared_aggregate_fields() -> None:
         replace(
             premade,
             name="Rich entity birth proof",
-            position=(2, 2),
+            position=(2, 2, 0),
             item_loadout=tuple(
                 row
                 for row in premade.item_loadout
@@ -1060,7 +1060,7 @@ def test_game_rejects_an_uncommitted_entity_without_adopting_it() -> None:
     entity = Entity.create(source_entity_uuid=uuid4(), name="Cold actor")
 
     with pytest.raises(RuntimeError, match="before creation commits"):
-        game.deploy_entity(entity, (1, 1))
+        game.deploy_entity(entity, (1, 1, 0))
 
     assert game.entities == {}
     assert not entity.is_deployed

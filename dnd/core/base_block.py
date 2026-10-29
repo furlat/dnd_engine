@@ -560,7 +560,7 @@ class BaseBlock(BaseModel):
                 values.extend(block.get_values(deep=True))
         return values
 
-    def set_position(self, position: Tuple[int,int]) -> None:
+    def set_position(self, position: WorldPosition) -> None:
         """
         Set the position of the block.
         """

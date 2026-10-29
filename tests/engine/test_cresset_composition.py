@@ -28,7 +28,7 @@ __all__ = ["arena"]
 
 def assembly(*, lit=False):
     wall = build_directional_wall()
-    wall.place_on_grid((2, 2), boundary_direction=CardinalDirection.EAST)
+    wall.place_on_grid((2, 2, 0), boundary_direction=CardinalDirection.EAST)
     return wall, place_cresset(wall.uuid, lit=lit)
 
 
@@ -67,7 +67,7 @@ def reject_spatial(owner, event_type, phase, item_uuid=None):
 
 def test_light_extinguish_and_take_publish_the_actual_holder_state(arena):
     _, mounted = assembly()
-    actor = creature("Torch taker", (3, 2))
+    actor = creature("Torch taker", (3, 2, 0))
     assert look(mounted.holder) == "holding_unlit"
     assert not mounted.torch.get_attached_light_sources()
     act(actor, "Light Wall Torch")
@@ -100,9 +100,9 @@ def test_breakage_drops_one_portable_torch_with_current_light(arena, lit, cause)
     else:
         (wall if cause == "wall_damage" else mounted.holder).receive_damage(100, DamageType.BLUDGEONING, uuid4())
     assert mounted.holder.integrity is ItemIntegrity.DESTROYED
-    assert get_map().get_object_position(mounted.holder.uuid) == (3, 2)
+    assert get_map().get_object_position(mounted.holder.uuid) == (3, 2, 0)
     dropped, = floor_torches()
-    assert dropped.is_lit is lit and get_map().get_object_position(dropped.uuid) == (3, 2)
+    assert dropped.is_lit is lit and get_map().get_object_position(dropped.uuid) == (3, 2, 0)
     assert dropped.is_pickable and len(dropped.get_attached_light_sources()) == int(lit)
     assert BaseBlock.get(mounted.torch.uuid) is None and not mounted.torch.get_attached_light_sources()
     facts = recorded_facts()
@@ -115,7 +115,7 @@ def test_breakage_drops_one_portable_torch_with_current_light(arena, lit, cause)
 @pytest.mark.parametrize("phase", (EventPhase.DECLARATION, EventPhase.EXECUTION, EventPhase.EFFECT))
 def test_rejected_fixture_retirement_keeps_take_atomic(arena, phase):
     _, mounted = assembly(lit=True)
-    actor = creature("Torch taker", (3, 2))
+    actor = creature("Torch taker", (3, 2, 0))
     before = mounted.torch.get_attached_light_sources().copy()
     handler = reject_spatial(actor, EventType.SPATIAL_OBJECT_REMOVED, phase, mounted.torch.uuid)
     try:
@@ -124,7 +124,7 @@ def test_rejected_fixture_retirement_keeps_take_atomic(arena, phase):
         result = execute_available_action(actor, choice, choice.valid_targets[0])
         assert result is not None and result.canceled
         assert not [item for item in actor.inventory.items.values() if isinstance(item, Torch)]
-        assert get_map().get_object_position(mounted.torch.uuid) == (3, 2)
+        assert get_map().get_object_position(mounted.torch.uuid) == (3, 2, 0)
         assert look(mounted.holder) == "holding_lit" and mounted.torch.is_lit
         assert mounted.torch.get_attached_light_sources() == before
     finally:
@@ -135,7 +135,7 @@ def test_rejected_fixture_retirement_keeps_take_atomic(arena, phase):
 
 def test_full_inventory_keeps_installed_torch_and_can_retry(arena):
     _, mounted = assembly(lit=True)
-    actor = creature("Torch taker", (3, 2))
+    actor = creature("Torch taker", (3, 2, 0))
     actor.inventory.max_slots = 0
     choice = row(actor, "Take Torch")
     assert choice is not None
@@ -161,14 +161,14 @@ def test_accepted_breakage_drops_on_its_existing_receiver_despite_spatial_veto(a
         assert BaseBlock.get(mounted.torch.uuid) is None
         dropped, = floor_torches()
         assert dropped.is_lit and len(dropped.get_attached_light_sources()) == 1
-        assert get_map().get_object_position(dropped.uuid) == (3, 2)
+        assert get_map().get_object_position(dropped.uuid) == (3, 2, 0)
     finally:
         EventQueue.remove_event_handler(handler)
 
 
 def test_second_component_rejection_leaves_no_holder_even_if_removal_is_forbidden(arena):
     wall = build_directional_wall()
-    wall.place_on_grid((2, 2), boundary_direction=CardinalDirection.EAST)
+    wall.place_on_grid((2, 2, 0), boundary_direction=CardinalDirection.EAST)
     before = get_map().iter_object_placements()
     attempted = []
 
@@ -193,31 +193,31 @@ def test_second_component_rejection_leaves_no_holder_even_if_removal_is_forbidde
 
 def test_dropped_lit_torch_pickup_movement_and_extinguish_have_one_light_owner(arena):
     grid = get_map()
-    grid.create_rectangle(0, 0, 40, 5, default_light=LightLevel.DARKNESS)
+    grid.create_rectangle(0, 0, 40, 5, z=0, default_light=LightLevel.DARKNESS)
     _, mounted = assembly(lit=True)
     mounted.holder.destroy()
     dropped, = floor_torches()
-    actor = creature("Torch taker", (3, 2))
+    actor = creature("Torch taker", (3, 2, 0))
     result = PickUp(source_entity_uuid=actor.uuid, target_entity_uuid=dropped.uuid).apply()
     assert result is not None and not result.canceled
     assert actor.inventory.items[dropped.uuid] is dropped and dropped.is_lit
     assert not dropped.get_attached_light_sources() and not mounted.torch.get_attached_light_sources()
     assert len(actor.get_attached_light_sources()) == 1
-    Entity.update_entity_position(actor, (30, 2))
-    assert grid.get_tile(3, 2).resolved_light_level is LightLevel.DARKNESS
-    assert grid.get_tile(30, 2).resolved_light_level is LightLevel.VERY_BRIGHT
+    Entity.update_entity_position(actor, (30, 2, 0))
+    assert grid.get_tile(3, 2, 0).resolved_light_level is LightLevel.DARKNESS
+    assert grid.get_tile(30, 2, 0).resolved_light_level is LightLevel.VERY_BRIGHT
     act(actor, "Extinguish Torch")
     assert not dropped.is_lit and not actor.get_attached_light_sources()
-    assert grid.get_tile(30, 2).resolved_light_level is LightLevel.DARKNESS
+    assert grid.get_tile(30, 2, 0).resolved_light_level is LightLevel.DARKNESS
     assert dropped.retire() and not actor.inventory.items
 
 
 def test_committed_take_keeps_lit_transfer_and_both_facts_when_observer_raises(arena):
     grid = get_map()
-    grid.create_rectangle(0, 0, 40, 5, default_light=LightLevel.DARKNESS)
+    grid.create_rectangle(0, 0, 40, 5, z=0, default_light=LightLevel.DARKNESS)
     _, mounted = assembly(lit=True)
-    actor = creature("Torch taker", (4, 2))
-    assert grid.get_tile(12, 2).resolved_light_level is LightLevel.DARKNESS
+    actor = creature("Torch taker", (4, 2, 0))
+    assert grid.get_tile(12, 2, 0).resolved_light_level is LightLevel.DARKNESS
     cursor = EventQueue.event_cursor()
 
     def fail_on_light(event, _source):
@@ -247,8 +247,8 @@ def test_committed_take_keeps_lit_transfer_and_both_facts_when_observer_raises(a
     light_facts = [event for _, event in EventQueue.iter_events_since(cursor)
         if isinstance(event, SpatialChangeEvent) and event.phase is EventPhase.COMPLETION
         and event.event_type is EventType.SPATIAL_LIGHT_CHANGED]
-    assert light_facts and grid.get_tile(12, 2).resolved_light_level is LightLevel.DIM_LIGHT
-    assert light_facts[-1].light_level_map["12,2"] == LightLevel.DIM_LIGHT.value
+    assert light_facts and grid.get_tile(12, 2, 0).resolved_light_level is LightLevel.DIM_LIGHT
+    assert light_facts[-1].light_level_map["12,2,0"] == LightLevel.DIM_LIGHT.value
 
 
 def test_arbitrary_condition_cleanup_refusal_is_explicit_and_retains_the_original_torch(arena):
@@ -274,9 +274,9 @@ def test_arbitrary_condition_cleanup_refusal_is_explicit_and_retains_the_origina
 
 def test_initial_light_observer_failure_keeps_committed_lit_assembly_and_facts(arena):
     grid = get_map()
-    grid.create_rectangle(0, 0, 16, 8, default_light=LightLevel.DARKNESS)
+    grid.create_rectangle(0, 0, 16, 8, z=0, default_light=LightLevel.DARKNESS)
     wall = build_directional_wall()
-    wall.place_on_grid((2, 2), boundary_direction=CardinalDirection.EAST)
+    wall.place_on_grid((2, 2, 0), boundary_direction=CardinalDirection.EAST)
 
     def fail(event, _source):
         torch, = [item for placement in grid.iter_object_placements()
@@ -302,7 +302,7 @@ def test_initial_light_observer_failure_keeps_committed_lit_assembly_and_facts(a
     assert facts.objects[torch.holder_uuid].item.visual_variant_id == "holding_lit"
     assert any(isinstance(event, SpatialChangeEvent) and event.phase is EventPhase.COMPLETION
         and event.event_type is EventType.SPATIAL_LIGHT_CHANGED
-        and event.light_level_map.get("3,2") == LightLevel.VERY_BRIGHT.value
+        and event.light_level_map.get("3,2,0") == LightLevel.VERY_BRIGHT.value
         for _, event in EventQueue.iter_events_since(0))
 
 

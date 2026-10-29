@@ -48,7 +48,7 @@ def reset_srd_trait_state(width: int = 12, height: int = 12) -> None:
     ModifiableValue._registry.clear()
     Entity._entity_registry.clear()
     GridMap.reset()
-    get_map().create_rectangle(0, 0, width, height)
+    get_map().create_rectangle(0, 0, width, height, z=0)
     _srd_game = Game()
 
 
@@ -139,20 +139,20 @@ def test_factory_trait_packages_are_installed() -> None:
 
     for monster_id, condition_names in expected_conditions.items():
         reset_srd_trait_state()
-        monster = _materialize_srd_fixture(monster_id, position=(2, 2), faction="monsters")
+        monster = _materialize_srd_fixture(monster_id, position=(2, 2, 0), faction="monsters")
         assert_conditions(monster, condition_names)
 
     for monster_id, action_names in expected_actions.items():
         reset_srd_trait_state()
-        monster = _materialize_srd_fixture(monster_id, position=(2, 2), faction="monsters")
+        monster = _materialize_srd_fixture(monster_id, position=(2, 2, 0), faction="monsters")
         assert action_names <= registered_action_names(monster)
 
 
 def test_gnoll_keeps_shield_and_gets_natural_bite_action() -> None:
     """Gnoll Bite should be a natural attack, not an off-hand weapon hack."""
     reset_srd_trait_state()
-    gnoll = _materialize_srd_fixture("gnoll", position=(1, 1), faction="monsters")
-    target = _materialize_srd_fixture("commoner", position=(2, 1), faction="heroes")
+    gnoll = _materialize_srd_fixture("gnoll", position=(1, 1, 0), faction="monsters")
+    target = _materialize_srd_fixture("commoner", position=(2, 1, 0), faction="heroes")
     Entity.update_all_entities_senses(max_distance=30)
 
     offhand = gnoll.equipment._get_weapon_by_slot(WeaponSlot.MELEE_OFF)
@@ -173,8 +173,8 @@ def test_gnoll_keeps_shield_and_gets_natural_bite_action() -> None:
 def test_natural_bite_discloses_natural_attack_outcome_profile() -> None:
     """Natural attacks should not inherit the equipped weapon's AI profile."""
     reset_srd_trait_state()
-    gnoll = _materialize_srd_fixture("gnoll", position=(1, 1), faction="monsters")
-    _target = _materialize_srd_fixture("commoner", position=(2, 1), faction="heroes")
+    gnoll = _materialize_srd_fixture("gnoll", position=(1, 1, 0), faction="monsters")
+    _target = _materialize_srd_fixture("commoner", position=(2, 1, 0), faction="heroes")
     Entity.update_all_entities_senses(max_distance=30)
 
     bite = gnoll.get_action_template("Bite")
@@ -193,9 +193,9 @@ def test_natural_bite_discloses_natural_attack_outcome_profile() -> None:
 def test_pack_tactics_sunlight_and_keen_senses_use_contextual_values() -> None:
     """Contextual SRD advantage traits should participate in value evaluation."""
     reset_srd_trait_state()
-    kobold = _materialize_srd_fixture("kobold", position=(1, 1), faction="monsters")
-    ally = _materialize_srd_fixture("commoner", position=(2, 1), faction="monsters")
-    target = _materialize_srd_fixture("commoner", position=(3, 1), faction="heroes")
+    kobold = _materialize_srd_fixture("kobold", position=(1, 1, 0), faction="monsters")
+    ally = _materialize_srd_fixture("commoner", position=(2, 1, 0), faction="monsters")
+    target = _materialize_srd_fixture("commoner", position=(3, 1, 0), faction="heroes")
     Entity.update_all_entities_senses(max_distance=30)
 
     attack_bonus = kobold.attack_bonus(WeaponSlot.MELEE_MAIN, target.uuid)
@@ -208,7 +208,7 @@ def test_pack_tactics_sunlight_and_keen_senses_use_contextual_values() -> None:
     assert attack_in(ally, {"sunlight": True}).advantage == AdvantageStatus.NONE
     assert attack_in(kobold, {"sunlight": True}).advantage == AdvantageStatus.NONE
 
-    wolf = _materialize_srd_fixture("wolf", position=(5, 5), faction="monsters")
+    wolf = _materialize_srd_fixture("wolf", position=(5, 5, 0), faction="monsters")
     perception = read_value(parts(wolf.skill_set.perception.skill_bonus), ValueRead(wolf.uuid, context={"sense": "hearing"}))
     assert perception.advantage == AdvantageStatus.ADVANTAGE
 
@@ -216,8 +216,8 @@ def test_pack_tactics_sunlight_and_keen_senses_use_contextual_values() -> None:
 def test_uniform_multiattack_discloses_repeated_attack_profile() -> None:
     """Uniform Multiattack rows should advertise their repeated applications."""
     reset_srd_trait_state()
-    scout = _materialize_srd_fixture("scout", position=(1, 1), faction="monsters")
-    _target = _materialize_srd_fixture("commoner", position=(6, 1), faction="heroes")
+    scout = _materialize_srd_fixture("scout", position=(1, 1, 0), faction="monsters")
+    _target = _materialize_srd_fixture("commoner", position=(6, 1, 0), faction="heroes")
     Entity.update_all_entities_senses(max_distance=60)
 
     longbow = next(
@@ -243,12 +243,12 @@ def test_off_hand_multiattack_children_use_parent_cost_after_bonus_is_spent() ->
         reset_srd_trait_state()
         actor = _materialize_srd_fixture(
             monster_id,
-            position=(1, 1),
+            position=(1, 1, 0),
             faction="monsters",
         )
         target = _materialize_srd_fixture(
             "commoner",
-            position=(2, 1),
+            position=(2, 1, 0),
             faction="heroes",
         )
         Entity.update_all_entities_senses(max_distance=30)
@@ -294,8 +294,8 @@ def test_off_hand_multiattack_children_use_parent_cost_after_bonus_is_spent() ->
 def test_actor_known_bonus_damage_reaches_attack_outcome_profiles() -> None:
     """Always-on or active actor-owned bonus dice should be visible to policy."""
     reset_srd_trait_state()
-    bugbear = _materialize_srd_fixture("bugbear", position=(1, 1), faction="monsters")
-    _target = _materialize_srd_fixture("commoner", position=(2, 1), faction="heroes")
+    bugbear = _materialize_srd_fixture("bugbear", position=(1, 1, 0), faction="monsters")
+    _target = _materialize_srd_fixture("commoner", position=(2, 1, 0), faction="heroes")
     Entity.update_all_entities_senses(max_distance=30)
 
     bugbear_attack = next(
@@ -310,8 +310,8 @@ def test_actor_known_bonus_damage_reaches_attack_outcome_profiles() -> None:
     assert bugbear_attack.outcome_profile.damage_rolls[-1].damage_type == DamageType.PIERCING.value
 
     reset_srd_trait_state()
-    priest = _materialize_srd_fixture("priest", position=(1, 1), faction="monsters")
-    _foe = _materialize_srd_fixture("commoner", position=(2, 1), faction="heroes")
+    priest = _materialize_srd_fixture("priest", position=(1, 1, 0), faction="monsters")
+    _foe = _materialize_srd_fixture("commoner", position=(2, 1, 0), faction="heroes")
     Entity.update_all_entities_senses(max_distance=30)
     divine = priest.get_action_template("Divine Eminence")
     assert divine is not None
@@ -335,7 +335,7 @@ def test_actor_known_bonus_damage_reaches_attack_outcome_profiles() -> None:
 def test_undead_fortitude_survives_non_radiant_lethal_damage_only() -> None:
     """Undead Fortitude should cap qualifying lethal damage at 1 HP."""
     reset_srd_trait_state()
-    zombie = _materialize_srd_fixture("zombie", position=(1, 1), faction="monsters")
+    zombie = _materialize_srd_fixture("zombie", position=(1, 1, 0), faction="monsters")
     zombie._set_normal_hp(1)
 
     with fixed_dice_faces(20):
@@ -345,7 +345,7 @@ def test_undead_fortitude_survives_non_radiant_lethal_damage_only() -> None:
     assert zombie.get_hp() == 1
 
     reset_srd_trait_state()
-    radiant_zombie = _materialize_srd_fixture("zombie", position=(1, 1), faction="monsters")
+    radiant_zombie = _materialize_srd_fixture("zombie", position=(1, 1, 0), faction="monsters")
     radiant_zombie._set_normal_hp(1)
 
     radiant_zombie.receive_damage(1, DamageType.RADIANT, source_entity_uuid=radiant_zombie.uuid)
@@ -356,8 +356,8 @@ def test_undead_fortitude_survives_non_radiant_lethal_damage_only() -> None:
 def test_wolf_bite_and_ghoul_claws_apply_failed_save_riders() -> None:
     """Named hit riders should fire through attack events and saving throws."""
     reset_srd_trait_state()
-    wolf = _materialize_srd_fixture("wolf", position=(1, 1), faction="monsters")
-    target = _materialize_srd_fixture("commoner", position=(2, 1), faction="heroes")
+    wolf = _materialize_srd_fixture("wolf", position=(1, 1, 0), faction="monsters")
+    target = _materialize_srd_fixture("commoner", position=(2, 1, 0), faction="heroes")
     Entity.update_all_entities_senses(max_distance=30)
 
     wolf_bite = next(row for row in wolf.get_available_actions().entity_actions if row.weapon_name == "Bite")
@@ -372,8 +372,8 @@ def test_wolf_bite_and_ghoul_claws_apply_failed_save_riders() -> None:
     assert "Prone" in target.active_conditions
 
     reset_srd_trait_state()
-    ghoul = _materialize_srd_fixture("ghoul", position=(1, 1), faction="monsters")
-    victim = _materialize_srd_fixture("commoner", position=(2, 1), faction="heroes")
+    ghoul = _materialize_srd_fixture("ghoul", position=(1, 1, 0), faction="monsters")
+    victim = _materialize_srd_fixture("commoner", position=(2, 1, 0), faction="heroes")
     Entity.update_all_entities_senses(max_distance=30)
 
     claws = next(row for row in ghoul.get_available_actions().entity_actions if row.weapon_name == "Claws")
@@ -395,8 +395,8 @@ def test_wolf_bite_and_ghoul_claws_apply_failed_save_riders() -> None:
 def test_large_srd_monster_size_damage_has_explicit_bonus() -> None:
     """Large SRD attackers should roll size damage without nullable bonuses."""
     reset_srd_trait_state()
-    ogre_zombie = _materialize_srd_fixture("ogre_zombie", position=(1, 1), faction="monsters")
-    target = _materialize_srd_fixture("commoner", position=(2, 1), faction="heroes")
+    ogre_zombie = _materialize_srd_fixture("ogre_zombie", position=(1, 1, 0), faction="monsters")
+    target = _materialize_srd_fixture("commoner", position=(2, 1, 0), faction="heroes")
     Entity.update_all_entities_senses(max_distance=30)
 
     with fixed_dice_faces(15, 1, 1, 1):
@@ -411,8 +411,8 @@ def test_large_srd_monster_size_damage_has_explicit_bonus() -> None:
 def test_brute_surprise_attack_and_martial_advantage_add_damage_dice() -> None:
     """Bonus-damage traits should inject extra damage rolls only when eligible."""
     reset_srd_trait_state()
-    bugbear = _materialize_srd_fixture("bugbear", position=(1, 1), faction="monsters")
-    target = _materialize_srd_fixture("commoner", position=(2, 1), faction="heroes")
+    bugbear = _materialize_srd_fixture("bugbear", position=(1, 1, 0), faction="monsters")
+    target = _materialize_srd_fixture("commoner", position=(2, 1, 0), faction="heroes")
     Entity.update_all_entities_senses(max_distance=30)
     target.senses.entities.pop(bugbear.uuid, None)
 
@@ -431,9 +431,9 @@ def test_brute_surprise_attack_and_martial_advantage_add_damage_dice() -> None:
     )
 
     reset_srd_trait_state()
-    hobgoblin = _materialize_srd_fixture("hobgoblin", position=(1, 1), faction="monsters")
-    ally = _materialize_srd_fixture("commoner", position=(2, 2), faction="monsters")
-    foe = _materialize_srd_fixture("commoner", position=(2, 1), faction="heroes")
+    hobgoblin = _materialize_srd_fixture("hobgoblin", position=(1, 1, 0), faction="monsters")
+    ally = _materialize_srd_fixture("commoner", position=(2, 2, 0), faction="monsters")
+    foe = _materialize_srd_fixture("commoner", position=(2, 1, 0), faction="heroes")
     Entity.update_all_entities_senses(max_distance=30)
     assert ally.get_hp() > 0
 
@@ -454,7 +454,7 @@ def test_brute_surprise_attack_and_martial_advantage_add_damage_dice() -> None:
 def test_active_monster_actions_apply_their_marker_conditions() -> None:
     """Resource/actions traits should execute through normal action templates."""
     reset_srd_trait_state()
-    priest = _materialize_srd_fixture("priest", position=(1, 1), faction="monsters")
+    priest = _materialize_srd_fixture("priest", position=(1, 1, 0), faction="monsters")
     action = priest.get_action_template("Divine Eminence")
     assert action is not None
     setup = action.get_self_setup_profile()
@@ -485,7 +485,7 @@ def test_active_monster_actions_apply_their_marker_conditions() -> None:
     assert "Divine Eminence Active" in priest.active_conditions
 
     reset_srd_trait_state()
-    knight = _materialize_srd_fixture("knight", position=(1, 1), faction="monsters")
+    knight = _materialize_srd_fixture("knight", position=(1, 1, 0), faction="monsters")
     leadership = knight.get_action_template("Leadership")
     assert leadership is not None
     setup = leadership.get_self_setup_profile()

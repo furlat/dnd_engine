@@ -18,7 +18,7 @@ from dnd.spells.evocation import GustOfWindZone
 def test_attached_condition_requires_an_explicit_nonnull_anchor(
     condition_type: type[SpatialCondition],
 ) -> None:
-    fields = {"source_entity_uuid": uuid4(), "position": (0, 0), "use_register": False}
+    fields = {"source_entity_uuid": uuid4(), "position": (0, 0, 0), "use_register": False}
     with pytest.raises(ValidationError) as missing:
         condition_type.model_validate(fields)
     assert any(error["loc"] == ("anchor_uuid",) and error["type"] == "missing"

@@ -12,8 +12,8 @@ from tests.manual.spell_regression_support import create_spell_regression_actor,
 def test_haste_named_action_expenditure_is_recorded_after_ordinary_action_is_spent() -> None:
     reset_spell_regression_arena(8, 8)
     try:
-        actor = create_spell_regression_actor("Hasted runner", (3, 3), "heroes")
-        caster = create_spell_regression_actor("Ally", (2, 3), "heroes", spell_slots={3: 1})
+        actor = create_spell_regression_actor("Hasted runner", (3, 3, 0), "heroes")
+        caster = create_spell_regression_actor("Ally", (2, 3, 0), "heroes", spell_slots={3: 1})
         setup_standard_actions(actor)
         Entity.update_all_entities_senses()
         cast = Haste(source_entity_uuid=caster.uuid, target_entity_uuid=actor.uuid).apply()

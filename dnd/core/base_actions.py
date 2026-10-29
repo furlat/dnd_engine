@@ -1497,10 +1497,11 @@ class BaseAction(BaseObject):
             return [end_position, *extra]
         origin = self.get_target_origin()
         if selection.allow_origin_start and origin is not None:
-            ray = bresenham_line(origin, end_position)
+            ray = bresenham_line(origin[:2], end_position[:2])
             if len(ray) <= selection.origin_start_offset_cells:
                 return None
-            return [ray[selection.origin_start_offset_cells], end_position]
+            first = ray[selection.origin_start_offset_cells]
+            return [(*first, origin[2]), end_position]
         return None
 
     def _position_selection_error(self, chosen: ActionSelection) -> Optional[str]:
@@ -1832,7 +1833,7 @@ class BaseAction(BaseObject):
                 and support_distance_feet(source_position, position) <= 5
                 and grid.can_reach_between(source_position, position, PhysicalAccess.HAND, source.uuid))
 
-    def get_additional_target_candidates(self) -> Dict[UUID, Tuple[int,int]]:
+    def get_additional_target_candidates(self) -> Dict[UUID, WorldPosition]:
         """Explicit authored known recipients outside the ordinary contact pool."""
         return {}
 
@@ -1847,10 +1848,13 @@ class BaseAction(BaseObject):
         candidates: Dict[UUID, WorldPosition] = {}
         for dx in (-1, 0, 1):
             for dy in (-1, 0, 1):
-                position = (origin[0] + dx, origin[1] + dy)
-                for target_uuid in sorted(grid.get_entities_at(position), key=str):
-                    if self.admits_touch_target(target_uuid):
-                        candidates[target_uuid] = position
+                for tile in grid.supports_at(origin[0] + dx, origin[1] + dy):
+                    position = tile.position
+                    if abs(position[2] - origin[2]) > 1:
+                        continue
+                    for target_uuid in sorted(grid.get_entities_at(position), key=str):
+                        if self.admits_touch_target(target_uuid):
+                            candidates[target_uuid] = position
         return candidates
 
     def _target_filter_error(self, scan: ActorScan, targets: List[UUID]) -> Optional[str]:

@@ -15,7 +15,7 @@ from tests.engine.support import create_test_entity
 @pytest.fixture
 def creator():
     reset_engine_runtime(grid_size=(4, 3))
-    entity = create_test_entity(name="Creator", config=EntityConfig(position=(1, 1)))
+    entity = create_test_entity(name="Creator", config=EntityConfig(position=(1, 1, 0)))
     setup_standard_actions(entity)
     yield entity
     reset_engine_runtime()
@@ -25,7 +25,7 @@ def hidden_item(source, number, *, known=True):
     item = BaseItem(uuid=UUID(int=number), source_entity_uuid=source,
         item_id=f"test.creator_order.item{number}", name=f"Created item {number}",
         is_invisible=True, known_to_creator=known)
-    item.place_on_grid((2, 1))
+    item.place_on_grid((2, 1, 0))
     return item
 
 
@@ -50,11 +50,11 @@ def test_creator_object_action_order_survives_move_and_appends_replacement(creat
     check_pickup_order(creator, (first, second, third))
 
     grid = get_map()
-    grid.move_object(first.uuid, (1, 2))
+    grid.move_object(first.uuid, (1, 2, 0))
     check_pickup_order(creator, (first, second, third))
     assert grid.remove_object(first.uuid)
     check_pickup_order(creator, (second, third))
-    first.place_on_grid((2, 1))
+    first.place_on_grid((2, 1, 0))
     check_pickup_order(creator, (second, third, first))
 
 

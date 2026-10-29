@@ -2527,27 +2527,11 @@
     ],
     "required": true,
     "schema": {
-      "maxItems": 3,
-      "minItems": 3,
-      "prefixItems": [
-        {
-          "type": "integer",
-          "minimum": -9007199254740991,
-          "maximum": 9007199254740991
-        },
-        {
-          "type": "integer",
-          "minimum": -9007199254740991,
-          "maximum": 9007199254740991
-        },
-        {
-          "type": "integer",
-          "minimum": -9007199254740991,
-          "maximum": 9007199254740991
-        }
-      ],
+      "description": "Index into the enclosing Choices positions table.",
+      "minimum": 0,
       "title": "Position",
-      "type": "array"
+      "type": "integer",
+      "maximum": 9007199254740991
     }
   },
   {

@@ -42,7 +42,7 @@ def equip(caster,item_id='weapon.longsword',slot=WeaponSlot.MELEE_MAIN):
 @pytest.mark.parametrize('critical',[False,True])
 def test_weapon_hit_appends_one_critical_aware_spell_component(game,spell,die,critical):
     caster=combatant(game)
-    enemy=combatant(game,'Enemy',(3,2),'foes')
+    enemy=combatant(game,'Enemy',(3,2, 0),'foes')
     equip(caster)
     cast(spell,caster,enemy if spell!=DivineFavor else None)
     with fixed_dice_faces(20 if critical else 15,*([2]*10)):
@@ -59,7 +59,7 @@ def test_weapon_hit_appends_one_critical_aware_spell_component(game,spell,die,cr
 @pytest.mark.parametrize('spell',[HuntersMark,DivineFavor,Hex])
 def test_hex_alone_adds_to_spell_attacks_not_automatic_damage(game,spell):
     caster=combatant(game)
-    enemy=combatant(game,'Enemy',(5,2),'foes')
+    enemy=combatant(game,'Enemy',(5,2, 0),'foes')
     cast(spell,caster,enemy if spell!=DivineFavor else None)
     with fixed_dice_faces(15,3,2):result=cast(FireBolt,caster,enemy)
     assert len(result.damages)==(2 if spell==Hex else 1)
@@ -70,7 +70,7 @@ def test_hex_alone_adds_to_spell_attacks_not_automatic_damage(game,spell):
 
 def test_hex_changes_checks_and_linked_skills_without_changing_saves(game):
     caster=combatant(game)
-    enemy=combatant(game,'Enemy',(5,2),'foes')
+    enemy=combatant(game,'Enemy',(5,2, 0),'foes')
     save=enemy.saving_throws.get_saving_throw('strength').bonus.advantage
     cast(Hex,caster,enemy,ability='strength')
     assert enemy.ability_check_bonus(None,'strength').advantage==AdvantageStatus.DISADVANTAGE
@@ -82,8 +82,8 @@ def test_hex_changes_checks_and_linked_skills_without_changing_saves(game):
 @pytest.mark.parametrize('spell,reapply',[(HuntersMark,ReapplyHuntersMark),(Hex,ReapplyHex)])
 def test_defeated_quarry_reapply_preserves_concentration_and_spends_no_slot(game,spell,reapply):
     caster=combatant(game)
-    enemy=combatant(game,'First',(4,2),'foes')
-    next_enemy=combatant(game,'Second',(6,2),'foes')
+    enemy=combatant(game,'First',(4,2, 0),'foes')
+    next_enemy=combatant(game,'Second',(6,2, 0),'foes')
     cast(spell,caster,enemy)
     granted=next(action for action in caster.registered_actions if isinstance(action,reapply))
     assert not granted.instantiate(target_entity_uuid=next_enemy.uuid).pre_validate()
@@ -105,7 +105,7 @@ def test_defeated_quarry_reapply_preserves_concentration_and_spends_no_slot(game
 @pytest.mark.parametrize('hit',[False,True])
 def test_attack_backed_spell_pays_slot_and_bonus_only_on_hit(game,spell,hit):
     caster=combatant(game)
-    enemy=combatant(game,'Enemy',(3,2),'foes')
+    enemy=combatant(game,'Enemy',(3,2, 0),'foes')
     equip(caster)
     caster.action_economy.reset_all_costs()
     rank=spell.model_fields['spell_level'].default
@@ -125,8 +125,8 @@ def test_attack_backed_spell_pays_slot_and_bonus_only_on_hit(game,spell,hit):
 
 def test_ensnaring_ticks_and_ally_help_restores_movement(game):
     caster=combatant(game)
-    enemy=combatant(game,'Enemy',(3,2),'foes')
-    helper=combatant(game,'Helper',(4,2),'foes')
+    enemy=combatant(game,'Enemy',(3,2, 0),'foes')
+    helper=combatant(game,'Helper',(4,2, 0),'foes')
     equip(caster)
     force_save_result(enemy,'strength',succeeds=False)
     with fixed_dice_faces(15,*([2]*8)):cast(EnsnaringStrike,caster,enemy)
@@ -141,8 +141,8 @@ def test_ensnaring_ticks_and_ally_help_restores_movement(game):
 
 def test_magic_weapon_bonus_and_exact_concentration_cleanup(game):
     caster=combatant(game)
-    ally=combatant(game,'Ally',(3,2))
-    enemy=combatant(game,'Enemy',(4,2),'foes')
+    ally=combatant(game,'Ally',(3,2, 0))
+    enemy=combatant(game,'Enemy',(4,2, 0),'foes')
     weapon=equip(ally)
     baseline=ally.attack_bonus(WeaponSlot.MELEE_MAIN,enemy.uuid).normalized_score
     cast(MagicWeapon,caster,ally)
@@ -155,7 +155,7 @@ def test_magic_weapon_bonus_and_exact_concentration_cleanup(game):
 
 def test_learned_divine_smite_and_feature_share_five_toggles_and_one_hit(game):
     caster=combatant(game)
-    enemy=combatant(game,'Enemy',(3,2),'foes')
+    enemy=combatant(game,'Enemy',(3,2, 0),'foes')
     equip(caster)
     spec=next(spec for spec in LEARNED_REACTION_SPELL_SPECS if spec.declaration.ref.content_id=='spell.divine_smite')
     learned=spec.handler_factory(caster.uuid)
@@ -179,7 +179,7 @@ def test_learned_divine_smite_and_feature_share_five_toggles_and_one_hit(game):
 
 def test_learned_smite_last_owner_cleanup_and_no_spell_attack_smite(game):
     caster=combatant(game)
-    enemy=combatant(game,'Enemy',(4,2),'foes')
+    enemy=combatant(game,'Enemy',(4,2, 0),'foes')
     learned=create_learned_divine_smite_handler(caster.uuid)
     caster.add_event_handler(learned)
     before=caster.action_economy.spell_slot_3.normalized_score
@@ -194,7 +194,7 @@ def test_learned_smite_last_owner_cleanup_and_no_spell_attack_smite(game):
 @pytest.mark.parametrize('spell',[SearingSmite,BrandingSmite,EnsnaringStrike])
 def test_slow_rejects_required_action_and_conditional_bonus_before_payment(game,spell):
     caster=combatant(game)
-    enemy=combatant(game,'Enemy',(3,2),'foes')
+    enemy=combatant(game,'Enemy',(3,2, 0),'foes')
     equip(caster)
     caster.add_condition(SlowedEffect(source_entity_uuid=enemy.uuid,target_entity_uuid=caster.uuid,spell_dc=100))
     slots=caster.action_economy.spell_slot_1.normalized_score
@@ -210,7 +210,7 @@ def test_slow_rejects_required_action_and_conditional_bonus_before_payment(game,
 @pytest.mark.parametrize('spell',[SearingSmite,BrandingSmite,EnsnaringStrike])
 def test_attack_backed_spell_rejects_flame_blade_spell_attacks_before_payment(game,spell):
     caster=combatant(game)
-    enemy=combatant(game,'Enemy',(3,2),'foes')
+    enemy=combatant(game,'Enemy',(3,2, 0),'foes')
     cast(FlameBlade,caster)
     caster.action_economy.reset_all_costs()
     slots=(caster.action_economy.spell_slot_1.normalized_score,caster.action_economy.spell_slot_2.normalized_score)
@@ -224,9 +224,9 @@ def test_attack_backed_spell_rejects_flame_blade_spell_attacks_before_payment(ga
 
 def test_hex_multi_beam_hit_miss_critical_and_independent_casters(game):
     caster=combatant(game)
-    other=combatant(game,'Other caster',(2,4))
-    first=combatant(game,'Marked',(6,2),'foes')
-    second=combatant(game,'Other quarry',(6,4),'foes')
+    other=combatant(game,'Other caster',(2,4, 0))
+    first=combatant(game,'Marked',(6,2, 0),'foes')
+    second=combatant(game,'Other quarry',(6,4, 0),'foes')
     cast(Hex,caster,first)
     cast(Hex,other,second)
     hp=first.get_hp();other_hp=second.get_hp()
@@ -242,9 +242,9 @@ def test_hex_multi_beam_hit_miss_critical_and_independent_casters(game):
 
 def test_magic_weapon_composes_with_shillelagh_and_follows_real_transfer(game):
     caster=combatant(game)
-    holder=combatant(game,'Holder',(3,2))
-    recipient=combatant(game,'Recipient',(4,2))
-    enemy=combatant(game,'Enemy',(5,2),'foes')
+    holder=combatant(game,'Holder',(3,2, 0))
+    recipient=combatant(game,'Recipient',(4,2, 0))
+    enemy=combatant(game,'Enemy',(5,2, 0),'foes')
     weapon=equip(holder,'weapon.quarterstaff')
     cast(Shillelagh,holder)
     baseline=holder.attack_bonus(WeaponSlot.MELEE_MAIN,enemy.uuid).normalized_score
@@ -264,9 +264,9 @@ def test_magic_weapon_composes_with_shillelagh_and_follows_real_transfer(game):
 
 @pytest.mark.parametrize('protection',[GlobeOfInvulnerability])
 def test_attack_backed_smite_protection_stops_rider_and_preserves_physical_hit(game,protection):
-    caster=combatant(game,position=(4,2))
-    enemy=combatant(game,'Enemy',(5,2),'foes')
-    field_caster=combatant(game,'Field',(7,2),'foes',slots={6:1,8:1})
+    caster=combatant(game,position=(4,2, 0))
+    enemy=combatant(game,'Enemy',(5,2, 0),'foes')
+    field_caster=combatant(game,'Field',(7,2, 0),'foes',slots={6:1,8:1})
     equip(caster)
     cast(protection,field_caster)
     hp=enemy.get_hp()
@@ -278,8 +278,8 @@ def test_attack_backed_smite_protection_stops_rider_and_preserves_physical_hit(g
 
 def test_two_magic_weapon_casters_keep_strongest_bonus_then_fall_back(game):
     first=combatant(game)
-    second=combatant(game,'Stronger caster',(2,3),slots={4:1})
-    holder=combatant(game,'Holder',(3,2))
+    second=combatant(game,'Stronger caster',(2,3, 0),slots={4:1})
+    holder=combatant(game,'Holder',(3,2, 0))
     weapon=equip(holder)
     cast(MagicWeapon,first,holder)
     cast(MagicWeapon,second,holder,cast_at_level=4)
@@ -293,7 +293,7 @@ def test_two_magic_weapon_casters_keep_strongest_bonus_then_fall_back(game):
 
 def test_feature_first_then_learned_smite_keeps_toggle_and_uses_highest_slot(game):
     caster=combatant(game)
-    enemy=combatant(game,'Enemy',(3,2),'foes')
+    enemy=combatant(game,'Enemy',(3,2, 0),'foes')
     equip(caster)
     register_divine_smite(caster,max_slot_level=1)
     first_toggle=caster.spellcasting.divine_smite_handler_uuids[1]

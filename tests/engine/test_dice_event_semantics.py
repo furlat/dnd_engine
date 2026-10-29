@@ -216,7 +216,7 @@ def healing_test_entity(name: str = "Healing Target") -> Entity:
         source_entity_uuid=uuid4(),
         name=name,
         config=EntityConfig(
-            position=(0, 0),
+            position=(0, 0, 0),
             health=HealthConfig(
                 hit_dices=[
                     HitDiceConfig(
@@ -558,12 +558,12 @@ def test_eb_03_008_entity_roll_d20_uses_specific_result_events() -> None:
     actor = Entity.create(
         source_entity_uuid=uuid4(),
         name="Roller",
-        config=EntityConfig(position=(0, 0)),
+        config=EntityConfig(position=(0, 0, 0)),
     )
     target = Entity.create(
         source_entity_uuid=uuid4(),
         name="Target",
-        config=EntityConfig(position=(1, 0)),
+        config=EntityConfig(position=(1, 0, 0)),
     )
     bonus = make_bonus(actor.uuid, target.uuid, base_value=0)
 
@@ -953,12 +953,12 @@ def test_eb_03_011_lucky_processor_spends_and_replaces_d20_deterministically() -
     actor = Entity.create(
         source_entity_uuid=uuid4(),
         name="Lucky Roller",
-        config=EntityConfig(position=(0, 0)),
+        config=EntityConfig(position=(0, 0, 0)),
     )
     target = Entity.create(
         source_entity_uuid=uuid4(),
         name="Lucky Target",
-        config=EntityConfig(position=(1, 0)),
+        config=EntityConfig(position=(1, 0, 0)),
     )
     actor.add_condition(
         LuckyFeature(
@@ -1107,12 +1107,12 @@ def test_eb_03_013_great_weapon_fighting_filters_damage_result_events() -> None:
     fighter = Entity.create(
         source_entity_uuid=uuid4(),
         name="GWF Fighter",
-        config=EntityConfig(position=(0, 0)),
+        config=EntityConfig(position=(0, 0, 0)),
     )
     target = Entity.create(
         source_entity_uuid=uuid4(),
         name="GWF Target",
-        config=EntityConfig(position=(1, 0)),
+        config=EntityConfig(position=(1, 0, 0)),
     )
     fighter.equipment.equip(
         build_authored_item("weapon.greatsword", fighter.uuid),
@@ -1171,7 +1171,7 @@ def test_eb_03_013_great_weapon_fighting_filters_damage_result_events() -> None:
     one_handed_fighter = Entity.create(
         source_entity_uuid=uuid4(),
         name="One-Handed GWF Filter",
-        config=EntityConfig(position=(0, 1)),
+        config=EntityConfig(position=(0, 1, 0)),
     )
     one_handed_fighter.equipment.equip(
         build_authored_item("weapon.shortsword", one_handed_fighter.uuid),
@@ -1201,16 +1201,16 @@ def test_eb_03_013_great_weapon_fighting_filters_damage_result_events() -> None:
 def test_eb_03_014_real_attack_pipeline_applies_modified_damage_rolls() -> None:
     """EB-03-014: attack damage consumes DamageRollResultEvent final rolls."""
     reset_dice_state()
-    get_map().create_rectangle(0, 0, 6, 6)
+    get_map().create_rectangle(0, 0, 6, 6, z=0)
     attacker = create_test_entity(
         source_id=uuid4(),
         name="Pipeline Fighter",
-        config=EntityConfig(position=(1, 1)),
+        config=EntityConfig(position=(1, 1, 0)),
     )
     target = create_test_entity(
         source_id=uuid4(),
         name="Pipeline Target",
-        config=EntityConfig(position=(2, 1)),
+        config=EntityConfig(position=(2, 1, 0)),
     )
     attacker.equipment.equip(
         build_authored_item("weapon.greatsword", attacker.uuid),
@@ -1422,16 +1422,16 @@ def test_eb_03_018_heal_event_effect_handlers_define_applied_healing() -> None:
 def test_eb_03_016_attack_d20_slot_and_gwf_extra_packet_boundaries() -> None:
     """EB-03-016: real attacks preserve d20 slot and GWF packet boundaries."""
     reset_dice_state()
-    get_map().create_rectangle(0, 0, 6, 6)
+    get_map().create_rectangle(0, 0, 6, 6, z=0)
     attacker = create_test_entity(
         source_id=uuid4(),
         name="Boundary Fighter",
-        config=EntityConfig(position=(1, 1)),
+        config=EntityConfig(position=(1, 1, 0)),
     )
     target = create_test_entity(
         source_id=uuid4(),
         name="Boundary Target",
-        config=EntityConfig(position=(2, 1)),
+        config=EntityConfig(position=(2, 1, 0)),
     )
     attacker.equipment.equip(
         build_authored_item("weapon.greatsword", attacker.uuid),
@@ -1504,12 +1504,12 @@ def test_eb_03_017_gwf_requires_versatile_weapon_to_be_two_handed() -> None:
     attacker = Entity.create(
         source_entity_uuid=uuid4(),
         name="Versatile Fighter",
-        config=EntityConfig(position=(0, 0)),
+        config=EntityConfig(position=(0, 0, 0)),
     )
     target = Entity.create(
         source_entity_uuid=uuid4(),
         name="Versatile Target",
-        config=EntityConfig(position=(1, 0)),
+        config=EntityConfig(position=(1, 0, 0)),
     )
     attacker.equipment.equip(
         build_authored_item("weapon.longsword", attacker.uuid),

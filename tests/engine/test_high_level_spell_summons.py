@@ -62,7 +62,7 @@ from tests.manual.spell_regression_support import force_save_result
 from dnd.core.values import Channel, Kind, add_modifier
 
 
-def summon(battle, key, *, slot=None, position=(4, 2), form_id=None, **values):
+def summon(battle, key, *, slot=None, position=(4, 2, 0), form_id=None, **values):
     _, _, system, caster, _ = battle
     spell = (
         SummonDragon
@@ -130,7 +130,7 @@ def test_dragon_native_rends_then_one_free_breath_and_exact_cleanup(
     battle, slot, hp, ac, rends
 ):
     game, _, _, caster, enemy = battle
-    Entity.update_entity_position(enemy, (5, 2))
+    Entity.update_entity_position(enemy, (5, 2, 0))
     member = summon(
         battle,
         "draconic_spirit",
@@ -209,7 +209,7 @@ def test_special_offense_real_paid_action_damage_and_rider(
     battle, body, kind, centered, status
 ):
     _, _, _, caster, enemy = battle
-    Entity.update_entity_position(enemy, (5, 2))
+    Entity.update_entity_position(enemy, (5, 2, 0))
     member = summon(battle, body)
     actor = member.entity
     add_modifier(enemy.equipment.ac_bonus, Channel.SELF_STATIC, Kind.VALUE, NumericalModifier(name="Easy target", value=-5, source_entity_uuid=enemy.uuid))
@@ -259,12 +259,12 @@ def use(actor, kind, **selection):
 
 
 @pytest.mark.parametrize(
-    "kind,position,movement", [(ElementalWarp, (7, 4), 0), (MyrmidonBurrow, (7, 4), 20)]
+    "kind,position,movement", [(ElementalWarp, (7, 4, 0), 0), (MyrmidonBurrow, (7, 4, 0), 20)]
 )
 def test_elemental_paid_travel_and_burrow_landing(battle, kind, position, movement):
     _, _, _, _, enemy = battle
     actor = summon(battle, "earth_myrmidon").entity
-    Entity.update_entity_position(enemy, (8, 4))
+    Entity.update_entity_position(enemy, (8, 4, 0))
     force_save_result(enemy, "dexterity", succeeds=False)
     hp = enemy.get_hp()
     use(actor, kind, end_position=position)
@@ -338,7 +338,7 @@ def test_air_innate_invisibility_pays_own_short_rest_resource(battle):
 def test_healing_vapours_follows_summoned_myrmidon_poisoned_state(battle, poisoned):
     _, _, _, caster, enemy = battle
     actor = summon(battle, "water_myrmidon").entity
-    Entity.update_entity_position(enemy, (5, 2))
+    Entity.update_entity_position(enemy, (5, 2, 0))
     for target in (actor, caster, enemy):
         target.receive_damage(20, DamageType.FORCE, caster.uuid)
     if poisoned:
@@ -378,17 +378,17 @@ def test_two_gales_preserve_distinct_restraints_and_body_defeat_cleans_all_field
 ):
     game, _, _, caster, enemy = battle
     actor = summon(battle, "djinni").entity
-    Entity.update_entity_position(enemy, (5, 2))
+    Entity.update_entity_position(enemy, (5, 2, 0))
     force_save_result(enemy, "strength", succeeds=False)
-    use(actor, SweetplumGales, end_position=(5, 2))
-    use(actor, SweetplumGales, end_position=(6, 2))
+    use(actor, SweetplumGales, end_position=(5, 2, 0))
+    use(actor, SweetplumGales, end_position=(6, 2, 0))
     zones = [
         zone
         for zone in get_map().get_spatial_conditions()
         if isinstance(zone, SweetplumGalesZone)
     ]
     assert len(zones) == 2 and enemy.action_economy.current_speed() == 0
-    enemy.move((4, 3))
+    enemy.move((4, 3, 0))
     assert enemy.action_economy.current_speed() == 0
     actor.receive_damage(1000, DamageType.FORCE, enemy.uuid)
     assert game.get_entity(actor.uuid) is None
@@ -404,9 +404,9 @@ def test_vortex_damage_independent_of_deafened_immunity_and_rejected_replacement
 ):
     _, _, _, caster, enemy = battle
     actor = summon(battle, "air_myrmidon").entity
-    Entity.update_entity_position(enemy, (5, 2))
+    Entity.update_entity_position(enemy, (5, 2, 0))
     enemy.add_condition_immunity("Deafened", immunity_name="Test")
-    use(actor, RagingVortex, end_position=(5, 2))
+    use(actor, RagingVortex, end_position=(5, 2, 0))
     zone = next(
         zone
         for zone in get_map().get_spatial_conditions()
@@ -443,7 +443,7 @@ def test_vortex_damage_independent_of_deafened_immunity_and_rejected_replacement
         for action in actor.registered_actions
         if isinstance(action, RagingVortex)
     )
-    result = action.instantiate(end_position=(6, 2)).apply()
+    result = action.instantiate(end_position=(6, 2, 0)).apply()
     assert result is not None and result.canceled
     assert get_map().get_spatial_condition(zone.uuid) is zone
 
@@ -451,7 +451,7 @@ def test_vortex_damage_independent_of_deafened_immunity_and_rejected_replacement
 def test_cambion_uses_actual_charm_person_to_enable_and_consume_kiss(battle):
     _, _, _, caster, enemy = battle
     actor = summon(battle, "cambion").entity
-    Entity.update_entity_position(enemy, (5, 2))
+    Entity.update_entity_position(enemy, (5, 2, 0))
     force_save_result(enemy, "wisdom", succeeds=False)
     use(actor, CharmPerson, target_entity_uuid=enemy.uuid)
     hp = enemy.get_hp()
@@ -466,7 +466,7 @@ def test_cambion_uses_actual_charm_person_to_enable_and_consume_kiss(battle):
 def test_winters_breath_cools_burning_then_brittle_ticks_only_cold(battle):
     _, _, _, caster, enemy = battle
     actor = summon(battle, "water_elemental").entity
-    Entity.update_entity_position(enemy, (5, 2))
+    Entity.update_entity_position(enemy, (5, 2, 0))
     force_save_result(enemy, "constitution", succeeds=False)
     enemy.add_condition(
         Burning(source_entity_uuid=caster.uuid, target_entity_uuid=enemy.uuid)
@@ -500,7 +500,7 @@ def summon_for_ai(session, capture, caster, enemy, key):
 
 @pytest.mark.parametrize("body", BODIES, ids=lambda body: body.key)
 def test_every_body_acts_through_native_autonomous_advance(body):
-    with ai_battle(ai_caster=True, enemy_position=(5, 2)) as (session, capture, caster, enemy):
+    with ai_battle(ai_caster=True, enemy_position=(5, 2, 0)) as (session, capture, caster, enemy):
         add_modifier(enemy.equipment.ac_bonus, Channel.SELF_STATIC, Kind.VALUE, NumericalModifier(
             name="Deterministic attack target", value=-30, source_entity_uuid=enemy.uuid))
         if body.key == "cambion":
@@ -521,7 +521,7 @@ def test_every_body_acts_through_native_autonomous_advance(body):
 
 
 def test_dragon_ai_discovers_and_uses_free_breath_after_spending_action():
-    with ai_battle(ai_caster=True, enemy_position=(5, 2)) as (session, capture, caster, enemy):
+    with ai_battle(ai_caster=True, enemy_position=(5, 2, 0)) as (session, capture, caster, enemy):
         actor = summon_for_ai(session, capture, caster, enemy, "draconic_spirit")
         multi = next(action for action in actor.registered_actions if isinstance(action, MultiattackAction))
         cursor = EventQueue.event_cursor()
@@ -549,7 +549,7 @@ def test_dragon_ai_discovers_and_uses_free_breath_after_spending_action():
 
 def test_dragon_late_multiattack_effect_veto_grants_no_breath_or_rend(battle):
     _, _, _, _, enemy = battle
-    Entity.update_entity_position(enemy, (5, 2))
+    Entity.update_entity_position(enemy, (5, 2, 0))
     actor = summon(battle, "draconic_spirit").entity
 
     def veto(event, _):
@@ -594,7 +594,7 @@ def test_grounded_thunder_fixed_nine_not_doubled_on_critical(
     battle, critical, expected
 ):
     _, _, _, _, enemy = battle
-    Entity.update_entity_position(enemy, (5, 2))
+    Entity.update_entity_position(enemy, (5, 2, 0))
     actor = summon(battle, "earth_myrmidon").entity
     add_modifier(enemy.equipment.ac_bonus, Channel.SELF_STATIC, Kind.VALUE, NumericalModifier(name="Easy target", value=-5, source_entity_uuid=enemy.uuid))
     force_save_result(enemy, "constitution", succeeds=True)
@@ -613,7 +613,7 @@ def test_grounded_thunder_fixed_nine_not_doubled_on_critical(
 
 def test_water_slam_typed_fixed_and_cold_packet_affinities(battle):
     _, _, _, _, enemy = battle
-    Entity.update_entity_position(enemy, (5, 2))
+    Entity.update_entity_position(enemy, (5, 2, 0))
     actor = summon(battle, "water_elemental").entity
     add_modifier(enemy.equipment.ac_bonus, Channel.SELF_STATIC, Kind.VALUE, NumericalModifier(name="Easy target", value=-5, source_entity_uuid=enemy.uuid))
     enemy.health.nonmagical_attack_resistances = frozenset({DamageType.BLUDGEONING})
@@ -630,7 +630,7 @@ def test_nonmagical_bps_resistance_uses_actual_natural_attack_flag(
 ):
     _, _, _, caster, enemy = battle
     target = summon(battle, "earth_elemental").entity
-    Entity.update_entity_position(enemy, (5, 2))
+    Entity.update_entity_position(enemy, (5, 2, 0))
     add_modifier(target.equipment.ac_bonus, Channel.SELF_STATIC, Kind.VALUE, NumericalModifier(name="Easy target", value=-5, source_entity_uuid=target.uuid))
     Entity.update_all_entities_senses()
     hp = target.get_hp()
@@ -653,7 +653,7 @@ def test_nonmagical_bps_resistance_uses_actual_natural_attack_flag(
 
 def test_elemental_multiattack_exhaustion_is_visible_before_second_action(battle):
     _, _, _, _, enemy = battle
-    Entity.update_entity_position(enemy, (5, 2))
+    Entity.update_entity_position(enemy, (5, 2, 0))
     actor = summon(battle, "air_elemental").entity
     multi = next(
         action
@@ -671,7 +671,7 @@ def test_elemental_multiattack_exhaustion_is_visible_before_second_action(battle
 def test_gales_natural_expiry_removes_empty_owner(battle):
     _, encounter, _, _, enemy = battle
     actor = summon(battle, "djinni").entity
-    Entity.update_entity_position(enemy, (5, 2))
+    Entity.update_entity_position(enemy, (5, 2, 0))
     force_save_result(enemy, "strength", succeeds=False)
     use(actor, SweetplumGales, end_position=enemy.position)
     while encounter.round_number < 4:
@@ -690,7 +690,7 @@ def test_gales_natural_expiry_removes_empty_owner(battle):
 def test_deva_innate_revivify_spends_own_long_rest_resource_without_caster_slot(battle):
     game, _, _, caster, enemy = battle
     deva = summon(battle, "deva").entity
-    companion = high_actor(game, "Fallen", (3, 3), caster.faction)
+    companion = high_actor(game, "Fallen", (3, 3, 0), caster.faction)
     companion.is_player_companion = True
     companion.receive_damage(companion.get_hp(), DamageType.FORCE, enemy.uuid)
     assert companion.health.life_state is LifeState.DEAD
@@ -713,7 +713,7 @@ def test_deva_innate_revivify_spends_own_long_rest_resource_without_caster_slot(
 def test_fire_myrmidon_rebuke_uses_own_resource_and_shared_reaction_with_oa(battle):
     _, _, _, caster, enemy = battle
     actor = summon(battle, "fire_myrmidon").entity
-    Entity.update_entity_position(enemy, (5, 2))
+    Entity.update_entity_position(enemy, (5, 2, 0))
     force_save_result(enemy, "dexterity", succeeds=False)
     Entity.update_all_entities_senses()
     hp = enemy.get_hp()
@@ -725,7 +725,7 @@ def test_fire_myrmidon_rebuke_uses_own_resource_and_shared_reaction_with_oa(batt
     hp = enemy.get_hp()
     enemy.action_economy.reset_all_costs()
     Entity.update_all_entities_senses()
-    result = Move(source_entity_uuid=enemy.uuid, end_position=(6, 2)).apply()
+    result = Move(source_entity_uuid=enemy.uuid, end_position=(6, 2, 0)).apply()
     assert result is not None and not result.canceled and enemy.get_hp() == hp
 
 
@@ -766,7 +766,7 @@ def test_dragon_color_keeps_innate_resistances_and_matches_breath_and_caster_lea
 @pytest.mark.parametrize("from_template", [False, True], ids=["constructor", "template"])
 def test_dragon_rejects_obsolete_independent_element_inputs(battle, key, from_template):
     _, _, system, caster, _ = battle
-    values = {"source_entity_uuid": caster.uuid, "form_id": "red", "end_position": (4, 2)}
+    values = {"source_entity_uuid": caster.uuid, "form_id": "red", "end_position": (4, 2, 0)}
     with pytest.raises(ValueError):
         if from_template:
             SummonDragon(**values).instantiate(**{key: DamageType.COLD})
@@ -782,7 +782,7 @@ def test_mundane_weapon_and_magic_weapon_use_conditional_bps_resistance(
 ):
     _, _, _, _, enemy = battle
     target = summon(battle, "earth_elemental").entity
-    Entity.update_entity_position(enemy, (5, 2))
+    Entity.update_entity_position(enemy, (5, 2, 0))
     equip(enemy)
     Entity.update_all_entities_senses()
     if enchanted:

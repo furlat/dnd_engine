@@ -44,7 +44,7 @@ from dnd.core.values import Channel, Kind, add_modifier
 @pytest.mark.parametrize("success", [False, True])
 def test_feeblemind_damage_on_both_saves_and_exact_cure(game, success):
     caster = high_actor(game)
-    target = high_actor(game, "Victim", (3, 2), "foes")
+    target = high_actor(game, "Victim", (3, 2, 0), "foes")
     add_modifier(target.ability_scores.get_ability(
         "intelligence"
     ).ability_score, Channel.SELF_STATIC, Kind.MIN, NumericalModifier(
@@ -81,7 +81,7 @@ def test_feeblemind_damage_on_both_saves_and_exact_cure(game, success):
 
 def test_feeblemind_native_elapsed_time_recovery_uses_retained_dc(game):
     caster = high_actor(game)
-    target = high_actor(game, "Victim", (3, 2), "foes")
+    target = high_actor(game, "Victim", (3, 2, 0), "foes")
     force_save_result(target, "intelligence", succeeds=False)
     cast(Feeblemind, caster, target)
     effect = conditions(target)["Feeblemind"]
@@ -99,8 +99,8 @@ def test_feeblemind_native_elapsed_time_recovery_uses_retained_dc(game):
 
 def test_aura_life_prevents_new_loss_keeps_old_loss_and_resists_necrotic(game):
     caster = high_actor(game)
-    ally = high_actor(game, "Ally", (3, 2))
-    foe = high_actor(game, "Foe", (4, 3), "foes")
+    ally = high_actor(game, "Ally", (3, 2, 0))
+    foe = high_actor(game, "Foe", (4, 3, 0), "foes")
     ally.add_condition(
         LifeDrainReduction(
             source_entity_uuid=foe.uuid, target_entity_uuid=ally.uuid, amount=10
@@ -121,13 +121,13 @@ def test_aura_life_prevents_new_loss_keeps_old_loss_and_resists_necrotic(game):
         5, Event(event_type=EventType.BASE_ACTION, source_entity_uuid=foe.uuid)
     )
     assert ally.get_max_hp() == maximum
-    ally.move((12, 2))
+    ally.move((12, 2, 0))
     assert ally.get_max_hp() == maximum
 
 
 def test_aura_life_heals_before_death_save_and_respects_no_healing(game):
     caster = high_actor(game)
-    ally = high_actor(game, "Ally", (3, 2))
+    ally = high_actor(game, "Ally", (3, 2, 0))
     ally.uses_death_saves = True
     cast(AuraOfLife, caster)
     ally.receive_damage(ally.get_hp(), DamageType.FORCE, caster.uuid)
@@ -148,7 +148,7 @@ def test_aura_life_heals_before_death_save_and_respects_no_healing(game):
 @pytest.mark.parametrize("enabled", [False, True])
 def test_power_word_heal_cures_before_optional_native_reaction_stand(game, enabled):
     caster = high_actor(game)
-    ally = high_actor(game, "Ally", (3, 2))
+    ally = high_actor(game, "Ally", (3, 2, 0))
     add_stand_when_healed_handler(ally)
     handler = next(
         handler
@@ -174,7 +174,7 @@ def test_power_word_heal_cures_before_optional_native_reaction_stand(game, enabl
 
 def test_power_word_heal_no_healing_still_cures_and_offers_stand(game):
     caster = high_actor(game)
-    ally = high_actor(game, "Ally", (3, 2))
+    ally = high_actor(game, "Ally", (3, 2, 0))
     add_stand_when_healed_handler(ally)
     ally.add_condition(
         Prone(source_entity_uuid=caster.uuid, target_entity_uuid=ally.uuid)
@@ -194,8 +194,8 @@ def test_power_word_heal_no_healing_still_cures_and_offers_stand(game):
 
 def test_foresight_all_rolls_surprise_and_same_caster_retarget(game):
     caster = high_actor(game)
-    ally = high_actor(game, "Ally", (3, 2))
-    other = high_actor(game, "Other", (2, 3))
+    ally = high_actor(game, "Ally", (3, 2, 0))
+    other = high_actor(game, "Other", (2, 3, 0))
     cast(Foresight, caster, ally)
     assert ally.equipment.attack_bonus.advantage is AdvantageStatus.ADVANTAGE
     assert (
@@ -225,9 +225,9 @@ def test_foresight_all_rolls_surprise_and_same_caster_retarget(game):
 
 def test_holy_aura_fixed_recipients_and_melee_hit_blindness_cleanup(game):
     caster = high_actor(game)
-    ally = high_actor(game, "Ally", (3, 2))
+    ally = high_actor(game, "Ally", (3, 2, 0))
     attacker = high_actor(
-        game, "Fiend", (4, 2), "foes", creature_type=CreatureType.FIEND
+        game, "Fiend", (4, 2, 0), "foes", creature_type=CreatureType.FIEND
     )
     force_save_result(attacker, "constitution", succeeds=False)
     cast(HolyAura, caster, ally)
@@ -247,7 +247,7 @@ def test_holy_aura_fixed_recipients_and_melee_hit_blindness_cleanup(game):
         "Blinded" in condition.immunity_names or condition.name == "Blinded"
         for condition in attacker.active_conditions_by_uuid.values()
     )
-    ally.move((15, 2))
+    ally.move((15, 2, 0))
     assert (
         ally.saving_throws.get_saving_throw("wisdom").bonus.advantage
         is AdvantageStatus.ADVANTAGE
@@ -261,8 +261,8 @@ def test_holy_aura_fixed_recipients_and_melee_hit_blindness_cleanup(game):
 
 def test_break_enchantment_cures_eligible_source_and_ends_exact_ward(game):
     caster = high_actor(game)
-    ally = high_actor(game, "Ally", (3, 2))
-    fiend = high_actor(game, "Fiend", (4, 3), "foes", creature_type=CreatureType.FIEND)
+    ally = high_actor(game, "Ally", (3, 2, 0))
+    fiend = high_actor(game, "Fiend", (4, 3, 0), "foes", creature_type=CreatureType.FIEND)
     force_save_result(ally, "wisdom", succeeds=False)
     cast(CharmMonster, fiend, ally)
     cast(DispelEvilAndGood, caster)
@@ -284,9 +284,9 @@ def test_holy_aura_recipient_turns_do_not_shorten_cast_and_blindness_is_cast_own
     game,
 ):
     caster = high_actor(game)
-    ally = high_actor(game, "Ally", (3, 2))
+    ally = high_actor(game, "Ally", (3, 2, 0))
     attacker = high_actor(
-        game, "Fiend", (4, 2), "foes", creature_type=CreatureType.FIEND
+        game, "Fiend", (4, 2, 0), "foes", creature_type=CreatureType.FIEND
     )
     force_save_result(attacker, "constitution", succeeds=False)
     cast(HolyAura, caster, ally)
@@ -318,9 +318,9 @@ def test_holy_aura_recipient_turns_do_not_shorten_cast_and_blindness_is_cast_own
 
 
 def test_foresight_advantage_applies_to_actual_lower_slot_counterspell_check(game):
-    reactor = combatant(game, "Reactor", (2, 2), "heroes", slots={3: 1, 9: 1})
-    hostile = high_actor(game, "Hostile", (4, 2), "foes")
-    victim = high_actor(game, "Victim", (5, 2))
+    reactor = combatant(game, "Reactor", (2, 2, 0), "heroes", slots={3: 1, 9: 1})
+    hostile = high_actor(game, "Hostile", (4, 2, 0), "foes")
+    victim = high_actor(game, "Victim", (5, 2, 0))
     cast(Foresight, reactor, reactor)
     register_counterspell_reaction(reactor)
     force_save_result(victim, "wisdom", succeeds=False)

@@ -105,7 +105,7 @@ def summoned_dragon(world, color="white"):
     action, = (row for row in dragon_rows if row.variant_facets[0].value == color)
     with fixed_dice_faces(*([2] * 400)):
         records = submit(runtime, seat, caster, discovered,
-            ActionSelection(action.discovery_index, (), extra_target_positions=((7, 7),)), 1)
+            ActionSelection(action.discovery_index, (), extra_target_positions=((7, 7, 0),)), 1)
     dragon = next(actor for actor in runtime.session.game.entities.values()
         if any(isinstance(condition, DraconicBreathCadence)
             for condition in actor.active_conditions_by_uuid.values()))
@@ -125,7 +125,7 @@ def dragon_action(runtime, seat, dragon, behavior, number):
     action = next(row for row in rows(discovered) if row.behavior_id == behavior and row.can_afford)
     targets = discovered.target_sets[action.target_set]
     selection = (ActionSelection(action.discovery_index, (targets[0].index,)) if targets else
-        ActionSelection(action.discovery_index, (), extra_target_positions=((9, 7),)))
+        ActionSelection(action.discovery_index, (), extra_target_positions=((9, 7, 0),)))
     with fixed_dice_faces(*([2] * 400)):
         return submit(runtime, seat, dragon, discovered, selection, number)
 
@@ -274,7 +274,7 @@ def test_native_elemental_birth_selector_values_reach_both_serialized_streams(wo
     caster.action_economy.reset_spell_slot_costs()
     cursor = EventQueue.event_cursor()
     result = ConjureElemental(source_entity_uuid=caster.uuid, form_id=form,
-        cast_at_level=rank, end_position=(7, 7)).apply()
+        cast_at_level=rank, end_position=(7, 7, 0)).apply()
     assert result is not None and not result.canceled
     updates = capture_application_operation(runtime.audiences,
         operation_since(runtime.session, cursor), runtime.catalog)

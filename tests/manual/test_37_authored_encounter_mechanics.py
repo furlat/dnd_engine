@@ -169,6 +169,8 @@ def test_authored_encounter_catalog_has_complete_stable_inventory() -> None:
         "storehouse_demo",
         "lantern_crypt",
         "lantern_gallery",
+        "xyz_buildings",
+        "xyz_exercise",
     ]
     assert len(ids) == len(set(ids))
     assert all(recipe.tags == ("authored",) for recipe in AUTHORED_ENCOUNTER_RECIPES[:38])
@@ -209,13 +211,13 @@ def test_standard_skeleton_door_arena_uses_current_baseline_content() -> None:
     """The baseline arena keeps the door, skeleton trio, and standard hazards."""
     arena = create_authored_encounter("standard_skeleton_doors")
     grid = get_map()
-    water_tile = grid.get_tile(*WATER_POSITIONS[0])
-    difficult_tile = grid.get_tile(*DIFFICULT_TERRAIN_POSITIONS[0])
+    water_tile = grid.get_tile(*WATER_POSITIONS[0], 0)
+    difficult_tile = grid.get_tile(*DIFFICULT_TERRAIN_POSITIONS[0], 0)
     monster_names = {monster.name for monster in arena.monsters}
 
     assert arena.environment is not None
     assert arena.environment.barrier.door.is_open is False
-    assert grid.get_object_position(arena.environment.barrier.door.uuid) == DOOR_POSITION
+    assert grid.get_object_position(arena.environment.barrier.door.uuid) == (*DOOR_POSITION, 0)
     assert water_tile is not None
     assert water_tile.name == "Water"
     assert water_tile.blocks_walking()
@@ -275,7 +277,7 @@ def test_caster_crossfire_opens_door_and_mixes_frontline_ranged_and_spell_pressu
 
     assert arena.environment is not None
     assert arena.environment.barrier.door.is_open is True
-    assert get_map().get_object_position(arena.environment.barrier.door.uuid) == DOOR_POSITION
+    assert get_map().get_object_position(arena.environment.barrier.door.uuid) == (*DOOR_POSITION, 0)
     assert "Frenzy" in hero_action_names
     assert "Rage" not in hero_action_names
     assert "Torch" in inventory_item_names(arena.hero)
@@ -592,8 +594,8 @@ def test_trap_lever_killzone_makes_hazard_object_use_available() -> None:
 
     assert arena.environment is not None
     assert arena.environment.barrier.door.is_open is True
-    assert arena.notable_positions["trap_lever"] == TRAP_LEVER_POSITION
-    assert arena.notable_positions["spike_zone_sample"] in SPIKE_ZONE_POSITIONS
+    assert arena.notable_positions["trap_lever"] == (*TRAP_LEVER_POSITION, 0)
+    assert arena.notable_positions["spike_zone_sample"] in {(*point, 0) for point in SPIKE_ZONE_POSITIONS}
     assert any(isinstance(obj, TrapLever) for obj in lever_objects)
     assert any(name.startswith("Pull Lever") for name in available_action_display_names(lever_guard))
     assert spike_tile is not None
@@ -630,7 +632,7 @@ def test_trap_lever_killzone_preserves_disabled_fixture_without_hazard_routing()
     trap = get_map().get_spatial_condition(arena.environment.spike_condition_uuid)
     assert trap is not None and trap.trap_state is TrapState.DEACTIVATED
     for position in SPIKE_ZONE_POSITIONS:
-        tile = get_map().get_tile(*position)
+        tile = get_map().get_tile(*position, 0)
         assert tile is not None
         assert arena.environment.spike_condition_uuid in tile.get_conditions()
         assert tile.is_hazardous_for(lever_guard.uuid) is False
@@ -908,7 +910,7 @@ def test_guardian_choke_body_block_exposes_persistent_zone_and_body_lane() -> No
     assert arena.environment is not None
     assert arena.environment.barrier.door.is_open is True
     assert guard.position == arena.notable_positions["guard_choke"]
-    assert guard.position == DOOR_POSITION
+    assert guard.position == (*DOOR_POSITION, 0)
     assert {"Guardian of Faith", "Spirit Guardians", "Sanctuary", "Healing Word", "Flame Strike"} <= action_template_names(guardian_caster)
     assert guardian_rows
 

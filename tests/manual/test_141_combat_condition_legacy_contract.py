@@ -189,9 +189,9 @@ def test_combat_condition_manifest_accounts_for_all_18_cases() -> None:
 def test_dashing_and_dodging_apply_and_clean_their_exact_modifiers() -> None:
     """Dashing and Dodging keep independent, reversible rule ownership."""
     reset_condition_state()
-    source = configured_entity("Source", (1, 1), "heroes")
-    target = configured_entity("Target", (2, 1), "monsters")
-    attacker = configured_entity("Attacker", (3, 1), "heroes")
+    source = configured_entity("Source", (1, 1, 0), "heroes")
+    target = configured_entity("Target", (2, 1, 0), "monsters")
+    attacker = configured_entity("Attacker", (3, 1, 0), "heroes")
     base_speed = target.action_economy.current_speed()
 
     apply_to_target(Dashing, source, target)
@@ -222,9 +222,9 @@ def test_dashing_and_dodging_apply_and_clean_their_exact_modifiers() -> None:
 def test_condition_modifiers_compose_and_clean_up_by_independent_owner() -> None:
     """Stacked conditions cancel or persist according to their own lifecycles."""
     reset_condition_state()
-    source = configured_entity("Source", (1, 1), "heroes")
-    attacker = configured_entity("Attacker", (2, 1), "heroes")
-    target = configured_entity("Target", (3, 1), "monsters")
+    source = configured_entity("Source", (1, 1, 0), "heroes")
+    attacker = configured_entity("Attacker", (2, 1, 0), "heroes")
+    target = configured_entity("Target", (3, 1, 0), "monsters")
 
     apply_to_target(Poisoned, source, attacker)
     apply_to_target(Blinded, source, attacker)

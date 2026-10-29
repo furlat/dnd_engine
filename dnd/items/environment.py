@@ -428,7 +428,7 @@ class DirectionalDoor(UsableItem):
         if placement is None or any(grid.get_entities_at(cell) for cell in placement.positions):
             return False
         for x, y, height in placement.removed_bands:
-            tile = grid.get_tile(x, y)
+            tile = grid.get_tile(x, y, placement.position[2])
             if tile is None:
                 return False
             band = dict(tile.get_center_object_bands()).get(height)

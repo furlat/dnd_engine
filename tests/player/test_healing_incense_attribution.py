@@ -36,8 +36,8 @@ def incense_arena():
     build = prepared_build(CharacterClass.CLERIC, 10)
     session = create_session(player_builds=tuple(replace(build, name=name)
         for name in ('First holder', 'Second holder', 'Recipient')),
-        player_positions=((12, 10), (13, 10), (14, 10)),
-        enemy_positions=((14, 12), (14, 13)))
+        player_positions=((12, 10, 0), (13, 10, 0), (14, 10, 0)),
+        enemy_positions=((14, 12, 0), (14, 13, 0)))
     try:
         first, second, recipient = (session.game.entities[identity]
             for identity in session.player_uuids)

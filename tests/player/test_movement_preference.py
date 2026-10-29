@@ -29,8 +29,8 @@ def test_previewed_route_is_the_committed_route(preference):
             dispatch(runtime, Advance())
         actor = runtime.session.encounter.get_current_entity()
         assert actor is not None
-        x, y = actor.position
-        hazard = get_map().get_tile(x - 2, y)
+        x, y, z = actor.position
+        hazard = get_map().get_tile(x - 2, y, 0)
         assert hazard is not None
         hazard.add_condition(BaseCondition(name="Visible route hazard", source_entity_uuid=uuid4(),
             target_entity_uuid=hazard.uuid, hazard_filter=HazardFilter.ALL))
@@ -40,8 +40,8 @@ def test_previewed_route_is_the_committed_route(preference):
             actor_uuid=actor.uuid, state_revision=revision, force_attack=False, correlation_id=uuid4())))
         domains = discovered.choices
         move = next(row for row in discovered.choices.position_actions if row.behavior_id == "action.move"
-            and any(domains.positions[target.position] == (x - 3, y) for target in domains.target_sets[row.target_set]))
-        target = next(row for row in domains.target_sets[move.target_set] if domains.positions[row.position] == (x - 3, y))
+            and any(domains.positions[target.position] == (x - 3, y, z) for target in domains.target_sets[row.target_set]))
+        target = next(row for row in domains.target_sets[move.target_set] if domains.positions[row.position] == (x - 3, y, z))
         assert target.path is not None and target.safe_path is not None and target.path != target.safe_path
         selection = {"action_index": move.discovery_index, "target_indices": [target.index]}
         if preference is not None:

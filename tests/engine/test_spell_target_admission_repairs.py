@@ -99,8 +99,8 @@ def cast(spell):
 def prepare_targets(game, spell_type):
     caster = high_actor(game)
     faction = "heroes" if spell_type in FRIENDLY_SPELLS else "foes"
-    first = high_actor(game, "First", (3, 2), faction)
-    second = high_actor(game, "Second", (4, 3) if spell_type is GustOfWind else (4, 2), faction)
+    first = high_actor(game, "First", (3, 2, 0), faction)
+    second = high_actor(game, "Second", (4, 3, 0) if spell_type is GustOfWind else (4, 2, 0), faction)
     for recipient in (first, second):
         if spell_type in HEALING_SPELLS:
             recipient.receive_damage(40, DamageType.FORCE, caster.uuid)
@@ -164,7 +164,7 @@ def test_refused_target_has_no_effect_and_admitted_siblings_continue(game, spell
 @pytest.mark.parametrize("boundary", ["target_effect", "target_condition", "concentration"])
 def test_refused_sustain_preserves_previous_exact_concentration(game, spell_type, boundary):
     caster = high_actor(game)
-    target = high_actor(game, "Only recipient", (3, 2),
+    target = high_actor(game, "Only recipient", (3, 2, 0),
                         "heroes" if spell_type in FRIENDLY_SPELLS else "foes")
     for ability in ("wisdom", "charisma"):
         force_save_result(target, ability, succeeds=False)
@@ -205,7 +205,7 @@ def test_refused_sustain_preserves_previous_exact_concentration(game, spell_type
 @pytest.mark.parametrize("spell_type", [Bane, HoldMonster, HoldPerson], ids=lambda kind: kind.__name__)
 def test_admitted_all_saved_cast_keeps_its_existing_concentration_replacement_policy(game, spell_type):
     caster = high_actor(game)
-    target = high_actor(game, "Successful saver", (3, 2), "foes")
+    target = high_actor(game, "Successful saver", (3, 2, 0), "foes")
     cast(Haste(source_entity_uuid=caster.uuid, target_entity_uuid=caster.uuid))
     caster.action_economy.reset_all_costs()
     force_save_result(target, "wisdom" if spell_type is not Bane else "charisma", succeeds=True)
@@ -221,7 +221,7 @@ def test_admitted_all_saved_cast_keeps_its_existing_concentration_replacement_po
 
 def test_magic_missile_refused_middle_dart_keeps_ordinals_siblings_and_one_paid_cast(game):
     caster = high_actor(game)
-    target = high_actor(game, "Dart recipient", (3, 2), "foes")
+    target = high_actor(game, "Dart recipient", (3, 2, 0), "foes")
     hp_before = target.get_hp()
     slots_before = caster.action_economy.spell_slot_value(1).normalized_score
     seen, committed = [], []
@@ -253,7 +253,7 @@ def test_magic_missile_refused_middle_dart_keeps_ordinals_siblings_and_one_paid_
 @pytest.mark.parametrize("boundary", ["admitted", "target_condition", "concentration"])
 def test_enhance_ability_grants_temp_hp_only_after_both_admissions(game, boundary):
     caster = high_actor(game)
-    target = high_actor(game, "Recipient", (3, 2))
+    target = high_actor(game, "Recipient", (3, 2, 0))
     cast(Haste(source_entity_uuid=caster.uuid, target_entity_uuid=caster.uuid))
     old_concentration = caster.active_conditions["Concentrating"].uuid
     caster.action_economy.reset_all_costs()
@@ -314,7 +314,7 @@ def test_hold_person_honors_its_single_target_effect_boundary(game, refused):
 @pytest.mark.parametrize("refused", [False, True])
 def test_rain_recipient_refusal_preserves_independent_admitted_water_surface(game, refused):
     caster = high_actor(game)
-    target = high_actor(game, "Rain recipient", (3, 2))
+    target = high_actor(game, "Rain recipient", (3, 2, 0))
     witnesses = []
 
     def veto(event, _):
@@ -339,7 +339,7 @@ def test_rain_recipient_refusal_preserves_independent_admitted_water_surface(gam
 @pytest.mark.parametrize("refused", [False, True])
 def test_real_retained_repeat_action_honors_each_target_admission(game, spell_type, repeat_name, refused):
     caster = high_actor(game)
-    target = high_actor(game, "Recipient", (6, 2), "foes")
+    target = high_actor(game, "Recipient", (6, 2, 0), "foes")
     for ability in ("dexterity", "constitution"):
         force_save_result(target, ability, succeeds=False)
     initial = cast(spell_type(source_entity_uuid=caster.uuid, end_position=target.position))
@@ -405,7 +405,7 @@ def test_mass_heal_refused_recipient_does_not_spend_later_recipients_pool(game, 
 @pytest.mark.parametrize("boundary", ["admitted", "condition_effect", "previous_removal"])
 def test_divine_word_lethal_effect_requires_condition_commit(game, boundary):
     caster = high_actor(game)
-    target = high_actor(game, "Divine Word recipient", (3, 2), "foes")
+    target = high_actor(game, "Divine Word recipient", (3, 2, 0), "foes")
     target.receive_damage(target.get_hp() - 45, DamageType.FORCE, caster.uuid)
     old_word = None
     if boundary == "previous_removal":

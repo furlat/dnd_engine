@@ -4,6 +4,7 @@ from types import MappingProxyType
 from dataclasses import dataclass
 
 from pydantic import Field, PrivateAttr
+from dnd.types.position import WorldPosition
 from dnd.core.base_block import PreparedConditionRemovals
 from dnd.core.base_object import BaseObject
 from dnd.core.creature_types import CreatureType
@@ -1078,13 +1079,13 @@ class Disengaging(BaseCondition):
         return outs, [], [], [], effect_event
 
 
-def ground_has_residue(position: Tuple[int, int], residue_id: str) -> bool:
+def ground_has_residue(position: WorldPosition, residue_id: str) -> bool:
     """Read the material on this tile from the tile's residue after-values (plan §5.9)."""
     tile = get_map().get_tile(*position)
     return tile is not None and tile.residue_state(residue_id) is not None
 
 
-def same_residue_ground(start: Tuple[int, int], end: Tuple[int, int], residue_id: str) -> bool:
+def same_residue_ground(start: WorldPosition, end: WorldPosition, residue_id: str) -> bool:
     """Query one connected material region without retaining a pool owner."""
     if not ground_has_residue(start, residue_id) or not ground_has_residue(end, residue_id):
         return False
@@ -1122,8 +1123,10 @@ def residue_fear_origin(
                     previous = max(committed, key=lambda step: step.path_index).from_position
                     break
             parent = parent.get_parent_event()
-    reverse_path = bresenham_line(entry.position, previous) if previous is not None else []
-    retreat_position = reverse_path[1] if len(reverse_path) > 1 else None
+    reverse_path = bresenham_line(entry.position[:2], previous[:2]) if previous is not None else []
+    # This is an ordinary paid walking retreat on the arrival floor. The
+    # movement owner still checks support, obstruction and available movement.
+    retreat_position = (*reverse_path[1], entry.position[2]) if len(reverse_path) > 1 else None
     return ResidueFearOrigin(
         tile_uuid=tile_uuid, condition_uuid=condition_uuid, residue_id=residue_id, position=entry.position,
         retreat_position=retreat_position, entry_event_uuid=entry.uuid,
@@ -1363,7 +1366,8 @@ class Frightened(BaseCondition):
         origin = self.residue_origin
         if self._own_source_active() and origin is not None and isinstance(event, StepMovementEvent) and origin.retreat_position is not None:
             destination = (event.from_position[0] + origin.retreat_position[0] - origin.position[0],
-                           event.from_position[1] + origin.retreat_position[1] - origin.position[1])
+                           event.from_position[1] + origin.retreat_position[1] - origin.position[1],
+                           event.from_position[2])
             if event.to_position != destination:
                 return event.cancel(status_message="Frightened: retreat toward the entry cell")
         return event

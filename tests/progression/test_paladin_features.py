@@ -23,7 +23,7 @@ def paladin(game, level):
     actor = create_character(
         replace(prepared_build(CharacterClass.PALADIN, level), faction="heroes")
     )
-    game.deploy_entity(actor, (2, 2))
+    game.deploy_entity(actor, (2, 2, 0))
     Entity.update_all_entities_senses()
     return actor
 
@@ -37,7 +37,7 @@ def use(actor, kind, **parameters):
 
 def test_lay_on_hands_modes_and_lesser_uses_only_paladin_level(game):
     actor = paladin(game, 4)
-    ally = combatant(game, "Ally", (3, 2))
+    ally = combatant(game, "Ally", (3, 2, 0))
     ally.receive_damage(40, DamageType.FORCE, actor.uuid)
     before = ally.get_hp()
     result = use(actor, LayOnHands, target_entity_uuid=ally.uuid, mode="lesser")
@@ -62,8 +62,8 @@ def test_lay_on_hands_modes_and_lesser_uses_only_paladin_level(game):
 
 def test_protection_aura_moves_and_removal_preserves_other_spells(game):
     actor = paladin(game, 6)
-    ally = combatant(game, "Ally", (3, 2))
-    foe = combatant(game, "Foe", (5, 2), "foes")
+    ally = combatant(game, "Ally", (3, 2, 0))
+    foe = combatant(game, "Foe", (5, 2, 0), "foes")
     Entity.update_all_entities_senses()
     before = foe.saving_throw_bonus(None, "wisdom", None).normalized_score
     assert (
@@ -71,12 +71,12 @@ def test_protection_aura_moves_and_removal_preserves_other_spells(game):
         == ally.ability_scores.wisdom.modifier + 1
     )
     assert foe.saving_throw_bonus(None, "wisdom", None).normalized_score == before
-    Entity.commit_position_transfers(((actor, (14, 6), None),))
+    Entity.commit_position_transfers(((actor, (14, 6, 0), None),))
     assert (
         ally.saving_throw_bonus(None, "wisdom", None).normalized_score
         == ally.ability_scores.wisdom.modifier
     )
-    Entity.commit_position_transfers(((actor, (2, 2), None),))
+    Entity.commit_position_transfers(((actor, (2, 2, 0), None),))
     assert (
         ally.saving_throw_bonus(None, "wisdom", None).normalized_score
         == ally.ability_scores.wisdom.modifier + 1
@@ -102,7 +102,7 @@ def paladin_level_count(actor):
 def test_turn_unholy_flees_without_damage_and_expires_after_three_recipient_turns(game):
     actor = paladin(game, 3)
     undead = combatant(
-        game, "Undead", (3, 2), "foes", creature_type=CreatureType.UNDEAD
+        game, "Undead", (3, 2, 0), "foes", creature_type=CreatureType.UNDEAD
     )
     force_save_result(undead, "wisdom", succeeds=False)
     hp = undead.get_hp()
@@ -125,13 +125,13 @@ def test_turn_unholy_flees_without_damage_and_expires_after_three_recipient_turn
 
 def test_devotion_and_courage_clear_control_and_keep_turned_independent(game):
     paladin(game, 10)
-    ally = combatant(game, "Ally", (14, 6))
-    foe = combatant(game, "Foe", (15, 6), "foes")
+    ally = combatant(game, "Ally", (14, 6, 0))
+    foe = combatant(game, "Foe", (15, 6, 0), "foes")
     charm = Charmed(source_entity_uuid=foe.uuid, target_entity_uuid=ally.uuid)
     fear = Frightened(source_entity_uuid=foe.uuid, target_entity_uuid=ally.uuid)
     ally.add_condition(charm)
     ally.add_condition(fear)
-    Entity.commit_position_transfers(((ally, (3, 2), None),))
+    Entity.commit_position_transfers(((ally, (3, 2, 0), None),))
     assert (
         charm.uuid not in ally.active_conditions_by_uuid
         and fear.uuid not in ally.active_conditions_by_uuid

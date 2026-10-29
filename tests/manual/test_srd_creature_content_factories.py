@@ -29,7 +29,7 @@ def test_every_srd_creature_materializes_with_exact_identity_and_actions() -> No
             runtime_entity_uuid=uuid4(),
             display_name=declaration.descriptor.display_name,
             faction="monsters",
-            position=(2, 2),
+            position=(2, 2, 0),
             deployment_role=CreatureDeploymentRole(
                 role_id=f"tests.srd_roster.{creature_id}",
             ),

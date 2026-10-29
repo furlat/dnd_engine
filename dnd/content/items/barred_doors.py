@@ -1,5 +1,6 @@
 """The authored bar stays on its existing door and uses ordinary lock actions."""
 
+from dnd.types.position import WorldPosition
 from typing import Literal
 from uuid import UUID
 
@@ -11,7 +12,7 @@ from dnd.items.visual_variants import ItemVisualVariantParameters
 from dnd.types.world import CardinalDirection
 
 
-def place_barred_door(position: tuple[int, int], direction: CardinalDirection, *,
+def place_barred_door(position: WorldPosition, direction: CardinalDirection, *,
                       bar_side: Literal["owner", "across"] = "owner",
                       source_entity_uuid: UUID | None = None) -> DirectionalDoor:
     """Place Door93 with its two fixed brackets and a removable, side-specific bar."""

@@ -42,7 +42,7 @@ from dnd.core.values import Channel, Kind, add_modifier
 
 def test_sacred_weapon_follows_exact_item_and_current_wielder_then_level_cleanup(game):
     actor = paladin(game, 3)
-    ally = combatant(game, "Ally", (3, 2))
+    ally = combatant(game, "Ally", (3, 2, 0))
     add_modifier(ally.ability_scores.charisma.ability_score, Channel.SELF_STATIC, Kind.VALUE, NumericalModifier(source_entity_uuid=ally.uuid, value=6))
     mace = build_authored_item("weapon.mace", actor.uuid)
     assert actor.loot_item(mace) and actor.equip_item(mace.uuid, WeaponSlot.MELEE_MAIN)
@@ -65,9 +65,9 @@ def test_sacred_weapon_follows_exact_item_and_current_wielder_then_level_cleanup
 
 def test_cleansing_removes_only_selected_bless_recipient_and_veto_spends_nothing(game):
     actor = paladin(game, 14)
-    caster = combatant(game, "Caster", (2, 3))
-    ally = combatant(game, "Ally", (3, 2))
-    other = combatant(game, "Other", (4, 2))
+    caster = combatant(game, "Caster", (2, 3, 0))
+    ally = combatant(game, "Ally", (3, 2, 0))
+    other = combatant(game, "Other", (4, 2, 0))
     result = Bless(
         semantic_key="spell.bless",
         source_entity_uuid=caster.uuid,
@@ -117,8 +117,8 @@ def test_cleansing_removes_only_selected_bless_recipient_and_veto_spends_nothing
 
 def test_cleansing_haste_keeps_native_ending_penalty(game):
     actor = paladin(game, 14)
-    caster = combatant(game, "Caster", (2, 3))
-    ally = combatant(game, "Ally", (3, 2))
+    caster = combatant(game, "Caster", (2, 3, 0))
+    ally = combatant(game, "Ally", (3, 2, 0))
     result = Haste(
         semantic_key="spell.haste",
         source_entity_uuid=caster.uuid,
@@ -142,7 +142,7 @@ def test_cleansing_haste_keeps_native_ending_penalty(game):
 
 def test_aura_recovers_after_unconsciousness_and_expands_on_live_level_eighteen(game):
     actor = paladin(game, 17)
-    ally = combatant(game, "Ally", (7, 2))
+    ally = combatant(game, "Ally", (7, 2, 0))
     assert not any(
         isinstance(c, PaladinAuraBenefit)
         for c in ally.active_conditions_by_uuid.values()
@@ -186,8 +186,8 @@ def test_aura_recovers_after_unconsciousness_and_expands_on_live_level_eighteen(
 
 def test_holy_nimbus_enemy_start_cadence_and_exact_spell_save_filter(game):
     actor = paladin(game, 20)
-    foe = combatant(game, "Fiend", (3, 2), "foes", creature_type=CreatureType.FIEND)
-    ally = combatant(game, "Ally", (2, 3))
+    foe = combatant(game, "Fiend", (3, 2, 0), "foes", creature_type=CreatureType.FIEND)
+    ally = combatant(game, "Ally", (2, 3, 0))
     hp = foe.get_hp(), ally.get_hp()
     result = use(actor, HolyNimbus)
     assert result is not None and not result.canceled and foe.get_hp() == hp[0]
@@ -220,12 +220,12 @@ def test_protection_aura_adds_to_actual_death_save(game):
     ally = create_character(
         replace(prepared_build(CharacterClass.WIZARD), faction="heroes")
     )
-    game.deploy_entity(ally, (3, 2))
+    game.deploy_entity(ally, (3, 2, 0))
     ally.receive_damage(ally.get_hp() + 1, DamageType.FORCE, actor.uuid)
     with fixed_dice_faces(9):
         ally.make_death_save()
     assert ally.death_save_successes == 1 and ally.death_save_failures == 0
-    Entity.commit_position_transfers(((actor, (14, 6), None),))
+    Entity.commit_position_transfers(((actor, (14, 6, 0), None),))
     with fixed_dice_faces(9):
         ally.make_death_save()
     assert ally.death_save_successes == 1 and ally.death_save_failures == 1
@@ -241,8 +241,8 @@ def test_improved_smite_applies_on_every_melee_hit_and_doubles_critical_dice(gam
             ),
         )
     )
-    game.deploy_entity(actor, (2, 2))
-    foe = combatant(game, "Enemy", (3, 2), "foes")
+    game.deploy_entity(actor, (2, 2, 0))
+    foe = combatant(game, "Enemy", (3, 2, 0), "foes")
     mace = build_authored_item("weapon.mace", actor.uuid)
     assert actor.loot_item(mace) and actor.equip_item(mace.uuid, WeaponSlot.MELEE_MAIN)
     before = foe.get_hp()
@@ -273,8 +273,8 @@ def test_divine_sense_grants_real_spell_attack_advantage_only_against_eligible_t
     game,
 ):
     actor = paladin(game, 2)
-    fiend = combatant(game, "Fiend", (7, 2), "foes", creature_type=CreatureType.FIEND)
-    human = combatant(game, "Humanoid", (7, 4), "foes")
+    fiend = combatant(game, "Fiend", (7, 2, 0), "foes", creature_type=CreatureType.FIEND)
+    human = combatant(game, "Humanoid", (7, 4, 0), "foes")
     assert not use(actor, DivineSense).canceled
     with fixed_dice_faces(5, 15, 2):
         result = FireBolt(

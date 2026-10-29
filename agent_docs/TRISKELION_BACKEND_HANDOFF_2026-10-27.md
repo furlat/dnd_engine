@@ -1,5 +1,7 @@
 # Triskelion backend content handoff
 
+The XYZ branch restores the bridge banks and playable space below platform113. See the [29 October feature-branch handoff](XYZ_TRISKELION_CONTENT_HANDOFF_2026-10-29.md) for exact recipes, selectors, evidence and remaining qualification. The schema-24 delivery and limitations below are historical; functional physical hatch115 remains unimplemented.
+
 This is the backend delivery for the [authorized plan](plans/TRISKELION_READY_ASSETS_BACKEND_PLAN_2026-10-27.md).
 No Godot files, artwork, room layouts or asset packs were changed. Final qualification
 results are recorded in the plan. The [source reconciliation](TRISKELION_BACKEND_COVERAGE_2026-10-27.csv)

@@ -35,6 +35,7 @@ from dnd.core.dice import fixed_dice_faces
 from dnd.core.events import EventQueue
 from dnd.core.gridmap import get_map
 from dnd.core.item_types import ItemIntegrity
+from dnd.entity import Entity
 from dnd.items.visual_variants import ItemVisualVariantParameters
 from dnd.items.environment import CloseDirectionalDoorAction, OpenDirectionalDoorAction
 from dnd.player.application import capture_application_operation
@@ -46,7 +47,8 @@ from dnd.runtime_reset import reset_engine_runtime
 from dnd.types.materials import SurfaceAppearance, SurfaceDecoration
 from dnd.types.surface_appearance import FaceAppearance
 from dnd.types.world import CardinalDirection, LightLevel, MovementMode
-from dnd.world_authoring import project_world_tile, set_world_tile_base_light
+from dnd.world_authoring import remove_world_tile
+from dnd.world_authoring import project_world_tile, set_world_tile, set_world_tile_base_light
 from server import worker
 from server.game_log_writer import close_game_log
 from server.protocol import ChoicesRequest, CommandRequest, ExecuteSelectionIntent, InitializationResponse, PlayerOperation
@@ -129,7 +131,7 @@ def seats(tmp_path, monkeypatch):
         start = EventQueue.event_cursor()
         for x in range(9, 17):
             for y in range(9, 17):
-                set_world_tile_base_light((x, y), level=LightLevel.BRIGHT_LIGHT, author_uuid=uuid4())
+                set_world_tile_base_light((x, y, 0), level=LightLevel.BRIGHT_LIGHT, author_uuid=uuid4())
         settle(context, start)
         yield context
         reconnect_from_spools(context, tmp_path / 'spools')
@@ -153,13 +155,13 @@ def test_bounded_followups_publish_to_seats_reconnect_and_replay(seats):
     grid = get_map()
     actor = runtime.session.game.entities[runtime.publications['party'].boundary.input_actor_uuid]
     start = EventQueue.event_cursor()
-    door = place_door92((12, 10), CardinalDirection.EAST)
+    door = place_door92((12, 10, 0), CardinalDirection.EAST)
     cache = build_floorboard_cache(discovery_dc=25)
     gem = build_authored_item('treasure.moonstone', uuid4())
     assert cache.chest.chest_inventory.add_item(gem)
-    cache.cover.place_on_grid((11, 12))
-    sky = place_skylight((8, 8), ceiling_height_steps=5)
-    window = place_window('environment.window.triskelion_99', (11, 14), CardinalDirection.EAST)
+    cache.cover.place_on_grid((11, 12, 0))
+    sky = place_skylight((8, 8, 0), ceiling_height_steps=5)
+    window = place_window('environment.window.triskelion_99', (11, 14, 0), CardinalDirection.EAST)
     settle(seats, start)
     state = external['party']
     assert len(state.objects[door.uuid].placement.covered_supports) == 4
@@ -184,16 +186,24 @@ def test_bounded_followups_publish_to_seats_reconnect_and_replay(seats):
     sky.retire()
     door.retire()
     window.wall.retire()
-    platform_deck((13, 13))
+    platform_deck((13, 13, 0))
     # The drop belongs to terrain; the visual ribbon's top still follows H0.
-    river_surface((10, 14), height=-8)
-    ribbon = place_waterfall_ribbon((11, 14))
+    remove_world_tile((10, 14, 0), author_uuid=uuid4())
+    river_surface((10, 14, -8))
+    ribbon = place_waterfall_ribbon((11, 14, 0))
     settle(seats, start)
     state = external['party']
     assert sky.uuid not in state.objects and door.uuid not in state.objects
-    assert state.tiles[13, 13].surface.appearance.decorations[0].appearance_key == 'triskelion.platform113.corner_fascia'
+    assert state.tiles[13, 13, 2].surface.appearance.decorations[0].appearance_key == 'triskelion.platform113.corner_fascia'
     assert state.objects[ribbon.uuid].placement.top_height_steps == 0
-    assert state.tiles[10, 14].elevation_steps == -8
+    # From several tiles back, the floor lip hides the bottom of this deep hole.
+    assert (10, 14, -8) not in state.tiles
+    start = EventQueue.event_cursor()
+    set_world_tile((11, 14, -8), author_uuid=uuid4(), default_light=LightLevel.BRIGHT_LIGHT)
+    set_world_tile_base_light((10, 14, -8), author_uuid=uuid4(), level=LightLevel.BRIGHT_LIGHT)
+    Entity.update_entity_position(actor, (11, 14, -8))
+    settle(seats, start)
+    assert external['party'].tiles[10, 14, -8].elevation_steps == -8
 
 
 def test_extra_static_looks_reach_seats_and_replay_with_ordinary_physics(seats):
@@ -201,7 +211,7 @@ def test_extra_static_looks_reach_seats_and_replay_with_ordinary_physics(seats):
     actor = runtime.session.game.entities[runtime.publications['party'].boundary.input_actor_uuid]
     start = EventQueue.event_cursor()
     keys = ('metal_tableware', 'coins_and_tokens', 'droppings', 'slime_trail')
-    positions = ((11, 11), (12, 11), (13, 11), (13, 12))
+    positions = ((11, 11, 0), (12, 11, 0), (13, 11, 0), (13, 12, 0))
     receivers = {p: project_world_tile(get_map().get_tile(*p)) for p in positions}
     for p, key in zip(positions, keys, strict=True):
         surface = floor_dressing_surfaces(receivers, f'triskelion.floor_dressing.{key}', p)[p]
@@ -213,7 +223,7 @@ def test_extra_static_looks_reach_seats_and_replay_with_ordinary_physics(seats):
         start = EventQueue.event_cursor()
         door = build_authored_item('environment.door.indoor_door_shabby_plain', actor.uuid,
             variant=ItemVisualVariantParameters(visual_variant_id=look))
-        door.place_on_grid((12, 12), boundary_direction=CardinalDirection.EAST)
+        door.place_on_grid((12, 12, 0), boundary_direction=CardinalDirection.EAST)
         settle(seats, start)
         assert external['party'].objects[door.uuid].item.visual_variant_id == look
         for action_type, expected in ((OpenDirectionalDoorAction, True), (CloseDirectionalDoorAction, False)):
@@ -223,24 +233,24 @@ def test_extra_static_looks_reach_seats_and_replay_with_ordinary_physics(seats):
             assert result is not None and not result.canceled
             settle(seats, start)
             assert external['party'].objects[door.uuid].item.is_open is expected
-            assert get_map().can_transition((12, 12), (13, 12), actor.uuid) is expected
+            assert get_map().can_transition((12, 12, 0), (13, 12, 0), actor.uuid) is expected
         start = EventQueue.event_cursor()
         door.retire()
         settle(seats, start)
     for look in ('resin_smeared', 'feasting_fighting', 'red_green', 'green_nymphs',
                  'snowy_peaks', 'bathing_blue_nymphs', 'dirty_unspecified'):
         start = EventQueue.event_cursor()
-        window = place_window('environment.window.triskelion_97', (12, 12), CardinalDirection.EAST,
+        window = place_window('environment.window.triskelion_97', (12, 12, 0), CardinalDirection.EAST,
             insert_variant=ItemVisualVariantParameters(visual_variant_id=look))
         settle(seats, start)
         assert external['party'].objects[window.insert.uuid].item.visual_variant_id == look
-        assert get_map().can_optical_transition((12, 12), (13, 12))
-        assert not get_map().can_propagate_transition((12, 12), (13, 12))
+        assert get_map().can_optical_transition((12, 12, 0), (13, 12, 0))
+        assert not get_map().can_propagate_transition((12, 12, 0), (13, 12, 0))
         start = EventQueue.event_cursor()
         window.insert.destroy()
         settle(seats, start)
         assert external['party'].objects[window.insert.uuid].item.integrity is ItemIntegrity.DESTROYED
-        assert get_map().can_propagate_transition((12, 12), (13, 12))
+        assert get_map().can_propagate_transition((12, 12, 0), (13, 12, 0))
         start = EventQueue.event_cursor()
         window.wall.retire()
         settle(seats, start)
@@ -250,15 +260,15 @@ def test_extra_furniture_bar_and_fitted_web_publish_under_their_real_owners(seat
     runtime, external, _, _ = seats
     start = EventQueue.event_cursor()
     actor = runtime.session.game.entities[runtime.publications['party'].boundary.input_actor_uuid]
-    door = place_barred_door((12, 12), CardinalDirection.EAST)
+    door = place_barred_door((12, 12, 0), CardinalDirection.EAST)
     table = build_authored_item('environment.furniture.plain_long_table', actor.uuid,
         variant=ItemVisualVariantParameters(visual_variant_id='battered'))
-    table.place_on_grid((11, 13))
+    table.place_on_grid((11, 13, 0))
     chair = build_broken_chair()
-    chair.place_on_grid((12, 13))
+    chair.place_on_grid((12, 13, 0))
     dresser = build_world_prop('environment.furniture.mirrored_dresser',
         variant=ItemVisualVariantParameters(visual_variant_id='bloody_handprint'))
-    dresser.place_on_grid((10, 11))
+    dresser.place_on_grid((10, 11, 0))
     web = FaceAppearance(face=CardinalDirection.WEST, appearance=SurfaceAppearance(
         appearance_key='triskelion.wall_lining.painted_red_wood_panelling', decorations=(
             SurfaceDecoration(appearance_key='triskelion.wall_dressing.heavy_cobweb'),)))
@@ -267,11 +277,11 @@ def test_extra_furniture_bar_and_fitted_web_publish_under_their_real_owners(seat
             variant=ItemVisualVariantParameters(face_appearances=(web,)))
     wall = build_authored_item('environment.wall.fantasy_f8', actor.uuid,
         variant=ItemVisualVariantParameters(face_appearances=(web,)))
-    wall.place_on_grid((12, 11), boundary_direction=CardinalDirection.EAST)
+    wall.place_on_grid((12, 11, 0), boundary_direction=CardinalDirection.EAST)
     settle(seats, start)
     state = external['party']
     assert state.objects[door.uuid].item.visual_variant_id == 'barred'
-    assert set(state.objects[table.uuid].placement.positions) == {(11, 13), (11, 14)}
+    assert set(state.objects[table.uuid].placement.positions) == {(11, 13, 0), (11, 14, 0)}
     assert state.objects[chair.uuid].item.integrity is ItemIntegrity.DESTROYED
     assert state.objects[dresser.uuid].item.visual_variant_id == 'bloody_handprint'
     assert state.objects[wall.uuid].item.face_appearances == (web,)
@@ -283,43 +293,43 @@ def test_glass_terrain_publication_and_removal_survive_reconnect_and_cold_replay
     actor = runtime.session.game.entities[runtime.publications['party'].boundary.input_actor_uuid]
     start = EventQueue.event_cursor()
     if from_break:
-        insert = place_window("environment.window.triskelion_97", (12, 14), CardinalDirection.NORTH).insert
-        install_glass_break(insert, (12, 13))
+        insert = place_window("environment.window.triskelion_97", (12, 14, 0), CardinalDirection.NORTH).insert
+        install_glass_break(insert, (12, 13, 0))
         settle(seats, start)
         start = EventQueue.event_cursor()
         insert.destroy()
         patch, = get_map().get_spatial_conditions()
     else:
-        patch = place_glass_shards((12, 13), source_entity_uuid=actor.uuid)
+        patch = place_glass_shards((12, 13, 0), source_entity_uuid=actor.uuid)
     settle(seats, start)
     effects = external['party'].senses.spatial_effects
-    assert set(effects[patch.uuid].positions) == {(x, y) for x in (11, 12, 13) for y in (12, 13)}
-    assert effects[patch.uuid].anchor_position == (12, 13)
+    assert set(effects[patch.uuid].positions) == {(x, y, 0) for x in (11, 12, 13) for y in (12, 13)}
+    assert effects[patch.uuid].anchor_position == (12, 13, 0)
     assert effects[patch.uuid].area_geometry is None
-    assert external['party'].tiles[12, 13].walking_cost == 2
+    assert external['party'].tiles[12, 13, 0].walking_cost == 2
     start = EventQueue.event_cursor()
     patch.deactivate()
     settle(seats, start)
     assert patch.uuid not in external['party'].senses.spatial_effects
-    assert external['party'].tiles[12, 13].walking_cost == 1
+    assert external['party'].tiles[12, 13, 0].walking_cost == 1
 
 
 def test_glass_edge_observation_keeps_registration_without_disclosing_hidden_terrain(seats):
     runtime, external, _, _ = seats
     actor = runtime.session.game.entities[runtime.publications['party'].boundary.input_actor_uuid]
     start = EventQueue.event_cursor()
-    for position in ((12, 12), (13, 12)):
+    for position in ((12, 12, 0), (13, 12, 0)):
         wall = build_directional_wall()
         wall.place_on_grid(position, boundary_direction=CardinalDirection.NORTH)
     settle(seats, start)
     start = EventQueue.event_cursor()
-    patch = place_glass_shards((12, 13), source_entity_uuid=actor.uuid)
+    patch = place_glass_shards((12, 13, 0), source_entity_uuid=actor.uuid)
     settle(seats, start)
     shown = external['party'].senses.spatial_effects[patch.uuid]
-    assert shown.positions and not {(12, 13), (13, 13)}.intersection(shown.positions)
-    assert shown.anchor_position == (12, 13)
-    assert external['party'].tiles[12, 13].walking_cost == 1  # Retained old floor knowledge.
-    assert get_map().get_tile(12, 13).get_movement_cost(MovementMode.WALKING) == 2
+    assert shown.positions and not {(12, 13, 0), (13, 13, 0)}.intersection(shown.positions)
+    assert shown.anchor_position == (12, 13, 0)
+    assert external['party'].tiles[12, 13, 0].walking_cost == 1  # Retained old floor knowledge.
+    assert get_map().get_tile(12, 13, 0).get_movement_cost(MovementMode.WALKING) == 2
     start = EventQueue.event_cursor()
     patch.deactivate()
     settle(seats, start)
@@ -376,7 +386,7 @@ def test_open_outer_container_discloses_inner_body_before_inner_stock(seats):
     inner = build_glass_canister("grain_alcohol")
     child, = inner.chest_inventory.items.values()
     assert outer.chest_inventory.add_item(inner)
-    outer.place_on_grid((12, 13))
+    outer.place_on_grid((12, 13, 0))
     settle(seats, start)
     assert outer.uuid not in external['party'].container_contents
     assert inner.uuid not in external['party'].container_contents
@@ -401,21 +411,21 @@ def test_appearance_pair_glass_and_rubble_publish_and_replay(seats):
     actor = runtime.session.game.entities[runtime.publications['party'].boundary.input_actor_uuid]
     start = EventQueue.event_cursor()
     finish = 'triskelion.floor.gray-marble-0'
-    write_surface(get_map(), (12, 11), build_floor_surface(finish, covering='triskelion.covering.blue'))
+    write_surface(get_map(), (12, 11, 0), build_floor_surface(finish, covering='triskelion.covering.blue'))
     east = FaceAppearance(face=CardinalDirection.EAST,
         appearance=SurfaceAppearance(appearance_key='triskelion.wall_lining.white_plaster'))
     west = FaceAppearance(face=CardinalDirection.WEST,
         appearance=SurfaceAppearance(appearance_key='triskelion.wall_lining.red_wallpaper'))
     wall = build_directional_wall(variant=ItemVisualVariantParameters(face_appearances=(east, west)))
-    wall.place_on_grid((11, 12), boundary_direction=CardinalDirection.EAST)
-    first, second = place_door91((12, 12), CardinalDirection.EAST)
-    window = place_window('environment.window.triskelion_97', (14, 12), CardinalDirection.EAST)
+    wall.place_on_grid((11, 12, 0), boundary_direction=CardinalDirection.EAST)
+    first, second = place_door91((12, 12, 0), CardinalDirection.EAST)
+    window = place_window('environment.window.triskelion_97', (14, 12, 0), CardinalDirection.EAST)
     fireplace = build_world_prop('environment.furniture.fireplace',
         variant=ItemVisualVariantParameters(visual_variant_id='grand'))
-    fireplace.place_on_grid((10, 14))
+    fireplace.place_on_grid((10, 14, 0))
     settle(seats, start)
     state = external['party']
-    assert state.tiles[12, 11].surface.appearance.appearance_key == finish
+    assert state.tiles[12, 11, 0].surface.appearance.appearance_key == finish
     assert state.objects[wall.uuid].item.face_appearances == (east,)
     party_id = str(runtime.publications['party'].cursor.audience_id)
     party_packets = [packet for packet in packets if packet['cursor']['audience_id'] == party_id]
@@ -463,10 +473,10 @@ def test_cabinet_discovery_and_cresset_light_removal_publish_and_replay(seats):
     start = EventQueue.event_cursor()
     # This trained fighter can pass the recipe's default passive DC. Select a
     # higher authored DC so this fixture exercises actual Search discovery.
-    cabinet = place_cabinet_passage((13, 12), discovery_dc=20)
+    cabinet = place_cabinet_passage((13, 12, 0), discovery_dc=20)
     assert 13 <= actor.get_passive_perception() < 20
     wall = build_directional_wall()
-    wall.place_on_grid((11, 11), boundary_direction=CardinalDirection.EAST)
+    wall.place_on_grid((11, 11, 0), boundary_direction=CardinalDirection.EAST)
     mounted = place_cresset(wall.uuid)
     settle(seats, start)
     assert cabinet.back.uuid not in external['party'].objects
@@ -535,14 +545,14 @@ def test_chain_commands_attachment_privacy_reacquisition_and_replay(seats):
     actor = runtime.session.game.entities[runtime.publications['party'].boundary.input_actor_uuid]
     other = next(entity for entity in runtime.session.game.entities.values() if entity.uuid != actor.uuid)
     start = EventQueue.event_cursor()
-    other.move((13, 12))
+    other.move((13, 12, 0))
     wall = build_authored_item('environment.wall.fantasy_f8', actor.uuid,
         variant=ItemVisualVariantParameters(face_appearances=(FaceAppearance(face=CardinalDirection.EAST,
             appearance=SurfaceAppearance(appearance_key='triskelion.wall_lining.painted_red_wood_panelling')),)))
-    wall.place_on_grid((12, 12), boundary_direction=CardinalDirection.EAST)
+    wall.place_on_grid((12, 12, 0), boundary_direction=CardinalDirection.EAST)
     fixture = place_wall_chains(wall.uuid)
     # Put the acting player beside the receiver, on its open side of the wall.
-    actor.move((13, 11))
+    actor.move((13, 11, 0))
     incap = Incapacitated(source_entity_uuid=actor.uuid, target_entity_uuid=other.uuid)
     other.add_condition(incap)
     settle(seats, start)
@@ -570,8 +580,8 @@ def test_chain_commands_attachment_privacy_reacquisition_and_replay(seats):
     # Bind the controlled player, then escape through its actual client command.
     start = EventQueue.event_cursor()
     other.remove_condition_by_uuid(incap.uuid)
-    other.move((13, 11))
-    actor.move((13, 12))
+    other.move((13, 11, 0))
+    actor.move((13, 12, 0))
     actor.action_economy.reset_all_costs()
     other.action_economy.reset_all_costs()
     other.update_entity_senses()
@@ -591,13 +601,13 @@ def test_extra_assembly_push_reaches_worker_spool_and_cold_replay(seats):
     runtime, external, _, _ = seats
     actor = runtime.session.game.entities[runtime.publications['party'].boundary.input_actor_uuid]
     start = EventQueue.event_cursor()
-    window = place_window('environment.window.triskelion_98', (13, 12), CardinalDirection.EAST)
-    wardrobe = place_wardrobe_passage((14, 14), discovery_dc=20)
-    river_surface((11, 14))
+    window = place_window('environment.window.triskelion_98', (13, 12, 0), CardinalDirection.EAST)
+    wardrobe = place_wardrobe_passage((14, 14, 0), discovery_dc=20)
+    river_surface((11, 14, 0))
     for x in (16, 17):
-        get_map().set_tile(x, 9, height=2)
-    stairs = place_timber_stairs((16, 10), authored_id='connector.publication.flight')
-    actor.move((13, 12))
+        get_map().set_tile(x, 9, 2)
+    stairs = place_timber_stairs((16, 10, 0), authored_id='connector.publication.flight')
+    actor.move((13, 12, 0))
     settle(seats, start)
     secret = next(row for row in get_map().get_all_connectors()
         if row.aperture is not None and row.aperture.frame_uuid == wardrobe.back.uuid)
@@ -612,7 +622,7 @@ def test_extra_assembly_push_reaches_worker_spool_and_cold_replay(seats):
     chain_command(seats, actor, 'Open Door', 1)
     assert external['party'].objects[window.insert.uuid].item.is_open
     start = EventQueue.event_cursor()
-    actor.move((14, 13))
+    actor.move((14, 13, 0))
     actor.update_entity_senses()
     result = execute_use_action(actor, wardrobe.body.uuid, 'Open Chest')
     assert result is not None and not result.canceled
@@ -624,13 +634,13 @@ def test_extra_assembly_push_reaches_worker_spool_and_cold_replay(seats):
     assert external['party'].connectors[secret.uuid].frame_uuid == wardrobe.back.uuid
     assert external['party'].objects[wardrobe.body.uuid].item.is_open
     assert external['party'].objects[wardrobe.body.uuid].item.visual_variant_id == 'wardrobe116.back_open'
-    assert external['party'].tiles[11, 14].walking_cost == 0
+    assert external['party'].tiles[11, 14, 0].walking_cost == 0
     start = EventQueue.event_cursor()
-    actor.move((16, 13))
+    actor.move((16, 13, 0))
     actor.action_economy.reset_all_costs()
     actor.update_entity_senses()
     route, = TraverseConnector(source_entity_uuid=actor.uuid, template=True).discovery_forms(actor.action_scan(subjective=True))
     result = route.apply()
-    assert result is not None and not result.canceled and actor.position == (16, 9)
+    assert result is not None and not result.canceled and actor.position == (16, 9, 2)
     settle(seats, start)
     assert external['party'].objects[stairs.uuid].placement.top_height_steps == 2

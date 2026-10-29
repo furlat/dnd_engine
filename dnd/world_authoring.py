@@ -1,5 +1,6 @@
 """Explicit live-world authoring composition and cold state projections."""
 
+from dnd.types.position import WorldPosition
 from typing import Optional
 from uuid import UUID, uuid4
 
@@ -51,14 +52,14 @@ def _validate_author(author_uuid: UUID, author_name: Optional[str]) -> None:
         raise TypeError("author_name must be a string or None")
 
 
-def _validate_position(position: tuple[int, int]) -> None:
+def _validate_position(position: WorldPosition) -> None:
     """Validate one exact objective Tile address."""
     if (
         type(position) is not tuple
-        or len(position) != 2
+        or len(position) != 3
         or any(type(coordinate) is not int for coordinate in position)
     ):
-        raise TypeError("position must be a pair of exact integers")
+        raise TypeError("position must be three exact integers")
 
 
 def _begin_world_edit(event: WorldModifiedEvent) -> WorldModifiedEvent:
@@ -171,7 +172,7 @@ def _reject_attached_spatial_condition(item_uuid: UUID) -> None:
 
 def place_world_item(
     item: BaseItem,
-    position: tuple[int, int],
+    position: WorldPosition,
     *,
     author_uuid: UUID,
     author_name: Optional[str] = None,
@@ -218,7 +219,7 @@ def place_world_item(
 
 def move_world_item(
     item: BaseItem,
-    position: tuple[int, int],
+    position: WorldPosition,
     *,
     author_uuid: UUID,
     author_name: Optional[str] = None,
@@ -530,7 +531,7 @@ def remove_world_connector(
 
 
 def set_world_tile(
-    position: tuple[int, int],
+    position: WorldPosition,
     *,
     author_uuid: UUID,
     author_name: Optional[str] = None,
@@ -543,7 +544,6 @@ def set_world_tile(
     swimming_cost: int = 0,
     burrowing_cost: int = 0,
     default_light: LightLevel = LightLevel.BRIGHT_LIGHT,
-    height: int = 0,
     elevation_surface_kind: ElevationSurfaceKind = ElevationSurfaceKind.ORDINARY,
     slope_axis: Optional[SlopeAxis] = None,
 ) -> Optional[WorldModifiedEvent]:
@@ -560,7 +560,6 @@ def set_world_tile(
         blocks_propagation=blocks_propagation,
         name=name,
         sprite_name=None,
-        height=height,
         surface=resolved_surface,
         walking_cost=walking_cost,
         flying_cost=flying_cost,
@@ -583,7 +582,7 @@ def set_world_tile(
         swimming_cost,
         burrowing_cost,
         default_light,
-        height,
+        position[2],
         elevation_surface_kind,
         slope_axis,
     )
@@ -627,7 +626,6 @@ def set_world_tile(
             flying_cost=flying_cost,
             swimming_cost=swimming_cost,
             burrowing_cost=burrowing_cost,
-            height=height,
             elevation_surface_kind=elevation_surface_kind,
             slope_axis=slope_axis,
             default_light=default_light,
@@ -640,7 +638,7 @@ def set_world_tile(
 
 
 def remove_world_tile(
-    position: tuple[int, int],
+    position: WorldPosition,
     *,
     author_uuid: UUID,
     author_name: Optional[str] = None,
@@ -672,7 +670,7 @@ def remove_world_tile(
 
 
 def set_world_tile_elevation(
-    position: tuple[int, int],
+    position: WorldPosition,
     *,
     height: int,
     surface_kind: ElevationSurfaceKind,
@@ -727,7 +725,7 @@ def set_world_tile_elevation(
 
 
 def set_world_tile_base_light(
-    position: tuple[int, int],
+    position: WorldPosition,
     *,
     level: LightLevel,
     author_uuid: UUID,

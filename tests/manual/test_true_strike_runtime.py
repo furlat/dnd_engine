@@ -37,7 +37,7 @@ def true_strike_history(*, ranged: bool, miss: bool) -> tuple[CompletedLineage, 
         actors = {}
         weapon = "weapon.shortbow" if ranged else "weapon.shortsword"
         slot = WeaponSlot.RANGED_MAIN if ranged else WeaponSlot.MELEE_MAIN
-        for role, position in (("caster", (3, 6)), ("recipient", (7 if ranged else 4, 6))):
+        for role, position in (("caster", (3, 6, 0)), ("recipient", (7 if ranged else 4, 6, 0))):
             actor = Entity.create(uuid4(), role.title(), config=EntityConfig(
                 position=position, faction="heroes" if role == "caster" else "enemies",
                 ability_scores=AbilityScoresConfig(intelligence=AbilityConfig(ability_score=18),

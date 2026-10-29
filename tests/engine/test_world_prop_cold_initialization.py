@@ -36,9 +36,9 @@ def test_cold_furniture_publishes_birth_then_owned_dynamics_and_replays_after_re
     profile = WORLD_PROP_PROFILES[item_id]
 
     def authored_room(definition: BattlefieldDefinition, grid: GridMap) -> battlefield_catalog.BuiltBattlefield:
-        grid.create_rectangle(0, 0, definition.width, definition.height)
+        grid.create_rectangle(0, 0, definition.width, definition.height, z=0)
         bed = build_world_prop(item_id, integrity=initial, defer_behaviors=True)
-        bed.place_on_grid((3, 3))
+        bed.place_on_grid((3, 3, 0))
         assert EventQueue.event_cursor() == 0
         assert not get_map().get_spatial_conditions()
         return battlefield_catalog.BuiltBattlefield(definition, None, {}, {"bed": bed.uuid})
@@ -57,7 +57,7 @@ def test_cold_furniture_publishes_birth_then_owned_dynamics_and_replays_after_re
     body, = world.objects
     assert body.item.item_uuid == bed_uuid and body.item.integrity is initial
     assert body.item.current_hit_points == (0 if initial is ItemIntegrity.DESTROYED else profile.hit_points)
-    assert body.placement.positions == tuple((3 + x, 3 + y) for x, y in profile.footprint_offsets)
+    assert body.placement.positions == tuple((3 + x, 3 + y, 0) for x, y in profile.footprint_offsets)
     assert body.placement.top_height_steps - body.placement.base_height_steps == (
         1 if initial is ItemIntegrity.DESTROYED else profile.vertical_extent_steps)
     assert all(tile.walking_cost == 1 for tile in world.tiles)

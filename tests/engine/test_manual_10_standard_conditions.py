@@ -59,7 +59,7 @@ def reset_standard_condition_state() -> None:
     ModifiableValue._registry.clear()
     BaseBlock._registry.clear()
     Entity._entity_registry.clear()
-    get_map().create_rectangle(0, 0, 20, 20)
+    get_map().create_rectangle(0, 0, 20, 20, z=0)
 
 
 def create_tutorial_actor(
@@ -110,9 +110,9 @@ def apply_condition(condition_type, source: Entity, target: Entity, **kwargs) ->
 def test_sensory_conditions_change_attacks_incoming_attacks_and_skills() -> None:
     """Blinded and Deafened apply the expected sensory penalties."""
     reset_standard_condition_state()
-    source = create_tutorial_actor("Source", (1, 1), "heroes")
-    target = create_tutorial_actor("Target", (2, 1), "monsters")
-    attacker = create_tutorial_actor("Attacker", (3, 1), "heroes")
+    source = create_tutorial_actor("Source", (1, 1, 0), "heroes")
+    target = create_tutorial_actor("Target", (2, 1, 0), "monsters")
+    attacker = create_tutorial_actor("Attacker", (3, 1, 0), "heroes")
 
     apply_condition(Blinded, source, target)
 
@@ -135,9 +135,9 @@ def test_sensory_conditions_change_attacks_incoming_attacks_and_skills() -> None
 def test_social_poison_and_fear_conditions_use_context_or_static_pressure() -> None:
     """Charmed, Poisoned, and Frightened cover social, static, and sensed pressure."""
     reset_standard_condition_state()
-    charmer = create_tutorial_actor("Charmer", (1, 1), "heroes")
-    target = create_tutorial_actor("Target", (2, 1), "monsters")
-    bystander = create_tutorial_actor("Bystander", (4, 1), "heroes")
+    charmer = create_tutorial_actor("Charmer", (1, 1, 0), "heroes")
+    target = create_tutorial_actor("Target", (2, 1, 0), "monsters")
+    bystander = create_tutorial_actor("Bystander", (4, 1, 0), "heroes")
 
     apply_condition(Charmed, charmer, target)
 
@@ -171,8 +171,8 @@ def test_social_poison_and_fear_conditions_use_context_or_static_pressure() -> N
 def test_movement_and_control_conditions_clamp_action_economy_values() -> None:
     """Incapacitated and Restrained limit movement and action choices."""
     reset_standard_condition_state()
-    source = create_tutorial_actor("Source", (1, 1), "heroes")
-    target = create_tutorial_actor("Target", (2, 1), "monsters")
+    source = create_tutorial_actor("Source", (1, 1, 0), "heroes")
+    target = create_tutorial_actor("Target", (2, 1, 0), "monsters")
 
     apply_condition(Incapacitated, source, target)
     assert target.action_economy.actions.normalized_score == 0
@@ -194,10 +194,10 @@ def test_movement_and_control_conditions_clamp_action_economy_values() -> None:
 def test_posture_and_invisibility_use_attacker_context() -> None:
     """Prone and Invisible change combat math based on distance or senses."""
     reset_standard_condition_state()
-    source = create_tutorial_actor("Source", (1, 1), "heroes")
-    target = create_tutorial_actor("Target", (2, 1), "monsters")
-    adjacent_attacker = create_tutorial_actor("Adjacent", (2, 2), "heroes")
-    distant_attacker = create_tutorial_actor("Distant", (8, 8), "heroes")
+    source = create_tutorial_actor("Source", (1, 1, 0), "heroes")
+    target = create_tutorial_actor("Target", (2, 1, 0), "monsters")
+    adjacent_attacker = create_tutorial_actor("Adjacent", (2, 2, 0), "heroes")
+    distant_attacker = create_tutorial_actor("Distant", (8, 8, 0), "heroes")
 
     apply_condition(Prone, source, target)
 
@@ -226,10 +226,10 @@ def test_posture_and_invisibility_use_attacker_context() -> None:
 def test_severe_conditions_own_direct_denial_transforms() -> None:
     """Paralyzed, Stunned, and Unconscious own denial plus incoming penalties."""
     reset_standard_condition_state()
-    source = create_tutorial_actor("Source", (1, 1), "heroes")
-    target = create_tutorial_actor("Target", (2, 1), "monsters")
-    adjacent_attacker = create_tutorial_actor("Adjacent", (2, 2), "heroes")
-    distant_attacker = create_tutorial_actor("Distant", (8, 8), "heroes")
+    source = create_tutorial_actor("Source", (1, 1, 0), "heroes")
+    target = create_tutorial_actor("Target", (2, 1, 0), "monsters")
+    adjacent_attacker = create_tutorial_actor("Adjacent", (2, 2, 0), "heroes")
+    distant_attacker = create_tutorial_actor("Distant", (8, 8, 0), "heroes")
 
     paralyzed = apply_condition(Paralyzed, source, target)
     assert paralyzed.sub_conditions == []
@@ -268,9 +268,9 @@ def test_severe_conditions_own_direct_denial_transforms() -> None:
 def test_exhaustion_and_petrified_are_heavyweight_condition_families() -> None:
     """Exhaustion is levelled; Petrified combines control, resistance, and immunity."""
     reset_standard_condition_state()
-    source = create_tutorial_actor("Source", (1, 1), "heroes")
-    target = create_tutorial_actor("Target", (2, 1), "monsters")
-    attacker = create_tutorial_actor("Attacker", (3, 1), "heroes")
+    source = create_tutorial_actor("Source", (1, 1, 0), "heroes")
+    target = create_tutorial_actor("Target", (2, 1, 0), "monsters")
+    attacker = create_tutorial_actor("Attacker", (3, 1, 0), "heroes")
     base_max_hp = target.get_max_hp()
 
     exhaustion = apply_condition(Exhaustion, source, target, level=1)

@@ -32,7 +32,7 @@ def _area(
     return AreaCondition(
         source_entity_uuid=source_uuid,
         content_ref=_TEST_AREA_CONTENT_REF,
-        position=(0, 0),
+        position=(0, 0, 0),
         layer=SpatialEffectLayer.FIELD,
         occupancy_policy=SpatialEffectOccupancyPolicy.OVERLAPPING,
         effect_origin=effect_origin,
@@ -99,7 +99,7 @@ def test_condition_applications_inherit_spell_origin_without_event_ancestry_walk
         spell_id="hold_person",
         spell_level=2,
         cast_at_level=5,
-        source_position=(1, 2),
+        source_position=(1, 2, 0),
     )
     parent = BaseCondition(
         name="Spell Wrapper",
@@ -121,4 +121,4 @@ def test_condition_applications_inherit_spell_origin_without_event_ancestry_walk
     assert parent.effect_origin == expected
     assert child.effect_origin == expected
     assert parent.effect_origin is not None
-    assert parent.effect_origin.source_position == (1, 2)
+    assert parent.effect_origin.source_position == (1, 2, 0)

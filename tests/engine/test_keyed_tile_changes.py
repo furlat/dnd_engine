@@ -65,26 +65,26 @@ def test_residue_writes_fold_to_the_complete_tile_rows() -> None:
     reset_senses_state(width=9, height=3)
     check((
         Step("a material appears, with and without a contribution", deposit(BLOOD_RESIDUE, {
-            (3, 1): SPLASH, (4, 1): SPLASH, (5, 1): ()}), 1),
-        Step("its contribution grows", deposit(BLOOD_RESIDUE, {(3, 1): SPLASH, (4, 1): SPLASH}, amount=2), 1),
-        Step("a second contribution joins", deposit(BLOOD_RESIDUE, {(4, 1): SPRAY}), 1),
-        Step("pools fill to their maximum", deposit(BLOOD_RESIDUE, {(3, 1): SPLASH, (6, 1): ()}, amount=5), 1),
-        Step("a full pool keeps its after-value", deposit(BLOOD_RESIDUE, {(3, 1): SPLASH, (6, 1): ()}), 0),
-        Step("a second material shares a tile", deposit(ASHEN_RESIDUE, {(4, 1): (), (7, 1): ()}), 1),
-        Step("a hazardous material appears", deposit(CORROSIVE_RESIDUE, {(5, 1): (), (6, 1): ()}), 1),
-        Step("a material leaves, absent cells ignored", remove(BLOOD_RESIDUE, (3, 1), (4, 1), (8, 1)), 1),
-        Step("the hazardous material leaves", remove(CORROSIVE_RESIDUE, (5, 1), (6, 1)), 1),
-        Step("nothing left to remove", remove(BLOOD_RESIDUE, (3, 1)), 0),
+            (3, 1, 0): SPLASH, (4, 1, 0): SPLASH, (5, 1, 0): ()}), 1),
+        Step("its contribution grows", deposit(BLOOD_RESIDUE, {(3, 1, 0): SPLASH, (4, 1, 0): SPLASH}, amount=2), 1),
+        Step("a second contribution joins", deposit(BLOOD_RESIDUE, {(4, 1, 0): SPRAY}), 1),
+        Step("pools fill to their maximum", deposit(BLOOD_RESIDUE, {(3, 1, 0): SPLASH, (6, 1, 0): ()}, amount=5), 1),
+        Step("a full pool keeps its after-value", deposit(BLOOD_RESIDUE, {(3, 1, 0): SPLASH, (6, 1, 0): ()}), 0),
+        Step("a second material shares a tile", deposit(ASHEN_RESIDUE, {(4, 1, 0): (), (7, 1, 0): ()}), 1),
+        Step("a hazardous material appears", deposit(CORROSIVE_RESIDUE, {(5, 1, 0): (), (6, 1, 0): ()}), 1),
+        Step("a material leaves, absent cells ignored", remove(BLOOD_RESIDUE, (3, 1, 0), (4, 1, 0), (8, 1, 0)), 1),
+        Step("the hazardous material leaves", remove(CORROSIVE_RESIDUE, (5, 1, 0), (6, 1, 0)), 1),
+        Step("nothing left to remove", remove(BLOOD_RESIDUE, (3, 1, 0)), 0),
     ))
 
 
 def test_terrain_install_and_removal_fold_to_the_complete_tile_rows() -> None:
     reset_senses_state(width=8, height=3)
-    observer = create_skeleton(name="Observer", position=(0, 1), darkvision=False)
+    observer = create_skeleton(name="Observer", position=(0, 1, 0), darkvision=False)
     zone = AreaCondition(name="Test mud", source_entity_uuid=observer.uuid, content_ref=ContentRef(
             pack_id="test.keyed_tiles", definition_kind=ContentDefinitionKind.CONDITION,
             content_id="condition.keyed_tiles.mud", content_version=1, definition_contract_hash="0" * 64),
-        position=(3, 1), affected_positions={(x, 1) for x in range(3, 7)},
+        position=(3, 1, 0), affected_positions={(x, 1, 0) for x in range(3, 7)},
         layer=SpatialEffectLayer.GROUND_SURFACE, occupancy_policy=SpatialEffectOccupancyPolicy.OVERLAPPING,
         adds_difficult_terrain=True)
     cause = Event(name="Keyed tile test cause", event_type=EventType.BASE_ACTION, phase=EventPhase.EFFECT,

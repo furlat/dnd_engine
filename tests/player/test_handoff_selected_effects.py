@@ -51,8 +51,8 @@ def selected_world():
     battlefield = "battlefield.open_floor_bright"
     deployment = EncounterDeploymentSpec.create(deployment_id="deployment.selected_effects",
         title="Selected effects", battlefield_id=battlefield, zones=(
-            EncounterDeploymentZone(zone_id="amber", ordered_slots=((6, 6),)),
-            EncounterDeploymentZone(zone_id="blue", ordered_slots=((9, 6),))))
+            EncounterDeploymentZone(zone_id="amber", ordered_slots=((6, 6, 0),)),
+            EncounterDeploymentZone(zone_id="blue", ordered_slots=((9, 6, 0),))))
     recipe = EncounterRecipe.create(encounter_id="encounter.selected_effects",
         title="Selected effects", battlefield_id=battlefield, deployment=deployment,
         roster_slots=slots, opening_policy=FixedRosterOpeningPolicy(roster_slot_id="amber"))

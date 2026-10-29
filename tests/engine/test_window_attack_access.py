@@ -42,13 +42,13 @@ def arena() -> Iterator[Game]:
     reset_engine_runtime()
 
 
-@pytest.mark.parametrize("position,allowed", [((2, 2), False), ((5, 2), True)])
+@pytest.mark.parametrize("position,allowed", [((2, 2, 0), False), ((5, 2, 0), True)])
 def test_hand_operated_door_requires_nearby_contact(arena: Game, position, allowed):
     actor = Entity.create(uuid4(), "Operator", config=EntityConfig(position=position))
     actor.compose_entity()
     arena.deploy_entity(actor, position)
     door = build_authored_item("environment.door.fantasy_c1", actor.uuid)
-    door.place_on_grid((4, 2), boundary_direction=CardinalDirection.EAST)
+    door.place_on_grid((4, 2, 0), boundary_direction=CardinalDirection.EAST)
     result = OpenDirectionalDoorAction(source_entity_uuid=actor.uuid, source_item_uuid=door.uuid).apply()
     assert result is not None and result.canceled is not allowed
     assert door.get_spatial_open_state() is allowed
@@ -58,13 +58,13 @@ def test_hand_operated_door_requires_nearby_contact(arena: Game, position, allow
         assert door.get_spatial_open_state() is False
 
 
-def combatants(game: Game, weapon: str, target_position: tuple[int, int] = (3, 2)) -> tuple[Entity, Entity, WeaponSlot]:
+def combatants(game: Game, weapon: str, target_position: tuple[int, int, int] = (3, 2, 0)) -> tuple[Entity, Entity, WeaponSlot]:
     slot = WeaponSlot.RANGED_MAIN if weapon == "longbow" else WeaponSlot.MELEE_MAIN
-    attacker = Entity.create(uuid4(), "Attacker", config=EntityConfig(position=(2, 2), faction="heroes", health=HealthConfig(hit_dices=[HitDiceConfig(hit_dice_value=10, hit_dice_count=2, mode="maximums")])))
+    attacker = Entity.create(uuid4(), "Attacker", config=EntityConfig(position=(2, 2, 0), faction="heroes", health=HealthConfig(hit_dices=[HitDiceConfig(hit_dice_value=10, hit_dice_count=2, mode="maximums")])))
     setup_standard_actions(attacker)
     attacker.install_initial_items(((build_authored_item(f"weapon.{weapon}", attacker.uuid), slot),))
     attacker.compose_entity()
-    game.deploy_entity(attacker, (2, 2))
+    game.deploy_entity(attacker, (2, 2, 0))
     target = Entity.create(uuid4(), "Target", config=EntityConfig(position=target_position, faction="monsters", health=HealthConfig(hit_dices=[HitDiceConfig(hit_dice_value=4, hit_dice_count=1, mode="maximums")])))
     setup_standard_actions(target)
     target.compose_entity()
@@ -86,7 +86,7 @@ def barrier(policy: ContactPassage, *, insert: bool = False) -> WorldItem:
                 material=Material.STONE, blocked_channels=())),
     )
     item.health = item.create_item_health(item.uuid, 3)
-    item.place_on_grid((2, 2), boundary_direction=CardinalDirection.EAST)
+    item.place_on_grid((2, 2, 0), boundary_direction=CardinalDirection.EAST)
     Entity.update_all_entities_senses()
     return item
 
@@ -117,7 +117,7 @@ def test_insert_break_exposes_frame_policy_and_same_uuid_facts(arena: Game) -> N
     assert not admitted_in_discovery(attack)
     insert.receive_damage(5, DamageType.BLUDGEONING, source.uuid)
     assert admitted_in_discovery(attack)
-    assert not get_map().can_transition((2, 2), (3, 2), source.uuid)
+    assert not get_map().can_transition((2, 2, 0), (3, 2, 0), source.uuid)
     assert frame.get_hp() == 3
     facts = WorldFacts()
     for _, event in EventQueue.iter_events_since(0):
@@ -146,17 +146,17 @@ def test_opportunity_attack_and_close_pressure_agree_at_window(arena: Game, weap
     barrier(ContactPassage.HAND_AND_LIGHT_WEAPONS)
     add_opportunity_attack_handler(source)
     assert mover.is_threatened() is allowed
-    assert ((3, 2) in source.senses.get_threathened_positions()) is allowed
+    assert ((3, 2, 0) in source.senses.get_threathened_positions()) is allowed
     hp, reactions = mover.get_hp(), source.action_economy.reactions.normalized_score
     with fixed_dice_faces(20, 4, 4, 4, 4, 4, 4):
-        result = Move(source_entity_uuid=mover.uuid, end_position=(4, 2)).apply()
+        result = Move(source_entity_uuid=mover.uuid, end_position=(4, 2, 0)).apply()
     assert result is not None
     assert (mover.get_hp() < hp) is allowed
     assert source.action_economy.reactions.normalized_score == reactions - int(allowed)
     if allowed:
-        assert mover.position == (3, 2)  # lethal reaction before departure
+        assert mover.position == (3, 2, 0)  # lethal reaction before departure
     else:
-        assert mover.position == (4, 2)
+        assert mover.position == (4, 2, 0)
 
 
 def test_heavy_weapon_can_hit_the_obstruction_it_cannot_cross(arena: Game) -> None:
@@ -183,8 +183,8 @@ def test_hidden_barrier_is_not_disclosed_but_execution_does_not_pay(arena: Game)
     assert result is not None and result.canceled
     assert target.get_hp() == hp
     assert source.action_economy.actions.normalized_score == actions
-    assert (3, 2) not in source.senses.get_threathened_positions()
-    assert (3, 2) in source.senses.get_threathened_positions(knowledge_observer_uuid=target.uuid)
+    assert (3, 2, 0) not in source.senses.get_threathened_positions()
+    assert (3, 2, 0) in source.senses.get_threathened_positions(knowledge_observer_uuid=target.uuid)
 
 
 @pytest.mark.parametrize("stage", ["execution", "before_roll", "after_roll"])
@@ -230,19 +230,19 @@ def test_spent_reaction_preserves_close_pressure(arena: Game) -> None:
     source.action_economy.consume("reactions", 1)
     assert target.is_threatened()
     hp = target.get_hp()
-    result = Move(source_entity_uuid=target.uuid, end_position=(4, 2)).apply()
+    result = Move(source_entity_uuid=target.uuid, end_position=(4, 2, 0)).apply()
     assert result is not None and not result.canceled
-    assert target.position == (4, 2) and target.get_hp() == hp
+    assert target.position == (4, 2, 0) and target.get_hp() == hp
 
 
 def test_solid_terrain_stops_projectiles_without_requiring_walkable_floor(arena: Game) -> None:
-    source, target, slot = combatants(arena, "longbow", (5, 2))
+    source, target, slot = combatants(arena, "longbow", (5, 2, 0))
     grid = get_map()
-    grid.set_tile(3, 2, tile=Tile.create((3, 2), name="Water", walking_cost=0))
+    grid.set_tile(3, 2, 0, tile=Tile.create((3, 2, 0), name="Water", walking_cost=0))
     Entity.update_all_entities_senses()
     attack = Attack(source_entity_uuid=source.uuid, target_entity_uuid=target.uuid, weapon_slot=slot)
     assert admitted_in_discovery(attack)
-    grid.set_tile(3, 2, tile=Tile.create((3, 2), name="Physical barrier", blocks_propagation=True))
+    grid.set_tile(3, 2, 0, tile=Tile.create((3, 2, 0), name="Physical barrier", blocks_propagation=True))
     Entity.update_all_entities_senses()
     result = attack.apply()
     assert result is not None and result.canceled

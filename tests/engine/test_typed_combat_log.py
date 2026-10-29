@@ -8,7 +8,7 @@ from dnd.core.combat_log import (
     ActionLogData, AttackLogData, CombatLogEntry, CombatLogEntryType,
     DamageRollDisplay, DamageTakenLogData, DiceRollDisplay, EmptyLogData,
     MultiEntityLogData, SpatialInteractionLogData, SpellDamageLogData,
-    TurnLogData, summarize_target_entries,
+    TurnLogData, ShoveLogData, summarize_target_entries,
 )
 from dnd.core.events import EventPhase, ForcedMovementEvent, StepMovementEvent
 from dnd.subjective_combat_log import project_combat_log
@@ -110,15 +110,15 @@ def test_roll_pairs_are_numbers_not_hidden_coordinates():
 
 
 def test_step_projection_does_not_reveal_hidden_prefix_length():
-    event = StepMovementEvent(source_entity_uuid=UUID(FOE), source_entity_name='Foe', from_position=(1,1),
-        to_position=(2,1), path_index=18, total_path_length=25, movement_cost=5,
-        trajectory=MovementTrajectory.PATH, disclosed_path=((1,1),(2,1)),
+    event = StepMovementEvent(source_entity_uuid=UUID(FOE), source_entity_name='Foe', from_position=(1,1, 0),
+        to_position=(2,1, 0), path_index=18, total_path_length=25, movement_cost=5,
+        trajectory=MovementTrajectory.PATH, disclosed_path=((1,1, 0),(2,1, 0)),
         from_elevation_feet=0,to_elevation_feet=0,provocation_policy=MovementProvocationPolicy.ORDINARY_EXIT,
         committed=True,phase=EventPhase.COMPLETION,use_register=False)
     log = event.generate_combat_log()
     log.perceiver_uuids={OBSERVER}
     log.identified_entity_observer_uuids={FOE:{OBSERVER}}
-    log.located_position_observer_uuids={'1,1':{OBSERVER},'2,1':{OBSERVER}}
+    log.located_position_observer_uuids={'1,1,0':{OBSERVER},'2,1,0':{OBSERVER}}
     result = project(log)
     assert result.data.path_index == 0
     assert '18/24' not in result.detailed and '5ft' in result.detailed
@@ -126,21 +126,34 @@ def test_step_projection_does_not_reveal_hidden_prefix_length():
 
 def test_spatial_text_counts_only_admitted_cells():
     log = entry(SpatialInteractionLogData(operation=SpatialEffectInteractionOperation.IGNITE,
-        intensity='minor',affected_positions=((1,1),(2,1),(3,1)),source_item_id=None),
+        intensity='minor',affected_positions=((1,1, 0),(2,1, 0),(3,1, 0)),source_item_id=None),
         CombatLogEntryType.SPATIAL_EFFECT)
     log.verbose = log.detailed = 'Ignites 3 cells'
-    log.located_position_observer_uuids={'1,1':{OBSERVER}}
+    log.located_position_observer_uuids={'1,1,0':{OBSERVER}}
     result = project(log)
-    assert result.data.affected_positions == ((1,1),)
+    assert result.data.affected_positions == ((1,1, 0),)
     assert '1 observed cells' in result.detailed and '3 cells' not in result.detailed
 
 
 def test_direction_vector_is_not_removed_as_a_hidden_position():
     event = ForcedMovementEvent(source_entity_uuid=UUID(HERO),target_entity_uuid=UUID(FOE),
-        source_entity_name='Hero',target_entity_name='Foe',start_position=(2,2),end_position=(3,2),
+        source_entity_name='Hero',target_entity_name='Foe',start_position=(2,2, 0),end_position=(3,2, 0),
         direction=(1,0),intended_distance=5,actual_distance=5,use_register=False)
     log = event.generate_combat_log()
     log.identified_entity_observer_uuids={FOE:{OBSERVER}}
     result = project(log)
     assert result.data.direction == (1,0)
     assert 'perceiver_uuids' not in result.model_dump_json()
+
+
+
+def test_hidden_xyz_text_does_not_leak_a_different_floor_at_the_same_xy():
+    log = entry(ShoveLogData(target_weight=100, max_shove_weight=200, contest_success=True,
+        push_distance=5, push_direction=(1, 0), end_position=(4, 4, 2), knocked_prone=False,
+        blocked_by=None, is_ally=False))
+    log.located_position_observer_uuids = {'4,4,0': {OBSERVER}}
+    log.compact = 'Effect at (4, 4, 0), hidden at (4, 4, 2); dice 3d6(4,4,2)'
+    result = project(log)
+    assert result.data.end_position is None
+    assert '(4, 4, 0)' in result.compact and '(4, 4, 2)' not in result.compact
+    assert 'Unknown position' in result.compact and '3d6(4,4,2)' in result.compact

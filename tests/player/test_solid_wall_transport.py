@@ -58,10 +58,10 @@ def wall_world(spell, *, blocked=True, displaced=True):
         roster = EncounterRosterRecipe.create(roster_id=slot.roster.roster_id,
             title=slot.roster.title, members=members)
         slots.append(slot.model_copy(update={'roster': roster}))
-    blue = ((4, 7), (4, 8) if blocked else (7, 8)) if displaced else ((8, 7), (8, 8))
+    blue = ((4, 7, 0), (4, 8, 0) if blocked else (7, 8, 0)) if displaced else ((8, 7, 0), (8, 8, 0))
     deployment = EncounterDeploymentSpec.create(deployment_id='deployment.wall_capture',
         title='Wall capture', battlefield_id=config.recipe.battlefield_id,
-        zones=(EncounterDeploymentZone(zone_id='amber', ordered_slots=((3, 7), (3, 8))),
+        zones=(EncounterDeploymentZone(zone_id='amber', ordered_slots=((3, 7, 0), (3, 8, 0))),
                EncounterDeploymentZone(zone_id='blue', ordered_slots=blue)))
     recipe = EncounterRecipe.create(encounter_id='encounter.wall_capture', title='Wall capture',
         battlefield_id=config.recipe.battlefield_id, deployment=deployment,
@@ -70,7 +70,7 @@ def wall_world(spell, *, blocked=True, displaced=True):
         audience_ids={row.seat_id: uuid4() for row in config.credentials},
         encounter_id=None, recipe=recipe, assignments=config.assignments, test_seed=2))
     try:
-        caster = next(entity for entity in runtime.session.game.entities.values() if entity.position == (3, 7))
+        caster = next(entity for entity in runtime.session.game.entities.values() if entity.position == (3, 7, 0))
         for number in range(1, 12):
             while needs_advance(runtime.session):
                 dispatch(runtime, Advance())
@@ -88,7 +88,7 @@ def wall_world(spell, *, blocked=True, displaced=True):
         random.setstate(rng)
 
 
-def selection_preview(world, behavior, side, *, positions=((6, 7),)):
+def selection_preview(world, behavior, side, *, positions=((6, 7, 0),)):
     runtime, seat, publication = world
     discovered = request_choices(world).choices
     row = next(row for row in rows(discovered) if row.behavior_id == behavior
@@ -176,13 +176,13 @@ def test_solid_wall_formation_and_retirement_fold_from_public_operations(spell, 
     with wall_world(spell) as world:
         runtime, seat, publication = world
         actor = runtime.session.game.entities[publication.boundary.input_actor_uuid]
-        target = next(entity for entity in runtime.session.game.entities.values() if entity.position == (4, 7))
+        target = next(entity for entity in runtime.session.game.entities.values() if entity.position == (4, 7, 0))
         clients = clients_at_boundary(runtime)
         discovered, selection, preview = selection_preview(world, behavior, 'right')
         assert preview.can_confirm
         with fixed_dice_faces(*([2] * 100)):
             records = submit(runtime, seat, actor, discovered, selection, 20)
-        assert target.position == (4, 6)
+        assert target.position == (4, 6, 0)
         zone, = (condition for condition in get_map().get_spatial_conditions() if isinstance(condition, SolidWallZone))
         section_ids = set(zone.sections)
         assert section_ids
@@ -192,7 +192,7 @@ def test_solid_wall_formation_and_retirement_fold_from_public_operations(spell, 
             facts = [node.fact for group in record.lineages for node in group.events]
             assert any(isinstance(fact, SpellFact) and fact.behavior_id == behavior for fact in facts)
             assert any(isinstance(fact, ForcedMovementFact) and fact.target_entity_uuid == target.uuid
-                and fact.end_position == (4, 6) for fact in facts)
+                and fact.end_position == (4, 6, 0) for fact in facts)
         if spell is not WallOfForce:
             assert all(section_ids <= state.objects.keys() for state in clients.values())
         discovered = request_choices((runtime, seat, runtime.publications[seat])).choices
@@ -212,7 +212,7 @@ def test_formation_veto_publishes_cancellation_and_no_partial_wall(spell, behavi
         runtime, seat, publication = world
         actor = runtime.session.game.entities[publication.boundary.input_actor_uuid]
         clients = clients_at_boundary(runtime)
-        discovered, selection, preview = selection_preview(world, behavior, 'left', positions=((6, 5), (10, 5)))
+        discovered, selection, preview = selection_preview(world, behavior, 'left', positions=((6, 5, 0), (10, 5, 0)))
         assert preview.can_confirm
         seen = []
         def refuse_second(event, _):
@@ -239,8 +239,8 @@ def test_subjective_wall_displacement_does_not_reveal_an_invisible_blocker():
     with wall_world(WallOfForce) as world:
         runtime, seat, publication = world
         caster = runtime.session.game.entities[publication.boundary.input_actor_uuid]
-        target = next(entity for entity in runtime.session.game.entities.values() if entity.position == (4, 7))
-        blocker = next(entity for entity in runtime.session.game.entities.values() if entity.position == (4, 8))
+        target = next(entity for entity in runtime.session.game.entities.values() if entity.position == (4, 7, 0))
+        blocker = next(entity for entity in runtime.session.game.entities.values() if entity.position == (4, 8, 0))
         assert blocker.add_condition(Invisible(source_entity_uuid=blocker.uuid, target_entity_uuid=blocker.uuid))
         assert blocker.uuid not in caster.senses.entities
         assert target.uuid in caster.senses.entities

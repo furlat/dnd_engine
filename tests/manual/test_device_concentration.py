@@ -26,15 +26,15 @@ from tests.manual.test_131_inventory_use_actions_legacy_contract import (
 
 def setup_device(*, hit_points: int = 8):
     reset_item_arena(width=30)
-    caster = create_caster((4, 10))
-    targets = (create_target((8, 10), name="First"), create_target((13, 10), name="Second"))
+    caster = create_caster((4, 10, 0))
+    targets = (create_target((8, 10, 0), name="First"), create_target((13, 10, 0), name="Second"))
     for target in targets:
         force_save(target, "dexterity", succeeds=False)
     device = build_spell_device(item_id="environment.arcane_machine_gun", name="Web Cannon",
         source_entity_uuid=caster.uuid, charges=4, hit_points=hit_points, concentration_capacity=2,
         spell_templates=[Web(source_entity_uuid=caster.uuid, template=True,
             cast_origin="source_item", target_sector_degrees=45)])
-    device.place_on_grid((5, 10))
+    device.place_on_grid((5, 10, 0))
     Entity.update_all_entities_senses()
     return caster, targets, device
 
@@ -58,11 +58,11 @@ def test_authored_device_hit_points_remain_exact_through_damage_and_public_snaps
                  if isinstance(event, ItemLocationStateEvent)]
     assert snapshots and all(state.current_hit_points == 7 and state.maximum_hit_points == 12
                              for state in snapshots)
-    assert get_map().get_object_position(device.uuid) == (5, 10)
+    assert get_map().get_object_position(device.uuid) == (5, 10, 0)
     assert device.receive_damage(7, DamageType.FORCE, caster.uuid) == 7
     destroyed = device.to_item_presentation_state()
     assert destroyed.current_hit_points == 0 and destroyed.maximum_hit_points == 12
-    assert get_map().get_object_position(device.uuid) == (5, 10)
+    assert get_map().get_object_position(device.uuid) == (5, 10, 0)
     assert BaseBlock.get(device.uuid) is device and device.integrity is ItemIntegrity.DESTROYED
 
 
@@ -80,7 +80,7 @@ def test_device_has_two_distinct_web_slots_and_rejects_full_capacity_without_cos
     zones = [zone for zone in get_map().get_spatial_conditions() if isinstance(zone, WebZone)]
     assert len(zones) == 2 and all("Restrained" in target.active_conditions for target in targets)
     assert {zone.source_entity_uuid for zone in zones} == {caster.uuid}
-    assert all(event.source_entity_uuid == caster.uuid and event.source_position == (4, 10) for event in casts)
+    assert all(event.source_entity_uuid == caster.uuid and event.source_position == (4, 10, 0) for event in casts)
     snapshot = device.to_item_presentation_state()
     assert snapshot.current_hit_points == snapshot.maximum_hit_points == 8
     assert snapshot.concentration_capacity == 2
@@ -94,7 +94,7 @@ def test_device_has_two_distinct_web_slots_and_rejects_full_capacity_without_cos
     template = device.get_use_actions(caster.uuid)[0]
     charges, slots = device.charges, caster.action_economy.spell_slot_2.normalized_score
     result = execute_use_action(caster, device.uuid, template.get_discovery_template_name(),
-        AvailableTarget(index=0, position=(17, 10)))
+        AvailableTarget(index=0, position=(17, 10, 0)))
     assert result is not None and result.canceled and "capacity" in (result.status_message or "")
     assert device.charges == charges and caster.action_economy.actions.normalized_score == 1
     assert caster.action_economy.spell_slot_2.normalized_score == slots
@@ -129,7 +129,7 @@ def test_operator_concentration_is_independent_and_object_attack_destroys_all_de
         cast_web(caster, device, target.position)
     zones = tuple(get_map().get_spatial_conditions())
     caster.action_economy.reset_all_costs()
-    ordinary = Web(source_entity_uuid=caster.uuid, end_position=(4, 15)).apply()
+    ordinary = Web(source_entity_uuid=caster.uuid, end_position=(4, 15, 0)).apply()
     assert ordinary is not None and not ordinary.canceled
     assert "Concentrating" in caster.active_conditions and "Concentrating" in device.active_conditions
     drop = DropConcentration(source_entity_uuid=caster.uuid).apply()
@@ -154,7 +154,7 @@ def test_operator_concentration_is_independent_and_object_attack_destroys_all_de
         caster.update_entity_senses()
         attack = Attack(weapon_slot=WeaponSlot.MELEE_MAIN, source_entity_uuid=caster.uuid, target_entity_uuid=device.uuid).apply()
     assert attack is not None and not attack.canceled and attack.phase is EventPhase.COMPLETION
-    assert get_map().get_object_position(device.uuid) == (5, 10)
+    assert get_map().get_object_position(device.uuid) == (5, 10, 0)
     assert BaseBlock.get(device.uuid) is device and device.integrity is ItemIntegrity.DESTROYED
     assert not device.active_conditions and not device.to_item_presentation_state().concentration_slots
     assert all(get_map().get_spatial_condition(zone.uuid) is None for zone in zones)

@@ -49,10 +49,10 @@ def actor(game: Game, name: str, position: tuple[int, int]) -> Entity:
 
 @pytest.mark.parametrize("spell", (False, True), ids=("longbow", "fire-bolt"))
 def test_low_stove_blocks_shots_and_entry_until_actually_broken(arena: Game, spell: bool):
-    source = actor(arena, "Archer", (2, 3))
-    target = actor(arena, "Target", (4, 3))
+    source = actor(arena, "Archer", (2, 3, 0))
+    target = actor(arena, "Target", (4, 3, 0))
     stove = build_authored_item("environment.furniture.clay_stove", source.uuid)
-    stove.place_on_grid((3, 3))
+    stove.place_on_grid((3, 3, 0))
     identity = stove.uuid
     Entity.update_all_entities_senses()
     assert target.uuid in source.senses.entities
@@ -66,9 +66,9 @@ def test_low_stove_blocks_shots_and_entry_until_actually_broken(arena: Game, spe
     assert target.get_hp() == hp
     assert source.action_economy.actions.normalized_score == budget
     movement = source.action_economy.movement_remaining()
-    step = Move(source_entity_uuid=source.uuid, path=[(2, 3), (3, 3)],
-                end_position=(3, 3), prefer_safe=False).apply()
-    assert step is not None and source.position == (2, 3)
+    step = Move(source_entity_uuid=source.uuid, path=[(2, 3, 0), (3, 3, 0)],
+                end_position=(3, 3, 0), prefer_safe=False).apply()
+    assert step is not None and source.position == (2, 3, 0)
     assert source.action_economy.movement_remaining() == movement
     # The blocking item remains a legitimate target; its own collision cannot
     # stop contact with its near surface.
@@ -86,26 +86,26 @@ def test_low_stove_blocks_shots_and_entry_until_actually_broken(arena: Game, spe
     with fixed_dice_faces(20, 4, 4, 4):
         shot = action.apply()
     assert shot is not None and not shot.canceled and target.get_hp() < hp
-    step = Move(source_entity_uuid=source.uuid, path=[(2, 3), (3, 3)],
-                end_position=(3, 3), prefer_safe=False).apply()
-    assert step is not None and not step.canceled and source.position == (3, 3)
+    step = Move(source_entity_uuid=source.uuid, path=[(2, 3, 0), (3, 3, 0)],
+                end_position=(3, 3, 0), prefer_safe=False).apply()
+    assert step is not None and not step.canceled and source.position == (3, 3, 0)
 
 
 @pytest.mark.parametrize("suffix,opaque", (("clay_stove", False), ("clay_oven", True)))
 def test_prop_blocks_propagation_and_only_opaque_body_blocks_light(arena: Game, suffix: str, opaque: bool):
     prop = build_authored_item(f"environment.furniture.{suffix}", uuid4())
-    prop.place_on_grid((3, 3))
+    prop.place_on_grid((3, 3, 0))
     grid = get_map()
-    grid.set_tile_base_light((4, 3), LightLevel.DARKNESS)
-    grid.add_light_source((2, 3), bright_radius_feet=20, dim_radius_feet=0)
-    tile = grid.get_tile(4, 3)
+    grid.set_tile_base_light((4, 3, 0), LightLevel.DARKNESS)
+    grid.add_light_source((2, 3, 0), bright_radius_feet=20, dim_radius_feet=0)
+    tile = grid.get_tile(4, 3, 0)
     assert tile is not None
-    assert ((4, 3) in grid.compute_fov((2, 3), 5)) is not opaque
-    assert (4, 3) not in grid.compute_propagation_fov((2, 3), 5)
+    assert ((4, 3, 0) in grid.compute_fov((2, 3, 0), 5)) is not opaque
+    assert (4, 3, 0) not in grid.compute_propagation_fov((2, 3, 0), 5)
     assert tile.resolved_light_level is (LightLevel.DARKNESS if opaque else LightLevel.BRIGHT_LIGHT)
     prop.destroy()
-    assert (4, 3) in grid.compute_fov((2, 3), 5)
-    assert (4, 3) in grid.compute_propagation_fov((2, 3), 5)
+    assert (4, 3, 0) in grid.compute_fov((2, 3, 0), 5)
+    assert (4, 3, 0) in grid.compute_propagation_fov((2, 3, 0), 5)
     assert tile.resolved_light_level is LightLevel.BRIGHT_LIGHT
 
 
@@ -178,11 +178,11 @@ OPAQUE_SOLIDS = (
 ])
 def test_environment_batch_has_authored_channels_and_clears_every_support(arena: Game, suffix: str, solid: bool, opaque: bool):
     prop = build_authored_item(f"environment.furniture.{suffix}", uuid4())
-    placement = prop.place_on_grid((4, 4))
+    placement = prop.place_on_grid((4, 4, 0))
     grid = get_map()
-    for y in {y for _, y in placement.positions}:
-        xs = [x for x, row_y in placement.positions if row_y == y]
-        start, end = (min(xs) - 1, y), (max(xs) + 1, y)
+    for y in {y for _, y, _z in placement.positions}:
+        xs = [x for x, row_y, _z in placement.positions if row_y == y]
+        start, end = (min(xs) - 1, y, 0), (max(xs) + 1, y, 0)
         assert (end in grid.compute_fov(start, 8)) is not opaque
         assert grid.can_reach_between(start, end, PhysicalAccess.PROJECTILE, prop.uuid) is not solid
     for point in placement.positions:
@@ -193,24 +193,24 @@ def test_environment_batch_has_authored_channels_and_clears_every_support(arena:
     assert after is not None and after.positions == placement.positions
     for point in placement.positions:
         assert grid.is_walkable_for(*point)
-    for y in {y for _, y in placement.positions}:
-        xs = [x for x, row_y in placement.positions if row_y == y]
-        start, end = (min(xs) - 1, y), (max(xs) + 1, y)
+    for y in {y for _, y, _z in placement.positions}:
+        xs = [x for x, row_y, _z in placement.positions if row_y == y]
+        start, end = (min(xs) - 1, y, 0), (max(xs) + 1, y, 0)
         assert end in grid.compute_fov(start, 8)
         assert grid.can_reach_between(start, end, PhysicalAccess.PROJECTILE, prop.uuid)
 
 
 @pytest.mark.parametrize("suffix", ("parked_cart", "loaded_wagon", "felled_log"))
 @pytest.mark.parametrize("orientation,far", (
-    (CardinalDirection.EAST, (5, 4)), (CardinalDirection.SOUTH, (4, 3)),
-    (CardinalDirection.WEST, (3, 4)), (CardinalDirection.NORTH, (4, 5)),
+    (CardinalDirection.EAST, (5, 4, 0)), (CardinalDirection.SOUTH, (4, 3, 0)),
+    (CardinalDirection.WEST, (3, 4, 0)), (CardinalDirection.NORTH, (4, 5, 0)),
 ))
 def test_large_prop_far_cell_blocks_and_can_be_attacked_then_entered(arena: Game, suffix, orientation, far):
     prop = build_authored_item(f"environment.furniture.{suffix}", uuid4())
-    placement = prop.place_on_grid((4, 4), orientation=orientation)
-    assert set(placement.positions) == {(4, 4), far}
+    placement = prop.place_on_grid((4, 4, 0), orientation=orientation)
+    assert set(placement.positions) == {(4, 4, 0), far}
     dx, dy = ((0, 1) if far[0] != 4 else (1, 0))
-    origin, beyond = (far[0] - dx, far[1] - dy), (far[0] + dx, far[1] + dy)
+    origin, beyond = (far[0] - dx, far[1] - dy, 0), (far[0] + dx, far[1] + dy, 0)
     source = actor(arena, "Far-end attacker", origin)
     Entity.update_all_entities_senses()
     assert not get_map().can_reach_between(origin, beyond, PhysicalAccess.PROJECTILE, source.uuid)
@@ -228,8 +228,8 @@ def test_large_prop_far_cell_blocks_and_can_be_attacked_then_entered(arena: Game
         assert hit is not None and not hit.canceled
     assert prop.integrity is ItemIntegrity.DESTROYED
     after = get_map().get_object_placement(prop.uuid)
-    assert after is not None and set(after.positions) == {(4, 4), far}
-    assert get_map().is_walkable_for(4, 4) and get_map().is_walkable_for(*far)
+    assert after is not None and set(after.positions) == {(4, 4, 0), far}
+    assert get_map().is_walkable_for(4, 4, 0) and get_map().is_walkable_for(*far)
     assert get_map().can_reach_between(origin, beyond, PhysicalAccess.PROJECTILE, source.uuid)
     step = Move(source_entity_uuid=source.uuid, path=[origin, far], end_position=far, prefer_safe=False).apply()
     assert step is not None and not step.canceled and source.position == far

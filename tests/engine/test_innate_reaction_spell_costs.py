@@ -36,7 +36,7 @@ def world():
     reset_engine_runtime(grid_size=(10, 6))
     game = Game()
     fiend = materialize_creature(FIEND_RECIPES_BY_ID["fellwing_devil"],
-        runtime_entity_uuid=uuid4(), display_name="Fellwing Devil", position=(4, 2),
+        runtime_entity_uuid=uuid4(), display_name="Fellwing Devil", position=(4, 2, 0),
         faction="fiends", deployment_role=CreatureDeploymentRole(role_id="tests.innate_reactions"),
         possession_mode=CreaturePossessionMode.INCLUDE_DEFAULT_POSSESSIONS)
     fiend.compose_entity()
@@ -45,7 +45,7 @@ def world():
         action_economy=ActionEconomyConfig(spell_slots={1: 6}),
         health=HealthConfig(max_hit_points_bonus=100)))
     caster.compose_entity()
-    game.deploy_entity(caster, (2, 2))
+    game.deploy_entity(caster, (2, 2, 0))
     setup_standard_actions(caster)
     register_spell(caster, MagicMissile)
     yield fiend, caster

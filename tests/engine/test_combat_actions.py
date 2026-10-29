@@ -106,7 +106,7 @@ def reset_core_action_state() -> None:
     BaseObject._registry.clear()
     BaseBlock._registry.clear()
     ModifiableValue._registry.clear()
-    get_map().create_rectangle(0, 0, 20, 20)
+    get_map().create_rectangle(0, 0, 20, 20, z=0)
     _combat_game = Game()
 
 
@@ -221,7 +221,7 @@ def strong_entity(
 def test_action_costs_commit_before_execution_and_effects_close_before_terminal() -> None:
     """The public Dash transcript exposes committed state at each root phase."""
     reset_core_action_state()
-    actor = strong_entity("Runner", (2, 2), "heroes")
+    actor = strong_entity("Runner", (2, 2, 0), "heroes")
     observed: list[tuple[EventPhase, int, bool]] = []
 
     def observe_root(event: Event) -> None:
@@ -256,7 +256,7 @@ def test_action_costs_commit_before_execution_and_effects_close_before_terminal(
 def test_execution_cancellation_spends_admitted_cost_without_running_effects() -> None:
     """An execution veto is terminal only after the admitted cost is committed."""
     reset_core_action_state()
-    actor = strong_entity("Stopped Runner", (2, 2), "heroes")
+    actor = strong_entity("Stopped Runner", (2, 2, 0), "heroes")
     handler = EventHandler(
         name="Stop Dash execution",
         source_entity_uuid=uuid4(),
@@ -294,8 +294,8 @@ def test_execution_cancellation_spends_admitted_cost_without_running_effects() -
 def test_attack_mandatory_children_finish_before_root_completion() -> None:
     """Damage-roll and damage children close before their action terminal."""
     reset_core_action_state()
-    attacker = create_goblin(name="Attacker", position=(5, 5), faction="heroes")
-    target = create_skeleton(name="Target", position=(6, 5), faction="monsters")
+    attacker = create_goblin(name="Attacker", position=(5, 5, 0), faction="heroes")
+    target = create_skeleton(name="Target", position=(6, 5, 0), faction="monsters")
     Entity.update_all_entities_senses(max_distance=20)
     hit_modifier = force_attack_hit(attacker)
     cursor = EventQueue.event_cursor()
@@ -333,8 +333,8 @@ def test_attack_mandatory_children_finish_before_root_completion() -> None:
 def test_eb_10_001_invalid_attack_cancels_before_costs() -> None:
     """EB-10-001: attack validation cancellation preserves action economy."""
     reset_core_action_state()
-    attacker = create_goblin(name="Attacker", position=(2, 2), faction="heroes")
-    target = create_skeleton(name="Too Far", position=(12, 2), faction="monsters")
+    attacker = create_goblin(name="Attacker", position=(2, 2, 0), faction="heroes")
+    target = create_skeleton(name="Too Far", position=(12, 2, 0), faction="monsters")
     Entity.update_all_entities_senses(max_distance=20)
 
     starting_actions = attacker.action_economy.actions.normalized_score
@@ -354,9 +354,9 @@ def test_eb_10_001_invalid_attack_cancels_before_costs() -> None:
 def test_eb_10_015_melee_reach_validation_uses_weapon_range() -> None:
     """EB-10-015: melee attack validation respects weapon reach boundaries."""
     reset_core_action_state()
-    attacker = create_goblin(name="Melee Attacker", position=(5, 5), faction="heroes")
-    adjacent_target = create_skeleton(name="Adjacent Target", position=(6, 5), faction="monsters")
-    far_target = create_skeleton(name="Far Target", position=(7, 5), faction="monsters")
+    attacker = create_goblin(name="Melee Attacker", position=(5, 5, 0), faction="heroes")
+    adjacent_target = create_skeleton(name="Adjacent Target", position=(6, 5, 0), faction="monsters")
+    far_target = create_skeleton(name="Far Target", position=(7, 5, 0), faction="monsters")
     Entity.update_all_entities_senses(max_distance=20)
 
     adjacent_attack = Attack(
@@ -391,8 +391,8 @@ def test_eb_10_015_melee_reach_validation_uses_weapon_range() -> None:
 def test_eb_10_020_diagonal_adjacency_counts_as_five_foot_threat() -> None:
     """EB-10-020: diagonal adjacency is melee reach and threat."""
     reset_core_action_state()
-    watcher = create_skeleton(name="Watcher", position=(5, 5), faction="monsters")
-    diagonal_mover = create_goblin(name="Diagonal Mover", position=(6, 6), faction="heroes")
+    watcher = create_skeleton(name="Watcher", position=(5, 5, 0), faction="monsters")
+    diagonal_mover = create_goblin(name="Diagonal Mover", position=(6, 6, 0), faction="heroes")
     add_opportunity_attack_handler(watcher)
     Entity.update_all_entities_senses(max_distance=20)
 
@@ -417,12 +417,12 @@ def test_eb_10_020_diagonal_adjacency_counts_as_five_foot_threat() -> None:
     hit_modifier = force_attack_hit(watcher)
 
     with fixed_dice(10, 4):
-        move_event = Move(source_entity_uuid=diagonal_mover.uuid, end_position=(8, 8)).apply()
+        move_event = Move(source_entity_uuid=diagonal_mover.uuid, end_position=(8, 8, 0)).apply()
 
     remove_attack_modifier(watcher, hit_modifier)
 
     assert move_event is not None
-    assert diagonal_mover.position == (8, 8)
+    assert diagonal_mover.position == (8, 8, 0)
     assert diagonal_mover.get_hp() < hp_before
     assert watcher.action_economy.reactions.normalized_score == 0
     assert any(
@@ -434,8 +434,8 @@ def test_eb_10_020_diagonal_adjacency_counts_as_five_foot_threat() -> None:
 def test_eb_10_002_attack_hit_rolls_damage_and_consumes_action() -> None:
     """EB-10-002: a successful weapon attack rolls damage and spends the action."""
     reset_core_action_state()
-    attacker = create_goblin(name="Attacker", position=(5, 5), faction="heroes")
-    target = create_skeleton(name="Target", position=(6, 5), faction="monsters")
+    attacker = create_goblin(name="Attacker", position=(5, 5, 0), faction="heroes")
+    target = create_skeleton(name="Target", position=(6, 5, 0), faction="monsters")
     Entity.update_all_entities_senses(max_distance=20)
 
     target_hp_before = target.get_hp()
@@ -463,8 +463,8 @@ def test_eb_10_002_attack_hit_rolls_damage_and_consumes_action() -> None:
 def test_eb_10_003_critical_hit_doubles_weapon_damage_dice() -> None:
     """EB-10-003: critical weapon hits roll the weapon damage dice twice."""
     reset_core_action_state()
-    attacker = create_goblin(name="Attacker", position=(5, 5), faction="heroes")
-    target = create_skeleton(name="Target", position=(6, 5), faction="monsters")
+    attacker = create_goblin(name="Attacker", position=(5, 5, 0), faction="heroes")
+    target = create_skeleton(name="Target", position=(6, 5, 0), faction="monsters")
     Entity.update_all_entities_senses(max_distance=20)
 
     hit_modifier = force_attack_hit(attacker)
@@ -490,15 +490,15 @@ def test_eb_10_003_critical_hit_doubles_weapon_damage_dice() -> None:
 def test_eb_10_004_move_consumes_movement_per_step_and_records_step_events() -> None:
     """EB-10-004: movement walks cell by cell and emits STEP_MOVEMENT events."""
     reset_core_action_state()
-    mover = create_goblin(name="Mover", position=(5, 5), faction="heroes")
+    mover = create_goblin(name="Mover", position=(5, 5, 0), faction="heroes")
     Entity.update_all_entities_senses(max_distance=20)
 
     movement_before = mover.action_economy.movement_remaining()
-    event = Move(source_entity_uuid=mover.uuid, end_position=(5, 8)).apply()
+    event = Move(source_entity_uuid=mover.uuid, end_position=(5, 8, 0)).apply()
 
     assert event is not None
     assert event.phase == EventPhase.COMPLETION
-    assert mover.position == (5, 8)
+    assert mover.position == (5, 8, 0)
     assert mover.action_economy.movement_remaining() == movement_before - 15
     completed_steps = [
         step
@@ -509,9 +509,9 @@ def test_eb_10_004_move_consumes_movement_per_step_and_records_step_events() -> 
     assert event.trajectory is MovementTrajectory.PATH
     assert all(step.trajectory is MovementTrajectory.PATH for step in completed_steps)
     assert [step.disclosed_path for step in completed_steps] == [
-        ((5, 5), (5, 6)),
-        ((5, 6), (5, 7)),
-        ((5, 7), (5, 8)),
+        ((5, 5, 0), (5, 6, 0)),
+        ((5, 6, 0), (5, 7, 0)),
+        ((5, 7, 0), (5, 8, 0)),
     ]
     assert all(step.from_elevation_feet == 0 for step in completed_steps)
     assert all(step.to_elevation_feet == 0 for step in completed_steps)
@@ -520,8 +520,8 @@ def test_eb_10_004_move_consumes_movement_per_step_and_records_step_events() -> 
 def test_eb_10_005_opportunity_attack_uses_reaction_on_step_movement() -> None:
     """EB-10-005: leaving hostile reach triggers a reaction melee attack."""
     reset_core_action_state()
-    attacker = create_skeleton(name="Watcher", position=(5, 5), faction="monsters")
-    mover = create_goblin(name="Mover", position=(5, 6), faction="heroes")
+    attacker = create_skeleton(name="Watcher", position=(5, 5, 0), faction="monsters")
+    mover = create_goblin(name="Mover", position=(5, 6, 0), faction="heroes")
     add_opportunity_attack_handler(attacker)
     Entity.update_all_entities_senses(max_distance=20)
 
@@ -529,7 +529,7 @@ def test_eb_10_005_opportunity_attack_uses_reaction_on_step_movement() -> None:
     hit_modifier = force_attack_hit(attacker)
 
     with fixed_dice(10, 4):
-        move_event = Move(source_entity_uuid=mover.uuid, end_position=(5, 10)).apply()
+        move_event = Move(source_entity_uuid=mover.uuid, end_position=(5, 10, 0)).apply()
 
     remove_attack_modifier(attacker, hit_modifier)
 
@@ -543,8 +543,8 @@ def test_eb_10_005_opportunity_attack_uses_reaction_on_step_movement() -> None:
 def test_eb_10_017_lethal_opportunity_attack_stops_before_leaving_reach() -> None:
     """EB-10-017: lethal OA stops movement before the provoking step completes."""
     reset_core_action_state()
-    watcher = create_skeleton(name="Watcher", position=(5, 5), faction="monsters")
-    mover = create_goblin(name="Fragile Mover", position=(5, 6), faction="heroes")
+    watcher = create_skeleton(name="Watcher", position=(5, 5, 0), faction="monsters")
+    mover = create_goblin(name="Fragile Mover", position=(5, 6, 0), faction="heroes")
     add_opportunity_attack_handler(watcher)
     Entity.update_all_entities_senses(max_distance=20)
 
@@ -553,7 +553,7 @@ def test_eb_10_017_lethal_opportunity_attack_stops_before_leaving_reach() -> Non
     crit_modifier = force_attack_crit(watcher)
 
     with fixed_dice(10, 6, 6):
-        move_event = Move(source_entity_uuid=mover.uuid, end_position=(5, 10)).apply()
+        move_event = Move(source_entity_uuid=mover.uuid, end_position=(5, 10, 0)).apply()
 
     remove_attack_modifier(watcher, hit_modifier)
     remove_attack_modifier(watcher, crit_modifier)
@@ -563,8 +563,8 @@ def test_eb_10_017_lethal_opportunity_attack_stops_before_leaving_reach() -> Non
     assert mover.health.life_state is LifeState.DEAD
     assert mover.get_hp() <= 0
     assert hp_before - mover.get_hp() >= hp_before
-    assert mover.position == (5, 6)
-    assert move_event.end_position == (5, 6)
+    assert mover.position == (5, 6, 0)
+    assert move_event.end_position == (5, 6, 0)
     assert "partial" in (move_event.status_message or "").lower()
     assert watcher.action_economy.reactions.normalized_score == 0
 
@@ -583,8 +583,8 @@ def test_eb_10_017_lethal_opportunity_attack_stops_before_leaving_reach() -> Non
         and step.phase == EventPhase.COMPLETION
     ]
     assert len({step.uuid for step in effect_steps}) == 1
-    assert all(step.from_position == (5, 6) for step in effect_steps)
-    assert all(step.to_position == (5, 7) for step in effect_steps)
+    assert all(step.from_position == (5, 6, 0) for step in effect_steps)
+    assert all(step.to_position == (5, 7, 0) for step in effect_steps)
     assert len(completed_steps) == 1
     assert completed_steps[0].committed is False
 
@@ -592,8 +592,8 @@ def test_eb_10_017_lethal_opportunity_attack_stops_before_leaving_reach() -> Non
 def test_eb_10_006_disengage_prevents_opportunity_attack() -> None:
     """EB-10-006: Disengage applies a condition that suppresses OA handlers."""
     reset_core_action_state()
-    attacker = create_skeleton(name="Watcher", position=(5, 5), faction="monsters")
-    mover = create_goblin(name="Mover", position=(5, 6), faction="heroes")
+    attacker = create_skeleton(name="Watcher", position=(5, 5, 0), faction="monsters")
+    mover = create_goblin(name="Mover", position=(5, 6, 0), faction="heroes")
     add_opportunity_attack_handler(attacker)
     Entity.update_all_entities_senses(max_distance=20)
 
@@ -602,7 +602,7 @@ def test_eb_10_006_disengage_prevents_opportunity_attack() -> None:
     hit_modifier = force_attack_hit(attacker)
 
     with fixed_dice(10, 4):
-        move_event = Move(source_entity_uuid=mover.uuid, end_position=(5, 10)).apply()
+        move_event = Move(source_entity_uuid=mover.uuid, end_position=(5, 10, 0)).apply()
 
     remove_attack_modifier(attacker, hit_modifier)
 
@@ -616,9 +616,9 @@ def test_eb_10_006_disengage_prevents_opportunity_attack() -> None:
 def test_eb_10_014_opportunity_attack_reaction_limits_repeat_triggers() -> None:
     """EB-10-014: one reaction only pays for one opportunity attack."""
     reset_core_action_state()
-    watcher = create_skeleton(name="Watcher", position=(5, 5), faction="monsters")
-    first_mover = create_goblin(name="First Mover", position=(5, 6), faction="heroes")
-    second_mover = create_goblin(name="Second Mover", position=(6, 5), faction="heroes")
+    watcher = create_skeleton(name="Watcher", position=(5, 5, 0), faction="monsters")
+    first_mover = create_goblin(name="First Mover", position=(5, 6, 0), faction="heroes")
+    second_mover = create_goblin(name="Second Mover", position=(6, 5, 0), faction="heroes")
     add_opportunity_attack_handler(watcher)
     Entity.update_all_entities_senses(max_distance=20)
 
@@ -627,8 +627,8 @@ def test_eb_10_014_opportunity_attack_reaction_limits_repeat_triggers() -> None:
     hit_modifier = force_attack_hit(watcher)
 
     with fixed_dice(10, 4, 10, 4):
-        first_move = Move(source_entity_uuid=first_mover.uuid, end_position=(5, 10)).apply()
-        second_move = Move(source_entity_uuid=second_mover.uuid, end_position=(10, 5)).apply()
+        first_move = Move(source_entity_uuid=first_mover.uuid, end_position=(5, 10, 0)).apply()
+        second_move = Move(source_entity_uuid=second_mover.uuid, end_position=(10, 5, 0)).apply()
 
     remove_attack_modifier(watcher, hit_modifier)
 
@@ -649,9 +649,9 @@ def test_eb_10_014_opportunity_attack_reaction_limits_repeat_triggers() -> None:
 def test_eb_10_007_shove_forced_movement_does_not_trigger_opportunity_attack() -> None:
     """EB-10-007: shove push uses FORCED_MOVEMENT, not STEP_MOVEMENT."""
     reset_core_action_state()
-    shover = strong_entity("Shover", (2, 2), "heroes", strength=18)
-    target = strong_entity("Ally", (3, 2), "heroes", strength=12, weight=100)
-    watcher = create_skeleton(name="Watcher", position=(4, 3), faction="monsters")
+    shover = strong_entity("Shover", (2, 2, 0), "heroes", strength=18)
+    target = strong_entity("Ally", (3, 2, 0), "heroes", strength=12, weight=100)
+    watcher = create_skeleton(name="Watcher", position=(4, 3, 0), faction="monsters")
     add_opportunity_attack_handler(watcher)
     Entity.update_all_entities_senses(max_distance=20)
 
@@ -668,7 +668,7 @@ def test_eb_10_007_shove_forced_movement_does_not_trigger_opportunity_attack() -
 
     assert isinstance(event, ShoveEvent)
     assert event.contest_success is True
-    assert target.position != (3, 2)
+    assert target.position != (3, 2, 0)
     assert target.get_hp() == target_hp_before
     assert watcher.action_economy.reactions.normalized_score == 1
     assert EventQueue.get_events_by_type(EventType.FORCED_MOVEMENT)
@@ -682,20 +682,20 @@ def test_eb_10_007_shove_forced_movement_does_not_trigger_opportunity_attack() -
     assert len(forced_movement_logs) == 1
     forced_log = forced_movement_logs[0]
     assert forced_log.data.cause == "shove"
-    assert forced_log.data.start_position == (3, 2)
+    assert forced_log.data.start_position == (3, 2, 0)
     assert forced_log.data.end_position == target.position
-    assert "(3, 2) →" in forced_log.verbose
+    assert "(3, 2, 0) →" in forced_log.verbose
     assert f"→ {target.position}" in forced_log.verbose
 
 
 def test_eb_10_021_forced_movement_traverses_terrain_without_step_costs() -> None:
     """EB-10-021: forced movement traverses terrain without voluntary steps."""
     reset_core_action_state()
-    shover = strong_entity(name="Shove Ally", position=(5, 5), faction="heroes", strength=18)
-    target = strong_entity(name="Pushed Ally", position=(6, 5), faction="heroes", strength=10)
+    shover = strong_entity(name="Shove Ally", position=(5, 5, 0), faction="heroes", strength=18)
+    target = strong_entity(name="Pushed Ally", position=(6, 5, 0), faction="heroes", strength=10)
     Entity.update_all_entities_senses(max_distance=20)
 
-    materialize_spike_trap_condition({(7, 5), (8, 5)})
+    materialize_spike_trap_condition({(7, 5, 0), (8, 5, 0)})
     cursor = EventQueue.event_cursor()
     hp_before = target.get_hp()
     target_movement_before = target.action_economy.movement_remaining()
@@ -729,20 +729,20 @@ def test_eb_10_021_forced_movement_traverses_terrain_without_step_costs() -> Non
     assert isinstance(shove_event, ShoveEvent)
     assert shove_event.canceled is False
     assert shove_event.push_distance == 10
-    assert shove_event.end_position == (8, 5)
-    assert target.position == (8, 5)
+    assert shove_event.end_position == (8, 5, 0)
+    assert target.position == (8, 5, 0)
     assert shover.action_economy.bonus_actions.normalized_score == 0
     assert target.action_economy.movement_remaining() == target_movement_before
 
     assert len(forced_completions) == 1
     forced_event = forced_completions[0]
-    assert forced_event.start_position == (6, 5)
-    assert forced_event.end_position == (8, 5)
+    assert forced_event.start_position == (6, 5, 0)
+    assert forced_event.end_position == (8, 5, 0)
     assert forced_event.actual_distance == 10
     assert not any(event.event_type == EventType.STEP_MOVEMENT for event in new_events)
     assert [event.position for event in entered_effect_events] == [
-        (7, 5),
-        (8, 5),
+        (7, 5, 0),
+        (8, 5, 0),
     ]
 
     assert len(damage_completions) == 2
@@ -780,8 +780,8 @@ def test_eb_10_021_forced_movement_traverses_terrain_without_step_costs() -> Non
 def test_eb_10_022_shove_uses_videogame_bonus_action_forced_movement() -> None:
     """EB-10-022: Shove is a bonus-action videogame forced movement."""
     reset_core_action_state()
-    shover = strong_entity(name="BG3 Shove Actor", position=(5, 5), faction="heroes", strength=18)
-    target = strong_entity(name="BG3 Shove Target", position=(6, 5), faction="monsters", strength=10)
+    shover = strong_entity(name="BG3 Shove Actor", position=(5, 5, 0), faction="heroes", strength=18)
+    target = strong_entity(name="BG3 Shove Target", position=(6, 5, 0), faction="monsters", strength=10)
     Entity.update_all_entities_senses(max_distance=20)
 
     actions_before = shover.action_economy.actions.normalized_score
@@ -803,8 +803,8 @@ def test_eb_10_022_shove_uses_videogame_bonus_action_forced_movement() -> None:
     assert event.target_resistance_skill == "acrobatics"
     assert event.contest_success is True
     assert event.push_distance == 10
-    assert event.end_position == (8, 5)
-    assert target.position == (8, 5)
+    assert event.end_position == (8, 5, 0)
+    assert target.position == (8, 5, 0)
     assert "Prone" not in target.active_conditions
     assert shover.action_economy.actions.normalized_score == actions_before
     assert shover.action_economy.bonus_actions.normalized_score == bonus_actions_before - 1
@@ -815,25 +815,25 @@ def test_eb_10_024_bg3_shove_range_uses_strength_and_target_weight() -> None:
     reset_core_action_state()
     shover = strong_entity(
         name="Strength 14 Shove Actor",
-        position=(5, 5),
+        position=(5, 5, 0),
         faction="heroes",
         strength=14,
     )
     light_target = strong_entity(
         name="Light Target",
-        position=(6, 5),
+        position=(6, 5, 0),
         faction="monsters",
         weight=40,
     )
     humanoid_target = strong_entity(
         name="Humanoid Target",
-        position=(6, 6),
+        position=(6, 6, 0),
         faction="monsters",
         weight=150,
     )
     stronger_shover = strong_entity(
         name="Strength 18 Shove Actor",
-        position=(5, 6),
+        position=(5, 6, 0),
         faction="heroes",
         strength=18,
     )
@@ -847,8 +847,8 @@ def test_eb_10_024_bg3_shove_range_uses_strength_and_target_weight() -> None:
 def test_eb_10_008_dash_damage_healing_and_death_use_events() -> None:
     """EB-10-008: core HP changes and Dash are event-backed state changes."""
     reset_core_action_state()
-    hero = strong_entity("Hero", (5, 5), "heroes")
-    enemy = create_skeleton(name="Enemy", position=(6, 5), faction="monsters")
+    hero = strong_entity("Hero", (5, 5, 0), "heroes")
+    enemy = create_skeleton(name="Enemy", position=(6, 5, 0), faction="monsters")
 
     movement_before = hero.action_economy.movement_remaining()
     dash_event = Dash(source_entity_uuid=hero.uuid).apply()
@@ -872,7 +872,7 @@ def test_eb_10_008_dash_damage_healing_and_death_use_events() -> None:
     assert EventQueue.get_events_by_type(EventType.TAKE_DAMAGE)
     assert EventQueue.get_events_by_type(EventType.HEAL)
 
-    fatal_target = create_goblin(name="Fatal Target", position=(8, 8), faction="monsters")
+    fatal_target = create_goblin(name="Fatal Target", position=(8, 8, 0), faction="monsters")
     fatal_target.receive_damage(
         amount=fatal_target.get_hp() + 5,
         damage_type=DamageType.SLASHING,
@@ -886,8 +886,8 @@ def test_eb_10_008_dash_damage_healing_and_death_use_events() -> None:
 def test_eb_10_023_default_zero_hp_uses_monster_style_death() -> None:
     """EB-10-023: default 0 HP still uses monster-style immediate death."""
     reset_core_action_state()
-    monster_style = strong_entity("Monster-Style Hero", (5, 5), "heroes")
-    enemy = create_skeleton(name="Enemy", position=(6, 5), faction="monsters")
+    monster_style = strong_entity("Monster-Style Hero", (5, 5, 0), "heroes")
+    enemy = create_skeleton(name="Enemy", position=(6, 5, 0), faction="monsters")
 
     hp_before = monster_style.get_normal_hp()
     d20_events_before = len(EventQueue.get_events_by_type(EventType.D20_ROLL_RESULT))
@@ -928,8 +928,8 @@ def test_eb_10_023_default_zero_hp_uses_monster_style_death() -> None:
 def test_eb_10_025_player_style_death_saves_roll_at_turn_start() -> None:
     """EB-10-025: opted-in entities follow SRD death-save turn flow."""
     reset_core_action_state()
-    hero = strong_entity("Dying Hero", (5, 5), "heroes", uses_death_saves=True)
-    enemy = create_skeleton(name="Enemy", position=(6, 5), faction="monsters")
+    hero = strong_entity("Dying Hero", (5, 5, 0), "heroes", uses_death_saves=True)
+    enemy = create_skeleton(name="Enemy", position=(6, 5, 0), faction="monsters")
 
     hp_before = hero.get_normal_hp()
     damage_taken = hero.receive_damage(
@@ -983,9 +983,9 @@ def test_eb_10_025_player_style_death_saves_roll_at_turn_start() -> None:
 def test_eb_10_026_player_style_stabilization_healing_and_massive_damage() -> None:
     """EB-10-026: player-style death saves stabilize, heal, and still die outright."""
     reset_core_action_state()
-    enemy = create_skeleton(name="Enemy", position=(6, 5), faction="monsters")
+    enemy = create_skeleton(name="Enemy", position=(6, 5, 0), faction="monsters")
 
-    natural_twenty = strong_entity("Natural Twenty Hero", (5, 5), "heroes", uses_death_saves=True)
+    natural_twenty = strong_entity("Natural Twenty Hero", (5, 5, 0), "heroes", uses_death_saves=True)
     natural_twenty.receive_damage(
         amount=natural_twenty.get_normal_hp(),
         damage_type=DamageType.SLASHING,
@@ -1000,7 +1000,7 @@ def test_eb_10_026_player_style_stabilization_healing_and_massive_damage() -> No
     assert natural_twenty.death_save_successes == 0
     assert natural_twenty.death_save_failures == 0
 
-    stable_hero = strong_entity("Stable Hero", (7, 5), "heroes", uses_death_saves=True)
+    stable_hero = strong_entity("Stable Hero", (7, 5, 0), "heroes", uses_death_saves=True)
     stable_hero.receive_damage(
         amount=stable_hero.get_normal_hp(),
         damage_type=DamageType.SLASHING,
@@ -1040,7 +1040,7 @@ def test_eb_10_026_player_style_stabilization_healing_and_massive_damage() -> No
     assert stable_hero.death_save_successes == 0
     assert stable_hero.death_save_failures == 0
 
-    massive_target = strong_entity("Massive Damage Hero", (9, 5), "heroes", uses_death_saves=True)
+    massive_target = strong_entity("Massive Damage Hero", (9, 5, 0), "heroes", uses_death_saves=True)
     massive_target.receive_damage(
         amount=massive_target.get_normal_hp() + massive_target.get_max_hp(),
         damage_type=DamageType.SLASHING,
@@ -1053,7 +1053,7 @@ def test_eb_10_026_player_style_stabilization_healing_and_massive_damage() -> No
 def test_eb_10_016_mixed_weapon_damage_applies_resistance_per_component() -> None:
     """EB-10-016: mixed attack damage applies resistance per damage type."""
     reset_core_action_state()
-    attacker = create_goblin(name="Elemental Attacker", position=(5, 5), faction="heroes")
+    attacker = create_goblin(name="Elemental Attacker", position=(5, 5, 0), faction="heroes")
     target_config = EntityConfig(
         ability_scores=AbilityScoresConfig(
             strength=AbilityConfig(ability_score=10),
@@ -1070,7 +1070,7 @@ def test_eb_10_016_mixed_weapon_damage_applies_resistance_per_component() -> Non
         equipment=EquipmentConfig(),
         action_economy=ActionEconomyConfig(),
         proficiency_bonus=2,
-        position=(6, 5),
+        position=(6, 5, 0),
         faction="monsters",
     )
     target = create_test_entity(name="Slash Resistant Target", config=target_config)
@@ -1129,7 +1129,7 @@ def test_eb_10_019_mixed_weapon_damage_applies_vulnerability_and_immunity_per_co
         immunities: list[DamageType] | None = None,
     ) -> tuple[int, AttackOutcome, list[int]]:
         reset_core_action_state()
-        attacker = create_goblin(name="Elemental Attacker", position=(5, 5), faction="heroes")
+        attacker = create_goblin(name="Elemental Attacker", position=(5, 5, 0), faction="heroes")
         target_config = EntityConfig(
             ability_scores=AbilityScoresConfig(
                 strength=AbilityConfig(ability_score=10),
@@ -1147,7 +1147,7 @@ def test_eb_10_019_mixed_weapon_damage_applies_vulnerability_and_immunity_per_co
             equipment=EquipmentConfig(),
             action_economy=ActionEconomyConfig(),
             proficiency_bonus=2,
-            position=(6, 5),
+            position=(6, 5, 0),
             faction="monsters",
         )
         target = create_test_entity(name=name, config=target_config)
@@ -1205,8 +1205,8 @@ def test_eb_10_019_mixed_weapon_damage_applies_vulnerability_and_immunity_per_co
 def test_eb_10_009_attack_leaves_no_target_state_on_either_entity() -> None:
     """EB-10-009: an attack reads both sides through its read values and sets no entity target state."""
     reset_core_action_state()
-    attacker = create_goblin(name="Attacker", position=(5, 5), faction="heroes")
-    target = create_skeleton(name="Target", position=(6, 5), faction="monsters")
+    attacker = create_goblin(name="Attacker", position=(5, 5, 0), faction="heroes")
+    target = create_skeleton(name="Target", position=(6, 5, 0), faction="monsters")
     Entity.update_all_entities_senses(max_distance=20)
 
     miss_modifier = force_attack_miss(attacker)
@@ -1230,8 +1230,8 @@ def test_eb_10_009_attack_leaves_no_target_state_on_either_entity() -> None:
 def test_eb_10_010_natural_rolls_drive_crit_and_crit_miss_outcomes() -> None:
     """EB-10-010: natural d20 values are read from the attack roll."""
     reset_core_action_state()
-    attacker = create_goblin(name="Nat 20 Attacker", position=(5, 5), faction="heroes")
-    target = create_skeleton(name="Unreachable AC", position=(6, 5), faction="monsters")
+    attacker = create_goblin(name="Nat 20 Attacker", position=(5, 5, 0), faction="heroes")
+    target = create_skeleton(name="Unreachable AC", position=(6, 5, 0), faction="monsters")
     add_modifier(target.equipment.ac_bonus, Channel.SELF_STATIC, Kind.VALUE, NumericalModifier.create(
             source_entity_uuid=target.uuid,
             target_entity_uuid=target.uuid,
@@ -1254,8 +1254,8 @@ def test_eb_10_010_natural_rolls_drive_crit_and_crit_miss_outcomes() -> None:
     assert EventQueue.get_events_by_type(EventType.TAKE_DAMAGE)
 
     reset_core_action_state()
-    attacker = create_goblin(name="Nat 1 Attacker", position=(5, 5), faction="heroes")
-    target = create_skeleton(name="Low AC", position=(6, 5), faction="monsters")
+    attacker = create_goblin(name="Nat 1 Attacker", position=(5, 5, 0), faction="heroes")
+    target = create_skeleton(name="Low AC", position=(6, 5, 0), faction="monsters")
     add_modifier(target.equipment.ac_bonus, Channel.SELF_STATIC, Kind.VALUE, NumericalModifier.create(
             source_entity_uuid=target.uuid,
             target_entity_uuid=target.uuid,
@@ -1281,12 +1281,12 @@ def test_eb_10_010_natural_rolls_drive_crit_and_crit_miss_outcomes() -> None:
 def test_eb_10_011_ranged_range_flags_and_disadvantage() -> None:
     """EB-10-011: ranged weapons distinguish normal, long, and impossible range."""
     reset_core_action_state()
-    get_map().create_rectangle(0, 0, 80, 5)
+    get_map().create_rectangle(0, 0, 80, 5, z=0)
 
-    archer = create_goblin_archer(name="Archer", position=(0, 0), faction="heroes")
-    normal_target = create_skeleton(name="Normal Target", position=(16, 0), faction="monsters")
-    long_target = create_skeleton(name="Long Target", position=(17, 0), faction="monsters")
-    beyond_target = create_skeleton(name="Beyond Target", position=(65, 0), faction="monsters")
+    archer = create_goblin_archer(name="Archer", position=(0, 0, 0), faction="heroes")
+    normal_target = create_skeleton(name="Normal Target", position=(16, 0, 0), faction="monsters")
+    long_target = create_skeleton(name="Long Target", position=(17, 0, 0), faction="monsters")
+    beyond_target = create_skeleton(name="Beyond Target", position=(65, 0, 0), faction="monsters")
     Entity.update_all_entities_senses(max_distance=80)
 
     normal_attack = Attack(
@@ -1334,11 +1334,11 @@ def test_eb_10_011_ranged_range_flags_and_disadvantage() -> None:
 def test_eb_10_013_threatened_ranged_attacks_roll_with_disadvantage() -> None:
     """EB-10-013: adjacent visible enemies impose ranged-attack disadvantage."""
     reset_core_action_state()
-    get_map().create_rectangle(0, 0, 30, 10)
+    get_map().create_rectangle(0, 0, 30, 10, z=0)
 
-    archer = create_goblin_archer(name="Threatened Archer", position=(5, 5), faction="heroes")
-    create_goblin(name="Adjacent Enemy", position=(5, 6), faction="monsters")
-    target = create_skeleton(name="Normal Target", position=(15, 5), faction="monsters")
+    archer = create_goblin_archer(name="Threatened Archer", position=(5, 5, 0), faction="heroes")
+    create_goblin(name="Adjacent Enemy", position=(5, 6, 0), faction="monsters")
+    target = create_skeleton(name="Normal Target", position=(15, 5, 0), faction="monsters")
     Entity.update_all_entities_senses(max_distance=30)
 
     assert archer.is_threatened() is True
@@ -1360,11 +1360,11 @@ def test_eb_10_013_threatened_ranged_attacks_roll_with_disadvantage() -> None:
     assert threatened_event.attack_outcome in {AttackOutcome.MISS, AttackOutcome.CRIT_MISS}
 
     reset_core_action_state()
-    get_map().create_rectangle(0, 0, 30, 10)
+    get_map().create_rectangle(0, 0, 30, 10, z=0)
 
-    archer = create_goblin_archer(name="Long Threatened Archer", position=(5, 5), faction="heroes")
-    create_goblin(name="Adjacent Enemy", position=(5, 6), faction="monsters")
-    target = create_skeleton(name="Long Target", position=(22, 5), faction="monsters")
+    archer = create_goblin_archer(name="Long Threatened Archer", position=(5, 5, 0), faction="heroes")
+    create_goblin(name="Adjacent Enemy", position=(5, 6, 0), faction="monsters")
+    target = create_skeleton(name="Long Target", position=(22, 5, 0), faction="monsters")
     Entity.update_all_entities_senses(max_distance=30)
 
     with fixed_dice(18, 3):
@@ -1387,8 +1387,8 @@ def test_eb_10_013_threatened_ranged_attacks_roll_with_disadvantage() -> None:
 def test_eb_10_012_jump_uses_step_events_and_opportunity_attacks() -> None:
     """EB-10-012: jump movement emits steps and can provoke opportunity attacks."""
     reset_core_action_state()
-    jumper = strong_entity("Jumper", (5, 5), "heroes", strength=16)
-    watcher = create_skeleton(name="Watcher", position=(6, 5), faction="monsters")
+    jumper = strong_entity("Jumper", (5, 5, 0), "heroes", strength=16)
+    watcher = create_skeleton(name="Watcher", position=(6, 5, 0), faction="monsters")
     add_opportunity_attack_handler(watcher)
     Entity.update_all_entities_senses(max_distance=20)
 
@@ -1396,13 +1396,13 @@ def test_eb_10_012_jump_uses_step_events_and_opportunity_attacks() -> None:
     hit_modifier = force_attack_hit(watcher)
 
     with fixed_dice(10, 4):
-        jump_event = Jump(source_entity_uuid=jumper.uuid, end_position=(5, 8)).apply()
+        jump_event = Jump(source_entity_uuid=jumper.uuid, end_position=(5, 8, 0)).apply()
 
     remove_attack_modifier(watcher, hit_modifier)
 
     assert jump_event is not None
     assert jump_event.phase == EventPhase.COMPLETION
-    assert jumper.position == (5, 8)
+    assert jumper.position == (5, 8, 0)
     assert jumper.get_hp() < hp_before
     assert watcher.action_economy.reactions.normalized_score == 0
     completed_steps = [
@@ -1410,14 +1410,17 @@ def test_eb_10_012_jump_uses_step_events_and_opportunity_attacks() -> None:
         for step in EventQueue.get_events_by_type(EventType.STEP_MOVEMENT)
         if step.source_entity_uuid == jumper.uuid and step.phase == EventPhase.COMPLETION
     ]
-    assert len(completed_steps) == 3
+    assert len(completed_steps) == 1
+    assert completed_steps[0].from_position == (5, 5, 0)
+    assert completed_steps[0].to_position == (5, 8, 0)
+    assert completed_steps[0].committed is True
     assert jump_event.trajectory is MovementTrajectory.DIRECT_ARC
     assert all(step.trajectory is MovementTrajectory.DIRECT_ARC for step in completed_steps)
     assert any(event.name == "Opportunity Attack" for event in EventQueue.get_events_by_type(EventType.ATTACK))
 
     reset_core_action_state()
-    jumper = strong_entity("Disengaging Jumper", (5, 5), "heroes", strength=16)
-    watcher = create_skeleton(name="Patient Watcher", position=(6, 5), faction="monsters")
+    jumper = strong_entity("Disengaging Jumper", (5, 5, 0), "heroes", strength=16)
+    watcher = create_skeleton(name="Patient Watcher", position=(6, 5, 0), faction="monsters")
     add_opportunity_attack_handler(watcher)
     Entity.update_all_entities_senses(max_distance=20)
 
@@ -1426,13 +1429,13 @@ def test_eb_10_012_jump_uses_step_events_and_opportunity_attacks() -> None:
     hit_modifier = force_attack_hit(watcher)
 
     with fixed_dice(10, 4):
-        jump_event = Jump(source_entity_uuid=jumper.uuid, end_position=(5, 8)).apply()
+        jump_event = Jump(source_entity_uuid=jumper.uuid, end_position=(5, 8, 0)).apply()
 
     remove_attack_modifier(watcher, hit_modifier)
 
     assert disengage_event is not None
     assert jump_event is not None
-    assert jumper.position == (5, 8)
+    assert jumper.position == (5, 8, 0)
     assert jumper.get_hp() == hp_before
     assert watcher.action_economy.reactions.normalized_score == 1
     assert not any(
@@ -1459,12 +1462,12 @@ def test_eb_10_018_lethal_jump_opportunity_attack_completes_without_cost_error()
         equipment=EquipmentConfig(),
         action_economy=ActionEconomyConfig(),
         proficiency_bonus=2,
-        position=(5, 6),
+        position=(5, 6, 0),
         faction="heroes",
     )
     jumper = create_test_entity(name="Fragile Jumper", config=jumper_config)
     setup_standard_actions(jumper)
-    watcher = create_skeleton(name="Watcher", position=(5, 5), faction="monsters")
+    watcher = create_skeleton(name="Watcher", position=(5, 5, 0), faction="monsters")
     add_opportunity_attack_handler(watcher)
     Entity.update_all_entities_senses(max_distance=20)
 
@@ -1473,7 +1476,7 @@ def test_eb_10_018_lethal_jump_opportunity_attack_completes_without_cost_error()
     crit_modifier = force_attack_crit(watcher)
 
     with fixed_dice(10, 6, 6):
-        jump_event = Jump(source_entity_uuid=jumper.uuid, end_position=(5, 9)).apply()
+        jump_event = Jump(source_entity_uuid=jumper.uuid, end_position=(5, 9, 0)).apply()
 
     remove_attack_modifier(watcher, hit_modifier)
     remove_attack_modifier(watcher, crit_modifier)
@@ -1484,8 +1487,8 @@ def test_eb_10_018_lethal_jump_opportunity_attack_completes_without_cost_error()
     assert jumper.health.life_state is LifeState.DEAD
     assert jumper.get_hp() <= 0
     assert hp_before - jumper.get_hp() >= hp_before
-    assert jumper.position == (5, 6)
-    assert jump_event.end_position == (5, 6)
+    assert jumper.position == (5, 6, 0)
+    assert jump_event.end_position == (5, 6, 0)
     assert watcher.action_economy.reactions.normalized_score == 0
 
     effect_steps = [
@@ -1503,8 +1506,8 @@ def test_eb_10_018_lethal_jump_opportunity_attack_completes_without_cost_error()
         and step.phase == EventPhase.COMPLETION
     ]
     assert len({step.uuid for step in effect_steps}) == 1
-    assert all(step.from_position == (5, 6) for step in effect_steps)
-    assert all(step.to_position == (5, 7) for step in effect_steps)
+    assert all(step.from_position == (5, 6, 0) for step in effect_steps)
+    assert all(step.to_position == (5, 9, 0) for step in effect_steps)
     assert len(completed_steps) == 1
     assert completed_steps[0].committed is False
     assert completed_steps[0].trajectory is MovementTrajectory.DIRECT_ARC

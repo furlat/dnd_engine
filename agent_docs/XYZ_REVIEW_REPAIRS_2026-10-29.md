@@ -1,0 +1,247 @@
+# XYZ review repairs
+
+The human relayed [Opus's scan](XYZ_IMPLEMENTATION_SCAN_2026-10-29.md) and directed
+us to integrate it and continue. Prior M2–M5 acceptance claims are provisional:
+focused passes did not qualify the missing fold vectors, old spell suites,
+terminal matches or the complete final timing matrix. No regression is waived.
+
+Latest human direction: “let's go for spirit guardians for now - we can ignore cross floor aoe for now honestly”. Cross-floor AoE is deferred; retain current own-floor production behavior. Diagnose and verify Spirit Guardians, then commit this repair checkpoint. The complete timing matrix remains a later qualification requirement, not a reason to postpone the requested checkpoint.
+
+Current order:
+
+1. Repair all four golden-vector generators/consumers; add independent same-XY
+   upper/lower removal and lighting examples. Keep hand-authored expectations.
+2. Convert the five named legacy spell fixtures and classify actual differences.
+   Restore the stair-shaft rejection and AI's no-known-route behavior. Reconcile
+   object contact distance with the existing rule and its discovery consumers.
+3. Finish content, registered floor selectors and route-disclosure corrections.
+   Platform undercroft is explicitly authorized by the human's latest request.
+   Native bridge geometry is authorized; client artwork registration is not yet
+   delivered by this backend. Physical hatch115 remains unimplemented.
+4. Preserve the layered AoE measurements as diagnostic evidence; cross-floor
+   delivery is now human-deferred. Run exact-scene mutations against cold refresh and seat folds;
+   complete actual terminal SDK-agent recordings, persistence and memory checks.
+5. Qualify corrected frozen source with full tests and the fixed performance
+   policy below. Consolidate docs/evidence afterward, preserving failure numbers
+   and provenance. Godot remains with the client owner.
+
+## Fixed performance policy
+
+- Keep baseline `690559b93a`, identical workloads and three samples per source,
+  alternating execution order. No concurrent test/server work during samples.
+- Fix each metric's allowance before the candidate run. Use M0's three-sample
+  baseline spread where available. For later lanes, use the first recorded
+  baseline samples for that same workload/metric, never a later wider spread.
+  A genuinely new metric needs a baseline-only calibration saved before its
+  candidate is run. Publish the complete allowance table with the final driver.
+- Compare paired current-baseline and candidate medians against that fixed
+  allowance. Wall, main-thread CPU, whole-process CPU, setup and drain remain
+  distinct measurements. Record all failures; reruns cannot enlarge allowances.
+- Diagnose failures, change an identified cause, then rerun the same lane and
+  sample count. The final corrected commit needs one complete matrix. Narrow
+  later checks do not qualify earlier missing rows.
+
+The latest M6 native run passed 23 rows. The content run stopped at
+`visible-100/log_finish_and_drain/wall_ms`: base median 101.104519 ms, candidate
+101.317067 ms, delta +0.212548 ms against fixed initial base spread 0.055631 ms.
+That attempt remains failed. The corrected `review-candidate02` now passes all
+20 `visible-100` metrics against the same fixed allowances. The identified fix
+wakes the writer through its queue instead of waiting for the 100 ms poll: fresh
+base/candidate drain medians are 102.863/0.896 ms. Whole-fixture CPU is
+663.787/667.097 ms, within its original 51.083 ms allowance. This closes that
+case only; it does not qualify the remaining matrix.
+
+
+The next corrected-source case, `spirit_guardians_walk`, fails ten fixed metrics.
+The two later moves cost about +4.03 and +4.69 ms wall time; the latter costs
++4.74 ms whole-process CPU. The run stopped before Gust. Profiles preserve the
+same event counts; fresh shape computation totals about 1.1 ms across three
+steps under cProfile, so it does not explain the whole ordinary-time gap.
+The profile itself perturbs base/candidate totals and is attribution evidence
+only. The remaining cost investigation must isolate planar effect publication,
+packed-plane folding and shape work with identical inputs; no successful later
+rerun may enlarge the allowances.
+
+The next targeted iteration (`review-candidate03`) removes NumPy index-array
+construction for spatial-effect mask reads of up to 32 positions. All 1,140
+captured Gallery calls (28/29 positions) return identical answers; ten diagnostic
+repetitions reduce the total gather work from 10.77 to 3.34 ms across the whole
+fixture. This is a local computation gain, not an end-to-end speed claim.
+The affected native, sensory and publication batch passes **129 checks**.
+The seven-operation Gallery recording before/after this optimization has
+identical events/logs and byte-identical player updates. The first comparison
+invocation lacked PYTHONPATH and failed before loading either recording; the
+corrected comparison uses those same recorded files and passes.
+The unchanged three-pair gate nevertheless fails **19 of 33 metrics**. Its
+largest move delta is **+9.41 ms**, and whole-fixture process CPU is **+136.92 ms**.
+Raw samples and the fixed original allowances are retained; no rerun or waiver
+turns that result into a pass. The complete source remains performance-unqualified.
+
+The M6 review also exposed phantom contacts at removed wall panels and mismatched
+object-height range/discovery. Corrections pass 157 grouped content/transfer
+checks. The established endpoint approximation remains: a supported adjacent
+upper contact can be admitted; it must not be replaced by an empty lower panel.
+No stricter flight geometry rule is introduced by that repair.
+
+## Current repair evidence
+
+- Fresh default run `default04`: 8,178 passed, three failed, 21 expected failures.
+  The three failures were an overbroad fixture edit that placed two unrelated
+  flat-device cases upstairs. Their corrected batch, including the tripwire
+  edge contract and scene import, passes 33 checks. The fresh full run `default05` passes: **8,184 passed, 21 expected failures,
+  zero failures**, in 874.81 seconds. The earlier failure remains recorded. This
+  precedes the newly found flat attached-area repair below.
+- The separate 24-turn Gallery memory run `gallery-memory02` failed during an
+  AI shove: a shaped attached area translated its clipped footprint past the
+  map boundary and publication rejected nonexistent support cells. The original
+  flat implementation has the same translation defect. The repair uses existing
+  shape recomputation for flat anchored areas as well as stacked ones. The
+  94-check attached-area/transfer batch passes, including edge clipping and
+  restored membership after returning inward; flat cost qualification is pending. The earlier combined memory+full-view oracle run
+  was interrupted because oracle snapshots both inflated the memory workload
+  and slowed tracing. Neither attempt is a passing Gallery memory gate. The corrected standalone
+  `gallery-memory03` completes all 24 human turns with AI and a complete 38.8 MB
+  objective log. All retired indexes are empty; the final queue and capture
+  pending lists are empty. Traced live memory rises 41.0 MiB and RSS 160.5 MiB
+  as the live world changes (0→104 conditions and additional discovered content).
+  This changing-world curve is separate from the stable fixed-world soak, not
+  evidence of zero growth.
+- Six named memory-retirement parity pairs pass with retirement on and off:
+  concentration zone, delayed blast, multiattack, tripwire, Spare the Dying and
+  orphan control. Exact packets, folded states and native actor/condition state
+  agree at every recorded boundary. The separate seeded 24-turn Gallery pair
+  also passes across 1,136 operations: events/logs identical and delivered updates
+  byte-identical with retirement enabled versus disabled.
+- Current SDK suites again pass: 115 Python and 87 TypeScript. Both independent
+  installed-SDK clients complete the reference and exercise encounters against
+  native AI. Normal operator closure retires the native world and copies both
+  player spools; fresh followers then reattach and consume the retained final
+  prefix. Offline objective replay matches all 301 publications (92 reference,
+  209 exercise), and every archived player frame matches its independent SDK
+  recording byte-for-byte. These are scripted SDK clients, not an LLM match.
+  Winning seats correctly report `outside_encounter` followed by `closed`;
+  `terminal` remains the defeated-seat lifecycle. No production lifecycle rule
+  was changed to obtain that evidence.
+- Two independent reasoning agents then played the existing exercise through
+  separate Monty/installed-SDK seats against native AI (`review-agents01`). They
+  chose their own tactics: a 20-foot shove/fall, stairs, flight down to ground, an
+  upper-floor jump, door opening and ranged/spell attacks. Both won naturally;
+  normal operator close retired the world. Fresh replay matches all 43 received
+  frames (26 Expedition, 17 Survey), with complete byte-matching player archives.
+  This match precedes only the subsequently tested attached-area boundary fix.
+  Monty workspace archival exposed a separate client handling defect after the
+  final frame: it treated normal `game_closed` as failure. The client now accepts
+  that response only with authoritative `closed` and the exact consumed final
+  cursor; all 19 Monty player-contract checks pass. The original failed archive
+  calls are retained; server-owned log/player archival itself passed.
+- The 5+50-round flat soak passes: approximately 2 KiB per round, RSS unchanged
+  at 286,789,632 bytes, all 44 matching-phase owner comparisons stable, retired
+  indexes empty and complete objective log. The new exact-scene soak repeats
+  stair traversal, an opening/closing door, fog, light replacement and blindness.
+  Its first run used ordinary Move downhill, whose cheaper drop caused damage
+  and broke concentration; the fixture now explicitly selects the stair. Its
+  second run exposed a diagnostic-created traversal template retained each
+  round; that temporary template now uses `use_register=False`. These failed
+  attempts remain recorded. The corrected stacked soak passes all 44 matching
+  phases with no owner-count growth or retired indexes, a complete 3.43 MB log,
+  about 5.8 KiB/round traced slope, and RSS 309,948,416 → 310,734,848 bytes.
+  Ordinary Move currently minimizes route cost: a 5-foot drop can beat a 20-foot
+  stair. Its existing safe-path policy covers disclosed hazards/threats, not
+  fall-damage edge costs; no new routing preference was silently introduced.
+- All four golden fold families are converted. New w15/v9 cases distinguish
+  same-XY floor removal, re-entry and light. SDK checks: Python 115, TypeScript 87.
+- Supported same-floor shortening of Telekinesis is restored; an interrupted
+  cross-height hop remains at its takeoff support. The five audited legacy spell
+  suites and grouped XYZ content/navigation checks pass.
+- The wider `default02` diagnostic loaded source before later helper repairs:
+  6,100 passed, 1,938 failed, 134 setup errors, 21 expected failures. This is a
+  failed qualification attempt, not today's remaining failure count. Dominant
+  shared causes are XY setup defaults, coordinate unpacking and stale planar
+  publication readers. Batch fixture repairs continue; invalid inputs, direction
+  vectors and authored elevations require separate review.
+- Bridge geometry stays; unregistered art selectors were removed and their
+  registration handed off explicitly. Native floors use registered wood and earth
+  appearances. Standard cliff builders now carry the solid cliff blocking rule.
+- `area-review01` measures the intended repeated XY circle with the existing
+  height table. Its warmed rows are promising but its first comparison samples
+  include geometry-cache rebuilding. It is diagnostic only, not AoE acceptance.
+  Preserve its calibration; corrected measurements may not widen allowances.
+  The corrected three-pair `review-area-layered02` measures the intended one
+  shared height-table pass and repeated XY circle, separating cold preparation.
+  All four line-of-effect kernel rows pass their original allowances (about
+  0.058–0.091 ms layered, slightly faster than their own-floor baselines).
+  Connected-spread rows fail: adding cross-floor receivers costs 0.101–0.168 ms,
+  above their separately recorded baseline-only allowances. These are kernels,
+  not full cast/Preview/publication qualification. Do not turn this mixed result
+  into a blanket claim that every cross-floor area is too slow; line-of-effect
+  integration is now deferred by the human, independently of these mixed timings.
+- The subsequent grouped legacy repair run (`behavior13`) passed 500 checks and
+  failed nine. Further repairs restore nearby XYZ touch candidates, the planar
+  wall-path shorthand, and the baseline meaning of a zero navigation override
+  (including walking routes after flight exhaustion). Tripwires distinguish
+  grounded crossings from supported jump/flight and controlled/impact transfers.
+  These changes still require the remaining full-suite and timing gates.
+- Old jump tests requiring intermediate AIR occupancy are superseded by the
+  explicit supported-transfer rule. Their replacements assert one ground landing,
+  takeoff interruption with no movement commit, and a real restraining Web
+  activated during the takeoff reaction. They do not restore airborne occupancy.
+- Wall presentation paths and artwork offsets stay XY; support references are XYZ.
+  Elevated fixtures use their actual rekeyed support. A raised-wall heat test now
+  puts its caster on the platform too, so casting does not cross its floor slab.
+  The old flat Fire Bolt sense-buff check forced a melee hit; it now forces a spell
+  hit through the existing test helper rather than relying on a random attack roll.
+
+## Sparse supports and legacy flat compatibility
+
+The human clarified that XYZ must stay sparse, with no air Tiles or dense 3D
+volume. Actual storage already does this: only real supports have Tile identities;
+layered sight crosses implicit air and tests actual slabs and blockers. Existing
+one-plane maps retain their legacy kernel, including opaque gaps in that kernel.
+
+The extra review assertion that converting a flat map to layered must preserve
+its opaque-gap behavior was not a requirement in the accepted plan. Independent
+review identified that as an invented parity claim, so it is withdrawn—not a
+waiver of an existing flat regression. The tests now preserve explicit-room
+blocker parity, check gap locality within an already-layered scene, and explicitly
+record the legacy/layered distinction without manufacturing air Tiles. Adding the
+first upper plane selects layered semantics for the map; this is not claimed to
+be universally equivalent to the legacy flat void interpretation.
+
+The attempted per-query-radius dispatch was reverted: it would make the same gap
+change opacity when the radius reaches another floor and could make mixed-radius
+batches disagree with separate queries. No such dispatch or new map mode remains.
+
+Earlier targeted checks: 197 passed for sight/propagation/geometry and 57 passed
+for tile-field publication, projection, residue retreats, Dimension Door and
+exact-scene settlement. Those historical runs do not close the full suite or
+qualify later changes. The exercise test checks live seat folds and cold
+observer/light rebuild after door/glass/hole/movement/light mutations.
+
+## Outstanding after this repair checkpoint
+
+1. **Spirit Guardians performance:** the gather optimization preserves behavior,
+   but the full lane still fails. Continue causal attribution of native settlement,
+   publication and whole-fixture CPU before the broader timing run.
+2. **Remaining fixed-allowance matrix:** run the final committed source across
+   native/content/Gallery lanes, both seat layouts and AI modes, including the
+   same-floor spell and movement lanes. Resolve the precise Choices workload
+   difference (660→658 admitted jump targets) without disabling semantic checks.
+   Retain every failed attempt; do not change historical noise allowances.
+3. **Final-source regression qualification:** the complete default suite passed
+   8,184 checks before the later aura boundary and small-gather changes. Their
+   focused batches pass, but the final checkpoint still needs a full default run
+   and the final SDK/schema/replay checks required by M7/M8. Existing independent
+   SDK matches, 24-turn parity, archive/reconnect and fixed-world memory evidence
+   are recorded above; they need not be described as missing implementation.
+4. **Client delivery:** the Python/TypeScript SDKs and golden examples are
+   migrated; Godot's XYZ fold, rendering, interaction, above/below acceptance and
+   timing belong to the client owner. Bridge artwork registration is still with
+   that owner; native bank/undercroft geometry is implemented. No Godot edits were
+   made here. The physical hatch115 is still unimplemented, separate from the
+   existing magical hatch and closed artwork.
+5. **Rollout:** finish the versioned client/server handoff and final M7/M8
+   qualification before merging/releasing the migration. This commit is a repair
+   checkpoint, not a zero-regression or rollout approval.
+
+Cross-floor AoE is explicitly deferred by the human. General climbing and actor
+mid-air positions remain outside scope; they are not hidden remaining tasks.

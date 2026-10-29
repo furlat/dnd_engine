@@ -99,13 +99,13 @@ def create_runtime_pair() -> tuple[Entity, Entity]:
     """Create two opposing tutorial combatants."""
     hero = create_goblin(
         name="Runtime Hero",
-        position=(1, 1),
+        position=(1, 1, 0),
         faction="heroes",
         content_ref=BESTIARY_CREATURE_DECLARATIONS_BY_ID["goblin"].ref,
     )
     monster = create_skeleton(
         name="Runtime Skeleton",
-        position=(2, 1),
+        position=(2, 1, 0),
         faction="monsters",
         content_ref=BESTIARY_CREATURE_DECLARATIONS_BY_ID["skeleton"].ref,
     )

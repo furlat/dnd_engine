@@ -45,7 +45,7 @@ def game() -> Iterator[Game]:
 
 @pytest.fixture
 def operator(game: Game) -> Entity:
-    actor = Entity.create(uuid4(), "Operator", config=EntityConfig(position=(1, 1)))
+    actor = Entity.create(uuid4(), "Operator", config=EntityConfig(position=(1, 1, 0)))
     actor.compose_entity()
     game.deploy_entity(actor, actor.position)
     return actor
@@ -89,7 +89,7 @@ def test_chest_lid_controls_loot_and_stays_usable_when_empty(operator: Entity) -
     chest.chest_inventory.source_entity_uuid = chest.uuid
     gem = BaseItem(source_entity_uuid=chest.uuid, item_id="test.item.gem", name="Gem")
     assert chest.chest_inventory.add_item(gem)
-    chest.place_on_grid((2, 1))
+    chest.place_on_grid((2, 1, 0))
 
     assert available_names(operator, chest.uuid) == {"Open Chest"}
     with pytest.raises(ValueError, match="not found"):
@@ -109,7 +109,7 @@ def test_chest_lid_controls_loot_and_stays_usable_when_empty(operator: Entity) -
         assert saved_state.is_open is expected_open
         assert fact.item_state.item_uuid == chest.uuid
         assert fact.world_placement is not None
-        assert fact.world_placement.position == (2, 1)
+        assert fact.world_placement.position == (2, 1, 0)
         assert_descends_from(fact, root)
         assert apply_world_fact(recorded, fact)
         assert recorded.objects[chest.uuid].item.is_open is expected_open
@@ -139,14 +139,14 @@ def test_lever_repeats_remote_target_actions_under_one_causal_root(
 ) -> None:
     if target_kind == "light":
         target = build_standing_torch()
-        target.place_on_grid((7, 1))
+        target.place_on_grid((7, 1, 0))
         link = LeverLink(target_item_uuid=target.uuid, target_kind="light")
     else:
         target = build_directional_door()
-        target.place_on_grid((7, 1), boundary_direction=CardinalDirection.EAST)
+        target.place_on_grid((7, 1, 0), boundary_direction=CardinalDirection.EAST)
         link = LeverLink(target_item_uuid=target.uuid, target_kind="door")
     lever = build_control_lever(link)
-    lever.place_on_grid((2, 1))
+    lever.place_on_grid((2, 1, 0))
     assert available_names(operator, target.uuid) == set()
     recorded = WorldFacts()
 
@@ -188,12 +188,12 @@ def test_lever_handle_is_independent_when_light_already_matches_request(
     operator: Entity, game: Game,
 ) -> None:
     light = build_standing_torch()
-    light.place_on_grid((7, 1))
+    light.place_on_grid((7, 1, 0))
     lever = build_control_lever(LeverLink(
         target_item_uuid=light.uuid, target_kind="light", engaged_value=False,
     ))
-    lever.place_on_grid((2, 1))
-    witness = Entity.create(uuid4(), "Witness", config=EntityConfig(position=(7, 2)))
+    lever.place_on_grid((2, 1, 0))
+    witness = Entity.create(uuid4(), "Witness", config=EntityConfig(position=(7, 2, 0)))
     witness.compose_entity()
     game.deploy_entity(witness, witness.position)
 
@@ -217,12 +217,12 @@ def test_remote_item_action_requires_a_reachable_exact_authored_link(
     operator: Entity, invalid_admission: str,
 ) -> None:
     light = build_standing_torch()
-    light.place_on_grid((7, 1))
+    light.place_on_grid((7, 1, 0))
     lever = build_control_lever(LeverLink(
         target_item_uuid=uuid4() if invalid_admission == "unlinked_target" else light.uuid,
         target_kind="door" if invalid_admission == "wrong_link_kind" else "light",
     ))
-    lever.place_on_grid((4, 1) if invalid_admission == "distant_controller" else (2, 1))
+    lever.place_on_grid((4, 1, 0) if invalid_admission == "distant_controller" else (2, 1, 0))
     parent = ActionEvent(source_entity_uuid=operator.uuid, phase=EventPhase.EFFECT)
     template = light.get_use_actions(operator.uuid)[0]
     cursor = EventQueue.event_cursor()
@@ -241,13 +241,13 @@ def test_remote_item_action_requires_a_reachable_exact_authored_link(
 
 def test_linked_action_rechecks_controller_reach_after_execution_handlers(operator: Entity) -> None:
     light = build_standing_torch()
-    light.place_on_grid((7, 1))
+    light.place_on_grid((7, 1, 0))
     lever = build_control_lever(LeverLink(target_item_uuid=light.uuid, target_kind="light"))
-    lever.place_on_grid((2, 1))
+    lever.place_on_grid((2, 1, 0))
 
     def displace_operator(event: Event, _source: UUID) -> Event:
         if isinstance(event, ActionEvent) and event.source_item_uuid == light.uuid:
-            Entity.update_entity_position(operator, (4, 4))
+            Entity.update_entity_position(operator, (4, 4, 0))
         return event
 
     EventQueue.add_event_handler(EventHandler(
@@ -267,13 +267,13 @@ def test_a_lever_closes_its_door_at_once_whoever_stands_beside_it(
     operator: Entity, game: Game,
 ) -> None:
     door = build_directional_door(is_open=True)
-    door.place_on_grid((7, 1), boundary_direction=CardinalDirection.EAST)
+    door.place_on_grid((7, 1, 0), boundary_direction=CardinalDirection.EAST)
     lever = build_control_lever(LeverLink(
         target_item_uuid=door.uuid, target_kind="door",
     ), is_engaged=True)
-    lever.place_on_grid((2, 1))
+    lever.place_on_grid((2, 1, 0))
     assert available_names(operator, lever.uuid) == {"Toggle Lever"}
-    occupant = Entity.create(uuid4(), "Occupant", config=EntityConfig(position=(7, 1)))
+    occupant = Entity.create(uuid4(), "Occupant", config=EntityConfig(position=(7, 1, 0)))
     occupant.compose_entity()
     game.deploy_entity(occupant, occupant.position)
 
@@ -284,20 +284,20 @@ def test_a_lever_closes_its_door_at_once_whoever_stands_beside_it(
 
 
 def test_finite_trap_lever_preserves_disabled_fixture_and_spent_handle(operator: Entity) -> None:
-    linked = materialize_spike_trap_condition({(7, 1)})
-    other = materialize_spike_trap_condition({(9, 1)})
+    linked = materialize_spike_trap_condition({(7, 1, 0)})
+    other = materialize_spike_trap_condition({(9, 1, 0)})
     lever = build_trap_lever(linked.uuid, charges=1)
-    lever.place_on_grid((2, 1))
+    lever.place_on_grid((2, 1, 0))
     cursor = EventQueue.event_cursor()
 
     root = use(operator, lever.uuid, "Pull Lever")
 
     assert linked.trap_state is TrapState.DEACTIVATED
     assert linked.applied and get_map().get_spatial_condition(linked.uuid) is linked
-    assert linked.affected_positions == {(7, 1)}
-    assert not get_map().is_position_hazardous_for(7, 1, operator.uuid)
+    assert linked.affected_positions == {(7, 1, 0)}
+    assert not get_map().is_position_hazardous_for(7, 1, 0, operator.uuid)
     assert other.trap_state is TrapState.READY
-    assert get_map().is_position_hazardous_for(9, 1, operator.uuid)
+    assert get_map().is_position_hazardous_for(9, 1, 0, operator.uuid)
     assert lever.charges == 0 and lever.is_engaged
     assert get_map().get_object_placement(lever.uuid) is not None
     assert available_names(operator, lever.uuid) == set()
@@ -309,9 +309,9 @@ def test_finite_trap_lever_preserves_disabled_fixture_and_spent_handle(operator:
 
 
 def test_reusable_trap_lever_discovery_and_recorded_state_follow_same_control(operator: Entity) -> None:
-    trap = materialize_spike_trap_condition({(7, 1), (8, 1)})
+    trap = materialize_spike_trap_condition({(7, 1, 0), (8, 1, 0)})
     lever = build_trap_lever(trap.uuid, charges=-1, allow_activation=True)
-    lever.place_on_grid((2, 1))
+    lever.place_on_grid((2, 1, 0))
     recorded = WorldFacts()
 
     for name, expected, handle_engaged in (
@@ -323,7 +323,7 @@ def test_reusable_trap_lever_discovery_and_recorded_state_follow_same_control(op
         cursor = EventQueue.event_cursor()
         root = use(operator, lever.uuid, name)
         assert trap.trap_state is expected
-        assert trap.applied and trap.affected_positions == {(7, 1), (8, 1)}
+        assert trap.applied and trap.affected_positions == {(7, 1, 0), (8, 1, 0)}
         assert get_map().get_spatial_condition(trap.uuid) is trap
         assert lever.charges == -1 and lever.is_engaged is handle_engaged
         changes = [event for _, event in EventQueue.iter_events_since(cursor)
@@ -333,7 +333,7 @@ def test_reusable_trap_lever_discovery_and_recorded_state_follow_same_control(op
         assert len(changes) == 1
         change = changes[0]
         assert change.spatial_effect_uuid == trap.uuid and change.trap_state is expected
-        assert change.previous_positions == change.affected_positions == ((7, 1), (8, 1))
+        assert change.previous_positions == change.affected_positions == ((7, 1, 0), (8, 1, 0))
         assert_descends_from(change, root)
         handles = item_facts_since(cursor)
         assert len(handles) == 1 and handles[0].item_state.is_engaged is handle_engaged
@@ -343,11 +343,11 @@ def test_reusable_trap_lever_discovery_and_recorded_state_follow_same_control(op
 
 
 def test_remote_trap_change_does_not_move_local_handle_or_change_offered_command(operator: Entity) -> None:
-    trap = materialize_spike_trap_condition({(7, 1)})
+    trap = materialize_spike_trap_condition({(7, 1, 0)})
     local = build_trap_lever(trap.uuid, charges=-1, allow_activation=True)
     remote = build_trap_lever(trap.uuid, charges=-1, allow_activation=True)
-    local.place_on_grid((2, 1))
-    remote.place_on_grid((1, 2))
+    local.place_on_grid((2, 1, 0))
+    remote.place_on_grid((1, 2, 0))
 
     assert available_names(operator, local.uuid) == {"Deactivate Trap"}
     use(operator, remote.uuid, "Deactivate Trap")

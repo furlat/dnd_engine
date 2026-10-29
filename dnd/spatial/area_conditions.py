@@ -1180,11 +1180,10 @@ class AreaCondition(SpatialCondition):
         return positions
 
     def relocate_anchor(self, position: WorldPosition, *, parent_event: Event) -> bool:
-        # Stacked floors can have different holes, bounds and spell protection.
-        # Rebuild shapes there, including later steps along a clipped platform.
-        if self.area is not None and (position[2] != self.position[2]
-                                     or len(get_map().cell_exists) > 1
-                                     or not self.affected_positions or self.spatial_suppressions):
+        # A clipped footprint cannot be translated: it can leave the map and
+        # cannot recover omitted cells when the anchor returns. Reuse the native
+        # shape admission on flat maps too, including bounds and protection.
+        if self.area is not None:
             return self.move_zone(position, parent_event=parent_event)
         return super().relocate_anchor(position, parent_event=parent_event)
 

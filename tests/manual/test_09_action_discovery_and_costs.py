@@ -75,12 +75,12 @@ def reset_action_state() -> None:
     global _action_game
     reset_combat_state()
     _action_game = Game()
-    get_map().create_rectangle(0, 0, 20, 20)
+    get_map().create_rectangle(0, 0, 20, 20, z=0)
 
 
 def create_tutorial_actor(
     name: str = "Hero",
-    position: tuple[int, int] = (2, 2),
+    position: tuple[int, int] = (2, 2, 0),
     faction: str | None = "heroes",
     *,
     standard_actions: bool = True,
@@ -159,8 +159,8 @@ def unexpected_discovery_work(*args: object, **kwargs: object) -> None:
 def test_first_action_example_prints_visible_turn_menu(capsys) -> None:
     """One actor prints grouped choices, target previews, and paid Dash state."""
     reset_action_state()
-    hero = create_goblin(name="Scout", position=(5, 5), faction="heroes")
-    create_skeleton(name="Skeleton", position=(6, 5), faction="monsters")
+    hero = create_goblin(name="Scout", position=(5, 5, 0), faction="heroes")
+    create_skeleton(name="Skeleton", position=(6, 5, 0), faction="monsters")
     Entity.update_all_entities_senses()
 
     available = get_available_actions(hero)
@@ -228,7 +228,7 @@ def test_first_action_example_prints_visible_turn_menu(capsys) -> None:
         "movement left: 30",
         "groups: entity=7, position=4, self=8, object=0",
         "dash row: target=self, cost=1 actions, afford=True",
-        "move row: target 0 -> (5, 6), distance=5, path=[(5, 5), (5, 6)]",
+        "move row: target 0 -> (5, 6, 0), distance=5, path=[(5, 5, 0), (5, 6, 0)]",
         "attack row: Scimitar -> Skeleton, distance=5",
         "dash result canceled: False",
         "actions after dash: 0",
@@ -301,8 +301,8 @@ def test_action_templates_instantiate_into_executable_actions(capsys) -> None:
 def test_standard_action_discovery_groups_choices_for_clients(capsys) -> None:
     """Available actions are grouped into entity, position, self, and object rows."""
     reset_action_state()
-    hero = create_goblin(name="Scout", position=(5, 5), faction="heroes")
-    skeleton = create_skeleton(name="Skeleton", position=(6, 5), faction="monsters")
+    hero = create_goblin(name="Scout", position=(5, 5, 0), faction="heroes")
+    skeleton = create_skeleton(name="Skeleton", position=(6, 5, 0), faction="monsters")
     Entity.update_all_entities_senses()
 
     available = get_available_actions(hero)
@@ -380,7 +380,7 @@ def test_standard_action_discovery_groups_choices_for_clients(capsys) -> None:
         "groups: entity=7, position=4, self=8, object=0",
         "self actions include: ['Dash', 'Disengage', 'Dodge']",
         "dash row: target=self, index=0, cost=1 actions, afford=True",
-        "move row: category=movement, target=(5, 6), path=[(5, 5), (5, 6)]",
+        "move row: category=movement, target=(5, 6, 0), path=[(5, 5, 0), (5, 6, 0)]",
         "attack row: weapon=Scimitar, targets=['Skeleton']",
         "all actions ordered: True",
     ]
@@ -391,10 +391,10 @@ def test_standard_action_discovery_groups_choices_for_clients(capsys) -> None:
 def test_authored_entity_action_remains_without_targets_when_cost_is_exhausted() -> None:
     """Default discovery keeps identity while short-circuiting target work."""
     reset_action_state()
-    hero = create_goblin(name="Spent Hero", position=(5, 5), faction="heroes")
+    hero = create_goblin(name="Spent Hero", position=(5, 5, 0), faction="heroes")
     enemy = create_skeleton(
         name="Still Valid Target",
-        position=(6, 5),
+        position=(6, 5, 0),
         faction="monsters",
     )
     Entity.update_all_entities_senses()
@@ -410,7 +410,7 @@ def test_authored_entity_action_remains_without_targets_when_cost_is_exhausted()
 def test_affordable_authored_entity_action_remains_with_no_valid_targets() -> None:
     """An authored targeted action remains discoverable before a target exists."""
     reset_action_state()
-    hero = create_goblin(name="Lonely Hero", position=(5, 5), faction="heroes")
+    hero = create_goblin(name="Lonely Hero", position=(5, 5, 0), faction="heroes")
     Entity.update_all_entities_senses()
 
     attack = find_attack_action(get_available_actions(hero))
@@ -422,7 +422,7 @@ def test_affordable_authored_entity_action_remains_with_no_valid_targets() -> No
 def test_affordable_self_action_remains_when_its_rule_prerequisite_fails() -> None:
     """Self-action identity remains visible while its prerequisite disables it."""
     reset_action_state()
-    hero = create_goblin(name="Unfocused Hero", position=(5, 5), faction="heroes")
+    hero = create_goblin(name="Unfocused Hero", position=(5, 5, 0), faction="heroes")
     Entity.update_all_entities_senses()
 
     drop_concentration = find_action(
@@ -437,10 +437,10 @@ def test_affordable_self_action_remains_when_its_rule_prerequisite_fails() -> No
 def test_legal_only_action_discovery_omits_cost_and_requirement_blockers() -> None:
     """The controller view remains sparse when an action cannot execute now."""
     reset_action_state()
-    hero = create_goblin(name="Blocked Hero", position=(5, 5), faction="heroes")
+    hero = create_goblin(name="Blocked Hero", position=(5, 5, 0), faction="heroes")
     enemy = create_skeleton(
         name="Visible Target",
-        position=(6, 5),
+        position=(6, 5, 0),
         faction="monsters",
     )
     Entity.update_all_entities_senses()
@@ -464,9 +464,9 @@ def test_legal_only_action_discovery_omits_cost_and_requirement_blockers() -> No
 def test_contextual_object_and_environment_discovery_remains_sparse() -> None:
     """Invalid contextual affordances do not become authored disabled rows."""
     reset_action_state()
-    hero = create_tutorial_actor(position=(3, 3))
+    hero = create_tutorial_actor(position=(3, 3, 0))
     distant_potion = build_authored_item("consumable.healing_potion", uuid4())
-    distant_potion.place_on_grid((5, 3))
+    distant_potion.place_on_grid((5, 3, 0))
     Entity.update_all_entities_senses()
 
     available = get_available_actions(hero)
@@ -491,9 +491,9 @@ def test_unaffordable_authored_position_and_object_paths_do_no_target_work(
 ) -> None:
     """Disabled authored rows survive without path, LOS, or object validation."""
     reset_action_state()
-    hero = create_tutorial_actor(position=(3, 3))
+    hero = create_tutorial_actor(position=(3, 3, 0))
     club = build_authored_item("weapon.club", uuid4())
-    club.place_on_grid((4, 3))
+    club.place_on_grid((4, 3, 0))
     Entity.update_all_entities_senses()
     jump = hero.get_action_template("Jump")
     assert isinstance(jump, Jump)
@@ -529,8 +529,8 @@ def test_position_action_rows_report_no_rules_valid_targets(
     """An authored position action remains visible when no destination exists."""
     reset_action_state()
     GridMap.reset()
-    get_map().create_rectangle(2, 2, 1, 1)
-    actor = create_tutorial_actor(position=(2, 2))
+    get_map().create_rectangle(2, 2, 1, 1, z=0)
+    actor = create_tutorial_actor(position=(2, 2, 0))
     if template_name == "Prepare Intercept":
         actor.register_action(
                 PrepareIntercept(
@@ -564,7 +564,7 @@ def test_position_action_rows_report_target_cost_unaffordable(
 ) -> None:
     """Rules-valid destinations blocked only by movement get an exact status."""
     reset_action_state()
-    actor = create_tutorial_actor(position=(2, 2))
+    actor = create_tutorial_actor(position=(2, 2, 0))
     if template_name == "Prepare Intercept":
         actor.register_action(
                 PrepareIntercept(
@@ -580,7 +580,7 @@ def test_position_action_rows_report_target_cost_unaffordable(
     Entity.update_all_entities_senses()
     template = actor.get_action_template(template_name)
     assert template is not None
-    template.set_target_position((3, 2))
+    template.set_target_position((3, 2, 0))
     actor.action_economy.consume(
         "movement",
         actor.action_economy.movement_remaining(),
@@ -610,9 +610,9 @@ def test_position_action_rows_report_target_cost_unaffordable(
 def test_entity_action_discovery_does_not_retain_candidate_targets() -> None:
     """Discovery validates target-specialized copies, never live templates."""
     reset_action_state()
-    actor = create_tutorial_actor(position=(2, 2))
-    create_skeleton(name="First Target", position=(3, 2), faction="monsters")
-    create_skeleton(name="Second Target", position=(2, 3), faction="monsters")
+    actor = create_tutorial_actor(position=(2, 2, 0))
+    create_skeleton(name="First Target", position=(3, 2, 0), faction="monsters")
+    create_skeleton(name="Second Target", position=(2, 3, 0), faction="monsters")
     Entity.update_all_entities_senses()
     shake_awake = actor.get_action_template("Shake Awake")
     shove = actor.get_action_template("Shove")
@@ -631,8 +631,8 @@ def test_move_row_reports_no_rules_valid_routes() -> None:
     """A map with no destination keeps the authored Move row with exact status."""
     reset_action_state()
     GridMap.reset()
-    get_map().create_rectangle(2, 2, 1, 1)
-    actor = create_tutorial_actor(position=(2, 2))
+    get_map().create_rectangle(2, 2, 1, 1, z=0)
+    actor = create_tutorial_actor(position=(2, 2, 0))
     Entity.update_all_entities_senses()
 
     authored = get_available_actions(actor)
@@ -651,7 +651,7 @@ def test_move_row_reports_no_rules_valid_routes() -> None:
 def test_move_row_reports_movement_budget_exhaustion() -> None:
     """Rules-valid routes blocked only by movement retain a typed authored row."""
     reset_action_state()
-    actor = create_tutorial_actor(position=(2, 2))
+    actor = create_tutorial_actor(position=(2, 2, 0))
     Entity.update_all_entities_senses()
     actor.action_economy.consume(
         "movement",
@@ -675,7 +675,7 @@ def test_move_row_reports_movement_budget_exhaustion() -> None:
 def test_generic_position_rule_refusal_preserves_resources(monkeypatch: MonkeyPatch) -> None:
     """An invalid free aim is refused by the rule before any cost is paid."""
     reset_action_state()
-    actor = create_tutorial_actor(position=(2, 2))
+    actor = create_tutorial_actor(position=(2, 2, 0))
     add_modifier(actor.action_economy.spell_slot_2, Channel.SELF_STATIC, Kind.VALUE,
                  NumericalModifier.create(source_entity_uuid=actor.uuid,
                      target_entity_uuid=actor.uuid, name="Misty Step regression slot", value=1))
@@ -688,7 +688,7 @@ def test_generic_position_rule_refusal_preserves_resources(monkeypatch: MonkeyPa
     for legal_only in (False, True):
         assert not any(row.base_template_name == "Misty Step"
                        for row in get_available_actions(actor, legal_only=legal_only).position_actions)
-    result = MistyStep(source_entity_uuid=actor.uuid, end_position=(3, 2)).apply()
+    result = MistyStep(source_entity_uuid=actor.uuid, end_position=(3, 2, 0)).apply()
     assert result is not None and result.canceled
     assert result.status_message == "Tutorial destination is forbidden"
     assert actor.position == before_position
@@ -704,7 +704,7 @@ def test_unaffordable_contextual_self_item_stays_stable_without_validation(
 ) -> None:
     """A disabled self-use item projects status without prerequisite work."""
     reset_action_state()
-    hero = create_tutorial_actor(position=(3, 3))
+    hero = create_tutorial_actor(position=(3, 3, 0))
     potion = build_authored_item("consumable.healing_potion", uuid4())
     assert hero.loot_item(potion)
     Entity.update_all_entities_senses()
@@ -734,10 +734,10 @@ def test_unaffordable_contextual_entity_item_stays_stable_without_target_work(
 ) -> None:
     """A disabled entity scroll projects status before target enumeration."""
     reset_action_state()
-    hero = create_tutorial_actor(position=(3, 3))
+    hero = create_tutorial_actor(position=(3, 3, 0))
     scroll = build_fire_bolt_scroll(uuid4(), caster_level=5)
     assert hero.loot_item(scroll)
-    create_skeleton(name="Scroll Target", position=(4, 3), faction="monsters")
+    create_skeleton(name="Scroll Target", position=(4, 3, 0), faction="monsters")
     Entity.update_all_entities_senses()
     monkeypatch.setattr(Entity, "_compute_target_pool", unexpected_discovery_work)
     deny_nonreaction_actions(hero)
@@ -765,10 +765,10 @@ def test_unaffordable_contextual_aoe_item_stays_stable_without_preview_work(
 ) -> None:
     """A disabled AoE scroll projects status before position enumeration."""
     reset_action_state()
-    hero = create_tutorial_actor(position=(3, 3))
+    hero = create_tutorial_actor(position=(3, 3, 0))
     scroll = build_fireball_scroll(uuid4(), cast_level=3)
     assert hero.loot_item(scroll)
-    create_skeleton(name="Blast Target", position=(5, 3), faction="monsters")
+    create_skeleton(name="Blast Target", position=(5, 3, 0), faction="monsters")
     Entity.update_all_entities_senses()
     monkeypatch.setattr(Fireball, "get_valid_positions", unexpected_discovery_work)
     monkeypatch.setattr(
@@ -867,9 +867,9 @@ def test_dash_adds_current_speed_after_speed_bonuses_and_movement_spending() -> 
 def test_floor_and_inventory_item_actions_are_discovered_and_routed(capsys) -> None:
     """Object and item-use actions appear through the same discovery result."""
     reset_action_state()
-    actor = create_tutorial_actor(position=(3, 3))
+    actor = create_tutorial_actor(position=(3, 3, 0))
     potion = build_authored_item("consumable.healing_potion", uuid4())
-    potion.place_on_grid((4, 3))
+    potion.place_on_grid((4, 3, 0))
     Entity.update_all_entities_senses()
 
     available = get_available_actions(actor)
@@ -961,10 +961,10 @@ def test_floor_and_inventory_item_actions_are_discovered_and_routed(capsys) -> N
 def test_item_bound_spell_consumes_its_charge_before_action_completion() -> None:
     """Specialized spell events retain the canonical finite-item child lineage."""
     reset_action_state()
-    actor = create_tutorial_actor(position=(2, 2))
+    actor = create_tutorial_actor(position=(2, 2, 0))
     target = create_skeleton(
         name="Scroll Target",
-        position=(4, 2),
+        position=(4, 2, 0),
         faction="monsters",
     )
     scroll = build_fire_bolt_scroll(actor.uuid, caster_level=5)
@@ -1077,10 +1077,10 @@ def test_action_overrides_change_discovery_and_consumed_costs(capsys) -> None:
 def test_target_filters_shape_entity_target_pools(capsys) -> None:
     """Discovery can narrow entity targets by relationship and death state."""
     reset_action_state()
-    hero = create_goblin(name="Hero", position=(5, 5), faction="heroes")
-    ally = create_goblin(name="Ally", position=(5, 6), faction="heroes")
-    enemy = create_skeleton(name="Enemy", position=(6, 5), faction="monsters")
-    dead_enemy = create_skeleton(name="Dead Enemy", position=(6, 6), faction="monsters")
+    hero = create_goblin(name="Hero", position=(5, 5, 0), faction="heroes")
+    ally = create_goblin(name="Ally", position=(5, 6, 0), faction="heroes")
+    enemy = create_skeleton(name="Enemy", position=(6, 5, 0), faction="monsters")
+    dead_enemy = create_skeleton(name="Dead Enemy", position=(6, 6, 0), faction="monsters")
     dead_enemy.health.take_damage(999, DamageType.BLUDGEONING, hero.uuid)
     Entity.update_all_entities_senses()
 
@@ -1128,7 +1128,7 @@ def test_safe_movement_metadata_shapes_path_choice(capsys) -> None:
     reset_action_state()
 
     grid = get_map()
-    hazard_position = (5, 5)
+    hazard_position = (5, 5, 0)
     hazard_tile = grid.get_tile(*hazard_position)
     assert hazard_tile is not None
     hazard = BaseCondition(
@@ -1139,13 +1139,13 @@ def test_safe_movement_metadata_shapes_path_choice(capsys) -> None:
     )
     hazard_tile.add_condition(hazard)
 
-    scout = create_skeleton(name="Scout", position=(5, 3), faction="heroes")
+    scout = create_skeleton(name="Scout", position=(5, 3, 0), faction="heroes")
     Entity.update_all_entities_senses()
 
     available = get_available_actions(scout)
     move_info = find_action(available, "Move")
     hazard_target = next(
-        target for target in move_info.valid_targets if target.position == (5, 6)
+        target for target in move_info.valid_targets if target.position == (5, 6, 0)
     )
 
     assert hazard_target.is_path_hazardous is True
@@ -1155,8 +1155,8 @@ def test_safe_movement_metadata_shapes_path_choice(capsys) -> None:
     assert hazard_position in hazard_target.path[1:]
     assert hazard_position not in hazard_target.safe_path[1:]
     assert hazard_target.safe_path in (
-        [(5, 3), (5, 4), (4, 5), (5, 6)],
-        [(5, 3), (5, 4), (6, 5), (5, 6)],
+        [(5, 3, 0), (5, 4, 0), (4, 5, 0), (5, 6, 0)],
+        [(5, 3, 0), (5, 4, 0), (6, 5, 0), (5, 6, 0)],
     )
 
     movement_before = scout.action_economy.movement_remaining()
@@ -1192,8 +1192,8 @@ def test_safe_movement_metadata_shapes_path_choice(capsys) -> None:
     print("\n".join(safe_lines))
 
     expected_safe_lines = [
-        "hazard target position: (5, 6)",
-        "unsafe path: [(5, 3), (5, 4), (5, 5), (5, 6)]",
+        "hazard target position: (5, 6, 0)",
+        "unsafe path: [(5, 3, 0), (5, 4, 0), (5, 5, 0), (5, 6, 0)]",
         f"safe path: {hazard_target.safe_path}",
         "hazardous path: True",
         "hazard in unsafe path: True",
@@ -1216,18 +1216,18 @@ def test_move_executes_affordable_disclosed_path_when_safe_alternative_is_too_co
     reset_action_state()
     grid = get_map()
     for x in range(2, 9):
-        tile = grid.get_tile(x, 4)
+        tile = grid.get_tile(x, 4, 0)
         assert tile is not None
         tile.add_condition(BaseCondition(name="Burning Ground", source_entity_uuid=uuid4(),
                                          target_entity_uuid=tile.uuid, hazard_filter=HazardFilter.ALL))
-    scout = create_skeleton(name="Scout", position=(5, 3), faction="heroes")
+    scout = create_skeleton(name="Scout", position=(5, 3, 0), faction="heroes")
     Entity.update_all_entities_senses()
 
     available = get_available_actions(scout)
     move_info = find_action(available, "Move")
     target = next(
         candidate for candidate in move_info.valid_targets
-        if candidate.position == (5, 6)
+        if candidate.position == (5, 6, 0)
     )
     assert target.position is not None
     assert target.path is not None
@@ -1255,30 +1255,30 @@ def test_move_executes_affordable_disclosed_path_when_safe_alternative_is_too_co
 def test_partial_move_completion_reports_only_traversed_path_and_cost() -> None:
     """A newly discovered collision cannot survive as an untraversed log tail."""
     reset_action_state()
-    scout = create_tutorial_actor(name="Scout", position=(0, 5))
+    scout = create_tutorial_actor(name="Scout", position=(0, 5, 0))
     Entity.update_all_entities_senses()
 
     available = get_available_actions(scout)
     move_info = find_action(available, "Move")
     target = next(
         candidate for candidate in move_info.valid_targets
-        if candidate.position == (6, 9)
+        if candidate.position == (6, 9, 0)
     )
     disclosed_path = [
-        (0, 5),
-        (1, 5),
-        (2, 5),
-        (3, 6),
-        (4, 7),
-        (5, 8),
-        (6, 9),
+        (0, 5, 0),
+        (1, 5, 0),
+        (2, 5, 0),
+        (3, 6, 0),
+        (4, 7, 0),
+        (5, 8, 0),
+        (6, 9, 0),
     ]
     target.path = disclosed_path
     target.path_cost = 30
 
     blocker = create_tutorial_actor(
         name="Unknown Blocker",
-        position=(4, 7),
+        position=(4, 7, 0),
         faction="monsters",
         standard_actions=False,
     )
@@ -1301,12 +1301,12 @@ def test_partial_move_completion_reports_only_traversed_path_and_cost() -> None:
         if cost.cost_type == "movement"
     )
 
-    assert scout.position == (3, 6)
+    assert scout.position == (3, 6, 0)
     assert scout.action_economy.movement_remaining() == 15
-    assert movement_result.end_position == (3, 6)
+    assert movement_result.end_position == (3, 6, 0)
     assert movement_result.path == traversed_path
     assert movement_result.get_affected_positions() == set(traversed_path)
-    assert (4, 7) not in movement_result.get_affected_positions()
+    assert (4, 7, 0) not in movement_result.get_affected_positions()
     assert movement_cost == 15
     assert movement_result.combat_log is not None
     assert movement_result.combat_log.data.path == traversed_path

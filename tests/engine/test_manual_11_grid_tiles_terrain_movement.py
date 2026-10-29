@@ -37,7 +37,7 @@ def reset_world_state(width: int = 8, height: int = 8) -> None:
     BaseObject._registry.clear()
     ModifiableValue._registry.clear()
     BaseBlock._registry.clear()
-    get_map().create_rectangle(0, 0, width, height)
+    get_map().create_rectangle(0, 0, width, height, z=0)
 
 
 def create_world_actor(
@@ -73,11 +73,11 @@ def test_tiles_are_blocks_and_costs_define_passability() -> None:
     reset_world_state(width=4, height=1)
     grid = get_map()
 
-    floor = grid.set_tile(0, 0, tile=floor_factory((0, 0)))
-    water = grid.set_tile(1, 0, tile=water_factory((1, 0)))
-    difficult = grid.set_tile(2, 0, tile=difficult_terrain_factory((2, 0)))
+    floor = grid.set_tile(0, 0, 0, tile=floor_factory((0, 0, 0)))
+    water = grid.set_tile(1, 0, 0, tile=water_factory((1, 0, 0)))
+    difficult = grid.set_tile(2, 0, 0, tile=difficult_terrain_factory((2, 0, 0)))
 
-    assert grid.get_tile(0, 0) is floor
+    assert grid.get_tile(0, 0, 0) is floor
     assert grid.get_tile_by_uuid(floor.uuid) is floor
     assert floor.get_movement_cost(MovementMode.WALKING) == 1
     assert floor.get_movement_cost(MovementMode.FLYING) == 1
@@ -85,18 +85,18 @@ def test_tiles_are_blocks_and_costs_define_passability() -> None:
 
     assert water.get_movement_cost(MovementMode.WALKING) == 0
     assert water.get_movement_cost(MovementMode.SWIMMING) == 1
-    assert not grid.is_walkable(1, 0, MovementMode.WALKING)
-    assert grid.is_walkable(1, 0, MovementMode.SWIMMING)
+    assert not grid.is_walkable(1, 0, 0, MovementMode.WALKING)
+    assert grid.is_walkable(1, 0, 0, MovementMode.SWIMMING)
 
     assert difficult.get_movement_cost(MovementMode.WALKING) == 2
-    assert grid.is_walkable(2, 0, MovementMode.WALKING)
+    assert grid.is_walkable(2, 0, 0, MovementMode.WALKING)
 
 
 def test_paths_price_destination_tiles_and_directional_borders() -> None:
     """Dijkstra path costs come from entered tiles and crossing rules."""
     reset_world_state(width=5, height=1)
     grid = get_map()
-    difficult_tile = grid.get_tile(2, 0)
+    difficult_tile = grid.get_tile(2, 0, 0)
     assert difficult_tile is not None
     add_modifier(difficult_tile.edit_movement_cost(MovementMode.WALKING), Channel.SELF_STATIC, Kind.VALUE, NumericalModifier.create(
             source_entity_uuid=difficult_tile.uuid,
@@ -104,12 +104,12 @@ def test_paths_price_destination_tiles_and_directional_borders() -> None:
             value=1,
         ))
 
-    distances, paths = search_tables(grid.compute_paths((0, 0), movement_mode=MovementMode.WALKING))
+    distances, paths = search_tables(grid.compute_paths((0, 0, 0), movement_mode=MovementMode.WALKING))
 
-    assert distances[(1, 0)] == 1
-    assert distances[(2, 0)] == 3
-    assert distances[(4, 0)] == 5
-    assert paths[(4, 0)] == [(0, 0), (1, 0), (2, 0), (3, 0), (4, 0)]
+    assert distances[(1, 0, 0)] == 1
+    assert distances[(2, 0, 0)] == 3
+    assert distances[(4, 0, 0)] == 5
+    assert paths[(4, 0, 0)] == [(0, 0, 0), (1, 0, 0), (2, 0, 0), (3, 0, 0), (4, 0, 0)]
 
     wall = DirectionalWall(
         item_id='test.grid.directionalwall',
@@ -117,27 +117,27 @@ def test_paths_price_destination_tiles_and_directional_borders() -> None:
         blocked_channels=(WorldEdgeChannel.MOVEMENT,),
     )
     wall.place_on_grid(
-        (1, 0),
+        (1, 0, 0),
         boundary_direction=CardinalDirection.EAST,
     )
     blocked_distances, blocked_paths = search_tables(grid.compute_paths(
-        (0, 0),
+        (0, 0, 0),
         movement_mode=MovementMode.WALKING,
     ))
 
-    assert not grid.can_transition((1, 0), (2, 0))
-    assert (2, 0) not in blocked_distances
-    assert (4, 0) not in blocked_paths
+    assert not grid.can_transition((1, 0, 0), (2, 0, 0))
+    assert (2, 0, 0) not in blocked_distances
+    assert (4, 0, 0) not in blocked_paths
 
 
 def test_entity_position_updates_class_registry_grid_registry_and_spatial_events() -> None:
     """Entity movement keeps entity indexes, grid indexes, and spatial events together."""
     reset_world_state(width=4, height=4)
     grid = get_map()
-    hero = create_world_actor("Hero", (1, 1), "heroes")
+    hero = create_world_actor("Hero", (1, 1, 0), "heroes")
     cursor = EventQueue.event_cursor()
 
-    Entity.update_entity_position(hero, (2, 2))
+    Entity.update_entity_position(hero, (2, 2, 0))
 
     events = [event for _, event in EventQueue.iter_events_since(cursor)]
     entered_positions = [
@@ -149,24 +149,24 @@ def test_entity_position_updates_class_registry_grid_registry_and_spatial_events
         and event.entity_uuid == hero.uuid
     ]
 
-    assert hero.position == (2, 2)
-    assert hero.senses.position == (2, 2)
-    assert hero.uuid not in grid.get_entities_at((1, 1))
-    assert hero.uuid in grid.get_entities_at((2, 2))
-    assert hero.uuid not in grid.get_entities_at((1, 1))
-    assert hero.uuid in grid.get_entities_at((2, 2))
-    assert entered_positions == [(2, 2)]
+    assert hero.position == (2, 2, 0)
+    assert hero.senses.position == (2, 2, 0)
+    assert hero.uuid not in grid.get_entities_at((1, 1, 0))
+    assert hero.uuid in grid.get_entities_at((2, 2, 0))
+    assert hero.uuid not in grid.get_entities_at((1, 1, 0))
+    assert hero.uuid in grid.get_entities_at((2, 2, 0))
+    assert entered_positions == [(2, 2, 0)]
 
 
 def test_voluntary_move_walks_cell_by_cell_and_spends_movement() -> None:
     """The Move action emits step movement and spends movement per entered cell."""
     reset_world_state(width=5, height=1)
-    hero = create_world_actor("Hero", (0, 0), "heroes")
+    hero = create_world_actor("Hero", (0, 0, 0), "heroes")
     Entity.update_all_entities_senses(max_distance=20)
     cursor = EventQueue.event_cursor()
     movement_before = hero.action_economy.movement_remaining()
 
-    event = Move(source_entity_uuid=hero.uuid, end_position=(3, 0)).apply()
+    event = Move(source_entity_uuid=hero.uuid, end_position=(3, 0, 0)).apply()
 
     events = [event for _, event in EventQueue.iter_events_since(cursor)]
     step_events = [
@@ -178,20 +178,20 @@ def test_voluntary_move_walks_cell_by_cell_and_spends_movement() -> None:
 
     assert event is not None
     assert not event.canceled
-    assert hero.position == (3, 0)
+    assert hero.position == (3, 0, 0)
     assert hero.action_economy.movement_remaining() == movement_before - 15
     assert [(step.from_position, step.to_position) for step in step_events] == [
-        ((0, 0), (1, 0)),
-        ((1, 0), (2, 0)),
-        ((2, 0), (3, 0)),
+        ((0, 0, 0), (1, 0, 0)),
+        ((1, 0, 0), (2, 0, 0)),
+        ((2, 0, 0), (3, 0, 0)),
     ]
 
 
 def test_forced_movement_uses_forced_event_spatial_entries_and_no_step_events() -> None:
     """Shove displacement uses forced movement, spatial entries, and no movement budget."""
     reset_world_state(width=7, height=1)
-    shover = create_world_actor("Shove Tutor", (0, 0), "heroes", strength=18)
-    target = create_world_actor("Practice Ally", (1, 0), "heroes", strength=10)
+    shover = create_world_actor("Shove Tutor", (0, 0, 0), "heroes", strength=18)
+    target = create_world_actor("Practice Ally", (1, 0, 0), "heroes", strength=10)
     Entity.update_all_entities_senses(max_distance=20)
     cursor = EventQueue.event_cursor()
     target_movement_before = target.action_economy.movement_remaining()
@@ -219,21 +219,21 @@ def test_forced_movement_uses_forced_event_spatial_entries_and_no_step_events() 
 
     assert isinstance(shove_event, ShoveEvent)
     assert shove_event.push_distance == 10
-    assert shove_event.end_position == (3, 0)
-    assert target.position == (3, 0)
+    assert shove_event.end_position == (3, 0, 0)
+    assert target.position == (3, 0, 0)
     assert target.action_economy.movement_remaining() == target_movement_before
 
     assert len(forced_completions) == 1
     assert forced_completions[0].event_type == EventType.FORCED_MOVEMENT
     assert forced_completions[0].actual_distance == 10
     assert not any(event.event_type == EventType.STEP_MOVEMENT for event in events)
-    assert entered_positions == [(2, 0), (3, 0)]
+    assert entered_positions == [(2, 0, 0), (3, 0, 0)]
 
 
 def test_step_handlers_see_voluntary_movement_not_forced_movement() -> None:
     """Step-movement reactions attach to voluntary movement, not forced displacement."""
     reset_world_state(width=5, height=1)
-    hero = create_world_actor("Hero", (0, 0), "heroes")
+    hero = create_world_actor("Hero", (0, 0, 0), "heroes")
     seen_steps: list[tuple[tuple[int, int], tuple[int, int]]] = []
 
     def record_step(event: Event, _source_uuid) -> Event:
@@ -257,13 +257,13 @@ def test_step_handlers_see_voluntary_movement_not_forced_movement() -> None:
     )
     Entity.update_all_entities_senses(max_distance=20)
 
-    Move(source_entity_uuid=hero.uuid, end_position=(2, 0)).apply()
+    Move(source_entity_uuid=hero.uuid, end_position=(2, 0, 0)).apply()
 
-    assert seen_steps == [((0, 0), (1, 0)), ((1, 0), (2, 0))]
+    assert seen_steps == [((0, 0, 0), (1, 0, 0)), ((1, 0, 0), (2, 0, 0))]
 
     reset_world_state(width=7, height=1)
-    shover = create_world_actor("Shove Tutor", (0, 0), "heroes", strength=18)
-    target = create_world_actor("Practice Ally", (1, 0), "heroes")
+    shover = create_world_actor("Shove Tutor", (0, 0, 0), "heroes", strength=18)
+    target = create_world_actor("Practice Ally", (1, 0, 0), "heroes")
     forced_steps: list[tuple[tuple[int, int], tuple[int, int]]] = []
 
     def record_forced_step(event: Event, _source_uuid) -> Event:
@@ -289,5 +289,5 @@ def test_step_handlers_see_voluntary_movement_not_forced_movement() -> None:
 
     Shove(source_entity_uuid=shover.uuid, target_entity_uuid=target.uuid).apply()
 
-    assert target.position == (3, 0)
+    assert target.position == (3, 0, 0)
     assert forced_steps == []

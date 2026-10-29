@@ -41,7 +41,7 @@ def test_vitriolic_cast_footprint_and_each_residue_deadline_survive_both_seat_st
     register_spell(caster, VitriolicSphere, caster_level=7)
     choices = request_choices(world).choices
     action, = (row for row in rows(choices) if row.behavior_id == 'spell.vitriolic_sphere')
-    aim = (10, 7)
+    aim = (10, 7, 0)
     selection = ActionSelection(action_index=action.discovery_index, target_indices=(),
         extra_target_positions=(aim,))
     cursor = EventQueue.event_cursor()
@@ -52,7 +52,7 @@ def test_vitriolic_cast_footprint_and_each_residue_deadline_survive_both_seat_st
                 selection=selection))))
     assert reply.rejection is None
     initial_records = serialized(delivered)
-    expected = {(x, y) for x in range(6, 15) for y in range(3, 12)
+    expected = {(x, y, 0) for x in range(6, 15) for y in range(3, 12)
         if (x - aim[0]) ** 2 + (y - aim[1]) ** 2 <= 16}
     native_casts = [event for _, event in EventQueue.iter_events_since(cursor)
         if isinstance(event, SpellEvent) and event.phase is EventPhase.COMPLETION

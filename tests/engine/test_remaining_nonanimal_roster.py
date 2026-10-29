@@ -82,7 +82,7 @@ def test_every_admitted_source_materializes_its_selected_registered_recipe(row, 
         recipe = RECIPES[row["selected_native_ref"]]
         actor = materialize_creature(recipe, runtime_entity_uuid=uuid4(),
             display_name=row["selected_name"] or row["source_variant"], faction="roster",
-            position=(2, 2), deployment_role=CreatureDeploymentRole(role_id="tests.roster_closure"),
+            position=(2, 2, 0), deployment_role=CreatureDeploymentRole(role_id="tests.roster_closure"),
             possession_mode=mode)
         actor.compose_entity()
         game.deploy_entity(actor, actor.position)

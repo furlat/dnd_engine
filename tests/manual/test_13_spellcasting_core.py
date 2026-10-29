@@ -48,7 +48,7 @@ def test_eldritch_blast_discloses_independent_beam_outcomes() -> None:
     reset_spell_tutorial_state()
     caster = create_spell_actor(
         "Warlock",
-        (1, 1),
+        (1, 1, 0),
         "monsters",
         spell_slots={1: 1},
     )
@@ -73,7 +73,7 @@ def test_immediate_damage_spells_disclose_execution_honest_outcomes() -> None:
     reset_spell_tutorial_state()
     caster = create_spell_actor(
         "Outcome Mage",
-        (1, 1),
+        (1, 1, 0),
         "heroes",
         spellcasting=SpellcastingConfig(
             spellcasting_ability="intelligence",
@@ -130,7 +130,7 @@ def test_chill_touch_profile_and_execution_share_spell_critical_threshold() -> N
     reset_spell_tutorial_state()
     caster = create_spell_actor(
         "Critical Chill Mage",
-        (1, 1),
+        (1, 1, 0),
         "heroes",
         spellcasting=SpellcastingConfig(
             spellcasting_ability="intelligence",
@@ -139,7 +139,7 @@ def test_chill_touch_profile_and_execution_share_spell_critical_threshold() -> N
     )
     target = create_spell_actor(
         "Critical Chill Target",
-        (4, 1),
+        (4, 1, 0),
         "monsters",
     )
     Entity.update_all_entities_senses(max_distance=40)
@@ -168,7 +168,7 @@ def test_spell_outcome_profiles_declare_target_application_scope() -> None:
     reset_spell_tutorial_state()
     caster = create_spell_actor(
         "Wizard",
-        (1, 1),
+        (1, 1, 0),
         "heroes",
         spell_slots={1: 1, 2: 1, 3: 1},
     )
@@ -194,7 +194,7 @@ def test_close_area_spells_disclose_save_damage_and_upcast_scaling() -> None:
     reset_spell_tutorial_state()
     caster = create_spell_actor(
         "Wizard",
-        (1, 1),
+        (1, 1, 0),
         "heroes",
         spell_slots={1: 1, 2: 1, 3: 1},
     )
@@ -226,7 +226,7 @@ def test_bless_and_bane_declare_their_target_effects() -> None:
     reset_spell_tutorial_state()
     caster = create_spell_actor(
         "Cleric",
-        (1, 1),
+        (1, 1, 0),
         "heroes",
         spell_slots={1: 1},
     )
@@ -260,12 +260,12 @@ def test_bless_combat_log_preserves_each_target_identity() -> None:
     reset_spell_tutorial_state()
     caster = create_spell_actor(
         "Cleric",
-        (1, 1),
+        (1, 1, 0),
         "heroes",
         spell_slots={1: 1},
     )
-    first_ally = create_spell_actor("First Ally", (2, 1), "heroes")
-    second_ally = create_spell_actor("Second Ally", (1, 2), "heroes")
+    first_ally = create_spell_actor("First Ally", (2, 1, 0), "heroes")
+    second_ally = create_spell_actor("Second Ally", (1, 2, 0), "heroes")
     Entity.update_all_entities_senses(max_distance=30)
 
     event = Bless(
@@ -391,7 +391,7 @@ def test_spell_discovery_variants_share_the_read_only_definition_graph() -> None
     reset_spell_tutorial_state()
     caster = create_spell_actor(
         "Wizard",
-        (1, 1),
+        (1, 1, 0),
         "heroes",
         spell_slots={1: 2, 2: 1},
     )
@@ -421,11 +421,11 @@ def test_first_spell_example_prints_visible_discovery_and_cast(capsys) -> None:
     reset_spell_tutorial_state()
     caster = create_spell_actor(
         "Pyromancer",
-        (0, 0),
+        (0, 0, 0),
         "heroes",
         spell_slots={1: 1},
     )
-    target = create_spell_actor("Training Target", (1, 0), "monsters")
+    target = create_spell_actor("Training Target", (1, 0, 0), "monsters")
 
     register_spell(caster, FireBolt, caster_level=5)
     register_spell(caster, MagicMissile, caster_level=5)
@@ -526,12 +526,12 @@ def test_multi_target_execution_does_not_mutate_cached_discovery_target() -> Non
     reset_spell_tutorial_state()
     caster = create_spell_actor(
         "Missile Caster",
-        (0, 0),
+        (0, 0, 0),
         "heroes",
         spell_slots={1: 1},
     )
-    first = create_spell_actor("First Target", (1, 0), "monsters")
-    second = create_spell_actor("Second Target", (2, 0), "monsters")
+    first = create_spell_actor("First Target", (1, 0, 0), "monsters")
+    second = create_spell_actor("Second Target", (2, 0, 0), "monsters")
     register_spell(caster, MagicMissile, caster_level=5)
     Entity.update_all_entities_senses(max_distance=30)
     available = get_available_actions(caster)
@@ -555,7 +555,7 @@ def test_spell_slots_are_action_economy_values_and_reset_separately(capsys) -> N
     reset_spell_tutorial_state()
     caster = create_spell_actor(
         "Slot Mage",
-        (0, 0),
+        (0, 0, 0),
         "heroes",
         spell_slots={1: 2, 2: 1},
     )
@@ -629,7 +629,7 @@ def test_spell_numbers_compose_from_ability_proficiency_and_modifiers(capsys) ->
     reset_spell_tutorial_state()
     caster = create_spell_actor(
         "Focused Mage",
-        (0, 0),
+        (0, 0, 0),
         "heroes",
         spellcasting=SpellcastingConfig(
             spellcasting_ability="intelligence",
@@ -674,12 +674,12 @@ def test_registered_spells_surface_cantrips_and_slot_variants(capsys) -> None:
     reset_spell_tutorial_state()
     caster = create_spell_actor(
         "Menu Mage",
-        (0, 0),
+        (0, 0, 0),
         "heroes",
         spell_slots={1: 1, 2: 1, 3: 1},
     )
-    enemy = create_spell_actor("Training Target", (1, 0), "monsters")
-    ally = create_spell_actor("Haste Ally", (0, 1), "heroes")
+    enemy = create_spell_actor("Training Target", (1, 0, 0), "monsters")
+    ally = create_spell_actor("Haste Ally", (0, 1, 0), "heroes")
     register_spell(caster, FireBolt, caster_level=5)
     register_spell(caster, MagicMissile, caster_level=5)
     register_spell(caster, Haste, caster_level=5)
@@ -776,8 +776,8 @@ def test_registered_spells_surface_cantrips_and_slot_variants(capsys) -> None:
 def test_fire_bolt_uses_spell_attack_bonus_scaling_and_damage(capsys) -> None:
     """A threatened cantrip rolls disadvantage, scales damage, and costs an action."""
     reset_spell_tutorial_state()
-    caster = create_spell_actor("Pyromancer", (0, 0), "heroes")
-    enemy = create_spell_actor("Training Target", (1, 0), "monsters")
+    caster = create_spell_actor("Pyromancer", (0, 0, 0), "heroes")
+    enemy = create_spell_actor("Training Target", (1, 0, 0), "monsters")
     Entity.update_all_entities_senses(max_distance=30)
     hp_before = enemy.get_hp()
 
@@ -838,11 +838,11 @@ def test_magic_missile_auto_hits_multiple_darts_and_spends_slot(capsys) -> None:
     reset_spell_tutorial_state()
     caster = create_spell_actor(
         "Missile Mage",
-        (0, 0),
+        (0, 0, 0),
         "heroes",
         spell_slots={1: 1},
     )
-    enemy = create_spell_actor("Training Target", (1, 0), "monsters")
+    enemy = create_spell_actor("Training Target", (1, 0, 0), "monsters")
     Entity.update_all_entities_senses(max_distance=30)
     hp_before = enemy.get_hp()
 
@@ -900,11 +900,11 @@ def test_haste_links_spell_effect_to_concentration_and_cleans_up(capsys) -> None
     reset_spell_tutorial_state()
     caster = create_spell_actor(
         "Time Mage",
-        (0, 0),
+        (0, 0, 0),
         "heroes",
         spell_slots={3: 1},
     )
-    ally = create_spell_actor("Haste Ally", (1, 0), "heroes")
+    ally = create_spell_actor("Haste Ally", (1, 0, 0), "heroes")
     Entity.update_all_entities_senses(max_distance=30)
     movement_before = ally.action_economy.movement_remaining()
     actions_before = ally.action_economy.actions.normalized_score

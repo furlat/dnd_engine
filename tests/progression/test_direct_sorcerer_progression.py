@@ -178,10 +178,10 @@ def test_twinned_fire_bolt_preserves_two_creature_targets_after_object_admission
     for level in range(1, 4):
         apply_sorcerer_level(caster, _level(level))
     game = Game()
-    game.deploy_entity(caster, (1, 1))
+    game.deploy_entity(caster, (1, 1, 0))
     targets = [
         create_test_entity(name=f"Target {index}", config=EntityConfig(position=position))
-        for index, position in enumerate(((3, 1), (3, 2)))
+        for index, position in enumerate(((3, 1, 0), (3, 2, 0)))
     ]
     Entity.update_all_entities_senses()
     twinned = next(action for action in caster.registered_actions if isinstance(action, sorcerer.TwinnedSpell))
@@ -703,7 +703,7 @@ def test_draconic_presence_level_removal_releases_persistent_immunity_child() ->
     caster = _entity()
     target = Entity.create(
         uuid4(),
-        config=EntityConfig(position=(1, 0), faction="targets"),
+        config=EntityConfig(position=(1, 0, 0), faction="targets"),
     )
     caster.faction = "casters"
     for class_level in range(1, 19):
@@ -878,7 +878,7 @@ def test_draconic_presence_requires_explicit_entity_anchor(anchor_state: str) ->
     authored = {
         "source_entity_uuid": source_uuid,
         "owning_action_template_uuid": uuid4(),
-        "position": (1, 1),
+        "position": (1, 1, 0),
         "use_register": False,
     }
     if anchor_state == "null":

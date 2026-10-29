@@ -66,8 +66,8 @@ def hit(owner, target, faces):
     ((20, 2, 2, 1, 4), True, True),
 ])
 def test_poison_save_and_damage_follow_actual_hit(game, faces, poisoned, critical):
-    owner = actor(game, "Owner", (1, 1))
-    target = actor(game, "Target", (2, 1))
+    owner = actor(game, "Owner", (1, 1, 0))
+    target = actor(game, "Target", (2, 1, 0))
     install_poison(owner)
     roll = hit(owner, target, faces)
     packets = roll.damage_packets
@@ -86,8 +86,8 @@ def test_poison_save_and_damage_follow_actual_hit(game, faces, poisoned, critica
 
 
 def test_poison_miss_does_not_roll_a_save(game):
-    owner = actor(game, "Owner", (1, 1))
-    target = actor(game, "Target", (2, 1))
+    owner = actor(game, "Owner", (1, 1, 0))
+    target = actor(game, "Target", (2, 1, 0))
     install_poison(owner)
     owner.action_economy.reset_all_costs()
     Entity.update_all_entities_senses()
@@ -100,9 +100,9 @@ def test_poison_miss_does_not_roll_a_save(game):
 
 
 def test_poison_transfers_without_enchanting_another_weapon_and_expires(game):
-    owner = actor(game, "Owner", (1, 1))
-    recipient = actor(game, "Recipient", (1, 2))
-    target = actor(game, "Target", (2, 1))
+    owner = actor(game, "Owner", (1, 1, 0))
+    recipient = actor(game, "Recipient", (1, 2, 0))
+    target = actor(game, "Target", (2, 1, 0))
     sword = install_poison(owner)
     effect = sword.snapshot_item_state().item_effects[0]
     assert owner.unequip_item(WeaponSlot.MELEE_MAIN) is sword
@@ -126,10 +126,10 @@ def test_poison_transfers_without_enchanting_another_weapon_and_expires(game):
 
 
 def test_poison_does_not_invent_an_object_constitution_save(game):
-    owner = actor(game, "Owner", (1, 1))
+    owner = actor(game, "Owner", (1, 1, 0))
     install_poison(owner)
     target = build_authored_item("environment.furniture.clay_stove", owner.uuid)
-    target.place_on_grid((2, 1))
+    target.place_on_grid((2, 1, 0))
     owner.action_economy.reset_all_costs()
     Entity.update_all_entities_senses()
     hp = target.get_hp()
@@ -141,7 +141,7 @@ def test_poison_does_not_invent_an_object_constitution_save(game):
 
 
 def test_poison_without_an_action_preserves_the_vial_and_weapon(game):
-    owner = actor(game, "Owner", (1, 1))
+    owner = actor(game, "Owner", (1, 1, 0))
     sword = build_authored_item("weapon.longsword", owner.uuid)
     poison = build_authored_item("consumable.weapon_coat.basic_poison", owner.uuid)
     assert owner.loot_item(sword) and owner.equip_item(sword.uuid, WeaponSlot.MELEE_MAIN)
@@ -155,11 +155,11 @@ def test_poison_without_an_action_preserves_the_vial_and_weapon(game):
 
 
 def test_poison_immunity_uses_normal_damage_resolution(game):
-    owner = actor(game, "Owner", (1, 1))
+    owner = actor(game, "Owner", (1, 1, 0))
     target = Entity.create(uuid4(), "Immune target", config=EntityConfig(faction="target",
         health=HealthConfig(max_hit_points_bonus=200, immunities=[DamageType.POISON])))
     target.compose_entity()
-    game.deploy_entity(target, (2, 1))
+    game.deploy_entity(target, (2, 1, 0))
     install_poison(owner)
     before = target.get_hp()
     roll = hit(owner, target, (15, 2, 1, 4))
@@ -168,8 +168,8 @@ def test_poison_immunity_uses_normal_damage_resolution(game):
 
 
 def test_replacing_poison_cleans_the_old_handler(game):
-    owner = actor(game, "Owner", (1, 1))
-    target = actor(game, "Target", (2, 1))
+    owner = actor(game, "Owner", (1, 1, 0))
+    target = actor(game, "Target", (2, 1, 0))
     sword = install_poison(owner)
     first = sword.snapshot_item_state().item_effects[0].effect_uuid
     owner.action_economy.reset_all_costs()

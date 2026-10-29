@@ -33,14 +33,14 @@ def recipe(ai_caster, enemy_position):
                 participant_name=side, policy_id=BASIC_POLICY_ID if autonomous else None)))
     deployment = EncounterDeploymentSpec.create(deployment_id='deployment.summon_ai', title='Summon AI',
         battlefield_id=battlefield, zones=(EncounterDeploymentZone(zone_id='caster',
-            ordered_slots=((3, 2) if ai_caster else (2, 2),)),
+            ordered_slots=((3, 2, 0) if ai_caster else (2, 2, 0),)),
             EncounterDeploymentZone(zone_id='enemy', ordered_slots=(enemy_position,))))
     return EncounterRecipe.create(encounter_id='encounter.summon_ai', title='Summon AI', battlefield_id=battlefield,
         roster_slots=tuple(slots), deployment=deployment, opening_policy=FixedRosterOpeningPolicy(roster_slot_id='caster'))
 
 
 @contextmanager
-def battle(*, ai_caster=False, enemy_position=(12, 2)):
+def battle(*, ai_caster=False, enemy_position=(12, 2, 0)):
     reset_engine_runtime()
     random_state = random.getstate()
     random.seed(0)
@@ -75,7 +75,7 @@ def apply(session, capture, action):
 
 def cast_one(session, capture, caster, spell=ConjureAnimals, level=3):
     apply(session, capture, spell(source_entity_uuid=caster.uuid, form_id='wolf',
-        cast_at_level=level, end_position=(4, 2), use_register=False))
+        cast_at_level=level, end_position=(4, 2, 0), use_register=False))
     return next(iter(session.summoning.memberships.values()))
 
 
@@ -103,7 +103,7 @@ def autonomous_attack(session, capture, actor_uuid):
 
 
 def test_allied_summon_autonomously_attacks_enemy_and_preserves_nearby_caster():
-    with battle(ai_caster=True, enemy_position=(5, 2)) as (session, capture, caster, enemy):
+    with battle(ai_caster=True, enemy_position=(5, 2, 0)) as (session, capture, caster, enemy):
         member = cast_one(session, capture, caster)
         caster_hp, enemy_hp = caster.get_hp(), enemy.get_hp()
         summon_turn(session, capture, caster, member)
@@ -125,7 +125,7 @@ def test_released_fey_keeps_spent_movement_and_autonomously_attacks_former_caste
         entity = member.entity
         summon_turn(session, capture, caster, member)
         initial_movement = entity.action_economy.movement_remaining()
-        apply(session, capture, Move(source_entity_uuid=entity.uuid, end_position=(3, 2), use_register=False))
+        apply(session, capture, Move(source_entity_uuid=entity.uuid, end_position=(3, 2, 0), use_register=False))
         before = session.encounter.build_current_turn_context()
         assert before.movement_remaining == initial_movement - 5
         duration = member.existence.duration.duration

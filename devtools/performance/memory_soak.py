@@ -19,10 +19,11 @@ from time import perf_counter
 import tracemalloc
 from uuid import uuid4
 
-from dnd.actions import Dodge, DropConcentration, Move
+from dnd.actions import Dodge, DropConcentration, Move, TraverseConnector
 from dnd.conditions import Blinded
 from dnd.content.characters.premades import FIGHTER_PREMADE_ID, SORCERER_PREMADE_ID
 from dnd.core.base_actions import ActionEvent
+from dnd.core.base_block import BaseBlock
 from dnd.core.base_conditions import Duration
 from dnd.core.condition_types import DurationType
 from dnd.core.content.encounters import (EncounterDeploymentSpec, EncounterDeploymentZone,
@@ -46,9 +47,18 @@ from server.worker_protocol import Start
 
 MIB = 2**20
 
+FIXTURES = {
+    'flat': dict(battlefield='battlefield.open_floor_bright',
+        routes={'caster': ((6, 6, 0), (6, 7, 0)), 'fighter': ((4, 6, 0), (4, 7, 0))},
+        light=(11, 8, 0), fog=(11, 11, 0), door=None),
+    'xyz': dict(battlefield='battlefield.xyz_exercise',
+        routes={'caster': ((17, 0, 0), (17, -1, 2)), 'fighter': ((18, 2, 2), (18, 1, 2))},
+        light=(18, 3, 2), fog=(18, 3, 2), door='tower_west_2'),
+}
 
-def recipe():
-    battlefield = 'battlefield.open_floor_bright'
+def recipe(scene='flat'):
+    fixture = FIXTURES[scene]
+    battlefield = fixture['battlefield']
     slots = []
     for side, premade in (('caster', SORCERER_PREMADE_ID), ('fighter', FIGHTER_PREMADE_ID)):
         roster = EncounterRosterRecipe.create(roster_id=f'roster.memory_soak.{side}', title=side,
@@ -59,8 +69,8 @@ def recipe():
                 controller=RosterControllerKind.HUMAN, participant_name=side)))
     deployment = EncounterDeploymentSpec.create(deployment_id='deployment.memory_soak',
         title='Fixed-world memory soak', battlefield_id=battlefield, zones=(
-            EncounterDeploymentZone(zone_id='caster', ordered_slots=((6, 6),)),
-            EncounterDeploymentZone(zone_id='fighter', ordered_slots=((4, 6),))))
+            EncounterDeploymentZone(zone_id='caster', ordered_slots=(fixture['routes']['caster'][0],)),
+            EncounterDeploymentZone(zone_id='fighter', ordered_slots=(fixture['routes']['fighter'][0],))))
     return EncounterRecipe.create(encounter_id='encounter.memory_soak', title='Fixed-world memory soak',
         battlefield_id=battlefield, deployment=deployment, roster_slots=tuple(slots),
         opening_policy=FixedRosterOpeningPolicy(roster_slot_id='caster'))
@@ -108,7 +118,8 @@ def actors_state(driver):
         for actor in driver.runtime.session.game.entities.values()}
 
 
-def run(directory, warmup, rounds):
+def run(directory, warmup, rounds, scene='flat'):
+    fixture = FIXTURES[scene]
     recording = open_recording(directory / 'recording', ('caster', 'fighter'), 1024 * MIB)
     runtime = None
     try:
@@ -119,7 +130,7 @@ def run(directory, warmup, rounds):
         gc.disable()
         runtime, reply, records = worker.start(Start(game_id='memory-soak', game_epoch=uuid4(),
             audience_ids={seat: uuid4() for seat in ('caster', 'fighter')}, encounter_id=None,
-            recipe=recipe(), assignments=None, test_seed=7))
+            recipe=recipe(scene), assignments=None, test_seed=7))
         clients = SeatClients('faction', {'caster': 'caster', 'fighter': 'fighter'})
         driver = Driver(runtime, clients)
         record_frames(recording, tuple((publication.seat_id, record)
@@ -156,9 +167,12 @@ def run(directory, warmup, rounds):
                             grid.remove_light_source(light)
                         if zone is not None:
                             assert not grid.has_spatial_condition(zone.uuid)
-                        light = grid.add_light_source((11, 8), 5, 10, appearance='torch')
+                        light = grid.add_light_source(fixture['light'], 5, 10, appearance='torch')
+                        if fixture['door'] is not None:
+                            door = BaseBlock.get(runtime.session.battlefield.object_uuids[fixture['door']])
+                            door.close() if number % 2 else door.open()
                         if number >= 3:
-                            zone = FogCloudZone(source_entity_uuid=identity, position=(11, 11),
+                            zone = FogCloudZone(source_entity_uuid=identity, position=fixture['fog'],
                                 duration=Duration(duration=1, duration_type=DurationType.ROUNDS))
                             cause = ActionEvent(source_entity_uuid=identity,
                                 phase=EventPhase.EXECUTION, name='Environmental fog refresh')
@@ -181,13 +195,20 @@ def run(directory, warmup, rounds):
                             del blind
                             publish_native(driver, start)
                             settle(driver, recording)
-                    destination = (6 if expected == 'caster' else 4, 7 if number % 2 else 6)
-                    outcomes.append(action(driver, Move(source_entity_uuid=identity,
-                        end_position=destination, use_register=False)))
+                    destination = fixture['routes'][expected][number % 2]
+                    if scene == 'xyz' and expected == 'caster':
+                        traversal = next(form for form in TraverseConnector(
+                            source_entity_uuid=identity, template=True, use_register=False).discovery_forms(
+                                actor.action_scan(subjective=True))
+                            if form.connector_traversal.command.destination_position == destination)
+                        outcomes.append(action(driver, traversal))
+                    else:
+                        outcomes.append(action(driver, Move(source_entity_uuid=identity,
+                            end_position=destination, use_register=False)))
                     settle(driver, recording)
                     if expected == 'caster' and number == 1:
                         outcomes.append(action(driver, FogCloud(source_entity_uuid=identity,
-                            end_position=(11, 11), cast_at_level=1, use_register=False)))
+                            end_position=fixture['fog'], cast_at_level=1, use_register=False)))
                     else:
                         outcomes.append(action(driver, Dodge(source_entity_uuid=identity, use_register=False)))
                     settle(driver, recording)
@@ -349,6 +370,7 @@ def main():
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--warmup', type=int, default=5)
     parser.add_argument('--rounds', type=int, default=50)
+    parser.add_argument('--scene', choices=tuple(FIXTURES), default='flat')
     args = parser.parse_args()
     if args.warmup < 3 or args.rounds < 1:
         parser.error('Use at least three warmup rounds and one measured round')
@@ -365,13 +387,14 @@ def main():
         'executable': sys.executable, 'command': sys.argv, 'source': str(Path(__file__).resolve()),
         'source_revision': revision,
         'source_provenance': 'working checkout' if is_checkout else 'source copy; snapshot provenance belongs to its creator',
-        'mode': 'candidate', 'logging': 'on', 'retirement': 'worker operation boundary',
+        'mode': 'candidate', 'scene': args.scene, 'fixture': FIXTURES[args.scene],
+        'logging': 'on', 'retirement': 'worker operation boundary',
         'game_log_directory': str(GAME_LOG_DIRECTORY),
         'writer_drain': 'batches.join at startup and before each round memory census; memory diagnostic only',
         'trace': 'one frame; starts after startup; includes clients, host spool and diagnostic harness',
         'collection': 'worker request collection and freeze; no extra per-round collection',
         'timing': 'instrumented diagnostic only; not a latency qualification'}, indent=2) + '\n')
-    elapsed = run(args.output, args.warmup, args.rounds)
+    elapsed = run(args.output, args.warmup, args.rounds, args.scene)
     summary = summarize(args.output, args.warmup, elapsed)
     print(json.dumps({key: value for key, value in summary.items()
         if key not in ('world_changes', 'owner_changes')}), flush=True)

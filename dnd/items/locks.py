@@ -22,6 +22,7 @@ from dnd.items.environment_interactables import StorageChest
 from dnd.types.abilities import SkillName
 from dnd.types.discovery import ActorScan
 from dnd.types.physical_access import PhysicalAccess
+from dnd.types.position import WorldPosition
 from dnd.types.world_placement import CARDINAL_DELTAS
 
 THIEVES_TOOLS_ID = "tool.thieves_tools"
@@ -77,7 +78,7 @@ class Lock(BaseCondition):
             description="Barred." if barred else "Locked.",
             applied_source_event_cursor=self.applied_source_event_cursor)
 
-    def bar_cell(self) -> Tuple[int, int] | None:
+    def bar_cell(self) -> WorldPosition | None:
         """The boundary-side tile a bar is worked from: the door's owner tile or the one across."""
         placement = get_map().get_object_placement(self.target_entity_uuid) if self.target_entity_uuid else None
         if placement is None or placement.boundary_direction is None:
@@ -85,7 +86,7 @@ class Lock(BaseCondition):
         if self.bar_side == "owner":
             return placement.position
         dx, dy = CARDINAL_DELTAS[placement.boundary_direction]
-        return placement.position[0] + dx, placement.position[1] + dy
+        return placement.position[0] + dx, placement.position[1] + dy, placement.position[2]
 
     def worked_by(self, entity: Entity) -> bool:
         """Its key in the actor's inventory, or for a bar, the actor on the bar's side."""

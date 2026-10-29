@@ -22,7 +22,7 @@ from dnd.player.reduction import reduce_initialization, reduce_lineage
 from dnd.player.recorded import RecordedSequence, project_sequence
 from dnd.core.base_object import PASSIVE_EVENT_REPLAY
 from dnd.core.cells import mask_positions
-from dnd.types.cells import cell_in
+from dnd.core.planes import plane_contains as cell_in
 from dnd.types.world import LightLevel
 from dnd.runtime_reset import reset_engine_runtime
 from dnd.scenarios.battlefield_catalog import build_battlefield
@@ -35,7 +35,7 @@ def world():
     built = build_battlefield("battlefield.open_floor_bright")
     game = Game()
     actors = []
-    for name, position in (("Carrier", (5, 5)), ("Witness", (6, 5))):
+    for name, position in (("Carrier", (5, 5, 0)), ("Witness", (6, 5, 0))):
         actor = Entity.create(uuid4(), name, config=EntityConfig(position=position))
         actor.compose_entity()
         game.deploy_entity(actor, position)
@@ -73,7 +73,7 @@ def test_fixed_source_overrides_and_native_activation_survive_reduction(world):
     torch.very_bright_radius_feet = 7
     torch.bright_radius_feet = 17
     torch.dim_radius_feet = 23
-    torch.place_on_grid((5, 6))
+    torch.place_on_grid((5, 6, 0))
     owner.update_entity_senses(max_distance=8)
     session = SessionProjection()
     projection, initial = begin_projection(session, capture(built, owner))
@@ -225,7 +225,7 @@ def test_shared_light_tile_after_values_precede_parent_completion_and_survive_co
     session = SessionProjection()
     projection, public = begin_projection(session, initial)
     state = reduce_initialization(public)
-    position, neighbor = (5, 6), (5, 7)
+    position, neighbor = (5, 6, 0), (5, 7, 0)
     unchanged = state.tiles[neighbor]
     lineages, packets = [], []
 
@@ -249,7 +249,7 @@ def test_shared_light_tile_after_values_precede_parent_completion_and_survive_co
                 if event.event_type is EventType.SPATIAL_LIGHT_CHANGED
                 and event.phase is EventPhase.COMPLETION)
             for update in packet.world_updates:
-                assert set(mask_positions(update.entered)) <= {position}
+                assert {(x, y, plane.z) for plane in update.cell_planes for x, y in mask_positions(plane.entered)} <= {position}
                 assert {row.position for row in update.tile_changes} <= {position}
                 assert not update.objects and not update.objects_removed
             if light is not LightLevel.DARKNESS:

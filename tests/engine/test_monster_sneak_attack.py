@@ -32,22 +32,22 @@ def test_sneak_attack_uses_queued_attack_circumstance(
     packet_totals: list[int],
 ) -> None:
     reset_combat_state()
-    get_map().create_rectangle(0, 0, 4, 4, default_light=LightLevel.BRIGHT_LIGHT)
+    get_map().create_rectangle(0, 0, 4, 4, default_light=LightLevel.BRIGHT_LIGHT, z=0)
     health = HealthConfig(
         hit_dices=[HitDiceConfig(hit_dice_value=10, hit_dice_count=3, mode="maximums")]
     )
     attacker = create_test_entity(
         name="Spy",
-        config=EntityConfig(position=(1, 1), faction="heroes", health=health),
+        config=EntityConfig(position=(1, 1, 0), faction="heroes", health=health),
     )
     target = create_test_entity(
         name="Guard",
-        config=EntityConfig(position=(2, 1), faction="enemies", health=health),
+        config=EntityConfig(position=(2, 1, 0), faction="enemies", health=health),
     )
     if adjacent_ally:
         create_test_entity(
             name="Ally",
-            config=EntityConfig(position=(2, 2), faction="heroes", health=health),
+            config=EntityConfig(position=(2, 2, 0), faction="heroes", health=health),
         )
     sword = build_authored_item("weapon.shortsword", attacker.uuid)
     assert isinstance(sword, Weapon)

@@ -39,7 +39,7 @@ from dnd.player.commands import ActionSelection, CommandRejected
 from dnd.player.selection import selection_target_pool
 from dnd.player.choices import PlayerChoices, PlayerSelectionPreview
 from dnd.player.choice_projection import project_choices, project_selection_preview
-from dnd.player.navigation import known_approach_routes
+from dnd.player.navigation import add_known_approach_routes
 from dnd.core.combat_log import CombatLogEntry
 from typing import Callable
 from dnd.core.content.encounters import EncounterRecipe, RosterControllerKind
@@ -390,10 +390,7 @@ def _player_choices_for_transport(session: Session, actor_uuid: UUID, *, force_a
         row.discovery_actor_uuid = actor.uuid
     # Discovery rows are fresh per call and their targets are never mutated
     # afterwards, so the native result itself is retained (plan PD2).
-    compact = project_choices(original, actor.position)
-    approaches = known_approach_routes(actor)
-    if approaches is not None:
-        compact = compact.model_copy(update={'approach_routes': approaches})
+    compact = add_known_approach_routes(actor, project_choices(original, actor.position))
     cache.generation = generation
     cache.seat_generations[seat_id] = generation
     cache.original, cache.compact, cache.compact_json = original, compact, None

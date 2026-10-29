@@ -31,7 +31,7 @@ from dnd.spatial.triggers import materialize_pressure_plate
 from dnd.types.controls import ActivationLink
 from dnd.types.traps import TrapState
 from dnd.runtime_reset import reset_engine_runtime
-from dnd.types.cells import cell_in
+from dnd.core.planes import plane_contains as cell_in
 from dnd.types.event_facts import WorldConnectorState
 from dnd.types.world import LightLevel
 from dnd.world_authoring import (project_world_connector, register_world_connector, remove_world_connector,
@@ -96,8 +96,8 @@ def sessions():
 
 def test_initial_tiles_carry_the_light_settled_after_the_world_snapshot(sessions):
     # The Lantern Crypt lights its wall torches after its actor-free world snapshot.
-    session = sessions(battlefield_id='battlefield.lantern_crypt', player_positions=((3, 5), (4, 5)),
-        enemy_positions=((14, 6), (15, 6)))
+    session = sessions(battlefield_id='battlefield.lantern_crypt', player_positions=((3, 5, 0), (4, 5, 0)),
+        enemy_positions=((14, 6, 0), (15, 6, 0)))
     client = initialize(session).client
     tiles = get_map().get_all_tiles()
     engine = {position: tiles[position].to_world_tile_state().resolved_light for position in client.tiles}
@@ -123,7 +123,7 @@ def _registered(ladder: UUID, author: UUID) -> object:
     assert connector is not None
     return register_world_connector(TraversalConnectorDefinition.model_validate({
         **connector.definition().model_dump(), 'authored_id': 'connector.test.second_ladder',
-        'endpoint_positions': ((2, 11), (2, 12))}), author_uuid=author)
+        'endpoint_positions': ((2, 11, 0), (2, 12, 1))}), author_uuid=author)
 
 
 CONNECTOR_CASES = (
@@ -143,8 +143,8 @@ def visible_connectors(client: PlayerState) -> dict[UUID, WorldConnectorState]:
 
 @pytest.mark.parametrize('case', CONNECTOR_CASES, ids=lambda case: case.name)
 def test_connector_edits_after_initialization_reach_a_seat_that_sees_them(sessions, case):
-    session = sessions(battlefield_id='battlefield.elevation_proving_ground', player_positions=((2, 9), (3, 9)),
-        enemy_positions=((12, 4), (13, 4)))
+    session = sessions(battlefield_id='battlefield.elevation_proving_ground', player_positions=((2, 9, 0), (3, 9, 0)),
+        enemy_positions=((12, 4, 0), (13, 4, 0)))
     seat = initialize(session)
     ladder = session.battlefield.object_uuids['connector.proving.ladder']
     held = dict(seat.client.connectors)
@@ -156,8 +156,8 @@ def test_connector_edits_after_initialization_reach_a_seat_that_sees_them(sessio
 def test_live_connector_edits_and_mechanism_installs_publish_to_every_seat(sessions):
     """A connector edit and a mechanism installed mid-game are supported roots: the operation projector publishes
     them (no unprojected committed state), and each seat's client keeps the connectors its view holds."""
-    session = sessions(battlefield_id='battlefield.elevation_proving_ground', player_positions=((2, 9), (3, 9)),
-        enemy_positions=((12, 4), (13, 4)))
+    session = sessions(battlefield_id='battlefield.elevation_proving_ground', player_positions=((2, 9, 0), (3, 9, 0)),
+        enemy_positions=((12, 4, 0), (13, 4, 0)))
     catalog = ui_content_manifest()
     runtimes, initializations = initialize_audiences(session, catalog)
     clients = {seat: reduce_initialization(INITIALIZATION.validate_json(INITIALIZATION.dump_json(initial)),
@@ -167,9 +167,9 @@ def test_live_connector_edits_and_mechanism_installs_publish_to_every_seat(sessi
     vent = []
     edits = (
         lambda: set_world_connector_enabled(ladder, False, author_uuid=author),
-        lambda: materialize_portal({(2, 11)}, (2, 12), trap_state=TrapState.READY),
-        lambda: vent.append(materialize_gas_vent((3, 11))),
-        lambda: materialize_pressure_plate({(4, 11)}, ActivationLink(target_condition_uuid=vent[0].uuid)),
+        lambda: materialize_portal({(2, 11, 0)}, (2, 12, 0), trap_state=TrapState.READY),
+        lambda: vent.append(materialize_gas_vent((3, 11, 0))),
+        lambda: materialize_pressure_plate({(4, 11, 0)}, ActivationLink(target_condition_uuid=vent[0].uuid)),
         lambda: remove_world_connector(ladder, author_uuid=author),
     )
     for edit in edits:

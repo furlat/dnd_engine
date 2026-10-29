@@ -25,7 +25,6 @@ from dnd.core.base_conditions import BaseCondition
 from dnd.core.condition_types import ConditionCategory, HazardFilter
 from dnd.core.events import Event, EventPhase, EventType
 from dnd.core.gridmap import get_map
-from dnd.core.view import layer_positions
 from dnd.entity import Entity
 from dnd.spells.conjuration import FogCloudZone, SpiritGuardians
 from dnd.types.senses import OBSCUREMENT_BITS
@@ -49,6 +48,7 @@ def assert_selection_matches_every_observer_recomputed() -> None:
     settled = {identity: _published(identity) for identity in observers}
     # Cold: no observer keeps routes, contact rows or light inputs from the settled pass, so a
     # missed revision or touched set cannot hide behind a reused value.
+    get_map().rebuild_sight_and_light()
     spatial_senses_system.fields.clear()
     for identity in observers:
         spatial_senses_system.recompute_observer(identity)
@@ -66,23 +66,29 @@ def _holds_ground_hazard(block: BaseBlock) -> bool:
 def assert_world_grids_match_a_scan() -> None:
     """The writer-kept obscurement bits and hazard owners equal a scan of the live world."""
     grid = get_map()
-    exists = grid.cell_exists
-    expected = np.zeros(exists.values.shape, dtype=np.uint8)
-    footprints = {condition.uuid: set(layer_positions(grid.condition_footprint(condition.uuid)))
+    expected = {z: np.zeros(layer.values.shape, dtype=np.uint8)
+                for z, layer in grid.cell_exists.items()}
+    footprints = {condition.uuid: set(condition.affected_positions)
                   for condition in grid.get_spatial_conditions()}
     for condition in grid.get_spatial_conditions():
         value = condition.optical_obscurement_value()
         if value is None or not condition.contributions_active():
             continue
         suppressed = {cell for suppression in condition.spatial_suppressions for cell in suppression.positions}
-        for x, y in footprints[condition.uuid] - suppressed:
-            expected[x - exists.x0, y - exists.y0] |= OBSCUREMENT_BITS[value]
+        for x, y, z in footprints[condition.uuid] - suppressed:
+            exists = grid.cell_exists[z]
+            expected[z][x - exists.x0, y - exists.y0] |= OBSCUREMENT_BITS[value]
     grid.settle_obscurement_activity()
-    assert np.array_equal(grid.cell_obscurement.values, expected)
+    assert grid.cell_obscurement.keys() == expected.keys()
+    for z, values in expected.items():
+        assert np.array_equal(grid.cell_obscurement[z].values, values), z
 
-    owners, xs, ys, owner_of, _, _ = grid.hazard_owners()
-    reported = {owner.uuid: set(zip(xs[owner_of == index].tolist(), ys[owner_of == index].tolist()))
-                for index, owner in enumerate(owners)}
+    reported = {}
+    for z in grid.cell_exists:
+        owners, xs, ys, owner_of, _, _ = grid.hazard_owners(z)
+        for index, owner in enumerate(owners):
+            reported.setdefault(owner.uuid, set()).update(
+                (x, y, z) for x, y in zip(xs[owner_of == index].tolist(), ys[owner_of == index].tolist()))
     scanned = dict(footprints)
     tiles = grid.get_all_tiles()
     for position, tile in tiles.items():
@@ -124,9 +130,9 @@ def _spirit_guardians_over_an_ally():
     # The ally is not excluded: the zone installed in its own group is
     # hazardous to it, and its membership conditions settle in that group.
     reset_spell_family_state(width=18, height=18)
-    caster = create_family_caster(position=(5, 5), spell_slots={3: 1}, faction="heroes")
-    enemy = create_family_target(name="Spirit Enemy", position=(7, 5), faction="monsters", hp_dice=10)
-    ally = create_family_target(name="Spirit Ally", position=(6, 6), faction="heroes", hp_dice=10)
+    caster = create_family_caster(position=(5, 5, 0), spell_slots={3: 1}, faction="heroes")
+    enemy = create_family_target(name="Spirit Enemy", position=(7, 5, 0), faction="monsters", hp_dice=10)
+    ally = create_family_target(name="Spirit Ally", position=(6, 6, 0), faction="heroes", hp_dice=10)
     Entity.update_all_entities_senses(max_distance=30)
 
     def cast():
@@ -138,55 +144,55 @@ def _spirit_guardians_over_an_ally():
 
 def _fog_installed_and_removed():
     reset_senses_state(width=9, height=3)
-    observers = (create_skeleton(name="Near", position=(0, 1), darkvision=False),
-                 create_skeleton(name="Darkvision", position=(2, 0), darkvision=True),
-                 create_skeleton(name="Far", position=(8, 1), darkvision=False))
+    observers = (create_skeleton(name="Near", position=(0, 1, 0), darkvision=False),
+                 create_skeleton(name="Darkvision", position=(2, 0, 0), darkvision=True),
+                 create_skeleton(name="Far", position=(8, 1, 0), darkvision=False))
     for observer in observers:
         observer.update_entity_senses(max_distance=8)
     source = uuid4()
-    fog = FogCloudZone(source_entity_uuid=source, position=(4, 1), affected_positions={(4, 0), (4, 1), (4, 2)})
+    fog = FogCloudZone(source_entity_uuid=source, position=(4, 1, 0), affected_positions={(4, 0, 0), (4, 1, 0), (4, 2, 0)})
     return observers, (lambda: fog.activate(parent_event=_cause(source)),
                        lambda: fog.deactivate(parent_event=_cause(source)))
 
 
 def _walking_torch():
     reset_senses_state(width=10, height=3, default_light=LightLevel.DARKNESS)
-    mover = create_skeleton(name="Torchbearer", position=(2, 1), darkvision=False)
-    observers = (mover, create_skeleton(name="Watcher", position=(8, 1), darkvision=False),
-                 create_skeleton(name="Darkvision", position=(0, 0), darkvision=True))
+    mover = create_skeleton(name="Torchbearer", position=(2, 1, 0), darkvision=False)
+    observers = (mover, create_skeleton(name="Watcher", position=(8, 1, 0), darkvision=False),
+                 create_skeleton(name="Darkvision", position=(0, 0, 0), darkvision=True))
     get_map().add_light_source(mover.position, bright_radius_feet=10, dim_radius_feet=5, anchor_uuid=mover.uuid)
     for observer in observers:
         observer.update_entity_senses(max_distance=9)
     return observers, tuple((lambda destination=destination: Entity.update_entity_position(mover, destination))
-                            for destination in ((3, 1), (4, 1), (4, 2), (3, 2)))
+                            for destination in ((3, 1, 0), (4, 1, 0), (4, 2, 0), (3, 2, 0)))
 
 
 def _center_object_placed_and_removed():
     reset_senses_state(width=8, height=3)
-    observers = (create_skeleton(name="West", position=(0, 1), darkvision=False),
-                 create_skeleton(name="East", position=(7, 1), darkvision=False))
+    observers = (create_skeleton(name="West", position=(0, 1, 0), darkvision=False),
+                 create_skeleton(name="East", position=(7, 1, 0), darkvision=False))
     for observer in observers:
         observer.update_entity_senses(max_distance=8)
     crate = BaseItem(item_id="test.scoped.crate", source_entity_uuid=uuid4(), name="Crate", is_pickable=False)
     grid = get_map()
-    return observers, (lambda: grid.place_object(crate.uuid, (3, 1)), lambda: grid.remove_object(crate.uuid))
+    return observers, (lambda: grid.place_object(crate.uuid, (3, 1, 0)), lambda: grid.remove_object(crate.uuid))
 
 
 def _ground_hazard_on_a_tile_and_an_object():
     reset_senses_state(width=8, height=3)
-    observers = (create_skeleton(name="West", position=(0, 1), darkvision=False),
-                 create_skeleton(name="East", position=(7, 1), darkvision=False))
+    observers = (create_skeleton(name="West", position=(0, 1, 0), darkvision=False),
+                 create_skeleton(name="East", position=(7, 1, 0), darkvision=False))
     for observer in observers:
         observer.update_entity_senses(max_distance=8)
     grid = get_map()
-    tile = grid.get_tile(3, 0)
+    tile = grid.get_tile(3, 0, 0)
     crate = BaseItem(item_id="test.oracle.hazard_crate", source_entity_uuid=uuid4(), name="Crate", is_pickable=False)
 
     def hazard(target) -> BaseCondition:
         return BaseCondition(name=f"Burning {target.name}", source_entity_uuid=uuid4(), target_entity_uuid=target.uuid,
                              condition_category=ConditionCategory.CONDITION, hazard_filter=HazardFilter.ALL)
     burning = hazard(tile)
-    return observers, (lambda: tile.add_condition(burning), lambda: grid.place_object(crate.uuid, (4, 1)),
+    return observers, (lambda: tile.add_condition(burning), lambda: grid.place_object(crate.uuid, (4, 1, 0)),
                        lambda: crate.add_condition(hazard(crate)), lambda: grid.remove_object(crate.uuid),
                        lambda: tile.remove_condition(burning.name))
 
@@ -195,19 +201,19 @@ def _distant_observer_outside_every_window(with_far: bool = True):
     # The far watcher's window (its 3-cell reach) never meets these changes, so no
     # fact selects it; its published view must still be what a recompute gives.
     reset_senses_state(width=40, height=3, default_light=LightLevel.DARKNESS)
-    mover = create_skeleton(name="Torchbearer", position=(1, 1), darkvision=False)
-    near = create_skeleton(name="Near", position=(4, 1), darkvision=True)
+    mover = create_skeleton(name="Torchbearer", position=(1, 1, 0), darkvision=False)
+    near = create_skeleton(name="Near", position=(4, 1, 0), darkvision=True)
     watchers = [(mover, 6), (near, 6)]
     if with_far:
-        watchers.append((create_skeleton(name="Far", position=(37, 1), darkvision=True), 3))
+        watchers.append((create_skeleton(name="Far", position=(37, 1, 0), darkvision=True), 3))
     get_map().add_light_source(mover.position, bright_radius_feet=10, dim_radius_feet=5, anchor_uuid=mover.uuid)
     for observer, reach in watchers:
         observer.update_entity_senses(max_distance=reach)
     crate = BaseItem(item_id="test.oracle.crate", source_entity_uuid=uuid4(), name="Crate", is_pickable=False)
     grid = get_map()
-    return tuple(observer for observer, _ in watchers), (lambda: Entity.update_entity_position(mover, (2, 1)),
-                                lambda: grid.place_object(crate.uuid, (3, 1)),
-                                lambda: Entity.update_entity_position(mover, (2, 2)),
+    return tuple(observer for observer, _ in watchers), (lambda: Entity.update_entity_position(mover, (2, 1, 0)),
+                                lambda: grid.place_object(crate.uuid, (3, 1, 0)),
+                                lambda: Entity.update_entity_position(mover, (2, 2, 0)),
                                 lambda: grid.remove_object(crate.uuid))
 
 

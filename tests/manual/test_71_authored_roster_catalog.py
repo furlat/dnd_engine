@@ -15,14 +15,14 @@ from dnd.scenarios.encounter_catalog import (
 
 
 def test_roster_catalog_has_exact_audited_counts_and_unique_identity() -> None:
-    assert len(AUTHORED_ROSTER_RECIPES) == 60
-    assert sum(len(row.members) for row in AUTHORED_ROSTER_RECIPES) == 146
+    assert len(AUTHORED_ROSTER_RECIPES) == 67
+    assert sum(len(row.members) for row in AUTHORED_ROSTER_RECIPES) == 157
     assert len({
         row.roster_id for row in AUTHORED_ROSTER_RECIPES
-    }) == 60
+    }) == 67
     assert len({
         row.recipe_digest for row in AUTHORED_ROSTER_RECIPES
-    }) == 60
+    }) == 67
     assert all(
         roster_recipe(row.roster_id) is row
         for row in AUTHORED_ROSTER_RECIPES

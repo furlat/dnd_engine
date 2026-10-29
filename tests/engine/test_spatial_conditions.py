@@ -125,7 +125,7 @@ def _publish_interaction(
     source_uuid: UUID,
     *,
     operation: SpatialEffectInteractionOperation,
-    positions: set[tuple[int, int]],
+    positions: set[tuple[int, int, int]],
     intensity: SpatialEffectInteractionIntensity = (
         SpatialEffectInteractionIntensity.MINOR
     ),
@@ -151,7 +151,7 @@ def _condition(
     source_uuid: UUID,
     *,
     name: str = "test_area",
-    positions: set[tuple[int, int]],
+    positions: set[tuple[int, int, int]],
     occupancy_policy: SpatialEffectOccupancyPolicy = (
         SpatialEffectOccupancyPolicy.OVERLAPPING
     ),
@@ -173,7 +173,7 @@ def test_independent_condition_is_one_owner_across_every_covered_tile() -> None:
     source_uuid = uuid4()
     condition = _condition(
         source_uuid,
-        positions={(0, 0), (1, 0), (2, 0)},
+        positions={(0, 0, 0), (1, 0, 0), (2, 0, 0)},
     )
 
     completion = condition.activate(parent_event=_cause(source_uuid))
@@ -183,16 +183,16 @@ def test_independent_condition_is_one_owner_across_every_covered_tile() -> None:
     assert condition.applied
     assert get_map().get_spatial_conditions() == [condition]
     for x in range(3):
-        tile = get_map().get_tile(x, 0)
+        tile = get_map().get_tile(x, 0, 0)
         assert tile is not None
         assert tile.get_conditions() == {condition.uuid: condition}
-        assert not get_map().is_walkable_for(x, 0)
+        assert not get_map().is_walkable_for(x, 0, 0)
 
     assert condition.deactivate(parent_event=completion)
     assert get_map().get_spatial_conditions() == []
     assert not condition.applied
     for x in range(3):
-        tile = get_map().get_tile(x, 0)
+        tile = get_map().get_tile(x, 0, 0)
         assert tile is not None
         assert tile.get_conditions() == {}
 
@@ -203,19 +203,19 @@ def test_footprint_replacement_updates_retained_added_and_removed_tiles() -> Non
     source_uuid = uuid4()
     condition = _condition(
         source_uuid,
-        positions={(0, 0), (1, 0)},
+        positions={(0, 0, 0), (1, 0, 0)},
     )
     completion = condition.activate(parent_event=_cause(source_uuid))
     assert completion is not None
 
     assert condition.change_footprint(
-        {(1, 0), (2, 0)},
+        {(1, 0, 0), (2, 0, 0)},
         parent_event=completion,
     )
 
-    tile_zero = get_map().get_tile(0, 0)
-    tile_one = get_map().get_tile(1, 0)
-    tile_two = get_map().get_tile(2, 0)
+    tile_zero = get_map().get_tile(0, 0, 0)
+    tile_one = get_map().get_tile(1, 0, 0)
+    tile_two = get_map().get_tile(2, 0, 0)
     assert tile_zero is not None and tile_zero.get_conditions() == {}
     assert tile_one is not None and tile_one.get_conditions() == {
         condition.uuid: condition,
@@ -223,7 +223,7 @@ def test_footprint_replacement_updates_retained_added_and_removed_tiles() -> Non
     assert tile_two is not None and tile_two.get_conditions() == {
         condition.uuid: condition,
     }
-    assert condition.affected_positions == {(1, 0), (2, 0)}
+    assert condition.affected_positions == {(1, 0, 0), (2, 0, 0)}
     assert condition.deactivate(parent_event=completion)
 
 
@@ -235,8 +235,8 @@ def test_area_condition_moves_terrain_and_light_with_one_footprint() -> None:
         name="Moving Area",
         source_entity_uuid=source_uuid,
         content_ref=_content_ref("moving_area"),
-        position=(0, 0),
-        affected_positions={(0, 0), (1, 0)},
+        position=(0, 0, 0),
+        affected_positions={(0, 0, 0), (1, 0, 0)},
         layer=SpatialEffectLayer.FIELD,
         occupancy_policy=SpatialEffectOccupancyPolicy.OVERLAPPING,
         adds_difficult_terrain=True,
@@ -248,18 +248,18 @@ def test_area_condition_moves_terrain_and_light_with_one_footprint() -> None:
 
     assert completion is not None
     for x in (0, 1):
-        tile = get_map().get_tile(x, 0)
+        tile = get_map().get_tile(x, 0, 0)
         assert tile is not None
         assert tile.get_movement_cost(MovementMode.WALKING) == 2
         assert tile.resolved_light_level is LightLevel.DARKNESS
 
     assert condition.change_footprint(
-        {(1, 0), (2, 0)},
+        {(1, 0, 0), (2, 0, 0)},
         parent_event=completion,
     )
-    old_tile = get_map().get_tile(0, 0)
-    retained_tile = get_map().get_tile(1, 0)
-    added_tile = get_map().get_tile(2, 0)
+    old_tile = get_map().get_tile(0, 0, 0)
+    retained_tile = get_map().get_tile(1, 0, 0)
+    added_tile = get_map().get_tile(2, 0, 0)
     assert old_tile is not None
     assert retained_tile is not None
     assert added_tile is not None
@@ -272,7 +272,7 @@ def test_area_condition_moves_terrain_and_light_with_one_footprint() -> None:
 
     assert condition.deactivate(parent_event=completion)
     for x in (1, 2):
-        tile = get_map().get_tile(x, 0)
+        tile = get_map().get_tile(x, 0, 0)
         assert tile is not None
         assert tile.get_movement_cost(MovementMode.WALKING) == 1
         assert tile.resolved_light_level is LightLevel.BRIGHT_LIGHT
@@ -281,14 +281,15 @@ def test_area_condition_moves_terrain_and_light_with_one_footprint() -> None:
 def test_entity_anchored_area_translates_from_committed_movement() -> None:
     """An attached area follows its entity through the existing event path."""
     reset_engine_runtime(grid_size=(5, 1))
-    anchor = create_goblin(name="Area Anchor", position=(1, 0))
+    anchor = create_goblin(name="Area Anchor", position=(1, 0, 0))
     cause = _cause(anchor.uuid)
     condition = AreaCondition(
         name="Attached Area",
         source_entity_uuid=anchor.uuid,
         content_ref=_content_ref("attached_area"),
-        position=(1, 0),
-        affected_positions={(1, 0), (2, 0)},
+        area=None,
+        position=(1, 0, 0),
+        affected_positions={(1, 0, 0), (2, 0, 0)},
         layer=SpatialEffectLayer.FIELD,
         occupancy_policy=SpatialEffectOccupancyPolicy.OVERLAPPING,
         anchor_kind=SpatialEffectAnchorKind.ENTITY,
@@ -301,14 +302,14 @@ def test_entity_anchored_area_translates_from_committed_movement() -> None:
 
     Entity.update_entity_position(
         anchor,
-        (2, 0),
+        (2, 0, 0),
         parent_event=cause.uuid,
     )
 
-    assert condition.position == (2, 0)
-    assert condition.affected_positions == {(2, 0), (3, 0)}
-    assert get_map().get_tile(1, 0).get_conditions() == {}
-    assert get_map().get_tile(3, 0).get_conditions() == {
+    assert condition.position == (2, 0, 0)
+    assert condition.affected_positions == {(2, 0, 0), (3, 0, 0)}
+    assert get_map().get_tile(1, 0, 0).get_conditions() == {}
+    assert get_map().get_tile(3, 0, 0).get_conditions() == {
         condition.uuid: condition,
     }
     assert condition.deactivate(parent_event=completion)
@@ -317,14 +318,14 @@ def test_entity_anchored_area_translates_from_committed_movement() -> None:
 def test_area_membership_is_source_owned_across_entry_exit_and_removal() -> None:
     """Creature state remains a child of its exact independent area owner."""
     reset_engine_runtime(grid_size=(3, 1))
-    occupant = create_goblin(name="Area Occupant", position=(0, 0))
+    occupant = create_goblin(name="Area Occupant", position=(0, 0, 0))
     cause = _cause(occupant.uuid)
     condition = _TestMembershipArea(
         name="Membership Area",
         source_entity_uuid=occupant.uuid,
         content_ref=_content_ref("membership_area"),
-        position=(0, 0),
-        affected_positions={(0, 0), (1, 0)},
+        position=(0, 0, 0),
+        affected_positions={(0, 0, 0), (1, 0, 0)},
         layer=SpatialEffectLayer.FIELD,
         occupancy_policy=SpatialEffectOccupancyPolicy.OVERLAPPING,
         trigger_kinds=frozenset({
@@ -394,14 +395,14 @@ def test_area_membership_is_source_owned_across_entry_exit_and_removal() -> None
 
     Entity.update_entity_position(
         occupant,
-        (1, 0),
+        (1, 0, 0),
         parent_event=cause.uuid,
     )
     assert condition.find_membership(occupant) is membership
 
     Entity.update_entity_position(
         occupant,
-        (2, 0),
+        (2, 0, 0),
         parent_event=cause.uuid,
     )
     assert condition.find_membership(occupant) is None
@@ -412,7 +413,7 @@ def test_area_membership_is_source_owned_across_entry_exit_and_removal() -> None
 
     Entity.update_entity_position(
         occupant,
-        (0, 0),
+        (0, 0, 0),
         parent_event=cause.uuid,
     )
     assert condition.find_membership(occupant) is not None
@@ -426,12 +427,12 @@ class ExclusiveCase:
     """Incumbent placed first; the incoming condition activates or moves over it."""
 
     name: str
-    incumbent: frozenset[tuple[int, int]]
-    incoming: frozenset[tuple[int, int]]
-    expected_owners: dict[tuple[int, int], str | None]
+    incumbent: frozenset[tuple[int, int, int]]
+    incoming: frozenset[tuple[int, int, int]]
+    expected_owners: dict[tuple[int, int, int], str | None]
     same_content: bool = False
     incumbent_potency: int = 0
-    moves_from: frozenset[tuple[int, int]] | None = None
+    moves_from: frozenset[tuple[int, int, int]] | None = None
     area: bool = False
 
 
@@ -467,9 +468,9 @@ def check_exclusive_latest_wins(case: ExclusiveCase) -> None:
 
     owners = {}
     for x in range(4):
-        conditions = get_map().get_spatial_conditions_at((x, 0), layer=SpatialEffectLayer.FIELD)
+        conditions = get_map().get_spatial_conditions_at((x, 0, 0), layer=SpatialEffectLayer.FIELD)
         assert len(conditions) <= 1, case.name
-        owners[(x, 0)] = conditions[0].name if conditions else None
+        owners[(x, 0, 0)] = conditions[0].name if conditions else None
     assert owners == case.expected_owners, case.name
     for condition in (incumbent, incoming):
         owned = {position for position, owner in owners.items() if owner == condition.name}
@@ -480,19 +481,19 @@ def check_exclusive_latest_wins(case: ExclusiveCase) -> None:
 def test_exclusive_conditions_latest_wins_without_raising() -> None:
     """An incoming exclusive condition substitutes a different incumbent (human Q1, 2026-10-17)."""
     cases = [
-        ExclusiveCase("activation covers a different incumbent", frozenset({(0, 0)}),
-            frozenset({(0, 0), (1, 0)}), {(0, 0): "Incoming", (1, 0): "Incoming", (2, 0): None, (3, 0): None}),
-        ExclusiveCase("activation overlaps a different incumbent", frozenset({(0, 0), (1, 0)}),
-            frozenset({(1, 0), (2, 0)}), {(0, 0): "Incumbent", (1, 0): "Incoming", (2, 0): "Incoming", (3, 0): None}),
-        ExclusiveCase("move overlaps a different incumbent", frozenset({(0, 0), (1, 0)}),
-            frozenset({(1, 0), (2, 0)}), {(0, 0): "Incumbent", (1, 0): "Incoming", (2, 0): "Incoming", (3, 0): None},
-            moves_from=frozenset({(3, 0)})),
-        ExclusiveCase("move covers a different incumbent", frozenset({(1, 0)}),
-            frozenset({(1, 0), (2, 0)}), {(0, 0): None, (1, 0): "Incoming", (2, 0): "Incoming", (3, 0): None},
-            moves_from=frozenset({(3, 0)})),
-        ExclusiveCase("move into a stronger matching incumbent keeps its cell", frozenset({(1, 0)}),
-            frozenset({(1, 0), (2, 0)}), {(0, 0): None, (1, 0): "Incumbent", (2, 0): "Incoming", (3, 0): None},
-            same_content=True, incumbent_potency=2, moves_from=frozenset({(3, 0)})),
+        ExclusiveCase("activation covers a different incumbent", frozenset({(0, 0, 0)}),
+            frozenset({(0, 0, 0), (1, 0, 0)}), {(0, 0, 0): "Incoming", (1, 0, 0): "Incoming", (2, 0, 0): None, (3, 0, 0): None}),
+        ExclusiveCase("activation overlaps a different incumbent", frozenset({(0, 0, 0), (1, 0, 0)}),
+            frozenset({(1, 0, 0), (2, 0, 0)}), {(0, 0, 0): "Incumbent", (1, 0, 0): "Incoming", (2, 0, 0): "Incoming", (3, 0, 0): None}),
+        ExclusiveCase("move overlaps a different incumbent", frozenset({(0, 0, 0), (1, 0, 0)}),
+            frozenset({(1, 0, 0), (2, 0, 0)}), {(0, 0, 0): "Incumbent", (1, 0, 0): "Incoming", (2, 0, 0): "Incoming", (3, 0, 0): None},
+            moves_from=frozenset({(3, 0, 0)})),
+        ExclusiveCase("move covers a different incumbent", frozenset({(1, 0, 0)}),
+            frozenset({(1, 0, 0), (2, 0, 0)}), {(0, 0, 0): None, (1, 0, 0): "Incoming", (2, 0, 0): "Incoming", (3, 0, 0): None},
+            moves_from=frozenset({(3, 0, 0)})),
+        ExclusiveCase("move into a stronger matching incumbent keeps its cell", frozenset({(1, 0, 0)}),
+            frozenset({(1, 0, 0), (2, 0, 0)}), {(0, 0, 0): None, (1, 0, 0): "Incumbent", (2, 0, 0): "Incoming", (3, 0, 0): None},
+            same_content=True, incumbent_potency=2, moves_from=frozenset({(3, 0, 0)})),
     ]
     for case in cases:
         check_exclusive_latest_wins(case)
@@ -503,12 +504,12 @@ def test_invalid_footprint_does_not_partially_mutate_world() -> None:
     """A footprint naming a missing tile is rejected before any world mutation."""
     reset_engine_runtime(grid_size=(2, 1))
     source_uuid = uuid4()
-    incoming = _condition(source_uuid, name="exclusive_b", positions={(0, 0), (5, 0)},
+    incoming = _condition(source_uuid, name="exclusive_b", positions={(0, 0, 0), (5, 0, 0)},
         occupancy_policy=SpatialEffectOccupancyPolicy.EXCLUSIVE_TRANSFORMING)
     with pytest.raises(ValueError, match="existing tiles"):
         incoming.activate(parent_event=_cause(source_uuid))
     assert get_map().get_spatial_conditions() == []
-    tile = get_map().get_tile(0, 0)
+    tile = get_map().get_tile(0, 0, 0)
     assert tile is not None and tile.get_conditions() == {}
 
 
@@ -521,8 +522,8 @@ def test_matching_exclusive_conditions_arbitrate_and_transfer_exact_cells() -> N
         name="Incumbent Material",
         source_entity_uuid=source_uuid,
         content_ref=content_ref,
-        position=(0, 0),
-        affected_positions={(0, 0), (1, 0)},
+        position=(0, 0, 0),
+        affected_positions={(0, 0, 0), (1, 0, 0)},
         layer=SpatialEffectLayer.GROUND_SURFACE,
         occupancy_policy=SpatialEffectOccupancyPolicy.EXCLUSIVE_TRANSFORMING,
         arbitration_potency=1,
@@ -535,8 +536,8 @@ def test_matching_exclusive_conditions_arbitrate_and_transfer_exact_cells() -> N
         name="Stronger Material",
         source_entity_uuid=source_uuid,
         content_ref=content_ref,
-        position=(1, 0),
-        affected_positions={(1, 0), (2, 0)},
+        position=(1, 0, 0),
+        affected_positions={(1, 0, 0), (2, 0, 0)},
         layer=SpatialEffectLayer.GROUND_SURFACE,
         occupancy_policy=SpatialEffectOccupancyPolicy.EXCLUSIVE_TRANSFORMING,
         arbitration_potency=2,
@@ -545,10 +546,10 @@ def test_matching_exclusive_conditions_arbitrate_and_transfer_exact_cells() -> N
     incoming_completion = incoming.activate(parent_event=_cause(source_uuid))
 
     assert incoming_completion is not None
-    assert incumbent.affected_positions == {(0, 0)}
-    assert incoming.affected_positions == {(1, 0), (2, 0)}
+    assert incumbent.affected_positions == {(0, 0, 0)}
+    assert incoming.affected_positions == {(1, 0, 0), (2, 0, 0)}
     for x, owner in ((0, incumbent), (1, incoming), (2, incoming)):
-        tile = get_map().get_tile(x, 0)
+        tile = get_map().get_tile(x, 0, 0)
         assert tile is not None
         assert tile.get_conditions() == {owner.uuid: owner}
         assert tile.get_movement_cost(MovementMode.WALKING) == 2
@@ -562,8 +563,8 @@ def test_failed_authorized_replacement_restores_incumbent_world_state() -> None:
         name="Oil-like Material",
         source_entity_uuid=source_uuid,
         content_ref=_content_ref("incumbent_material"),
-        position=(0, 0),
-        affected_positions={(0, 0), (1, 0)},
+        position=(0, 0, 0),
+        affected_positions={(0, 0, 0), (1, 0, 0)},
         layer=SpatialEffectLayer.GROUND_SURFACE,
         occupancy_policy=SpatialEffectOccupancyPolicy.EXCLUSIVE_TRANSFORMING,
         adds_difficult_terrain=True,
@@ -575,8 +576,8 @@ def test_failed_authorized_replacement_restores_incumbent_world_state() -> None:
         name="Failed Replacement",
         source_entity_uuid=source_uuid,
         content_ref=_content_ref("replacement_material"),
-        position=(0, 0),
-        affected_positions={(0, 0), (1, 0)},
+        position=(0, 0, 0),
+        affected_positions={(0, 0, 0), (1, 0, 0)},
         layer=SpatialEffectLayer.GROUND_SURFACE,
         occupancy_policy=SpatialEffectOccupancyPolicy.EXCLUSIVE_TRANSFORMING,
         adds_difficult_terrain=True,
@@ -588,10 +589,10 @@ def test_failed_authorized_replacement_restores_incumbent_world_state() -> None:
         )
 
     assert get_map().get_spatial_conditions() == [incumbent]
-    assert incumbent.affected_positions == {(0, 0), (1, 0)}
+    assert incumbent.affected_positions == {(0, 0, 0), (1, 0, 0)}
     assert BaseCondition.get(incoming.uuid) is None
     for x in range(2):
-        tile = get_map().get_tile(x, 0)
+        tile = get_map().get_tile(x, 0, 0)
         assert tile is not None
         assert tile.get_conditions() == {incumbent.uuid: incumbent}
         assert tile.get_movement_cost(MovementMode.WALKING) == 2
@@ -604,7 +605,7 @@ def test_authorized_replacement_retires_complete_incumbent() -> None:
     incumbent = _condition(
         source_uuid,
         name="replace_from",
-        positions={(0, 0)},
+        positions={(0, 0, 0)},
         occupancy_policy=SpatialEffectOccupancyPolicy.EXCLUSIVE_TRANSFORMING,
     )
     incumbent_completion = incumbent.activate(parent_event=_cause(source_uuid))
@@ -612,7 +613,7 @@ def test_authorized_replacement_retires_complete_incumbent() -> None:
     incoming = _condition(
         source_uuid,
         name="replace_to",
-        positions={(0, 0)},
+        positions={(0, 0, 0)},
         occupancy_policy=SpatialEffectOccupancyPolicy.EXCLUSIVE_TRANSFORMING,
     )
 
@@ -625,7 +626,7 @@ def test_authorized_replacement_retires_complete_incumbent() -> None:
     assert not incumbent.applied
     assert BaseCondition.get(incumbent.uuid) is None
     assert get_map().get_spatial_conditions() == [incoming]
-    tile = get_map().get_tile(0, 0)
+    tile = get_map().get_tile(0, 0, 0)
     assert tile is not None
     assert tile.get_conditions() == {incoming.uuid: incoming}
 
@@ -636,8 +637,8 @@ def test_fire_surface_reacts_directly_to_partial_and_complete_dousing() -> None:
     source_uuid = uuid4()
     fire = FireSurface(
         source_entity_uuid=source_uuid,
-        position=(0, 0),
-        affected_positions={(0, 0), (1, 0)},
+        position=(0, 0, 0),
+        affected_positions={(0, 0, 0), (1, 0, 0)},
     )
     completion = fire.activate(parent_event=_cause(source_uuid))
     assert completion is not None
@@ -646,23 +647,23 @@ def test_fire_surface_reacts_directly_to_partial_and_complete_dousing() -> None:
     _publish_interaction(
         source_uuid,
         operation=SpatialEffectInteractionOperation.DOUSE,
-        positions={(1, 0), (2, 0)},
+        positions={(1, 0, 0), (2, 0, 0)},
     )
 
     assert fire.applied
-    assert fire.affected_positions == {(0, 0)}
-    assert get_map().get_spatial_conditions_at((1, 0)) == []
+    assert fire.affected_positions == {(0, 0, 0)}
+    assert get_map().get_spatial_conditions_at((1, 0, 0)) == []
     _publish_interaction(
         source_uuid,
         operation=SpatialEffectInteractionOperation.DOUSE,
-        positions={(1, 0)},
+        positions={(1, 0, 0)},
     )
     assert fire.applied
 
     _publish_interaction(
         source_uuid,
         operation=SpatialEffectInteractionOperation.DOUSE,
-        positions={(0, 0)},
+        positions={(0, 0, 0)},
     )
 
     assert not fire.applied
@@ -678,8 +679,8 @@ def test_oil_ignition_replaces_exact_cells_with_authored_fire() -> None:
     oil = OilSurface(
         source_entity_uuid=oil_source_uuid,
         faction="hazards",
-        position=(0, 0),
-        affected_positions={(0, 0), (1, 0)},
+        position=(0, 0, 0),
+        affected_positions={(0, 0, 0), (1, 0, 0)},
     )
     completion = oil.activate(parent_event=_cause(oil_source_uuid))
     assert completion is not None
@@ -687,11 +688,11 @@ def test_oil_ignition_replaces_exact_cells_with_authored_fire() -> None:
     _publish_interaction(
         ignition_source_uuid,
         operation=SpatialEffectInteractionOperation.IGNITE,
-        positions={(1, 0)},
+        positions={(1, 0, 0)},
     )
 
     assert oil.applied
-    assert oil.affected_positions == {(0, 0)}
+    assert oil.affected_positions == {(0, 0, 0)}
     fires = [
         condition
         for condition in get_map().get_spatial_conditions()
@@ -701,13 +702,13 @@ def test_oil_ignition_replaces_exact_cells_with_authored_fire() -> None:
     fire = fires[0]
     assert fire.source_entity_uuid == ignition_source_uuid
     assert fire.faction == "hazards"
-    assert fire.position == (1, 0)
-    assert fire.affected_positions == {(1, 0)}
+    assert fire.position == (1, 0, 0)
+    assert fire.affected_positions == {(1, 0, 0)}
     assert fire.duration.duration == 3
-    assert get_map().get_spatial_conditions_at((0, 0)) == [oil]
-    assert get_map().get_spatial_conditions_at((1, 0)) == [fire]
-    tile_zero = get_map().get_tile(0, 0)
-    tile_one = get_map().get_tile(1, 0)
+    assert get_map().get_spatial_conditions_at((0, 0, 0)) == [oil]
+    assert get_map().get_spatial_conditions_at((1, 0, 0)) == [fire]
+    tile_zero = get_map().get_tile(0, 0, 0)
+    tile_one = get_map().get_tile(1, 0, 0)
     assert tile_zero is not None and tile_one is not None
     assert tile_zero.get_movement_cost(MovementMode.WALKING) == 2
     assert tile_one.get_movement_cost(MovementMode.WALKING) == 1
@@ -732,7 +733,7 @@ def test_block_owned_parent_retires_independent_spatial_child_before_terminal() 
     )
     assert parent_completion is not None
 
-    child = _condition(source_uuid, positions={(0, 0), (1, 0)})
+    child = _condition(source_uuid, positions={(0, 0, 0), (1, 0, 0)})
     child_completion = child.activate(parent_event=parent_completion)
     assert child_completion is not None
     parent.add_linked_condition(child.uuid, child.uuid)
@@ -822,7 +823,7 @@ def test_spatial_parent_retires_block_owned_child_before_terminal() -> None:
     )
     assert child_completion is not None
 
-    parent = _condition(source_uuid, positions={(0, 0), (1, 0)})
+    parent = _condition(source_uuid, positions={(0, 0, 0), (1, 0, 0)})
     parent_completion = parent.activate(parent_event=child_completion)
     assert parent_completion is not None
     parent.add_linked_condition(child_owner.uuid, child.uuid)
@@ -890,7 +891,7 @@ def test_removing_linked_child_retires_spatial_parent_with_any_policy() -> None:
     reset_engine_runtime(grid_size=(2, 1))
     source_uuid = uuid4()
     cause = _cause(source_uuid)
-    parent = _condition(source_uuid, positions={(0, 0), (1, 0)})
+    parent = _condition(source_uuid, positions={(0, 0, 0), (1, 0, 0)})
     parent.child_removal_policy = "any"
     assert parent.activate(parent_event=cause) is not None
 
@@ -974,7 +975,7 @@ def test_removing_last_linked_child_retires_spatial_parent_with_last_policy() ->
     reset_engine_runtime(grid_size=(2, 1))
     source_uuid = uuid4()
     cause = _cause(source_uuid)
-    parent = _condition(source_uuid, positions={(0, 0), (1, 0)})
+    parent = _condition(source_uuid, positions={(0, 0, 0), (1, 0, 0)})
     parent.child_removal_policy = "last"
     assert parent.activate(parent_event=cause) is not None
 
@@ -1042,7 +1043,7 @@ def test_spatial_child_veto_preserves_the_entire_owned_graph() -> None:
     """A vetoed descendant leaves the field, children, and links unchanged."""
     reset_engine_runtime(grid_size=(2, 1))
     source_uuid = uuid4()
-    parent = _condition(source_uuid, positions={(0, 0), (1, 0)})
+    parent = _condition(source_uuid, positions={(0, 0, 0), (1, 0, 0)})
     cause = _cause(source_uuid)
     assert parent.activate(parent_event=cause) is not None
     owners = [
@@ -1092,7 +1093,7 @@ def test_spatial_child_veto_preserves_the_entire_owned_graph() -> None:
 def test_multi_slot_concentration_veto_preserves_slot_and_spatial_children() -> None:
     """Dropping one slot is atomic across its zone and all owned descendants."""
     reset_engine_runtime(grid_size=(4, 1))
-    caster = create_goblin(name="Two-slot caster", position=(0, 0))
+    caster = create_goblin(name="Two-slot caster", position=(0, 0, 0))
     cause = _cause(caster.uuid)
     concentration = Concentrating(
         source_entity_uuid=caster.uuid,
@@ -1102,11 +1103,11 @@ def test_multi_slot_concentration_veto_preserves_slot_and_spatial_children() -> 
     assert caster.add_condition(concentration, parent_event=cause) is not None
     first_slot = concentration.get_slot_by_spell_name("First Field")
     assert first_slot is not None
-    first_zone = _condition(caster.uuid, positions={(1, 0)})
+    first_zone = _condition(caster.uuid, positions={(1, 0, 0)})
     assert first_zone.activate(parent_event=cause) is not None
     concentration.add_linked_condition(first_zone.uuid, first_zone.uuid)
     second_slot = concentration.add_slot("Second Field")
-    second_zone = _condition(caster.uuid, positions={(2, 0)})
+    second_zone = _condition(caster.uuid, positions={(2, 0, 0)})
     assert second_zone.activate(parent_event=cause) is not None
     concentration.add_linked_condition(second_zone.uuid, second_zone.uuid)
 
@@ -1158,8 +1159,8 @@ def test_spike_trap_uses_one_handler_exposes_once_and_extends_by_identity() -> N
     cause = _cause(source_uuid)
     trap = SpikeTrap(
         source_entity_uuid=source_uuid,
-        position=(1, 0),
-        affected_positions={(1, 0), (2, 0)},
+        position=(1, 0, 0),
+        affected_positions={(1, 0, 0), (2, 0, 0)},
         concealment=concealment(15),
     )
 
@@ -1170,18 +1171,18 @@ def test_spike_trap_uses_one_handler_exposes_once_and_extends_by_identity() -> N
     handler_uuid = trap.spatial_handler_uuids[0]
     registration = EventQueue.get_spatial_handler_registration(handler_uuid)
     assert registration is not None
-    assert registration[1] == frozenset({(1, 0), (2, 0)})
-    assert get_map().get_tile(1, 0).get_conditions() == {trap.uuid: trap}
-    assert get_map().get_tile(2, 0).get_conditions() == {trap.uuid: trap}
+    assert registration[1] == frozenset({(1, 0, 0), (2, 0, 0)})
+    assert get_map().get_tile(1, 0, 0).get_conditions() == {trap.uuid: trap}
+    assert get_map().get_tile(2, 0, 0).get_conditions() == {trap.uuid: trap}
 
-    mover = create_goblin(name="Trap Target", position=(0, 0))
+    mover = create_goblin(name="Trap Target", position=(0, 0, 0))
     hp_before = mover.get_hp()
     cursor = EventQueue.event_cursor()
 
     with fixed_dice_faces(1, 1):
         Entity.update_entity_position(
             mover,
-            (1, 0),
+            (1, 0, 0),
             parent_event=cause.uuid,
         )
 
@@ -1199,7 +1200,7 @@ def test_spike_trap_uses_one_handler_exposes_once_and_extends_by_identity() -> N
     with fixed_dice_faces(1, 1):
         Entity.update_entity_position(
             mover,
-            (2, 0),
+            (2, 0, 0),
             parent_event=cause.uuid,
         )
     assert mover.get_hp() == hp_before - 4
@@ -1211,11 +1212,11 @@ def test_spike_trap_uses_one_handler_exposes_once_and_extends_by_identity() -> N
         and event.phase is EventPhase.COMPLETION
     ]) == 1
 
-    assert trap.extend_footprint({(3, 0)}, parent_event=activation)
+    assert trap.extend_footprint({(3, 0, 0)}, parent_event=activation)
     registration = EventQueue.get_spatial_handler_registration(handler_uuid)
     assert registration is not None
-    assert registration[1] == frozenset({(1, 0), (2, 0), (3, 0)})
-    extended_tile = get_map().get_tile(3, 0)
+    assert registration[1] == frozenset({(1, 0, 0), (2, 0, 0), (3, 0, 0)})
+    extended_tile = get_map().get_tile(3, 0, 0)
     assert extended_tile.get_conditions()[trap.uuid] is trap
     # Injuries can leave residue alongside the persistent trap identity.
     assert any(row.residue_id == "residue.blood"
@@ -1229,9 +1230,9 @@ def test_spike_trap_uses_one_handler_exposes_once_and_extends_by_identity() -> N
 def test_pull_lever_targets_one_spike_condition_identity() -> None:
     """A lever disables only its linked network and preserves its identity."""
     reset_engine_runtime(grid_size=(4, 1))
-    linked = materialize_spike_trap_condition({(1, 0)})
-    unrelated = materialize_spike_trap_condition({(3, 0)})
-    actor = create_goblin(name="Lever User", position=(0, 0))
+    linked = materialize_spike_trap_condition({(1, 0, 0)})
+    unrelated = materialize_spike_trap_condition({(3, 0, 0)})
+    actor = create_goblin(name="Lever User", position=(0, 0, 0))
     cursor = EventQueue.event_cursor()
 
     result = PullLeverAction(
@@ -1245,10 +1246,10 @@ def test_pull_lever_targets_one_spike_condition_identity() -> None:
     assert linked.applied and linked.trap_state is TrapState.DEACTIVATED
     assert unrelated.applied
     assert set(condition.uuid for condition in get_map().get_spatial_conditions()) == {linked.uuid, unrelated.uuid}
-    linked_tile = get_map().get_tile(1, 0)
-    unrelated_tile = get_map().get_tile(3, 0)
+    linked_tile = get_map().get_tile(1, 0, 0)
+    unrelated_tile = get_map().get_tile(3, 0, 0)
     assert linked_tile is not None and linked_tile.get_conditions() == {linked.uuid: linked}
-    assert not get_map().is_position_hazardous_for(1, 0, actor.uuid)
+    assert not get_map().is_position_hazardous_for(1, 0, 0, actor.uuid)
     assert unrelated_tile is not None and unrelated_tile.get_conditions() == {
         unrelated.uuid: unrelated,
     }
@@ -1277,15 +1278,15 @@ def test_oil_barrel_destruction_uses_direct_material_transition() -> None:
     source_uuid = uuid4()
     mundane = build_oil_barrel(source_uuid, radius_cells=0)
     burning = build_oil_barrel(source_uuid, radius_cells=0)
-    mundane.place_on_grid((1, 0))
-    burning.place_on_grid((2, 0))
+    mundane.place_on_grid((1, 0, 0))
+    burning.place_on_grid((2, 0, 0))
     cursor = EventQueue.event_cursor()
 
     mundane.receive_damage(20, DamageType.BLUDGEONING, source_uuid)
     burning.receive_damage(20, DamageType.FIRE, source_uuid)
 
-    mundane_conditions = get_map().get_spatial_conditions_at((1, 0))
-    burning_conditions = get_map().get_spatial_conditions_at((2, 0))
+    mundane_conditions = get_map().get_spatial_conditions_at((1, 0, 0))
+    burning_conditions = get_map().get_spatial_conditions_at((2, 0, 0))
     assert len(mundane_conditions) == 1
     assert isinstance(mundane_conditions[0], OilSurface)
     assert len(burning_conditions) == 1
@@ -1316,17 +1317,17 @@ def test_oil_barrel_destruction_uses_direct_material_transition() -> None:
 def test_overlapping_wet_sources_share_one_manifestation_until_last_release() -> None:
     """Exact source leases sustain one public Wet manifestation."""
     reset_engine_runtime(grid_size=(3, 3))
-    target = create_goblin(name="Wet target", position=(1, 1))
+    target = create_goblin(name="Wet target", position=(1, 1, 0))
     cause = _cause(target.uuid)
     surface = WetSurface(
         source_entity_uuid=target.uuid,
-        position=(1, 1),
-        affected_positions={(1, 1)},
+        position=(1, 1, 0),
+        affected_positions={(1, 1, 0)},
     )
     steam = SteamCloud(
         source_entity_uuid=target.uuid,
-        position=(1, 1),
-        affected_positions={(1, 1)},
+        position=(1, 1, 0),
+        affected_positions={(1, 1, 0)},
     )
 
     surface.activate(parent_event=cause)
@@ -1387,64 +1388,64 @@ def test_wet_material_transitions_preserve_exact_cells() -> None:
     cause = _cause(source_uuid)
     wet = WetSurface(
         source_entity_uuid=source_uuid,
-        position=(1, 1),
-        affected_positions={(1, 1), (2, 1), (3, 1), (4, 1)},
+        position=(1, 1, 0),
+        affected_positions={(1, 1, 0), (2, 1, 0), (3, 1, 0), (4, 1, 0)},
     )
     wet.activate(parent_event=cause)
 
     _publish_interaction(
         source_uuid,
         operation=SpatialEffectInteractionOperation.FREEZE,
-        positions={(1, 1)},
+        positions={(1, 1, 0)},
     )
 
     _publish_interaction(
         source_uuid,
         operation=SpatialEffectInteractionOperation.ELECTRIFY,
-        positions={(2, 1)},
+        positions={(2, 1, 0)},
     )
     _publish_interaction(
         source_uuid,
         operation=SpatialEffectInteractionOperation.VAPORIZE,
-        positions={(3, 1)},
+        positions={(3, 1, 0)},
     )
 
-    assert wet.affected_positions == {(4, 1)}
-    frozen = get_map().get_spatial_conditions_at((1, 1))
+    assert wet.affected_positions == {(4, 1, 0)}
+    frozen = get_map().get_spatial_conditions_at((1, 1, 0))
     assert len(frozen) == 1 and isinstance(frozen[0], IceSurface)
-    electrified = get_map().get_spatial_conditions_at((2, 1))
+    electrified = get_map().get_spatial_conditions_at((2, 1, 0))
     assert len(electrified) == 1
     assert isinstance(electrified[0], ElectrifiedWater)
-    first_steam = get_map().get_spatial_conditions_at((3, 1))
+    first_steam = get_map().get_spatial_conditions_at((3, 1, 0))
     assert len(first_steam) == 1 and isinstance(first_steam[0], SteamCloud)
 
     _publish_interaction(
         source_uuid,
         operation=SpatialEffectInteractionOperation.VAPORIZE,
-        positions={(1, 1)},
+        positions={(1, 1, 0)},
     )
     _publish_interaction(
         source_uuid,
         operation=SpatialEffectInteractionOperation.VAPORIZE,
-        positions={(2, 1)},
+        positions={(2, 1, 0)},
     )
 
-    for position in ((1, 1), (2, 1), (3, 1)):
+    for position in ((1, 1, 0), (2, 1, 0), (3, 1, 0)):
         vaporized = get_map().get_spatial_conditions_at(position)
         assert len(vaporized) == 1
         assert isinstance(vaporized[0], SteamCloud)
-    assert get_map().get_spatial_conditions_at((4, 1)) == [wet]
+    assert get_map().get_spatial_conditions_at((4, 1, 0)) == [wet]
 
 
 def test_electrified_water_appearance_wets_damages_and_freezes() -> None:
     """Appearance mechanics settle before the material can transform."""
     reset_engine_runtime(grid_size=(3, 3))
-    target = create_goblin(name="Conductive target", position=(1, 1))
+    target = create_goblin(name="Conductive target", position=(1, 1, 0))
     cause = _cause(target.uuid)
     water = ElectrifiedWater(
         source_entity_uuid=target.uuid,
-        position=(1, 1),
-        affected_positions={(1, 1)},
+        position=(1, 1, 0),
+        affected_positions={(1, 1, 0)},
     )
     hp_before = target.get_hp()
 
@@ -1460,10 +1461,10 @@ def test_electrified_water_appearance_wets_damages_and_freezes() -> None:
     _publish_interaction(
         target.uuid,
         operation=SpatialEffectInteractionOperation.FREEZE,
-        positions={(1, 1)},
+        positions={(1, 1, 0)},
     )
 
-    conditions = get_map().get_spatial_conditions_at((1, 1))
+    conditions = get_map().get_spatial_conditions_at((1, 1, 0))
     assert len(conditions) == 1 and isinstance(conditions[0], IceSurface)
     assert not any(
         isinstance(condition, Wet)
@@ -1474,18 +1475,18 @@ def test_electrified_water_appearance_wets_damages_and_freezes() -> None:
 def test_ice_appearance_and_burning_web_dousing_use_direct_conditions() -> None:
     """APPEAR and dousing execute without hosts or controller lookups."""
     reset_engine_runtime(grid_size=(4, 3))
-    target = create_goblin(name="Slipping target", position=(1, 1))
-    web_target = create_goblin(name="Web target", position=(3, 1))
+    target = create_goblin(name="Slipping target", position=(1, 1, 0))
+    web_target = create_goblin(name="Web target", position=(3, 1, 0))
     cause = _cause(target.uuid)
     ice = IceSurface(
         source_entity_uuid=target.uuid,
-        position=(1, 1),
-        affected_positions={(1, 1)},
+        position=(1, 1, 0),
+        affected_positions={(1, 1, 0)},
     )
     web = BurningWeb(
         source_entity_uuid=target.uuid,
-        position=(2, 1),
-        affected_positions={(2, 1)},
+        position=(2, 1, 0),
+        affected_positions={(2, 1, 0)},
     )
 
     with fixed_dice_faces(1):
@@ -1497,7 +1498,7 @@ def test_ice_appearance_and_burning_web_dousing_use_direct_conditions() -> None:
     with fixed_dice_faces(1, 1):
         Entity.update_entity_position(
             web_target,
-            (2, 1),
+            (2, 1, 0),
             parent_event=cause.uuid,
         )
     assert web_target.get_hp() == hp_before
@@ -1508,6 +1509,6 @@ def test_ice_appearance_and_burning_web_dousing_use_direct_conditions() -> None:
     _publish_interaction(
         target.uuid,
         operation=SpatialEffectInteractionOperation.DOUSE,
-        positions={(2, 1)},
+        positions={(2, 1, 0)},
     )
-    assert get_map().get_spatial_conditions_at((2, 1)) == []
+    assert get_map().get_spatial_conditions_at((2, 1, 0)) == []

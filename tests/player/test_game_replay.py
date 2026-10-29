@@ -153,7 +153,7 @@ def test_orphan_seat_replays_from_current_facts_after_original_history_is_gone(t
         settle(start)
         start = EventQueue.event_cursor()
         result = ConjureFey(source_entity_uuid=caster.uuid, form_id='wolf', cast_at_level=6,
-            end_position=(12, 10)).apply()
+            end_position=(12, 10, 0)).apply()
         assert result is not None and not result.canceled
         settle(start)
         member, = runtime.session.summoning.memberships.values()

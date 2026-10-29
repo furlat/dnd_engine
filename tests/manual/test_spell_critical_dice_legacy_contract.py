@@ -87,13 +87,13 @@ def test_spell_attack_critical_rolls_double_once(
     reset_spell_regression_arena(24, 10)
     caster = create_spell_regression_actor(
         f"{case_name} caster",
-        (2, 4),
+        (2, 4, 0),
         "heroes",
         spell_slots={1: 2, 2: 1},
     )
     target = create_spell_regression_actor(
         f"{case_name} target",
-        (3, 4),
+        (3, 4, 0),
         "monsters",
         hit_die_count=100,
     )

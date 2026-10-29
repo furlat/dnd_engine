@@ -51,12 +51,12 @@ def reset_condition_state() -> None:
     BaseObject._registry.clear()
     BaseBlock._registry.clear()
     ModifiableValue._registry.clear()
-    get_map().create_rectangle(0, 0, 12, 12)
+    get_map().create_rectangle(0, 0, 12, 12, z=0)
 
 
 def configured_entity(
     name: str,
-    position: tuple[int, int] = (1, 1),
+    position: tuple[int, int, int] = (1, 1, 0),
     faction: str | None = "heroes",
 ) -> Entity:
     """Create a deterministic entity for condition lifecycle tests."""
@@ -231,11 +231,11 @@ class EngineBookSpatialCondition(BaseCondition):
     """Condition that owns one position-indexed spatial handler."""
 
     name: str = "EngineBookSpatial"
-    positions: set[tuple[int, int]] = Field(
+    positions: set[tuple[int, int, int]] = Field(
         default_factory=set,
         description="Grid positions where the owned spatial handler fires.",
     )
-    calls: list[tuple[int, int]] = Field(default_factory=list, exclude=True)
+    calls: list[tuple[int, int, int]] = Field(default_factory=list, exclude=True)
 
     def _apply(
         self, declaration_event: Event
@@ -260,8 +260,8 @@ class EngineBookSpatialCondition(BaseCondition):
 def test_eb_07_001_entity_condition_application_events_and_indexes() -> None:
     """EB-07-001: Entity.add_condition creates events and indexes applied conditions."""
     reset_condition_state()
-    source = configured_entity("Source", position=(1, 1))
-    target = configured_entity("Target", position=(2, 1), faction="monsters")
+    source = configured_entity("Source", position=(1, 1, 0))
+    target = configured_entity("Target", position=(2, 1, 0), faction="monsters")
     condition = EngineBookMarkerCondition(
         source_entity_uuid=source.uuid,
         target_entity_uuid=target.uuid,
@@ -313,7 +313,7 @@ def test_eb_07_002_apply_without_effect_event_cancels_and_does_not_index() -> No
     """EB-07-002: `_apply()` must return an effect event for application to stick."""
     reset_condition_state()
     source = configured_entity("Source")
-    target = configured_entity("Target", position=(2, 1))
+    target = configured_entity("Target", position=(2, 1, 0))
     condition = EngineBookNoEffectCondition(
         source_entity_uuid=source.uuid,
         target_entity_uuid=target.uuid,
@@ -333,7 +333,7 @@ def test_eb_07_003_canceled_apply_event_discards_uncommitted_condition() -> None
     """EB-07-003: a canceled application leaves no active condition state."""
     reset_condition_state()
     source = configured_entity("Source")
-    target = configured_entity("Target", position=(2, 1))
+    target = configured_entity("Target", position=(2, 1, 0))
     condition = EngineBookCanceledEffectCondition(
         source_entity_uuid=source.uuid,
         target_entity_uuid=target.uuid,
@@ -359,7 +359,7 @@ def test_canceled_condition_effect_rolls_back_provisional_modifier() -> None:
     """An effect veto leaves no modifier or active condition behind."""
     reset_condition_state()
     source = configured_entity("Source")
-    target = configured_entity("Target", position=(2, 1))
+    target = configured_entity("Target", position=(2, 1, 0))
     original_bonus = target.proficiency_bonus.normalized_score
 
     def cancel_condition_effect(event: Event, _source_uuid: UUID) -> Event:
@@ -414,7 +414,7 @@ def test_exceptional_condition_apply_releases_direct_state_and_identity() -> Non
     """An application exception leaves no subclass state or live identity."""
     reset_condition_state()
     source = configured_entity("Source")
-    target = configured_entity("Target", position=(2, 1))
+    target = configured_entity("Target", position=(2, 1, 0))
     condition = EngineBookExceptionalStateCondition(
         source_entity_uuid=source.uuid,
         target_entity_uuid=target.uuid,
@@ -436,7 +436,7 @@ def test_canceled_condition_removal_preserves_active_state() -> None:
     """A removal veto leaves the condition and its mechanics authoritative."""
     reset_condition_state()
     source = configured_entity("Source")
-    target = configured_entity("Target", position=(2, 1))
+    target = configured_entity("Target", position=(2, 1, 0))
     original_bonus = target.proficiency_bonus.normalized_score
     condition = EngineBookModifierCondition(
         source_entity_uuid=source.uuid,
@@ -478,9 +478,9 @@ def test_dependent_removal_veto_preserves_the_whole_condition_graph() -> None:
     """A vetoed linked child prevents every prepared owner-state mutation."""
     reset_condition_state()
     source = configured_entity("Source")
-    parent_block = configured_entity("Parent", position=(2, 1))
-    child_block_a = configured_entity("Child A", position=(3, 1))
-    child_block_b = configured_entity("Child B", position=(4, 1))
+    parent_block = configured_entity("Parent", position=(2, 1, 0))
+    child_block_a = configured_entity("Child A", position=(3, 1, 0))
+    child_block_b = configured_entity("Child B", position=(4, 1, 0))
     parent = EngineBookMarkerCondition(
         name="Atomic Parent",
         source_entity_uuid=source.uuid,
@@ -535,7 +535,7 @@ def test_eb_07_004_entity_immunity_and_application_save_cancel_before_apply() ->
     """EB-07-004: Entity gates can cancel a condition before `_apply()`."""
     reset_condition_state()
     source = configured_entity("Source")
-    immune_target = configured_entity("Immune Target", position=(2, 1))
+    immune_target = configured_entity("Immune Target", position=(2, 1, 0))
     immune_target.add_condition_immunity("EngineBookMarker")
     immune_condition = EngineBookMarkerCondition(
         source_entity_uuid=source.uuid,
@@ -549,7 +549,7 @@ def test_eb_07_004_entity_immunity_and_application_save_cancel_before_apply() ->
     assert immune_condition.applied is False
     assert "EngineBookMarker" not in immune_target.active_conditions
 
-    saving_target = configured_entity("Saving Target", position=(3, 1))
+    saving_target = configured_entity("Saving Target", position=(3, 1, 0))
     saved_condition = EngineBookMarkerCondition(
         source_entity_uuid=source.uuid,
         target_entity_uuid=saving_target.uuid,
@@ -574,7 +574,7 @@ def test_eb_07_005_same_name_replacement_cleans_old_condition_state() -> None:
     """EB-07-005: a newer same-name condition replaces and cleans the old one."""
     reset_condition_state()
     source = configured_entity("Source")
-    target = configured_entity("Target", position=(2, 1))
+    target = configured_entity("Target", position=(2, 1, 0))
     value_uuid = target.proficiency_bonus.uuid
     original_base = target.proficiency_bonus.normalized_score
 
@@ -607,7 +607,7 @@ def test_eb_07_006_parent_removal_cascades_to_same_block_subconditions() -> None
     """EB-07-006: same-block sub-conditions are removed with their parent."""
     reset_condition_state()
     source = configured_entity("Source")
-    target = configured_entity("Target", position=(2, 1))
+    target = configured_entity("Target", position=(2, 1, 0))
     parent = EngineBookParentCondition(
         source_entity_uuid=source.uuid,
         target_entity_uuid=target.uuid,
@@ -666,8 +666,8 @@ def test_eb_07_007_linked_conditions_clean_forward_and_notify_reverse() -> None:
     """EB-07-007: linked child cleanup works both parent-to-child and child-to-parent."""
     reset_condition_state()
     source = configured_entity("Source")
-    parent_block = configured_entity("Parent", position=(2, 1))
-    child_block = configured_entity("Child", position=(3, 1), faction="monsters")
+    parent_block = configured_entity("Parent", position=(2, 1, 0))
+    child_block = configured_entity("Child", position=(3, 1, 0), faction="monsters")
 
     forward_parent = EngineBookMarkerCondition(
         name="EngineBookLinkedParent",
@@ -718,7 +718,7 @@ def test_eb_07_008_owned_event_and_spatial_handlers_are_removed_on_cleanup() -> 
     """EB-07-008: condition cleanup unregisters owned event and spatial handlers."""
     reset_condition_state()
     source = configured_entity("Source")
-    target = configured_entity("Target", position=(2, 1))
+    target = configured_entity("Target", position=(2, 1, 0))
 
     handler_condition = EngineBookHandlerCondition(
         source_entity_uuid=source.uuid,
@@ -750,30 +750,30 @@ def test_eb_07_008_owned_event_and_spatial_handlers_are_removed_on_cleanup() -> 
     spatial_condition = EngineBookSpatialCondition(
         source_entity_uuid=source.uuid,
         target_entity_uuid=target.uuid,
-        positions={(4, 4)},
+        positions={(4, 4, 0)},
     )
     target.add_condition(spatial_condition)
     spatial_uuid = spatial_condition.spatial_handler_uuids[0]
-    assert EventQueue.get_spatial_handlers_at((4, 4))
+    assert EventQueue.get_spatial_handlers_at((4, 4, 0))
 
-    target.move((4, 4))
-    assert spatial_condition.calls == [(4, 4)]
+    target.move((4, 4, 0))
+    assert spatial_condition.calls == [(4, 4, 0)]
 
     target.remove_condition("EngineBookSpatial")
     assert spatial_uuid not in EventQueue._spatial_handlers
     assert BaseObject.get(spatial_uuid) is None
-    assert EventQueue.get_spatial_handlers_at((4, 4)) == []
+    assert EventQueue.get_spatial_handlers_at((4, 4, 0)) == []
 
-    target.move((5, 4))
-    target.move((4, 4))
-    assert spatial_condition.calls == [(4, 4)]
+    target.move((5, 4, 0))
+    target.move((4, 4, 0))
+    assert spatial_condition.calls == [(4, 4, 0)]
 
 
 def test_eb_07_009_entity_duration_advancement_expires_and_removes_condition() -> None:
     """EB-07-009: Entity duration advancement removes expired conditions."""
     reset_condition_state()
     source = configured_entity("Source")
-    target = configured_entity("Target", position=(2, 1))
+    target = configured_entity("Target", position=(2, 1, 0))
     condition = EngineBookMarkerCondition(
         source_entity_uuid=source.uuid,
         target_entity_uuid=target.uuid,
@@ -793,7 +793,7 @@ def test_eb_07_010_baseblock_add_condition_skips_canceled_no_effect() -> None:
     """EB-07-010: BaseBlock.add_condition skips a canceled no-effect result."""
     reset_condition_state()
     source = configured_entity("Source")
-    tile = get_map().get_tile(4, 4)
+    tile = get_map().get_tile(4, 4, 0)
     assert tile is not None
     condition = EngineBookNoEffectCondition(
         source_entity_uuid=source.uuid,
@@ -821,9 +821,9 @@ def test_eb_07_011_child_removal_policies_any_last_and_none() -> None:
     reset_condition_state()
     source = configured_entity("Source")
 
-    any_parent_block = configured_entity("Any Parent", position=(1, 1))
-    any_child_block_a = configured_entity("Any Child A", position=(2, 1), faction="monsters")
-    any_child_block_b = configured_entity("Any Child B", position=(3, 1), faction="monsters")
+    any_parent_block = configured_entity("Any Parent", position=(1, 1, 0))
+    any_child_block_a = configured_entity("Any Child A", position=(2, 1, 0), faction="monsters")
+    any_child_block_b = configured_entity("Any Child B", position=(3, 1, 0), faction="monsters")
     any_parent = EngineBookMarkerCondition(
         name="EngineBookAnyParent",
         source_entity_uuid=source.uuid,
@@ -854,9 +854,9 @@ def test_eb_07_011_child_removal_policies_any_last_and_none() -> None:
     assert "EngineBookAnyParent" not in any_parent_block.active_conditions
     assert "EngineBookAnyChildB" not in any_child_block_b.active_conditions
 
-    last_parent_block = configured_entity("Last Parent", position=(4, 1))
-    last_child_block_a = configured_entity("Last Child A", position=(5, 1), faction="monsters")
-    last_child_block_b = configured_entity("Last Child B", position=(6, 1), faction="monsters")
+    last_parent_block = configured_entity("Last Parent", position=(4, 1, 0))
+    last_child_block_a = configured_entity("Last Child A", position=(5, 1, 0), faction="monsters")
+    last_child_block_b = configured_entity("Last Child B", position=(6, 1, 0), faction="monsters")
     last_parent = EngineBookMarkerCondition(
         name="EngineBookLastParent",
         source_entity_uuid=source.uuid,
@@ -892,8 +892,8 @@ def test_eb_07_011_child_removal_policies_any_last_and_none() -> None:
     assert last_child_b.applied is False
     assert "EngineBookLastParent" not in last_parent_block.active_conditions
 
-    none_parent_block = configured_entity("None Parent", position=(7, 1))
-    none_child_block = configured_entity("None Child", position=(8, 1), faction="monsters")
+    none_parent_block = configured_entity("None Parent", position=(7, 1, 0))
+    none_child_block = configured_entity("None Child", position=(8, 1, 0), faction="monsters")
     none_parent = EngineBookMarkerCondition(
         name="EngineBookNoneParent",
         source_entity_uuid=source.uuid,
@@ -921,7 +921,7 @@ def test_eb_07_012_removal_save_succeeds_before_duration_decrements() -> None:
     """EB-07-012: successful removal saves remove before duration progress."""
     reset_condition_state()
     source = configured_entity("Source")
-    target = configured_entity("Target", position=(2, 1))
+    target = configured_entity("Target", position=(2, 1, 0))
     condition = EngineBookMarkerCondition(
         source_entity_uuid=source.uuid,
         target_entity_uuid=target.uuid,

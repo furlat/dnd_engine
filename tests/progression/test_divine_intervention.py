@@ -40,7 +40,7 @@ def cleric(game, *, used=()):
             permanent_feature_uses=used,
         )
     )
-    game.deploy_entity(actor, (2, 2))
+    game.deploy_entity(actor, (2, 2, 0))
     Entity.update_all_entities_senses()
     return actor
 
@@ -55,9 +55,9 @@ def use(actor, kind):
 
 def test_sunder_paid_once_uses_radiant_half_save_and_explicit_rebuild_state(game):
     actor = cleric(game)
-    enemy = combatant(game, "Enemy", (4, 2), "foes")
-    saved = combatant(game, "Saved enemy", (5, 2), "foes")
-    ally = combatant(game, "Ally", (3, 2))
+    enemy = combatant(game, "Enemy", (4, 2, 0), "foes")
+    saved = combatant(game, "Saved enemy", (5, 2, 0), "foes")
+    ally = combatant(game, "Ally", (3, 2, 0))
     force_save_result(enemy, "wisdom", succeeds=False)
     force_save_result(saved, "wisdom", succeeds=True)
     before = {target.uuid: target.get_hp() for target in (enemy, saved, ally)}
@@ -88,17 +88,17 @@ def test_opulent_preserves_spent_action_and_durations_and_does_not_make_dead_ful
     ally = create_character(
         replace(prepared_build(CharacterClass.PALADIN, 2), faction="heroes")
     )
-    game.deploy_entity(ally, (3, 2))
+    game.deploy_entity(ally, (3, 2, 0))
     dead = create_character(
         replace(prepared_build(CharacterClass.WIZARD, 2), faction="heroes")
     )
     dead.is_player_companion = True
-    game.deploy_entity(dead, (4, 2))
+    game.deploy_entity(dead, (4, 2, 0))
     ally.receive_damage(5, DamageType.FORCE, actor.uuid)
     ally.action_economy.consume("spell_slot_1", 1)
     ally.action_economy.consume_resource("lay_on_hands", 2)
     ally.action_economy.consume("bonus_actions", 1)
-    caster = combatant(game, "Haste caster", (2, 3))
+    caster = combatant(game, "Haste caster", (2, 3, 0))
     result = Haste(source_entity_uuid=caster.uuid, target_entity_uuid=ally.uuid).apply()
     assert result is not None and not result.canceled
     haste = next(
@@ -150,7 +150,7 @@ def test_arm_reward_is_real_transferable_mace_with_item_owned_healing_charge(gam
     )
     actor.on_long_rest()
     assert mace.charges == 1
-    ally = combatant(game, "New holder", (3, 2))
+    ally = combatant(game, "New holder", (3, 2, 0))
     assert actor.unequip_item(WeaponSlot.MELEE_MAIN) is mace
     assert ally.loot_item(mace) and ally.equip_item(mace.uuid, WeaponSlot.MELEE_MAIN)
     action = next(
@@ -213,11 +213,11 @@ def test_opulent_does_not_revive_a_corpse_whose_tile_becomes_occupied_after_admi
         replace(prepared_build(CharacterClass.WIZARD, 2), faction="heroes")
     )
     corpse.is_player_companion = True
-    game.deploy_entity(corpse, (4, 2))
+    game.deploy_entity(corpse, (4, 2, 0))
     corpse.receive_damage(1000, DamageType.FORCE, actor.uuid)
 
     def block(event, _):
-        combatant(game, "Late blocker", (4, 2), "foes")
+        combatant(game, "Late blocker", (4, 2, 0), "foes")
 
     handler = EventHandler(
         source_entity_uuid=actor.uuid,
@@ -248,8 +248,8 @@ def test_opulent_does_not_revive_a_corpse_whose_tile_becomes_occupied_after_admi
 )
 def test_radius_features_reach_exactly_their_radius(game, feature, radius_feet, faction):
     actor = cleric(game)
-    inside = combatant(game, "At the radius", (2 + radius_feet // 5, 2), faction)
-    outside = combatant(game, "Five feet past", (3 + radius_feet // 5, 2), faction)
+    inside = combatant(game, "At the radius", (2 + radius_feet // 5, 2, 0), faction)
+    outside = combatant(game, "Five feet past", (3 + radius_feet // 5, 2, 0), faction)
     for target in (inside, outside):
         target.receive_damage(10, DamageType.FORCE, actor.uuid)
     before = {target.uuid: target.get_hp() for target in (inside, outside)}
@@ -266,7 +266,7 @@ def test_opulent_does_not_revive_a_suspended_companion_off_grid(game):
         replace(prepared_build(CharacterClass.WIZARD, 2), faction="heroes")
     )
     corpse.is_player_companion = True
-    game.deploy_entity(corpse, (4, 2))
+    game.deploy_entity(corpse, (4, 2, 0))
     corpse.receive_damage(1000, DamageType.FORCE, actor.uuid)
     corpse.suspend_spatial_presence()
     result = use(actor, OpulentRevival)
@@ -294,7 +294,7 @@ def test_earlier_cost_observer_failure_cannot_reopen_intervention_after_level_re
     actor = create_character(
         replace(prepared_build(CharacterClass.CLERIC, 9), faction="heroes")
     )
-    game.deploy_entity(actor, (2, 2))
+    game.deploy_entity(actor, (2, 2, 0))
 
     def fail(event, _):
         raise RuntimeError("Committed cost observer failed")

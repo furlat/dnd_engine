@@ -30,18 +30,18 @@ from tests.manual.spell_regression_support import (
 def test_cone_of_cold_shape() -> None:
     """Archived group 1: Cone of Cold is a sixty-foot directional cone."""
     reset_spell_regression_arena(24, 15)
-    caster = create_spell_regression_actor("Cone Caster", (2, 7), "heroes")
+    caster = create_spell_regression_actor("Cone Caster", (2, 7, 0), "heroes")
     spell = ConeOfCold(
         source_entity_uuid=caster.uuid,
-        end_position=(14, 7),
+        end_position=(14, 7, 0),
         cast_at_level=5,
     )
 
     assert isinstance(spell.aoe_shape, Cone)
     assert spell.aoe_shape.length_feet == 60
-    area = objective_footprint(spell.aoe_shape, (14, 7), caster.position)
-    assert (8, 7) in area
-    assert (2, 12) not in area
+    area = objective_footprint(spell.aoe_shape, (14, 7, 0), caster.position)
+    assert (8, 7, 0) in area
+    assert (2, 12, 0) not in area
 
 
 def test_cone_of_cold_damage_and_save() -> None:
@@ -49,12 +49,12 @@ def test_cone_of_cold_damage_and_save() -> None:
     reset_spell_regression_arena(24, 15)
     caster = create_spell_regression_actor(
         "Cone Caster",
-        (2, 7),
+        (2, 7, 0),
         "heroes",
         spell_slots={5: 1},
     )
-    failing = create_spell_regression_actor("Failing", (6, 7), "monsters")
-    passing = create_spell_regression_actor("Passing", (8, 7), "monsters")
+    failing = create_spell_regression_actor("Failing", (6, 7, 0), "monsters")
+    passing = create_spell_regression_actor("Passing", (8, 7, 0), "monsters")
     force_save_result(failing, "constitution", succeeds=False)
     force_save_result(passing, "constitution", succeeds=True)
     Entity.update_all_entities_senses(max_distance=100)
@@ -64,7 +64,7 @@ def test_cone_of_cold_damage_and_save() -> None:
     with fixed_dice_faces(*([10, *([4] * 8)] * 2)):
         result = ConeOfCold(
             source_entity_uuid=caster.uuid,
-            end_position=(14, 7),
+            end_position=(14, 7, 0),
             cast_at_level=5,
         ).apply()
 
@@ -96,17 +96,17 @@ def test_circle_of_death_range() -> None:
     reset_spell_regression_arena(34, 3)
     caster = create_spell_regression_actor(
         "Circle Caster",
-        (1, 1),
+        (1, 1, 0),
         "heroes",
         spell_slots={6: 1},
     )
-    target = create_spell_regression_actor("At 150 feet", (31, 1), "monsters")
+    target = create_spell_regression_actor("At 150 feet", (31, 1, 0), "monsters")
     force_save_result(target, "constitution", succeeds=False)
     Entity.update_all_entities_senses(max_distance=200)
 
     too_far = CircleOfDeath(
         source_entity_uuid=caster.uuid,
-        end_position=(32, 1),
+        end_position=(32, 1, 0),
         cast_at_level=6,
     ).apply()
     assert isinstance(too_far, SpellEvent)
@@ -127,18 +127,18 @@ def test_circle_of_death_range() -> None:
 def test_circle_of_death_radius() -> None:
     """Archived group 5: the sphere includes sixty feet and excludes sixty-five."""
     reset_spell_regression_arena(30, 30)
-    caster = create_spell_regression_actor("Circle Caster", (2, 2), "heroes")
+    caster = create_spell_regression_actor("Circle Caster", (2, 2, 0), "heroes")
     spell = CircleOfDeath(
         source_entity_uuid=caster.uuid,
-        end_position=(15, 15),
+        end_position=(15, 15, 0),
         cast_at_level=6,
     )
 
     assert isinstance(spell.aoe_shape, Sphere)
     assert spell.aoe_shape.radius_feet == 60
-    area = objective_footprint(spell.aoe_shape, (15, 15), caster.position)
-    assert (27, 15) in area
-    assert (28, 15) not in area
+    area = objective_footprint(spell.aoe_shape, (15, 15, 0), caster.position)
+    assert (27, 15, 0) in area
+    assert (28, 15, 0) not in area
 
 
 @pytest.mark.parametrize(
@@ -163,13 +163,13 @@ def test_blight_rejects_undead() -> None:
     reset_spell_regression_arena(12, 7)
     caster = create_spell_regression_actor(
         "Blight Caster",
-        (2, 3),
+        (2, 3, 0),
         "heroes",
         spell_slots={4: 1},
     )
     undead = create_spell_regression_actor(
         "Undead",
-        (4, 3),
+        (4, 3, 0),
         "monsters",
         creature_type=CreatureType.UNDEAD,
     )
@@ -192,13 +192,13 @@ def test_blight_rejects_construct() -> None:
     reset_spell_regression_arena(12, 7)
     caster = create_spell_regression_actor(
         "Blight Caster",
-        (2, 3),
+        (2, 3, 0),
         "heroes",
         spell_slots={4: 1},
     )
     construct = create_spell_regression_actor(
         "Construct",
-        (4, 3),
+        (4, 3, 0),
         "monsters",
         creature_type=CreatureType.CONSTRUCT,
     )
@@ -221,13 +221,13 @@ def test_blight_plant_max_damage() -> None:
     reset_spell_regression_arena(12, 7)
     caster = create_spell_regression_actor(
         "Blight Caster",
-        (2, 3),
+        (2, 3, 0),
         "heroes",
         spell_slots={4: 1},
     )
     plant = create_spell_regression_actor(
         "Plant",
-        (4, 3),
+        (4, 3, 0),
         "monsters",
         creature_type=CreatureType.PLANT,
     )
@@ -251,11 +251,11 @@ def test_blight_normal_target() -> None:
     reset_spell_regression_arena(12, 7)
     caster = create_spell_regression_actor(
         "Blight Caster",
-        (2, 3),
+        (2, 3, 0),
         "heroes",
         spell_slots={4: 1},
     )
-    target = create_spell_regression_actor("Humanoid", (4, 3), "monsters")
+    target = create_spell_regression_actor("Humanoid", (4, 3, 0), "monsters")
     force_save_result(target, "constitution", succeeds=True)
     Entity.update_all_entities_senses(max_distance=100)
     hp_before = target.get_hp()
@@ -278,11 +278,11 @@ def _power_word_kill_target(hp: int) -> tuple[SpellEvent, Entity]:
     reset_spell_regression_arena(12, 7)
     caster = create_spell_regression_actor(
         "Word Caster",
-        (2, 3),
+        (2, 3, 0),
         "heroes",
         spell_slots={9: 1},
     )
-    target = create_spell_regression_actor("Word Target", (4, 3), "monsters")
+    target = create_spell_regression_actor("Word Target", (4, 3, 0), "monsters")
     set_hp(target, hp)
     Entity.update_all_entities_senses(max_distance=100)
 
@@ -340,14 +340,14 @@ def _cast_protection(
     reset_spell_regression_arena(12, 7)
     caster = create_spell_regression_actor(
         "Protection Caster",
-        (2, 3),
+        (2, 3, 0),
         "heroes",
         spell_slots={3: 1},
     )
     target = (
         caster
         if self_target
-        else create_spell_regression_actor("Protected Target", (3, 3), "heroes")
+        else create_spell_regression_actor("Protected Target", (3, 3, 0), "heroes")
     )
     Entity.update_all_entities_senses(max_distance=100)
     result = ProtectionFromEnergy(
@@ -412,11 +412,11 @@ def _cast_stoneskin() -> tuple[Entity, Entity, SpellEvent]:
     reset_spell_regression_arena(12, 7)
     caster = create_spell_regression_actor(
         "Stoneskin Caster",
-        (2, 3),
+        (2, 3, 0),
         "heroes",
         spell_slots={4: 1},
     )
-    target = create_spell_regression_actor("Stoneskin Target", (3, 3), "heroes")
+    target = create_spell_regression_actor("Stoneskin Target", (3, 3, 0), "heroes")
     Entity.update_all_entities_senses(max_distance=100)
     result = Stoneskin(
         source_entity_uuid=caster.uuid,

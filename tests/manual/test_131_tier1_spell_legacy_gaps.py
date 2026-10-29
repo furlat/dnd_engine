@@ -71,13 +71,13 @@ def test_hold_person_rejects_non_humanoid() -> None:
     reset_spell_regression_arena(12, 7)
     caster = create_spell_regression_actor(
         "Hold Person Caster",
-        (2, 3),
+        (2, 3, 0),
         "heroes",
         spell_slots={2: 1},
     )
     undead = create_spell_regression_actor(
         "Undead Target",
-        (4, 3),
+        (4, 3, 0),
         "monsters",
         creature_type=CreatureType.UNDEAD,
     )
@@ -119,13 +119,13 @@ def test_hold_monster_concentration_cleanup() -> None:
     reset_spell_regression_arena(12, 7)
     caster = create_spell_regression_actor(
         "Hold Monster Caster",
-        (2, 3),
+        (2, 3, 0),
         "heroes",
         spell_slots={5: 1},
     )
     target = create_spell_regression_actor(
         "Living Monster",
-        (4, 3),
+        (4, 3, 0),
         "monsters",
         creature_type=CreatureType.MONSTROSITY,
     )
@@ -163,13 +163,13 @@ def _sunburst_cast(
     reset_spell_regression_arena(30, 7)
     caster = create_spell_regression_actor(
         "Sunburst Caster",
-        (1, 3),
+        (1, 3, 0),
         "heroes",
         spell_slots={8: 1},
     )
     target = create_spell_regression_actor(
         "Sunburst Target",
-        (15, 3),
+        (15, 3, 0),
         "monsters",
         creature_type=creature_type,
     )
@@ -253,10 +253,10 @@ def _poison_spray_scene(
 ) -> tuple[Entity, Entity, PoisonSpray]:
     """Create one visible Poison Spray target at an exact grid distance."""
     reset_spell_regression_arena(12, 7)
-    caster = create_spell_regression_actor("Poison Caster", (2, 3), "heroes")
+    caster = create_spell_regression_actor("Poison Caster", (2, 3, 0), "heroes")
     target = create_spell_regression_actor(
         "Poison Target",
-        (2 + distance_tiles, 3),
+        (2 + distance_tiles, 3, 0),
         "monsters",
     )
     Entity.update_all_entities_senses(max_distance=100)

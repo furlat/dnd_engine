@@ -1,4 +1,4 @@
-"""Golden vectors of the schema-16 bodies client fold (EVENT_NATIVE_PUBLICATION_PLAN_2026-10-18 §3.3, §3.4, §3.5).
+"""Golden vectors of the schema-25 bodies client fold (EVENT_NATIVE_PUBLICATION_PLAN_2026-10-18 §3.3, §3.4, §3.5).
 
 A vector is a seat's audience and a sequence of received records, each with the client bodies and items expected
 after it. The expected states are written here by hand from the client's rules, never dumped from the fold:
@@ -55,7 +55,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DIRECTORY = ROOT / "sdk" / "protocol" / "fold-vectors" / "bodies"
 BODY, CHANGE, SPATIAL = TypeAdapter(BodyRecord), TypeAdapter(ActorChangeFact), TypeAdapter(SpatialFact)
 
-Position = tuple[int, int]
+Position = tuple[int, int, int]
 # The seat controls A; B, C, D and E are other creatures.
 A, B, C, D, E = (UUID(f"00000000-0000-4000-8000-00000000000{digit}") for digit in "abcde")
 DAGGER, HELM, ROBE = (UUID(f"00000000-0000-4000-8000-00000000100{digit}") for digit in "123")
@@ -179,8 +179,8 @@ def vectors() -> dict[str, tuple[str, list[Step]]]:
     helm, robe = layer("Head", HELM, "apparel.helm"), layer("Body", ROBE, "apparel.robe")
     first = entered(occurrence=0, actor_uuid=B, birth=goblin, body=body(7, conditions=(member(POISON, "Poisoned"),),
         layers=(dagger,)), items=(ItemRecord(item_uuid=DAGGER, look=look("weapon.dagger"), effects=(flame(),)),))
-    seen_b = Step("seen", seen(((4, 5),), {B: ((4, 5), True)}), expect({B: view("Goblin", 7,
-        conditions=((POISON, "Poisoned", None),), layers=(("MELEE_MAIN", DAGGER, None),), position=(4, 5))}))
+    seen_b = Step("seen", seen(((4, 5, 0),), {B: ((4, 5, 0), True)}), expect({B: view("Goblin", 7,
+        conditions=((POISON, "Poisoned", None),), layers=(("MELEE_MAIN", DAGGER, None),), position=(4, 5, 0))}))
     return {
         "v1_a_first_record_carries_the_birth_held_from_then_on": (
             "A body's first record carries its birth; a later record replaces every changeable field and keeps the "
@@ -198,14 +198,14 @@ def vectors() -> dict[str, tuple[str, list[Step]]]:
                                                  layers=(("MELEE_MAIN", DAGGER, None),))})),
              seen_b,
              Step("body", entered(occurrence=6, actor_uuid=B, body=body(5)),
-                  expect({B: view("Goblin", 5, position=(4, 5))}))]),
+                  expect({B: view("Goblin", 5, position=(4, 5, 0))}))]),
         "v3_leaving_view_changes_nothing": (
             "Bodies and items are never pruned: a body that leaves view keeps its values and its last position.",
             [Step("body", first, expect({B: view("Goblin", 7, conditions=((POISON, "Poisoned", None),),
                                                  layers=(("MELEE_MAIN", DAGGER, None),))})),
              seen_b,
-             Step("seen", seen(((8, 8),), {}), expect({B: view("Goblin", 7, conditions=((POISON, "Poisoned", None),),
-                 layers=(("MELEE_MAIN", DAGGER, None),), position=(4, 5))},
+             Step("seen", seen(((8, 8, 0),), {}), expect({B: view("Goblin", 7, conditions=((POISON, "Poisoned", None),),
+                 layers=(("MELEE_MAIN", DAGGER, None),), position=(4, 5, 0))},
                  {DAGGER: item_view("weapon.dagger", effects=((FLAME, None),))}))]),
         "v4_a_seen_cell_shows_what_is_there": (
             "A living body last seen on a visible cell that is no longer a contact loses its position; a controlled "
@@ -216,16 +216,16 @@ def vectors() -> dict[str, tuple[str, list[Step]]]:
                                        body=body(4, life=life)), expect({}))
                for identity, name, life in ((B, "Goblin", LifeState.ALIVE), (C, "Corpse", LifeState.DEAD),
                                             (D, "Far goblin", LifeState.ALIVE), (E, "Hidden goblin", LifeState.ALIVE))),
-             Step("seen", seen(((4, 5), (4, 6), (4, 7), (4, 8), (9, 9)),
-                               {A: ((4, 7), True), B: ((4, 5), True), C: ((4, 6), True), D: ((9, 9), True),
-                                E: ((4, 8), True)}),
-                  expect({A: view("Hero", 10, inventory=(), position=(4, 7)), B: view("Goblin", 4, position=(4, 5)),
-                          C: view("Corpse", 4, position=(4, 6), life="dead"), D: view("Far goblin", 4, position=(9, 9)),
-                          E: view("Hidden goblin", 4, position=(4, 8))})),
-             Step("seen", seen(((4, 5), (4, 6), (4, 7), (4, 8)), {E: ((4, 8), False)}),
-                  expect({A: view("Hero", 10, inventory=(), position=(4, 7)), B: view("Goblin", 4),
-                          C: view("Corpse", 4, position=(4, 6), life="dead"), D: view("Far goblin", 4, position=(9, 9)),
-                          E: view("Hidden goblin", 4, position=(4, 8))}))]),
+             Step("seen", seen(((4, 5, 0), (4, 6, 0), (4, 7, 0), (4, 8, 0), (9, 9, 0)),
+                               {A: ((4, 7, 0), True), B: ((4, 5, 0), True), C: ((4, 6, 0), True), D: ((9, 9, 0), True),
+                                E: ((4, 8, 0), True)}),
+                  expect({A: view("Hero", 10, inventory=(), position=(4, 7, 0)), B: view("Goblin", 4, position=(4, 5, 0)),
+                          C: view("Corpse", 4, position=(4, 6, 0), life="dead"), D: view("Far goblin", 4, position=(9, 9, 0)),
+                          E: view("Hidden goblin", 4, position=(4, 8, 0))})),
+             Step("seen", seen(((4, 5, 0), (4, 6, 0), (4, 7, 0), (4, 8, 0)), {E: ((4, 8, 0), False)}),
+                  expect({A: view("Hero", 10, inventory=(), position=(4, 7, 0)), B: view("Goblin", 4),
+                          C: view("Corpse", 4, position=(4, 6, 0), life="dead"), D: view("Far goblin", 4, position=(9, 9, 0)),
+                          E: view("Hidden goblin", 4, position=(4, 8, 0))}))]),
         "v5_rows_apply_in_the_engines_dict_order": (
             "An actor change applies its entering items, then each actor's rows in order: a set keeps its key's place "
             "or appends, an end removes its key, the end of an absent key changes nothing; re-equipping a slot moves "
@@ -289,7 +289,7 @@ def vectors() -> dict[str, tuple[str, list[Step]]]:
             "A body whose lifetime ended ignores later records and rows.",
             [Step("body", first, expect({B: view("Goblin", 7, conditions=((POISON, "Poisoned", None),),
                                                  layers=(("MELEE_MAIN", DAGGER, None),))})),
-             Step("spatial", SpatialFact(change_type=SpatialChangeType.ENTITY_LEFT, entity_uuid=B, position=(4, 5),
+             Step("spatial", SpatialFact(change_type=SpatialChangeType.ENTITY_LEFT, entity_uuid=B, position=(4, 5, 0),
                                          terminal_departure=True),
                   expect({B: view("Goblin", 7, conditions=((POISON, "Poisoned", None),),
                                   layers=(("MELEE_MAIN", DAGGER, None),), present=False)})),

@@ -34,12 +34,12 @@ def caster_blade(client, caster_uuid):
 def test_two_casters_keep_exact_blades_after_reconnect_and_stationary_repeats():
     with wall_world(ArcaneSword, displaced=False) as (runtime, seat, publication):
         first = runtime.session.game.entities[publication.boundary.input_actor_uuid]
-        second = next(actor for actor in runtime.session.game.entities.values() if actor.position == (8, 8))
-        first_victim = next(actor for actor in runtime.session.game.entities.values() if actor.position == (8, 7))
-        second_victim = next(actor for actor in runtime.session.game.entities.values() if actor.position == (3, 8))
+        second = next(actor for actor in runtime.session.game.entities.values() if actor.position == (8, 8, 0))
+        first_victim = next(actor for actor in runtime.session.game.entities.values() if actor.position == (8, 7, 0))
+        second_victim = next(actor for actor in runtime.session.game.entities.values() if actor.position == (3, 8, 0))
         register_spell(second, ArcaneSword, caster_level=20)
         clients = clients_at_boundary(runtime)
-        casts = ((first, first_victim, (9, 7)), (second, second_victim, (4, 8)))
+        casts = ((first, first_victim, (9, 7, 0)), (second, second_victim, (4, 8, 0)))
         identities = {}
         for caster, victim, position in casts:
             use(runtime, clients, caster, ArcaneSword, target_entity_uuid=victim.uuid, end_position=position)
@@ -75,13 +75,13 @@ def test_two_casters_keep_exact_blades_after_reconnect_and_stationary_repeats():
 def test_visible_blade_opaque_slot_does_not_reveal_hidden_caster(first_observed_hidden):
     with wall_world(ArcaneSword, displaced=False) as (runtime, seat, publication):
         caster = runtime.session.game.entities[publication.boundary.input_actor_uuid]
-        watcher = next(actor for actor in runtime.session.game.entities.values() if actor.position == (8, 7))
-        fog_caster = next(actor for actor in runtime.session.game.entities.values() if actor.position == (8, 8))
+        watcher = next(actor for actor in runtime.session.game.entities.values() if actor.position == (8, 7, 0))
+        fog_caster = next(actor for actor in runtime.session.game.entities.values() if actor.position == (8, 8, 0))
         if first_observed_hidden:
             watcher.add_condition(Blinded(source_entity_uuid=watcher.uuid, target_entity_uuid=watcher.uuid))
         runtime.session.seats['watcher'] = PlayerAudience((), (watcher.uuid,))
         clients = clients_at_boundary(runtime)
-        use(runtime, clients, caster, ArcaneSword, target_entity_uuid=watcher.uuid, end_position=(9, 7))
+        use(runtime, clients, caster, ArcaneSword, target_entity_uuid=watcher.uuid, end_position=(9, 7, 0))
         identity, effect = caster_blade(clients[seat], caster.uuid)
         slot = effect.concentration_slot_uuid
         assert slot is not None
@@ -91,7 +91,7 @@ def test_visible_blade_opaque_slot_does_not_reveal_hidden_caster(first_observed_
             assert caster_blade(clients['watcher'], caster.uuid)[0] == identity
 
         register_spell(fog_caster, FogCloud, caster_level=20)
-        use(runtime, clients, fog_caster, FogCloud, end_position=(3, 7))
+        use(runtime, clients, fog_caster, FogCloud, end_position=(3, 7, 0))
         if first_observed_hidden:
             cursor = EventQueue.event_cursor()
             watcher.remove_condition('Blinded')
@@ -99,7 +99,7 @@ def test_visible_blade_opaque_slot_does_not_reveal_hidden_caster(first_observed_
         contact = clients['watcher'].senses.entities.get(caster.uuid)
         assert contact is None or not contact.visual
         blade = blades(clients['watcher'])[identity]
-        assert blade.anchor_position == (9, 7) and blade.concentration_slot_uuid == slot
+        assert blade.anchor_position == (9, 7, 0) and blade.concentration_slot_uuid == slot
         assert blade.anchor_entity_uuid is None and blade.sustainer_item_uuid is None
         if first_observed_hidden:
             assert slot not in {entry.slot_uuid for actor in clients['watcher'].actors.values()
@@ -110,7 +110,7 @@ def test_visible_blade_opaque_slot_does_not_reveal_hidden_caster(first_observed_
         adapter = TypeAdapter(PlayerInitialization)
         resumed = reduce_initialization(adapter.validate_json(adapter.dump_json(initializations['watcher'])))
         blade = blades(resumed)[identity]
-        assert blade.anchor_position == (9, 7) and blade.concentration_slot_uuid == slot
+        assert blade.anchor_position == (9, 7, 0) and blade.concentration_slot_uuid == slot
         if first_observed_hidden:
             assert slot not in {entry.slot_uuid for actor in resumed.actors.values()
                 for member in actor.conditions if member.state is not None

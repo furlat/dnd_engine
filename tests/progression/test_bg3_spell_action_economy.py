@@ -70,7 +70,7 @@ def test_hasted_spellblade_casts_with_action_haste_surge_and_bonus_action() -> N
     spellblade = create_premade_character(
         SPELLBLADE_PREMADE_ID,
         faction="heroes",
-        position=(2, 2),
+        position=(2, 2, 0),
     )
     target = Entity.create(
         source_entity_uuid=uuid4(),
@@ -85,7 +85,7 @@ def test_hasted_spellblade_casts_with_action_haste_surge_and_bonus_action() -> N
                     )
                 ],
             ),
-            position=(3, 2),
+            position=(3, 2, 0),
             faction="enemies",
         ),
     )

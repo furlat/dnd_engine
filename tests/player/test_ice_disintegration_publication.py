@@ -43,7 +43,7 @@ def ice_section(*, hidden_blue=False):
         caster = runtime.session.game.entities[publication.boundary.input_actor_uuid]
         clients = clients_at_boundary(runtime)
         discovered, selection, preview = selection_preview(world, 'spell.wall_of_ice', 'right',
-            positions=((6, 6), (8, 6)))
+            positions=((6, 6, 0), (8, 6, 0)))
         assert preview.can_confirm
         records = submit(runtime, seat, caster, discovered, selection, 20)
         fold_records(runtime, clients, records)

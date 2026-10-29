@@ -49,11 +49,11 @@ def test_authored_sorcerer_choices_retains_metamagic_and_conversion_meaning():
 def test_lever_semantics_describe_selected_state_without_promising_false_deactivation(
     game, reversible, jaw,
 ):
-    operator = combatant(game, position=(1, 1))
-    trap = (materialize_jaw_trap((7, 1)) if jaw
-            else materialize_spike_trap_condition({(7, 1)}))
+    operator = combatant(game, position=(1, 1, 0))
+    trap = (materialize_jaw_trap((7, 1, 0)) if jaw
+            else materialize_spike_trap_condition({(7, 1, 0)}))
     lever = build_trap_lever(trap.uuid, charges=3, allow_activation=reversible)
-    lever.place_on_grid((2, 1))
+    lever.place_on_grid((2, 1, 0))
     states = (TrapState.DEACTIVATED, TrapState.READY if jaw else TrapState.ACTIVATED)
     for index, expected in enumerate(states if reversible else states[:1]):
         operator.update_entity_senses(max_distance=10)

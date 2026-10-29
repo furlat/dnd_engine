@@ -36,32 +36,32 @@ def assert_recorded_perception(observer):
 
 
 def test_multiband_center_contact_follows_rotation_movement_and_removal():
-    observer = create_skeleton(name="Observer", position=(0, 1), darkvision=False)
-    target = create_skeleton(name="Shared-cell occupant", position=(3, 1), darkvision=False)
+    observer = create_skeleton(name="Observer", position=(0, 1, 0), darkvision=False)
+    target = create_skeleton(name="Shared-cell occupant", position=(3, 1, 0), darkvision=False)
     item = WorldItem(source_entity_uuid=observer.uuid, item_id="test.contact.tall",
         world_placement_spec=WorldPlacementSpec(kind=WorldPlacementKind.CENTER,
             occupies_bands=False, vertical_extent_steps=3,
             footprint_offsets=((0, 0), (1, 0))))
-    item.place_on_grid((2, 1))
+    item.place_on_grid((2, 1, 0))
     observer.update_entity_senses(max_distance=6)
-    assert observer.senses.objects[item.uuid].position == (2, 1)
+    assert observer.senses.objects[item.uuid].position == (2, 1, 0)
     assert target.uuid in observer.senses.entities
     historical = capture_senses_snapshot(observer.senses)
     grid = get_map()
     for height in (0, 1, 2):
-        assert grid.get_center_objects_at((3, 1), height) == {item.uuid}
-    assert grid.get_center_objects_at((3, 1), 3) == set()
+        assert grid.get_center_objects_at((3, 1, 0), height) == {item.uuid}
+    assert grid.get_center_objects_at((3, 1, 0), 3) == set()
     grid.get_entities_at(target.position).clear()
-    grid.get_center_objects_at((3, 1)).clear()
+    grid.get_center_objects_at((3, 1, 0)).clear()
     assert grid.get_entities_at(target.position) == {target.uuid}
-    assert grid.get_center_objects_at((3, 1)) == {item.uuid}
+    assert grid.get_center_objects_at((3, 1, 0)) == {item.uuid}
 
     grid.orient_object(item.uuid, CardinalDirection.NORTH)
-    assert grid.get_center_objects_at((3, 1)) == set()
-    assert observer.senses.objects[item.uuid].position == (2, 1)
-    grid.move_object(item.uuid, (4, 1))
-    assert observer.senses.objects[item.uuid].position == (4, 1)
-    assert historical.objects[item.uuid].position == (2, 1)
+    assert grid.get_center_objects_at((3, 1, 0)) == set()
+    assert observer.senses.objects[item.uuid].position == (2, 1, 0)
+    grid.move_object(item.uuid, (4, 1, 0))
+    assert observer.senses.objects[item.uuid].position == (4, 1, 0)
+    assert historical.objects[item.uuid].position == (2, 1, 0)
     assert_recorded_perception(observer)
     assert grid.remove_object(item.uuid)
     assert item.uuid not in observer.senses.objects
@@ -71,8 +71,8 @@ def test_multiband_center_contact_follows_rotation_movement_and_removal():
 
 @pytest.mark.parametrize("remove", [False, True])
 def test_contact_callback_changes_center_membership_before_object_observation(remove):
-    observer = create_skeleton(name="Observer", position=(0, 1), darkvision=False)
-    target = create_skeleton(name="Hidden contact", position=(3, 1), darkvision=False)
+    observer = create_skeleton(name="Observer", position=(0, 1, 0), darkvision=False)
+    target = create_skeleton(name="Hidden contact", position=(3, 1, 0), darkvision=False)
     item = BaseItem(source_entity_uuid=observer.uuid, item_id="test.contact.callback")
     if remove:
         item.place_on_grid(target.position)

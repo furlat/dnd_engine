@@ -24,7 +24,7 @@ from tests.player.test_solid_wall_transport import clients_at_boundary, wall_wor
 def test_rejected_sword_admission_has_no_blade_or_public_creation(refused_kind, phase):
     with wall_world(ArcaneSword, displaced=False) as (runtime, seat, publication):
         caster = runtime.session.game.entities[publication.boundary.input_actor_uuid]
-        victim = next(actor for actor in runtime.session.game.entities.values() if actor.position == (8, 7))
+        victim = next(actor for actor in runtime.session.game.entities.values() if actor.position == (8, 7, 0))
         clients = clients_at_boundary(runtime)
 
         def refuse_owner(event, _):
@@ -38,7 +38,7 @@ def test_rejected_sword_admission_has_no_blade_or_public_creation(refused_kind, 
         template, = (action for action in caster.registered_actions if isinstance(action, ArcaneSword))
         hp = victim.get_hp()
         cursor = EventQueue.event_cursor()
-        result = template.instantiate(target_entity_uuid=victim.uuid, end_position=(9, 7)).apply()
+        result = template.instantiate(target_entity_uuid=victim.uuid, end_position=(9, 7, 0)).apply()
 
         assert result is not None and result.canceled
         assert victim.get_hp() == hp

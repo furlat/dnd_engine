@@ -1,5 +1,6 @@
 """Runtime builders behind canonical NeuroDragon bestiary declarations."""
 
+from dnd.types.position import WorldPosition
 from uuid import UUID, uuid4
 from typing import Optional, Tuple
 
@@ -92,7 +93,7 @@ def register_goblin_nimble_escape(entity: Entity) -> None:
 def create_goblin(
     source_id: Optional[UUID] = None,
     name: str = "Goblin",
-    position: Tuple[int, int] = (0, 0),
+    position: WorldPosition = (0, 0, 0),
     faction: Optional[str] = None,
     weight: int = 40,
     *,
@@ -200,7 +201,7 @@ def create_goblin(
 def create_skeleton(
     source_id: Optional[UUID] = None,
     name: str = "Skeleton",
-    position: Tuple[int, int] = (0, 0),
+    position: WorldPosition = (0, 0, 0),
     faction: Optional[str] = None,
     weight: int = 120,
     darkvision: bool = True,
@@ -310,7 +311,7 @@ def create_skeleton(
 def create_goblin_archer(
     source_id: Optional[UUID] = None,
     name: str = "Goblin Archer",
-    position: Tuple[int, int] = (0, 0),
+    position: WorldPosition = (0, 0, 0),
     faction: Optional[str] = None,
     weight: int = 40,
     *,
@@ -426,7 +427,7 @@ def _add_caster_default_possessions(entity: Entity) -> None:
 def create_caster(
     source_id: Optional[UUID] = None,
     name: str = "Caster",
-    position: Tuple[int, int] = (0, 0),
+    position: WorldPosition = (0, 0, 0),
     faction: Optional[str] = None,
     level: int = 5,
     *,
@@ -531,7 +532,7 @@ def create_caster(
 def create_goblin_caster(
     source_id: Optional[UUID] = None,
     name: str = "Goblin Caster",
-    position: Tuple[int, int] = (0, 0),
+    position: WorldPosition = (0, 0, 0),
     faction: Optional[str] = None,
     level: int = 5,
     weight: int = 40,
@@ -578,7 +579,7 @@ def create_goblin_caster(
 def create_skeleton_warrior(
     source_id: Optional[UUID] = None,
     name: str = "Skeleton Warrior",
-    position: Tuple[int, int] = (0, 0),
+    position: WorldPosition = (0, 0, 0),
     faction: Optional[str] = None,
     weight: int = 120,
     darkvision: bool = False,
@@ -676,7 +677,7 @@ def create_skeleton_warrior(
 def create_skeleton_archer(
     source_id: Optional[UUID] = None,
     name: str = "Skeleton Archer",
-    position: Tuple[int, int] = (0, 0),
+    position: WorldPosition = (0, 0, 0),
     faction: Optional[str] = None,
     weight: int = 120,
     darkvision: bool = False,
@@ -779,7 +780,7 @@ def create_skeleton_archer(
 def create_skeleton_warlock(
     source_id: Optional[UUID] = None,
     name: str = "Skeleton Warlock",
-    position: Tuple[int, int] = (0, 0),
+    position: WorldPosition = (0, 0, 0),
     faction: Optional[str] = None,
     weight: int = 120,
     darkvision: bool = False,

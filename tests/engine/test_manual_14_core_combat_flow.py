@@ -40,7 +40,7 @@ def reset_combat_tutorial_state(width: int = 8, height: int = 8) -> None:
     BaseObject._registry.clear()
     ModifiableValue._registry.clear()
     BaseBlock._registry.clear()
-    get_map().create_rectangle(0, 0, width, height)
+    get_map().create_rectangle(0, 0, width, height, z=0)
 
 
 @contextmanager
@@ -115,8 +115,8 @@ def create_combatant(
 def test_equipped_weapons_create_attack_templates_for_combat() -> None:
     """Weapon slots become concrete attack choices after standard setup."""
     reset_combat_tutorial_state()
-    hero = create_combatant("Manual Fighter", (1, 1), "heroes")
-    enemy = create_combatant("Training Skeleton", (2, 1), "monsters")
+    hero = create_combatant("Manual Fighter", (1, 1, 0), "heroes")
+    enemy = create_combatant("Training Skeleton", (2, 1, 0), "monsters")
     Entity.update_all_entities_senses(max_distance=20)
 
     available = get_available_actions(hero)
@@ -135,8 +135,8 @@ def test_equipped_weapons_create_attack_templates_for_combat() -> None:
 def test_invalid_attack_cancels_before_rolls_damage_or_costs() -> None:
     """A melee attack outside reach cancels during validation."""
     reset_combat_tutorial_state()
-    hero = create_combatant("Manual Fighter", (1, 1), "heroes")
-    enemy = create_combatant("Distant Skeleton", (5, 1), "monsters")
+    hero = create_combatant("Manual Fighter", (1, 1, 0), "heroes")
+    enemy = create_combatant("Distant Skeleton", (5, 1, 0), "monsters")
     Entity.update_all_entities_senses(max_distance=30)
     cursor = EventQueue.event_cursor()
 
@@ -161,8 +161,8 @@ def test_invalid_attack_cancels_before_rolls_damage_or_costs() -> None:
 def test_successful_attack_rolls_damage_applies_hp_loss_and_spends_action() -> None:
     """A hit rolls attack, rolls damage, applies damage, logs it, then pays cost."""
     reset_combat_tutorial_state()
-    hero = create_combatant("Manual Fighter", (1, 1), "heroes")
-    enemy = create_combatant("Training Skeleton", (2, 1), "monsters")
+    hero = create_combatant("Manual Fighter", (1, 1, 0), "heroes")
+    enemy = create_combatant("Training Skeleton", (2, 1, 0), "monsters")
     Entity.update_all_entities_senses(max_distance=20)
     cursor = EventQueue.event_cursor()
     hp_before = enemy.get_hp()
@@ -215,8 +215,8 @@ def test_successful_attack_rolls_damage_applies_hp_loss_and_spends_action() -> N
 def test_natural_twenty_critical_doubles_weapon_damage_dice() -> None:
     """A natural 20 upgrades the hit to a crit and doubles base weapon dice."""
     reset_combat_tutorial_state()
-    hero = create_combatant("Manual Fighter", (1, 1), "heroes")
-    enemy = create_combatant("Training Skeleton", (2, 1), "monsters")
+    hero = create_combatant("Manual Fighter", (1, 1, 0), "heroes")
+    enemy = create_combatant("Training Skeleton", (2, 1, 0), "monsters")
     Entity.update_all_entities_senses(max_distance=20)
     hp_before = enemy.get_hp()
 
@@ -240,8 +240,8 @@ def test_natural_twenty_critical_doubles_weapon_damage_dice() -> None:
 def test_miss_spends_the_action_without_damage_events() -> None:
     """A completed miss consumes the action and never creates damage children."""
     reset_combat_tutorial_state()
-    hero = create_combatant("Manual Fighter", (1, 1), "heroes")
-    enemy = create_combatant("Training Skeleton", (2, 1), "monsters")
+    hero = create_combatant("Manual Fighter", (1, 1, 0), "heroes")
+    enemy = create_combatant("Training Skeleton", (2, 1, 0), "monsters")
     Entity.update_all_entities_senses(max_distance=20)
     cursor = EventQueue.event_cursor()
     hp_before = enemy.get_hp()
@@ -269,8 +269,8 @@ def test_miss_spends_the_action_without_damage_events() -> None:
 def test_direct_damage_can_cause_death_as_a_child_event() -> None:
     """Lethal damage passes through TAKE_DAMAGE and then creates DEATH."""
     reset_combat_tutorial_state()
-    hero = create_combatant("Manual Fighter", (1, 1), "heroes")
-    enemy = create_combatant("Training Skeleton", (2, 1), "monsters", hit_die_count=1)
+    hero = create_combatant("Manual Fighter", (1, 1, 0), "heroes")
+    enemy = create_combatant("Training Skeleton", (2, 1, 0), "monsters", hit_die_count=1)
     cursor = EventQueue.event_cursor()
 
     actual_damage = enemy.receive_damage(

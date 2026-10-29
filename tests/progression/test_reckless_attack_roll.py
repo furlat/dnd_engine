@@ -32,12 +32,12 @@ class RecklessCase:
 
 
 CASES = (
-    RecklessCase("strength melee", False, "weapon.greataxe", WeaponSlot.MELEE_MAIN, (3, 2), AdvantageStatus.NONE),
-    RecklessCase("reckless strength melee", True, "weapon.greataxe", WeaponSlot.MELEE_MAIN, (3, 2),
+    RecklessCase("strength melee", False, "weapon.greataxe", WeaponSlot.MELEE_MAIN, (3, 2, 0), AdvantageStatus.NONE),
+    RecklessCase("reckless strength melee", True, "weapon.greataxe", WeaponSlot.MELEE_MAIN, (3, 2, 0),
                  AdvantageStatus.ADVANTAGE),
-    RecklessCase("reckless dexterity melee", True, "weapon.dagger", WeaponSlot.MELEE_MAIN, (3, 2), AdvantageStatus.NONE,
+    RecklessCase("reckless dexterity melee", True, "weapon.dagger", WeaponSlot.MELEE_MAIN, (3, 2, 0), AdvantageStatus.NONE,
                  "dexterity"),
-    RecklessCase("reckless ranged", True, "weapon.shortbow", WeaponSlot.RANGED_MAIN, (6, 2), AdvantageStatus.NONE),
+    RecklessCase("reckless ranged", True, "weapon.shortbow", WeaponSlot.RANGED_MAIN, (6, 2, 0), AdvantageStatus.NONE),
 )
 
 
@@ -53,7 +53,7 @@ def game():
 @pytest.mark.parametrize("case", CASES, ids=lambda case: case.name)
 def test_reckless_attack_rolls_strength_melee_weapon_attacks_with_advantage(game, case):
     barbarian = create_character(replace(prepared_build(CharacterClass.BARBARIAN, 2), faction="heroes"))
-    game.deploy_entity(barbarian, (2, 2))
+    game.deploy_entity(barbarian, (2, 2, 0))
     foe = Entity.create(uuid4(), "Foe", config=EntityConfig(faction="foes", health=HealthConfig(max_hit_points_bonus=100)))
     foe.compose_entity()
     game.deploy_entity(foe, case.foe_position)

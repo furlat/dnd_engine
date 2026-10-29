@@ -1,0 +1,183 @@
+{
+  "status": "passed",
+  "case": "24 human turns, native AI, ordinary logging; allocation tracing enabled, no transcript/oracle capture",
+  "game_log": {
+    "path": ".runtime/xyz-migration/review-gallery-memory03-log/0ba165ec-eff9-4249-956b-5ff2b97cebcf/objective.dndlog",
+    "batches": 1032,
+    "complete": true,
+    "first_lost_batch": null,
+    "failure": null,
+    "bytes": 38813640
+  },
+  "checkpoints": [
+    {
+      "kind": "startup",
+      "round": 1,
+      "traced_bytes": 154445684,
+      "rss_mib": 484.23828125,
+      "actors": 30,
+      "active_conditions": 0,
+      "retained_events": 1252,
+      "retired_indexes": {
+        "uuid": 0,
+        "indexes": 0,
+        "missing_uuid": 0,
+        "missing_indexes": 0,
+        "presentations": 0,
+        "child_keys": 0,
+        "children": 0,
+        "lineage": 0,
+        "type": 0,
+        "phase": 0,
+        "source": 0,
+        "target": 0
+      },
+      "pending_capture": 0
+    },
+    {
+      "kind": "round",
+      "round": 1,
+      "traced_bytes": 187600383,
+      "rss_mib": 586.8828125,
+      "actors": 30,
+      "active_conditions": 78,
+      "retained_events": 0,
+      "retired_indexes": {
+        "uuid": 0,
+        "indexes": 0,
+        "missing_uuid": 0,
+        "missing_indexes": 0,
+        "presentations": 0,
+        "child_keys": 0,
+        "children": 0,
+        "lineage": 0,
+        "type": 0,
+        "phase": 0,
+        "source": 0,
+        "target": 0
+      },
+      "pending_capture": 0
+    },
+    {
+      "kind": "round",
+      "round": 2,
+      "traced_bytes": 189088042,
+      "rss_mib": 605.1328125,
+      "actors": 30,
+      "active_conditions": 94,
+      "retained_events": 0,
+      "retired_indexes": {
+        "uuid": 0,
+        "indexes": 0,
+        "missing_uuid": 0,
+        "missing_indexes": 0,
+        "presentations": 0,
+        "child_keys": 0,
+        "children": 0,
+        "lineage": 0,
+        "type": 0,
+        "phase": 0,
+        "source": 0,
+        "target": 0
+      },
+      "pending_capture": 0
+    },
+    {
+      "kind": "round",
+      "round": 3,
+      "traced_bytes": 192376920,
+      "rss_mib": 609.8828125,
+      "actors": 30,
+      "active_conditions": 113,
+      "retained_events": 0,
+      "retired_indexes": {
+        "uuid": 0,
+        "indexes": 0,
+        "missing_uuid": 0,
+        "missing_indexes": 0,
+        "presentations": 0,
+        "child_keys": 0,
+        "children": 0,
+        "lineage": 0,
+        "type": 0,
+        "phase": 0,
+        "source": 0,
+        "target": 0
+      },
+      "pending_capture": 0
+    },
+    {
+      "kind": "round",
+      "round": 4,
+      "traced_bytes": 190307723,
+      "rss_mib": 611.1328125,
+      "actors": 30,
+      "active_conditions": 142,
+      "retained_events": 0,
+      "retired_indexes": {
+        "uuid": 0,
+        "indexes": 0,
+        "missing_uuid": 0,
+        "missing_indexes": 0,
+        "presentations": 0,
+        "child_keys": 0,
+        "children": 0,
+        "lineage": 0,
+        "type": 0,
+        "phase": 0,
+        "source": 0,
+        "target": 0
+      },
+      "pending_capture": 0
+    },
+    {
+      "kind": "round",
+      "round": 5,
+      "traced_bytes": 208057782,
+      "rss_mib": 640.953125,
+      "actors": 30,
+      "active_conditions": 128,
+      "retained_events": 0,
+      "retired_indexes": {
+        "uuid": 0,
+        "indexes": 0,
+        "missing_uuid": 0,
+        "missing_indexes": 0,
+        "presentations": 0,
+        "child_keys": 0,
+        "children": 0,
+        "lineage": 0,
+        "type": 0,
+        "phase": 0,
+        "source": 0,
+        "target": 0
+      },
+      "pending_capture": 0
+    },
+    {
+      "kind": "final",
+      "round": 6,
+      "traced_bytes": 197441401,
+      "rss_mib": 644.703125,
+      "actors": 30,
+      "active_conditions": 104,
+      "retained_events": 0,
+      "retired_indexes": {
+        "uuid": 0,
+        "indexes": 0,
+        "missing_uuid": 0,
+        "missing_indexes": 0,
+        "presentations": 0,
+        "child_keys": 0,
+        "children": 0,
+        "lineage": 0,
+        "type": 0,
+        "phase": 0,
+        "source": 0,
+        "target": 0
+      },
+      "pending_capture": 0
+    }
+  ],
+  "traced_growth_mib": 41.00391101837158
+}

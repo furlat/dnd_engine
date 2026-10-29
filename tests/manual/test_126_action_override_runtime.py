@@ -84,13 +84,13 @@ from dnd.core.values import Channel, Kind, add_modifier
 def reset_override_state(width: int = 12, height: int = 6) -> None:
     """Reset all registries and create the small open grid used by one case."""
     reset_combat_state()
-    get_map().create_rectangle(0, 0, width, height)
+    get_map().create_rectangle(0, 0, width, height, z=0)
 
 
 def create_caster(
     *,
     name: str = "Override Caster",
-    position: tuple[int, int] = (0, 0),
+    position: tuple[int, int] = (0, 0, 0),
     spell_slots: dict[int, int] | None = None,
 ) -> Entity:
     """Create a durable humanoid spellcaster with ordinary turn resources."""
@@ -238,7 +238,7 @@ def test_range_override_controls_discovery_execution_scaling_and_clear() -> None
     """A1/F28/EX-A1/EX-A2: one override owns range everywhere."""
     reset_override_state(width=30, height=2)
     caster = create_caster()
-    far_target = create_target("Far Target", (26, 0))
+    far_target = create_target("Far Target", (26, 0, 0))
     register_spell(caster, FireBolt, caster_level=11)
     Entity.update_all_entities_senses(max_distance=30)
 
@@ -307,8 +307,8 @@ def test_cost_override_executes_then_clears_within_the_same_turn() -> None:
     """A2/A8/EX-B3/EX-G19: cleanup changes the second same-turn cast."""
     reset_override_state()
     caster = create_caster()
-    first_target = create_target("First Target", (1, 0))
-    second_target = create_target("Second Target", (0, 1))
+    first_target = create_target("First Target", (1, 0, 0))
+    second_target = create_target("Second Target", (0, 1, 0))
     register_spell(caster, FireBolt, caster_level=5)
     register_spell(caster, HoldPerson, caster_level=5)
     Entity.update_all_entities_senses()
@@ -422,8 +422,8 @@ def test_target_count_routing_and_cleanup_follow_effective_target_type() -> None
     """A3/A4/A9/G29/G30: discovery routes the effective target contract."""
     reset_override_state()
     caster = create_caster()
-    create_target("First Target", (2, 0))
-    create_target("Second Target", (2, 1))
+    create_target("First Target", (2, 0, 0))
+    create_target("Second Target", (2, 1, 0))
     register_spell(caster, FireBolt, caster_level=5)
     Entity.update_all_entities_senses()
 
@@ -477,7 +477,7 @@ def test_extra_resource_cost_gates_discovery_execution_and_is_consumed() -> None
     """A6/D20/EX-B5: an extra named resource is a real executable cost."""
     reset_override_state()
     caster = create_caster()
-    target = create_target("Resource Target", (1, 0))
+    target = create_target("Resource Target", (1, 0, 0))
     register_spell(caster, FireBolt, caster_level=5)
     Entity.update_all_entities_senses()
 
@@ -537,7 +537,7 @@ def test_generated_upcast_variant_checks_and_consumes_extra_resource_once() -> N
     """D20/EX-B5: generated spell rows normalize each extra cost once."""
     reset_override_state()
     caster = create_caster(spell_slots={1: 1})
-    target = create_target("Missile Resource Target", (2, 0))
+    target = create_target("Missile Resource Target", (2, 0, 0))
     register_spell(caster, MagicMissile, caster_level=5)
     Entity.update_all_entities_senses()
 
@@ -668,7 +668,7 @@ def test_skip_slot_execution_applies_upcast_effect_without_consuming_slot(
     """D21/EX-B4/EX-G20: slotless level-2 and level-3 casts both execute."""
     reset_override_state()
     caster = create_caster(spell_slots={2: 2, 3: 2})
-    target = create_target("Held Target", (1, 0))
+    target = create_target("Held Target", (1, 0, 0))
     Entity.update_all_entities_senses()
     force_save_result(target, "wisdom", succeeds=False)
 
@@ -699,9 +699,9 @@ def test_entity_to_multi_entity_convolves_and_registers_child_applications() -> 
     reset_override_state()
     caster = create_caster()
     targets = [
-        create_target("Target One", (1, 0)),
-        create_target("Target Two", (0, 1)),
-        create_target("Target Three", (1, 1)),
+        create_target("Target One", (1, 0, 0)),
+        create_target("Target Two", (0, 1, 0)),
+        create_target("Target Three", (1, 1, 0)),
     ]
     Entity.update_all_entities_senses()
     hp_before = {target.uuid: target.get_hp() for target in targets}
@@ -754,8 +754,8 @@ def test_position_aoe_to_entity_affects_only_the_explicit_target() -> None:
     """B11/EX-C8: replacing POSITION_AOE with ENTITY disables splash."""
     reset_override_state()
     caster = create_caster()
-    target = create_target("Explicit Target", (4, 0))
-    bystander = create_target("Bystander", (4, 1))
+    target = create_target("Explicit Target", (4, 0, 0))
+    bystander = create_target("Bystander", (4, 1, 0))
     Entity.update_all_entities_senses()
     force_save_result(target, "dexterity", succeeds=False)
     hp_target = target.get_hp()
@@ -781,10 +781,10 @@ def test_position_aoe_to_multi_entity_affects_only_selected_targets() -> None:
     reset_override_state()
     caster = create_caster()
     selected = [
-        create_target("Selected One", (4, 0)),
-        create_target("Selected Two", (4, 1)),
+        create_target("Selected One", (4, 0, 0)),
+        create_target("Selected Two", (4, 1, 0)),
     ]
-    unselected = create_target("Unselected", (5, 0))
+    unselected = create_target("Unselected", (5, 0, 0))
     Entity.update_all_entities_senses()
     for target in selected:
         force_save_result(target, "dexterity", succeeds=False)
@@ -821,8 +821,8 @@ def test_entity_to_position_aoe_uses_shape_for_convolution(
     reset_override_state()
     caster = create_caster()
     targets = [
-        create_target("Area One", (3, 0)),
-        create_target("Area Two", (3, 1)),
+        create_target("Area One", (3, 0, 0)),
+        create_target("Area Two", (3, 1, 0)),
     ]
     Entity.update_all_entities_senses()
     hp_before = {target.uuid: target.get_hp() for target in targets}
@@ -830,7 +830,7 @@ def test_entity_to_position_aoe_uses_shape_for_convolution(
     spell = FireBolt(
         source_entity_uuid=caster.uuid,
         target_entity_uuid=targets[0].uuid,
-        end_position=(3, 0),
+        end_position=(3, 0, 0),
         caster_level=5,
         template=False,
         alt_target_type=TargetType.POSITION_AOE,
@@ -849,7 +849,7 @@ def test_entity_to_position_aoe_uses_shape_for_convolution(
     event = assert_completed(result)
     if with_shape:
         assert event.total_targets == 2
-        assert event.aoe_position == (3, 0)
+        assert event.aoe_position == (3, 0, 0)
         assert all(
             target.get_hp() < hp_before[target.uuid]
             for target in targets
@@ -866,7 +866,7 @@ def test_position_zone_spell_still_requires_position_when_retargeted() -> None:
     """B15: a target-type override cannot replace a spell-owned prerequisite."""
     reset_override_state()
     caster = create_caster()
-    target = create_target("Web Target", (2, 0))
+    target = create_target("Web Target", (2, 0, 0))
     Entity.update_all_entities_senses()
     actions_before = caster.action_economy.actions.normalized_score
     slots_before = caster.action_economy.spell_slot_2.normalized_score
@@ -891,9 +891,9 @@ def test_multitarget_concentration_has_one_owner_and_manual_break_cleans_all() -
     reset_override_state()
     caster = create_caster()
     targets = [
-        create_target("Held One", (1, 0)),
-        create_target("Held Two", (0, 1)),
-        create_target("Held Three", (1, 1)),
+        create_target("Held One", (1, 0, 0)),
+        create_target("Held Two", (0, 1, 0)),
+        create_target("Held Three", (1, 1, 0)),
     ]
     Entity.update_all_entities_senses()
     for target in targets:
@@ -928,8 +928,8 @@ def test_multitarget_concentration_survives_until_its_last_child_is_removed() ->
     """C17: policy=last preserves siblings and then removes the owner."""
     reset_override_state()
     caster = create_caster()
-    first = create_target("Held One", (1, 0))
-    second = create_target("Held Two", (0, 1))
+    first = create_target("Held One", (1, 0, 0))
+    second = create_target("Held Two", (0, 1, 0))
     Entity.update_all_entities_senses()
     force_save_result(first, "wisdom", succeeds=False)
     force_save_result(second, "wisdom", succeeds=False)
@@ -963,8 +963,8 @@ def test_damage_breaks_multitarget_concentration_and_all_linked_effects() -> Non
     reset_override_state()
     caster = create_caster()
     targets = [
-        create_target("Held One", (1, 0)),
-        create_target("Held Two", (0, 1)),
+        create_target("Held One", (1, 0, 0)),
+        create_target("Held Two", (0, 1, 0)),
     ]
     Entity.update_all_entities_senses()
     for target in targets:
@@ -997,10 +997,10 @@ def test_partial_save_then_damage_break_cleans_only_applied_children() -> None:
     reset_override_state()
     caster = create_caster()
     failed_targets = [
-        create_target("Failed One", (1, 0)),
-        create_target("Failed Two", (0, 1)),
+        create_target("Failed One", (1, 0, 0)),
+        create_target("Failed Two", (0, 1, 0)),
     ]
-    successful_target = create_target("Successful Save", (1, 1))
+    successful_target = create_target("Successful Save", (1, 1, 0))
     Entity.update_all_entities_senses()
     for target in failed_targets:
         force_save_result(target, "wisdom", succeeds=False)
@@ -1043,8 +1043,8 @@ def test_partial_manual_cleanup_then_damage_break_removes_remaining_child() -> N
     """EX-D13: damage cleanup remains correct after one child leaves early."""
     reset_override_state()
     caster = create_caster()
-    first = create_target("Held One", (1, 0))
-    second = create_target("Held Two", (0, 1))
+    first = create_target("Held One", (1, 0, 0))
+    second = create_target("Held Two", (0, 1, 0))
     Entity.update_all_entities_senses()
     force_save_result(first, "wisdom", succeeds=False)
     force_save_result(second, "wisdom", succeeds=False)
@@ -1080,7 +1080,7 @@ def test_ice_storm_finalization_follows_effective_target_type(
     """E22/E24/EX-E14/EX-E15: terrain is gated by effective POSITION_AOE."""
     reset_override_state()
     caster = create_caster()
-    target = create_target("Ice Target", (5, 0))
+    target = create_target("Ice Target", (5, 0, 0))
     Entity.update_all_entities_senses()
     force_save_result(target, "dexterity", succeeds=False)
     hp_before = target.get_hp()
@@ -1111,7 +1111,7 @@ def test_gust_of_wind_entity_override_skips_zone_and_concentration() -> None:
     """E23/EX-E16: non-AoE Gust does not run its AoE finalizer."""
     reset_override_state(width=10, height=4)
     caster = create_caster()
-    target = create_target("Wind Target", (2, 0))
+    target = create_target("Wind Target", (2, 0, 0))
     Entity.update_all_entities_senses()
     force_save_result(target, "strength", succeeds=False)
 
@@ -1119,7 +1119,7 @@ def test_gust_of_wind_entity_override_skips_zone_and_concentration() -> None:
         result = GustOfWind(
             source_entity_uuid=caster.uuid,
             target_entity_uuid=target.uuid,
-            end_position=(5, 0),
+            end_position=(5, 0, 0),
             cast_at_level=2,
             template=False,
             alt_target_type=TargetType.ENTITY,
@@ -1134,8 +1134,8 @@ def test_eldritch_blast_target_count_only_convolves_when_multi_entity() -> None:
     """F25/F25b: count metadata alone does not change target dispatch."""
     reset_override_state()
     caster = create_caster()
-    first = create_target("Blast One", (1, 0))
-    second = create_target("Blast Two", (0, 1))
+    first = create_target("Blast One", (1, 0, 0))
+    second = create_target("Blast Two", (0, 1, 0))
     Entity.update_all_entities_senses()
     hp_first = first.get_hp()
     hp_second = second.get_hp()
@@ -1159,9 +1159,9 @@ def test_eldritch_blast_target_count_only_convolves_when_multi_entity() -> None:
     reset_override_state()
     caster = create_caster()
     targets = [
-        create_target("Blast One", (1, 0)),
-        create_target("Blast Two", (0, 1)),
-        create_target("Blast Three", (1, 1)),
+        create_target("Blast One", (1, 0, 0)),
+        create_target("Blast Two", (0, 1, 0)),
+        create_target("Blast Three", (1, 1, 0)),
     ]
     Entity.update_all_entities_senses()
     hp_before = {target.uuid: target.get_hp() for target in targets}
@@ -1191,8 +1191,8 @@ def test_magic_missile_owns_projectile_count_and_target_resolution() -> None:
     """F26/EX-C10: spell-owned dart allocation takes precedence over alts."""
     reset_override_state()
     caster = create_caster()
-    primary = create_target("Missile Target", (3, 0))
-    bystander = create_target("Missile Bystander", (3, 1))
+    primary = create_target("Missile Target", (3, 0, 0))
+    bystander = create_target("Missile Bystander", (3, 1, 0))
     Entity.update_all_entities_senses()
 
     count_probe = MagicMissile(
@@ -1228,7 +1228,7 @@ def test_fireball_position_aoe_event_reports_target_count_and_position() -> None
     """EX-F18: the aggregate event retains area geometry and target count."""
     reset_override_state(width=12, height=4)
     caster = create_caster()
-    target = create_target("Area Target", (6, 0))
+    target = create_target("Area Target", (6, 0, 0))
     Entity.update_all_entities_senses()
     force_save_result(target, "dexterity", succeeds=False)
 

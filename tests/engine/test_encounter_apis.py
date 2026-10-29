@@ -111,13 +111,13 @@ def create_book_pair() -> tuple[Entity, Entity]:
     """Create two opposing combatants for Chapter 18 examples."""
     hero = create_goblin(
         name="Book Hero",
-        position=(1, 1),
+        position=(1, 1, 0),
         faction="heroes",
         content_ref=BESTIARY_CREATURE_DECLARATIONS_BY_ID["goblin"].ref,
     )
     monster = create_skeleton(
         name="Book Skeleton",
-        position=(2, 1),
+        position=(2, 1, 0),
         faction="monsters",
         content_ref=BESTIARY_CREATURE_DECLARATIONS_BY_ID["skeleton"].ref,
     )
@@ -286,7 +286,7 @@ def test_eb_18_019_surprise_blocks_reactions_until_skipped_turn_ends() -> None:
 
     encounter.start_turn()
     initial_hero_hp = get_hp(hero)
-    move_event = Move(source_entity_uuid=hero.uuid, end_position=(1, 3)).apply()
+    move_event = Move(source_entity_uuid=hero.uuid, end_position=(1, 3, 0)).apply()
 
     assert move_event is not None
     assert not move_event.canceled
@@ -328,10 +328,10 @@ def test_eb_18_034_available_move_paths_preserve_directional_blockers() -> None:
     """EB-18-034: Available Move rows carry legal paths around directional blockers."""
     reset_chapter_18_state(width=8, height=5)
     grid = get_map()
-    melee_actor = create_melee_only_skeleton(name="Book AI Skeleton", position=(1, 1), faction="monsters")
+    melee_actor = create_melee_only_skeleton(name="Book AI Skeleton", position=(1, 1, 0), faction="monsters")
     distant_target = create_goblin(
         name="Distant Hero",
-        position=(5, 1),
+        position=(5, 1, 0),
         faction="heroes",
         content_ref=BESTIARY_CREATURE_DECLARATIONS_BY_ID["goblin"].ref,
     )
@@ -339,10 +339,10 @@ def test_eb_18_034_available_move_paths_preserve_directional_blockers() -> None:
     barrier = DirectionalWall(item_id="test.encounter.movement_boundary",
         source_entity_uuid=uuid4(), name="Movement boundary", include_in_senses_objects=True,
         blocked_channels=(WorldEdgeChannel.MOVEMENT,))
-    barrier.place_on_grid((1, 1), boundary_direction=CardinalDirection.EAST)
+    barrier.place_on_grid((1, 1, 0), boundary_direction=CardinalDirection.EAST)
     Entity.update_all_entities_senses()
 
-    assert not grid.can_transition((1, 1), (2, 1))
+    assert not grid.can_transition((1, 1, 0), (2, 1, 0))
     assert barrier.uuid in melee_actor.senses.objects
 
     assert distant_target.uuid in melee_actor.get_visible_enemies()
@@ -493,7 +493,7 @@ def test_entity_and_encounter_serialization_are_json_safe() -> None:
 def test_opportunity_attack_death_keeps_witnessed_turn_identity_without_location() -> None:
     reset_chapter_18_state(width=36)
     hero, monster = create_book_pair()
-    spare = create_skeleton(name='Other skeleton', position=(34, 8), faction='monsters',
+    spare = create_skeleton(name='Other skeleton', position=(34, 8, 0), faction='monsters',
         content_ref=BESTIARY_CREATURE_DECLARATIONS_BY_ID['skeleton'].ref)
     encounter = Encounter(name='Reaction death', source_entity_uuid=hero.uuid)
     for entity in (monster, hero, spare):
@@ -506,7 +506,7 @@ def test_opportunity_attack_death_keeps_witnessed_turn_identity_without_location
     set_hp(monster, 1)
     add_opportunity_attack_handler(hero)
     force_attack_hit(hero)
-    Move(source_entity_uuid=monster.uuid, end_position=(4, 1)).apply()
+    Move(source_entity_uuid=monster.uuid, end_position=(4, 1, 0)).apply()
     assert monster.health.life_state is LifeState.DEAD
     assert monster.uuid not in hero.senses.entities
     event = encounter.end_turn()
@@ -536,7 +536,7 @@ def test_external_turn_processes_death_save_without_waiting_on_incapacitated_act
     reset_chapter_18_state()
     hero, monster = create_book_pair()
     hero.uses_death_saves = True
-    ally = create_goblin(name="Standing ally", position=(4, 4), faction="heroes")
+    ally = create_goblin(name="Standing ally", position=(4, 4, 0), faction="heroes")
     encounter = Encounter(name="Downed turn", source_entity_uuid=hero.uuid)
     for actor in (hero, ally, monster):
         encounter.add_combatant(actor, HumanController(source_entity_uuid=actor.uuid))

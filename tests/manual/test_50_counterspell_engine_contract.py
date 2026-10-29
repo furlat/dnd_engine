@@ -25,7 +25,7 @@ def reset_counterspell_state(*, width: int = 40, height: int = 8) -> None:
     BaseObject._registry.clear()
     BaseBlock._registry.clear()
     ModifiableValue._registry.clear()
-    get_map().create_rectangle(0, 0, width, height)
+    get_map().create_rectangle(0, 0, width, height, z=0)
 
 
 def create_counterspell_caster(
@@ -62,8 +62,8 @@ def create_counterspell_caster(
 def test_declaration_validation_cancel_spends_no_resources() -> None:
     """A spell rejected before execution is not committed by either caster."""
     reset_counterspell_state()
-    caster = create_counterspell_caster("Caster", (1, 1), "heroes", {1: 1})
-    counterspeller = create_counterspell_caster("Distant Abjurer", (30, 1), "monsters", {3: 1})
+    caster = create_counterspell_caster("Caster", (1, 1, 0), "heroes", {1: 1})
+    counterspeller = create_counterspell_caster("Distant Abjurer", (30, 1, 0), "monsters", {3: 1})
     register_counterspell_reaction(counterspeller)
     Entity.update_all_entities_senses()
 

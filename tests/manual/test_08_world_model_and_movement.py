@@ -32,28 +32,28 @@ def test_first_world_example_prints_visible_corridor_costs(capsys) -> None:
     reset_world_state()
 
     grid = get_map()
-    grid.create_rectangle(0, 0, 5, 1, name="Stone Floor")
-    difficult_tile = difficult_terrain_factory((2, 0))
-    grid.set_tile(2, 0, tile=difficult_tile, fire_event=False)
+    grid.create_rectangle(0, 0, 5, 1, name="Stone Floor", z=0)
+    difficult_tile = difficult_terrain_factory((2, 0, 0))
+    grid.set_tile(2, 0, 0, tile=difficult_tile, fire_event=False)
 
     distances, paths = search_tables(grid.compute_paths(
-        (0, 0),
+        (0, 0, 0),
         movement_mode=MovementMode.WALKING,
     ))
     easy_distances, _ = search_tables(grid.compute_paths(
-        (0, 0),
+        (0, 0, 0),
         movement_mode=MovementMode.WALKING,
         ignore_difficult_terrain=True,
     ))
-    path_text = " -> ".join(str(position) for position in paths[(4, 0)])
+    path_text = " -> ".join(str(position) for position in paths[(4, 0, 0)])
     readout_lines = [
         f"tile count: {grid.tile_count()}",
         f"bounds: {grid.bounds}",
-        f"middle tile: {grid.get_tile(2, 0).name}",
+        f"middle tile: {grid.get_tile(2, 0, 0).name}",
         f"walking cost at middle: {difficult_tile.get_movement_cost(MovementMode.WALKING)}",
         f"flying cost at middle: {difficult_tile.get_movement_cost(MovementMode.FLYING)}",
-        f"walking route cost: {distances[(4, 0)]}",
-        f"ignore-terrain route cost: {easy_distances[(4, 0)]}",
+        f"walking route cost: {distances[(4, 0, 0)]}",
+        f"ignore-terrain route cost: {easy_distances[(4, 0, 0)]}",
         f"path: {path_text}",
     ]
 
@@ -67,7 +67,7 @@ def test_first_world_example_prints_visible_corridor_costs(capsys) -> None:
         "flying cost at middle: 1",
         "walking route cost: 5",
         "ignore-terrain route cost: 4",
-        "path: (0, 0) -> (1, 0) -> (2, 0) -> (3, 0) -> (4, 0)",
+        "path: (0, 0, 0) -> (1, 0, 0) -> (2, 0, 0) -> (3, 0, 0) -> (4, 0, 0)",
     ]
     assert readout_lines == expected_lines
     assert grid.get_tile_by_uuid(difficult_tile.uuid) is difficult_tile
@@ -79,40 +79,40 @@ def test_grid_tiles_have_bounds_lookup_and_movement_costs(capsys) -> None:
     reset_world_state()
     grid = get_map()
 
-    grid.create_rectangle(0, 0, 5, 1, name="Stone Floor")
-    difficult_tile = difficult_terrain_factory((2, 0))
-    grid.set_tile(2, 0, tile=difficult_tile, fire_event=False)
+    grid.create_rectangle(0, 0, 5, 1, name="Stone Floor", z=0)
+    difficult_tile = difficult_terrain_factory((2, 0, 0))
+    grid.set_tile(2, 0, 0, tile=difficult_tile, fire_event=False)
 
     assert grid.tile_count() == 5
     assert grid.bounds == (0, 0, 4, 0)
-    assert grid.get_tile(0, 0).name == "Stone Floor"
-    assert grid.get_tile(2, 0) is difficult_tile
+    assert grid.get_tile(0, 0, 0).name == "Stone Floor"
+    assert grid.get_tile(2, 0, 0) is difficult_tile
     assert grid.get_tile_by_uuid(difficult_tile.uuid) is difficult_tile
 
     assert difficult_tile.get_movement_cost(MovementMode.WALKING) == 2
     assert difficult_tile.get_movement_cost(MovementMode.FLYING) == 1
 
-    distances, paths = search_tables(grid.compute_paths((0, 0), movement_mode=MovementMode.WALKING))
-    assert distances[(4, 0)] == 5
-    assert paths[(4, 0)] == [(0, 0), (1, 0), (2, 0), (3, 0), (4, 0)]
+    distances, paths = search_tables(grid.compute_paths((0, 0, 0), movement_mode=MovementMode.WALKING))
+    assert distances[(4, 0, 0)] == 5
+    assert paths[(4, 0, 0)] == [(0, 0, 0), (1, 0, 0), (2, 0, 0), (3, 0, 0), (4, 0, 0)]
 
     easier_distances, _ = search_tables(grid.compute_paths(
-        (0, 0),
+        (0, 0, 0),
         movement_mode=MovementMode.WALKING,
         ignore_difficult_terrain=True,
     ))
-    assert easier_distances[(4, 0)] == 4
-    path_text = " -> ".join(str(position) for position in paths[(4, 0)])
+    assert easier_distances[(4, 0, 0)] == 4
+    path_text = " -> ".join(str(position) for position in paths[(4, 0, 0)])
 
     terrain_lines = [
         f"tile count: {grid.tile_count()}",
         f"bounds: {grid.bounds}",
-        f"start tile: {grid.get_tile(0, 0).name}",
-        f"middle tile lookup: {grid.get_tile(2, 0) is difficult_tile}",
+        f"start tile: {grid.get_tile(0, 0, 0).name}",
+        f"middle tile lookup: {grid.get_tile(2, 0, 0) is difficult_tile}",
         f"walking cost at middle: {difficult_tile.get_movement_cost(MovementMode.WALKING)}",
         f"flying cost at middle: {difficult_tile.get_movement_cost(MovementMode.FLYING)}",
-        f"walking route cost: {distances[(4, 0)]}",
-        f"ignore-terrain route cost: {easier_distances[(4, 0)]}",
+        f"walking route cost: {distances[(4, 0, 0)]}",
+        f"ignore-terrain route cost: {easier_distances[(4, 0, 0)]}",
         f"path: {path_text}",
     ]
 
@@ -127,7 +127,7 @@ def test_grid_tiles_have_bounds_lookup_and_movement_costs(capsys) -> None:
         "flying cost at middle: 1",
         "walking route cost: 5",
         "ignore-terrain route cost: 4",
-        "path: (0, 0) -> (1, 0) -> (2, 0) -> (3, 0) -> (4, 0)",
+        "path: (0, 0, 0) -> (1, 0, 0) -> (2, 0, 0) -> (3, 0, 0) -> (4, 0, 0)",
     ]
     assert terrain_lines == expected_terrain_lines
     assert capsys.readouterr().out.splitlines() == expected_terrain_lines
@@ -137,19 +137,19 @@ def test_directional_boundary_blocks_transition_and_publishes_placement(capsys) 
     """A placed structure owns directional movement and its spatial fact."""
     reset_world_state()
     grid = get_map()
-    grid.create_rectangle(0, 0, 2, 1)
-    assert grid.can_transition((0, 0), (1, 0), movement_mode=MovementMode.WALKING)
+    grid.create_rectangle(0, 0, 2, 1, z=0)
+    assert grid.can_transition((0, 0, 0), (1, 0, 0), movement_mode=MovementMode.WALKING)
     cursor = EventQueue.event_cursor()
     wall = DirectionalWall(source_entity_uuid=uuid4(), item_id="fixture.world_wall",
                            blocked_channels=(WorldEdgeChannel.MOVEMENT,))
-    wall.place_on_grid((0, 0), boundary_direction=CardinalDirection.EAST)
-    assert not grid.can_transition((0, 0), (1, 0), movement_mode=MovementMode.WALKING)
+    wall.place_on_grid((0, 0, 0), boundary_direction=CardinalDirection.EAST)
+    assert not grid.can_transition((0, 0, 0), (1, 0, 0), movement_mode=MovementMode.WALKING)
     facts = [event for _, event in EventQueue.iter_events_since(cursor)
              if isinstance(event, SpatialChangeEvent) and event.phase is EventPhase.COMPLETION
              and event.object_uuid == wall.uuid]
     assert len(facts) == 1
     fact = facts[0]
-    assert fact.position == (0, 0)
+    assert fact.position == (0, 0, 0)
     assert fact.placement is not None
     assert fact.placement.boundary_direction is CardinalDirection.EAST
     print("directional boundary: east; transition blocked; placement published")
@@ -161,32 +161,32 @@ def test_entity_position_index_and_spatial_events_follow_grid_moves(capsys) -> N
     """GridMap tracks entity positions and emits enter/leave spatial events."""
     reset_world_state()
     grid = get_map()
-    grid.create_rectangle(0, 0, 3, 1)
+    grid.create_rectangle(0, 0, 3, 1, z=0)
     actor_id = uuid4()
 
-    actor = create_test_entity(source_id=actor_id, name="Mover", config=EntityConfig(position=(0, 0)))
+    actor = create_test_entity(source_id=actor_id, name="Mover", config=EntityConfig(position=(0, 0, 0)))
 
-    assert grid.get_entity_position(actor_id) == (0, 0)
-    assert grid.get_entities_at((0, 0)) == {actor_id}
+    assert grid.get_entity_position(actor_id) == (0, 0, 0)
+    assert grid.get_entities_at((0, 0, 0)) == {actor_id}
     initial_position = grid.get_entity_position(actor_id)
-    initial_cell_count = len(grid.get_entities_at((0, 0)))
+    initial_cell_count = len(grid.get_entities_at((0, 0, 0)))
 
     step_event = StepMovementEvent(
         source_entity_uuid=actor_id,
-        from_position=(0, 0),
-        to_position=(1, 0),
+        from_position=(0, 0, 0),
+        to_position=(1, 0, 0),
         path_index=1,
         total_path_length=2,
         phase=EventPhase.EFFECT,
     )
-    Entity.update_entity_position(actor, (1, 0), parent_event=step_event.uuid)
+    Entity.update_entity_position(actor, (1, 0, 0), parent_event=step_event.uuid)
 
-    assert grid.get_entity_position(actor_id) == (1, 0)
-    assert grid.get_entities_at((0, 0)) == set()
-    assert grid.get_entities_at((1, 0)) == {actor_id}
+    assert grid.get_entity_position(actor_id) == (1, 0, 0)
+    assert grid.get_entities_at((0, 0, 0)) == set()
+    assert grid.get_entities_at((1, 0, 0)) == {actor_id}
     final_position = grid.get_entity_position(actor_id)
-    old_cell_count = len(grid.get_entities_at((0, 0)))
-    new_cell_count = len(grid.get_entities_at((1, 0)))
+    old_cell_count = len(grid.get_entities_at((0, 0, 0)))
+    new_cell_count = len(grid.get_entities_at((1, 0, 0)))
 
     left_completions = [
         event
@@ -202,12 +202,12 @@ def test_entity_position_index_and_spatial_events_follow_grid_moves(capsys) -> N
     movement_left = left_completions[-1]
     movement_entered = entered_completions[-1]
 
-    assert movement_left.position == (0, 0)
-    assert movement_left.old_position == (1, 0)
+    assert movement_left.position == (0, 0, 0)
+    assert movement_left.old_position == (1, 0, 0)
     assert movement_left.parent_lineage == step_event.lineage_uuid
 
-    assert movement_entered.position == (1, 0)
-    assert movement_entered.old_position == (0, 0)
+    assert movement_entered.position == (1, 0, 0)
+    assert movement_entered.old_position == (0, 0, 0)
     assert movement_entered.parent_lineage == step_event.lineage_uuid
 
     movement_lines = [
@@ -227,13 +227,13 @@ def test_entity_position_index_and_spatial_events_follow_grid_moves(capsys) -> N
     print("\n".join(movement_lines))
 
     expected_movement_lines = [
-        "initial position: (0, 0)",
+        "initial position: (0, 0, 0)",
         "initial cell count: 1",
-        "final position: (1, 0)",
+        "final position: (1, 0, 0)",
         "old cell count after move: 0",
         "new cell count after move: 1",
-        "left event: position=(0, 0), old=(1, 0)",
-        "entered event: position=(1, 0), old=(0, 0)",
+        "left event: position=(0, 0, 0), old=(1, 0, 0)",
+        "entered event: position=(1, 0, 0), old=(0, 0, 0)",
         "spatial parent lineage matches step: True",
     ]
     assert movement_lines == expected_movement_lines
@@ -244,37 +244,37 @@ def test_forced_movement_is_a_distinct_event_that_can_parent_spatial_updates(cap
     """Forced displacement is distinct from voluntary step movement."""
     reset_world_state()
     grid = get_map()
-    grid.create_rectangle(0, 0, 5, 1)
+    grid.create_rectangle(0, 0, 5, 1, z=0)
     shover_id = uuid4()
     target_id = uuid4()
 
-    target = create_test_entity(source_id=target_id, name="Pushed", config=EntityConfig(position=(1, 0)))
+    target = create_test_entity(source_id=target_id, name="Pushed", config=EntityConfig(position=(1, 0, 0)))
 
     forced_event = ForcedMovementEvent(
         source_entity_uuid=shover_id,
         target_entity_uuid=target_id,
-        start_position=(1, 0),
-        end_position=(3, 0),
+        start_position=(1, 0, 0),
+        end_position=(3, 0, 0),
         direction=(1, 0),
         intended_distance=10,
         actual_distance=10,
         cause="tutorial shove",
         phase=EventPhase.EFFECT,
     )
-    Entity.update_entity_position(target, (3, 0), parent_event=forced_event.uuid)
+    Entity.update_entity_position(target, (3, 0, 0), parent_event=forced_event.uuid)
 
     assert forced_event.event_type == EventType.FORCED_MOVEMENT
-    assert grid.get_entity_position(target_id) == (3, 0)
+    assert grid.get_entity_position(target_id) == (3, 0, 0)
     forced_log = forced_event.generate_combat_log()
-    assert "(1, 0) \u2192 (3, 0)" in forced_log.verbose
+    assert "(1, 0, 0) \u2192 (3, 0, 0)" in forced_log.verbose
 
     forced_entered = [
         event
         for event in EventQueue.get_events_by_type(EventType.SPATIAL_ENTITY_ENTERED)
-        if event.phase == EventPhase.COMPLETION and event.position == (3, 0)
+        if event.phase == EventPhase.COMPLETION and event.position == (3, 0, 0)
     ][-1]
 
-    assert forced_entered.old_position == (1, 0)
+    assert forced_entered.old_position == (1, 0, 0)
     assert forced_entered.parent_lineage == forced_event.lineage_uuid
 
     forced_lines = [
@@ -293,10 +293,10 @@ def test_forced_movement_is_a_distinct_event_that_can_parent_spatial_updates(cap
 
     expected_forced_lines = [
         "forced event type: forced_movement",
-        "target final position: (3, 0)",
+        "target final position: (3, 0, 0)",
         "forced distance: 10",
-        "spatial entered position: (3, 0)",
-        "spatial entered old position: (1, 0)",
+        "spatial entered position: (3, 0, 0)",
+        "spatial entered old position: (1, 0, 0)",
         "spatial parent lineage matches forced movement: True",
     ]
     assert forced_lines == expected_forced_lines
@@ -307,18 +307,18 @@ def test_batch_tile_creation_publishes_each_committed_tile_once(capsys) -> None:
     """Batch construction publishes its committed tile facts without mutable phases."""
     reset_world_state()
     grid = get_map()
-    grid.create_rectangle(0, 0, 3, 2)
+    grid.create_rectangle(0, 0, 3, 2, z=0)
     setup = EventQueue.get_events_by_type(EventType.SPATIAL_TILE_CHANGED)
     assert grid.tile_count() == 6
     assert len(setup) == 6
-    assert {event.position for event in setup} == {(x, y) for x in range(3) for y in range(2)}
+    assert {event.position for event in setup} == {(x, y, 0) for x in range(3) for y in range(2)}
     assert all(event.phase is EventPhase.COMPLETION and event.tile_present for event in setup)
     cursor = EventQueue.event_cursor()
-    grid.set_tile(1, 1, walking_cost=0, blocks_optics=True, blocks_propagation=True, name="Wall")
+    grid.set_tile(1, 1, 0, walking_cost=0, blocks_optics=True, blocks_propagation=True, name="Wall")
     edited = [event for _, event in EventQueue.iter_events_since(cursor)
               if event.event_type is EventType.SPATIAL_TILE_CHANGED and event.phase is EventPhase.COMPLETION]
-    assert len(edited) == 1 and edited[0].position == (1, 1)
-    tile = grid.get_tile(1, 1)
+    assert len(edited) == 1 and edited[0].position == (1, 1, 0)
+    tile = grid.get_tile(1, 1, 0)
     assert tile is not None and tile.name == "Wall"
     assert tile.get_movement_cost(MovementMode.WALKING) == 0
     print("rectangle: six committed tile facts; wall edit: one committed fact")

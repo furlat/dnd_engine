@@ -40,7 +40,7 @@ def game():
     reset_engine_runtime(grid_size=(18, 8))
 
 
-def actor(game, name="Caster", position=(2, 2), faction="heroes"):
+def actor(game, name="Caster", position=(2, 2, 0), faction="heroes"):
     entity = Entity.create(uuid4(), name, config=EntityConfig(faction=faction,
         ability_scores=AbilityScoresConfig(strength=AbilityConfig(ability_score=10),
             wisdom=AbilityConfig(ability_score=18)), health=HealthConfig(max_hit_points_bonus=200)))
@@ -129,7 +129,7 @@ def test_shillelagh_exact_item_release_and_strength_choice(game):
 @pytest.mark.parametrize("kind,resisted,retaliation",[("warm",DamageType.COLD,DamageType.FIRE),("chill",DamageType.FIRE,DamageType.COLD)])
 def test_fire_shield_melee_hit_retaliates_without_reaction_cost(game,kind,resisted,retaliation):
     caster = actor(game)
-    enemy = actor(game,"Enemy",(3,2),"foes")
+    enemy = actor(game,"Enemy",(3,2, 0),"foes")
     shield_cast = cast(FireShield,caster,shield_kind=kind)
     assert caster.health.get_resistance(resisted) is ResistanceStatus.RESISTANCE
     before = enemy.get_hp()
@@ -160,7 +160,7 @@ def test_swimming_retains_normal_fallback_speed(game):
 
 def test_fire_shield_retaliates_against_melee_spell_hit(game):
     caster = actor(game)
-    enemy = actor(game,"Enemy",(3,2),"foes")
+    enemy = actor(game,"Enemy",(3,2, 0),"foes")
     cast(FireShield,caster)
     before = enemy.get_hp()
     with fixed_dice_faces(20,2,3,4,4):
@@ -193,7 +193,7 @@ def test_flight_lost_during_step_stops_without_spending_or_teleport(game):
         trigger_conditions=[Trigger(event_type=EventType.STEP_MOVEMENT,event_phase=EventPhase.EFFECT)],
         event_processor=remove_flight))
     template = next(action for action in caster.registered_actions if action.name == "Flying Movement")
-    result = template.instantiate(end_position=(4,2)).apply()
+    result = template.instantiate(end_position=(4,2, 0)).apply()
     assert result is not None
     assert caster.position == start
     assert caster.action_economy.movement_spent() == 0

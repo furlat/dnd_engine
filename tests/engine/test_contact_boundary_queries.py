@@ -23,7 +23,7 @@ def test_current_boundary_presence_preserves_contact_and_detached_queries(arena,
     grid = get_map()
     position, direction = source.position, CardinalDirection.EAST
     assert not grid.has_boundary_objects_at(position, direction)
-    assert not grid.has_boundary_objects_at((-5, -5), direction)
+    assert not grid.has_boundary_objects_at((-5, -5, 0), direction)
     assert grid.can_reach_between(position, target.position, PhysicalAccess.WEAPON, source.uuid)
     frame = barrier(policy)
     cursor = EventQueue.event_cursor()

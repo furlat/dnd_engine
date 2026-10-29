@@ -19,21 +19,21 @@ from dnd.types.world import MovementMode
 from tests.manual.test_131_inventory_use_actions_legacy_contract import (
     create_caster, create_target, force_save, item_action, reset_item_arena,
 )
-from dnd.core.cells import mask_positions
+from dnd.core.planes import plane_positions as mask_positions
 from dnd.core.sensory_fold import reduce_senses_snapshot
 
 
 def test_device_web_creates_one_zone_at_emitter_range_and_concentration_removes_it() -> None:
     reset_item_arena()
-    caster = create_caster((4, 10))
-    target = create_target((6, 10))
-    outside_sector = create_target((6, 11))
+    caster = create_caster((4, 10, 0))
+    target = create_target((6, 10, 0))
+    outside_sector = create_target((6, 11, 0))
     for actor in (target, outside_sector):
         force_save(actor, "dexterity", succeeds=False)
     grant = Web(source_entity_uuid=caster.uuid, template=True, cast_origin="source_item",
                 alt_range=5, target_sector_degrees=45)
     device = build_arcane_machine_gun(caster.uuid, spell_templates=[grant], charges=2)
-    device.place_on_grid((5, 10))
+    device.place_on_grid((5, 10, 0))
     Entity.update_all_entities_senses()
     info = item_action(caster, device.uuid, "Web")
     assert info.target_type is TargetType.POSITION
@@ -75,14 +75,14 @@ def test_device_web_creates_one_zone_at_emitter_range_and_concentration_removes_
     assert tile.get_movement_cost(MovementMode.WALKING) == 1
 
 
-@pytest.mark.parametrize("position, reason", (((5, 14), "firing sector"), ((14, 10), "out of range")))
+@pytest.mark.parametrize("position, reason", (((5, 14, 0), "firing sector"), ((14, 10, 0), "out of range")))
 def test_device_web_rejects_invalid_center_without_spending_or_creating_zone(position, reason) -> None:
     reset_item_arena()
-    caster = create_caster((4, 10))
+    caster = create_caster((4, 10, 0))
     grant = Web(source_entity_uuid=caster.uuid, template=True, cast_origin="source_item",
                 alt_range=20, target_sector_degrees=45)
     device = build_arcane_machine_gun(caster.uuid, spell_templates=[grant], charges=1)
-    device.place_on_grid((5, 10))
+    device.place_on_grid((5, 10, 0))
     Entity.update_all_entities_senses()
     template = device.get_use_actions(caster.uuid)[0]
     slots_before = caster.action_economy.spell_slot_2.normalized_score
@@ -97,8 +97,8 @@ def test_device_web_rejects_invalid_center_without_spending_or_creating_zone(pos
 @pytest.mark.parametrize("remove_while_hidden", (False, True))
 def test_web_observation_retains_only_seen_cells_and_replays_leave_reacquire_remove(remove_while_hidden) -> None:
     reset_item_arena(width=40, height=25)
-    caster = create_caster((4, 10))
-    observer = create_target((12, 13), name="Observer")
+    caster = create_caster((4, 10, 0))
+    observer = create_target((12, 13, 0), name="Observer")
     Entity.update_all_entities_senses(max_distance=5)
     observer_uuid = observer.uuid
     initial = capture_senses_snapshot(observer.senses)
@@ -108,7 +108,7 @@ def test_web_observation_retains_only_seen_cells_and_replays_leave_reacquire_rem
     def checkpoint() -> None:
         checkpoints.append((EventQueue.event_cursor(), capture_senses_snapshot(observer.senses)))
 
-    result = Web(source_entity_uuid=caster.uuid, end_position=(8, 10)).apply()
+    result = Web(source_entity_uuid=caster.uuid, end_position=(8, 10, 0)).apply()
     assert result is not None and not result.canceled
     zone = next(zone for zone in get_map().get_spatial_conditions() if isinstance(zone, WebZone))
     observed = observer.senses.spatial_effects[zone.uuid]
@@ -116,7 +116,7 @@ def test_web_observation_retains_only_seen_cells_and_replays_leave_reacquire_rem
     assert set(observed.positions) == zone.affected_positions.intersection(mask_positions(capture_senses_snapshot(observer.senses).visible))
     assert set(observed.positions) < zone.affected_positions
     checkpoint()
-    Entity.update_entity_position(observer, (30, 13))
+    Entity.update_entity_position(observer, (30, 13, 0))
     assert not zone.affected_positions.intersection(mask_positions(capture_senses_snapshot(observer.senses).visible))
     assert observer.senses.spatial_effects[zone.uuid] == observed
     checkpoint()
@@ -124,7 +124,7 @@ def test_web_observation_retains_only_seen_cells_and_replays_leave_reacquire_rem
         assert caster.remove_condition("Concentrating")
         assert observer.senses.spatial_effects[zone.uuid] == observed
         checkpoint()
-    Entity.update_entity_position(observer, (12, 13))
+    Entity.update_entity_position(observer, (12, 13, 0))
     if remove_while_hidden:
         assert zone.uuid not in observer.senses.spatial_effects
     else:

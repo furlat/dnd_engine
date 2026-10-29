@@ -45,14 +45,14 @@ def boundary(*, zero_band=False):
 
 
 @pytest.mark.parametrize("direction,opposite", [
-    (CardinalDirection.NORTH, (-2, -2)),
-    (CardinalDirection.SOUTH, (-2, -4)),
-    (CardinalDirection.WEST, (-3, -3)),
-    (CardinalDirection.EAST, (-1, -3)),
+    (CardinalDirection.NORTH, (-2, -2, 0)),
+    (CardinalDirection.SOUTH, (-2, -4, 0)),
+    (CardinalDirection.WEST, (-3, -3, 0)),
+    (CardinalDirection.EAST, (-1, -3, 0)),
 ])
 @pytest.mark.parametrize("zero_band", [False, True])
 def test_boundary_queries_include_unsupported_incident_neighbor(direction, opposite, zero_band):
-    anchor = (-2, -3)
+    anchor = (-2, -3, 0)
     get_map().set_tile(*anchor)
     wall = boundary(zero_band=zero_band)
     wall.place_on_grid(anchor, boundary_direction=direction)
@@ -63,7 +63,7 @@ def test_boundary_queries_include_unsupported_incident_neighbor(direction, oppos
     assert world_objects_at(world, {opposite}) == {wall.uuid}
     assert world_objects_at(world, {anchor}) == (set() if zero_band else {wall.uuid})
     assert world_objects_at(world, {anchor, opposite}) == {wall.uuid}
-    assert world_objects_at(world, {(5, 5)}) == set()
+    assert world_objects_at(world, {(5, 5, 0)}) == set()
     assert get_map().remove_object(wall.uuid)
     fold_recorded(world, cursor)
     assert world_objects_at(world, {anchor, opposite}) == set()
@@ -71,28 +71,28 @@ def test_boundary_queries_include_unsupported_incident_neighbor(direction, oppos
 
 def test_native_relocation_face_change_and_removal_update_query_results():
     grid = get_map()
-    grid.create_rectangle(-2, -2, 6, 5)
+    grid.create_rectangle(-2, -2, 6, 5, z=0)
     wall = boundary()
-    wall.place_on_grid((-1, 0), boundary_direction=CardinalDirection.EAST)
+    wall.place_on_grid((-1, 0, 0), boundary_direction=CardinalDirection.EAST)
     center = WorldItem(source_entity_uuid=uuid4(), item_id="test.recorded.footprint",
         world_placement_spec=WorldPlacementSpec(kind=WorldPlacementKind.CENTER,
             occupies_bands=False, vertical_extent_steps=1, footprint_offsets=((0, 0), (1, 0))))
-    center.place_on_grid((0, 0))
+    center.place_on_grid((0, 0, 0))
     world = WorldFacts()
     cursor = fold_recorded(world)
-    assert world_objects_at(world, {(0, 0), (1, 0)}) == {wall.uuid, center.uuid}
+    assert world_objects_at(world, {(0, 0, 0), (1, 0, 0)}) == {wall.uuid, center.uuid}
 
-    grid.move_object(wall.uuid, (-1, 0), boundary_direction=CardinalDirection.NORTH)
+    grid.move_object(wall.uuid, (-1, 0, 0), boundary_direction=CardinalDirection.NORTH)
     cursor = fold_recorded(world, cursor)
-    assert world_objects_at(world, {(0, 0)}) == {center.uuid}
-    assert world_objects_at(world, {(-1, 1)}) == {wall.uuid}
+    assert world_objects_at(world, {(0, 0, 0)}) == {center.uuid}
+    assert world_objects_at(world, {(-1, 1, 0)}) == {wall.uuid}
 
-    grid.move_object(wall.uuid, (2, 1), boundary_direction=CardinalDirection.WEST)
-    grid.move_object(center.uuid, (1, -1))
+    grid.move_object(wall.uuid, (2, 1, 0), boundary_direction=CardinalDirection.WEST)
+    grid.move_object(center.uuid, (1, -1, 0))
     cursor = fold_recorded(world, cursor)
-    assert world_objects_at(world, {(-1, 0), (-1, 1), (0, 0), (1, 0)}) == set()
-    assert world_objects_at(world, {(2, 1), (1, 1)}) == {wall.uuid}
-    assert world_objects_at(world, {(1, -1), (2, -1)}) == {center.uuid}
+    assert world_objects_at(world, {(-1, 0, 0), (-1, 1, 0), (0, 0, 0), (1, 0, 0)}) == set()
+    assert world_objects_at(world, {(2, 1, 0), (1, 1, 0)}) == {wall.uuid}
+    assert world_objects_at(world, {(1, -1, 0), (2, -1, 0)}) == {center.uuid}
 
     assert grid.remove_object(wall.uuid)
     assert grid.remove_object(center.uuid)
@@ -102,14 +102,14 @@ def test_native_relocation_face_change_and_removal_update_query_results():
 
 def test_new_recorded_world_replaces_old_incident_membership():
     grid = get_map()
-    grid.set_tile(-1, -1)
+    grid.set_tile(-1, -1, 0)
     wall = boundary(zero_band=True)
-    wall.place_on_grid((-1, -1), boundary_direction=CardinalDirection.WEST)
+    wall.place_on_grid((-1, -1, 0), boundary_direction=CardinalDirection.WEST)
     world = WorldFacts()
     fold_recorded(world)
-    assert world_objects_at(world, {(-2, -1)}) == {wall.uuid}
+    assert world_objects_at(world, {(-2, -1, 0)}) == {wall.uuid}
 
     reset_engine_runtime()
     build_battlefield("battlefield.open_floor_bright")
     fold_recorded(world)
-    assert world_objects_at(world, {(-2, -1)}) == set()
+    assert world_objects_at(world, {(-2, -1, 0)}) == set()

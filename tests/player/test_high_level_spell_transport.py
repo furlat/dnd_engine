@@ -15,7 +15,7 @@ from dnd.core.dice import fixed_dice_faces
 from dnd.core.events import EventQueue
 from dnd.core.geometry import grid_distance_feet
 from dnd.core.gridmap import get_map
-from dnd.core.view import visible_positions
+from dnd.core.planes import visible_positions
 from dnd.encounter import EncounterState
 from dnd.entity import Entity
 from dnd.player.commands import ActionSelection, ToggleHandler

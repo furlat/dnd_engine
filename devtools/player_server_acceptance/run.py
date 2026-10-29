@@ -22,8 +22,13 @@ async def run_case(mode: str, output: Path, python: str, node_client: Path, port
         (node_client / 'player.mjs').write_bytes((source / 'typescript_player.mjs').read_bytes())
     started = perf_counter()
     server_log = (directory / 'server.log').open('wb')
-    server = await asyncio.create_subprocess_exec(server_python or sys.executable, '-m', 'server', '--config', str(path), '--port', str(port),
-        stdout=server_log, stderr=server_log)
+    xyz = mode.startswith('xyz_')
+    server_args = (['devtools.player_server_acceptance.test_host', '--stop', str(directory/'server.stop'),
+                   '--end-game', str(directory/'end-game'), '--result', str(directory/'host-result.json')]
+                   if xyz else ['server'])
+    server = await asyncio.create_subprocess_exec(server_python or sys.executable, '-m', *server_args,
+        '--config', str(path), '--port', str(port), stdout=server_log, stderr=server_log,
+        env={**os.environ, 'DND_GAME_LOG_DIRECTORY': str((directory/'game-logs').absolute())})
     jobs=[];logs=[]
     def live():
         try:
@@ -50,10 +55,19 @@ async def run_case(mode: str, output: Path, python: str, node_client: Path, port
             log=(destination/'client.log').open('wb');logs.append(log)
             jobs.append(await asyncio.create_subprocess_exec(*cmd,env=env,stdout=log,stderr=log))
         async with asyncio.timeout(260 if mode == 'crypt' else 150):
+            if xyz:
+                while not all((directory/row.seat_id/'encounter-ended.json').exists() for row in config.credentials):
+                    if any(job.returncode is not None for job in jobs):
+                        raise RuntimeError(f'{mode} client exited before encounter completion; see {directory}')
+                    await asyncio.sleep(.05)
+                (directory/'end-game').touch()
             outcomes=await asyncio.gather(*(job.wait() for job in jobs))
         if any(outcomes):raise RuntimeError(f'{mode} client failures: {outcomes}; see {directory}')
         results=[json.loads((directory/row.seat_id/'result.json').read_text()) for row in config.credentials]
-        assert all(row['terminal'] or mode.startswith('xyz_') and row['encounter_ended'] for row in results)
+        assert all(row['terminal'] or xyz and row['encounter_ended'] and row['session_closed'] for row in results)
+        if xyz:
+            closure = json.loads((directory/'session-closed.json').read_text())
+            assert closure['native_released'] and closure['retired'], closure
         report={'mode':mode,'swap':swap,'elapsed_seconds':perf_counter()-started,'seats':len(results),'clients':results}
         (directory/'acceptance.json').write_text(json.dumps(report,indent=2))
         print(json.dumps({key:value for key,value in report.items() if key!='clients'}),flush=True)
@@ -62,7 +76,11 @@ async def run_case(mode: str, output: Path, python: str, node_client: Path, port
         for job in jobs:
             if job.returncode is None:job.terminate()
         await asyncio.gather(*(job.wait() for job in jobs))
-        if server.returncode is None:server.terminate()
+        if server.returncode is None:
+            if xyz:
+                (directory/'server.stop').touch()
+            else:
+                server.terminate()
         await server.wait();server_log.close()
         for log in logs:log.close()
 

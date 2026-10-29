@@ -35,11 +35,11 @@ def _world() -> list[Entity]:
     """A dark hall lit by one torch west of the wall line, watched from both sides."""
     reset_combat_state()
     grid = get_map()
-    grid.create_rectangle(0, 0, 16, 11, default_light=LightLevel.DARKNESS)
-    caster = create_spell_regression_actor("Caster", (1, 1), "heroes", spell_slots={4: 2})
-    watchers = [create_spell_regression_actor("West watcher", (2, 5), "heroes"),
-                create_spell_regression_actor("East watcher", (12, 5), "heroes")]
-    grid.add_light_source((4, 5), bright_radius_feet=20, dim_radius_feet=20)
+    grid.create_rectangle(0, 0, 16, 11, default_light=LightLevel.DARKNESS, z=0)
+    caster = create_spell_regression_actor("Caster", (1, 1, 0), "heroes", spell_slots={4: 2})
+    watchers = [create_spell_regression_actor("West watcher", (2, 5, 0), "heroes"),
+                create_spell_regression_actor("East watcher", (12, 5, 0), "heroes")]
+    grid.add_light_source((4, 5, 0), bright_radius_feet=20, dim_radius_feet=20)
     Entity.update_all_entities_senses(max_distance=20)
     return [caster, *watchers]
 
@@ -57,7 +57,7 @@ def _state(observers: list[Entity]) -> dict:
 
 def _wall_of_fire_then_dropped(caster: Entity) -> None:
     with fixed_dice_faces(*([4] * 200)):
-        cast = WallOfFire(source_entity_uuid=caster.uuid, end_position=(7, 1), extra_target_positions=[(7, 9)]).apply()
+        cast = WallOfFire(source_entity_uuid=caster.uuid, end_position=(7, 1, 0), extra_target_positions=[(7, 9, 0)]).apply()
     assert cast is not None and not cast.canceled
     dropped = DropConcentration(source_entity_uuid=caster.uuid, use_register=False).apply()
     assert dropped is not None and not dropped.canceled

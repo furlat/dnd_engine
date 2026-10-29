@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass, field
 from pathlib import Path
-from queue import Empty, Full, Queue
+from queue import Full, Queue
 from threading import Event, Lock, Thread
 
 from dnd.player.game_log import (MAGIC, LogBatch, LogEnd, LogGap, LogHeader,
@@ -22,7 +22,7 @@ class EncodedBatch:
 class GameLogWriter:
     path: Path
     header: bytes | None
-    batches: Queue[EncodedBatch]
+    batches: Queue[EncodedBatch | None]
     stopping: Event = field(default_factory=Event)
     finished: Event = field(default_factory=Event)
     lock: Lock = field(default_factory=Lock)
@@ -88,7 +88,14 @@ def finish_game_log(writer: GameLogWriter, end: LogEnd | None) -> None:
     with writer.lock:
         if payload is not None and writer.end is None:
             writer.end = payload
-    writer.stopping.set()
+        wake = not writer.stopping.is_set()
+        writer.stopping.set()
+    if wake:
+        try:
+            writer.batches.put_nowait(None)
+        except Full:
+            # A full queue already wakes the consumer; it exits after draining.
+            pass
 
 
 def close_game_log(writer: GameLogWriter) -> None:
@@ -109,13 +116,11 @@ def run_game_log_writer(writer: GameLogWriter) -> None:
                 write_log_bytes(destination, writer.header)
         except (OSError, ValueError, TypeError) as error:
             lose_batch(writer, 0, f'{type(error).__name__}: {error}')
-        while True:
-            try:
-                batch = writer.batches.get(timeout=0.1)
-            except Empty:
-                if writer.stopping.is_set():
-                    break
-                continue
+        while not (writer.stopping.is_set() and writer.batches.empty()):
+            batch = writer.batches.get()
+            if batch is None:
+                writer.batches.task_done()
+                break
             try:
                 if destination is not None:
                     try:

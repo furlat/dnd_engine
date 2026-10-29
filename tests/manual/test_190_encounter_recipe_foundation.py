@@ -79,11 +79,11 @@ def _deployment() -> EncounterDeploymentSpec:
         zones=(
             EncounterDeploymentZone(
                 zone_id="west",
-                ordered_slots=((1, 1),),
+                ordered_slots=((1, 1, 0),),
             ),
             EncounterDeploymentZone(
                 zone_id="east",
-                ordered_slots=((8, 8),),
+                ordered_slots=((8, 8, 0),),
             ),
         ),
     )
@@ -230,11 +230,11 @@ def test_deployment_rejects_duplicate_coordinates_across_zones() -> None:
             zones=(
                 EncounterDeploymentZone(
                     zone_id="west",
-                    ordered_slots=((1, 1),),
+                    ordered_slots=((1, 1, 0),),
                 ),
                 EncounterDeploymentZone(
                     zone_id="east",
-                    ordered_slots=((1, 1),),
+                    ordered_slots=((1, 1, 0),),
                 ),
             ),
         )

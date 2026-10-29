@@ -21,7 +21,7 @@ from dnd.types.event_facts import GroupEntryKind, LandingKind, KeyedResidueChang
 from dnd.core.geometry import grid_distance_feet, supercover_line
 from dnd.core.view import (CARDINAL_DIRECTIONS, CARDINAL_STEPS, EDGE_SHIFTS, OPPOSITE_CARDINAL, Box, CellLayer, boxes_intersect, cells_layer, compact_window_groups, covering_box, embed, entered_by, layer_value, layer_window, wall_visibility)
 from dnd.core.planes import cell_visible
-from dnd.core.elevation import support_distance_feet
+from dnd.core.elevation import contact_distance_feet, support_distance_feet
 from dnd.core.effect_types import ObjectSectionVolume
 from dnd.core.shadowcast import compute_fov
 from dnd.core.layered_sight import LayeredGeometry, height_limits, layered_visibility, prepare_layered, query_bounds
@@ -130,6 +130,21 @@ CARDINAL_STEP_X.setflags(write=False)
 CARDINAL_STEP_Y.setflags(write=False)
 _READ_OFFSETS = np.array([(dx, dy) for dx in range(-TRANSITION_READ_REACH, TRANSITION_READ_REACH + 1)
                           for dy in range(-TRANSITION_READ_REACH, TRANSITION_READ_REACH + 1)], dtype=np.int64)
+
+
+def object_contact_height_feet(placement: WorldObjectPlacement, origin: WorldPosition,
+                               position: WorldPosition, target_height_feet: int) -> int:
+    """Height of material reached through one surviving support contact."""
+    height = position[2] * 5
+    if placement.removed_bands:
+        x, y = position[:2]
+        if placement.boundary_direction is not None:
+            dx, dy = CARDINAL_STEPS[CARDINAL_INDEX[placement.boundary_direction]]
+            if (dx and x != placement.position[0]) or (dy and y != placement.position[1]):
+                x, y = x - dx, y - dy
+        bands = placement.band_heights((x, y, placement.position[2]))
+        height = max(height, min(bands, key=lambda z: abs(z - origin[2])) * 5)
+    return max(height, target_height_feet)
 
 
 def cells_and_neighbors(positions: Collection[WorldPosition]) -> Set[WorldPosition]:
@@ -3647,8 +3662,7 @@ class GridMap:
             bands = placement.band_heights(owner)
             for dx, dy in offsets:
                 x, y = owner[0]+dx, owner[1]+dy
-                if max(owner[2], placement.base_height_steps) in bands:
-                    contacts.add((x, y, owner[2]))
+                contacts.add((x, y, owner[2]))
                 contacts.update(tile.position for tile in self.supports_at(x, y) if tile.position[2] in bands)
         return frozenset(contacts)
 
@@ -3675,20 +3689,30 @@ class GridMap:
             near = {(x + dx, y + dy, z) for x, y, z in contacts for dx, dy in offsets}
         else:
             near = {(x + dx, y + dy, level) for x, y, z in contacts for dx, dy in offsets
-                    for level in self._cell_exists if abs(level-z) <= steps}
+                    for level in self._cell_exists}
         return tuple(sorted(origin for origin in near.intersection(origins) if self.manual_object_contact(
             requester_uuid, object_uuid, subjective=subjective, origin=origin) is not None))
 
     def object_contact_beyond(self, object_uuid: UUID, origin: WorldPosition, feet: int) -> bool:
-        """Whether every cell of the placed object's contact surface is farther than ``feet`` from ``origin``.
+        """Conservative XY rejection before tracing the object's physical contact.
 
-        `attack_object_contact` from ``origin`` then finds no contact within
-        ``feet``: support distance is never shorter than grid distance, and the
-        subjective surface is a subset of the full one. False when unplaced.
+        Height belongs to the material, which may be above its owning support.
+        Horizontal distance is a lower bound; the precise query checks height.
+        False when unplaced.
         """
         placement = self._object_placements.get(object_uuid)
         return placement is not None and all(
-            support_distance_feet(origin, position) > feet for position in self._object_contact_supports(placement))
+            grid_distance_feet(origin[:2], position[:2]) > feet for position in self._object_contact_supports(placement))
+
+    def object_contact_distance_feet(self, object_uuid: UUID, origin: WorldPosition,
+                                     position: WorldPosition) -> int:
+        """Physical range to an admitted contact, including raised or cut material."""
+        placement = self._object_placements[object_uuid]
+        provider = BaseBlock.get(object_uuid)
+        target_height = placement.base_height_steps * 5 + (
+            provider.get_contact_height_offset_feet() if provider is not None else 0)
+        height = object_contact_height_feet(placement, origin, position, target_height)
+        return contact_distance_feet(origin, position, height)
 
     def attack_object_contact(
         self, requester_uuid: UUID, object_uuid: UUID, *,
@@ -3707,7 +3731,6 @@ class GridMap:
         placement = self._object_placements.get(object_uuid)
         if origin is None or placement is None or origin not in self._tiles:
             return None
-        source_tile = self._tiles[origin]
         provider = BaseBlock.get(object_uuid)
         target_height_feet = placement.base_height_steps * 5 + (
             provider.get_contact_height_offset_feet() if provider is not None else 0)
@@ -3728,11 +3751,19 @@ class GridMap:
                              or (senses is not None and cell_visible(senses.cells, position))}
 
         def distance(position: WorldPosition) -> int:
-            return support_distance_feet(origin, position)
+            height = object_contact_height_feet(placement, origin, position, target_height_feet)
+            return contact_distance_feet(origin, position, height)
 
         for position in sorted(positions, key=lambda point: (distance(point), point)):
             if position not in self._tiles or distance(position) > range_feet:
                 continue
+            if len(self._cell_exists) > 1:
+                height = object_contact_height_feet(placement, origin, position, target_height_feet)
+                if any(position[2] < tile.height and tile.height * 5 <= height
+                       for tile in self.supports_at(position[0], position[1])):
+                    # Do not trace along the lower floor to material above an
+                    # intervening slab. Its supported upper contact is separate.
+                    continue
             if self.can_reach_between(origin, position, access, requester_uuid,
                     subjective=subjective, terminal_provider_uuid=object_uuid):
                 return position
@@ -3848,6 +3879,7 @@ class GridMap:
                 structure = parent.get_boundary_structure()
                 assert parent_placement.boundary_direction is not None
                 _, receiving_floor = boundary_sides(parent_placement)[1]
+                receiving_floor = (receiving_floor[0], receiving_floor[1], parent_placement.base_height_steps)
                 if (structure is None or structure.structure is not BoundaryStructureKind.WALL
                         or position != receiving_floor or tile.height != base_height_steps
                         or orientation is None
@@ -5393,7 +5425,8 @@ class GridMap:
         requests: Sequence[Tuple[WorldPosition, Optional[float]]],
     ) -> List[np.ndarray]:
         """The cells visible from each origin within its max distance (None: unbounded), as read-only
-        (n, 2) int64 positions: x-major on a map with an optical boundary, else in shadowcast order.
+        (n, 3) int64 support positions. Flat maps retain directional-ray or shadowcast order;
+        layered maps share projected routes and apply the height table across sparse supports.
 
         Each origin is answered once, as far as its farthest request asks: by its kept entry when that
         one reaches as far, else by a fresh solve kept in its place. With an optical boundary on the map
@@ -7083,14 +7116,14 @@ class GridMap:
 
     def compute_propagation_fov_cells(self, origin: WorldPosition,
                                       max_distance: Optional[float] = None) -> np.ndarray:
-        """Return the cells an area's line of effect reaches from ``origin``, as read-only (n, 2)
-        int64 positions, x-major.
+        """Return reached support positions as a read-only (n, 3) int64 array.
 
-        One semantics, whatever else is on the map: a cell is reached when the
-        native propagation ray to it is clear (``raycast_clear``), so blocking
-        and missing cells, directional boundaries and spatial-condition
-        crossings give total cover. Magical darkness does not block it. The reach is
-        the map bounds within ``max_distance``."""
+        Flat maps retain the native ray's opaque missing-cell behavior. Layered
+        maps cross implicit air between sparse supports; slabs, physical bands,
+        boundaries and propagation conditions block their shared height-table
+        routes. Magical darkness does not block propagation. The reach is the
+        map bounds within ``max_distance``.
+        """
         cache_started = time.perf_counter()
         cache_key = (origin, max_distance, len(self._cell_exists) > 1)
         cached = self._propagation_fov_cache.get(cache_key)

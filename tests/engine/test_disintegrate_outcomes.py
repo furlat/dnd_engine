@@ -30,8 +30,8 @@ from dnd.core.values import Channel, Kind, add_modifier
 @pytest.fixture
 def scene():
     reset_spell_regression_arena(18, 9)
-    caster = create_spell_regression_actor('Caster', (2, 4), 'heroes', spell_slots={2: 2, 5: 2, 6: 8, 7: 2, 8: 2, 9: 2})
-    target = create_spell_regression_actor('Target', (7, 4), 'monsters')
+    caster = create_spell_regression_actor('Caster', (2, 4, 0), 'heroes', spell_slots={2: 2, 5: 2, 6: 8, 7: 2, 8: 2, 9: 2})
+    target = create_spell_regression_actor('Target', (7, 4, 0), 'monsters')
     force_save_result(target, 'dexterity', succeeds=False)
     Entity.update_all_entities_senses(max_distance=100)
     yield caster, target
@@ -138,7 +138,7 @@ def test_large_object_keeps_identity_outside_exact_cube_and_preserves_cuts_when_
         blocks_movement=True, blocks_optics_field=True, blocks_propagation_field=True,
         world_placement_spec=WorldPlacementSpec(kind=WorldPlacementKind.CENTER, occupies_bands=True,
             vertical_extent_steps=height, footprint_offsets=tuple((x, y) for x in range(4) for y in range(3))))
-    item.place_on_grid((5, 4))
+    item.place_on_grid((5, 4, 0))
     Entity.update_all_entities_senses(max_distance=100)
     _, events = cast(caster, item)
     assert BaseBlock.get(item.uuid) is item and item.is_active
@@ -149,35 +149,35 @@ def test_large_object_keeps_identity_outside_exact_cube_and_preserves_cuts_when_
     restored = ItemDestructionEvent.model_validate_json(cut.model_dump_json(), context=PASSIVE_EVENT_REPLAY)
     assert restored.affected_volume == cut.affected_volume and restored.resulting_placement == placement
     assert set(placement.removed_bands) == {(x, y, z) for x in (5, 6) for y in (4, 5) for z in (0, 1)}
-    assert item.uuid not in get_map().get_center_objects_at((5, 4), 0)
-    assert item.uuid in get_map().get_center_objects_at((8, 4), 0)
+    assert item.uuid not in get_map().get_center_objects_at((5, 4, 0), 0)
+    assert item.uuid in get_map().get_center_objects_at((8, 4, 0), 0)
     if height == 4:
-        assert item.uuid in get_map().get_center_objects_at((5, 4), 2)
+        assert item.uuid in get_map().get_center_objects_at((5, 4, 0), 2)
     get_map().remove_object(item.uuid)
-    item.place_on_grid((10, 4))
-    assert item.uuid not in get_map().get_center_objects_at((10, 4), 0)
-    assert item.uuid in get_map().get_center_objects_at((13, 4), 0)
+    item.place_on_grid((10, 4, 0))
+    assert item.uuid not in get_map().get_center_objects_at((10, 4, 0), 0)
+    assert item.uuid in get_map().get_center_objects_at((13, 4, 0), 0)
 
 
 def test_twenty_foot_stone_panel_retains_owner_and_only_opens_affected_cube(scene):
     caster, _ = scene
     for tile in get_map().get_all_tiles().values():
         tile.surface = tile.surface.model_copy(update={"base_material": Material.STONE})
-    result = WallOfStone(source_entity_uuid=caster.uuid, end_position=(5, 6),
-        extra_target_positions=[(9, 6)], stone_panel_width_feet=20).apply()
+    result = WallOfStone(source_entity_uuid=caster.uuid, end_position=(5, 6, 0),
+        extra_target_positions=[(9, 6, 0)], stone_panel_width_feet=20).apply()
     assert result is not None and not result.canceled
     zone, = (condition for condition in get_map().get_spatial_conditions() if isinstance(condition, WallOfStoneZone))
     identity, = zone.sections
     item = BaseBlock.get(identity)
     assert isinstance(item, WallSection)
-    assert not get_map().can_transition((5, 5), (5, 6), caster.uuid)
+    assert not get_map().can_transition((5, 5, 0), (5, 6, 0), caster.uuid)
     caster.action_economy.reset_all_costs()
     Entity.update_all_entities_senses(max_distance=100)
     _, events = cast(caster, item)
     assert BaseBlock.get(identity) is item and identity in zone.sections and zone.applied
     assert len(item.geometry.removed_sections) == 1
-    assert get_map().can_transition((5, 5), (5, 6), caster.uuid)
-    assert not get_map().can_transition((9, 5), (9, 6), caster.uuid)
+    assert get_map().can_transition((5, 5, 0), (5, 6, 0), caster.uuid)
+    assert not get_map().can_transition((9, 5, 0), (9, 6, 0), caster.uuid)
     cut, = (event for event in events if isinstance(event, ItemDestructionEvent))
     assert cut.affected_volume == item.geometry.removed_sections[0]
     assert cut.resulting_state is not None and cut.resulting_state.construction_geometry == item.geometry
@@ -189,17 +189,17 @@ def test_repeated_cuts_finish_tall_object_without_regrowing_lower_bands(scene):
         is_targetable=True, blocks_movement=True,
         world_placement_spec=WorldPlacementSpec(kind=WorldPlacementKind.CENTER, occupies_bands=True,
             vertical_extent_steps=4))
-    item.place_on_grid((5, 4))
+    item.place_on_grid((5, 4, 0))
     Entity.update_all_entities_senses(max_distance=100)
     cast(caster, item)
     assert BaseBlock.get(item.uuid) is item
-    assert item.uuid not in get_map().get_center_objects_at((5, 4), 0)
-    assert item.uuid in get_map().get_center_objects_at((5, 4), 2)
+    assert item.uuid not in get_map().get_center_objects_at((5, 4, 0), 0)
+    assert item.uuid in get_map().get_center_objects_at((5, 4, 0), 2)
     caster.action_economy.reset_all_costs()
     Entity.update_all_entities_senses(max_distance=100)
     _, events = cast(caster, item)
     assert BaseBlock.get(item.uuid) is None
-    assert not get_map().get_center_objects_at((5, 4), 2)
+    assert not get_map().get_center_objects_at((5, 4, 0), 2)
     destruction, = (event for event in events if isinstance(event, ItemDestructionEvent))
     assert destruction.destroyed_item_uuids == (item.uuid,)
     assert destruction.resulting_state is None
@@ -208,7 +208,7 @@ def test_repeated_cuts_finish_tall_object_without_regrowing_lower_bands(scene):
 def test_targeted_container_spills_its_untargeted_contents_without_orphaning_them(scene):
     caster, _ = scene
     chest = StorageChest(source_entity_uuid=caster.uuid, item_id='test.targeted_chest', is_targetable=True)
-    chest.place_on_grid((5, 4))
+    chest.place_on_grid((5, 4, 0))
     items = [build_authored_item(identity, caster.uuid) for identity in
              ('weapon.dagger', 'weapon.circus.longsword_plus_one')]
     for item in items:
@@ -216,7 +216,7 @@ def test_targeted_container_spills_its_untargeted_contents_without_orphaning_the
     Entity.update_all_entities_senses(max_distance=100)
     _, events = cast(caster, chest)
     assert BaseBlock.get(chest.uuid) is None
-    assert all(BaseBlock.get(item.uuid) is item and get_map().get_object_position(item.uuid) == (5, 4) for item in items)
+    assert all(BaseBlock.get(item.uuid) is item and get_map().get_object_position(item.uuid) == (5, 4, 0) for item in items)
     destruction, = (event for event in events if isinstance(event, ItemDestructionEvent))
     assert set(destruction.preserved_item_uuids) == {item.uuid for item in items}
 
@@ -226,7 +226,7 @@ def test_force_creation_commits_one_explicit_outcome_for_every_removed_section(s
     sight = SeeInvisibility(source_entity_uuid=caster.uuid).apply()
     assert sight is not None and not sight.canceled
     caster.action_economy.reset_all_costs()
-    result = WallOfForce(source_entity_uuid=caster.uuid, end_position=(5, 6), extra_target_positions=[(9, 6)]).apply()
+    result = WallOfForce(source_entity_uuid=caster.uuid, end_position=(5, 6, 0), extra_target_positions=[(9, 6, 0)]).apply()
     assert result is not None and not result.canceled
     zone, = (condition for condition in get_map().get_spatial_conditions() if isinstance(condition, WallOfForceZone))
     identities = set(zone.sections)
@@ -243,7 +243,7 @@ def test_force_creation_commits_one_explicit_outcome_for_every_removed_section(s
 
 def test_partial_ice_dome_keeps_unhit_shell_and_leaves_only_cut_air(scene):
     caster, _ = scene
-    result = WallOfIce(source_entity_uuid=caster.uuid, end_position=(6, 6), wall_form='dome',
+    result = WallOfIce(source_entity_uuid=caster.uuid, end_position=(6, 6, 0), wall_form='dome',
         dome_radius_feet=10, displacement_side='outside').apply()
     assert result is not None and not result.canceled
     item, = (item for item in BaseItem.get_all_items() if isinstance(item, WallSection))
@@ -274,7 +274,7 @@ def test_rejected_section_change_preserves_entire_object_and_has_no_committed_du
         is_targetable=True, blocks_movement=True,
         world_placement_spec=WorldPlacementSpec(kind=WorldPlacementKind.CENTER, occupies_bands=True,
             vertical_extent_steps=2, footprint_offsets=((0, 0), (1, 0), (2, 0), (3, 0))))
-    item.place_on_grid((5, 4))
+    item.place_on_grid((5, 4, 0))
     Entity.update_all_entities_senses(max_distance=100)
     before = get_map().get_object_placement(item.uuid)
     handler = EventHandler(source_entity_uuid=caster.uuid, name='Refuse geometry change',

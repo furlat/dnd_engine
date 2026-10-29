@@ -113,16 +113,16 @@ def test_information_privacy_manifest_accounts_for_all_10_cases() -> None:
 def test_position_aoe_can_resolve_with_zero_affected_entities() -> None:
     """Fireball can spend its action and slot on a legal empty grid position."""
     reset_combat_state()
-    get_map().create_rectangle(0, 0, 15, 15)
+    get_map().create_rectangle(0, 0, 15, 15, z=0)
     caster = compose_and_deploy(create_caster(
         name="Wizard",
-        position=(2, 2),
+        position=(2, 2, 0),
         faction="heroes",
         level=5,
     ))
     distant_target = compose_and_deploy(create_skeleton(
         name="Distant Target",
-        position=(14, 14),
+        position=(14, 14, 0),
         faction="monsters",
     ))
     Entity.update_all_entities_senses(max_distance=15)
@@ -132,14 +132,14 @@ def test_position_aoe_can_resolve_with_zero_affected_entities() -> None:
 
     result = Fireball(
         source_entity_uuid=caster.uuid,
-        end_position=(7, 2),
+        end_position=(7, 2, 0),
         cast_at_level=3,
     ).apply()
 
     assert isinstance(result, ActionEvent)
     assert not result.canceled
     assert result.total_targets == 0
-    assert result.aoe_position == (7, 2)
+    assert result.aoe_position == (7, 2, 0)
     assert get_hp(distant_target) == hp_before
     assert caster.action_economy.actions.normalized_score == action_before - 1
     assert caster.action_economy.spell_slot_3.normalized_score == slots_before - 1

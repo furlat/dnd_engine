@@ -48,12 +48,12 @@ from tests.engine.support import create_test_entity, reset_combat_state
 def reset_item_tutorial_state() -> None:
     """Clear global state and create a small tutorial grid."""
     reset_combat_state()
-    get_map().create_rectangle(0, 0, 8, 4)
+    get_map().create_rectangle(0, 0, 8, 4, z=0)
 
 
 def create_tutorial_actor(
     name: str,
-    position: tuple[int, int] = (0, 0),
+    position: tuple[int, int] = (0, 0, 0),
     strength: int = 14,
     dexterity: int = 14,
 ) -> Entity:
@@ -110,7 +110,7 @@ def create_tutorial_hand_crossbow(source_id: UUID) -> Weapon:
 def test_first_item_example_prints_visible_location_lifecycle(capsys) -> None:
     """One item prints floor, inventory, and dropped location states."""
     reset_item_tutorial_state()
-    collector = create_tutorial_actor("Collector", position=(0, 0))
+    collector = create_tutorial_actor("Collector", position=(0, 0, 0))
     key = BaseItem(
         source_entity_uuid=uuid4(),
         item_id="test.silver_key",
@@ -118,7 +118,7 @@ def test_first_item_example_prints_visible_location_lifecycle(capsys) -> None:
         weight=1,
     )
 
-    key.place_on_grid((1, 0))
+    key.place_on_grid((1, 0, 0))
     floor_state = (
         key.get_position(),
         get_map().get_object_position(key.uuid),
@@ -137,7 +137,7 @@ def test_first_item_example_prints_visible_location_lifecycle(capsys) -> None:
         get_map().get_object_position(key.uuid),
     )
 
-    dropped = collector.drop_item(key.uuid, position=(0, 1))
+    dropped = collector.drop_item(key.uuid, position=(0, 1, 0))
     drop_state = (
         dropped is key,
         collector.inventory.has_item(key.uuid),
@@ -181,14 +181,14 @@ def test_first_item_example_prints_visible_location_lifecycle(capsys) -> None:
 
     expected_lines = [
         "item: Silver Key",
-        "floor position: item=(1, 0), map=(1, 0)",
+        "floor position: item=(1, 0, 0), map=(1, 0, 0)",
         "floor fields: owner missing=True, stored missing=True, tile set=True",
         "inventory contains item: True",
         "inventory fields: owner set=True, stored set=True, tile cleared=True",
-        "inventory position follows actor: (0, 0)",
+        "inventory position follows actor: (0, 0, 0)",
         "map position while carried: None",
         "drop returned same item: True",
-        "drop position: item=(0, 1), map=(0, 1)",
+        "drop position: item=(0, 1, 0), map=(0, 1, 0)",
         "drop fields: in inventory=False, owner missing=True, stored missing=True, tile set=True",
     ]
     assert readout_lines == expected_lines
@@ -199,7 +199,7 @@ def test_first_item_example_prints_visible_location_lifecycle(capsys) -> None:
 def test_items_move_between_floor_inventory_and_drop_locations(capsys) -> None:
     """An item has one authoritative location at a time."""
     reset_item_tutorial_state()
-    collector = create_tutorial_actor("Collector", position=(0, 0))
+    collector = create_tutorial_actor("Collector", position=(0, 0, 0))
     key = BaseItem(
         source_entity_uuid=uuid4(),
         item_id="test.silver_key",
@@ -207,13 +207,13 @@ def test_items_move_between_floor_inventory_and_drop_locations(capsys) -> None:
         weight=1,
     )
 
-    key.place_on_grid((1, 0))
+    key.place_on_grid((1, 0, 0))
 
     assert key.owner_uuid is None
     assert key.stored_in_uuid is None
     assert key.tile_uuid is not None
-    assert key.get_position() == (1, 0)
-    assert get_map().get_object_position(key.uuid) == (1, 0)
+    assert key.get_position() == (1, 0, 0)
+    assert get_map().get_object_position(key.uuid) == (1, 0, 0)
     floor_state = (
         key.get_position(),
         get_map().get_object_position(key.uuid),
@@ -239,15 +239,15 @@ def test_items_move_between_floor_inventory_and_drop_locations(capsys) -> None:
         get_map().get_object_position(key.uuid),
     )
 
-    dropped = collector.drop_item(key.uuid, position=(0, 1))
+    dropped = collector.drop_item(key.uuid, position=(0, 1, 0))
 
     assert dropped is key
     assert not collector.inventory.has_item(key.uuid)
     assert key.owner_uuid is None
     assert key.stored_in_uuid is None
     assert key.tile_uuid is not None
-    assert key.get_position() == (0, 1)
-    assert get_map().get_object_position(key.uuid) == (0, 1)
+    assert key.get_position() == (0, 1, 0)
+    assert get_map().get_object_position(key.uuid) == (0, 1, 0)
     drop_state = (
         dropped is key,
         collector.inventory.has_item(key.uuid),
@@ -288,13 +288,13 @@ def test_items_move_between_floor_inventory_and_drop_locations(capsys) -> None:
     print("\n".join(location_lines))
 
     expected_location_lines = [
-        "floor position: item=(1, 0), map=(1, 0)",
+        "floor position: item=(1, 0, 0), map=(1, 0, 0)",
         "floor ownership: owner_missing=True, stored_missing=True, tile_set=True",
         "inventory contains item: True",
         "inventory ownership: owner_set=True, stored_set=True, tile_cleared=True",
-        "inventory position: item=(0, 0), map=None",
+        "inventory position: item=(0, 0, 0), map=None",
         "drop returned same item: True",
-        "drop position: item=(0, 1), map=(0, 1)",
+        "drop position: item=(0, 1, 0), map=(0, 1, 0)",
         "drop ownership: in_inventory=False, owner_missing=True, stored_missing=True, tile_set=True",
     ]
     assert location_lines == expected_location_lines
@@ -529,7 +529,7 @@ def test_two_handed_melee_displaces_by_order_while_ranged_loadout_stays_parallel
         warrior.inventory.has_item(greatsword.uuid),
     )
 
-    second = create_tutorial_actor("Second Warrior", position=(2, 0))
+    second = create_tutorial_actor("Second Warrior", position=(2, 0, 0))
     second_greatsword = build_authored_item("weapon.greatsword", second.uuid)
     second_shield = build_authored_item("shield.shield", second.uuid)
     assert isinstance(second_greatsword, Weapon)
@@ -555,7 +555,7 @@ def test_two_handed_melee_displaces_by_order_while_ranged_loadout_stays_parallel
         second_shield.is_equipped,
     )
 
-    skirmisher = create_tutorial_actor("Skirmisher", position=(4, 0))
+    skirmisher = create_tutorial_actor("Skirmisher", position=(4, 0, 0))
     sword = build_authored_item("weapon.shortsword", skirmisher.uuid)
     skirmisher_shield = build_authored_item("shield.shield", skirmisher.uuid)
     bow = build_authored_item("weapon.shortbow", skirmisher.uuid)
@@ -748,13 +748,13 @@ def test_usable_items_and_environment_objects_expose_item_bound_actions(capsys) 
     door = build_directional_door(display_name="Tutorial Door")
     assert isinstance(door, TutorialDoor)
     door.place_on_grid(
-        (1, 0),
+        (1, 0, 0),
         boundary_direction=CardinalDirection.WEST,
     )
     patient.update_entity_senses(max_distance=5)
 
     assert door.uuid in patient.senses.objects
-    assert not get_map().can_transition((0, 0), (1, 0))
+    assert not get_map().can_transition((0, 0, 0), (1, 0, 0))
     assert [action.name for action in door.get_use_actions(patient.uuid)] == ["Open Door"]
     door_actions_before = [action.name for action in door.get_use_actions(patient.uuid)]
 
@@ -762,7 +762,7 @@ def test_usable_items_and_environment_objects_expose_item_bound_actions(capsys) 
 
     assert open_event is not None and not open_event.canceled
     assert door.is_open
-    assert get_map().can_transition((0, 0), (1, 0))
+    assert get_map().can_transition((0, 0, 0), (1, 0, 0))
     assert [action.name for action in door.get_use_actions(patient.uuid)] == ["Close Door"]
     door_actions_after = [action.name for action in door.get_use_actions(patient.uuid)]
 
@@ -797,7 +797,7 @@ def test_usable_items_and_environment_objects_expose_item_bound_actions(capsys) 
             f"before={door_actions_before}, "
             f"after={door_actions_after}, "
             f"is_open={door.is_open}, "
-            f"blocks_crossing={not get_map().can_transition((0, 0), (1, 0))}"
+            f"blocks_crossing={not get_map().can_transition((0, 0, 0), (1, 0, 0))}"
         ),
     ]
 

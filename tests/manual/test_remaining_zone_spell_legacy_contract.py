@@ -51,71 +51,71 @@ def test_movement_mode_pathfinding_preserves_terrain_specific_routes() -> None:
     grid = get_map()
     grid.set_tile(
         2,
-        0,
-        tile=difficult_terrain_factory((2, 0)),
+        0, 0,
+        tile=difficult_terrain_factory((2, 0, 0)),
     )
 
     walking_distances, walking_paths = search_tables(grid.compute_paths(
-        (0, 0),
+        (0, 0, 0),
         movement_mode=MovementMode.WALKING,
     ))
     flying_distances, flying_paths = search_tables(grid.compute_paths(
-        (0, 0),
-        movement_mode=MovementMode.FLYING,
+        (0, 0, 0),
+        movement_mode=MovementMode.FLYING, max_distance=10,
     ))
 
-    assert walking_distances[(4, 0)] == 5
-    assert flying_distances[(4, 0)] == 4
-    assert walking_paths[(4, 0)] == [
-        (0, 0),
-        (1, 0),
-        (2, 0),
-        (3, 0),
-        (4, 0),
+    assert walking_distances[(4, 0, 0)] == 5
+    assert flying_distances[(4, 0, 0)] == 4
+    assert walking_paths[(4, 0, 0)] == [
+        (0, 0, 0),
+        (1, 0, 0),
+        (2, 0, 0),
+        (3, 0, 0),
+        (4, 0, 0),
     ]
-    assert flying_paths[(4, 0)] == walking_paths[(4, 0)]
+    assert flying_paths[(4, 0, 0)] == [(0, 0, 0), (4, 0, 0)]  # One supported flight hop.
 
     reset_spell_regression_arena(3, 1)
     grid = get_map()
-    grid.set_tile(1, 0, tile=wall_factory((1, 0)))
+    grid.set_tile(1, 0, 0, tile=wall_factory((1, 0, 0)))
 
     wall_flying_distances, _ = search_tables(grid.compute_paths(
-        (0, 0),
-        movement_mode=MovementMode.FLYING,
+        (0, 0, 0),
+        movement_mode=MovementMode.FLYING, max_distance=10,
     ))
 
-    assert (2, 0) not in wall_flying_distances
+    assert (2, 0, 0) not in wall_flying_distances
 
     reset_spell_regression_arena(4, 1)
     grid = get_map()
     for x in range(3):
-        grid.set_tile(x, 0, tile=water_factory((x, 0)))
+        grid.set_tile(x, 0, 0, tile=water_factory((x, 0, 0)))
 
     swimming_distances, swimming_paths = search_tables(grid.compute_paths(
-        (0, 0),
+        (0, 0, 0),
         movement_mode=MovementMode.SWIMMING,
     ))
 
-    assert swimming_distances[(2, 0)] == 2
-    assert swimming_paths[(2, 0)] == [(0, 0), (1, 0), (2, 0)]
-    assert (3, 0) not in swimming_distances
+    assert swimming_distances[(2, 0, 0)] == 2
+    assert swimming_paths[(2, 0, 0)] == [(0, 0, 0), (1, 0, 0), (2, 0, 0)]
+    assert (3, 0, 0) not in swimming_distances
 
     land_swimming_distances, _ = search_tables(grid.compute_paths(
-        (3, 0),
+        (3, 0, 0),
         movement_mode=MovementMode.SWIMMING,
     ))
-    assert land_swimming_distances == {(3, 0): 0}
+    assert land_swimming_distances == {(3, 0, 0): 0}
 
     reset_spell_regression_arena(3, 1)
     grid = get_map()
-    grid.set_tile(1, 0, tile=water_factory((1, 0)))
+    grid.set_tile(1, 0, 0, tile=water_factory((1, 0, 0)))
 
     water_walking_distances, _ = search_tables(grid.compute_paths(
-        (0, 0),
+        (0, 0, 0),
         movement_mode=MovementMode.WALKING,
     ))
 
-    assert (2, 0) not in water_walking_distances
+    assert (2, 0, 0) not in water_walking_distances
 
 
 def test_hazard_filters_and_factions_preserve_exact_requester_semantics() -> None:
@@ -124,28 +124,28 @@ def test_hazard_filters_and_factions_preserve_exact_requester_semantics() -> Non
     grid = get_map()
     caster = create_spell_regression_actor(
         "Hazard Caster",
-        (0, 0),
+        (0, 0, 0),
         "heroes",
     )
     ally = create_spell_regression_actor(
         "Hazard Ally",
-        (1, 0),
+        (1, 0, 0),
         "heroes",
     )
     enemy = create_spell_regression_actor(
         "Hazard Enemy",
-        (2, 0),
+        (2, 0, 0),
         "monsters",
     )
     neutral = create_spell_regression_actor(
         "Hazard Neutral",
-        (3, 0),
+        (3, 0, 0),
         "neutral-placeholder",
     )
     neutral.faction = None
     Entity.update_all_entities_senses(max_distance=40)
     assert route_count(caster.senses.safe_paths) == 0
-    tile = grid.get_tile(5, 2)
+    tile = grid.get_tile(5, 2, 0)
     assert tile is not None
 
     ordinary = BaseCondition(
@@ -156,7 +156,7 @@ def test_hazard_filters_and_factions_preserve_exact_requester_semantics() -> Non
     )
     tile.add_condition(ordinary)
     assert not tile.is_hazardous_for(caster.uuid)
-    assert not grid.is_position_hazardous_for(5, 2, caster.uuid)
+    assert not grid.is_position_hazardous_for(5, 2, 0, caster.uuid)
     tile.remove_condition("Ordinary Tile Fact")
 
     all_hazard = BaseCondition(
@@ -198,8 +198,8 @@ def test_hazard_filters_and_factions_preserve_exact_requester_semantics() -> Non
     assert not tile.is_hazardous_for(ally.uuid)
     assert tile.is_hazardous_for(enemy.uuid)
     assert tile.is_hazardous_for(neutral.uuid)
-    assert grid.is_position_hazardous_for(5, 2, enemy.uuid)
-    assert not grid.is_position_hazardous_for(5, 2, ally.uuid)
+    assert grid.is_position_hazardous_for(5, 2, 0, enemy.uuid)
+    assert not grid.is_position_hazardous_for(5, 2, 0, ally.uuid)
 
     assert tile.is_enemy_of(caster.uuid)
     assert not caster.is_enemy_of(ally.uuid)
@@ -214,18 +214,18 @@ def test_grease_preserves_initial_entry_turn_stand_and_cleanup_rules() -> None:
     reset_spell_regression_arena(14, 10)
     caster = create_spell_regression_actor(
         "Grease Caster",
-        (1, 1),
+        (1, 1, 0),
         "heroes",
         spell_slots={1: 1},
     )
     initial = create_spell_regression_actor(
         "Initial Grease Target",
-        (5, 5),
+        (5, 5, 0),
         "monsters",
     )
     entrant = create_spell_regression_actor(
         "Grease Entrant",
-        (11, 5),
+        (11, 5, 0),
         "monsters",
     )
     setup_standard_actions(initial)
@@ -237,7 +237,7 @@ def test_grease_preserves_initial_entry_turn_stand_and_cleanup_rules() -> None:
     with fixed_dice_faces(*([10] * 8)):
         result = Grease(
             source_entity_uuid=caster.uuid,
-            end_position=(5, 5),
+            end_position=(5, 5, 0),
             cast_at_level=1,
         ).apply()
 
@@ -251,7 +251,7 @@ def test_grease_preserves_initial_entry_turn_stand_and_cleanup_rules() -> None:
     ]
     assert len(zones) == 1
     zone = zones[0]
-    center_tile = get_map().get_tile(5, 5)
+    center_tile = get_map().get_tile(5, 5, 0)
     assert center_tile is not None
     assert center_tile.get_movement_cost(MovementMode.WALKING) == 2
     assert has_condition(initial, "Prone")
@@ -280,10 +280,10 @@ def test_grease_preserves_initial_entry_turn_stand_and_cleanup_rules() -> None:
 
     assert entrant.is_my_turn is False
     with fixed_dice_faces(*([10] * 4)):
-        Entity.update_entity_position(entrant, (5, 6))
+        Entity.update_entity_position(entrant, (5, 6, 0))
     assert not has_condition(entrant, "Prone")
     with fixed_dice_faces(*([10] * 4)):
-        Entity.update_entity_position(entrant, (4, 5))
+        Entity.update_entity_position(entrant, (4, 5, 0))
     assert has_condition(entrant, "Prone")
     assert entrant.action_economy.movement_remaining() == 30
 
@@ -300,18 +300,18 @@ def test_cloudkill_preserves_initial_entry_turn_move_and_cleanup_rules() -> None
     reset_spell_regression_arena(30, 16)
     caster = create_spell_regression_actor(
         "Cloudkill Caster",
-        (2, 7),
+        (2, 7, 0),
         "heroes",
         spell_slots={5: 1},
     )
     initial = create_spell_regression_actor(
         "Initial Cloudkill Target",
-        (10, 7),
+        (10, 7, 0),
         "monsters",
     )
     entrant = create_spell_regression_actor(
         "Cloudkill Entrant",
-        (22, 7),
+        (22, 7, 0),
         "monsters",
     )
     force_save_result(initial, "constitution", succeeds=False)
@@ -322,7 +322,7 @@ def test_cloudkill_preserves_initial_entry_turn_move_and_cleanup_rules() -> None
     with fixed_dice_faces(10, *([4] * 5)):
         result = Cloudkill(
             source_entity_uuid=caster.uuid,
-            end_position=(10, 7),
+            end_position=(10, 7, 0),
             cast_at_level=5,
         ).apply()
 
@@ -337,18 +337,18 @@ def test_cloudkill_preserves_initial_entry_turn_move_and_cleanup_rules() -> None
     ]
     assert len(zones) == 1
     zone = zones[0]
-    assert zone.position == (10, 7)
-    center_tile = get_map().get_tile(10, 7)
+    assert zone.position == (10, 7, 0)
+    center_tile = get_map().get_tile(10, 7, 0)
     assert center_tile is not None
     assert center_tile.get_movement_cost(MovementMode.WALKING) == 1
     assert (
         OpticalObscurement.HEAVY
-        in OBSCUREMENT_SETS[get_map().optical_obscurement_bits_at((10, 7))]
+        in OBSCUREMENT_SETS[get_map().optical_obscurement_bits_at((10, 7, 0))]
     )
 
     entrant_hp = get_hp(entrant)
     with fixed_dice_faces(10, *([4] * 5)):
-        Entity.update_entity_position(entrant, (10, 8))
+        Entity.update_entity_position(entrant, (10, 8, 0))
     assert entrant_hp - get_hp(entrant) == 20
 
     hp_before_turn = get_hp(entrant)
@@ -357,7 +357,7 @@ def test_cloudkill_preserves_initial_entry_turn_move_and_cleanup_rules() -> None
     assert hp_before_turn - get_hp(entrant) == 20
 
     caster.on_turn_start()
-    assert zone.position == (12, 7)
+    assert zone.position == (12, 7, 0)
 
     caster.remove_condition("Concentrating")
     assert not has_condition(caster, "Concentrating")
@@ -365,7 +365,7 @@ def test_cloudkill_preserves_initial_entry_turn_move_and_cleanup_rules() -> None
     assert zone.spatial_handler_uuids == []
     assert zone.event_handlers_uuids == []
 
-    Entity.update_entity_position(entrant, (22, 7))
+    Entity.update_entity_position(entrant, (22, 7, 0))
     hp_after_cleanup = get_hp(entrant)
     Entity.update_entity_position(entrant, zone.position)
     assert get_hp(entrant) == hp_after_cleanup
@@ -376,23 +376,23 @@ def test_spirit_guardians_preserves_faction_damage_slow_follow_and_cleanup() -> 
     reset_spell_regression_arena(32, 24)
     caster = create_spell_regression_actor(
         "Guardian Caster",
-        (10, 10),
+        (10, 10, 0),
         "heroes",
         spell_slots={3: 1},
     )
     initial_enemy = create_spell_regression_actor(
         "Initial Guardian Enemy",
-        (11, 10),
+        (11, 10, 0),
         "monsters",
     )
     initial_ally = create_spell_regression_actor(
         "Initial Guardian Ally",
-        (11, 11),
+        (11, 11, 0),
         "heroes",
     )
     entrant = create_spell_regression_actor(
         "Guardian Entrant",
-        (20, 10),
+        (20, 10, 0),
         "monsters",
     )
     force_save_result(initial_enemy, "wisdom", succeeds=False)
@@ -418,7 +418,7 @@ def test_spirit_guardians_preserves_faction_damage_slow_follow_and_cleanup() -> 
         for condition in get_map().get_spatial_conditions()
         if isinstance(condition, SpiritGuardiansZone)
     )
-    assert zone.position == (10, 10)
+    assert zone.position == (10, 10, 0)
     assert has_condition(initial_enemy, "Spirit Guardians Slowed")
     assert not has_condition(initial_ally, "Spirit Guardians Slowed")
 
@@ -431,24 +431,24 @@ def test_spirit_guardians_preserves_faction_damage_slow_follow_and_cleanup() -> 
         assert initial_enemy.action_economy.movement_remaining() == 15
 
         hp_after_initial = get_hp(initial_enemy)
-        Entity.update_entity_position(initial_enemy, (12, 10))
+        Entity.update_entity_position(initial_enemy, (12, 10, 0))
         assert get_hp(initial_enemy) == hp_after_initial
     finally:
         EventQueue.end_turn_execution(initial_turn)
 
     entrant_hp = get_hp(entrant)
     with fixed_dice_faces(10, *([4] * 3)):
-        Entity.update_entity_position(entrant, (11, 10))
+        Entity.update_entity_position(entrant, (11, 10, 0))
     assert entrant_hp - get_hp(entrant) == 12
     assert has_condition(entrant, "Spirit Guardians Slowed")
     assert entrant.action_economy.movement_remaining() == 15
 
-    Entity.update_entity_position(entrant, (20, 10))
+    Entity.update_entity_position(entrant, (20, 10, 0))
     assert not has_condition(entrant, "Spirit Guardians Slowed")
     assert entrant.action_economy.movement_remaining() == 30
 
-    Entity.update_entity_position(caster, (15, 15))
-    assert zone.position == (15, 15)
+    Entity.update_entity_position(caster, (15, 15, 0))
+    assert zone.position == (15, 15, 0)
 
     caster.remove_condition("Concentrating")
     assert not has_condition(caster, "Concentrating")
@@ -462,24 +462,24 @@ def test_spike_growth_preserves_hidden_hazard_damage_and_source_immunity() -> No
     reset_spell_regression_arena(24, 14)
     caster = create_spell_regression_actor(
         "Spike Growth Caster",
-        (2, 6),
+        (2, 6, 0),
         "heroes",
         spell_slots={2: 1},
     )
     target = create_spell_regression_actor(
         "Spike Growth Target",
-        (17, 6),
+        (17, 6, 0),
         "monsters",
     )
     high_perception = create_spell_regression_actor(
         "High Perception Observer",
-        (17, 7),
+        (17, 7, 0),
         "monsters",
         wisdom=30,
     )
     low_perception = create_spell_regression_actor(
         "Low Perception Observer",
-        (17, 8),
+        (17, 8, 0),
         "wanderers",  # its own party: the monsters' find is not its knowledge
         wisdom=8,
     )
@@ -488,7 +488,7 @@ def test_spike_growth_preserves_hidden_hazard_damage_and_source_immunity() -> No
 
     result = SpikeGrowth(
         source_entity_uuid=caster.uuid,
-        end_position=(10, 6),
+        end_position=(10, 6, 0),
         cast_at_level=2,
     ).apply()
 
@@ -502,30 +502,30 @@ def test_spike_growth_preserves_hidden_hazard_damage_and_source_immunity() -> No
     ]
     assert len(zones) == 1
     zone = zones[0]
-    center_tile = get_map().get_tile(10, 6)
+    center_tile = get_map().get_tile(10, 6, 0)
     assert center_tile is not None
     assert center_tile.get_movement_cost(MovementMode.WALKING) == 2
     assert center_tile.get_conditions()[zone.uuid] is zone
     assert zone.hazard_filter is HazardFilter.NON_SOURCE
     assert zone.concealment is not None and zone.concealment.dc == caster.spell_save_dc()
-    assert not get_map().is_position_hazardous_for(10, 6, caster.uuid)
+    assert not get_map().is_position_hazardous_for(10, 6, 0, caster.uuid)
     assert get_map().is_position_hazardous_for(
         10,
-        6,
+        6, 0,
         high_perception.uuid,
     )
     assert not get_map().is_position_hazardous_for(
         10,
-        6,
+        6, 0,
         low_perception.uuid,
     )
 
     with fixed_dice_faces(3, 4):
-        Entity.update_entity_position(target, (10, 6))
+        Entity.update_entity_position(target, (10, 6, 0))
     assert target_hp - get_hp(target) == 7
 
     caster_hp = get_hp(caster)
-    Entity.update_entity_position(caster, (10, 7))
+    Entity.update_entity_position(caster, (10, 7, 0))
     assert get_hp(caster) == caster_hp
 
     caster.remove_condition("Concentrating")
@@ -536,7 +536,7 @@ def test_spike_growth_preserves_hidden_hazard_damage_and_source_immunity() -> No
     assert zone.spatial_handler_uuids == []
     assert not get_map().is_position_hazardous_for(
         10,
-        6,
+        6, 0,
         high_perception.uuid,
     )
 
@@ -547,13 +547,13 @@ def test_gust_of_wind_executes_cast_entry_turn_wall_and_cleanup_edges() -> None:
     grid = get_map()
     caster = create_spell_regression_actor(
         "Gust Caster",
-        (3, 6),
+        (3, 6, 0),
         "heroes",
         spell_slots={2: 1},
     )
     initial = create_spell_regression_actor(
         "Initial Gust Target",
-        (7, 6),
+        (7, 6, 0),
         "monsters",
     )
     force_save_result(initial, "strength", succeeds=False)
@@ -562,35 +562,35 @@ def test_gust_of_wind_executes_cast_entry_turn_wall_and_cleanup_edges() -> None:
     with fixed_dice_faces(10):
         result = GustOfWind(
             source_entity_uuid=caster.uuid,
-            end_position=(20, 6),
+            end_position=(20, 6, 0),
             cast_at_level=2,
         ).apply()
 
     assert isinstance(result, SpellEvent)
     assert not result.canceled
-    assert initial.position == (10, 6)
+    assert initial.position == (10, 6, 0)
     assert has_condition(caster, "Concentrating")
     zone = next(
         condition
         for condition in grid.get_spatial_conditions()
         if isinstance(condition, GustOfWindZone)
     )
-    assert (6, 6) in zone.affected_positions
-    zone_tile = grid.get_tile(6, 6)
+    assert (6, 6, 0) in zone.affected_positions
+    zone_tile = grid.get_tile(6, 6, 0)
     assert zone_tile is not None
     assert zone_tile.get_movement_cost(MovementMode.WALKING) == 2
 
     entrant = create_spell_regression_actor(
         "Gust Entrant",
-        (2, 2),
+        (2, 2, 0),
         "monsters",
     )
     force_save_result(entrant, "strength", succeeds=False)
     saves_before = len(EventQueue.get_events_by_type(EventType.SAVING_THROW))
     pushes_before = len(EventQueue.get_events_by_type(EventType.FORCED_MOVEMENT))
     with fixed_dice_faces(10):
-        Entity.update_entity_position(entrant, (6, 6))
-    assert entrant.position == (9, 6)
+        Entity.update_entity_position(entrant, (6, 6, 0))
+    assert entrant.position == (9, 6, 0)
     saves_after = EventQueue.get_events_by_type(EventType.SAVING_THROW)
     pushes_after = EventQueue.get_events_by_type(EventType.FORCED_MOVEMENT)
     assert len(saves_after) - saves_before == 4
@@ -614,11 +614,11 @@ def test_gust_of_wind_executes_cast_entry_turn_wall_and_cleanup_edges() -> None:
         for event in pushes_after
     ) == 1
 
-    Entity.update_entity_position(entrant, (2, 2))
-    assert entrant.position == (2, 2)
+    Entity.update_entity_position(entrant, (2, 2, 0))
+    assert entrant.position == (2, 2, 0)
     with fixed_dice_faces(10):
-        Entity.update_entity_position(entrant, (6, 6))
-    assert entrant.position == (9, 6)
+        Entity.update_entity_position(entrant, (6, 6, 0))
+    assert entrant.position == (9, 6, 0)
     assert sum(
         event.phase is EventPhase.COMPLETION
         and event.target_entity_uuid == entrant.uuid
@@ -632,16 +632,16 @@ def test_gust_of_wind_executes_cast_entry_turn_wall_and_cleanup_edges() -> None:
 
     with fixed_dice_faces(10):
         initial.on_turn_start()
-    assert initial.position == (13, 6)
+    assert initial.position == (13, 6, 0)
 
-    former_entry = (6, 6)
+    former_entry = (6, 6, 0)
     caster.remove_condition("Concentrating")
 
     assert zone not in grid.get_spatial_conditions()
     assert zone_tile.get_movement_cost(MovementMode.WALKING) == 1
     after_cleanup = create_spell_regression_actor(
         "Post Gust Entrant",
-        (2, 3),
+        (2, 3, 0),
         "monsters",
     )
     force_save_result(after_cleanup, "strength", succeeds=False)
@@ -652,18 +652,18 @@ def test_gust_of_wind_executes_cast_entry_turn_wall_and_cleanup_edges() -> None:
     grid = get_map()
     caster = create_spell_regression_actor(
         "Blocked Gust Caster",
-        (5, 5),
+        (5, 5, 0),
         "heroes",
         spell_slots={2: 1},
     )
     blocked = create_spell_regression_actor(
         "Blocked Gust Target",
-        (7, 5),
+        (7, 5, 0),
         "monsters",
     )
     grid.set_tile(
         9,
-        5,
+        5, 0,
         walking_cost=0,
         flying_cost=0,
         blocks_optics=True,
@@ -676,13 +676,13 @@ def test_gust_of_wind_executes_cast_entry_turn_wall_and_cleanup_edges() -> None:
     with fixed_dice_faces(10):
         blocked_result = GustOfWind(
             source_entity_uuid=caster.uuid,
-            end_position=(16, 5),
+            end_position=(16, 5, 0),
             cast_at_level=2,
         ).apply()
 
     assert isinstance(blocked_result, SpellEvent)
     assert not blocked_result.canceled
-    assert blocked.position == (8, 5)
+    assert blocked.position == (8, 5, 0)
 
 
 def test_insect_plague_executes_initial_entry_turn_reentry_and_cleanup() -> None:
@@ -690,18 +690,18 @@ def test_insect_plague_executes_initial_entry_turn_reentry_and_cleanup() -> None
     reset_spell_regression_arena(24, 14)
     caster = create_spell_regression_actor(
         "Plague Caster",
-        (2, 6),
+        (2, 6, 0),
         "heroes",
         spell_slots={6: 1},
     )
     failed = create_spell_regression_actor(
         "Initial Plague Failure",
-        (10, 6),
+        (10, 6, 0),
         "monsters",
     )
     passed = create_spell_regression_actor(
         "Initial Plague Success",
-        (11, 6),
+        (11, 6, 0),
         "monsters",
     )
     force_save_result(failed, "constitution", succeeds=False)
@@ -713,7 +713,7 @@ def test_insect_plague_executes_initial_entry_turn_reentry_and_cleanup() -> None
     with fixed_dice_faces(*([4] * 30)):
         result = InsectPlague(
             source_entity_uuid=caster.uuid,
-            end_position=(10, 6),
+            end_position=(10, 6, 0),
             cast_at_level=6,
         ).apply()
 
@@ -727,19 +727,19 @@ def test_insect_plague_executes_initial_entry_turn_reentry_and_cleanup() -> None
         for condition in get_map().get_spatial_conditions()
         if isinstance(condition, InsectPlagueZone)
     )
-    center_tile = get_map().get_tile(10, 6)
+    center_tile = get_map().get_tile(10, 6, 0)
     assert center_tile is not None
     assert center_tile.get_movement_cost(MovementMode.WALKING) == 2
 
     entrant = create_spell_regression_actor(
         "Plague Entrant",
-        (2, 2),
+        (2, 2, 0),
         "monsters",
     )
     force_save_result(entrant, "constitution", succeeds=False)
     entrant_hp = get_hp(entrant)
     with fixed_dice_faces(*([4] * 10)):
-        Entity.update_entity_position(entrant, (10, 7))
+        Entity.update_entity_position(entrant, (10, 7, 0))
     assert entrant_hp - get_hp(entrant) == 20
 
     hp_before_turn = get_hp(entrant)
@@ -748,20 +748,20 @@ def test_insect_plague_executes_initial_entry_turn_reentry_and_cleanup() -> None
     assert hp_before_turn - get_hp(entrant) == 20
 
     hp_before_exit = get_hp(entrant)
-    Entity.update_entity_position(entrant, (2, 2))
+    Entity.update_entity_position(entrant, (2, 2, 0))
     assert get_hp(entrant) == hp_before_exit
 
     with fixed_dice_faces(*([4] * 10)):
-        Entity.update_entity_position(entrant, (10, 7))
+        Entity.update_entity_position(entrant, (10, 7, 0))
     assert hp_before_exit - get_hp(entrant) == 20
 
     caster.remove_condition("Concentrating")
 
     assert zone not in get_map().get_spatial_conditions()
     assert center_tile.get_movement_cost(MovementMode.WALKING) == 1
-    Entity.update_entity_position(entrant, (2, 2))
+    Entity.update_entity_position(entrant, (2, 2, 0))
     hp_after_cleanup = get_hp(entrant)
-    Entity.update_entity_position(entrant, (10, 7))
+    Entity.update_entity_position(entrant, (10, 7, 0))
     assert get_hp(entrant) == hp_after_cleanup
     assert zone.spatial_handler_uuids == []
     assert zone.event_handlers_uuids == []
@@ -772,13 +772,13 @@ def test_incendiary_cloud_executes_initial_entry_turn_move_and_cleanup() -> None
     reset_spell_regression_arena(30, 16)
     caster = create_spell_regression_actor(
         "Incendiary Caster",
-        (3, 7),
+        (3, 7, 0),
         "heroes",
         spell_slots={8: 1},
     )
     initial = create_spell_regression_actor(
         "Initial Incendiary Target",
-        (11, 7),
+        (11, 7, 0),
         "monsters",
     )
     force_save_result(initial, "dexterity", succeeds=False)
@@ -788,7 +788,7 @@ def test_incendiary_cloud_executes_initial_entry_turn_move_and_cleanup() -> None
     with fixed_dice_faces(*([4] * 20)):
         result = IncendiaryCloud(
             source_entity_uuid=caster.uuid,
-            end_position=(11, 7),
+            end_position=(11, 7, 0),
             cast_at_level=8,
         ).apply()
 
@@ -802,8 +802,8 @@ def test_incendiary_cloud_executes_initial_entry_turn_move_and_cleanup() -> None
         if isinstance(condition, IncendiaryCloudZone)
     )
     old_center = zone.position
-    old_only_position = (old_center[0] - 4, old_center[1])
-    added_position = (old_center[0] + 6, old_center[1])
+    old_only_position = (old_center[0] - 4, old_center[1], 0)
+    added_position = (old_center[0] + 6, old_center[1], 0)
     old_only_tile = get_map().get_tile(*old_only_position)
     added_tile = get_map().get_tile(*added_position)
     assert old_only_tile is not None
@@ -817,13 +817,13 @@ def test_incendiary_cloud_executes_initial_entry_turn_move_and_cleanup() -> None
 
     entrant = create_spell_regression_actor(
         "Incendiary Entrant",
-        (2, 2),
+        (2, 2, 0),
         "monsters",
     )
     force_save_result(entrant, "dexterity", succeeds=False)
     entrant_hp = get_hp(entrant)
     with fixed_dice_faces(*([4] * 20)):
-        Entity.update_entity_position(entrant, (11, 8))
+        Entity.update_entity_position(entrant, (11, 8, 0))
     assert entrant_hp - get_hp(entrant) == 40
 
     hp_before_turn = get_hp(entrant)
@@ -847,7 +847,7 @@ def test_incendiary_cloud_executes_initial_entry_turn_move_and_cleanup() -> None
     assert zone not in get_map().get_spatial_conditions()
     assert added_tile.resolved_light_level == LightLevel.BRIGHT_LIGHT
     assert OBSCUREMENT_SETS[get_map().optical_obscurement_bits_at(added_position)] == set()
-    Entity.update_entity_position(entrant, (2, 2))
+    Entity.update_entity_position(entrant, (2, 2, 0))
     hp_after_cleanup = get_hp(entrant)
     Entity.update_entity_position(entrant, zone.position)
     assert get_hp(entrant) == hp_after_cleanup

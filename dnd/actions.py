@@ -103,7 +103,7 @@ from dnd.core.concealment_types import (
     NOTICED_ON_OBJECTS, ConcealedAspect, Concealment, knower_key, knows, with_failure, with_knowers,
 )
 from dnd.core.planes import cell_visible, visible_positions
-from dnd.core.geometry import position_in_sector
+from dnd.core.geometry import position_in_sector, supercover_line
 from dnd.core.presentation_geometry import AoEPresentationGeometry
 from dnd.core.naming import normalize_spell_id
 from dnd.core.base_block import BaseBlock, MovementMode, PreparedConditionApplication
@@ -380,14 +380,24 @@ def commit_forced_movement(target: Entity, event: ForcedMovementEvent, *,
     drop_feet = 0
     entry_cursor = EventQueue.event_cursor()
     if kind in (LandingKind.CONTROLLED, LandingKind.IMPACT):
-        admitted = grid.admit_airborne_transfer(start, event.end_position, target.uuid)
-        if admitted is None or not target.can_end_movement_at(event.end_position):
-            return event.cancel(status_message="Landing is no longer available")
         admitted_distance = max(0, min(event.actual_distance, event.intended_distance))
         destination = event.end_position
         if support_distance_feet(start, destination) > admitted_distance:
-            return event.cancel(status_message="Transfer interrupted before departure")
+            if start[2] != destination[2]:
+                return event.cancel(status_message="Transfer interrupted before departure")
+            # Retain flat Telekinesis shortening to a real floor contact. A
+            # cross-height interruption cannot invent an intermediate support.
+            destination = start
+            for x, y in supercover_line(start[:2], event.end_position[:2])[1:]:
+                position = x, y, start[2]
+                if support_distance_feet(start, position) > admitted_distance:
+                    break
+                if grid.has_tile(*position) and target.can_end_movement_at(position):
+                    destination = position
         if start != destination:
+            if (not target.can_end_movement_at(destination)
+                    or grid.admit_airborne_transfer(start, destination, target.uuid) is None):
+                return event.cancel(status_message="Landing is no longer available")
             Entity.update_entity_position(target, destination, parent_event=event.uuid,
                 occupancy_layer=OccupancyLayer.GROUND)
             path.append(destination)
@@ -1339,6 +1349,7 @@ class TraverseConnectorEvent(ActionEvent):
 class TraverseConnector(BaseAction):
     """One endpoint-indexed SELF action shared by every connector kind."""
 
+    creates = (Move,)
     name: str = Field(default="Traverse Connector")
     description: str = Field(default="Traverse the selected connector")
     target_type: TargetType = Field(default=TargetType.SELF)
@@ -1706,6 +1717,11 @@ class TraverseConnector(BaseAction):
         ))
 
 
+# Movement can enter a connector or resolve a fall; schema preparation follows
+# these declared products before the first command. Retreats use ordinary Move.
+Move.creates = (*Move.creates, Prone, TraverseConnector)
+
+
 class AttackEvent(ActionEvent):
     """Event payload for one weapon attack lifecycle."""
 
@@ -2048,7 +2064,8 @@ def weapon_reach(
         target_position = contact.position
     else:
         return f"Target entity not found for {name}", weapon_range, None, False, None
-    distance_feet = source.senses.get_feet_distance(target_position)
+    distance_feet = (get_map().object_contact_distance_feet(target.uuid, source.position, target_position)
+                     if contact is not None else source.senses.get_feet_distance(target_position))
     if weapon_range.type == RangeType.RANGE:
         if distance_feet <= weapon_range.normal:
             return None, weapon_range, target_position, False, contact
@@ -3510,7 +3527,7 @@ class JumpEvent(ActionEvent):
     requested_end_elevation_feet: StrictInt = Field(default=0)
     end_elevation_feet: StrictInt = Field(default=0)
     jump_distance: int = Field(default=0, description="Jump distance in feet.")
-    path: Optional[List[WorldPosition]] = Field(default=None, description="Straight-line airborne cell path.")
+    path: Optional[List[WorldPosition]] = Field(default=None, description="Supported take-off and landing positions.")
     trajectory: MovementTrajectory = Field(
         default=MovementTrajectory.DIRECT_ARC,
         description="Typed trajectory used for each committed jump step.",
@@ -3536,7 +3553,7 @@ class JumpEvent(ActionEvent):
         detailed_text = verbose_text
         if self.path and len(self.path) > 2:
             path_str = " -> ".join(f"({p[0]},{p[1]})" for p in self.path)
-            detailed_text += f"\n  Air path: {path_str}"
+            detailed_text += f"\n  Supported transfer: {path_str}"
 
         data = JumpMovementLogData(
                 entity_name=source_name,
@@ -4779,7 +4796,7 @@ class PreparedSpellConcentration:
 
 def resolve_spell_attack_values(caster:Entity,target:Entity|BaseItem,parent_event_uuid:UUID,*,
     ranged:bool,spellcasting_source_id:UUID|None=None,casting_ability:AbilityName|None=None,
-    extra_advantage_modifiers:Tuple[AdvantageModifier,...]=(),attack_origin_position:tuple[int,int]|None=None)->SpellAttackResolution:
+    extra_advantage_modifiers:Tuple[AdvantageModifier,...]=(),attack_origin_position:WorldPosition|None=None)->SpellAttackResolution:
     """Native spell-roll mechanics shared by spells and intrinsic spell attacks."""
     attack_value = caster.spell_attack_value(
         ValueRead(caster.uuid, target.uuid),
@@ -5134,7 +5151,7 @@ class SpellAction(BaseAction):
         parent_event_uuid: UUID,
         *,
         extra_advantage_modifiers: Tuple[AdvantageModifier, ...] = (),
-        attack_origin_position: tuple[int,int] | None = None,
+        attack_origin_position: WorldPosition | None = None,
     ) -> SpellAttackResolution:
         """Resolve one spell attack through the shared ranged-threat rule.
 

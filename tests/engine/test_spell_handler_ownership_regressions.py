@@ -35,23 +35,23 @@ from tests.manual.spell_regression_support import force_save_result
 @pytest.mark.parametrize("partial", [False, True])
 def test_destroy_water_uses_owned_partial_surface_transitions(game, surface_type, partial):
     caster = high_actor(game)
-    cells = {(6, 2), (12, 2) if partial else (7, 2)}
+    cells = {(6, 2, 0), (12, 2, 0) if partial else (7, 2, 0)}
     values = {"spell_dc": 12, "content_ref": get_content_declaration(SimpleToxinSurface).ref} if surface_type is SimpleToxinSurface else {}
-    surface = surface_type(source_entity_uuid=caster.uuid, position=(6, 2),
+    surface = surface_type(source_entity_uuid=caster.uuid, position=(6, 2, 0),
                            affected_positions=cells, **values)
     assert surface.activate(parent_event=None) is not None and surface.applied
-    acid = SpellAcidSurface(source_entity_uuid=caster.uuid, position=(6, 2), affected_positions={(6, 2)}, content_ref=get_content_declaration(SpellAcidSurface).ref)
+    acid = SpellAcidSurface(source_entity_uuid=caster.uuid, position=(6, 2, 0), affected_positions={(6, 2, 0)}, content_ref=get_content_declaration(SpellAcidSurface).ref)
     assert acid.activate(parent_event=None) is not None and acid.applied
-    cast(CreateOrDestroyWater, caster, end_position=(5, 2), mode="destroy")
+    cast(CreateOrDestroyWater, caster, end_position=(5, 2, 0), mode="destroy")
     assert surface.applied is partial
     if partial:
-        assert surface.affected_positions == {(12, 2)}
-    assert acid.applied and acid.affected_positions == {(6, 2)}
+        assert surface.affected_positions == {(12, 2, 0)}
+    assert acid.applied and acid.affected_positions == {(6, 2, 0)}
 
 
 def test_destroy_water_transition_veto_preserves_surface(game):
     caster = high_actor(game)
-    surface = WetSurface(source_entity_uuid=caster.uuid, position=(6, 2), affected_positions={(6, 2)})
+    surface = WetSurface(source_entity_uuid=caster.uuid, position=(6, 2, 0), affected_positions={(6, 2, 0)})
     surface.activate(parent_event=None)
     def veto(event, _):
         if event.operation.value == "dry":
@@ -59,14 +59,14 @@ def test_destroy_water_transition_veto_preserves_surface(game):
     caster.add_event_handler(EventHandler(name="Drying admission veto", source_entity_uuid=caster.uuid,
         trigger_conditions=[Trigger(event_type=EventType.SPATIAL_EFFECT_INTERACTION, event_phase=EventPhase.EXECUTION)],
         event_processor=veto))
-    cast(CreateOrDestroyWater, caster, end_position=(5, 2), mode="destroy")
-    assert surface.applied and surface.affected_positions == {(6, 2)}
+    cast(CreateOrDestroyWater, caster, end_position=(5, 2, 0), mode="destroy")
+    assert surface.applied and surface.affected_positions == {(6, 2, 0)}
 
 
 @pytest.mark.parametrize("burn_type", [SearingSmiteEffect, Burning])
 def test_active_wet_owns_admission_without_changing_sleep_rule(game, burn_type):
     caster = high_actor(game)
-    target = high_actor(game, "Wet recipient", (3, 2))
+    target = high_actor(game, "Wet recipient", (3, 2, 0))
     left = Wet(name="First water lease", source_entity_uuid=caster.uuid, target_entity_uuid=target.uuid)
     right = Wet(name="Second water lease", source_entity_uuid=caster.uuid, target_entity_uuid=target.uuid)
     target.add_condition(left)
@@ -90,7 +90,7 @@ def test_active_wet_owns_admission_without_changing_sleep_rule(game, burn_type):
 
 def test_searing_smite_immediate_weapon_and_fire_damage_still_hits_wet(game):
     caster = high_actor(game)
-    target = high_actor(game, "Enemy", (3, 2), "foes")
+    target = high_actor(game, "Enemy", (3, 2, 0), "foes")
     equip(caster)
     target.add_condition(Wet(source_entity_uuid=caster.uuid, target_entity_uuid=target.uuid))
     before = target.get_hp()
@@ -104,8 +104,8 @@ def test_searing_smite_immediate_weapon_and_fire_damage_still_hits_wet(game):
 @pytest.mark.parametrize("veto_phase", [None, EventPhase.EXECUTION, EventPhase.EFFECT])
 def test_sphere_destruction_waits_for_accepted_disintegrate(game, veto_phase):
     caster = high_actor(game)
-    target = high_actor(game, "Inside", (3, 2))
-    attacker = high_actor(game, "Ray caster", (4, 2), "foes")
+    target = high_actor(game, "Inside", (3, 2, 0))
+    attacker = high_actor(game, "Ray caster", (4, 2, 0), "foes")
     cast(ResilientSphere, caster, target)
     before = target.get_hp()
     if veto_phase is not None:
@@ -124,8 +124,8 @@ def test_sphere_destruction_waits_for_accepted_disintegrate(game, veto_phase):
 
 def test_sphere_native_removal_rejection_keeps_occupant_protected(game):
     caster = high_actor(game)
-    target = high_actor(game, "Inside", (3, 2))
-    attacker = high_actor(game, "Ray caster", (4, 2), "foes")
+    target = high_actor(game, "Inside", (3, 2, 0))
+    attacker = high_actor(game, "Ray caster", (4, 2, 0), "foes")
     cast(ResilientSphere, caster, target)
     sphere = conditions(target)["Resilient Sphere"]
     def veto(event, _):
@@ -142,7 +142,7 @@ def test_sphere_native_removal_rejection_keeps_occupant_protected(game):
 @pytest.mark.parametrize("veto_phase", [None, EventPhase.EXECUTION, EventPhase.EFFECT])
 def test_feeblemind_accepted_heal_cures_even_at_full_hp(game, veto_phase):
     caster = high_actor(game)
-    target = high_actor(game, "Victim", (3, 2), "foes")
+    target = high_actor(game, "Victim", (3, 2, 0), "foes")
     force_save_result(target, "intelligence", succeeds=False)
     cast(Feeblemind, caster, target)
     target.receive_healing(1000, caster.uuid)
@@ -162,8 +162,8 @@ def test_feeblemind_accepted_heal_cures_even_at_full_hp(game, veto_phase):
 
 def test_aura_life_admits_all_actual_reduction_producers_and_repeated_loss(game):
     caster = high_actor(game)
-    ally = high_actor(game, "Ally", (3, 2))
-    foe = high_actor(game, "Foe", (4, 2), "foes")
+    ally = high_actor(game, "Ally", (3, 2, 0))
+    foe = high_actor(game, "Foe", (4, 2, 0), "foes")
     drain = LifeDrainReduction(source_entity_uuid=foe.uuid,target_entity_uuid=ally.uuid,amount=10)
     ally.add_condition(drain)
     maximum = ally.get_max_hp()
@@ -175,7 +175,7 @@ def test_aura_life_admits_all_actual_reduction_producers_and_repeated_loss(game)
         cast(Harm, foe, ally)
     assert ally.get_max_hp() == maximum and "Harm" not in conditions(ally)
     assert drain.amount == 10
-    ally.move((12, 2))
+    ally.move((12, 2, 0))
     drain.add_reduction(5, cause)
     assert ally.get_max_hp() == maximum - 5 and drain.amount == 15
 
@@ -186,24 +186,24 @@ class OtherNativeTeleport(MistyStep):
 
 def test_forcecage_uses_transfer_fact_instead_of_spell_name(game):
     caster = high_actor(game)
-    prisoner = high_actor(game, "Prisoner", (8, 4), "foes")
-    cast(Forcecage, caster, end_position=(8, 4), cage_form="box")
+    prisoner = high_actor(game, "Prisoner", (8, 4, 0), "foes")
+    cast(Forcecage, caster, end_position=(8, 4, 0), cage_form="box")
     force_save_result(prisoner, "charisma", succeeds=False)
-    result = OtherNativeTeleport(source_entity_uuid=prisoner.uuid,end_position=(11, 4)).apply()
-    assert result is not None and prisoner.position == (8, 4)
+    result = OtherNativeTeleport(source_entity_uuid=prisoner.uuid,end_position=(11, 4, 0)).apply()
+    assert result is not None and prisoner.position == (8, 4, 0)
     assert prisoner.action_economy.spell_slot_2.normalized_score == 3
     prisoner.action_economy.reset_all_costs()
     force_save_result(prisoner, "charisma", succeeds=True)
     force_save_result(prisoner, "charisma", succeeds=True)
-    result = OtherNativeTeleport(source_entity_uuid=prisoner.uuid,end_position=(11, 4)).apply()
-    assert result is not None and not result.canceled and prisoner.position == (11, 4)
+    result = OtherNativeTeleport(source_entity_uuid=prisoner.uuid,end_position=(11, 4, 0)).apply()
+    assert result is not None and not result.canceled and prisoner.position == (11, 4, 0)
 
 
 @pytest.mark.parametrize("saved", [False, True])
 def test_winters_breath_uses_stable_burning_identity_after_relabel(battle, saved):
     _, _, _, caster, enemy = battle
     actor = summon(battle, "water_elemental").entity
-    Entity.update_entity_position(enemy, (5, 2))
+    Entity.update_entity_position(enemy, (5, 2, 0))
     force_save_result(enemy, "constitution", succeeds=saved)
     burn = Burning(name="Relabeled fire status",source_entity_uuid=caster.uuid,target_entity_uuid=enemy.uuid)
     enemy.add_condition(burn)
@@ -214,8 +214,8 @@ def test_winters_breath_uses_stable_burning_identity_after_relabel(battle, saved
 
 def test_named_interactions_use_authored_spell_identity_after_relabel(game):
     caster = high_actor(game)
-    target = high_actor(game, "Inside", (3, 2))
-    attacker = high_actor(game, "Attacker", (4, 2), "foes")
+    target = high_actor(game, "Inside", (3, 2, 0))
+    attacker = high_actor(game, "Attacker", (4, 2, 0), "foes")
     cast(ResilientSphere, caster, target)
     hp = target.get_hp()
     cast(Disintegrate, attacker, target, name="Relabeled ray")
@@ -228,7 +228,7 @@ def test_named_interactions_use_authored_spell_identity_after_relabel(game):
 
 def test_healing_vapours_recognizes_relabeled_poisoned_source(game):
     actor = high_actor(game)
-    target = high_actor(game, "Recipient", (3, 2))
+    target = high_actor(game, "Recipient", (3, 2, 0))
     poison = RayOfSicknessPoison(name="Renamed poison",source_entity_uuid=target.uuid,target_entity_uuid=actor.uuid)
     actor.add_condition(poison)
     assert poison.applied
@@ -241,11 +241,11 @@ def test_healing_vapours_recognizes_relabeled_poisoned_source(game):
 
 def test_independent_new_water_owners_dry_individually_and_respect_native_veto(game):
     caster = high_actor(game)
-    first = WetAreaCondition(name="New water owner",source_entity_uuid=caster.uuid,position=(6, 2),
-        affected_positions={(6, 2)},content_ref=WET_SURFACE_CONTENT_REF,
+    first = WetAreaCondition(name="New water owner",source_entity_uuid=caster.uuid,position=(6, 2, 0),
+        affected_positions={(6, 2, 0)},content_ref=WET_SURFACE_CONTENT_REF,
         layer=SpatialEffectLayer.GROUND_SURFACE,occupancy_policy=SpatialEffectOccupancyPolicy.OVERLAPPING)
-    second = WetAreaCondition(name="Independent water owner",source_entity_uuid=caster.uuid,position=(6, 2),
-        affected_positions={(6, 2)},content_ref=WET_SURFACE_CONTENT_REF,
+    second = WetAreaCondition(name="Independent water owner",source_entity_uuid=caster.uuid,position=(6, 2, 0),
+        affected_positions={(6, 2, 0)},content_ref=WET_SURFACE_CONTENT_REF,
         layer=SpatialEffectLayer.GROUND_SURFACE,occupancy_policy=SpatialEffectOccupancyPolicy.OVERLAPPING)
     first.activate(parent_event=None)
     second.activate(parent_event=None)
@@ -256,14 +256,14 @@ def test_independent_new_water_owners_dry_individually_and_respect_native_veto(g
     caster.add_event_handler(EventHandler(name="One surface veto",source_entity_uuid=caster.uuid,
         trigger_conditions=[Trigger(event_type=EventType.CONDITION_REMOVAL,event_phase=EventPhase.DECLARATION)],
         event_processor=veto))
-    cast(CreateOrDestroyWater,caster,end_position=(5, 2),mode="destroy")
+    cast(CreateOrDestroyWater,caster,end_position=(5, 2, 0),mode="destroy")
     assert first.applied and not second.applied
 
 
 def test_aura_removal_restores_reduction_admission(game):
     caster = high_actor(game)
-    ally = high_actor(game, "Ally", (3, 2))
-    foe = high_actor(game, "Foe", (4, 2), "foes")
+    ally = high_actor(game, "Ally", (3, 2, 0))
+    foe = high_actor(game, "Foe", (4, 2, 0), "foes")
     drain = LifeDrainReduction(source_entity_uuid=foe.uuid, target_entity_uuid=ally.uuid, amount=10)
     ally.add_condition(drain)
     cast(AuraOfLife, caster)

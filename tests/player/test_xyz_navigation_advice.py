@@ -11,7 +11,7 @@ from dnd.entity import Entity
 from dnd.content.items.environment_item_builders import build_directional_door
 from dnd.player.audience import PlayerAudience
 from dnd.player.choice_projection import project_choices
-from dnd.player.navigation import known_approach_routes
+from dnd.player.navigation import add_known_approach_routes
 from dnd.runtime_reset import reset_engine_runtime
 from dnd.types.world import CardinalDirection
 from tests.ai.test_seat_policy import actor as public_actor, state, binding, decide
@@ -43,7 +43,7 @@ def test_stacked_advice_requires_a_known_route_and_policy_uses_its_away_step(con
     Entity.update_all_entities_senses(max_distance=20)
     assert enemy.uuid in walker.senses.entities
     rich = get_available_actions(walker)
-    menu = project_choices(rich, walker.position).model_copy(update={'approach_routes': known_approach_routes(walker)})
+    menu = add_known_approach_routes(walker, project_choices(rich, walker.position))
     disclosed = state()
     disclosed.actors = {walker.uuid:public_actor(walker.uuid,'heroes',walker.position),
                         enemy.uuid:public_actor(enemy.uuid,'enemies',enemy.position)}
@@ -53,11 +53,11 @@ def test_stacked_advice_requires_a_known_route_and_policy_uses_its_away_step(con
     selected = decide(binding(), disclosed, menu)
     if not connected:
         assert menu.approach_routes == ()
-        assert selected is None
+        assert selected == decide(binding(), disclosed, menu.model_copy(update={"approach_routes": None}))
         return
     approach, = menu.approach_routes
     assert approach.actor_uuid == enemy.uuid
-    assert [step.position for step in approach.steps] == [
+    assert [menu.positions[step.position] for step in approach.steps] == [
         (3,0,0),(4,0,0),(5,0,0),(5,1,2),(4,1,2),(3,1,2)]
     assert approach.steps[-1].cost_feet == 30
     chosen = rich.all_actions[selected.action_index]
@@ -72,7 +72,8 @@ def test_flat_choices_do_not_run_or_publish_long_route_advice():
     grid = get_map()
     grid.create_rectangle(0,0,3,1,z=0)
     walker = strong_entity('Walker',(0,0,0),'heroes',setup_actions=False)
-    assert known_approach_routes(walker) is None
+    choices = project_choices(get_available_actions(walker), walker.position)
+    assert add_known_approach_routes(walker, choices) is choices
 
 
 def test_stair_requires_joint_observation_then_remains_known_until_changed():

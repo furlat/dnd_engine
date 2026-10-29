@@ -85,7 +85,7 @@ def action(runtime, offered, selection):
     return records
 
 
-def cast(runtime, spell='spell.conjure_animals', level=3, position=(7, 7)):
+def cast(runtime, spell='spell.conjure_animals', level=3, position=(7, 7, 0)):
     offered = choices(runtime)
     row = next(row for row in rows(offered) if row.behavior_id == spell and row.can_afford
         and row.cast_at_level == level and any(f.key == 'form' and f.value == 'wolf' for f in row.variant_facets))
@@ -149,12 +149,12 @@ def check_summon_journey(runtime, mode):
     assert EventQueue.event_cursor() == before
     offered = choices(runtime)
     move = next(row for row in rows(offered) if row.behavior_id == 'action.move' and row.can_afford
-        and any(target.position is not None and offered.positions[target.position] == (8, 7)
+        and any(target.position is not None and offered.positions[target.position] == (8, 7, 0)
             for target in offered.target_sets[row.target_set]))
     destination = next(target for target in offered.target_sets[move.target_set]
-        if target.position is not None and offered.positions[target.position] == (8, 7))
+        if target.position is not None and offered.positions[target.position] == (8, 7, 0))
     action(runtime, offered, ActionSelection(move.discovery_index, (destination.index,)))
-    assert runtime.session.game.entities[summon].position == (8, 7)
+    assert runtime.session.game.entities[summon].position == (8, 7, 0)
     offered = choices(runtime)
     attack = next(row for row in offered.entity_actions if row.behavior_id == 'action.attack' and row.can_afford)
     target = offered.target_sets[attack.target_set][0]
@@ -190,7 +190,7 @@ def test_fey_release_revokes_commands_while_body_remains(workers):
     runtime = workers(builds=(prepared_build(CharacterClass.WIZARD, 11),))
     caster = runtime.session.game.entities[runtime.session.player_uuids[0]]
     register_spell(caster, ConjureFey, caster_level=11)
-    summon, _ = cast(runtime, 'spell.conjure_fey', 6, (12, 10))
+    summon, _ = cast(runtime, 'spell.conjure_fey', 6, (12, 10, 0))
     offered = choices(runtime)
     drop = next(row for row in offered.self_actions if row.behavior_id == 'action.drop_concentration')
     action(runtime, offered, ActionSelection(drop.discovery_index, (offered.target_sets[drop.target_set][0].index,)))
@@ -263,7 +263,7 @@ def test_http_summon_input_catchup_and_reconnect_keep_current_authority(tmp_path
                 offered = wire.ChoicesResponse.model_validate_json(response.text).choices
                 row = next(row for row in rows(offered) if row.behavior_id == 'spell.conjure_animals'
                     and row.cast_at_level == 3 and any(f.key == 'form' and f.value == 'wolf' for f in row.variant_facets))
-                selection = ActionSelection(row.discovery_index, (), extra_target_positions=((7, 7),))
+                selection = ActionSelection(row.discovery_index, (), extra_target_positions=((7, 7, 0),))
                 preview = await client.post(path + 'preview', headers=headers['amber'], json=PreviewRequest(
                     actor_uuid=caster, state_revision=seat.publication.state_revision,
                     discovery_generation=offered.discovery_generation, correlation_id=uuid4(),
@@ -302,10 +302,10 @@ def test_http_summon_input_catchup_and_reconnect_keep_current_authority(tmp_path
                 assert response.status_code == 200, response.text
                 offered = wire.ChoicesResponse.model_validate_json(response.text).choices
                 move = next(row for row in offered.position_actions if row.behavior_id == 'action.move'
-                    and any(target.position is not None and offered.positions[target.position] == (8, 7)
+                    and any(target.position is not None and offered.positions[target.position] == (8, 7, 0)
                         for target in offered.target_sets[row.target_set]))
                 target = next(target for target in offered.target_sets[move.target_set]
-                    if target.position is not None and offered.positions[target.position] == (8, 7))
+                    if target.position is not None and offered.positions[target.position] == (8, 7, 0))
                 receipt = await completed_receipt(client, host, seat, headers['amber'], CommandRequest(
                     command_number=3, actor_uuid=summon, state_revision=seat.publication.state_revision,
                     intent=ExecuteSelectionIntent(discovery_generation=offered.discovery_generation,

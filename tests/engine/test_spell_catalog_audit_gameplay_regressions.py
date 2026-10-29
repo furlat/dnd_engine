@@ -68,7 +68,7 @@ def wizard(game, prepared=(), *, species=Species.HUMAN):
             ),
         )
     )
-    game.deploy_entity(actor, (2, 2))
+    game.deploy_entity(actor, (2, 2, 0))
     Entity.update_all_entities_senses()
     return actor
 
@@ -101,8 +101,8 @@ def reject_condition_application(actor, condition_type):
 
 def test_ending_hold_person_preserves_another_active_hold(game):
     monster_caster = combatant(game)
-    person_caster = combatant(game, "Second caster", (2, 3))
-    target = combatant(game, "Held enemy", (3, 2), "foes")
+    person_caster = combatant(game, "Second caster", (2, 3, 0))
+    target = combatant(game, "Held enemy", (3, 2, 0), "foes")
     force_save_result(target, "wisdom", succeeds=False)
 
     cast(HoldMonster, monster_caster, target)
@@ -118,7 +118,7 @@ def test_ending_hold_person_preserves_another_active_hold(game):
 
 def test_charmed_actor_cannot_hold_its_charmer(game):
     charmer = combatant(game)
-    target = combatant(game, "Charmed enemy", (3, 2), "foes")
+    target = combatant(game, "Charmed enemy", (3, 2, 0), "foes")
     force_save_result(target, "wisdom", succeeds=False)
     force_save_result(charmer, "wisdom", succeeds=False)
     cast(CharmPerson, charmer, target)
@@ -140,7 +140,7 @@ def test_charmed_actor_cannot_hold_its_charmer(game):
 
 def test_charm_person_ends_when_the_charmer_harms_its_recipient(game):
     charmer = combatant(game)
-    target = combatant(game, "Charmed enemy", (3, 2), "foes")
+    target = combatant(game, "Charmed enemy", (3, 2, 0), "foes")
     force_save_result(target, "wisdom", succeeds=False)
     cast(CharmPerson, charmer, target)
     assert any(c.get_display_name() == "Charmed" for c in target.active_conditions_by_uuid.values())
@@ -153,7 +153,7 @@ def test_charm_person_ends_when_the_charmer_harms_its_recipient(game):
 
 def test_charm_person_has_a_finite_owning_spell_duration(game):
     charmer = combatant(game)
-    target = combatant(game, "Charmed enemy", (3, 2), "foes")
+    target = combatant(game, "Charmed enemy", (3, 2, 0), "foes")
     force_save_result(target, "wisdom", succeeds=False)
     cast(CharmPerson, charmer, target)
 
@@ -181,8 +181,8 @@ def test_charm_person_has_a_finite_owning_spell_duration(game):
 
 def test_replacing_enlarge_stays_enlarged_and_final_removal_restores_base_size(game):
     first = combatant(game)
-    second = combatant(game, "Second caster", (2, 3))
-    target = combatant(game, "Recipient", (3, 2))
+    second = combatant(game, "Second caster", (2, 3, 0))
+    target = combatant(game, "Recipient", (3, 2, 0))
     original_size = target.size
     cast(EnlargeReduce, first, target)
     enlarged_size = target.size
@@ -198,7 +198,7 @@ def test_replacing_enlarge_stays_enlarged_and_final_removal_restores_base_size(g
 
 def test_rejected_enlarge_condition_does_not_change_creature_size(game):
     caster = combatant(game)
-    target = combatant(game, "Recipient", (3, 2))
+    target = combatant(game, "Recipient", (3, 2, 0))
     original_size = target.size
     reject_condition_application(target, EnlargeReduceEffect)
 
@@ -264,7 +264,7 @@ def test_haste_can_target_its_own_caster_with_normal_costs(game):
 )
 def test_hypnotic_pattern_requires_its_charm_before_incapacitating(game, denial):
     caster = combatant(game)
-    target = combatant(game, "Recipient", (5, 2), "foes")
+    target = combatant(game, "Recipient", (5, 2, 0), "foes")
     force_save_result(target, "wisdom", succeeds=False)
     if denial == "immunity":
         target.add_condition_immunity("Charmed", immunity_name="Native charm immunity")
@@ -287,9 +287,9 @@ def test_hypnotic_pattern_requires_its_charm_before_incapacitating(game, denial)
 
 def test_ending_one_chill_touch_preserves_another_casters_healing_block(game):
     first = combatant(game)
-    second = combatant(game, "Second caster", (2, 3))
-    target = combatant(game, "Recipient", (4, 2), "foes")
-    healer = combatant(game, "Recipient ally", (5, 2), "foes")
+    second = combatant(game, "Second caster", (2, 3, 0))
+    target = combatant(game, "Recipient", (4, 2, 0), "foes")
+    healer = combatant(game, "Recipient ally", (5, 2, 0), "foes")
     for caster in (first, second):
         with fixed_dice_faces(20, *([2] * 10)):
             cast(ChillTouch, caster, target)

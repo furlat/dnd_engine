@@ -42,9 +42,9 @@ def actor(game, name, position):
 
 @pytest.mark.parametrize("item_id", tuple({**ROSTER_WEAPON_DEFINITIONS, **ROSTER_EMBER_DEFINITIONS}))
 def test_psychic_weapon_hits_transfer_and_do_not_enchant_another_weapon(item_id, monkeypatch, game):
-    first = actor(game, "First", (1, 1))
-    recipient = actor(game, "Recipient", (1, 2))
-    target = actor(game, "Target", (2, 1))
+    first = actor(game, "First", (1, 1, 0))
+    recipient = actor(game, "Recipient", (1, 2, 0))
+    target = actor(game, "Target", (2, 1, 0))
     definition = {**ROSTER_WEAPON_DEFINITIONS, **ROSTER_EMBER_DEFINITIONS}[item_id]
     item = build_authored_item(item_id, first.uuid)
     assert isinstance(item, Weapon)
@@ -88,8 +88,8 @@ def test_psychic_weapon_hits_transfer_and_do_not_enchant_another_weapon(item_id,
 
 
 def test_maul_uses_two_hands_and_normal_bludgeoning_attack(monkeypatch, game):
-    holder = actor(game, "Holder", (1, 1))
-    target = actor(game, "Target", (2, 1))
+    holder = actor(game, "Holder", (1, 1, 0))
+    target = actor(game, "Target", (2, 1, 0))
     shield = build_authored_item("shield.shield", holder.uuid)
     maul = build_authored_item(ROSTER_MAUL_DEFINITION.item_id, holder.uuid)
     assert holder.loot_item(shield) and holder.equip_item(shield.uuid, WeaponSlot.MELEE_OFF)

@@ -67,7 +67,7 @@ class StructuralBoundaryBlock(OccupyingBoundaryBlock):
 def _two_tile_grid() -> GridMap:
     reset_combat_state()
     grid = GridMap.get_instance()
-    for position in ((0, 0), (1, 0)):
+    for position in ((0, 0, 0), (1, 0, 0)):
         grid.set_tile(
             *position,
             tile=Tile.create(
@@ -98,7 +98,7 @@ def test_world_placement_is_strict_and_keeps_side_separate_from_facing() -> None
     placement = WorldObjectPlacement(
         object_uuid=uuid4(),
         tile_uuid=uuid4(),
-        position=(2, 3),
+        position=(2, 3, 0),
         kind=WorldPlacementKind.BOUNDARY,
         occupies_bands=True,
         boundary_direction=CardinalDirection.EAST,
@@ -122,14 +122,14 @@ def test_world_placement_is_strict_and_keeps_side_separate_from_facing() -> None
 
 
 def test_adjacent_edge_identity_is_canonical_but_transition_is_directed() -> None:
-    assert AdjacentEdgeKey.between((1, 2), (2, 2)) == AdjacentEdgeKey.between(
-        (2, 2),
-        (1, 2),
+    assert AdjacentEdgeKey.between((1, 2, 0), (2, 2, 0)) == AdjacentEdgeKey.between(
+        (2, 2, 0),
+        (1, 2, 0),
     )
     with pytest.raises(ValueError):
-        AdjacentEdgeKey.between((1, 1), (2, 2))
+        AdjacentEdgeKey.between((1, 1, 0), (2, 2, 0))
     with pytest.raises(TypeError):
-        AdjacentEdgeKey.between((True, 1), (1, 1))
+        AdjacentEdgeKey.between((True, 1, 0), (1, 1, 0))
 
 
 def test_progressive_elevation_requires_matching_both_endpoint_surfaces() -> None:
@@ -153,26 +153,25 @@ def test_progressive_elevation_requires_matching_both_endpoint_surfaces() -> Non
     )
     assert contradictory_progressive_elevation_edge(
         {
-            (0, 0): (
+            (0, 0, 0): (
                 0,
                 ElevationSurfaceKind.RAMP,
                 SlopeAxis.EAST_WEST,
             ),
-            (1, 0): (1, ElevationSurfaceKind.ORDINARY, None),
+            (1, 0, 1): (1, ElevationSurfaceKind.ORDINARY, None),
         }
-    ) == ((0, 0), (1, 0))
+    ) == ((0, 0, 0), (1, 0, 1))
 
 
 def test_tile_stores_one_strict_surface_elevation_and_four_costs() -> None:
     surface = TileSurface(base_material=Material.EARTH)
     tile = Tile.create(
-        (4, 5),
+        (4, 5, -2),
         surface=surface,
         walking_cost=2,
         flying_cost=1,
         swimming_cost=0,
         burrowing_cost=3,
-        height=-2,
         elevation_surface_kind=ElevationSurfaceKind.STAIRS,
         slope_axis=SlopeAxis.NORTH_SOUTH,
     )
@@ -197,16 +196,15 @@ def test_tile_stores_one_strict_surface_elevation_and_four_costs() -> None:
     } & tile_dump.keys()
 
     with pytest.raises((TypeError, ValidationError)):
-        Tile.create((0, 0), surface=surface, height=True)
+        Tile.create((0, 0, True), surface=surface)
     with pytest.raises((ValueError, ValidationError)):
-        Tile.create((0, 0), surface=surface, walking_cost=True)
+        Tile.create((0, 0, 0), surface=surface, walking_cost=True)
     with pytest.raises((ValueError, ValidationError)):
-        Tile.create((0, 0), surface=surface, flying_cost=-1)
+        Tile.create((0, 0, 0), surface=surface, flying_cost=-1)
     with pytest.raises((ValueError, ValidationError)):
         Tile.create(
-            (0, 0),
+            (0, 0, 1),
             surface=surface,
-            height=1,
             elevation_surface_kind=ElevationSurfaceKind.RAMP,
         )
 
@@ -215,7 +213,7 @@ def test_tile_replacement_publishes_complete_cost_after_values() -> None:
     grid = _two_tile_grid()
     cursor = EventQueue.event_cursor()
     replacement = Tile.create(
-        (1, 0),
+        (1, 0, 0),
         surface=TileSurface(base_material=Material.WATER),
         walking_cost=0,
         flying_cost=1,
@@ -223,7 +221,7 @@ def test_tile_replacement_publishes_complete_cost_after_values() -> None:
         burrowing_cost=0,
     )
 
-    grid.set_tile(1, 0, tile=replacement)
+    grid.set_tile(1, 0, 0, tile=replacement)
 
     completion = next(
         event
@@ -231,7 +229,7 @@ def test_tile_replacement_publishes_complete_cost_after_values() -> None:
         if isinstance(event, SpatialChangeEvent)
         and event.event_type is EventType.SPATIAL_TILE_CHANGED
         and event.phase is EventPhase.COMPLETION
-        and event.position == (1, 0)
+        and event.position == (1, 0, 0)
     )
     assert (
         completion.tile_walking_cost,
@@ -242,7 +240,7 @@ def test_tile_replacement_publishes_complete_cost_after_values() -> None:
     assert "tile_walkable" not in completion.model_dump()
     with pytest.raises(ValidationError):
         SpatialChangeEvent.tile_changed(
-            (0, 0),
+            (0, 0, 0),
             tile_walking_cost=True,
         )
 
@@ -250,28 +248,28 @@ def test_tile_replacement_publishes_complete_cost_after_values() -> None:
 def test_movement_edge_cost_uses_destination_policy_and_flying_height() -> None:
     grid = _two_tile_grid()
     grid.set_tile_elevation(
-        (1, 0),
+        (1, 0, 0),
         height=2,
         surface_kind=ElevationSurfaceKind.ORDINARY,
         slope_axis=None,
     )
 
-    assert grid.get_support_elevation_feet((0, 0)) == 0
-    assert grid.get_support_elevation_feet((1, 0)) == 10
+    assert grid.get_support_elevation_feet((0, 0, 0)) == 0
+    assert grid.get_support_elevation_feet((1, 0, 2)) == 10
     assert grid.movement_edge_cost_units(
-        (0, 0),
-        (1, 0),
+        (0, 0, 0),
+        (1, 0, 2),
         MovementMode.FLYING,
     ) == 2
     assert grid.movement_edge_cost_units(
-        (1, 0),
-        (0, 0),
+        (1, 0, 2),
+        (0, 0, 0),
         MovementMode.FLYING,
     ) == 2
     with pytest.raises(ValueError, match="both support Tiles"):
         grid.movement_edge_cost_units(
-            (0, 0),
-            (2, 0),
+            (0, 0, 0),
+            (2, 0, 0),
             MovementMode.FLYING,
         )
 
@@ -293,13 +291,13 @@ def test_adjacent_tile_sides_are_independent_placement_volumes() -> None:
 
     exit_placement = grid.place_object(
         exit_wall.uuid,
-        (0, 0),
+        (0, 0, 0),
         boundary_direction=CardinalDirection.EAST,
         base_height_steps=0,
     )
     entry_placement = grid.place_object(
         entry_wall.uuid,
-        (1, 0),
+        (1, 0, 0),
         boundary_direction=CardinalDirection.WEST,
         base_height_steps=0,
     )
@@ -307,10 +305,10 @@ def test_adjacent_tile_sides_are_independent_placement_volumes() -> None:
     assert exit_placement.orientation is None
     assert entry_placement.orientation is None
     assert grid.get_boundary_objects_at(
-        (0, 0), CardinalDirection.EAST
+        (0, 0, 0), CardinalDirection.EAST
     ) == {exit_wall.uuid}
     assert grid.get_boundary_objects_at(
-        (1, 0), CardinalDirection.WEST
+        (1, 0, 0), CardinalDirection.WEST
     ) == {entry_wall.uuid}
 
     oriented = grid.orient_object(
@@ -325,7 +323,7 @@ def test_adjacent_tile_sides_are_independent_placement_volumes() -> None:
     with pytest.raises(ValueError, match="collides"):
         grid.place_object(
             collision.uuid,
-            (0, 0),
+            (0, 0, 0),
             boundary_direction=CardinalDirection.EAST,
             base_height_steps=1,
         )
@@ -333,21 +331,21 @@ def test_adjacent_tile_sides_are_independent_placement_volumes() -> None:
 
     moved = grid.move_object(
         exit_wall.uuid,
-        (0, 0),
+        (0, 0, 0),
         boundary_direction=CardinalDirection.NORTH,
         base_height_steps=0,
     )
     assert moved.boundary_direction is CardinalDirection.NORTH
     assert grid.get_boundary_objects_at(
-        (0, 0), CardinalDirection.EAST
+        (0, 0, 0), CardinalDirection.EAST
     ) == set()
     assert grid.get_boundary_objects_at(
-        (1, 0), CardinalDirection.WEST
+        (1, 0, 0), CardinalDirection.WEST
     ) == {entry_wall.uuid}
 
     assert grid.remove_object(exit_wall.uuid)
     assert grid.get_boundary_objects_at(
-        (1, 0), CardinalDirection.WEST
+        (1, 0, 0), CardinalDirection.WEST
     ) == {entry_wall.uuid}
 
     completed = [
@@ -392,7 +390,7 @@ def test_canceled_placement_leaves_no_reverse_or_tile_membership() -> None:
         with pytest.raises(ValueError, match="canceled"):
             grid.place_object(
                 wall.uuid,
-                (0, 0),
+                (0, 0, 0),
                 boundary_direction=CardinalDirection.EAST,
                 base_height_steps=0,
             )
@@ -401,7 +399,7 @@ def test_canceled_placement_leaves_no_reverse_or_tile_membership() -> None:
 
     assert grid.get_object_placement(wall.uuid) is None
     assert grid.get_boundary_objects_at(
-        (0, 0), CardinalDirection.EAST
+        (0, 0, 0), CardinalDirection.EAST
     ) == set()
 
 
@@ -419,19 +417,19 @@ def test_world_edge_is_ordered_and_keeps_both_incident_side_layers() -> None:
     )
     grid.place_object(
         exit_wall.uuid,
-        (0, 0),
+        (0, 0, 0),
         boundary_direction=CardinalDirection.EAST,
         base_height_steps=0,
     )
     grid.place_object(
         entry_wall.uuid,
-        (1, 0),
+        (1, 0, 0),
         boundary_direction=CardinalDirection.WEST,
         base_height_steps=0,
     )
 
-    forward = grid.get_world_edge((0, 0), (1, 0))
-    reverse = grid.get_world_edge((1, 0), (0, 0))
+    forward = grid.get_world_edge((0, 0, 0), (1, 0, 0))
+    reverse = grid.get_world_edge((1, 0, 0), (0, 0, 0))
 
     assert forward.key == reverse.key
     assert forward.source_position == reverse.destination_position
@@ -458,15 +456,15 @@ def test_directional_door_changes_structure_without_replacing_placement() -> Non
         ),
     )
     door.place_on_grid(
-        (0, 0),
+        (0, 0, 0),
         boundary_direction=CardinalDirection.EAST,
     )
     placement = grid.get_object_placement(door.uuid)
     assert placement is not None
-    assert not grid.can_transition((0, 0), (1, 0))
-    assert not grid.can_transition((1, 0), (0, 0))
-    assert not grid.can_optical_transition((0, 0), (1, 0))
-    assert not grid.can_propagate_transition((0, 0), (1, 0))
+    assert not grid.can_transition((0, 0, 0), (1, 0, 0))
+    assert not grid.can_transition((1, 0, 0), (0, 0, 0))
+    assert not grid.can_optical_transition((0, 0, 0), (1, 0, 0))
+    assert not grid.can_propagate_transition((0, 0, 0), (1, 0, 0))
     assert not {
         "blocks_movement_north",
         "blocks_movement_south",
@@ -489,14 +487,14 @@ def test_directional_door_changes_structure_without_replacing_placement() -> Non
     door.open()
 
     assert grid.get_object_placement(door.uuid) == placement
-    assert grid.can_transition((0, 0), (1, 0))
-    assert grid.can_transition((1, 0), (0, 0))
-    assert grid.can_optical_transition((0, 0), (1, 0))
-    assert grid.can_propagate_transition((0, 0), (1, 0))
+    assert grid.can_transition((0, 0, 0), (1, 0, 0))
+    assert grid.can_transition((1, 0, 0), (0, 0, 0))
+    assert grid.can_optical_transition((0, 0, 0), (1, 0, 0))
+    assert grid.can_propagate_transition((0, 0, 0), (1, 0, 0))
     assert grid.movement_revision == movement_revision + 1
     assert grid.optical_revision == optical_revision + 1
     assert grid.propagation_revision == propagation_revision + 1
-    edge = grid.get_world_edge((0, 0), (1, 0))
+    edge = grid.get_world_edge((0, 0, 0), (1, 0, 0))
     assert len(edge.exit_contributions) == 1
     assert edge.exit_contributions[0].provider_uuid == door.uuid
     assert edge.exit_contributions[0].blocked_channels == ()
@@ -512,7 +510,7 @@ def test_directional_door_changes_structure_without_replacing_placement() -> Non
     assert completion.previous_placement == placement
     assert completion.object_is_open is True
     assert completion.object_boundary_structure == door.get_boundary_structure()
-    assert completion.directional_position == (0, 0)
+    assert completion.directional_position == (0, 0, 0)
     assert completion.directional_directions == ["east"]
     assert completion.directional_channels == list(WorldEdgeChannel)
     assert completion.senses_hint is not None
@@ -522,7 +520,7 @@ def test_directional_door_changes_structure_without_replacing_placement() -> Non
 
     door.close()
     assert grid.get_object_placement(door.uuid) == placement
-    assert not grid.can_transition((0, 0), (1, 0))
+    assert not grid.can_transition((0, 0, 0), (1, 0, 0))
 
 
 def test_walking_uses_both_side_layers_and_progressive_support_rules() -> None:
@@ -534,47 +532,48 @@ def test_walking_uses_both_side_layers_and_progressive_support_rules() -> None:
     )
     grid.place_object(
         high_wall.uuid,
-        (1, 0),
+        (1, 0, 0),
         boundary_direction=CardinalDirection.WEST,
         base_height_steps=2,
     )
 
-    assert grid.can_transition((0, 0), (1, 0))
+    assert grid.can_transition((0, 0, 0), (1, 0, 0))
     grid.move_object(
         high_wall.uuid,
-        (1, 0),
+        (1, 0, 0),
         boundary_direction=CardinalDirection.WEST,
         base_height_steps=0,
     )
-    assert not grid.can_transition((0, 0), (1, 0))
+    assert not grid.can_transition((0, 0, 0), (1, 0, 0))
 
     grid.remove_object(high_wall.uuid)
-    destination = grid.get_tile(1, 0)
+    destination = grid.get_tile(1, 0, 0)
     assert destination is not None
-    destination.height = 1
-    assert not grid.can_transition((0, 0), (1, 0))
+    grid.set_tile_elevation((1, 0, 0), height=1,
+        surface_kind=ElevationSurfaceKind.ORDINARY, slope_axis=None)
+    assert not grid.can_transition((0, 0, 0), (1, 0, 1))
     assert grid.can_transition(
-        (0, 0),
-        (1, 0),
+        (0, 0, 0),
+        (1, 0, 1),
         movement_mode=MovementMode.FLYING,
     )
 
-    source = grid.get_tile(0, 0)
+    source = grid.get_tile(0, 0, 0)
     assert source is not None
     source.elevation_surface_kind = ElevationSurfaceKind.RAMP
     source.slope_axis = SlopeAxis.EAST_WEST
     destination.elevation_surface_kind = ElevationSurfaceKind.RAMP
     destination.slope_axis = SlopeAxis.EAST_WEST
-    assert grid.can_transition((0, 0), (1, 0))
+    assert grid.can_transition((0, 0, 0), (1, 0, 1))
 
 
 def test_tile_elevation_change_commits_before_typed_completion() -> None:
     grid = _two_tile_grid()
-    tile = grid.get_tile(1, 0)
+    tile = grid.get_tile(1, 0, 0)
     assert tile is not None
 
     assert grid.set_tile_elevation(
-        (1, 0),
+        (1, 0, 0),
         height=1,
         surface_kind=ElevationSurfaceKind.RAMP,
         slope_axis=SlopeAxis.EAST_WEST,
@@ -595,7 +594,7 @@ def test_tile_elevation_change_commits_before_typed_completion() -> None:
 
 def test_canceled_tile_elevation_change_preserves_support_tuple() -> None:
     grid = _two_tile_grid()
-    tile = grid.get_tile(1, 0)
+    tile = grid.get_tile(1, 0, 0)
     assert tile is not None
 
     def reject_elevation(event: Event, _source_uuid) -> Event:
@@ -615,7 +614,7 @@ def test_canceled_tile_elevation_change_preserves_support_tuple() -> None:
     EventQueue.add_event_handler(handler)
     try:
         assert not grid.set_tile_elevation(
-            (1, 0),
+            (1, 0, 0),
             height=1,
             surface_kind=ElevationSurfaceKind.RAMP,
             slope_axis=SlopeAxis.EAST_WEST,
@@ -636,63 +635,63 @@ def test_boundary_contacts_reach_entry_only_after_exit_door_opens(
 ) -> None:
     grid = _two_tile_grid()
     assert grid.get_boundary_route_layers(
-        (0, 0), CardinalDirection.EAST, channel,
+        (0, 0, 0), CardinalDirection.EAST, channel,
     ) == ((), ())
     door = build_directional_door(
         blocked_channels=(WorldEdgeChannel.OPTICAL, WorldEdgeChannel.PROPAGATION),
     )
-    door.place_on_grid((0, 0), boundary_direction=CardinalDirection.EAST)
+    door.place_on_grid((0, 0, 0), boundary_direction=CardinalDirection.EAST)
     assert grid.get_boundary_route_layers(
-        (0, 0), CardinalDirection.EAST, channel,
+        (0, 0, 0), CardinalDirection.EAST, channel,
     ) == ((door.uuid,), ())
     far_wall = StructuralBoundaryBlock(
         name="Entry wall", source_entity_uuid=uuid4(),
         blocked_channels=(WorldEdgeChannel.OPTICAL, WorldEdgeChannel.PROPAGATION),
     )
     grid.place_object(
-        far_wall.uuid, (1, 0), boundary_direction=CardinalDirection.WEST,
+        far_wall.uuid, (1, 0, 0), boundary_direction=CardinalDirection.WEST,
         base_height_steps=2,
     )
     assert grid.get_boundary_route_layers(
-        (0, 0), CardinalDirection.EAST, channel,
+        (0, 0, 0), CardinalDirection.EAST, channel,
     ) == ((door.uuid,), ())
     assert grid.get_boundary_route_layers(
-        (1, 0), CardinalDirection.WEST, channel,
+        (1, 0, 0), CardinalDirection.WEST, channel,
     ) == ((far_wall.uuid,), ())
 
     door.open()
     # The reached entry wall is itself visible, even though it blocks passage.
     assert grid.get_boundary_route_layers(
-        (0, 0), CardinalDirection.EAST, channel,
+        (0, 0, 0), CardinalDirection.EAST, channel,
     ) == ((door.uuid,), (far_wall.uuid,))
     assert grid.get_boundary_route_layers(
-        (1, 0), CardinalDirection.WEST, channel,
+        (1, 0, 0), CardinalDirection.WEST, channel,
     ) == ((far_wall.uuid,), ())
     grid.remove_object(far_wall.uuid)
     assert grid.get_boundary_route_layers(
-        (0, 0), CardinalDirection.EAST, channel,
+        (0, 0, 0), CardinalDirection.EAST, channel,
     ) == ((door.uuid,), ())
 
 
 def test_tiles_keep_independent_light_placement_and_condition_membership() -> None:
     grid = _two_tile_grid()
-    first, second = grid.get_tile(0, 0), grid.get_tile(1, 0)
+    first, second = grid.get_tile(0, 0, 0), grid.get_tile(1, 0, 0)
     assert first is not None and second is not None
-    grid.set_tile_base_light((0, 0), LightLevel.DARKNESS)
-    grid.set_tile_base_light((1, 0), LightLevel.DARKNESS)
+    grid.set_tile_base_light((0, 0, 0), LightLevel.DARKNESS)
+    grid.set_tile_base_light((1, 0, 0), LightLevel.DARKNESS)
     illumination, cap = uuid4(), uuid4()
-    grid.apply_light_modifier(illumination, {(0, 0)}, LightLevel.BRIGHT_LIGHT)
+    grid.apply_light_modifier(illumination, {(0, 0, 0)}, LightLevel.BRIGHT_LIGHT)
     assert first.resolved_light_level is LightLevel.BRIGHT_LIGHT
     assert second.resolved_light_level is LightLevel.DARKNESS
-    grid.set_tile_base_light((1, 0), LightLevel.BRIGHT_LIGHT)
-    grid.apply_light_modifier(cap, {(0, 0)}, LightLevel.DIM_LIGHT, cap=True)
+    grid.set_tile_base_light((1, 0, 0), LightLevel.BRIGHT_LIGHT)
+    grid.apply_light_modifier(cap, {(0, 0, 0)}, LightLevel.DIM_LIGHT, cap=True)
     assert first.resolved_light_level is LightLevel.DIM_LIGHT
     assert second.resolved_light_level is LightLevel.BRIGHT_LIGHT
 
     item = BaseBlock(name="Floor marker", source_entity_uuid=uuid4())
-    grid.place_object(item.uuid, (0, 0))
-    assert grid.get_center_objects_at((0, 0)) == {item.uuid}
-    assert grid.get_center_objects_at((1, 0)) == set()
+    grid.place_object(item.uuid, (0, 0, 0))
+    assert grid.get_center_objects_at((0, 0, 0)) == {item.uuid}
+    assert grid.get_center_objects_at((1, 0, 0)) == set()
     condition_uuid = uuid4()
     first.add_spatial_condition_reference(condition_uuid, SpatialEffectLayer.FIELD)
     assert first.get_spatial_condition_uuids() == {condition_uuid}

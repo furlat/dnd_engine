@@ -70,7 +70,7 @@ def test_downed_caster_cannot_keep_side_fighting_through_its_summon(battle, stab
 def test_conscious_ally_keeps_a_dying_casters_death_save_turn(battle):
     game, encounter, _, caster, enemy = battle
     ally = Entity.create(source_entity_uuid=uuid4(), name='Standing ally', config=EntityConfig(
-        faction=caster.faction, position=(4, 3), health=HealthConfig(max_hit_points_bonus=20)))
+        faction=caster.faction, position=(4, 3, 0), health=HealthConfig(max_hit_points_bonus=20)))
     ally.compose_entity()
     game.deploy_entity(ally, ally.position)
     encounter.add_combatant(ally, HumanController(source_entity_uuid=ally.uuid))

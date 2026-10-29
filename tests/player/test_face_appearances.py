@@ -31,7 +31,7 @@ EAST = FaceAppearance(face=CardinalDirection.EAST, appearance=SurfaceAppearance(
 def wall(**values):
     return placed(item("Wall").model_copy(update={"boundary_structure": BoundaryStructure(
         structure=BoundaryStructureKind.WALL, material=Material.STONE, blocked_channels=()),
-        "face_appearances": (EAST, WEST), **values}), (1, 0), direction=CardinalDirection.EAST)
+        "face_appearances": (EAST, WEST), **values}), (1, 0, 0), direction=CardinalDirection.EAST)
 
 
 def views(state, identity):
@@ -39,7 +39,7 @@ def views(state, identity):
 
 
 @pytest.mark.parametrize(("visible", "shown", "hidden"), (
-    (((1, 0),), WEST, EAST), (((2, 0),), EAST, WEST),
+    (((1, 0, 0),), WEST, EAST), (((2, 0, 0),), EAST, WEST),
 ))
 def test_opposite_observers_receive_only_their_wall_face_even_in_first_static_packet(visible, shown, hidden):
     obj = wall()
@@ -60,16 +60,16 @@ def test_opposite_observers_receive_only_their_wall_face_even_in_first_static_pa
 def test_unseen_face_memory_survives_until_that_face_is_observed_again():
     obj = wall()
     identity = obj.item.item_uuid
-    start = initial((obj,), ((1, 0),), {})
+    start = initial((obj,), ((1, 0, 0),), {})
     painted = FaceAppearance(face=CardinalDirection.EAST, appearance=SurfaceAppearance(
         appearance_key="triskelion.wall_lining.gray_painted_stone"))
     after = obj.model_copy(update={"item": obj.item.model_copy(update={"face_appearances": (painted,)})})
     changed = WorldModifiedEvent.model_validate(dict(source_entity_uuid=start.observer_uuid, use_register=False,
         phase=EventPhase.COMPLETION, object_uuid=identity, before=obj, after=after), context=PASSIVE_EVENT_REPLAY)
     states = check(start, (
-        sensory(start.observer_uuid, visible_cells_removed=[(1, 0)]), changed,
-        sensory(start.observer_uuid, visible_cells_added=[(2, 0)]),
-        sensory(start.observer_uuid, visible_cells_added=[(1, 0)]),
+        sensory(start.observer_uuid, visible_cells_removed=[(1, 0, 0)]), changed,
+        sensory(start.observer_uuid, visible_cells_added=[(2, 0, 0)]),
+        sensory(start.observer_uuid, visible_cells_added=[(1, 0, 0)]),
     ))
     assert views(states[0], identity) == {WEST.face: WEST.appearance}
     assert views(states[2], identity) == {WEST.face: WEST.appearance}
@@ -85,7 +85,7 @@ def test_finished_camouflage_hides_real_design_and_unobserved_fake_side_until_op
     obj = wall(item_id="environment.door.secret_stone", name="Secret stone door", is_open=False,
         camouflage_holder=uuid4(), camouflage=Camouflage(item_id="environment.wall.fantasy_a1", name="Wall",
             map_char="W", face_appearances=(fake_east, fake_west)))
-    start = initial((obj,), ((1, 0),), {})
+    start = initial((obj,), ((1, 0, 0),), {})
     _, public = begin_projection(SessionProjection(), start)
     encoded = PUBLIC.dump_json(public)
     assert b"secret_stone" not in encoded
@@ -103,7 +103,7 @@ def test_finished_camouflage_hides_real_design_and_unobserved_fake_side_until_op
 
 def test_objective_log_keeps_both_faces_while_the_seat_replay_filters_them():
     obj = wall()
-    start = initial((obj,), ((1, 0),), {})
+    start = initial((obj,), ((1, 0, 0),), {})
     world = start.admitted[0][1]
     decoded = LOG_RECORD.validate_json(encode_log_record(event_batch(world))).versions[0].event
     assert isinstance(decoded, WorldInitializedEvent)
@@ -113,5 +113,5 @@ def test_objective_log_keeps_both_faces_while_the_seat_replay_filters_them():
 
 def test_ordinary_objects_keep_the_empty_appearance_field_off_the_wire():
     obj = wall(face_appearances=())
-    _, public = begin_projection(SessionProjection(), initial((obj,), ((1, 0),), {}))
+    _, public = begin_projection(SessionProjection(), initial((obj,), ((1, 0, 0),), {}))
     assert b"face_appearances" not in PUBLIC.dump_json(public)

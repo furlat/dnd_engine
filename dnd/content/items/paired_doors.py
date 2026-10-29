@@ -1,5 +1,6 @@
 """Door91 linked leaves and Door92's single wide boundary owner."""
 
+from dnd.types.position import WorldPosition
 from uuid import UUID, uuid4
 
 from dnd.content.items.environment_item_builders import build_authored_door
@@ -11,7 +12,7 @@ from dnd.items.visual_variants import ItemVisualVariantParameters
 from dnd.types.world import CardinalDirection, MovementMode
 
 
-def place_door92(position: tuple[int, int], direction: CardinalDirection, *,
+def place_door92(position: WorldPosition, direction: CardinalDirection, *,
                  source_entity_uuid: UUID | None = None, is_open: bool = False,
                  swing: DoorSwing = DoorSwing.OUTWARD) -> DirectionalDoor:
     """One twenty-foot door: four edges, one state, one damage target.
@@ -23,7 +24,7 @@ def place_door92(position: tuple[int, int], direction: CardinalDirection, *,
     dx, dy = {CardinalDirection.EAST: (1, 0), CardinalDirection.NORTH: (0, 1),
         CardinalDirection.WEST: (-1, 0), CardinalDirection.SOUTH: (0, -1)}[direction]
     cells = tuple((position[0] - dy * step + dx * side,
-                   position[1] + dx * step + dy * side) for step in range(4) for side in (0, 1))
+                   position[1] + dx * step + dy * side, position[2]) for step in range(4) for side in (0, 1))
     tiles = tuple(grid.get_tile(*cell) for cell in cells)
     if any(tile is None for tile in tiles) or len({tile.height for tile in tiles}) != 1:
         raise ValueError("Door92 requires coplanar supports on both sides of all four edges")
@@ -53,7 +54,7 @@ def place_door92(position: tuple[int, int], direction: CardinalDirection, *,
 
 
 def place_door91(
-    position: tuple[int, int], direction: CardinalDirection, *,
+    position: WorldPosition, direction: CardinalDirection, *,
     source_entity_uuid: UUID | None = None, is_open: bool = False,
     swing: DoorSwing = DoorSwing.OUTWARD,
 ) -> tuple[DirectionalDoor, DirectionalDoor]:
@@ -68,14 +69,14 @@ def place_door91(
     """
     dx, dy = {CardinalDirection.EAST: (1, 0), CardinalDirection.NORTH: (0, 1),
         CardinalDirection.WEST: (-1, 0), CardinalDirection.SOUTH: (0, -1)}[direction]
-    anchors = (position, (position[0] - dy, position[1] + dx))
+    anchors = (position, (position[0] - dy, position[1] + dx, position[2]))
     grid = get_map()
-    if any(grid.get_tile(x, y) is None or grid.get_tile(x + dx, y + dy) is None
-            for x, y in anchors):
+    if any(grid.get_tile(x, y, z) is None or grid.get_tile(x + dx, y + dy, z) is None
+            for x, y, z in anchors):
         raise ValueError('Door91 requires existing support on both sides of each leaf')
-    frame_cells = tuple((position[0] - dy * offset, position[1] + dx * offset) for offset in (-1, 0, 1, 2))
+    frame_cells = tuple((position[0] - dy * offset, position[1] + dx * offset, position[2]) for offset in (-1, 0, 1, 2))
     height = grid.get_tile(*position).height
-    receiving = set(frame_cells) | {(x + dx, y + dy) for x, y in anchors}
+    receiving = set(frame_cells) | {(x + dx, y + dy, z) for x, y, z in anchors}
     if any((tile := grid.get_tile(*cell)) is None or tile.height != height
             or tile.get_movement_cost(MovementMode.WALKING) <= 0 for cell in receiving):
         raise ValueError('Door91 fixed masonry requires coplanar walking receivers')
@@ -106,7 +107,7 @@ def place_door91(
                 or tile.get_movement_cost(MovementMode.WALKING) <= 0 for cell in receiving):
             raise ValueError('Door91 receiving floors changed during admission')
         placements = grid.commit_object_sections(tuple(prepared), publish=False,
-            clear_receivers=tuple((*cell, height) for cell in pier_cells))
+            clear_receivers=pier_cells)
     except Exception:
         if grid.get_object_placement(frame.uuid) is not None:
             raise

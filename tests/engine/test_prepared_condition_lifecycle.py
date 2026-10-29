@@ -276,9 +276,9 @@ def test_native_removal_commit_is_silent_and_publishes_consequences_afterward(co
 
 def banishment_scene():
     reset_core_action_state()
-    caster = strong_entity('Caster', (1, 1), 'heroes')
-    target = strong_entity('Banished', (3, 3), 'monsters')
-    occupant = strong_entity('Occupant', (4, 3), 'monsters')
+    caster = strong_entity('Caster', (1, 1, 0), 'heroes')
+    target = strong_entity('Banished', (3, 3, 0), 'monsters')
+    occupant = strong_entity('Occupant', (4, 3, 0), 'monsters')
     banished = BanishedCondition(source_entity_uuid=caster.uuid, target_entity_uuid=target.uuid)
     target.add_condition(banished)
     previous = Concentrating(source_entity_uuid=caster.uuid, target_entity_uuid=caster.uuid,
@@ -297,11 +297,11 @@ def test_banishment_return_is_reserved_and_canceled_replacement_does_not_relocat
     assert isinstance(prepared, PreparedConditionApplication)
     reserved = incoming.prepared_removal_occupancies()
     assert len(reserved) == 1 and reserved[0] != (3, 3)
-    assert target.is_spatially_suspended and occupant.position == (3, 3)
+    assert target.is_spatially_suspended and occupant.position == (3, 3, 0)
     caster.cancel_condition_application(prepared, 'Incoming summon cannot claim return tile')
     assert caster.active_conditions['Concentrating'] is previous
     assert banished.applied and target.is_spatially_suspended
-    assert occupant.position == (3, 3)
+    assert occupant.position == (3, 3, 0)
     assert not banished.prepared_removal_occupancies()
 
 
@@ -322,10 +322,10 @@ def test_banishment_nearest_return_commits_without_callbacks_or_occupant_displac
             caster.commit_condition_application(prepared)
             assert EventQueue.event_cursor() == cursor and not observed
             assert not banished.applied and target.is_deployed
-            assert get_map().get_entities_at((3, 3)) == {occupant.uuid}
-            assert occupant.position == (3, 3) and target.position != occupant.position
+            assert get_map().get_entities_at((3, 3, 0)) == {occupant.uuid}
+            assert occupant.position == (3, 3, 0) and target.position != occupant.position
             caster.publish_condition_application(prepared)
-            assert observed and all(row == (incoming, target.position, (3, 3)) for row in observed)
+            assert observed and all(row == (incoming, target.position, (3, 3, 0)) for row in observed)
     finally:
         EventQueue.remove_on_event_callback(observe)
 
@@ -349,7 +349,7 @@ def test_exception_after_banishment_admission_cancels_return_and_keeps_old_graph
     assert caster.active_conditions['Concentrating'] is previous
     assert set(previous.linked_conditions) == {(target.uuid, banished.uuid), (caster.uuid, child.uuid)}
     assert banished.applied and child.applied and target.is_spatially_suspended
-    assert occupant.position == (3, 3) and not banished.prepared_removal_occupancies()
+    assert occupant.position == (3, 3, 0) and not banished.prepared_removal_occupancies()
 
 
 
@@ -407,7 +407,7 @@ def test_mandatory_retirement_restores_external_banished_target_only():
         cursor = EventQueue.event_cursor()
         BaseBlock.commit_owned_condition_removals(prepared)
         assert EventQueue.event_cursor() == cursor
-        assert target.is_deployed and occupant.position == (3, 3)
+        assert target.is_deployed and occupant.position == (3, 3, 0)
         assert target.position != occupant.position
         assert caster.is_spatially_suspended and not caster.is_deployed
         BaseBlock.publish_owned_condition_removals(prepared)

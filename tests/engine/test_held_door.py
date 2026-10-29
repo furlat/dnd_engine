@@ -17,7 +17,7 @@ from dnd.runtime_reset import reset_engine_runtime
 from dnd.types.world import CardinalDirection
 
 
-DOORWAY = (3, 1)
+DOORWAY = (3, 1, 0)
 
 
 @pytest.fixture
@@ -73,10 +73,10 @@ def door_row(entity: Entity, name: str):
 
 def test_a_door_on_an_edge_closes_and_opens_from_either_cell_whoever_stands_beside_it(game: Game) -> None:
     door, occupant = occupied_door(game)  # someone on each side of the open door
-    other = Entity.create(uuid4(), "Other side", config=EntityConfig(position=(4, 1)))
+    other = Entity.create(uuid4(), "Other side", config=EntityConfig(position=(4, 1, 0)))
     setup_standard_actions(other)
     other.compose_entity()
-    game.deploy_entity(other, (4, 1))
+    game.deploy_entity(other, (4, 1, 0))
     for user in (occupant, other):
         for name, is_open in (("Close Door", False), ("Open Door", True)):
             row = door_row(user, name)
@@ -96,10 +96,10 @@ def test_open_door_route_can_cross_an_ally_but_cannot_end_on_them(game: Game, al
     grid = get_map()
     for x in range(7):
         for y in (0, 2, 3):
-            grid.remove_tile(x, y)
+            grid.remove_tile(x, y, 0)
     door, occupant = occupied_door(game)
     occupant.faction = 'party' if allied else 'enemy'
-    mover = Entity.create(uuid4(), 'Walker', config=EntityConfig(position=(2, 1), faction='party'))
+    mover = Entity.create(uuid4(), 'Walker', config=EntityConfig(position=(2, 1, 0), faction='party'))
     setup_standard_actions(mover)
     mover.compose_entity()
     game.deploy_entity(mover, mover.position)
@@ -107,21 +107,21 @@ def test_open_door_route_can_cross_an_ally_but_cannot_end_on_them(game: Game, al
     choices = get_available_actions(mover)
     move = next(row for row in choices.all_actions if row.behavior_id == 'action.move')
     assert not any(target.position == occupant.position for target in move.valid_targets)
-    target = next((target for target in move.valid_targets if target.position == (4, 1)), None)
+    target = next((target for target in move.valid_targets if target.position == (4, 1, 0)), None)
     if not allied:
         assert target is None
         return
     assert target is not None
-    assert target.path == [(2, 1), (3, 1), (4, 1)]
+    assert target.path == [(2, 1, 0), (3, 1, 0), (4, 1, 0)]
     remaining = mover.action_economy.movement_remaining()
     rejected = Move(source_entity_uuid=mover.uuid, end_position=occupant.position,
                     path=[mover.position, occupant.position], prefer_safe=False).apply()
     assert rejected is not None and rejected.canceled
-    assert mover.position == (2, 1)
+    assert mover.position == (2, 1, 0)
     assert mover.action_economy.movement_remaining() == remaining
     result = execute_available_action(mover, move, target)
     assert result is not None and not result.canceled
-    assert mover.position == (4, 1)
+    assert mover.position == (4, 1, 0)
     assert occupant.position == DOORWAY
 
 
@@ -129,12 +129,12 @@ def test_opening_two_doors_refreshes_the_exact_route_through_a_party_member(game
     grid = get_map()
     for x in range(7):
         for y in (0, 2, 3):
-            grid.remove_tile(x, y)
+            grid.remove_tile(x, y, 0)
     doors = tuple(build_directional_door(is_open=False) for _ in range(2))
-    for door, position in zip(doors, ((2, 1), (4, 1))):
+    for door, position in zip(doors, ((2, 1, 0), (4, 1, 0))):
         door.place_on_grid(position, boundary_direction=CardinalDirection.EAST)
     heroes = tuple(Entity.create(uuid4(), name, config=EntityConfig(position=position, faction="party"))
-                   for name, position in (("Walker", (2, 1)), ("Ally", (3, 1))))
+                   for name, position in (("Walker", (2, 1, 0)), ("Ally", (3, 1, 0))))
     for hero in heroes:
         setup_standard_actions(hero)
         hero.compose_entity()
@@ -143,25 +143,25 @@ def test_opening_two_doors_refreshes_the_exact_route_through_a_party_member(game
     Entity.update_all_entities_senses()
     for door in doors:
         before = get_available_actions(mover)
-        assert not any(target.position == (5, 1) for row in before.all_actions
+        assert not any(target.position == (5, 1, 0) for row in before.all_actions
                        if row.behavior_id == "action.move" for target in row.valid_targets)
         achieved, _ = request(door, True, mover.uuid)
         assert achieved
     choices = get_available_actions(mover)
     move = next(row for row in choices.all_actions if row.behavior_id == "action.move")
-    selected = next(target for target in move.valid_targets if target.position == (5, 1))
-    assert selected.path == [(2, 1), (3, 1), (4, 1), (5, 1)]
+    selected = next(target for target in move.valid_targets if target.position == (5, 1, 0))
+    assert selected.path == [(2, 1, 0), (3, 1, 0), (4, 1, 0), (5, 1, 0)]
     cursor = EventQueue.event_cursor()
     result = execute_available_action(mover, move, selected)
     assert result is not None and not result.canceled
     steps = [event.to_position for _, event in EventQueue.iter_events_since(cursor)
              if isinstance(event, StepMovementEvent) and event.phase is EventPhase.COMPLETION and event.committed]
     assert steps == selected.path[1:]
-    assert mover.position == (5, 1) and ally.position == (3, 1)
+    assert mover.position == (5, 1, 0) and ally.position == (3, 1, 0)
 
 
-@pytest.mark.parametrize('position, admitted', [((3, 1), True), ((4, 1), True),
-                                               ((2, 1), False), ((3, 2), False), ((5, 1), False)])
+@pytest.mark.parametrize('position, admitted', [((3, 1, 0), True), ((4, 1, 0), True),
+                                               ((2, 1, 0), False), ((3, 2, 0), False), ((5, 1, 0), False)])
 def test_wall_door_hand_use_requires_one_of_its_two_incident_cells(game: Game, position, admitted):
     door = build_directional_door(is_open=False)
     door.place_on_grid(DOORWAY, boundary_direction=CardinalDirection.EAST)

@@ -37,7 +37,7 @@ def wounded_crypt() -> EncounterRecipe:
     hero_zone, foe_zone = recipe.deployment.zones
     deployment = EncounterDeploymentSpec.create(deployment_id=recipe.deployment.deployment_id,
         title=recipe.deployment.title, battlefield_id=recipe.battlefield_id, zones=(hero_zone,
-            EncounterDeploymentZone(zone_id=foe_zone.zone_id, ordered_slots=((5, 5), (5, 6)))))
+            EncounterDeploymentZone(zone_id=foe_zone.zone_id, ordered_slots=((5, 5, 0), (5, 6, 0)))))
     return EncounterRecipe.create(encounter_id=recipe.encounter_id, title=recipe.title,
         roster_slots=(heroes, monsters.model_copy(update={"roster": roster})), battlefield_id=recipe.battlefield_id,
         deployment=deployment, opening_policy=recipe.opening_policy)

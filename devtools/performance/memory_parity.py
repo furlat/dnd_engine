@@ -154,7 +154,7 @@ def run(case, retirement, output):
         perform('caster turn starts', encounter.start_turn)
         if case == 'concentration_zone':
             cast = perform('cast fog', lambda: action(FogCloud(source_entity_uuid=caster.uuid,
-                end_position=(11, 11))))
+                end_position=(11, 11, 0))))
             assert any(isinstance(condition, FogCloudZone) for condition in get_map().get_spatial_conditions())
             perform('next turn', encounter.next_turn)
             old_origin_gone(cast.lineage_uuid)
@@ -162,7 +162,7 @@ def run(case, retirement, output):
             assert not any(isinstance(condition, FogCloudZone) for condition in get_map().get_spatial_conditions())
         elif case == 'delayed_blast':
             cast = perform('cast delayed blast', lambda: action(DelayedBlastFireball(
-                source_entity_uuid=caster.uuid, end_position=(13, 10))))
+                source_entity_uuid=caster.uuid, end_position=(13, 10, 0))))
             item = next(item for item in BaseItem.get_all_items() if isinstance(item, SpellPayloadItem))
             perform('end caster turn and grow bead', encounter.next_turn)
             assert item.dice_count == 13
@@ -179,11 +179,11 @@ def run(case, retirement, output):
                 assert caster.loot_item(weapon) and caster.equip_item(weapon.uuid, WeaponSlot.MELEE_MAIN)
             perform('equip sword', equip)
             perform('move to enemy', lambda: action(Move(source_entity_uuid=caster.uuid,
-                end_position=(13, 10))))
+                end_position=(13, 10, 0))))
             setup_end = EventQueue.event_cursor()
             perform('next turn', encounter.next_turn)
             old_prefix_gone(setup_end)
-            target = next(actor for actor in runtime.session.game.entities.values() if actor.position == (14, 10))
+            target = next(actor for actor in runtime.session.game.entities.values() if actor.position == (14, 10, 0))
             before = target.get_hp()
             def attack_twice():
                 caster.action_economy.reset_all_costs()
@@ -201,9 +201,9 @@ def run(case, retirement, output):
                 cause = EventQueue.publish_declaration(MechanismInstallEvent(name='Install linked tripwire',
                     source_entity_uuid=caster.uuid, use_register=False))
                 cause = cause.phase_to(EventPhase.EXECUTION).phase_to(EventPhase.EFFECT)
-                launcher = materialize_finite_trap((14, 11), geometry=LaneGeometry(), direction=(-1, 0),
+                launcher = materialize_finite_trap((14, 11, 0), geometry=LaneGeometry(), direction=(-1, 0),
                     parent_event=cause)
-                materialize_tripwire((10, 10), (11, 10), ActivationLink(target_condition_uuid=launcher.uuid),
+                materialize_tripwire((10, 10, 0), (11, 10, 0), ActivationLink(target_condition_uuid=launcher.uuid),
                     parent_event=cause)
                 cause.phase_to(EventPhase.COMPLETION)
                 caster.update_entity_senses()
@@ -214,14 +214,14 @@ def run(case, retirement, output):
             old_prefix_gone(setup_end)
             def cross():
                 start = EventQueue.event_cursor()
-                action(Move(source_entity_uuid=caster.uuid, end_position=(11, 10), prefer_safe=False))
+                action(Move(source_entity_uuid=caster.uuid, end_position=(11, 10, 0), prefer_safe=False))
                 assert sum(isinstance(event, MechanismActivationEvent) and event.mechanism_uuid == launcher.uuid
                     and event.phase is EventPhase.COMPLETION and event.committed
                     for _, event in EventQueue.iter_events_since(start)) == 1
             perform('cross tripwire', cross)
         elif case == 'spare_the_dying':
             perform('move beside partner', lambda: action(Move(source_entity_uuid=caster.uuid,
-                end_position=(10, 11))))
+                end_position=(10, 11, 0))))
             perform('partner falls dying', lambda: partner.receive_damage(partner.get_hp(), DamageType.FORCE, caster.uuid))
             assert partner.health.life_state is LifeState.DYING
             setup_end = EventQueue.event_cursor()
@@ -234,7 +234,7 @@ def run(case, retirement, output):
             assert partner.health.life_state is LifeState.STABLE and partner.get_hp() == 0
         elif case == 'orphan':
             cast = perform('conjure fey', lambda: action(ConjureFey(source_entity_uuid=caster.uuid,
-                form_id='wolf', cast_at_level=6, end_position=(12, 10))))
+                form_id='wolf', cast_at_level=6, end_position=(12, 10, 0))))
             member, = runtime.session.summoning.memberships.values()
             perform('summon turn', encounter.next_turn)
             assert encounter.get_current_entity() is member.entity

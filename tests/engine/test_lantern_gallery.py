@@ -20,14 +20,14 @@ def test_gallery_publishes_supported_furniture_lights_and_connected_aisles() -> 
         world = next(event for _, event in EventQueue.iter_events_since(0)
                      if isinstance(event, WorldInitializedEvent))
         tiles = {tile.position: tile for tile in world.tiles}
-        room = {(x, y) for x in range(24, 72) for y in range(2, 38)}
+        room = {(x, y, 0) for x in range(24, 72) for y in range(2, 38)}
         assert room <= tiles.keys()
         assert (built.definition.width, built.definition.height) == (73, 39)
         assert all(0 <= x < built.definition.width and 0 <= y < built.definition.height
-                   for x, y in tiles)
-        for key, position in {"entry": (3, 5), "passage": (8, 6), "burial_hall": (12, 6),
-                              "gallery_entry": (26, 6), "gallery_centre": (46, 20),
-                              "gallery_far": (68, 20), "gallery_guardian": (68, 33)}.items():
+                   for x, y, z in tiles)
+        for key, position in {"entry": (3, 5, 0), "passage": (8, 6, 0), "burial_hall": (12, 6, 0),
+                              "gallery_entry": (26, 6, 0), "gallery_centre": (46, 20, 0),
+                              "gallery_far": (68, 20, 0), "gallery_guardian": (68, 33, 0)}.items():
             assert built.notable_positions[key] == position
         for row in world.objects:
             assert all(support.position in tiles and support.tile_uuid == tiles[support.position].tile_uuid
@@ -40,21 +40,21 @@ def test_gallery_publishes_supported_furniture_lights_and_connected_aisles() -> 
                 torch = WallTorch.get(identity)
                 assert isinstance(torch, WallTorch) and torch.is_lit
                 assert len(torch.get_attached_light_sources()) == 1
-        for key, position in {"bed": (2, 7), "desk": (2, 4), "statue_north": (16, 3),
-                              "statue_south": (16, 9), "hall_table": (19, 5)}.items():
+        for key, position in {"bed": (2, 7, 0), "desk": (2, 4, 0), "statue_north": (16, 3, 0),
+                              "statue_south": (16, 9, 0), "hall_table": (19, 5, 0)}.items():
             assert grid.get_object_placement(built.object_uuids[key]).position == position
-        for source, destination in (((20, 6), (21, 6)), ((23, 6), (24, 6))):
+        for source, destination in (((20, 6, 0), (21, 6, 0)), ((23, 6, 0), (24, 6, 0))):
             assert not grid.can_transition(source, destination)
         for key in ("passage_door", "hall_door", "gallery_passage_door", "gallery_door"):
             door = DirectionalDoor.get(built.object_uuids[key])
             assert isinstance(door, DirectionalDoor)
             door.open()
-        visited = {(3, 5)}
+        visited = {(3, 5, 0)}
         pending = deque(visited)
         while pending:
             source = pending.popleft()
             for dx, dy in ((1, 0), (0, 1), (-1, 0), (0, -1)):
-                destination = (source[0] + dx, source[1] + dy)
+                destination = (source[0] + dx, source[1] + dy, 0)
                 if destination in tiles and destination not in visited and grid.can_transition(source, destination):
                     visited.add(destination)
                     pending.append(destination)
@@ -72,14 +72,14 @@ def test_gallery_encounter_retains_original_cast_and_one_distant_guardian() -> N
     assert recipe.roster_slots[1].roster.members[:2] == original.roster_slots[1].roster.members
     assert len(recipe.roster_slots[1].roster.members) == 3
     assert recipe.deployment.zones[0] == original.deployment.zones[0]
-    assert recipe.deployment.zones[1].ordered_slots == ((16, 5), (18, 7), (68, 33))
+    assert recipe.deployment.zones[1].ordered_slots == ((16, 5, 0), (18, 7, 0), (68, 33, 0))
     reset_engine_runtime()
     session = None
     try:
         session = create_authored_session(recipe)
         assert len(session.encounter.combatants) == 5
         assert {combatant.entity.position for combatant in session.encounter.combatants.values()} == {
-            (3, 5), (4, 5), (16, 5), (18, 7), (68, 33)}
+            (3, 5, 0), (4, 5, 0), (16, 5, 0), (18, 7, 0), (68, 33, 0)}
     finally:
         if session is not None:
             close_session(session)

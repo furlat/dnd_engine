@@ -27,84 +27,84 @@ __all__ = ['arena']
 
 def test_new_openings_keep_real_retained_pieces_and_size_gates(arena):
     grid = get_map()
-    user = walker(arena, (2, 2))
+    user = walker(arena, (2, 2, 0))
     user.size = Size.SMALL
-    hinged = place_window('environment.window.triskelion_98', (3, 2), CardinalDirection.EAST)
-    user.move((3, 2))
+    hinged = place_window('environment.window.triskelion_98', (3, 2, 0), CardinalDirection.EAST)
+    user.move((3, 2, 0))
     user.update_entity_senses()
     assert not passage(user)
     result = execute_use_action(user, hinged.insert.uuid, 'Open Door')
     assert result is not None and not result.canceled
-    assert grid.can_optical_transition((3, 2), (4, 2))
-    assert grid.can_propagate_transition((3, 2), (4, 2))
+    assert grid.can_optical_transition((3, 2, 0), (4, 2, 0))
+    assert grid.can_propagate_transition((3, 2, 0), (4, 2, 0))
     assert passage(user)
     result = execute_use_action(user, hinged.insert.uuid, 'Close Door')
     assert result is not None and not result.canceled and not passage(user)
     hinged.wall.retire()
     for number in (101, 103):
-        assembly = place_window(f'environment.window.triskelion_{number}', (3, 2), CardinalDirection.EAST)
+        assembly = place_window(f'environment.window.triskelion_{number}', (3, 2, 0), CardinalDirection.EAST)
         shards = place_window_shards(assembly)
         assert len(shards.affected_positions) == (6 if number == 101 else 1)
         assert not passage(user)
-        assert grid.can_reach_between((3, 2), (4, 2), PhysicalAccess.HAND, user.uuid)
-        assert grid.can_optical_transition((3, 2), (4, 2))
+        assert grid.can_reach_between((3, 2, 0), (4, 2, 0), PhysicalAccess.HAND, user.uuid)
+        assert grid.can_optical_transition((3, 2, 0), (4, 2, 0))
         assembly.insert.destroy()
         assert assembly.wall.is_active and passage(user)
         assembly.wall.retire()
         assert shards.applied
         shards.deactivate()
-    door = place_door95((3, 2), CardinalDirection.EAST)
+    door = place_door95((3, 2, 0), CardinalDirection.EAST)
     assert not passage(user)
     user.size = Size.TINY
     assert passage(user)
-    assert grid.can_reach_between((3, 2), (4, 2), PhysicalAccess.HAND, user.uuid)
+    assert grid.can_reach_between((3, 2, 0), (4, 2, 0), PhysicalAccess.HAND, user.uuid)
     door.open()
     user.size = Size.MEDIUM
-    assert grid.can_transition((3, 2), (4, 2), user.uuid)
+    assert grid.can_transition((3, 2, 0), (4, 2, 0), user.uuid)
 
 
 def test_wardrobe_front_and_back_are_independent_real_obstructions(arena):
     grid = get_map()
-    assembly = place_wardrobe_passage((4, 4))
-    user = walker(arena, (4, 3))
+    assembly = place_wardrobe_passage((4, 4, 0))
+    user = walker(arena, (4, 3, 0))
     user.size = Size.SMALL
     user.update_entity_senses()
-    assert not grid.can_transition((4, 3), (4, 4), user.uuid)
+    assert not grid.can_transition((4, 3, 0), (4, 4, 0), user.uuid)
     result = execute_use_action(user, assembly.body.uuid, 'Open Chest')
     assert result is not None and not result.canceled
-    assert not grid.can_transition((4, 3), (4, 4), user.uuid)
+    assert not grid.can_transition((4, 3, 0), (4, 4, 0), user.uuid)
     assembly.back.open()
-    assert grid.can_transition((4, 3), (4, 4), user.uuid)
-    user.move((4, 4))
+    assert grid.can_transition((4, 3, 0), (4, 4, 0), user.uuid)
+    user.move((4, 4, 0))
     assert passage(user)
     result = execute_use_action(user, assembly.body.uuid, 'Close Chest')
     assert result is None or result.canceled
     assert assembly.body.is_open and assembly.back.is_open
-    user.move((4, 3))
+    user.move((4, 3, 0))
     result = execute_use_action(user, assembly.body.uuid, 'Close Chest')
     assert result is not None and not result.canceled
     assert not assembly.body.is_open and assembly.back.is_open
-    assert not grid.can_transition((4, 3), (4, 4), user.uuid)
+    assert not grid.can_transition((4, 3, 0), (4, 4, 0), user.uuid)
     execute_use_action(user, assembly.body.uuid, 'Open Chest')
-    user.move((4, 4))
+    user.move((4, 4, 0))
     user.size = Size.LARGE
     assert not passage(user)
     user.size = Size.SMALL
     route, = passage(user)
     result = route.apply()
-    assert result is not None and not result.canceled and user.position == (4, 5)
+    assert result is not None and not result.canceled and user.position == (4, 5, 0)
     assembly.body.destroy()
     assert not assembly.back.is_active
-    assert grid.can_transition((4, 4), (4, 5), user.uuid)
+    assert grid.can_transition((4, 4, 0), (4, 5, 0), user.uuid)
 
 
 def test_flight_uses_two_real_landings_and_retires_its_connectors(arena):
     grid = get_map()
-    with pytest.raises(ValueError, match='H2'):
-        place_timber_stairs((4, 3), authored_id='connector.test.flight')
-    assert not grid.get_all_connectors() and not grid.get_objects_at((4, 3))
+    with pytest.raises(ValueError, match='walkable support'):
+        place_timber_stairs((4, 3, 0), authored_id='connector.test.flight')
+    assert not grid.get_all_connectors() and not grid.get_objects_at((4, 3, 0))
     for x in (4, 5):
-        grid.set_tile(x, 2, height=2)
+        grid.set_tile(x, 2, 2)
     # Refusing the second lane must not publish/place the first lane or body.
     def reject_second_lane(event, _source):
         return (event.cancel('Second lane refused')
@@ -115,48 +115,48 @@ def test_flight_uses_two_real_landings_and_retires_its_connectors(arena):
     EventQueue.add_event_handler(veto)
     try:
         with pytest.raises(ValueError, match='registration was refused'):
-            place_timber_stairs((4, 3), authored_id='connector.test.refused')
+            place_timber_stairs((4, 3, 0), authored_id='connector.test.refused')
     finally:
         veto.remove()
-    assert not grid.get_all_connectors() and not grid.get_objects_at((4, 3))
-    body = place_timber_stairs((4, 3), authored_id='connector.test.flight')
+    assert not grid.get_all_connectors() and not grid.get_objects_at((4, 3, 0))
+    body = place_timber_stairs((4, 3, 0), authored_id='connector.test.flight')
     assert len(grid.get_all_connectors()) == 2
     for connector in grid.get_all_connectors():
         assert TraversalConnector.model_validate_json(connector.model_dump_json()) == connector
-    user = walker(arena, (4, 6))
-    assert not grid.can_transition((4, 6), (4, 5), user.uuid)
+    user = walker(arena, (4, 6, 0))
+    assert not grid.can_transition((4, 6, 0), (4, 5, 0), user.uuid)
     before = user.action_economy.movement_remaining()
     route, = TraverseConnector(source_entity_uuid=user.uuid, template=True).discovery_forms(user.action_scan(subjective=True))
     result = route.apply()
-    assert result.phase is EventPhase.COMPLETION and user.position == (4, 2)
+    assert result.phase is EventPhase.COMPLETION and user.position == (4, 2, 2)
     assert user.action_economy.movement_remaining() == before - 25
     assert body.retire() and not grid.get_all_connectors()
 
 
 def test_water_trench_deck_and_backdrop_keep_distinct_physics(arena):
     grid = get_map()
-    for cell in ((3, 3), (3, 4)):
+    for cell in ((3, 3, 0), (3, 4, 0)):
         river_surface(cell)
         assert grid.get_tile(*cell).get_movement_cost(MovementMode.WALKING) == 0
         assert grid.get_tile(*cell).get_movement_cost(MovementMode.SWIMMING) > 0
-    arch = place_river_arch((3, 3))
-    assert grid.can_optical_transition((2, 3), (3, 3))
-    user = walker(arena, (2, 2))
-    assert not grid.can_transition((2, 2), (3, 2), user.uuid)
+    arch = place_river_arch((3, 3, 0))
+    assert grid.can_optical_transition((2, 3, 0), (3, 3, 0))
+    user = walker(arena, (2, 2, 0))
+    assert not grid.can_transition((2, 2, 0), (3, 2, 0), user.uuid)
     assert arch.visual_item_name == 'triskelion.river110.arch'
-    cells = dry_trench((6, 1))
+    cells = dry_trench((6, 1, 0))
     assert len(cells) == 8 and all(grid.get_tile(*p).height == -2 for p in cells)
-    deck = platform_deck((6, 5))
+    deck = platform_deck((6, 5, 0))
     assert len(deck) == 16 and all(grid.get_tile(*p).height == 2 for p in deck)
-    assert grid.raycast_clear((6, 5), (9, 8), WorldEdgeChannel.OPTICAL)
-    grid.set_tile(2, 7, height=-8)
-    ribbon = place_waterfall_ribbon((3, 7))
+    assert grid.raycast_clear((6, 5, 2), (9, 8, 2), WorldEdgeChannel.OPTICAL)
+    grid.set_tile(2, 7, -8)
+    ribbon = place_waterfall_ribbon((3, 7, 0))
     placement = grid.get_object_placement(ribbon.uuid)
     assert (placement.base_height_steps, placement.top_height_steps) == (-3, 0)
     assert not ribbon.blocks_walking() and not ribbon.blocks_optics_at_center()
-    assert grid.get_tile(2, 7).height == -8
+    assert grid.get_tile(2, 7, -8).height == -8
     wall = build_authored_item('environment.wall.fantasy_f8', uuid4())
-    wall.place_on_grid((1, 5), boundary_direction=CardinalDirection.EAST)
+    wall.place_on_grid((1, 5, 0), boundary_direction=CardinalDirection.EAST)
     pump = place_wall_pump(wall.uuid)
     assert pump.supported_by_uuid == wall.uuid and pump.visual_variant_id == 'dripping'
     assert grid.get_object_placement(pump.uuid).orientation is CardinalDirection.SOUTH

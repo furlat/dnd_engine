@@ -19,6 +19,15 @@ for exact ordering, reset rules, map IDs and shared `approach_routes` advice.
 Python/TypeScript are updated here; Godot remains a separate owner. Rebuild the
 SDK and restart the server together. Do not bypass the identity check.
 
+The maintained golden examples under `fold-vectors/` now use XYZ and plane-tagged
+cell batches. Their four generators keep hand-authored expectations. World w15
+and sensory v9 cover lower/upper cells at the same XY, independent removal,
+re-entry and light values. Python backend folds test every file; the SDKs share
+this wire schema. An `ApproachStep.position` is an index into the enclosing
+Choices `positions` table. Advice uses known floors and hostile contacts only,
+with a 120-foot route-cost lookahead; absence of advice never prohibits an
+otherwise offered move.
+
 The older sections below record earlier schema changes. Their historical XY
 examples are not current coordinate definitions; current generated models and
 the XYZ handoff take precedence.

@@ -12,7 +12,7 @@ from dnd.core.content.encounters import (
     RosterControllerDefaults,
     RosterControllerKind,
 )
-from dnd.core.view import visible_count
+from dnd.core.planes import visible_count
 from dnd.entity import Entity
 from dnd.game import Game
 from dnd.runtime_reset import reset_engine_runtime

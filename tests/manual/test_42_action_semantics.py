@@ -360,7 +360,7 @@ def test_move_and_dash_expose_distinct_spatial_meaning() -> None:
         target_type=TargetType.POSITION_PATH,
         action_category=ActionCategory.MOVEMENT,
         costs=[BaseCost(name="Movement", cost_type="movement", cost=15)],
-        valid_targets=[AvailableTarget(index=0, position=(4, 2), path_cost=15)],
+        valid_targets=[AvailableTarget(index=0, position=(4, 2, 0), path_cost=15)],
     )
     dash = _action(
         "Dash",
@@ -754,7 +754,7 @@ def test_damage_effect_identity_survives_player_choices_and_display_rename() -> 
         ),
     )
 
-    choices = project_choices(AvailableActionsResult(entity_uuid=uuid4(), entity_actions=[source]), (0, 0))
+    choices = project_choices(AvailableActionsResult(entity_uuid=uuid4(), entity_actions=[source]), (0, 0, 0))
     restored = PlayerChoices.model_validate_json(choices.model_dump_json()).entity_actions[0]
 
     assert restored.display_name == "Localized harmless-looking label"
@@ -842,7 +842,7 @@ def test_hide_and_aggressive_have_exact_semantic_contracts() -> None:
         display_name="Aggressive",
         target_type=TargetType.POSITION,
         action_category=ActionCategory.MOVEMENT,
-        valid_targets=[AvailableTarget(index=0, position=(2, 2))],
+        valid_targets=[AvailableTarget(index=0, position=(2, 2, 0))],
     )
 
     hide_semantics = action_semantics_for_available_action(hide)
@@ -1110,12 +1110,12 @@ def test_player_choice_metadata_preserves_derived_semantics_through_json() -> No
         action_category=ActionCategory.MOVEMENT,
         costs=[BaseCost(name="Movement", cost_type="movement", cost=5)],
         valid_targets=[
-            AvailableTarget(index=0, position=(2, 1), path_cost=5),
-            AvailableTarget(index=1, position=(3, 1), path_cost=10),
+            AvailableTarget(index=0, position=(2, 1, 0), path_cost=5),
+            AvailableTarget(index=1, position=(3, 1, 0), path_cost=10),
         ],
     )
 
-    choices = project_choices(AvailableActionsResult(entity_uuid=uuid4(), position_actions=[source]), (0, 0))
+    choices = project_choices(AvailableActionsResult(entity_uuid=uuid4(), position_actions=[source]), (0, 0, 0))
     restored = PlayerChoices.model_validate_json(choices.model_dump_json())
     restored_row, = restored.position_actions
 

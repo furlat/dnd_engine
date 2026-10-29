@@ -17,7 +17,7 @@ from dnd.runtime_reset import reset_engine_runtime
 from dnd.spells.summoning import ConjureFey
 from dnd.types.character_progression import CharacterClass
 from tests.progression.prepared_class_support import prepared_build
-from tests.sensory_cells import cells
+from tests.sensory_planes import cells
 
 
 @pytest.fixture
@@ -38,7 +38,7 @@ def orphan_game():
 
     start = EventQueue.event_cursor()
     result = ConjureFey(source_entity_uuid=caster.uuid, form_id='wolf', cast_at_level=6,
-        end_position=(12, 10)).apply()
+        end_position=(12, 10, 0)).apply()
     assert result is not None and not result.canceled
     capture(start)
     member, = session.summoning.memberships.values()
@@ -127,7 +127,7 @@ def test_repeated_orphans_start_from_current_perception_and_release_discovery_on
     capture(start)
     start = EventQueue.event_cursor()
     result = ConjureFey(source_entity_uuid=caster.uuid, form_id='wolf', cast_at_level=7,
-        end_position=(12, 10)).apply()
+        end_position=(12, 10, 0)).apply()
     assert result is not None and not result.canceled
     capture(start)
     member, = session.summoning.memberships.values()

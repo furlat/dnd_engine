@@ -908,7 +908,7 @@ def test_top_level_runtime_mutations_abort_and_restore_every_registry(
                 ")",
                 f"Entity._entity_registry[UUID({str(_MUTATED_ENTITY_UUID)!r})] = _RUNTIME_OBJECT",
                 "from dnd.core.gridmap import get_map",
-                "get_map().create_rectangle(99, 99, 1, 1)",
+                "get_map().create_rectangle(99, 99, 1, 1, z=0)",
                 f"EventQueue._event_handlers[UUID({str(_MUTATED_HANDLER_UUID)!r})] = _RUNTIME_OBJECT",
                 f"EventQueue._event_handlers_by_source_entity_uuid[UUID({str(_MUTATED_OBJECT_UUID)!r})].append(_RUNTIME_OBJECT)",
             ),

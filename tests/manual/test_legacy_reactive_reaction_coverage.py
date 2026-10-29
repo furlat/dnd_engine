@@ -308,7 +308,7 @@ INTERCEPT_DODGE_LEDGER: dict[str, LegacyCoverage] = {
 def reset_arena(width: int = 15, height: int = 5) -> None:
     """Reset engine-global state and create one open arena."""
     reset_combat_state()
-    get_map().create_rectangle(0, 0, width, height)
+    get_map().create_rectangle(0, 0, width, height, z=0)
 
 
 def create_caster(*args, **kwargs) -> Entity:
@@ -371,7 +371,7 @@ def create_melee_fighter(
     return actor
 
 
-def arm_intercept(interceptor: Entity, destination: tuple[int, int]) -> None:
+def arm_intercept(interceptor: Entity, destination: tuple[int, int, int]) -> None:
     """Apply the one-round intercept condition directly."""
     condition = Intercepting(
         source_entity_uuid=interceptor.uuid,
@@ -449,7 +449,7 @@ def setup_oa_pair() -> tuple[Entity, Entity]:
     reset_arena(width=8, height=8)
     reactor = create_caster(
         name="Invisible Reactor",
-        position=(2, 2),
+        position=(2, 2, 0),
         faction="heroes",
         level=7,
     )
@@ -457,7 +457,7 @@ def setup_oa_pair() -> tuple[Entity, Entity]:
     add_opportunity_attack_handler(reactor)
     mover = create_skeleton(
         name="Provoking Mover",
-        position=(2, 3),
+        position=(2, 3, 0),
         faction="monsters",
     )
     setup_standard_actions(mover)
@@ -486,13 +486,13 @@ def test_legacy_reactive_reaction_manifests_account_for_all_37_cases() -> None:
 def test_indexed_sensory_system_updates_registered_observer_once() -> None:
     """A deployed observer receives one typed delta for one visible arrival."""
     reset_arena(width=20, height=1)
-    observer = create_skeleton(name="Observer", position=(0, 0))
-    mover = create_skeleton(name="Mover", position=(15, 0))
+    observer = create_skeleton(name="Observer", position=(0, 0, 0))
+    mover = create_skeleton(name="Mover", position=(15, 0, 0))
     observer.update_entity_senses(max_distance=4)
     assert mover.uuid not in observer.senses.entities
     cursor = EventQueue.event_cursor()
 
-    Entity.update_entity_position(mover, (3, 0))
+    Entity.update_entity_position(mover, (3, 0, 0))
 
     updates = [
         event
@@ -503,15 +503,15 @@ def test_indexed_sensory_system_updates_registered_observer_once() -> None:
         and mover.uuid in event.entity_contacts_changed
     ]
     assert len(updates) == 1
-    assert updates[0].entity_contacts_changed[mover.uuid].position == (3, 0)
+    assert updates[0].entity_contacts_changed[mover.uuid].position == (3, 0, 0)
 
 
 def test_reactive_visibility_adds_and_removes_for_multiple_observers() -> None:
     """One spatial move publishes observer-local additions and later removals."""
     reset_arena(width=20, height=3)
-    first = create_skeleton(name="First Observer", position=(0, 0))
-    second = create_skeleton(name="Second Observer", position=(0, 2))
-    mover = create_skeleton(name="Mover", position=(15, 1))
+    first = create_skeleton(name="First Observer", position=(0, 0, 0))
+    second = create_skeleton(name="Second Observer", position=(0, 2, 0))
+    mover = create_skeleton(name="Mover", position=(15, 1, 0))
     first.update_entity_senses(max_distance=4)
     second.update_entity_senses(max_distance=4)
 
@@ -519,10 +519,10 @@ def test_reactive_visibility_adds_and_removes_for_multiple_observers() -> None:
     assert mover.uuid not in second.senses.entities
     cursor = EventQueue.event_cursor()
 
-    Entity.update_entity_position(mover, (3, 1))
+    Entity.update_entity_position(mover, (3, 1, 0))
 
     for observer in (first, second):
-        assert observer.senses.entities[mover.uuid].position == (3, 1)
+        assert observer.senses.entities[mover.uuid].position == (3, 1, 0)
         additions = [
             event
             for _, event in EventQueue.iter_events_since(cursor)
@@ -532,10 +532,10 @@ def test_reactive_visibility_adds_and_removes_for_multiple_observers() -> None:
             and mover.uuid in event.entity_contacts_changed
         ]
         assert len(additions) == 1
-        assert additions[0].entity_contacts_changed[mover.uuid].position == (3, 1)
+        assert additions[0].entity_contacts_changed[mover.uuid].position == (3, 1, 0)
 
     cursor = EventQueue.event_cursor()
-    Entity.update_entity_position(mover, (15, 1))
+    Entity.update_entity_position(mover, (15, 1, 0))
 
     for observer in (first, second):
         assert mover.uuid not in observer.senses.entities
@@ -553,7 +553,7 @@ def test_reactive_visibility_adds_and_removes_for_multiple_observers() -> None:
 def test_effect_phase_step_handler_cancels_before_position_and_cost_commit() -> None:
     """Canceling the attempted step leaves actor and movement at the prior cell."""
     reset_arena(width=10, height=1)
-    mover = create_skeleton(name="Mover", position=(0, 0), faction="heroes")
+    mover = create_skeleton(name="Mover", position=(0, 0, 0), faction="heroes")
     canceled_steps: list[StepMovementEvent] = []
 
     def block_trap(
@@ -561,7 +561,7 @@ def test_effect_phase_step_handler_cancels_before_position_and_cost_commit() -> 
         _handler_source_uuid: UUID,
     ) -> Event:
         assert isinstance(event, StepMovementEvent)
-        if event.to_position != (3, 0):
+        if event.to_position != (3, 0, 0):
             return event
         canceled = event.cancel(status_message="Blocked by trap")
         canceled_steps.append(canceled)
@@ -583,22 +583,22 @@ def test_effect_phase_step_handler_cancels_before_position_and_cost_commit() -> 
     Entity.update_all_entities_senses(max_distance=10)
     movement_before = mover.action_economy.movement_remaining()
 
-    result = Move(source_entity_uuid=mover.uuid, end_position=(5, 0)).apply()
+    result = Move(source_entity_uuid=mover.uuid, end_position=(5, 0, 0)).apply()
 
     assert result is not None and not result.canceled
-    assert mover.position == (2, 0)
-    assert result.end_position == (2, 0)
+    assert mover.position == (2, 0, 0)
+    assert result.end_position == (2, 0, 0)
     assert "partial" in (result.status_message or "").lower()
     assert mover.action_economy.movement_remaining() == movement_before - 10
     assert len(canceled_steps) == 1
-    assert canceled_steps[0].from_position == (2, 0)
-    assert canceled_steps[0].to_position == (3, 0)
+    assert canceled_steps[0].from_position == (2, 0, 0)
+    assert canceled_steps[0].to_position == (3, 0, 0)
 
 
 def test_effect_phase_speed_reduction_limits_the_remaining_path() -> None:
     """A speed change during a committed step constrains subsequent steps."""
     reset_arena(width=10, height=1)
-    mover = create_skeleton(name="Mover", position=(0, 0), faction="heroes")
+    mover = create_skeleton(name="Mover", position=(0, 0, 0), faction="heroes")
     add_modifier(mover.action_economy.walking_speed, Channel.SELF_STATIC, Kind.VALUE, NumericalModifier.create(
             source_entity_uuid=mover.uuid,
             name="Initial Speed Boost",
@@ -612,7 +612,7 @@ def test_effect_phase_speed_reduction_limits_the_remaining_path() -> None:
     ) -> Event:
         nonlocal applied
         assert isinstance(event, StepMovementEvent)
-        if event.to_position == (3, 0) and not applied:
+        if event.to_position == (3, 0, 0) and not applied:
             add_modifier(mover.action_economy.walking_speed, Channel.SELF_STATIC, Kind.VALUE, NumericalModifier.create(
                     source_entity_uuid=handler_source_uuid,
                     name="Mid-path Slow",
@@ -636,12 +636,12 @@ def test_effect_phase_speed_reduction_limits_the_remaining_path() -> None:
     )
     Entity.update_all_entities_senses(max_distance=10)
 
-    result = Move(source_entity_uuid=mover.uuid, end_position=(7, 0)).apply()
+    result = Move(source_entity_uuid=mover.uuid, end_position=(7, 0, 0)).apply()
 
     assert result is not None and not result.canceled
     assert applied
-    assert mover.position == (6, 0)
-    assert result.end_position == (6, 0)
+    assert mover.position == (6, 0, 0)
+    assert result.end_position == (6, 0, 0)
     assert "partial" in (result.status_message or "").lower()
     assert mover.action_economy.movement_remaining() == 0
 
@@ -669,7 +669,7 @@ def test_invisibility_reveals_on_opportunity_attack_for_spell_and_scroll(
     )
 
     try:
-        Move(source_entity_uuid=mover.uuid, end_position=(2, 7)).apply()
+        Move(source_entity_uuid=mover.uuid, end_position=(2, 7, 0)).apply()
     finally:
         remove_attack_modifier(reactor, modifier_uuid)
 
@@ -723,7 +723,7 @@ def test_greater_invisibility_checks_on_opportunity_attack_for_spell_and_potion(
 
     try:
         with fixed_dice_faces(*faces):
-            Move(source_entity_uuid=mover.uuid, end_position=(2, 7)).apply()
+            Move(source_entity_uuid=mover.uuid, end_position=(2, 7, 0)).apply()
     finally:
         remove_attack_modifier(reactor, modifier_uuid)
 
@@ -778,12 +778,12 @@ def test_invisibility_follows_deterministic_concentration_damage_outcomes() -> N
 def test_prepare_intercept_prepays_action_and_distance() -> None:
     """Preparing intercept pays one action and the declared charge distance."""
     reset_arena()
-    fighter = create_melee_fighter("Fighter", (2, 2), "heroes")
+    fighter = create_melee_fighter("Fighter", (2, 2, 0), "heroes")
     Entity.update_all_entities_senses(max_distance=20)
     action_before = fighter.action_economy.actions.normalized_score
     movement_before = fighter.action_economy.movement_remaining()
     prepare = PrepareIntercept(source_entity_uuid=fighter.uuid)
-    prepare.set_target_position((5, 2))
+    prepare.set_target_position((5, 2, 0))
 
     result = prepare.apply()
 
@@ -803,7 +803,7 @@ def test_prepare_intercept_prepays_action_and_distance() -> None:
 def test_prepare_intercept_rejects_unaffordable_distance_before_effects() -> None:
     """The typed movement cost blocks preparation without spending the action."""
     reset_arena()
-    fighter = create_melee_fighter("Tired Fighter", (2, 2), "heroes")
+    fighter = create_melee_fighter("Tired Fighter", (2, 2, 0), "heroes")
     Entity.update_all_entities_senses(max_distance=20)
     add_modifier(fighter.action_economy.walking_speed, Channel.SELF_STATIC, Kind.VALUE, NumericalModifier.create(
             source_entity_uuid=fighter.uuid,
@@ -813,7 +813,7 @@ def test_prepare_intercept_rejects_unaffordable_distance_before_effects() -> Non
         ))
     action_before = fighter.action_economy.actions.normalized_score
     prepare = PrepareIntercept(source_entity_uuid=fighter.uuid)
-    prepare.set_target_position((5, 2))
+    prepare.set_target_position((5, 2, 0))
 
     result = prepare.apply()
 
@@ -826,81 +826,81 @@ def test_prepare_intercept_rejects_unaffordable_distance_before_effects() -> Non
 def test_intercept_blocks_the_triggering_step_and_charges_only_committed_steps() -> None:
     """Intercept occupies the watched cell before the enemy can commit that step."""
     reset_arena()
-    interceptor = create_melee_fighter("Interceptor", (2, 2), "heroes")
-    enemy = create_melee_fighter("Enemy", (8, 2), "monsters")
-    arm_intercept(interceptor, (5, 2))
+    interceptor = create_melee_fighter("Interceptor", (2, 2, 0), "heroes")
+    enemy = create_melee_fighter("Enemy", (8, 2, 0), "monsters")
+    arm_intercept(interceptor, (5, 2, 0))
     Entity.update_all_entities_senses(max_distance=20)
     movement_before = enemy.action_economy.movement_remaining()
 
-    result = Move(source_entity_uuid=enemy.uuid, end_position=(3, 2)).apply()
+    result = Move(source_entity_uuid=enemy.uuid, end_position=(3, 2, 0)).apply()
 
     assert result is not None and not result.canceled
-    assert interceptor.position == (5, 2)
-    assert enemy.position == (6, 2)
-    assert result.end_position == (6, 2)
+    assert interceptor.position == (5, 2, 0)
+    assert enemy.position == (6, 2, 0)
+    assert result.end_position == (6, 2, 0)
     assert enemy.action_economy.movement_remaining() == movement_before - 10
     assert interceptor.action_economy.reactions.normalized_score == 0
     assert "Intercepting" not in interceptor.active_conditions
 
     hp_after_intercept = enemy.get_hp()
-    Move(source_entity_uuid=enemy.uuid, end_position=(7, 2)).apply()
-    assert enemy.position == (7, 2)
+    Move(source_entity_uuid=enemy.uuid, end_position=(7, 2, 0)).apply()
+    assert enemy.position == (7, 2, 0)
     assert enemy.get_hp() == hp_after_intercept
 
 
 def test_intercept_ignores_allies_and_cannot_fire_twice_on_one_reaction() -> None:
     """Ally movement is ignored; one enemy trigger exhausts the reaction."""
     reset_arena()
-    interceptor = create_melee_fighter("Interceptor", (2, 2), "heroes")
-    ally = create_melee_fighter("Ally", (8, 2), "heroes")
-    arm_intercept(interceptor, (5, 2))
+    interceptor = create_melee_fighter("Interceptor", (2, 2, 0), "heroes")
+    ally = create_melee_fighter("Ally", (8, 2, 0), "heroes")
+    arm_intercept(interceptor, (5, 2, 0))
     Entity.update_all_entities_senses(max_distance=20)
 
-    Move(source_entity_uuid=ally.uuid, end_position=(3, 2)).apply()
+    Move(source_entity_uuid=ally.uuid, end_position=(3, 2, 0)).apply()
 
-    assert interceptor.position == (2, 2)
+    assert interceptor.position == (2, 2, 0)
     assert interceptor.action_economy.reactions.normalized_score == 1
     assert "Intercepting" in interceptor.active_conditions
 
     reset_arena()
-    interceptor = create_melee_fighter("Interceptor", (2, 2), "heroes")
-    first_enemy = create_melee_fighter("First Enemy", (8, 2), "monsters")
-    second_enemy = create_melee_fighter("Second Enemy", (10, 2), "monsters")
-    arm_intercept(interceptor, (5, 2))
+    interceptor = create_melee_fighter("Interceptor", (2, 2, 0), "heroes")
+    first_enemy = create_melee_fighter("First Enemy", (8, 2, 0), "monsters")
+    second_enemy = create_melee_fighter("Second Enemy", (10, 2, 0), "monsters")
+    arm_intercept(interceptor, (5, 2, 0))
     Entity.update_all_entities_senses(max_distance=20)
 
-    Move(source_entity_uuid=first_enemy.uuid, end_position=(3, 2)).apply()
-    assert interceptor.position == (5, 2)
+    Move(source_entity_uuid=first_enemy.uuid, end_position=(3, 2, 0)).apply()
+    assert interceptor.position == (5, 2, 0)
     assert interceptor.action_economy.reactions.normalized_score == 0
 
     position_after_first = interceptor.position
-    Move(source_entity_uuid=second_enemy.uuid, end_position=(3, 2)).apply()
+    Move(source_entity_uuid=second_enemy.uuid, end_position=(3, 2, 0)).apply()
     assert interceptor.position == position_after_first
 
 
 def test_intercept_and_opportunity_attack_share_an_explicit_two_reaction_budget() -> None:
     """Intercept and a later OA each consume one of two available reactions."""
     reset_arena()
-    interceptor = create_melee_fighter("Interceptor", (2, 2), "heroes")
-    enemy = create_melee_fighter("Enemy", (8, 2), "monsters")
+    interceptor = create_melee_fighter("Interceptor", (2, 2, 0), "heroes")
+    enemy = create_melee_fighter("Enemy", (8, 2, 0), "monsters")
     add_modifier(interceptor.action_economy.reactions, Channel.SELF_STATIC, Kind.VALUE, NumericalModifier.create(
             source_entity_uuid=interceptor.uuid,
             name="Second Reaction",
             value=1,
         ))
     add_opportunity_attack_handler(interceptor)
-    arm_intercept(interceptor, (5, 2))
+    arm_intercept(interceptor, (5, 2, 0))
     Entity.update_all_entities_senses(max_distance=20)
     hit_modifier = force_attack_hit(interceptor)
 
     try:
-        Move(source_entity_uuid=enemy.uuid, end_position=(3, 2)).apply()
-        assert interceptor.position == (5, 2)
-        assert enemy.position == (6, 2)
+        Move(source_entity_uuid=enemy.uuid, end_position=(3, 2, 0)).apply()
+        assert interceptor.position == (5, 2, 0)
+        assert enemy.position == (6, 2, 0)
         assert interceptor.action_economy.reactions.normalized_score == 1
         hp_after_intercept = enemy.get_hp()
 
-        Move(source_entity_uuid=enemy.uuid, end_position=(8, 2)).apply()
+        Move(source_entity_uuid=enemy.uuid, end_position=(8, 2, 0)).apply()
     finally:
         remove_attack_modifier(interceptor, hit_modifier)
 
@@ -911,54 +911,54 @@ def test_intercept_and_opportunity_attack_share_an_explicit_two_reaction_budget(
 def test_closed_door_invalidates_prepared_intercept_path_at_trigger_time() -> None:
     """A newly closed door prevents a previously legal intercept charge."""
     reset_arena()
-    interceptor = create_melee_fighter("Interceptor", (2, 2), "heroes")
-    door_closer = create_melee_fighter("Door Closer", (3, 2), "heroes")
-    enemy = create_melee_fighter("Enemy", (9, 2), "monsters")
+    interceptor = create_melee_fighter("Interceptor", (2, 2, 0), "heroes")
+    door_closer = create_melee_fighter("Door Closer", (3, 2, 0), "heroes")
+    enemy = create_melee_fighter("Enemy", (9, 2, 0), "monsters")
     door = build_directional_door(is_open=True)
     door.place_on_grid(
-        (4, 2),
+        (4, 2, 0),
         boundary_direction=CardinalDirection.WEST,
     )
-    arm_intercept(interceptor, (6, 2))
+    arm_intercept(interceptor, (6, 2, 0))
     Entity.update_all_entities_senses(max_distance=20)
 
     result = execute_use_action(door_closer, door.uuid, "Close Door")
 
     assert result is not None and not result.canceled
     assert door.is_open is False
-    Entity.update_entity_position(door_closer, (3, 3))
-    assert not get_map().can_transition((3, 2), (4, 2))
+    Entity.update_entity_position(door_closer, (3, 3, 0))
+    assert not get_map().can_transition((3, 2, 0), (4, 2, 0))
     assert interceptor.senses._paths_dirty
 
-    Move(source_entity_uuid=enemy.uuid, end_position=(5, 2)).apply()
+    Move(source_entity_uuid=enemy.uuid, end_position=(5, 2, 0)).apply()
 
-    assert interceptor.position == (3, 2)
+    assert interceptor.position == (3, 2, 0)
     assert interceptor.action_economy.reactions.normalized_score == 0
-    assert enemy.position == (5, 2)
+    assert enemy.position == (5, 2, 0)
 
 
 def test_removed_intercept_condition_removes_its_handler() -> None:
     """Removing Intercepting disables its future movement reaction."""
     reset_arena()
-    interceptor = create_melee_fighter("Interceptor", (2, 2), "heroes")
-    enemy = create_melee_fighter("Enemy", (8, 2), "monsters")
-    arm_intercept(interceptor, (5, 2))
+    interceptor = create_melee_fighter("Interceptor", (2, 2, 0), "heroes")
+    enemy = create_melee_fighter("Enemy", (8, 2, 0), "monsters")
+    arm_intercept(interceptor, (5, 2, 0))
     Entity.update_all_entities_senses(max_distance=20)
     assert interceptor.get_event_handler_by_name("Intercept") is not None
 
     interceptor.remove_condition("Intercepting")
-    Move(source_entity_uuid=enemy.uuid, end_position=(3, 2)).apply()
+    Move(source_entity_uuid=enemy.uuid, end_position=(3, 2, 0)).apply()
 
     assert interceptor.get_event_handler_by_name("Intercept") is None
-    assert interceptor.position == (2, 2)
+    assert interceptor.position == (2, 2, 0)
     assert interceptor.action_economy.reactions.normalized_score == 1
 
 
 def test_dodge_roll_moves_and_consumes_one_reaction() -> None:
     """A legal Dodge Roll moves two cells and spends exactly one reaction."""
     reset_arena()
-    attacker = create_melee_fighter("Attacker", (3, 2), "monsters")
-    defender = create_melee_fighter("Defender", (4, 2), "heroes")
+    attacker = create_melee_fighter("Attacker", (3, 2, 0), "monsters")
+    defender = create_melee_fighter("Defender", (4, 2, 0), "heroes")
     defender.add_condition(
         DodgeRollFeature(
             source_entity_uuid=defender.uuid,
@@ -974,15 +974,15 @@ def test_dodge_roll_moves_and_consumes_one_reaction() -> None:
         remove_attack_modifier(attacker, modifier_uuid)
 
     assert result is not None and not result.canceled
-    assert defender.position == (6, 2)
+    assert defender.position == (6, 2, 0)
     assert defender.action_economy.reactions.normalized_score == 0
 
 
 def test_dodge_roll_handles_fully_blocked_and_partial_retreats() -> None:
     """No movement costs no reaction; one legal cell costs the reaction."""
     reset_arena(width=10, height=5)
-    attacker = create_melee_fighter("Attacker", (1, 2), "monsters")
-    defender = create_melee_fighter("Defender", (0, 2), "heroes")
+    attacker = create_melee_fighter("Attacker", (1, 2, 0), "monsters")
+    defender = create_melee_fighter("Defender", (0, 2, 0), "heroes")
     defender.add_condition(
         DodgeRollFeature(
             source_entity_uuid=defender.uuid,
@@ -996,15 +996,15 @@ def test_dodge_roll_handles_fully_blocked_and_partial_retreats() -> None:
     finally:
         remove_attack_modifier(attacker, modifier_uuid)
 
-    assert defender.position == (0, 2)
+    assert defender.position == (0, 2, 0)
     assert defender.action_economy.reactions.normalized_score == 1
 
     reset_arena(width=10, height=5)
-    attacker = create_melee_fighter("Attacker", (3, 2), "monsters")
-    defender = create_melee_fighter("Defender", (4, 2), "heroes")
+    attacker = create_melee_fighter("Attacker", (3, 2, 0), "monsters")
+    defender = create_melee_fighter("Defender", (4, 2, 0), "heroes")
     get_map().set_tile(
         6,
-        2,
+        2, 0,
         walking_cost=0,
         flying_cost=0,
         blocks_optics=True,
@@ -1024,19 +1024,19 @@ def test_dodge_roll_handles_fully_blocked_and_partial_retreats() -> None:
     finally:
         remove_attack_modifier(attacker, modifier_uuid)
 
-    assert defender.position == (5, 2)
+    assert defender.position == (5, 2, 0)
     assert defender.action_economy.reactions.normalized_score == 0
 
 
 def test_open_door_is_authoritative_when_dodge_roll_triggers() -> None:
     """Dodge Roll rechecks the grid after a closed escape door opens."""
     reset_arena(width=10, height=5)
-    attacker = create_melee_fighter("Attacker", (3, 2), "monsters")
-    defender = create_melee_fighter("Defender", (4, 2), "heroes")
-    opener = create_melee_fighter("Door Opener", (5, 2), "heroes")
+    attacker = create_melee_fighter("Attacker", (3, 2, 0), "monsters")
+    defender = create_melee_fighter("Defender", (4, 2, 0), "heroes")
+    opener = create_melee_fighter("Door Opener", (5, 2, 0), "heroes")
     door = build_directional_door()
     door.place_on_grid(
-        (5, 2),
+        (5, 2, 0),
         boundary_direction=CardinalDirection.WEST,
     )
     defender.add_condition(
@@ -1057,15 +1057,15 @@ def test_open_door_is_authoritative_when_dodge_roll_triggers() -> None:
     finally:
         remove_attack_modifier(attacker, modifier_uuid)
 
-    assert defender.position == (6, 2)
+    assert defender.position == (6, 2, 0)
     assert defender.action_economy.reactions.normalized_score == 0
 
 
 def test_removed_dodge_roll_condition_removes_its_handler() -> None:
     """Removing Dodge Roll disables its future attack reaction."""
     reset_arena()
-    attacker = create_melee_fighter("Attacker", (3, 2), "monsters")
-    defender = create_melee_fighter("Defender", (4, 2), "heroes")
+    attacker = create_melee_fighter("Attacker", (3, 2, 0), "monsters")
+    defender = create_melee_fighter("Defender", (4, 2, 0), "heroes")
     defender.add_condition(
         DodgeRollFeature(
             source_entity_uuid=defender.uuid,
@@ -1083,5 +1083,5 @@ def test_removed_dodge_roll_condition_removes_its_handler() -> None:
         remove_attack_modifier(attacker, modifier_uuid)
 
     assert defender.get_event_handler_by_name("Dodge Roll") is None
-    assert defender.position == (4, 2)
+    assert defender.position == (4, 2, 0)
     assert defender.action_economy.reactions.normalized_score == 1

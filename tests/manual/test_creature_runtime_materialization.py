@@ -226,7 +226,7 @@ def _materialize(
         runtime_entity_uuid=uuid4(),
         display_name="Runtime Guard",
         faction="allies",
-        position=(2, 3),
+        position=(2, 3, 0),
         deployment_role=_ROLE,
         possession_mode=possession_mode,
         binding_registry=bindings,
@@ -263,7 +263,7 @@ def test_exact_factory_materialization_binds_each_possession_mode(
     assert entity.uuid == entity.source_entity_uuid
     assert entity.name == "Runtime Guard"
     assert entity.faction == "allies"
-    assert entity.position == (2, 3)
+    assert entity.position == (2, 3, 0)
     assert entity.content_ref == _GUARD_RECIPE.ref
     assert "content_ref" not in entity.model_dump()
     assert binding.runtime_entity_uuid == entity.uuid
@@ -287,7 +287,7 @@ def test_creature_context_rejects_invalid_role_mode_and_definition_kind() -> Non
         "requested_ref": _GUARD_RECIPE.ref,
         "display_name": "Guard",
         "faction": None,
-        "position": (0, 0),
+        "position": (0, 0, 0),
         "deployment_role": _ROLE,
         "possession_mode": "invent_default_gear",
     }
@@ -390,7 +390,7 @@ def test_binding_registry_never_infers_identity_from_entity_class_or_name() -> N
     entity = Entity.create(
         source_entity_uuid=uuid4(),
         name="Runtime Guard",
-        config=EntityConfig(position=(1, 1), faction="allies"),
+        config=EntityConfig(position=(1, 1, 0), faction="allies"),
     )
 
     assert entity.content_ref is None

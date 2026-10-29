@@ -126,6 +126,11 @@ def test_forcecage_cut_leaves_upper_bars_and_contains_only_its_height():
     ground_actor = create_spell_regression_actor('Ground attacker', (5, 3, 0), 'heroes')
     assert grid.attack_object_contact(ground_actor.uuid, section.uuid, range_feet=5,
                                       access=PhysicalAccess.WEAPON) is None
+    # Longer reach must trace to the surviving upper support, never to the
+    # vacated lower panel. The existing adjacent-edge contact policy applies.
+    contact = grid.attack_object_contact(ground_actor.uuid, section.uuid, range_feet=10,
+                                        access=PhysicalAccess.WEAPON)
+    assert contact is not None and contact[2] == 2
 
 
 def test_destroying_upper_ice_leaves_cold_air_only_on_its_floor():
@@ -248,6 +253,7 @@ def test_guardians_follow_stairs_release_old_floor_and_honor_upper_suppression(p
         assert result is not None and not result.canceled
         assert caster.position == (4, 2, 2)
         assert lower.action_economy.current_speed() == 30
+
         assert upper.action_economy.current_speed() == (30 if protected else 15)
         lower_hp = lower.get_normal_hp()
         lower.on_turn_start()
@@ -274,3 +280,27 @@ def test_guardians_follow_stairs_release_old_floor_and_honor_upper_suppression(p
         upper.on_turn_start()
         assert upper.get_normal_hp() == hp and upper.action_economy.current_speed() == 30
         assert lower.action_economy.current_speed() == 30
+
+
+def test_attached_area_clips_at_flat_map_edge_and_recovers_on_return():
+    grid = get_map()
+    grid.create_rectangle(0, 0, 7, 7, z=0)
+    caster = create_spell_regression_actor('Guardians', (4, 3, 0), 'heroes', spell_slots={3: 1})
+    left = create_spell_regression_actor('Left', (0, 3, 0), 'enemies')
+    right = create_spell_regression_actor('Right', (6, 3, 0), 'enemies')
+    Entity.update_all_entities_senses(max_distance=30)
+    with fixed_dice_faces(*([2] * 300)):
+        result = SpiritGuardians(source_entity_uuid=caster.uuid).apply()
+        assert result is not None and not result.canceled
+        assert left.action_economy.current_speed() == 30
+        assert right.action_economy.current_speed() == 15
+        for position in ((5, 3, 0), (2, 3, 0)):
+            result = Move(source_entity_uuid=caster.uuid, end_position=position).apply()
+            assert result is not None and not result.canceled
+            assert caster.position == position
+            assert all(grid.has_tile(*cell) for zone in grid.get_spatial_conditions()
+                       for cell in zone.affected_positions)
+        assert left.action_economy.current_speed() == 15
+        assert right.action_economy.current_speed() == 30
+        caster.remove_condition('Concentrating')
+        assert left.action_economy.current_speed() == 30

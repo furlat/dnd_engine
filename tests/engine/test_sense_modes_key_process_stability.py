@@ -21,7 +21,7 @@ from dnd.core.sensory_fold import sense_modes_key
 from dnd.types.senses import SenseMode, SensesType
 from tests.engine.test_senses_light_stealth import create_skeleton, reset_senses_state
 reset_senses_state(width=8, height=3)
-observer = create_skeleton(name="Observer", position=(0, 1), darkvision=True)
+observer = create_skeleton(name="Observer", position=(0, 1, 0), darkvision=True)
 modes = (SenseMode(sense_type=SensesType.TREMORSENSE, range_feet=30), SenseMode(sense_type=SensesType.DARKVISION, range_feet=60))
 print(json.dumps([capture_senses_snapshot(observer.senses).sense_modes_key, sense_modes_key(modes)]))
 """
@@ -43,5 +43,5 @@ def test_sense_modes_compare_the_same_in_processes_with_different_hash_seeds():
 
 def test_a_published_snapshot_names_its_sense_modes():
     reset_senses_state(width=8, height=3)
-    observer = create_skeleton(name="Observer", position=(0, 1), darkvision=True)
+    observer = create_skeleton(name="Observer", position=(0, 1, 0), darkvision=True)
     assert capture_senses_snapshot(observer.senses).sense_modes_key == (("Darkvision", 60),)

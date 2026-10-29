@@ -37,8 +37,8 @@ def _contact_transition(observer_uuid: UUID, subject_uuid: UUID, *, added: bool,
 
 def test_true_seeing_spell_and_removal_keep_their_sensory_children() -> None:
     reset_spell_regression_arena(12, 7)
-    caster = create_spell_regression_actor("Seer", (2, 3), "heroes", spell_slots={6: 1})
-    subject = create_spell_regression_actor("Invisible subject", (5, 3), "enemies")
+    caster = create_spell_regression_actor("Seer", (2, 3, 0), "heroes", spell_slots={6: 1})
+    subject = create_spell_regression_actor("Invisible subject", (5, 3, 0), "enemies")
     subject.add_condition(Invisible(source_entity_uuid=subject.uuid, target_entity_uuid=subject.uuid))
     assert subject.uuid not in caster.senses.entities
     register_spell(caster, TrueSeeing, caster_level=11)
@@ -68,8 +68,8 @@ def test_true_seeing_spell_and_removal_keep_their_sensory_children() -> None:
 
 def test_true_seeing_potion_is_discovered_consumed_and_expires_after_ten_rounds() -> None:
     reset_spell_regression_arena(12, 7)
-    drinker = create_spell_regression_actor("Drinker", (2, 3), "heroes")
-    subject = create_spell_regression_actor("Invisible subject", (5, 3), "heroes")
+    drinker = create_spell_regression_actor("Drinker", (2, 3, 0), "heroes")
+    subject = create_spell_regression_actor("Invisible subject", (5, 3, 0), "heroes")
     subject.add_condition(Invisible(source_entity_uuid=subject.uuid, target_entity_uuid=subject.uuid))
     potion = build_authored_item("consumable.potion_true_seeing", drinker.uuid)
     assert drinker.inventory.add_item(potion)

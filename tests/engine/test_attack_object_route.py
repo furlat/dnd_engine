@@ -35,17 +35,17 @@ def arena() -> Iterator[Game]:
     (WeaponSlot.MELEE_MAIN, False),
 ])
 def test_discovered_attack_hits_object_with_selected_source(arena: Game, slot: WeaponSlot, armed: bool) -> None:
-    source = Entity.create(uuid4(), "Attacker", config=EntityConfig(position=(2, 3)))
+    source = Entity.create(uuid4(), "Attacker", config=EntityConfig(position=(2, 3, 0)))
     items = [(build_authored_item("weapon.longbow", source.uuid), WeaponSlot.RANGED_MAIN)]
     if armed:
         items.append((build_authored_item("weapon.longsword", source.uuid), WeaponSlot.MELEE_MAIN))
     source.install_initial_items(tuple(items))
     source.compose_entity()
     setup_standard_actions(source)
-    arena.deploy_entity(source, (2, 3))
+    arena.deploy_entity(source, (2, 3, 0))
     source.equipment.activate_weapon_slot(WeaponSlot.RANGED_MAIN)
     stove = build_authored_item("environment.furniture.clay_stove", source.uuid)
-    stove.place_on_grid((3, 3))
+    stove.place_on_grid((3, 3, 0))
     Entity.update_all_entities_senses()
 
     available = get_available_actions(source, legal_only=True)
@@ -64,18 +64,18 @@ def test_discovered_attack_hits_object_with_selected_source(arena: Game, slot: W
 
 @pytest.mark.parametrize("target_kind", ["object", "creature"])
 def test_canceling_damage_roll_application_keeps_hp_but_spends_attack(arena: Game, target_kind: str):
-    source = Entity.create(uuid4(), "Attacker", config=EntityConfig(position=(2, 3)))
+    source = Entity.create(uuid4(), "Attacker", config=EntityConfig(position=(2, 3, 0)))
     sword = build_authored_item("weapon.longsword", source.uuid)
     source.install_initial_items(((sword, WeaponSlot.MELEE_MAIN),))
     source.compose_entity()
-    arena.deploy_entity(source, (2, 3))
+    arena.deploy_entity(source, (2, 3, 0))
     if target_kind == "object":
         target = build_authored_item("environment.furniture.clay_stove", source.uuid)
-        target.place_on_grid((3, 3))
+        target.place_on_grid((3, 3, 0))
     else:
-        target = Entity.create(uuid4(), "Target", config=EntityConfig(position=(3, 3)))
+        target = Entity.create(uuid4(), "Target", config=EntityConfig(position=(3, 3, 0)))
         target.compose_entity()
-        arena.deploy_entity(target, (3, 3))
+        arena.deploy_entity(target, (3, 3, 0))
     Entity.update_all_entities_senses()
 
     def stop_damage(event, _source):
@@ -112,12 +112,12 @@ def _place(kind: str, position: tuple[int, int], owner) -> BaseItem:
 
 
 @pytest.mark.parametrize("slot,attacker,kind,position,listed", [
-    (WeaponSlot.MELEE_MAIN, (2, 3), "stove", (3, 3), True),
-    (WeaponSlot.MELEE_MAIN, (1, 3), "bed", (3, 2), False),
+    (WeaponSlot.MELEE_MAIN, (2, 3, 0), "stove", (3, 3, 0), True),
+    (WeaponSlot.MELEE_MAIN, (1, 3, 0), "bed", (3, 2, 0), False),
     # The anchor is 10 ft off; the near support or the edge's far side is 5 ft off.
-    (WeaponSlot.MELEE_MAIN, (3, 5), "bed", (3, 3), True),
-    (WeaponSlot.MELEE_MAIN, (5, 2), "door", (3, 2), True),
-    (WeaponSlot.RANGED_MAIN, (1, 3), "bed", (3, 2), True),
+    (WeaponSlot.MELEE_MAIN, (3, 5, 0), "bed", (3, 3, 0), True),
+    (WeaponSlot.MELEE_MAIN, (5, 2, 0), "door", (3, 2, 0), True),
+    (WeaponSlot.RANGED_MAIN, (1, 3, 0), "bed", (3, 2, 0), True),
 ], ids=["adjacent", "beyond reach", "near support", "door far side", "ranged"])
 def test_attack_lists_the_objects_its_weapon_reaches(arena: Game, slot, attacker, kind, position, listed):
     source = Entity.create(uuid4(), "Attacker", config=EntityConfig(position=attacker))

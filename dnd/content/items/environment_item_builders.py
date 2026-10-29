@@ -229,12 +229,13 @@ def build_directional_wall(
 
 
 def build_cliff_face(*, display_name: str = "Cliff Face") -> DirectionalWall:
-    """Construct one fixed movement-only cliff boundary."""
+    """Construct an opaque cliff face; its authored height bounds each channel."""
     return DirectionalWall(
         source_entity_uuid=uuid4(),
         item_id="environment.cliff_face",
         name=display_name,
-        blocked_channels=(WorldEdgeChannel.MOVEMENT,),
+        structure_kind=BoundaryStructureKind.CLIFF,
+        blocked_channels=DIRECTIONAL_CHANNELS,
         is_targetable=False,
         include_in_senses_objects=False,
         include_in_adjacent_senses_objects=False,

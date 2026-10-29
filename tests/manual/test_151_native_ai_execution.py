@@ -107,8 +107,8 @@ def _recipe(policy_id, heroes):
                 controller=RosterControllerKind.AI, participant_name=side, policy_id=policy_id)))
     deployment = EncounterDeploymentSpec.create(deployment_id='deployment.test_ai', title='AI test',
         battlefield_id=battlefield, zones=(EncounterDeploymentZone(zone_id='heroes',
-            ordered_slots=tuple((5, 5 + i) for i in range(heroes))),
-            EncounterDeploymentZone(zone_id='enemies', ordered_slots=((6, 5),))))
+            ordered_slots=tuple((5, 5 + i, 0) for i in range(heroes))),
+            EncounterDeploymentZone(zone_id='enemies', ordered_slots=((6, 5, 0),))))
     return EncounterRecipe.create(encounter_id='encounter.test_ai', title='AI test', battlefield_id=battlefield,
         roster_slots=tuple(slots), deployment=deployment,
         opening_policy=FixedRosterOpeningPolicy(roster_slot_id='heroes'))
@@ -208,7 +208,7 @@ def test_native_policy_cannot_execute_a_forged_player_selection():
 def test_shared_dispatcher_rejects_equal_but_non_authoritative_target() -> None:
     """Action dispatch requires the exact target object discovered in one row."""
     reset_action_state()
-    actor = create_tutorial_actor(name="Actor", position=(2, 2))
+    actor = create_tutorial_actor(name="Actor", position=(2, 2, 0))
     Entity.update_all_entities_senses()
     available = get_available_actions(actor)
     dash = next(

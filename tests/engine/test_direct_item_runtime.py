@@ -207,7 +207,7 @@ def test_behavior_bearing_items_preserve_exact_equip_consume_and_use_mechanics()
     assert actor.get_hp() == actor.get_max_hp()
     assert BaseItem.get(potion.uuid) is None
 
-    door.place_on_grid((5, 5), boundary_direction=CardinalDirection.EAST)
+    door.place_on_grid((5, 5, 0), boundary_direction=CardinalDirection.EAST)
     assert not door.is_open
     door.open()
     assert door.is_open
@@ -245,7 +245,7 @@ def test_guardian_spell_constructs_private_direct_object_and_preserves_zone_life
     caster = _deployed_entity(
         game,
         name="Guardian Cleric",
-        position=(2, 7),
+        position=(2, 7, 0),
         faction="heroes",
         spell_slots={4: 1},
     )
@@ -253,14 +253,14 @@ def test_guardian_spell_constructs_private_direct_object_and_preserves_zone_life
 
     result = GuardianOfFaith(
         source_entity_uuid=caster.uuid,
-        end_position=(8, 7),
+        end_position=(8, 7, 0),
         cast_at_level=4,
     ).apply()
 
     assert isinstance(result, SpellEvent) and not result.canceled
     guardian = next(
         block
-        for object_uuid in get_map().get_objects_at((8, 7))
+        for object_uuid in get_map().get_objects_at((8, 7, 0))
         if isinstance((block := BaseBlock.get(object_uuid)), GuardianOfFaithObject)
     )
     zone = next(
@@ -412,31 +412,31 @@ def test_legacy_door_collision_migrates_to_explicit_directional_boundary_behavio
     with pytest.raises(KeyError, match="unknown migrated item"):
         build_authored_item("environment.door", uuid4())
     door = build_authored_item("environment.directional_door", uuid4())
-    door.place_on_grid((4, 4), boundary_direction=CardinalDirection.EAST)
+    door.place_on_grid((4, 4, 0), boundary_direction=CardinalDirection.EAST)
     placement = get_map().get_object_placement(door.uuid)
 
     assert placement is not None
     assert placement.kind is WorldPlacementKind.BOUNDARY
     assert placement.boundary_direction is CardinalDirection.EAST
-    assert not get_map().can_transition((4, 4), (5, 4))
-    assert not get_map().can_transition((5, 4), (4, 4))
+    assert not get_map().can_transition((4, 4, 0), (5, 4, 0))
+    assert not get_map().can_transition((5, 4, 0), (4, 4, 0))
     door.open()
-    assert get_map().can_transition((4, 4), (5, 4))
-    assert get_map().can_transition((5, 4), (4, 4))
+    assert get_map().can_transition((4, 4, 0), (5, 4, 0))
+    assert get_map().can_transition((5, 4, 0), (4, 4, 0))
 
 
 def test_oil_barrel_destruction_preserves_direct_material_transition() -> None:
     """Destroying the direct barrel spills one Oil owner over neighboring floor."""
     source_uuid = uuid4()
     barrel = build_oil_barrel(source_uuid)
-    barrel.place_on_grid((3, 3))
+    barrel.place_on_grid((3, 3, 0))
 
     barrel.receive_damage(20, DamageType.BLUDGEONING, source_uuid)
 
-    conditions = get_map().get_spatial_conditions_at((3, 3))
+    conditions = get_map().get_spatial_conditions_at((3, 3, 0))
     assert len(conditions) == 1
     assert isinstance(conditions[0], OilSurface)
-    assert conditions[0].affected_positions == {(x, y) for x in range(2, 5) for y in range(2, 5)}
+    assert conditions[0].affected_positions == {(x, y, 0) for x in range(2, 5) for y in range(2, 5)}
 
 
 def test_private_guardian_item_is_direct_but_not_publicly_buildable() -> None:
@@ -456,17 +456,17 @@ def test_runtime_inventory_equipment_and_world_mutations_remain_eventful() -> No
     entity = _deployed_entity(
         game,
         name="Runtime owner",
-        position=(2, 2),
+        position=(2, 2, 0),
         faction="heroes",
     )
     sword = build_authored_item("weapon.longsword", entity.uuid)
-    sword.place_on_grid((2, 2))
+    sword.place_on_grid((2, 2, 0))
     cursor = EventQueue.event_cursor()
 
     assert entity.loot_item(sword)
     assert entity.equip_item(sword.uuid, WeaponSlot.MELEE_MAIN)
     assert entity.unequip_item(WeaponSlot.MELEE_MAIN) is sword
-    assert entity.drop_item(sword.uuid, (3, 2)) is sword
+    assert entity.drop_item(sword.uuid, (3, 2, 0)) is sword
 
     locations = [
         event.location

@@ -39,7 +39,7 @@ def wizard(game, level, *, prepared=(), **build_changes):
             **build_changes,
         )
     )
-    game.deploy_entity(actor, (2, 2))
+    game.deploy_entity(actor, (2, 2, 0))
     Entity.update_all_entities_senses()
     return actor
 
@@ -79,8 +79,8 @@ def set_overchannel(actor, enabled):
 
 def test_initial_moonbeam_protects_ally_before_save_and_still_hurts_enemy(game):
     actor = wizard(game, 10)
-    ally = combatant(game, "Ally", (4, 2))
-    enemy = combatant(game, "Enemy", (6, 2), "foes")
+    ally = combatant(game, "Ally", (4, 2, 0))
+    enemy = combatant(game, "Enemy", (6, 2, 0), "foes")
     ally_hp = ally.get_hp()
     cursor = EventQueue.event_cursor()
 
@@ -114,7 +114,7 @@ def test_initial_moonbeam_protects_ally_before_save_and_still_hurts_enemy(game):
 
 def test_flame_blade_native_spell_attack_receives_empowered_evocation(game):
     actor = wizard(game, 10)
-    enemy = combatant(game, "Enemy", (3, 2), "foes")
+    enemy = combatant(game, "Enemy", (3, 2, 0), "foes")
     result = FlameBlade(source_entity_uuid=actor.uuid, alt_skip_slot=True).apply()
     assert result is not None and not result.canceled
     actor.action_economy.reset_all_costs()
@@ -133,7 +133,7 @@ def test_flame_blade_native_spell_attack_receives_empowered_evocation(game):
 
 def test_overchanneled_fire_shield_maximizes_retaliation_without_another_use(game):
     actor = wizard(game, 14, prepared=("spell.fire_shield",))
-    enemy = combatant(game, "Enemy", (3, 2), "foes")
+    enemy = combatant(game, "Enemy", (3, 2, 0), "foes")
     set_overchannel(actor, True)
     cast_prepared(actor, "spell.fire_shield", 4)
     assert actor.spellcasting.overchannel_uses == 1
@@ -159,7 +159,7 @@ def test_repeat_survives_unchanged_preparation_and_keeps_original_overchannel_ch
         "class.wizard.spellcasting", ("spell.vampiric_touch",)
     )
     actor = wizard(game, 14, prepared=selection.spell_ids)
-    enemy = combatant(game, "Enemy", (3, 2), "foes")
+    enemy = combatant(game, "Enemy", (3, 2, 0), "foes")
     set_overchannel(actor, selected)
     enemy_hp = enemy.get_hp()
     with fixed_dice_faces(15, 2, 2, 2):
@@ -209,8 +209,8 @@ def test_retained_repeat_keeps_original_casting_ability_after_source_removal(gam
             ),
         )
     )
-    game.deploy_entity(actor, (2, 2))
-    enemy = combatant(game, "Enemy", (3, 2), "foes")
+    game.deploy_entity(actor, (2, 2, 0))
+    enemy = combatant(game, "Enemy", (3, 2, 0), "foes")
     with fixed_dice_faces(15, 2, 2, 2):
         cast_prepared(actor, "spell.vampiric_touch", 3, enemy)
 
@@ -244,7 +244,7 @@ def test_retained_repeat_keeps_original_casting_ability_after_source_removal(gam
 @pytest.mark.parametrize("saved", [False, True])
 def test_tiefling_rebuke_receives_empowered_before_actual_save_half(game, saved):
     actor = wizard(game, 10, species=Species.TIEFLING, origin_choices=())
-    enemy = combatant(game, "Enemy", (3, 2), "foes")
+    enemy = combatant(game, "Enemy", (3, 2, 0), "foes")
     force_save_result(enemy, "dexterity", succeeds=saved)
     enemy_hp = enemy.get_hp()
 
@@ -258,7 +258,7 @@ def test_tiefling_rebuke_receives_empowered_before_actual_save_half(game, saved)
 
 def test_cost_observer_failure_still_records_accepted_overchannel_use(game):
     actor = wizard(game, 14, prepared=("spell.magic_missile",))
-    enemy = combatant(game, "Enemy", (4, 2), "foes")
+    enemy = combatant(game, "Enemy", (4, 2, 0), "foes")
     set_overchannel(actor, True)
 
     def failing_observer(event, source_uuid):

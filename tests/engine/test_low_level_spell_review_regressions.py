@@ -41,10 +41,10 @@ from tests.manual.spell_regression_support import force_save_result
 
 
 def test_animal_friendship_independent_casters(game):
-    first = combatant(game, "First", (2, 2))
-    second = combatant(game, "Second", (3, 2))
+    first = combatant(game, "First", (2, 2, 0))
+    second = combatant(game, "Second", (3, 2, 0))
     beast = combatant(
-        game, "Beast", (5, 2), "foes", intelligence=3, creature_type=CreatureType.BEAST
+        game, "Beast", (5, 2, 0), "foes", intelligence=3, creature_type=CreatureType.BEAST
     )
     force_save_result(beast, "wisdom", succeeds=False)
     cast(AnimalFriendship, first, beast)
@@ -60,7 +60,7 @@ def test_animal_friendship_independent_casters(game):
 @pytest.mark.parametrize("spell", [SearingSmite, BrandingSmite, EnsnaringStrike])
 def test_canceled_hybrid_effect_does_not_attack_or_pay_hit_costs(game, spell):
     caster = combatant(game)
-    enemy = combatant(game, "Enemy", (3, 2), "foes")
+    enemy = combatant(game, "Enemy", (3, 2, 0), "foes")
     equip(caster)
     force_save_result(enemy, "strength", succeeds=False)
     caster.add_event_handler(
@@ -101,8 +101,8 @@ def test_canceled_hybrid_effect_does_not_attack_or_pay_hit_costs(game, spell):
 )
 def test_canceled_reapply_effect_keeps_original_quarry(game, spell, repeat, display):
     caster = combatant(game)
-    first = combatant(game, "First", (4, 2), "foes")
-    second = combatant(game, "Second", (6, 2), "foes")
+    first = combatant(game, "First", (4, 2, 0), "foes")
+    second = combatant(game, "Second", (6, 2, 0), "foes")
     cast(spell, caster, first)
     first.receive_damage(first.get_hp(), DamageType.FORCE, caster.uuid)
     action = next(a for a in caster.registered_actions if isinstance(a, repeat))
@@ -138,7 +138,7 @@ def test_canceled_reapply_effect_keeps_original_quarry(game, spell, repeat, disp
 )
 def test_canceled_move_retains_old_anchor(game, spell, repeat, display):
     caster = combatant(game)
-    cast(spell, caster, end_position=(4, 2))
+    cast(spell, caster, end_position=(4, 2, 0))
     owner = next(
         c
         for c in caster.active_conditions_by_uuid.values()
@@ -161,14 +161,14 @@ def test_canceled_move_retains_old_anchor(game, spell, repeat, display):
         )
     )
     caster.action_economy.reset_all_costs()
-    result = action.instantiate(end_position=(6, 2)).apply()
+    result = action.instantiate(end_position=(6, 2, 0)).apply()
     assert result is not None and result.canceled
-    assert zone.position == (4, 2), zone.position
+    assert zone.position == (4, 2, 0), zone.position
 
 
 def test_canceled_spare_dying_does_not_stabilize(game):
     caster = combatant(game)
-    target = combatant(game, "Dying", (3, 2))
+    target = combatant(game, "Dying", (3, 2, 0))
     target.uses_death_saves = True
     target.receive_damage(target.get_hp(), DamageType.FORCE, caster.uuid)
     caster.add_event_handler(
@@ -217,7 +217,7 @@ def test_canceled_ground_effect_creates_no_field(game, spell, kwargs):
         )
     )
     result = spell(
-        source_entity_uuid=caster.uuid, end_position=(5, 2), **kwargs
+        source_entity_uuid=caster.uuid, end_position=(5, 2, 0), **kwargs
     ).apply()
     assert result is not None and result.canceled
     assert not get_map().get_spatial_conditions()
@@ -225,7 +225,7 @@ def test_canceled_ground_effect_creates_no_field(game, spell, kwargs):
 
 def test_phantasmal_force_selects_largest_component_after_flat_defense(game):
     caster = combatant(game)
-    target = combatant(game, "Enemy", (5, 2), "foes")
+    target = combatant(game, "Enemy", (5, 2, 0), "foes")
     force_save_result(target, "intelligence", succeeds=False)
     cast(PhantasmalForce, caster, target)
     add_modifier(target.health.damage_reduction, Channel.SELF_STATIC, Kind.VALUE, NumericalModifier(
@@ -267,8 +267,8 @@ def test_phantasmal_force_selects_largest_component_after_flat_defense(game):
 
 def test_heroism_clears_new_killer_and_prevents_new_fear(game):
     helper = combatant(game)
-    target = combatant(game, "Ally", (3, 2))
-    enemy = combatant(game, "Enemy", (6, 2), "foes", slots={1: 4, 4: 3})
+    target = combatant(game, "Ally", (3, 2, 0))
+    enemy = combatant(game, "Enemy", (6, 2, 0), "foes", slots={1: 4, 4: 3})
     force_save_result(target, "wisdom", succeeds=False)
     cast(PhantasmalKiller, enemy, target)
     assert any(
@@ -291,11 +291,11 @@ def test_heroism_clears_new_killer_and_prevents_new_fear(game):
 
 def test_protection_cures_only_eligible_new_charm_source(game):
     helper = combatant(game)
-    target = combatant(game, "Ally", (3, 2))
+    target = combatant(game, "Ally", (3, 2, 0))
     fiend = combatant(
-        game, "Fiend", (6, 2), "foes", creature_type=CreatureType.FIEND, slots={4: 3}
+        game, "Fiend", (6, 2, 0), "foes", creature_type=CreatureType.FIEND, slots={4: 3}
     )
-    human = combatant(game, "Human", (6, 3), "foes", slots={4: 3})
+    human = combatant(game, "Human", (6, 3, 0), "foes", slots={4: 3})
     force_save_result(target, "wisdom", succeeds=False)
     cast(CharmMonster, fiend, target)
     cast(CharmMonster, human, target)
@@ -310,7 +310,7 @@ def test_protection_cures_only_eligible_new_charm_source(game):
 
 def test_dissonant_deadline_expires_through_native_turns(game):
     caster = combatant(game)
-    target = combatant(game, "Enemy", (5, 2), "foes")
+    target = combatant(game, "Enemy", (5, 2, 0), "foes")
     force_save_result(target, "wisdom", succeeds=False)
     cast(DissonantWhispers, caster, target)
     assert target.action_economy.current_speed() == 0
@@ -332,8 +332,8 @@ def test_reapply_does_not_publish_orphan_quarry_after_effect_ends_concentration(
     game, spell, repeat, display
 ):
     caster = combatant(game)
-    first = combatant(game, "First", (4, 2), "foes")
-    second = combatant(game, "Second", (6, 2), "foes")
+    first = combatant(game, "First", (4, 2, 0), "foes")
+    second = combatant(game, "Second", (6, 2, 0), "foes")
     cast(spell, caster, first)
     first.receive_damage(first.get_hp(), DamageType.FORCE, caster.uuid)
     action = next(a for a in caster.registered_actions if isinstance(a, repeat))

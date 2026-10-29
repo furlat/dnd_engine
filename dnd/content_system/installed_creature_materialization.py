@@ -7,6 +7,7 @@ importable while that closure is being assembled.
 
 from __future__ import annotations
 
+from dnd.types.position import WorldPosition
 from typing import TypeVar, overload
 from uuid import UUID
 
@@ -56,7 +57,7 @@ def materialize_installed_creature(
     runtime_entity_uuid: UUID,
     display_name: str,
     faction: str | None,
-    position: tuple[int, int],
+    position: WorldPosition,
     deployment_role: CreatureDeploymentRole,
     possession_mode: CreaturePossessionMode,
     expected_type: type[_EntityT],
@@ -73,7 +74,7 @@ def materialize_installed_creature(
     runtime_entity_uuid: UUID,
     display_name: str,
     faction: str | None,
-    position: tuple[int, int],
+    position: WorldPosition,
     deployment_role: CreatureDeploymentRole,
     possession_mode: CreaturePossessionMode,
     expected_type: None = None,
@@ -89,7 +90,7 @@ def materialize_installed_creature(
     runtime_entity_uuid: UUID,
     display_name: str,
     faction: str | None,
-    position: tuple[int, int],
+    position: WorldPosition,
     deployment_role: CreatureDeploymentRole,
     possession_mode: CreaturePossessionMode,
     expected_type: type[_EntityT] | None = None,

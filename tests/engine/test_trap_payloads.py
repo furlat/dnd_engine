@@ -41,7 +41,7 @@ def arena() -> Iterator[None]:
 
 
 def actor(*, poison_resistant: bool = False, poison_immune: bool = False,
-          position: tuple[int, int] = (0, 1)) -> Entity:
+          position: tuple[int, int] = (0, 1, 0)) -> Entity:
     creature = Entity.create(uuid4(), "Trap visitor", config=EntityConfig(
         position=position, health=HealthConfig(
             hit_dices=[HitDiceConfig(hit_dice_value=10, hit_dice_count=8, mode="maximums")],
@@ -91,17 +91,17 @@ def test_lever_activation_applies_shared_payload_to_stationary_occupant(
     payload: TrapPayload, faces: tuple[int, ...], hp_loss: int, poisoned: bool,
 ) -> None:
     operator = actor()
-    occupant = actor(position=(3, 1))
-    trap = materialize_spike_trap_condition({(3, 1)}, payload=payload)
+    occupant = actor(position=(3, 1, 0))
+    trap = materialize_spike_trap_condition({(3, 1, 0)}, payload=payload)
     lever = build_trap_lever(trap.uuid, charges=-1, allow_activation=True)
-    lever.place_on_grid((1, 1))
+    lever.place_on_grid((1, 1, 0))
     hp, operator_hp = occupant.get_hp(), operator.get_hp()
     use_lever(operator, lever.uuid, "Deactivate Trap")
     cursor = EventQueue.event_cursor()
     with fixed_dice_faces(*faces):
         root = use_lever(operator, lever.uuid, "Activate Trap")
 
-    assert occupant.position == (3, 1) and occupant.get_hp() == hp - hp_loss
+    assert occupant.position == (3, 1, 0) and occupant.get_hp() == hp - hp_loss
     assert operator.get_hp() == operator_hp
     assert ("Poisoned" in occupant.active_conditions) is poisoned
     events = completed_since(cursor)
@@ -130,10 +130,10 @@ def test_lever_activation_applies_shared_payload_to_stationary_occupant(
 
 def test_lever_activation_hits_each_occupied_cell_once_in_one_network() -> None:
     operator = actor()
-    occupants = (actor(position=(3, 1)), actor(position=(4, 1)))
-    trap = materialize_spike_trap_condition({(3, 1), (4, 1)})
+    occupants = (actor(position=(3, 1, 0)), actor(position=(4, 1, 0)))
+    trap = materialize_spike_trap_condition({(3, 1, 0), (4, 1, 0)})
     lever = build_trap_lever(trap.uuid, charges=-1, allow_activation=True)
-    lever.place_on_grid((1, 1))
+    lever.place_on_grid((1, 1, 0))
     use_lever(operator, lever.uuid, "Deactivate Trap")
     hp = tuple(occupant.get_hp() for occupant in occupants)
     with fixed_dice_faces(1, 1, 1, 1):
@@ -143,7 +143,7 @@ def test_lever_activation_hits_each_occupied_cell_once_in_one_network() -> None:
 
 def test_ready_entry_raises_once_and_disabled_spikes_retain_identity_without_damage() -> None:
     visitor = actor()
-    trap = materialize_spike_trap_condition({(1, 1)})
+    trap = materialize_spike_trap_condition({(1, 1, 0)})
     identity = trap.uuid
     assert trap.trap_state is TrapState.READY
     assert "Retracted and armed" in trap.describe_trap()
@@ -151,7 +151,7 @@ def test_ready_entry_raises_once_and_disabled_spikes_retain_identity_without_dam
     cursor, hp = EventQueue.event_cursor(), visitor.get_hp()
 
     with fixed_dice_faces(1, 1):
-        Entity.update_entity_position(visitor, (1, 1), parent_event=root.uuid)
+        Entity.update_entity_position(visitor, (1, 1, 0), parent_event=root.uuid)
 
     assert visitor.get_hp() == hp - 2
     assert trap.trap_state is TrapState.ACTIVATED
@@ -168,10 +168,10 @@ def test_ready_entry_raises_once_and_disabled_spikes_retain_identity_without_dam
     assert_under(transitions[0], root)
     assert "Raised" in trap.describe_trap()
 
-    Entity.update_entity_position(visitor, (0, 1), parent_event=root.uuid)
+    Entity.update_entity_position(visitor, (0, 1, 0), parent_event=root.uuid)
     cursor = EventQueue.event_cursor()
     with fixed_dice_faces(1, 1):
-        Entity.update_entity_position(visitor, (1, 1), parent_event=root.uuid)
+        Entity.update_entity_position(visitor, (1, 1, 0), parent_event=root.uuid)
     assert visitor.get_hp() == hp - 4
     assert not any(isinstance(event, SpatialEffectChangeEvent)
                    and event.operation is SpatialEffectChangeOperation.STATE_CHANGED
@@ -179,17 +179,17 @@ def test_ready_entry_raises_once_and_disabled_spikes_retain_identity_without_dam
 
     assert trap.set_trap_state(TrapState.DEACTIVATED, parent_event=root)
     assert trap.applied and get_map().get_spatial_condition(identity) is trap
-    assert trap.affected_positions == {(1, 1)}
-    assert not get_map().is_position_hazardous_for(1, 1, visitor.uuid)
+    assert trap.affected_positions == {(1, 1, 0)}
+    assert not get_map().is_position_hazardous_for(1, 1, 0, visitor.uuid)
     assert "disabled" in trap.describe_trap()
-    Entity.update_entity_position(visitor, (0, 1), parent_event=root.uuid)
-    Entity.update_entity_position(visitor, (1, 1), parent_event=root.uuid)
+    Entity.update_entity_position(visitor, (0, 1, 0), parent_event=root.uuid)
+    Entity.update_entity_position(visitor, (1, 1, 0), parent_event=root.uuid)
     assert visitor.get_hp() == hp - 4 and trap.trap_state is TrapState.DEACTIVATED
 
-    Entity.update_entity_position(visitor, (0, 1), parent_event=root.uuid)
+    Entity.update_entity_position(visitor, (0, 1, 0), parent_event=root.uuid)
     assert trap.set_trap_state(TrapState.ACTIVATED, parent_event=root)
     with fixed_dice_faces(1, 1):
-        Entity.update_entity_position(visitor, (1, 1), parent_event=root.uuid)
+        Entity.update_entity_position(visitor, (1, 1, 0), parent_event=root.uuid)
     assert visitor.get_hp() == hp - 6 and trap.uuid == identity
     assert trap.deactivate(parent_event=root)
     assert get_map().get_spatial_condition(identity) is None
@@ -198,11 +198,11 @@ def test_ready_entry_raises_once_and_disabled_spikes_retain_identity_without_dam
 def test_authored_raised_spikes_are_perceptible_despite_the_retracted_concealment_dc() -> None:
     visitor = actor()
     trap = materialize_spike_trap_condition(
-        {(1, 1)}, trap_state=TrapState.ACTIVATED, stealth_dc=30,
+        {(1, 1, 0)}, trap_state=TrapState.ACTIVATED, stealth_dc=30,
     )
     assert visitor.get_passive_perception() < 30
-    assert get_map().is_position_hazardous_for(1, 1, visitor.uuid)
-    observation = trap.get_spatial_observation({(1, 1)}, observer_uuid=visitor.uuid)
+    assert get_map().is_position_hazardous_for(1, 1, 0, visitor.uuid)
+    observation = trap.get_spatial_observation({(1, 1, 0)}, observer_uuid=visitor.uuid)
     assert observation is not None and observation.trap_state is TrapState.ACTIVATED
     assert "Raised" in observation.description
 
@@ -214,10 +214,10 @@ def test_poison_damage_spikes_mitigate_poison_separately_from_piercing(
     resistant: bool, immune: bool, expected_damage: int,
 ) -> None:
     visitor = actor(poison_resistant=resistant, poison_immune=immune)
-    trap = materialize_spike_trap_condition({(1, 1)}, payload=POISON_DAMAGE_SPIKE_PAYLOAD)
+    trap = materialize_spike_trap_condition({(1, 1, 0)}, payload=POISON_DAMAGE_SPIKE_PAYLOAD)
     hp = visitor.get_hp()
     with fixed_dice_faces(2, 2, 4):
-        Entity.update_entity_position(visitor, (1, 1), parent_event=cause(visitor.uuid).uuid)
+        Entity.update_entity_position(visitor, (1, 1, 0), parent_event=cause(visitor.uuid).uuid)
     assert visitor.get_hp() == hp - expected_damage
     assert trap.trap_state is TrapState.ACTIVATED
     assert "Poisoned" not in visitor.active_conditions
@@ -232,11 +232,11 @@ def test_sickening_spikes_use_native_save_condition_immunity_and_duration(
     visitor = actor()
     if immune:
         visitor.add_condition_immunity("Poisoned", immunity_name="Poison immunity")
-    trap = materialize_spike_trap_condition({(1, 1)}, payload=SICKENING_SPIKE_PAYLOAD)
+    trap = materialize_spike_trap_condition({(1, 1, 0)}, payload=SICKENING_SPIKE_PAYLOAD)
     cursor, hp = EventQueue.event_cursor(), visitor.get_hp()
     root = cause(visitor.uuid)
     with fixed_dice_faces(1, 1, save_face):
-        Entity.update_entity_position(visitor, (1, 1), parent_event=root.uuid)
+        Entity.update_entity_position(visitor, (1, 1, 0), parent_event=root.uuid)
     assert visitor.get_hp() == hp - 2
     assert ("Poisoned" in visitor.active_conditions) is poisoned
     events = completed_since(cursor)

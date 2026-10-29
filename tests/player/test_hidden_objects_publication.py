@@ -35,10 +35,10 @@ def cache_world():
     reset_engine_runtime()
     built = build_battlefield("battlefield.field_cache_bright")
     game = Game()
-    actor = Entity.create(uuid4(), "Collector", config=EntityConfig(position=(4, 7)))
+    actor = Entity.create(uuid4(), "Collector", config=EntityConfig(position=(4, 7, 0)))
     actor.compose_entity()
     setup_standard_actions(actor)
-    game.deploy_entity(actor, (4, 7))
+    game.deploy_entity(actor, (4, 7, 0))
     actor.update_entity_senses(max_distance=12)
     chest = BaseBlock.get(built.object_uuids["field_cache"])
     assert isinstance(chest, StorageChest)
@@ -102,7 +102,7 @@ def test_a_rack_emptying_reaches_the_seat(cache_world):
     rack = build_display_prop("environment.furniture.wall_rack", look="swords", capacity=2)
     for _ in range(2):
         assert rack.chest_inventory.add_item(build_authored_item("weapon.longsword", rack.uuid))
-    rack.place_on_grid((5, 7))  # filled before placing, as authored content is
+    rack.place_on_grid((5, 7, 0))  # filled before placing, as authored content is
     actor.update_entity_senses(max_distance=12)
     session, projection, state = seat(built, actor)
     assert state.objects[rack.uuid].item.visual_variant_id == "swords_full"
@@ -124,12 +124,12 @@ def party_world():
     reset_engine_runtime()
     built = build_battlefield("battlefield.field_cache_bright")
     game = Game()
-    finder, partner = armed_actor(game, (4, 7)), armed_actor(game, (4, 8))
-    goblin = Entity.create(uuid4(), "Goblin", config=EntityConfig(position=(4, 6), faction="goblins"))
+    finder, partner = armed_actor(game, (4, 7, 0)), armed_actor(game, (4, 8, 0))
+    goblin = Entity.create(uuid4(), "Goblin", config=EntityConfig(position=(4, 6, 0), faction="goblins"))
     goblin.compose_entity()
-    game.deploy_entity(goblin, (4, 6))
+    game.deploy_entity(goblin, (4, 6, 0))
     door = build_secret_door(dc=15)
-    door.place_on_grid((4, 7), boundary_direction=CardinalDirection.EAST)
+    door.place_on_grid((4, 7, 0), boundary_direction=CardinalDirection.EAST)
     for entity in (finder, partner, goblin):
         entity.update_entity_senses(max_distance=12)
     try:
@@ -203,7 +203,7 @@ def test_a_camouflaged_door_placed_in_view_is_noticed_at_once(party_world):
     session, projection, state = seat(built, finder)
     door = build_secret_door(dc=5)  # passive Perception 10 meets it as it appears
     state, _ = observe(session, projection, state, finder,
-                       lambda: door.place_on_grid((4, 7), boundary_direction=CardinalDirection.WEST))
+                       lambda: door.place_on_grid((4, 7, 0), boundary_direction=CardinalDirection.WEST))
     assert shown(state, door)[0] == "environment.door.secret_stone"
 
 
@@ -224,13 +224,13 @@ def test_what_a_party_member_noticed_before_the_seats_started_reaches_its_partne
 
 def test_a_fireball_that_reaches_a_camouflaged_door_reveals_it(party_world):
     built, _, _, goblin, door = party_world
-    caster = create_spell_regression_actor("Caster", (1, 7), "heroes", spell_slots={3: 1})
+    caster = create_spell_regression_actor("Caster", (1, 7, 0), "heroes", spell_slots={3: 1})
     caster.update_entity_senses(max_distance=12)
     session, projection, state = seat(built, goblin)
 
     def blast():
         with fixed_dice_faces(*([1] * 40)):  # 8 damage: the door stands
-            result = Fireball(source_entity_uuid=caster.uuid, end_position=(3, 8), cast_at_level=3).apply()
+            result = Fireball(source_entity_uuid=caster.uuid, end_position=(3, 8, 0), cast_at_level=3).apply()
         assert result is not None and not result.canceled, result
     state, _ = observe(session, projection, state, goblin, blast)
     assert shown(state, door)[:2] == ("environment.door.secret_stone", "Secret stone door")

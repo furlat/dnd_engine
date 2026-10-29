@@ -150,7 +150,7 @@ def test_native_object_removal_batch_cancels_all_accepted_effects_when_first_can
     items = tuple(BaseItem(name=f'Object {index}', item_id=f'test.object_{index}',
                           source_entity_uuid=uuid4()) for index in range(2))
     for index, item in enumerate(items):
-        item.place_on_grid((index + 1, 1))
+        item.place_on_grid((index + 1, 1, 0))
     prepared = grid.prepare_object_removals(tuple(item.uuid for item in items), clear_object_location=False)
     assert prepared is not None
     def fail(event, _):
@@ -166,4 +166,4 @@ def test_native_object_removal_batch_cancels_all_accepted_effects_when_first_can
         grid.cancel_object_removals(prepared, 'Admission aborted')
     assert {event.object_uuid for _, event in EventQueue.iter_events_since(cursor)
             if isinstance(event, SpatialChangeEvent) and event.phase is EventPhase.CANCEL} == {item.uuid for item in items}
-    assert all(grid.get_object_position(item.uuid) == (index + 1, 1) for index, item in enumerate(items))
+    assert all(grid.get_object_position(item.uuid) == (index + 1, 1, 0) for index, item in enumerate(items))

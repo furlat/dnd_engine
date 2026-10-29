@@ -159,7 +159,7 @@ def test_potion_authored_haste_expires_after_exactly_ten_rounds() -> None:
     reset_monster_state(width=10, height=10)
     actor = create_skeleton(
         name="Haste Potion Auditor",
-        position=(1, 1),
+        position=(1, 1, 0),
         faction="heroes",
     )
     potion = build_haste_potion(actor.uuid)

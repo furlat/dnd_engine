@@ -249,58 +249,68 @@
     "visible": [
      [
       4,
-      5
+      5,
+      0
      ],
      [
       4,
-      6
+      6,
+      0
      ],
      [
       4,
-      7
+      7,
+      0
      ],
      [
       4,
-      8
+      8,
+      0
      ],
      [
       9,
-      9
+      9,
+      0
      ]
     ],
     "contacts": {
      "00000000-0000-4000-8000-00000000000a": {
       "position": [
        4,
-       7
+       7,
+       0
       ],
       "visual": true
      },
      "00000000-0000-4000-8000-00000000000b": {
       "position": [
        4,
-       5
+       5,
+       0
       ],
       "visual": true
      },
      "00000000-0000-4000-8000-00000000000c": {
       "position": [
        4,
-       6
+       6,
+       0
       ],
       "visual": true
      },
      "00000000-0000-4000-8000-00000000000d": {
       "position": [
        9,
-       9
+       9,
+       0
       ],
       "visual": true
      },
      "00000000-0000-4000-8000-00000000000e": {
       "position": [
        4,
-       8
+       8,
+       0
       ],
       "visual": true
      }
@@ -321,7 +331,8 @@
       "present": true,
       "position": [
        4,
-       7
+       7,
+       0
       ],
       "conditions": [],
       "weapon_set": "melee",
@@ -343,7 +354,8 @@
       "present": true,
       "position": [
        4,
-       5
+       5,
+       0
       ],
       "conditions": [],
       "weapon_set": "melee",
@@ -365,7 +377,8 @@
       "present": true,
       "position": [
        4,
-       6
+       6,
+       0
       ],
       "conditions": [],
       "weapon_set": "melee",
@@ -387,7 +400,8 @@
       "present": true,
       "position": [
        9,
-       9
+       9,
+       0
       ],
       "conditions": [],
       "weapon_set": "melee",
@@ -409,7 +423,8 @@
       "present": true,
       "position": [
        4,
-       8
+       8,
+       0
       ],
       "conditions": [],
       "weapon_set": "melee",
@@ -427,26 +442,31 @@
     "visible": [
      [
       4,
-      5
+      5,
+      0
      ],
      [
       4,
-      6
+      6,
+      0
      ],
      [
       4,
-      7
+      7,
+      0
      ],
      [
       4,
-      8
+      8,
+      0
      ]
     ],
     "contacts": {
      "00000000-0000-4000-8000-00000000000e": {
       "position": [
        4,
-       8
+       8,
+       0
       ],
       "visual": false
      }
@@ -467,7 +487,8 @@
       "present": true,
       "position": [
        4,
-       7
+       7,
+       0
       ],
       "conditions": [],
       "weapon_set": "melee",
@@ -508,7 +529,8 @@
       "present": true,
       "position": [
        4,
-       6
+       6,
+       0
       ],
       "conditions": [],
       "weapon_set": "melee",
@@ -530,7 +552,8 @@
       "present": true,
       "position": [
        9,
-       9
+       9,
+       0
       ],
       "conditions": [],
       "weapon_set": "melee",
@@ -552,7 +575,8 @@
       "present": true,
       "position": [
        4,
-       8
+       8,
+       0
       ],
       "conditions": [],
       "weapon_set": "melee",

@@ -63,7 +63,7 @@ def test_equipped_smite_completes_capture_for_both_seats(world, spell, behavior,
     runtime, _, publication = world
     caster = runtime.session.game.entities[publication.boundary.input_actor_uuid]
     target = next(actor for actor in runtime.session.game.entities.values() if caster.is_enemy(actor))
-    target.move((caster.position[0] + 1, caster.position[1]))
+    target.move((caster.position[0] + 1, caster.position[1], 0))
     equip(caster)
     force_save_result(target, "strength", succeeds=False)
     records = submit_spell(world, spell, behavior, target, hit=hit,
@@ -108,7 +108,7 @@ def test_dragons_breath_discloses_exact_grant_and_element(world, element):
     runtime, _, publication = world
     caster = runtime.session.game.entities[publication.boundary.input_actor_uuid]
     target = next(actor for actor in runtime.session.game.entities.values() if caster.is_enemy(actor))
-    target.move((caster.position[0] + 2, caster.position[1]))
+    target.move((caster.position[0] + 2, caster.position[1], 0))
     records = submit_spell(world, DragonsBreath, "spell.dragons_breath", caster,
         facets=(("damage_type", element),))
     grant = next(condition for condition in caster.active_conditions_by_uuid.values()
@@ -170,7 +170,7 @@ def test_enchanted_weapon_publishes_membership_on_exact_equipped_weapon(workers,
         recipe=turning_recipe(caster_premade=PALADIN_PREMADE_ID))
     caster = next(actor for actor in runtime.session.game.entities.values() if actor.faction == "cleric")
     target = next(actor for actor in runtime.session.game.entities.values() if caster.is_enemy(actor))
-    target.move((caster.position[0] + 1, caster.position[1]))
+    target.move((caster.position[0] + 1, caster.position[1], 0))
     add_modifier(target.health.max_hit_points_bonus, Channel.SELF_STATIC, Kind.VALUE,
         NumericalModifier(name="Survive enchanted weapon use", value=200, source_entity_uuid=target.uuid))
     register_spell(caster, MagicWeapon, caster_level=5)

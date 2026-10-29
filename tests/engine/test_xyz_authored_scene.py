@@ -26,7 +26,7 @@ def world():
 
 
 def test_reference_catalog_preserves_frozen_supports_stair_routes_and_boundary_orientation():
-    frozen = json.loads(Path('agent_docs/research/xyz_evidence_2026-10-28/connected-buildings.json').read_text())
+    frozen = json.loads(Path('dnd/maps/xyz_buildings.json').read_text())
     built = build_battlefield('battlefield.xyz_buildings')
     grid = get_map()
     assert set(grid.get_all_tiles()) == {(row['x'],row['y'],row['z']) for row in frozen['floors']}

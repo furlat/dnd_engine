@@ -26,9 +26,9 @@ def options(world, behavior_id):
     if behavior_id == "action.move":
         actor = runtime.session.game.entities[publication.boundary.input_actor_uuid]
         target = next(target for target in targets
-            if choices.positions[target.position] == (actor.position[0] + 1, actor.position[1]))
+            if choices.positions[target.position] == (actor.position[0] + 1, actor.position[1], actor.position[2]))
     elif behavior_id == "spell.fireball":
-        target = next(target for target in targets if choices.positions[target.position] == (10, 7))
+        target = next(target for target in targets if choices.positions[target.position] == (10, 7, 0))
     else:
         target = targets[0]
     return choices, action, targets, target

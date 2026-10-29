@@ -30,8 +30,9 @@ from dnd.player.capture import _retained_event
 from dnd.player.audience import resolve_audience
 from dnd.player.world_publication import disclosed_world_object
 from tests.engine.support import create_test_entity
-from dnd.types.cells import no_cells, value_at
-from dnd.core.cells import mask_positions
+from tests.sensory_planes import value_at
+from tests.sensory_planes import no_cells
+from dnd.core.planes import plane_positions as mask_positions
 from dnd.core.sensory_fold import reduce_senses_snapshot
 
 
@@ -81,9 +82,9 @@ def test_raw_rectangle_and_live_edits_replay_complete_support_without_a_catalog_
     reset_engine_runtime(grid_size=(3, 2))
     grid = get_map()
     assert not any(isinstance(event, WorldInitializedEvent) for _, event in EventQueue.iter_events_since(0))
-    assert grid.set_tile_elevation((1, 0), height=2, surface_kind=ElevationSurfaceKind.ORDINARY, slope_axis=None)
-    assert set_world_tile((2, 0), author_uuid=uuid4(), name="Water", walking_cost=0, swimming_cost=3)
-    assert grid.remove_tile(2, 1)
+    assert grid.set_tile_elevation((1, 0, 0), height=2, surface_kind=ElevationSurfaceKind.ORDINARY, slope_axis=None)
+    assert set_world_tile((2, 0, 0), author_uuid=uuid4(), name="Water", walking_cost=0, swimming_cost=3)
+    assert grid.remove_tile(2, 1, 0)
     expected = {position: tile.to_world_tile_state() for position, tile in grid.get_all_tiles().items()}
     observer = uuid4()
     blob = recorded(observer)
@@ -91,9 +92,9 @@ def test_raw_rectangle_and_live_edits_replay_complete_support_without_a_catalog_
     world, senses = replay(blob, observer)
     assert senses is None
     assert world.tiles == expected
-    assert world.tiles[(1, 0)].elevation_steps == 2
-    assert world.tiles[(2, 0)].swimming_cost == 3
-    assert (2, 1) not in world.tiles
+    assert world.tiles[(1, 0, 2)].elevation_steps == 2
+    assert world.tiles[(2, 0, 0)].swimming_cost == 3
+    assert (2, 1, 0) not in world.tiles
     assert EventQueue.event_cursor() == 0
 
 
@@ -112,9 +113,9 @@ def test_catalog_rectangle_stays_inside_its_existing_world_initialization() -> N
 @pytest.mark.parametrize("base_height", (0, 3))
 def test_recorded_door_sides_preserve_height_contacts_and_open_close_state(base_height: int) -> None:
     reset_engine_runtime(grid_size=(5, 3))
-    observer = create_test_entity(name="Observer", config=EntityConfig(position=(0, 1)))
+    observer = create_test_entity(name="Observer", config=EntityConfig(position=(0, 1, 0)))
     door = DirectionalDoor(source_entity_uuid=uuid4(), item_id="test.recorded_world.door")
-    door.place_on_grid((1, 1), boundary_direction=CardinalDirection.EAST, base_height_steps=base_height)
+    door.place_on_grid((1, 1, 0), boundary_direction=CardinalDirection.EAST, base_height_steps=base_height)
     checkpoints = [tile_checkpoint(observer.uuid)]
     door.open()
     checkpoints.append(tile_checkpoint(observer.uuid))
@@ -134,8 +135,8 @@ def test_recorded_door_sides_preserve_height_contacts_and_open_close_state(base_
 
 def test_tile_condition_and_independent_area_hazards_publish_without_contact_changes() -> None:
     reset_engine_runtime(grid_size=(5, 3))
-    observer = create_test_entity(name="Observer", config=EntityConfig(position=(0, 1)))
-    tile = get_map().get_tile(2, 1)
+    observer = create_test_entity(name="Observer", config=EntityConfig(position=(0, 1, 0)))
+    tile = get_map().get_tile(2, 1, 0)
     assert tile is not None
     initial = tile_checkpoint(observer.uuid)
     cursor = EventQueue.event_cursor()
@@ -146,7 +147,7 @@ def test_tile_condition_and_independent_area_hazards_publish_without_contact_cha
     assert applied is not None and not applied.canceled
     updates = [event for _, event in EventQueue.iter_events_since(cursor)
                if isinstance(event, SensoryUpdateEvent) and event.observer_uuid == observer.uuid
-               and value_at(event.hazardous_cells_changed, (2, 1)) == 1]
+               and value_at(event.hazardous_cells_changed, (2, 1, 0)) == 1]
     assert updates and all(no_cells(event.visible_cells_added) and no_cells(event.visible_cells_removed)
                            and not event.entity_contacts_changed and not event.object_contacts_changed
                            for event in updates)
@@ -154,31 +155,31 @@ def test_tile_condition_and_independent_area_hazards_publish_without_contact_cha
     assert tile.remove_condition("Exposed trap")
     cleared = tile_checkpoint(observer.uuid)
     cause = Event(source_entity_uuid=observer.uuid, event_type=EventType.BASE_ACTION, phase=EventPhase.EFFECT)
-    zone = SpikeGrowthZone(source_entity_uuid=uuid4(), position=(2, 1), area=Sphere(radius_feet=0))
+    zone = SpikeGrowthZone(source_entity_uuid=uuid4(), position=(2, 1, 0), area=Sphere(radius_feet=0))
     assert zone.activate(parent_event=cause) is not None
     area = tile_checkpoint(observer.uuid)
     assert tile.active_conditions == {}
-    assert value_at(capture_senses_snapshot(observer.senses).hazardous_cells, (2, 1)) == 1
+    assert value_at(capture_senses_snapshot(observer.senses).hazardous_cells, (2, 1, 0)) == 1
     assert zone.remove_from_runtime_owner(parent_event=cause)
     ended = tile_checkpoint(observer.uuid)
-    assert value_at(capture_senses_snapshot(observer.senses).hazardous_cells, (2, 1)) == 0
+    assert value_at(capture_senses_snapshot(observer.senses).hazardous_cells, (2, 1, 0)) == 0
     observer_uuid = observer.uuid
     check_saved_tiles([initial, trapped, cleared, area, ended], observer_uuid)
     area_world, _ = replay(area[0], observer_uuid)
-    assert area_world.tiles[(2, 1)].condition_names == ()
-    assert area_world.tiles[(2, 1)].walking_cost == 2
+    assert area_world.tiles[(2, 1, 0)].condition_names == ()
+    assert area_world.tiles[(2, 1, 0)].walking_cost == 2
 
 
 def test_nested_container_resources_and_retirement_replay_from_recorded_membership():
     reset_engine_runtime(grid_size=(4, 4))
-    observer = create_test_entity(name="Collector", config=EntityConfig(position=(1, 1)))
+    observer = create_test_entity(name="Collector", config=EntityConfig(position=(1, 1, 0)))
     chest = build_storage_chest("Resource chest", include_loot_all_action=True)
     inner = build_storage_chest("Small box", include_loot_all_action=True, is_pickable=True)
     resource = UsableItem(source_entity_uuid=observer.uuid, item_id="test.stored_resource",
         charges=2, max_charges=2, is_consumable=True)
     assert inner.chest_inventory.add_item(resource)
     assert chest.chest_inventory.add_item(inner)
-    chest.place_on_grid((1, 2))
+    chest.place_on_grid((1, 2, 0))
     parent = Event(event_type=EventType.BASE_ACTION, source_entity_uuid=observer.uuid)
     resource.consume_charge_with_event(1, observer.uuid, parent)
     before = recorded(observer.uuid)

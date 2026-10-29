@@ -13,7 +13,7 @@ from server.config import SeatCredential, ServerConfig
 from server.recording import commit_records, stage_record
 from server.worker_protocol import Publication
 from dnd.player.audience import PlayerAudience
-from dnd.player.facts import PlayerInitialization, PlayerWorld
+from dnd.player.facts import PlayerInitialization, PlayerWorld, VersionRows
 
 
 def test_command_receipts_and_query_errors_preserve_rejection_categories(tmp_path):
@@ -121,7 +121,7 @@ def test_action_selection_handles_do_not_coerce_json_scalars(value):
 def test_position_selection_does_not_coerce_json_scalars(value):
     body = {"command_number": 1, "actor_uuid": str(uuid4()), "state_revision": "current",
         "intent": {"kind": "execute_selection", "discovery_generation": 1,
-            "selection": {"action_index": 0, "target_indices": [0], "extra_target_positions": [[value, -1]]}}}
+            "selection": {"action_index": 0, "target_indices": [0], "extra_target_positions": [[value, -1, 0]]}}}
     with pytest.raises(ValueError):
         wire.CommandRequest.model_validate_json(json.dumps(body))
 
@@ -165,7 +165,7 @@ def test_stream_drains_terminal_publication_that_arrives_during_send(tmp_path):
             content_revision="public", content_additions=(), initialization=PlayerInitialization(
                 generation=uuid4(), observer_uuid=actor, audience=audience,
                 world=PlayerWorld(battlefield_id="review", battlefield_name="Review", bounds=(0, 0, 1, 1),
-                    width=1, height=1), nodes=(), version_rows=(), end_cursor=0,
+                    width=1, height=1), nodes=(), version_rows=VersionRows(), end_cursor=0,
                 world_updates=()))
 
         def publish(sequence, lifecycle):

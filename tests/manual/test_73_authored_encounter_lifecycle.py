@@ -46,11 +46,13 @@ def _with_opening_roster(
     )
 
 
-def test_all_42_authored_encounters_have_complete_canonical_recipes() -> None:
-    assert len(AUTHORED_ENCOUNTER_RECIPES) == 42
-    assert len(set(ENCOUNTER_IDS)) == 42
+def test_all_44_authored_encounters_have_complete_canonical_recipes() -> None:
+    assert len(AUTHORED_ENCOUNTER_RECIPES) == 44
+    assert len(set(ENCOUNTER_IDS)) == 44
     for recipe in AUTHORED_ENCOUNTER_RECIPES:
-        assert len(recipe.roster_slots) == 2
+        assert len(recipe.roster_slots) == {
+            "encounter.xyz_buildings": 3, "encounter.xyz_exercise": 4,
+        }.get(recipe.encounter_id, 2)
         assert all(slot.roster.members for slot in recipe.roster_slots)
         assert recipe.deployment.battlefield_id == recipe.battlefield_id
         assert recipe.tags

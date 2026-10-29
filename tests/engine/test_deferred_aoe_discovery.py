@@ -30,16 +30,16 @@ from dnd.spells.evocation import BurningHands, Fireball, IceStorm
 from tests.manual.spell_regression_support import (
     create_spell_regression_actor, force_save_result, reset_spell_regression_arena,
 )
-from dnd.core.cells import mask_positions
+from dnd.core.planes import plane_positions as mask_positions
 
 
 @pytest.fixture
 def scene():
     reset_spell_regression_arena(12, 10)
-    caster = create_spell_regression_actor("Caster", (2, 4), "heroes",
+    caster = create_spell_regression_actor("Caster", (2, 4, 0), "heroes",
         spell_slots={1: 3, 2: 2, 3: 2, 4: 2})
-    enemy = create_spell_regression_actor("Enemy", (6, 4), "monsters")
-    ally = create_spell_regression_actor("Ally", (6, 5), "heroes")
+    enemy = create_spell_regression_actor("Enemy", (6, 4, 0), "monsters")
+    ally = create_spell_regression_actor("Ally", (6, 5, 0), "heroes")
     yield caster, enemy, ally
     reset_engine_runtime()
 
@@ -88,9 +88,9 @@ def test_rich_and_deferred_discovery_keep_exact_aims_and_default_details(
 @pytest.mark.parametrize("spell,name", [(Fireball, "Fireball"), (IceStorm, "Ice Storm")])
 def test_selected_subjective_preview_matches_rich_cells_and_recipients(scene, spell, name):
     caster, enemy, ally = scene
-    hidden = create_spell_regression_actor("Hidden", (8, 4), "monsters")
+    hidden = create_spell_regression_actor("Hidden", (8, 4, 0), "monsters")
     hidden.set_stealth_dc(100)
-    get_map().set_tile(7, 4, blocks_optics=True, blocks_propagation=True)
+    get_map().set_tile(7, 4, 0, blocks_optics=True, blocks_propagation=True)
     register_spell(caster, spell)
     Entity.update_all_entities_senses(max_distance=120)
     assert hidden.uuid not in caster.senses.entities
@@ -122,7 +122,7 @@ def test_empty_selected_blast_is_computed_and_required_targets_still_gate_aims(s
     register_spell(caster, Fireball)
     Entity.update_all_entities_senses(max_distance=120)
     bare = area_rows(get_available_actions(caster, include_aoe_preview=False), "Fireball")[0]
-    empty = free_aim_target(bare, (11, 9))
+    empty = free_aim_target(bare, (11, 9, 0))
     preview = preview_available_selection(caster, bare, (empty,))
     assert preview.can_confirm and preview.area_preview == "computed"
     assert preview.affected_entity_uuids == () and preview.affected_entity_names == ()
@@ -134,7 +134,7 @@ def test_empty_selected_blast_is_computed_and_required_targets_still_gate_aims(s
     assert [row.model_dump() for row in required] == [row.model_dump() for row in rich]
     assert not any(target.position == empty.position for row in required for target in row.valid_targets)
     assert not any(row.position_region is not None and selection_admission_error(caster, row,
-        (free_aim_target(row, (11, 9)),)) is None for row in required)
+        (free_aim_target(row, (11, 9, 0)),)) is None for row in required)
 
 
 def test_item_area_aims_keep_details_optional_and_execute_without_preview(scene):
@@ -162,7 +162,7 @@ def test_item_area_range_origin_and_firing_sector_survive_deferred_discovery(sce
     device = build_spell_device(item_id="environment.fireball_cannon", name="Short-range cannon",
         scroll_cast_level=3, spell_templates=[Fireball(source_entity_uuid=caster.uuid,
             template=True, cast_origin="source_item", alt_range=5, target_sector_degrees=45)])
-    device.place_on_grid((3, 4))
+    device.place_on_grid((3, 4, 0))
     Entity.update_all_entities_senses(max_distance=120)
     rich = next(row for row in get_available_actions(caster).position_actions
         if row.source_item_uuid == device.uuid)
@@ -170,9 +170,9 @@ def test_item_area_range_origin_and_firing_sector_survive_deferred_discovery(sce
         if row.source_item_uuid == device.uuid)
     assert admission([rich]) == admission([bare])
     # Free aims: 5 ft from the device inside its sector is admitted; the adjacent cell outside the sector is not.
-    selected = free_aim_target(bare, (4, 4))
+    selected = free_aim_target(bare, (4, 4, 0))
     assert selection_admission_error(caster, bare, (selected,)) is None
-    assert selection_admission_error(caster, bare, (free_aim_target(bare, (3, 5)),)) is not None
+    assert selection_admission_error(caster, bare, (free_aim_target(bare, (3, 5, 0)),)) is not None
     assert bare.execution_template.get_target_origin() == device.position
     preview = preview_available_selection(caster, bare, (selected,))
     assert preview.can_confirm and preview.area_preview == "computed"
@@ -221,7 +221,7 @@ def test_native_object_choices_identify_the_item_as_an_object(scene):
     caster, _, _ = scene
     setup_standard_actions(caster)
     potion = build_healing_potion(caster.uuid)
-    potion.place_on_grid((3, 4))
+    potion.place_on_grid((3, 4, 0))
     Entity.update_all_entities_senses(max_distance=120)
     offered = [target for action in get_available_actions(caster, include_aoe_preview=False).object_actions
         for target in action.valid_targets if target.target_uuid == potion.uuid]
@@ -238,6 +238,6 @@ def test_native_object_choices_identify_the_item_as_an_object(scene):
     (Cube(centered=False), "fixed"),
 ])
 def test_native_aiming_descriptor_preserves_shape_origin_and_propagation(shape, mode):
-    descriptor = snapshot_aoe_aiming_geometry(shape, (2, 4))
+    descriptor = snapshot_aoe_aiming_geometry(shape, (2, 4, 0))
     assert descriptor.origin_mode == mode and descriptor.propagation == shape.propagation
-    assert descriptor.geometry == shape.presentation_geometry(descriptor.reference_target, (2, 4))
+    assert descriptor.geometry == shape.presentation_geometry(descriptor.reference_target, (2, 4, 0))

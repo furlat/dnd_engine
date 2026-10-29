@@ -22,7 +22,7 @@ from dnd.reactions import add_opportunity_attack_handler
 from dnd.runtime_reset import reset_engine_runtime
 from dnd.spells.conjuration import MistyStep
 from dnd.core.world_edges import ElevationSurfaceKind
-from dnd.types.cells import cell_in
+from dnd.core.planes import plane_contains as cell_in
 
 
 @pytest.fixture
@@ -30,7 +30,7 @@ def casters() -> Iterator[tuple[UUID, UUID]]:
     reset_engine_runtime(grid_size=(12, 8))
     game = Game()
     caster = Entity.create(uuid4(), "Caster", config=EntityConfig(
-        position=(1, 2), faction="heroes",
+        position=(1, 2, 0), faction="heroes",
         action_economy=ActionEconomyConfig(spell_slots={2: 2}),
         spellcasting=SpellcastingConfig(spellcasting_ability="intelligence"),
     ))
@@ -38,7 +38,7 @@ def casters() -> Iterator[tuple[UUID, UUID]]:
     register_spell(caster, MistyStep, caster_level=3)
     caster.compose_entity()
     witness = Entity.create(uuid4(), "Armed Witness", config=EntityConfig(
-        position=(2, 2), faction="enemies",
+        position=(2, 2, 0), faction="enemies",
     ))
     witness.install_initial_items(((build_authored_item("weapon.shortsword", witness.uuid), WeaponSlot.MELEE_MAIN),))
     setup_standard_actions(witness)
@@ -54,7 +54,7 @@ def casters() -> Iterator[tuple[UUID, UUID]]:
         reset_engine_runtime()
 
 
-def discovered_cast(caster: Entity, destination: tuple[int, int]) -> SpellEvent:
+def discovered_cast(caster: Entity, destination: tuple[int, int, int]) -> SpellEvent:
     available = get_available_actions(caster)
     row = next(row for row in available.all_actions if row.behavior_id == "spell.misty_step")
     target = free_aim_target(row, destination)
@@ -70,7 +70,7 @@ def test_misty_step_records_one_parented_relocation_without_opportunity_attack(
 ) -> None:
     caster, witness = (Entity.get(identity) for identity in casters)
     assert isinstance(caster, Entity) and isinstance(witness, Entity)
-    origin, destination = caster.position, (5, 2)
+    origin, destination = caster.position, (5, 2, 0)
     threatened = witness.senses.get_threathened_positions()
     assert origin in threatened, threatened
     before = (caster.action_economy.bonus_actions.normalized_score,
@@ -106,8 +106,8 @@ def test_misty_step_discovers_a_visible_landing_across_unwalkable_water(
     assert isinstance(caster, Entity)
     grid = get_map()
     for y in range(8):
-        grid.set_tile(3, y, name="Water", walking_cost=0, swimming_cost=1)
-    destination = (5, 2)
+        grid.set_tile(3, y, 0, name="Water", walking_cost=0, swimming_cost=1)
+    destination = (5, 2, 0)
     caster.materialize_navigation()
     assert (cell_in(capture_senses_snapshot(caster.senses).visible, destination))
     assert not has_route(caster.senses.paths, destination)
@@ -126,10 +126,10 @@ def test_misty_step_refuses_invalid_landings_without_position_or_resource_change
 ) -> None:
     caster = Entity.get(casters[0])
     assert isinstance(caster, Entity)
-    destination = (2, 2) if case == "occupied" else (9, 2) if case == "out-of-range" else (5, 2)
+    destination = (2, 2, 0) if case == "occupied" else (9, 2, 0) if case == "out-of-range" else (5, 2, 0)
     if case == "unseen":
         for y in range(8):
-            get_map().set_tile(3, y, name="Wall", walking_cost=0, blocks_optics=True)
+            get_map().set_tile(3, y, 0, name="Wall", walking_cost=0, blocks_optics=True)
     caster.update_entity_senses()
     available = get_available_actions(caster)
     row = next(row for row in available.all_actions if row.behavior_id == "spell.misty_step")
@@ -153,10 +153,11 @@ def test_misty_step_lands_on_the_actual_visible_support_elevation(
 ) -> None:
     caster = Entity.get(casters[0])
     assert isinstance(caster, Entity)
-    grid, origin, destination = get_map(), (1, 3), (5, 2)
+    grid, origin, destination = get_map(), (1, 3, 0), (5, 2, 0)
     for position, height in ((origin, source_height), (destination, landing_height)):
         grid.set_tile_elevation(position, height=height,
             surface_kind=ElevationSurfaceKind.ORDINARY, slope_axis=None)
+    origin, destination = (*origin[:2], source_height), (*destination[:2], landing_height)
     Entity.update_entity_position(caster, origin)
     caster.update_entity_senses()
     discovered_cast(caster, destination)

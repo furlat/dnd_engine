@@ -15,10 +15,9 @@ from dnd.content.items.window_builders import place_window
 from dnd.core.content.battlefields import BattlefieldDefinition, BattlefieldPreview, BattlefieldPreviewCell, BattlefieldPreviewObject
 from dnd.content.items.static_architecture import place_spiral_stairs, place_timber_stairs
 from dnd.core.gridmap import GridMap
-from dnd.types.materials import Material, TileSurface
+from dnd.types.materials import Material, SurfaceAppearance, TileSurface
 from dnd.types.position import WorldPosition
-from dnd.types.world import CardinalDirection, WorldEdgeChannel
-from dnd.types.world_placement import BoundaryStructureKind
+from dnd.types.world import CardinalDirection, LightLevel
 
 
 SOURCE = Path(__file__).with_suffix('.json')
@@ -79,12 +78,16 @@ def battlefield_definition(*, exercise: bool = False) -> BattlefieldDefinition:
                         kind='stairs', label=row['asset']) for row in document['props'])))
 
 
-def build_xyz_buildings(grid: GridMap, *, exercise: bool = False) -> tuple[dict[str, WorldPosition], dict[str, UUID]]:
+def build_xyz_buildings(grid: GridMap, *, exercise: bool = False,
+                        default_light: LightLevel = LightLevel.BRIGHT_LIGHT) -> tuple[dict[str, WorldPosition], dict[str, UUID]]:
     """Preserve all 1,382 supports and ten native stair transfers in the reference."""
     document = scene_data(exercise=exercise)
     for row in document['floors']:
-        grid.set_tile(row['x'], row['y'], row['z'], fire_event=False,
-            surface=TileSurface(base_material=Material.WOOD if row['material'] == 'wood' else Material.STONE))
+        wood = row['material'] == 'wood'
+        grid.set_tile(row['x'], row['y'], row['z'], fire_event=False, default_light=default_light,
+            surface=TileSurface(base_material=Material.WOOD if wood else Material.EARTH,
+                appearance=SurfaceAppearance(appearance_key=(
+                    'triskelion.floor.red-wood-panelling-0' if wood else 'fantasy.ground.a1'))))
     objects = {}
     for index, row in enumerate(document['edges']):
         position = row['x'], row['y'], row['z']
@@ -107,13 +110,8 @@ def build_xyz_buildings(grid: GridMap, *, exercise: bool = False) -> tuple[dict[
             provider = build_directional_door(is_open=row['open'])
         elif row['kind'] == 'cliff':
             provider = build_cliff_face()
-            provider.structure_kind = BoundaryStructureKind.CLIFF
-            provider.blocked_channels = (WorldEdgeChannel.MOVEMENT, WorldEdgeChannel.OPTICAL,
-                                         WorldEdgeChannel.PROPAGATION)
         else:
-            channels = ((WorldEdgeChannel.MOVEMENT, WorldEdgeChannel.PROPAGATION) if row['kind'] == 'window'
-                        else (WorldEdgeChannel.MOVEMENT, WorldEdgeChannel.OPTICAL, WorldEdgeChannel.PROPAGATION))
-            provider = build_directional_wall(blocked_channels=channels)
+            provider = build_directional_wall()
         provider.place_on_grid(position, boundary_direction=direction, base_height_steps=row['z'])
         objects[label] = provider.uuid
     for index, row in enumerate(document['props']):

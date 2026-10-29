@@ -22,14 +22,14 @@ def cleric(game, level):
     actor = create_character(
         replace(prepared_build(CharacterClass.CLERIC, level), faction="heroes")
     )
-    game.deploy_entity(actor, (2, 2))
+    game.deploy_entity(actor, (2, 2, 0))
     Entity.update_all_entities_senses()
     return actor
 
 
 def test_life_healing_source_bonus_and_committed_blessed_healer(game):
     actor = cleric(game, 6)
-    ally = combatant(game, "Ally", (3, 2))
+    ally = combatant(game, "Ally", (3, 2, 0))
     actor.receive_damage(10, DamageType.FORCE, ally.uuid)
     ally.receive_damage(25, DamageType.FORCE, actor.uuid)
     action = next(
@@ -54,9 +54,9 @@ def test_life_healing_source_bonus_and_committed_blessed_healer(game):
 
 def test_preserve_life_uses_total_level_without_spell_healing_bonuses(game):
     actor = cleric(game, 6)
-    ally = combatant(game, "Ally", (3, 2))
+    ally = combatant(game, "Ally", (3, 2, 0))
     undead = combatant(
-        game, "Friendly undead", (4, 2), creature_type=CreatureType.UNDEAD
+        game, "Friendly undead", (4, 2, 0), creature_type=CreatureType.UNDEAD
     )
     for target in (actor, ally, undead):
         target.receive_damage(25, DamageType.FORCE, actor.uuid)
@@ -78,7 +78,7 @@ def test_preserve_life_uses_total_level_without_spell_healing_bonuses(game):
 
 def test_supreme_healing_maximizes_spell_dice(game):
     actor = cleric(game, 17)
-    ally = combatant(game, "Ally", (3, 2))
+    ally = combatant(game, "Ally", (3, 2, 0))
     ally.receive_damage(40, DamageType.FORCE, actor.uuid)
     old = ally.get_hp()
     action = next(
@@ -95,10 +95,10 @@ def test_supreme_healing_maximizes_spell_dice(game):
 @pytest.mark.parametrize(
     "case, position, cleric_invisible, suspended, turned",
     [
-        ("seeing at 25 ft", (7, 2), False, False, True),
-        ("at 35 ft", (9, 2), False, False, False),
-        ("cannot see the invisible cleric", (7, 2), True, False, False),
-        ("suspended with retained coordinate 5 ft away", (3, 2), False, True, False),
+        ("seeing at 25 ft", (7, 2, 0), False, False, True),
+        ("at 35 ft", (9, 2, 0), False, False, False),
+        ("cannot see the invisible cleric", (7, 2, 0), True, False, False),
+        ("suspended with retained coordinate 5 ft away", (3, 2, 0), False, True, False),
     ],
 )
 def test_turning_reaches_undead_within_30_feet_that_see_the_cleric(
@@ -128,9 +128,9 @@ def test_turning_is_separate_from_fear_and_destroy_damage_does_not_end_new_turni
     game,
 ):
     actor = cleric(game, 5)
-    undead = combatant(game, "Undead", (3, 2), creature_type=CreatureType.UNDEAD)
-    saved = combatant(game, "Saved undead", (4, 2), creature_type=CreatureType.UNDEAD)
-    immune = combatant(game, "Turn immune", (5, 2), creature_type=CreatureType.UNDEAD)
+    undead = combatant(game, "Undead", (3, 2, 0), creature_type=CreatureType.UNDEAD)
+    saved = combatant(game, "Saved undead", (4, 2, 0), creature_type=CreatureType.UNDEAD)
+    immune = combatant(game, "Turn immune", (5, 2, 0), creature_type=CreatureType.UNDEAD)
     undead.add_static_condition_immunity("Frightened", "Fear immune")
     immune.add_static_condition_immunity("Turned", "Turn immune")
     force_save_result(undead, "wisdom", succeeds=False)

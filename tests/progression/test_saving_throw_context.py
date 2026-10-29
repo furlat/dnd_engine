@@ -314,9 +314,9 @@ def test_magical_sleep_immunity_excludes_target_without_charm_proxy() -> None:
             ),
         )
 
-    caster = actor((1, 1), "heroes")
-    immune_target = actor((2, 1), "monsters")
-    ordinary_target = actor((3, 1), "monsters")
+    caster = actor((1, 1, 0), "heroes")
+    immune_target = actor((2, 1, 0), "monsters")
+    ordinary_target = actor((3, 1, 0), "monsters")
     immune_target.add_origin_capability_source(
         OriginCapability.MAGICAL_SLEEP_IMMUNITY,
         uuid4(),
@@ -325,7 +325,7 @@ def test_magical_sleep_immunity_excludes_target_without_charm_proxy() -> None:
 
     sleep = Sleep(
         source_entity_uuid=caster.uuid,
-        end_position=(2, 1),
+        end_position=(2, 1, 0),
     )
     sleep.hp_pool_rolled = 100
     sleep.hp_pool_remaining = 100

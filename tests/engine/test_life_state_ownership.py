@@ -44,7 +44,7 @@ def _raw_configured_entity(name: str, state: LifeState) -> Entity:
         ),
         equipment=EquipmentConfig(),
         action_economy=ActionEconomyConfig(),
-        position=(4, 4),
+        position=(4, 4, 0),
         faction="heroes",
         uses_death_saves=True,
     )
@@ -54,10 +54,10 @@ def _raw_configured_entity(name: str, state: LifeState) -> Entity:
 def test_raw_entity_lifecycle_never_depends_on_standard_action_setup() -> None:
     """A directly-created entity receives derived dying capabilities."""
     reset_core_action_state()
-    source = strong_entity("Source", (3, 4), "monsters", setup_actions=False)
+    source = strong_entity("Source", (3, 4, 0), "monsters", setup_actions=False)
     target = strong_entity(
         "Raw Target",
-        (4, 4),
+        (4, 4, 0),
         "heroes",
         uses_death_saves=True,
         setup_actions=False,
@@ -169,7 +169,7 @@ def test_damage_while_down_records_zero_hp_without_losing_damage_or_failures(
 def test_dead_rejects_ordinary_healing_and_revive_restores_normal_hp_only() -> None:
     """Only explicit revival crosses DEAD to ALIVE, independent of temp HP."""
     reset_core_action_state()
-    target = strong_entity("Revival Target", (4, 4), "heroes", setup_actions=False)
+    target = strong_entity("Revival Target", (4, 4, 0), "heroes", setup_actions=False)
     target.receive_instant_death(target.uuid, source_description="test")
     target.health.add_temporary_hit_points(7, target.uuid)
 
@@ -191,7 +191,7 @@ def test_dead_rejects_ordinary_healing_and_revive_restores_normal_hp_only() -> N
 def test_death_suppresses_lights_reversibly_and_preserves_other_owners() -> None:
     """Death owns one composable light-suppression token, not the light source."""
     reset_core_action_state()
-    target = strong_entity("Light Bearer", (4, 4), "heroes", setup_actions=False)
+    target = strong_entity("Light Bearer", (4, 4, 0), "heroes", setup_actions=False)
     grid = get_map()
     light_uuid = grid.add_light_source(
         target.position,
@@ -219,7 +219,7 @@ def test_death_suppresses_lights_reversibly_and_preserves_other_owners() -> None
 def test_light_desired_state_and_nonblocking_survive_death_and_revival() -> None:
     """Revival does not overwrite independent light or collision state."""
     reset_core_action_state()
-    target = strong_entity("Independent State", (4, 4), "heroes", setup_actions=False)
+    target = strong_entity("Independent State", (4, 4, 0), "heroes", setup_actions=False)
     target.non_blocking = True
     grid = get_map()
     inactive_uuid = grid.add_light_source(
@@ -249,8 +249,8 @@ def test_light_desired_state_and_nonblocking_survive_death_and_revival() -> None
 def test_revival_reintroduces_entity_to_incremental_senses() -> None:
     """Dead removal and revival re-addition both use perceivability events."""
     reset_core_action_state()
-    observer = strong_entity("Observer", (3, 4), "heroes", setup_actions=False)
-    target = strong_entity("Observed", (4, 4), "monsters", setup_actions=False)
+    observer = strong_entity("Observer", (3, 4, 0), "heroes", setup_actions=False)
+    target = strong_entity("Observed", (4, 4, 0), "monsters", setup_actions=False)
     Entity.update_all_entities_senses(max_distance=20)
     assert target.uuid in observer.senses.entities
 

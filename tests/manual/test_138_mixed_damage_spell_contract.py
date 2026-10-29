@@ -27,13 +27,13 @@ def test_ice_storm_applies_bludgeoning_and_cold_as_typed_components() -> None:
     reset_spell_regression_arena(16, 9)
     caster = create_spell_regression_actor(
         "Typed Ice Storm Caster",
-        (2, 4),
+        (2, 4, 0),
         "heroes",
         spell_slots={4: 1},
     )
     target = create_spell_regression_actor(
         "Cold Immune Target",
-        (7, 4),
+        (7, 4, 0),
         "monsters",
     )
     add_modifier(target.health.damage_reduction, Channel.SELF_STATIC, Kind.RESISTANCE, ResistanceModifier(
@@ -82,21 +82,21 @@ def test_ice_storm_executes_upcast_save_cylinder_and_terrain_lifecycle() -> None
     grid = get_map()
     caster = create_spell_regression_actor(
         "Ice Storm Matrix Caster",
-        (2, 4),
+        (2, 4, 0),
         "heroes",
         spell_slots={6: 1},
     )
     failed = create_spell_regression_actor(
         "Ice Storm Failed Save",
-        (8, 4),
+        (8, 4, 0),
         "monsters",
     )
     behind_wall = create_spell_regression_actor(
         "Ice Storm Behind Wall",
-        (10, 4),
+        (10, 4, 0),
         "monsters",
     )
-    grid.set_tile(9, 4, tile=wall_factory((9, 4)))
+    grid.set_tile(9, 4, 0, tile=wall_factory((9, 4, 0)))
     force_save_result(failed, "dexterity", succeeds=False)
     force_save_result(behind_wall, "dexterity", succeeds=True)
     Entity.update_all_entities_senses(max_distance=100)

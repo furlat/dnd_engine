@@ -73,8 +73,8 @@ def _dark_arena(width: int = 24, height: int = 15) -> None:
         for y in range(height):
             grid.set_tile(
                 x,
-                y,
-                tile=dark_floor_factory((x, y)),
+                y, 0,
+                tile=dark_floor_factory((x, y, 0)),
                 fire_event=False,
             )
 
@@ -91,23 +91,23 @@ def test_flame_strike_aoe_save_and_damage_types() -> None:
     reset_spell_regression_arena(20, 15)
     caster = create_spell_regression_actor(
         "Flame Strike Cleric",
-        (2, 7),
+        (2, 7, 0),
         "heroes",
         spell_slots={5: 1},
     )
     failed = create_spell_regression_actor(
         "Failed Save",
-        (8, 7),
+        (8, 7, 0),
         "monsters",
     )
     passed = create_spell_regression_actor(
         "Passed Save",
-        (9, 7),
+        (9, 7, 0),
         "monsters",
     )
     bystander = create_spell_regression_actor(
         "Bystander",
-        (16, 12),
+        (16, 12, 0),
         "monsters",
     )
     force_save_result(failed, "dexterity", succeeds=False)
@@ -127,7 +127,7 @@ def test_flame_strike_aoe_save_and_damage_types() -> None:
     ):
         result = FlameStrike(
             source_entity_uuid=caster.uuid,
-            end_position=(8, 7),
+            end_position=(8, 7, 0),
             cast_at_level=5,
         ).apply()
 
@@ -159,13 +159,13 @@ def test_flame_strike_applies_fire_and_radiant_as_typed_components() -> None:
     reset_spell_regression_arena(14, 9)
     caster = create_spell_regression_actor(
         "Typed Flame Strike Cleric",
-        (2, 4),
+        (2, 4, 0),
         "heroes",
         spell_slots={5: 1},
     )
     target = create_spell_regression_actor(
         "Fire Immune Target",
-        (7, 4),
+        (7, 4, 0),
         "monsters",
     )
     add_modifier(target.health.damage_reduction, Channel.SELF_STATIC, Kind.RESISTANCE, ResistanceModifier(
@@ -211,7 +211,7 @@ def test_flame_strike_applies_fire_and_radiant_as_typed_components() -> None:
 def test_guidance_concentration_break_removes_unused_effect() -> None:
     """Old case 6; old cases 4-5 are covered by EB-15-016."""
     reset_spell_regression_arena(8, 5)
-    caster = create_spell_regression_actor("Guidance Cleric", (2, 2), "heroes")
+    caster = create_spell_regression_actor("Guidance Cleric", (2, 2, 0), "heroes")
     Entity.update_all_entities_senses(max_distance=40)
 
     result = Guidance(
@@ -229,7 +229,7 @@ def test_guidance_concentration_break_removes_unused_effect() -> None:
 def test_light_geometry_follows_movement_and_cleans_up() -> None:
     """Old cases 7-9: anchored light has exact bright/dim bounds and cleanup."""
     _dark_arena()
-    caster = create_spell_regression_actor("Light Cleric", (5, 7), "heroes")
+    caster = create_spell_regression_actor("Light Cleric", (5, 7, 0), "heroes")
     Entity.update_all_entities_senses(max_distance=100)
 
     result = Light(
@@ -239,32 +239,32 @@ def test_light_geometry_follows_movement_and_cleans_up() -> None:
 
     assert isinstance(result, SpellEvent)
     assert not result.canceled
-    assert _tile((5, 7)).resolved_light_level is LightLevel.BRIGHT_LIGHT
-    assert _tile((7, 7)).resolved_light_level is LightLevel.BRIGHT_LIGHT
-    assert _tile((11, 7)).resolved_light_level is LightLevel.DIM_LIGHT
-    assert _tile((15, 7)).resolved_light_level is LightLevel.DARKNESS
+    assert _tile((5, 7, 0)).resolved_light_level is LightLevel.BRIGHT_LIGHT
+    assert _tile((7, 7, 0)).resolved_light_level is LightLevel.BRIGHT_LIGHT
+    assert _tile((11, 7, 0)).resolved_light_level is LightLevel.DIM_LIGHT
+    assert _tile((15, 7, 0)).resolved_light_level is LightLevel.DARKNESS
 
     caster.update_entity_senses(max_distance=100)
     moved = Move(
         source_entity_uuid=caster.uuid,
-        end_position=(8, 7),
+        end_position=(8, 7, 0),
     ).apply()
     assert moved is not None
     assert not moved.canceled
-    assert caster.position == (8, 7)
-    assert _tile((8, 7)).resolved_light_level is LightLevel.BRIGHT_LIGHT
-    assert _tile((18, 7)).resolved_light_level is LightLevel.DARKNESS
+    assert caster.position == (8, 7, 0)
+    assert _tile((8, 7, 0)).resolved_light_level is LightLevel.BRIGHT_LIGHT
+    assert _tile((18, 7, 0)).resolved_light_level is LightLevel.DARKNESS
 
     caster.remove_condition("Concentrating")
     assert not has_condition(caster, "Light")
-    assert _tile((8, 7)).resolved_light_level is LightLevel.DARKNESS
+    assert _tile((8, 7, 0)).resolved_light_level is LightLevel.DARKNESS
 
 
 def test_light_reactively_reveals_a_low_stealth_target() -> None:
     """Old case 10, strengthened: visibility changes without a manual refresh."""
     _dark_arena()
-    caster = create_spell_regression_actor("Light Observer", (5, 7), "heroes")
-    target = create_spell_regression_actor("Hidden Target", (8, 7), "monsters")
+    caster = create_spell_regression_actor("Light Observer", (5, 7, 0), "heroes")
+    target = create_spell_regression_actor("Hidden Target", (8, 7, 0), "monsters")
     Entity.update_all_entities_senses(max_distance=100)
     target.add_condition(
         Hidden(
@@ -288,8 +288,8 @@ def test_light_reactively_reveals_a_low_stealth_target() -> None:
 def test_light_on_ally_moves_with_the_ally() -> None:
     """Old case 11: the target, not the caster, anchors the light source."""
     _dark_arena()
-    caster = create_spell_regression_actor("Light Cleric", (4, 7), "heroes")
-    ally = create_spell_regression_actor("Light Ally", (5, 7), "heroes")
+    caster = create_spell_regression_actor("Light Cleric", (4, 7, 0), "heroes")
+    ally = create_spell_regression_actor("Light Ally", (5, 7, 0), "heroes")
     Entity.update_all_entities_senses(max_distance=100)
 
     result = Light(
@@ -303,11 +303,11 @@ def test_light_on_ally_moves_with_the_ally() -> None:
     ally.update_entity_senses(max_distance=100)
     moved = Move(
         source_entity_uuid=ally.uuid,
-        end_position=(8, 7),
+        end_position=(8, 7, 0),
     ).apply()
     assert moved is not None
     assert not moved.canceled
-    assert ally.position == (8, 7)
+    assert ally.position == (8, 7, 0)
     assert _tile(ally.position).resolved_light_level is LightLevel.BRIGHT_LIGHT
 
 
@@ -316,14 +316,14 @@ def test_continual_flame_object_owns_light_lifecycle() -> None:
     _dark_arena()
     caster = create_spell_regression_actor(
         "Flame Cleric",
-        (2, 7),
+        (2, 7, 0),
         "heroes",
         spell_slots={2: 1},
     )
     Entity.update_all_entities_senses(max_distance=100)
 
     flame = build_authored_item("weapon.club", caster.uuid)
-    flame.place_on_grid((3, 7))
+    flame.place_on_grid((3, 7, 0))
     result = ContinualFlame(
         source_entity_uuid=caster.uuid,
         target_entity_uuid=flame.uuid,
@@ -335,27 +335,27 @@ def test_continual_flame_object_owns_light_lifecycle() -> None:
     assert not has_condition(caster, "Concentrating")
     condition = flame.active_conditions["Continual Flame"]
     assert condition.target_entity_uuid == flame.uuid
-    assert _tile((3, 7)).resolved_light_level is LightLevel.BRIGHT_LIGHT
-    assert _tile((5, 7)).resolved_light_level in {
+    assert _tile((3, 7, 0)).resolved_light_level is LightLevel.BRIGHT_LIGHT
+    assert _tile((5, 7, 0)).resolved_light_level in {
         LightLevel.BRIGHT_LIGHT,
         LightLevel.DIM_LIGHT,
     }
 
     flame.destroy()
 
-    assert not get_map().get_objects_at((3, 7))
+    assert not get_map().get_objects_at((3, 7, 0))
     assert BaseBlock.get(flame.uuid) is None
     assert not condition.applied
-    assert _tile((3, 7)).resolved_light_level is LightLevel.DARKNESS
+    assert _tile((3, 7, 0)).resolved_light_level is LightLevel.DARKNESS
 
 
 def test_vetoed_continual_flame_preserves_selected_item_without_light() -> None:
     """A real condition-application veto returns cancellation without leaked light."""
     _dark_arena(8, 5)
-    caster = create_spell_regression_actor("Flame Cleric", (2, 2), "heroes", spell_slots={2: 1})
+    caster = create_spell_regression_actor("Flame Cleric", (2, 2, 0), "heroes", spell_slots={2: 1})
     Entity.update_all_entities_senses(max_distance=40)
     flame = build_authored_item("weapon.club", caster.uuid)
-    flame.place_on_grid((3, 2))
+    flame.place_on_grid((3, 2, 0))
     targets: list[UUID] = []
 
     def veto_flame(event: Event, _source_uuid: UUID) -> Event:
@@ -375,10 +375,10 @@ def test_vetoed_continual_flame_preserves_selected_item_without_light() -> None:
     assert result is not None and result.canceled
     assert targets == [flame.uuid]
     assert BaseBlock.get(flame.uuid) is flame
-    assert get_map().get_objects_at((3, 2)) == {flame.uuid}
+    assert get_map().get_objects_at((3, 2, 0)) == {flame.uuid}
     assert not flame.active_conditions
     assert not get_map().get_spatial_conditions()
-    assert _tile((3, 2)).resolved_light_level is LightLevel.DARKNESS
+    assert _tile((3, 2, 0)).resolved_light_level is LightLevel.DARKNESS
 
 
 def _command_reaction_probe(target: Entity) -> BaseAction:
@@ -442,11 +442,11 @@ def test_command_branches_spend_exactly_the_targets_next_turn(
     reset_spell_regression_arena(16, 7)
     caster = create_spell_regression_actor(
         "Command Cleric",
-        (2, 3),
+        (2, 3, 0),
         "heroes",
         spell_slots={1: 1},
     )
-    target = create_spell_regression_actor("Command Target", (5, 3), "monsters")
+    target = create_spell_regression_actor("Command Target", (5, 3, 0), "monsters")
     setup_standard_actions(target)
     force_save_result(target, "wisdom", succeeds=False)
     Entity.update_all_entities_senses(max_distance=100)
@@ -513,18 +513,18 @@ def test_command_flee_uses_voluntary_movement_and_provokes_reactions() -> None:
     reset_spell_regression_arena(16, 9)
     caster = create_spell_regression_actor(
         "Command Cleric",
-        (2, 4),
+        (2, 4, 0),
         "heroes",
         spell_slots={1: 1},
     )
     watcher = create_spell_regression_actor(
         "Flee Watcher",
-        (5, 5),
+        (5, 5, 0),
         "heroes",
     )
     target = create_spell_regression_actor(
         "Flee Target",
-        (5, 4),
+        (5, 4, 0),
         "monsters",
     )
     watcher.equipment.equip(
@@ -550,7 +550,7 @@ def test_command_flee_uses_voluntary_movement_and_provokes_reactions() -> None:
     finally:
         remove_attack_modifier(watcher, hit_modifier)
 
-    assert target.position != (5, 4)
+    assert target.position != (5, 4, 0)
     assert watcher.action_economy.reactions.normalized_score == reaction_before - 1
     assert any(
         event.name == "Opportunity Attack"
@@ -578,13 +578,13 @@ def test_command_halt_closes_haste_and_zero_cost_paths_but_not_reactions() -> No
     reset_spell_regression_arena(16, 7)
     caster = create_spell_regression_actor(
         "Command Cleric",
-        (2, 3),
+        (2, 3, 0),
         "heroes",
         spell_slots={1: 1},
     )
     target = create_spell_regression_actor(
         "Hasted Command Target",
-        (5, 3),
+        (5, 3, 0),
         "monsters",
     )
     target.equipment.equip(
@@ -642,14 +642,14 @@ def test_command_successful_save_and_undead_immunity() -> None:
     reset_spell_regression_arena(16, 7)
     caster = create_spell_regression_actor(
         "Command Cleric",
-        (2, 3),
+        (2, 3, 0),
         "heroes",
         spell_slots={1: 2},
     )
-    wise = create_spell_regression_actor("Wise Target", (5, 3), "monsters")
+    wise = create_spell_regression_actor("Wise Target", (5, 3, 0), "monsters")
     undead = create_spell_regression_actor(
         "Undead Target",
-        (6, 3),
+        (6, 3, 0),
         "monsters",
         creature_type=CreatureType.UNDEAD,
     )
@@ -693,13 +693,13 @@ def test_silence_zone_deafens_blocks_verbal_and_cleans_up() -> None:
     reset_spell_regression_arena(24, 15)
     caster = create_spell_regression_actor(
         "Silence Cleric",
-        (2, 7),
+        (2, 7, 0),
         "heroes",
         spell_slots={2: 1},
     )
     enemy = create_spell_regression_actor(
         "Silenced Caster",
-        (10, 7),
+        (10, 7, 0),
         "monsters",
     )
     Entity.update_all_entities_senses(max_distance=120)
@@ -761,7 +761,7 @@ def test_guardian_placement_ward_and_damage_budget() -> None:
     reset_spell_regression_arena(24, 15)
     caster = create_spell_regression_actor(
         "Guardian Cleric",
-        (4, 7),
+        (4, 7, 0),
         "heroes",
         spell_slots={4: 1},
     )
@@ -770,7 +770,7 @@ def test_guardian_placement_ward_and_damage_budget() -> None:
 
     result = GuardianOfFaith(
         source_entity_uuid=caster.uuid,
-        end_position=(10, 7),
+        end_position=(10, 7, 0),
         cast_at_level=4,
     ).apply()
 
@@ -781,7 +781,7 @@ def test_guardian_placement_ward_and_damage_budget() -> None:
         obj
         for obj in (
             BaseBlock.get(object_uuid)
-            for object_uuid in grid.get_objects_at((10, 7))
+            for object_uuid in grid.get_objects_at((10, 7, 0))
         )
         if isinstance(obj, GuardianOfFaithObject)
     )
@@ -791,31 +791,31 @@ def test_guardian_placement_ward_and_damage_budget() -> None:
         if isinstance(condition, GuardianOfFaithZone)
     )
     assert guardian.blocks_movement
-    assert not grid.is_walkable_for(10, 7, caster.uuid)
+    assert not grid.is_walkable_for(10, 7, 0, caster.uuid)
     assert zone.anchor_uuid == guardian.uuid
     assert zone.damage_budget == 60
     assert zone.damage_dealt == 0
 
-    first = create_spell_regression_actor("First Fodder", (18, 7), "monsters")
+    first = create_spell_regression_actor("First Fodder", (18, 7, 0), "monsters")
     force_save_result(first, "dexterity", succeeds=False)
     first_hp = get_hp(first)
     first_turn = EventQueue.begin_turn_execution()
     try:
         with fixed_dice_faces(10):
-            Entity.update_entity_position(first, (12, 7))
+            Entity.update_entity_position(first, (12, 7, 0))
         assert get_hp(first) == first_hp - 20
         hp_after_first = get_hp(first)
-        Entity.update_entity_position(first, (12, 8))
+        Entity.update_entity_position(first, (12, 8, 0))
         assert get_hp(first) == hp_after_first
     finally:
         EventQueue.end_turn_execution(first_turn)
     assert get_hp(first) == first_hp - 20
     assert not has_condition(first, "Guardian Warded")
 
-    for index, destination in enumerate(((10, 5), (10, 9)), start=2):
+    for index, destination in enumerate(((10, 5, 0), (10, 9, 0)), start=2):
         fodder = create_spell_regression_actor(
             f"Fodder {index}",
-            (18, index),
+            (18, index, 0),
             "monsters",
         )
         force_save_result(fodder, "dexterity", succeeds=False)
@@ -823,5 +823,5 @@ def test_guardian_placement_ward_and_damage_budget() -> None:
             Entity.update_entity_position(fodder, destination)
 
     assert zone.damage_dealt == 60
-    assert guardian.uuid not in grid.get_objects_at((10, 7))
+    assert guardian.uuid not in grid.get_objects_at((10, 7, 0))
     assert zone not in grid.get_spatial_conditions()

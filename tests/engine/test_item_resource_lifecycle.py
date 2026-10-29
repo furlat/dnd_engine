@@ -21,7 +21,7 @@ def equipped_pack():
     game = Game()
     owner = Entity.create(uuid4(), "Wearer")
     owner.compose_entity()
-    game.deploy_entity(owner, (3, 3))
+    game.deploy_entity(owner, (3, 3, 0))
     setup_standard_actions(owner)
     pack = build_authored_item("gear.wayfarer_pack", owner.uuid)
     assert isinstance(pack, UsableItem)

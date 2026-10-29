@@ -96,8 +96,15 @@ async def read_game(player: Player) -> dict:
     current = await status(player.connection)
     if current['published_cursor'] is not None:
         await wait_for_cursor(player.follower, current['published_cursor'])
-    if player.follower.failure is not None:
-        raise RuntimeError(str(player.follower.failure))
+    failure = player.follower.failure
+    closed_after_final = (
+        isinstance(failure, ApiError) and failure.value['code'] == 'game_closed'
+        and current['boundary']['lifecycle'] == 'closed'
+        and current['final_cursor'] is not None
+        and player.follower.consumed == current['final_cursor']
+    )
+    if failure is not None and not closed_after_final:
+        raise RuntimeError(str(failure))
     await acknowledge(player.connection, player.follower.consumed)
     return {'status': current, 'cursor': player.follower.consumed,
         'audience': player.audience if player.audience is not None else player.connection.bootstrap['audience'],

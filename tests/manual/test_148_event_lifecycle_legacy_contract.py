@@ -123,8 +123,8 @@ def test_event_lifecycle_manifests_account_for_all_6_cases() -> None:
 def test_saving_throw_effect_handler_sees_and_replaces_result() -> None:
     """Saving-throw effect interception changes the authoritative result."""
     reset_core_action_state()
-    saver = strong_entity("Saver", (1, 1), "heroes")
-    caster = strong_entity("Caster", (2, 1), "monsters")
+    saver = strong_entity("Saver", (1, 1, 0), "heroes")
+    caster = strong_entity("Caster", (2, 1, 0), "monsters")
     effect_events: list[SavingThrowEvent] = []
 
     def force_success(event: Event, _source_uuid: UUID) -> Event | None:
@@ -194,7 +194,7 @@ def test_saving_throw_effect_handler_sees_and_replaces_result() -> None:
 def test_turn_end_handlers_receive_all_mutable_phases_once() -> None:
     """TURN_END dispatches declaration/execution/effect but not completion."""
     reset_core_action_state()
-    entity = strong_entity("Turn Actor", (1, 1), "heroes")
+    entity = strong_entity("Turn Actor", (1, 1, 0), "heroes")
     phases_seen: list[EventPhase] = []
 
     def track_phase(event: Event, _source_uuid: UUID) -> Event | None:
@@ -239,7 +239,7 @@ def test_fireball_emits_one_parent_log_with_isolated_target_children() -> None:
     """One Fireball completion owns distinct per-target combat-log branches."""
     reset_spell_family_state(width=20, height=12)
     caster = create_family_caster(
-        position=(2, 5),
+        position=(2, 5, 0),
         spell_slots={3: 1},
     )
     targets = [
@@ -247,7 +247,7 @@ def test_fireball_emits_one_parent_log_with_isolated_target_children() -> None:
             name=f"Fireball Target {index}",
             position=position,
         )
-        for index, position in enumerate(((8, 5), (8, 6), (9, 5)), start=1)
+        for index, position in enumerate(((8, 5, 0), (8, 6, 0), (9, 5, 0)), start=1)
     ]
     for target in targets:
         penalize_save(target, "dexterity")
@@ -259,7 +259,7 @@ def test_fireball_emits_one_parent_log_with_isolated_target_children() -> None:
         with fixed_dice_faces(*([2] * 27)):
             result = Fireball(
                 source_entity_uuid=caster.uuid,
-                end_position=(8, 5),
+                end_position=(8, 5, 0),
                 template=False,
             ).apply()
     finally:

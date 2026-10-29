@@ -44,7 +44,7 @@ DEFINITIONS = {row.key:row for row in REMAINING_FIEND_DEFINITIONS}
 @pytest.fixture
 def game():
     reset_engine_runtime(grid_size=(16,12))
-    get_map().create_rectangle(0,0,16,12)
+    get_map().create_rectangle(0,0,16,12, z=0)
     result = Game()
     yield result
     result.close()
@@ -53,14 +53,14 @@ def game():
 
 def fiend(game,key,mode=CreaturePossessionMode.INCLUDE_DEFAULT_POSSESSIONS):
     actor = materialize_creature(REMAINING_FIEND_RECIPES_BY_ID[key],runtime_entity_uuid=uuid4(),
-        display_name=key,position=(4,4),faction="fiends",
+        display_name=key,position=(4,4, 0),faction="fiends",
         deployment_role=CreatureDeploymentRole(role_id="tests.remaining_fiends"),possession_mode=mode)
     actor.compose_entity()
     game.deploy_entity(actor,actor.position)
     return actor
 
 
-def target(game,position=(5,4),faction="enemies"):
+def target(game,position=(5,4, 0),faction="enemies"):
     actor = Entity.create(uuid4(),"Target",config=EntityConfig(faction=faction,
         health=HealthConfig(max_hit_points_bonus=1000)))
     setup_standard_actions(actor)
@@ -100,7 +100,7 @@ def test_every_selected_recipe_materializes_exact_stat_block_and_real_possession
     ("bow_harrier_devil",2),("debt_collector_devil",2)])
 def test_discovered_multiattack_executes_exact_native_item_sequence_for_one_action(game,key,count):
     actor = fiend(game,key)
-    victim = target(game,(7,4) if key == "bow_harrier_devil" else (5,4))
+    victim = target(game,(7,4, 0) if key == "bow_harrier_devil" else (5,4, 0))
     Entity.update_all_entities_senses()
     available = actor.get_available_actions(include_aoe_preview=False)
     row = next(row for row in available.all_actions if row.behavior_id == "action.monster.multiattack")
@@ -147,7 +147,7 @@ def test_only_accepted_real_item_or_intrinsic_rider_is_delivered_once_per_hit(ga
 def test_removed_inferred_infernal_weapon_rider_does_not_return(game,key):
     actor = fiend(game,key)
     slot = WeaponSlot.RANGED_MAIN if key == "ivory_marksman_devil" else WeaponSlot.MELEE_MAIN
-    victim = target(game,(7,4) if slot is WeaponSlot.RANGED_MAIN else (5,4))
+    victim = target(game,(7,4, 0) if slot is WeaponSlot.RANGED_MAIN else (5,4, 0))
     Entity.update_all_entities_senses()
     template = next(action for action in actor.registered_actions if isinstance(action,Attack) and action.weapon_slot is slot)
     with fixed_dice_faces(15,*([3]*20)):
@@ -160,7 +160,7 @@ def test_removed_inferred_infernal_weapon_rider_does_not_return(game,key):
     ("bastion_magus_devil",5,2),("rod_mote_devil",1,1)])
 def test_eldritch_blast_is_one_native_cast_at_explicit_level_without_free_multiattack(game,key,level,beams):
     actor = fiend(game,key)
-    victim = target(game,(8,4))
+    victim = target(game,(8,4, 0))
     # Staff + dagger caster must free a hand for somatic casting.
     if key == "rod_mote_devil":
         assert actor.unequip_item(WeaponSlot.MELEE_OFF)
@@ -281,8 +281,8 @@ def test_shared_devil_lore_is_real_owned_language_senses_and_defense_data(game,k
 
 def test_wardblade_real_shield_protection_spends_one_reaction_and_stops_without_shield(game):
     guard = fiend(game,"wardblade_devil")
-    ally = target(game,(5,4),"fiends")
-    enemy = target(game,(5,5))
+    ally = target(game,(5,4, 0),"fiends")
+    enemy = target(game,(5,5, 0))
     Entity.update_all_entities_senses()
     attack = next(action for action in enemy.registered_actions if isinstance(action,Attack)
         and action.weapon_slot is WeaponSlot.MELEE_MAIN)
@@ -308,7 +308,7 @@ def test_gate_tyrant_fixed_rank_three_thunderwave_uses_four_d8_and_cha_dc16(game
     hp = victim.get_hp()
     cursor = EventQueue.event_cursor()
     with fixed_dice_faces(*([2]*30)):
-        result = actor.perform(spell,ActionSelection(template_uuid=spell.uuid,positions=((6,4),)))
+        result = actor.perform(spell,ActionSelection(template_uuid=spell.uuid,positions=((6,4, 0),)))
     assert result is not None and not result.canceled
     assert victim.get_hp() == hp-8
     casts = [event for _,event in EventQueue.iter_events_since(cursor)
@@ -326,7 +326,7 @@ def test_bastion_selected_shield_is_a_real_finite_innate_reaction_without_shared
         action_economy=ActionEconomyConfig(spell_slots={1:1})))
     setup_standard_actions(enemy)
     enemy.compose_entity()
-    game.deploy_entity(enemy,(7,4))
+    game.deploy_entity(enemy,(7,4, 0))
     register_spell(enemy,MagicMissile)
     Entity.update_all_entities_senses()
     spell = next(action for action in enemy.registered_actions if isinstance(action,MagicMissile))

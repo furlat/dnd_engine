@@ -52,7 +52,7 @@ from dnd.core.values import Channel, Kind, add_modifier, remove_modifier, modifi
 
 def _reset_state() -> None:
     reset_combat_state()
-    get_map().create_rectangle(0, 0, 20, 20)
+    get_map().create_rectangle(0, 0, 20, 20, z=0)
 
 
 def _create_caster() -> Entity:
@@ -72,7 +72,7 @@ def _create_caster() -> Entity:
             ]
         ),
         proficiency_bonus=4,
-        position=(1, 1),
+        position=(1, 1, 0),
         faction="heroes",
     )
     return create_test_entity(
@@ -195,7 +195,7 @@ def test_slow_applies_complete_static_debuff_bundle() -> None:
     """Legacy ``test_slow.py::test_1``: speed/AC/DEX-save/reaction debuffs."""
     _reset_state()
     caster = _create_caster()
-    target = _create_target("Slowed Target", (3, 1))
+    target = _create_target("Slowed Target", (3, 1, 0))
     Entity.update_all_entities_senses()
     base_speed = target.action_economy.movement_remaining()
     base_ac = target.equipment.ac_bonus.normalized_score
@@ -230,8 +230,8 @@ def test_slow_allows_either_action_or_bonus_action_but_not_both(
     """Legacy ``test_slow.py::test_2``: every action family shares the lockout."""
     _reset_state()
     caster = _create_caster()
-    target = _create_target("Lockout Target", (3, 1))
-    other = _create_target("Lockout Other", (4, 1))
+    target = _create_target("Lockout Target", (3, 1, 0))
+    other = _create_target("Lockout Other", (4, 1, 0))
     failure_modifier = _add_wisdom_save_modifier(target, -100)
     other_success = _add_wisdom_save_modifier(other, 100)
     _cast_slow(caster, target.position)
@@ -259,7 +259,7 @@ def test_slow_allows_either_action_or_bonus_action_but_not_both(
     else:
         event = Jump(
             source_entity_uuid=target.uuid,
-            end_position=(3, 2),
+            end_position=(3, 2, 0),
             template=False,
         ).apply()
 
@@ -288,8 +288,8 @@ def test_slow_does_not_lock_for_non_action_or_bonus_costs(
     """Slow lockout ignores free, reaction, and movement-feet cost channels."""
     _reset_state()
     caster = _create_caster()
-    target = _create_target("Nonlocking Target", (3, 1))
-    other = _create_target("Nonlocking Other", (4, 1))
+    target = _create_target("Nonlocking Target", (3, 1, 0))
+    other = _create_target("Nonlocking Other", (4, 1, 0))
     failure_modifier = _add_wisdom_save_modifier(target, -100)
     other_success = _add_wisdom_save_modifier(other, 100)
     _cast_slow(caster, target.position)
@@ -318,7 +318,7 @@ def test_slow_does_not_lock_for_non_action_or_bonus_costs(
     else:
         event = Move(
             source_entity_uuid=target.uuid,
-            end_position=(3, 2),
+            end_position=(3, 2, 0),
             template=False,
         ).apply()
 
@@ -333,8 +333,8 @@ def test_slow_suppresses_extra_attack_after_an_attack_action() -> None:
     """Legacy ``test_slow.py::test_3``: a slowed Attack grants no extra swing."""
     _reset_state()
     caster = _create_caster()
-    fighter = _create_fighter((3, 1))
-    target = _create_target("Durable Target", (4, 1))
+    fighter = _create_fighter((3, 1, 0))
+    target = _create_target("Durable Target", (4, 1, 0))
     set_hp(target, 500)
     force_attack_miss(fighter)
     fighter_failure = _add_wisdom_save_modifier(fighter, -100)
@@ -361,7 +361,7 @@ def test_slow_repeat_save_at_turn_end_removes_effect() -> None:
     """Legacy ``test_slow.py::test_4``: a successful repeat WIS save ends Slow."""
     _reset_state()
     caster = _create_caster()
-    target = _create_target("Repeat Save Target", (3, 1), wisdom=20)
+    target = _create_target("Repeat Save Target", (3, 1, 0), wisdom=20)
     initial_failure = _add_wisdom_save_modifier(target, -100)
     _cast_slow(caster, target.position)
     _remove_wisdom_save_modifier(target, initial_failure)
@@ -378,8 +378,8 @@ def test_slow_breaks_on_caster_death_and_cleans_every_target() -> None:
     _reset_state()
     caster = _create_caster()
     targets = [
-        _create_target("First Slowed Target", (3, 1)),
-        _create_target("Second Slowed Target", (3, 2)),
+        _create_target("First Slowed Target", (3, 1, 0)),
+        _create_target("Second Slowed Target", (3, 2, 0)),
     ]
     failure_modifiers = [
         _add_wisdom_save_modifier(target, -100)
@@ -402,7 +402,7 @@ def test_slow_links_each_failed_target_to_concentration() -> None:
     _reset_state()
     caster = _create_caster()
     targets = [
-        _create_target(f"Linked Target {index}", (3, index + 1))
+        _create_target(f"Linked Target {index}", (3, index + 1, 0))
         for index in range(3)
     ]
     failure_modifiers = [
@@ -410,7 +410,7 @@ def test_slow_links_each_failed_target_to_concentration() -> None:
         for target in targets
     ]
 
-    _cast_slow(caster, (3, 2))
+    _cast_slow(caster, (3, 2, 0))
 
     for target, modifier_uuid in zip(targets, failure_modifiers):
         _remove_wisdom_save_modifier(target, modifier_uuid)
@@ -427,8 +427,8 @@ def test_slow_action_surge_allows_two_single_attacks_without_extra_attacks() -> 
     """Legacy ``test_slow.py::test_7``: Surge adds an action, never an EA."""
     _reset_state()
     caster = _create_caster()
-    fighter = _create_fighter((3, 1), action_surge=True)
-    target = _create_target("Action Surge Target", (4, 1))
+    fighter = _create_fighter((3, 1, 0), action_surge=True)
+    target = _create_target("Action Surge Target", (4, 1, 0))
     set_hp(target, 500)
     force_attack_miss(fighter)
     fighter_failure = _add_wisdom_save_modifier(fighter, -100)
@@ -466,8 +466,8 @@ def test_slow_lockout_constraint_is_idempotent_and_fully_owned() -> None:
     """Repeated action events retain one lock that reset/removal both clean."""
     _reset_state()
     caster = _create_caster()
-    fighter = _create_fighter((3, 1), action_surge=True)
-    target = _create_target("Lock Ownership Target", (4, 1))
+    fighter = _create_fighter((3, 1, 0), action_surge=True)
+    target = _create_target("Lock Ownership Target", (4, 1, 0))
     set_hp(target, 500)
     force_attack_miss(fighter)
     fighter_failure = _add_wisdom_save_modifier(fighter, -100)

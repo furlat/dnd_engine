@@ -48,7 +48,7 @@ EXPECTED = {
 @pytest.fixture
 def game():
     reset_engine_runtime(grid_size=(8,8))
-    get_map().create_rectangle(0,0,8,8)
+    get_map().create_rectangle(0,0,8,8, z=0)
     result = Game()
     yield result
     result.close()
@@ -57,10 +57,10 @@ def game():
 
 def creature(game, key, mode=CreaturePossessionMode.INCLUDE_DEFAULT_POSSESSIONS):
     owner = materialize_creature(RECIPES[key], runtime_entity_uuid=uuid4(), display_name=key,
-        faction="beasts", position=(5,5), deployment_role=CreatureDeploymentRole(role_id="test.ordinary"),
+        faction="beasts", position=(5,5, 0), deployment_role=CreatureDeploymentRole(role_id="test.ordinary"),
         possession_mode=mode)
     owner.compose_entity()
-    game.deploy_entity(owner, (5,5))
+    game.deploy_entity(owner, (5,5, 0))
     return owner
 
 
@@ -68,7 +68,7 @@ def target(game):
     actor = Entity.create(uuid4(), "Target", config=EntityConfig(faction="targets",
         health=HealthConfig(max_hit_points_bonus=1000)))
     actor.compose_entity()
-    game.deploy_entity(actor, (6,5))
+    game.deploy_entity(actor, (6,5, 0))
     setup_standard_actions(actor)
     Entity.update_all_entities_senses()
     return actor
@@ -236,9 +236,9 @@ def test_body_opportunity_attack_uses_primary_and_one_reaction(game):
     add_opportunity_attack_handler(owner)
     before = victim.get_hp()
     with fixed_dice_faces(15,2,2):
-        result = Move(source_entity_uuid=victim.uuid,end_position=(7,5)).apply()
+        result = Move(source_entity_uuid=victim.uuid,end_position=(7,5, 0)).apply()
     assert result is not None and not result.canceled
-    assert victim.position == (7,5)
+    assert victim.position == (7,5, 0)
     assert before - victim.get_hp() == 8
     attacks = [event for event in EventQueue.get_events_by_type(EventType.ATTACK)
         if event.phase is EventPhase.COMPLETION and event.source_entity_uuid == owner.uuid]

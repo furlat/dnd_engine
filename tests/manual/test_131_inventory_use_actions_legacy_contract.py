@@ -44,7 +44,7 @@ from dnd.core.creature_types import DamageType
 from dnd.core.modifiers import NumericalModifier
 from dnd.entity import Entity, EntityConfig
 from dnd.blocks.sensory import capture_senses_snapshot
-from dnd.core.cells import mask_positions
+from dnd.core.planes import plane_positions as mask_positions
 from dnd.items.consumables import (
     build_concentration_fire_weapon_coat,
     build_fire_weapon_coat,
@@ -185,7 +185,7 @@ LEGACY_CASE_TO_ACTIVE_SELECTOR: dict[str, str] = {
 def reset_item_arena(width: int = 20, height: int = 20) -> None:
     """Reset engine-global state and create one rectangular floor."""
     reset_combat_state()
-    get_map().create_rectangle(0, 0, width, height)
+    get_map().create_rectangle(0, 0, width, height, z=0)
 
 
 def create_caster(
@@ -364,8 +364,8 @@ def test_legacy_inventory_use_manifest_accounts_for_all_47_cases() -> None:
 def test_scroll_targeting_matrix_is_item_bound() -> None:
     """Every scroll family retains its target shape, owner, and valid targets."""
     reset_item_arena()
-    caster = create_caster((1, 5))
-    target = create_target((5, 5))
+    caster = create_caster((1, 5, 0))
+    target = create_target((5, 5, 0))
     scrolls = {
         "Fireball": build_fireball_scroll(caster.uuid),
         "Magic Missile": build_magic_missile_scroll(caster.uuid),
@@ -409,8 +409,8 @@ def test_scroll_targeting_matrix_is_item_bound() -> None:
 def test_scroll_execute_by_index_consumes_item_not_spell_slots() -> None:
     """Controller routing consumes the scroll while leaving caster slots intact."""
     reset_item_arena()
-    caster = create_caster((1, 5))
-    target = create_target((4, 5))
+    caster = create_caster((1, 5, 0))
+    target = create_target((4, 5, 0))
     scroll = build_magic_missile_scroll(caster.uuid)
     put_in_inventory(caster, scroll)
     Entity.update_all_entities_senses()
@@ -447,8 +447,8 @@ def test_magic_missile_scroll_level_controls_dart_count() -> None:
     damages: dict[int, int] = {}
     for cast_level, dart_count in ((1, 3), (3, 5)):
         reset_item_arena()
-        caster = create_caster((1, 5))
-        target = create_target((4, 5))
+        caster = create_caster((1, 5, 0))
+        target = create_target((4, 5, 0))
         scroll = build_magic_missile_scroll(
             caster.uuid,
             cast_level=cast_level,
@@ -478,8 +478,8 @@ def test_magic_missile_scroll_level_controls_dart_count() -> None:
 def test_permanent_weapon_coat_discovery_damage_and_cleanup() -> None:
     """Coat actions follow equipped slots and own one removable fire packet."""
     reset_item_arena()
-    caster = create_caster((3, 3))
-    target = create_target((4, 3))
+    caster = create_caster((3, 3, 0))
+    target = create_target((4, 3, 0))
     coat = build_fire_weapon_coat(caster.uuid)
     put_in_inventory(caster, coat)
     Entity.update_all_entities_senses()
@@ -559,8 +559,8 @@ def test_permanent_weapon_coat_discovery_damage_and_cleanup() -> None:
 def test_magic_missile_wand_depletes_without_destroying_item() -> None:
     """A finite nonconsumable wand remains registered after its last charge."""
     reset_item_arena()
-    caster = create_caster((1, 5))
-    target = create_target((4, 5))
+    caster = create_caster((1, 5, 0))
+    target = create_target((4, 5, 0))
     wand = build_wand_of_magic_missiles(caster.uuid, charges=3)
     put_in_inventory(caster, wand)
     Entity.update_all_entities_senses()
@@ -593,8 +593,8 @@ def test_magic_missile_wand_depletes_without_destroying_item() -> None:
 def test_wand_of_fire_enforces_per_spell_charge_costs() -> None:
     """The wand publishes and spends one-, three-, and four-charge variants."""
     reset_item_arena()
-    caster = create_caster((5, 5))
-    target = create_target((7, 5))
+    caster = create_caster((5, 5, 0))
+    target = create_target((7, 5, 0))
     force_save(target, "dexterity", succeeds=False)
     wand = build_wand_of_fire(caster.uuid, charges=7)
     put_in_inventory(caster, wand)
@@ -665,8 +665,8 @@ def test_wand_fireballs_preserve_explicit_level_and_variant_isolation() -> None:
     """Three/four charges cast L3/L4 without slots or cross-variant mutation."""
     for charge_cost, cast_level, dice_count in ((3, 3, 8), (4, 4, 9)):
         reset_item_arena()
-        caster = create_caster((5, 5))
-        target = create_target((8, 5))
+        caster = create_caster((5, 5, 0))
+        target = create_target((8, 5, 0))
         force_save(target, "dexterity", succeeds=False)
         wand = build_wand_of_fire(caster.uuid, charges=7)
         put_in_inventory(caster, wand)
@@ -755,11 +755,11 @@ def test_wand_fireballs_preserve_explicit_level_and_variant_isolation() -> None:
 def test_arcane_machine_gun_is_repeatable_environment_spell_source() -> None:
     """An adjacent unlimited source executes without entering inventory."""
     reset_item_arena()
-    caster = create_caster((1, 5))
-    target = create_target((4, 5))
+    caster = create_caster((1, 5, 0))
+    target = create_target((4, 5, 0))
     gun = build_arcane_machine_gun(caster.uuid)
     set_hp(target, 1)
-    gun.place_on_grid((2, 5))
+    gun.place_on_grid((2, 5, 0))
     Entity.update_all_entities_senses()
     info = item_action(caster, gun.uuid, "Sleep")
 
@@ -781,10 +781,10 @@ def test_arcane_machine_gun_is_repeatable_environment_spell_source() -> None:
 def test_fireball_cannon_depletes_and_disappears_from_discovery() -> None:
     """Each cannon shot consumes one charge; the third closes discovery."""
     reset_item_arena()
-    caster = create_caster((1, 5))
-    target = create_target((8, 5))
+    caster = create_caster((1, 5, 0))
+    target = create_target((8, 5, 0))
     cannon = build_fireball_cannon(charges=3)
-    cannon.place_on_grid((2, 5))
+    cannon.place_on_grid((2, 5, 0))
     Entity.update_all_entities_senses()
 
     for expected_charges in (2, 1, 0):
@@ -810,11 +810,11 @@ def test_fireball_cannon_depletes_and_disappears_from_discovery() -> None:
 def test_environment_actions_require_range_and_arcana_proficiency() -> None:
     """Environment item discovery enforces both actor and spatial predicates."""
     reset_item_arena()
-    novice = create_caster((1, 5), name="Novice")
+    novice = create_caster((1, 5, 0), name="Novice")
     adjacent_device = build_arcane_device(novice.uuid)
-    adjacent_device.place_on_grid((2, 5))
+    adjacent_device.place_on_grid((2, 5, 0))
     far_gun = build_arcane_machine_gun(novice.uuid)
-    far_gun.place_on_grid((4, 5))
+    far_gun.place_on_grid((4, 5, 0))
     Entity.update_all_entities_senses()
     novice_sources = {
         info.source_item_uuid
@@ -827,12 +827,12 @@ def test_environment_actions_require_range_and_arcana_proficiency() -> None:
 
     reset_item_arena()
     scholar = create_caster(
-        (1, 5),
+        (1, 5, 0),
         name="Scholar",
         arcana_proficient=True,
     )
     device = build_arcane_device(scholar.uuid)
-    device.place_on_grid((2, 5))
+    device.place_on_grid((2, 5, 0))
     set_hp(scholar, 50)
     Entity.update_all_entities_senses()
     info = item_action(scholar, device.uuid, "Activate Device")
@@ -850,9 +850,9 @@ def test_environment_actions_require_range_and_arcana_proficiency() -> None:
 def test_fireball_scroll_resolves_both_save_branches_and_consumes() -> None:
     """One item-backed AoE applies full and half damage under one action."""
     reset_item_arena()
-    caster = create_caster((1, 5))
-    failing = create_target((5, 5), name="Failing")
-    passing = create_target((6, 5), name="Passing")
+    caster = create_caster((1, 5, 0))
+    failing = create_target((5, 5, 0), name="Failing")
+    passing = create_target((6, 5, 0), name="Passing")
     force_save(failing, "dexterity", succeeds=False)
     force_save(passing, "dexterity", succeeds=True)
     scroll = build_fireball_scroll(caster.uuid)
@@ -893,9 +893,9 @@ def test_fireball_scroll_resolves_both_save_branches_and_consumes() -> None:
 def test_wand_burning_hands_preserves_direction_and_damage() -> None:
     """The chosen cone damages its included target but not the opposite side."""
     reset_item_arena()
-    caster = create_caster((5, 5))
-    east = create_target((7, 5), name="East")
-    west = create_target((3, 5), name="West")
+    caster = create_caster((5, 5, 0))
+    east = create_target((7, 5, 0), name="East")
+    west = create_target((3, 5, 0), name="West")
     force_save(east, "dexterity", succeeds=False)
     wand = build_wand_of_fire(caster.uuid)
     put_in_inventory(caster, wand)
@@ -922,8 +922,8 @@ def test_wand_burning_hands_preserves_direction_and_damage() -> None:
 def test_hold_person_scroll_owns_concentration_cleanup() -> None:
     """A failed item-backed save links Paralyzed to caster concentration."""
     reset_item_arena()
-    caster = create_caster((1, 5))
-    target = create_target((4, 5), name="Held")
+    caster = create_caster((1, 5, 0))
+    target = create_target((4, 5, 0), name="Held")
     force_save(target, "wisdom", succeeds=False)
     scroll = build_hold_person_scroll(caster.uuid)
     put_in_inventory(caster, scroll)
@@ -958,8 +958,8 @@ def test_spike_growth_scroll_owns_entry_damage_and_terrain_cleanup() -> None:
     """The scroll creates one linked zone whose terrain and damage both clean."""
     reset_item_arena()
     grid = get_map()
-    caster = create_caster((1, 5))
-    target = create_target((15, 5), name="Zone Victim")
+    caster = create_caster((1, 5, 0))
+    target = create_target((15, 5, 0), name="Zone Victim")
     scroll = build_spike_growth_scroll(caster.uuid)
     put_in_inventory(caster, scroll)
     Entity.update_all_entities_senses()
@@ -968,7 +968,7 @@ def test_spike_growth_scroll_owns_entry_damage_and_terrain_cleanup() -> None:
         (
             row
             for row in info.valid_targets
-            if row.position == (10, 5)
+            if row.position == (10, 5, 0)
         ),
         info.valid_targets[0],
     )
@@ -1010,7 +1010,7 @@ def test_spike_growth_scroll_owns_entry_damage_and_terrain_cleanup() -> None:
 def test_mage_armor_and_fire_bolt_scroll_effects() -> None:
     """Self-buff and attack-roll scrolls retain their concrete spell effects."""
     reset_item_arena()
-    caster = create_caster((1, 5))
+    caster = create_caster((1, 5, 0))
     mage_armor = build_mage_armor_scroll(caster.uuid)
     put_in_inventory(caster, mage_armor)
     Entity.update_all_entities_senses()
@@ -1033,8 +1033,8 @@ def test_mage_armor_and_fire_bolt_scroll_effects() -> None:
     assert BaseBlock.get(mage_armor.uuid) is None
 
     reset_item_arena()
-    caster = create_caster((1, 5))
-    target = create_target((4, 5))
+    caster = create_caster((1, 5, 0))
+    target = create_target((4, 5, 0))
     fire_bolt = build_fire_bolt_scroll(caster.uuid, caster_level=5)
     put_in_inventory(caster, fire_bolt)
     Entity.update_all_entities_senses()
@@ -1062,7 +1062,7 @@ def test_mage_armor_and_fire_bolt_scroll_effects() -> None:
 def test_weapon_coat_concentration_and_timed_lifetimes() -> None:
     """Concentration and round duration each remove only their coat packet."""
     reset_item_arena()
-    caster = create_caster((3, 3))
+    caster = create_caster((3, 3, 0))
     sword = build_authored_item("weapon.shortsword", caster.uuid)
     assert isinstance(sword, Weapon)
     assert caster.equipment.equip(sword, WeaponSlot.MELEE_MAIN)

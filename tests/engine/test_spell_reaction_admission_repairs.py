@@ -30,7 +30,7 @@ def deny(actor, event_type, phase, condition_type=None):
 
 def test_shield_does_not_intercept_when_its_buff_is_denied(game):
     actor = wizard(game, ("spell.shield",))
-    enemy = combatant(game, "Attacker", (3, 2), "foes")
+    enemy = combatant(game, "Attacker", (3, 2, 0), "foes")
     deny(actor, EventType.CONDITION_APPLICATION, EventPhase.EFFECT, ShieldBuff)
     before = actor.get_hp()
     with fixed_dice_faces(10, *([2] * 20)):
@@ -49,8 +49,8 @@ def test_shield_does_not_intercept_when_its_buff_is_denied(game):
 @pytest.mark.parametrize("phase", [EventPhase.DECLARATION, EventPhase.EXECUTION, EventPhase.EFFECT])
 def test_counterspell_honors_its_own_canceled_reaction(game, phase):
     actor = wizard(game, ("spell.counterspell",))
-    enemy = combatant(game, "Caster", (8, 2), "foes")
-    target = combatant(game, "Ally", (10, 2))
+    enemy = combatant(game, "Caster", (8, 2, 0), "foes")
+    target = combatant(game, "Ally", (10, 2, 0))
     deny(actor, EventType.TRIGGER_EVENT, phase)
     before = target.get_hp()
     with fixed_dice_faces(15, *([2] * 20)):
@@ -66,7 +66,7 @@ def test_counterspell_honors_its_own_canceled_reaction(game, phase):
 @pytest.mark.parametrize("phase", [EventPhase.DECLARATION, EventPhase.EXECUTION, EventPhase.EFFECT])
 def test_innate_rebuke_honors_its_own_canceled_reaction(game, phase):
     actor = wizard(game, species=Species.TIEFLING)
-    enemy = combatant(game, "Damage source", (8, 2), "foes")
+    enemy = combatant(game, "Damage source", (8, 2, 0), "foes")
     force_save_result(enemy, "dexterity", succeeds=False)
     deny(actor, EventType.BASE_ACTION, phase)
     before = enemy.get_hp()

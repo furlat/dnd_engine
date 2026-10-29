@@ -63,8 +63,8 @@ def cast(spell, caster, target=None, **kwargs):
 )
 def test_charm_monster_general_creatures_and_source_damage_break(game, creature_type):
     caster = high_actor(game)
-    victim = high_actor(game, "Victim", (4, 2), "foes", creature_type=creature_type)
-    outsider = high_actor(game, "Outsider", (5, 3), "others")
+    victim = high_actor(game, "Victim", (4, 2, 0), "foes", creature_type=creature_type)
+    outsider = high_actor(game, "Outsider", (5, 3, 0), "others")
     force_save_result(victim, "wisdom", succeeds=False)
     cast(CharmMonster, caster, victim)
     assert "Charm Monster" in conditions(victim)
@@ -91,10 +91,10 @@ def test_charm_monster_save_advantage_reads_the_target_encounter_roster(
 ):
     caster = high_actor(game)
     actors = {
-        "ally": high_actor(game, "Ally", (3, 3)),
-        "target": high_actor(game, "Target", (5, 2), "foes"),
-        "bystander": high_actor(game, "Bystander", (6, 5), "wanderers"),
-        "other": high_actor(game, "Other", (8, 5), "wanderers"),
+        "ally": high_actor(game, "Ally", (3, 3, 0)),
+        "target": high_actor(game, "Target", (5, 2, 0), "foes"),
+        "bystander": high_actor(game, "Bystander", (6, 5, 0), "wanderers"),
+        "other": high_actor(game, "Other", (8, 5, 0), "wanderers"),
     }
     for names in rosters:
         encounter = Encounter(name=case, source_entity_uuid=uuid4())
@@ -116,8 +116,8 @@ def test_charm_monster_save_advantage_reads_the_target_encounter_roster(
 
 def test_charm_monster_upcast_independent_recipients_and_calm_cure(game):
     caster = high_actor(game)
-    left = high_actor(game, "Left", (4, 2), "foes")
-    right = high_actor(game, "Right", (3, 3), "foes")
+    left = high_actor(game, "Left", (4, 2, 0), "foes")
+    right = high_actor(game, "Right", (3, 3, 0), "foes")
     force_save_result(left, "wisdom", succeeds=False)
     force_save_result(right, "wisdom", succeeds=True)
     cast(
@@ -142,7 +142,7 @@ def test_charm_monster_upcast_independent_recipients_and_calm_cure(game):
 )
 def test_fear_repeat_save_precedes_damage_and_heroism_clears(game, spell, ability):
     caster = high_actor(game)
-    victim = high_actor(game, "Victim", (10, 2), "foes")
+    victim = high_actor(game, "Victim", (10, 2, 0), "foes")
     force_save_result(victim, ability, succeeds=False)
     if spell is Weird:
         cast(spell, caster, end_position=victim.position)
@@ -164,7 +164,7 @@ def test_fear_repeat_save_precedes_damage_and_heroism_clears(game, spell, abilit
 
 def test_killer_immunity_upcast_and_concentration_cleanup(game):
     caster = high_actor(game)
-    victim = high_actor(game, "Victim", (4, 2), "foes")
+    victim = high_actor(game, "Victim", (4, 2, 0), "foes")
     force_save_result(victim, "wisdom", succeeds=False)
     cast(PhantasmalKiller, caster, victim, cast_at_level=5)
     assert victim.action_economy.current_speed() == 0
@@ -185,7 +185,7 @@ def test_killer_immunity_upcast_and_concentration_cleanup(game):
 
 def test_dance_has_no_initial_save_preserves_bonus_reaction_and_no_autofail(game):
     caster = high_actor(game)
-    victim = high_actor(game, "Victim", (4, 2), "foes")
+    victim = high_actor(game, "Victim", (4, 2, 0), "foes")
     force_save_result(victim, "wisdom", succeeds=True)
     cast(IrresistibleDance, caster, victim)
     assert "Irresistible Dance" in conditions(victim)
@@ -214,7 +214,7 @@ def test_dance_has_no_initial_save_preserves_bonus_reaction_and_no_autofail(game
 
 def test_flesh_four_failures_persist_after_concentration_and_restoration_cures(game):
     caster = high_actor(game)
-    victim = high_actor(game, "Victim", (3, 2), "foes")
+    victim = high_actor(game, "Victim", (3, 2, 0), "foes")
     force_save_result(victim, "constitution", succeeds=False)
     cast(FleshToStone, caster, victim)
     for _ in range(2):
@@ -237,7 +237,7 @@ def test_vitriolic_upcast_initial_only_and_failed_save_delayed_packet(
     game, saved, later
 ):
     caster = high_actor(game)
-    victim = high_actor(game, "Victim", (10, 2), "foes")
+    victim = high_actor(game, "Victim", (10, 2, 0), "foes")
     force_save_result(victim, "dexterity", succeeds=saved)
     hp = victim.get_hp()
     with fixed_dice_faces(*([2] * 20)):
@@ -255,9 +255,9 @@ def test_vitriolic_upcast_initial_only_and_failed_save_delayed_packet(
 
 @pytest.mark.parametrize("spell", [PhantasmalKiller, Weird])
 def test_overlapping_fear_only_one_tick_on_older_stronger_expiry(game, spell):
-    first = high_actor(game, "First", (2, 2))
-    second = high_actor(game, "Second", (2, 3), intelligence=14)
-    victim = high_actor(game, "Victim", (10, 2), "foes")
+    first = high_actor(game, "First", (2, 2, 0))
+    second = high_actor(game, "Second", (2, 3, 0), intelligence=14)
+    victim = high_actor(game, "Victim", (10, 2, 0), "foes")
     force_save_result(victim, "wisdom", succeeds=False)
     kwargs = (
         {"end_position": victim.position}
@@ -295,7 +295,7 @@ def test_position_root_rejects_unseen_placement_before_cost(game, spell):
     slots = caster.action_economy.spell_slot_value(
         spell.model_fields["spell_level"].default
     ).normalized_score
-    result = spell(source_entity_uuid=caster.uuid, end_position=(17, 7)).apply()
+    result = spell(source_entity_uuid=caster.uuid, end_position=(17, 7, 0)).apply()
     assert result is not None and result.canceled
     assert caster.action_economy.actions.normalized_score == 1
     assert (

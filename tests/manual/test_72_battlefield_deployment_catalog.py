@@ -22,10 +22,10 @@ from dnd.scenarios.encounter_compatibility import (
 )
 
 
-def test_battlefield_catalog_has_twenty_exact_mechanical_states() -> None:
-    assert len(BATTLEFIELDS) == 20
-    assert len({row.battlefield_id for row in BATTLEFIELDS}) == 20
-    assert len({row.content_digest for row in BATTLEFIELDS}) == 20
+def test_battlefield_catalog_has_twenty_two_exact_mechanical_states() -> None:
+    assert len(BATTLEFIELDS) == 22
+    assert len({row.battlefield_id for row in BATTLEFIELDS}) == 22
+    assert len({row.content_digest for row in BATTLEFIELDS}) == 22
     assert all(row.preview is not None for row in BATTLEFIELDS)
 
     bright = get_battlefield("battlefield.open_floor_bright")
@@ -53,13 +53,13 @@ def test_battlefield_previews_retain_terrain_barriers_and_objects() -> None:
     terrain = {
         (cell.position, cell.terrain) for cell in closed.preview.cells
     }
-    assert ((2, 0), "water") in terrain
-    assert ((6, 0), "difficult_terrain") in terrain
-    assert ((0, 11), "spikes") in terrain
+    assert ((2, 0, 0), "water") in terrain
+    assert ((6, 0, 0), "difficult_terrain") in terrain
+    assert ((0, 11, 0), "spikes") in terrain
     door = next(
         obj for obj in closed.preview.objects if obj.kind == "door"
     )
-    assert door.position == (7, 7)
+    assert door.position == (7, 7, 0)
     assert door.blocked_directions == ("west",)
     assert door.is_open is False
 
@@ -76,15 +76,15 @@ def test_battlefield_previews_retain_terrain_barriers_and_objects() -> None:
         obj.position
         for obj in labyrinth.preview.objects
         if obj.kind == "door"
-    } == {(5, 6), (9, 8)}
+    } == {(5, 6, 0), (9, 8, 0)}
 
     control_room = get_battlefield("battlefield.multi_object_dark")
     assert {
         (obj.kind, obj.position) for obj in control_room.preview.objects
     } >= {
-        ("fireball_cannon", (6, 11)),
-        ("loot_chest", (5, 10)),
-        ("trap_lever", (5, 12)),
+        ("fireball_cannon", (6, 11, 0)),
+        ("loot_chest", (5, 10, 0)),
+        ("trap_lever", (5, 12, 0)),
     }
 
 

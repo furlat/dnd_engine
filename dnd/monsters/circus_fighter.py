@@ -1,5 +1,6 @@
 """Retained NeuroDragon circus-warrior construction."""
 
+from dnd.types.position import WorldPosition
 from uuid import UUID, uuid4
 
 from dnd.blocks.abilities import AbilityConfig, AbilityScoresConfig
@@ -27,7 +28,7 @@ def create_warrior(
     proficiency_bonus: int = 0,
     name: str = "Ganger",
     blinded: bool = False,
-    position: tuple[int, int] = (0, 0),
+    position: WorldPosition = (0, 0, 0),
     sprite_name: str | None = None,
 ) -> Entity:
     """Creates a level 4 fighter character with a past in the circus and spiked claws for hands"""

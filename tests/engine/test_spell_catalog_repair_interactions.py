@@ -31,7 +31,7 @@ from tests.manual.spell_regression_support import force_save_result
 @pytest.mark.parametrize("before,after", [("enlarge", "enlarge"), ("enlarge", "reduce"), ("reduce", "enlarge"), ("reduce", "reduce")])
 def test_size_replacement_and_durable_change_use_current_owners(game, before, after):
     caster = combatant(game)
-    target = combatant(game, "Recipient", (3, 2))
+    target = combatant(game, "Recipient", (3, 2, 0))
     cast(EnlargeReduce, caster, target, enlarge_mode=before)
     cast(EnlargeReduce, caster, target, enlarge_mode=after)
     size = target.size
@@ -86,7 +86,7 @@ def test_retreat_replaces_only_its_exact_dash_and_pays_bonus_cost(game):
 @pytest.mark.parametrize("spell", [Guidance, Haste, Blur, BestowCurse, Invisibility, GreaterInvisibility, EnhanceAbility, EnlargeReduce, ShieldOfFaith, Stoneskin, ProtectionFromEnergy])
 def test_refused_replacement_preserves_previous_concentration_and_effects(game, spell):
     caster = combatant(game)
-    target = combatant(game, "Recipient", (3, 2))
+    target = combatant(game, "Recipient", (3, 2, 0))
     force_save_result(target, "wisdom", succeeds=False)
     cast(Bless, caster, target)
     sustain = caster.active_conditions["Concentrating"].uuid
@@ -102,7 +102,7 @@ def test_refused_replacement_preserves_previous_concentration_and_effects(game, 
 
 def test_chill_touch_one_source_can_affect_two_recipients_until_its_turn(game):
     caster = combatant(game)
-    targets = [combatant(game, "First", (3, 2), "foes"), combatant(game, "Second", (4, 2), "foes")]
+    targets = [combatant(game, "First", (3, 2, 0), "foes"), combatant(game, "Second", (4, 2, 0), "foes")]
     for target in targets:
         with fixed_dice_faces(20, 20, *([2] * 10)):
             cast(ChillTouch, caster, target)
@@ -116,8 +116,8 @@ def test_chill_touch_one_source_can_affect_two_recipients_until_its_turn(game):
 
 def test_independent_charmers_keep_their_own_relationship_and_generic_charm(game):
     first = combatant(game)
-    second = combatant(game, "Second charmer", (2, 3))
-    target = combatant(game, "Recipient", (3, 2), "foes")
+    second = combatant(game, "Second charmer", (2, 3, 0))
+    target = combatant(game, "Recipient", (3, 2, 0), "foes")
     force_save_result(target, "wisdom", succeeds=False)
     cast(CharmPerson, first, target)
     cast(CharmPerson, second, target)
@@ -139,7 +139,7 @@ def test_independent_charmers_keep_their_own_relationship_and_generic_charm(game
 @pytest.mark.parametrize("rank,rounds,concentrating", [(3, 10, True), (4, 20, True), (5, 50, True), (6, 100, True), (7, 14400, False), (8, 14400, False), (9, None, False)])
 def test_curse_uses_explicit_bg3_and_srd_rank_deadlines(game, rank, rounds, concentrating):
     caster = combatant(game)
-    target = combatant(game, "Recipient", (3, 2), "foes")
+    target = combatant(game, "Recipient", (3, 2, 0), "foes")
     force_save_result(target, "wisdom", succeeds=False)
     cast(BestowCurse, caster, target, cast_at_level=rank)
     deadline = target.active_conditions["Bestow Curse"].duration.duration
@@ -163,7 +163,7 @@ def test_concentration_unchanged_publication_ignores_unrelated_history(game):
 @pytest.mark.parametrize("spell,name", [(HoldPerson,"Hold Person"), (Bless,"Bless"), (Bane,"Bane"), (Haste,"Haste"), (Blur,"Blur"), (BestowCurse,"Bestow Curse")])
 def test_finite_spell_expires_through_real_turn_events(game, spell, name):
     caster = combatant(game)
-    target = caster if spell is Blur else combatant(game, "Recipient", (3, 2), "foes" if spell in (Bane, HoldPerson, BestowCurse) else "heroes")
+    target = caster if spell is Blur else combatant(game, "Recipient", (3, 2, 0), "foes" if spell in (Bane, HoldPerson, BestowCurse) else "heroes")
     force_save_result(target, "wisdom", succeeds=False)
     force_save_result(target, "charisma", succeeds=False)
     cast(spell, caster, target)
@@ -200,9 +200,9 @@ def test_concentration_publication_survives_passive_observer_error(game):
 @pytest.mark.parametrize("spell_name", ["person", "pattern"])
 @pytest.mark.parametrize("veto", [False, True])
 def test_restoration_cures_source_specific_charm_owner_and_honors_removal_veto(game, spell_name, veto):
-    caster = combatant(game, "Charmer", (5,2))
-    target = combatant(game, "Charmed", (10,2), "foes")
-    healer = combatant(game, "Healer", (2,2), "foes")
+    caster = combatant(game, "Charmer", (5,2, 0))
+    target = combatant(game, "Charmed", (10,2, 0), "foes")
+    healer = combatant(game, "Healer", (2,2, 0), "foes")
     force_save_result(target, "wisdom", succeeds=False)
     spell = CharmPerson if spell_name == "person" else HypnoticPattern
     cast(spell, caster, target, **({"end_position": target.position} if spell_name == "pattern" else {}))
@@ -211,7 +211,7 @@ def test_restoration_cures_source_specific_charm_owner_and_honors_removal_veto(g
             trigger_conditions=[Trigger(event_type=EventType.CONDITION_REMOVAL, event_phase=EventPhase.EFFECT,
                 event_target_entity_uuid=target.uuid)],
             event_processor=lambda event, _: event.cancel(status_message="Charm removal refused")))
-    Entity.update_entity_position(healer, (9,2))
+    Entity.update_entity_position(healer, (9,2, 0))
     cast(GreaterRestoration, healer, target)
     relationships = [c for c in target.active_conditions_by_uuid.values() if c.get_display_name() == "Charmed"]
     sustained = [c for c in target.active_conditions_by_uuid.values() if c.get_display_name() in {"Charm Person","Hypnotic Pattern"}]
@@ -220,7 +220,7 @@ def test_restoration_cures_source_specific_charm_owner_and_honors_removal_veto(g
 
 def test_true_strike_effect_refusal_prevents_its_native_weapon_attack(game):
     caster = combatant(game)
-    target = combatant(game, "Recipient", (3,2), "foes")
+    target = combatant(game, "Recipient", (3,2, 0), "foes")
     equip(caster)
     before = target.get_hp()
     deny(caster, EventType.CAST_SPELL, EventPhase.EFFECT)
@@ -233,8 +233,8 @@ def test_true_strike_effect_refusal_prevents_its_native_weapon_attack(game):
 
 def test_refused_multi_recipient_cast_records_no_children_or_replacement(game):
     caster = combatant(game)
-    first = combatant(game, "First", (3,2))
-    second = combatant(game, "Second", (4,2))
+    first = combatant(game, "First", (3,2, 0))
+    second = combatant(game, "Second", (4,2, 0))
     cast(Bless, caster, first)
     concentration = caster.active_conditions["Concentrating"].uuid
     states = [recipient_effect_state(target) for target in (first, second)]
@@ -260,7 +260,7 @@ def test_refused_multi_recipient_cast_records_no_children_or_replacement(game):
 @pytest.mark.parametrize("secondary_only", [False, True])
 def test_charmed_honors_authored_direct_ability_intent_at_admission(game, harmful, secondary_only):
     charmer = combatant(game)
-    actor = combatant(game, "Charmed", (3,2), "foes")
+    actor = combatant(game, "Charmed", (3,2, 0), "foes")
     actor.add_condition(Charmed(source_entity_uuid=charmer.uuid, target_entity_uuid=actor.uuid))
     action = BaseAction(name="Authored ability", source_entity_uuid=actor.uuid,
         target_entity_uuid=None if secondary_only else charmer.uuid,
@@ -277,7 +277,7 @@ def test_charmed_honors_authored_direct_ability_intent_at_admission(game, harmfu
 
 def test_charmed_does_not_make_the_charmer_immune_to_incidental_area_damage(game):
     charmer = combatant(game)
-    actor = combatant(game, "Charmed", (6,2), "foes")
+    actor = combatant(game, "Charmed", (6,2, 0), "foes")
     actor.add_condition(Charmed(source_entity_uuid=charmer.uuid, target_entity_uuid=actor.uuid))
     force_save_result(charmer,"dexterity",succeeds=False)
     before = charmer.get_hp()

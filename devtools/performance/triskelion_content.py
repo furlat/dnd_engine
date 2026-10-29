@@ -43,11 +43,11 @@ from server.worker_protocol import Advance, Choices, Start
 
 CASES = ('sparse', 'visible-100', 'remote-100')
 BATTLEFIELD = 'battlefield.weather_review'
-ACTOR_POSITION = (12, 12)
-MOVE_DESTINATION = (12, 13)
-VISIBLE_POSITIONS = tuple((x, y) for x in range(4, 14) for y in range(7, 17)
-    if (x, y) not in (ACTOR_POSITION, MOVE_DESTINATION, (13, 13), (13, 14))) + ((14, 7), (14, 8), (14, 9), (14, 10))
-REMOTE_POSITIONS = tuple((x, y) for x in range(100, 110) for y in range(100, 110))
+ACTOR_POSITION = (12, 12, 0)
+MOVE_DESTINATION = (12, 13, 0)
+VISIBLE_POSITIONS = tuple((x, y, 0) for x in range(4, 14) for y in range(7, 17)
+    if (x, y, 0) not in (ACTOR_POSITION, MOVE_DESTINATION, (13, 13, 0), (13, 14, 0))) + ((14, 7, 0), (14, 8, 0), (14, 9, 0), (14, 10, 0))
+REMOTE_POSITIONS = tuple((x, y, 0) for x in range(100, 110) for y in range(100, 110))
 
 
 def clock():
@@ -62,7 +62,7 @@ def elapsed(before, after):
 def recipe():
     slots = []
     zones = []
-    for identity, position in (('party', ACTOR_POSITION), ('opponent', (26, 26))):
+    for identity, position in (('party', ACTOR_POSITION), ('opponent', (26, 26, 0))):
         roster = EncounterRosterRecipe.create(roster_id=f'probe.{identity}', title=identity,
             members=(EncounterRosterMember(member_id='fighter', display_name=identity,
                 deployment_role='fighter', source=PremadeCharacterRosterSource(
@@ -158,7 +158,7 @@ def prepare_scene(runtime, case):
     assert actor.position == ACTOR_POSITION
     cursor = EventQueue.event_cursor()
     # Identical remote support in all scenes: only prop population changes.
-    get_map().create_rectangle(100, 100, 10, 10)
+    get_map().create_rectangle(100, 100, 10, 10, z=0)
     for position in VISIBLE_POSITIONS:
         set_world_tile_base_light(position, level=LightLevel.BRIGHT_LIGHT, author_uuid=actor.uuid)
     door = build_directional_door(display_name='Probe door')

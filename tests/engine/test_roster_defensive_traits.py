@@ -79,8 +79,8 @@ def equip(source, item_id):
     ("weapon.maul", 6), ("weapon.greatsword", 6), ("weapon.longsword", 8),
 ])
 def test_brute_adds_one_actual_weapon_die(game, item_id, expected_die):
-    brute = actor(game, "bugbear", (2, 2))
-    target = actor(game, "veteran", (3, 2), "enemies")
+    brute = actor(game, "bugbear", (2, 2, 0))
+    target = actor(game, "veteran", (3, 2, 0), "enemies")
     equip(brute, item_id)
 
     event = strike(brute, target, face=19)
@@ -92,8 +92,8 @@ def test_brute_adds_one_actual_weapon_die(game, item_id, expected_die):
 
 
 def test_brute_follows_weapon_replacement_and_independent_critical_damage(game):
-    brute = actor(game, "bugbear", (2, 2))
-    target = actor(game, "veteran", (3, 2), "enemies")
+    brute = actor(game, "bugbear", (2, 2, 0))
+    target = actor(game, "veteran", (3, 2, 0), "enemies")
     equip(brute, "weapon.maul")
     assert [row.damage_dice for row in strike(brute, target, face=19).damages] == [6, 6]
     brute.on_turn_start()
@@ -109,8 +109,8 @@ def test_brute_follows_weapon_replacement_and_independent_critical_damage(game):
 
 
 def test_brute_uses_the_actual_shillelagh_weapon_die(game):
-    brute = actor(game, "bugbear", (2, 2))
-    target = actor(game, "veteran", (3, 2), "enemies")
+    brute = actor(game, "bugbear", (2, 2, 0))
+    target = actor(game, "veteran", (3, 2, 0), "enemies")
     equip(brute, "weapon.quarterstaff")
     register_spell(brute, Shillelagh)
     available = brute.get_available_actions(include_aoe_preview=False)
@@ -124,8 +124,8 @@ def test_brute_uses_the_actual_shillelagh_weapon_die(game):
 
 
 def test_brute_does_not_add_a_weapon_die_to_an_unarmed_attack(game):
-    brute = actor(game, "bugbear", (2, 2))
-    target = actor(game, "veteran", (3, 2), "enemies")
+    brute = actor(game, "bugbear", (2, 2, 0))
+    target = actor(game, "veteran", (3, 2, 0), "enemies")
     assert brute.unequip_item(WeaponSlot.MELEE_MAIN)
 
     event = strike(brute, target, face=19)
@@ -134,8 +134,8 @@ def test_brute_does_not_add_a_weapon_die_to_an_unarmed_attack(game):
 
 
 def test_parry_ignores_an_attack_that_already_misses(game):
-    defender = actor(game, "knight", (2, 2))
-    attacker = actor(game, "veteran", (3, 2), "enemies")
+    defender = actor(game, "knight", (2, 2, 0))
+    attacker = actor(game, "veteran", (3, 2, 0), "enemies")
 
     event = strike(attacker, defender, face=2)
 
@@ -144,8 +144,8 @@ def test_parry_ignores_an_attack_that_already_misses(game):
 
 
 def test_parry_turns_one_eligible_hit_into_a_miss(game):
-    defender = actor(game, "knight", (2, 2))
-    attacker = actor(game, "veteran", (3, 2), "enemies")
+    defender = actor(game, "knight", (2, 2, 0))
+    attacker = actor(game, "veteran", (3, 2, 0), "enemies")
     hp = defender.get_normal_hp()
 
     first = strike(attacker, defender, face=13)
@@ -163,9 +163,9 @@ def test_parry_turns_one_eligible_hit_into_a_miss(game):
 
 
 def test_parry_and_protection_share_the_same_reaction(game):
-    defender = actor(game, "knight", (2, 2))
-    ally = actor(game, "veteran", (3, 2))
-    attacker = actor(game, "veteran", (3, 3), "enemies")
+    defender = actor(game, "knight", (2, 2, 0))
+    ally = actor(game, "veteran", (3, 2, 0))
+    attacker = actor(game, "veteran", (3, 3, 0), "enemies")
     equip(defender, "weapon.longsword")
     shield = build_authored_item("shield.shield", defender.uuid)
     assert defender.loot_item(shield)
@@ -186,8 +186,8 @@ def test_parry_and_protection_share_the_same_reaction(game):
     "critical", "unpreventable", "automatic_hit", "ranged_attack",
 ])
 def test_parry_never_spends_a_reaction_on_ineligible_attacks(game, reason):
-    defender = actor(game, "knight", (2, 2))
-    attacker = actor(game, "veteran", (3, 2), "enemies")
+    defender = actor(game, "knight", (2, 2, 0))
+    attacker = actor(game, "veteran", (3, 2, 0), "enemies")
     face, slot, expected_reactions = 13, WeaponSlot.MELEE_MAIN, 1
     if reason in {"unarmed", "shield_only"}:
         assert defender.unequip_item(WeaponSlot.MELEE_MAIN)
@@ -248,9 +248,9 @@ def support_roll(creature, roll_type=RollType.ATTACK):
 
 
 def test_leadership_does_not_stack_and_recharges_on_short_rest(game):
-    first = actor(game, "knight", (2, 2))
-    second = actor(game, "knight", (2, 4))
-    ally = actor(game, "veteran", (3, 3))
+    first = actor(game, "knight", (2, 2, 0))
+    second = actor(game, "knight", (2, 4, 0))
+    ally = actor(game, "veteran", (3, 3, 0))
     for creature in (first, second, ally):
         grant_common(creature)
     use_leadership(first)
@@ -266,7 +266,7 @@ def test_leadership_does_not_stack_and_recharges_on_short_rest(game):
 
 
 def test_leadership_resource_is_released_with_its_action_source(game):
-    leader = actor(game, "knight", (2, 2))
+    leader = actor(game, "knight", (2, 2, 0))
     action = leader.get_action_template("Leadership")
     assert action is not None
 
@@ -282,8 +282,8 @@ def test_leadership_resource_is_released_with_its_action_source(game):
 
 
 def test_leadership_refused_effect_does_not_inspire_allies(game):
-    leader = actor(game, "knight", (2, 2))
-    ally = actor(game, "veteran", (3, 2))
+    leader = actor(game, "knight", (2, 2, 0))
+    ally = actor(game, "veteran", (3, 2, 0))
     grant_common(ally)
     leader.add_event_handler(EventHandler(
         name="Refuse Leadership",
@@ -304,8 +304,8 @@ def test_leadership_refused_effect_does_not_inspire_allies(game):
 @pytest.mark.parametrize("roll_type", [RollType.ATTACK, RollType.SAVE])
 @pytest.mark.parametrize("reason", ["eligible", "ally_without_language_data", "out_of_range", "deafened", "leader_deafened", "leader_incapacitated", "leader_is_roller", "enemy"])
 def test_leadership_uses_local_range_hearing_and_agency_facts(game, roll_type, reason):
-    leader = actor(game, "knight", (2, 2))
-    ally = actor(game, "veteran", (10, 2) if reason == "out_of_range" else (3, 2),
+    leader = actor(game, "knight", (2, 2, 0))
+    ally = actor(game, "veteran", (10, 2, 0) if reason == "out_of_range" else (3, 2, 0),
                 "enemies" if reason == "enemy" else "allies")
     if reason != "ally_without_language_data":
         grant_common(ally)
@@ -325,9 +325,9 @@ def test_leadership_uses_local_range_hearing_and_agency_facts(game, roll_type, r
 
 
 def test_leadership_cannot_be_heard_from_a_leader_inside_silence(game):
-    leader = actor(game, "knight", (5, 5))
-    ally = actor(game, "veteran", (11, 5))
-    caster = actor(game, "cult_fanatic", (5, 10))
+    leader = actor(game, "knight", (5, 5, 0))
+    ally = actor(game, "veteran", (11, 5, 0))
+    caster = actor(game, "cult_fanatic", (5, 10, 0))
     grant_common(ally)
     use_leadership(leader)
     register_spell(caster, Silence)
@@ -345,8 +345,8 @@ def test_leadership_cannot_be_heard_from_a_leader_inside_silence(game):
 
 @pytest.mark.parametrize("rest", ["short", "long"])
 def test_leadership_lasts_ten_turns_and_recovers_on_either_rest(game, rest):
-    leader = actor(game, "knight", (2, 2))
-    ally = actor(game, "veteran", (3, 2))
+    leader = actor(game, "knight", (2, 2, 0))
+    ally = actor(game, "veteran", (3, 2, 0))
     grant_common(ally)
     Entity.update_all_entities_senses(max_distance=100)
     action = leader.get_action_template("Leadership")

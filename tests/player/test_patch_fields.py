@@ -95,7 +95,7 @@ def test_a_sighting_split_and_joined_back_passes_every_field():
     effect = PerceivedSpatialEffect(content_ref=ContentRef(pack_id="test.patch",
         definition_kind=ContentDefinitionKind.CONDITION, content_id="condition.test.patch",
         content_version=1, definition_contract_hash="0" * 64), name="Fog", description="Thick.",
-        positions=((1, 2), (1, 3), (4, 0)), visible_volume_positions=((2, 2),), owner_revision=3)
+        positions=((1, 2, 0), (1, 3, 0), (4, 0, 0)), visible_volume_positions=((2, 2, 0),), owner_revision=3)
     sighting = _sighting(effect, True)
     content = SpatialEffectContent(content_ref=effect.content_ref, name=effect.name, description=effect.description)
     assert sighting.model_fields_set == set(SpatialEffectSighting.model_fields)

@@ -26,7 +26,7 @@ from tests.engine.support import create_test_entity, force_attack_miss, reset_co
 
 def _reset_state() -> None:
     reset_combat_state()
-    get_map().create_rectangle(0, 0, 20, 20)
+    get_map().create_rectangle(0, 0, 20, 20, z=0)
 
 
 def _create_light_dagger(source_uuid: UUID) -> Weapon:
@@ -118,7 +118,7 @@ def _create_finesse_actor(
                 )
             ]
         ),
-        position=(0, 0),
+        position=(0, 0, 0),
         faction="heroes",
     )
     return create_test_entity(
@@ -131,7 +131,7 @@ def _create_finesse_actor(
 def test_only_light_weapons_are_eligible_for_melee_off_hand() -> None:
     """Legacy ``test_two_weapon_fighting.py::test_light_weapon_requirement``."""
     _reset_state()
-    attacker = create_goblin(name="Off-Hand Tester", position=(0, 0))
+    attacker = create_goblin(name="Off-Hand Tester", position=(0, 0, 0))
     non_light = _create_non_light_sword(attacker.uuid)
 
     with pytest.raises(ValueError, match="LIGHT"):
@@ -144,8 +144,8 @@ def test_only_light_weapons_are_eligible_for_melee_off_hand() -> None:
 def test_off_hand_attack_uses_bonus_action_not_action() -> None:
     """Legacy ``test_two_weapon_fighting.py::test_off_hand_costs_bonus_action``."""
     _reset_state()
-    attacker = create_goblin(name="Cost Tester", position=(0, 0))
-    target = create_goblin(name="Cost Target", position=(1, 0))
+    attacker = create_goblin(name="Cost Tester", position=(0, 0, 0))
+    target = create_goblin(name="Cost Target", position=(1, 0, 0))
     _equip_off_hand_dagger(attacker)
 
     main = Attack(
@@ -172,8 +172,8 @@ def test_off_hand_attack_uses_bonus_action_not_action() -> None:
 def test_off_hand_damage_omits_ability_modifier_without_style() -> None:
     """Legacy ``test_two_weapon_fighting.py::test_off_hand_no_ability_modifier``."""
     _reset_state()
-    attacker = create_goblin(name="Damage Tester", position=(0, 0))
-    target = create_goblin(name="Damage Target", position=(1, 0))
+    attacker = create_goblin(name="Damage Tester", position=(0, 0, 0))
+    target = create_goblin(name="Damage Target", position=(1, 0, 0))
     _equip_off_hand_dagger(attacker)
     Entity.update_all_entities_senses()
 
@@ -187,8 +187,8 @@ def test_off_hand_damage_omits_ability_modifier_without_style() -> None:
 def test_two_weapon_round_spends_one_action_and_one_bonus_action() -> None:
     """Legacy ``test_two_weapon_fighting.py::test_full_two_weapon_combat``."""
     _reset_state()
-    attacker = create_goblin(name="Dual Wielder", position=(0, 0))
-    target = create_goblin(name="Durable Target", position=(1, 0))
+    attacker = create_goblin(name="Dual Wielder", position=(0, 0, 0))
+    target = create_goblin(name="Durable Target", position=(1, 0, 0))
     _equip_off_hand_dagger(attacker)
     Entity.update_all_entities_senses()
     set_hp(target, 100)
@@ -218,8 +218,8 @@ def test_two_weapon_round_spends_one_action_and_one_bonus_action() -> None:
 def test_two_weapon_style_adds_off_hand_ability_modifier() -> None:
     """Legacy ``test_two_weapon_fighting.py::test_twf_style_adds_ability_modifier``."""
     _reset_state()
-    attacker = create_goblin(name="Style Tester", position=(0, 0))
-    target = create_goblin(name="Style Target", position=(1, 0))
+    attacker = create_goblin(name="Style Tester", position=(0, 0, 0))
+    target = create_goblin(name="Style Target", position=(1, 0, 0))
     _equip_off_hand_dagger(attacker)
     Entity.update_all_entities_senses()
     before = _damage_bonus(attacker, target, WeaponSlot.MELEE_OFF)
@@ -249,7 +249,7 @@ def test_two_weapon_style_finesse_uses_higher_ability(
         strength=strength,
         dexterity=dexterity,
     )
-    target = create_goblin(name="Finesse Target", position=(1, 0))
+    target = create_goblin(name="Finesse Target", position=(1, 0, 0))
     _equip_off_hand_dagger(attacker)
     Entity.update_all_entities_senses()
     _apply_two_weapon_style(attacker)
@@ -265,8 +265,8 @@ def test_two_weapon_style_finesse_uses_higher_ability(
 def test_two_weapon_style_does_not_change_main_hand_damage() -> None:
     """Legacy ``test_two_weapon_fighting.py::test_twf_main_hand_unaffected``."""
     _reset_state()
-    attacker = create_goblin(name="Main-Hand Tester", position=(0, 0))
-    target = create_goblin(name="Main-Hand Target", position=(1, 0))
+    attacker = create_goblin(name="Main-Hand Tester", position=(0, 0, 0))
+    target = create_goblin(name="Main-Hand Target", position=(1, 0, 0))
     _equip_off_hand_dagger(attacker)
     Entity.update_all_entities_senses()
     before = _damage_bonus(attacker, target, WeaponSlot.MELEE_MAIN)
@@ -280,8 +280,8 @@ def test_two_weapon_style_does_not_change_main_hand_damage() -> None:
 def test_removing_two_weapon_style_restores_off_hand_damage() -> None:
     """Legacy ``test_two_weapon_fighting.py::test_twf_condition_removal``."""
     _reset_state()
-    attacker = create_goblin(name="Style Cleanup Tester", position=(0, 0))
-    target = create_goblin(name="Style Cleanup Target", position=(1, 0))
+    attacker = create_goblin(name="Style Cleanup Tester", position=(0, 0, 0))
+    target = create_goblin(name="Style Cleanup Target", position=(1, 0, 0))
     _equip_off_hand_dagger(attacker)
     Entity.update_all_entities_senses()
     before = _damage_bonus(attacker, target, WeaponSlot.MELEE_OFF)

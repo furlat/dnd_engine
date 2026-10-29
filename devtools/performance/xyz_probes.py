@@ -96,8 +96,10 @@ def main():
     report = {'python': platform.python_version(), 'source': str(Path.cwd()),
               'protocol': protocol_identity().model_dump(),
               'scope': 'Sandbox floor-opening visibility only; fresh answers, prepared geometry.',
-              'scenes': {name: measure(json.loads((EVIDENCE / name).read_text()), args.samples)
-                         for name in ('no-stairs.json', 'connected-buildings.json')},
+              'scenes': {name: measure(json.loads(path.read_text()), args.samples)
+                         for name, path in (
+                             ('no-stairs.json', EVIDENCE / 'no-stairs.json'),
+                             ('connected-buildings.json', Path('dnd/maps/xyz_buildings.json')))},
               'cases': named_cases(),
               'props': {'count': len(WORLD_PROP_PROFILES),
                         'optical_blocker_heights': sorted({p.vertical_extent_steps

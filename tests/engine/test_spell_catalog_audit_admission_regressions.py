@@ -121,7 +121,7 @@ def recipient_effect_state(actor):
 )
 def test_refused_spell_effect_has_no_recipient_mutation(game, spell_type, self_target, faction):
     caster = high_actor(game)
-    recipient = caster if self_target else high_actor(game, "Recipient", (3, 2), faction)
+    recipient = caster if self_target else high_actor(game, "Recipient", (3, 2, 0), faction)
     if spell_type in (CureWounds, HealingWord, HealSpell, Regenerate):
         recipient.receive_damage(20, DamageType.FORCE, caster.uuid)
     if spell_type is PowerWordStun:

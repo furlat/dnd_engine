@@ -127,7 +127,7 @@ def test_retirement_revokes_only_one_borrowed_body_before_detach(battle, retire)
     first = cast_one(battle, ConjureElemental, 'air_elemental', 5)
     caster.action_economy.reset_all_costs()
     result = SpiritualWeapon(source_entity_uuid=caster.uuid, cast_at_level=3,
-        end_position=(4, 3)).apply()
+        end_position=(4, 3, 0)).apply()
     assert result is not None and not result.canceled
     sibling = next(member for member in system.memberships.values() if member is not first)
     cursor = EventQueue.event_cursor()
@@ -217,7 +217,7 @@ def test_vetoed_replacement_keeps_original_borrowed_authority_and_has_no_grant(b
     EventQueue.add_event_handler(handler)
     try:
         result = ConjureAnimals(source_entity_uuid=caster.uuid, form_id='boar',
-            cast_at_level=3, end_position=(4, 3)).apply()
+            cast_at_level=3, end_position=(4, 3, 0)).apply()
         assert result is not None and result.canceled
         assert system.memberships == {first.entity.uuid: first}
         assert encounter.get_controller_for(first.entity.uuid) is borrowed
@@ -244,7 +244,7 @@ def test_assignment_observer_failure_does_not_undo_tracked_native_membership(bat
     EventQueue.add_on_event_callback(publication_fails)
     try:
         result = ConjureAnimals(source_entity_uuid=caster.uuid, form_id='wolf', cast_at_level=3,
-            end_position=(4, 2)).apply()
+            end_position=(4, 2, 0)).apply()
         assert result is not None and not result.canceled
         assert 'Assignment transport receiver failed after native commitment' in caplog.text
     finally:

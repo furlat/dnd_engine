@@ -30,13 +30,13 @@ def _caster() -> Entity:
             ability_scores=AbilityScoresConfig(
                 charisma=AbilityConfig(ability_score=18),
             ),
-            position=(1, 1),
+            position=(1, 1, 0),
             faction="heroes",
         ),
     )
 
 
-def _target(*, position: tuple[int, int] = (2, 1)) -> Entity:
+def _target(*, position: tuple[int, int] = (2, 1, 0)) -> Entity:
     return create_test_entity(
         source_id=uuid4(),
         name="Target",
@@ -61,7 +61,7 @@ def test_matching_affinity_adds_charisma_once_per_cast_without_persisting(
     )
     caster = _caster()
     first_target = _target()
-    second_target = _target(position=(3, 1))
+    second_target = _target(position=(3, 1, 0))
     contribution_id = uuid4()
     caster.spellcasting.add_spell_damage_affinity_contribution(
         contribution_id,
@@ -94,7 +94,7 @@ def test_matching_affinity_adds_charisma_once_per_cast_without_persisting(
     caster.action_economy.reset_all_costs()
     third = _cast(
         FireBolt(source_entity_uuid=caster.uuid, template=True),
-        _target(position=(4, 1)),
+        _target(position=(4, 1, 0)),
     )
     assert isinstance(third, SpellEvent) and third.damages
     assert third.damages[0].damage_bonus is not None

@@ -150,14 +150,16 @@
     "visible": [
      [
       4,
-      5
+      5,
+      0
      ]
     ],
     "contacts": {
      "00000000-0000-4000-8000-00000000000b": {
       "position": [
        4,
-       5
+       5,
+       0
       ],
       "visual": true
      }
@@ -178,7 +180,8 @@
       "present": true,
       "position": [
        4,
-       5
+       5,
+       0
       ],
       "conditions": [
        [
@@ -237,7 +240,8 @@
       "present": true,
       "position": [
        4,
-       5
+       5,
+       0
       ],
       "conditions": [],
       "weapon_set": "melee",

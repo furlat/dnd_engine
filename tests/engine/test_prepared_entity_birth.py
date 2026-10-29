@@ -18,7 +18,7 @@ from dnd.player.event_record import decode_event, encode_event
 def actor() -> Entity:
     reset_engine_runtime(grid_size=(5, 5))
     return Entity.create(source_entity_uuid=uuid4(), name="Incoming creature",
-        config=EntityConfig(position=(2, 2), faction="party"))
+        config=EntityConfig(position=(2, 2, 0), faction="party"))
 
 
 def test_prepared_creation_publishes_one_complete_birth_before_presence() -> None:
@@ -26,13 +26,13 @@ def test_prepared_creation_publishes_one_complete_birth_before_presence() -> Non
     game = Game()
     start = EventQueue.event_cursor()
     birth = incoming.prepare_birth()
-    deployment = game.prepare_deployment(incoming, (2, 2))
+    deployment = game.prepare_deployment(incoming, (2, 2, 0))
     assert list(EventQueue.iter_events_since(start)) == []
     assert not incoming.creation_committed and not incoming.is_deployed
     incoming.commit_birth(birth)
     game.commit_deployment(deployment)
     assert game.get_entity(incoming.uuid) is incoming
-    assert get_map().get_entity_position(incoming.uuid) == (2, 2)
+    assert get_map().get_entity_position(incoming.uuid) == (2, 2, 0)
     assert list(EventQueue.iter_events_since(start)) == []
     created = incoming.publish_birth(birth)
     game.publish_deployment(deployment)
@@ -70,7 +70,7 @@ def test_invalid_incoming_placement_keeps_birth_unpublished() -> None:
     incoming = actor()
     start = EventQueue.event_cursor()
     with pytest.raises(ValueError, match="unavailable"):
-        Game().prepare_deployment(incoming, (9, 9))
+        Game().prepare_deployment(incoming, (9, 9, 0))
     assert not incoming.creation_committed and not incoming.is_deployed
     assert list(EventQueue.iter_events_since(start)) == []
 
@@ -98,7 +98,7 @@ def test_faction_after_value_round_trips_without_recreating_actor() -> None:
     born = incoming.compose_entity()
     state = actor_from_birth(born)
     game = Game()
-    game.deploy_entity(incoming, (2, 2))
+    game.deploy_entity(incoming, (2, 2, 0))
     hp = incoming.get_hp()
     event = incoming.set_faction("uncontrolled", parent_event=born)
     assert isinstance(event, EntityFactionChangedEvent)

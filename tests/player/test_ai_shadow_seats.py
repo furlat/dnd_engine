@@ -67,12 +67,12 @@ def test_shadow_folds_the_external_seat_facts_before_the_ai_decides(session):
     assert shadow.actors[actor.uuid].normal_hp == original_hp - 1
 
     start = EventQueue.event_cursor()
-    Entity.update_entity_position(actor, (14, 11))
+    Entity.update_entity_position(actor, (14, 11, 0))
     updates = capture_application_operation(runtimes, operation_since(session, start), catalog)
     mirror = reduce_operation(mirror, updates['mirror'])
     shadow = runtimes[seat].folded_state
     assert shadow == mirror
-    assert shadow.actors[actor.uuid].last_visual_position == (14, 11)
+    assert shadow.actors[actor.uuid].last_visual_position == (14, 11, 0)
 
     assert controller.seat_state() is shadow
     assert controller.execution_mode is ControllerExecutionMode.DEFERRED_AUTONOMOUS

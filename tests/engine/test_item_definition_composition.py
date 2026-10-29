@@ -41,8 +41,8 @@ def test_definition_bonus_replaces_and_packets_coexist_in_combat(monkeypatch):
     assert base.attack_bonus == 0 and not base.additional_damage
     assert definition.attack_bonus == definition.damage_bonus == 2
     game = Game()
-    attacker = actor(game, "Attacker", (1, 1))
-    target = actor(game, "Target", (2, 1))
+    attacker = actor(game, "Attacker", (1, 1, 0))
+    target = actor(game, "Target", (2, 1, 0))
     item = materialize_item_definition(definition, attacker.uuid)
     assert attacker.loot_item(item) and attacker.equip_item(item.uuid, WeaponSlot.MELEE_MAIN)
     Entity.update_all_entities_senses()
@@ -73,8 +73,8 @@ def test_equipment_stacking_is_rejected_in_authoring_instead_of_erased(definitio
 ])
 def test_composed_wearer_property_moves_and_retires_exactly(base_id, slot, target, bonus):
     game = Game()
-    first = actor(game, "First", (1, 1))
-    second = actor(game, "Second", (2, 1))
+    first = actor(game, "First", (1, 1, 0))
+    second = actor(game, "Second", (2, 1, 0))
     base = (AUTHORED_WEAPON_DEFINITIONS if base_id.startswith("weapon.") else AUTHORED_WEARABLE_DEFINITIONS)[base_id]
     definition = named_item(with_wearer_bonus(base, target=target, bonus=bonus, name="Shared Bonus"),
                             item_id="test.transferable_bonus", name="Transferable Bonus")
@@ -98,8 +98,8 @@ def test_composed_wearer_property_moves_and_retires_exactly(base_id, slot, targe
 
 def test_conditional_damage_composes_on_a_different_base_and_keeps_weapon_scope(monkeypatch):
     game = Game()
-    attacker = actor(game, "Attacker", (1, 1))
-    target = actor(game, "Target", (2, 1))
+    attacker = actor(game, "Attacker", (1, 1, 0))
+    target = actor(game, "Target", (2, 1, 0))
     definition = named_item(with_unseen_strike(AUTHORED_WEAPON_DEFINITIONS["weapon.shortsword"],
         property=UnseenStrike(die=4, damage_type=DamageType.COLD)),
         item_id="weapon.test_unseen_shortsword", name="Unseen Shortsword")

@@ -43,7 +43,7 @@ def sword_for(holder):
 
 
 def test_talent_changes_suggestions_and_commands_without_changing_sword(game):
-    holder = actor(game, "Holder", (1, 1))
+    holder = actor(game, "Holder", (1, 1, 0))
     sword = sword_for(holder)
     baseline_slots = sword.compatible_equipment_slots()
     assert "weapon_melee_off" not in holder.equipment.group_equippable_items((sword,))
@@ -85,7 +85,7 @@ def test_birth_permission_and_independent_receipts(game):
     assert isinstance(sword, Weapon)
     holder.install_initial_items(((sword, WeaponSlot.MELEE_OFF),))
     holder.compose_entity()
-    game.deploy_entity(holder, (1, 1))
+    game.deploy_entity(holder, (1, 1, 0))
     births = [event for _, event in EventQueue.iter_events_since(0)
         if isinstance(event, EntityCreatedEvent) and event.entity_uuid == holder.uuid]
     assert len(births) == 1
@@ -99,7 +99,7 @@ def test_birth_permission_and_independent_receipts(game):
 
 @pytest.mark.parametrize("item_id", ("weapon.greatsword", "weapon.longbow"))
 def test_talent_does_not_allow_two_handed_or_ranged_weapons_offhand(game, item_id):
-    holder = actor(game, "Holder", (1, 1), (uuid4(),))
+    holder = actor(game, "Holder", (1, 1, 0), (uuid4(),))
     weapon = build_authored_item(item_id, holder.uuid)
     assert holder.loot_item(weapon)
     with pytest.raises(ValueError):
@@ -110,7 +110,7 @@ def test_talent_does_not_allow_two_handed_or_ranged_weapons_offhand(game, item_i
 @pytest.mark.parametrize("blocked_by", ("inventory", "event"))
 def test_blocked_revocation_retains_talent_and_equipment(game, blocked_by):
     grant = uuid4()
-    holder = actor(game, "Holder", (1, 1), (grant,))
+    holder = actor(game, "Holder", (1, 1, 0), (grant,))
     sword = sword_for(holder)
     assert holder.equip_item(sword.uuid, WeaponSlot.MELEE_OFF)
     if blocked_by == "inventory":
@@ -130,8 +130,8 @@ def test_blocked_revocation_retains_talent_and_equipment(game, blocked_by):
 
 
 def test_offhand_can_attack_first_and_does_not_create_extra_actions(game, monkeypatch):
-    holder = actor(game, "Holder", (1, 1), (uuid4(),))
-    target = actor(game, "Target", (2, 1))
+    holder = actor(game, "Holder", (1, 1, 0), (uuid4(),))
+    target = actor(game, "Target", (2, 1, 0))
     sword = sword_for(holder)
     axe = build_authored_item("weapon.handaxe", holder.uuid)
     assert holder.equip_item(sword.uuid, WeaponSlot.MELEE_OFF)
@@ -149,8 +149,8 @@ def test_offhand_can_attack_first_and_does_not_create_extra_actions(game, monkey
 
 def test_execution_rechecks_weapon_after_talent_revocation(game):
     grant = uuid4()
-    holder = actor(game, "Holder", (1, 1), (grant,))
-    target = actor(game, "Target", (2, 1))
+    holder = actor(game, "Holder", (1, 1, 0), (grant,))
+    target = actor(game, "Target", (2, 1, 0))
     sword = sword_for(holder)
     assert holder.equip_item(sword.uuid, WeaponSlot.MELEE_OFF)
     Entity.update_all_entities_senses()

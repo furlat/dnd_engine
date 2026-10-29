@@ -467,7 +467,7 @@ def test_spatial_handler_uses_position_index_and_can_move(capsys) -> None:
     thorn_handler = SpatialHandler(
         name="Thorny Ground",
         source_entity_uuid=druid_id,
-        positions={(2, 2)},
+        positions={(2, 2, 0)},
         event_type=EventType.SPATIAL_ENTITY_ENTERED,
         event_phase=EventPhase.EFFECT,
         event_processor=thorn_processor,
@@ -479,7 +479,7 @@ def test_spatial_handler_uses_position_index_and_can_move(capsys) -> None:
             source_entity_uuid=runner_id,
             event_type=EventType.SPATIAL_ENTITY_ENTERED,
             change_type=SpatialChangeType.ENTITY_ENTERED,
-            position=(1, 1),
+            position=(1, 1, 0),
             entity_uuid=runner_id,
             phase=EventPhase.EFFECT,
             use_register=False,
@@ -494,7 +494,7 @@ def test_spatial_handler_uses_position_index_and_can_move(capsys) -> None:
             source_entity_uuid=runner_id,
             event_type=EventType.SPATIAL_ENTITY_ENTERED,
             change_type=SpatialChangeType.ENTITY_ENTERED,
-            position=(2, 2),
+            position=(2, 2, 0),
             entity_uuid=runner_id,
             phase=EventPhase.EFFECT,
             use_register=False,
@@ -503,19 +503,19 @@ def test_spatial_handler_uses_position_index_and_can_move(capsys) -> None:
 
     assert thorn_entry.modified is True
     assert thorn_entry.status_message == "Thorns bite"
-    assert entries == [((2, 2), runner_id, druid_id)]
-    assert EventQueue.get_spatial_handlers_at((2, 2)) == [thorn_handler]
+    assert entries == [((2, 2, 0), runner_id, druid_id)]
+    assert EventQueue.get_spatial_handlers_at((2, 2, 0)) == [thorn_handler]
 
-    assert EventQueue.update_spatial_handler_positions(thorn_handler.uuid, {(3, 3)})
-    assert EventQueue.get_spatial_handlers_at((2, 2)) == []
-    assert EventQueue.get_spatial_handlers_at((3, 3)) == [thorn_handler]
+    assert EventQueue.update_spatial_handler_positions(thorn_handler.uuid, {(3, 3, 0)})
+    assert EventQueue.get_spatial_handlers_at((2, 2, 0)) == []
+    assert EventQueue.get_spatial_handlers_at((3, 3, 0)) == [thorn_handler]
 
     EventQueue.register(
         SpatialChangeEvent(
             source_entity_uuid=runner_id,
             event_type=EventType.SPATIAL_ENTITY_ENTERED,
             change_type=SpatialChangeType.ENTITY_ENTERED,
-            position=(2, 2),
+            position=(2, 2, 0),
             entity_uuid=runner_id,
             phase=EventPhase.EFFECT,
             use_register=False,
@@ -526,7 +526,7 @@ def test_spatial_handler_uses_position_index_and_can_move(capsys) -> None:
             source_entity_uuid=runner_id,
             event_type=EventType.SPATIAL_ENTITY_ENTERED,
             change_type=SpatialChangeType.ENTITY_ENTERED,
-            position=(3, 3),
+            position=(3, 3, 0),
             entity_uuid=runner_id,
             phase=EventPhase.EFFECT,
             use_register=False,
@@ -534,8 +534,8 @@ def test_spatial_handler_uses_position_index_and_can_move(capsys) -> None:
     )
 
     assert entries == [
-        ((2, 2), runner_id, druid_id),
-        ((3, 3), runner_id, druid_id),
+        ((2, 2, 0), runner_id, druid_id),
+        ((3, 3, 0), runner_id, druid_id),
     ]
 
     entry_positions = [entry[0] for entry in entries]
@@ -543,8 +543,8 @@ def test_spatial_handler_uses_position_index_and_can_move(capsys) -> None:
         f"safe cell status: {safe_entry.status_message or 'quiet'}",
         f"watched cell status: {thorn_entry.status_message}",
         f"entries after watched cell: {entry_positions[:1]}",
-        f"old cell handlers after move: {len(EventQueue.get_spatial_handlers_at((2, 2)))}",
-        f"new cell handlers after move: {len(EventQueue.get_spatial_handlers_at((3, 3)))}",
+        f"old cell handlers after move: {len(EventQueue.get_spatial_handlers_at((2, 2, 0)))}",
+        f"new cell handlers after move: {len(EventQueue.get_spatial_handlers_at((3, 3, 0)))}",
         f"entries after moved zone: {entry_positions}",
     ]
 
@@ -553,10 +553,10 @@ def test_spatial_handler_uses_position_index_and_can_move(capsys) -> None:
     expected_spatial_lines = [
         "safe cell status: quiet",
         "watched cell status: Thorns bite",
-        "entries after watched cell: [(2, 2)]",
+        "entries after watched cell: [(2, 2, 0)]",
         "old cell handlers after move: 0",
         "new cell handlers after move: 1",
-        "entries after moved zone: [(2, 2), (3, 3)]",
+        "entries after moved zone: [(2, 2, 0), (3, 3, 0)]",
     ]
     assert spatial_lines == expected_spatial_lines
     assert capsys.readouterr().out.splitlines() == expected_spatial_lines
@@ -595,8 +595,8 @@ def test_step_movement_and_forced_movement_are_different_reaction_surfaces(
     step_event = EventQueue.register(
         StepMovementEvent(
             source_entity_uuid=mover_id,
-            from_position=(1, 1),
-            to_position=(2, 1),
+            from_position=(1, 1, 0),
+            to_position=(2, 1, 0),
             path_index=1,
             total_path_length=2,
             phase=EventPhase.EFFECT,
@@ -607,8 +607,8 @@ def test_step_movement_and_forced_movement_are_different_reaction_surfaces(
         ForcedMovementEvent(
             source_entity_uuid=shover_id,
             target_entity_uuid=mover_id,
-            start_position=(2, 1),
-            end_position=(4, 1),
+            start_position=(2, 1, 0),
+            end_position=(4, 1, 0),
             direction=(1, 0),
             intended_distance=10,
             actual_distance=10,
@@ -617,7 +617,7 @@ def test_step_movement_and_forced_movement_are_different_reaction_surfaces(
         )
     )
 
-    assert movement_reactions == [((1, 1), (2, 1))]
+    assert movement_reactions == [((1, 1, 0), (2, 1, 0))]
     assert step_event.event_type == EventType.STEP_MOVEMENT
     assert forced_event.event_type == EventType.FORCED_MOVEMENT
 
@@ -633,7 +633,7 @@ def test_step_movement_and_forced_movement_are_different_reaction_surfaces(
     expected_movement_lines = [
         "step event type: step_movement",
         "forced event type: forced_movement",
-        "reactions recorded: [((1, 1), (2, 1))]",
+        "reactions recorded: [((1, 1, 0), (2, 1, 0))]",
         "forced movement provoked: False",
     ]
     assert movement_lines == expected_movement_lines

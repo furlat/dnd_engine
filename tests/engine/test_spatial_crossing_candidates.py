@@ -25,7 +25,7 @@ from tests.manual.spell_regression_support import create_spell_regression_actor
 @pytest.fixture(autouse=True)
 def arena():
     reset_engine_runtime()
-    get_map().create_rectangle(-10, -10, 21, 21)
+    get_map().create_rectangle(-10, -10, 21, 21, z=0)
     yield
     reset_engine_runtime()
 
@@ -37,10 +37,10 @@ def cause(source):
 
 def wind(start, end):
     mover = create_test_entity(name="Small flyer",
-        config=EntityConfig(position=(-9, -9), size=Size.SMALL))
+        config=EntityConfig(position=(-9, -9, 0), size=Size.SMALL))
     geometry = WallAssemblyPresentationGeometry(path=WallSegment(start=start, end=end),
         base_height_steps=0, width_feet=1, height_feet=15)
-    zone = WindWallZone(source_entity_uuid=mover.uuid, position=(-1, 0),
+    zone = WindWallZone(source_entity_uuid=mover.uuid, position=(-1, 0, 0),
         geometry=geometry, spell_dc=10)
     result = zone.activate(parent_event=cause(mover.uuid))
     assert result is not None and not result.canceled
@@ -49,19 +49,19 @@ def wind(start, end):
 
 @pytest.mark.parametrize("spell,optical_allowed", [(WallOfStone, False), (WallOfForce, True)])
 def test_native_solid_wall_blocks_long_segments_in_both_directions(spell, optical_allowed):
-    caster = create_spell_regression_actor("Caster", (-6, -6), "heroes", spell_slots={5: 1})
-    cast(spell, caster, start=(-2, 0), end=(2, 0))
+    caster = create_spell_regression_actor("Caster", (-6, -6, 0), "heroes", spell_slots={5: 1})
+    cast(spell, caster, start=(-2, 0, 0), end=(2, 0, 0))
     grid = get_map()
-    for start, end in (((-1, -9), (-1, 9)), ((-1, 9), (-1, -9))):
+    for start, end in (((-1, -9, 0), (-1, 9, 0)), ((-1, 9, 0), (-1, -9, 0))):
         for channel, allowed in ((WorldEdgeChannel.MOVEMENT, False), (WorldEdgeChannel.PROPAGATION, False),
                                  (WorldEdgeChannel.OPTICAL, optical_allowed)):
             assert grid.spatial_crossing_allows(start, end, channel, caster.uuid) is allowed
-            assert grid.spatial_crossing_allows((7, start[1]), (7, end[1]), channel, caster.uuid)
+            assert grid.spatial_crossing_allows((7, start[1], 0), (7, end[1], 0), channel, caster.uuid)
     # Select transition-aware FOV, as a mixed construction/boundary scene does.
     distant = DirectionalWall(source_entity_uuid=caster.uuid, item_id="test.crossing.distant_wall",
         blocked_channels=(WorldEdgeChannel.OPTICAL, WorldEdgeChannel.PROPAGATION))
-    distant.place_on_grid((-10, -10), boundary_direction=CardinalDirection.NORTH)
-    for origin in ((-3, -3), (0, -2), (3, 3)):
+    distant.place_on_grid((-10, -10, 0), boundary_direction=CardinalDirection.NORTH)
+    for origin in ((-3, -3, 0), (0, -2, 0), (3, 3, 0)):
         for channel, query in ((WorldEdgeChannel.OPTICAL, grid.compute_fov),
                                (WorldEdgeChannel.PROPAGATION, grid.compute_propagation_fov)):
             expected = {position for position in grid.get_all_tiles()
@@ -72,14 +72,14 @@ def test_native_solid_wall_blocks_long_segments_in_both_directions(spell, optica
     section = next(identity for identity, geometry in zone.sections.items()
         if geometry.path.start == (-2., 0.))
     for channel in WorldEdgeChannel:
-        assert grid.spatial_crossing_allows((-1, -9), (-1, 9), channel, caster.uuid,
+        assert grid.spatial_crossing_allows((-1, -9, 0), (-1, 9, 0), channel, caster.uuid,
             terminal_provider_uuid=section)
 
 
 @pytest.mark.parametrize("start,end,allowed", [
-    ((-8, -8), (8, 8), False),
-    ((8, 8), (-8, -8), False),
-    ((-8, -7), (7, 8), True),
+    ((-8, -8, 0), (8, 8, 0), False),
+    ((8, 8, 0), (-8, -8, 0), False),
+    ((-8, -7, 0), (7, 8, 0), True),
 ])
 def test_wind_wall_exact_corner_contact_and_near_miss(start, end, allowed):
     # The first two paths touch the finite wall endpoint at the cell corner
@@ -97,7 +97,7 @@ def test_wind_footprint_replacement_preserves_current_crossings():
     grid = get_map()
 
     def allowed(x):
-        return grid.spatial_crossing_allows((x, -8), (x, 8), WorldEdgeChannel.MOVEMENT,
+        return grid.spatial_crossing_allows((x, -8, 0), (x, 8, 0), WorldEdgeChannel.MOVEMENT,
             mover.uuid, MovementMode.FLYING)
 
     assert not allowed(-2) and not allowed(2)
@@ -125,24 +125,24 @@ class RemoteCrossingRule(SpatialCondition):
 
 def test_undeclared_custom_rule_still_blocks_outside_registered_footprint():
     source = uuid4()
-    zone = RemoteCrossingRule(source_entity_uuid=source, position=(8, 8),
+    zone = RemoteCrossingRule(source_entity_uuid=source, position=(8, 8, 0),
         content_ref=ContentRef(pack_id="test.crossing", definition_kind=ContentDefinitionKind.CONDITION,
             content_id="condition.remote_crossing", content_version=1, definition_contract_hash="0" * 64),
         layer=SpatialEffectLayer.FIELD, occupancy_policy=SpatialEffectOccupancyPolicy.OVERLAPPING)
     result = zone.activate(parent_event=cause(source))
     assert result is not None and not result.canceled
-    assert zone.affected_positions == {(8, 8)}
+    assert zone.affected_positions == {(8, 8, 0)}
     grid = get_map()
-    assert not grid.spatial_crossing_allows((-8, 0), (8, 0), WorldEdgeChannel.PROPAGATION)
-    assert not grid.spatial_crossing_allows((8, 0), (-8, 0), WorldEdgeChannel.PROPAGATION)
-    assert grid.spatial_crossing_allows((-8, 0), (-1, 0), WorldEdgeChannel.PROPAGATION)
-    assert grid.spatial_crossing_allows((-8, 0), (8, 0), WorldEdgeChannel.OPTICAL)
+    assert not grid.spatial_crossing_allows((-8, 0, 0), (8, 0, 0), WorldEdgeChannel.PROPAGATION)
+    assert not grid.spatial_crossing_allows((8, 0, 0), (-8, 0, 0), WorldEdgeChannel.PROPAGATION)
+    assert grid.spatial_crossing_allows((-8, 0, 0), (-1, 0, 0), WorldEdgeChannel.PROPAGATION)
+    assert grid.spatial_crossing_allows((-8, 0, 0), (8, 0, 0), WorldEdgeChannel.OPTICAL)
 
     # Keep the native directional branch active outside the queried radius.
     wall = DirectionalWall(source_entity_uuid=source, item_id="test.crossing.remote_wall",
         blocked_channels=(WorldEdgeChannel.OPTICAL, WorldEdgeChannel.PROPAGATION))
-    wall.place_on_grid((-10, -10), boundary_direction=CardinalDirection.NORTH)
-    origin, radius = (-2, 0), 5
+    wall.place_on_grid((-10, -10, 0), boundary_direction=CardinalDirection.NORTH)
+    origin, radius = (-2, 0, 0), 5
 
     def check_native_rays():
         for channel, query in ((WorldEdgeChannel.OPTICAL, grid.compute_fov),
@@ -153,9 +153,9 @@ def test_undeclared_custom_rule_still_blocks_outside_registered_footprint():
             assert set(query(origin, radius)) == expected
 
     check_native_rays()
-    assert (2, 0) not in grid.compute_propagation_fov(origin, radius)
-    assert (2, 0) in grid.compute_fov(origin, radius)
+    assert (2, 0, 0) not in grid.compute_propagation_fov(origin, radius)
+    assert (2, 0, 0) in grid.compute_fov(origin, radius)
     zone.deactivate()
-    assert grid.spatial_crossing_allows((-8, 0), (8, 0), WorldEdgeChannel.PROPAGATION)
+    assert grid.spatial_crossing_allows((-8, 0, 0), (8, 0, 0), WorldEdgeChannel.PROPAGATION)
     check_native_rays()
-    assert (2, 0) in grid.compute_propagation_fov(origin, radius)
+    assert (2, 0, 0) in grid.compute_propagation_fov(origin, radius)

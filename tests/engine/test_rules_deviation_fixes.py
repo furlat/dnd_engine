@@ -23,15 +23,15 @@ from dnd.types.spatial_effects import SpatialEffectLayer, SpatialEffectOccupancy
 from tests.engine.support import set_hp
 from tests.manual.spell_regression_support import create_spell_regression_actor, reset_spell_regression_arena
 
-CENTER = (8, 8)
+CENTER = (8, 8, 0)
 # Seven cells around the centre; (7, 7) sorts first in the fixed resolution order.
-CROWD_CELLS = ((7, 7), (8, 7), (9, 7), (7, 8), (8, 8), (9, 8), (7, 9))
+CROWD_CELLS = ((7, 7, 0), (8, 7, 0), (9, 7, 0), (7, 8, 0), (8, 8, 0), (9, 8, 0), (7, 9, 0))
 
 
 @pytest.fixture
 def caster() -> Iterator[Entity]:
     reset_spell_regression_arena(16, 16)
-    actor = create_spell_regression_actor("Caster", (0, 0), "heroes", spell_slots={2: 4, 3: 3, 4: 1, 5: 2})
+    actor = create_spell_regression_actor("Caster", (0, 0, 0), "heroes", spell_slots={2: 4, 3: 3, 4: 1, 5: 2})
     yield actor
     reset_engine_runtime()
 
@@ -72,8 +72,8 @@ def test_mass_cure_wounds_heals_the_six_lowest_hp_allies(caster: Entity) -> None
 
 
 def test_hypnotic_pattern_spares_a_creature_that_cannot_see_it(caster: Entity) -> None:
-    sighted = create_spell_regression_actor("Sighted", (8, 8), "monsters", wisdom=1)
-    blind = create_spell_regression_actor("Blind", (9, 8), "monsters", wisdom=1)
+    sighted = create_spell_regression_actor("Sighted", (8, 8, 0), "monsters", wisdom=1)
+    blind = create_spell_regression_actor("Blind", (9, 8, 0), "monsters", wisdom=1)
     blind.add_condition(Blinded(source_entity_uuid=blind.uuid, target_entity_uuid=blind.uuid))
     cast(HypnoticPattern(source_entity_uuid=caster.uuid, end_position=CENTER, cast_at_level=3))
     assert "Hypnotic Pattern" in sighted.active_conditions
@@ -98,10 +98,10 @@ def test_silence_makes_creatures_inside_immune_to_thunder_while_it_lasts(caster:
 @pytest.mark.parametrize(("darkness_level", "dispelled"), ((2, True), (3, True), (4, False)))
 def test_daylight_dispels_only_darkness_of_third_level_or_lower(caster: Entity, darkness_level: int,
                                                                 dispelled: bool) -> None:
-    other = create_spell_regression_actor("Daylight caster", (15, 15), "heroes", spell_slots={3: 1})
+    other = create_spell_regression_actor("Daylight caster", (15, 15, 0), "heroes", spell_slots={3: 1})
     cast(Darkness(source_entity_uuid=caster.uuid, end_position=CENTER, cast_at_level=darkness_level))
     assert OpticalObscurement.MAGICAL_DARKNESS in OBSCUREMENT_SETS[get_map().optical_obscurement_bits_at(CENTER)]
-    cast(Daylight(source_entity_uuid=other.uuid, end_position=(12, 12), cast_at_level=3))
+    cast(Daylight(source_entity_uuid=other.uuid, end_position=(12, 12, 0), cast_at_level=3))
     darkness_remains = (OpticalObscurement.MAGICAL_DARKNESS
                         in OBSCUREMENT_SETS[get_map().optical_obscurement_bits_at(CENTER)])
     assert darkness_remains is not dispelled
@@ -135,25 +135,25 @@ def _mud(source: Entity, name: str, cells: set[tuple[int, int]]) -> AreaConditio
 
 def test_difficult_terrain_never_stacks(caster: Entity) -> None:
     grid = get_map()
-    grid.set_tile(4, 4, walking_cost=2)  # naturally difficult ground
+    grid.set_tile(4, 4, 0, walking_cost=2)  # naturally difficult ground
 
     def cost(cell: tuple[int, int]) -> int:
         tile = grid.get_tile(*cell)
         assert tile is not None
         return tile.get_movement_cost(MovementMode.WALKING)
 
-    first = _mud(caster, "Mud A", {(3, 3), (4, 4)})
-    second = _mud(caster, "Mud B", {(3, 3), (4, 4)})
-    assert (cost((3, 3)), cost((4, 4))) == (2, 2)
+    first = _mud(caster, "Mud A", {(3, 3, 0), (4, 4, 0)})
+    second = _mud(caster, "Mud B", {(3, 3, 0), (4, 4, 0)})
+    assert (cost((3, 3, 0)), cost((4, 4, 0))) == (2, 2)
     first.deactivate()
-    assert (cost((3, 3)), cost((4, 4))) == (2, 2)
+    assert (cost((3, 3, 0)), cost((4, 4, 0))) == (2, 2)
     second.deactivate()
-    assert (cost((3, 3)), cost((4, 4))) == (1, 2)
+    assert (cost((3, 3, 0)), cost((4, 4, 0))) == (1, 2)
 
 
 def test_web_lowers_light_one_level_while_it_stands(caster: Entity) -> None:
     grid = get_map()
-    dark_cell = (CENTER[0] + 1, CENTER[1])
+    dark_cell = (CENTER[0] + 1, CENTER[1], 0)
     grid.set_tile_base_light(dark_cell, LightLevel.DARKNESS)
 
     def light(cell: tuple[int, int]) -> LightLevel:

@@ -29,13 +29,13 @@ def _cast_shatter(
     reset_spell_regression_arena(16, 9)
     caster = create_spell_regression_actor(
         "Shatter Caster",
-        (2, 4),
+        (2, 4, 0),
         "heroes",
         spell_slots={2: 1},
     )
     target = create_spell_regression_actor(
         "Shatter Target",
-        (7, 4),
+        (7, 4, 0),
         "monsters",
     )
     force_save_result(target, "constitution", succeeds=save_succeeds)
@@ -89,13 +89,13 @@ def test_shatter_smaller_radius() -> None:
     reset_spell_regression_arena(16, 9)
     caster = create_spell_regression_actor(
         "Shatter Caster",
-        (2, 4),
+        (2, 4, 0),
         "heroes",
         spell_slots={2: 1},
     )
-    center = create_spell_regression_actor("Center", (7, 4), "monsters")
-    near = create_spell_regression_actor("Near", (8, 4), "monsters")
-    far = create_spell_regression_actor("Far", (10, 4), "monsters")
+    center = create_spell_regression_actor("Center", (7, 4, 0), "monsters")
+    near = create_spell_regression_actor("Near", (8, 4, 0), "monsters")
+    far = create_spell_regression_actor("Far", (10, 4, 0), "monsters")
     force_save_result(center, "constitution", succeeds=False)
     force_save_result(near, "constitution", succeeds=False)
     Entity.update_all_entities_senses(max_distance=100)
@@ -119,16 +119,16 @@ def test_shatter_range_validation() -> None:
     reset_spell_regression_arena(18, 9)
     caster = create_spell_regression_actor(
         "Shatter Caster",
-        (2, 4),
+        (2, 4, 0),
         "heroes",
         spell_slots={2: 1},
     )
-    in_range = create_spell_regression_actor("At 60 feet", (14, 4), "monsters")
+    in_range = create_spell_regression_actor("At 60 feet", (14, 4, 0), "monsters")
     Entity.update_all_entities_senses(max_distance=100)
 
     out_of_range = Shatter(
         source_entity_uuid=caster.uuid,
-        end_position=(15, 4),
+        end_position=(15, 4, 0),
         cast_at_level=2,
     ).apply()
     assert isinstance(out_of_range, SpellEvent)
@@ -150,15 +150,15 @@ def test_shatter_range_validation() -> None:
 def test_shatter_wall_blocks() -> None:
     """Archived group 6: sphere propagation cannot damage through a wall."""
     reset_spell_regression_arena(14, 9)
-    get_map().set_tile(8, 4, tile=wall_factory((8, 4)))
+    get_map().set_tile(8, 4, 0, tile=wall_factory((8, 4, 0)))
     caster = create_spell_regression_actor(
         "Shatter Caster",
-        (2, 4),
+        (2, 4, 0),
         "heroes",
         spell_slots={2: 1},
     )
-    visible = create_spell_regression_actor("Visible", (7, 4), "monsters")
-    blocked = create_spell_regression_actor("Blocked", (9, 4), "monsters")
+    visible = create_spell_regression_actor("Visible", (7, 4, 0), "monsters")
+    blocked = create_spell_regression_actor("Blocked", (9, 4, 0), "monsters")
     force_save_result(visible, "constitution", succeeds=False)
     force_save_result(blocked, "constitution", succeeds=False)
     Entity.update_all_entities_senses(max_distance=100)
@@ -180,19 +180,19 @@ def test_shatter_wall_blocks() -> None:
 def test_shatter_los_to_center() -> None:
     """Archived group 7: the caster must see the sphere's origin."""
     reset_spell_regression_arena(14, 9)
-    get_map().set_tile(5, 4, tile=wall_factory((5, 4)))
+    get_map().set_tile(5, 4, 0, tile=wall_factory((5, 4, 0)))
     caster = create_spell_regression_actor(
         "Shatter Caster",
-        (2, 4),
+        (2, 4, 0),
         "heroes",
         spell_slots={2: 1},
     )
-    create_spell_regression_actor("Hidden Target", (7, 4), "monsters")
+    create_spell_regression_actor("Hidden Target", (7, 4, 0), "monsters")
     Entity.update_all_entities_senses(max_distance=100)
 
     result = Shatter(
         source_entity_uuid=caster.uuid,
-        end_position=(7, 4),
+        end_position=(7, 4, 0),
         cast_at_level=2,
     ).apply()
 
@@ -207,12 +207,12 @@ def test_shatter_both_save_outcomes_are_reported() -> None:
     reset_spell_regression_arena(14, 9)
     caster = create_spell_regression_actor(
         "Shatter Caster",
-        (2, 4),
+        (2, 4, 0),
         "heroes",
         spell_slots={2: 1},
     )
-    failing = create_spell_regression_actor("Failing", (7, 4), "monsters")
-    passing = create_spell_regression_actor("Passing", (8, 4), "monsters")
+    failing = create_spell_regression_actor("Failing", (7, 4, 0), "monsters")
+    passing = create_spell_regression_actor("Passing", (8, 4, 0), "monsters")
     force_save_result(failing, "constitution", succeeds=False)
     force_save_result(passing, "constitution", succeeds=True)
     Entity.update_all_entities_senses(max_distance=100)

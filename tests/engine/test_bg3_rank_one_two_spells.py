@@ -72,7 +72,7 @@ def paid(spell,caster,target,**kw):
 @pytest.mark.parametrize("stable",[False,True])
 def test_spare_dying_stabilizes_without_healing_and_damage_resumes_dying(game,stable):
     caster=combatant(game)
-    target=combatant(game,"Dying",(3,2))
+    target=combatant(game,"Dying",(3,2, 0))
     target.uses_death_saves=True
     target.receive_damage(target.get_hp(),DamageType.FORCE,caster.uuid)
     if stable: target.stabilize()
@@ -87,7 +87,7 @@ def test_spare_dying_stabilizes_without_healing_and_damage_resumes_dying(game,st
 @pytest.mark.parametrize("creature_type,dying",[(CreatureType.HUMANOID,False),(CreatureType.UNDEAD,True),(CreatureType.CONSTRUCT,True)])
 def test_spare_dying_rejects_ineligible_before_action_payment(game,creature_type,dying):
     caster=combatant(game)
-    target=combatant(game,"Recipient",(3,2),creature_type=creature_type)
+    target=combatant(game,"Recipient",(3,2, 0),creature_type=creature_type)
     if dying:
         target.uses_death_saves=True
         target.receive_damage(target.get_hp(),DamageType.FORCE,caster.uuid)
@@ -100,7 +100,7 @@ def test_spare_dying_rejects_ineligible_before_action_payment(game,creature_type
 @pytest.mark.parametrize("level,dice",[(1,1),(5,2),(11,3),(17,4)])
 def test_mockery_save_and_cantrip_scaling(game,saved,level,dice):
     caster=combatant(game)
-    target=combatant(game,"Enemy",(4,2),"foes")
+    target=combatant(game,"Enemy",(4,2, 0),"foes")
     force_save_result(target,"wisdom",succeeds=saved)
     hp=target.get_hp()
     with fixed_dice_faces(8,*([3]*dice)):
@@ -111,7 +111,7 @@ def test_mockery_save_and_cantrip_scaling(game,saved,level,dice):
 
 def test_mockery_is_spent_by_first_missed_spell_attack_not_automatic_spell(game):
     caster=combatant(game)
-    target=combatant(game,"Enemy",(4,2),"foes")
+    target=combatant(game,"Enemy",(4,2, 0),"foes")
     force_save_result(target,"wisdom",succeeds=False)
     with fixed_dice_faces(8,2): paid(ViciousMockery,caster,target)
     target.on_turn_start()
@@ -129,7 +129,7 @@ def test_mockery_is_spent_by_first_missed_spell_attack_not_automatic_spell(game)
 @pytest.mark.parametrize("intelligence,eligible",[(3,True),(4,False)])
 def test_animal_friendship_beast_int_boundary_and_damage_break(game,intelligence,eligible):
     caster=combatant(game)
-    beast=combatant(game,"Beast",(5,2),"foes",intelligence=intelligence,creature_type=CreatureType.BEAST)
+    beast=combatant(game,"Beast",(5,2, 0),"foes",intelligence=intelligence,creature_type=CreatureType.BEAST)
     force_save_result(beast,"wisdom",succeeds=False)
     with fixed_dice_faces(8):
         result=AnimalFriendship(source_entity_uuid=caster.uuid,target_entity_uuid=beast.uuid).apply()
@@ -138,7 +138,7 @@ def test_animal_friendship_beast_int_boundary_and_damage_break(game,intelligence
     assert beast.faction=="foes"
     if eligible:
         assert "Animal Friendship" in {condition.get_display_name() for condition in beast.active_conditions_by_uuid.values()}
-        outsider=combatant(game,"Other enemy",(6,2),"foes")
+        outsider=combatant(game,"Other enemy",(6,2, 0),"foes")
         beast.receive_damage(1,DamageType.FORCE,outsider.uuid)
         assert "Animal Friendship" in {condition.get_display_name() for condition in beast.active_conditions_by_uuid.values()}
         beast.receive_damage(1,DamageType.FORCE,caster.uuid)
@@ -147,7 +147,7 @@ def test_animal_friendship_beast_int_boundary_and_damage_break(game,intelligence
 
 def test_animal_friendship_honors_native_charm_immunity(game):
     caster=combatant(game)
-    beast=combatant(game,"Immune",(4,2),"foes",intelligence=3,creature_type=CreatureType.BEAST)
+    beast=combatant(game,"Immune",(4,2, 0),"foes",intelligence=3,creature_type=CreatureType.BEAST)
     beast.condition_immunities.append(("Charmed",None))
     force_save_result(beast,"wisdom",succeeds=False)
     with fixed_dice_faces(8): AnimalFriendship(source_entity_uuid=caster.uuid,target_entity_uuid=beast.uuid).apply()
@@ -158,7 +158,7 @@ def test_animal_friendship_honors_native_charm_immunity(game):
 @pytest.mark.parametrize("hit",[False,True])
 def test_ray_sickness_paid_attack_and_separate_poison_save(game,saved,hit):
     caster=combatant(game)
-    target=combatant(game,"Enemy",(4,2),"foes")
+    target=combatant(game,"Enemy",(4,2, 0),"foes")
     force_save_result(target,"constitution",succeeds=saved)
     hp=target.get_hp()
     slots=caster.action_economy.spell_slot_1.normalized_score
@@ -172,7 +172,7 @@ def test_ray_sickness_paid_attack_and_separate_poison_save(game,saved,hit):
 @pytest.mark.parametrize("level,dice",[(1,1),(5,2),(11,3),(17,4)])
 def test_wisp_damage_dim_light_and_caster_turn_expiry(game,level,dice):
     caster=combatant(game)
-    target=combatant(game,"Enemy",(4,2),"foes")
+    target=combatant(game,"Enemy",(4,2, 0),"foes")
     hp=target.get_hp()
     with fixed_dice_faces(15,*([3]*dice)): paid(StarryWisp,caster,target,caster_level=level)
     assert target.get_hp()==hp-3*dice
@@ -191,7 +191,7 @@ def test_wisp_damage_dim_light_and_caster_turn_expiry(game,level,dice):
 @pytest.mark.parametrize("element",['acid','cold','fire','lightning','poison','psychic','thunder'])
 def test_burst_elements_and_bounded_explosion(game,element):
     caster=combatant(game)
-    target=combatant(game,"Enemy",(4,2),"foes")
+    target=combatant(game,"Enemy",(4,2, 0),"foes")
     hp=target.get_hp()
     with fixed_dice_faces(15,8,8,8,8,8): paid(SorcerousBurst,caster,target,element=element)
     assert target.get_hp()==hp-40
@@ -200,14 +200,14 @@ def test_burst_elements_and_bounded_explosion(game,element):
 @pytest.mark.parametrize("saved",[False,True])
 def test_dissonant_damage_and_persistent_fear_outside_sight(game,saved):
     caster=combatant(game)
-    target=combatant(game,"Enemy",(4,2),"foes")
+    target=combatant(game,"Enemy",(4,2, 0),"foes")
     force_save_result(target,"wisdom",succeeds=saved)
     hp=target.get_hp()
     with fixed_dice_faces(8,3,3,3): paid(DissonantWhispers,caster,target)
     assert target.get_hp()==hp-(4 if saved else 9)
     assert ("Dissonant Whispers Fear" in set(target.active_conditions)) is (not saved)
     if not saved:
-        caster.move((15,6))
+        caster.move((15,6, 0))
         assert target.action_economy.current_speed()==0
         assert target.ability_check_bonus(None,"strength").advantage is AdvantageStatus.DISADVANTAGE
         target.on_turn_start(); target.on_turn_end()
@@ -218,8 +218,8 @@ def test_dissonant_damage_and_persistent_fear_outside_sight(game,saved):
 
 def test_heroism_removes_fear_refreshes_owned_hp_and_blocks_reapplication(game):
     caster=combatant(game)
-    ally=combatant(game,"Ally",(3,2))
-    enemy=combatant(game,"Enemy",(5,2),"foes")
+    ally=combatant(game,"Ally",(3,2, 0))
+    enemy=combatant(game,"Enemy",(5,2, 0),"foes")
     ally.add_condition(DissonantFearEffect(source_entity_uuid=enemy.uuid,target_entity_uuid=ally.uuid))
     paid(Heroism,caster,ally)
     assert "Dissonant Whispers Fear" not in set(ally.active_conditions)
@@ -249,7 +249,7 @@ def test_heroism_preserves_larger_and_later_independent_temp_hp(game):
 @pytest.mark.parametrize("immunity,applied",[("Charmed",True),("Prone",False)])
 def test_laughter_separate_immunity_profile_and_damage_recovery(game,immunity,applied):
     caster=combatant(game)
-    target=combatant(game,"Enemy",(4,2),"foes")
+    target=combatant(game,"Enemy",(4,2, 0),"foes")
     target.condition_immunities.append((immunity,None))
     with fixed_dice_faces(8):
         result=HideousLaughter(source_entity_uuid=caster.uuid,target_entity_uuid=target.uuid).apply()
@@ -266,8 +266,8 @@ def test_laughter_separate_immunity_profile_and_damage_recovery(game,immunity,ap
 @pytest.mark.parametrize("source_type,removed",[(CreatureType.FEY,True),(CreatureType.HUMANOID,False)])
 def test_protection_removes_only_eligible_source_charm_and_prevents_new(game,source_type,removed):
     caster=combatant(game)
-    ally=combatant(game,"Ally",(3,2))
-    source=combatant(game,"Charmer",(5,2),"foes",creature_type=source_type)
+    ally=combatant(game,"Ally",(3,2, 0))
+    source=combatant(game,"Charmer",(5,2, 0),"foes",creature_type=source_type)
     ally.add_condition(Charmed(source_entity_uuid=source.uuid,target_entity_uuid=ally.uuid))
     paid(ProtectionFromEvilAndGood,caster,ally)
     assert ("Charmed" not in set(ally.active_conditions)) is removed
@@ -280,15 +280,15 @@ def test_protection_removes_only_eligible_source_charm_and_prevents_new(game,sou
 
 def test_faerie_fire_cast_time_recipients_reveal_and_concentration_cleanup(game):
     caster=combatant(game)
-    enemy=combatant(game,"Enemy",(6,2),"foes")
+    enemy=combatant(game,"Enemy",(6,2, 0),"foes")
     force_save_result(enemy,"dexterity",succeeds=False)
     with fixed_dice_faces(8,8):
-        result=FaerieFire(source_entity_uuid=caster.uuid,end_position=(6,2)).apply()
+        result=FaerieFire(source_entity_uuid=caster.uuid,end_position=(6,2, 0)).apply()
     assert result is not None
     assert "Faerie Fire" in {c.get_display_name() for c in enemy.active_conditions_by_uuid.values()}
-    enemy.move((16,6))
+    enemy.move((16,6, 0))
     assert "Faerie Fire" in {c.get_display_name() for c in enemy.active_conditions_by_uuid.values()}
-    late=combatant(game,"Late entrant",(6,2),"foes")
+    late=combatant(game,"Late entrant",(6,2, 0),"foes")
     assert "Faerie Fire" not in {c.get_display_name() for c in late.active_conditions_by_uuid.values()}
     enemy.set_invisible(True)
     assert enemy.is_invisible is False
@@ -299,7 +299,7 @@ def test_faerie_fire_cast_time_recipients_reveal_and_concentration_cleanup(game)
 
 def test_calm_removes_fear_and_blocks_native_rage_before_payment(game):
     caster=combatant(game)
-    target=combatant(game,"Humanoid",(6,2))
+    target=combatant(game,"Humanoid",(6,2, 0))
     target.action_economy.add_resource("rage",3,RechargeType.LONG_REST)
     target.add_condition(DissonantFearEffect(source_entity_uuid=caster.uuid,target_entity_uuid=target.uuid))
     result=CalmEmotions(source_entity_uuid=caster.uuid,end_position=target.position).apply()
@@ -316,9 +316,9 @@ def test_calm_removes_fear_and_blocks_native_rage_before_payment(game):
 
 def test_pass_without_trace_following_aura_and_shared_sources(game):
     first=combatant(game)
-    second=combatant(game,"Second caster",(3,2))
-    ally=combatant(game,"Ally",(6,2))
-    enemy=combatant(game,"Enemy",(7,2),"foes")
+    second=combatant(game,"Second caster",(3,2, 0))
+    ally=combatant(game,"Ally",(6,2, 0))
+    enemy=combatant(game,"Enemy",(7,2, 0),"foes")
     baseline=ally.skill_bonus(None,"stealth").normalized_score
     enemy_baseline=enemy.skill_bonus(None,"stealth").normalized_score
     paid(PassWithoutTrace,first,first)
@@ -327,9 +327,9 @@ def test_pass_without_trace_following_aura_and_shared_sources(game):
     assert enemy.skill_bonus(None,"stealth").normalized_score==enemy_baseline
     first.remove_condition("Concentrating")
     assert ally.skill_bonus(None,"stealth").normalized_score==baseline+10
-    second.move((16,6))
+    second.move((16,6, 0))
     assert ally.skill_bonus(None,"stealth").normalized_score==baseline
-    second.move((3,2))
+    second.move((3,2, 0))
     assert ally.skill_bonus(None,"stealth").normalized_score==baseline+10
     second.remove_condition("Concentrating")
     assert ally.skill_bonus(None,"stealth").normalized_score==baseline
@@ -337,11 +337,11 @@ def test_pass_without_trace_following_aura_and_shared_sources(game):
 
 def test_mockery_deadline_expires_after_target_movement(game):
     caster=combatant(game)
-    enemy=combatant(game,'Enemy',(6,2),'foes')
+    enemy=combatant(game,'Enemy',(6,2, 0),'foes')
     force_save_result(enemy,'wisdom',succeeds=False)
     with fixed_dice_faces(10,2):paid(ViciousMockery,caster,enemy)
     assert 'Vicious Mockery' in set(enemy.active_conditions)
-    enemy.move((11,2))
+    enemy.move((11,2, 0))
     effect=enemy.active_conditions['Vicious Mockery']
     assert effect.contributions_active()
     enemy.on_turn_end()
@@ -359,7 +359,7 @@ def test_heroism_forecast_uses_the_applied_condition_semantic_key(game):
 @pytest.mark.parametrize('interruption',['silence','counterspell'])
 def test_new_spell_obeys_native_cast_interruption_before_damage(game,interruption):
     caster=combatant(game)
-    enemy=combatant(game,'Enemy',(6,2),'foes')
+    enemy=combatant(game,'Enemy',(6,2, 0),'foes')
     if interruption=='silence':
         result=Silence(source_entity_uuid=enemy.uuid,end_position=caster.position).apply()
         assert result is not None and not result.canceled

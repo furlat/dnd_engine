@@ -13,12 +13,12 @@ from dnd.core.events import (Event, EventPhase, EventQueue, EventType, SensoryUp
 from dnd.player.capture import capture_lineage
 from dnd.runtime_reset import reset_engine_runtime
 from dnd.types.senses import PerceivedContact, SenseMode, SensesType
-from tests.sensory_cells import packed_cells
+from tests.sensory_planes import packed_cells
 
 
 def _step_with_provenance(observer):
     source = StepMovementEvent(source_entity_uuid=observer,
-        from_position=(0, 0), to_position=(1, 0)).phase_to(EventPhase.COMPLETION)
+        from_position=(0, 0, 0), to_position=(1, 0, 0)).phase_to(EventPhase.COMPLETION)
     resolution = EventResolutionRef(lineage_uuid=source.lineage_uuid)
     return SensoryUpdateEvent(source_entity_uuid=observer, observer_uuid=observer, resolution_ref=resolution,
         observed_changes=(ObservedChangeRef(source_event_uuid=source.uuid,
@@ -30,18 +30,18 @@ def _step_with_provenance(observer):
 def _sensory_containers(observer):
     subject = uuid4()
     return SensoryUpdateEvent(source_entity_uuid=observer, observer_uuid=observer,
-        **packed_cells(dict(visible_cells_added=[(1, 2)], seen_cells_added=[(1, 2)],
-            effective_light_levels_changed={(1, 2): 3}, hazardous_cells_changed={(1, 2): False})),
-        entity_contacts_changed={subject: PerceivedContact(position=(1, 2), visual=True)},
+        **packed_cells(dict(visible_cells_added=[(1, 2, 0)], seen_cells_added=[(1, 2, 0)],
+            effective_light_levels_changed={(1, 2, 0): 3}, hazardous_cells_changed={(1, 2, 0): False})),
+        entity_contacts_changed={subject: PerceivedContact(position=(1, 2, 0), visual=True)},
         sense_modes=[SenseMode(sense_type=SensesType.DARKVISION, range_feet=60)],
     ).phase_to(EventPhase.COMPLETION)
 
 
 def _light_change(observer):
     return SpatialChangeEvent(source_entity_uuid=observer,
-        change_type=SpatialChangeType.LIGHT_CHANGED, position=(1, 2),
-        light_level_map={'1,2': 3},
-        senses_hint=SensesUpdateHint(light_changed_positions={(1, 2)}),
+        change_type=SpatialChangeType.LIGHT_CHANGED, position=(1, 2, 0),
+        light_level_map={'1,2,0': 3},
+        senses_hint=SensesUpdateHint(light_changed_positions={(1, 2, 0)}),
     ).phase_to(EventPhase.COMPLETION)
 
 

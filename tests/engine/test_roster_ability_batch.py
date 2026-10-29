@@ -38,7 +38,7 @@ def game():
     reset_engine_runtime(grid_size=(16,9))
 
 
-def actor(game, name='Owner', position=(3,3), strength=10):
+def actor(game, name='Owner', position=(3,3, 0), strength=10):
     entity = Entity.create(uuid4(),name,config=EntityConfig(faction=name,
         health=HealthConfig(max_hit_points_bonus=100),
         ability_scores=AbilityScoresConfig(strength=AbilityConfig(ability_score=strength))))
@@ -65,7 +65,7 @@ def test_retired_arrows_are_explicitly_rejected_without_altering_inventory(game,
 
 
 def test_ranged_multiattack_needs_no_ammunition_and_spends_one_action(game):
-    owner = actor(game); target = actor(game, 'Target', (7, 3))
+    owner = actor(game); target = actor(game, 'Target', (7, 3, 0))
     equip(owner, 'weapon.longbow', WeaponSlot.RANGED_MAIN)
     action = MultiattackAction(source_entity_uuid=owner.uuid, target_entity_uuid=target.uuid,
         attack_sequence=((WeaponSlot.RANGED_MAIN, 2),))
@@ -79,7 +79,7 @@ def test_ranged_multiattack_needs_no_ammunition_and_spends_one_action(game):
 
 
 def test_pack_activation_requires_current_equipment_and_rest_recharges_exact_item(game):
-    owner=actor(game); receiver=actor(game,'Receiver',(3,4))
+    owner=actor(game); receiver=actor(game,'Receiver',(3,4, 0))
     pack=equip(owner,'gear.wayfarer_pack',BodyPart.BACKPACK)
     stale=pack.get_use_actions(owner.uuid)[0].instantiate(target_entity_uuid=owner.uuid)
     assert owner.unequip_item(BodyPart.BACKPACK) is pack
@@ -133,7 +133,7 @@ def test_innate_flight_keeps_authored_speed_and_nonmagical_provenance(game):
 
 
 def test_fixed_life_drain_baseline_keeps_independent_buffs_and_reductions_accumulate(game):
-    owner=actor(game,strength=20); target=actor(game,'Target',(4,3))
+    owner=actor(game,strength=20); target=actor(game,'Target',(4,3, 0))
     add_modifier(owner.equipment.attack_bonus, Channel.SELF_STATIC, Kind.VALUE, NumericalModifier(value=3,name='Attack buff',source_entity_uuid=owner.uuid))
     add_modifier(owner.equipment.damage_bonus, Channel.SELF_STATIC, Kind.VALUE, NumericalModifier(value=2,name='Damage buff',source_entity_uuid=owner.uuid))
     action=WightLifeDrain(source_entity_uuid=owner.uuid,target_entity_uuid=target.uuid)
@@ -152,7 +152,7 @@ def test_fixed_life_drain_baseline_keeps_independent_buffs_and_reductions_accumu
 
 
 def test_wight_multiattack_replaces_one_longsword_and_has_no_bow_replacement(game):
-    owner=actor(game); target=actor(game,'Target',(4,3))
+    owner=actor(game); target=actor(game,'Target',(4,3, 0))
     equip(owner,'weapon.longsword',WeaponSlot.MELEE_MAIN)
     action=MultiattackAction(source_entity_uuid=owner.uuid,template=True,attack_sequence=((WeaponSlot.MELEE_MAIN,2),),
         attack_replacement=AttackReplacement(sequence_index=0,weapon_kind=WeaponKind.LONGSWORD,
@@ -184,7 +184,7 @@ def test_odd_speed_haste_and_slow_do_not_depend_on_application_order(game):
 @pytest.mark.parametrize('attacks_per_action',[1,2,3,4])
 @pytest.mark.parametrize('surge',[False,True])
 def test_ranged_attack_haste_extra_attack_surge_slow_budget_grid(game,slow,haste_policy,attacks_per_action,surge):
-    owner=actor(game); target=actor(game,'Target',(7,3))
+    owner=actor(game); target=actor(game,'Target',(7,3, 0))
     equip(owner,'weapon.longbow',WeaponSlot.RANGED_MAIN)
     if attacks_per_action>1:
         owner.add_condition(ExtraAttackFeature(source_entity_uuid=owner.uuid,

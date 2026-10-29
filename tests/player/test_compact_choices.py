@@ -123,9 +123,9 @@ def test_selected_area_preview_matches_rich_effects_and_command_needs_no_preview
     discovered = request_choices(world).choices
     action = next(row for row in rows(discovered) if row.behavior_id == 'spell.fireball' and row.can_afford)
     target = next(row for row in discovered.target_sets[action.target_set]
-        if discovered.positions[row.position] == (10, 7))
+        if discovered.positions[row.position] == (10, 7, 0))
     assert action.area_preview == 'deferred' and action.aiming.geometry.shape == 'sphere'
-    assert action.range_origin == (3, 7)
+    assert action.range_origin == (3, 7, 0)
     selection = ActionSelection(action_index=action.discovery_index, target_indices=(target.index,), extra_target_positions=())
     # The execution contract never requires a Preview request.
     _, records, _ = dispatch(runtime, Command(seat_id=seat, request=CommandRequest(
@@ -149,7 +149,7 @@ def test_preview_has_own_domains_and_exact_subjective_area_effects(world, rich_b
     rich = discover_player_actions(runtime.session, actor, seat_id=seat) if rich_before else None
     action = next(row for row in rows(discovered) if row.behavior_id == 'spell.fireball' and row.can_afford)
     target = next(row for row in discovered.target_sets[action.target_set]
-        if discovered.positions[row.position] == (10, 7))
+        if discovered.positions[row.position] == (10, 7, 0))
     query = PreviewRequest(actor_uuid=actor, state_revision=publication.state_revision,
         discovery_generation=discovered.discovery_generation, correlation_id=uuid4(),
         selection=ActionSelection(action_index=action.discovery_index, target_indices=(target.index,), extra_target_positions=()))

@@ -87,7 +87,7 @@ class DestructionWitnessItem(BaseItem):
 
     def on_grid_object_removed(
         self,
-        position: tuple[int, int],
+        position: tuple[int, int, int],
         clear_location: bool = True,
     ) -> None:
         self.removal_callback_count += 1
@@ -101,7 +101,7 @@ def _events_since(cursor: int) -> tuple[Event, ...]:
 def _cold_world_maps(
     initialized: WorldInitializedEvent,
 ) -> tuple[
-    dict[tuple[int, int], WorldTileState],
+    dict[tuple[int, int, int], WorldTileState],
     dict[UUID, WorldObjectState],
     dict[UUID, WorldConnectorState],
 ]:
@@ -123,7 +123,7 @@ def _cold_world_maps(
 
 
 def _apply_cold_world_root(
-    tiles: dict[tuple[int, int], WorldTileState],
+    tiles: dict[tuple[int, int, int], WorldTileState],
     objects: dict[UUID, WorldObjectState],
     connectors: dict[UUID, WorldConnectorState],
     root: WorldModifiedEvent,
@@ -131,10 +131,11 @@ def _apply_cold_world_root(
     """Fold one validated root without consulting any live engine owner."""
     after = root.after.model_copy(deep=True) if root.after is not None else None
     if root.tile_position is not None:
+        tiles.pop(root.tile_position, None)
         if after is None:
-            tiles.pop(root.tile_position, None)
+            return
         else:
-            tiles[root.tile_position] = after
+            tiles[after.position] = after
         return
     if root.object_uuid is not None:
         if after is None:
@@ -183,7 +184,7 @@ def _tile_graph_uuids(tile) -> tuple[set, set]:
 def _assert_tile_replacement_rejected(
     message: str,
     *,
-    position: tuple[int, int] = (0, 0),
+    position: tuple[int, int, int] = (0, 0, 0),
 ) -> None:
     """Assert one live reference rejects before any world root is emitted."""
     grid = get_map()
@@ -203,7 +204,7 @@ def _assert_tile_replacement_rejected(
 def _tile_state(
     *,
     tile_uuid=None,
-    position: tuple[int, int] = (2, 3),
+    position: tuple[int, int, int] = (2, 3, 0),
     name: str = "Stone Floor",
 ) -> WorldTileState:
     return WorldTileState(
@@ -338,7 +339,7 @@ def test_tile_authoring_adds_one_cold_root_and_existing_mechanical_child() -> No
     cursor = EventQueue.event_cursor()
 
     completed = set_world_tile(
-        (2, 3),
+        (2, 3, 0),
         author_uuid=uuid4(),
         surface=TileSurface(base_material=Material.WATER),
         name="Shallow Water",
@@ -352,7 +353,7 @@ def test_tile_authoring_adds_one_cold_root_and_existing_mechanical_child() -> No
     assert completed.before is None
     assert type(completed.after) is WorldTileState
     assert completed.after.surface.base_material is Material.WATER
-    tile = get_map().get_tile(2, 3)
+    tile = get_map().get_tile(2, 3, 0)
     assert tile is not None
     assert completed.after == project_world_tile(tile)
     events = _events_since(cursor)
@@ -370,7 +371,7 @@ def test_semantic_only_tile_replacement_has_no_fake_spatial_work() -> None:
     """Surface/name edits replace cold state without invalidating mechanics."""
     reset_engine_runtime()
     grid = get_map()
-    previous = grid.set_tile(0, 0, fire_event=False)
+    previous = grid.set_tile(0, 0, 0, fire_event=False)
     revisions = (
         grid.movement_revision,
         grid.optical_revision,
@@ -380,7 +381,7 @@ def test_semantic_only_tile_replacement_has_no_fake_spatial_work() -> None:
     cursor = EventQueue.event_cursor()
 
     completed = set_world_tile(
-        (0, 0),
+        (0, 0, 0),
         author_uuid=uuid4(),
         surface=TileSurface(
             base_material=Material.STONE,
@@ -407,14 +408,14 @@ def test_equal_and_invalid_tile_requests_allocate_nothing_and_emit_nothing() -> 
     """No-op and invalid requests stop before identity or event allocation."""
     reset_engine_runtime()
     grid = get_map()
-    tile = grid.set_tile(0, 0, fire_event=False)
+    tile = grid.set_tile(0, 0, 0, fire_event=False)
     cursor = EventQueue.event_cursor()
     blocks = dict(BaseBlock._registry)
     values = dict(ModifiableValue._registry)
     objects = dict(BaseObject._registry)
 
     assert set_world_tile(
-        (0, 0),
+        (0, 0, 0),
         author_uuid=uuid4(),
         surface=tile.surface,
     ) is None
@@ -425,11 +426,11 @@ def test_equal_and_invalid_tile_requests_allocate_nothing_and_emit_nothing() -> 
 
     with pytest.raises(ValueError, match="nonnegative strict integer"):
         set_world_tile(
-            (1, 0),
+            (1, 0, 0),
             author_uuid=uuid4(),
             walking_cost=-1,
         )
-    assert grid.get_tile(1, 0) is None
+    assert grid.get_tile(1, 0, 0) is None
     assert EventQueue.event_cursor() == cursor
     assert BaseBlock._registry == blocks
     assert ModifiableValue._registry == values
@@ -440,8 +441,8 @@ def test_tile_replacement_releases_only_the_displaced_owned_graph() -> None:
     """Detachment clears local values/modifiers and preserves independent and sibling owners."""
     reset_engine_runtime()
     grid = get_map()
-    previous = grid.set_tile(0, 0, fire_event=False)
-    sibling = grid.set_tile(1, 0, fire_event=False)
+    previous = grid.set_tile(0, 0, 0, fire_event=False)
+    sibling = grid.set_tile(1, 0, 0, fire_event=False)
     imported_owner = ModifiableValue(
         source_entity_uuid=uuid4(),
         base=7,
@@ -453,7 +454,7 @@ def test_tile_replacement_releases_only_the_displaced_owned_graph() -> None:
     sibling_values, sibling_modifiers = _tile_graph_uuids(sibling)
 
     completed = set_world_tile(
-        (0, 0),
+        (0, 0, 0),
         author_uuid=uuid4(),
         name="Replacement",
     )
@@ -465,14 +466,14 @@ def test_tile_replacement_releases_only_the_displaced_owned_graph() -> None:
     assert ModifiableValue.get(imported_owner.uuid) is imported_owner
     assert all(ModifiableValue.get(value_uuid) is not None for value_uuid in sibling_values)
     assert all(BaseObject.get(modifier_uuid) is not None for modifier_uuid in sibling_modifiers)
-    assert grid.get_tile(1, 0) is sibling
+    assert grid.get_tile(1, 0, 0) is sibling
 
 
 def test_tile_detachment_authenticates_root_and_modifier_ownership() -> None:
     """A foreign modifier cannot be unregistered as Tile-owned."""
     reset_engine_runtime()
     grid = get_map()
-    tile = grid.set_tile(0, 0, fire_event=False)
+    tile = grid.set_tile(0, 0, 0, fire_event=False)
     foreign_modifier = NumericalModifier.create(
         source_entity_uuid=uuid4(),
         name="Foreign movement effect",
@@ -481,8 +482,8 @@ def test_tile_detachment_authenticates_root_and_modifier_ownership() -> None:
     add_modifier(tile.edit_movement_cost(MovementMode.WALKING), Channel.SELF_STATIC, Kind.VALUE, foreign_modifier)
     cursor = EventQueue.event_cursor()
     with pytest.raises(ValueError, match="modifier ownership"):
-        set_world_tile((0, 0), author_uuid=uuid4(), name="Rejected")
-    assert grid.get_tile(0, 0) is tile
+        set_world_tile((0, 0, 0), author_uuid=uuid4(), name="Rejected")
+    assert grid.get_tile(0, 0, 0) is tile
     assert BaseObject.get(foreign_modifier.uuid) is foreign_modifier
     assert EventQueue.event_cursor() == cursor
 
@@ -491,14 +492,14 @@ def test_tile_detachment_rejects_same_owner_root_aliases() -> None:
     """Distinct Tile-owned movement slots cannot alias one value."""
     reset_engine_runtime()
     grid = get_map()
-    tile = grid.set_tile(0, 0, fire_event=False)
+    tile = grid.set_tile(0, 0, 0, fire_event=False)
     original_root = tile.edit_movement_cost(MovementMode.WALKING)
     tile.edit_movement_cost(MovementMode.FLYING)
     tile.walking_cost = tile.flying_cost
     cursor = EventQueue.event_cursor()
     with pytest.raises(ValueError, match="value identities"):
-        set_world_tile((0, 0), author_uuid=uuid4(), name="Rejected root alias")
-    assert grid.get_tile(0, 0) is tile
+        set_world_tile((0, 0, 0), author_uuid=uuid4(), name="Rejected root alias")
+    assert grid.get_tile(0, 0, 0) is tile
     assert ModifiableValue.get(original_root.uuid) is original_root
     assert EventQueue.event_cursor() == cursor
 
@@ -507,16 +508,16 @@ def test_tile_detachment_rejects_same_owner_modifier_aliases() -> None:
     """A Tile modifier row cannot be owned by two local movement values."""
     reset_engine_runtime()
     grid = get_map()
-    tile = grid.set_tile(0, 0, fire_event=False)
+    tile = grid.set_tile(0, 0, 0, fire_event=False)
     shared = NumericalModifier.create(source_entity_uuid=tile.uuid, name="Shared terrain", value=1)
     add_modifier(tile.edit_movement_cost(MovementMode.WALKING), Channel.SELF_STATIC, Kind.VALUE, shared)
     add_modifier(tile.edit_movement_cost(MovementMode.FLYING), Channel.SELF_STATIC, Kind.VALUE, shared)
     cursor = EventQueue.event_cursor()
 
     with pytest.raises(ValueError, match="modifier identities"):
-        set_world_tile((0, 0), author_uuid=uuid4(), name="Rejected modifier alias")
+        set_world_tile((0, 0, 0), author_uuid=uuid4(), name="Rejected modifier alias")
 
-    assert grid.get_tile(0, 0) is tile
+    assert grid.get_tile(0, 0, 0) is tile
     assert BaseObject.get(shared.uuid) is shared
     assert EventQueue.event_cursor() == cursor
 
@@ -525,7 +526,7 @@ def test_tile_detachment_authenticates_the_tile_registry_row() -> None:
     """Cleanup cannot unregister another block occupying the Tile UUID row."""
     reset_engine_runtime()
     grid = get_map()
-    tile = grid.set_tile(0, 0, fire_event=False)
+    tile = grid.set_tile(0, 0, 0, fire_event=False)
     foreign = BaseBlock(
         uuid=tile.uuid,
         source_entity_uuid=uuid4(),
@@ -534,9 +535,9 @@ def test_tile_detachment_authenticates_the_tile_registry_row() -> None:
     cursor = EventQueue.event_cursor()
 
     with pytest.raises(ValueError, match="Tile registry ownership"):
-        set_world_tile((0, 0), author_uuid=uuid4(), name="Rejected block row")
+        set_world_tile((0, 0, 0), author_uuid=uuid4(), name="Rejected block row")
 
-    assert grid.get_tile(0, 0) is tile
+    assert grid.get_tile(0, 0, 0) is tile
     assert BaseBlock.get(tile.uuid) is foreign
     assert EventQueue.event_cursor() == cursor
 
@@ -545,7 +546,7 @@ def test_tile_detachment_rejects_owned_condition_handler_and_light() -> None:
     """Tile-owned live runtime members must be removed by their own owners."""
     reset_engine_runtime(grid_size=(1, 1))
     grid = get_map()
-    tile = grid.get_tile(0, 0)
+    tile = grid.get_tile(0, 0, 0)
     assert tile is not None
 
     condition = BaseCondition(
@@ -574,7 +575,7 @@ def test_tile_detachment_rejects_owned_condition_handler_and_light() -> None:
     tile.remove_event_handler(handler)
 
     light_uuid = grid.add_light_source(
-        (0, 0),
+        (0, 0, 0),
         bright_radius_feet=0,
         dim_radius_feet=0,
         anchor_uuid=tile.uuid,
@@ -589,7 +590,7 @@ def test_tile_detachment_rejects_entity_and_spatial_condition_references() -> No
     reset_engine_runtime(grid_size=(2, 1))
     create_test_entity(
         name="Tile occupant",
-        config=EntityConfig(position=(0, 0)),
+        config=EntityConfig(position=(0, 0, 0)),
     )
     _assert_tile_replacement_rejected("entity occupancy")
 
@@ -605,8 +606,8 @@ def test_tile_detachment_rejects_entity_and_spatial_condition_references() -> No
             content_version=1,
             definition_contract_hash="0" * 64,
         ),
-        position=(0, 0),
-        affected_positions={(0, 0)},
+        position=(0, 0, 0),
+        affected_positions={(0, 0, 0)},
         layer=SpatialEffectLayer.FIELD,
         occupancy_policy=SpatialEffectOccupancyPolicy.OVERLAPPING,
         blocking_policy=SpatialEffectBlockingPolicy.FOOTPRINT,
@@ -631,7 +632,7 @@ def test_tile_detachment_rejects_center_and_boundary_world_objects() -> None:
         item_id="test.world.center_marker",
         name="Center marker",
     )
-    center.place_on_grid((0, 0))
+    center.place_on_grid((0, 0, 0))
     assert get_map().get_object_placement(center.uuid) is not None
     _assert_tile_replacement_rejected("world objects")
 
@@ -643,7 +644,7 @@ def test_tile_detachment_rejects_center_and_boundary_world_objects() -> None:
         blocked_channels=(WorldEdgeChannel.MOVEMENT,),
     )
     boundary.place_on_grid(
-        (0, 0),
+        (0, 0, 0),
         boundary_direction=CardinalDirection.EAST,
     )
     assert get_map().get_object_placement(boundary.uuid) is not None
@@ -658,7 +659,7 @@ def test_tile_detachment_rejects_connector_support() -> None:
             authored_id="connector.test.tile_guard",
             kind=TraversalConnectorKind.PASSAGE,
             presentation_key="passage",
-            endpoint_positions=((0, 0), (1, 0)),
+            endpoint_positions=((0, 0, 0), (1, 0, 0)),
             movement_cost_feet=5,
             bidirectional=True,
             enabled=True,
@@ -676,7 +677,7 @@ def test_tile_removal_veto_is_precommit_and_cancels_the_world_root(with_modifier
     """A detailed declaration veto leaves Tile/index/graph authoritative."""
     reset_engine_runtime()
     grid = get_map()
-    tile = grid.set_tile(0, 0, fire_event=False)
+    tile = grid.set_tile(0, 0, 0, fire_event=False)
     if with_modifiers:
         tile.edit_movement_cost(MovementMode.WALKING)
     tile_values, tile_modifiers = _tile_graph_uuids(tile)
@@ -697,11 +698,11 @@ def test_tile_removal_veto_is_precommit_and_cancels_the_world_root(with_modifier
     cursor = EventQueue.event_cursor()
     try:
         with pytest.raises(ValueError, match="canceled"):
-            remove_world_tile((0, 0), author_uuid=uuid4())
+            remove_world_tile((0, 0, 0), author_uuid=uuid4())
     finally:
         EventQueue.remove_event_handler(handler)
 
-    assert grid.get_tile(0, 0) is tile
+    assert grid.get_tile(0, 0, 0) is tile
     assert grid.get_tile_by_uuid(tile.uuid) is tile
     assert BaseBlock.get(tile.uuid) is tile
     assert all(ModifiableValue.get(value_uuid) is not None for value_uuid in tile_values)
@@ -723,12 +724,12 @@ def test_world_tile_elevation_uses_the_existing_typed_child() -> None:
     """Support height remains a GridMap-owned mechanical change under the root."""
     reset_engine_runtime()
     grid = get_map()
-    grid.set_tile(0, 0, fire_event=False)
+    grid.set_tile(0, 0, 0, fire_event=False)
     revision = grid.movement_revision
     cursor = EventQueue.event_cursor()
 
     completed = set_world_tile_elevation(
-        (0, 0),
+        (0, 0, 0),
         height=1,
         surface_kind=ElevationSurfaceKind.RAMP,
         slope_axis=SlopeAxis.EAST_WEST,
@@ -747,17 +748,16 @@ def test_world_tile_elevation_uses_the_existing_typed_child() -> None:
 
 
 def test_full_tile_support_change_invalidates_paths_through_the_existing_child() -> None:
-    """Height/slope replacement is traversal mechanics, not semantic metadata."""
+    """Adding an exact upper support invalidates traversal without replacing the lower one."""
     reset_engine_runtime()
     grid = get_map()
-    grid.set_tile(0, 0, fire_event=False)
+    grid.set_tile(0, 0, 0, fire_event=False)
     revision = grid.movement_revision
     cursor = EventQueue.event_cursor()
 
     completed = set_world_tile(
-        (0, 0),
+        (0, 0, 1),
         author_uuid=uuid4(),
-        height=1,
         elevation_surface_kind=ElevationSurfaceKind.RAMP,
         slope_axis=SlopeAxis.EAST_WEST,
     )
@@ -776,26 +776,26 @@ def test_invalid_elevation_owner_reference_fails_before_world_declaration() -> N
     """Known support guards do not strand an accepted world root."""
     reset_engine_runtime()
     grid = get_map()
-    tile = grid.set_tile(0, 0, fire_event=False)
+    tile = grid.set_tile(0, 0, 0, fire_event=False)
     marker = BaseItem(
         source_entity_uuid=uuid4(),
         item_id="test.world.marker",
         name="Marker",
     )
-    placement = grid.place_object(marker.uuid, (0, 0))
+    placement = grid.place_object(marker.uuid, (0, 0, 0))
     assert placement is not None
     cursor = EventQueue.event_cursor()
 
-    with pytest.raises(ValueError, match="center objects"):
+    with pytest.raises(ValueError, match="objects are placed"):
         set_world_tile_elevation(
-            (0, 0),
+            (0, 0, 0),
             height=1,
             surface_kind=ElevationSurfaceKind.ORDINARY,
             slope_axis=None,
             author_uuid=uuid4(),
         )
 
-    assert grid.get_tile(0, 0) is tile
+    assert grid.get_tile(0, 0, 0) is tile
     assert EventQueue.event_cursor() == cursor
 
 
@@ -804,18 +804,18 @@ def test_successful_tile_removal_has_cold_absence_and_releases_owned_graph(with_
     """A free support disappears only after its detailed child is accepted."""
     reset_engine_runtime()
     grid = get_map()
-    tile = grid.set_tile(0, 0, fire_event=False)
+    tile = grid.set_tile(0, 0, 0, fire_event=False)
     if with_modifiers:
         tile.edit_movement_cost(MovementMode.WALKING)
     before = project_world_tile(tile)
     values, modifiers = _tile_graph_uuids(tile)
 
-    completed = remove_world_tile((0, 0), author_uuid=uuid4())
+    completed = remove_world_tile((0, 0, 0), author_uuid=uuid4())
 
     assert completed is not None
     assert completed.before == before
     assert completed.after is None
-    assert grid.get_tile(0, 0) is None
+    assert grid.get_tile(0, 0, 0) is None
     assert grid.get_tile_by_uuid(tile.uuid) is None
     assert BaseBlock.get(tile.uuid) is None
     assert all(ModifiableValue.get(value_uuid) is None for value_uuid in values)
@@ -828,23 +828,23 @@ def test_masked_base_light_changes_only_the_authored_root() -> None:
     grid = get_map()
     grid.set_tile(
         0,
-        0,
+        0, 0,
         default_light=LightLevel.DARKNESS,
         fire_event=False,
     )
     grid.add_light_source(
-        (0, 0),
+        (0, 0, 0),
         bright_radius_feet=5,
         dim_radius_feet=0,
     )
-    tile = grid.get_tile(0, 0)
+    tile = grid.get_tile(0, 0, 0)
     assert tile is not None
     assert tile.resolved_light_level is LightLevel.BRIGHT_LIGHT
     revision = grid.illumination_revision
     cursor = EventQueue.event_cursor()
 
     completed = set_world_tile_base_light(
-        (0, 0),
+        (0, 0, 0),
         level=LightLevel.DIM_LIGHT,
         author_uuid=uuid4(),
     )
@@ -864,20 +864,20 @@ def test_masked_full_tile_replacement_preserves_light_without_fake_child() -> No
     grid = get_map()
     grid.set_tile(
         0,
-        0,
+        0, 0,
         default_light=LightLevel.DARKNESS,
         fire_event=False,
     )
     grid.apply_light_modifier(
         uuid4(),
-        {(0, 0)},
+        {(0, 0, 0)},
         LightLevel.VERY_BRIGHT,
     )
     revision = grid.illumination_revision
     cursor = EventQueue.event_cursor()
 
     completed = set_world_tile(
-        (0, 0),
+        (0, 0, 0),
         author_uuid=uuid4(),
         name="Renamed illuminated floor",
         default_light=LightLevel.DIM_LIGHT,
@@ -898,12 +898,12 @@ def test_unmasked_and_canceled_base_light_changes_obey_precommit_ordering() -> N
     """Real light deltas publish once; a declaration veto preserves defaults."""
     reset_engine_runtime()
     grid = get_map()
-    grid.set_tile(0, 0, fire_event=False)
-    tile = grid.get_tile(0, 0)
+    grid.set_tile(0, 0, 0, fire_event=False)
+    tile = grid.get_tile(0, 0, 0)
     assert tile is not None
     revision = grid.illumination_revision
     completed = set_world_tile_base_light(
-        (0, 0),
+        (0, 0, 0),
         level=LightLevel.DARKNESS,
         author_uuid=uuid4(),
     )
@@ -928,7 +928,7 @@ def test_unmasked_and_canceled_base_light_changes_obey_precommit_ordering() -> N
     try:
         with pytest.raises(ValueError, match="canceled"):
             set_world_tile_base_light(
-                (0, 0),
+                (0, 0, 0),
                 level=LightLevel.BRIGHT_LIGHT,
                 author_uuid=uuid4(),
             )
@@ -952,7 +952,7 @@ def test_unmasked_and_canceled_base_light_changes_obey_precommit_ordering() -> N
     try:
         with pytest.raises(ValueError, match="canceled"):
             set_world_tile_base_light(
-                (0, 0),
+                (0, 0, 0),
                 level=LightLevel.BRIGHT_LIGHT,
                 author_uuid=uuid4(),
             )
@@ -986,10 +986,10 @@ def test_base_light_effect_is_an_observable_non_vetoable_committed_fact() -> Non
 
     def observe(event: Event, _source_uuid) -> None:
         assert isinstance(event, SpatialChangeEvent)
-        assert event.light_level_map == {"0,0": LightLevel.DARKNESS.value}
+        assert event.light_level_map == {"0,0,0": LightLevel.DARKNESS.value}
         assert event.senses_hint is not None
-        assert event.senses_hint.light_changed_positions == {(0, 0)}
-        tile = get_map().get_tile(0, 0)
+        assert event.senses_hint.light_changed_positions == {(0, 0, 0)}
+        tile = get_map().get_tile(0, 0, 0)
         assert tile is not None
         observed.append(tile.resolved_light_level)
 
@@ -1026,7 +1026,7 @@ def test_base_light_effect_is_an_observable_non_vetoable_committed_fact() -> Non
     cursor = EventQueue.event_cursor()
     try:
         completed = set_world_tile_base_light(
-            (0, 0),
+            (0, 0, 0),
             level=LightLevel.DARKNESS,
             author_uuid=uuid4(),
         )
@@ -1051,10 +1051,10 @@ def test_base_light_effect_is_an_observable_non_vetoable_committed_fact() -> Non
     )
     assert isinstance(stored_effect, SpatialChangeEvent)
     assert stored_effect.light_level_map == {
-        "0,0": LightLevel.DARKNESS.value,
+        "0,0,0": LightLevel.DARKNESS.value,
     }
     assert stored_effect.senses_hint is not None
-    assert stored_effect.senses_hint.light_changed_positions == {(0, 0)}
+    assert stored_effect.senses_hint.light_changed_positions == {(0, 0, 0)}
     assert not any(
         event.phase is EventPhase.CANCEL
         and event.lineage_uuid in light_lineages
@@ -1067,7 +1067,7 @@ def test_base_light_committed_effect_preserves_hidden_reveal_reaction() -> None:
     reset_engine_runtime(grid_size=(1, 1))
     hidden = create_skeleton(
         name="Hidden on authored Tile",
-        position=(0, 0),
+        position=(0, 0, 0),
         darkvision=False,
     )
     hidden.compose_entity()
@@ -1082,7 +1082,7 @@ def test_base_light_committed_effect_preserves_hidden_reveal_reaction() -> None:
     assert "Hidden" in hidden.active_conditions
 
     completed = set_world_tile_base_light(
-        (0, 0),
+        (0, 0, 0),
         level=LightLevel.VERY_BRIGHT,
         author_uuid=uuid4(),
     )
@@ -1093,7 +1093,7 @@ def test_base_light_committed_effect_preserves_hidden_reveal_reaction() -> None:
 
 def _attached_world_condition(
     item: BaseItem,
-    position: tuple[int, int],
+    position: tuple[int, int, int],
 ) -> SpatialCondition:
     """Activate one minimal condition attached to a world-object UUID."""
     condition = SpatialCondition(
@@ -1136,14 +1136,14 @@ def test_world_item_center_placement_has_one_cold_root_and_spatial_child() -> No
 
     completed = place_world_item(
         item,
-        (0, 0),
+        (0, 0, 0),
         orientation=CardinalDirection.NORTH,
         author_uuid=uuid4(),
     )
 
     placement = get_map().get_object_placement(item.uuid)
     assert placement is not None
-    assert item.position == (0, 0)
+    assert item.position == (0, 0, 0)
     assert item.tile_uuid == placement.tile_uuid
     assert completed.before is None
     assert completed.after == project_world_object(item, placement)
@@ -1172,23 +1172,23 @@ def test_incident_tiles_may_each_own_their_adjacent_boundary_wall() -> None:
 
     place_world_item(
         west,
-        (0, 0),
+        (0, 0, 0),
         boundary_direction=CardinalDirection.EAST,
         author_uuid=uuid4(),
     )
     place_world_item(
         east,
-        (1, 0),
+        (1, 0, 0),
         boundary_direction=CardinalDirection.WEST,
         author_uuid=uuid4(),
     )
 
     grid = get_map()
     assert grid.get_boundary_objects_at(
-        (0, 0), CardinalDirection.EAST,
+        (0, 0, 0), CardinalDirection.EAST,
     ) == {west.uuid}
     assert grid.get_boundary_objects_at(
-        (1, 0), CardinalDirection.WEST,
+        (1, 0, 0), CardinalDirection.WEST,
     ) == {east.uuid}
 
 
@@ -1215,7 +1215,7 @@ def test_world_item_placement_rejects_competing_location_authority(
     cursor = EventQueue.event_cursor()
 
     with pytest.raises(ValueError, match="authority"):
-        place_world_item(item, (0, 0), author_uuid=uuid4())
+        place_world_item(item, (0, 0, 0), author_uuid=uuid4())
 
     assert get_map().get_object_placement(item.uuid) is None
     assert EventQueue.event_cursor() == cursor
@@ -1246,7 +1246,7 @@ def test_canceled_world_item_placement_leaves_grid_and_floor_mirror_unchanged() 
     cursor = EventQueue.event_cursor()
     try:
         with pytest.raises(ValueError, match="canceled"):
-            place_world_item(item, (0, 0), author_uuid=uuid4())
+            place_world_item(item, (0, 0, 0), author_uuid=uuid4())
     finally:
         EventQueue.remove_event_handler(handler)
 
@@ -1268,21 +1268,21 @@ def test_world_item_move_and_orientation_publish_exact_cold_transitions() -> Non
         source_entity_uuid=uuid4(),
         item_id="test.world.movable_item",
     )
-    place_world_item(item, (0, 0), author_uuid=uuid4())
+    place_world_item(item, (0, 0, 0), author_uuid=uuid4())
     cursor = EventQueue.event_cursor()
 
     moved = move_world_item(
         item,
-        (1, 0),
+        (1, 0, 0),
         orientation=CardinalDirection.EAST,
         author_uuid=uuid4(),
     )
 
     assert moved is not None
-    assert moved.before.placement.position == (0, 0)
-    assert moved.after.placement.position == (1, 0)
+    assert moved.before.placement.position == (0, 0, 0)
+    assert moved.after.placement.position == (1, 0, 0)
     assert moved.after.placement.orientation is CardinalDirection.EAST
-    assert item.position == (1, 0)
+    assert item.position == (1, 0, 0)
     assert item.tile_uuid == moved.after.placement.tile_uuid
     movement_events = _events_since(cursor)
     assert {
@@ -1302,8 +1302,8 @@ def test_world_item_move_and_orientation_publish_exact_cold_transitions() -> Non
         author_uuid=uuid4(),
     )
     assert oriented is not None
-    assert oriented.before.placement.position == (1, 0)
-    assert oriented.after.placement.position == (1, 0)
+    assert oriented.before.placement.position == (1, 0, 0)
+    assert oriented.after.placement.position == (1, 0, 0)
     assert oriented.after.placement.tile_uuid == oriented.before.placement.tile_uuid
     assert oriented.after.placement.orientation is CardinalDirection.SOUTH
     assert any(
@@ -1320,7 +1320,7 @@ def test_world_item_move_and_orientation_publish_exact_cold_transitions() -> Non
     ) is None
     assert move_world_item(
         item,
-        (1, 0),
+        (1, 0, 0),
         orientation=CardinalDirection.SOUTH,
         author_uuid=uuid4(),
     ) is None
@@ -1334,7 +1334,7 @@ def test_rejected_move_arrival_cancels_departure_and_preserves_both_owners() -> 
         source_entity_uuid=uuid4(),
         item_id="test.world.rejected_arrival",
     )
-    place_world_item(item, (0, 0), author_uuid=uuid4())
+    place_world_item(item, (0, 0, 0), author_uuid=uuid4())
     previous = get_map().get_object_placement(item.uuid)
     assert previous is not None
 
@@ -1354,7 +1354,7 @@ def test_rejected_move_arrival_cancels_departure_and_preserves_both_owners() -> 
     cursor = EventQueue.event_cursor()
     try:
         with pytest.raises(ValueError, match="canceled"):
-            move_world_item(item, (1, 0), author_uuid=uuid4())
+            move_world_item(item, (1, 0, 0), author_uuid=uuid4())
     finally:
         EventQueue.remove_event_handler(handler)
 
@@ -1387,8 +1387,8 @@ def test_attached_condition_blocks_position_edits_but_not_orientation() -> None:
         source_entity_uuid=uuid4(),
         item_id="test.world.condition_anchor",
     )
-    place_world_item(item, (0, 0), author_uuid=uuid4())
-    condition = _attached_world_condition(item, (0, 0))
+    place_world_item(item, (0, 0, 0), author_uuid=uuid4())
+    condition = _attached_world_condition(item, (0, 0, 0))
     handlers = (
         tuple(condition.event_handlers_uuids),
         tuple(condition.spatial_handler_uuids),
@@ -1397,7 +1397,7 @@ def test_attached_condition_blocks_position_edits_but_not_orientation() -> None:
     cursor = EventQueue.event_cursor()
 
     with pytest.raises(ValueError, match="active spatial condition"):
-        move_world_item(item, (1, 0), author_uuid=uuid4())
+        move_world_item(item, (1, 0, 0), author_uuid=uuid4())
     with pytest.raises(ValueError, match="active spatial condition"):
         remove_world_item(item, author_uuid=uuid4())
     assert EventQueue.event_cursor() == cursor
@@ -1423,11 +1423,11 @@ def test_placement_rejects_an_already_active_attached_condition_pre_root() -> No
         source_entity_uuid=uuid4(),
         item_id="test.world.unplaced_condition_anchor",
     )
-    condition = _attached_world_condition(item, (0, 0))
+    condition = _attached_world_condition(item, (0, 0, 0))
     cursor = EventQueue.event_cursor()
 
     with pytest.raises(ValueError, match="active spatial condition"):
-        place_world_item(item, (0, 0), author_uuid=uuid4())
+        place_world_item(item, (0, 0, 0), author_uuid=uuid4())
 
     assert get_map().get_object_placement(item.uuid) is None
     assert condition.is_active_spatial_condition()
@@ -1441,7 +1441,7 @@ def test_world_item_removal_unplaces_without_destroying_or_unregistering() -> No
         source_entity_uuid=uuid4(),
         item_id="test.world.destruction_witness",
     )
-    place_world_item(item, (0, 0), author_uuid=uuid4())
+    place_world_item(item, (0, 0, 0), author_uuid=uuid4())
 
     completed = remove_world_item(item, author_uuid=uuid4())
 
@@ -1449,7 +1449,7 @@ def test_world_item_removal_unplaces_without_destroying_or_unregistering() -> No
     assert completed.after is None
     assert get_map().get_object_placement(item.uuid) is None
     assert item.tile_uuid is None
-    assert item.position == (0, 0)
+    assert item.position == (0, 0, 0)
     assert item.destruction_count == 0
     assert item.removal_callback_count == 0
     assert BaseBlock.get(item.uuid) is item
@@ -1461,7 +1461,7 @@ def test_lit_wall_torch_follows_move_suppresses_on_remove_and_resumes() -> None:
     grid = get_map()
     for position in range(5):
         assert grid.set_tile_base_light(
-            (position, 0),
+            (position, 0, 0),
             LightLevel.DARKNESS,
         )
     torch = WallTorch(
@@ -1471,16 +1471,16 @@ def test_lit_wall_torch_follows_move_suppresses_on_remove_and_resumes() -> None:
         bright_radius_feet=0,
         dim_radius_feet=0,
     )
-    place_world_item(torch, (0, 0), author_uuid=uuid4())
+    place_world_item(torch, (0, 0, 0), author_uuid=uuid4())
     assert torch.light() is not None
     light_uuid, = torch.get_attached_light_sources()
-    assert grid.get_light_source_position(light_uuid) == (0, 0)
-    assert grid.get_tile(0, 0).resolved_light_level is LightLevel.VERY_BRIGHT
+    assert grid.get_light_source_position(light_uuid) == (0, 0, 0)
+    assert grid.get_tile(0, 0, 0).resolved_light_level is LightLevel.VERY_BRIGHT
 
     cursor = EventQueue.event_cursor()
-    moved = move_world_item(torch, (2, 0), author_uuid=uuid4())
+    moved = move_world_item(torch, (2, 0, 0), author_uuid=uuid4())
     assert moved is not None
-    assert grid.get_light_source_position(light_uuid) == (2, 0)
+    assert grid.get_light_source_position(light_uuid) == (2, 0, 0)
     assert torch.get_attached_light_sources() == {light_uuid}
     move_events = _events_since(cursor)
     detailed_lineages = {
@@ -1499,24 +1499,24 @@ def test_lit_wall_torch_follows_move_suppresses_on_remove_and_resumes() -> None:
     assert removed.after is None
     assert torch.is_lit
     assert torch.get_attached_light_sources() == {light_uuid}
-    assert grid.get_light_source_position(light_uuid) == (2, 0)
+    assert grid.get_light_source_position(light_uuid) == (2, 0, 0)
     assert all(
         tile.resolved_light_level is LightLevel.DARKNESS
         for tile in grid.get_all_tiles().values()
     )
 
-    replaced = place_world_item(torch, (4, 0), author_uuid=uuid4())
-    assert replaced.after.placement.position == (4, 0)
-    assert grid.get_light_source_position(light_uuid) == (4, 0)
+    replaced = place_world_item(torch, (4, 0, 0), author_uuid=uuid4())
+    assert replaced.after.placement.position == (4, 0, 0)
+    assert grid.get_light_source_position(light_uuid) == (4, 0, 0)
     assert torch.get_attached_light_sources() == {light_uuid}
-    assert grid.get_tile(4, 0).resolved_light_level is LightLevel.VERY_BRIGHT
+    assert grid.get_tile(4, 0, 0).resolved_light_level is LightLevel.VERY_BRIGHT
 
 
 def _world_ladder(
     *,
-    endpoint_positions: tuple[tuple[int, int], tuple[int, int]] = (
-        (0, 0),
-        (1, 0),
+    endpoint_positions: tuple[tuple[int, int, int], tuple[int, int, int]] = (
+        (0, 0, 0),
+        (1, 0, 1),
     ),
     presentation_key: str = "ladder.stone",
     movement_cost_feet: int = 5,
@@ -1540,13 +1540,13 @@ def _connector_world() -> None:
     reset_engine_runtime(grid_size=(3, 1))
     grid = get_map()
     assert grid.set_tile_elevation(
-        (1, 0),
+        (1, 0, 0),
         height=1,
         surface_kind=ElevationSurfaceKind.ORDINARY,
         slope_axis=None,
     )
     assert grid.set_tile_elevation(
-        (2, 0),
+        (2, 0, 0),
         height=2,
         surface_kind=ElevationSurfaceKind.ORDINARY,
         slope_axis=None,
@@ -1570,8 +1570,8 @@ def test_world_connector_registration_materializes_complete_cold_state() -> None
     assert completed.after == project_world_connector(connector)
     assert completed.after.presentation_key == "ladder.stone"
     assert completed.after.support_tile_uuids == (
-        grid.get_tile(0, 0).uuid,
-        grid.get_tile(1, 0).uuid,
+        grid.get_tile(0, 0, 0).uuid,
+        grid.get_tile(1, 0, 1).uuid,
     )
     assert completed.after.endpoint_elevations_feet == (0, 5)
     events = _events_since(cursor)
@@ -1598,7 +1598,7 @@ def test_world_connector_replace_preserves_identity_and_reindexes_supports() -> 
     completed = replace_world_connector(
         previous.uuid,
         _world_ladder(
-            endpoint_positions=((1, 0), (2, 0)),
+            endpoint_positions=((1, 0, 1), (2, 0, 2)),
             presentation_key="ladder.wood",
             movement_cost_feet=10,
         ),
@@ -1613,9 +1613,9 @@ def test_world_connector_replace_preserves_identity_and_reindexes_supports() -> 
     assert replacement.revision == previous.revision + 1
     assert completed.before == project_world_connector(previous)
     assert completed.after == project_world_connector(replacement)
-    assert grid.get_connectors_at((0, 0)) == ()
-    assert grid.get_connectors_at((1, 0)) == (replacement,)
-    assert grid.get_connectors_at((2, 0)) == (replacement,)
+    assert grid.get_connectors_at((0, 0, 0)) == ()
+    assert grid.get_connectors_at((1, 0, 1)) == (replacement,)
+    assert grid.get_connectors_at((2, 0, 2)) == (replacement,)
     assert any(
         isinstance(event, TraversalConnectorChangeEvent)
         and event.parent_lineage == completed.lineage_uuid
@@ -1635,8 +1635,8 @@ def test_equal_connector_replacement_is_pre_root_and_allocation_free() -> None:
     assert connector is not None
     revision = grid.connector_revision
     endpoint_indexes = (
-        grid.get_connectors_at((0, 0)),
-        grid.get_connectors_at((1, 0)),
+        grid.get_connectors_at((0, 0, 0)),
+        grid.get_connectors_at((1, 0, 1)),
     )
     cursor = EventQueue.event_cursor()
 
@@ -1649,8 +1649,8 @@ def test_equal_connector_replacement_is_pre_root_and_allocation_free() -> None:
     assert grid.get_connector(connector.uuid) is connector
     assert grid.connector_revision == revision
     assert (
-        grid.get_connectors_at((0, 0)),
-        grid.get_connectors_at((1, 0)),
+        grid.get_connectors_at((0, 0, 0)),
+        grid.get_connectors_at((1, 0, 1)),
     ) == endpoint_indexes
     assert EventQueue.event_cursor() == cursor
 
@@ -1706,8 +1706,8 @@ def test_world_connector_enable_disable_and_remove_are_exact_roots() -> None:
     assert removed_root.after is None
     assert grid.get_connector(connector.uuid) is None
     assert grid.get_connector_by_authored_id(connector.authored_id) is None
-    assert grid.get_connectors_at((0, 0)) == ()
-    assert grid.get_connectors_at((1, 0)) == ()
+    assert grid.get_connectors_at((0, 0, 0)) == ()
+    assert grid.get_connectors_at((1, 0, 1)) == ()
 
     cursor = EventQueue.event_cursor()
     assert remove_world_connector(
@@ -1785,7 +1785,7 @@ def test_world_root_completes_after_descendants_inside_a_closed_interval() -> No
     reset_engine_runtime(grid_size=(4, 1))
     grid = get_map()
     for x in range(4):
-        assert grid.set_tile_base_light((x, 0), LightLevel.DARKNESS)
+        assert grid.set_tile_base_light((x, 0, 0), LightLevel.DARKNESS)
     torch = WallTorch(
         source_entity_uuid=uuid4(),
         item_id="test.world.interval_torch",
@@ -1793,7 +1793,7 @@ def test_world_root_completes_after_descendants_inside_a_closed_interval() -> No
         bright_radius_feet=0,
         dim_radius_feet=0,
     )
-    place_world_item(torch, (0, 0), author_uuid=uuid4())
+    place_world_item(torch, (0, 0, 0), author_uuid=uuid4())
     assert torch.light() is not None
 
     def append_diagnostic(completed: Event) -> None:
@@ -1812,7 +1812,7 @@ def test_world_root_completes_after_descendants_inside_a_closed_interval() -> No
     generation = EventQueue.generation_id()
     start_cursor = EventQueue.event_cursor()
     try:
-        root = move_world_item(torch, (3, 0), author_uuid=uuid4())
+        root = move_world_item(torch, (3, 0, 0), author_uuid=uuid4())
     finally:
         EventQueue.remove_on_event_callback(append_diagnostic)
     assert root is not None
@@ -1893,7 +1893,7 @@ def test_cold_initialization_and_world_roots_fold_to_live_structure() -> None:
     roots: list[WorldModifiedEvent] = []
 
     tile_root = set_world_tile(
-        (0, 0),
+        (0, 0, 0),
         author_uuid=uuid4(),
         surface=TileSurface(base_material=Material.WATER),
         name="Shallow Water",
@@ -1905,7 +1905,7 @@ def test_cold_initialization_and_world_roots_fold_to_live_structure() -> None:
     assert tile_root is not None
     roots.append(tile_root)
     elevation_root = set_world_tile_elevation(
-        (1, 0),
+        (1, 0, 0),
         height=1,
         surface_kind=ElevationSurfaceKind.ORDINARY,
         slope_axis=None,
@@ -1913,7 +1913,7 @@ def test_cold_initialization_and_world_roots_fold_to_live_structure() -> None:
     )
     assert elevation_root is not None
     roots.append(elevation_root)
-    removed_tile_root = remove_world_tile((2, 0), author_uuid=uuid4())
+    removed_tile_root = remove_world_tile((2, 0, 0), author_uuid=uuid4())
     assert removed_tile_root is not None
     roots.append(removed_tile_root)
 
@@ -1922,10 +1922,10 @@ def test_cold_initialization_and_world_roots_fold_to_live_structure() -> None:
         item_id="test.world.materialized_marker",
         name="Materialized Marker",
     )
-    roots.append(place_world_item(item, (3, 3), author_uuid=uuid4()))
+    roots.append(place_world_item(item, (3, 3, 0), author_uuid=uuid4()))
     moved_root = move_world_item(
         item,
-        (4, 3),
+        (4, 3, 0),
         orientation=CardinalDirection.EAST,
         author_uuid=uuid4(),
     )
@@ -1937,7 +1937,7 @@ def test_cold_initialization_and_world_roots_fold_to_live_structure() -> None:
             authored_id="connector.test.materialized_passage",
             kind=TraversalConnectorKind.PASSAGE,
             presentation_key="passage.stone",
-            endpoint_positions=((5, 5), (6, 5)),
+            endpoint_positions=((5, 5, 0), (6, 5, 0)),
             movement_cost_feet=5,
             bidirectional=True,
             enabled=True,
@@ -2008,7 +2008,7 @@ def test_gameplay_door_torch_and_damage_do_not_emit_world_roots() -> None:
     )
     place_world_item(
         door,
-        (1, 0),
+        (1, 0, 0),
         boundary_direction=CardinalDirection.EAST,
         author_uuid=uuid4(),
     )
@@ -2016,10 +2016,10 @@ def test_gameplay_door_torch_and_damage_do_not_emit_world_roots() -> None:
         source_entity_uuid=uuid4(),
         item_id="test.world.gameplay_torch",
     )
-    place_world_item(torch, (3, 0), author_uuid=uuid4())
+    place_world_item(torch, (3, 0, 0), author_uuid=uuid4())
     damage_source = uuid4()
     barrel = build_oil_barrel(damage_source)
-    place_world_item(barrel, (5, 0), author_uuid=uuid4())
+    place_world_item(barrel, (5, 0, 0), author_uuid=uuid4())
     cursor = EventQueue.event_cursor()
 
     door.open()
@@ -2031,7 +2031,7 @@ def test_gameplay_door_torch_and_damage_do_not_emit_world_roots() -> None:
         DamageType.BLUDGEONING,
         damage_source,
     ) == 1
-    assert get_map().get_object_position(barrel.uuid) == (5, 0)
+    assert get_map().get_object_position(barrel.uuid) == (5, 0, 0)
 
     gameplay_events = _events_since(cursor)
     assert gameplay_events
@@ -2046,11 +2046,11 @@ def test_objective_move_keeps_two_observer_reductions_independent() -> None:
     reset_engine_runtime(grid_size=(30, 1))
     near = create_test_entity(
         name="Near observer",
-        config=EntityConfig(position=(0, 0)),
+        config=EntityConfig(position=(0, 0, 0)),
     )
     far = create_test_entity(
         name="Far observer",
-        config=EntityConfig(position=(29, 0)),
+        config=EntityConfig(position=(29, 0, 0)),
     )
     marker = BaseItem(
         source_entity_uuid=uuid4(),
@@ -2058,13 +2058,13 @@ def test_objective_move_keeps_two_observer_reductions_independent() -> None:
         name="Subjective Marker",
         include_in_senses_objects=True,
     )
-    place_world_item(marker, (1, 0), author_uuid=uuid4())
+    place_world_item(marker, (1, 0, 0), author_uuid=uuid4())
     Entity.update_all_entities_senses(max_distance=5)
     assert marker.uuid in near.senses.objects
     assert marker.uuid not in far.senses.objects
     cursor = EventQueue.event_cursor()
 
-    root = move_world_item(marker, (28, 0), author_uuid=uuid4())
+    root = move_world_item(marker, (28, 0, 0), author_uuid=uuid4())
     assert root is not None
 
     assert marker.uuid not in near.senses.objects

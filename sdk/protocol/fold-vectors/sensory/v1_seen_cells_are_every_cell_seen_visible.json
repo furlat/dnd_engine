@@ -7,15 +7,9 @@
  "steps": [
   {
    "sensory_rows": {
-    "cells": {
-     "x0": 1,
-     "y0": 2,
-     "width": 3,
-     "height": 1,
-     "bits": "Bw=="
-    },
-    "light_levels": [
+    "cell_planes": [
      {
+      "z": 0,
       "cells": {
        "x0": 1,
        "y0": 2,
@@ -23,7 +17,18 @@
        "height": 1,
        "bits": "Bw=="
       },
-      "values": "AwMD"
+      "light_levels": [
+       {
+        "cells": {
+         "x0": 1,
+         "y0": 2,
+         "width": 3,
+         "height": 1,
+         "bits": "Bw=="
+        },
+        "values": "AwMD"
+       }
+      ]
      }
     ]
    },
@@ -32,7 +37,8 @@
     "initial": true,
     "observer_position": [
      2,
-     2
+     2,
+     0
     ],
     "visible_cells_added": {
      "start": 0,
@@ -58,40 +64,47 @@
     "visible": [
      [
       1,
-      2
+      2,
+      0
      ],
      [
       2,
-      2
+      2,
+      0
      ],
      [
       3,
-      2
+      2,
+      0
      ]
     ],
     "seen": [
      [
       1,
-      2
+      2,
+      0
      ],
      [
       2,
-      2
+      2,
+      0
      ],
      [
       3,
-      2
+      2,
+      0
      ]
     ],
     "light": {
-     "1,2": 3,
-     "2,2": 3,
-     "3,2": 3
+     "1,2,0": 3,
+     "2,2,0": 3,
+     "3,2,0": 3
     },
     "hazard": {},
     "position": [
      2,
-     2
+     2,
+     0
     ],
     "passive_perception": 12,
     "visual_access": 1,
@@ -111,23 +124,28 @@
   },
   {
    "sensory_rows": {
-    "cells": {
-     "x0": 1,
-     "y0": 2,
-     "width": 4,
-     "height": 1,
-     "bits": "CQ=="
-    },
-    "light_levels": [
+    "cell_planes": [
      {
+      "z": 0,
       "cells": {
-       "x0": 4,
+       "x0": 1,
        "y0": 2,
-       "width": 1,
+       "width": 4,
        "height": 1,
-       "bits": "AQ=="
+       "bits": "CQ=="
       },
-      "values": "Ag=="
+      "light_levels": [
+       {
+        "cells": {
+         "x0": 4,
+         "y0": 2,
+         "width": 1,
+         "height": 1,
+         "bits": "AQ=="
+        },
+        "values": "Ag=="
+       }
+      ]
      }
     ]
    },
@@ -150,44 +168,52 @@
     "visible": [
      [
       2,
-      2
+      2,
+      0
      ],
      [
       3,
-      2
+      2,
+      0
      ],
      [
       4,
-      2
+      2,
+      0
      ]
     ],
     "seen": [
      [
       1,
-      2
+      2,
+      0
      ],
      [
       2,
-      2
+      2,
+      0
      ],
      [
       3,
-      2
+      2,
+      0
      ],
      [
       4,
-      2
+      2,
+      0
      ]
     ],
     "light": {
-     "2,2": 3,
-     "3,2": 3,
-     "4,2": 2
+     "2,2,0": 3,
+     "3,2,0": 3,
+     "4,2,0": 2
     },
     "hazard": {},
     "position": [
      2,
-     2
+     2,
+     0
     ],
     "passive_perception": 12,
     "visual_access": 1,
@@ -207,23 +233,28 @@
   },
   {
    "sensory_rows": {
-    "cells": {
-     "x0": 2,
-     "y0": 2,
-     "width": 8,
-     "height": 8,
-     "bits": "AQEBAAAAAIA="
-    },
-    "light_levels": [
+    "cell_planes": [
      {
+      "z": 0,
       "cells": {
-       "x0": 9,
-       "y0": 9,
-       "width": 1,
-       "height": 1,
-       "bits": "AQ=="
+       "x0": 2,
+       "y0": 2,
+       "width": 8,
+       "height": 8,
+       "bits": "AQEBAAAAAIA="
       },
-      "values": "Aw=="
+      "light_levels": [
+       {
+        "cells": {
+         "x0": 9,
+         "y0": 9,
+         "width": 1,
+         "height": 1,
+         "bits": "AQ=="
+        },
+        "values": "Aw=="
+       }
+      ]
      }
     ]
    },
@@ -231,7 +262,8 @@
     "kind": "sensory",
     "observer_position": [
      9,
-     9
+     9,
+     0
     ],
     "visible_cells_added": {
      "start": 0,
@@ -250,38 +282,45 @@
     "visible": [
      [
       9,
-      9
+      9,
+      0
      ]
     ],
     "seen": [
      [
       1,
-      2
+      2,
+      0
      ],
      [
       2,
-      2
+      2,
+      0
      ],
      [
       3,
-      2
+      2,
+      0
      ],
      [
       4,
-      2
+      2,
+      0
      ],
      [
       9,
-      9
+      9,
+      0
      ]
     ],
     "light": {
-     "9,9": 3
+     "9,9,0": 3
     },
     "hazard": {},
     "position": [
      9,
-     9
+     9,
+     0
     ],
     "passive_perception": 12,
     "visual_access": 1,

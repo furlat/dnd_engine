@@ -25,7 +25,7 @@ def test_summoner_duel_materializes_equal_paid_spellcasters_with_distinct_seats(
         assembled = prepare_encounter_recipe(config.recipe, game=game)
         amber, blue = assembled.entities
         assert amber.is_enemy(blue) and blue.is_enemy(amber)
-        assert (amber.position, blue.position) == ((4, 7), (10, 7))
+        assert (amber.position, blue.position) == ((4, 7, 0), (10, 7, 0))
         assert amber.get_normal_hp() == blue.get_normal_hp()
         equipment = []
         for actor in (amber, blue):

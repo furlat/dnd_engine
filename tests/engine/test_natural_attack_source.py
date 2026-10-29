@@ -19,14 +19,14 @@ def test_natural_profile_and_hit_keep_held_weapon_and_unarmed_stats_unchanged():
     reset_engine_runtime(grid_size=(8, 8))
     game = Game()
     try:
-        source = Entity.create(uuid4(), "Biter", config=EntityConfig(position=(2, 3)))
+        source = Entity.create(uuid4(), "Biter", config=EntityConfig(position=(2, 3, 0)))
         sword = build_authored_item("weapon.longsword", source.uuid)
         source.install_initial_items(((sword, WeaponSlot.MELEE_MAIN),))
         source.compose_entity()
-        game.deploy_entity(source, (2, 3))
+        game.deploy_entity(source, (2, 3, 0))
         target = build_authored_item("environment.furniture.clay_stove", source.uuid)
         assert isinstance(target, BaseItem)
-        target.place_on_grid((3, 3))
+        target.place_on_grid((3, 3, 0))
         Entity.update_all_entities_senses()
 
         def equipment_values():

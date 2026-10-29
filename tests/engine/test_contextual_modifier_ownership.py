@@ -26,8 +26,8 @@ def owned_modifiers(condition):
 def test_repeated_fear_reads_keep_one_live_condition_and_no_result_owners(
     game, condition_type, kwargs, speed,
 ):
-    frightener = actor(game, (1, 1), faction="foes")
-    victim = actor(game, (2, 1))
+    frightener = actor(game, (1, 1, 0), faction="foes")
+    victim = actor(game, (2, 1, 0))
     Entity.update_all_entities_senses()
     condition = condition_type(source_entity_uuid=frightener.uuid,
         target_entity_uuid=victim.uuid, **kwargs)
@@ -56,11 +56,11 @@ def test_repeated_fear_reads_keep_one_live_condition_and_no_result_owners(
 
 
 def test_repeated_residue_fear_reads_release_results_then_condition_on_exit(game):
-    victim = actor(game, (0, 1), movement=5)
+    victim = actor(game, (0, 1, 0), movement=5)
     pool()
     with fixed_dice_faces(1):
-        result = walk(victim, [(0, 1), (1, 1)])
-    assert not result.canceled and victim.position == (1, 1)
+        result = walk(victim, [(0, 1, 0), (1, 1, 0)])
+    assert not result.canceled and victim.position == (1, 1, 0)
     condition = victim.active_conditions["Frightened"]
     installed = owned_modifiers(condition)
     registered = set(BaseObject._registry)
@@ -72,16 +72,16 @@ def test_repeated_residue_fear_reads_release_results_then_condition_on_exit(game
     assert installed <= registered
     victim.on_turn_end()
     victim.on_turn_start(round_number=2)
-    result = walk(victim, [(1, 1), (0, 1)])
-    assert not result.canceled and victim.position == (0, 1)
+    result = walk(victim, [(1, 1, 0), (0, 1, 0)])
+    assert not result.canceled and victim.position == (0, 1, 0)
     assert "Frightened" not in victim.active_conditions
     assert installed.isdisjoint(BaseObject._registry)
     assert victim.skill_set.athletics.skill_bonus.advantage is AdvantageStatus.NONE
 
 
 def test_charm_reads_preserve_attack_block_and_social_advantage_without_owners(game):
-    charmer = actor(game, (1, 1))
-    victim = actor(game, (2, 1), faction="foes")
+    charmer = actor(game, (1, 1, 0))
+    victim = actor(game, (2, 1, 0), faction="foes")
     victim.add_condition(Charmed(source_entity_uuid=charmer.uuid, target_entity_uuid=victim.uuid))
     registered = set(BaseObject._registry)
     for _ in range(32):
@@ -92,8 +92,8 @@ def test_charm_reads_preserve_attack_block_and_social_advantage_without_owners(g
 
 
 def test_invisible_attack_reads_do_not_retain_results(game):
-    unseen = actor(game, (1, 1))
-    opponent = actor(game, (2, 1), faction="foes")
+    unseen = actor(game, (1, 1, 0))
+    opponent = actor(game, (2, 1, 0), faction="foes")
     unseen.add_condition(Invisible(source_entity_uuid=unseen.uuid, target_entity_uuid=unseen.uuid))
     Entity.update_all_entities_senses()
     registered = set(BaseObject._registry)
@@ -107,7 +107,7 @@ def test_invisible_attack_reads_do_not_retain_results(game):
 
 
 def test_underwater_attack_reads_do_not_retain_penalties(game):
-    swimmer = actor(game, (1, 1))
+    swimmer = actor(game, (1, 1, 0))
     swimmer.add_condition(Underwater(source_entity_uuid=swimmer.uuid, target_entity_uuid=swimmer.uuid))
     registered = set(BaseObject._registry)
     for _ in range(32):
@@ -119,8 +119,8 @@ def test_underwater_attack_reads_do_not_retain_penalties(game):
 
 
 def test_laughter_damage_saves_release_their_temporary_advantage(game):
-    caster = actor(game, (1, 1))
-    victim = actor(game, (2, 1), faction="foes")
+    caster = actor(game, (1, 1, 0))
+    victim = actor(game, (2, 1, 0), faction="foes")
     condition = HideousLaughterEffect(source_entity_uuid=caster.uuid,
         target_entity_uuid=victim.uuid, spell_dc=15)
     victim.add_condition(condition)
@@ -143,8 +143,8 @@ def test_laughter_damage_saves_release_their_temporary_advantage(game):
 
 @pytest.mark.parametrize("remove_during_turn", (False, True))
 def test_inaction_curse_releases_each_turn_constraint(game, remove_during_turn):
-    caster = actor(game, (1, 1))
-    victim = actor(game, (2, 1), faction="foes")
+    caster = actor(game, (1, 1, 0))
+    victim = actor(game, (2, 1, 0), faction="foes")
     condition = InactionCurseEffect(source_entity_uuid=caster.uuid,
         target_entity_uuid=victim.uuid, caster_uuid=caster.uuid, spell_dc=15)
     victim.add_condition(condition)

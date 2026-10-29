@@ -756,7 +756,7 @@ def test_direct_dragonborn_breath_executes_damage_save_and_rest_use() -> None:
                 hit_dice_count=6,
                 mode="maximums",
             )]),
-            position=(2, 5),
+            position=(2, 5, 0),
             faction="heroes",
             proficiency_bonus=3,
         ),
@@ -770,7 +770,7 @@ def test_direct_dragonborn_breath_executes_damage_save_and_rest_use() -> None:
                 hit_dice_count=6,
                 mode="maximums",
             )]),
-            position=(6, 5),
+            position=(6, 5, 0),
             faction="monsters",
         ),
     )
@@ -788,7 +788,7 @@ def test_direct_dragonborn_breath_executes_damage_save_and_rest_use() -> None:
     hp_before = target.get_hp()
 
     with fixed_dice_faces(10, 4, 4, 4):
-        result = template.instantiate(end_position=(3, 5)).apply()
+        result = template.instantiate(end_position=(3, 5, 0)).apply()
 
     assert isinstance(result, DragonbornBreathWeaponEvent)
     assert result.phase is EventPhase.COMPLETION
@@ -809,12 +809,12 @@ def test_direct_lightfoot_capability_changes_creature_space_traversal() -> None:
     halfling = create_test_entity(
         source_id=uuid4(),
         name="Lightfoot",
-        config=EntityConfig(position=(1, 0), faction="heroes", size=Size.SMALL),
+        config=EntityConfig(position=(1, 0, 0), faction="heroes", size=Size.SMALL),
     )
     larger = create_test_entity(
         source_id=uuid4(),
         name="Larger creature",
-        config=EntityConfig(position=(2, 0), faction="monsters", size=Size.MEDIUM),
+        config=EntityConfig(position=(2, 0, 0), faction="monsters", size=Size.MEDIUM),
     )
     apply_origin(
         halfling,
@@ -825,7 +825,7 @@ def test_direct_lightfoot_capability_changes_creature_space_traversal() -> None:
     halfling.update_entity_senses(max_distance=20)
 
     assert not larger.blocks_walking(halfling.uuid)
-    assert route(halfling.senses.paths, (3, 0)) == [(1, 0), (2, 0), (3, 0)]
+    assert route(halfling.senses.paths, (3, 0, 0)) == [(1, 0, 0), (2, 0, 0), (3, 0, 0)]
     assert halfling.has_origin_capability(OriginCapability.NATURALLY_STEALTHY)
 
 
@@ -992,7 +992,7 @@ def test_tiefling_reaction_cleanup_preserves_a_sibling_spell_source() -> None:
                 hit_dice_count=4,
                 mode="maximums",
             )]),
-            position=(1, 1),
+            position=(1, 1, 0),
             faction="heroes",
         ),
     )
@@ -1005,7 +1005,7 @@ def test_tiefling_reaction_cleanup_preserves_a_sibling_spell_source() -> None:
                 hit_dice_count=4,
                 mode="maximums",
             )]),
-            position=(2, 1),
+            position=(2, 1, 0),
             faction="monsters",
         ),
     )
@@ -1142,10 +1142,10 @@ def test_removing_tiefling_origin_drops_its_owned_darkness_concentration() -> No
     tiefling = create_test_entity(
         source_id=uuid4(),
         name="Tiefling",
-        config=EntityConfig(position=(1, 1), faction="heroes"),
+        config=EntityConfig(position=(1, 1, 0), faction="heroes"),
     )
     apply_origin(tiefling, _resolved(Species.TIEFLING), character_level=5)
-    _cast_tiefling_darkness(tiefling, (2, 1))
+    _cast_tiefling_darkness(tiefling, (2, 1, 0))
     darkness = _action(tiefling, "spell.darkness")
     assert darkness.active_concentration_slot_uuid is not None
     assert "Concentrating" in tiefling.active_conditions
@@ -1160,10 +1160,10 @@ def test_removing_tiefling_origin_preserves_class_darkness_concentration() -> No
     tiefling = create_test_entity(
         source_id=uuid4(),
         name="Tiefling Sorcerer",
-        config=EntityConfig(position=(1, 1), faction="heroes"),
+        config=EntityConfig(position=(1, 1, 0), faction="heroes"),
     )
     apply_origin(tiefling, _resolved(Species.TIEFLING), character_level=5)
-    _cast_tiefling_darkness(tiefling, (2, 1))
+    _cast_tiefling_darkness(tiefling, (2, 1, 0))
     origin_darkness = _action(tiefling, "spell.darkness")
     origin_slot_uuid = origin_darkness.active_concentration_slot_uuid
     assert origin_slot_uuid is not None
@@ -1190,7 +1190,7 @@ def test_removing_tiefling_origin_preserves_class_darkness_concentration() -> No
         spellcasting_source_id=class_source,
         cast_at_level=2,
         alt_skip_slot=True,
-        end_position=(3, 1),
+        end_position=(3, 1, 0),
         template=False,
     ).apply()
     assert result is not None
@@ -1238,10 +1238,10 @@ def test_tiefling_darkness_rejects_a_same_uuid_foreign_binding_before_cleanup() 
     entity = create_test_entity(
         source_id=uuid4(),
         name="Tiefling",
-        config=EntityConfig(position=(1, 1), faction="heroes"),
+        config=EntityConfig(position=(1, 1, 0), faction="heroes"),
     )
     receipt = apply_origin(entity, _resolved(Species.TIEFLING), character_level=5)
-    _cast_tiefling_darkness(entity, (2, 1))
+    _cast_tiefling_darkness(entity, (2, 1, 0))
     darkness_uuid = receipt.darkness_root_owner_action_uuids[0]
     original = next(
         action for action in entity.registered_actions if action.uuid == darkness_uuid

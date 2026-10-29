@@ -152,12 +152,12 @@ def cast(spell, aim: tuple[int, int], level: int) -> Callable[[Session], None]:
 
 
 def dim_light(session: Session) -> None:
-    cells = {(x, y) for x in range(5, 10) for y in range(9, 14)}
+    cells = {(x, y, 0) for x in range(5, 10) for y in range(9, 14)}
     assert get_map().apply_light_modifier(uuid4(), cells, LightLevel.DIM_LIGHT, cap=True)
 
 
 def enemies_die(session: Session) -> None:
-    cast(Fireball, (13, 11), 3)(session)
+    cast(Fireball, (13, 11, 0), 3)(session)
     assert enemies(session) and all(actor.health.life_state is LifeState.DEAD for actor in enemies(session))
 
 
@@ -168,7 +168,7 @@ def darkness_ends(session: Session) -> None:
 
 
 def logged_step(session: Session) -> None:
-    move(0, (6, 11))(session)
+    move(0, (6, 11, 0))(session)
     actor = entity(session, 0)
     text = f'{actor.name} checks the passage.'
     EventQueue.push_combat_log(CombatLogEntry(entry_type=CombatLogEntryType.ACTION,
@@ -180,13 +180,13 @@ def logged_step(session: Session) -> None:
 # The 15x15 arena: the party at (10, 10) and (10, 12), the enemies at (14, 10) and (14, 12).
 # The log step precedes the deaths: the encounter (and its combat log) ends with the last enemy.
 SCENARIO = (
-    Step('fighter falls back', move(0, (6, 10))),
+    Step('fighter falls back', move(0, (6, 10, 0))),
     Step('fighter steps aside with a log entry', logged_step),
-    Step('sorcerer falls back', move(1, (7, 12))),
+    Step('sorcerer falls back', move(1, (7, 12, 0))),
     Step('light dims around the party', dim_light),
     Step('fireball kills both enemies', enemies_die),
-    Step('darkness zone installs', cast(Darkness, (12, 11), 2)),
-    Step('fighter walks up to the darkness', move(0, (8, 10))),
+    Step('darkness zone installs', cast(Darkness, (12, 11, 0), 2)),
+    Step('fighter walks up to the darkness', move(0, (8, 10, 0))),
     Step('darkness zone ends', darkness_ends),
 )
 
@@ -194,7 +194,7 @@ SCENARIO = (
 def test_a_seats_own_bodies_are_never_resent_whole(session):
     # A controlled body is always perceived, so after initialization it travels as changes only, also when one
     # member of the party loses and regains sight of the other (the fighter inside the darkness, then its end).
-    steps = SCENARIO[:-1] + (Step('fighter walks into the darkness', move(0, (10, 10))), SCENARIO[-1])
+    steps = SCENARIO[:-1] + (Step('fighter walks into the darkness', move(0, (10, 10, 0))), SCENARIO[-1])
     sorcerer = session.player_uuids[1]
     session.game.entities[sorcerer].action_economy.set_normal_spell_slot_capacity(
         uuid5(sorcerer, 'replica'), {level: 4 for level in range(1, 10)})

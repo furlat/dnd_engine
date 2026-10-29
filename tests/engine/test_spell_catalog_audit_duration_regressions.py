@@ -37,7 +37,7 @@ def test_one_minute_spell_expires_after_ten_native_duration_intervals(
 ):
     caster = high_actor(game)
     faction = "foes" if spell_type in (Bane, HoldPerson, HoldMonster, Slow, BestowCurse) else "heroes"
-    target = caster if self_target else high_actor(game, "Recipient", (3, 2), faction)
+    target = caster if self_target else high_actor(game, "Recipient", (3, 2, 0), faction)
     force_save_result(target, "wisdom", succeeds=False)
     force_save_result(target, "charisma", succeeds=False)
     arguments = {"end_position": target.position} if area_target else {"target_entity_uuid": target.uuid}

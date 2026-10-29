@@ -13,9 +13,9 @@ from tests.manual.spell_regression_support import create_spell_regression_actor,
 
 def cast_beams(level: int, split: bool, dice: tuple[int, ...]):
     reset_spell_regression_arena(12, 8)
-    caster = create_spell_regression_actor('Caster', (2, 2), 'heroes')
-    first = create_spell_regression_actor('First', (6, 2), 'enemies')
-    second = create_spell_regression_actor('Second', (6, 3), 'enemies')
+    caster = create_spell_regression_actor('Caster', (2, 2, 0), 'heroes')
+    first = create_spell_regression_actor('First', (6, 2, 0), 'enemies')
+    second = create_spell_regression_actor('Second', (6, 3, 0), 'enemies')
     register_spell(caster, EldritchBlast, caster_level=level)
     Entity.update_all_entities_senses()
     available = get_available_actions(caster)

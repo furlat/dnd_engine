@@ -31,7 +31,7 @@ from dnd.core.values import Channel, Kind, add_modifier, remove_modifier
 def reset_combat_tutorial_state() -> None:
     """Clear global state and create the tutorial combat arena."""
     reset_combat_state()
-    get_map().create_rectangle(0, 0, 20, 20)
+    get_map().create_rectangle(0, 0, 20, 20, z=0)
 
 
 def _deploy(entity: Entity) -> Entity:
@@ -114,8 +114,8 @@ def create_strong_actor(
 def test_first_combat_example_prints_visible_hit_damage_and_heal(capsys) -> None:
     """One attack prints outcome, HP changes, cost spending, and heal events."""
     reset_combat_tutorial_state()
-    attacker = create_goblin(name="Blade", position=(5, 5), faction="heroes")
-    target = create_skeleton(name="Bone Guard", position=(6, 5), faction="monsters")
+    attacker = create_goblin(name="Blade", position=(5, 5, 0), faction="heroes")
+    target = create_skeleton(name="Bone Guard", position=(6, 5, 0), faction="monsters")
     Entity.update_all_entities_senses(max_distance=20)
 
     target_hp_before = target.get_hp()
@@ -187,7 +187,7 @@ def test_first_combat_example_prints_visible_hit_damage_and_heal(capsys) -> None
 def test_prone_auto_stand_waits_when_movement_is_unavailable() -> None:
     """Turn-start auto-stand should not crash when constraints remove movement."""
     reset_combat_tutorial_state()
-    actor = create_strong_actor("Pinned Hero", (5, 5), faction="heroes")
+    actor = create_strong_actor("Pinned Hero", (5, 5, 0), faction="heroes")
     actor.add_condition(Prone(source_entity_uuid=actor.uuid, target_entity_uuid=actor.uuid))
     actor.add_condition(Incapacitated(source_entity_uuid=actor.uuid, target_entity_uuid=actor.uuid))
 
@@ -200,8 +200,8 @@ def test_prone_auto_stand_waits_when_movement_is_unavailable() -> None:
 def test_invalid_melee_attack_cancels_before_costs(capsys) -> None:
     """Invalid attack validation cancels without spending the action."""
     reset_combat_tutorial_state()
-    attacker = create_goblin(name="Attacker", position=(2, 2), faction="heroes")
-    target = create_skeleton(name="Too Far", position=(12, 2), faction="monsters")
+    attacker = create_goblin(name="Attacker", position=(2, 2, 0), faction="heroes")
+    target = create_skeleton(name="Too Far", position=(12, 2, 0), faction="monsters")
     Entity.update_all_entities_senses(max_distance=20)
 
     actions_before = attacker.action_economy.actions.normalized_score
@@ -241,8 +241,8 @@ def test_invalid_melee_attack_cancels_before_costs(capsys) -> None:
 def test_successful_attack_rolls_damage_spends_action_and_can_be_healed(capsys) -> None:
     """A hit rolls damage, applies HP loss, emits events, and can be healed."""
     reset_combat_tutorial_state()
-    attacker = create_goblin(name="Attacker", position=(5, 5), faction="heroes")
-    target = create_skeleton(name="Target", position=(6, 5), faction="monsters")
+    attacker = create_goblin(name="Attacker", position=(5, 5, 0), faction="heroes")
+    target = create_skeleton(name="Target", position=(6, 5, 0), faction="monsters")
     Entity.update_all_entities_senses(max_distance=20)
 
     target_hp_before = target.get_hp()
@@ -319,8 +319,8 @@ def test_successful_attack_rolls_damage_spends_action_and_can_be_healed(capsys) 
 def test_critical_hit_doubles_weapon_damage_dice(capsys) -> None:
     """A critical weapon hit rolls the weapon damage dice twice."""
     reset_combat_tutorial_state()
-    attacker = create_goblin(name="Attacker", position=(5, 5), faction="heroes")
-    target = create_skeleton(name="Target", position=(6, 5), faction="monsters")
+    attacker = create_goblin(name="Attacker", position=(5, 5, 0), faction="heroes")
+    target = create_skeleton(name="Target", position=(6, 5, 0), faction="monsters")
     Entity.update_all_entities_senses(max_distance=20)
 
     hit_modifier = make_melee_attack_auto_hit(attacker)
@@ -367,8 +367,8 @@ def test_critical_hit_doubles_weapon_damage_dice(capsys) -> None:
 def test_step_movement_can_trigger_opportunity_attack(capsys) -> None:
     """Voluntary step movement can trigger a hostile opportunity attack."""
     reset_combat_tutorial_state()
-    watcher = create_skeleton(name="Watcher", position=(5, 5), faction="monsters")
-    mover = create_goblin(name="Mover", position=(5, 6), faction="heroes")
+    watcher = create_skeleton(name="Watcher", position=(5, 5, 0), faction="monsters")
+    mover = create_goblin(name="Mover", position=(5, 6, 0), faction="heroes")
     add_opportunity_attack_handler(watcher)
     Entity.update_all_entities_senses(max_distance=20)
     setup_standard_actions(mover)
@@ -381,25 +381,25 @@ def test_step_movement_can_trigger_opportunity_attack(capsys) -> None:
     target = next(
         candidate
         for candidate in move.valid_targets
-        if candidate.position == (5, 10)
+        if candidate.position == (5, 10, 0)
     )
     exposure = target.opportunity_attack_exposures[0]
 
     assert exposure.reactor_uuid == watcher.uuid
     assert exposure.reactor_name == watcher.name
-    assert exposure.from_position == (5, 6)
-    assert exposure.to_position == (5, 7)
+    assert exposure.from_position == (5, 6, 0)
+    assert exposure.to_position == (5, 7, 0)
 
     mover_hp_before = mover.get_hp()
     hit_modifier = make_melee_attack_auto_hit(watcher)
 
     with fixed_dice_faces(10, 4):
-        move_event = Move(source_entity_uuid=mover.uuid, end_position=(5, 10)).apply()
+        move_event = Move(source_entity_uuid=mover.uuid, end_position=(5, 10, 0)).apply()
 
     clear_melee_attack_modifier(watcher, hit_modifier)
 
     assert move_event is not None
-    assert mover.position == (5, 10)
+    assert mover.position == (5, 10, 0)
     assert mover.get_hp() < mover_hp_before
     assert watcher.action_economy.reactions.normalized_score == 0
     assert any(
@@ -424,7 +424,7 @@ def test_step_movement_can_trigger_opportunity_attack(capsys) -> None:
 
     expected_opportunity_lines = [
         "move phase: completion",
-        "mover position: (5, 10)",
+        "mover position: (5, 10, 0)",
         "mover hp after reaction: 10 -> 4",
         "watcher reactions after attack: 0",
         "opportunity attack completions: 1",
@@ -436,15 +436,15 @@ def test_step_movement_can_trigger_opportunity_attack(capsys) -> None:
 def test_bg3_shove_uses_bonus_action_and_forced_movement_not_opportunity_attack(capsys) -> None:
     """BG3-style Shove pushes through forced movement and does not trigger OA."""
     reset_combat_tutorial_state()
-    shover = create_strong_actor("Shove Hero", position=(5, 5), faction="heroes")
+    shover = create_strong_actor("Shove Hero", position=(5, 5, 0), faction="heroes")
     target = create_strong_actor(
         "Light Target",
-        position=(6, 5),
+        position=(6, 5, 0),
         faction="monsters",
         strength=8,
         weight=40,
     )
-    watcher = create_skeleton(name="Watcher", position=(6, 6), faction="monsters")
+    watcher = create_skeleton(name="Watcher", position=(6, 6, 0), faction="monsters")
     add_opportunity_attack_handler(watcher)
     Entity.update_all_entities_senses(max_distance=20)
 
@@ -458,7 +458,7 @@ def test_bg3_shove_uses_bonus_action_and_forced_movement_not_opportunity_attack(
     assert shove_event.phase == EventPhase.COMPLETION
     assert shove_event.contest_success is True
     assert shove_event.push_distance == 10
-    assert target.position == (8, 5)
+    assert target.position == (8, 5, 0)
     assert shover.action_economy.bonus_actions.normalized_score == 0
 
     forced_events = EventQueue.get_events_by_type(EventType.FORCED_MOVEMENT)
@@ -496,7 +496,7 @@ def test_bg3_shove_uses_bonus_action_and_forced_movement_not_opportunity_attack(
         "shove phase: completion",
         "contest success: True",
         "push distance: 10",
-        "target position after shove: (8, 5)",
+        "target position after shove: (8, 5, 0)",
         "bonus actions after shove: 0",
         "forced movement completions: 1",
         "watcher reactions after forced movement: 1",

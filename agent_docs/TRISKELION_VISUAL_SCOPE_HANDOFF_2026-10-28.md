@@ -1,5 +1,7 @@
 # Triskelion visual follow-up for the asset producer
 
+29 October update: `feature/xyz3d` now supports the bridge banks and playable platform113 undercroft. See the [XYZ content handoff](XYZ_TRISKELION_CONTENT_HANDOFF_2026-10-29.md). It reuses the existing artwork; no additional asset production is requested. Functional physical hatch115 remains unimplemented. The earlier scope below describes the pre-XYZ delivery.
+
 28 October 2026. Prepared for the human to forward. No message has been sent.
 This corrects the backend scope and adds one cabinet clarification; it does not
 restart the existing artwork queue or require another asset catalogue.

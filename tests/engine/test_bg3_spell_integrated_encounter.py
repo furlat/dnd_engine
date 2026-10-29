@@ -56,8 +56,8 @@ def test_items_rider_field_control_and_autonomous_summon_share_native_turns():
     battlefield = build_battlefield("battlefield.open_floor_bright")
     game = Game()
     caster=combatant(game)
-    enemy=combatant(game,'Quarry',(5,2),'foes')
-    controlled=combatant(game,'Control recipient',(7,5),'foes')
+    enemy=combatant(game,'Quarry',(5,2, 0),'foes')
+    controlled=combatant(game,'Control recipient',(7,5, 0),'foes')
     add_modifier(caster.max_concentration_slots, Channel.SELF_STATIC, Kind.VALUE, NumericalModifier(
         name='Existing three-slot concentration capability',value=2,source_entity_uuid=caster.uuid))
     caster.receive_damage(20,DamageType.FORCE,enemy.uuid)
@@ -93,7 +93,7 @@ def test_items_rider_field_control_and_autonomous_summon_share_native_turns():
         accepted(Goodberry(source_entity_uuid=caster.uuid,target_entity_uuid=caster.uuid))
         berries=[item for item in caster.inventory.items.values() if isinstance(item,GoodberryItem)]
         assert len(berries)==4
-        accepted(SpiritualWeapon(source_entity_uuid=caster.uuid,cast_at_level=2,end_position=(4,2)))
+        accepted(SpiritualWeapon(source_entity_uuid=caster.uuid,cast_at_level=2,end_position=(4,2, 0)))
         member=next(iter(system.memberships.values()))
         assert caster.action_economy.actions.normalized_score==0
         assert caster.action_economy.bonus_actions.normalized_score==0
@@ -104,7 +104,7 @@ def test_items_rider_field_control_and_autonomous_summon_share_native_turns():
         assert enemy.get_hp() < hp
         advance_to_caster(session, capture, caster)
         cursor = EventQueue.event_cursor()
-        Entity.update_entity_position(enemy, (9, 2))
+        Entity.update_entity_position(enemy, (9, 2, 0))
         Entity.update_all_entities_senses()
         capture(sessions._operation(session, cursor))
         accepted(Hex(source_entity_uuid=caster.uuid,target_entity_uuid=enemy.uuid))
@@ -117,7 +117,7 @@ def test_items_rider_field_control_and_autonomous_summon_share_native_turns():
         assert not controlled.can_take_actions()
         advance_to_caster(session, capture, caster)
         move=next(action for action in caster.registered_actions if isinstance(action,MoveMoonbeam))
-        accepted(move.instantiate(end_position=(9,3)))
+        accepted(move.instantiate(end_position=(9,3, 0)))
         hp=caster.get_hp()
         with fixed_dice_faces(3):accepted(berries[0].get_use_actions(caster.uuid)[0].instantiate())
         assert caster.get_hp()==hp+3

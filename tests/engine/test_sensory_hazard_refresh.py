@@ -13,17 +13,18 @@ from dnd.residues import BLOOD_RESIDUE, CORROSIVE_RESIDUE, deposit_residue, remo
 from dnd.spells.conjuration import FogCloudZone
 from tests.engine.test_senses_light_stealth import create_skeleton, reset_senses_state
 from tests.engine.test_sensory_initial_replay import sensory_since
-from dnd.types.cells import no_cells, value_at
-from dnd.core.cells import values_items
+from tests.sensory_planes import value_at
+from tests.sensory_planes import no_cells
+from tests.sensory_planes import values_items
 from dnd.core.sensory_fold import reduce_senses_snapshot
 
 
 @pytest.mark.parametrize("profile,hazardous", [(BLOOD_RESIDUE, False), (CORROSIVE_RESIDUE, True)])
 def test_native_residue_updates_preserve_contacts_light_and_clean_hazard_entries(profile, hazardous):
     reset_senses_state(width=5, height=2)
-    observer = create_skeleton(name="Observer", position=(0, 0), darkvision=False)
-    target = create_skeleton(name="Visible target", position=(3, 1), darkvision=False)
-    tile = get_map().get_tile(2, 1)
+    observer = create_skeleton(name="Observer", position=(0, 0, 0), darkvision=False)
+    target = create_skeleton(name="Visible target", position=(3, 1, 0), darkvision=False)
+    tile = get_map().get_tile(2, 1, 0)
     assert tile is not None
     observer.materialize_navigation(max_distance=5)
     before = capture_senses_snapshot(observer.senses)
@@ -37,12 +38,12 @@ def test_native_residue_updates_preserve_contacts_light_and_clean_hazard_entries
     assert bool(updates) is hazardous
     replayed = before
     for event in updates:
-        assert values_items(event.hazardous_cells_changed) == [((2, 1), 1)]
+        assert values_items(event.hazardous_cells_changed) == [((2, 1, 0), 1)]
         assert event.paths_dirty
         assert no_cells(event.visible_cells_added) and no_cells(event.visible_cells_removed)
         assert not event.entity_contacts_changed and not event.entity_contacts_removed
         assert not event.object_contacts_changed and not event.object_contacts_removed
-        assert no_cells(event.effective_light_levels_changed.cells)
+        assert not event.effective_light_levels_changed
         replayed = reduce_senses_snapshot(observer.uuid, replayed, decode_event(encode_event(event)))
     assert replayed == capture_senses_snapshot(observer.senses)
 
@@ -61,7 +62,7 @@ def test_native_residue_updates_preserve_contacts_light_and_clean_hazard_entries
     assert bool(updates) is hazardous
     replayed = before_removal
     for event in updates:
-        assert values_items(event.hazardous_cells_changed) == [((2, 1), 0)]
+        assert values_items(event.hazardous_cells_changed) == [((2, 1, 0), 0)]
         assert event.paths_dirty
         replayed = reduce_senses_snapshot(observer.uuid, replayed, decode_event(encode_event(event)))
     assert replayed == capture_senses_snapshot(observer.senses)
@@ -73,11 +74,11 @@ def test_native_residue_updates_preserve_contacts_light_and_clean_hazard_entries
 @pytest.mark.parametrize("with_volume", [False, True])
 def test_movement_parent_invalidates_navigation_materialized_after_light_child(with_volume):
     reset_senses_state(width=8, height=3, default_light=LightLevel.DARKNESS)
-    mover = create_skeleton(name="Moving observer", position=(0, 1), darkvision=False)
-    create_skeleton(name="Contact", position=(3, 1), darkvision=False)
+    mover = create_skeleton(name="Moving observer", position=(0, 1, 0), darkvision=False)
+    create_skeleton(name="Contact", position=(3, 1, 0), darkvision=False)
     if with_volume:
-        fog = FogCloudZone(source_entity_uuid=mover.uuid, position=(4, 0),
-            affected_positions={(4, 0), (4, 1)})
+        fog = FogCloudZone(source_entity_uuid=mover.uuid, position=(4, 0, 0),
+            affected_positions={(4, 0, 0), (4, 1, 0)})
         fog.activate(parent_event=None)
     get_map().add_light_source(mover.position, bright_radius_feet=10,
         dim_radius_feet=20, anchor_uuid=mover.uuid)
@@ -97,19 +98,19 @@ def test_movement_parent_invalidates_navigation_materialized_after_light_child(w
         event_types={EventType.SPATIAL_LIGHT_CHANGED}, phases={EventPhase.COMPLETION})
     cursor = EventQueue.event_cursor()
     try:
-        Entity.update_entity_position(mover, (1, 1))
+        Entity.update_entity_position(mover, (1, 1, 0))
     finally:
         EventQueue.remove_on_event_callback(consume_light_boundary)
     # The step settles with its light fact, before that fact completes: the consumer reads the
     # arrival's view, and its navigation is materialized from it.
     assert len(materialized) == 1
-    assert materialized[0].position == (1, 1) and not materialized[0].paths_dirty
+    assert materialized[0].position == (1, 1, 0) and not materialized[0].paths_dirty
     updates = sensory_since(mover.uuid, cursor)
     # One move step settles once: one update, caused by the arrival, carries the whole step.
     assert len(updates) == 1
     step = updates[0]
     assert EventQueue.get_event_by_uuid(step.cause_event_uuid).event_type is EventType.SPATIAL_ENTITY_ENTERED
-    assert step.paths_dirty and step.observer_position == (1, 1)
+    assert step.paths_dirty and step.observer_position == (1, 1, 0)
     replayed = before
     for event in updates:
         replayed = reduce_senses_snapshot(mover.uuid, replayed, decode_event(encode_event(event)))
@@ -120,9 +121,9 @@ def test_movement_parent_invalidates_navigation_materialized_after_light_child(w
 def test_stationary_observer_hazards_follow_moving_light_and_hidden_removal():
     reset_senses_state(width=12, height=3, default_light=LightLevel.DARKNESS)
     grid = get_map()
-    observer = create_skeleton(name="Stationary observer", position=(5, 1), darkvision=False)
-    carrier = create_skeleton(name="Light carrier", position=(2, 1), darkvision=False)
-    old_cell, new_cell = (2, 0), (8, 0)
+    observer = create_skeleton(name="Stationary observer", position=(5, 1, 0), darkvision=False)
+    carrier = create_skeleton(name="Light carrier", position=(2, 1, 0), darkvision=False)
+    old_cell, new_cell = (2, 0, 0), (8, 0, 0)
     old_tile, new_tile = grid.get_tile(*old_cell), grid.get_tile(*new_cell)
     assert old_tile is not None and new_tile is not None
     old_residue = deposit_residue(old_tile, CORROSIVE_RESIDUE)
@@ -135,13 +136,13 @@ def test_stationary_observer_hazards_follow_moving_light_and_hidden_removal():
     assert value_at(capture_senses_snapshot(observer.senses).hazardous_cells, new_cell) is None
 
     replayed = capture_senses_snapshot(observer.senses)
-    for destination in ((8, 1), (2, 1)):
+    for destination in ((8, 1, 0), (2, 1, 0)):
         cursor = EventQueue.event_cursor()
         Entity.update_entity_position(carrier, destination)
         for event in sensory_since(observer.uuid, cursor):
             replayed = reduce_senses_snapshot(observer.uuid, replayed, decode_event(encode_event(event)))
         assert replayed == capture_senses_snapshot(observer.senses)
-        if destination == (8, 1):
+        if destination == (8, 1, 0):
             assert value_at(capture_senses_snapshot(observer.senses).hazardous_cells, old_cell) is None
             assert value_at(capture_senses_snapshot(observer.senses).hazardous_cells, new_cell) == 1
             cursor = EventQueue.event_cursor()

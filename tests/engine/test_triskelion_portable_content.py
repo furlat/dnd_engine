@@ -20,7 +20,7 @@ from tests.engine.test_world_prop_debris import game, walking_cost
 __all__ = ["game"]
 
 
-def actor(game, name="Collector", position=(3, 2)):
+def actor(game, name="Collector", position=(3, 2, 0)):
     entity = Entity.create(uuid4(), name, config=EntityConfig(position=position))
     setup_standard_actions(entity)
     entity.compose_entity()
@@ -38,9 +38,9 @@ def use(entity, item, name):
 def test_carried_canister_opens_loots_and_rejects_previous_holders_stale_command(game, kind):
     user = actor(game)
     jar = build_glass_canister(kind)
-    jar.place_on_grid((3, 3))
+    jar.place_on_grid((3, 3, 0))
     assert user.loot_item(jar)
-    user.move((4, 2))
+    user.move((4, 2, 0))
     user.update_entity_senses()
     use(user, jar, "Open Chest")
     stale = next(row for row in user.get_available_actions().all_actions
@@ -49,7 +49,7 @@ def test_carried_canister_opens_loots_and_rejects_previous_holders_stale_command
     use(user, jar, "Loot All")
     assert stock <= user.inventory.items.keys() and not jar.chest_inventory.items
     assert jar.to_item_presentation_state().visual_variant_id == "empty" and jar.is_open
-    other = actor(game, "Recipient", (5, 2))
+    other = actor(game, "Recipient", (5, 2, 0))
     assert user.inventory.transfer_to(jar.uuid, other.inventory)
     result = execute_available_action(user, stale, stale.valid_targets[0])
     assert result is None or result.canceled
@@ -89,7 +89,7 @@ def test_nested_carried_break_spills_at_current_carrier_and_preserves_refused_st
     assert not outer.retire() and not jar.retire()
     assert BaseBlock.get(jar.chest_inventory.uuid) is jar.chest_inventory
     assert stock.stored_in_uuid == jar.chest_inventory.uuid
-    user.move((5, 5))
+    user.move((5, 5, 0))
     veto = EventHandler(source_entity_uuid=user.uuid,
         trigger_conditions=[Trigger(event_type=EventType.SPATIAL_OBJECT_PLACED, event_phase=EventPhase.EFFECT)],
         event_processor=lambda event, _: event.cancel("Spill refused") if event.object_uuid == stock.uuid else event)
@@ -103,7 +103,7 @@ def test_nested_carried_break_spills_at_current_carrier_and_preserves_refused_st
     second_stock, = second.chest_inventory.items.values()
     assert outer.chest_inventory.add_item(second)
     second.destroy()
-    assert get_map().get_object_position(second_stock.uuid) == (5, 5)
+    assert get_map().get_object_position(second_stock.uuid) == (5, 5, 0)
     assert not second.chest_inventory.items
     assert second.retire()
     assert BaseBlock.get(second.chest_inventory.uuid) is None
@@ -112,13 +112,13 @@ def test_nested_carried_break_spills_at_current_carrier_and_preserves_refused_st
 
 def test_piles_are_passable_and_searchable_nest_has_no_lid_or_invented_fill_states(game):
     user = actor(game)
-    for suffix, position in (("rat_nest", (2, 2)), ("garbage_pile", (2, 3)), ("monster_nest", (3, 3))):
+    for suffix, position in (("rat_nest", (2, 2, 0)), ("garbage_pile", (2, 3, 0)), ("monster_nest", (3, 3, 0))):
         pile = build_authored_item(f"environment.furniture.{suffix}", user.uuid)
         placement = pile.place_on_grid(position)
         assert all(get_map().is_walkable_for(*p) and walking_cost(p) == 1 for p in placement.positions)
         assert len(placement.positions) == (4 if suffix == "monster_nest" else 1)
     nest = build_searchable_pile()
-    nest.place_on_grid((5, 5))
+    nest.place_on_grid((5, 5, 0))
     assert nest.chest_inventory.add_item(build_supply("gear.dog_bowls_pair", nest.uuid))
     assert nest.is_open and not nest.has_lid and nest.fill_looks is None
     assert not {"Open Chest", "Close Chest"}.intersection(action.name for action in nest.get_use_actions(user.uuid))

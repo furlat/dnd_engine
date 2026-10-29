@@ -22,7 +22,7 @@ def sample(unrelated_events: int) -> dict:
     try:
         owner = Entity.create(uuid4(), "Resource owner")
         owner.compose_entity()
-        game.deploy_entity(owner, (3, 3))
+        game.deploy_entity(owner, (3, 3, 0))
         setup_standard_actions(owner)
         pack = build_authored_item("gear.wayfarer_pack", owner.uuid)
         assert owner.loot_item(pack) and owner.equip_item(pack.uuid, BodyPart.BACKPACK)

@@ -28,11 +28,11 @@ __all__ = ["arena"]
 ))
 def test_fireplace_remains_reach_two_steps_without_blocking_or_replacing_floor(arena, design, cold):
     grid = get_map()
-    supports = {point: grid.get_tile(*point) for point in ((3, 3), (4, 3))}
+    supports = {point: grid.get_tile(*point) for point in ((3, 3, 0), (4, 3, 0))}
     fireplace = build_world_prop("environment.furniture.fireplace",
         variant=ItemVisualVariantParameters(visual_variant_id=design),
         integrity=ItemIntegrity.DESTROYED if cold else ItemIntegrity.INTACT)
-    fireplace.place_on_grid((3, 3))
+    fireplace.place_on_grid((3, 3, 0))
     if not cold:
         assert all(not grid.is_walkable_for(*point) for point in supports)
         fireplace.receive_damage(fireplace.get_hp(), DamageType.BLUDGEONING, uuid4())
@@ -51,12 +51,12 @@ def test_fireplace_remains_reach_two_steps_without_blocking_or_replacing_floor(a
     assert fact.item.integrity is ItemIntegrity.DESTROYED and fact.item.visual_variant_id == design
 
 
-@pytest.mark.parametrize("side", ((2, 2), (3, 2)))
+@pytest.mark.parametrize("side", ((2, 2, 0), (3, 2, 0)))
 @pytest.mark.parametrize("look", (None, "resin_smeared", "feasting_fighting", "red_green",
     "green_nymphs", "snowy_peaks", "bathing_blue_nymphs", "dirty_unspecified"))
 def test_window97_is_transparent_then_one_attack_clears_the_whole_insert(arena, side, look):
     grid = get_map()
-    assembly = place_window("environment.window.triskelion_97", (2, 2), CardinalDirection.EAST,
+    assembly = place_window("environment.window.triskelion_97", (2, 2, 0), CardinalDirection.EAST,
         insert_variant=ItemVisualVariantParameters(visual_variant_id=look))
     insert = assembly.insert
     assert insert is not None
@@ -66,8 +66,8 @@ def test_window97_is_transparent_then_one_attack_clears_the_whole_insert(arena, 
     assert facts.boundary_structure is not None and facts.boundary_structure.material is Material.GLASS
     assert set(facts.boundary_structure.blocked_channels) == {WorldEdgeChannel.MOVEMENT, WorldEdgeChannel.PROPAGATION}
     assert facts.supported_by_uuid == assembly.wall.uuid
-    assert grid.can_optical_transition((2, 2), (3, 2))
-    assert not grid.can_propagate_transition((2, 2), (3, 2))
+    assert grid.can_optical_transition((2, 2, 0), (3, 2, 0))
+    assert not grid.can_propagate_transition((2, 2, 0), (3, 2, 0))
     entity = actor(arena, position=side, size=Size.SMALL)
     assert not passage(entity)
     hp = assembly.wall.get_hp()
@@ -80,22 +80,22 @@ def test_window97_is_transparent_then_one_attack_clears_the_whole_insert(arena, 
     broken = insert.to_item_presentation_state()
     assert broken.boundary_structure is not None and broken.boundary_structure.blocked_channels == ()
     assert broken.contact_passage is ContactPassage.CLEAR
-    assert grid.can_propagate_transition((2, 2), (3, 2))
-    assert grid.can_optical_transition((2, 2), (3, 2))
-    assert not grid.can_transition((2, 2), (3, 2), entity.uuid)  # The masonry sill still requires a climb.
+    assert grid.can_propagate_transition((2, 2, 0), (3, 2, 0))
+    assert grid.can_optical_transition((2, 2, 0), (3, 2, 0))
+    assert not grid.can_transition((2, 2, 0), (3, 2, 0), entity.uuid)  # The masonry sill still requires a climb.
     crossing, = passage(entity)
     result = crossing.apply()
     assert result is not None and not result.canceled
-    assert entity.position == ((3, 2) if side == (2, 2) else (2, 2))
+    assert entity.position == ((3, 2, 0) if side == (2, 2, 0) else (2, 2, 0))
 
 
 def test_window97_keeps_its_small_aperture_until_the_parent_wall_is_destroyed(arena):
     grid = get_map()
-    assembly = place_window("environment.window.triskelion_97", (2, 2), CardinalDirection.EAST,
+    assembly = place_window("environment.window.triskelion_97", (2, 2, 0), CardinalDirection.EAST,
         insert_destroyed=True)
     entity = actor(arena, size=Size.MEDIUM)
-    assert not passage(entity) and not grid.can_transition((2, 2), (3, 2), entity.uuid)
+    assert not passage(entity) and not grid.can_transition((2, 2, 0), (3, 2, 0), entity.uuid)
     assembly.wall.receive_damage(100, DamageType.BLUDGEONING, entity.uuid)
     assert assembly.insert is not None and assembly.insert.integrity is ItemIntegrity.DESTROYED
-    assert grid.can_transition((2, 2), (3, 2), entity.uuid)
-    assert not grid.get_connectors_at((2, 2))
+    assert grid.can_transition((2, 2, 0), (3, 2, 0), entity.uuid)
+    assert not grid.get_connectors_at((2, 2, 0))

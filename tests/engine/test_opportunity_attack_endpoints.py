@@ -30,8 +30,8 @@ def test_long_reach_reacts_only_on_departure_with_native_step_parent(arena, guar
         barrier(ContactPassage.BLOCKED)
     Entity.update_all_entities_senses()
 
-    candidates = ((2, 2), (3, 2), (4, 2), (5, 2), (20, 20))
-    expected = [] if guard == "barrier" else [(3, 2), (4, 2)]
+    candidates = ((2, 2, 0), (3, 2, 0), (4, 2, 0), (5, 2, 0), (20, 20, 0))
+    expected = [] if guard == "barrier" else [(3, 2, 0), (4, 2, 0)]
     assert source.senses.get_threathened_positions(candidate_positions=iter(candidates)) == expected
     full_threat = source.senses.get_threathened_positions()
     assert [position for position in candidates if position in full_threat] == expected
@@ -42,8 +42,8 @@ def test_long_reach_reacts_only_on_departure_with_native_step_parent(arena, guar
         disengage = Disengage(source_entity_uuid=mover.uuid).apply()
         assert disengage is not None and not disengage.canceled
     cursor = EventQueue.event_cursor()
-    first = Move(source_entity_uuid=mover.uuid, end_position=(4, 2)).apply()
-    assert first is not None and not first.canceled and mover.position == (4, 2)
+    first = Move(source_entity_uuid=mover.uuid, end_position=(4, 2, 0)).apply()
+    assert first is not None and not first.canceled and mover.position == (4, 2, 0)
     assert source.action_economy.reactions.normalized_score == 1
     assert not any(isinstance(event, AttackEvent)
         for _, event in EventQueue.iter_events_since(cursor))
@@ -52,8 +52,8 @@ def test_long_reach_reacts_only_on_departure_with_native_step_parent(arena, guar
     # reaction payment and all native causal events on the departing step.
     hp = mover.get_hp()
     with fixed_dice_faces(1):
-        second = Move(source_entity_uuid=mover.uuid, end_position=(5, 2)).apply()
-    assert second is not None and not second.canceled and mover.position == (5, 2)
+        second = Move(source_entity_uuid=mover.uuid, end_position=(5, 2, 0)).apply()
+    assert second is not None and not second.canceled and mover.position == (5, 2, 0)
     assert mover.get_hp() == hp
     completed = [event for _, event in EventQueue.iter_events_since(cursor)
         if event.phase is EventPhase.COMPLETION]
@@ -64,7 +64,7 @@ def test_long_reach_reacts_only_on_departure_with_native_step_parent(arena, guar
     if attacks:
         departing = next(event for event in completed if isinstance(event, StepMovementEvent)
             and event.parent_lineage == second.lineage_uuid)
-        assert (departing.from_position, departing.to_position) == ((4, 2), (5, 2))
+        assert (departing.from_position, departing.to_position) == ((4, 2, 0), (5, 2, 0))
         assert departing.committed
         assert attacks[0].parent_lineage == departing.lineage_uuid
         assert attacks[0].source_entity_uuid == source.uuid

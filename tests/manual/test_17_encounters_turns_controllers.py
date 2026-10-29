@@ -24,7 +24,7 @@ from dnd.core.values import ModifiableValue, Channel, Kind, add_modifier, remove
 from dnd.encounter import Encounter, EncounterState, TurnState
 from dnd.entity import Entity
 from dnd.monsters.bestiary import create_goblin, create_skeleton
-from dnd.core.cells import mask_positions
+from dnd.core.planes import plane_positions as mask_positions
 from tests.manual.runtime_fixture_support import compose_and_deploy
 from dnd.runtime_reset import reset_engine_runtime
 
@@ -75,8 +75,8 @@ def reset_encounter_tutorial_state(width: int = 16, height: int = 10) -> None:
 
 def create_encounter_pair() -> tuple[Entity, Entity]:
     """Create a nearby hero and monster with opposing factions."""
-    hero = compose_and_deploy(create_goblin(name="Manual Hero", position=(1, 1), faction="heroes"))
-    monster = compose_and_deploy(create_skeleton(name="Manual Skeleton", position=(2, 1), faction="monsters"))
+    hero = compose_and_deploy(create_goblin(name="Manual Hero", position=(1, 1, 0), faction="heroes"))
+    monster = compose_and_deploy(create_skeleton(name="Manual Skeleton", position=(2, 1, 0), faction="monsters"))
     Entity.update_all_entities_senses(max_distance=20)
     return hero, monster
 
@@ -120,11 +120,11 @@ def clear_melee_attack_modifier(entity: Entity, modifier_uuid: UUID) -> None:
 def test_turn_start_full_senses_refresh_emits_seen_cell_delta() -> None:
     """A turn-start recompute reaches event-first subjective replication."""
     reset_encounter_tutorial_state(width=8, height=3)
-    hero = compose_and_deploy(create_goblin(name="Turn Observer", position=(1, 1), faction="heroes"))
-    monster = compose_and_deploy(create_skeleton(name="Turn Target", position=(5, 1), faction="monsters"))
+    hero = compose_and_deploy(create_goblin(name="Turn Observer", position=(1, 1, 0), faction="heroes"))
+    monster = compose_and_deploy(create_skeleton(name="Turn Target", position=(5, 1, 0), faction="monsters"))
     # A fresh observer: nothing published yet.
-    hero.senses.cells = NO_CELLS
-    hero.senses.seen = CellLayer(0, 0, np.zeros((0, 0), dtype=bool))
+    hero.senses.cells = {}
+    hero.senses.seen = {}
     hero.senses.entities = {}
     encounter = start_ordered_encounter(
         hero,
@@ -146,7 +146,7 @@ def test_turn_start_full_senses_refresh_emits_seen_cell_delta() -> None:
         and event.update_reason == SensoryUpdateReason.TURN_START
     ]
     assert updates
-    assert (5, 1) in {
+    assert (5, 1, 0) in {
         position
         for update in updates
         for position in mask_positions(update.seen_cells_added)

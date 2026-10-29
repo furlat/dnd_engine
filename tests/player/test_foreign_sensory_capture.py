@@ -25,9 +25,11 @@ from dnd.runtime_reset import reset_engine_runtime
 from dnd.types.world import LightLevel
 from tests.player.test_recorded_boundary import world
 from tests.player.test_emitted_update_replica import session
-from dnd.core.cells import mask_from_positions
-from dnd.types.cells import cell_in, no_cells, no_rows
-from tests.sensory_cells import packed_cells
+from dnd.core.planes import pack_planes as mask_from_positions
+from dnd.core.planes import plane_contains as cell_in
+from tests.sensory_planes import no_cells
+from dnd.types.cells import no_rows
+from tests.sensory_planes import packed_cells
 
 
 @pytest.mark.parametrize('members', [(0,), (1,), (0, 1)])
@@ -50,7 +52,7 @@ def test_each_audience_gets_identical_light_facts_and_cold_replay(world, members
     omitted = 0
     for light in (LightLevel.DIM_LIGHT, LightLevel.DARKNESS, LightLevel.BRIGHT_LIGHT):
         cursor = EventQueue.event_cursor()
-        assert get_map().set_tile_base_light((5, 6), light)
+        assert get_map().set_tile_base_light((5, 6, 0), light)
         roots = tuple(event for _, event in EventQueue.iter_events_since(cursor)
             if event.parent_lineage is None and event.phase is EventPhase.COMPLETION)
         full = capture_lineages(roots, observer_uuid=observer, audience=audience)
@@ -75,8 +77,8 @@ def test_each_audience_gets_identical_light_facts_and_cold_replay(world, members
         # The seat loses the grant before learning the now-hidden Tile value: its members' settlement is
         # composed once (plan §3.1), so no member's partial view grants it.
         expected_light = LightLevel.DIM_LIGHT if light is LightLevel.DARKNESS else light
-        assert state.tiles[(5, 6)].resolved_light is expected_light
-        assert cell_in(state.senses.visible, (5, 6)) is (light is not LightLevel.DARKNESS)
+        assert state.tiles[(5, 6, 0)].resolved_light is expected_light
+        assert cell_in(state.senses.visible, (5, 6, 0)) is (light is not LightLevel.DARKNESS)
     assert (omitted > 0) is (len(members) == 1)
     saved = RecordedSequence(initialization=initial, lineages=tuple(captured)).model_dump_json()
     original = RecordedSequence(initialization=initial, lineages=tuple(complete)).model_dump_json()
@@ -103,7 +105,7 @@ def test_foreign_sensory_with_additional_evidence_keeps_its_full_capture(world, 
         battlefield_id=built.definition.battlefield_id)
     event = SensoryUpdateEvent(source_entity_uuid=foreign.uuid, observer_uuid=foreign.uuid,
         use_register=False, phase=EventPhase.COMPLETION,
-        **packed_cells(dict(visible_cells_added=[(5, 6)], effective_light_levels_changed={(5, 6): 3})))
+        **packed_cells(dict(visible_cells_added=[(5, 6, 0)], effective_light_levels_changed={(5, 6, 0): 3})))
     if guard == 'context':
         event.context = {'annotation': ['retained source']}
     elif guard == 'log':
@@ -128,7 +130,7 @@ def test_foreign_sensory_with_additional_evidence_keeps_its_full_capture(world, 
         omit_foreign_sensory_payloads=True)
     assert admitted == full
     assert not admitted[0].dispositions
-    assert decode_event(encode_event(admitted[0].root)).visible_cells_added == mask_from_positions([(5, 6)])
+    assert decode_event(encode_event(admitted[0].root)).visible_cells_added == mask_from_positions([(5, 6, 0)])
     full_session, admitted_session = SessionProjection(), SessionProjection()
     full_projection, _ = begin_projection(full_session, initial)
     admitted_projection, _ = begin_projection(admitted_session, initial)
@@ -153,10 +155,10 @@ def test_foreign_sensory_with_additional_evidence_keeps_its_full_capture(world, 
 def test_exact_referenced_foreign_sensory_version_remains_complete(world):
     _, _, (owner, foreign) = world
     root = StepMovementEvent(source_entity_uuid=owner.uuid,
-        from_position=(5, 5), to_position=(5, 6))
+        from_position=(5, 5, 0), to_position=(5, 6, 0))
     source = SensoryUpdateEvent(source_entity_uuid=foreign.uuid, observer_uuid=foreign.uuid,
         phase=EventPhase.COMPLETION, parent_event=root.uuid, cause_event_uuid=root.uuid,
-        **packed_cells(dict(visible_cells_added=[(5, 6)], effective_light_levels_changed={(5, 6): 3})))
+        **packed_cells(dict(visible_cells_added=[(5, 6, 0)], effective_light_levels_changed={(5, 6, 0): 3})))
     SensoryUpdateEvent(source_entity_uuid=owner.uuid, observer_uuid=owner.uuid,
         phase=EventPhase.COMPLETION, parent_event=root.uuid, cause_event_uuid=root.uuid,
         observed_changes=(ObservedChangeRef(source_event_uuid=source.uuid,
@@ -169,7 +171,7 @@ def test_exact_referenced_foreign_sensory_version_remains_complete(world):
     assert admitted == full
     assert not admitted[0].dispositions
     retained = next(event for event in admitted[0].events if event.uuid == source.uuid)
-    assert decode_event(encode_event(retained)).visible_cells_added == mask_from_positions([(5, 6)])
+    assert decode_event(encode_event(retained)).visible_cells_added == mask_from_positions([(5, 6, 0)])
 
 
 def test_invisible_torch_user_keeps_witness_light_children_without_disclosing_action(world):
@@ -216,7 +218,7 @@ def test_split_seat_application_lineages_equal_independent_full_capture(session)
     references, _ = initialize_audiences(session, catalog)
     actor = session.game.entities[session.player_uuids[0]]
     start = EventQueue.event_cursor()
-    Entity.update_entity_position(actor, (11, 10))
+    Entity.update_entity_position(actor, (11, 10, 0))
     operation = Operation(start_cursor=start, end_cursor=EventQueue.event_cursor(),
         roots=tuple(event for _, event in EventQueue.iter_events_since(start)
             if event.parent_lineage is None and event.phase in (EventPhase.COMPLETION, EventPhase.CANCEL)))

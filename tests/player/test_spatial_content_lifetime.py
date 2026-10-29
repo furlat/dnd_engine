@@ -71,7 +71,7 @@ def move(zone, position):
 
 def test_witnessed_removal_releases_content_and_reactivation_supplies_it_again():
     with scene() as (actor, publish):
-        zone = FogCloudZone(source_entity_uuid=actor.uuid, position=(13, 10))
+        zone = FogCloudZone(source_entity_uuid=actor.uuid, position=(13, 10, 0))
         state, _ = publish(lambda: activate(zone))
         assert zone.uuid in state.spatial_content and zone.uuid in state.senses.spatial_effects
         state, update = publish(zone.deactivate)
@@ -87,7 +87,7 @@ def test_witnessed_removal_releases_content_and_reactivation_supplies_it_again()
 
 def test_sight_loss_retains_remembered_content_for_the_same_live_effect_on_reentry():
     with scene() as (actor, publish):
-        zone = FogCloudZone(source_entity_uuid=actor.uuid, position=(13, 10))
+        zone = FogCloudZone(source_entity_uuid=actor.uuid, position=(13, 10, 0))
         state, _ = publish(lambda: activate(zone))
         content = state.spatial_content[zone.uuid]
         state, _ = publish(lambda: actor.add_condition(Blinded(
@@ -102,22 +102,22 @@ def test_sight_loss_retains_remembered_content_for_the_same_live_effect_on_reent
 
 def test_forgotten_live_effect_reentry_resends_its_description():
     with scene() as (actor, publish):
-        zone = FogCloudZone(source_entity_uuid=actor.uuid, position=(13, 10), area=Sphere(radius_feet=5))
+        zone = FogCloudZone(source_entity_uuid=actor.uuid, position=(13, 10, 0), area=Sphere(radius_feet=5))
         state, _ = publish(lambda: activate(zone))
         content = state.spatial_content[zone.uuid]
-        state, _ = publish(lambda: move(zone, (0, 0)))
+        state, _ = publish(lambda: move(zone, (0, 0, 0)))
         assert zone.is_active_spatial_condition()
         assert zone.uuid not in state.senses.spatial_effects
         assert zone.uuid not in state.remembered_effects
         assert zone.uuid not in state.spatial_content
-        state, _ = publish(lambda: move(zone, (13, 10)))
+        state, _ = publish(lambda: move(zone, (13, 10, 0)))
         assert zone.uuid in state.senses.spatial_effects
         assert state.spatial_content[zone.uuid] == content
 
 
 def test_hidden_expiry_keeps_memory_until_the_cells_are_seen_empty_then_releases_content():
     with scene() as (actor, publish):
-        zone = FogCloudZone(source_entity_uuid=actor.uuid, position=(13, 10))
+        zone = FogCloudZone(source_entity_uuid=actor.uuid, position=(13, 10, 0))
         state, _ = publish(lambda: activate(zone))
         content = state.spatial_content[zone.uuid]
         publish(lambda: actor.add_condition(Blinded(
@@ -136,7 +136,7 @@ def test_hidden_expiry_keeps_memory_until_the_cells_are_seen_empty_then_releases
 
 def test_same_operation_reactivation_preserves_the_effects_content():
     with scene() as (actor, publish):
-        zone = FogCloudZone(source_entity_uuid=actor.uuid, position=(13, 10))
+        zone = FogCloudZone(source_entity_uuid=actor.uuid, position=(13, 10, 0))
         publish(lambda: activate(zone))
         def reactivate():
             assert zone.deactivate()
@@ -155,7 +155,7 @@ def test_description_release_and_reentry_replay_with_the_same_seat_states(tmp_pa
         clients = {'party': reduce_initialization(value.initialization, content_additions=value.content_additions)}
         expected = [state_values(runtime, clients)]
         actor = runtime.session.game.entities[runtime.session.player_uuids[0]]
-        zone = FogCloudZone(source_entity_uuid=actor.uuid, position=(13, 10), area=Sphere(radius_feet=5))
+        zone = FogCloudZone(source_entity_uuid=actor.uuid, position=(13, 10, 0), area=Sphere(radius_feet=5))
 
         def settle(action):
             start = EventQueue.event_cursor()
@@ -171,9 +171,9 @@ def test_description_release_and_reentry_replay_with_the_same_seat_states(tmp_pa
             return clients['party']
 
         settle(lambda: activate(zone))
-        state = settle(lambda: move(zone, (0, 0)))
+        state = settle(lambda: move(zone, (0, 0, 0)))
         assert zone.uuid not in state.spatial_content and zone.is_active_spatial_condition()
-        state = settle(lambda: move(zone, (13, 10)))
+        state = settle(lambda: move(zone, (13, 10, 0)))
         assert zone.uuid in state.spatial_content
         settle(lambda: actor.add_condition(Blinded(
             source_entity_uuid=actor.uuid, target_entity_uuid=actor.uuid), check_save_throw=False))

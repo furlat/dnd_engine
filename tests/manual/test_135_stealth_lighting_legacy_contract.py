@@ -57,7 +57,7 @@ from dnd.spells.conjuration import DarknessZone
 from dnd.spells.evocation import FireBolt
 from dnd.spells.illusion import GreaterInvisibility
 from tests.engine.support import get_max_hp, reset_combat_state, set_hp
-from dnd.types.cells import value_at
+from tests.sensory_planes import value_at
 
 
 THIS_FILE = "tests/manual/test_135_stealth_lighting_legacy_contract.py"
@@ -456,7 +456,7 @@ def reset_stealth_world(
     BaseBlock._registry.clear()
     ModifiableValue._registry.clear()
     Encounter.clear_registry()
-    get_map().create_rectangle(0, 0, width, height, default_light=default_light)
+    get_map().create_rectangle(0, 0, width, height, default_light=default_light, z=0)
 
 
 def target_is_discoverable(actor: Entity, target_uuid: UUID) -> bool:
@@ -535,31 +535,31 @@ def test_perceivability_boundaries_special_senses_and_objects() -> None:
     reset_stealth_world(width=8)
     observer = create_skeleton(
         name="Observer",
-        position=(0, 1),
+        position=(0, 1, 0),
         faction="heroes",
         darkvision=False,
     )
     target = create_skeleton(
         name="Target",
-        position=(3, 1),
+        position=(3, 1, 0),
         faction="monsters",
         darkvision=False,
     )
     truesight = create_skeleton(
         name="Truesight",
-        position=(5, 1),
+        position=(5, 1, 0),
         faction="heroes",
         darkvision=False,
     )
     blindsight = create_skeleton(
         name="Blindsight",
-        position=(6, 1),
+        position=(6, 1, 0),
         faction="heroes",
         darkvision=False,
     )
     tremorsense = create_skeleton(
         name="Tremorsense",
-        position=(7, 1),
+        position=(7, 1, 0),
         faction="heroes",
         darkvision=False,
     )
@@ -577,7 +577,7 @@ def test_perceivability_boundaries_special_senses_and_objects() -> None:
         item_id="test.hidden_cache",
         name="Hidden Cache",
     )
-    item.place_on_grid((2, 1))
+    item.place_on_grid((2, 1, 0))
     Entity.update_all_entities_senses(max_distance=8)
 
     assert target.stealth_dc is None
@@ -611,7 +611,7 @@ def test_perceivability_boundaries_special_senses_and_objects() -> None:
 def test_armor_stealth_traits_are_item_specific() -> None:
     """Leather remains neutral while chain mail owns reversible disadvantage."""
     reset_stealth_world()
-    actor = create_skeleton(name="Scout", position=(1, 1), darkvision=False)
+    actor = create_skeleton(name="Scout", position=(1, 1, 0), darkvision=False)
     leather = build_authored_item("armor.leather", actor.uuid)
     chain_mail = build_authored_item("armor.chain_mail", actor.uuid)
     assert isinstance(leather, BodyArmor)
@@ -643,13 +643,13 @@ def test_real_attack_reveals_hidden_and_spell_invisibility() -> None:
     reset_stealth_world()
     attacker = create_skeleton(
         name="Ambusher",
-        position=(1, 1),
+        position=(1, 1, 0),
         faction="heroes",
         darkvision=False,
     )
     target = create_skeleton(
         name="Target",
-        position=(2, 1),
+        position=(2, 1, 0),
         faction="monsters",
         darkvision=False,
     )
@@ -685,10 +685,10 @@ def test_real_attack_reveals_hidden_and_spell_invisibility() -> None:
 def test_damage_incapacity_and_spell_events_reveal_hidden_state() -> None:
     """Damage, full-turn denial, and spell casting use their typed reveal edges."""
     reset_stealth_world()
-    source = create_skeleton(name="Source", position=(1, 1), faction="heroes")
+    source = create_skeleton(name="Source", position=(1, 1, 0), faction="heroes")
     hidden_target = create_skeleton(
         name="Hidden Target",
-        position=(2, 1),
+        position=(2, 1, 0),
         faction="monsters",
     )
     add_hidden(hidden_target)
@@ -730,13 +730,13 @@ def test_damage_incapacity_and_spell_events_reveal_hidden_state() -> None:
     reset_stealth_world()
     caster = create_caster(
         name="Hidden Caster",
-        position=(1, 1),
+        position=(1, 1, 0),
         faction="heroes",
         level=5,
     )
     spell_target = create_skeleton(
         name="Spell Target",
-        position=(4, 1),
+        position=(4, 1, 0),
         faction="monsters",
         darkvision=False,
     )
@@ -769,13 +769,13 @@ def test_hide_uses_subjective_enemy_visibility_and_emits_stealth_check() -> None
     reset_stealth_world(width=8)
     hider = create_skeleton(
         name="Hider",
-        position=(3, 1),
+        position=(3, 1, 0),
         faction="heroes",
         darkvision=False,
     )
     enemy = create_skeleton(
         name="Enemy",
-        position=(0, 1),
+        position=(0, 1, 0),
         faction="monsters",
         darkvision=False,
     )
@@ -819,13 +819,13 @@ def test_hide_succeeds_in_darkness_or_without_enemy_observers() -> None:
     reset_stealth_world(default_light=LightLevel.DARKNESS)
     dark_hider = create_skeleton(
         name="Dark Hider",
-        position=(4, 1),
+        position=(4, 1, 0),
         faction="heroes",
         darkvision=False,
     )
     dark_enemy = create_skeleton(
         name="Dark Enemy",
-        position=(0, 1),
+        position=(0, 1, 0),
         faction="monsters",
         darkvision=False,
     )
@@ -842,7 +842,7 @@ def test_hide_succeeds_in_darkness_or_without_enemy_observers() -> None:
     reset_stealth_world()
     lone_hider = create_skeleton(
         name="Lone Hider",
-        position=(4, 1),
+        position=(4, 1, 0),
         faction="heroes",
         darkvision=False,
     )
@@ -862,7 +862,7 @@ def test_non_revealing_actions_and_movement_preserve_hidden() -> None:
     reset_stealth_world()
     actor = create_skeleton(
         name="Hidden Mover",
-        position=(1, 1),
+        position=(1, 1, 0),
         faction="heroes",
         darkvision=False,
     )
@@ -882,12 +882,12 @@ def test_non_revealing_actions_and_movement_preserve_hidden() -> None:
     movement_cursor = EventQueue.event_cursor()
     movement = Move(
         source_entity_uuid=actor.uuid,
-        end_position=(2, 1),
+        end_position=(2, 1, 0),
         use_movement_cost=False,
     ).apply()
 
     assert movement is not None and movement.phase == EventPhase.COMPLETION
-    assert actor.position == (2, 1)
+    assert actor.position == (2, 1, 0)
     assert "Hidden" in actor.active_conditions
     movement_events = [
         event
@@ -903,13 +903,13 @@ def test_greater_invisibility_self_cast_owns_lineage_and_concentration() -> None
     reset_stealth_world()
     caster = create_caster(
         name="Illusionist",
-        position=(1, 1),
+        position=(1, 1, 0),
         faction="heroes",
         level=7,
     )
     observer = create_skeleton(
         name="Observer",
-        position=(5, 1),
+        position=(5, 1, 0),
         faction="monsters",
         darkvision=False,
     )
@@ -945,7 +945,7 @@ def test_greater_invisibility_self_cast_owns_lineage_and_concentration() -> None
 def test_greater_invisibility_potion_stack_consumes_one_legal_use_at_a_time() -> None:
     """A stacked potion spends one item and one bonus action per legal use."""
     reset_stealth_world()
-    actor = create_skeleton(name="Drinker", position=(1, 1), darkvision=False)
+    actor = create_skeleton(name="Drinker", position=(1, 1, 0), darkvision=False)
     first = build_greater_invisibility_potion(actor.uuid)
     second = build_greater_invisibility_potion(actor.uuid)
     assert actor.loot_item(first)
@@ -1004,13 +1004,13 @@ def test_assassin_dagger_mutates_only_unseen_damage_and_cleans_handler() -> None
     reset_stealth_world()
     attacker = create_skeleton(
         name="Assassin",
-        position=(1, 1),
+        position=(1, 1, 0),
         faction="heroes",
         darkvision=False,
     )
     target = create_skeleton(
         name="Target",
-        position=(2, 1),
+        position=(2, 1, 0),
         faction="monsters",
         darkvision=False,
     )
@@ -1075,13 +1075,13 @@ def test_magical_darkness_controls_attack_discovery_by_sense_mode() -> None:
     reset_stealth_world(width=8)
     attacker = create_skeleton(
         name="Attacker",
-        position=(1, 1),
+        position=(1, 1, 0),
         faction="heroes",
         darkvision=True,
     )
     target = create_skeleton(
         name="Target",
-        position=(2, 1),
+        position=(2, 1, 0),
         faction="monsters",
         darkvision=False,
     )
@@ -1089,7 +1089,7 @@ def test_magical_darkness_controls_attack_discovery_by_sense_mode() -> None:
     assert target.uuid in attacker.senses.entities
     assert target_is_discoverable(attacker, target.uuid)
 
-    target_tile = get_map().get_tile(2, 1)
+    target_tile = get_map().get_tile(2, 1, 0)
     assert target_tile is not None
     darkness = DarknessZone(
         source_entity_uuid=attacker.uuid,
@@ -1118,19 +1118,19 @@ def test_torch_zones_preserve_bright_hidden_and_reveal_very_bright_hidden() -> N
     reset_stealth_world(width=12, default_light=LightLevel.DARKNESS)
     carrier = create_skeleton(
         name="Torchbearer",
-        position=(0, 1),
+        position=(0, 1, 0),
         faction="heroes",
         darkvision=False,
     )
     near_hidden = create_skeleton(
         name="Near Hidden",
-        position=(1, 1),
+        position=(1, 1, 0),
         faction="monsters",
         darkvision=False,
     )
     bright_hidden = create_skeleton(
         name="Bright Hidden",
-        position=(3, 1),
+        position=(3, 1, 0),
         faction="monsters",
         darkvision=False,
     )
@@ -1143,15 +1143,15 @@ def test_torch_zones_preserve_bright_hidden_and_reveal_very_bright_hidden() -> N
 
     levels = {
         position: get_map().get_tile(*position).resolved_light_level
-        for position in [(0, 1), (1, 1), (3, 1), (5, 1), (9, 1)]
+        for position in [(0, 1, 0), (1, 1, 0), (3, 1, 0), (5, 1, 0), (9, 1, 0)]
         if get_map().get_tile(*position) is not None
     }
     assert levels == {
-        (0, 1): LightLevel.VERY_BRIGHT,
-        (1, 1): LightLevel.VERY_BRIGHT,
-        (3, 1): LightLevel.BRIGHT_LIGHT,
-        (5, 1): LightLevel.DIM_LIGHT,
-        (9, 1): LightLevel.DARKNESS,
+        (0, 1, 0): LightLevel.VERY_BRIGHT,
+        (1, 1, 0): LightLevel.VERY_BRIGHT,
+        (3, 1, 0): LightLevel.BRIGHT_LIGHT,
+        (5, 1, 0): LightLevel.DIM_LIGHT,
+        (9, 1, 0): LightLevel.DARKNESS,
     }
     assert "Hidden" not in near_hidden.active_conditions
     assert near_hidden.stealth_dc is None
@@ -1164,19 +1164,19 @@ def test_light_add_spots_only_the_hidden_enemy() -> None:
     reset_stealth_world(width=8, default_light=LightLevel.DARKNESS)
     observer = create_skeleton(
         name="Observer",
-        position=(0, 1),
+        position=(0, 1, 0),
         faction="heroes",
         darkvision=False,
     )
     hidden_enemy = create_skeleton(
         name="Lurker",
-        position=(3, 1),
+        position=(3, 1, 0),
         faction="monsters",
         darkvision=False,
     )
     plain_enemy = create_skeleton(
         name="Plain Enemy",
-        position=(4, 1),
+        position=(4, 1, 0),
         faction="monsters",
         darkvision=False,
     )
@@ -1187,7 +1187,7 @@ def test_light_add_spots_only_the_hidden_enemy() -> None:
     cursor = EventQueue.event_cursor()
 
     get_map().add_light_source(
-        (2, 1),
+        (2, 1, 0),
         bright_radius_feet=20,
         dim_radius_feet=0,
     )
@@ -1207,7 +1207,7 @@ def test_torch_light_change_refreshes_move_targets() -> None:
     reset_stealth_world(width=16, default_light=LightLevel.DARKNESS)
     carrier = create_skeleton(
         name="Torchbearer",
-        position=(0, 1),
+        position=(0, 1, 0),
         faction="heroes",
         darkvision=False,
     )
@@ -1224,7 +1224,7 @@ def test_torch_light_change_refreshes_move_targets() -> None:
         for target in before_move.valid_targets
     }
     before_revision = carrier.senses.path_revision
-    assert (3, 1) not in before_positions
+    assert (3, 1, 0) not in before_positions
     assert not carrier.senses._paths_dirty
 
     torch = build_torch(carrier.uuid)
@@ -1244,7 +1244,7 @@ def test_torch_light_change_refreshes_move_targets() -> None:
     }
     assert carrier.senses.path_revision > before_revision
     assert not carrier.senses._paths_dirty
-    assert (3, 1) in after_positions
+    assert (3, 1, 0) in after_positions
 
 
 def test_anchored_torch_movement_spots_hidden_enemy_reactively() -> None:
@@ -1252,13 +1252,13 @@ def test_anchored_torch_movement_spots_hidden_enemy_reactively() -> None:
     reset_stealth_world(width=16, default_light=LightLevel.DARKNESS)
     carrier = create_skeleton(
         name="Torchbearer",
-        position=(0, 1),
+        position=(0, 1, 0),
         faction="heroes",
         darkvision=False,
     )
     hidden_enemy = create_skeleton(
         name="Skulker",
-        position=(10, 1),
+        position=(10, 1, 0),
         faction="monsters",
         darkvision=False,
     )
@@ -1270,9 +1270,9 @@ def test_anchored_torch_movement_spots_hidden_enemy_reactively() -> None:
     assert hidden_enemy.uuid not in carrier.senses.entities
     cursor = EventQueue.event_cursor()
 
-    Entity.update_entity_position(carrier, (6, 1))
+    Entity.update_entity_position(carrier, (6, 1, 0))
 
-    enemy_tile = get_map().get_tile(10, 1)
+    enemy_tile = get_map().get_tile(10, 1, 0)
     assert enemy_tile is not None
     assert enemy_tile.resolved_light_level == LightLevel.BRIGHT_LIGHT
     assert "Hidden" in hidden_enemy.active_conditions
@@ -1295,20 +1295,20 @@ def test_light_toggle_spots_hidden_enemy_reactively() -> None:
     reset_stealth_world(width=8, default_light=LightLevel.DARKNESS)
     observer = create_skeleton(
         name="Watcher",
-        position=(0, 1),
+        position=(0, 1, 0),
         faction="heroes",
         darkvision=False,
     )
     hidden_enemy = create_skeleton(
         name="Sneaker",
-        position=(3, 1),
+        position=(3, 1, 0),
         faction="monsters",
         darkvision=False,
     )
     Entity.update_all_entities_senses(max_distance=8)
     add_hidden(hidden_enemy, observer.get_passive_perception() - 1)
     light_uuid = get_map().add_light_source(
-        (1, 1),
+        (1, 1, 0),
         bright_radius_feet=20,
         dim_radius_feet=0,
     )

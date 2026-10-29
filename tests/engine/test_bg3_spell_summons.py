@@ -25,13 +25,13 @@ from tests.manual.spell_regression_support import force_save_result
 def summon(battle,spell,level=3):
     _,_,system,caster,_=battle
     caster.action_economy.reset_all_costs()
-    result=spell(source_entity_uuid=caster.uuid,cast_at_level=level,end_position=(4,2)).apply()
+    result=spell(source_entity_uuid=caster.uuid,cast_at_level=level,end_position=(4,2, 0)).apply()
     assert result is not None and not result.canceled,result.status_message if result else 'No result'
-    return next(member for member in system.memberships.values() if member.entity.position==(4,2))
+    return next(member for member in system.memberships.values() if member.entity.position==(4,2, 0))
 
 
 def test_spiritual_weapon_scaled_real_native_creature_and_autonomous_attack():
-    with ai_battle(ai_caster=True, enemy_position=(5, 2)) as (session, capture, caster, enemy):
+    with ai_battle(ai_caster=True, enemy_position=(5, 2, 0)) as (session, capture, caster, enemy):
         cursor = EventQueue.event_cursor()
         member = summon((session.game, session.encounter, session.summoning, caster, enemy), SpiritualWeapon, 4)
         capture(sessions._operation(session, cursor))
@@ -67,9 +67,9 @@ def test_spiritual_weapon_moves_on_its_turn_and_retires_with_caster(battle):
     assert encounter.get_current_entity().uuid==weapon.uuid
     assert weapon.action_economy.movement_remaining(MovementMode.FLYING)==20
     move=next(action for action in weapon.registered_actions if isinstance(action,Move))
-    result=move.instantiate(end_position=(5,2)).apply()
+    result=move.instantiate(end_position=(5,2, 0)).apply()
     assert result is not None and not result.canceled
-    assert weapon.position==(5,2)
+    assert weapon.position==(5,2, 0)
     assert weapon.action_economy.movement_remaining(MovementMode.FLYING)==15
     for _ in range(3):
         encounter.next_turn()
@@ -84,7 +84,7 @@ def test_spiritual_weapon_moves_on_its_turn_and_retires_with_caster(battle):
 
 def test_flaming_sphere_ram_aura_trail_and_concentration_cleanup(battle):
     game,encounter,system,caster,enemy=battle
-    Entity.update_entity_position(enemy,(5,2));Entity.update_all_entities_senses()
+    Entity.update_entity_position(enemy,(5,2, 0));Entity.update_all_entities_senses()
     force_save_result(enemy,'dexterity',succeeds=False)
     member=summon(battle,FlamingSphere)
     sphere=member.entity
@@ -92,7 +92,7 @@ def test_flaming_sphere_ram_aura_trail_and_concentration_cleanup(battle):
     assert sphere.ac_bonus().normalized_score==16
     assert 'Concentrating' in set(caster.active_conditions)
     assert any(isinstance(zone,FlamingSphereZone) for zone in get_map().get_spatial_conditions())
-    Entity.update_entity_position(caster,(3,2))
+    Entity.update_entity_position(caster,(3,2, 0))
     hp=enemy.get_hp();caster_hp=caster.get_hp()
     with fixed_dice_faces(*([2]*20)):enemy.on_turn_end()
     assert enemy.get_hp()==hp-6
@@ -104,10 +104,10 @@ def test_flaming_sphere_ram_aura_trail_and_concentration_cleanup(battle):
     assert result is not None and not result.canceled
     assert enemy.get_hp()==hp-6
     assert sphere.action_economy.bonus_actions.normalized_score==0
-    sphere.move((4,3))
-    assert any(isinstance(zone,FireSurface) and (4,2) in zone.affected_positions for zone in get_map().get_spatial_conditions())
+    sphere.move((4,3, 0))
+    assert any(isinstance(zone,FireSurface) and (4,2, 0) in zone.affected_positions for zone in get_map().get_spatial_conditions())
     parent=Event(source_entity_uuid=caster.uuid,event_type=EventType.BASE_ACTION)
-    apply_elemental_surface_contacts(parent,{(4,2)},DamageType.COLD)
+    apply_elemental_surface_contacts(parent,{(4,2, 0)},DamageType.COLD)
     assert sphere.uuid in system.memberships
     caster.remove_condition('Concentrating')
     assert game.get_entity(sphere.uuid) is None
@@ -127,18 +127,18 @@ def test_spiritual_weapon_recast_replaces_only_same_caster_family(battle):
     game,_,system,caster,_=battle
     first=summon(battle,SpiritualWeapon)
     caster.action_economy.reset_all_costs()
-    result=SpiritualWeapon(source_entity_uuid=caster.uuid,cast_at_level=3,end_position=(4,3)).apply()
+    result=SpiritualWeapon(source_entity_uuid=caster.uuid,cast_at_level=3,end_position=(4,3, 0)).apply()
     assert result is not None and not result.canceled
     assert game.get_entity(first.entity.uuid) is None
     assert len(system.memberships)==1
-    assert next(iter(system.memberships.values())).entity.position==(4,3)
+    assert next(iter(system.memberships.values())).entity.position==(4,3, 0)
 
 
 def test_sphere_damages_breakable_objects_on_its_own_turn_end(battle):
     _,_,_,caster,_=battle
     member=summon(battle,FlamingSphere)
     item=build_storage_chest("Sphere contact chest",include_loot_all_action=False)
-    item.place_on_grid((4,3))
+    item.place_on_grid((4,3, 0))
     hp=item.get_hp()
     with fixed_dice_faces(*([2]*30)):member.entity.on_turn_end()
     assert item.get_hp()<hp
@@ -152,7 +152,7 @@ def test_spiritual_weapon_owner_veto_leaves_no_native_summon(battle):
         return None
     caster.add_event_handler(EventHandler(name='Spiritual owner veto',source_entity_uuid=caster.uuid,
         trigger_conditions=[Trigger(event_type=EventType.CONDITION_APPLICATION,event_phase=EventPhase.DECLARATION)],event_processor=veto))
-    result=SpiritualWeapon(source_entity_uuid=caster.uuid,cast_at_level=3,end_position=(4,2)).apply()
+    result=SpiritualWeapon(source_entity_uuid=caster.uuid,cast_at_level=3,end_position=(4,2, 0)).apply()
     assert result is not None and result.canceled
     assert not system.memberships
     assert not any(isinstance(zone,FlamingSphereZone) for zone in get_map().get_spatial_conditions())

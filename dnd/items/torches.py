@@ -686,9 +686,11 @@ class WallTorch(UsableItem):
             destination = carrier.position if carrier is not None else position
             assert destination is not None
             radius = max((portable.bright_radius_feet + portable.dim_radius_feet) // 5, 1)
-            affected = old_light_positions | {(x, y)
+            affected = old_light_positions | {tile.position
                 for x in range(destination[0] - radius, destination[0] + radius + 1)
-                for y in range(destination[1] - radius, destination[1] + radius + 1)} if burning else frozenset()
+                for y in range(destination[1] - radius, destination[1] + radius + 1)
+                for tile in grid.supports_at(x, y)
+                if abs(tile.position[2] - destination[2]) <= radius} if burning else frozenset()
             previous_light = {point: tile.resolved_light_level for point in affected
                 if (tile := grid.get_tile(*point)) is not None}
             # An unplaced, unowned portable item has no prior-location admission.

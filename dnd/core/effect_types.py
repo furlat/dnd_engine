@@ -1,6 +1,6 @@
 """Dependency-neutral provenance contracts for applied game effects."""
 
-from dnd.types.position import WorldPosition
+from dnd.types.position import PlanarPosition, WorldPosition
 
 from enum import Enum
 from typing import Annotated, Literal, Optional, Tuple
@@ -15,7 +15,7 @@ class ObjectSectionVolume(BaseModel):
     minimum_position: WorldPosition
     base_height_steps: int
 
-    def contains_band(self, position: WorldPosition, height: int) -> bool:
+    def contains_band(self, position: PlanarPosition, height: int) -> bool:
         return (self.minimum_position[0] <= position[0] < self.minimum_position[0] + 2
             and self.minimum_position[1] <= position[1] < self.minimum_position[1] + 2
             and self.base_height_steps <= height < self.base_height_steps + 2)

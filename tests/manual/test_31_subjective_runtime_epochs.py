@@ -162,8 +162,8 @@ def test_execution_honest_necromancy_profiles_reach_discovery_metadata() -> None
 def test_srd_inflict_wounds_choices_expose_melee_spell_attack_profile() -> None:
     """SRD caster melee spell attacks should carry actor-baseline damage."""
     reset_srd_trait_state()
-    fanatic = _materialize_srd_fixture("cult_fanatic", position=(1, 1), faction="monsters")
-    _target = _materialize_srd_fixture("commoner", position=(2, 1), faction="heroes")
+    fanatic = _materialize_srd_fixture("cult_fanatic", position=(1, 1, 0), faction="monsters")
+    _target = _materialize_srd_fixture("commoner", position=(2, 1, 0), faction="heroes")
     Entity.update_all_entities_senses(max_distance=30)
 
     choices = fanatic.get_available_actions()
@@ -179,8 +179,8 @@ def test_srd_inflict_wounds_choices_expose_melee_spell_attack_profile() -> None:
 def test_srd_command_choices_expose_save_control_target_effect() -> None:
     """SRD Command should disclose its save-based control branch."""
     reset_srd_trait_state()
-    fanatic = _materialize_srd_fixture("cult_fanatic", position=(1, 1), faction="monsters")
-    _target = _materialize_srd_fixture("commoner", position=(4, 1), faction="heroes")
+    fanatic = _materialize_srd_fixture("cult_fanatic", position=(1, 1, 0), faction="monsters")
+    _target = _materialize_srd_fixture("commoner", position=(4, 1, 0), faction="heroes")
     Entity.update_all_entities_senses(max_distance=60)
 
     choices = fanatic.get_available_actions()
@@ -413,7 +413,7 @@ def test_zone_and_removal_control_spells_expose_profiles() -> None:
 def test_defensive_spell_profile_hooks_are_valid_contracts() -> None:
     """Defensive spells outside the starting arenas should still declare facts."""
     reset_srd_trait_state()
-    caster = _materialize_srd_fixture("priest", position=(1, 1), faction="monsters")
+    caster = _materialize_srd_fixture("priest", position=(1, 1, 0), faction="monsters")
     expected = (
         (Aid, "support.aid", "dnd.spells.abjuration.AidEffect"),
         (DeathWard, "support.death_ward", "dnd.spells.abjuration.DeathWardEffect"),
@@ -465,8 +465,8 @@ def test_blindness_deafness_choices_expose_save_control_target_effect() -> None:
 def test_bestow_curse_and_eyebite_strike_expose_selected_condition_branches() -> None:
     """Complex necromancy control actions should disclose the selected branch."""
     reset_srd_trait_state()
-    caster = _materialize_srd_fixture("priest", position=(1, 1), faction="monsters")
-    _target = _materialize_srd_fixture("commoner", position=(2, 1), faction="heroes")
+    caster = _materialize_srd_fixture("priest", position=(1, 1, 0), faction="monsters")
+    _target = _materialize_srd_fixture("commoner", position=(2, 1, 0), faction="heroes")
     caster.register_action(BestowCurse(
         source_entity_uuid=caster.uuid,
         template=True,
@@ -608,8 +608,8 @@ def test_sorcerer_choices_carry_metamagic_transforms_and_base_spell_levels() -> 
 def test_srd_natural_attack_choices_use_natural_damage_profile() -> None:
     """Natural weapon rows should carry natural damage, not equipped proxy damage."""
     reset_srd_trait_state()
-    gnoll = _materialize_srd_fixture("gnoll", position=(1, 1), faction="monsters")
-    target = _materialize_srd_fixture("commoner", position=(2, 1), faction="heroes")
+    gnoll = _materialize_srd_fixture("gnoll", position=(1, 1, 0), faction="monsters")
+    target = _materialize_srd_fixture("commoner", position=(2, 1, 0), faction="heroes")
     Entity.update_all_entities_senses(max_distance=30)
 
     choices = gnoll.get_available_actions()
@@ -628,8 +628,8 @@ def test_srd_natural_attack_choices_use_natural_damage_profile() -> None:
 def test_srd_attack_riders_compose_damage_and_control_semantics() -> None:
     """Hit riders should add target effects without replacing attack damage."""
     reset_srd_trait_state()
-    wolf = _materialize_srd_fixture("wolf", position=(1, 1), faction="monsters")
-    _target = _materialize_srd_fixture("commoner", position=(2, 1), faction="heroes")
+    wolf = _materialize_srd_fixture("wolf", position=(1, 1, 0), faction="monsters")
+    _target = _materialize_srd_fixture("commoner", position=(2, 1, 0), faction="heroes")
     Entity.update_all_entities_senses(max_distance=30)
 
     choices = wolf.get_available_actions()
@@ -649,8 +649,8 @@ def test_srd_attack_riders_compose_damage_and_control_semantics() -> None:
 def test_srd_uniform_multiattack_choices_expose_repeated_profile() -> None:
     """Uniform Multiattack rows should reach discovery as repeated applications."""
     reset_srd_trait_state()
-    scout = _materialize_srd_fixture("scout", position=(1, 1), faction="monsters")
-    _target = _materialize_srd_fixture("commoner", position=(6, 1), faction="heroes")
+    scout = _materialize_srd_fixture("scout", position=(1, 1, 0), faction="monsters")
+    _target = _materialize_srd_fixture("commoner", position=(6, 1, 0), faction="heroes")
     Entity.update_all_entities_senses(max_distance=60)
 
     choices = scout.get_available_actions()
@@ -668,8 +668,8 @@ def test_srd_uniform_multiattack_choices_expose_repeated_profile() -> None:
 def test_srd_actor_known_bonus_damage_reaches_choices_profiles() -> None:
     """Actor-baseline bonus damage should be present in controller choices."""
     reset_srd_trait_state()
-    bugbear = _materialize_srd_fixture("bugbear", position=(1, 1), faction="monsters")
-    _target = _materialize_srd_fixture("commoner", position=(2, 1), faction="heroes")
+    bugbear = _materialize_srd_fixture("bugbear", position=(1, 1, 0), faction="monsters")
+    _target = _materialize_srd_fixture("commoner", position=(2, 1, 0), faction="heroes")
     Entity.update_all_entities_senses(max_distance=30)
 
     choices = bugbear.get_available_actions()
@@ -685,7 +685,7 @@ def test_srd_actor_known_bonus_damage_reaches_choices_profiles() -> None:
 def test_srd_active_monster_actions_reach_setup_semantics() -> None:
     """Active SRD monster traits should be typed setup rows in discovery."""
     reset_srd_trait_state()
-    priest = _materialize_srd_fixture("priest", position=(1, 1), faction="monsters")
+    priest = _materialize_srd_fixture("priest", position=(1, 1, 0), faction="monsters")
     Entity.update_all_entities_senses(max_distance=30)
     priest_choices = priest.get_available_actions()
     divine_eminence = next(row for row in priest_choices.self_actions if row.template_name == "Divine Eminence")
@@ -698,7 +698,7 @@ def test_srd_active_monster_actions_reach_setup_semantics() -> None:
     assert divine_semantics.self_setup.increases_weapon_damage is True
 
     reset_srd_trait_state()
-    knight = _materialize_srd_fixture("knight", position=(1, 1), faction="monsters")
+    knight = _materialize_srd_fixture("knight", position=(1, 1, 0), faction="monsters")
     Entity.update_all_entities_senses(max_distance=30)
     knight_choices = knight.get_available_actions()
     leadership = next(row for row in knight_choices.self_actions if row.template_name == "Leadership")
@@ -713,23 +713,23 @@ def test_srd_active_monster_actions_reach_setup_semantics() -> None:
 
 def test_aoe_discovery_covers_complete_shape_definition() -> None:
     """Distinct cone angles retain distinct actual cells, without cache keys."""
-    source, aim = (5, 5), (10, 5)
+    source, aim = (5, 5, 0), (10, 5, 0)
     narrow = Cone(length_feet=30, angle_degrees=30)
     wide = Cone(length_feet=30, angle_degrees=90)
     narrow_cells = narrow.geometric_positions(aim, source)
     wide_cells = wide.geometric_positions(aim, source)
     assert narrow_cells < wide_cells
-    assert (9, 8) in wide_cells and (9, 8) not in narrow_cells
+    assert (9, 8, 0) in wide_cells and (9, 8, 0) not in narrow_cells
 
 
 def test_directional_aoe_footprints_match_geometry_equivalence() -> None:
     """Directional shapes follow rays while centered shapes follow their aim."""
-    source = (5, 5)
+    source = (5, 5, 0)
     for shape in (Cone(length_feet=30), Line(length_feet=30),
                   Cube(size_feet=15, centered=False)):
-        assert shape.geometric_positions((6, 6), source) == shape.geometric_positions((9, 9), source)
+        assert shape.geometric_positions((6, 6, 0), source) == shape.geometric_positions((9, 9, 0), source)
     for shape in (Sphere(radius_feet=20), Cube(size_feet=15, centered=True)):
-        assert shape.geometric_positions((6, 6), source) != shape.geometric_positions((9, 9), source)
+        assert shape.geometric_positions((6, 6, 0), source) != shape.geometric_positions((9, 9, 0), source)
 
 
 def test_aoe_occupancy_resolution_uses_only_subjective_entity_positions(monkeypatch) -> None:

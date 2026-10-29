@@ -59,7 +59,7 @@ def test_delayed_blast_releases_cast_history_after_its_prepared_placement_resolv
         catalog = ui_content_manifest()
         runtimes, _ = initialize_audiences(session, catalog)
         start = EventQueue.event_cursor()
-        cast = DelayedBlastFireball(source_entity_uuid=caster.uuid, end_position=(13, 10)).apply()
+        cast = DelayedBlastFireball(source_entity_uuid=caster.uuid, end_position=(13, 10, 0)).apply()
         assert cast is not None and not cast.canceled
         capture_application_operation(runtimes, _operation(session, start), catalog)
         item = next(item for item in BaseItem.get_all_items() if isinstance(item, SpellPayloadItem))
@@ -85,9 +85,9 @@ def test_retired_light_waits_for_suspended_observer_and_recorded_member():
     reset_senses_state(width=10, height=3, default_light=LightLevel.DARKNESS)
     try:
         grid = get_map()
-        active = create_skeleton(name='Active', position=(2, 1), darkvision=False)
-        suspended = create_skeleton(name='Suspended', position=(3, 1), darkvision=False)
-        identity = grid.add_light_source((2, 1), bright_radius_feet=10, dim_radius_feet=10)
+        active = create_skeleton(name='Active', position=(2, 1, 0), darkvision=False)
+        suspended = create_skeleton(name='Suspended', position=(3, 1, 0), darkvision=False)
+        identity = grid.add_light_source((2, 1, 0), bright_radius_feet=10, dim_radius_feet=10)
         active.update_entity_senses()
         suspended.update_entity_senses()
         snapshot = capture_senses_snapshot(suspended.senses)

@@ -29,11 +29,11 @@ def footprint(origin, radius_feet):
 def test_connected_queries_follow_door_changes_without_extending_each_footprint():
     door = DirectionalDoor(source_entity_uuid=uuid4(),
         item_id="test.connected.door", is_open=True)
-    door.place_on_grid((2, 0), boundary_direction=CardinalDirection.EAST)
+    door.place_on_grid((2, 0, 0), boundary_direction=CardinalDirection.EAST)
 
     def check(opened):
-        assert footprint((1, 0), 20) == {(x, 0) for x in range(6 if opened else 3)}
-        assert footprint((3, 0), 10) == {(x, 0) for x in range(1 if opened else 3, 6)}
+        assert footprint((1, 0, 0), 20) == {(x, 0, 0) for x in range(6 if opened else 3)}
+        assert footprint((3, 0, 0), 10) == {(x, 0, 0) for x in range(1 if opened else 3, 6)}
 
     check(True)
     door.close()
@@ -49,8 +49,8 @@ def test_connected_queries_follow_door_changes_without_extending_each_footprint(
 def test_connected_queries_reach_solid_surface_and_allow_a_solid_origin():
     wall = BaseItem(source_entity_uuid=uuid4(), item_id="test.connected.solid",
         is_pickable=False, blocks_propagation_field=True)
-    wall.place_on_grid((2, 0))
+    wall.place_on_grid((2, 0, 0))
 
-    assert footprint((0, 0), 20) == {(0, 0), (1, 0), (2, 0)}
-    assert footprint((2, 0), 10) == {(x, 0) for x in range(5)}
-    assert footprint((4, 0), 20) == {(x, 0) for x in range(2, 7)}
+    assert footprint((0, 0, 0), 20) == {(0, 0, 0), (1, 0, 0), (2, 0, 0)}
+    assert footprint((2, 0, 0), 10) == {(x, 0, 0) for x in range(5)}
+    assert footprint((4, 0, 0), 20) == {(x, 0, 0) for x in range(2, 7)}

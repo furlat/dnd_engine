@@ -58,7 +58,7 @@ def reset_spell_family_state(width: int = 12, height: int = 8) -> None:
     """Clear global state and create a small spell-family arena."""
     reset_combat_state()
     EventQueue.set_combat_log_callback(None)
-    get_map().create_rectangle(0, 0, width, height)
+    get_map().create_rectangle(0, 0, width, height, z=0)
 
 
 def create_spell_family_actor(
@@ -136,8 +136,8 @@ def assert_completed_spell(event: object) -> SpellEvent:
 def test_ranged_spell_attacks_are_disadvantaged_while_threatened() -> None:
     """Adjacent hostiles affect spell attack models, rolls, and combat logs."""
     reset_spell_family_state()
-    caster = create_spell_family_actor("Threatened Mage", (2, 2), "heroes")
-    target = create_spell_family_actor("Adjacent Warrior", (2, 3), "monsters")
+    caster = create_spell_family_actor("Threatened Mage", (2, 2, 0), "heroes")
+    target = create_spell_family_actor("Adjacent Warrior", (2, 3, 0), "monsters")
     Entity.update_all_entities_senses(max_distance=30)
 
     spell = FireBolt(
@@ -170,11 +170,11 @@ def test_first_spell_family_example_prints_catalog_and_outcomes(capsys) -> None:
     reset_spell_family_state()
     caster = create_spell_family_actor(
         "Battle Mage",
-        (1, 1),
+        (1, 1, 0),
         "heroes",
         spell_slots={1: 1},
     )
-    target = create_spell_family_actor("Target", (3, 1), "monsters")
+    target = create_spell_family_actor("Target", (3, 1, 0), "monsters")
     Entity.update_all_entities_senses(max_distance=30)
 
     families = [
@@ -367,11 +367,11 @@ def test_offensive_spell_families_cover_attack_save_and_auto_hit_damage(capsys) 
     reset_spell_family_state()
     caster = create_spell_family_actor(
         "Battle Mage",
-        (1, 1),
+        (1, 1, 0),
         "heroes",
         spell_slots={1: 1},
     )
-    target = create_spell_family_actor("Target", (3, 1), "monsters")
+    target = create_spell_family_actor("Target", (3, 1, 0), "monsters")
     Entity.update_all_entities_senses(max_distance=30)
 
     hp_before = target.get_hp()
@@ -467,11 +467,11 @@ def test_recovery_protection_and_restoration_families_change_owned_state(capsys)
     reset_spell_family_state()
     caster = create_spell_family_actor(
         "Ward Mage",
-        (1, 1),
+        (1, 1, 0),
         "heroes",
         spell_slots={1: 3, 2: 1},
     )
-    ally = create_spell_family_actor("Ally", (2, 1), "heroes")
+    ally = create_spell_family_actor("Ally", (2, 1, 0), "heroes")
     Entity.update_all_entities_senses(max_distance=30)
 
     set_current_normal_hp(ally, 5, caster)
@@ -576,7 +576,7 @@ def test_mobility_and_temporary_hit_point_families_update_position_and_hp_pool(
     reset_spell_family_state()
     caster = create_spell_family_actor(
         "Mist Mage",
-        (1, 1),
+        (1, 1, 0),
         "heroes",
         spell_slots={1: 1, 2: 1},
     )
@@ -587,12 +587,12 @@ def test_mobility_and_temporary_hit_point_families_update_position_and_hp_pool(
     slot2_before = caster.action_economy.spell_slot_2.normalized_score
     misty_event = MistyStep(
         source_entity_uuid=caster.uuid,
-        end_position=(4, 1),
+        end_position=(4, 1, 0),
     ).apply()
 
     misty_event = assert_completed_spell(misty_event)
     assert misty_event.name == "Misty Step"
-    assert caster.position == (4, 1)
+    assert caster.position == (4, 1, 0)
     assert caster.action_economy.bonus_actions.normalized_score == 0
     assert caster.action_economy.spell_slot_2.normalized_score == 0
     readout_lines = [
@@ -627,7 +627,7 @@ def test_mobility_and_temporary_hit_point_families_update_position_and_hp_pool(
     print("\n".join(readout_lines))
 
     expected_lines = [
-        "misty step: position=(1, 1)->(4, 1), bonus=1->0, slot2=1->0",
+        "misty step: position=(1, 1, 0)->(4, 1, 0), bonus=1->0, slot2=1->0",
         "false life: temp_hp=0->7, slot1=1->0",
     ]
     assert readout_lines == expected_lines
@@ -641,16 +641,16 @@ def test_zone_spell_family_owns_spatial_handlers_and_concentration_cleanup(
     reset_spell_family_state()
     caster = create_spell_family_actor(
         "Thorn Mage",
-        (1, 1),
+        (1, 1, 0),
         "heroes",
         spell_slots={2: 1},
     )
-    target = create_spell_family_actor("Raider", (10, 1), "monsters")
+    target = create_spell_family_actor("Raider", (10, 1, 0), "monsters")
     Entity.update_all_entities_senses(max_distance=30)
 
     event = SpikeGrowth(
         source_entity_uuid=caster.uuid,
-        end_position=(5, 3),
+        end_position=(5, 3, 0),
     ).apply()
 
     event = assert_completed_spell(event)
@@ -679,7 +679,7 @@ def test_zone_spell_family_owns_spatial_handlers_and_concentration_cleanup(
 
     hp_before = target.get_hp()
     with fixed_dice_faces(3, 4):
-        Entity.update_entity_position(target, (5, 3))
+        Entity.update_entity_position(target, (5, 3, 0))
 
     assert target.get_hp() == hp_before - 7
     readout_lines.append(
@@ -707,7 +707,7 @@ def test_zone_spell_family_owns_spatial_handlers_and_concentration_cleanup(
                 "spike growth: zone=True, concentrating=True, "
                 "positions=48, handlers=1, linked=True"
             ),
-        "zone entry: position=(5, 3), damage=7, hp=40->33",
+        "zone entry: position=(5, 3, 0), damage=7, hp=40->33",
         "cleanup: zone=False, concentrating=False",
     ]
     assert readout_lines == expected_lines
@@ -719,14 +719,14 @@ def test_illusion_and_enchantment_families_create_conditions(capsys) -> None:
     reset_spell_family_state()
     caster = create_spell_family_actor(
         "Dream Mage",
-        (1, 1),
+        (1, 1, 0),
         "heroes",
         spell_slots={1: 2, 2: 1},
     )
-    low = create_spell_family_actor("Low HP Goblin", (5, 3), "monsters", hp_dice=1)
-    mid = create_spell_family_actor("Mid HP Goblin", (6, 3), "monsters", hp_dice=1)
-    high = create_spell_family_actor("High HP Bugbear", (7, 3), "monsters", hp_dice=3)
-    undead = create_spell_family_actor("Skeleton", (5, 4), "monsters", hp_dice=1)
+    low = create_spell_family_actor("Low HP Goblin", (5, 3, 0), "monsters", hp_dice=1)
+    mid = create_spell_family_actor("Mid HP Goblin", (6, 3, 0), "monsters", hp_dice=1)
+    high = create_spell_family_actor("High HP Bugbear", (7, 3, 0), "monsters", hp_dice=3)
+    undead = create_spell_family_actor("Skeleton", (5, 4, 0), "monsters", hp_dice=1)
     set_current_normal_hp(low, 5, caster)
     set_current_normal_hp(mid, 10, caster)
     set_current_normal_hp(high, 20, caster)
@@ -753,7 +753,7 @@ def test_illusion_and_enchantment_families_create_conditions(capsys) -> None:
     caster.action_economy.reset_all_costs()
     selector = Sleep(
         source_entity_uuid=caster.uuid,
-        end_position=(5, 3),
+        end_position=(5, 3, 0),
     )
     selector.hp_pool_rolled = 16
     selector.hp_pool_remaining = 16
@@ -780,7 +780,7 @@ def test_illusion_and_enchantment_families_create_conditions(capsys) -> None:
 
     sleep = Sleep(
         source_entity_uuid=caster.uuid,
-        end_position=(5, 3),
+        end_position=(5, 3, 0),
     )
     sleep.hp_pool_rolled = 5
     sleep.hp_pool_remaining = 5
@@ -837,8 +837,8 @@ def test_illusion_and_enchantment_families_create_conditions(capsys) -> None:
 def test_blocked_damage_does_not_break_hypnotic_pattern() -> None:
     """A canceled damage packet cannot satisfy a takes-damage trigger."""
     reset_spell_family_state()
-    caster = create_spell_family_actor("Pattern Caster", (1, 1), "heroes")
-    target = create_spell_family_actor("Shielded Target", (3, 1), "monsters")
+    caster = create_spell_family_actor("Pattern Caster", (1, 1, 0), "heroes")
+    target = create_spell_family_actor("Shielded Target", (3, 1, 0), "monsters")
     hypnotic = HypnoticPatternEffect(
         source_entity_uuid=caster.uuid,
         target_entity_uuid=target.uuid,
@@ -871,7 +871,7 @@ def test_blocked_damage_does_not_break_hypnotic_pattern() -> None:
 def test_damage_applied_event_is_post_mitigation_and_drives_damage_consequences() -> None:
     """Only positive post-mitigation damage satisfies takes-damage rules."""
     reset_spell_family_state()
-    caster = create_spell_family_actor("Pattern Caster", (1, 1), "heroes")
+    caster = create_spell_family_actor("Pattern Caster", (1, 1, 0), "heroes")
     target = Entity.create(
         source_entity_uuid=uuid4(),
         name="Force-Immune Target",
@@ -882,7 +882,7 @@ def test_damage_applied_event_is_post_mitigation_and_drives_damage_consequences(
                 hit_dices=[HitDiceConfig(hit_dice_value=10, hit_dice_count=4, mode="maximums")],
                 immunities=[DamageType.FORCE],
             ),
-            position=(3, 1),
+            position=(3, 1, 0),
             faction="monsters",
         ),
     )
@@ -956,8 +956,8 @@ def test_damage_applied_event_is_post_mitigation_and_drives_damage_consequences(
 def test_temporary_hit_point_loss_is_positive_applied_damage() -> None:
     """Temporary hit points absorb damage without suppressing takes-damage rules."""
     reset_spell_family_state()
-    caster = create_spell_family_actor("Pattern Caster", (1, 1), "heroes")
-    target = create_spell_family_actor("Ward Target", (3, 1), "monsters")
+    caster = create_spell_family_actor("Pattern Caster", (1, 1, 0), "heroes")
+    target = create_spell_family_actor("Ward Target", (3, 1, 0), "monsters")
     target.health.add_temporary_hit_points(5, target.uuid)
     target.add_condition(HypnoticPatternEffect(
         source_entity_uuid=caster.uuid,
@@ -989,7 +989,7 @@ def test_temporary_hit_point_loss_is_positive_applied_damage() -> None:
 def test_concentration_check_uses_applied_damage_not_incoming_damage() -> None:
     """Mitigated packets do not roll concentration saves; applied damage does."""
     reset_spell_family_state()
-    attacker = create_spell_family_actor("Attacker", (1, 1), "heroes")
+    attacker = create_spell_family_actor("Attacker", (1, 1, 0), "heroes")
     caster = Entity.create(
         source_entity_uuid=uuid4(),
         name="Concentrating Caster",
@@ -1000,7 +1000,7 @@ def test_concentration_check_uses_applied_damage_not_incoming_damage() -> None:
                 hit_dices=[HitDiceConfig(hit_dice_value=10, hit_dice_count=4, mode="maximums")],
                 immunities=[DamageType.FORCE],
             ),
-            position=(3, 1),
+            position=(3, 1, 0),
             faction="monsters",
         ),
     )
@@ -1030,7 +1030,7 @@ def test_concentration_check_uses_applied_damage_not_incoming_damage() -> None:
 def test_damage_reducing_a_death_save_actor_to_zero_ends_concentration_without_save() -> None:
     """A caster at zero normal HP cannot preserve concentration with a damage save."""
     reset_spell_family_state()
-    attacker = create_spell_family_actor("Attacker", (1, 1), "heroes")
+    attacker = create_spell_family_actor("Attacker", (1, 1, 0), "heroes")
     caster = Entity.create(
         source_entity_uuid=uuid4(),
         name="Dying Caster",
@@ -1040,7 +1040,7 @@ def test_damage_reducing_a_death_save_actor_to_zero_ends_concentration_without_s
             health=HealthConfig(
                 hit_dices=[HitDiceConfig(hit_dice_value=10, hit_dice_count=2, mode="maximums")],
             ),
-            position=(3, 1),
+            position=(3, 1, 0),
             faction="monsters",
             uses_death_saves=True,
         ),
@@ -1065,7 +1065,7 @@ def test_damage_reducing_a_death_save_actor_to_zero_ends_concentration_without_s
 def test_death_ward_uses_post_mitigation_lethality_and_leaves_one_normal_hp() -> None:
     """Death Ward previews defenses and caps normal-HP loss compositionally."""
     reset_spell_family_state()
-    attacker = create_spell_family_actor("Attacker", (1, 1), "heroes")
+    attacker = create_spell_family_actor("Attacker", (1, 1, 0), "heroes")
 
     def create_warded_target(name: str) -> Entity:
         target = Entity.create(
@@ -1078,7 +1078,7 @@ def test_death_ward_uses_post_mitigation_lethality_and_leaves_one_normal_hp() ->
                     hit_dices=[HitDiceConfig(hit_dice_value=10, hit_dice_count=2, mode="maximums")],
                     resistances=[DamageType.FIRE],
                 ),
-                position=(3, 1),
+                position=(3, 1, 0),
                 faction="monsters",
             ),
         )

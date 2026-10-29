@@ -14,8 +14,8 @@ from tests.engine.support import create_test_entity, reset_combat_state
 
 def test_condition_records_keep_health_and_affinity_after_values() -> None:
     reset_combat_state()
-    get_map().create_rectangle(0, 0, 3, 1)
-    actor = create_test_entity(name="Actor", config=EntityConfig(position=(1, 0)))
+    get_map().create_rectangle(0, 0, 3, 1, z=0)
+    actor = create_test_entity(name="Actor", config=EntityConfig(position=(1, 0, 0)))
     blocked = NoHealing(source_entity_uuid=actor.uuid, target_entity_uuid=actor.uuid)
     resistant = ProtectionFromEnergyEffect(source_entity_uuid=actor.uuid, target_entity_uuid=actor.uuid)
     applied = actor.add_condition(blocked)
@@ -49,8 +49,8 @@ def test_condition_records_keep_health_and_affinity_after_values() -> None:
 
 def test_temporary_hp_grants_and_clearing_record_exact_after_values() -> None:
     reset_combat_state()
-    get_map().create_rectangle(0, 0, 3, 1)
-    actor = create_test_entity(name="Actor", config=EntityConfig(position=(1, 0)))
+    get_map().create_rectangle(0, 0, 3, 1, z=0)
+    actor = create_test_entity(name="Actor", config=EntityConfig(position=(1, 0, 0)))
     source = uuid4()
     cursor = EventQueue.event_cursor()
     actor.health.add_temporary_hit_points(7, source)

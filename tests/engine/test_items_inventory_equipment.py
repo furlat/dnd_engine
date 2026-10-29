@@ -63,7 +63,7 @@ def reset_item_state(
         width,
         height,
         default_light=default_light,
-    )
+     z=0)
     _item_game = Game()
 
 
@@ -77,7 +77,7 @@ def put_in_inventory(entity: Entity, item: BaseItem) -> None:
 def test_eb_13_001_floor_loot_and_drop_update_authoritative_location() -> None:
     """EB-13-001: floor, inventory, and dropped item state are mutually exclusive."""
     reset_item_state()
-    entity = create_skeleton(name="Collector", position=(0, 0), darkvision=False)
+    entity = create_skeleton(name="Collector", position=(0, 0, 0), darkvision=False)
     item = BaseItem(
         source_entity_uuid=uuid4(),
         item_id="test.item.silver_key",
@@ -85,11 +85,11 @@ def test_eb_13_001_floor_loot_and_drop_update_authoritative_location() -> None:
         weight=1,
     )
 
-    item.place_on_grid((1, 0))
+    item.place_on_grid((1, 0, 0))
 
     assert item.tile_uuid is not None
-    assert item.get_position() == (1, 0)
-    assert get_map().get_object_position(item.uuid) == (1, 0)
+    assert item.get_position() == (1, 0, 0)
+    assert get_map().get_object_position(item.uuid) == (1, 0, 0)
 
     assert entity.loot_item(item)
 
@@ -100,21 +100,21 @@ def test_eb_13_001_floor_loot_and_drop_update_authoritative_location() -> None:
     assert get_map().get_object_position(item.uuid) is None
     assert item.get_position() == entity.position
 
-    dropped = entity.drop_item(item.uuid, position=(0, 1))
+    dropped = entity.drop_item(item.uuid, position=(0, 1, 0))
 
     assert dropped is item
     assert not entity.inventory.has_item(item.uuid)
     assert item.owner_uuid is None
     assert item.stored_in_uuid is None
     assert item.tile_uuid is not None
-    assert item.get_position() == (0, 1)
-    assert get_map().get_object_position(item.uuid) == (0, 1)
+    assert item.get_position() == (0, 1, 0)
+    assert get_map().get_object_position(item.uuid) == (0, 1, 0)
 
 
 def test_eb_13_002_inventory_stack_merge_can_consume_or_split_items() -> None:
     """EB-13-002: same stack_id items merge up to max_stack and unregister consumed objects."""
     reset_item_state()
-    entity = create_skeleton(name="Alchemist", position=(0, 0), darkvision=False)
+    entity = create_skeleton(name="Alchemist", position=(0, 0, 0), darkvision=False)
     first = build_healing_potion(entity.uuid)
     second = build_healing_potion(entity.uuid)
     third = build_healing_potion(entity.uuid)
@@ -235,7 +235,7 @@ def test_eb_13_017_transfer_to_existing_stack_consumes_incoming_location() -> No
 def test_eb_13_004_equip_and_unequip_move_items_between_inventory_and_equipment() -> None:
     """EB-13-004: Entity equip helpers move item ownership between containers."""
     reset_item_state()
-    entity = create_skeleton(name="Duelist", position=(0, 0), darkvision=False)
+    entity = create_skeleton(name="Duelist", position=(0, 0, 0), darkvision=False)
     sword = build_authored_item("weapon.shortsword", uuid4())
     put_in_inventory(entity, sword)
 
@@ -262,7 +262,7 @@ def test_eb_13_004_equip_and_unequip_move_items_between_inventory_and_equipment(
 def test_eb_13_005_equipment_validates_weapon_slots_and_replaces_existing_items() -> None:
     """EB-13-005: weapon slots enforce type rules and auto-unequip replacements."""
     reset_item_state()
-    entity = create_skeleton(name="Armsmaster", position=(0, 0), darkvision=False)
+    entity = create_skeleton(name="Armsmaster", position=(0, 0, 0), darkvision=False)
     sword = build_authored_item("weapon.shortsword", entity.uuid)
     replacement = build_authored_item("weapon.shortsword", entity.uuid)
     bow = build_authored_item("weapon.shortbow", entity.uuid)
@@ -291,7 +291,7 @@ def test_eb_13_005_equipment_validates_weapon_slots_and_replaces_existing_items(
 def test_eb_13_006_equipment_hooks_apply_and_remove_modifiers() -> None:
     """EB-13-006: equip hooks can add modifiers and unequip hooks clean them up."""
     reset_item_state()
-    entity = create_skeleton(name="Armored Scout", position=(0, 0), darkvision=False)
+    entity = create_skeleton(name="Armored Scout", position=(0, 0, 0), darkvision=False)
     armor = build_authored_item("armor.chain_mail", entity.uuid)
     shield = build_authored_item("shield.shield", entity.uuid)
 
@@ -319,7 +319,7 @@ def test_eb_13_006_equipment_hooks_apply_and_remove_modifiers() -> None:
 def test_eb_13_013_canceled_high_level_equip_preserves_inventory_item() -> None:
     """EB-13-013: canceled high-level equip preserves both containers."""
     reset_item_state()
-    entity = create_skeleton(name="Interrupted Duelist", position=(0, 0), darkvision=False)
+    entity = create_skeleton(name="Interrupted Duelist", position=(0, 0, 0), darkvision=False)
     original_weapon = entity.equipment.weapon_melee_main
     sword = build_authored_item("weapon.shortsword", entity.uuid)
     put_in_inventory(entity, sword)
@@ -358,7 +358,7 @@ def test_eb_13_013_canceled_high_level_equip_preserves_inventory_item() -> None:
 def test_eb_13_014_two_handed_melee_conflicts_auto_displace_by_equip_order() -> None:
     """EB-13-014: newer equips displace conflicting melee hand items."""
     reset_item_state()
-    entity = create_skeleton(name="Overloaded Warrior", position=(0, 0), darkvision=False)
+    entity = create_skeleton(name="Overloaded Warrior", position=(0, 0, 0), darkvision=False)
     greatsword = build_authored_item("weapon.greatsword", entity.uuid)
     shield = build_authored_item("shield.shield", entity.uuid)
     put_in_inventory(entity, greatsword)
@@ -377,7 +377,7 @@ def test_eb_13_014_two_handed_melee_conflicts_auto_displace_by_equip_order() -> 
     assert greatsword.owner_uuid == entity.uuid
     assert greatsword.stored_in_uuid == entity.inventory.uuid
 
-    second = create_skeleton(name="Shielded Warrior", position=(1, 0), darkvision=False)
+    second = create_skeleton(name="Shielded Warrior", position=(1, 0, 0), darkvision=False)
     original_weapon = second.equipment.weapon_melee_main
     second_greatsword = build_authored_item("weapon.greatsword", second.uuid)
     second_shield = build_authored_item("shield.shield", second.uuid)
@@ -402,7 +402,7 @@ def test_eb_13_014_two_handed_melee_conflicts_auto_displace_by_equip_order() -> 
 def test_eb_13_015_heavy_armor_strength_requirement_reduces_speed() -> None:
     """EB-13-015: heavy armor strength requirements are contextual speed rules."""
     reset_item_state()
-    entity = create_skeleton(name="Armored Skeleton", position=(0, 0), darkvision=False)
+    entity = create_skeleton(name="Armored Skeleton", position=(0, 0, 0), darkvision=False)
     chain_mail = build_authored_item("armor.chain_mail", entity.uuid)
 
     assert entity.ability_scores.strength.ability_score.score == 10
@@ -437,7 +437,7 @@ def test_eb_13_015_heavy_armor_strength_requirement_reduces_speed() -> None:
 def test_eb_13_016_canceled_direct_equip_preserves_existing_slot_item() -> None:
     """EB-13-016: direct Equipment.equip cancellation preserves the current slot."""
     reset_item_state()
-    entity = create_skeleton(name="Direct Equip Duelist", position=(0, 0), darkvision=False)
+    entity = create_skeleton(name="Direct Equip Duelist", position=(0, 0, 0), darkvision=False)
     original_weapon = entity.equipment.weapon_melee_main
     replacement = build_authored_item("weapon.shortsword", entity.uuid)
     assert original_weapon is not None
@@ -477,7 +477,7 @@ def test_eb_13_016_canceled_direct_equip_preserves_existing_slot_item() -> None:
 def test_eb_13_018_destroying_equipped_item_clears_slot_and_item_effects() -> None:
     """EB-13-018: equipped item destruction clears slots and derived values."""
     reset_item_state()
-    entity = create_skeleton(name="Shield Breaker", position=(0, 0), darkvision=False)
+    entity = create_skeleton(name="Shield Breaker", position=(0, 0, 0), darkvision=False)
     shield = build_authored_item("shield.shield", entity.uuid)
     shield.is_targetable = True
     shield.health = BaseItem.create_item_health(entity.uuid, hp=4)
@@ -523,7 +523,7 @@ def test_eb_13_018_destroying_equipped_item_clears_slot_and_item_effects() -> No
 def test_eb_13_019_equipment_damage_bonuses_are_counted_once() -> None:
     """EB-13-019: weapon damage composes each equipment bonus once."""
     reset_item_state()
-    entity = create_skeleton(name="Damage Auditor", position=(0, 0), darkvision=False)
+    entity = create_skeleton(name="Damage Auditor", position=(0, 0, 0), darkvision=False)
     sword = build_authored_item("weapon.shortsword", entity.uuid)
     bow = build_authored_item("weapon.shortbow", entity.uuid)
 
@@ -564,7 +564,7 @@ def test_eb_13_019_equipment_damage_bonuses_are_counted_once() -> None:
 def test_eb_13_007_usable_item_actions_inject_user_and_item_identity() -> None:
     """EB-13-007: use actions are item-bound copies and depleted items expose none."""
     reset_item_state()
-    entity = create_skeleton(name="Drinker", position=(0, 0), darkvision=False)
+    entity = create_skeleton(name="Drinker", position=(0, 0, 0), darkvision=False)
     potion = build_healing_potion(entity.uuid, heal_amount=4)
     put_in_inventory(entity, potion)
 
@@ -583,7 +583,7 @@ def test_eb_13_007_usable_item_actions_inject_user_and_item_identity() -> None:
 def test_eb_13_008_consumable_use_actions_consume_charges_and_stacks() -> None:
     """EB-13-008: successful item use consumes charge, stack, and finally the item."""
     reset_item_state()
-    entity = create_skeleton(name="Patient", position=(0, 0), darkvision=False)
+    entity = create_skeleton(name="Patient", position=(0, 0, 0), darkvision=False)
     potion = build_healing_potion(entity.uuid)
     potion.stack_count = 2
     put_in_inventory(entity, potion)
@@ -614,7 +614,7 @@ def test_eb_13_008_consumable_use_actions_consume_charges_and_stacks() -> None:
 def test_eb_13_020_generic_use_actions_require_sufficient_charges() -> None:
     """EB-13-020: generic usable actions cannot overspend item charges."""
     reset_item_state()
-    entity = create_skeleton(name="Careful Patient", position=(0, 0), darkvision=False)
+    entity = create_skeleton(name="Careful Patient", position=(0, 0, 0), darkvision=False)
     potion = build_healing_potion(entity.uuid)
     potion.charges = 1
     potion.max_charges = 2
@@ -638,8 +638,8 @@ def test_eb_13_020_generic_use_actions_require_sufficient_charges() -> None:
 def test_eb_13_021_raw_inventory_add_rehomes_existing_locations() -> None:
     """EB-13-021: raw Inventory.add_item creates one authoritative location."""
     reset_item_state()
-    first_owner = create_skeleton(name="First Holder", position=(0, 0), darkvision=False)
-    second_owner = create_skeleton(name="Second Holder", position=(2, 0), darkvision=False)
+    first_owner = create_skeleton(name="First Holder", position=(0, 0, 0), darkvision=False)
+    second_owner = create_skeleton(name="Second Holder", position=(2, 0, 0), darkvision=False)
     floor_item = BaseItem(
         source_entity_uuid=uuid4(),
         item_id="test.item.map_case",
@@ -653,7 +653,7 @@ def test_eb_13_021_raw_inventory_add_rehomes_existing_locations() -> None:
         weight=1,
     )
 
-    floor_item.place_on_grid((1, 0))
+    floor_item.place_on_grid((1, 0, 0))
 
     assert first_owner.inventory.add_item(floor_item)
     assert first_owner.inventory.has_item(floor_item.uuid)
@@ -678,8 +678,8 @@ def test_eb_13_021_raw_inventory_add_rehomes_existing_locations() -> None:
 def test_eb_13_022_melee_and_ranged_slots_are_parallel_loadouts() -> None:
     """EB-13-022: melee and ranged equipment slots are parallel loadout sets."""
     reset_item_state()
-    entity = create_skeleton(name="Loadout Switcher", position=(0, 0), darkvision=False)
-    target = create_skeleton(name="Practice Target", position=(1, 0), darkvision=False)
+    entity = create_skeleton(name="Loadout Switcher", position=(0, 0, 0), darkvision=False)
+    target = create_skeleton(name="Practice Target", position=(1, 0, 0), darkvision=False)
     sword = build_authored_item("weapon.shortsword", entity.uuid)
     shield = build_authored_item("shield.shield", entity.uuid)
     bow = build_authored_item("weapon.shortbow", entity.uuid)
@@ -709,24 +709,24 @@ def test_eb_13_022_melee_and_ranged_slots_are_parallel_loadouts() -> None:
 def test_eb_13_009_environment_use_actions_are_stateful_and_spatial() -> None:
     """EB-13-009: environment items provide state-dependent use actions."""
     reset_item_state()
-    entity = create_skeleton(name="Explorer", position=(0, 0), darkvision=False)
+    entity = create_skeleton(name="Explorer", position=(0, 0, 0), darkvision=False)
     door = build_directional_door()
     get_map().place_object(
         door.uuid,
-        (1, 0),
+        (1, 0, 0),
         boundary_direction=CardinalDirection.WEST,
     )
     entity.update_entity_senses(max_distance=5)
 
     assert door.uuid in entity.senses.objects
-    assert not get_map().can_transition((0, 0), (1, 0))
+    assert not get_map().can_transition((0, 0, 0), (1, 0, 0))
     assert [action.name for action in door.get_use_actions(entity.uuid)] == ["Open Door"]
 
     event = execute_use_action(entity, door.uuid, "Open Door")
 
     assert event is not None and not event.canceled
     assert door.is_open
-    assert get_map().can_transition((0, 0), (1, 0))
+    assert get_map().can_transition((0, 0, 0), (1, 0, 0))
     assert [action.name for action in door.get_use_actions(entity.uuid)] == ["Close Door"]
 
 
@@ -744,16 +744,16 @@ def test_eb_13_010_breakable_items_destroy_and_spill_nested_inventory() -> None:
     assert chest.chest_inventory.add_item(gem)
     gem.owner_uuid = chest.uuid
     gem.stored_in_uuid = chest.chest_inventory.uuid
-    chest.place_on_grid((2, 1))
+    chest.place_on_grid((2, 1, 0))
 
     damage = chest.receive_damage(99, DamageType.BLUDGEONING, uuid4())
 
     assert damage > 0
     assert BaseBlock.get(chest.uuid) is chest
     assert not chest.is_active and chest.get_use_actions(uuid4()) == []
-    assert get_map().get_object_position(chest.uuid) == (2, 1)
+    assert get_map().get_object_position(chest.uuid) == (2, 1, 0)
     assert BaseBlock.get(gem.uuid) is gem
-    assert get_map().get_object_position(gem.uuid) == (2, 1)
+    assert get_map().get_object_position(gem.uuid) == (2, 1, 0)
     assert gem.owner_uuid is None
     assert gem.stored_in_uuid is None
     assert gem.tile_uuid is not None
@@ -763,11 +763,11 @@ def test_eb_13_011_torch_lifecycle_manages_attached_light_sources() -> None:
     """EB-13-011: torch use creates anchored light and drop cleanup removes it."""
     reset_item_state(default_light=LightLevel.DARKNESS)
     grid = get_map()
-    entity = create_skeleton(name="Torchbearer", position=(0, 0), darkvision=False)
+    entity = create_skeleton(name="Torchbearer", position=(0, 0, 0), darkvision=False)
     torch = build_torch(entity.uuid)
     put_in_inventory(entity, torch)
-    origin_tile = grid.get_tile(0, 0)
-    drop_tile = grid.get_tile(1, 0)
+    origin_tile = grid.get_tile(0, 0, 0)
+    drop_tile = grid.get_tile(1, 0, 0)
     assert origin_tile is not None
     assert drop_tile is not None
 
@@ -781,12 +781,12 @@ def test_eb_13_011_torch_lifecycle_manages_attached_light_sources() -> None:
     assert torch._light_source_uuid is not None
     assert origin_tile.resolved_light_level == LightLevel.VERY_BRIGHT
 
-    dropped = entity.drop_item(torch.uuid, (1, 0))
+    dropped = entity.drop_item(torch.uuid, (1, 0, 0))
 
     assert dropped is torch
     assert torch.is_lit is False
     assert torch._light_source_uuid is None
-    assert grid.get_object_position(torch.uuid) == (1, 0)
+    assert grid.get_object_position(torch.uuid) == (1, 0, 0)
     assert origin_tile.resolved_light_level == LightLevel.DARKNESS
     assert drop_tile.resolved_light_level == LightLevel.DARKNESS
 

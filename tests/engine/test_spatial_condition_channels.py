@@ -20,10 +20,12 @@ from dnd.spells.conjuration import FogCloudZone, GreaseZone
 from dnd.spells.transmutation import SpikeGrowthZone
 from dnd.types.world import CardinalDirection, WorldEdgeChannel
 from tests.engine.test_senses_light_stealth import create_skeleton, reset_senses_state
-from dnd.types.cells import CellMask, cell_in, value_at
+from dnd.core.planes import plane_contains as cell_in
+from tests.sensory_planes import value_at
+from dnd.types.cells import CellMask
 
-ZONE_CELLS = frozenset({(4, 0), (4, 1), (4, 2)})
-BEYOND = (6, 1)
+ZONE_CELLS = frozenset({(4, 0, 0), (4, 1, 0), (4, 2, 0)})
+BEYOND = (6, 1, 0)
 
 
 @dataclass(frozen=True)
@@ -74,9 +76,9 @@ def check_zone(case: ZoneCase) -> None:
     # boundary or zone; this one keeps the solver fixed across the case.
     DirectionalWall(source_entity_uuid=uuid4(), item_id="test.channels.propagation_boundary",
         blocked_channels=(WorldEdgeChannel.PROPAGATION,)).place_on_grid(
-            (1, 0), boundary_direction=CardinalDirection.NORTH)
-    observers = [create_skeleton(name="Near observer", position=(0, 1), darkvision=False),
-                 create_skeleton(name="Far observer", position=(8, 1), darkvision=False)]
+            (1, 0, 0), boundary_direction=CardinalDirection.NORTH)
+    observers = [create_skeleton(name="Near observer", position=(0, 1, 0), darkvision=False),
+                 create_skeleton(name="Far observer", position=(8, 1, 0), darkvision=False)]
     for observer in observers:
         observer.update_entity_senses(max_distance=8)
     near = observers[0]
@@ -113,15 +115,15 @@ def check_zone(case: ZoneCase) -> None:
 def test_zones_change_only_the_world_channels_they_write() -> None:
     cases = [
         ZoneCase("grease: movement and hazard only",
-                 lambda source: GreaseZone(source_entity_uuid=source, position=(4, 1),
+                 lambda source: GreaseZone(source_entity_uuid=source, position=(4, 1, 0),
                                            affected_positions=set(ZONE_CELLS)),
                  moves_optical=False, zone_hazard=True, difficult=True, hides_beyond=False),
         ZoneCase("spike growth: perceived hidden hazard",
-                 lambda source: SpikeGrowthZone(source_entity_uuid=source, position=(4, 1),
+                 lambda source: SpikeGrowthZone(source_entity_uuid=source, position=(4, 1, 0),
                                                 affected_positions=set(ZONE_CELLS)),
                  moves_optical=False, zone_hazard=True, difficult=True, hides_beyond=False),
         ZoneCase("fog cloud: heavy obscurement",
-                 lambda source: FogCloudZone(source_entity_uuid=source, position=(4, 1),
+                 lambda source: FogCloudZone(source_entity_uuid=source, position=(4, 1, 0),
                                              affected_positions=set(ZONE_CELLS)),
                  moves_optical=True, zone_hazard=None, difficult=False, hides_beyond=True),
     ]

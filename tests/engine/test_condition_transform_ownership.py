@@ -80,8 +80,8 @@ def test_visual_access_remains_denied_until_every_owner_is_removed(
 ) -> None:
     """Blinded and Unconscious own independent visual-access constraints."""
     reset_core_action_state()
-    source = strong_entity("Source", (1, 1), "heroes")
-    target = strong_entity("Target", (2, 1), "monsters")
+    source = strong_entity("Source", (1, 1, 0), "heroes")
+    target = strong_entity("Target", (2, 1, 0), "monsters")
 
     assert target.senses.visual_access.normalized_score == 1
     assert target.can_see_visual_effects() is True
@@ -113,8 +113,8 @@ def test_severe_conditions_own_independent_action_and_movement_denials(
 ) -> None:
     """Removing one severe condition cannot release another owner's denial."""
     reset_core_action_state()
-    source = strong_entity("Source", (1, 1), "heroes")
-    target = strong_entity("Target", (2, 1), "monsters")
+    source = strong_entity("Source", (1, 1, 0), "heroes")
+    target = strong_entity("Target", (2, 1, 0), "monsters")
     owners = {
         "Unconscious": _apply_condition(Unconscious, source, target),
         "Paralyzed": _apply_condition(Paralyzed, source, target),
@@ -154,8 +154,8 @@ def test_action_permission_blocks_zero_cost_and_reaction_actions_when_capped(
 ) -> None:
     """Severe denials close both the neutral gate and reaction resource."""
     reset_core_action_state()
-    source = strong_entity("Source", (1, 1), "heroes")
-    target = strong_entity("Target", (2, 1), "monsters")
+    source = strong_entity("Source", (1, 1, 0), "heroes")
+    target = strong_entity("Target", (2, 1, 0), "monsters")
     incapacitated = _apply_condition(condition_type, source, target)
     ordinary = _cost_free_action(target)
     reaction = _reaction_action(target)
@@ -185,10 +185,10 @@ def test_disengaging_owns_opportunity_attack_provocation_constraint() -> None:
     reset_core_action_state()
     watcher = create_skeleton(
         name="Watcher",
-        position=(5, 5),
+        position=(5, 5, 0),
         faction="monsters",
     )
-    mover = strong_entity("Mover", (5, 6), "heroes")
+    mover = strong_entity("Mover", (5, 6, 0), "heroes")
     add_opportunity_attack_handler(watcher)
     Entity.update_all_entities_senses(max_distance=20)
 
@@ -206,7 +206,7 @@ def test_disengaging_owns_opportunity_attack_provocation_constraint() -> None:
     try:
         protected_move = Move(
             source_entity_uuid=mover.uuid,
-            end_position=(5, 10),
+            end_position=(5, 10, 0),
         ).apply()
 
         assert protected_move is not None
@@ -220,12 +220,12 @@ def test_disengaging_owns_opportunity_attack_provocation_constraint() -> None:
         mover.remove_condition_by_uuid(disengaging.uuid)
         assert mover.action_economy.provokes_opportunity_attacks.normalized_score == 1
 
-        Entity.update_entity_position(mover, (5, 6))
+        Entity.update_entity_position(mover, (5, 6, 0))
         mover.action_economy.reset_all_costs()
         Entity.update_all_entities_senses(max_distance=20)
         unprotected_move = Move(
             source_entity_uuid=mover.uuid,
-            end_position=(5, 10),
+            end_position=(5, 10, 0),
         ).apply()
 
         assert unprotected_move is not None
@@ -244,12 +244,12 @@ def test_magical_sleep_remains_after_healing_removes_life_state_transform() -> N
     reset_core_action_state()
     source = create_skeleton(
         name="Source",
-        position=(1, 1),
+        position=(1, 1, 0),
         faction="monsters",
     )
     target = strong_entity(
         "Death-Save Target",
-        (2, 1),
+        (2, 1, 0),
         "heroes",
         uses_death_saves=True,
     )
@@ -306,8 +306,8 @@ def test_spell_local_control_effects_own_transforms_without_global_children(
 ) -> None:
     """Spell-local controls clean only their own directly installed gates."""
     reset_core_action_state()
-    source = strong_entity("Source", (1, 1), "heroes")
-    target = strong_entity("Target", (2, 1), "monsters")
+    source = strong_entity("Source", (1, 1, 0), "heroes")
+    target = strong_entity("Target", (2, 1, 0), "monsters")
 
     effect = _apply_condition(effect_type, source, target)
 
@@ -330,8 +330,8 @@ def test_spell_local_control_effects_own_transforms_without_global_children(
 def test_hypnotic_pattern_keeps_only_its_real_charmed_child() -> None:
     """Hypnotic Pattern owns denial directly while retaining Charmed linkage."""
     reset_core_action_state()
-    source = strong_entity("Source", (1, 1), "heroes")
-    target = strong_entity("Target", (2, 1), "monsters")
+    source = strong_entity("Source", (1, 1, 0), "heroes")
+    target = strong_entity("Target", (2, 1, 0), "monsters")
 
     effect = _apply_condition(HypnoticPatternEffect, source, target)
 
@@ -352,8 +352,8 @@ def test_hypnotic_pattern_keeps_only_its_real_charmed_child() -> None:
 def test_banishment_owns_denial_and_restores_spatial_registration() -> None:
     """Banishment's direct transform and spatial removal share one owner."""
     reset_core_action_state()
-    source = strong_entity("Source", (1, 1), "heroes")
-    target = strong_entity("Target", (2, 1), "monsters")
+    source = strong_entity("Source", (1, 1, 0), "heroes")
+    target = strong_entity("Target", (2, 1, 0), "monsters")
     original_position = target.position
 
     effect = _apply_condition(BanishedCondition, source, target)
@@ -374,8 +374,8 @@ def test_banishment_owns_denial_and_restores_spatial_registration() -> None:
 def test_banishment_left_publication_failure_compensates_application() -> None:
     """Failed suspension publication restores presence and installs no denial."""
     reset_core_action_state()
-    source = strong_entity("Source", (1, 1), "heroes")
-    target = strong_entity("Target", (2, 1), "monsters")
+    source = strong_entity("Source", (1, 1, 0), "heroes")
+    target = strong_entity("Target", (2, 1, 0), "monsters")
     condition = BanishedCondition(
         source_entity_uuid=source.uuid,
         target_entity_uuid=target.uuid,
@@ -414,8 +414,8 @@ def test_banishment_left_publication_failure_compensates_application() -> None:
 def test_banishment_effect_failure_releases_denial_and_restores_presence() -> None:
     """Failure after transform installation leaves no provisional mechanics."""
     reset_core_action_state()
-    source = strong_entity("Source", (1, 1), "heroes")
-    target = strong_entity("Target", (2, 1), "monsters")
+    source = strong_entity("Source", (1, 1, 0), "heroes")
+    target = strong_entity("Target", (2, 1, 0), "monsters")
     condition = BanishedCondition(
         source_entity_uuid=source.uuid,
         target_entity_uuid=target.uuid,
@@ -454,8 +454,8 @@ def test_banishment_effect_failure_releases_denial_and_restores_presence() -> No
 def test_banishment_missing_original_tile_returns_to_nearest_valid_support() -> None:
     """Loss of the original support does not trap an otherwise returnable actor."""
     reset_core_action_state()
-    source = strong_entity("Source", (1, 1), "heroes")
-    target = strong_entity("Target", (2, 1), "monsters")
+    source = strong_entity("Source", (1, 1, 0), "heroes")
+    target = strong_entity("Target", (2, 1, 0), "monsters")
     condition = _apply_condition(BanishedCondition, source, target)
     position = target.position
     get_map().remove_tile(*position)
@@ -470,8 +470,8 @@ def test_banishment_missing_original_tile_returns_to_nearest_valid_support() -> 
 def test_banishment_restore_publication_failure_still_finishes_cleanup() -> None:
     """A committed return is not retried merely because ENTERED publication failed."""
     reset_core_action_state()
-    source = strong_entity("Source", (1, 1), "heroes")
-    target = strong_entity("Target", (2, 1), "monsters")
+    source = strong_entity("Source", (1, 1, 0), "heroes")
+    target = strong_entity("Target", (2, 1, 0), "monsters")
     condition = _apply_condition(BanishedCondition, source, target)
 
     def fail_entered(_event, _source_uuid):

@@ -67,8 +67,8 @@ def fortitude(entity):
     (False, DamageType.RADIANT),
 ])
 def test_fortitude_does_not_roll_against_critical_or_radiant_damage(game, critical, damage_type):
-    source = actor(game, "Attacker", (2, 2))
-    zombie = actor(game, "Zombie", (3, 2))
+    source = actor(game, "Attacker", (2, 2, 0))
+    zombie = actor(game, "Zombie", (3, 2, 0))
     fortitude(zombie)
     before = len(EventQueue.get_events_by_type(EventType.SAVING_THROW))
     with fixed_dice_faces(20):
@@ -78,8 +78,8 @@ def test_fortitude_does_not_roll_against_critical_or_radiant_damage(game, critic
 
 
 def test_fortitude_uses_post_defense_damage_for_its_save_dc(game):
-    source = actor(game, "Attacker", (2, 2))
-    zombie = actor(game, "Zombie", (3, 2), hp=5, resistances=(DamageType.FIRE,))
+    source = actor(game, "Attacker", (2, 2, 0))
+    zombie = actor(game, "Zombie", (3, 2, 0), hp=5, resistances=(DamageType.FIRE,))
     fortitude(zombie)
     with fixed_dice_faces(11):
         zombie.receive_damage(12, DamageType.FIRE, source.uuid)
@@ -87,8 +87,8 @@ def test_fortitude_uses_post_defense_damage_for_its_save_dc(game):
 
 
 def test_fortitude_does_not_count_temporary_hp_twice(game):
-    source = actor(game, "Attacker", (2, 2))
-    zombie = actor(game, "Zombie", (3, 2), temporary_hp=5)
+    source = actor(game, "Attacker", (2, 2, 0))
+    zombie = actor(game, "Zombie", (3, 2, 0), temporary_hp=5)
     fortitude(zombie)
     with fixed_dice_faces(20):
         zombie.receive_damage(15, DamageType.SLASHING, source.uuid)
@@ -111,8 +111,8 @@ def defense(entity, feature_type):
     ("dexterity", 0, True, 0, 0),
 ])
 def test_evasion_uses_exact_save_facts_only(game, ability, fraction, success, incoming, expected):
-    source = actor(game, "Attacker", (2, 2))
-    target = actor(game, "Defender", (3, 2), hp=100)
+    source = actor(game, "Attacker", (2, 2, 0))
+    target = actor(game, "Defender", (3, 2, 0), hp=100)
     defense(target, EvasionFeature)
     target.receive_damage(incoming, DamageType.FIRE, source.uuid,
         damage_save=DamageSaveContext(ability=ability, success=success, success_fraction=fraction))
@@ -120,8 +120,8 @@ def test_evasion_uses_exact_save_facts_only(game, ability, fraction, success, in
 
 
 def test_evasion_preserves_mixed_component_rounding_and_affinities(game):
-    source = actor(game, "Attacker", (2, 2))
-    target = actor(game, "Defender", (3, 2), hp=100, resistances=(DamageType.FIRE,))
+    source = actor(game, "Attacker", (2, 2, 0))
+    target = actor(game, "Defender", (3, 2, 0), hp=100, resistances=(DamageType.FIRE,))
     defense(target, EvasionFeature)
     packets = [Damage(source_entity_uuid=source.uuid, damage_dice=6, dice_numbers=1, damage_type=kind)
                for kind in (DamageType.FIRE, DamageType.COLD)]
@@ -138,8 +138,8 @@ def test_evasion_preserves_mixed_component_rounding_and_affinities(game):
     (EffectOriginKind.ITEM, True, 11),
 ])
 def test_spell_resistance_uses_explicit_source_kind(game, kind, magical, expected):
-    source = actor(game, "Attacker", (2, 2))
-    target = actor(game, "Defender", (3, 2), hp=100)
+    source = actor(game, "Attacker", (2, 2, 0))
+    target = actor(game, "Defender", (3, 2, 0), hp=100)
     defense(target, SpellDamageResistance)
     target.receive_damage(11, DamageType.FIRE, source.uuid,
         effect_origin=EffectOrigin(kind=kind, magical=magical))
@@ -147,8 +147,8 @@ def test_spell_resistance_uses_explicit_source_kind(game, kind, magical, expecte
 
 
 def test_spell_and_type_resistance_do_not_stack_and_immunity_wins(game):
-    source = actor(game, "Attacker", (2, 2))
-    target = actor(game, "Defender", (3, 2), hp=100, resistances=(DamageType.FIRE,))
+    source = actor(game, "Attacker", (2, 2, 0))
+    target = actor(game, "Defender", (3, 2, 0), hp=100, resistances=(DamageType.FIRE,))
     defense(target, SpellDamageResistance)
     origin = EffectOrigin(kind=EffectOriginKind.SPELL, magical=True)
     target.receive_damage(11, DamageType.FIRE, source.uuid, effect_origin=origin)
@@ -161,8 +161,8 @@ def test_spell_and_type_resistance_do_not_stack_and_immunity_wins(game):
 
 
 def test_component_origin_overrides_packet_origin(game):
-    source = actor(game, "Attacker", (2, 2))
-    target = actor(game, "Defender", (3, 2), hp=100)
+    source = actor(game, "Attacker", (2, 2, 0))
+    target = actor(game, "Defender", (3, 2, 0), hp=100)
     defense(target, SpellDamageResistance)
     packets = [Damage(source_entity_uuid=source.uuid, damage_dice=6, dice_numbers=1,
                       damage_type=kind, effect_origin=EffectOrigin(kind=origin))
@@ -175,8 +175,8 @@ def test_component_origin_overrides_packet_origin(game):
 
 @pytest.mark.parametrize("feature_type", [EvasionFeature, SpellDamageResistance])
 def test_defense_removal_releases_only_owned_grant_and_reads_publish_nothing(game, feature_type):
-    source = actor(game, "Attacker", (2, 2))
-    target = actor(game, "Defender", (3, 2), hp=100)
+    source = actor(game, "Attacker", (2, 2, 0))
+    target = actor(game, "Defender", (3, 2, 0), hp=100)
     feature = defense(target, feature_type)
     origin = EffectOrigin(kind=EffectOriginKind.SPELL)
     save = DamageSaveContext(ability="dexterity", success=False, success_fraction=0.5)
@@ -193,8 +193,8 @@ def test_defense_removal_releases_only_owned_grant_and_reads_publish_nothing(gam
 
 
 def test_fortitude_does_not_roll_again_after_death(game):
-    source = actor(game, "Attacker", (2, 2))
-    target = actor(game, "Zombie", (3, 2))
+    source = actor(game, "Attacker", (2, 2, 0))
+    target = actor(game, "Zombie", (3, 2, 0))
     fortitude(target)
     target.receive_damage(10, DamageType.RADIANT, source.uuid)
     before = len(EventQueue.get_events_by_type(EventType.SAVING_THROW))
@@ -209,8 +209,8 @@ def test_fortitude_does_not_roll_again_after_death(game):
     (False, SpellDamageResistance, 4), (True, SpellDamageResistance, 2),
 ])
 def test_native_fireball_carries_save_and_spell_source(game, saved, feature_type, expected):
-    caster = create_spell_regression_actor("Caster", (0, 0), "heroes", spell_slots={3: 1})
-    target = actor(game, "Defender", (6, 4), hp=100)
+    caster = create_spell_regression_actor("Caster", (0, 0, 0), "heroes", spell_slots={3: 1})
+    target = actor(game, "Defender", (6, 4, 0), hp=100)
     defense(target, feature_type)
     force_save_result(target, "dexterity", succeeds=saved)
     register_spell(caster, Fireball, caster_level=5)
@@ -226,8 +226,8 @@ def test_native_fireball_carries_save_and_spell_source(game, saved, feature_type
 
 @pytest.mark.parametrize("feature_type", [EvasionFeature, SpellDamageResistance])
 def test_refused_defense_does_not_leave_health_grant(game, feature_type):
-    source = actor(game, "Attacker", (2, 2))
-    target = actor(game, "Defender", (3, 2), hp=100)
+    source = actor(game, "Attacker", (2, 2, 0))
+    target = actor(game, "Defender", (3, 2, 0), hp=100)
     handler = EventHandler(source_entity_uuid=target.uuid,
         trigger_conditions=[Trigger(event_type=EventType.CONDITION_APPLICATION,
             event_phase=EventPhase.EFFECT, event_target_entity_uuid=target.uuid)],
@@ -242,8 +242,8 @@ def test_refused_defense_does_not_leave_health_grant(game, feature_type):
 
 
 def test_overlapping_defense_sources_do_not_stack_and_remove_independently(game):
-    source = actor(game, "Attacker", (2, 2))
-    target = actor(game, "Defender", (3, 2), hp=100)
+    source = actor(game, "Attacker", (2, 2, 0))
+    target = actor(game, "Defender", (3, 2, 0), hp=100)
     first = SpellDamageResistance(source_entity_uuid=source.uuid, target_entity_uuid=target.uuid)
     second = SpellDamageResistance(name="Second source", source_entity_uuid=target.uuid, target_entity_uuid=target.uuid)
     target.add_condition(first)
@@ -262,8 +262,8 @@ def test_overlapping_defense_sources_do_not_stack_and_remove_independently(game)
     (SpellDamageResistance, False, 8),
 ])
 def test_native_breath_damage_is_save_aware_and_is_not_spell_damage(game, feature_type, saved, expected):
-    source = actor(game, "Dragon", (2, 2))
-    target = actor(game, "Defender", (3, 2), hp=100)
+    source = actor(game, "Dragon", (2, 2, 0))
+    target = actor(game, "Defender", (3, 2, 0), hp=100)
     defense(target, feature_type)
     force_save_result(target, "dexterity", succeeds=saved)
     action = DragonBreath(source_entity_uuid=source.uuid, template=True,
@@ -271,7 +271,7 @@ def test_native_breath_damage_is_save_aware_and_is_not_spell_damage(game, featur
     source.register_action(action)
     Entity.update_all_entities_senses()
     with fixed_dice_faces(10, 4, 4):
-        result = source.perform(action, ActionSelection(template_uuid=action.uuid, positions=((4, 2),)))
+        result = source.perform(action, ActionSelection(template_uuid=action.uuid, positions=((4, 2, 0),)))
     assert result is not None and not result.canceled
     assert target.get_normal_hp() == 100 - expected
 
@@ -281,8 +281,8 @@ def test_native_breath_damage_is_save_aware_and_is_not_spell_damage(game, featur
     (SpellDamageResistance, False, 4),
 ])
 def test_native_burning_hands_preserves_damage_cause(game, feature_type, saved, expected):
-    caster = create_spell_regression_actor("Caster", (2, 2), "heroes", spell_slots={1: 1})
-    target = actor(game, "Defender", (3, 2), hp=100)
+    caster = create_spell_regression_actor("Caster", (2, 2, 0), "heroes", spell_slots={1: 1})
+    target = actor(game, "Defender", (3, 2, 0), hp=100)
     defense(target, feature_type)
     force_save_result(target, "dexterity", succeeds=saved)
     register_spell(caster, BurningHands, caster_level=1)
@@ -298,7 +298,7 @@ def test_native_burning_hands_preserves_damage_cause(game, feature_type, saved, 
 
 @pytest.mark.parametrize("saved,expected", [(False, 4), (True, 0)])
 def test_native_trap_half_save_supplies_evasion_facts(game, saved, expected):
-    target = actor(game, "Defender", (3, 2), hp=100)
+    target = actor(game, "Defender", (3, 2, 0), hp=100)
     defense(target, EvasionFeature)
     force_save_result(target, "dexterity", succeeds=saved)
     trap = materialize_finite_trap(target.position, geometry=AreaGeometry(),

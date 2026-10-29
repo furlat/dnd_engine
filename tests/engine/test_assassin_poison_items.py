@@ -67,8 +67,8 @@ def strike(owner, target, faces, *, slot=WeaponSlot.MELEE_MAIN):
 
 @pytest.mark.parametrize("saved,critical", [(False, False), (True, False), (False, True), (True, True)])
 def test_assassin_poison_hit_profile_is_separately_saved_and_never_crit_doubled(game, saved, critical):
-    owner = actor(game, "Owner", (1, 1))
-    target = actor(game, "Target", (2, 1))
+    owner = actor(game, "Owner", (1, 1, 0))
+    target = actor(game, "Target", (2, 1, 0))
     coat(owner)
     hp = target.get_normal_hp()
     faces = [20 if critical else 15, *([2] * (2 if critical else 1)),
@@ -103,8 +103,8 @@ def test_assassin_poison_hit_profile_is_separately_saved_and_never_crit_doubled(
     (False, False, True, 0), (True, False, True, 0),
 ])
 def test_assassin_poison_composes_with_normal_damage_affinities(game, saved, resistance, immunity, expected_poison):
-    owner = actor(game, "Owner", (1, 1))
-    target = actor(game, "Target", (2, 1), resistance=resistance, immunity=immunity)
+    owner = actor(game, "Owner", (1, 1, 0))
+    target = actor(game, "Target", (2, 1, 0), resistance=resistance, immunity=immunity)
     coat(owner)
     before = target.get_normal_hp()
 
@@ -114,8 +114,8 @@ def test_assassin_poison_composes_with_normal_damage_affinities(game, saved, res
 
 
 def test_assassin_poison_misses_never_request_a_save(game):
-    owner = actor(game, "Owner", (1, 1))
-    target = actor(game, "Target", (2, 1))
+    owner = actor(game, "Owner", (1, 1, 0))
+    target = actor(game, "Target", (2, 1, 0))
     coat(owner)
     hp = target.get_normal_hp()
 
@@ -125,9 +125,9 @@ def test_assassin_poison_misses_never_request_a_save(game):
 
 
 def test_only_the_attacking_coated_item_dispatches_even_after_transfer(game):
-    owner = actor(game, "Owner", (1, 1))
-    recipient = actor(game, "Recipient", (1, 3))
-    target = actor(game, "Target", (2, 2))
+    owner = actor(game, "Owner", (1, 1, 0))
+    recipient = actor(game, "Recipient", (1, 3, 0))
+    target = actor(game, "Target", (2, 2, 0))
     sword = coat(owner)
     coat(recipient)
     dispatches = []
@@ -159,8 +159,8 @@ def test_only_the_attacking_coated_item_dispatches_even_after_transfer(game):
 
 
 def test_assassin_poison_follows_its_authored_coating_duration(game):
-    owner = actor(game, "Owner", (1, 1))
-    target = actor(game, "Target", (2, 1))
+    owner = actor(game, "Owner", (1, 1, 0))
+    target = actor(game, "Target", (2, 1, 0))
     sword = coat(owner)
     remaining = sword.active_conditions["Assassin Poison"].duration.duration
     assert remaining is not None and remaining > 0
@@ -176,7 +176,7 @@ def test_assassin_poison_follows_its_authored_coating_duration(game):
 
 @pytest.mark.parametrize("refusal", ["no_action", "no_weapon", "condition", "action_effect"])
 def test_assassin_poison_refusal_never_installs_an_effect(game, refusal):
-    owner = actor(game, "Owner", (1, 1))
+    owner = actor(game, "Owner", (1, 1, 0))
     sword = build_authored_item("weapon.longsword", owner.uuid)
     vial = build_authored_item("consumable.weapon_coat.assassin_poison", owner.uuid)
     assert owner.loot_item(sword) and owner.loot_item(vial)
@@ -205,10 +205,10 @@ def test_assassin_poison_refusal_never_installs_an_effect(game, refusal):
 
 
 def test_assassin_poison_does_not_request_constitution_saves_from_objects(game):
-    owner = actor(game, "Owner", (1, 1))
+    owner = actor(game, "Owner", (1, 1, 0))
     coat(owner)
     target = build_authored_item("environment.furniture.clay_stove", owner.uuid)
-    target.place_on_grid((2, 1))
+    target.place_on_grid((2, 1, 0))
 
     event = strike(owner, target, [15, 2])
 
@@ -217,8 +217,8 @@ def test_assassin_poison_does_not_request_constitution_saves_from_objects(game):
 
 
 def test_assassin_poison_coats_the_actual_crossbow_without_an_ammunition_model(game):
-    owner = actor(game, "Owner", (1, 1))
-    target = actor(game, "Target", (5, 1))
+    owner = actor(game, "Owner", (1, 1, 0))
+    target = actor(game, "Target", (5, 1, 0))
     crossbow = build_authored_item("weapon.light_crossbow", owner.uuid)
     vial = build_authored_item("consumable.weapon_coat.assassin_poison", owner.uuid)
     assert owner.loot_item(crossbow) and owner.equip_item(crossbow.uuid, WeaponSlot.RANGED_MAIN)

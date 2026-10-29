@@ -198,6 +198,8 @@ def world_event_positions(
         case WorldModifiedEvent():
             if event.tile_position is not None:
                 positions.add(event.tile_position)
+                if isinstance(event.after, WorldTileState):
+                    positions.add(event.after.position)
             identity = event.object_uuid
             if isinstance(event.after, WorldObjectState):
                 positions.update(event.after.placement.positions)
@@ -315,6 +317,9 @@ def apply_world_fact(
         case WorldModifiedEvent():
             if event.tile_position is not None:
                 if isinstance(event.after, WorldTileState):
+                    if event.after.position != event.tile_position:
+                        world.tiles.pop(event.tile_position, None)
+                        written.replaced.add(event.tile_position)
                     _put_tile(world, event.after, written)
                 elif event.after is None:
                     world.tiles.pop(event.tile_position, None)

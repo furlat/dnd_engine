@@ -45,12 +45,12 @@ def slot_values(caster: Entity) -> tuple[int, ...]:
 
 def test_default_arcane_device_uses_sleep_pool_at_the_selected_area_and_wakes_on_damage() -> None:
     reset_item_arena()
-    caster = create_caster((4, 10))
-    low = create_target((9, 10), name="Low HP")
-    outside_sector = create_target((8, 13), name="Outside aiming sector")
-    high = create_target((10, 10), name="Above remaining pool")
-    undead = create_target((9, 11), name="Undead")
-    immune = create_target((9, 9), name="Charm immune")
+    caster = create_caster((4, 10, 0))
+    low = create_target((9, 10, 0), name="Low HP")
+    outside_sector = create_target((8, 13, 0), name="Outside aiming sector")
+    high = create_target((10, 10, 0), name="Above remaining pool")
+    undead = create_target((9, 11, 0), name="Undead")
+    immune = create_target((9, 9, 0), name="Charm immune")
     actors = (low, outside_sector, high, undead, immune)
     for actor, hp in zip(actors, (5, 10, 20, 1, 1)):
         set_hp(actor, hp)
@@ -60,7 +60,7 @@ def test_default_arcane_device_uses_sleep_pool_at_the_selected_area_and_wakes_on
     grant = device.use_action_templates[0]
     assert isinstance(grant, Sleep)
     grant.hp_pool_rolled = grant.hp_pool_remaining = 16
-    device.place_on_grid((5, 10))
+    device.place_on_grid((5, 10, 0))
     Entity.update_all_entities_senses()
     info = item_action(caster, device.uuid, "Sleep")
     assert info.target_type is TargetType.POSITION_AOE
@@ -78,7 +78,7 @@ def test_default_arcane_device_uses_sleep_pool_at_the_selected_area_and_wakes_on
     assert result.aoe_position == low.position and result.range_ft == 90
     assert result.resolved_area_positions is not None
     assert low.position in result.resolved_area_positions and outside_sector.position in result.resolved_area_positions
-    assert (0, 0) not in result.resolved_area_positions
+    assert (0, 0, 0) not in result.resolved_area_positions
     assert tuple(get_hp(actor) for actor in actors) == hp_before
     assert ["Sleep" in actor.active_conditions for actor in actors] == [True, True, False, False, False]
     assert low.action_economy.action_permission.normalized_score == 0
@@ -100,13 +100,13 @@ def test_default_arcane_device_uses_sleep_pool_at_the_selected_area_and_wakes_on
 
 def test_sleep_device_range_uses_emitter_and_not_operator_position() -> None:
     reset_item_arena()
-    caster = create_caster((4, 10))
-    target = create_target((6, 10))
+    caster = create_caster((4, 10, 0))
+    target = create_target((6, 10, 0))
     set_hp(target, 5)
     grant = spell_grant(caster, Sleep, range_feet=5)
     grant.hp_pool_rolled = grant.hp_pool_remaining = 5
     device = build_arcane_machine_gun(caster.uuid, spell_templates=[grant], charges=1)
-    device.place_on_grid((5, 10))
+    device.place_on_grid((5, 10, 0))
     Entity.update_all_entities_senses()
     info = item_action(caster, device.uuid, "Sleep")
     selected = next(row for row in info.valid_targets if row.position == target.position)
@@ -114,20 +114,20 @@ def test_sleep_device_range_uses_emitter_and_not_operator_position() -> None:
     result = execute_use_action(caster, device.uuid, info.template_name, selected)
     assert isinstance(result, SpellEvent) and not result.canceled
     assert "Sleep" in target.active_conditions and get_hp(target) == 5
-    assert result.range_ft == 5 and result.source_position == (4, 10)
+    assert result.range_ft == 5 and result.source_position == (4, 10, 0)
     assert device.charges == 0
 
 
-@pytest.mark.parametrize("position, reason", (((5, 14), "firing sector"), ((14, 10), "out of range")))
+@pytest.mark.parametrize("position, reason", (((5, 14, 0), "firing sector"), ((14, 10, 0), "out of range")))
 def test_sleep_device_rejects_invalid_area_without_condition_or_cost(position, reason) -> None:
     reset_item_arena()
-    caster = create_caster((4, 10))
+    caster = create_caster((4, 10, 0))
     target = create_target(position)
     set_hp(target, 5)
     grant = spell_grant(caster, Sleep, range_feet=20)
     grant.hp_pool_rolled = grant.hp_pool_remaining = 5
     device = build_arcane_machine_gun(caster.uuid, spell_templates=[grant], charges=1)
-    device.place_on_grid((5, 10))
+    device.place_on_grid((5, 10, 0))
     Entity.update_all_entities_senses()
     slots_before = slot_values(caster)
     template = device.get_use_actions(caster.uuid)[0]
@@ -143,12 +143,12 @@ def test_sleep_device_rejects_invalid_area_without_condition_or_cost(position, r
                                         PoisonSpray, InflictWounds))
 def test_device_range_and_recorded_origin_are_independent_of_operator(spell_type: type[SpellAction]) -> None:
     reset_item_arena()
-    caster = create_caster((2, 5))
-    target = create_target((4, 5))
+    caster = create_caster((2, 5, 0))
+    target = create_target((4, 5, 0))
     grant = spell_grant(caster, spell_type, range_feet=5)
     device = build_spell_device(item_id="environment.fireball_cannon", name="Test Cannon",
                                spell_templates=[grant], charges=2)
-    device.place_on_grid((3, 5))
+    device.place_on_grid((3, 5, 0))
     Entity.update_all_entities_senses()
     force_spell_attack_hit(caster)
     assert grant.name is not None
@@ -164,7 +164,7 @@ def test_device_range_and_recorded_origin_are_independent_of_operator(spell_type
     assert result is not None and not result.canceled and result.phase is EventPhase.COMPLETION
     assert isinstance(result, SpellEvent)
     assert result.cast_origin == "source_item"
-    assert result.source_position == (2, 5)
+    assert result.source_position == (2, 5, 0)
     assert result.source_entity_uuid == caster.uuid
     assert result.source_item_uuid == device.uuid
     assert result.range_ft == 5
@@ -175,11 +175,11 @@ def test_device_range_and_recorded_origin_are_independent_of_operator(spell_type
 
 
 @pytest.mark.parametrize("operator_position, target_position, reason", (
-    ((1, 10), (8, 10), "Item is out of reach"),
-    ((5, 10), (8, 10), "stand beside"),
-    ((6, 10), (8, 10), "outside the device firing sector"),
-    ((4, 10), (9, 12), "outside the device firing sector"),
-    ((4, 10), (10, 10), "out of range"),
+    ((1, 10, 0), (8, 10, 0), "Item is out of reach"),
+    ((5, 10, 0), (8, 10, 0), "stand beside"),
+    ((6, 10, 0), (8, 10, 0), "outside the device firing sector"),
+    ((4, 10, 0), (9, 12, 0), "outside the device firing sector"),
+    ((4, 10, 0), (10, 10, 0), "out of range"),
 ))
 def test_direct_device_commands_recheck_position_sector_and_range_without_spending(
     operator_position: tuple[int, int], target_position: tuple[int, int], reason: str,
@@ -188,7 +188,7 @@ def test_direct_device_commands_recheck_position_sector_and_range_without_spendi
     caster = create_caster(operator_position)
     target = create_target(target_position)
     cannon = build_fireball_cannon(charges=2, range_feet=20)
-    cannon.place_on_grid((5, 10))
+    cannon.place_on_grid((5, 10, 0))
     Entity.update_all_entities_senses()
     hp_before, slots_before = get_hp(target), slot_values(caster)
     action_name = cannon.get_use_actions(caster.uuid)[0].get_discovery_template_name()
@@ -209,20 +209,20 @@ def test_direct_device_commands_recheck_position_sector_and_range_without_spendi
 
 def test_operator_walk_changes_the_sector_and_rejects_the_old_selection() -> None:
     reset_item_arena()
-    caster = create_caster((4, 10))
-    east = create_target((8, 10))
-    west = create_target((2, 10))
+    caster = create_caster((4, 10, 0))
+    east = create_target((8, 10, 0))
+    west = create_target((2, 10, 0))
     device = build_arcane_machine_gun(caster.uuid, charges=2,
                                      spell_templates=[spell_grant(caster, MagicMissile)])
-    device.place_on_grid((5, 10))
+    device.place_on_grid((5, 10, 0))
     Entity.update_all_entities_senses()
     before = item_action(caster, device.uuid, "Magic Missile")
     assert {row.target_uuid for row in before.valid_targets} == {east.uuid}
     old_selection = before.valid_targets[0]
     movement_before = caster.action_economy.movement_remaining()
-    moved = Move(source_entity_uuid=caster.uuid, end_position=(6, 10)).apply()
+    moved = Move(source_entity_uuid=caster.uuid, end_position=(6, 10, 0)).apply()
     assert moved is not None and not moved.canceled
-    assert caster.position == (6, 10)
+    assert caster.position == (6, 10, 0)
     assert caster.action_economy.movement_remaining() < movement_before
     after = item_action(caster, device.uuid, "Magic Missile")
     assert {row.target_uuid for row in after.valid_targets} == {west.uuid}
@@ -238,12 +238,12 @@ def test_operator_walk_changes_the_sector_and_rejects_the_old_selection() -> Non
 @pytest.mark.parametrize("sector", (None, 45))
 def test_magic_missile_validates_every_selected_recipient_without_rewriting_homing(sector: float | None) -> None:
     reset_item_arena()
-    caster = create_caster((4, 10))
-    east = create_target((9, 10))
-    north = create_target((5, 14))
+    caster = create_caster((4, 10, 0))
+    east = create_target((9, 10, 0))
+    north = create_target((5, 14, 0))
     device = build_arcane_machine_gun(caster.uuid, charges=2,
                                      spell_templates=[spell_grant(caster, MagicMissile, sector=sector)])
-    device.place_on_grid((5, 10))
+    device.place_on_grid((5, 10, 0))
     Entity.update_all_entities_senses()
     info = item_action(caster, device.uuid, "Magic Missile")
     assert {row.target_uuid for row in info.valid_targets} == (
@@ -273,11 +273,11 @@ def test_magic_missile_validates_every_selected_recipient_without_rewriting_homi
 
 def test_fireball_sector_limits_aim_without_clipping_the_explosion() -> None:
     reset_item_arena()
-    caster = create_caster((4, 10))
-    inside_aim = create_target((9, 11))
-    outside_aim = create_target((8, 13))
+    caster = create_caster((4, 10, 0))
+    inside_aim = create_target((9, 11, 0))
+    outside_aim = create_target((8, 13, 0))
     cannon = build_fireball_cannon()
-    cannon.place_on_grid((5, 10))
+    cannon.place_on_grid((5, 10, 0))
     Entity.update_all_entities_senses()
     info = item_action(caster, cannon.uuid, "Fireball")
     assert outside_aim.position not in {row.position for row in info.valid_targets}
@@ -297,13 +297,13 @@ def test_fireball_sector_limits_aim_without_clipping_the_explosion() -> None:
 
 def test_one_device_body_can_supply_independently_configured_spells() -> None:
     reset_item_arena()
-    caster = create_caster((4, 10))
-    target = create_target((10, 10))
+    caster = create_caster((4, 10, 0))
+    target = create_target((10, 10, 0))
     cannon = build_fireball_cannon(spell_templates=[
         spell_grant(caster, Fireball, range_feet=225),
         spell_grant(caster, MagicMissile, range_feet=60, sector=None),
     ])
-    cannon.place_on_grid((5, 10))
+    cannon.place_on_grid((5, 10, 0))
     Entity.update_all_entities_senses()
     grants = cannon.get_use_actions(caster.uuid)
     grant_facts = []
@@ -333,13 +333,13 @@ def test_one_device_body_can_supply_independently_configured_spells() -> None:
 
 def test_two_devices_sharing_a_spell_keep_their_own_discovery_distances() -> None:
     reset_item_arena()
-    caster = create_caster((5, 10))
-    create_target((10, 10))
+    caster = create_caster((5, 10, 0))
+    create_target((10, 10, 0))
     shared_grant = spell_grant(caster, Fireball, range_feet=225, sector=None)
     west = build_fireball_cannon(spell_templates=[shared_grant])
     east = build_fireball_cannon(spell_templates=[shared_grant])
-    west.place_on_grid((4, 10))
-    east.place_on_grid((6, 10))
+    west.place_on_grid((4, 10, 0))
+    east.place_on_grid((6, 10, 0))
     Entity.update_all_entities_senses()
     available = get_available_actions(caster)
     rows = {info.source_item_uuid: info for info in available.all_actions
@@ -347,18 +347,18 @@ def test_two_devices_sharing_a_spell_keep_their_own_discovery_distances() -> Non
     assert set(rows) == {west.uuid, east.uuid}
     assert {row.position for row in rows[west.uuid].valid_targets} == {
         row.position for row in rows[east.uuid].valid_targets}
-    distances = {identity: next(row.distance for row in info.valid_targets if row.position == (10, 10))
+    distances = {identity: next(row.distance for row in info.valid_targets if row.position == (10, 10, 0))
                  for identity, info in rows.items()}
     assert distances == {west.uuid: 30, east.uuid: 20}
 
 
 @pytest.mark.parametrize("operator_position, target_position, accepted", (
-    ((4, 10), (9, 14), True),
-    ((4, 10), (9, 15), False),
-    ((6, 10), (1, 14), True),
-    ((6, 10), (1, 15), False),
-    ((4, 9), (10, 10), True),
-    ((4, 9), (10, 9), False),
+    ((4, 10, 0), (9, 14, 0), True),
+    ((4, 10, 0), (9, 15, 0), False),
+    ((6, 10, 0), (1, 14, 0), True),
+    ((6, 10, 0), (1, 15, 0), False),
+    ((4, 9, 0), (10, 10, 0), True),
+    ((4, 9, 0), (10, 9, 0), False),
 ))
 def test_authored_sector_boundary_matches_discovery_and_execution(
     operator_position: tuple[int, int], target_position: tuple[int, int], accepted: bool,
@@ -368,7 +368,7 @@ def test_authored_sector_boundary_matches_discovery_and_execution(
     target = create_target(target_position)
     gun = build_arcane_machine_gun(caster.uuid, charges=1,
                                   spell_templates=[spell_grant(caster, MagicMissile, sector=90)])
-    gun.place_on_grid((5, 10))
+    gun.place_on_grid((5, 10, 0))
     Entity.update_all_entities_senses()
     available = get_available_actions(caster)
     exposed = any(row.target_uuid == target.uuid for info in available.all_actions
@@ -394,13 +394,13 @@ def test_device_primary_range_overrides_reach_real_spell_effects(
     spell_type: type[SpellAction], condition: str | None, range_feet: int,
 ) -> None:
     reset_item_arena()
-    caster = create_caster((2, 5))
-    target = create_target((3 + range_feet // 5, 5),
+    caster = create_caster((2, 5, 0))
+    target = create_target((3 + range_feet // 5, 5, 0),
                            faction="monsters" if condition == "Hold Person" or condition is None else "heroes")
     grant = spell_grant(caster, spell_type, range_feet=range_feet)
     device = build_spell_device(item_id="environment.fireball_cannon", name="Range test device",
         spell_templates=[grant], charges=1)
-    device.place_on_grid((3, 5))
+    device.place_on_grid((3, 5, 0))
     Entity.update_all_entities_senses()
     force_spell_attack_hit(caster)
     assert grant.name is not None
@@ -428,9 +428,9 @@ def test_device_primary_range_overrides_reach_real_spell_effects(
 @pytest.mark.parametrize("spell_type", (HoldPerson, ChillTouch, IceKnife, PoisonSpray, InflictWounds))
 def test_mage_primary_range_and_device_origin_do_not_change_each_other(spell_type: type[SpellAction]) -> None:
     reset_item_arena()
-    caster = create_caster((2, 5))
-    near = create_target((3, 5), name="Within mage range")
-    far = create_target((4, 5), name="Outside mage range")
+    caster = create_caster((2, 5, 0))
+    near = create_target((3, 5, 0), name="Within mage range")
+    far = create_target((4, 5, 0), name="Outside mage range")
     template = spell_type(source_entity_uuid=caster.uuid, caster_level=5, alt_range=5, template=True)
     caster.register_action(template)
     Entity.update_all_entities_senses()
@@ -455,12 +455,12 @@ def test_mage_primary_range_and_device_origin_do_not_change_each_other(spell_typ
 
 def test_device_does_not_make_an_unseen_target_visible_to_its_operator() -> None:
     reset_item_arena()
-    caster = create_caster((2, 5))
-    target = create_target((4, 5))
+    caster = create_caster((2, 5, 0))
+    target = create_target((4, 5, 0))
     target.add_condition(Invisible(source_entity_uuid=target.uuid, target_entity_uuid=target.uuid))
     device = build_spell_device(item_id="environment.fireball_cannon", name="Range test device",
         spell_templates=[spell_grant(caster, HoldPerson, range_feet=5)], charges=1)
-    device.place_on_grid((3, 5))
+    device.place_on_grid((3, 5, 0))
     Entity.update_all_entities_senses()
     available = get_available_actions(caster)
     assert not any(row.target_uuid == target.uuid for info in available.all_actions
@@ -475,13 +475,13 @@ def test_device_does_not_make_an_unseen_target_visible_to_its_operator() -> None
     assert caster.action_economy.actions.normalized_score == 1
 
 
-@pytest.mark.parametrize("range_feet, destination", ((5, (4, 5)), (40, (11, 5))))
+@pytest.mark.parametrize("range_feet, destination", ((5, (4, 5, 0)), (40, (11, 5, 0))))
 def test_misty_step_device_uses_authored_destination_range(range_feet, destination) -> None:
     reset_item_arena()
-    caster = create_caster((2, 5))
+    caster = create_caster((2, 5, 0))
     device = build_spell_device(item_id="environment.fireball_cannon", name="Teleport device",
         spell_templates=[spell_grant(caster, MistyStep, range_feet=range_feet)], charges=1)
-    device.place_on_grid((3, 5))
+    device.place_on_grid((3, 5, 0))
     Entity.update_all_entities_senses()
     info = item_action(caster, device.uuid, "Misty Step")
     selected = next(row for row in info.valid_targets if row.position == destination)
@@ -489,6 +489,6 @@ def test_misty_step_device_uses_authored_destination_range(range_feet, destinati
     slots_before = slot_values(caster)
     event = execute_use_action(caster, device.uuid, info.template_name, selected)
     assert isinstance(event, SpellEvent) and not event.canceled
-    assert caster.position == destination and event.source_position == (2, 5)
+    assert caster.position == destination and event.source_position == (2, 5, 0)
     assert event.source_item_uuid == device.uuid and event.source_entity_uuid == caster.uuid
     assert device.charges == 0 and slot_values(caster) == slots_before

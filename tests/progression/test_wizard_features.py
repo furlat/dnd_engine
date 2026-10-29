@@ -36,7 +36,7 @@ def wizard(game, level, *, scribed=(), prepared=()):
             ),
         )
     )
-    game.deploy_entity(actor, (2, 2))
+    game.deploy_entity(actor, (2, 2, 0))
     Entity.update_all_entities_senses()
     return actor
 
@@ -67,7 +67,7 @@ def cast(actor, spell_id, target=None, *, rank=1, free=False, **kw):
 
 def test_empowered_evocation_adds_int_to_every_missile_dart_before_affinity(game):
     actor = wizard(game, 10, prepared=("spell.magic_missile",))
-    enemy = combatant(game, "Enemy", (5, 2), "foes")
+    enemy = combatant(game, "Enemy", (5, 2, 0), "foes")
     before = enemy.get_hp()
     bonus = actor.ability_scores.intelligence.modifier
     with fixed_dice_faces(2, 2, 2):
@@ -78,8 +78,8 @@ def test_empowered_evocation_adds_int_to_every_missile_dart_before_affinity(game
 
 def test_sculpt_fireball_excludes_allied_save_and_damage_but_enemy_is_normal(game):
     actor = wizard(game, 5, scribed=("spell.fireball",), prepared=("spell.fireball",))
-    ally = combatant(game, "Ally", (4, 2))
-    enemy = combatant(game, "Enemy", (6, 2), "foes")
+    ally = combatant(game, "Ally", (4, 2, 0))
+    enemy = combatant(game, "Enemy", (6, 2, 0), "foes")
     force_save_result(enemy, "dexterity", succeeds=False)
     before = {target.uuid: target.get_hp() for target in (actor, ally, enemy)}
     row = next(
@@ -111,7 +111,7 @@ def test_sculpt_fireball_excludes_allied_save_and_damage_but_enemy_is_normal(gam
 
 def test_potent_successful_cantrip_half_preserves_success_and_no_mockery_rider(game):
     actor = wizard(game, 6)
-    enemy = combatant(game, "Enemy", (5, 2), "foes")
+    enemy = combatant(game, "Enemy", (5, 2, 0), "foes")
     force_save_result(enemy, "dexterity", succeeds=True)
     before = enemy.get_hp()
     with fixed_dice_faces(20, 3, 4):
@@ -167,7 +167,7 @@ def test_overchannel_counts_once_per_cast_and_recoil_ignores_immunity_then_real_
     game,
 ):
     actor = wizard(game, 14, prepared=("spell.magic_missile",))
-    enemy = combatant(game, "Enemy", (5, 2), "foes")
+    enemy = combatant(game, "Enemy", (5, 2, 0), "foes")
     handler = next(
         handler
         for handler in actor.event_handlers.values()
@@ -219,8 +219,8 @@ def test_mastery_free_base_rank_survives_zero_slots_and_upcast_stays_paid(game):
         ),
     )
     actor = create_character(build)
-    game.deploy_entity(actor, (2, 2))
-    enemy = combatant(game, "Enemy", (5, 2), "foes")
+    game.deploy_entity(actor, (2, 2, 0))
+    enemy = combatant(game, "Enemy", (5, 2, 0), "foes")
     actor.action_economy.consume("spell_slot_1", 4)
     with fixed_dice_faces(1, 1, 1):
         result = cast(actor, "spell.magic_missile", enemy, free=True)
@@ -253,8 +253,8 @@ def test_mastery_shield_spends_reaction_without_any_slot(game):
             ),
         )
     )
-    game.deploy_entity(actor, (2, 2))
-    enemy = combatant(game, "Enemy", (5, 2), "foes")
+    game.deploy_entity(actor, (2, 2, 0))
+    enemy = combatant(game, "Enemy", (5, 2, 0), "foes")
     for (
         rank,
         capacity,
@@ -295,8 +295,8 @@ def test_signature_counterspell_uses_own_charge_without_slot_and_short_rest_rest
             scribed_spell_ids=("spell.counterspell", "spell.fireball"),
         )
     )
-    game.deploy_entity(actor, (2, 2))
-    enemy = combatant(game, "Enemy", (5, 2), "foes")
+    game.deploy_entity(actor, (2, 2, 0))
+    enemy = combatant(game, "Enemy", (5, 2, 0), "foes")
     for (
         rank,
         capacity,
@@ -363,8 +363,8 @@ def test_retained_wall_sculpt_stops_allied_save_and_later_contact(game):
     actor = wizard(
         game, 7, scribed=("spell.wall_of_fire",), prepared=("spell.wall_of_fire",)
     )
-    ally = combatant(game, "Ally", (6, 4))
-    enemy = combatant(game, "Enemy", (8, 4), "foes")
+    ally = combatant(game, "Ally", (6, 4, 0))
+    enemy = combatant(game, "Enemy", (8, 4, 0), "foes")
     force_save_result(enemy, "dexterity", succeeds=False)
     before = ally.get_hp()
     cursor = EventQueue.event_cursor()
@@ -373,8 +373,8 @@ def test_retained_wall_sculpt_stops_allied_save_and_later_contact(game):
             actor,
             "spell.wall_of_fire",
             rank=4,
-            end_position=(5, 4),
-            extra_target_positions=[(10, 4)],
+            end_position=(5, 4, 0),
+            extra_target_positions=[(10, 4, 0)],
         )
         ally.on_turn_end()
     assert result is not None and not result.canceled

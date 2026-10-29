@@ -30,12 +30,12 @@ def test_tile_duration_expiry_removes_owned_cross_block_effect() -> None:
     """Tiles use BaseBlock duration and linked-condition cleanup unchanged."""
     reset_combat_state()
     grid = get_map()
-    grid.create_rectangle(0, 0, 8, 8)
+    grid.create_rectangle(0, 0, 8, 8, z=0)
     target = create_skeleton(
         name="Tile Duration Target",
-        position=(3, 3),
+        position=(3, 3, 0),
     )
-    tile = grid.get_tile(3, 3)
+    tile = grid.get_tile(3, 3, 0)
     assert tile is not None
     source_uuid = uuid4()
     tile_effect = TileDurationProbe(
@@ -64,20 +64,20 @@ def test_encounter_round_boundary_advances_tile_durations() -> None:
     """The environment step advances each tile exactly once per completed round."""
     reset_combat_state()
     grid = get_map()
-    grid.create_rectangle(0, 0, 8, 8)
+    grid.create_rectangle(0, 0, 8, 8, z=0)
     first = create_skeleton(
         name="Tile Duration First",
-        position=(0, 0),
+        position=(0, 0, 0),
         faction="first",
     )
     second = create_skeleton(
         name="Tile Duration Second",
-        position=(1, 0),
+        position=(1, 0, 0),
         faction="second",
     )
     Entity.update_all_entities_senses()
     encounter = setup_combat_arena(first, second)
-    tile = grid.get_tile(5, 5)
+    tile = grid.get_tile(5, 5, 0)
     assert tile is not None
     source_uuid = uuid4()
     tile_effect = TileDurationProbe(

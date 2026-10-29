@@ -3242,10 +3242,9 @@ export type HandlerDetails1 = AvailableHandlerInfo[];
 export type ApproachRoutes = KnownApproachRoute[] | null;
 export type ActorUuid4 = string;
 /**
- * @minItems 3
- * @maxItems 3
+ * Index into the enclosing Choices positions table.
  */
-export type Position18 = [number, number, number];
+export type Position18 = number;
 export type CostFeet = number;
 export type Steps = ApproachStep[];
 export type ActorUuid5 = string;
@@ -6708,7 +6707,7 @@ export interface AvailableWorldInteraction {
 /**
  * Native walking route to a free support beside a currently perceived actor.
  *
- * Costs accumulate from the querying actor, without a current-turn budget.
+ * Costs accumulate from the querying actor within a 120-foot lookahead.
  * The route is advice; execute only a destination offered by normal Choices.
  */
 export interface KnownApproachRoute {

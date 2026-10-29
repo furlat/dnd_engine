@@ -25,11 +25,11 @@ def reset_runtime() -> Iterator[None]:
 def _compose(
     loadout: tuple[tuple[str, EquipmentSlot | None], ...],
 ) -> tuple[Entity, EntityCreatedEvent, dict[str, BaseItem]]:
-    actor = Entity.create(uuid4(), "Equipment history", config=EntityConfig(position=(1, 1)))
+    actor = Entity.create(uuid4(), "Equipment history", config=EntityConfig(position=(1, 1, 0)))
     items = {item_id: build_authored_item(item_id, actor.uuid) for item_id, _ in loadout}
     actor.install_initial_items(tuple((items[item_id], slot) for item_id, slot in loadout))
     birth = actor.compose_entity()
-    Game().deploy_entity(actor, (1, 1))
+    Game().deploy_entity(actor, (1, 1, 0))
     return actor, birth, items
 
 

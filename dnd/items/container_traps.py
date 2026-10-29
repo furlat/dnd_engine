@@ -5,6 +5,7 @@ from uuid import UUID
 
 from pydantic import Field
 
+from dnd.types.position import WorldPosition
 from dnd.actions import entity_action_economy_cost_evaluator
 from dnd.blocks.base_item import BaseItem, UsableItem
 from dnd.conditions import Paralyzed, Poisoned
@@ -105,7 +106,7 @@ class ContainerTrap(SpatialCondition):
     avoidance: TrapSave | None = None
     payload: TrapPayload | None = None
 
-    def get_spatial_observation(self, positions: set[tuple[int, int]], *,
+    def get_spatial_observation(self, positions: set[WorldPosition], *,
                                observer_uuid: UUID) -> PerceivedSpatialEffect | None:
         state = {TrapState.READY: "Armed.", TrapState.ACTIVATED: "Sprung.", TrapState.DEACTIVATED: "Disarmed."}
         observer = BaseBlock.get(observer_uuid)

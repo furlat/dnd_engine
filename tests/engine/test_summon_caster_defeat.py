@@ -55,7 +55,7 @@ def test_defeat_releases_only_owned_controller_resources(battle, mode):
     if mode == 'ai':
         controller.start([caster])
         ally = Entity.create(source_entity_uuid=uuid4(), name='Standing ally', config=EntityConfig(
-            faction=caster.faction, position=(5, 3), health=HealthConfig(max_hit_points_bonus=20)))
+            faction=caster.faction, position=(5, 3, 0), health=HealthConfig(max_hit_points_bonus=20)))
         ally.compose_entity()
         game.deploy_entity(ally, ally.position)
         encounter.add_combatant(ally, HumanController(source_entity_uuid=ally.uuid))
@@ -181,7 +181,7 @@ def test_sibling_cleanup_settles_once_and_healing_does_not_restore_summons(battl
     game, encounter, system, caster, enemy = battle
     first = cast_one(battle, ConjureElemental, 'air_elemental', 5)
     caster.action_economy.reset_all_costs()
-    result = SpiritualWeapon(source_entity_uuid=caster.uuid, cast_at_level=3, end_position=(4, 3)).apply()
+    result = SpiritualWeapon(source_entity_uuid=caster.uuid, cast_at_level=3, end_position=(4, 3, 0)).apply()
     assert not result.canceled
     identities = set(system.memberships)
     assert len(identities) == 2
@@ -220,7 +220,7 @@ def test_simultaneous_caster_and_summon_hits_keep_group_entry_targets(battle):
 def test_simultaneous_caster_defeats_retire_both_sides_before_encounter_end(battle):
     game, _, system, caster, enemy = battle
     cast_one(battle, SpiritualWeapon, 'spiritual_weapon', 3)
-    result = SpiritualWeapon(source_entity_uuid=enemy.uuid, cast_at_level=3, end_position=(14, 2)).apply()
+    result = SpiritualWeapon(source_entity_uuid=enemy.uuid, cast_at_level=3, end_position=(14, 2, 0)).apply()
     assert not result.canceled
     identities = set(system.memberships)
     assert len(identities) == 2

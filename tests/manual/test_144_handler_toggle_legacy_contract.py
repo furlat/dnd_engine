@@ -142,10 +142,10 @@ def test_opportunity_attack_toggle_preserves_registration_and_invisibility() -> 
     reset_core_action_state()
     attacker = create_skeleton(
         name="Invisible Watcher",
-        position=(5, 5),
+        position=(5, 5, 0),
         faction="monsters",
     )
-    mover = create_goblin(name="Mover", position=(5, 6), faction="heroes")
+    mover = create_goblin(name="Mover", position=(5, 6, 0), faction="heroes")
     setup_standard_actions(mover)
     add_opportunity_attack_handler(attacker)
     invisible = InvisibilityEffect(
@@ -171,7 +171,7 @@ def test_opportunity_attack_toggle_preserves_registration_and_invisibility() -> 
     hp_before = get_hp(mover)
     move_event = Move(
         source_entity_uuid=mover.uuid,
-        end_position=(5, 10),
+        end_position=(5, 10, 0),
     ).apply()
 
     assert move_event is not None
@@ -191,7 +191,7 @@ def test_protection_reaction_respects_disable_and_reenable() -> None:
     reset_core_action_state()
     protector = create_skeleton(
         name="Protector",
-        position=(5, 5),
+        position=(5, 5, 0),
         faction="heroes",
     )
     protector.equipment.equip(
@@ -203,10 +203,10 @@ def test_protection_reaction_respects_disable_and_reenable() -> None:
         target_entity_uuid=protector.uuid,
     )
     protector.add_condition(protection)
-    ally = create_goblin(name="Ally", position=(5, 6), faction="heroes")
+    ally = create_goblin(name="Ally", position=(5, 6, 0), faction="heroes")
     enemy = create_skeleton(
         name="Enemy",
-        position=(5, 7),
+        position=(5, 7, 0),
         faction="monsters",
     )
     setup_standard_actions(enemy)

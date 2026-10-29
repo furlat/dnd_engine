@@ -35,7 +35,7 @@ def write_surface(grid, position, surface):
         blocks_optics=tile.blocks_optics, blocks_propagation=tile.blocks_propagation,
         walking_cost=tile.walking_cost, flying_cost=tile.flying_cost,
         swimming_cost=tile.swimming_cost, burrowing_cost=tile.burrowing_cost,
-        default_light=tile.default_light, height=tile.elevation_steps,
+        default_light=tile.default_light,
         elevation_surface_kind=tile.surface_kind, slope_axis=tile.slope_axis)
 
 
@@ -51,7 +51,7 @@ def native_initial(grid, visible):
 
 
 def test_finishes_and_coverings_change_looks_without_changing_physics(floors):
-    first, second = (1, 1), (2, 1)
+    first, second = (1, 1, 0), (2, 1, 0)
     original = project_world_tile(floors.get_tile(*first))
     marble = build_floor_surface("triskelion.floor.gray-marble-0")
     ceramic = build_floor_surface("triskelion.newfloor.clean-white-tile-0", covering="triskelion.covering.blue")
@@ -89,7 +89,7 @@ def test_all_selected_floor_designs_and_covering_palettes_are_constructible():
 def test_loose_floor_dressing_is_passive_and_survives_seat_replay(floors):
     keys = ("triskelion.floor_dressing.metal_tableware", "triskelion.floor_dressing.coins_and_tokens",
         "triskelion.floor_dressing.droppings", "triskelion.floor_dressing.slime_trail")
-    positions = ((1, 1), (1, 2), (2, 1), (2, 2))
+    positions = ((1, 1, 0), (1, 2, 0), (2, 1, 0), (2, 2, 0))
     receivers = {p: project_world_tile(floors.get_tile(*p)) for p in positions}
     for position, key in zip(positions, keys, strict=True):
         surface, = floor_dressing_surfaces(receivers, key, position).values()
@@ -107,13 +107,13 @@ def test_wide_patch_publishes_only_visible_receiver_fragment_and_does_not_repeat
             covering="triskelion.covering.blue"))
     receivers = {position: project_world_tile(tile) for position, tile in floors.get_all_tiles().items()}
     key = "triskelion.floor_dressing.damp_mould"
-    surfaces = floor_dressing_surfaces(receivers, key, (2.0, 2.0), quarter_turns=1)
+    surfaces = floor_dressing_surfaces(receivers, key, (2.0, 2.0, 0), quarter_turns=1)
     for position, surface in surfaces.items():
         event = write_surface(floors, position, surface)
         assert not event.after.condition_names and not event.after.residues
         assert event.after.walking_cost == event.before.walking_cost
         assert event.after.elevation_steps == event.before.elevation_steps
-    visible = (1, 2)
+    visible = (1, 2, 0)
     start = native_initial(floors, (visible,))
     _projection, public = begin_projection(SessionProjection(), start)
     state = reduce_initialization(public)
@@ -121,12 +121,12 @@ def test_wide_patch_publishes_only_visible_receiver_fragment_and_does_not_repeat
     fragment, = state.tiles[visible].surface.appearance.decorations
     assert fragment.appearance_key == key and fragment.anchor_offset == (1.0, 0.0)
     assert fragment.quarter_turns == 1
-    assert (2, 2) not in state.tiles
+    assert (2, 2, 0) not in state.tiles
     replay, _ = decode_player_sequence(encode_player_sequence(project_sequence(
         RecordedSequence(initialization=start, lineages=()))))
     assert replay == state
     current = {position: project_world_tile(tile) for position, tile in floors.get_all_tiles().items()}
-    again = floor_dressing_surfaces(current, key, (2.0, 2.0), quarter_turns=1)
+    again = floor_dressing_surfaces(current, key, (2.0, 2.0, 0), quarter_turns=1)
     assert all(len(surface.appearance.decorations) == 1 for surface in again.values())
 
 
@@ -135,15 +135,15 @@ def test_patch_rejects_missing_or_uneven_receivers_without_mutation(floors):
     original = dict(receivers)
     key = "triskelion.stencil.mud_tracked"
     with pytest.raises(ValueError, match="every receiving"):
-        floor_dressing_surfaces(receivers, key, (0.0, 0.0))
-    uneven = {**receivers, (2, 2): receivers[2, 2].model_copy(update={"elevation_steps": 1})}
+        floor_dressing_surfaces(receivers, key, (0.0, 0.0, 0))
+    uneven = {**receivers, (2, 2, 0): receivers[2, 2, 0].model_copy(update={"elevation_steps": 1})}
     with pytest.raises(ValueError, match="coplanar"):
-        floor_dressing_surfaces(uneven, key, (2.0, 2.0))
+        floor_dressing_surfaces(uneven, key, (2.0, 2.0, 0))
     assert receivers == original
 
 
 def test_fungal_joints_require_matching_ceramic_and_do_not_survive_replacement(floors):
-    position = (2, 2)
+    position = (2, 2, 0)
     finish = "triskelion.newfloor.clean-white-tile-1"
     key = "triskelion.fungal_joints.ceramic_bound.purple-fungus-joints-1"
     write_surface(floors, position, build_floor_surface(finish, quarter_turns=1))
@@ -161,28 +161,28 @@ def test_fungal_joints_require_matching_ceramic_and_do_not_survive_replacement(f
 def test_narrow_covering_and_threshold_are_explicit_and_rotatable(floors):
     base = build_floor_surface("triskelion.floor.gray-marble-0")
     for x, shape in enumerate(("full", "narrow_strip", "threshold")):
-        write_surface(floors, (x, 1), with_floor_layer(base, "triskelion.covering.red_lush",
+        write_surface(floors, (x, 1, 0), with_floor_layer(base, "triskelion.covering.red_lush",
             coverage=shape, quarter_turns=1))
-    public = project_sequence(RecordedSequence(initialization=native_initial(floors, ((0, 1), (1, 1), (2, 1))),
+    public = project_sequence(RecordedSequence(initialization=native_initial(floors, ((0, 1, 0), (1, 1, 0), (2, 1, 0))),
         lineages=()))
     state, _ = decode_player_sequence(encode_player_sequence(public))
-    assert [state.tiles[x, 1].surface.layers[0].coverage for x in range(3)] == ["full", "narrow_strip", "threshold"]
-    assert all(state.tiles[x, 1].surface.layers[0].appearance.quarter_turns == 1 for x in range(3))
-    assert all(state.tiles[x, 1].walking_cost == 1 for x in range(3))
+    assert [state.tiles[x, 1, 0].surface.layers[0].coverage for x in range(3)] == ["full", "narrow_strip", "threshold"]
+    assert all(state.tiles[x, 1, 0].surface.layers[0].appearance.quarter_turns == 1 for x in range(3))
+    assert all(state.tiles[x, 1, 0].walking_cost == 1 for x in range(3))
 
 
-@pytest.mark.parametrize("kind,anchor", [("edge", (2.0, 1.3)), ("corner", (1.55, 1.55))])
+@pytest.mark.parametrize("kind,anchor", [("edge", (2.0, 1.3, 0)), ("corner", (1.55, 1.55, 0))])
 def test_old_web_uses_its_actual_wall_foot_receiver(floors, kind, anchor):
     for position in tuple(floors.get_all_tiles()):
         write_surface(floors, position, build_floor_surface("triskelion.floor.red-wood-panelling-0"))
     walls = []
     for x in range(1, 4):
         wall = build_directional_wall()
-        wall.place_on_grid((x, 0), boundary_direction=CardinalDirection.NORTH)
+        wall.place_on_grid((x, 0, 0), boundary_direction=CardinalDirection.NORTH)
         walls.append(project_world_object(wall, floors.get_object_placement(wall.uuid)))
     if kind == "corner":
         wall = build_directional_wall()
-        wall.place_on_grid((0, 1), boundary_direction=CardinalDirection.EAST)
+        wall.place_on_grid((0, 1, 0), boundary_direction=CardinalDirection.EAST)
         walls.append(project_world_object(wall, floors.get_object_placement(wall.uuid)))
     receivers = {position: project_world_tile(tile) for position, tile in floors.get_all_tiles().items()}
     key = f"triskelion.floor_dressing.old_web_{kind}"
@@ -201,3 +201,7 @@ def test_old_web_uses_its_actual_wall_foot_receiver(floors, kind, anchor):
     if kind == "edge":
         with pytest.raises(ValueError, match="continuous"):
             floor_dressing_surfaces(receivers, key, anchor, walls=(walls[0], walls[2]))
+        cut = walls[1].model_copy(update={"placement": walls[1].placement.model_copy(
+            update={"removed_bands": ((2, 0, 0),)})})
+        with pytest.raises(ValueError, match="continuous"):
+            floor_dressing_surfaces(receivers, key, anchor, walls=(walls[0], cut, walls[2]))

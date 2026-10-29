@@ -21,7 +21,7 @@ from tests.engine.test_roster_support_spells import actor, cast
 @pytest.fixture
 def game():
     grid = reset_engine_runtime()
-    grid.create_rectangle(0, 0, 14, 3, default_light=LightLevel.DARKNESS)
+    grid.create_rectangle(0, 0, 14, 3, default_light=LightLevel.DARKNESS, z=0)
     result = Game()
     yield result
     result.close()
@@ -39,7 +39,7 @@ def test_continual_flame_selects_existing_item_and_publishes_heatless_membership
     caster = actor(game)
     item = build_authored_item("weapon.club", caster.uuid)
     if location == "floor":
-        item.place_on_grid((3, 2))
+        item.place_on_grid((3, 2, 0))
     else:
         assert caster.loot_item(item)
         if location == "equipment":
@@ -65,32 +65,32 @@ def test_continual_flame_selects_existing_item_and_publishes_heatless_membership
     assert captured_effect.damage_type is None and captured_effect.contribution_uuid is None
     assert not get_map().get_spatial_conditions()
     if location == "floor":
-        assert level((7, 2)) is LightLevel.BRIGHT_LIGHT
-        assert level((8, 2)) is LightLevel.DIM_LIGHT
-        assert level((11, 2)) is LightLevel.DIM_LIGHT
-        assert level((12, 2)) is LightLevel.DARKNESS
+        assert level((7, 2, 0)) is LightLevel.BRIGHT_LIGHT
+        assert level((8, 2, 0)) is LightLevel.DIM_LIGHT
+        assert level((11, 2, 0)) is LightLevel.DIM_LIGHT
+        assert level((12, 2, 0)) is LightLevel.DARKNESS
 
 
 def test_continual_flame_cover_carry_drop_loot_and_destruction_keep_one_item(game):
     caster = actor(game)
-    looter = actor(game, "Looter", (4, 2))
+    looter = actor(game, "Looter", (4, 2, 0))
     item = build_authored_item("weapon.club", caster.uuid)
     assert caster.loot_item(item)
     cast(ContinualFlame, caster, item)
     condition = item.active_conditions["Continual Flame"]
     assert caster.equip_item(item.uuid, WeaponSlot.MELEE_MAIN)
     assert level(caster.position) is LightLevel.BRIGHT_LIGHT
-    caster.move((12, 2))
-    assert level((2, 2)) is LightLevel.DARKNESS
+    caster.move((12, 2, 0))
+    assert level((2, 2, 0)) is LightLevel.DARKNESS
     assert level(caster.position) is LightLevel.BRIGHT_LIGHT
     assert caster.unequip_item(WeaponSlot.MELEE_MAIN) is item
     assert level(caster.position) is LightLevel.DARKNESS
     assert item.active_conditions["Continual Flame"] is condition
-    caster.move((3, 2))
-    assert caster.drop_item(item.uuid, (4, 2)) is item
-    assert level((4, 2)) is LightLevel.BRIGHT_LIGHT
+    caster.move((3, 2, 0))
+    assert caster.drop_item(item.uuid, (4, 2, 0)) is item
+    assert level((4, 2, 0)) is LightLevel.BRIGHT_LIGHT
     assert looter.loot_item(item)
-    assert level((4, 2)) is LightLevel.DARKNESS
+    assert level((4, 2, 0)) is LightLevel.DARKNESS
     assert looter.equip_item(item.uuid, WeaponSlot.MELEE_MAIN)
     assert level(looter.position) is LightLevel.BRIGHT_LIGHT
     assert item.uuid not in caster.inventory.items
@@ -103,7 +103,7 @@ def test_continual_flame_cover_carry_drop_loot_and_destruction_keep_one_item(gam
 def test_continual_flame_rejects_unreachable_floor_item_before_payment(game):
     caster = actor(game)
     item = build_authored_item("weapon.club", caster.uuid)
-    item.place_on_grid((8, 2))
+    item.place_on_grid((8, 2, 0))
     result = ContinualFlame(source_entity_uuid=caster.uuid, target_entity_uuid=item.uuid, alt_skip_slot=True).apply()
     assert result is not None and result.canceled
     assert caster.action_economy.actions.normalized_score == 1
@@ -111,15 +111,15 @@ def test_continual_flame_rejects_unreachable_floor_item_before_payment(game):
 
 
 def test_continual_flame_discovery_includes_own_gear_without_exposing_another_inventory(game):
-    get_map().add_light_source((2, 2), 40, 0)
+    get_map().add_light_source((2, 2, 0), 40, 0)
     caster = actor(game)
-    other = actor(game, "Other", (3, 2))
+    other = actor(game, "Other", (3, 2, 0))
     own = build_authored_item("weapon.club", caster.uuid)
     hidden = build_authored_item("weapon.club", other.uuid)
     floor = build_authored_item("weapon.club", caster.uuid)
     assert caster.loot_item(own)
     assert other.loot_item(hidden)
-    floor.place_on_grid((3, 2))
+    floor.place_on_grid((3, 2, 0))
     caster.register_action(ContinualFlame(source_entity_uuid=caster.uuid, template=True, alt_skip_slot=True))
     actions = [info for info in caster.get_available_actions().all_actions if info.display_name == "Continual Flame"]
     action, = actions

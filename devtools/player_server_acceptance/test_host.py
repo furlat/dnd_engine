@@ -14,7 +14,7 @@ from unittest.mock import patch
 import uvicorn
 
 from server.app import create_app
-from server import connection
+from server import connection, host as host_operations
 from server.config import ServerConfig
 
 
@@ -51,10 +51,21 @@ async def run(args):
 
     async def watch():
         announced = False
+        ended = False
         while not args.stop.exists():
             if server.started and not announced:
                 args.result.with_name('host.ready').touch()
                 announced = True
+            if args.end_game is not None and args.end_game.exists() and not ended:
+                await host_operations.end_game(host)
+                await host_operations.finish_spool_archive(host)
+                args.result.with_name('session-closed.json').write_text(json.dumps({
+                    'native_released': host.process is None and host.native_done.is_set(),
+                    'retired': host.retired,
+                    'seats': {key: host_operations.snapshot(host, seat).model_dump(mode='json')
+                              for key, seat in host.seats.items()},
+                }, indent=2))
+                ended = True
             await asyncio.sleep(.05)
         server.should_exit = True
     watcher = asyncio.create_task(watch())
@@ -89,6 +100,7 @@ def main():
     parser.add_argument('--config', type=Path, required=True)
     parser.add_argument('--stop', type=Path, required=True)
     parser.add_argument('--result', type=Path, required=True)
+    parser.add_argument('--end-game', type=Path, help='Operator request to retire the game while keeping HTTP replay available.')
     parser.add_argument('--host', default='127.0.0.1')
     parser.add_argument('--port', type=int, default=8795)
     parser.add_argument('--worker-profile', type=Path)

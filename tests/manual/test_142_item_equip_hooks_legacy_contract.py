@@ -324,7 +324,7 @@ def test_direct_equipment_tracks_concrete_items_slots_containers_and_positions()
     reset_item_state()
     entity = create_skeleton(
         name="Equipment Auditor",
-        position=(2, 2),
+        position=(2, 2, 0),
         darkvision=False,
     )
     sword = build_authored_item("weapon.longsword", uuid4())
@@ -402,7 +402,7 @@ def test_direct_modifier_and_condition_equipment_hooks_clean_exact_state() -> No
     reset_item_state()
     entity = create_skeleton(
         name="Hook Auditor",
-        position=(2, 2),
+        position=(2, 2, 0),
         darkvision=False,
     )
     defender_sword = _create_defender_sword(entity.uuid)

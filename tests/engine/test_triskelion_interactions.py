@@ -19,9 +19,9 @@ def look(display) -> str | None:
 
 
 def test_a_rack_shows_full_partly_emptied_and_empty_as_its_pieces_are_taken(arena):
-    taker = creature("Taker", (2, 2))
+    taker = creature("Taker", (2, 2, 0))
     rack = build_display_prop("environment.furniture.wall_rack", look="swords", capacity=2)
-    rack.place_on_grid((3, 2))
+    rack.place_on_grid((3, 2, 0))
     first, second = (build_authored_item("weapon.longsword", rack.uuid) for _ in range(2))
     assert rack.chest_inventory.add_item(first) and rack.chest_inventory.add_item(second)
     assert look(rack) == "swords_full"
@@ -32,9 +32,9 @@ def test_a_rack_shows_full_partly_emptied_and_empty_as_its_pieces_are_taken(aren
 
 
 def test_a_shield_comes_off_its_wall_mount(arena):
-    taker = creature("Taker", (2, 2))
+    taker = creature("Taker", (2, 2, 0))
     mount = build_display_prop("environment.furniture.mounted_shield")
-    mount.place_on_grid((3, 2))
+    mount.place_on_grid((3, 2, 0))
     shield = build_authored_item("shield.shield", mount.uuid)
     assert mount.chest_inventory.add_item(shield)
     assert look(mount) == "full"
@@ -43,43 +43,43 @@ def test_a_shield_comes_off_its_wall_mount(arena):
 
 
 def test_a_burning_torch_taken_from_its_holder_keeps_burning_in_hand(arena):
-    taker = creature("Taker", (2, 2))
+    taker = creature("Taker", (2, 2, 0))
     fixture = build_wall_torch()
     fixture.removable = True
-    fixture.mount((3, 2), lit=True)
+    fixture.mount((3, 2, 0), lit=True)
     act(taker, "Take Torch")
     carried = [item for item in taker.inventory.items.values() if isinstance(item, Torch)]
     assert len(carried) == 1 and carried[0].is_lit
     assert get_map().get_object_position(fixture.uuid) is None
-    tile = get_map().get_tile(2, 2)
+    tile = get_map().get_tile(2, 2, 0)
     assert tile is not None and tile.resolved_light_level is not LightLevel.DARKNESS
 
 
 def test_a_fixed_wall_torch_offers_no_take(arena):
-    taker = creature("Taker", (2, 2))
-    build_wall_torch().mount((3, 2), lit=True)
+    taker = creature("Taker", (2, 2, 0))
+    build_wall_torch().mount((3, 2, 0), lit=True)
     assert row(taker, "Take Torch") is None
 
 
 def test_a_closed_curtain_hides_the_alcove_but_never_blocks_the_way(arena):
     curtain = build_authored_door("environment.door.alcove_curtain")
-    curtain.place_on_grid((3, 2), boundary_direction=CardinalDirection.EAST)
+    curtain.place_on_grid((3, 2, 0), boundary_direction=CardinalDirection.EAST)
     manikin = build_authored_item("environment.furniture.manikin", uuid4())
-    manikin.place_on_grid((5, 2))  # deeper in the alcove behind the curtain
-    looker = creature("Looker", (3, 2))
+    manikin.place_on_grid((5, 2, 0))  # deeper in the alcove behind the curtain
+    looker = creature("Looker", (3, 2, 0))
     assert manikin.uuid not in looker.senses.objects
-    assert get_map().can_transition((3, 2), (4, 2))  # closed, it still lets a walker through
+    assert get_map().can_transition((3, 2, 0), (4, 2, 0))  # closed, it still lets a walker through
     act(looker, "Open Door")
     looker.update_entity_senses()
     assert manikin.uuid in looker.senses.objects
 
 
 def test_a_working_pump_fills_an_empty_waterskin_and_a_dry_tap_gives_nothing(arena):
-    drinker = creature("Drinker", (2, 2))
+    drinker = creature("Drinker", (2, 2, 0))
     pump = build_authored_item("environment.furniture.hand_pump", uuid4())
-    pump.place_on_grid((3, 2))
+    pump.place_on_grid((3, 2, 0))
     tap = build_authored_item("environment.furniture.pump_faucet", uuid4())
-    tap.place_on_grid((2, 3))
+    tap.place_on_grid((2, 3, 0))
     empty = build_waterskin(drinker.uuid)
     assert drinker.loot_item(empty)
     act(drinker, "Work Pump", target=tap)
@@ -89,9 +89,9 @@ def test_a_working_pump_fills_an_empty_waterskin_and_a_dry_tap_gives_nothing(are
 
 
 def test_a_hunting_tapestry_comes_down_off_its_hooks(arena):
-    taker = creature("Taker", (2, 2))
+    taker = creature("Taker", (2, 2, 0))
     hooks = build_display_prop("environment.furniture.tapestry")
-    hooks.place_on_grid((3, 2))
+    hooks.place_on_grid((3, 2, 0))
     tapestry = build_authored_item("treasure.hunting_tapestry", hooks.uuid)
     assert hooks.chest_inventory.add_item(tapestry)
     act(taker, "Loot All")

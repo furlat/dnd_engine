@@ -22,7 +22,7 @@ from tests.manual.spell_regression_support import create_spell_regression_actor,
 @pytest.fixture
 def caster() -> Iterator[Entity]:
     reset_spell_regression_arena(13, 13)
-    actor = create_spell_regression_actor("Caster", (0, 0), "heroes", spell_slots={3: 3})
+    actor = create_spell_regression_actor("Caster", (0, 0, 0), "heroes", spell_slots={3: 3})
     register_spell(actor, Fireball, caster_level=5)
     yield actor
     reset_engine_runtime()
@@ -53,8 +53,8 @@ def ashen_tiles() -> dict[tuple[int, int], tuple]:
 
 def test_empty_visible_area_records_footprint_and_causal_tile_conditions(caster: Entity) -> None:
     revision = get_map().movement_revision
-    result, events = cast_fireball(caster, (6, 6))
-    expected = {(x, y) for x in range(2, 11) for y in range(2, 11)
+    result, events = cast_fireball(caster, (6, 6, 0))
+    expected = {(x, y, 0) for x in range(2, 11) for y in range(2, 11)
                 if (x - 6) ** 2 + (y - 6) ** 2 <= 16}
     assert result.total_targets == 0
     assert result.total_damage == 0
@@ -73,7 +73,7 @@ def test_empty_visible_area_records_footprint_and_causal_tile_conditions(caster:
 
 
 def test_repeat_hit_preserves_residue_identity_and_other_tile_conditions(caster: Entity) -> None:
-    tile = get_map().get_tile(6, 6)
+    tile = get_map().get_tile(6, 6, 0)
     assert tile is not None
     blood = deposit_residue(tile, BLOOD_RESIDUE)
     cast_fireball(caster, tile.position)
@@ -87,10 +87,10 @@ def test_repeat_hit_preserves_residue_identity_and_other_tile_conditions(caster:
 
 
 def test_native_area_results_keep_independent_creature_saves_and_damage(caster: Entity) -> None:
-    first = create_spell_regression_actor("First", (6, 6), "enemies")
-    second = create_spell_regression_actor("Second", (7, 6), "enemies")
+    first = create_spell_regression_actor("First", (6, 6, 0), "enemies")
+    second = create_spell_regression_actor("Second", (7, 6, 0), "enemies")
     before = first.get_hp(), second.get_hp()
-    result, events = cast_fireball(caster, (6, 6))
+    result, events = cast_fireball(caster, (6, 6, 0))
     assert (first.get_hp(), second.get_hp()) == (before[0] - 8, before[1] - 8)
     assert result.total_targets == 2 and result.total_damage == 16
     children = [event for event in events if isinstance(event, SpellEvent) and event.application_id is not None]
@@ -109,17 +109,17 @@ def test_area_and_ashen_stop_at_physical_boundaries(
 ) -> None:
     barriers = []
     for offset in range(13):
-        position = (7, offset) if direction is CardinalDirection.EAST else (offset, 7)
+        position = (7, offset, 0) if direction is CardinalDirection.EAST else (offset, 7, 0)
         if door_open is None:
             barrier = DirectionalWall(source_entity_uuid=caster.uuid, item_id="test.wall")
         else:
             barrier = DirectionalDoor(source_entity_uuid=caster.uuid, item_id="test.door", is_open=door_open)
         barrier.place_on_grid(position, boundary_direction=direction)
         barriers.append(barrier)
-    behind = (8, 6) if direction is CardinalDirection.EAST else (6, 8)
+    behind = (8, 6, 0) if direction is CardinalDirection.EAST else (6, 8, 0)
     target = create_spell_regression_actor("Behind", behind, "enemies")
     hp = target.get_hp()
-    result, events = cast_fireball(caster, (6, 6))
+    result, events = cast_fireball(caster, (6, 6, 0))
     assert result.resolved_area_positions is not None
     reaches = door_open is True
     assert (behind in result.resolved_area_positions) is reaches
@@ -138,7 +138,7 @@ def test_area_and_ashen_stop_at_physical_boundaries(
 
 def test_off_map_footprint_does_not_create_floor(caster: Entity) -> None:
     before = set(get_map().get_all_tiles())
-    result, _ = cast_fireball(caster, (1, 6))
+    result, _ = cast_fireball(caster, (1, 6, 0))
     assert result.resolved_area_positions is not None
     assert set(get_map().get_all_tiles()) == before
     assert set(ashen_tiles()) == set(result.resolved_area_positions) & before
@@ -148,19 +148,19 @@ def test_boundary_condition_remembers_both_contacted_sides_and_records_removal(c
     walls = []
     for y in range(13):
         wall = DirectionalWall(source_entity_uuid=caster.uuid, item_id="test.wall")
-        wall.place_on_grid((7, y), boundary_direction=CardinalDirection.EAST)
+        wall.place_on_grid((7, y, 0), boundary_direction=CardinalDirection.EAST)
         walls.append(wall)
     wall = walls[6]
-    cast_fireball(caster, (6, 6))
+    cast_fireball(caster, (6, 6, 0))
     first = wall.to_item_presentation_state().surface_residues
     assert len(first) == 1 and first[0].faces == (CardinalDirection.WEST,)
     caster.on_turn_start()
-    cast_fireball(caster, (6, 6))
+    cast_fireball(caster, (6, 6, 0))
     assert wall.to_item_presentation_state().surface_residues == first
 
-    other = create_spell_regression_actor("Other Caster", (12, 0), "heroes", spell_slots={3: 1})
+    other = create_spell_regression_actor("Other Caster", (12, 0, 0), "heroes", spell_slots={3: 1})
     register_spell(other, Fireball, caster_level=5)
-    cast_fireball(other, (9, 6))
+    cast_fireball(other, (9, 6, 0))
     union = wall.to_item_presentation_state().surface_residues
     assert len(union) == 1 and set(union[0].faces) == {CardinalDirection.EAST, CardinalDirection.WEST}
     assert len(wall.active_conditions) == 1

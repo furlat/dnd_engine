@@ -17,7 +17,7 @@ from dnd.types.senses import PerceivedSpatialEffect
 from dnd.types.spatial_effects import SpatialEffectInteractionOperation
 from tests.engine.test_liquid_barrel_areas import AREA, barrel_and_attacker, break_barrel, world as world
 from tests.engine.test_liquid_barrels import CONTENTS, actor, completed
-from dnd.types.cells import cell_in
+from dnd.core.planes import plane_contains as cell_in
 
 
 @pytest.mark.parametrize("contents", CONTENTS)
@@ -47,7 +47,7 @@ def test_real_spill_retains_one_source_after_wreck_retirement_and_cold_roundtrip
     source = sources[0]
     assert source is not None
     assert source.deposit_uuid == destruction.lineage_uuid
-    assert source.origin == (3, 3) and source.radius_cells == 1
+    assert source.origin == (3, 3, 0) and source.radius_cells == 1
 
     world.close()
     reset_engine_runtime()
@@ -67,15 +67,15 @@ def test_overlapping_spills_keep_sources_on_actual_retained_material(world: Game
     break_barrel(first, attacker)
     first.retire()
     second = build_authored_item(f"environment.blocker.{contents}_barrel", attacker.uuid)
-    second.place_on_grid((4, 3))
+    second.place_on_grid((4, 3, 0))
     attacker.action_economy.reset_all_costs()
     break_barrel(second, attacker)
     second.retire()
     destructions = [event for event in completed(0) if isinstance(event, ItemDestructionEvent)]
     assert len(destructions) == 2
-    origins = {destructions[0].lineage_uuid: (3, 3), destructions[1].lineage_uuid: (4, 3)}
-    second_cells = {(x + 1, y) for x, y in AREA}
-    by_source: dict[UUID, set[tuple[int, int]]] = {}
+    origins = {destructions[0].lineage_uuid: (3, 3, 0), destructions[1].lineage_uuid: (4, 3, 0)}
+    second_cells = {(x + 1, y, z) for x, y, z in AREA}
+    by_source: dict[UUID, set[tuple[int, int, int]]] = {}
     if contents in {"oil", "water", "grease"}:
         for owner in get_map().get_spatial_conditions():
             assert isinstance(owner, SpatialCondition) and owner.deposit_source is not None
@@ -102,7 +102,7 @@ def test_overlapping_spills_keep_sources_on_actual_retained_material(world: Game
 
 def test_bulk_blood_keeps_injury_shape_and_only_its_actual_added_amount(world: Game) -> None:
     barrel, attacker = barrel_and_attacker(world, "blood")
-    tile = get_map().get_tile(3, 3)
+    tile = get_map().get_tile(3, 3, 0)
     assert tile is not None
     ellipse = ResidueEllipse(center=(0.2, 0.1), radius_x=0.4, radius_y=0.2)
     injury = deposit_residue(tile, BLOOD_RESIDUE, amount=2, ellipses=(ellipse,))
@@ -133,7 +133,7 @@ def test_partial_transform_and_removal_preserve_original_deposit_frame(
     original, = get_map().get_spatial_conditions()
     assert isinstance(original, SpatialCondition) and original.deposit_source is not None
     source = original.deposit_source
-    selected = {(4, 2), (4, 3), (4, 4)}
+    selected = {(4, 2, 0), (4, 3, 0), (4, 4, 0)}
     event = SpatialEffectInteractionEvent(source_entity_uuid=attacker.uuid, operation=operation,
         positions=tuple(sorted(selected)))
     event.phase_to(EventPhase.EXECUTION).phase_to(EventPhase.EFFECT).phase_to(EventPhase.COMPLETION)
@@ -142,10 +142,10 @@ def test_partial_transform_and_removal_preserve_original_deposit_frame(
     assert isinstance(replacement, SpatialCondition)
     assert replacement.affected_positions == selected and replacement.position != source.origin
     assert replacement.deposit_source == original.deposit_source == source
-    assert replacement.change_footprint({(4, 2), (4, 4)}, parent_event=cause)
-    observed = replacement.get_spatial_observation({(4, 4)}, observer_uuid=attacker.uuid)
+    assert replacement.change_footprint({(4, 2, 0), (4, 4, 0)}, parent_event=cause)
+    observed = replacement.get_spatial_observation({(4, 4, 0)}, observer_uuid=attacker.uuid)
     assert observed is not None
-    assert observed.positions == ((4, 4),) and observed.anchor_position is None
+    assert observed.positions == ((4, 4, 0),) and observed.anchor_position is None
     assert observed.deposit_source == source
     replacement.deactivate(parent_event=cause)
     assert set(original.affected_positions) == AREA - selected
@@ -155,20 +155,20 @@ def test_partial_transform_and_removal_preserve_original_deposit_frame(
 @pytest.mark.parametrize("contents", ("oil", "water", "grease"))
 def test_visible_fragment_keeps_source_geometry_without_discovering_anchor_or_hidden_cells(world: Game, contents: str) -> None:
     barrel, attacker = barrel_and_attacker(world, contents)
-    observer = actor(world, (5, 3))
+    observer = actor(world, (5, 3, 0))
     observer.update_entity_senses(max_distance=1)
     break_barrel(barrel, attacker)
     observer.update_entity_senses(max_distance=1)
     owner, = get_map().get_spatial_conditions()
     observed = observer.senses.spatial_effects[owner.uuid]
-    assert observed.anchor_position is None and not cell_in(capture_senses_snapshot(observer.senses).visible, (3, 3))
-    assert observed.positions == ((4, 3),)
-    assert observed.deposit_source is not None and observed.deposit_source.origin == (3, 3)
+    assert observed.anchor_position is None and not cell_in(capture_senses_snapshot(observer.senses).visible, (3, 3, 0))
+    assert observed.positions == ((4, 3, 0),)
+    assert observed.deposit_source is not None and observed.deposit_source.origin == (3, 3, 0)
     assert barrel.uuid not in observer.senses.objects
     source = observed.deposit_source
     observer.update_entity_senses(max_distance=2)
     assert observer.senses.spatial_effects[owner.uuid].deposit_source == source
-    assert observer.senses.spatial_effects[owner.uuid].anchor_position == (3, 3)
+    assert observer.senses.spatial_effects[owner.uuid].anchor_position == (3, 3, 0)
 
 
 def test_older_material_records_leave_unknown_source_unspecified(world: Game) -> None:

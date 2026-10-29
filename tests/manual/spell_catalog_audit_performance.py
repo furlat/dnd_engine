@@ -104,14 +104,14 @@ def ordinary_item_samples(profile_directory: Path | None) -> list[dict]:
         reset_engine_runtime(grid_size=(40, 10))
         game = Game()
         try:
-            remote = create_spell_regression_actor("Item owner", (30, 2), "heroes")
+            remote = create_spell_regression_actor("Item owner", (30, 2, 0), "heroes")
             items = [build_authored_item("weapon.dagger", remote.uuid) for _ in range(item_count)]
             for item in items:
                 assert remote.inventory.add_item(item)
-            assert remote.drop_item(items[-1].uuid, (30, 3)) is items[-1]
+            assert remote.drop_item(items[-1].uuid, (30, 3, 0)) is items[-1]
             sample = measure(f"ordinary_remote_object_move_{item_count}",
                 partial(get_map().move_object, items[-1].uuid, (31, 3)), profile_directory)
-            assert get_map().get_object_placement(items[-1].uuid).position == (31, 3)
+            assert get_map().get_object_placement(items[-1].uuid).position == (31, 3, 0)
             sample["registered_items"] = len(BaseItem.get_all_items())
             samples.append(sample)
         finally:
@@ -125,7 +125,7 @@ def unrelated_turn_samples(profile_directory: Path | None) -> list[dict]:
         reset_engine_runtime(grid_size=(18, 8))
         game = Game()
         try:
-            unrelated = create_spell_regression_actor("Unrelated actor", (2, 2), "heroes")
+            unrelated = create_spell_regression_actor("Unrelated actor", (2, 2, 0), "heroes")
             for _ in range(condition_count):
                 held = Entity.create(uuid4(), "Held target", config=EntityConfig(faction="foes"))
                 held.compose_entity()
@@ -146,12 +146,12 @@ def ordinary_creation_samples(profile_directory: Path | None) -> list[dict]:
         reset_engine_runtime(grid_size=(40, 10))
         game = Game()
         try:
-            caster = create_spell_regression_actor("Berry caster", (30, 2), "heroes", spell_slots={1: batches})
+            caster = create_spell_regression_actor("Berry caster", (30, 2, 0), "heroes", spell_slots={1: batches})
             for _ in range(batches):
                 cast(Goodberry, caster)
             sample = measure(f"ordinary_berry_move_{batches * 4}",
                 partial(Entity.commit_position_transfers, ((caster, (31, 2), None),)), profile_directory)
-            assert caster.position == (31, 2)
+            assert caster.position == (31, 2, 0)
             sample["created_berries"] = batches * 4
             samples.append(sample)
         finally:
@@ -165,8 +165,8 @@ def concentration_samples(profile_directory: Path | None) -> list[dict]:
         reset_engine_runtime(grid_size=(18, 8))
         game = Game()
         try:
-            caster = create_spell_regression_actor("Caster", (2, 2), "heroes", spell_slots={3: 1})
-            ally = create_spell_regression_actor("Ally", (3, 2), "heroes")
+            caster = create_spell_regression_actor("Caster", (2, 2, 0), "heroes", spell_slots={3: 1})
+            ally = create_spell_regression_actor("Ally", (3, 2, 0), "heroes")
             cast(Haste, caster, ally)
             # Native event storage provides unrelated load, not extra turns or
             # spell effects. No observer mutates this synthetic completed fact.
@@ -190,16 +190,16 @@ def antilife_samples(profile_directory: Path | None) -> list[dict]:
         reset_engine_runtime(grid_size=(45, 18))
         game = Game()
         try:
-            caster = create_spell_regression_actor("Shell caster", (2, 2), "heroes", spell_slots={5: 1})
+            caster = create_spell_regression_actor("Shell caster", (2, 2, 0), "heroes", spell_slots={5: 1})
             for index in range(remote_count):
-                create_spell_regression_actor("Remote actor", (20 + index % 20, 8 + index // 20), "foes")
+                create_spell_regression_actor("Remote actor", (20 + index % 20, 8 + index // 20, 0), "foes")
             cast(AntilifeShell, caster)
             sample = measure(f"antilife_one_cell_move_{remote_count}",
                 partial(Entity.commit_position_transfers, ((caster, (3, 2), None),)), profile_directory)
             sample["remote_actors"] = remote_count
             sample["registered_entities"] = len(Entity.get_all_entities())
             samples.append(sample)
-            assert caster.position == (3, 2) and "Concentrating" in caster.active_conditions
+            assert caster.position == (3, 2, 0) and "Concentrating" in caster.active_conditions
         finally:
             game.close()
     return samples

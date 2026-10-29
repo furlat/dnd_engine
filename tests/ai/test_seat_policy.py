@@ -224,7 +224,17 @@ def test_stacked_advice_keeps_free_stairs_and_other_movement_modes_useful(mode):
         variant_facets=(ActionVariantFacet(key='movement',value=mode,label=mode),))
     menu = choices(positions=(move,), cells=((0,0,0), destination), targets=((
         PositionBinding(kind='position',index=0,position=1,path=(0,1),path_cost=0 if mode=='walking' else 20),),))
-    advice = (KnownApproachRoute(actor_uuid=ENEMY, steps=(ApproachStep(position=(0,0,0),cost_feet=0),
-        ApproachStep(position=destination,cost_feet=0))),) if mode=='walking' else ()
+    advice = (KnownApproachRoute(actor_uuid=ENEMY, steps=(ApproachStep(position=menu.positions.index((0,0,0)),cost_feet=0),
+        ApproachStep(position=menu.positions.index(destination),cost_feet=0))),) if mode=='walking' else ()
     menu = menu.model_copy(update={'approach_routes':advice})
     assert decide(binding(),state(),menu) == ActionSelection(0,(0,))
+
+
+def test_empty_route_advice_keeps_existing_walking_behavior():
+    move = action(0, 'move', 0, category='movement', target_type='position_path',
+        variant_facets=(ActionVariantFacet(key='movement', value='walking', label='Walking'),))
+    menu = choices(positions=(move,), cells=((0, 0, 0), (1, 0, 0)), targets=((
+        PositionBinding(kind='position', index=0, position=1, path=(0, 1), path_cost=5),),))
+    expected = decide(binding(), state(), menu)
+    assert expected is not None
+    assert decide(binding(), state(), menu.model_copy(update={'approach_routes': ()})) == expected

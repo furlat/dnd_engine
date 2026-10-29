@@ -26,7 +26,7 @@ def sensory_since(observer_uuid: UUID, cursor: int = 0) -> tuple[SensoryUpdateEv
 
 def test_first_native_sensory_fact_seeds_complete_capabilities_and_world_view() -> None:
     reset_senses_state(width=6, height=2)
-    observer = create_skeleton(name="Observer", position=(0, 0), darkvision=True)
+    observer = create_skeleton(name="Observer", position=(0, 0, 0), darkvision=True)
     events = sensory_since(observer.uuid)
     assert events and events[0].initial
     initial = events[0]
@@ -50,8 +50,8 @@ def test_first_native_sensory_fact_seeds_complete_capabilities_and_world_view() 
 
 def test_explicit_refresh_records_changed_view_without_reparenting_or_empty_events() -> None:
     reset_senses_state(width=7, height=2)
-    observer = create_skeleton(name="Observer", position=(0, 0), darkvision=False)
-    target = create_skeleton(name="Target", position=(4, 0), darkvision=False)
+    observer = create_skeleton(name="Observer", position=(0, 0, 0), darkvision=False)
+    target = create_skeleton(name="Target", position=(4, 0, 0), darkvision=False)
     assert target.uuid in observer.senses.entities
     state = None
     for event in sensory_since(observer.uuid):
@@ -94,7 +94,7 @@ def test_explicit_refresh_records_changed_view_without_reparenting_or_empty_even
 
 def test_initial_scalar_omissions_and_delta_without_baseline_are_rejected() -> None:
     reset_senses_state(width=3, height=1)
-    observer = create_skeleton(name="Observer", position=(0, 0))
+    observer = create_skeleton(name="Observer", position=(0, 0, 0))
     initial = sensory_since(observer.uuid)[0]
     payload = encode_event(initial)
     payload.pop("passive_perception")

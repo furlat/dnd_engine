@@ -74,7 +74,7 @@ def test_equipment_and_attacks_preserve_active_weapon_stance(
     game = Game()
     owner = Entity.create(source_entity_uuid=uuid4(), name="Dual loadout")
     owner.compose_entity()
-    game.deploy_entity(owner, (1, 1))
+    game.deploy_entity(owner, (1, 1, 0))
     shortbow = build_authored_item("weapon.shortbow", owner.uuid)
     dagger = build_authored_item("weapon.dagger", owner.uuid)
 
@@ -96,7 +96,7 @@ def test_equipment_and_attacks_preserve_active_weapon_stance(
         game,
         "goblin",
         name="Dual wielder",
-        position=(1, 1),
+        position=(1, 1, 0),
         faction="heroes",
     )
     # The art-matched Goblin01 kit has a handaxe; this scenario needs both sets.
@@ -107,14 +107,14 @@ def test_equipment_and_attacks_preserve_active_weapon_stance(
         game,
         "skeleton",
         name="Adjacent target",
-        position=(2, 1),
+        position=(2, 1, 0),
         faction="monsters",
     )
     out_of_range = _deployed_bestiary_actor(
         game,
         "skeleton",
         name="Out-of-range target",
-        position=(69, 1),
+        position=(69, 1, 0),
         faction="monsters",
     )
     Entity.update_all_entities_senses(max_distance=80)

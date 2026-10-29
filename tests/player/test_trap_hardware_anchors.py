@@ -98,7 +98,7 @@ def test_trap_anchors_survive_transport_without_borrowing_hidden_or_spatial_only
     catalog, audiences, clients = clients_for(session)
     item_id = "environment.trap." + ("spikes" if kind.startswith("spikes") else kind)
     first, second, spatial, hidden = (mechanism(kind, position, stealth_dc=stealth)
-        for position, stealth in (((11, 10), None), ((11, 12), None), ((12, 13), None), ((12, 14), 1000)))
+        for position, stealth in (((11, 10, 0), None), ((11, 12, 0), None), ((12, 13, 0), None), ((12, 14, 0), 1000)))
 
     cursor = EventQueue.event_cursor()
     first_body = install(first, item_id)
@@ -155,18 +155,18 @@ def test_visible_spike_cells_do_not_reveal_housing_behind_closed_doors(trap_sess
     doors = {}
     for direction in CardinalDirection:
         door = build_authored_door("environment.door.fantasy_a1")
-        door.place_on_grid((13, 11), boundary_direction=direction)
+        door.place_on_grid((13, 11, 0), boundary_direction=direction)
         doors[direction] = door
     catalog, audiences, clients = clients_for(session)
-    spikes = SpikeTrap(source_entity_uuid=uuid4(), position=(13, 11),
-        affected_positions={(13, 11), (11, 11)})
+    spikes = SpikeTrap(source_entity_uuid=uuid4(), position=(13, 11, 0),
+        affected_positions={(13, 11, 0), (11, 11, 0)})
     cursor = EventQueue.event_cursor()
     body = install(spikes, "environment.trap.spikes")
     fold_since(session, audiences, catalog, clients, cursor)
     for client in clients.values():
         assert body.uuid not in client.senses.objects
         observed = client.senses.spatial_effects[spikes.uuid]
-        assert observed.positions == ((11, 11),)
+        assert observed.positions == ((11, 11, 0),)
         assert observed.anchor_item_uuid is None
 
     cursor = EventQueue.event_cursor()
@@ -182,5 +182,5 @@ def test_visible_spike_cells_do_not_reveal_housing_behind_closed_doors(trap_sess
     for client in clients.values():
         assert body.uuid not in client.senses.objects
         observed = client.senses.spatial_effects[spikes.uuid]
-        assert observed.positions == ((11, 11),)
+        assert observed.positions == ((11, 11, 0),)
         assert observed.anchor_item_uuid is None

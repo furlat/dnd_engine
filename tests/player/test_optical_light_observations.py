@@ -11,7 +11,7 @@ from dnd.core.base_object import PASSIVE_EVENT_REPLAY
 from dnd.core.base_tiles import tile_light_contributions
 from dnd.core.events import EventPhase, EventQueue, EventType, SensoryUpdateEvent
 from dnd.core.gridmap import get_map
-from dnd.core.view import cell_visible
+from dnd.core.planes import cell_visible
 from dnd.entity import Entity, EntityConfig
 from dnd.game import Game
 from dnd.items.torches import build_torch
@@ -27,8 +27,8 @@ from dnd.runtime_reset import reset_engine_runtime
 from dnd.scenarios.battlefield_catalog import build_battlefield
 from dnd.types.senses import PerceivedLightSource, SenseMode, SensesType
 from dnd.types.world import CardinalDirection, LightLevel
-from dnd.core.cells import mask_positions
-from dnd.types.cells import value_at
+from dnd.core.planes import plane_positions as mask_positions
+from tests.sensory_planes import value_at
 
 
 @pytest.fixture
@@ -37,7 +37,7 @@ def room():
     built = build_battlefield('battlefield.open_floor_dark')
     game = Game()
     actors = []
-    for name, position in (('Carrier', (5, 5)), ('Witness', (6, 5))):
+    for name, position in (('Carrier', (5, 5, 0)), ('Witness', (6, 5, 0))):
         actor = Entity.create(uuid4(), name, config=EntityConfig(position=position))
         actor.senses.sense_modes = [SenseMode(sense_type=SensesType.DARKVISION, range_feet=60)]
         actor.compose_entity()
@@ -89,9 +89,9 @@ def test_live_carried_torch_private_identity_and_current_tiles_survive_cold_repl
     initial, seat, state = start(built, witness)
     assert not state.light_sources
     assert_objective(state)
-    assert state.tiles[(5, 5)].resolved_light is LightLevel.DARKNESS
+    assert state.tiles[(5, 5, 0)].resolved_light is LightLevel.DARKNESS
     # Darkvision's effective value is explicitly NOT the objective tile value.
-    assert value_at(state.senses.effective_light_levels, (5, 5)) == LightLevel.DIM_LIGHT
+    assert value_at(state.senses.effective_light_levels, (5, 5, 0)) == LightLevel.DIM_LIGHT
     natives, packets, retained = [], [], []
     for lit in (True, False, True):
         before = state
@@ -168,10 +168,10 @@ def test_unseen_offscreen_emitter_exposes_optics_without_actor_or_inventory_iden
     _, seat, state = start(built, witness)
     witness.update_entity_senses(max_distance=1)
     cursor = EventQueue.event_cursor()
-    Entity.update_entity_position(owner, (3, 5))
+    Entity.update_entity_position(owner, (3, 5, 0))
     state, _, _ = advance(seat, state, roots_since(cursor), witness)
     source, = state.light_sources.values()
-    assert source.position == (3, 5) and not cell_visible(witness.senses.cells, source.position)
+    assert source.position == (3, 5, 0) and not cell_visible(witness.senses.cells, source.position)
     assert source.anchor_entity_uuid is None
     assert source.anchor_item_uuid is None
     assert any(source.source_uuid in tile_light_contributions(get_map().get_tile(*position))[0]
@@ -180,12 +180,12 @@ def test_unseen_offscreen_emitter_exposes_optics_without_actor_or_inventory_iden
 
 def test_observer_movement_keeps_stationary_descriptor_until_no_contribution_is_visible(room):
     built, (_, witness), _ = room
-    source_id = get_map().add_light_source((5, 5), 5, 5)
+    source_id = get_map().add_light_source((5, 5, 0), 5, 5)
     witness.senses.sense_modes = []
     _, seat, state = start(built, witness, max_distance=1)
     source = state.light_sources[source_id]
-    assert source.position == (5, 5)
-    for position in ((6, 6), (7, 5)):
+    assert source.position == (5, 5, 0)
+    for position in ((6, 6, 0), (7, 5, 0)):
         previous_visible = state.senses.visible
         cursor = EventQueue.event_cursor()
         Entity.update_entity_position(witness, position)
@@ -198,7 +198,7 @@ def test_observer_movement_keeps_stationary_descriptor_until_no_contribution_is_
         assert state.senses.visible != previous_visible
         assert state.light_sources == {source_id: source}
     cursor = EventQueue.event_cursor()
-    Entity.update_entity_position(witness, (10, 5))
+    Entity.update_entity_position(witness, (10, 5, 0))
     state, _, _ = advance(seat, state, roots_since(cursor), witness)
     # The client keeps no removal: a source leaving perception is sent by key.
     assert not state.light_sources
@@ -209,7 +209,7 @@ def test_observer_movement_keeps_stationary_descriptor_until_no_contribution_is_
 def test_capture_keeps_the_source_descriptor(room):
     built, (_, witness), _ = room
     identity = uuid4()
-    source = PerceivedLightSource(source_uuid=identity, revision=1, position=(5, 5),
+    source = PerceivedLightSource(source_uuid=identity, revision=1, position=(5, 5, 0),
         base_height_steps=0, very_bright_radius_feet=0, bright_radius_feet=10,
         dim_radius_feet=10)
     cursor = EventQueue.event_cursor()
@@ -247,16 +247,16 @@ def test_constant_max_source_movement_extinction_and_rediscovery_are_not_light_r
         sources.append(dict(state.light_sources))
     assert sources[0] and not sources[1]
     # Two equal sources: removing one retains the real other contributor.
-    first = grid.add_light_source((5, 5), 10, 10)
-    second = grid.add_light_source((5, 5), 10, 10)
+    first = grid.add_light_source((5, 5, 0), 10, 10)
+    second = grid.add_light_source((5, 5, 0), 10, 10)
     witness.update_entity_senses(max_distance=2)
     assert {first, second} <= witness.senses.light_sources.keys()
     cursor = EventQueue.event_cursor()
-    grid.move_light_source(first, (9, 5))
+    grid.move_light_source(first, (9, 5, 0))
     updates = [event for _, event in EventQueue.iter_events_since(cursor)
         if isinstance(event, SensoryUpdateEvent) and event.observer_uuid == witness.uuid]
     assert updates and any(first in row.light_sources_changed for row in updates)
-    assert witness.senses.light_sources[first].position == (9, 5)
+    assert witness.senses.light_sources[first].position == (9, 5, 0)
     moved_revision = witness.senses.light_sources[first].revision
     grid.remove_light_source(first)
     assert first not in witness.senses.light_sources and second in witness.senses.light_sources
@@ -270,13 +270,13 @@ def test_shared_revision_union_never_joins_old_position_or_resurrects_removed_so
         return PerceivedLightSource(source_uuid=identity, revision=revision, position=position,
             base_height_steps=0, bright_radius_feet=10, dim_radius_feet=10,
             very_bright_radius_feet=0, anchor_entity_uuid=anchor)
-    old = row(1, (0, 0))
-    other = row(1, (0, 0), anchor=second)
-    moved = row(2, (2, 0))
+    old = row(1, (0, 0, 0))
+    other = row(1, (0, 0, 0), anchor=second)
+    moved = row(2, (2, 0, 0))
     events = []
     for observer, source in ((first, old), (second, other)):
         events.append(SensoryUpdateEvent.model_validate(dict(observer_uuid=observer,
-            source_entity_uuid=observer, initial=True, observer_position=(0,0),
+            source_entity_uuid=observer, initial=True, observer_position=(0,0, 0),
             observer_position_changed=True, passive_perception_changed=True, passive_perception=10,
             visual_access_changed=True, visual_access=1, sense_modes_changed=True, sense_modes=[],
             light_sources_changed={identity: source}, phase=EventPhase.COMPLETION, use_register=False),
@@ -305,9 +305,9 @@ def test_shared_revision_union_never_joins_old_position_or_resurrects_removed_so
 def test_compact_descriptors_preserve_native_occlusion_caps_and_ambient_light(room):
     built, (owner, witness), _ = room
     grid = get_map()
-    source_id = grid.add_light_source((5, 5), 15, 15)
+    source_id = grid.add_light_source((5, 5, 0), 15, 15)
     _, seat, state = start(built, witness)
-    target = (6, 5)
+    target = (6, 5, 0)
     source = state.light_sources[source_id]
     native_revision = witness.senses.light_sources[source_id].revision
     assert tile_light_contributions(grid.get_tile(*target))[0][source_id] is LightLevel.BRIGHT_LIGHT
@@ -333,7 +333,7 @@ def test_compact_descriptors_preserve_native_occlusion_caps_and_ambient_light(ro
     assert state.tiles[target].resolved_light is LightLevel.BRIGHT_LIGHT
     wall = DirectionalWall(source_entity_uuid=witness.uuid, item_id='test.optical.obstruction')
     cursor = EventQueue.event_cursor()
-    wall.place_on_grid((5, 5), boundary_direction=CardinalDirection.EAST)
+    wall.place_on_grid((5, 5, 0), boundary_direction=CardinalDirection.EAST)
     state, _, _ = advance(seat, state, roots_since(cursor), witness)
     # The wall changes the source's native revision, not what the seat is shown of it: nothing is sent.
     assert witness.senses.light_sources[source_id].revision > native_revision
@@ -349,7 +349,7 @@ def test_compact_descriptors_preserve_native_occlusion_caps_and_ambient_light(ro
 def test_legacy_sensory_records_without_optical_fields_remain_replayable():
     observer = UUID(int=7)
     value = dict(observer_uuid=observer, source_entity_uuid=observer, initial=True,
-        observer_position=(0,0), observer_position_changed=True, passive_perception_changed=True,
+        observer_position=(0,0, 0), observer_position_changed=True, passive_perception_changed=True,
         passive_perception=10, visual_access_changed=True, visual_access=1,
         sense_modes_changed=True, sense_modes=[], phase=EventPhase.COMPLETION, use_register=False)
     event = SensoryUpdateEvent.model_validate(value, context=PASSIVE_EVENT_REPLAY)

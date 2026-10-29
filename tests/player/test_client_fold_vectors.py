@@ -1,4 +1,4 @@
-"""The schema-16 sensory golden vectors fold to their expected client states (plan §3.1, §3.2).
+"""The schema-25 sensory golden vectors fold to their expected client states (plan §3.1, §3.2).
 
 Each file of `sdk/protocol/fold-vectors/sensory/` is a seat's audience and a sequence of received groups with the
 client state expected after each, written by hand (`devtools/fold_vectors_sensory.py`). Godot folds the same files.
@@ -12,7 +12,8 @@ import pytest
 from pydantic import TypeAdapter
 
 from devtools.fold_vectors_sensory import DIRECTORY, documents
-from dnd.core.cells import mask_positions, values_items
+from dnd.core.cells import values_items
+from dnd.core.planes import plane_positions
 from dnd.player.audience import PlayerAudience
 from dnd.player.facts import PlayerState, PlayerWorld, SensoryFact, SensoryRows
 from dnd.player.reduction import composed_values, copy_target, fold_composed_sensory
@@ -30,10 +31,12 @@ def client_sensory_view(state: PlayerState) -> dict:
     senses = state.senses
     assert senses is not None
     return {
-        "visible": _cells(mask_positions(senses.visible)),
-        "seen": _cells(mask_positions(senses.seen)),
-        "light": {f"{x},{y}": level for (x, y), level in values_items(senses.effective_light_levels)},
-        "hazard": {f"{x},{y}": value for (x, y), value in values_items(senses.hazardous_cells) if value},
+        "visible": _cells(plane_positions(senses.visible)),
+        "seen": _cells(plane_positions(senses.seen)),
+        "light": {f"{x},{y},{plane.z}": level for plane in senses.effective_light_levels
+                  for (x, y), level in values_items(plane.values)},
+        "hazard": {f"{x},{y},{plane.z}": value for plane in senses.hazardous_cells
+                   for (x, y), value in values_items(plane.values) if value},
         "position": list(senses.position),
         "passive_perception": senses.passive_perception,
         "visual_access": senses.visual_access,

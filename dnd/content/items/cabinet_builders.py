@@ -1,5 +1,6 @@
 """The finite white-mermaid cabinet: chest, false back, hook, and jug."""
 
+from dnd.types.position import WorldPosition
 from dataclasses import dataclass
 from uuid import uuid4
 
@@ -30,7 +31,7 @@ class CabinetAssembly:
     jug: ControlLever
 
 
-def place_cabinet_passage(position: tuple[int, int], *,
+def place_cabinet_passage(position: WorldPosition, *,
                           back_direction: CardinalDirection = CardinalDirection.EAST,
                           discovery_dc: int = 13) -> CabinetAssembly:
     """One occupied body cell with its back on the far edge and jug at its front.
@@ -41,8 +42,8 @@ def place_cabinet_passage(position: tuple[int, int], *,
     """
     grid = get_map()
     dx, dy = CARDINAL_DELTAS[back_direction]
-    front = position[0] - dx, position[1] - dy
-    rear = position[0] + dx, position[1] + dy
+    front = position[0] - dx, position[1] - dy, position[2]
+    rear = position[0] + dx, position[1] + dy, position[2]
     tile = grid.get_tile(*position)
     if tile is None or any(grid.get_tile(*cell) is None or grid.get_tile(*cell).height != tile.height
                            for cell in (front, rear)):
@@ -104,7 +105,7 @@ class WardrobeAssembly:
     hook: ControlLever
 
 
-def place_wardrobe_passage(position: tuple[int, int], *,
+def place_wardrobe_passage(position: WorldPosition, *,
                            back_direction: CardinalDirection = CardinalDirection.NORTH,
                            discovery_dc: int = 13) -> WardrobeAssembly:
     """Independent fronts and hidden back; both must open for a Small passage.
@@ -115,7 +116,7 @@ def place_wardrobe_passage(position: tuple[int, int], *,
     """
     grid = get_map()
     dx, dy = CARDINAL_DELTAS[back_direction]
-    front, rear = (position[0] - dx, position[1] - dy), (position[0] + dx, position[1] + dy)
+    front, rear = (position[0] - dx, position[1] - dy, position[2]), (position[0] + dx, position[1] + dy, position[2])
     tile = grid.get_tile(*position)
     if tile is None or any((other := grid.get_tile(*cell)) is None or other.height != tile.height
             or other.get_movement_cost(MovementMode.WALKING) <= 0 or grid.get_entities_at(cell)
@@ -155,7 +156,7 @@ def place_wardrobe_passage(position: tuple[int, int], *,
             aperture=ApertureTraversal(frame_uuid=back.uuid, maximum_size=Size.SMALL, requires_open=True),
             enabled=True, bidirectional=True, provocation_policy=ConnectorProvocationPolicy.PROVOKES_SOURCE_EXIT)
         grid.commit_object_sections(tuple(prepared), connector_definitions=(definition,),
-            clear_receivers=tuple((*cell, tile.height) for cell in (front, position, rear)))
+            clear_receivers=(front, position, rear))
     except BaseException:
         if grid.get_object_placement(body.uuid) is not None:
             raise

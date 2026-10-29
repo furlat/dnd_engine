@@ -1,5 +1,6 @@
 """A cresset composes one exact removable torch and its accepted floor receiver."""
 
+from dnd.types.position import WorldPosition
 from uuid import UUID
 
 from pydantic import Field, PrivateAttr
@@ -23,7 +24,7 @@ class CressetTorch(BaseCondition):
     requires_intact_item: bool = False
     duration: Duration = Field(default_factory=lambda: Duration(duration=None, duration_type=DurationType.PERMANENT))
     torch_uuid: UUID
-    receiving_floor: tuple[int, int]
+    receiving_floor: WorldPosition
     _fixture_retirement: PreparedItemRetirement | None = PrivateAttr(default=None)
 
     def _torch(self) -> WallTorch | None:

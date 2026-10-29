@@ -25,13 +25,17 @@ def build_terraced_keep(grid: GridMap) -> tuple[BaseItem, ...]:
             terrace = 7 <= x <= 13 and 5 <= y <= 12
             room = (2 <= x <= 5 and 3 <= y <= 6) or (9 <= x <= 12 and 9 <= y <= 11)
             material = Material.EARTH if p in stairs else Material.WOOD if terrace else Material.STONE
-            grid.set_tile(x, y, name="Stair" if p in stairs else "Keep floor" if room else "Courtyard",
-                surface=TileSurface(base_material=material), height=stairs.get(p, 2 if terrace else 0),
+            grid.set_tile(x, y, stairs.get(p, 2 if terrace else 0), name="Stair" if p in stairs else "Keep floor" if room else "Courtyard",
+                surface=TileSurface(base_material=material),
                 elevation_surface_kind=ElevationSurfaceKind.STAIRS if p in stairs else ElevationSurfaceKind.ORDINARY,
                 slope_axis=SlopeAxis.NORTH_SOUTH if p in stairs else None,
                 default_light=LightLevel.BRIGHT_LIGHT, fire_event=False)
 
     objects: list[BaseItem] = []
+
+    def support(p: tuple[int, int]) -> tuple[int, int, int]:
+        # This recipe explicitly authors one height per XY; geometry stays planar.
+        return p[0], p[1], stairs.get(p, 2 if 7 <= p[0] <= 13 and 5 <= p[1] <= 12 else 0)
 
     def enclosure(bounds: tuple[int, int, int, int], door_at: tuple[int, int], door_side: CardinalDirection) -> None:
         x0, y0, x1, y1 = bounds
@@ -43,7 +47,7 @@ def build_terraced_keep(grid: GridMap) -> tuple[BaseItem, ...]:
             item = (build_authored_door("environment.door.indoor_door_elegant")
                     if (p, side) == (door_at, door_side)
                     else build_directional_wall(display_name="Keep masonry", material=Material.STONE))
-            item.place_on_grid(p, boundary_direction=side)
+            item.place_on_grid(support(p), boundary_direction=side)
             objects.append(item)
 
     enclosure((1, 1, 14, 14), (4, 1), CardinalDirection.SOUTH)
@@ -56,6 +60,6 @@ def build_terraced_keep(grid: GridMap) -> tuple[BaseItem, ...]:
         ("environment.furniture.sack_bundles", (3, 9), CardinalDirection.EAST),
     ):
         item = build_world_prop(item_id)
-        item.place_on_grid(p, orientation=direction)
+        item.place_on_grid(support(p), orientation=direction)
         objects.append(item)
     return tuple(objects)

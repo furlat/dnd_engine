@@ -18,6 +18,15 @@ def container(value):
     return {'entries': len(value), 'container_bytes': sys.getsizeof(value)}
 
 
+def containers(rows):
+    """Aggregate the same field over sparse planes without dropping any floor."""
+    entries = size = 0
+    for row in rows:
+        entries += len(row)
+        size += sys.getsizeof(row)
+    return {'entries': entries, 'container_bytes': size}
+
+
 def list_index(value):
     return {**container(value), 'references': sum(len(row) for row in value.values()),
         'row_container_bytes': sum(sys.getsizeof(row) for row in value.values())}
@@ -110,15 +119,19 @@ def player_state_owners(state):
     if state.senses is not None:
         senses = state.senses
         counts.update((name, container(value)) for name, value in (
-            ('senses.visible_bytes', senses.visible.bits), ('senses.seen_bytes', senses.seen.bits),
             ('senses.entities', senses.entities), ('senses.objects', senses.objects),
-            ('senses.effective_light_levels', senses.effective_light_levels.values),
-            ('senses.light_cell_bytes', senses.effective_light_levels.cells.bits),
-            ('senses.hazardous_cells', senses.hazardous_cells.values),
-            ('senses.hazard_cell_bytes', senses.hazardous_cells.cells.bits),
             ('senses.sense_modes', senses.sense_modes),
             ('senses.spatial_effects', senses.spatial_effects), ('senses.light_sources', senses.light_sources),
             ('senses.light_source_removals', senses.light_source_removals)))
+        counts.update((name, containers(rows)) for name, rows in (
+            ('senses.visible_bytes', (p.cells.bits for p in senses.visible)),
+            ('senses.seen_bytes', (p.cells.bits for p in senses.seen)),
+            ('senses.effective_light_levels', (p.values.values for p in senses.effective_light_levels)),
+            ('senses.light_cell_bytes', (p.values.cells.bits for p in senses.effective_light_levels)),
+            ('senses.hazardous_cells', (p.values.values for p in senses.hazardous_cells)),
+            ('senses.hazard_cell_bytes', (p.values.cells.bits for p in senses.hazardous_cells))))
+        counts['senses.planes'] = containers((senses.visible, senses.seen,
+            senses.effective_light_levels, senses.hazardous_cells))
     if state.hud_snapshot is not None:
         counts['hud.sheets'] = container(state.hud_snapshot.sheets)
         counts['hud.initiative'] = container(state.hud_snapshot.initiative)
@@ -266,6 +279,7 @@ def owner_census(driver, recording=None):
             'seat_removals': sum(len(senses.light_source_removals)
                 for audience in runtime.audiences.values()
                 for senses in audience.projection.audience_composition.perception.members.values())},
+        'sight_caches': get_map().sight_cache_diagnostics(),
         'host_recording': None if recording is None else {
             seat: {'record_count': spool.record_count,
                 'assigned_record_count': spool.assigned_count,

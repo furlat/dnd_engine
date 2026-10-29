@@ -284,3 +284,30 @@ def test_wait_returns_at_natural_encounter_end_without_game_shutdown():
             assert not observed['wait_timed_out']
             assert observed['status']['boundary']['lifecycle'] == 'outside_encounter'
     asyncio.run(check())
+
+
+@pytest.mark.parametrize('code,lifecycle,consumed,accepted', [
+    ('game_closed', 'closed', CURSOR, True),
+    ('game_closed', 'closed', {**CURSOR, 'sequence': 0}, False),
+    ('game_closed', 'outside_encounter', CURSOR, False),
+    ('attachment_conflict', 'closed', CURSOR, False),
+])
+def test_closed_stream_is_success_only_after_consuming_its_final_cursor(code, lifecycle, consumed, accepted):
+    async def check():
+        current = {**status(None, 'ended', lifecycle), 'final_cursor': CURSOR}
+
+        async def handle(request):
+            return observation_reply(request, current)
+
+        async with httpx.AsyncClient(base_url='https://peer.invalid', transport=httpx.MockTransport(handle)) as http:
+            player = player_for(http)
+            player.follower.consumed = consumed
+            player.follower.failure = ApiError({'code': code})
+            if accepted:
+                observed = await read_game(player)
+                assert observed['status']['boundary']['lifecycle'] == 'closed'
+                assert observed['cursor'] == CURSOR
+            else:
+                with pytest.raises((RuntimeError, ApiError), match=code):
+                    await read_game(player)
+    asyncio.run(check())

@@ -1,5 +1,6 @@
 """Physical trap hardware composed with the existing independent pulse owner."""
 
+from dnd.types.position import WorldPosition
 from dataclasses import dataclass
 from types import MappingProxyType
 from uuid import UUID, uuid4
@@ -54,7 +55,7 @@ def build_trap_hardware(item_id: str, *, hit_points: int | None = None,
     return item
 
 
-def materialize_trap_hardware(position: tuple[int, int], *,
+def materialize_trap_hardware(position: WorldPosition, *,
         item_id: str = "environment.trap.swinging_blade.stone.workshop",
         direction: tuple[int, int] = (1, 0), trap_state: TrapState = TrapState.READY,
         rearm_after_activation: bool = False, stealth_dc: int | None = None,

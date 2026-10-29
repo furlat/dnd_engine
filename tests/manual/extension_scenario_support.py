@@ -21,7 +21,7 @@ def create_goblin(*args, **kwargs) -> Entity:
 
 def create_field_medic(
     name: str = "Field Medic",
-    position: tuple[int, int] = (1, 1),
+    position: tuple[int, int] = (1, 1, 0),
     faction: str = "heroes",
 ) -> Entity:
     medic = create_goblin(name=name, position=position, faction=faction)
@@ -36,9 +36,9 @@ def create_field_medic(
 
 def create_field_training_scene() -> tuple[Entity, Entity, UsableItem]:
     medic = create_field_medic()
-    ally = create_goblin(name="Field Ally", position=(2, 1), faction="heroes")
+    ally = create_goblin(name="Field Ally", position=(2, 1, 0), faction="heroes")
     floor_kit = build_field_kit(medic.uuid)
-    floor_kit.place_on_grid((1, 2))
+    floor_kit.place_on_grid((1, 2, 0))
     Entity.update_all_entities_senses(max_distance=20)
     return medic, ally, floor_kit
 

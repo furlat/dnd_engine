@@ -131,11 +131,8 @@ type BaseAbilityScore = int
 type FlexibleAbilityBonus = int
 
 
-type PositionItem = int
-
-
 class ApproachStep(TypedDict):
-    position: list[PositionItem]
+    position: int
     cost_feet: int
 
 
@@ -217,6 +214,9 @@ type BodyPart = Literal[
 
 
 type Position = int
+
+
+type PositionItem = int
 
 
 type DepositedPositionItem = int

@@ -47,8 +47,8 @@ def member(game, name, position, *, deploy=True):
 
 
 def test_hot_and_cold_capture_preserve_discovery_reacquisition_and_terminal_facts(world):
-    first = member(world, 'First observer', (0, 3))
-    second = member(world, 'Second observer', (0, 4))
+    first = member(world, 'First observer', (0, 3, 0))
+    second = member(world, 'Second observer', (0, 4, 0))
     encounter = Encounter(name='Checkpoint observations', source_entity_uuid=first.uuid)
     for observer in (first, second):
         encounter.add_combatant(observer, HumanController(source_entity_uuid=observer.uuid))
@@ -89,7 +89,7 @@ def test_hot_and_cold_capture_preserve_discovery_reacquisition_and_terminal_fact
         cursor = EventQueue.event_cursor()
         return roots, resumed, [record for lineage in published for record in lineage.bodies]
 
-    unseen = member(world, 'Previously unseen', (4, 3), deploy=False)
+    unseen = member(world, 'Previously unseen', (4, 3, 0), deploy=False)
     dagger = build_authored_item('weapon.dagger', unseen.uuid)
     assert unseen.loot_item(dagger) and unseen.equip_item(dagger.uuid, WeaponSlot.MELEE_MAIN)
     unseen.add_condition(Blinded(source_entity_uuid=unseen.uuid, target_entity_uuid=unseen.uuid))
@@ -146,7 +146,7 @@ def test_hot_and_cold_capture_preserve_discovery_reacquisition_and_terminal_fact
 
 
 def test_capture_checkpoint_belongs_to_one_event_queue_generation(world):
-    first = member(world, 'Old generation', (2, 2))
+    first = member(world, 'Old generation', (2, 2, 0))
     audience = PlayerAudience((first.uuid,), (first.uuid,))
     checkpoint = CaptureCheckpoint(EventQueue.generation_id())
     capture_interval(name='old', start_cursor=0, end_cursor=EventQueue.event_cursor(),
@@ -157,7 +157,7 @@ def test_capture_checkpoint_belongs_to_one_event_queue_generation(world):
     world.close()
     reset_engine_runtime()
     build_battlefield('battlefield.open_floor_bright')
-    second = member(world, 'New generation', (2, 2))
+    second = member(world, 'New generation', (2, 2, 0))
     assert EventQueue.get_event_index(old_event.uuid) is None
     audience = PlayerAudience((second.uuid,), (second.uuid,))
     arguments = dict(name='new', start_cursor=0, end_cursor=EventQueue.event_cursor(),

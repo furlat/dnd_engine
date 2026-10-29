@@ -15,26 +15,26 @@ from dnd.types.world_placement import (WorldObjectPlacement, WorldObjectSupport,
 class Case:
     name: str
     kind: WorldPlacementKind
-    supports: tuple[tuple[int, int], ...]
-    expected: frozenset[tuple[int, int]]
+    supports: tuple[tuple[int, int, int], ...]
+    expected: frozenset[tuple[int, int, int]]
     boundary_direction: CardinalDirection | None = None
     removed_bands: tuple[tuple[int, int, int], ...] = ()
 
 
 CASES = (
-    Case("center on one support", WorldPlacementKind.CENTER, ((3, 4),), frozenset({(3, 4)})),
-    Case("center over several supports", WorldPlacementKind.CENTER, ((3, 4), (4, 4), (4, 5)),
-         frozenset({(3, 4), (4, 4), (4, 5)})),
-    Case("a support whose every band is removed is not touched", WorldPlacementKind.CENTER, ((3, 4), (4, 4)),
-         frozenset({(3, 4)}), removed_bands=((4, 4, 0), (4, 4, 1))),
-    Case("a support keeping one band is touched", WorldPlacementKind.CENTER, ((3, 4), (4, 4)),
-         frozenset({(3, 4), (4, 4)}), removed_bands=((4, 4, 0),)),
-    Case("a boundary touches its owner and the incident cell beyond it", WorldPlacementKind.BOUNDARY, ((3, 4),),
-         frozenset({(3, 4), (3, 5)}), boundary_direction=CardinalDirection.NORTH),
-    Case("west boundary", WorldPlacementKind.BOUNDARY, ((3, 4),), frozenset({(3, 4), (2, 4)}),
+    Case("center on one support", WorldPlacementKind.CENTER, ((3, 4, 0),), frozenset({(3, 4, 0)})),
+    Case("center over several supports", WorldPlacementKind.CENTER, ((3, 4, 0), (4, 4, 0), (4, 5, 0)),
+         frozenset({(3, 4, 0), (4, 4, 0), (4, 5, 0)})),
+    Case("a support whose every band is removed is not touched", WorldPlacementKind.CENTER, ((3, 4, 0), (4, 4, 0)),
+         frozenset({(3, 4, 0)}), removed_bands=((4, 4, 0), (4, 4, 1))),
+    Case("a support keeping one band is touched", WorldPlacementKind.CENTER, ((3, 4, 0), (4, 4, 0)),
+         frozenset({(3, 4, 0), (4, 4, 0)}), removed_bands=((4, 4, 0),)),
+    Case("a boundary touches its owner and the incident cell beyond it", WorldPlacementKind.BOUNDARY, ((3, 4, 0),),
+         frozenset({(3, 4, 0), (3, 5, 0)}), boundary_direction=CardinalDirection.NORTH),
+    Case("west boundary", WorldPlacementKind.BOUNDARY, ((3, 4, 0),), frozenset({(3, 4, 0), (2, 4, 0)}),
          boundary_direction=CardinalDirection.WEST),
     Case("a boundary whose owner bands are all removed touches only the cell beyond it", WorldPlacementKind.BOUNDARY,
-         ((3, 4),), frozenset({(3, 5)}), boundary_direction=CardinalDirection.NORTH,
+         ((3, 4, 0),), frozenset({(3, 5, 0)}), boundary_direction=CardinalDirection.NORTH,
          removed_bands=((3, 4, 0), (3, 4, 1))),
 )
 

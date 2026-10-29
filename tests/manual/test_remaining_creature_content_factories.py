@@ -37,7 +37,7 @@ def test_all_bestiary_roots_materialize_both_possession_modes(
         runtime_entity_uuid=uuid4(),
         display_name=f"Canonical {creature_id}",
         faction="tests",
-        position=(3, 4),
+        position=(3, 4, 0),
         deployment_role=CreatureDeploymentRole(
             role_id=f"tests.remaining_creatures.{creature_id}",
         ),

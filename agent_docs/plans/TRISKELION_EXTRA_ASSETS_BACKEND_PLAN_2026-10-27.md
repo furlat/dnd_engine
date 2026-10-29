@@ -1,5 +1,7 @@
 # Triskelion additional content, ground conditions and functional chains
 
+29 October XYZ follow-up: the human requested recovery of platform113 undercroft and bridges42/43. They are implemented on `feature/xyz3d` under M6 of the [XYZ migration plan](XYZ_GAME_MIGRATION_PLAN_2026-10-28.md), with qualification recorded there. See the [content handoff](../XYZ_TRISKELION_CONTENT_HANDOFF_2026-10-29.md). The previous single-floor holds below are historical, not current blockers on that branch; physical hatch115 remains unimplemented.
+
 Status: the eight bounded follow-ups and cabinet front/back correction are implemented and qualified on 28 October. Coverage is 43 implemented / 3 deferred XYZ entries.
 Baseline: `2ec064c4cf`, branch `codex/memory-and-game-log`, player schema 21.
 This follows the completed [ready-assets backend plan](TRISKELION_READY_ASSETS_BACKEND_PLAN_2026-10-27.md).

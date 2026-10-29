@@ -89,9 +89,9 @@ def test_eb_01_003_value_and_block_registries_are_separate() -> None:
 def test_eb_01_004_entity_registers_as_block_and_entity() -> None:
     """EB-01-004: Entity creation populates block and entity registries."""
     reset_identity_state()
-    get_map().create_rectangle(0, 0, 6, 6)
+    get_map().create_rectangle(0, 0, 6, 6, z=0)
     entity_uuid = uuid4()
-    config = EntityConfig(position=(2, 3))
+    config = EntityConfig(position=(2, 3, 0))
 
     entity = create_test_entity(
         source_id=entity_uuid,
@@ -101,35 +101,35 @@ def test_eb_01_004_entity_registers_as_block_and_entity() -> None:
 
     assert Entity.get(entity_uuid) is entity
     assert BaseBlock.get(entity_uuid) is entity
-    assert entity.uuid in get_map().get_entities_at((2, 3))
+    assert entity.uuid in get_map().get_entities_at((2, 3, 0))
 
-    Entity.update_entity_position(entity, (4, 5))
+    Entity.update_entity_position(entity, (4, 5, 0))
 
-    assert entity.position == (4, 5)
-    assert entity.senses.position == (4, 5)
-    assert entity.uuid not in get_map().get_entities_at((2, 3))
-    assert entity.uuid in get_map().get_entities_at((4, 5))
+    assert entity.position == (4, 5, 0)
+    assert entity.senses.position == (4, 5, 0)
+    assert entity.uuid not in get_map().get_entities_at((2, 3, 0))
+    assert entity.uuid in get_map().get_entities_at((4, 5, 0))
 
 
 def test_tile_owns_defensive_entity_membership_without_public_map_mutators() -> None:
     """Co-location is Tile state and callers cannot mutate its snapshot."""
     reset_identity_state()
     grid = get_map()
-    grid.create_rectangle(0, 0, 5, 5)
+    grid.create_rectangle(0, 0, 5, 5, z=0)
     first = create_test_entity(
         name="First",
-        config=EntityConfig(position=(2, 2)),
+        config=EntityConfig(position=(2, 2, 0)),
     )
     second = create_test_entity(
         name="Second",
-        config=EntityConfig(position=(2, 2)),
+        config=EntityConfig(position=(2, 2, 0)),
     )
 
     expected = {first.uuid, second.uuid}
-    assert grid.get_entities_at((2, 2)) == expected
-    snapshot = grid.get_tile(2, 2).get_entity_uuids()
+    assert grid.get_entities_at((2, 2, 0)) == expected
+    snapshot = grid.get_tile(2, 2, 0).get_entity_uuids()
     snapshot.clear()
-    assert grid.get_entities_at((2, 2)) == expected
+    assert grid.get_entities_at((2, 2, 0)) == expected
     assert not hasattr(grid, "register_entity")
     assert not hasattr(grid, "move_entity")
 
@@ -144,23 +144,23 @@ def test_missing_destination_rejects_without_position_membership_or_events() -> 
     """A failed move leaves every public occupancy fact unchanged."""
     reset_identity_state()
     grid = get_map()
-    grid.create_rectangle(0, 0, 4, 4)
+    grid.create_rectangle(0, 0, 4, 4, z=0)
     entity = create_test_entity(
         name="Atomic mover",
-        config=EntityConfig(position=(1, 1)),
+        config=EntityConfig(position=(1, 1, 0)),
     )
-    grid.remove_tile(2, 1)
+    grid.remove_tile(2, 1, 0)
     before_cursor = EventQueue.event_cursor()
     before_revision = grid.occupancy_revision
     before_senses_position = entity.senses.position
 
     with pytest.raises(PositionCommitError):
-        Entity.update_entity_position(entity, (2, 1))
+        Entity.update_entity_position(entity, (2, 1, 0))
 
-    assert entity.position == (1, 1)
+    assert entity.position == (1, 1, 0)
     assert entity.senses.position == before_senses_position
-    assert grid.get_entities_at((1, 1)) == {entity.uuid}
-    assert grid.get_entity_position(entity.uuid) == (1, 1)
+    assert grid.get_entities_at((1, 1, 0)) == {entity.uuid}
+    assert grid.get_entity_position(entity.uuid) == (1, 1, 0)
     assert grid.occupancy_revision == before_revision
     assert EventQueue.event_cursor() == before_cursor
 
@@ -169,10 +169,10 @@ def test_disabled_spatial_events_reject_membership_without_partial_commit() -> N
     """World presence cannot change while its required facts are disabled."""
     reset_identity_state()
     grid = get_map()
-    grid.create_rectangle(0, 0, 4, 4)
+    grid.create_rectangle(0, 0, 4, 4, z=0)
     entity = create_test_entity(
         name="Batch-protected mover",
-        config=EntityConfig(position=(1, 1)),
+        config=EntityConfig(position=(1, 1, 0)),
     )
     before_revision = grid.occupancy_revision
     before_cursor = EventQueue.event_cursor()
@@ -180,15 +180,15 @@ def test_disabled_spatial_events_reject_membership_without_partial_commit() -> N
     grid.disable_events()
     try:
         with pytest.raises(PositionCommitError):
-            Entity.update_entity_position(entity, (2, 1))
+            Entity.update_entity_position(entity, (2, 1, 0))
     finally:
         grid.enable_events()
 
-    assert entity.position == (1, 1)
-    assert entity.senses.position == (1, 1)
-    assert grid.get_entity_position(entity.uuid) == (1, 1)
-    assert grid.get_entities_at((1, 1)) == {entity.uuid}
-    assert grid.get_entities_at((2, 1)) == set()
+    assert entity.position == (1, 1, 0)
+    assert entity.senses.position == (1, 1, 0)
+    assert grid.get_entity_position(entity.uuid) == (1, 1, 0)
+    assert grid.get_entities_at((1, 1, 0)) == {entity.uuid}
+    assert grid.get_entities_at((2, 1, 0)) == set()
     assert grid.occupancy_revision == before_revision
     assert EventQueue.event_cursor() == before_cursor
 
@@ -197,21 +197,21 @@ def test_public_world_presence_revision_deltas_are_exact() -> None:
     """Each real membership transition invalidates occupancy exactly once."""
     reset_identity_state()
     grid = get_map()
-    grid.create_rectangle(0, 0, 5, 5)
+    grid.create_rectangle(0, 0, 5, 5, z=0)
     game = Game()
     entity = Entity.create(
         source_entity_uuid=uuid4(),
         name="Lifecycle actor",
-        config=EntityConfig(position=(1, 1)),
+        config=EntityConfig(position=(1, 1, 0)),
     )
     entity.compose_entity()
 
     revision = grid.occupancy_revision
-    game.deploy_entity(entity, (1, 1))
+    game.deploy_entity(entity, (1, 1, 0))
     assert grid.occupancy_revision == revision + 1
 
     revision = grid.occupancy_revision
-    Entity.update_entity_position(entity, (2, 1))
+    Entity.update_entity_position(entity, (2, 1, 0))
     assert grid.occupancy_revision == revision + 1
 
     revision = grid.occupancy_revision
@@ -219,7 +219,7 @@ def test_public_world_presence_revision_deltas_are_exact() -> None:
     assert grid.occupancy_revision == revision + 1
 
     revision = grid.occupancy_revision
-    entity.restore_spatial_presence((2, 1))
+    entity.restore_spatial_presence((2, 1, 0))
     assert grid.occupancy_revision == revision + 1
 
     revision = grid.occupancy_revision
@@ -231,21 +231,21 @@ def test_live_entity_membership_protects_its_tile_and_map() -> None:
     """Live support cannot be replaced, removed, or cleared around occupancy."""
     reset_identity_state()
     grid = get_map()
-    grid.create_rectangle(0, 0, 4, 4)
+    grid.create_rectangle(0, 0, 4, 4, z=0)
     entity = create_test_entity(
         name="Protected actor",
-        config=EntityConfig(position=(1, 1)),
+        config=EntityConfig(position=(1, 1, 0)),
     )
 
     with pytest.raises(ValueError, match="entity occupancy"):
-        grid.set_tile(1, 1, name="Replacement")
+        grid.set_tile(1, 1, 0, name="Replacement")
     with pytest.raises(ValueError, match="entity occupancy"):
-        grid.remove_tile(1, 1)
+        grid.remove_tile(1, 1, 0)
     with pytest.raises(ValueError, match="entities are deployed"):
         grid.clear()
 
-    assert grid.get_entity_position(entity.uuid) == (1, 1)
-    assert grid.get_entities_at((1, 1)) == {entity.uuid}
+    assert grid.get_entity_position(entity.uuid) == (1, 1, 0)
+    assert grid.get_entities_at((1, 1, 0)) == {entity.uuid}
 
 
 def test_detached_carried_light_activates_only_at_committed_deployment() -> None:
@@ -258,28 +258,28 @@ def test_detached_carried_light_activates_only_at_committed_deployment() -> None
         5,
         3,
         default_light=LightLevel.DARKNESS,
-    )
+     z=0)
     entity = Entity.create(
         source_entity_uuid=uuid4(),
         name="Detached light bearer",
-        config=EntityConfig(position=(0, 1)),
+        config=EntityConfig(position=(0, 1, 0)),
     )
     light_uuid = grid.add_light_source(
-        (0, 1),
+        (0, 1, 0),
         bright_radius_feet=5,
         dim_radius_feet=0,
         anchor_uuid=entity.uuid,
     )
     entity.compose_entity()
 
-    assert grid.get_tile(0, 1).resolved_light_level is LightLevel.DARKNESS
+    assert grid.get_tile(0, 1, 0).resolved_light_level is LightLevel.DARKNESS
     cursor = EventQueue.event_cursor()
-    Game().deploy_entity(entity, (3, 1))
+    Game().deploy_entity(entity, (3, 1, 0))
     events = [event for _, event in EventQueue.iter_events_since(cursor)]
 
-    assert grid.get_light_source_position(light_uuid) == (3, 1)
-    assert grid.get_tile(0, 1).resolved_light_level is LightLevel.DARKNESS
-    assert grid.get_tile(3, 1).resolved_light_level is LightLevel.BRIGHT_LIGHT
+    assert grid.get_light_source_position(light_uuid) == (3, 1, 0)
+    assert grid.get_tile(0, 1, 0).resolved_light_level is LightLevel.DARKNESS
+    assert grid.get_tile(3, 1, 0).resolved_light_level is LightLevel.BRIGHT_LIGHT
     enter_effect = next(
         event
         for event in events
@@ -299,10 +299,10 @@ def test_publication_failure_keeps_objective_membership_committed() -> None:
     """A handler failure after commit cannot roll objective position backward."""
     reset_identity_state()
     grid = get_map()
-    grid.create_rectangle(0, 0, 4, 3)
+    grid.create_rectangle(0, 0, 4, 3, z=0)
     entity = create_test_entity(
         name="Committed mover",
-        config=EntityConfig(position=(1, 1)),
+        config=EntityConfig(position=(1, 1, 0)),
     )
 
     def fail_left(_event, _source_uuid):
@@ -323,28 +323,28 @@ def test_publication_failure_keeps_objective_membership_committed() -> None:
     EventQueue.add_event_handler(handler)
     try:
         with pytest.raises(PositionPublicationError) as error:
-            Entity.update_entity_position(entity, (2, 1))
+            Entity.update_entity_position(entity, (2, 1, 0))
     finally:
         EventQueue.remove_event_handler(handler)
 
     assert error.value.position_committed is True
-    assert entity.position == (2, 1)
-    assert entity.senses.position == (1, 1)
-    assert grid.get_entity_position(entity.uuid) == (2, 1)
-    assert grid.get_entities_at((1, 1)) == set()
-    assert grid.get_entities_at((2, 1)) == {entity.uuid}
+    assert entity.position == (2, 1, 0)
+    assert entity.senses.position == (1, 1, 0)
+    assert grid.get_entity_position(entity.uuid) == (2, 1, 0)
+    assert grid.get_entities_at((1, 1, 0)) == set()
+    assert grid.get_entities_at((2, 1, 0)) == {entity.uuid}
 
 
 def test_game_ownership_follows_committed_deploy_and_detach_failures() -> None:
     """Game ownership follows committed presence, even if fact publishing fails."""
     reset_identity_state()
     grid = get_map()
-    grid.create_rectangle(0, 0, 4, 3)
+    grid.create_rectangle(0, 0, 4, 3, z=0)
     game = Game()
     entity = Entity.create(
         source_entity_uuid=uuid4(),
         name="Ownership actor",
-        config=EntityConfig(position=(1, 1)),
+        config=EntityConfig(position=(1, 1, 0)),
     )
     entity.compose_entity()
 
@@ -366,13 +366,13 @@ def test_game_ownership_follows_committed_deploy_and_detach_failures() -> None:
     EventQueue.add_event_handler(enter_handler)
     try:
         with pytest.raises(PositionPublicationError):
-            game.deploy_entity(entity, (1, 1))
+            game.deploy_entity(entity, (1, 1, 0))
     finally:
         EventQueue.remove_event_handler(enter_handler)
 
     assert game.get_entity(entity.uuid) is entity
     assert entity.is_deployed
-    assert grid.get_entity_position(entity.uuid) == (1, 1)
+    assert grid.get_entity_position(entity.uuid) == (1, 1, 0)
 
     left_handler = EventHandler(
         name="Fail committed detachment",
@@ -396,17 +396,17 @@ def test_game_ownership_follows_committed_deploy_and_detach_failures() -> None:
     assert game.get_entity(entity.uuid) is None
     assert not entity.is_deployed
     assert grid.get_entity_position(entity.uuid) is None
-    assert grid.get_entities_at((1, 1)) == set()
+    assert grid.get_entities_at((1, 1, 0)) == set()
 
 
 def test_committed_membership_facts_do_not_run_declaration_vetoes() -> None:
     """LEFT and ENTERED describe committed state and remain non-vetoable."""
     reset_identity_state()
     grid = get_map()
-    grid.create_rectangle(0, 0, 4, 3)
+    grid.create_rectangle(0, 0, 4, 3, z=0)
     entity = create_test_entity(
         name="Non-vetoable mover",
-        config=EntityConfig(position=(1, 1)),
+        config=EntityConfig(position=(1, 1, 0)),
     )
     observed_effects: list[EventType] = []
 
@@ -436,7 +436,7 @@ def test_committed_membership_facts_do_not_run_declaration_vetoes() -> None:
     EventQueue.add_event_handler(handler)
     cursor = EventQueue.event_cursor()
     try:
-        Entity.update_entity_position(entity, (2, 1))
+        Entity.update_entity_position(entity, (2, 1, 0))
     finally:
         EventQueue.remove_event_handler(handler)
 
@@ -448,8 +448,8 @@ def test_committed_membership_facts_do_not_run_declaration_vetoes() -> None:
             EventType.SPATIAL_ENTITY_ENTERED,
         }
     ]
-    assert entity.position == entity.senses.position == (2, 1)
-    assert grid.get_entities_at((2, 1)) == {entity.uuid}
+    assert entity.position == entity.senses.position == (2, 1, 0)
+    assert grid.get_entities_at((2, 1, 0)) == {entity.uuid}
     expected_phases = [
         EventPhase.DECLARATION,
         EventPhase.EXECUTION,
@@ -474,15 +474,15 @@ def test_world_presence_and_carried_light_settle_before_spatial_completion() -> 
         6,
         4,
         default_light=LightLevel.DARKNESS,
-    )
+     z=0)
     game = Game()
     entity = Entity.create(
         source_entity_uuid=uuid4(),
         name="Light bearer",
-        config=EntityConfig(position=(1, 1)),
+        config=EntityConfig(position=(1, 1, 0)),
     )
     entity.compose_entity()
-    game.deploy_entity(entity, (1, 1))
+    game.deploy_entity(entity, (1, 1, 0))
     light_uuid = grid.add_light_source(
         entity.position,
         bright_radius_feet=5,
@@ -491,7 +491,7 @@ def test_world_presence_and_carried_light_settle_before_spatial_completion() -> 
     )
 
     cursor = EventQueue.event_cursor()
-    Entity.update_entity_position(entity, (2, 1))
+    Entity.update_entity_position(entity, (2, 1, 0))
     events = [event for _, event in EventQueue.iter_events_since(cursor)]
     enter_effect = next(
         event
@@ -513,8 +513,8 @@ def test_world_presence_and_carried_light_settle_before_spatial_completion() -> 
     assert light_indices
     assert max(light_indices) < enter_completion_index
     assert all(events[index].parent_event == enter_effect.uuid for index in light_indices)
-    assert grid.get_light_source_position(light_uuid) == (2, 1)
-    assert entity.senses.position == (2, 1)
+    assert grid.get_light_source_position(light_uuid) == (2, 1, 0)
+    assert entity.senses.position == (2, 1, 0)
 
     retained_position = entity.position
     entity.suspend_spatial_presence()

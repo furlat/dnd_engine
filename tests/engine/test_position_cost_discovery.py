@@ -21,7 +21,7 @@ def jumper() -> Iterator[Entity]:
     game = Game()
     try:
         actor = Entity.create(uuid4(), "Jumper", config=EntityConfig(
-            position=(5, 5), ability_scores=AbilityScoresConfig(
+            position=(5, 5, 0), ability_scores=AbilityScoresConfig(
                 strength=AbilityConfig(ability_score=14))))
         setup_standard_actions(actor)
         actor.compose_entity()
@@ -57,8 +57,8 @@ def test_jump_discovery_preserves_selected_costs_and_native_state(
     cursor = EventQueue.event_cursor()
     templates = [row.model_dump(mode="json") for row in jumper.registered_actions]
     resources = jumper.action_economy.model_dump(mode="json")
-    probes = {(6, 5): 5, (7, 5): 10, (8, 5): 15, (9, 5): 20,
-              (10, 5): 25, (4, 5): 5, (5, 7): 10, (10, 10): 35}
+    probes = {(6, 5, 0): 5, (7, 5, 0): 10, (8, 5, 0): 15, (9, 5, 0): 20,
+              (10, 5, 0): 25, (4, 5, 0): 5, (5, 7, 0): 10, (10, 10, 0): 35}
     expected = ({position: cost for position, cost in probes.items()
                  if cost <= min(25, 30 - movement_used)}
                 if expected_status is ActionAvailabilityStatus.AVAILABLE else {})
@@ -77,14 +77,14 @@ def test_jump_discovery_preserves_selected_costs_and_native_state(
             assert current == previous
         previous = current
         assert EventQueue.event_cursor() == cursor
-        assert jumper.position == (5, 5)
+        assert jumper.position == (5, 5, 0)
         assert jumper.action_economy.model_dump(mode="json") == resources
         assert [row.model_dump(mode="json") for row in jumper.registered_actions] == templates
 
 
-@pytest.mark.parametrize("destination, movement_cost", (((6, 5), 5), ((8, 5), 15)))
+@pytest.mark.parametrize("destination, movement_cost", (((6, 5, 0), 5), ((8, 5, 0), 15)))
 def test_discovered_jump_executes_with_its_own_distance_cost(
-    jumper: Entity, destination: tuple[int, int], movement_cost: int,
+    jumper: Entity, destination: tuple[int, int, int], movement_cost: int,
 ) -> None:
     available = get_available_actions(jumper)
     jump = next(row for row in available.position_actions if row.behavior_id == "action.jump")

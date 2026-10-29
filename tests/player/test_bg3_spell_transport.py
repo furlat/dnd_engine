@@ -3,7 +3,7 @@ from uuid import uuid4
 from dnd.core.base_block import BaseBlock
 from dnd.core.modifiers import NumericalModifier
 from dnd.core.gridmap import get_map
-from dnd.core.view import cell_visible, visible_positions
+from dnd.core.planes import cell_visible, visible_positions
 from dnd.items.created_items import GoodberryItem
 from dnd.spells.enchantment import Hex, HideousLaughter
 from tests.engine.test_bg3_spell_hit_riders import equip
@@ -52,7 +52,7 @@ def test_worker_discovers_previews_executes_and_records_new_spell_shapes(world,s
     action=candidates[0]
     listed=choices.target_sets[action.target_set]
     # A free-aim row lists no cells: aim at a seen point two cells away (plan §14.4).
-    aim=(actor.position[0]+2,actor.position[1])
+    aim=(actor.position[0]+2,actor.position[1], 0)
     selection=(ActionSelection(action_index=action.discovery_index,target_indices=(listed[0].index,)) if listed
         else ActionSelection(action_index=action.discovery_index,target_indices=(),extra_target_positions=(aim,)))
     before=EventQueue.event_cursor()
@@ -76,7 +76,7 @@ def test_worker_discovers_previews_executes_and_records_new_spell_shapes(world,s
 def test_worker_revivifies_dead_companion_with_optional_compound_destination(world,relocate):
     runtime,seat,publication=world
     actor=runtime.session.game.entities[publication.boundary.input_actor_uuid]
-    ally=combatant(runtime.session.game,'Fallen companion',(4,7),actor.faction)
+    ally=combatant(runtime.session.game,'Fallen companion',(4,7, 0),actor.faction)
     ally.is_player_companion=True
     ally.receive_damage(ally.get_hp(),DamageType.FORCE,actor.uuid)
     assert ally.health.life_state is LifeState.DEAD
@@ -150,7 +150,7 @@ def test_worker_mixed_spell_encounter_returns_to_human_with_owned_effects_cleane
             if chosen is not None:break
         if chosen is None and position is None and near is not None:
             # A free-aim row lists no cells: aim at a seen, empty cell beside the creature.
-            position=next(cell for cell in sorted((near.position[0]+dx,near.position[1]+dy)
+            position=next(cell for cell in sorted((near.position[0]+dx,near.position[1]+dy,near.position[2])
                 for dx in (-1,0,1) for dy in (-1,0,1) if (dx,dy)!=(0,0))
                 if cell_visible(acting.senses.cells, cell) and not get_map().get_entities_at(cell))
         if chosen is None and position is None and near is None:

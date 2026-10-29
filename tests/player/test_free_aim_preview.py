@@ -19,7 +19,7 @@ from tests.player.test_compact_choices import request_choices, rows
 from tests.player.test_solid_wall_transport import wall_world
 
 
-@pytest.mark.parametrize('aims', [((7, 7), (10, 7)), ((10, 7), (7, 7))])
+@pytest.mark.parametrize('aims', [((7, 7, 0), (10, 7, 0)), ((10, 7, 0), (7, 7, 0))])
 def test_ground_preview_tracks_each_aim_and_rejects_illegal_aim_after_valid(aims):
     with wall_world(Fireball, displaced=False) as world:
         runtime, seat, publication = world
@@ -30,11 +30,11 @@ def test_ground_preview_tracks_each_aim_and_rejects_illegal_aim_after_valid(aims
         entities = {entity.position: entity.uuid for entity in runtime.session.game.entities.values()}
         assert all(aim not in entities for aim in aims)
         expected = {
-            (7, 7): {entities[(3, 7)], entities[(8, 7)], entities[(8, 8)]},
-            (10, 7): {entities[(8, 7)], entities[(8, 8)]},
+            (7, 7, 0): {entities[(3, 7, 0)], entities[(8, 7, 0)], entities[(8, 8, 0)]},
+            (10, 7, 0): {entities[(8, 7, 0)], entities[(8, 8, 0)]},
         }
         before = EventQueue.event_cursor()
-        for aim in (*aims, *aims, (500, 500), aims[0]):
+        for aim in (*aims, *aims, (500, 500, 0), aims[0]):
             query = PreviewRequest(actor_uuid=publication.boundary.input_actor_uuid,
                 state_revision=publication.state_revision,
                 discovery_generation=discovered.discovery_generation, correlation_id=uuid4(),
@@ -44,7 +44,7 @@ def test_ground_preview_tracks_each_aim_and_rejects_illegal_aim_after_valid(aims
             assert detached.request == query
             value = detached.preview
             assert EventQueue.event_cursor() == before
-            if aim == (500, 500):
+            if aim == (500, 500, 0):
                 assert not value.can_confirm
                 assert value.reason
                 continue

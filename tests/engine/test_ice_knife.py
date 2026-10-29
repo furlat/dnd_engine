@@ -76,10 +76,10 @@ def cast(caster: Entity, target: Entity, dice: tuple[int, ...], *, level: int = 
     (AttackOutcome.MISS, 1, True, 0, 0),
 ))
 def test_attack_then_burst_once_per_paid_cast(world, outcome, level, save_success, piercing, cold):
-    caster = actor(world, "Caster", (1, 3), "heroes", caster=True)
-    victim = actor(world, "Victim", (4, 3), "enemies")
-    ally = actor(world, "Ally", (4, 4), "heroes")
-    outside = actor(world, "Outside", (6, 3), "enemies")
+    caster = actor(world, "Caster", (1, 3, 0), "heroes", caster=True)
+    victim = actor(world, "Victim", (4, 3, 0), "enemies")
+    ally = actor(world, "Ally", (4, 4, 0), "heroes")
+    outside = actor(world, "Outside", (6, 3, 0), "enemies")
     roll = {AttackOutcome.HIT: 18, AttackOutcome.MISS: 2, AttackOutcome.CRIT: 20}[outcome]
     dice = (roll,) + (3,) * (2 if outcome is AttackOutcome.CRIT else int(outcome is AttackOutcome.HIT))
     dice += (2,) * (level + 1) + (20 if save_success else 1,) * 2
@@ -115,10 +115,10 @@ def test_attack_then_burst_once_per_paid_cast(world, outcome, level, save_succes
 
 
 def test_nearby_caster_is_included_but_boundary_blocks_burst(world):
-    caster = actor(world, "Caster", (3, 3), "heroes", caster=True)
-    victim = actor(world, "Victim", (4, 3), "enemies")
-    sheltered = actor(world, "Sheltered", (5, 3), "enemies")
-    build_directional_wall().place_on_grid((4, 3), boundary_direction=CardinalDirection.EAST)
+    caster = actor(world, "Caster", (3, 3, 0), "heroes", caster=True)
+    victim = actor(world, "Victim", (4, 3, 0), "enemies")
+    sheltered = actor(world, "Sheltered", (5, 3, 0), "enemies")
+    build_directional_wall().place_on_grid((4, 3, 0), boundary_direction=CardinalDirection.EAST)
     initial = [entity.get_hp() for entity in (caster, victim, sheltered)]
     # The nearby hostile imposes ranged disadvantage, then one damage roll and
     # the burst's shared cold roll precede the caster/victim saves.
@@ -134,8 +134,8 @@ def test_nearby_caster_is_included_but_boundary_blocks_burst(world):
 
 
 def test_counterspell_cancels_the_cast_before_either_damage_branch(world):
-    caster = actor(world, "Caster", (1, 3), "heroes", caster=True)
-    victim = actor(world, "Counterspeller", (4, 3), "enemies", counterspell=True)
+    caster = actor(world, "Caster", (1, 3, 0), "heroes", caster=True)
+    victim = actor(world, "Counterspeller", (4, 3, 0), "enemies", counterspell=True)
     health = victim.get_hp()
     result, events = cast(caster, victim, ())
     assert result.canceled
@@ -146,9 +146,9 @@ def test_counterspell_cancels_the_cast_before_either_damage_branch(world):
 
 
 def test_cold_affinity_applies_to_shared_cold_roll_not_piercing(world):
-    caster = actor(world, "Caster", (1, 3), "heroes", caster=True)
-    victim = actor(world, "Victim", (4, 3), "enemies")
-    ally = actor(world, "Ally", (4, 4), "heroes")
+    caster = actor(world, "Caster", (1, 3, 0), "heroes", caster=True)
+    victim = actor(world, "Victim", (4, 3, 0), "enemies")
+    ally = actor(world, "Ally", (4, 4, 0), "heroes")
     caster.spellcasting.add_spell_damage_affinity_contribution(
         source_id=uuid4(), damage_type=DamageType.COLD, ability_name="intelligence")
     initial = victim.get_hp(), ally.get_hp()

@@ -81,7 +81,7 @@ def create_tutorial_hero() -> Entity:
                 hair_tint=0x221811,
             ),
             proficiency_bonus=2,
-            position=(1, 2),
+            position=(1, 2, 0),
             faction="heroes",
             weight=180,
         ),
@@ -92,7 +92,7 @@ def test_first_actor_example_prints_runtime_shape(capsys) -> None:
     """The first actor example prints the runtime shape it creates."""
     reset_entity_anatomy_state()
 
-    get_map().create_rectangle(0, 0, 3, 4)
+    get_map().create_rectangle(0, 0, 3, 4, z=0)
 
     hero_id = uuid4()
     hero = compose_and_deploy(Entity.create(
@@ -113,7 +113,7 @@ def test_first_actor_example_prints_runtime_shape(capsys) -> None:
                     )
                 ],
             ),
-            position=(1, 2),
+            position=(1, 2, 0),
             faction="heroes",
             weight=180,
         ),
@@ -132,9 +132,9 @@ def test_first_actor_example_prints_runtime_shape(capsys) -> None:
     expected_lines = [
         "created actor: Aria",
         "uuid matches source: yes",
-        "position: (1, 2)",
+        "position: (1, 2, 0)",
         "hit points: 24",
-        "map lookup: (1, 2)",
+        "map lookup: (1, 2, 0)",
     ]
     assert readout_lines == expected_lines
     assert Entity.get(hero.uuid) is hero
@@ -159,7 +159,7 @@ def test_entity_config_prints_actor_shell_and_block_ownership(capsys) -> None:
     expected_actor_lines = [
         "actor shell: name=Aria, faction=heroes, weight=180",
         "identity: uuid_matches_source=True",
-        "position: (1, 2)",
+        "position: (1, 2, 0)",
     ]
 
     direct_block_names = {block.name for block in hero.get_blocks()}
@@ -195,7 +195,7 @@ def test_entity_config_prints_actor_shell_and_block_ownership(capsys) -> None:
 
     assert hero.name == "Aria"
     assert hero.uuid == hero.source_entity_uuid
-    assert hero.position == (1, 2)
+    assert hero.position == (1, 2, 0)
     assert hero.faction == "heroes"
     assert hero.weight == 180
     assert actor_lines == expected_actor_lines

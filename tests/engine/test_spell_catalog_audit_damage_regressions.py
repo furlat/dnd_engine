@@ -24,7 +24,7 @@ from tests.manual.spell_regression_support import force_save_result
 
 def cursed_attack_pair(game):
     caster = combatant(game)
-    target = combatant(game, "Cursed enemy", (3, 2), "foes")
+    target = combatant(game, "Cursed enemy", (3, 2, 0), "foes")
     equip(caster)
     force_save_result(target, "wisdom", succeeds=False)
     with fixed_dice_faces(8):
@@ -118,7 +118,7 @@ def test_refusing_attack_damage_also_refuses_its_bestow_curse_rider(game):
 @pytest.mark.parametrize("kind", ["natural", "spell_weapon"])
 def test_bestow_curse_uses_native_natural_and_spell_weapon_attack_packets(game, kind):
     caster = combatant(game)
-    target = combatant(game, "Cursed enemy", (3,2), "foes")
+    target = combatant(game, "Cursed enemy", (3,2, 0), "foes")
     force_save_result(target, "wisdom", succeeds=False)
     cast(BestowCurse, caster, target, curse_option=4, cast_at_level=7)
     if kind == "spell_weapon":

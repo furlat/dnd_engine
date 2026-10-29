@@ -32,13 +32,13 @@ def _cast_disintegrate(
     reset_spell_regression_arena(18, 9)
     caster = create_spell_regression_actor(
         "Disintegrate Caster",
-        (2, 4),
+        (2, 4, 0),
         "heroes",
         spell_slots={6: 1},
     )
     target = create_spell_regression_actor(
         "Disintegrate Target",
-        (7, 4),
+        (7, 4, 0),
         "monsters",
     )
     set_hp(target, target_hp)
@@ -98,12 +98,12 @@ def test_disintegrate_range() -> None:
     reset_spell_regression_arena(18, 9)
     caster = create_spell_regression_actor(
         "Disintegrate Caster",
-        (2, 4),
+        (2, 4, 0),
         "heroes",
         spell_slots={6: 1},
     )
-    at_limit = create_spell_regression_actor("At 60 feet", (14, 4), "monsters")
-    beyond_limit = create_spell_regression_actor("At 65 feet", (15, 4), "monsters")
+    at_limit = create_spell_regression_actor("At 60 feet", (14, 4, 0), "monsters")
+    beyond_limit = create_spell_regression_actor("At 65 feet", (15, 4, 0), "monsters")
     force_save_result(at_limit, "dexterity", succeeds=True)
     Entity.update_all_entities_senses(max_distance=100)
 

@@ -121,11 +121,11 @@ def test_death_ward_is_consumed_before_a_second_lethal_hit() -> None:
     reset_spell_regression_arena(10, 6)
     caster = create_spell_regression_actor(
         "Ward Cleric",
-        (1, 2),
+        (1, 2, 0),
         "heroes",
         spell_slots={4: 1},
     )
-    target = create_spell_regression_actor("Warded Ally", (2, 2), "heroes")
+    target = create_spell_regression_actor("Warded Ally", (2, 2, 0), "heroes")
     Entity.update_all_entities_senses(max_distance=40)
 
     result = DeathWard(
@@ -160,15 +160,15 @@ def test_freedom_of_movement_changes_path_and_committed_step_costs() -> None:
     reset_spell_regression_arena(12, 7)
     caster = create_spell_regression_actor(
         "Freedom Cleric",
-        (1, 3),
+        (1, 3, 0),
         "heroes",
         spell_slots={4: 1},
     )
-    target = create_spell_regression_actor("Runner", (2, 3), "heroes")
+    target = create_spell_regression_actor("Runner", (2, 3, 0), "heroes")
     setup_standard_actions(target)
     for x in range(3, 6):
         for y in range(7):
-            _make_difficult((x, y))
+            _make_difficult((x, y, 0))
     Entity.update_all_entities_senses(max_distance=40)
 
     distances_before, _ = search_tables(get_map().compute_paths(
@@ -193,14 +193,14 @@ def test_freedom_of_movement_changes_path_and_committed_step_costs() -> None:
         subjective=True,
         ignore_difficult_terrain=target.ignore_difficult_terrain,
     ))
-    assert distances_before[(6, 3)] == 7
-    assert distances_after[(6, 3)] == 4
+    assert distances_before[(6, 3, 0)] == 7
+    assert distances_after[(6, 3, 0)] == 4
 
     target.update_entity_senses(max_distance=20)
     movement_before = target.action_economy.movement_remaining()
     move = Move(
         source_entity_uuid=target.uuid,
-        end_position=(3, 3),
+        end_position=(3, 3, 0),
     ).apply()
     assert move is not None
     assert not move.canceled
@@ -210,8 +210,8 @@ def test_freedom_of_movement_changes_path_and_committed_step_costs() -> None:
 def test_resistance_modifies_one_save_then_cleans_concentration() -> None:
     """Batch 4 old case 1: the d4 is causal, one-use, and linked."""
     reset_spell_regression_arena(10, 6)
-    caster = create_spell_regression_actor("Resistance Cleric", (1, 2), "heroes")
-    target = create_spell_regression_actor("Resistance Ally", (2, 2), "heroes")
+    caster = create_spell_regression_actor("Resistance Cleric", (1, 2, 0), "heroes")
+    target = create_spell_regression_actor("Resistance Ally", (2, 2, 0), "heroes")
     Entity.update_all_entities_senses(max_distance=40)
 
     result = Resistance(
@@ -247,11 +247,11 @@ def test_inflict_wounds_hit_and_upcast_dice(
     reset_spell_regression_arena(10, 6)
     caster = create_spell_regression_actor(
         "Wounds Cleric",
-        (2, 2),
+        (2, 2, 0),
         "heroes",
         spell_slots={cast_at_level: 1},
     )
-    target = create_spell_regression_actor("Wounds Target", (3, 2), "monsters")
+    target = create_spell_regression_actor("Wounds Target", (3, 2, 0), "monsters")
     force_save_result(target, "wisdom", succeeds=False)
     Entity.update_all_entities_senses(max_distance=40)
     hit_modifier = force_attack_hit(caster)
@@ -277,11 +277,11 @@ def test_inflict_wounds_miss_deals_no_damage() -> None:
     reset_spell_regression_arena(10, 6)
     caster = create_spell_regression_actor(
         "Wounds Cleric",
-        (2, 2),
+        (2, 2, 0),
         "heroes",
         spell_slots={1: 1},
     )
-    target = create_spell_regression_actor("Wounds Target", (3, 2), "monsters")
+    target = create_spell_regression_actor("Wounds Target", (3, 2, 0), "monsters")
     add_modifier(caster.equipment.attack_bonus, Channel.SELF_STATIC, Kind.VALUE, NumericalModifier.create(
             source_entity_uuid=caster.uuid,
             name="Deterministic spell miss",
@@ -307,11 +307,11 @@ def test_shield_of_faith_owns_bonus_action_ac_and_concentration_cleanup() -> Non
     reset_spell_regression_arena(10, 6)
     caster = create_spell_regression_actor(
         "Faith Cleric",
-        (1, 2),
+        (1, 2, 0),
         "heroes",
         spell_slots={1: 1},
     )
-    target = create_spell_regression_actor("Faith Ally", (2, 2), "heroes")
+    target = create_spell_regression_actor("Faith Ally", (2, 2, 0), "heroes")
     Entity.update_all_entities_senses(max_distance=40)
     ac_before = target.ac_bonus().normalized_score
 
@@ -339,12 +339,12 @@ def test_aid_applies_multi_target_upcast_without_concentration(
     reset_spell_regression_arena(12, 7)
     caster = create_spell_regression_actor(
         "Aid Cleric",
-        (1, 3),
+        (1, 3, 0),
         "heroes",
         spell_slots={cast_at_level: 1},
     )
     allies = [
-        create_spell_regression_actor(f"Aid Ally {index}", (2 + index, 3), "heroes")
+        create_spell_regression_actor(f"Aid Ally {index}", (2 + index, 3, 0), "heroes")
         for index in range(3)
     ]
     Entity.update_all_entities_senses(max_distance=40)
@@ -370,12 +370,12 @@ def test_sanctuary_blocks_failed_attacker_save_and_breaks_on_attack() -> None:
     reset_spell_regression_arena(12, 7)
     caster = create_spell_regression_actor(
         "Sanctuary Cleric",
-        (1, 3),
+        (1, 3, 0),
         "heroes",
         spell_slots={1: 1},
     )
-    ally = create_spell_regression_actor("Sanctuary Ally", (3, 3), "heroes")
-    attacker = create_spell_regression_actor("Sanctuary Enemy", (4, 3), "monsters")
+    ally = create_spell_regression_actor("Sanctuary Ally", (3, 3, 0), "heroes")
+    attacker = create_spell_regression_actor("Sanctuary Enemy", (4, 3, 0), "monsters")
     _equip_dagger(ally)
     _equip_dagger(attacker)
     force_save_result(attacker, "wisdom", succeeds=False)
@@ -418,13 +418,13 @@ def test_beacon_of_hope_maximizes_heal_and_cleans_up() -> None:
     reset_spell_regression_arena(12, 7)
     caster = create_spell_regression_actor(
         "Beacon Cleric",
-        (1, 3),
+        (1, 3, 0),
         "heroes",
         wisdom=18,
         spellcasting_ability="wisdom",
         spell_slots={1: 1, 3: 1},
     )
-    ally = create_spell_regression_actor("Beacon Ally", (2, 3), "heroes")
+    ally = create_spell_regression_actor("Beacon Ally", (2, 3, 0), "heroes")
     Entity.update_all_entities_senses(max_distance=40)
 
     result = BeaconOfHope(
@@ -467,11 +467,11 @@ def test_harm_never_reduces_target_below_one(
     reset_spell_regression_arena(12, 7)
     caster = create_spell_regression_actor(
         "Harm Cleric",
-        (1, 3),
+        (1, 3, 0),
         "heroes",
         spell_slots={6: 1},
     )
-    target = create_spell_regression_actor("Harm Target", (3, 3), "monsters")
+    target = create_spell_regression_actor("Harm Target", (3, 3, 0), "monsters")
     force_save_result(target, "constitution", succeeds=save_succeeds)
     Entity.update_all_entities_senses(max_distance=40)
     set_hp(target, 5)
@@ -508,11 +508,11 @@ def test_divine_word_hp_threshold_matrix(
     reset_spell_regression_arena(12, 7)
     caster = create_spell_regression_actor(
         "Divine Cleric",
-        (1, 3),
+        (1, 3, 0),
         "heroes",
         spell_slots={7: 1},
     )
-    target = create_spell_regression_actor("Divine Target", (3, 3), "monsters")
+    target = create_spell_regression_actor("Divine Target", (3, 3, 0), "monsters")
     Entity.update_all_entities_senses(max_distance=40)
     set_hp(target, hp)
 
@@ -536,16 +536,16 @@ def test_heroes_feast_object_and_buff_full_lifecycle() -> None:
     reset_spell_regression_arena(12, 7)
     caster = create_spell_regression_actor(
         "Feast Cleric",
-        (1, 3),
+        (1, 3, 0),
         "heroes",
         spell_slots={6: 1},
     )
-    ally = create_spell_regression_actor("Feast Ally", (2, 3), "heroes")
+    ally = create_spell_regression_actor("Feast Ally", (2, 3, 0), "heroes")
     Entity.update_all_entities_senses(max_distance=40)
 
     result = HeroesFeast(
         source_entity_uuid=caster.uuid,
-        end_position=(2, 4),
+        end_position=(2, 4, 0),
         cast_at_level=6,
     ).apply()
     assert isinstance(result, SpellEvent)
@@ -553,7 +553,7 @@ def test_heroes_feast_object_and_buff_full_lifecycle() -> None:
         obj
         for obj in (
             BaseBlock.get(object_uuid)
-            for object_uuid in get_map().get_objects_at((2, 4))
+            for object_uuid in get_map().get_objects_at((2, 4, 0))
         )
         if isinstance(obj, HeroesFeastObject)
     )
@@ -620,9 +620,9 @@ def test_condition_tag_magical_origin_compatibility_surface() -> None:
 def test_bestow_curse_ability_and_contextual_attack_options() -> None:
     """Batch 5 old cases 3-4: options one and two affect only intended rolls."""
     reset_spell_regression_arena(12, 7)
-    caster = create_spell_regression_actor("Curse Caster", (1, 3), "heroes")
-    target = create_spell_regression_actor("Curse Target", (2, 3), "monsters")
-    other = create_spell_regression_actor("Other Target", (3, 3), "heroes")
+    caster = create_spell_regression_actor("Curse Caster", (1, 3, 0), "heroes")
+    target = create_spell_regression_actor("Curse Target", (2, 3, 0), "monsters")
+    other = create_spell_regression_actor("Other Target", (3, 3, 0), "heroes")
 
     target.add_condition(
         AbilityCurseEffect(
@@ -662,8 +662,8 @@ def test_bestow_curse_ability_and_contextual_attack_options() -> None:
 def test_bestow_curse_inaction_option_spends_and_releases_one_action() -> None:
     """Batch 5 old case 5: option three has exact turn-start/end ownership."""
     reset_spell_regression_arena(12, 7)
-    caster = create_spell_regression_actor("Curse Caster", (1, 3), "heroes")
-    target = create_spell_regression_actor("Curse Target", (2, 3), "monsters")
+    caster = create_spell_regression_actor("Curse Caster", (1, 3, 0), "heroes")
+    target = create_spell_regression_actor("Curse Target", (2, 3, 0), "monsters")
     force_save_result(target, "wisdom", succeeds=False)
     target.add_condition(
         InactionCurseEffect(
@@ -685,8 +685,8 @@ def test_bestow_curse_inaction_option_spends_and_releases_one_action() -> None:
 def test_bestow_curse_damage_option_adds_necrotic_damage_child() -> None:
     """Batch 5 old case 6: option four adds one caster-owned 1d8 hit."""
     reset_spell_regression_arena(12, 7)
-    caster = create_spell_regression_actor("Curse Caster", (1, 3), "heroes")
-    target = create_spell_regression_actor("Curse Target", (2, 3), "monsters")
+    caster = create_spell_regression_actor("Curse Caster", (1, 3, 0), "heroes")
+    target = create_spell_regression_actor("Curse Target", (2, 3, 0), "monsters")
     _equip_dagger(caster)
     target.add_condition(
         DamageCurseEffect(
@@ -736,17 +736,17 @@ def test_bestow_curse_concentration_and_remove_curse_reverse_cleanup() -> None:
     reset_spell_regression_arena(12, 7)
     caster = create_spell_regression_actor(
         "Curse Caster",
-        (1, 3),
+        (1, 3, 0),
         "heroes",
         spell_slots={3: 2},
     )
     remover = create_spell_regression_actor(
         "Curse Remover",
-        (3, 3),
+        (3, 3, 0),
         "heroes",
         spell_slots={3: 1},
     )
-    target = create_spell_regression_actor("Curse Target", (2, 3), "monsters")
+    target = create_spell_regression_actor("Curse Target", (2, 3, 0), "monsters")
     force_save_result(target, "wisdom", succeeds=False)
     Entity.update_all_entities_senses(max_distance=40)
 

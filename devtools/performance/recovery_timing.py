@@ -81,7 +81,11 @@ def summarize(report):
             if base is None or new is None or min(len(base['samples']), len(new['samples'])) < 3:
                 comparisons[key] = {'status': 'insufficient_samples'}
                 continue
-            spread = base['spread_ms']
+            fixed = report.get('fixed_allowances')
+            if fixed is not None and key not in fixed:
+                comparisons[key] = {'status': 'missing_fixed_allowance'}
+                continue
+            spread = fixed[key]['allowance_ms'] if fixed is not None else base['spread_ms']
             delta = new['median_ms'] - base['median_ms']
             comparisons[key] = {'status': 'regression' if delta > spread else 'passed',
                 'base_median_ms': base['median_ms'], 'new_median_ms': new['median_ms'],
@@ -89,9 +93,14 @@ def summarize(report):
                 'base_samples': len(base['samples']), 'new_samples': len(new['samples'])}
     report['comparisons'] = comparisons
     report['workload_mismatches'] = incomparable
-    report['comparison_rule'] = ('At least three successful samples per source; new median minus base median '
-        'must not exceed the baseline max-minus-min spread; candidate noise cannot enlarge its allowance. Operation coverage and any supplied '
-        'semantic signatures must match; mismatched workloads cannot pass. Failures remain separate.')
+    report['comparison_rule'] = (
+        'Exactly three interleaved samples per source; new median minus base median '
+        'must not exceed the fixed pre-candidate allowance. '
+        if report.get('fixed_allowances') is not None else
+        'At least three successful samples per source; new median minus base median '
+        'must not exceed the baseline max-minus-min spread. '
+    ) + ('Candidate noise cannot enlarge its allowance. Operation coverage and supplied '
+         'semantic signatures must match; mismatched workloads cannot pass. Failures remain separate.')
     report['timing_gate_passed'] = (bool(comparisons) and not report['failures']
         and all(row['status'] == 'passed' for row in comparisons.values()))
 
@@ -131,6 +140,7 @@ def main():
     parser.add_argument('--base', type=Path)
     parser.add_argument('--source', type=Path, help='tree to measure (default: this checkout)')
     parser.add_argument('--rounds', type=int, default=3)
+    parser.add_argument('--allowances', type=Path, help='Immutable previously calibrated metric allowances')
     parser.add_argument('--case', action='append')
     parser.add_argument('--seats', nargs='+', default=['faction', 'character'])
     parser.add_argument('--ai-side', nargs='+', default=['off', 'on'])
@@ -138,6 +148,8 @@ def main():
     parser.add_argument('--identity-seed', type=int,
         help='optional identical UUID stream in both trees, fixing AI target tie-break order')
     args = parser.parse_args()
+    if args.allowances is not None and args.rounds != 3:
+        parser.error('Fixed-allowance qualification requires exactly three samples')
     root = args.source.resolve() if args.source else Path(__file__).resolve().parents[2]
     roots = {'new': root}
     if args.base:
@@ -145,6 +157,9 @@ def main():
     args.output.mkdir(parents=True, exist_ok=False)
     report = {'roots': {label: str(path) for label, path in roots.items()}, 'identity_seed': args.identity_seed,
               'samples': [], 'not_applicable': [], 'failures': [], 'summary': {}}
+    if args.allowances is not None:
+        report['fixed_allowance_source'] = str(args.allowances.resolve())
+        report['fixed_allowances'] = json.loads(args.allowances.read_text())
     for case in args.case or cases(root):
         for seats in args.seats:
             for ai in args.ai_side:
@@ -153,7 +168,7 @@ def main():
                     report['not_applicable'].append({'lane': lane, 'reason': 'No AI decision exists with AI disabled'})
                     continue
                 for sample in range(args.rounds):
-                    for label, source in roots.items():
+                    for label, source in list(roots.items())[::1 if sample % 2 == 0 else -1]:
                         stem = f'{args.output.name}-{label}-{case}-{seats}-{ai}-{sample}'
                         command = [sys.executable, '-m', 'devtools.performance.gallery_crowd',
                             '--case', case, '--seats', seats, '--ai-side', ai, '--mode', 'ordinary',

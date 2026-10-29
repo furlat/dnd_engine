@@ -67,7 +67,7 @@ def execute_action(actor, template_name: str, target: AvailableTarget):
 def _reset_runtime() -> None:
     """Give every case fresh registries and a visible combat grid."""
     reset_combat_state()
-    get_map().create_rectangle(0, 0, 12, 12)
+    get_map().create_rectangle(0, 0, 12, 12, z=0)
 
 
 def _create_creature(
@@ -115,9 +115,9 @@ def _create_hasted_fighter(
     haste_action_policy: HasteActionPolicy = HasteActionPolicy.BG3_HONOUR,
 ) -> tuple[Entity, Entity]:
     """Create a hasted fighter and one adjacent hostile target."""
-    fighter = _create_creature("Hasted Fighter", (3, 3), "heroes")
+    fighter = _create_creature("Hasted Fighter", (3, 3, 0), "heroes")
     fighter.action_economy.haste_action_policy = haste_action_policy
-    target = _create_creature("Target", (4, 3), "monsters")
+    target = _create_creature("Target", (4, 3, 0), "monsters")
     fighter.add_condition(
         ExtraAttackFeature(
             source_entity_uuid=fighter.uuid,
@@ -148,8 +148,8 @@ def _create_hasted_fighter(
 
 def _create_hasted_structural_fighter() -> tuple[Entity, Entity]:
     """Create the same matchup through the source-owned Extra Attack family."""
-    fighter = _create_creature("Structural Hasted Fighter", (3, 3), "heroes")
-    target = _create_creature("Target", (4, 3), "monsters")
+    fighter = _create_creature("Structural Hasted Fighter", (3, 3, 0), "heroes")
+    target = _create_creature("Target", (4, 3, 0), "monsters")
     grant_id = uuid4()
     fighter.action_economy.add_attack_multiplicity_grant(
         AttackMultiplicityGrant(
@@ -753,11 +753,11 @@ def _create_grid_actor(
     surge: bool,
 ) -> tuple[Entity, Entity, UUID]:
     """Build one public attack-discovery fixture with real creature and prop targets."""
-    actor = _create_creature("Grid fighter", (3, 3), "heroes")
-    target = _create_creature("Grid target", (4, 3), "monsters")
+    actor = _create_creature("Grid fighter", (3, 3, 0), "heroes")
+    target = _create_creature("Grid target", (4, 3, 0), "monsters")
     prop = build_authored_item("environment.furniture.anvil", uuid4())
     prop.health = prop.create_item_health(prop.uuid, 1000)
-    prop.place_on_grid((3, 4))
+    prop.place_on_grid((3, 4, 0))
     if attacks_per_action > 1:
         actor.add_condition(ExtraAttackFeature(
             source_entity_uuid=actor.uuid,

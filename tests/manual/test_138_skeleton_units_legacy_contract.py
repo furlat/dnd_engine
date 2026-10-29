@@ -267,25 +267,25 @@ def test_specialized_skeleton_presets_preserve_identity_and_arena_interop() -> N
     reset_monster_state(width=20, height=15)
     warrior = compose_and_deploy(create_skeleton_warrior(
         name="Skeleton Warrior",
-        position=(12, 5),
+        position=(12, 5, 0),
         faction="monsters",
         darkvision=True,
     ))
     archer = compose_and_deploy(create_skeleton_archer(
         name="Skeleton Archer",
-        position=(12, 7),
+        position=(12, 7, 0),
         faction="monsters",
         darkvision=True,
     ))
     warlock = compose_and_deploy(create_skeleton_warlock(
         name="Skeleton Warlock",
-        position=(12, 9),
+        position=(12, 9, 0),
         faction="monsters",
         darkvision=True,
     ))
     hero = compose_and_deploy(create_skeleton(
         name="Hero",
-        position=(3, 7),
+        position=(3, 7, 0),
         faction="heroes",
     ))
     Entity.update_all_entities_senses(max_distance=100)
@@ -297,9 +297,9 @@ def test_specialized_skeleton_presets_preserve_identity_and_arena_interop() -> N
         "heroes",
     )
     assert (warrior.position, archer.position, warlock.position) == (
-        (12, 5),
-        (12, 7),
-        (12, 9),
+        (12, 5, 0),
+        (12, 7, 0),
+        (12, 9, 0),
     )
     assert get_max_hp(warrior) > get_max_hp(archer) > get_max_hp(warlock)
     assert all(
@@ -347,12 +347,12 @@ def test_eldritch_blast_hit_miss_and_range() -> None:
     reset_monster_state(width=30, height=30)
     warlock = compose_and_deploy(create_skeleton_warlock(
         name="Warlock",
-        position=(0, 0),
+        position=(0, 0, 0),
         faction="monsters",
     ))
     target = compose_and_deploy(create_skeleton(
         name="Target",
-        position=(10, 0),
+        position=(10, 0, 0),
         faction="heroes",
     ))
     Entity.update_all_entities_senses(max_distance=150)
@@ -393,12 +393,12 @@ def test_eldritch_blast_hit_miss_and_range() -> None:
     reset_monster_state(width=30, height=30)
     warlock = compose_and_deploy(create_skeleton_warlock(
         name="Warlock",
-        position=(0, 0),
+        position=(0, 0, 0),
         faction="monsters",
     ))
     target = compose_and_deploy(create_skeleton(
         name="Distant Target",
-        position=(25, 0),
+        position=(25, 0, 0),
         faction="heroes",
     ))
     Entity.update_all_entities_senses(max_distance=150)
@@ -416,24 +416,24 @@ def test_acid_flask_affects_every_creature_in_its_area() -> None:
     reset_monster_state(width=15, height=15)
     warrior = compose_and_deploy(create_skeleton_warrior(
         name="Warrior",
-        position=(0, 0),
+        position=(0, 0, 0),
         faction="monsters",
     ))
     first = compose_and_deploy(create_skeleton(
         name="First Target",
-        position=(5, 5),
+        position=(5, 5, 0),
         faction="heroes",
     ))
     second = compose_and_deploy(create_skeleton(
         name="Second Target",
         # A centered ten-foot square covers offsets -1 and 0 on each axis.
-        position=(5, 4),
+        position=(5, 4, 0),
         faction="heroes",
     ))
     Entity.update_all_entities_senses(max_distance=100)
     before = (get_hp(first), get_hp(second))
     flask = get_inventory_item(warrior, "Acid Flask")
-    action = flask.get_use_actions(warrior.uuid)[0].instantiate(end_position=(5, 5))
+    action = flask.get_use_actions(warrior.uuid)[0].instantiate(end_position=(5, 5, 0))
 
     with fixed_dice_faces(*([1] * 20)):
         event = action.apply()
@@ -448,17 +448,17 @@ def test_mark_target_strips_existing_hidden_and_rejects_second_use() -> None:
     reset_monster_state(width=30, height=15)
     archer = compose_and_deploy(create_skeleton_archer(
         name="Archer",
-        position=(0, 0),
+        position=(0, 0, 0),
         faction="monsters",
     ))
     first = compose_and_deploy(create_skeleton(
         name="First Target",
-        position=(5, 0),
+        position=(5, 0, 0),
         faction="heroes",
     ))
     second = compose_and_deploy(create_skeleton(
         name="Second Target",
-        position=(3, 0),
+        position=(3, 0, 0),
         faction="heroes",
     ))
     Entity.update_all_entities_senses(max_distance=150)
@@ -507,12 +507,12 @@ def test_mark_target_damage_death_and_range_boundaries() -> None:
     reset_monster_state(width=30, height=15)
     archer = compose_and_deploy(create_skeleton_archer(
         name="Archer",
-        position=(0, 0),
+        position=(0, 0, 0),
         faction="monsters",
     ))
     target = compose_and_deploy(create_skeleton(
         name="Target",
-        position=(5, 0),
+        position=(5, 0, 0),
         faction="heroes",
     ))
     Entity.update_all_entities_senses(max_distance=150)
@@ -547,12 +547,12 @@ def test_mark_target_damage_death_and_range_boundaries() -> None:
     reset_monster_state(width=30, height=15)
     archer = compose_and_deploy(create_skeleton_archer(
         name="Archer",
-        position=(0, 0),
+        position=(0, 0, 0),
         faction="monsters",
     ))
     target = compose_and_deploy(create_skeleton(
         name="Target",
-        position=(5, 0),
+        position=(5, 0, 0),
         faction="heroes",
     ))
     Entity.update_all_entities_senses(max_distance=150)
@@ -582,12 +582,12 @@ def test_mark_target_damage_death_and_range_boundaries() -> None:
     reset_monster_state(width=30, height=15)
     archer = compose_and_deploy(create_skeleton_archer(
         name="Archer",
-        position=(0, 0),
+        position=(0, 0, 0),
         faction="monsters",
     ))
     distant = compose_and_deploy(create_skeleton(
         name="Distant Target",
-        position=(13, 0),
+        position=(13, 0, 0),
         faction="heroes",
     ))
     Entity.update_all_entities_senses(max_distance=150)
@@ -603,12 +603,12 @@ def test_arcane_staff_modifier_and_melee_attack_lifecycle() -> None:
     reset_monster_state(width=15, height=15)
     warlock = compose_and_deploy(create_skeleton_warlock(
         name="Warlock",
-        position=(0, 0),
+        position=(0, 0, 0),
         faction="monsters",
     ))
     target = compose_and_deploy(create_skeleton(
         name="Target",
-        position=(1, 0),
+        position=(1, 0, 0),
         faction="heroes",
     ))
     Entity.update_all_entities_senses(max_distance=75)
@@ -647,7 +647,7 @@ def test_warlock_invisibility_scroll_applies_effect_without_spell_slots() -> Non
     reset_monster_state(width=15, height=15)
     warlock = compose_and_deploy(create_skeleton_warlock(
         name="Warlock",
-        position=(0, 0),
+        position=(0, 0, 0),
         faction="monsters",
     ))
     Entity.update_all_entities_senses(max_distance=75)
@@ -692,12 +692,12 @@ def test_warlock_burning_hands_spends_only_its_selected_slot() -> None:
     reset_monster_state(width=15, height=15)
     warlock = compose_and_deploy(create_skeleton_warlock(
         name="Warlock",
-        position=(5, 5),
+        position=(5, 5, 0),
         faction="monsters",
     ))
     target = compose_and_deploy(create_skeleton(
         name="Target",
-        position=(6, 5),
+        position=(6, 5, 0),
         faction="heroes",
     ))
     Entity.update_all_entities_senses(max_distance=75)

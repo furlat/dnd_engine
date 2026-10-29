@@ -47,8 +47,8 @@ def defeat_config(path, *, ally=False, death_saves=True, wounded=False):
         slots.append(slot.model_copy(update={'roster': roster}))
     deployment = EncounterDeploymentSpec.create(deployment_id='deployment.defeat_boundary',
         title='Defeat boundary', battlefield_id=base.recipe.battlefield_id, zones=(
-            EncounterDeploymentZone(zone_id='amber', ordered_slots=((3, 7), (3, 12))),
-            EncounterDeploymentZone(zone_id='blue', ordered_slots=((9, 7),)),
+            EncounterDeploymentZone(zone_id='amber', ordered_slots=((3, 7, 0), (3, 12, 0))),
+            EncounterDeploymentZone(zone_id='blue', ordered_slots=((9, 7, 0),)),
         ))
     recipe = EncounterRecipe.create(encounter_id='encounter.defeat_boundary', title='Defeat boundary',
         battlefield_id=deployment.battlefield_id, deployment=deployment,
@@ -101,7 +101,7 @@ def test_losing_seat_is_terminal_and_winner_can_act_after_combat(tmp_path, death
         audience_ids={row.seat_id: uuid4() for row in config.assignments},
         recipe=config.recipe, assignments=config.assignments, test_seed=2))
     try:
-        records = fireball(runtime, 'blue', (3, 7))
+        records = fireball(runtime, 'blue', (3, 7, 0))
         victim = runtime.session.game.entities[runtime.session.seats['amber'].controlled[0]]
         assert victim.health.life_state is (LifeState.DYING if death_saves else LifeState.DEAD)
         for seat, lifecycle in [('amber', 'terminal'), ('blue', 'outside_encounter')]:
@@ -129,10 +129,10 @@ def test_downed_seat_remains_recoverable_when_an_allied_seat_wins(tmp_path):
         audience_ids={row.seat_id: uuid4() for row in config.assignments},
         recipe=config.recipe, assignments=config.assignments, test_seed=2))
     try:
-        fireball(runtime, 'blue', (3, 7))
+        fireball(runtime, 'blue', (3, 7, 0))
         assert runtime.publications['amber'].boundary.lifecycle != 'terminal'
         with fixed_dice_faces(*([6] * 200)):
-            records = fireball(runtime, 'ally', (9, 7))
+            records = fireball(runtime, 'ally', (9, 7, 0))
         victim = runtime.session.game.entities[runtime.session.seats['amber'].controlled[0]]
         assert victim.health.life_state is LifeState.DYING
         assert {seat: publication.boundary.lifecycle for seat, publication in runtime.publications.items()} == {
@@ -182,7 +182,7 @@ def test_http_defeat_publishes_final_cursor_and_rejects_further_input(tmp_path):
                     'state_revision': blue.publication.state_revision,
                     'intent': {'kind': 'execute_selection', 'discovery_generation': choices.discovery_generation,
                         'selection': {'action_index': row.discovery_index, 'target_indices': [],
-                            'extra_target_positions': [[3, 7]]}}})
+                            'extra_target_positions': [[3, 7, 0]]}}})
                 assert receipt.kind == 'committed'
                 amber = host.seats['amber']
                 operations = await receive_operations(app, headers['amber'], after=previous,

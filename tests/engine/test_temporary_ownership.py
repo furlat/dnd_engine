@@ -20,7 +20,7 @@ from tests.manual.spell_regression_support import create_spell_regression_actor,
 def test_discarded_door_and_chest_choices_release_actions_but_remain_executable(game):
     door, actor = occupied_door(game)
     chest = build_storage_chest("Nearby chest", include_loot_all_action=False)
-    chest.place_on_grid((3, 2))
+    chest.place_on_grid((3, 2, 0))
     actor.update_entity_senses()
     get_available_actions(actor)
     registered = set(BaseObject._registry)
@@ -80,7 +80,7 @@ def test_packets_keep_live_bonus_values_without_acquiring_registry_ownership():
 
 def test_false_life_repeats_do_not_retain_temporary_bonus_values():
     reset_spell_regression_arena(4, 4)
-    actor = create_spell_regression_actor("Caster", (1, 1), "heroes", spell_slots={1: 1})
+    actor = create_spell_regression_actor("Caster", (1, 1, 0), "heroes", spell_slots={1: 1})
     baseline = set(ModifiableValue._registry)
     for _ in range(8):
         with fixed_dice_faces(3):

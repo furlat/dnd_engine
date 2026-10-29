@@ -22,13 +22,13 @@ from tests.engine.support import force_attack_miss, reset_combat_state, set_hp
 
 def _reset_state() -> None:
     reset_combat_state()
-    get_map().create_rectangle(0, 0, 20, 20)
+    get_map().create_rectangle(0, 0, 20, 20, z=0)
 
 
 def _create_fighter(*, extra_attacks: int) -> Entity:
     fighter = create_skeleton(
         name="Action Surge Fighter",
-        position=(5, 5),
+        position=(5, 5, 0),
         faction="heroes",
     )
     fighter.add_condition(
@@ -46,7 +46,7 @@ def _create_fighter(*, extra_attacks: int) -> Entity:
         )
     )
     fighter.compose_entity()
-    Game().deploy_entity(fighter, (5, 5))
+    Game().deploy_entity(fighter, (5, 5, 0))
     fighter.on_turn_start()
     return fighter
 
@@ -54,11 +54,11 @@ def _create_fighter(*, extra_attacks: int) -> Entity:
 def _create_target() -> Entity:
     target = create_goblin(
         name="Action Surge Target",
-        position=(5, 6),
+        position=(5, 6, 0),
         faction="monsters",
     )
     target.compose_entity()
-    Game().deploy_entity(target, (5, 6))
+    Game().deploy_entity(target, (5, 6, 0))
     set_hp(target, 500)
     return target
 

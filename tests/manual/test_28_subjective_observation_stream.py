@@ -32,9 +32,9 @@ def test_known_enemy_movement_log_stops_at_last_perceived_step() -> None:
         compact=f"{monster_name} steps to (3, 1)",
         verbose=f"{monster_name} (2, 1) -> (3, 1)",
         detailed=f"{monster_name} (2, 1) -> (3, 1) (step 1/3, 5ft)",
-        data=StepMovementLogData(from_position=(2, 1), to_position=(3, 1),
+        data=StepMovementLogData(from_position=(2, 1, 0), to_position=(3, 1, 0),
             path_index=1, movement_cost=5.0, trajectory=MovementTrajectory.PATH,
-            disclosed_path=((2, 1), (3, 1)), from_elevation_feet=0, to_elevation_feet=0,
+            disclosed_path=((2, 1, 0), (3, 1, 0)), from_elevation_feet=0, to_elevation_feet=0,
             provocation_policy=MovementProvocationPolicy.ORDINARY_EXIT, committed=True),
         perceiver_uuids={str(hero_id)},
         identified_entity_observer_uuids={str(monster_id): {str(hero_id)}},
@@ -55,8 +55,8 @@ def test_known_enemy_movement_log_stops_at_last_perceived_step() -> None:
             perceiver_uuids={str(monster_id)},
         )
         for index, origin, destination in (
-            (2, (3, 1), (4, 1)),
-            (3, (4, 1), (5, 1)),
+            (2, (3, 1, 0), (4, 1, 0)),
+            (3, (4, 1, 0), (5, 1, 0)),
         )
     ]
     parent_log = CombatLogEntry(
@@ -67,7 +67,7 @@ def test_known_enemy_movement_log_stops_at_last_perceived_step() -> None:
         verbose=f"{monster_name} moves (2, 1) -> (5, 1) (15ft)",
         detailed=f"{monster_name} moves (2, 1) -> (5, 1)\nPath: (2, 1) -> (3, 1) -> (4, 1) -> (5, 1)",
         data=MovementLogData(entity_name=monster_name, entity_uuid=str(monster_id),
-            start_position=(2, 1), end_position=(5, 1), path=[(2, 1), (3, 1), (4, 1), (5, 1)],
+            start_position=(2, 1, 0), end_position=(5, 1, 0), path=[(2, 1, 0), (3, 1, 0), (4, 1, 0), (5, 1, 0)],
             distance_feet=15, movement_cost=15),
         sub_entries=[visible_step, *hidden_steps],
         perceiver_uuids={str(hero_id), str(monster_id)},

@@ -61,24 +61,24 @@ def blades(client):
 def test_sword_anchor_survives_move_repeat_caster_movement_and_reconnect(ending):
     with wall_world(ArcaneSword, displaced=False) as (runtime, seat, publication):
         caster = runtime.session.game.entities[publication.boundary.input_actor_uuid]
-        victim = next(actor for actor in runtime.session.game.entities.values() if actor.position == (8, 7))
+        victim = next(actor for actor in runtime.session.game.entities.values() if actor.position == (8, 7, 0))
         clients = clients_at_boundary(runtime)
         updates, _ = use(runtime, clients, caster, ArcaneSword,
-            target_entity_uuid=victim.uuid, end_position=(9, 7))
+            target_entity_uuid=victim.uuid, end_position=(9, 7, 0))
         identity, = blades(clients[seat])
         for client in clients.values():
-            assert blades(client)[identity].anchor_position == (9, 7)
+            assert blades(client)[identity].anchor_position == (9, 7, 0)
             assert blades(client)[identity].anchor_entity_uuid is None
         for update in updates.values():
             spell, = (fact for fact in facts(update, SpellFact) if fact.behavior_id == 'spell.arcane_sword')
             assert spell.source_position == caster.position and spell.attack_outcome is not None
 
-        updates, _ = use(runtime, clients, caster, MoveArcaneSword, end_position=(9, 6))
+        updates, _ = use(runtime, clients, caster, MoveArcaneSword, end_position=(9, 6, 0))
         for update in updates.values():
             move, = (fact for fact in facts(update, ActionFact)
                 if fact.behavior_id == 'action.spell.arcane_sword.move')
-            assert move.target_position == (9, 6)
-        for anchor in ((9, 6), (8, 6)):
+            assert move.target_position == (9, 6, 0)
+        for anchor in ((9, 6, 0), (8, 6, 0)):
             updates, _ = use(runtime, clients, caster, ArcaneSwordStrike,
                 target_entity_uuid=victim.uuid, end_position=anchor)
             for client in clients.values():
@@ -91,14 +91,14 @@ def test_sword_anchor_survives_move_repeat_caster_movement_and_reconnect(ending)
 
         caster.action_economy.reset_all_costs()
         cursor = EventQueue.event_cursor()
-        caster.move((3, 6))
+        caster.move((3, 6, 0))
         capture(runtime, clients, cursor)
-        assert caster.position == (3, 6)
-        assert all(blades(client)[identity].anchor_position == (8, 6) for client in clients.values())
+        assert caster.position == (3, 6, 0)
+        assert all(blades(client)[identity].anchor_position == (8, 6, 0) for client in clients.values())
         _, initial = audiences_from_log(runtime)
         for value in initial.values():
             resumed = reduce_initialization(value)
-            assert blades(resumed)[identity].anchor_position == (8, 6)
+            assert blades(resumed)[identity].anchor_position == (8, 6, 0)
 
         if ending == 'drop':
             cursor = EventQueue.event_cursor()
@@ -119,16 +119,16 @@ def test_sword_anchor_survives_move_repeat_caster_movement_and_reconnect(ending)
 def test_visible_caster_does_not_reveal_hidden_blade_and_sight_reacquires_same_anchor():
     with wall_world(ArcaneSword, displaced=False) as (runtime, seat, publication):
         caster = runtime.session.game.entities[publication.boundary.input_actor_uuid]
-        observer = next(actor for actor in runtime.session.game.entities.values() if actor.position == (3, 8))
-        victim = next(actor for actor in runtime.session.game.entities.values() if actor.position == (8, 7))
-        fog_caster = next(actor for actor in runtime.session.game.entities.values() if actor.position == (8, 8))
+        observer = next(actor for actor in runtime.session.game.entities.values() if actor.position == (3, 8, 0))
+        victim = next(actor for actor in runtime.session.game.entities.values() if actor.position == (8, 7, 0))
+        fog_caster = next(actor for actor in runtime.session.game.entities.values() if actor.position == (8, 8, 0))
         runtime.session.seats['watcher'] = PlayerAudience((), (observer.uuid,))
         clients = clients_at_boundary(runtime)
-        use(runtime, clients, caster, ArcaneSword, target_entity_uuid=victim.uuid, end_position=(9, 7))
+        use(runtime, clients, caster, ArcaneSword, target_entity_uuid=victim.uuid, end_position=(9, 7, 0))
         identity, = blades(clients['watcher'])
 
         register_spell(fog_caster, FogCloud, caster_level=20)
-        use(runtime, clients, fog_caster, FogCloud, end_position=(9, 7))
+        use(runtime, clients, fog_caster, FogCloud, end_position=(9, 7, 0))
         assert caster.uuid in clients['watcher'].senses.entities
         assert not blades(clients['watcher'])
         _, initial = audiences_from_log(runtime)
@@ -137,10 +137,10 @@ def test_visible_caster_does_not_reveal_hidden_blade_and_sight_reacquires_same_a
         assert not blades(resumed)
         # A previously observed blade may retain its last-seen memory; it must
         # not be presented as currently visible merely because its caster is.
-        assert resumed.remembered_effects[identity].anchor_position == (9, 7)
+        assert resumed.remembered_effects[identity].anchor_position == (9, 7, 0)
 
         cursor = EventQueue.event_cursor()
         fog_caster.remove_condition('Concentrating')
         capture(runtime, clients, cursor)
         assert set(blades(clients['watcher'])) == {identity}
-        assert blades(clients['watcher'])[identity].anchor_position == (9, 7)
+        assert blades(clients['watcher'])[identity].anchor_position == (9, 7, 0)

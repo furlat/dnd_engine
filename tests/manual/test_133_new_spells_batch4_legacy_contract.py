@@ -72,14 +72,14 @@ def _true_strike_scene(caster_level: int) -> tuple[Entity, Entity]:
     reset_spell_regression_arena(12, 7)
     caster = create_spell_regression_actor(
         "True Strike Caster",
-        (2, 3),
+        (2, 3, 0),
         "heroes",
         strength=8,
         intelligence=18,
     )
     target = create_spell_regression_actor(
         "True Strike Target",
-        (3, 3),
+        (3, 3, 0),
         "monsters",
     )
     caster.equipment.equip(
@@ -185,13 +185,13 @@ def test_finger_of_death_full_and_half_damage() -> None:
         reset_spell_regression_arena(16, 7)
         caster = create_spell_regression_actor(
             "Finger Caster",
-            (2, 3),
+            (2, 3, 0),
             "heroes",
             spell_slots={7: 1},
         )
         target = create_spell_regression_actor(
             "Finger Target",
-            (8, 3),
+            (8, 3, 0),
             "monsters",
         )
         force_save_result(target, "constitution", succeeds=succeeds)
@@ -223,18 +223,18 @@ def _globe_scene() -> tuple[Entity, Entity, Entity]:
     reset_spell_regression_arena(24, 15)
     globe_caster = create_spell_regression_actor(
         "Globe Caster",
-        (10, 7),
+        (10, 7, 0),
         "heroes",
         spell_slots={6: 1},
     )
     inside = create_spell_regression_actor(
         "Inside Ally",
-        (11, 7),
+        (11, 7, 0),
         "heroes",
     )
     outside_caster = create_spell_regression_actor(
         "Outside Caster",
-        (2, 7),
+        (2, 7, 0),
         "monsters",
         spell_slots={2: 1, 3: 2, 6: 1, 7: 1},
     )
@@ -277,12 +277,12 @@ def test_globe_direction_level_and_concentration_contract() -> None:
 
     inside_caster = create_spell_regression_actor(
         "Inside Caster",
-        (9, 7),
+        (9, 7, 0),
         "heroes",
     )
     outside_target = create_spell_regression_actor(
         "Outside Target",
-        (4, 7),
+        (4, 7, 0),
         "monsters",
     )
     Entity.update_all_entities_senses(max_distance=120)
@@ -321,7 +321,7 @@ def test_globe_partially_filters_aoe_and_uses_base_spell_level() -> None:
     globe_caster, inside, outside_caster = _globe_scene()
     outside_target = create_spell_regression_actor(
         "Outside Ally",
-        (14, 7),
+        (14, 7, 0),
         "heroes",
     )
     force_save_result(inside, "dexterity", succeeds=False)
@@ -333,7 +333,7 @@ def test_globe_partially_filters_aoe_and_uses_base_spell_level() -> None:
     with fixed_dice_faces(10, *([4] * 11)):
         result = Fireball(
             source_entity_uuid=outside_caster.uuid,
-            end_position=(13, 7),
+            end_position=(13, 7, 0),
             cast_at_level=6,
         ).apply()
 
@@ -357,9 +357,9 @@ def test_globe_is_immobile() -> None:
     )
     original_positions = set(zone.affected_positions)
 
-    Entity.update_entity_position(globe_caster, (20, 12))
+    Entity.update_entity_position(globe_caster, (20, 12, 0))
 
-    assert zone.position == (10, 7)
+    assert zone.position == (10, 7, 0)
     assert set(zone.affected_positions) == original_positions
     inside_hp = get_hp(inside)
     modifier_uuid = _force_attack_outcome(outside_caster, AutoHitStatus.AUTOHIT)
@@ -382,7 +382,7 @@ def test_globe_excludes_low_level_zone_effects() -> None:
     with fixed_dice_faces(10):
         result = Web(
             source_entity_uuid=outside_caster.uuid,
-            end_position=(12, 7),
+            end_position=(12, 7, 0),
             cast_at_level=2,
         ).apply()
 
@@ -399,18 +399,18 @@ def _banishment_scene(*, save_succeeds: bool) -> tuple[Entity, Entity, Entity]:
     reset_spell_regression_arena(18, 9)
     caster = create_spell_regression_actor(
         "Banishment Caster",
-        (2, 4),
+        (2, 4, 0),
         "heroes",
         spell_slots={4: 1},
     )
     target = create_spell_regression_actor(
         "Banishment Target",
-        (7, 4),
+        (7, 4, 0),
         "monsters",
     )
     observer = create_spell_regression_actor(
         "Observer",
-        (6, 5),
+        (6, 5, 0),
         "neutral",
     )
     force_save_result(target, "charisma", succeeds=save_succeeds)

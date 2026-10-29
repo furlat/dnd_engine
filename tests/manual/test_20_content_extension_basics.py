@@ -35,7 +35,7 @@ from tests.engine.support import reset_combat_state
 def reset_content_extension_state(width: int = 8, height: int = 6) -> None:
     """Clear global state and create a small content-extension arena."""
     reset_combat_state()
-    get_map().create_rectangle(0, 0, width, height)
+    get_map().create_rectangle(0, 0, width, height, z=0)
 
 
 def _materialize_field_kit(
@@ -100,7 +100,7 @@ def test_content_pack_module_exposes_expected_surfaces(capsys) -> None:
 def test_custom_condition_applies_and_cleans_up_owned_modifiers(capsys) -> None:
     """A custom condition can own value modifiers and clean them up."""
     reset_content_extension_state()
-    hero = create_goblin(name="Focus Tester", position=(1, 1), faction="heroes")
+    hero = create_goblin(name="Focus Tester", position=(1, 1, 0), faction="heroes")
     base_movement = hero.action_economy.movement_remaining()
     base_ac = hero.ac_bonus().normalized_score
 
@@ -157,7 +157,7 @@ def test_custom_condition_applies_and_cleans_up_owned_modifiers(capsys) -> None:
 def test_custom_action_registers_discovers_executes_and_spends_cost(capsys) -> None:
     """A custom action template can be registered, discovered, and executed."""
     reset_content_extension_state()
-    hero = create_goblin(name="Focus Runner", position=(1, 1), faction="heroes")
+    hero = create_goblin(name="Focus Runner", position=(1, 1, 0), faction="heroes")
     hero.register_action(DeployFieldFocus(source_entity_uuid=hero.uuid, template=True))
 
     actions = get_available_actions(hero)
@@ -224,7 +224,7 @@ def test_custom_action_registers_discovers_executes_and_spends_cost(capsys) -> N
 def test_usable_item_packages_the_same_action_template(capsys) -> None:
     """A usable item can expose the custom action through discovery."""
     reset_content_extension_state()
-    hero = create_goblin(name="Kit Carrier", position=(1, 1), faction="heroes")
+    hero = create_goblin(name="Kit Carrier", position=(1, 1, 0), faction="heroes")
     kit = _materialize_field_kit(hero.uuid)
     loot_result = hero.loot_item(kit)
     assert loot_result
@@ -291,9 +291,9 @@ def test_usable_item_packages_the_same_action_template(capsys) -> None:
 def test_floor_object_use_action_comes_from_nearby_sensed_item(capsys) -> None:
     """A floor item can expose the custom use action when the actor is nearby."""
     reset_content_extension_state()
-    hero = create_goblin(name="Floor Kit User", position=(1, 1), faction="heroes")
+    hero = create_goblin(name="Floor Kit User", position=(1, 1, 0), faction="heroes")
     kit = _materialize_field_kit(hero.uuid)
-    kit.place_on_grid((1, 2))
+    kit.place_on_grid((1, 2, 0))
     Entity.update_all_entities_senses(max_distance=20)
 
     actions = get_available_actions(hero)
@@ -339,7 +339,7 @@ def test_floor_object_use_action_comes_from_nearby_sensed_item(capsys) -> None:
         ),
     ]
     expected_lines = [
-        "floor kit sensed: position=(1, 2), visible=yes",
+        "floor kit sensed: position=(1, 2, 0), visible=yes",
         "floor action: display=Deploy Field Focus (Field Kit), is_item=yes, source_matches=yes",
         "after use: phase=completion, charges=0, condition=True",
     ]
@@ -367,7 +367,7 @@ def test_actor_and_scene_factories_compose_the_content_pack(capsys) -> None:
     assert floor_action.display_name == "Deploy Field Focus (Field Kit)"
     assert carried_kit.uuid in medic.inventory.items
     assert floor_kit.uuid in medic.senses.objects
-    assert floor_kit.position == (1, 2)
+    assert floor_kit.position == (1, 2, 0)
 
     readout_lines = [
         (
@@ -391,9 +391,9 @@ def test_actor_and_scene_factories_compose_the_content_pack(capsys) -> None:
         ),
     ]
     expected_lines = [
-        "scene actors: medic=Field Medic, ally=Field Ally, medic_pos=(1, 1), ally_pos=(2, 1)",
+        "scene actors: medic=Field Medic, ally=Field Ally, medic_pos=(1, 1, 0), ally_pos=(2, 1, 0)",
         "actions: actor=Deploy Field Focus, carried=Deploy Field Focus (Field Kit), floor=Deploy Field Focus (Field Kit)",
-        "kits: carried_in_inventory=yes, floor_visible=yes, floor_pos=(1, 2)",
+        "kits: carried_in_inventory=yes, floor_visible=yes, floor_pos=(1, 2, 0)",
     ]
 
     print("\n".join(readout_lines))

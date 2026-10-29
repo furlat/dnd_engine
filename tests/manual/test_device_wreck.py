@@ -31,10 +31,10 @@ from tests.manual.test_131_inventory_use_actions_legacy_contract import (
 def test_object_attacks_leave_body_specific_inert_wreck_discoverable_later(body, spell_type) -> None:
     reset_item_arena()
     # The attacker stands on the same raised support as the elevated cannon.
-    for position in ((4, 10), (5, 10)):
+    for position in ((4, 10, 0), (5, 10, 0)):
         get_map().set_tile_elevation(position, height=2,
             surface_kind=ElevationSurfaceKind.ORDINARY, slope_axis=None)
-    caster = create_caster((4, 10))
+    caster = create_caster((4, 10, 2))
     weapon = build_authored_item("weapon.longsword", caster.uuid)
     caster.loot_item(weapon)
     assert caster.equip_item(weapon.uuid, WeaponSlot.MELEE_MAIN)
@@ -42,7 +42,7 @@ def test_object_attacks_leave_body_specific_inert_wreck_discoverable_later(body,
     device = build_spell_device(item_id=body, name="Test device", source_entity_uuid=caster.uuid,
         spell_templates=[grant], hit_points=12)
     initial = device.to_item_presentation_state()
-    original = device.place_on_grid((5, 10), base_height_steps=2, orientation=CardinalDirection.SOUTH)
+    original = device.place_on_grid((5, 10, 2), base_height_steps=2, orientation=CardinalDirection.SOUTH)
     Entity.update_all_entities_senses()
     cursor = EventQueue.event_cursor()
     caster.action_economy.reset_all_costs()
@@ -95,7 +95,7 @@ def test_object_attacks_leave_body_specific_inert_wreck_discoverable_later(body,
         execute_use_action(caster, device.uuid, grant.name)
 
     cursor = EventQueue.event_cursor()
-    arriving = create_target((6, 10), name="Late observer")
+    arriving = create_target((6, 10, 0), name="Late observer")
     Entity.update_all_entities_senses()
     assert device.uuid in arriving.senses.objects
     observations = [event for _, event in EventQueue.iter_events_since(cursor)
@@ -108,7 +108,7 @@ def test_object_attacks_leave_body_specific_inert_wreck_discoverable_later(body,
 @pytest.mark.parametrize("held", (False, True))
 def test_unplaced_or_held_device_destruction_does_not_spawn_a_floor_wreck(held) -> None:
     reset_item_arena()
-    caster = create_caster((4, 10))
+    caster = create_caster((4, 10, 0))
     device = build_spell_device(item_id="environment.arcane_machine_gun", name="Test device",
         source_entity_uuid=caster.uuid, spell_templates=[], hit_points=8)
     if held:
@@ -130,14 +130,14 @@ def test_unplaced_or_held_device_destruction_does_not_spawn_a_floor_wreck(held) 
 
 def test_ordinary_breakable_item_destruction_has_no_replacement() -> None:
     reset_item_arena()
-    caster = create_caster((4, 10))
+    caster = create_caster((4, 10, 0))
     item = BaseItem(source_entity_uuid=caster.uuid, item_id="environment.test_crate",
                     name="Crate", is_targetable=True)
     item.health = item.create_item_health(item.uuid, 4)
-    item.place_on_grid((5, 10))
+    item.place_on_grid((5, 10, 0))
     cursor = EventQueue.event_cursor()
     item.receive_damage(4, DamageType.FORCE, caster.uuid)
     destroyed = [event for _, event in EventQueue.iter_events_since(cursor)
                  if isinstance(event, ItemLocationStateEvent) and event.location is ItemLocation.DESTROYED]
     assert len(destroyed) == 1 and destroyed[0].replacement_item_uuid is None
-    assert not get_map().get_objects_at((5, 10))
+    assert not get_map().get_objects_at((5, 10, 0))

@@ -118,8 +118,8 @@ def create_gatehouse_scenario() -> GatehouseScenario:
         Gatehouse scenario bundle containing encounter, actors, and controllers.
     """
     reset_playable_scenario_state()
-    hero = compose_and_deploy(create_goblin(name="Gatehouse Hero", position=(1, 1), faction="heroes"))
-    monster = compose_and_deploy(create_skeleton(name="Gatehouse Skeleton", position=(2, 1), faction="monsters"))
+    hero = compose_and_deploy(create_goblin(name="Gatehouse Hero", position=(1, 1, 0), faction="heroes"))
+    monster = compose_and_deploy(create_skeleton(name="Gatehouse Skeleton", position=(2, 1, 0), faction="monsters"))
     Entity.update_all_entities_senses(max_distance=20)
 
     hero_controller = ScenarioHumanController(source_entity_uuid=hero.uuid)

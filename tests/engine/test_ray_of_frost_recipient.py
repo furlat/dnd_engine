@@ -14,8 +14,8 @@ from tests.manual.spell_regression_support import create_spell_regression_actor,
 def test_ray_membership_belongs_to_victim_and_expires_on_caster_turn(hit):
     reset_spell_regression_arena(15, 12)
     try:
-        caster = create_spell_regression_actor('Caster', (2, 5), 'heroes')
-        target = create_spell_regression_actor('Victim', (5, 5), 'enemies')
+        caster = create_spell_regression_actor('Caster', (2, 5, 0), 'heroes')
+        target = create_spell_regression_actor('Victim', (5, 5, 0), 'enemies')
         Entity.update_all_entities_senses(max_distance=100)
         speed = target.action_economy.movement_remaining()
         cursor = EventQueue.event_cursor()

@@ -73,9 +73,9 @@ def condition_names(client: PlayerState, identity) -> set[str]:
 def test_a_member_regaining_a_body_the_seat_still_sees_sends_nothing(session):
     # The fighter steps into a darkness and loses both goblins, which the sorcerer keeps seeing, then steps out.
     _, updates, _ = play(session, (
-        Step('darkness west of the party', cast(Darkness, (6, 11), 2)),
-        Step('fighter steps into the darkness', move(0, (7, 11))),
-        Step('fighter steps out', move(0, (10, 10))),
+        Step('darkness west of the party', cast(Darkness, (6, 11, 0), 2)),
+        Step('fighter steps into the darkness', move(0, (7, 11, 0))),
+        Step('fighter steps out', move(0, (10, 10, 0))),
     ))
     assert {name: records(update) for name, update in updates.items()} == {name: [] for name in updates}
 
@@ -88,7 +88,7 @@ def test_a_body_the_seat_lost_reenters_whole_once_without_its_birth_unless_uncha
         unseen.add_condition(Prone(source_entity_uuid=unseen.uuid, target_entity_uuid=unseen.uuid))
 
     initial, updates, clients = play(session, (
-        Step('darkness over the goblins', cast(Darkness, (14, 11), 2)),
+        Step('darkness over the goblins', cast(Darkness, (14, 11, 0), 2)),
         Step('a goblin falls prone unseen', unseen_goblin_falls_prone),
         Step('the darkness ends', darkness_ends),
     ))

@@ -30,7 +30,7 @@ from tests.player.test_duration_spatial_review import activate, consume, view
 from tests.player.test_audience_local_composition import delta, effect
 from tests.player.test_recorded_boundary import world
 from tests.player.test_emitted_update_replica import session
-from tests.sensory_cells import cells
+from tests.sensory_planes import cells
 
 
 def assignment(actor, owner, *, previous=None, parent=None):
@@ -66,10 +66,10 @@ def test_removing_a_member_matches_cold_composition_and_keeps_other_contacts(rem
     audience = PlayerAudience(identities, identities)
     current = AudienceComposition()
     subject, shared_effect = UUID(int=20), UUID(int=21)
-    events = [delta(identity, initial=True, visible_cells_added=[(index, 0), (4, 0)],
-        effective_light_levels_changed={(index, 0): 1, (4, 0): index + 1},
-        entity_contacts_changed={subject: PerceivedContact(position=(4, 0), visual=True)},
-        spatial_effects_changed={shared_effect: effect(((index, 0), (4, 0)))})
+    events = [delta(identity, initial=True, visible_cells_added=[(index, 0, 0), (4, 0, 0)],
+        effective_light_levels_changed={(index, 0, 0): 1, (4, 0, 0): index + 1},
+        entity_contacts_changed={subject: PerceivedContact(position=(4, 0, 0), visual=True)},
+        spatial_effects_changed={shared_effect: effect(((index, 0, 0), (4, 0, 0)))})
         for index, identity in enumerate(identities)]
     apply_settlement(current, audience, identities[0], events)
     old = deepcopy(current.perception)
@@ -81,7 +81,7 @@ def test_removing_a_member_matches_cold_composition_and_keeps_other_contacts(rem
     assert current.perception == expected
     assert current.view == composed_view(expected, after.observers[0])
     assert subject in current.view.entities
-    assert cells(change.visible_removed) == {(removed_index, 0)}
+    assert cells(change.visible_removed) == {(removed_index, 0, 0)}
     assert not change.retired  # Lost sight is not witnessed destruction.
     assert set(current.order) == set(after.observers)
 
@@ -102,12 +102,12 @@ def test_grant_observe_revoke_replay_uses_membership_at_each_event(world, same_g
     parent = root.uuid if root is not None else None
     grant = assignment(summon.uuid, owner.uuid, parent=parent)
     contact = UUID(int=999)
-    observation = delta(summon.uuid, initial=True, visible_cells_added=[(18, 18)],
-        entity_contacts_changed={contact: PerceivedContact(position=(18, 18), visual=True)})
+    observation = delta(summon.uuid, initial=True, visible_cells_added=[(18, 18, 0)],
+        entity_contacts_changed={contact: PerceivedContact(position=(18, 18, 0), visual=True)})
     observation = EventQueue.publish_completed_fact(observation.model_copy(update={'parent_event': parent, 'cause_event_uuid': parent}))
     revoke = assignment(summon.uuid, None, previous=owner.uuid, parent=parent)
     # This late private sensory update must be absent from this seat's capture.
-    late = EventQueue.publish_completed_fact(delta(summon.uuid, visible_cells_added=[(19, 19)]).model_copy(
+    late = EventQueue.publish_completed_fact(delta(summon.uuid, visible_cells_added=[(19, 19, 0)]).model_copy(
         update={'parent_event': parent, 'cause_event_uuid': parent}))
     roots = (root.phase_to(EventPhase.COMPLETION),) if root is not None else (grant, observation, revoke, late)
     natives = capture_lineages(roots, observer_uuid=owner.uuid, audience=audience,
@@ -129,9 +129,9 @@ def test_grant_observe_revoke_replay_uses_membership_at_each_event(world, same_g
     assert facts[0].audience.controlled == (owner.uuid, summon.uuid)
     assert facts[1].audience.controlled == (owner.uuid,)
     assert state.viewing_audience == projection.audience == facts[-1].audience
-    assert (18, 18) not in cells(state.senses.visible)
-    assert (18, 18) in cells(state.senses.seen)
-    assert (19, 19) not in cells(state.senses.seen)
+    assert (18, 18, 0) not in cells(state.senses.visible)
+    assert (18, 18, 0) in cells(state.senses.seen)
+    assert (19, 19, 0) not in cells(state.senses.seen)
     assert contact not in state.senses.entities
     assert state.actors[summon.uuid].controlled_items is None
     assert saved == reduce_initialization(initial)
@@ -147,7 +147,7 @@ def test_grant_observe_revoke_replay_uses_membership_at_each_event(world, same_g
 def test_standalone_logs_use_membership_when_logged_not_the_final_roster(session):
     # This temporary member has no pre-existing seat. Reassigning an original
     # AI observer would be a separate seat-transfer scenario.
-    member = Entity.create(uuid4(), 'Temporary member', config=EntityConfig(position=(14, 14)))
+    member = Entity.create(uuid4(), 'Temporary member', config=EntityConfig(position=(14, 14, 0)))
     member.compose_entity()
     session.game.deploy_entity(member, member.position)
     catalog = ui_content_manifest()
@@ -185,7 +185,7 @@ def test_repeated_grant_removal_discards_observer_layers_even_without_visible_ce
         member = UUID(int=101 + index)
         audience = assign_control(audience, member, None, anchor)
         apply_settlement(current, audience, anchor, (delta(member, initial=True,
-            visible_cells_added=[] if index % 2 else [(index, 0)]),))
+            visible_cells_added=[] if index % 2 else [(index, 0, 0)]),))
         audience = assign_control(audience, member, anchor, None)
         apply_settlement(current, audience, anchor, (), removed=(member,))
         assert tuple(current.perception.members) == (anchor,)
@@ -201,7 +201,7 @@ def test_released_actor_stops_disclosing_its_private_field_clock(world):
     spatial_senses_system.publish_observer_refresh(summon.uuid, published_senses(summon.senses),
         initial=True, parent_event=grant)
     state, _ = consume(projection, state, (grant,))
-    zone = GreaseZone(source_entity_uuid=summon.uuid, position=(5, 7), affected_positions={(5, 7)},
+    zone = GreaseZone(source_entity_uuid=summon.uuid, position=(5, 7, 0), affected_positions={(5, 7, 0)},
         duration=Duration(duration_type=DurationType.ROUNDS, duration=3))
     state, _ = consume(projection, state, (activate(zone, summon),))
     assert state.senses.spatial_effects[zone.uuid].duration.remaining_rounds == 3

@@ -31,13 +31,13 @@ def _cast_lightning_bolt(
     reset_spell_regression_arena(28, 9)
     caster = create_spell_regression_actor(
         "Lightning Caster",
-        (2, 4),
+        (2, 4, 0),
         "heroes",
         spell_slots={3: 1},
     )
     target = create_spell_regression_actor(
         "Lightning Target",
-        (7, 4),
+        (7, 4, 0),
         "monsters",
     )
     force_save_result(target, "dexterity", succeeds=save_succeeds)
@@ -47,7 +47,7 @@ def _cast_lightning_bolt(
     with fixed_dice_faces(10, *([damage_face] * 8)):
         result = LightningBolt(
             source_entity_uuid=caster.uuid,
-            end_position=(24, 4),
+            end_position=(24, 4, 0),
             cast_at_level=3,
         ).apply()
 
@@ -100,12 +100,12 @@ def test_lightning_bolt_hits_line_targets() -> None:
     reset_spell_regression_arena(28, 9)
     caster = create_spell_regression_actor(
         "Lightning Caster",
-        (2, 4),
+        (2, 4, 0),
         "heroes",
         spell_slots={3: 1},
     )
     targets = [
-        create_spell_regression_actor(f"Line {x}", (x, 4), "monsters")
+        create_spell_regression_actor(f"Line {x}", (x, 4, 0), "monsters")
         for x in (6, 10, 14)
     ]
     for target in targets:
@@ -116,7 +116,7 @@ def test_lightning_bolt_hits_line_targets() -> None:
     with fixed_dice_faces(*([10, *([4] * 8)] * len(targets))):
         result = LightningBolt(
             source_entity_uuid=caster.uuid,
-            end_position=(24, 4),
+            end_position=(24, 4, 0),
             cast_at_level=3,
         ).apply()
 
@@ -133,12 +133,12 @@ def test_lightning_bolt_misses_off_line() -> None:
     reset_spell_regression_arena(28, 9)
     caster = create_spell_regression_actor(
         "Lightning Caster",
-        (2, 4),
+        (2, 4, 0),
         "heroes",
         spell_slots={3: 1},
     )
-    on_line = create_spell_regression_actor("On line", (8, 4), "monsters")
-    off_line = create_spell_regression_actor("Off line", (8, 6), "monsters")
+    on_line = create_spell_regression_actor("On line", (8, 4, 0), "monsters")
+    off_line = create_spell_regression_actor("Off line", (8, 6, 0), "monsters")
     force_save_result(on_line, "dexterity", succeeds=False)
     Entity.update_all_entities_senses(max_distance=150)
     on_line_hp = on_line.get_hp()
@@ -147,7 +147,7 @@ def test_lightning_bolt_misses_off_line() -> None:
     with fixed_dice_faces(10, *([4] * 8)):
         result = LightningBolt(
             source_entity_uuid=caster.uuid,
-            end_position=(24, 4),
+            end_position=(24, 4, 0),
             cast_at_level=3,
         ).apply()
 
@@ -159,15 +159,15 @@ def test_lightning_bolt_misses_off_line() -> None:
 def test_lightning_bolt_wall_stops_line() -> None:
     """Archived group 6: a wall clips the line before creatures behind it."""
     reset_spell_regression_arena(28, 9)
-    get_map().set_tile(10, 4, walking_cost=0, blocks_optics=True, blocks_propagation=True, name="Wall")
+    get_map().set_tile(10, 4, 0, walking_cost=0, blocks_optics=True, blocks_propagation=True, name="Wall")
     caster = create_spell_regression_actor(
         "Lightning Caster",
-        (2, 4),
+        (2, 4, 0),
         "heroes",
         spell_slots={3: 1},
     )
-    before = create_spell_regression_actor("Before wall", (8, 4), "monsters")
-    after = create_spell_regression_actor("After wall", (12, 4), "monsters")
+    before = create_spell_regression_actor("Before wall", (8, 4, 0), "monsters")
+    after = create_spell_regression_actor("After wall", (12, 4, 0), "monsters")
     force_save_result(before, "dexterity", succeeds=False)
     force_save_result(after, "dexterity", succeeds=False)
     Entity.update_all_entities_senses(max_distance=150)
@@ -177,7 +177,7 @@ def test_lightning_bolt_wall_stops_line() -> None:
     with fixed_dice_faces(10, *([4] * 8)):
         result = LightningBolt(
             source_entity_uuid=caster.uuid,
-            end_position=(24, 4),
+            end_position=(24, 4, 0),
             cast_at_level=3,
         ).apply()
 
@@ -191,11 +191,11 @@ def test_lightning_bolt_caster_excluded() -> None:
     reset_spell_regression_arena(28, 9)
     caster = create_spell_regression_actor(
         "Lightning Caster",
-        (2, 4),
+        (2, 4, 0),
         "heroes",
         spell_slots={3: 1},
     )
-    target = create_spell_regression_actor("Line target", (8, 4), "monsters")
+    target = create_spell_regression_actor("Line target", (8, 4, 0), "monsters")
     force_save_result(target, "dexterity", succeeds=False)
     Entity.update_all_entities_senses(max_distance=150)
     caster_hp = caster.get_hp()
@@ -203,7 +203,7 @@ def test_lightning_bolt_caster_excluded() -> None:
     with fixed_dice_faces(10, *([4] * 8)):
         result = LightningBolt(
             source_entity_uuid=caster.uuid,
-            end_position=(24, 4),
+            end_position=(24, 4, 0),
             cast_at_level=3,
         ).apply()
 
@@ -216,11 +216,11 @@ def test_lightning_bolt_long_range() -> None:
     reset_spell_regression_arena(28, 9)
     caster = create_spell_regression_actor(
         "Lightning Caster",
-        (2, 4),
+        (2, 4, 0),
         "heroes",
         spell_slots={3: 1},
     )
-    target = create_spell_regression_actor("At 95 feet", (21, 4), "monsters")
+    target = create_spell_regression_actor("At 95 feet", (21, 4, 0), "monsters")
     force_save_result(target, "dexterity", succeeds=False)
     Entity.update_all_entities_senses(max_distance=150)
     hp_before = target.get_hp()
@@ -228,7 +228,7 @@ def test_lightning_bolt_long_range() -> None:
     with fixed_dice_faces(10, *([4] * 8)):
         result = LightningBolt(
             source_entity_uuid=caster.uuid,
-            end_position=(24, 4),
+            end_position=(24, 4, 0),
             cast_at_level=3,
         ).apply()
 
@@ -241,12 +241,12 @@ def test_lightning_bolt_diagonal_direction() -> None:
     reset_spell_regression_arena(20, 20)
     caster = create_spell_regression_actor(
         "Lightning Caster",
-        (2, 2),
+        (2, 2, 0),
         "heroes",
         spell_slots={3: 1},
     )
-    diagonal = create_spell_regression_actor("Diagonal", (8, 8), "monsters")
-    off_diagonal = create_spell_regression_actor("Off diagonal", (8, 2), "monsters")
+    diagonal = create_spell_regression_actor("Diagonal", (8, 8, 0), "monsters")
+    off_diagonal = create_spell_regression_actor("Off diagonal", (8, 2, 0), "monsters")
     force_save_result(diagonal, "dexterity", succeeds=False)
     Entity.update_all_entities_senses(max_distance=150)
     diagonal_hp = diagonal.get_hp()
@@ -255,7 +255,7 @@ def test_lightning_bolt_diagonal_direction() -> None:
     with fixed_dice_faces(10, *([4] * 8)):
         result = LightningBolt(
             source_entity_uuid=caster.uuid,
-            end_position=(15, 15),
+            end_position=(15, 15, 0),
             cast_at_level=3,
         ).apply()
 
@@ -269,12 +269,12 @@ def test_lightning_bolt_both_save_outcomes_are_reported() -> None:
     reset_spell_regression_arena(28, 9)
     caster = create_spell_regression_actor(
         "Lightning Caster",
-        (2, 4),
+        (2, 4, 0),
         "heroes",
         spell_slots={3: 1},
     )
-    failing = create_spell_regression_actor("Failing", (7, 4), "monsters")
-    passing = create_spell_regression_actor("Passing", (9, 4), "monsters")
+    failing = create_spell_regression_actor("Failing", (7, 4, 0), "monsters")
+    passing = create_spell_regression_actor("Passing", (9, 4, 0), "monsters")
     force_save_result(failing, "dexterity", succeeds=False)
     force_save_result(passing, "dexterity", succeeds=True)
     Entity.update_all_entities_senses(max_distance=150)
@@ -282,7 +282,7 @@ def test_lightning_bolt_both_save_outcomes_are_reported() -> None:
     with fixed_dice_faces(*([10, *([4] * 8)] * 2)):
         result = LightningBolt(
             source_entity_uuid=caster.uuid,
-            end_position=(24, 4),
+            end_position=(24, 4, 0),
             cast_at_level=3,
         ).apply()
 

@@ -12,14 +12,14 @@ from tests.engine.test_pressure_plates import game as game, actor
 
 
 @pytest.mark.parametrize("kind,start,end,expected", (
-    ("walk", (1, 1), (2, 1), 1), ("walk", (2, 1), (1, 1), 1),
-    ("walk", (1, 2), (2, 2), 0), ("jump", (1, 1), (2, 1), 0),
-    ("teleport", (1, 1), (2, 1), 0),
+    ("walk", (1, 1, 0), (2, 1, 0), 1), ("walk", (2, 1, 0), (1, 1, 0), 1),
+    ("walk", (1, 2, 0), (2, 2, 0), 0), ("jump", (1, 1, 0), (2, 1, 0), 0),
+    ("teleport", (1, 1, 0), (2, 1, 0), 0),
 ))
 def test_only_grounded_physical_edge_crossing_fires(game, kind, start, end, expected):
     traveler = actor(game, start)
-    launcher = materialize_finite_trap((7, 3), geometry=LaneGeometry(), direction=(-1, 0))
-    materialize_tripwire((1, 1), (2, 1), ActivationLink(target_condition_uuid=launcher.uuid))
+    launcher = materialize_finite_trap((7, 3, 0), geometry=LaneGeometry(), direction=(-1, 0))
+    materialize_tripwire((1, 1, 0), (2, 1, 0), ActivationLink(target_condition_uuid=launcher.uuid))
     traveler.update_entity_senses()
     command = {"walk": Move, "jump": Jump, "teleport": MistyStep}[kind]
     kwargs = {"prefer_safe": False} if kind == "walk" else {}

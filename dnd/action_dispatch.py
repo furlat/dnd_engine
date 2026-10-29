@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Callable, Optional
 
+from dnd.types.position import WorldPosition
 from dnd.action_timing import (
     reset_action_timing_recorder,
     set_action_timing_recorder,
@@ -42,7 +43,7 @@ def dispatch_available_action(
     action_info: AvailableActionInfo,
     target: AvailableTarget,
     extra_target_uuids: tuple[str, ...] = (),
-    extra_target_positions: tuple[tuple[int, int], ...] = (),
+    extra_target_positions: tuple[WorldPosition, ...] = (),
     prefer_safe: bool = True,
     record_timing: Optional[ActionDispatchTimingRecorder] = None,
     cast_at_level: Optional[int] = None,

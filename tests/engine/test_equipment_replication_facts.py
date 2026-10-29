@@ -28,7 +28,7 @@ from tests.engine.support import reset_combat_state, set_hp
 def _fresh_entity(name: str = "Fact Keeper") -> Entity:
     """Create one minimal entity on a fresh engine runtime."""
     reset_combat_state()
-    get_map().create_rectangle(0, 0, 4, 3)
+    get_map().create_rectangle(0, 0, 4, 3, z=0)
     return Entity.create(source_entity_uuid=uuid4(), name=name)
 
 
@@ -91,7 +91,7 @@ def test_pickup_drop_and_stack_merge_publish_exact_inventory_state() -> None:
         item_id="test.item.silver_key",
         name="Silver Key",
     )
-    item.place_on_grid((1, 0))
+    item.place_on_grid((1, 0, 0))
 
     cursor = EventQueue.event_cursor()
     assert entity.loot_item(item)
@@ -109,7 +109,7 @@ def test_pickup_drop_and_stack_merge_publish_exact_inventory_state() -> None:
     assert pickup_facts[0].item_state.item_kind is ItemPresentationKind.ITEM
 
     cursor = EventQueue.event_cursor()
-    assert entity.drop_item(item.uuid, (0, 1)) is item
+    assert entity.drop_item(item.uuid, (0, 1, 0)) is item
     drop_facts = [
         event
         for event in _completion_facts_since(cursor)
@@ -118,7 +118,7 @@ def test_pickup_drop_and_stack_merge_publish_exact_inventory_state() -> None:
     assert len(drop_facts) == 1
     assert drop_facts[0].item_state.item_uuid == item.uuid
     assert drop_facts[0].location is ItemLocation.FLOOR
-    assert drop_facts[0].position == (0, 1)
+    assert drop_facts[0].position == (0, 1, 0)
     assert drop_facts[0].tile_uuid == item.tile_uuid
 
     existing = build_healing_potion(entity.uuid)
@@ -126,7 +126,7 @@ def test_pickup_drop_and_stack_merge_publish_exact_inventory_state() -> None:
     existing.stack_count = 8
     incoming.stack_count = 2
     assert entity.loot_item(existing)
-    incoming.place_on_grid((1, 0))
+    incoming.place_on_grid((1, 0, 0))
     cursor = EventQueue.event_cursor()
 
     assert entity.loot_item(incoming)

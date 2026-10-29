@@ -30,8 +30,8 @@ from dnd.core.events import (
     SpatialChangeEvent,
 )
 from dnd.core.gridmap import get_map
-from dnd.core.navigation import has_route, remember_blocked_cell, route, side_bit
-from dnd.core.view import layer_positions, layer_value
+from dnd.core.navigation import NO_CELLS_LAYER, has_route, remember_blocked_cell, route, side_bit
+from tests.sensory_planes import layer_positions, layer_value
 from dnd.core.modifiers import NumericalModifier
 from dnd.core.values import ModifiableValue, Channel, Kind, add_modifier
 from dnd.encounter import Encounter
@@ -54,8 +54,12 @@ from dnd.types.spatial_effects import (
 from dnd.types.world import CardinalDirection, WorldEdgeChannel
 from dnd.types.senses import OpticalObscurement, PerceivedContact
 from tests.engine.support import reset_combat_state
-from dnd.types.cells import EMPTY_CELLS, EMPTY_VALUES, cell_in, no_cells, value_at
-from dnd.core.cells import mask_positions
+from dnd.core.planes import plane_contains as cell_in
+from tests.sensory_planes import value_at
+from tests.sensory_planes import no_cells
+EMPTY_CELLS = ()
+EMPTY_VALUES = ()
+from dnd.core.planes import plane_positions as mask_positions
 
 
 _MAGICAL_DARKNESS_CELL_CONTENT_REF = ContentRef(
@@ -72,7 +76,7 @@ class MagicalDarknessCellZone(AreaCondition):
 
     name: str = Field(default="Magical Darkness Cell")
     content_ref: ContentRef = Field(default=_MAGICAL_DARKNESS_CELL_CONTENT_REF)
-    position: tuple[int, int]
+    position: tuple[int, int, int]
     layer: SpatialEffectLayer = Field(default=SpatialEffectLayer.FIELD)
     occupancy_policy: SpatialEffectOccupancyPolicy = Field(
         default=SpatialEffectOccupancyPolicy.OVERLAPPING,
@@ -180,7 +184,7 @@ def reset_senses_state(
         width,
         height,
         default_light=default_light,
-    )
+     z=0)
     _senses_game = Game()
 
 
@@ -198,54 +202,54 @@ def completed_sensory_updates(observer_uuid: UUID) -> list[SensoryUpdateEvent]:
 def test_eb_12_001_geometric_fov_is_filtered_by_effective_light() -> None:
     """EB-12-001: senses subscribe to FOV even when darkness hides the cell."""
     reset_senses_state(width=6, height=1, default_light=LightLevel.DARKNESS)
-    observer = create_skeleton(name="Observer", position=(0, 0), darkvision=False)
-    target = create_skeleton(name="Target", position=(3, 0), darkvision=False)
+    observer = create_skeleton(name="Observer", position=(0, 0, 0), darkvision=False)
+    target = create_skeleton(name="Target", position=(3, 0, 0), darkvision=False)
 
     observer.update_entity_senses(max_distance=5)
 
-    assert observer.uuid in spatial_senses_system.observers_granted({(3, 0)})
-    assert not cell_in(capture_senses_snapshot(observer.senses).visible, (3, 0))
+    assert observer.uuid in spatial_senses_system.observers_granted({(3, 0, 0)})
+    assert not cell_in(capture_senses_snapshot(observer.senses).visible, (3, 0, 0))
     assert capture_senses_snapshot(observer.senses).visible == EMPTY_CELLS
     assert capture_senses_snapshot(observer.senses).effective_light_levels == EMPTY_VALUES
     assert target.uuid not in observer.senses.entities
-    assert not cell_in(capture_senses_snapshot(observer.senses).seen, (3, 0))
+    assert not cell_in(capture_senses_snapshot(observer.senses).seen, (3, 0, 0))
 
 
 def test_eb_12_002_sense_modes_subjectively_upgrade_light() -> None:
     """EB-12-002: darkvision, Devil's Sight, and truesight change effective light."""
     reset_senses_state(width=16, height=1, default_light=LightLevel.BRIGHT_LIGHT)
     grid = get_map()
-    grid.set_tile(15, 0, default_light=LightLevel.DARKNESS)
-    grid.set_tile(10, 0, default_light=LightLevel.DARKNESS)
-    grid.set_tile(5, 0, default_light=LightLevel.DIM_LIGHT)
-    observer = create_skeleton(name="Observer", position=(0, 0), darkvision=False)
+    grid.set_tile(15, 0, 0, default_light=LightLevel.DARKNESS)
+    grid.set_tile(10, 0, 0, default_light=LightLevel.DARKNESS)
+    grid.set_tile(5, 0, 0, default_light=LightLevel.DIM_LIGHT)
+    observer = create_skeleton(name="Observer", position=(0, 0, 0), darkvision=False)
     observer.senses.sense_modes = [
         SenseMode(sense_type=SensesType.DARKVISION, range_feet=60)
     ]
 
     observer.update_entity_senses(max_distance=18)
-    assert value_at(capture_senses_snapshot(observer.senses).effective_light_levels, (15, 0)) is None
-    assert value_at(capture_senses_snapshot(observer.senses).effective_light_levels, (10, 0)) == LightLevel.DIM_LIGHT
-    assert value_at(capture_senses_snapshot(observer.senses).effective_light_levels, (5, 0)) == LightLevel.BRIGHT_LIGHT
+    assert value_at(capture_senses_snapshot(observer.senses).effective_light_levels, (15, 0, 0)) is None
+    assert value_at(capture_senses_snapshot(observer.senses).effective_light_levels, (10, 0, 0)) == LightLevel.DIM_LIGHT
+    assert value_at(capture_senses_snapshot(observer.senses).effective_light_levels, (5, 0, 0)) == LightLevel.BRIGHT_LIGHT
 
     zone = MagicalDarknessCellZone(
         source_entity_uuid=observer.uuid,
-        position=(2, 0),
+        position=(2, 0, 0),
     )
     assert zone.activate(parent_event=_spatial_cause(observer.uuid)) is not None
-    assert value_at(capture_senses_snapshot(observer.senses).effective_light_levels, (2, 0)) is None
+    assert value_at(capture_senses_snapshot(observer.senses).effective_light_levels, (2, 0, 0)) is None
 
     observer.senses.sense_modes = [
         SenseMode(sense_type=SensesType.DEVILS_SIGHT, range_feet=120)
     ]
     observer.update_entity_senses(max_distance=18)
-    assert value_at(capture_senses_snapshot(observer.senses).effective_light_levels, (2, 0)) == LightLevel.BRIGHT_LIGHT
+    assert value_at(capture_senses_snapshot(observer.senses).effective_light_levels, (2, 0, 0)) == LightLevel.BRIGHT_LIGHT
 
     observer.senses.sense_modes = [
         SenseMode(sense_type=SensesType.TRUESIGHT, range_feet=60)
     ]
     observer.update_entity_senses(max_distance=18)
-    assert value_at(capture_senses_snapshot(observer.senses).effective_light_levels, (2, 0)) == LightLevel.BRIGHT_LIGHT
+    assert value_at(capture_senses_snapshot(observer.senses).effective_light_levels, (2, 0, 0)) == LightLevel.BRIGHT_LIGHT
 
 
 def test_eb_12_003_light_sources_use_shared_optical_topology() -> None:
@@ -258,20 +262,20 @@ def test_eb_12_003_light_sources_use_shared_optical_topology() -> None:
         blocked_channels=(WorldEdgeChannel.OPTICAL,),
     )
     wall.place_on_grid(
-        (1, 0),
+        (1, 0, 0),
         boundary_direction=CardinalDirection.EAST,
     )
 
     grid.add_light_source(
-        (0, 0),
+        (0, 0, 0),
         bright_radius_feet=5,
         dim_radius_feet=15,
         very_bright_radius_feet=0,
     )
 
-    source_tile = grid.get_tile(0, 0)
-    lit_tile = grid.get_tile(1, 0)
-    blocked_tile = grid.get_tile(2, 0)
+    source_tile = grid.get_tile(0, 0, 0)
+    lit_tile = grid.get_tile(1, 0, 0)
+    blocked_tile = grid.get_tile(2, 0, 0)
     assert source_tile is not None
     assert lit_tile is not None
     assert blocked_tile is not None
@@ -289,16 +293,16 @@ def test_eb_12_003a_optical_door_recomputes_existing_light_on_commit() -> None:
         item_id="test.directional_door",
     )
     door.place_on_grid(
-        (1, 0),
+        (1, 0, 0),
         boundary_direction=CardinalDirection.EAST,
     )
     grid.add_light_source(
-        (0, 0),
+        (0, 0, 0),
         bright_radius_feet=5,
         dim_radius_feet=15,
         very_bright_radius_feet=0,
     )
-    far_tile = grid.get_tile(2, 0)
+    far_tile = grid.get_tile(2, 0, 0)
     assert far_tile is not None
     assert far_tile.resolved_light_level == LightLevel.DARKNESS
 
@@ -330,7 +334,7 @@ def test_eb_12_003a_optical_door_recomputes_existing_light_on_commit() -> None:
     assert light_index < topology_index
     assert light_event.uuid in topology_event.children_events
     assert light_event.senses_hint is not None
-    assert (2, 0) in light_event.senses_hint.light_changed_positions
+    assert (2, 0, 0) in light_event.senses_hint.light_changed_positions
 
     door.close()
 
@@ -341,18 +345,18 @@ def test_eb_12_003b_light_modifiers_are_map_owned_public_facts() -> None:
     """EB-12-003b: objective light mutation is map-owned and event-published."""
     reset_senses_state(width=3, height=1, default_light=LightLevel.DARKNESS)
     grid = get_map()
-    tile = grid.get_tile(1, 0)
+    tile = grid.get_tile(1, 0, 0)
     assert tile is not None
     source_uuid = uuid4()
     event_cursor = EventQueue.event_cursor()
 
     changed = grid.apply_light_modifier(
         source_uuid,
-        {(1, 0)},
+        {(1, 0, 0)},
         LightLevel.BRIGHT_LIGHT,
     )
 
-    assert changed == {(1, 0)}
+    assert changed == {(1, 0, 0)}
     assert tile.resolved_light_level == LightLevel.BRIGHT_LIGHT
     assert not hasattr(tile, "add_illumination")
     assert not hasattr(tile, "add_obscurement")
@@ -364,9 +368,9 @@ def test_eb_12_003b_light_modifiers_are_map_owned_public_facts() -> None:
         and event.event_type == EventType.SPATIAL_LIGHT_CHANGED
         and event.phase == EventPhase.COMPLETION
     )
-    assert completion.light_level_map == {"1,0": LightLevel.BRIGHT_LIGHT.value}
+    assert completion.light_level_map == {"1,0,0": LightLevel.BRIGHT_LIGHT.value}
 
-    assert grid.remove_light_modifier(source_uuid, {(1, 0)}) == {(1, 0)}
+    assert grid.remove_light_modifier(source_uuid, {(1, 0, 0)}) == {(1, 0, 0)}
     assert tile.resolved_light_level == LightLevel.DARKNESS
 
 
@@ -375,19 +379,19 @@ def test_eb_12_003c_tile_optics_commit_before_light_and_preserve_sources() -> No
     reset_senses_state(width=4, height=1, default_light=LightLevel.DARKNESS)
     grid = get_map()
     grid.add_light_source(
-        (0, 0),
+        (0, 0, 0),
         bright_radius_feet=5,
         dim_radius_feet=15,
         very_bright_radius_feet=0,
     )
-    far_tile = grid.get_tile(2, 0)
+    far_tile = grid.get_tile(2, 0, 0)
     assert far_tile is not None
     assert far_tile.resolved_light_level == LightLevel.DIM_LIGHT
     cursor = EventQueue.event_cursor()
 
     wall_tile = grid.set_tile(
         1,
-        0,
+        0, 0,
         blocks_optics=True,
         blocks_propagation=True,
         default_light=LightLevel.DARKNESS,
@@ -419,14 +423,14 @@ def test_eb_12_003c_tile_optics_commit_before_light_and_preserve_sources() -> No
 
     reopened_tile = grid.set_tile(
         1,
-        0,
+        0, 0,
         blocks_optics=False,
         blocks_propagation=False,
         default_light=LightLevel.DARKNESS,
     )
 
     assert reopened_tile.resolved_light_level == LightLevel.BRIGHT_LIGHT
-    assert grid.get_tile(2, 0).resolved_light_level == LightLevel.DIM_LIGHT
+    assert grid.get_tile(2, 0, 0).resolved_light_level == LightLevel.DIM_LIGHT
 
 
 def test_eb_12_003d_tile_removal_and_recreation_recompute_light_footprints() -> None:
@@ -434,21 +438,21 @@ def test_eb_12_003d_tile_removal_and_recreation_recompute_light_footprints() -> 
     reset_senses_state(width=4, height=1, default_light=LightLevel.DARKNESS)
     grid = get_map()
     grid.add_light_source(
-        (0, 0),
+        (0, 0, 0),
         bright_radius_feet=5,
         dim_radius_feet=15,
         very_bright_radius_feet=0,
     )
-    far_tile = grid.get_tile(2, 0)
+    far_tile = grid.get_tile(2, 0, 0)
     assert far_tile is not None
     assert far_tile.resolved_light_level == LightLevel.DIM_LIGHT
 
-    grid.remove_tile(1, 0)
+    grid.remove_tile(1, 0, 0)
 
     assert far_tile.resolved_light_level == LightLevel.DARKNESS
     restored = grid.set_tile(
         1,
-        0,
+        0, 0,
         default_light=LightLevel.DARKNESS,
     )
     assert restored.resolved_light_level == LightLevel.BRIGHT_LIGHT
@@ -458,29 +462,29 @@ def test_eb_12_003d_tile_removal_and_recreation_recompute_light_footprints() -> 
 def test_eb_12_004_light_change_reveals_subscribed_dark_cells_reactively() -> None:
     """EB-12-004: a light event updates subscribed observer senses without bulk refresh."""
     reset_senses_state(width=6, height=1, default_light=LightLevel.DARKNESS)
-    observer = create_skeleton(name="Observer", position=(0, 0), darkvision=False)
-    target = create_skeleton(name="Target", position=(3, 0), darkvision=False)
+    observer = create_skeleton(name="Observer", position=(0, 0, 0), darkvision=False)
+    target = create_skeleton(name="Target", position=(3, 0, 0), darkvision=False)
     observer.update_entity_senses(max_distance=5)
 
     assert target.uuid not in observer.senses.entities
-    get_map().add_light_source((3, 0), bright_radius_feet=5, dim_radius_feet=0)
+    get_map().add_light_source((3, 0, 0), bright_radius_feet=5, dim_radius_feet=0)
 
-    assert cell_in(capture_senses_snapshot(observer.senses).visible, (3, 0))
-    assert cell_in(capture_senses_snapshot(observer.senses).seen, (3, 0))
+    assert cell_in(capture_senses_snapshot(observer.senses).visible, (3, 0, 0))
+    assert cell_in(capture_senses_snapshot(observer.senses).seen, (3, 0, 0))
     assert target.uuid in observer.senses.entities
     updates = completed_sensory_updates(observer.uuid)
     light_updates = [event for event in updates if event.update_reason == SensoryUpdateReason.LIGHT]
     assert light_updates
-    assert any(cell_in(event.visible_cells_added, (3, 0)) for event in light_updates)
+    assert any(cell_in(event.visible_cells_added, (3, 0, 0)) for event in light_updates)
     assert any(target.uuid in event.entity_contacts_changed for event in light_updates)
 
 
 def test_eb_12_005_perceivability_flags_filter_hidden_and_invisible_blocks() -> None:
     """EB-12-005: stealth DC and invisibility flags are observer-relative filters."""
     reset_senses_state(width=5, height=1)
-    target = create_skeleton(name="Target", position=(2, 0), darkvision=False)
-    observer = create_skeleton(name="Observer", position=(0, 0), darkvision=False)
-    truesight = create_skeleton(name="Truesight", position=(4, 0), darkvision=False)
+    target = create_skeleton(name="Target", position=(2, 0, 0), darkvision=False)
+    observer = create_skeleton(name="Observer", position=(0, 0, 0), darkvision=False)
+    truesight = create_skeleton(name="Truesight", position=(4, 0, 0), darkvision=False)
     truesight.senses.sense_modes = [
         SenseMode(sense_type=SensesType.TRUESIGHT, range_feet=60)
     ]
@@ -502,8 +506,8 @@ def test_eb_12_005_perceivability_flags_filter_hidden_and_invisible_blocks() -> 
 def test_eb_12_006_perceivability_events_refilter_visible_entities() -> None:
     """EB-12-006: hidden-state changes update subscribed observer senses."""
     reset_senses_state(width=5, height=1)
-    observer = create_skeleton(name="Observer", position=(0, 0), darkvision=False)
-    target = create_skeleton(name="Target", position=(2, 0), darkvision=False)
+    observer = create_skeleton(name="Observer", position=(0, 0, 0), darkvision=False)
+    target = create_skeleton(name="Target", position=(2, 0, 0), darkvision=False)
     Entity.update_all_entities_senses(max_distance=5)
 
     assert target.uuid in observer.senses.entities
@@ -531,15 +535,15 @@ def test_eb_12_006_perceivability_events_refilter_visible_entities() -> None:
 def test_eb_12_007_subjective_paths_do_not_leak_imperceivable_blockers() -> None:
     """EB-12-007: subjective pathfinding ignores blockers the observer cannot perceive."""
     reset_senses_state(width=5, height=1)
-    observer = create_skeleton(name="Observer", position=(0, 0), darkvision=False)
-    invisible = create_skeleton(name="Invisible", position=(2, 0), darkvision=False)
+    observer = create_skeleton(name="Observer", position=(0, 0, 0), darkvision=False)
+    invisible = create_skeleton(name="Invisible", position=(2, 0, 0), darkvision=False)
     invisible.add_condition(Invisible(source_entity_uuid=invisible.uuid, target_entity_uuid=invisible.uuid))
 
     Entity.update_all_entities_senses(max_distance=5)
 
     assert invisible.uuid not in observer.senses.entities
-    assert has_route(observer.senses.paths, (2, 0))
-    assert has_route(observer.senses.paths, (4, 0))
+    assert has_route(observer.senses.paths, (2, 0, 0))
+    assert has_route(observer.senses.paths, (4, 0, 0))
 
     observer.senses.sense_modes = [
         SenseMode(sense_type=SensesType.TRUESIGHT, range_feet=60)
@@ -547,21 +551,21 @@ def test_eb_12_007_subjective_paths_do_not_leak_imperceivable_blockers() -> None
     Entity.update_all_entities_senses(max_distance=5)
 
     assert invisible.uuid in observer.senses.entities
-    assert not has_route(observer.senses.paths, (2, 0))
-    assert not has_route(observer.senses.paths, (4, 0))
+    assert not has_route(observer.senses.paths, (2, 0, 0))
+    assert not has_route(observer.senses.paths, (4, 0, 0))
 
 
 def test_eb_12_008_self_movement_updates_visibility_and_marks_paths_dirty() -> None:
     """EB-12-008: self movement refreshes visibility but defers Dijkstra."""
     reset_senses_state(width=7, height=2)
-    mover = create_skeleton(name="Mover", position=(0, 0), darkvision=False)
-    target = create_skeleton(name="Target", position=(6, 0), darkvision=False)
+    mover = create_skeleton(name="Mover", position=(0, 0, 0), darkvision=False)
+    target = create_skeleton(name="Target", position=(6, 0, 0), darkvision=False)
     mover.update_entity_senses(max_distance=5)
 
     assert mover.senses._paths_dirty is False
     assert target.uuid not in mover.senses.entities
 
-    Entity.update_entity_position(mover, (1, 0))
+    Entity.update_entity_position(mover, (1, 0, 0))
 
     assert mover.senses._paths_dirty is True
     assert target.uuid in mover.senses.entities
@@ -576,8 +580,8 @@ def test_eb_12_008_self_movement_updates_visibility_and_marks_paths_dirty() -> N
 def test_eb_12_009_sense_mode_changes_emit_replacement_payloads() -> None:
     """EB-12-009: sense-mode grant and removal emit replacement payloads."""
     reset_senses_state(width=6, height=1)
-    observer = create_skeleton(name="Observer", position=(0, 0), darkvision=False)
-    invisible = create_skeleton(name="Invisible", position=(3, 0), darkvision=False)
+    observer = create_skeleton(name="Observer", position=(0, 0, 0), darkvision=False)
+    invisible = create_skeleton(name="Invisible", position=(3, 0, 0), darkvision=False)
     invisible.add_condition(Invisible(source_entity_uuid=invisible.uuid, target_entity_uuid=invisible.uuid))
     Entity.update_all_entities_senses(max_distance=5)
 
@@ -612,8 +616,8 @@ def test_eb_12_009_sense_mode_changes_emit_replacement_payloads() -> None:
 def test_eb_12_010_very_bright_light_reveals_hidden_entities() -> None:
     """EB-12-010: hidden is removed when the entity's tile becomes very bright."""
     reset_senses_state(width=6, height=1, default_light=LightLevel.DARKNESS)
-    observer = create_skeleton(name="Observer", position=(0, 0), darkvision=False)
-    hidden = create_skeleton(name="Hidden", position=(3, 0), darkvision=False)
+    observer = create_skeleton(name="Observer", position=(0, 0, 0), darkvision=False)
+    hidden = create_skeleton(name="Hidden", position=(3, 0, 0), darkvision=False)
     hidden.add_condition(
         Hidden(source_entity_uuid=hidden.uuid, target_entity_uuid=hidden.uuid, stealth_result=30)
     )
@@ -623,7 +627,7 @@ def test_eb_12_010_very_bright_light_reveals_hidden_entities() -> None:
     assert hidden.uuid not in observer.senses.entities
 
     get_map().add_light_source(
-        (3, 0),
+        (3, 0, 0),
         bright_radius_feet=0,
         dim_radius_feet=0,
         very_bright_radius_feet=5,
@@ -637,28 +641,28 @@ def test_eb_12_010_very_bright_light_reveals_hidden_entities() -> None:
 def test_eb_12_011_magical_darkness_zone_removal_recomputes_behind_cells() -> None:
     """EB-12-011: magical darkness removal recomputes FOV and restores behind cells."""
     reset_senses_state(width=5, height=1)
-    observer = create_skeleton(name="Observer", position=(0, 0), darkvision=False)
-    target = create_skeleton(name="Behind Darkness", position=(3, 0), darkvision=False)
+    observer = create_skeleton(name="Observer", position=(0, 0, 0), darkvision=False)
+    target = create_skeleton(name="Behind Darkness", position=(3, 0, 0), darkvision=False)
     Entity.update_all_entities_senses(max_distance=5)
 
     assert target.uuid in observer.senses.entities
-    assert cell_in(capture_senses_snapshot(observer.senses).visible, (3, 0))
+    assert cell_in(capture_senses_snapshot(observer.senses).visible, (3, 0, 0))
 
     zone = MagicalDarknessCellZone(
         source_entity_uuid=observer.uuid,
-        position=(2, 0),
+        position=(2, 0, 0),
     )
     activation = zone.activate(parent_event=_spatial_cause(observer.uuid))
     assert activation is not None and not activation.canceled
 
-    darkness_tile = get_map().get_tile(2, 0)
+    darkness_tile = get_map().get_tile(2, 0, 0)
     assert darkness_tile is not None
     assert darkness_tile.resolved_light_level == LightLevel.DARKNESS
     assert target.uuid not in observer.senses.entities
-    assert not cell_in(capture_senses_snapshot(observer.senses).visible, (3, 0))
+    assert not cell_in(capture_senses_snapshot(observer.senses).visible, (3, 0, 0))
     add_updates = [
         event for event in completed_sensory_updates(observer.uuid)
-        if cell_in(event.visible_cells_removed, (3, 0))
+        if cell_in(event.visible_cells_removed, (3, 0, 0))
         and target.uuid in event.entity_contacts_removed
     ]
     assert add_updates
@@ -666,11 +670,11 @@ def test_eb_12_011_magical_darkness_zone_removal_recomputes_behind_cells() -> No
     cursor = EventQueue.event_cursor()
     assert zone.deactivate(parent_event=activation)
 
-    restored_tile = get_map().get_tile(2, 0)
+    restored_tile = get_map().get_tile(2, 0, 0)
     assert restored_tile is not None
     assert restored_tile.resolved_light_level == LightLevel.BRIGHT_LIGHT
-    assert cell_in(capture_senses_snapshot(observer.senses).visible, (2, 0))
-    assert cell_in(capture_senses_snapshot(observer.senses).visible, (3, 0))
+    assert cell_in(capture_senses_snapshot(observer.senses).visible, (2, 0, 0))
+    assert cell_in(capture_senses_snapshot(observer.senses).visible, (3, 0, 0))
     assert target.uuid in observer.senses.entities
     removal_updates = [
         event
@@ -680,14 +684,14 @@ def test_eb_12_011_magical_darkness_zone_removal_recomputes_behind_cells() -> No
         and target.uuid in event.entity_contacts_changed
     ]
     assert removal_updates
-    assert cell_in(removal_updates[-1].visible_cells_added, (3, 0))
+    assert cell_in(removal_updates[-1].visible_cells_added, (3, 0, 0))
 
 
 def test_eb_12_012_passive_perception_changes_emit_replacement_payloads() -> None:
     """EB-12-012: passive perception changes emit replacement values and refilter hidden entities."""
     reset_senses_state(width=5, height=1)
-    observer = create_skeleton(name="Observer", position=(0, 0), darkvision=False)
-    hidden = create_skeleton(name="Hidden", position=(3, 0), darkvision=False)
+    observer = create_skeleton(name="Observer", position=(0, 0, 0), darkvision=False)
+    hidden = create_skeleton(name="Hidden", position=(3, 0, 0), darkvision=False)
     Entity.update_all_entities_senses(max_distance=5)
 
     base_passive = observer.get_passive_perception()
@@ -721,8 +725,8 @@ def test_eb_12_012_passive_perception_changes_emit_replacement_payloads() -> Non
 def test_eb_12_019_passive_perception_decrease_removes_hidden_entity_payload() -> None:
     """EB-12-019: passive perception decreases emit removal payloads for hidden entities."""
     reset_senses_state(width=5, height=1)
-    observer = create_skeleton(name="Observer", position=(0, 0), darkvision=False)
-    hidden = create_skeleton(name="Hidden", position=(3, 0), darkvision=False)
+    observer = create_skeleton(name="Observer", position=(0, 0, 0), darkvision=False)
+    hidden = create_skeleton(name="Hidden", position=(3, 0, 0), darkvision=False)
     Entity.update_all_entities_senses(max_distance=5)
 
     base_passive = observer.get_passive_perception()
@@ -759,8 +763,8 @@ def test_eb_12_013_turn_start_clears_positional_and_directional_collision_memory
     """EB-12-013: turn start clears cell and directional collision memory."""
     reset_senses_state(width=3, height=2)
     grid = get_map()
-    mover = create_skeleton(name="Mover", position=(0, 0), faction="heroes")
-    other = create_skeleton(name="Other", position=(2, 1), faction="monsters")
+    mover = create_skeleton(name="Mover", position=(0, 0, 0), faction="heroes")
+    other = create_skeleton(name="Other", position=(2, 1, 0), faction="monsters")
     hidden_shutter = DirectionalWall(
         source_entity_uuid=uuid4(),
         item_id="test.hidden_shutter",
@@ -769,34 +773,34 @@ def test_eb_12_013_turn_start_clears_positional_and_directional_collision_memory
         stealth_dc=99,
     )
     hidden_shutter.place_on_grid(
-        (0, 0),
+        (0, 0, 0),
         boundary_direction=CardinalDirection.EAST,
     )
     Entity.update_all_entities_senses(max_distance=5)
 
-    assert has_route(mover.senses.paths, (1, 0))
-    assert grid.can_transition((0, 0), (1, 0), mover.uuid, subjective=True)
-    assert not grid.can_transition((0, 0), (1, 0), mover.uuid)
+    assert has_route(mover.senses.paths, (1, 0, 0))
+    assert grid.can_transition((0, 0, 0), (1, 0, 0), mover.uuid, subjective=True)
+    assert not grid.can_transition((0, 0, 0), (1, 0, 0), mover.uuid)
 
-    result = Move(source_entity_uuid=mover.uuid, end_position=(1, 0), use_movement_cost=False).apply()
+    result = Move(source_entity_uuid=mover.uuid, end_position=(1, 0, 0), use_movement_cost=False).apply()
 
     assert result is not None
-    assert mover.position == (0, 0)
+    assert mover.position == (0, 0, 0)
     assert layer_positions(mover.senses.collision_blocked) == []
-    assert layer_value(mover.senses.directional_collision_blocked, (0, 0)) == side_bit(CardinalDirection.EAST)
+    assert layer_value(mover.senses.directional_collision_blocked, (0, 0, 0)) == side_bit(CardinalDirection.EAST)
 
     mover.update_entity_senses(max_distance=5)
-    remembered_path = route(mover.senses.paths, (1, 0))
-    assert remembered_path != [(0, 0), (1, 0)]
+    remembered_path = route(mover.senses.paths, (1, 0, 0))
+    assert remembered_path != [(0, 0, 0), (1, 0, 0)]
     assert grid.can_transition(
-        (1, 1),
-        (1, 0),
+        (1, 1, 0),
+        (1, 0, 0),
         mover.uuid,
         subjective=True,
-        directional_collision_blocked=mover.senses.directional_collision_blocked,
+        directional_collision_blocked=mover.senses.directional_collision_blocked[0],
     )
 
-    mover.senses.collision_blocked = remember_blocked_cell(mover.senses.collision_blocked, (2, 0))
+    mover.senses.collision_blocked[0] = remember_blocked_cell(mover.senses.collision_blocked.get(0, NO_CELLS_LAYER), (2, 0))
     encounter = Encounter(name="Collision Cleanup", source_entity_uuid=uuid4())
     encounter.add_combatant(mover, PassController(source_entity_uuid=mover.uuid))
     encounter.add_combatant(other, PassController(source_entity_uuid=other.uuid))
@@ -806,15 +810,15 @@ def test_eb_12_013_turn_start_clears_positional_and_directional_collision_memory
 
     assert layer_positions(mover.senses.collision_blocked) == []
     assert layer_positions(mover.senses.directional_collision_blocked) == []
-    assert route(mover.senses.paths, (1, 0)) == [(0, 0), (1, 0)]
+    assert route(mover.senses.paths, (1, 0, 0)) == [(0, 0, 0), (1, 0, 0)]
 
 
 def test_eb_12_014_plain_invisible_and_spell_invisibility_have_different_reveal_contracts() -> None:
     """EB-12-014: plain Invisible has no reveal handler; InvisibilityEffect does."""
     reset_senses_state(width=6, height=1)
-    observer = create_skeleton(name="Observer", position=(0, 0), darkvision=False)
-    plain_target = create_skeleton(name="Plain Invisible", position=(2, 0), darkvision=False)
-    spell_target = create_skeleton(name="Spell Invisible", position=(4, 0), darkvision=False)
+    observer = create_skeleton(name="Observer", position=(0, 0, 0), darkvision=False)
+    plain_target = create_skeleton(name="Plain Invisible", position=(2, 0, 0), darkvision=False)
+    spell_target = create_skeleton(name="Spell Invisible", position=(4, 0, 0), darkvision=False)
     Entity.update_all_entities_senses(max_distance=5)
 
     plain_target.add_condition(
@@ -859,8 +863,8 @@ def test_eb_12_014_plain_invisible_and_spell_invisibility_have_different_reveal_
 def test_eb_12_015_hidden_cell_blocker_reveals_on_movement_collision() -> None:
     """EB-12-015: bumping into a hidden creature reveals that creature."""
     reset_senses_state(width=4, height=1)
-    mover = create_skeleton(name="Mover", position=(0, 0), faction="heroes")
-    hidden_blocker = create_skeleton(name="Hidden Blocker", position=(1, 0), faction="monsters")
+    mover = create_skeleton(name="Mover", position=(0, 0, 0), faction="heroes")
+    hidden_blocker = create_skeleton(name="Hidden Blocker", position=(1, 0, 0), faction="monsters")
 
     hidden_blocker.add_condition(
         Hidden(
@@ -872,15 +876,15 @@ def test_eb_12_015_hidden_cell_blocker_reveals_on_movement_collision() -> None:
     Entity.update_all_entities_senses(max_distance=5)
 
     assert hidden_blocker.uuid not in mover.senses.entities
-    assert has_route(mover.senses.paths, (1, 0))
-    assert get_map().can_transition((0, 0), (1, 0), mover.uuid, subjective=True)
-    assert not get_map().can_transition((0, 0), (1, 0), mover.uuid)
+    assert has_route(mover.senses.paths, (1, 0, 0))
+    assert get_map().can_transition((0, 0, 0), (1, 0, 0), mover.uuid, subjective=True)
+    assert not get_map().can_transition((0, 0, 0), (1, 0, 0), mover.uuid)
 
-    result = Move(source_entity_uuid=mover.uuid, end_position=(1, 0), use_movement_cost=False).apply()
+    result = Move(source_entity_uuid=mover.uuid, end_position=(1, 0, 0), use_movement_cost=False).apply()
 
     assert result is not None and result.canceled
-    assert mover.position == (0, 0)
-    assert layer_positions(mover.senses.collision_blocked) == [(1, 0)]
+    assert mover.position == (0, 0, 0)
+    assert layer_positions(mover.senses.collision_blocked) == [(1, 0, 0)]
     assert "Hidden" not in hidden_blocker.active_conditions
     assert hidden_blocker.stealth_dc is None
     assert hidden_blocker.uuid in mover.senses.entities
@@ -890,7 +894,7 @@ def test_eb_12_015_hidden_cell_blocker_reveals_on_movement_collision() -> None:
         if isinstance(event, SpatialChangeEvent)
         and event.event_type == EventType.MOVEMENT_COLLISION
         and event.phase == EventPhase.COMPLETION
-        and event.position == (1, 0)
+        and event.position == (1, 0, 0)
     ]
     assert collision_events
     reveal_updates = [
@@ -903,9 +907,9 @@ def test_eb_12_015_hidden_cell_blocker_reveals_on_movement_collision() -> None:
 def test_eb_12_016_hidden_and_invisible_flags_stack_independently() -> None:
     """EB-12-016: removing Hidden does not reveal a still-invisible creature."""
     reset_senses_state(width=6, height=1)
-    observer = create_skeleton(name="Observer", position=(0, 0), darkvision=False)
-    truesight = create_skeleton(name="Truesight", position=(5, 0), darkvision=False)
-    target = create_skeleton(name="Stacked Target", position=(3, 0), darkvision=False)
+    observer = create_skeleton(name="Observer", position=(0, 0, 0), darkvision=False)
+    truesight = create_skeleton(name="Truesight", position=(5, 0, 0), darkvision=False)
+    target = create_skeleton(name="Stacked Target", position=(3, 0, 0), darkvision=False)
     truesight.senses.sense_modes = [
         SenseMode(sense_type=SensesType.TRUESIGHT, range_feet=60)
     ]
@@ -929,7 +933,7 @@ def test_eb_12_016_hidden_and_invisible_flags_stack_independently() -> None:
 
     cursor = EventQueue.event_cursor()
     get_map().add_light_source(
-        (3, 0),
+        (3, 0, 0),
         bright_radius_feet=0,
         dim_radius_feet=0,
         very_bright_radius_feet=5,
@@ -965,12 +969,12 @@ def test_eb_12_016a_invisibility_is_derived_from_surviving_sources() -> None:
     reset_senses_state(width=6, height=1)
     observer = create_skeleton(
         name="Observer",
-        position=(0, 0),
+        position=(0, 0, 0),
         darkvision=False,
     )
     target = create_skeleton(
         name="Target",
-        position=(3, 0),
+        position=(3, 0, 0),
         darkvision=False,
     )
     first = Invisible(
@@ -1002,12 +1006,12 @@ def test_eb_12_016b_stealth_dc_is_derived_from_surviving_sources() -> None:
     reset_senses_state(width=6, height=1)
     observer = create_skeleton(
         name="Observer",
-        position=(0, 0),
+        position=(0, 0, 0),
         darkvision=False,
     )
     target = create_skeleton(
         name="Target",
-        position=(3, 0),
+        position=(3, 0, 0),
         darkvision=False,
     )
     low = Hidden(
@@ -1040,9 +1044,9 @@ def test_eb_12_016b_stealth_dc_is_derived_from_surviving_sources() -> None:
 def test_eb_12_017_multi_entity_spell_cancels_when_target_becomes_hidden() -> None:
     """EB-12-017: direct MULTI_ENTITY execution revalidates stale visibility."""
     reset_senses_state(width=6, height=2)
-    caster = create_caster(name="Wizard", position=(0, 0), faction="heroes")
-    visible_target = create_skeleton(name="Visible Target", position=(2, 0), faction="monsters")
-    stale_target = create_skeleton(name="Stale Target", position=(3, 0), faction="monsters")
+    caster = create_caster(name="Wizard", position=(0, 0, 0), faction="heroes")
+    visible_target = create_skeleton(name="Visible Target", position=(2, 0, 0), faction="monsters")
+    stale_target = create_skeleton(name="Stale Target", position=(3, 0, 0), faction="monsters")
     Entity.update_all_entities_senses(max_distance=10)
 
     assert visible_target.uuid in caster.senses.entities
@@ -1081,9 +1085,9 @@ def test_eb_12_017_multi_entity_spell_cancels_when_target_becomes_hidden() -> No
 def test_eb_12_018_aoe_preview_hides_hidden_entities_but_execution_hits_them() -> None:
     """EB-12-018: subjective AoE previews hide hidden entities; execution is objective."""
     reset_senses_state(width=10, height=2)
-    caster = create_caster(name="Wizard", position=(0, 0), faction="heroes")
-    hidden_target = create_skeleton(name="Hidden Target", position=(7, 0), faction="monsters")
-    visible_target = create_skeleton(name="Visible Target", position=(8, 0), faction="monsters")
+    caster = create_caster(name="Wizard", position=(0, 0, 0), faction="heroes")
+    hidden_target = create_skeleton(name="Hidden Target", position=(7, 0, 0), faction="monsters")
+    visible_target = create_skeleton(name="Visible Target", position=(8, 0, 0), faction="monsters")
     hidden_target.add_condition(
         Hidden(
             source_entity_uuid=hidden_target.uuid,
@@ -1137,15 +1141,15 @@ def test_eb_12_018_aoe_preview_hides_hidden_entities_but_execution_hits_them() -
 def test_eb_12_020_distant_movement_does_not_dirty_unrelated_observer_paths() -> None:
     """EB-12-020: off-screen movement does not invalidate unrelated observer paths."""
     reset_senses_state(width=16, height=1)
-    observer = create_skeleton(name="Observer", position=(0, 0), darkvision=False)
-    distant_mover = create_skeleton(name="Distant Mover", position=(12, 0), darkvision=False)
+    observer = create_skeleton(name="Observer", position=(0, 0, 0), darkvision=False)
+    distant_mover = create_skeleton(name="Distant Mover", position=(12, 0, 0), darkvision=False)
     observer.update_entity_senses(max_distance=3)
 
     assert distant_mover.uuid not in observer.senses.entities
     assert observer.senses._paths_dirty is False
     cursor = EventQueue.event_cursor()
 
-    Entity.update_entity_position(distant_mover, (13, 0))
+    Entity.update_entity_position(distant_mover, (13, 0, 0))
 
     assert observer.senses._paths_dirty is False
     assert distant_mover.uuid not in observer.senses.entities
@@ -1161,8 +1165,8 @@ def test_eb_12_021_movement_perception_matches_explicit_cold_recompute() -> None
     """EB-12-021: movement reduction and a cold perception recompute agree."""
     reset_senses_state(width=8, height=3)
     grid = get_map()
-    mover = create_skeleton(name="Mover", position=(0, 1), darkvision=False)
-    target = create_skeleton(name="Target", position=(4, 1), darkvision=False)
+    mover = create_skeleton(name="Mover", position=(0, 1, 0), darkvision=False)
+    target = create_skeleton(name="Target", position=(4, 1, 0), darkvision=False)
     marker = BaseItem(
         source_entity_uuid=uuid4(),
         item_id="test.visible_marker",
@@ -1170,10 +1174,10 @@ def test_eb_12_021_movement_perception_matches_explicit_cold_recompute() -> None
         is_pickable=False,
         include_in_senses_objects=True,
     )
-    grid.place_object(marker.uuid, (3, 2))
+    grid.place_object(marker.uuid, (3, 2, 0))
     mover.update_entity_senses(max_distance=5)
 
-    Entity.update_entity_position(mover, (1, 1))
+    Entity.update_entity_position(mover, (1, 1, 0))
 
     assert target.uuid in mover.senses.entities
     assert marker.uuid in mover.senses.objects
@@ -1199,7 +1203,7 @@ def test_eb_12_021_movement_perception_matches_explicit_cold_recompute() -> None
     assert mover.senses._paths_dirty is False
 
 
-def _granted_cells(observer: Entity) -> set[tuple[int, int]]:
+def _granted_cells(observer: Entity) -> set[tuple[int, int, int]]:
     """The cells whose facts the observer is granted (its wall field, felt cells and volume routes)."""
     return {position for position in get_map().get_all_tiles()
             if observer.uuid in spatial_senses_system.observers_granted({position})}
@@ -1208,14 +1212,14 @@ def _granted_cells(observer: Entity) -> set[tuple[int, int]]:
 def test_eb_12_022_paired_movement_emits_one_subjective_transition() -> None:
     """EB-12-022: one step keeps two objective events but one sensory delta."""
     reset_senses_state(width=6, height=1)
-    observer = create_skeleton(name="Observer", position=(0, 0), darkvision=False)
-    mover = create_skeleton(name="Mover", position=(2, 0), darkvision=False)
+    observer = create_skeleton(name="Observer", position=(0, 0, 0), darkvision=False)
+    mover = create_skeleton(name="Mover", position=(2, 0, 0), darkvision=False)
     Entity.update_all_entities_senses(max_distance=5)
 
     assert mover.uuid in observer.senses.entities
     before_updates = len(completed_sensory_updates(observer.uuid))
 
-    Entity.update_entity_position(mover, (3, 0))
+    Entity.update_entity_position(mover, (3, 0, 0))
 
     movement_updates = completed_sensory_updates(observer.uuid)[before_updates:]
     objective_events = [
@@ -1235,7 +1239,7 @@ def test_eb_12_022_paired_movement_emits_one_subjective_transition() -> None:
         EventType.SPATIAL_ENTITY_ENTERED,
     }
     assert len(movement_updates) == 1
-    assert movement_updates[0].entity_contacts_changed[mover.uuid].position == (3, 0)
+    assert movement_updates[0].entity_contacts_changed[mover.uuid].position == (3, 0, 0)
     assert movement_updates[0].entity_contacts_removed == set()
 
 
@@ -1244,20 +1248,20 @@ def test_eb_12_023_sensory_dispatch_indexes_local_spatial_candidates() -> None:
     reset_senses_state(width=20, height=1)
     local_observer = create_skeleton(
         name="Local Observer",
-        position=(0, 0),
+        position=(0, 0, 0),
         darkvision=False,
     )
-    mover = create_skeleton(name="Mover", position=(2, 0), darkvision=False)
+    mover = create_skeleton(name="Mover", position=(2, 0, 0), darkvision=False)
     distant_observer = create_skeleton(
         name="Distant Observer",
-        position=(15, 0),
+        position=(15, 0, 0),
         darkvision=False,
     )
     Entity.update_all_entities_senses(max_distance=3)
     entered = SpatialChangeEvent.entity_entered(
-        (2, 0),
+        (2, 0, 0),
         mover.uuid,
-        old_position=(1, 0),
+        old_position=(1, 0, 0),
     )
 
     candidates = spatial_senses_system.selected_observers(entered)
@@ -1270,8 +1274,8 @@ def test_eb_12_023_sensory_dispatch_indexes_local_spatial_candidates() -> None:
 def test_eb_12_024_sensory_dispatch_targets_own_perception_conditions() -> None:
     """EB-12-024: perception conditions select only their target observer."""
     reset_senses_state(width=4, height=1)
-    target = create_skeleton(name="Target", position=(0, 0), darkvision=False)
-    unrelated = create_skeleton(name="Unrelated", position=(2, 0), darkvision=False)
+    target = create_skeleton(name="Target", position=(0, 0, 0), darkvision=False)
+    unrelated = create_skeleton(name="Unrelated", position=(2, 0, 0), darkvision=False)
     Entity.update_all_entities_senses(max_distance=3)
     condition_event = Event(
         source_entity_uuid=target.uuid,
@@ -1290,8 +1294,8 @@ def test_eb_12_025_attached_light_emits_one_batched_lifecycle_per_step() -> None
     """EB-12-025: one torch step publishes one complete light-change event."""
     reset_senses_state(width=7, height=1, default_light=LightLevel.DARKNESS)
     grid = get_map()
-    mover = create_skeleton(name="Torchbearer", position=(1, 0), darkvision=False)
-    create_skeleton(name="Light-change Witness", position=(3, 0), darkvision=False)
+    mover = create_skeleton(name="Torchbearer", position=(1, 0, 0), darkvision=False)
+    create_skeleton(name="Light-change Witness", position=(3, 0, 0), darkvision=False)
     grid.add_light_source(
         mover.position,
         bright_radius_feet=5,
@@ -1301,7 +1305,7 @@ def test_eb_12_025_attached_light_emits_one_batched_lifecycle_per_step() -> None
     mover.update_entity_senses(max_distance=6)
     event_cursor = EventQueue.event_cursor()
 
-    Entity.update_entity_position(mover, (2, 0))
+    Entity.update_entity_position(mover, (2, 0, 0))
 
     light_completions = [
         event
@@ -1314,14 +1318,14 @@ def test_eb_12_025_attached_light_emits_one_batched_lifecycle_per_step() -> None
     hint = light_completions[0].senses_hint
     assert hint is not None
     assert hint.light_changed_positions
-    assert (3, 0) in hint.light_changed_positions
+    assert (3, 0, 0) in hint.light_changed_positions
 
 
 def test_eb_12_026_batched_light_positions_reveal_hidden_entities() -> None:
     """EB-12-026: hidden reveal checks every tile in a batched light event."""
     reset_senses_state(width=6, height=1, default_light=LightLevel.DARKNESS)
     grid = get_map()
-    hidden = create_skeleton(name="Hidden Target", position=(4, 0), darkvision=False)
+    hidden = create_skeleton(name="Hidden Target", position=(4, 0, 0), darkvision=False)
     hidden.add_condition(
         Hidden(
             source_entity_uuid=hidden.uuid,
@@ -1329,8 +1333,8 @@ def test_eb_12_026_batched_light_positions_reveal_hidden_entities() -> None:
             stealth_result=30,
         )
     )
-    hidden_tile = grid.get_tile(4, 0)
-    representative_tile = grid.get_tile(0, 0)
+    hidden_tile = grid.get_tile(4, 0, 0)
+    representative_tile = grid.get_tile(0, 0, 0)
     assert hidden_tile is not None
     assert representative_tile is not None
     grid.apply_light_modifier(
@@ -1356,32 +1360,32 @@ def test_eb_12_027_light_and_sight_share_one_optical_fov() -> None:
     """EB-12-027: ordinary light and sight expose the same optical cells."""
     reset_senses_state(width=7, height=1)
     grid = get_map()
-    observer = create_skeleton(name="Observer", position=(0, 0), darkvision=False)
+    observer = create_skeleton(name="Observer", position=(0, 0, 0), darkvision=False)
     wall = DirectionalWall(
         source_entity_uuid=uuid4(),
         item_id="test.directional_wall",
         blocked_channels=(WorldEdgeChannel.OPTICAL,),
     )
     wall.place_on_grid(
-        (3, 0),
+        (3, 0, 0),
         boundary_direction=CardinalDirection.EAST,
     )
     sight = set(grid.compute_fov(observer.position, 6))
     light = set(grid.compute_light_fov(observer.position, 6))
 
     assert sight == light
-    assert (3, 0) in sight
-    assert (4, 0) not in sight
+    assert (3, 0, 0) in sight
+    assert (4, 0, 0) not in sight
 
 
 def test_eb_12_028_optical_revision_invalidates_public_fov() -> None:
     """EB-12-028: changing an optical edge changes subsequent public FOV."""
     reset_senses_state(width=7, height=3)
     grid = get_map()
-    observer = create_skeleton(name="Observer", position=(0, 1), darkvision=False)
+    observer = create_skeleton(name="Observer", position=(0, 1, 0), darkvision=False)
     before_revision = grid.optical_revision
     before = set(grid.compute_fov(observer.position, 6))
-    assert (6, 1) in before
+    assert (6, 1, 0) in before
 
     wall = DirectionalWall(
         source_entity_uuid=uuid4(),
@@ -1389,26 +1393,26 @@ def test_eb_12_028_optical_revision_invalidates_public_fov() -> None:
         blocked_channels=(WorldEdgeChannel.OPTICAL,),
     )
     wall.place_on_grid(
-        (3, 1),
+        (3, 1, 0),
         boundary_direction=CardinalDirection.EAST,
     )
     first_revision = grid.optical_revision
     first = set(grid.compute_fov(observer.position, 6))
 
     assert first_revision > before_revision
-    assert (3, 1) in first
-    assert (4, 1) not in first
+    assert (3, 1, 0) in first
+    assert (4, 1, 0) not in first
 
     grid.move_object(
         wall.uuid,
-        (3, 1),
+        (3, 1, 0),
         boundary_direction=CardinalDirection.WEST,
     )
     third = set(grid.compute_fov(observer.position, 6))
 
     assert grid.optical_revision > first_revision
-    assert (2, 1) in third
-    assert (3, 1) not in third
+    assert (2, 1, 0) in third
+    assert (3, 1, 0) not in third
 
 
 def test_eb_12_028a_near_side_wall_is_visible_without_far_tile_content() -> None:
@@ -1421,31 +1425,31 @@ def test_eb_12_028a_near_side_wall_is_visible_without_far_tile_content() -> None
         include_in_senses_objects=True,
     )
     wall.place_on_grid(
-        (1, 0),
+        (1, 0, 0),
         boundary_direction=CardinalDirection.WEST,
     )
     grid.add_light_source(
-        (0, 0),
+        (0, 0, 0),
         bright_radius_feet=5,
         dim_radius_feet=0,
         very_bright_radius_feet=0,
     )
     far_entity = create_skeleton(
         name="Far Entity",
-        position=(1, 0),
+        position=(1, 0, 0),
         darkvision=False,
     )
     observer = create_skeleton(
         name="Observer",
-        position=(0, 0),
+        position=(0, 0, 0),
         darkvision=False,
     )
 
     assert observer.senses.objects[wall.uuid] == PerceivedContact(
-        position=(1, 0),
+        position=(1, 0, 0),
         visual=True,
     )
-    assert not cell_in(capture_senses_snapshot(observer.senses).visible, (1, 0))
+    assert not cell_in(capture_senses_snapshot(observer.senses).visible, (1, 0, 0))
     assert far_entity.uuid not in observer.senses.entities
 
 
@@ -1460,12 +1464,12 @@ def test_eb_12_028b_nonvisual_senses_create_contacts_not_visual_cells(
     reset_senses_state(width=6, height=1, default_light=LightLevel.DARKNESS)
     observer = create_skeleton(
         name="Observer",
-        position=(0, 0),
+        position=(0, 0, 0),
         darkvision=False,
     )
     target = create_skeleton(
         name="Target",
-        position=(3, 0),
+        position=(3, 0, 0),
         darkvision=False,
     )
     observer.senses.sense_modes = [
@@ -1474,17 +1478,17 @@ def test_eb_12_028b_nonvisual_senses_create_contacts_not_visual_cells(
     observer.update_entity_senses(max_distance=5)
 
     assert observer.senses.entities[target.uuid] == PerceivedContact(
-        position=(3, 0),
+        position=(3, 0, 0),
         visual=False,
         special_senses=(sense_type,),
     )
-    assert not cell_in(capture_senses_snapshot(observer.senses).visible, (3, 0))
-    assert value_at(capture_senses_snapshot(observer.senses).effective_light_levels, (3, 0)) is None
+    assert not cell_in(capture_senses_snapshot(observer.senses).visible, (3, 0, 0))
+    assert value_at(capture_senses_snapshot(observer.senses).effective_light_levels, (3, 0, 0)) is None
 
     target.add_condition(Invisible(
         source_entity_uuid=target.uuid, target_entity_uuid=target.uuid,
     ))
-    for position in ((4, 0), (5, 0), (3, 0)):
+    for position in ((4, 0, 0), (5, 0, 0), (3, 0, 0)):
         cursor = EventQueue.event_cursor()
         Entity.update_entity_position(target, position)
         expected = (
@@ -1528,12 +1532,12 @@ def test_eb_12_028c_visual_senses_obey_conditional_obscurement(
     reset_senses_state(width=8, height=1)
     observer = create_skeleton(
         name="Observer",
-        position=(0, 0),
+        position=(0, 0, 0),
         darkvision=False,
     )
     target = create_skeleton(
         name="Target",
-        position=(6, 0),
+        position=(6, 0, 0),
         darkvision=False,
     )
     observer.senses.sense_modes = [
@@ -1543,7 +1547,7 @@ def test_eb_12_028c_visual_senses_obey_conditional_obscurement(
 
     darkness = DarknessZone(
         source_entity_uuid=observer.uuid,
-        position=(3, 0),
+        position=(3, 0, 0),
         area=Sphere(radius_feet=0, propagation="connected"),
     )
     darkness.activate(parent_event=None)
@@ -1556,7 +1560,7 @@ def test_eb_12_028c_visual_senses_obey_conditional_obscurement(
     darkness.deactivate()
     fog = FogCloudZone(
         source_entity_uuid=observer.uuid,
-        position=(3, 0),
+        position=(3, 0, 0),
         area=Sphere(radius_feet=0, propagation="connected"),
     )
     fog.activate(parent_event=None)
@@ -1568,13 +1572,13 @@ def test_eb_12_029_invisible_collision_stops_repaths_and_preserves_invisibility(
     reset_senses_state(width=6, height=3)
     mover = create_skeleton(
         name="Mover",
-        position=(0, 1),
+        position=(0, 1, 0),
         faction="heroes",
         darkvision=False,
     )
     invisible = create_skeleton(
         name="Invisible Blocker",
-        position=(2, 1),
+        position=(2, 1, 0),
         faction="monsters",
         darkvision=False,
     )
@@ -1587,25 +1591,25 @@ def test_eb_12_029_invisible_collision_stops_repaths_and_preserves_invisibility(
     Entity.update_all_entities_senses(max_distance=10)
 
     assert invisible.uuid not in mover.senses.entities
-    assert route(mover.senses.paths, (4, 1)) == [
-        (0, 1),
-        (1, 1),
-        (2, 1),
-        (3, 1),
-        (4, 1),
+    assert route(mover.senses.paths, (4, 1, 0)) == [
+        (0, 1, 0),
+        (1, 1, 0),
+        (2, 1, 0),
+        (3, 1, 0),
+        (4, 1, 0),
     ]
 
     result = Move(
         source_entity_uuid=mover.uuid,
-        end_position=(4, 1),
+        end_position=(4, 1, 0),
         use_movement_cost=False,
     ).apply()
 
     assert result is not None
     assert not result.canceled
-    assert result.status_message == "Partial movement for Move, stopped at (1, 1)"
-    assert mover.position == (1, 1)
-    assert layer_positions(mover.senses.collision_blocked) == [(2, 1)]
+    assert result.status_message == "Partial movement for Move, stopped at (1, 1, 0)"
+    assert mover.position == (1, 1, 0)
+    assert layer_positions(mover.senses.collision_blocked) == [(2, 1, 0)]
     assert invisible.is_invisible is True
     assert "Invisible" in invisible.active_conditions
     collision_completions = [
@@ -1614,17 +1618,17 @@ def test_eb_12_029_invisible_collision_stops_repaths_and_preserves_invisibility(
         if isinstance(event, SpatialChangeEvent)
         and event.event_type == EventType.MOVEMENT_COLLISION
         and event.phase == EventPhase.COMPLETION
-        and event.position == (2, 1)
+        and event.position == (2, 1, 0)
     ]
     assert len(collision_completions) == 1
 
     mover.update_entity_senses(max_distance=10)
 
-    corrected_path = route(mover.senses.paths, (4, 1))
+    corrected_path = route(mover.senses.paths, (4, 1, 0))
     assert corrected_path is not None
     assert corrected_path[0] == mover.position
-    assert corrected_path[-1] == (4, 1)
-    assert (2, 1) not in corrected_path
+    assert corrected_path[-1] == (4, 1, 0)
+    assert (2, 1, 0) not in corrected_path
 
 
 @pytest.mark.parametrize(
@@ -1644,37 +1648,37 @@ def test_eb_12_030_multi_entity_spells_reject_unperceived_explicit_targets(
     reset_senses_state(width=7, height=3)
     caster = create_caster(
         name="Caster",
-        position=(0, 1),
+        position=(0, 1, 0),
         faction="heroes",
         level=5,
     )
     visible_enemy = create_skeleton(
         name="Visible Enemy",
-        position=(2, 1),
+        position=(2, 1, 0),
         faction="monsters",
         darkvision=False,
     )
     second_visible_enemy = create_skeleton(
         name="Second Visible Enemy",
-        position=(2, 0),
+        position=(2, 0, 0),
         faction="monsters",
         darkvision=False,
     )
     invisible_enemy = create_skeleton(
         name="Invisible Enemy",
-        position=(2, 2),
+        position=(2, 2, 0),
         faction="monsters",
         darkvision=False,
     )
     visible_ally = create_skeleton(
         name="Visible Ally",
-        position=(1, 0),
+        position=(1, 0, 0),
         faction="heroes",
         darkvision=False,
     )
     invisible_ally = create_skeleton(
         name="Invisible Ally",
-        position=(1, 2),
+        position=(1, 2, 0),
         faction="heroes",
         darkvision=False,
     )
@@ -1766,19 +1770,19 @@ def test_eb_12_031_perception_thresholds_refilter_contacts_and_hazards() -> None
     reset_senses_state(width=7, height=3)
     observer = create_skeleton(
         name="Observer",
-        position=(0, 1),
+        position=(0, 1, 0),
         faction="heroes",
         darkvision=False,
     )
     easy_hidden = create_skeleton(
         name="Easy Hidden",
-        position=(2, 0),
+        position=(2, 0, 0),
         faction="monsters",
         darkvision=False,
     )
     hard_hidden = create_skeleton(
         name="Hard Hidden",
-        position=(2, 2),
+        position=(2, 2, 0),
         faction="monsters",
         darkvision=False,
     )
@@ -1803,8 +1807,8 @@ def test_eb_12_031_perception_thresholds_refilter_contacts_and_hazards() -> None
 
     grid = get_map()
     for position, name, stealth_dc in (
-        ((4, 0), "Easy Trap", easy_dc),
-        ((4, 2), "Hard Trap", hard_dc),
+        ((4, 0, 0), "Easy Trap", easy_dc),
+        ((4, 2, 0), "Hard Trap", hard_dc),
     ):
         tile = grid.get_tile(*position)
         assert tile is not None
@@ -1824,8 +1828,8 @@ def test_eb_12_031_perception_thresholds_refilter_contacts_and_hazards() -> None
     assert hard_hidden.uuid not in observer.senses.entities
     assert not has_route(observer.senses.paths, easy_hidden.position)
     assert has_route(observer.senses.paths, hard_hidden.position)
-    assert grid.is_position_hazardous_for(4, 0, observer.uuid)
-    assert not grid.is_position_hazardous_for(4, 2, observer.uuid)
+    assert grid.is_position_hazardous_for(4, 0, 0, observer.uuid)
+    assert not grid.is_position_hazardous_for(4, 2, 0, observer.uuid)
 
     cursor = EventQueue.event_cursor()
     observer.add_condition(
@@ -1840,8 +1844,8 @@ def test_eb_12_031_perception_thresholds_refilter_contacts_and_hazards() -> None
     assert boosted_perception == base_perception + 5
     assert easy_hidden.uuid in observer.senses.entities
     assert hard_hidden.uuid in observer.senses.entities
-    assert grid.is_position_hazardous_for(4, 0, observer.uuid)
-    assert grid.is_position_hazardous_for(4, 2, observer.uuid)
+    assert grid.is_position_hazardous_for(4, 0, 0, observer.uuid)
+    assert grid.is_position_hazardous_for(4, 2, 0, observer.uuid)
     assert observer.senses._paths_dirty is True
     boost_updates = [
         event
@@ -1860,8 +1864,8 @@ def test_eb_12_031_perception_thresholds_refilter_contacts_and_hazards() -> None
     assert observer.get_passive_perception() == base_perception
     assert easy_hidden.uuid in observer.senses.entities
     assert hard_hidden.uuid not in observer.senses.entities
-    assert grid.is_position_hazardous_for(4, 0, observer.uuid)
-    assert grid.is_position_hazardous_for(4, 2, observer.uuid)  # a noticed hidden hazard stays known
+    assert grid.is_position_hazardous_for(4, 0, 0, observer.uuid)
+    assert grid.is_position_hazardous_for(4, 2, 0, observer.uuid)  # a noticed hidden hazard stays known
     removal_updates = [
         event
         for _, event in EventQueue.iter_events_since(cursor)
@@ -1884,8 +1888,8 @@ def test_eb_12_031_perception_thresholds_refilter_contacts_and_hazards() -> None
     assert observer.get_passive_perception() == base_perception - 5
     assert easy_hidden.uuid not in observer.senses.entities
     assert hard_hidden.uuid not in observer.senses.entities
-    assert grid.is_position_hazardous_for(4, 0, observer.uuid)
-    assert grid.is_position_hazardous_for(4, 2, observer.uuid)
+    assert grid.is_position_hazardous_for(4, 0, 0, observer.uuid)
+    assert grid.is_position_hazardous_for(4, 2, 0, observer.uuid)
     assert observer.senses._paths_dirty is True
     decrease_updates = [
         event
@@ -1903,13 +1907,13 @@ def test_eb_12_032_hidden_transition_invalidates_subjective_occupancy_paths() ->
     reset_senses_state(width=5, height=1)
     observer = create_skeleton(
         name="Observer",
-        position=(0, 0),
+        position=(0, 0, 0),
         faction="heroes",
         darkvision=False,
     )
     target = create_skeleton(
         name="Target",
-        position=(2, 0),
+        position=(2, 0, 0),
         faction="monsters",
         darkvision=False,
     )

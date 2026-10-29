@@ -247,7 +247,7 @@ def test_filtered_and_legacy_handlers_keep_native_order_and_lifetime() -> None:
     for row in (by_source, simple, by_target, both, absent, disabled):
         EventQueue.add_event_handler(row)
     legacy = handler("L", source_filter=source)
-    EventQueue.add_spatial_handler(legacy, {(10, 10)})
+    EventQueue.add_spatial_handler(legacy, {(10, 10, 0)})
 
     def execute():
         return Event(source_entity_uuid=source, target_entity_uuid=target,
@@ -272,7 +272,7 @@ def test_multi_position_dispatch_preserves_local_global_local_order() -> None:
             return event.with_updates(status_message=(event.status_message or "") + label)
         return process
 
-    for label, positions in (("A", {(0, 0)}), ("B", {(1, 0)})):
+    for label, positions in (("A", {(0, 0, 0)}), ("B", {(1, 0, 0)})):
         EventQueue.add_spatial_handler(SpatialHandler(source_entity_uuid=source,
             name=label, positions=positions, event_type=EventType.SPATIAL_OBJECT_CHANGED,
             event_phase=EventPhase.EFFECT, event_processor=append(label)))
@@ -281,7 +281,7 @@ def test_multi_position_dispatch_preserves_local_global_local_order() -> None:
             event_phase=EventPhase.EFFECT, event_source_entity_uuid=source)],
         event_processor=append("G")))
     event = SpatialChangeEvent(source_entity_uuid=source, event_type=EventType.SPATIAL_OBJECT_CHANGED,
-        change_type=SpatialChangeType.OBJECT_CHANGED, position=(0, 0), old_position=(1, 0),
+        change_type=SpatialChangeType.OBJECT_CHANGED, position=(0, 0, 0), old_position=(1, 0, 0),
         status_message="", phase=EventPhase.DECLARATION)
     completed = event.phase_to(EventPhase.EXECUTION).phase_to(EventPhase.EFFECT)
     assert completed.status_message == "AGB"
@@ -301,7 +301,7 @@ def test_spatial_legacy_handlers_keep_global_filters_and_nonpositioned_fallback(
                 event_target_entity_uuid=target_filter)], event_processor=append)
 
     first, second, remote = handler("A"), handler("B"), handler("R")
-    for row, position in ((first, (0, 0)), (second, (1, 0)), (remote, (9, 9))):
+    for row, position in ((first, (0, 0, 0)), (second, (1, 0, 0)), (remote, (9, 9, 0))):
         EventQueue.add_spatial_handler(row, {position}, EventType.SPATIAL_OBJECT_CHANGED)
     for row in (handler("G"), handler("F", source_filter=source),
                 handler("T", target_filter=target),
@@ -314,11 +314,11 @@ def test_spatial_legacy_handlers_keep_global_filters_and_nonpositioned_fallback(
             event_type=EventType.SPATIAL_OBJECT_CHANGED, phase=EventPhase.DECLARATION,
             status_message="")
         event = (SpatialChangeEvent(**common, change_type=SpatialChangeType.OBJECT_CHANGED,
-            position=(0, 0), old_position=(1, 0)) if positioned else Event(**common))
+            position=(0, 0, 0), old_position=(1, 0, 0)) if positioned else Event(**common))
         return event.phase_to(EventPhase.EXECUTION).phase_to(EventPhase.EFFECT).status_message
 
     assert execute() == "AGFTMB"
-    assert EventQueue.update_spatial_handler_positions(first.uuid, {(9, 9)})
+    assert EventQueue.update_spatial_handler_positions(first.uuid, {(9, 9, 0)})
     assert execute() == "GFTMB"
     assert EventQueue.remove_spatial_handler(second.uuid)
     assert execute() == "GFTM"

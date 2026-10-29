@@ -1,8 +1,8 @@
 """Finite Triskelion architecture composed from existing spatial primitives.
 
-These recipes author reusable parts, not rooms. They add no support layer:
-callers supply real floor Tiles before placing an arch or beam. Bridge banks
-need height-aware optics/propagation and are outside the admitted recipes.
+These recipes author reusable parts, not rooms. Callers supply real floor
+Tiles before placing an arch, beam or finite bridge. A bridge keeps its lower
+passage and upper deck as independent supports.
 """
 
 from collections.abc import Sequence
@@ -134,13 +134,18 @@ def place_spiral_stairs(position: WorldPosition, *, authored_id: str,
 
     The two-by-two body is anchored on its lower floor. Its upper continuation
     is two steps above that floor; direction selects route ordering/artwork.
-    Other floors at the same XY remain independent supports.
+    The shaft must remain open through its upper plane.
     """
     if direction not in ("up", "down"):
         raise ValueError("Unknown spiral stair direction")
     lower_height = position[2]
     for local in ((0, 0), (1, 0), (0, 1), (1, 1), (2, 0)):
         _floor(_offset(position, local, orientation))
+    grid = get_map()
+    for local in ((0, 0), (1, 0), (0, 1), (1, 1)):
+        x, y, _ = _offset(position, local, orientation)
+        if any(lower_height < tile.height <= lower_height + 2 for tile in grid.supports_at(x, y)):
+            raise ValueError("Spiral stair shaft must be open through the upper floor")
     lower = _offset(position, (1, 0), orientation)
     upper = _offset((position[0], position[1], lower_height + 2), (1, -1), orientation)
     _floor(upper)
@@ -244,3 +249,56 @@ def place_waterfall_ribbon(lip_position: WorldPosition, *,
         raise ValueError("Waterfall ribbon requires an existing lip support")
     body = build_passive_architecture("triskelion.waterfall311.ribbon")
     return _place(((body, lip_position, lip.height - 3, None),), orientation)[0]
+
+
+def place_bridge_abutments(position: WorldPosition, *,
+                          material: Literal["timber", "stone"],
+                          orientation: CardinalDirection = CardinalDirection.EAST) -> tuple[WorldItem, ...]:
+    """Admit the source's fixed 4×2 crossing: four H0–H2 banks and an H2 deck.
+
+    The caller supplies the eight upper supports and four rooted lower bank
+    receivers. The two-cell span stays hollow underneath. Its deck is the native
+    slab; fractional girders/vault surfaces are artwork, not extra walkable
+    positions or fractional collision meshes. Banks block their lower storey
+    without blocking the deck above them. The source has no parapets.
+    """
+    if material not in ("timber", "stone"):
+        raise ValueError("Unknown finite bridge material")
+    grid = get_map()
+    banks = tuple(_offset(position, (x, y), orientation) for x in (0, 3) for y in (0, 1))
+    for bank in banks:
+        _floor(bank)
+        if grid.get_entities_at(bank) or any(grid.get_tile(*bank).get_center_object_bands()):
+            raise ValueError("Bridge abutment receivers must be clear")
+    upper_cells = tuple(_offset((position[0], position[1], position[2] + 2), (x, y), orientation)
+                        for x in range(4) for y in range(2))
+    for cell in upper_cells:
+        _floor(cell)
+    upper_tiles = tuple(grid.get_tile(*cell) for cell in upper_cells)
+    bodies = tuple(build_passive_architecture(f"triskelion.entrance.{material}_abutment") for _ in banks)
+    tokens = []
+    try:
+        for index, (body, bank) in enumerate(zip(bodies, banks, strict=True)):
+            facing = orientation if index < 2 else _direction(CardinalDirection.WEST, orientation)
+            token = grid.prepare_object_placement(body.uuid, bank, orientation=facing)
+            if token is None:
+                raise ValueError("Bridge abutment placement was refused")
+            tokens.append(token)
+        for cell, tile in zip(upper_cells, upper_tiles, strict=True):
+            if grid.get_tile(*cell) is not tile or tile.get_movement_cost(MovementMode.WALKING) <= 0:
+                raise ValueError("Bridge upper receivers changed during admission")
+        # Include supports introduced by admission callbacks inside the bank,
+        # not just its foundation. The upper landing is outside its solid band.
+        receivers = tuple(tile.position for x, y, z in banks for tile in grid.supports_at(x, y)
+                          if z <= tile.position[2] < z + 2)
+        grid.commit_object_sections(tuple(tokens), clear_receivers=receivers, publish=False)
+    except Exception:
+        for token in tokens:
+            grid.cancel_object_placement(token, "Bridge abutment placement failed")
+        for body in bodies:
+            body.retire()
+        raise
+    for token in tokens:
+        token.obj.synchronize_floor_placement(token.placement)
+    grid.publish_object_sections(tuple(tokens))
+    return bodies

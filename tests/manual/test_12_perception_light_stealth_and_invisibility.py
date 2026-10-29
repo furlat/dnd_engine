@@ -26,8 +26,10 @@ from dnd.entity import Entity, EntityConfig
 from tests.manual.authored_encounter_support import (
     assemble_authored_encounter,
 )
-from dnd.types.cells import cell_in, no_cells
-from dnd.core.cells import mask_positions, values_items
+from dnd.core.planes import plane_contains as cell_in
+from tests.sensory_planes import no_cells
+from dnd.core.planes import plane_positions as mask_positions
+from tests.sensory_planes import values_items
 from dnd.core.navigation import has_route
 from tests.manual.runtime_fixture_support import compose_and_deploy
 from dnd.runtime_reset import reset_engine_runtime
@@ -42,12 +44,12 @@ def reset_perception_tutorial_state(
 ) -> None:
     """Clear global state and create a tutorial grid with one light level."""
     reset_engine_runtime()
-    get_map().create_rectangle(0, 0, width, height, default_light=default_light)
+    get_map().create_rectangle(0, 0, width, height, default_light=default_light, z=0)
 
 
 def create_perception_actor(
     name: str,
-    position: tuple[int, int],
+    position: tuple[int, int, int],
     *,
     wisdom: int = 10,
     faction: str | None = None,
@@ -91,12 +93,12 @@ def completed_sensory_updates(observer) -> list[SensoryUpdateEvent]:
 def test_sensory_delta_is_one_completed_observational_event() -> None:
     """A sensory delta retains causality without empty mutable phases."""
     reset_perception_tutorial_state(width=6, height=1, default_light=LightLevel.DARKNESS)
-    observer = create_perception_actor("Observer", position=(0, 0), faction="heroes")
-    create_perception_actor("Target", position=(3, 0), faction="monsters")
+    observer = create_perception_actor("Observer", position=(0, 0, 0), faction="heroes")
+    create_perception_actor("Target", position=(3, 0, 0), faction="monsters")
     observer.update_entity_senses(max_distance=5)
     source_cursor = EventQueue.event_cursor()
 
-    get_map().add_light_source((3, 0), bright_radius_feet=5, dim_radius_feet=0)
+    get_map().add_light_source((3, 0, 0), bright_radius_feet=5, dim_radius_feet=0)
     sensory_events = [
         event
         for _, event in EventQueue.iter_events_since(source_cursor)
@@ -114,18 +116,18 @@ def test_sensory_delta_is_one_completed_observational_event() -> None:
     changed_light = dict(values_items(observer_update.effective_light_levels_changed))
     assert changed_light
     levels = observer.senses.get_effective_light_levels(observer.uuid)
-    assert all(levels[f"{x},{y}"] == level for (x, y), level in changed_light.items())
+    assert all(levels[f"{x},{y},{z}"] == level for (x, y, z), level in changed_light.items())
 
 
 def test_light_change_emits_subjective_levels_without_visibility_membership_delta() -> None:
     """A brighter visible tile still reaches clients when FOV membership is stable."""
     reset_perception_tutorial_state(width=5, height=1, default_light=LightLevel.DIM_LIGHT)
-    observer = create_perception_actor("Observer", position=(0, 0), faction="heroes")
+    observer = create_perception_actor("Observer", position=(0, 0, 0), faction="heroes")
     observer.update_entity_senses(max_distance=5)
     visible_before = set(mask_positions(capture_senses_snapshot(observer.senses).visible))
     source_cursor = EventQueue.event_cursor()
 
-    get_map().add_light_source((2, 0), bright_radius_feet=5, dim_radius_feet=0)
+    get_map().add_light_source((2, 0, 0), bright_radius_feet=5, dim_radius_feet=0)
 
     updates = [
         event
@@ -140,8 +142,8 @@ def test_light_change_emits_subjective_levels_without_visibility_membership_delt
     changed_light = dict(values_items(updates[-1].effective_light_levels_changed))
     assert changed_light
     levels = observer.senses.get_effective_light_levels(observer.uuid)
-    assert all(levels[f"{x},{y}"] == level for (x, y), level in changed_light.items())
-    assert changed_light[(2, 0)] == LightLevel.BRIGHT_LIGHT.value
+    assert all(levels[f"{x},{y},{z}"] == level for (x, y, z), level in changed_light.items())
+    assert changed_light[(2, 0, 0)] == LightLevel.BRIGHT_LIGHT.value
 
 
 def test_movement_end_preserves_contacts_revealed_by_carried_light() -> None:
@@ -159,7 +161,7 @@ def test_movement_end_preserves_contacts_revealed_by_carried_light() -> None:
     destination = next(
         target
         for target in movement.valid_targets
-        if target.position == (7, 12)
+        if target.position == (7, 12, 0)
     )
 
     result = execute_by_index(
@@ -195,19 +197,19 @@ def test_movement_end_preserves_contacts_revealed_by_carried_light() -> None:
 def test_first_perception_example_prints_visible_observer_knowledge(capsys) -> None:
     """One observer prints visibility before and after a light change."""
     reset_perception_tutorial_state(width=6, height=1, default_light=LightLevel.DARKNESS)
-    observer = create_perception_actor("Observer", position=(0, 0), faction="heroes")
-    target = create_perception_actor("Target", position=(3, 0), faction="monsters")
+    observer = create_perception_actor("Observer", position=(0, 0, 0), faction="heroes")
+    target = create_perception_actor("Target", position=(3, 0, 0), faction="monsters")
     observer.update_entity_senses(max_distance=5)
 
     before = {
-        "subscribed": observer.uuid in spatial_senses_system.observers_granted({(3, 0)}),
-        "adjacent_visible": cell_in(capture_senses_snapshot(observer.senses).visible, (1, 0)),
-        "target_cell_visible": cell_in(capture_senses_snapshot(observer.senses).visible, (3, 0)),
+        "subscribed": observer.uuid in spatial_senses_system.observers_granted({(3, 0, 0)}),
+        "adjacent_visible": cell_in(capture_senses_snapshot(observer.senses).visible, (1, 0, 0)),
+        "target_cell_visible": cell_in(capture_senses_snapshot(observer.senses).visible, (3, 0, 0)),
         "target_visible": target.uuid in observer.senses.entities,
-        "target_cell_seen": cell_in(capture_senses_snapshot(observer.senses).seen, (3, 0)),
+        "target_cell_seen": cell_in(capture_senses_snapshot(observer.senses).seen, (3, 0, 0)),
     }
 
-    get_map().add_light_source((3, 0), bright_radius_feet=5, dim_radius_feet=0)
+    get_map().add_light_source((3, 0, 0), bright_radius_feet=5, dim_radius_feet=0)
     light_updates = [
         event
         for event in EventQueue.get_events_by_type(EventType.SENSORY_UPDATE)
@@ -217,11 +219,11 @@ def test_first_perception_example_prints_visible_observer_knowledge(capsys) -> N
         and event.update_reason == SensoryUpdateReason.LIGHT
     ]
     after = {
-        "target_cell_visible": cell_in(capture_senses_snapshot(observer.senses).visible, (3, 0)),
+        "target_cell_visible": cell_in(capture_senses_snapshot(observer.senses).visible, (3, 0, 0)),
         "target_visible": target.uuid in observer.senses.entities,
-        "target_cell_seen": cell_in(capture_senses_snapshot(observer.senses).seen, (3, 0)),
+        "target_cell_seen": cell_in(capture_senses_snapshot(observer.senses).seen, (3, 0, 0)),
         "update_cell": any(
-            cell_in(event.visible_cells_added, (3, 0)) for event in light_updates
+            cell_in(event.visible_cells_added, (3, 0, 0)) for event in light_updates
         ),
         "update_target": any(
             target.uuid in event.entity_contacts_changed for event in light_updates
@@ -263,23 +265,23 @@ def test_first_perception_example_prints_visible_observer_knowledge(capsys) -> N
 def test_senses_subscribe_to_geometric_fov_before_light_filtering(capsys) -> None:
     """Geometric FOV subscriptions are broader than visible lit cells."""
     reset_perception_tutorial_state(width=6, height=1, default_light=LightLevel.DARKNESS)
-    observer = create_perception_actor("Observer", position=(0, 0), faction="heroes")
-    target = create_perception_actor("Target", position=(3, 0), faction="monsters")
+    observer = create_perception_actor("Observer", position=(0, 0, 0), faction="heroes")
+    target = create_perception_actor("Target", position=(3, 0, 0), faction="monsters")
 
     observer.update_entity_senses(max_distance=5)
 
-    assert observer.uuid in spatial_senses_system.observers_granted({(3, 0)})
-    assert not cell_in(capture_senses_snapshot(observer.senses).visible, (3, 0))
-    assert not cell_in(capture_senses_snapshot(observer.senses).visible, (1, 0))
+    assert observer.uuid in spatial_senses_system.observers_granted({(3, 0, 0)})
+    assert not cell_in(capture_senses_snapshot(observer.senses).visible, (3, 0, 0))
+    assert not cell_in(capture_senses_snapshot(observer.senses).visible, (1, 0, 0))
     assert target.uuid not in observer.senses.entities
-    assert not cell_in(capture_senses_snapshot(observer.senses).seen, (3, 0))
+    assert not cell_in(capture_senses_snapshot(observer.senses).seen, (3, 0, 0))
 
     geometry_lines = [
-        f"subscribed target cell: {observer.uuid in spatial_senses_system.observers_granted({(3, 0)})}",
-        f"visible adjacent cell: {cell_in(capture_senses_snapshot(observer.senses).visible, (1, 0))}",
-        f"visible target cell: {cell_in(capture_senses_snapshot(observer.senses).visible, (3, 0))}",
+        f"subscribed target cell: {observer.uuid in spatial_senses_system.observers_granted({(3, 0, 0)})}",
+        f"visible adjacent cell: {cell_in(capture_senses_snapshot(observer.senses).visible, (1, 0, 0))}",
+        f"visible target cell: {cell_in(capture_senses_snapshot(observer.senses).visible, (3, 0, 0))}",
         f"target in visible entities: {target.uuid in observer.senses.entities}",
-        f"target cell remembered: {cell_in(capture_senses_snapshot(observer.senses).seen, (3, 0))}",
+        f"target cell remembered: {cell_in(capture_senses_snapshot(observer.senses).seen, (3, 0, 0))}",
     ]
 
     print("\n".join(geometry_lines))
@@ -298,42 +300,42 @@ def test_senses_subscribe_to_geometric_fov_before_light_filtering(capsys) -> Non
 def test_special_senses_change_subjective_light(capsys) -> None:
     """Darkvision, Devil's Sight, and truesight alter effective light differently."""
     reset_perception_tutorial_state(width=16, height=1)
-    observer = create_perception_actor("Observer", position=(0, 0))
+    observer = create_perception_actor("Observer", position=(0, 0, 0))
     grid = get_map()
-    grid.set_tile_base_light((15, 0), LightLevel.DARKNESS)
-    grid.set_tile_base_light((10, 0), LightLevel.DARKNESS)
-    grid.set_tile_base_light((5, 0), LightLevel.DIM_LIGHT)
+    grid.set_tile_base_light((15, 0, 0), LightLevel.DARKNESS)
+    grid.set_tile_base_light((10, 0, 0), LightLevel.DARKNESS)
+    grid.set_tile_base_light((5, 0, 0), LightLevel.DIM_LIGHT)
     observer.senses.sense_modes = [
         SenseMode(sense_type=SensesType.DARKVISION, range_feet=60)
     ]
     observer.update_entity_senses(max_distance=20)
     levels = observer.senses.get_effective_light_levels(observer.uuid)
-    assert "15,0" not in levels  # Darkness beyond the sense's sixty-foot range.
-    assert levels["10,0"] == LightLevel.DIM_LIGHT.value
-    assert levels["5,0"] == LightLevel.BRIGHT_LIGHT.value
+    assert "15,0,0" not in levels  # Darkness beyond the sense's sixty-foot range.
+    assert levels["10,0,0"] == LightLevel.DIM_LIGHT.value
+    assert levels["5,0,0"] == LightLevel.BRIGHT_LIGHT.value
 
     # Add the optical zone after checking ordinary light: it blocks the route
     # down this single-row arena for senses that cannot pierce magical darkness.
-    zone = DarknessZone(source_entity_uuid=observer.uuid, position=(2, 0),
+    zone = DarknessZone(source_entity_uuid=observer.uuid, position=(2, 0, 0),
                         area=Sphere(radius_feet=0))
     zone.activate(parent_event=Event(name="Tutorial darkness", event_type=EventType.BASE_ACTION, source_entity_uuid=observer.uuid))
     observer.update_entity_senses(max_distance=20)
-    assert "2,0" not in observer.senses.get_effective_light_levels(observer.uuid)
-    darkvision_state = ("15,0" in levels, LightLevel(levels["10,0"]),
-                        LightLevel(levels["5,0"]),
-                        "2,0" in observer.senses.get_effective_light_levels(observer.uuid))
+    assert "2,0,0" not in observer.senses.get_effective_light_levels(observer.uuid)
+    darkvision_state = ("15,0,0" in levels, LightLevel(levels["10,0,0"]),
+                        LightLevel(levels["5,0,0"]),
+                        "2,0,0" in observer.senses.get_effective_light_levels(observer.uuid))
 
     observer.senses.sense_modes = [
         SenseMode(sense_type=SensesType.DEVILS_SIGHT, range_feet=120)
     ]
     observer.update_entity_senses(max_distance=20)
-    devils_sight_state = LightLevel(observer.senses.get_effective_light_levels(observer.uuid)["2,0"])
+    devils_sight_state = LightLevel(observer.senses.get_effective_light_levels(observer.uuid)["2,0,0"])
     assert devils_sight_state is LightLevel.BRIGHT_LIGHT
     observer.senses.sense_modes = [
         SenseMode(sense_type=SensesType.TRUESIGHT, range_feet=60)
     ]
     observer.update_entity_senses(max_distance=20)
-    truesight_state = LightLevel(observer.senses.get_effective_light_levels(observer.uuid)["2,0"])
+    truesight_state = LightLevel(observer.senses.get_effective_light_levels(observer.uuid)["2,0,0"])
     assert truesight_state is LightLevel.BRIGHT_LIGHT
 
     special_lines = [
@@ -362,21 +364,21 @@ def test_special_senses_change_subjective_light(capsys) -> None:
 def test_light_changes_reveal_subscribed_cells_reactively(capsys) -> None:
     """A light event can update subscribed observer senses without a bulk refresh."""
     reset_perception_tutorial_state(width=6, height=1, default_light=LightLevel.DARKNESS)
-    observer = create_perception_actor("Observer", position=(0, 0), faction="heroes")
-    target = create_perception_actor("Target", position=(3, 0), faction="monsters")
+    observer = create_perception_actor("Observer", position=(0, 0, 0), faction="heroes")
+    target = create_perception_actor("Target", position=(3, 0, 0), faction="monsters")
     observer.update_entity_senses(max_distance=5)
 
     assert target.uuid not in observer.senses.entities
     before = {
         "target_visible": target.uuid in observer.senses.entities,
-        "cell_visible": cell_in(capture_senses_snapshot(observer.senses).visible, (3, 0)),
-        "cell_seen": cell_in(capture_senses_snapshot(observer.senses).seen, (3, 0)),
+        "cell_visible": cell_in(capture_senses_snapshot(observer.senses).visible, (3, 0, 0)),
+        "cell_seen": cell_in(capture_senses_snapshot(observer.senses).seen, (3, 0, 0)),
     }
 
-    get_map().add_light_source((3, 0), bright_radius_feet=5, dim_radius_feet=0)
+    get_map().add_light_source((3, 0, 0), bright_radius_feet=5, dim_radius_feet=0)
 
-    assert cell_in(capture_senses_snapshot(observer.senses).visible, (3, 0))
-    assert cell_in(capture_senses_snapshot(observer.senses).seen, (3, 0))
+    assert cell_in(capture_senses_snapshot(observer.senses).visible, (3, 0, 0))
+    assert cell_in(capture_senses_snapshot(observer.senses).seen, (3, 0, 0))
     assert target.uuid in observer.senses.entities
 
     light_updates = [
@@ -385,14 +387,14 @@ def test_light_changes_reveal_subscribed_cells_reactively(capsys) -> None:
         if event.update_reason == SensoryUpdateReason.LIGHT
     ]
     assert light_updates
-    assert any(cell_in(event.visible_cells_added, (3, 0)) for event in light_updates)
+    assert any(cell_in(event.visible_cells_added, (3, 0, 0)) for event in light_updates)
     assert any(target.uuid in event.entity_contacts_changed for event in light_updates)
     after = {
         "target_visible": target.uuid in observer.senses.entities,
-        "cell_visible": cell_in(capture_senses_snapshot(observer.senses).visible, (3, 0)),
-        "cell_seen": cell_in(capture_senses_snapshot(observer.senses).seen, (3, 0)),
+        "cell_visible": cell_in(capture_senses_snapshot(observer.senses).visible, (3, 0, 0)),
+        "cell_seen": cell_in(capture_senses_snapshot(observer.senses).seen, (3, 0, 0)),
         "added_cell": any(
-            cell_in(event.visible_cells_added, (3, 0)) for event in light_updates
+            cell_in(event.visible_cells_added, (3, 0, 0)) for event in light_updates
         ),
         "added_target": any(
             target.uuid in event.entity_contacts_changed for event in light_updates
@@ -435,9 +437,9 @@ def test_light_changes_reveal_subscribed_cells_reactively(capsys) -> None:
 def test_stealth_and_invisibility_filter_perceivable_entities(capsys) -> None:
     """Stealth DC and invisibility are observer-relative perceivability filters."""
     reset_perception_tutorial_state(width=5, height=1)
-    observer = create_perception_actor("Observer", position=(0, 0), faction="heroes")
-    target = create_perception_actor("Target", position=(2, 0), faction="monsters")
-    truesight = create_perception_actor("Truesight", position=(4, 0), faction="heroes")
+    observer = create_perception_actor("Observer", position=(0, 0, 0), faction="heroes")
+    target = create_perception_actor("Target", position=(2, 0, 0), faction="monsters")
+    truesight = create_perception_actor("Truesight", position=(4, 0, 0), faction="heroes")
     truesight.senses.sense_modes = [
         SenseMode(sense_type=SensesType.TRUESIGHT, range_feet=60)
     ]
@@ -529,8 +531,8 @@ def test_stealth_and_invisibility_filter_perceivable_entities(capsys) -> None:
 def test_subjective_paths_do_not_leak_imperceivable_blockers(capsys) -> None:
     """Subjective pathfinding ignores blockers the observer cannot perceive."""
     reset_perception_tutorial_state(width=5, height=1)
-    observer = create_perception_actor("Observer", position=(0, 0), faction="heroes")
-    invisible = create_perception_actor("Invisible", position=(2, 0), faction="monsters")
+    observer = create_perception_actor("Observer", position=(0, 0, 0), faction="heroes")
+    invisible = create_perception_actor("Invisible", position=(2, 0, 0), faction="monsters")
     invisible.add_condition(
         Invisible(source_entity_uuid=invisible.uuid, target_entity_uuid=invisible.uuid)
     )
@@ -538,12 +540,12 @@ def test_subjective_paths_do_not_leak_imperceivable_blockers(capsys) -> None:
     Entity.update_all_entities_senses(max_distance=5)
 
     assert invisible.uuid not in observer.senses.entities
-    assert has_route(observer.senses.paths, (2, 0))
-    assert has_route(observer.senses.paths, (4, 0))
+    assert has_route(observer.senses.paths, (2, 0, 0))
+    assert has_route(observer.senses.paths, (4, 0, 0))
     unknown_state = (
         invisible.uuid in observer.senses.entities,
-        has_route(observer.senses.paths, (2, 0)),
-        has_route(observer.senses.paths, (4, 0)),
+        has_route(observer.senses.paths, (2, 0, 0)),
+        has_route(observer.senses.paths, (4, 0, 0)),
     )
 
     observer.senses.sense_modes = [
@@ -552,12 +554,12 @@ def test_subjective_paths_do_not_leak_imperceivable_blockers(capsys) -> None:
     Entity.update_all_entities_senses(max_distance=5)
 
     assert invisible.uuid in observer.senses.entities
-    assert not has_route(observer.senses.paths, (2, 0))
-    assert not has_route(observer.senses.paths, (4, 0))
+    assert not has_route(observer.senses.paths, (2, 0, 0))
+    assert not has_route(observer.senses.paths, (4, 0, 0))
     known_state = (
         invisible.uuid in observer.senses.entities,
-        has_route(observer.senses.paths, (2, 0)),
-        has_route(observer.senses.paths, (4, 0)),
+        has_route(observer.senses.paths, (2, 0, 0)),
+        has_route(observer.senses.paths, (4, 0, 0)),
     )
 
     path_lines = [
@@ -588,9 +590,9 @@ def test_subjective_paths_do_not_leak_imperceivable_blockers(capsys) -> None:
 def test_hidden_and_invisible_flags_stack_independently(capsys) -> None:
     """Removing Hidden does not reveal a still-invisible entity to ordinary sight."""
     reset_perception_tutorial_state(width=6, height=1, default_light=LightLevel.DARKNESS)
-    observer = create_perception_actor("Observer", position=(0, 0), faction="heroes")
-    truesight = create_perception_actor("Truesight", position=(5, 0), faction="heroes")
-    target = create_perception_actor("Stacked Target", position=(3, 0), faction="monsters")
+    observer = create_perception_actor("Observer", position=(0, 0, 0), faction="heroes")
+    truesight = create_perception_actor("Truesight", position=(5, 0, 0), faction="heroes")
+    target = create_perception_actor("Stacked Target", position=(3, 0, 0), faction="monsters")
     truesight.senses.sense_modes = [
         SenseMode(sense_type=SensesType.TRUESIGHT, range_feet=60)
     ]
@@ -625,7 +627,7 @@ def test_hidden_and_invisible_flags_stack_independently(capsys) -> None:
     )
 
     get_map().add_light_source(
-        (3, 0),
+        (3, 0, 0),
         bright_radius_feet=0,
         dim_radius_feet=0,
         very_bright_radius_feet=5,

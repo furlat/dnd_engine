@@ -96,11 +96,11 @@ def open_seat(*observers, battlefield_id='battlefield.open_floor_bright'):
 
 def test_brief_doorway_observation_retains_last_seen_facts_and_replays():
     with scene('battlefield.visibility_doorway_open') as game:
-        observer = actor(game, 'Observer', (5, 7))
-        subject = actor(game, 'Subject', (8, 4))
+        observer = actor(game, 'Observer', (5, 7, 0))
+        subject = actor(game, 'Subject', (8, 4, 0))
         seat = open_seat(observer, battlefield_id='battlefield.visibility_doorway_open')
         assert subject.uuid not in seat.state.actors
-        move(subject, (8, 10))
+        move(subject, (8, 10, 0))
         state = seat.capture()
         assert subject.uuid not in state.senses.entities
         remembered = state.actors[subject.uuid]
@@ -118,10 +118,10 @@ def test_brief_doorway_observation_retains_last_seen_facts_and_replays():
 
 def test_hidden_changes_are_disclosed_on_reacquisition():
     with scene('battlefield.visibility_doorway_open') as game:
-        observer = actor(game, 'Observer', (5, 7))
-        subject = actor(game, 'Subject', (8, 7))
+        observer = actor(game, 'Observer', (5, 7, 0))
+        subject = actor(game, 'Subject', (8, 7, 0))
         seat = open_seat(observer, battlefield_id='battlefield.visibility_doorway_open')
-        move(subject, (8, 4))
+        move(subject, (8, 4, 0))
         before = seat.capture()
         assert subject.uuid not in before.senses.entities
         subject.receive_damage(7, DamageType.FORCE, source_entity_uuid=subject.uuid)
@@ -129,7 +129,7 @@ def test_hidden_changes_are_disclosed_on_reacquisition():
         hidden = seat.capture()
         assert hidden.actors[subject.uuid].normal_hp == before.actors[subject.uuid].normal_hp
         subject.action_economy.reset_all_costs()
-        move(subject, (8, 7))
+        move(subject, (8, 7, 0))
         current = seat.capture().actors[subject.uuid]
         assert current.normal_hp == subject.get_normal_hp() == 33
         assert current.temporary_hp == 8
@@ -138,12 +138,12 @@ def test_hidden_changes_are_disclosed_on_reacquisition():
 
 def test_shared_observers_keep_the_actor_visible_to_either():
     with scene('battlefield.visibility_doorway_open') as game:
-        first = actor(game, 'First', (5, 7))
-        second = actor(game, 'Second', (10, 7))
-        subject = actor(game, 'Subject', (8, 7))
+        first = actor(game, 'First', (5, 7, 0))
+        second = actor(game, 'Second', (10, 7, 0))
+        subject = actor(game, 'Subject', (8, 7, 0))
         seat = open_seat(first, second, battlefield_id='battlefield.visibility_doorway_open')
         assert seat.state.entity_members[subject.uuid] == 3
-        move(first, (5, 4))
+        move(first, (5, 4, 0))
         state = seat.capture()
         assert subject.uuid in state.senses.entities
         assert state.entity_members[subject.uuid] == 2
@@ -152,9 +152,9 @@ def test_shared_observers_keep_the_actor_visible_to_either():
 
 def test_camouflaged_door_is_a_wall_until_search_reveals_it():
     with scene() as game:
-        observer = actor(game, 'Observer', (5, 5))
+        observer = actor(game, 'Observer', (5, 5, 0))
         door = build_secret_door(dc=15)
-        door.place_on_grid((5, 5), boundary_direction=CardinalDirection.EAST)
+        door.place_on_grid((5, 5, 0), boundary_direction=CardinalDirection.EAST)
         observer.update_entity_senses()
         seat = open_seat(observer)
         seen = seat.state.objects[door.uuid].item
@@ -169,9 +169,9 @@ def test_camouflaged_door_is_a_wall_until_search_reveals_it():
 
 def test_new_camouflaged_door_is_noticed_by_passive_perception():
     with scene() as game:
-        observer = actor(game, 'Observer', (5, 5))
+        observer = actor(game, 'Observer', (5, 5, 0))
         seat = open_seat(observer)
         door = build_secret_door(dc=5)
-        door.place_on_grid((5, 5), boundary_direction=CardinalDirection.EAST)
+        door.place_on_grid((5, 5, 0), boundary_direction=CardinalDirection.EAST)
         observer.update_entity_senses()
         assert seat.capture().objects[door.uuid].item.name == 'Secret stone door'

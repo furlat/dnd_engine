@@ -131,7 +131,7 @@ def test_turn_inputs_and_results_are_disposable_without_changing_native_boundari
     try:
         actors = tuple(Entity.create(uuid4(), name, config=EntityConfig(
             position=position, faction=faction)) for name, position, faction in (
-                ("Human", (1, 1), "heroes"), ("Pass", (2, 1), "monsters")))
+                ("Human", (1, 1, 0), "heroes"), ("Pass", (2, 1, 0), "monsters")))
         for actor in actors:
             actor.compose_entity()
             game.deploy_entity(actor, actor.position)

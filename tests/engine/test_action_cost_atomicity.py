@@ -21,7 +21,7 @@ from tests.engine.test_combat_actions import reset_core_action_state, strong_ent
 def test_aggregate_debit_combines_channels_and_undoes_only_exact_handles() -> None:
     """Repeated channels form one exact debit that can be undone once."""
     reset_core_action_state()
-    economy = strong_entity("Debtor", (1, 1), "heroes").action_economy
+    economy = strong_entity("Debtor", (1, 1, 0), "heroes").action_economy
 
     receipt = economy.consume_aggregate_with_receipt((
         ActionEconomyChannelCost(cost_type="movement", amount=5, name="first"),
@@ -42,7 +42,7 @@ def test_aggregate_debit_combines_channels_and_undoes_only_exact_handles() -> No
 def test_aggregate_affordability_fails_before_any_channel_is_debited() -> None:
     """The complete aggregate is admitted before its first mutation."""
     reset_core_action_state()
-    economy = strong_entity("Poor", (1, 1), "heroes").action_economy
+    economy = strong_entity("Poor", (1, 1, 0), "heroes").action_economy
     before = tuple(modifier.uuid for modifier in modifiers_of(economy.actions, Channel.SELF_STATIC, Kind.VALUE))
 
     with pytest.raises(ValueError, match="Not enough actions"):
@@ -61,7 +61,7 @@ def test_aggregate_install_failure_removes_all_owned_modifier_state(
 ) -> None:
     """Failure before or after insertion cannot leave a partial channel debit."""
     reset_core_action_state()
-    economy = strong_entity("Atomic Debtor", (1, 1), "heroes").action_economy
+    economy = strong_entity("Atomic Debtor", (1, 1, 0), "heroes").action_economy
     before_registry = set(NumericalModifier._registry)
     calls = 0
 
@@ -92,7 +92,7 @@ def test_fixed_resource_failure_restores_resources_and_channel_debits(
 ) -> None:
     """A compound fixed-cost failure restores every state owned by the call."""
     reset_core_action_state()
-    economy = strong_entity("Atomic Resources", (1, 1), "heroes").action_economy
+    economy = strong_entity("Atomic Resources", (1, 1, 0), "heroes").action_economy
     for name in ("A", "B"):
         economy.add_resource_contribution(
             name,
@@ -128,7 +128,7 @@ def test_fixed_resource_failure_restores_resources_and_channel_debits(
 def test_debit_undo_rejects_forged_handle_before_removing_any_modifier() -> None:
     """Undo validates the entire typed receipt before touching live state."""
     reset_core_action_state()
-    economy = strong_entity("Receipt Owner", (1, 1), "heroes").action_economy
+    economy = strong_entity("Receipt Owner", (1, 1, 0), "heroes").action_economy
     receipt = economy.consume_aggregate_with_receipt((
         ActionEconomyChannelCost(cost_type="bonus_actions", amount=1),
     ))

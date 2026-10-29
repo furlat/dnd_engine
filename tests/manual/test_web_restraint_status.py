@@ -20,15 +20,15 @@ from tests.manual.test_131_inventory_use_actions_legacy_contract import (
 @pytest.mark.parametrize("cleanup", ("escape", "concentration", "zone"))
 def test_real_web_save_and_cleanup_publish_exact_stable_restraint_status(cleanup) -> None:
     reset_item_arena()
-    caster = create_caster((4, 5))
-    failed = create_target((8, 5))
-    saved = create_target((8, 6))
+    caster = create_caster((4, 5, 0))
+    failed = create_target((8, 5, 0))
+    saved = create_target((8, 6, 0))
     force_save(failed, "dexterity", succeeds=False)
     force_save(saved, "dexterity", succeeds=True)
     Entity.update_all_entities_senses()
     cursor = EventQueue.event_cursor()
     with fixed_dice_faces(10, 10):
-        result = Web(source_entity_uuid=caster.uuid, end_position=(8, 5)).apply()
+        result = Web(source_entity_uuid=caster.uuid, end_position=(8, 5, 0)).apply()
     assert result is not None and not result.canceled
     zone = next(zone for zone in get_map().get_spatial_conditions() if isinstance(zone, WebZone))
     applications = [event for _, event in EventQueue.iter_events_since(cursor)
@@ -71,7 +71,7 @@ def test_real_web_save_and_cleanup_publish_exact_stable_restraint_status(cleanup
 
 def test_simultaneous_web_sources_keep_distinct_identity_until_last_source_ends() -> None:
     reset_item_arena()
-    target = create_target((5, 5))
+    target = create_target((5, 5, 0))
     cause = Event(source_entity_uuid=target.uuid, event_type=EventType.BASE_ACTION, phase=EventPhase.EFFECT)
     sources = [WebRestrained(source_entity_uuid=target.uuid, target_entity_uuid=target.uuid,
         source_spatial_condition_uuid=uuid4(), check_dc=12) for _ in range(2)]
@@ -91,14 +91,14 @@ def test_simultaneous_web_sources_keep_distinct_identity_until_last_source_ends(
 
 def test_leaving_web_does_not_remove_unrelated_restraint() -> None:
     reset_item_arena()
-    caster = create_caster((4, 5))
-    target = create_target((8, 5))
+    caster = create_caster((4, 5, 0))
+    target = create_target((8, 5, 0))
     unrelated = Restrained(source_entity_uuid=caster.uuid, target_entity_uuid=target.uuid)
     target.add_condition(unrelated)
     force_save(target, "dexterity", succeeds=False)
     Entity.update_all_entities_senses()
     with fixed_dice_faces(10, 10):
-        result = Web(source_entity_uuid=caster.uuid, end_position=(8, 5)).apply()
+        result = Web(source_entity_uuid=caster.uuid, end_position=(8, 5, 0)).apply()
     assert result is not None and not result.canceled
     assert any(isinstance(condition, WebRestrained) for condition in target.active_conditions.values())
     assert caster.remove_condition("Concentrating")

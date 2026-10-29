@@ -29,7 +29,7 @@ def reset_condition_state() -> None:
     ModifiableValue._registry.clear()
     BaseBlock._registry.clear()
     Entity._entity_registry.clear()
-    get_map().create_rectangle(0, 0, 20, 20)
+    get_map().create_rectangle(0, 0, 20, 20, z=0)
 
 
 def create_tutorial_entity(
@@ -147,8 +147,8 @@ class TutorialParentCondition(BaseCondition):
 def test_entity_condition_application_creates_events_and_indexes() -> None:
     """A successful condition application completes and indexes the condition."""
     reset_condition_state()
-    hero = create_tutorial_entity("Hero", (1, 1), "heroes")
-    goblin = create_tutorial_entity("Goblin", (2, 1), "monsters")
+    hero = create_tutorial_entity("Hero", (1, 1, 0), "heroes")
+    goblin = create_tutorial_entity("Goblin", (2, 1, 0), "monsters")
     condition = TutorialMarkerCondition(
         source_entity_uuid=hero.uuid,
         target_entity_uuid=goblin.uuid,
@@ -184,8 +184,8 @@ def test_entity_condition_application_creates_events_and_indexes() -> None:
 def test_missing_effect_event_cancels_application_without_indexing() -> None:
     """A condition must return an effect event before it can become active."""
     reset_condition_state()
-    hero = create_tutorial_entity("Hero", (1, 1), "heroes")
-    goblin = create_tutorial_entity("Goblin", (2, 1), "monsters")
+    hero = create_tutorial_entity("Hero", (1, 1, 0), "heroes")
+    goblin = create_tutorial_entity("Goblin", (2, 1, 0), "monsters")
     condition = TutorialNoEffectCondition(
         source_entity_uuid=hero.uuid,
         target_entity_uuid=goblin.uuid,
@@ -204,8 +204,8 @@ def test_missing_effect_event_cancels_application_without_indexing() -> None:
 def test_modifier_condition_owns_and_cleans_its_bonus() -> None:
     """A condition-owned modifier is removed when the condition ends."""
     reset_condition_state()
-    hero = create_tutorial_entity("Hero", (1, 1), "heroes")
-    goblin = create_tutorial_entity("Goblin", (2, 1), "monsters")
+    hero = create_tutorial_entity("Hero", (1, 1, 0), "heroes")
+    goblin = create_tutorial_entity("Goblin", (2, 1, 0), "monsters")
     base_proficiency = goblin.proficiency_bonus.normalized_score
     condition = TutorialProficiencyCondition(
         source_entity_uuid=hero.uuid,
@@ -231,8 +231,8 @@ def test_modifier_condition_owns_and_cleans_its_bonus() -> None:
 def test_same_name_condition_replaces_and_cleans_the_old_condition() -> None:
     """A newer condition with the same name replaces the old active condition."""
     reset_condition_state()
-    hero = create_tutorial_entity("Hero", (1, 1), "heroes")
-    goblin = create_tutorial_entity("Goblin", (2, 1), "monsters")
+    hero = create_tutorial_entity("Hero", (1, 1, 0), "heroes")
+    goblin = create_tutorial_entity("Goblin", (2, 1, 0), "monsters")
     base_proficiency = goblin.proficiency_bonus.normalized_score
     first = TutorialProficiencyCondition(
         source_entity_uuid=hero.uuid,
@@ -265,8 +265,8 @@ def test_same_name_condition_replaces_and_cleans_the_old_condition() -> None:
 def test_duration_advancement_expires_and_removes_condition() -> None:
     """Round duration progression removes an expired condition through cleanup."""
     reset_condition_state()
-    hero = create_tutorial_entity("Hero", (1, 1), "heroes")
-    goblin = create_tutorial_entity("Goblin", (2, 1), "monsters")
+    hero = create_tutorial_entity("Hero", (1, 1, 0), "heroes")
+    goblin = create_tutorial_entity("Goblin", (2, 1, 0), "monsters")
     condition = TutorialMarkerCondition(
         source_entity_uuid=hero.uuid,
         target_entity_uuid=goblin.uuid,
@@ -285,8 +285,8 @@ def test_duration_advancement_expires_and_removes_condition() -> None:
 def test_parent_condition_removal_cascades_to_same_block_child_condition() -> None:
     """Removing a parent condition removes its same-block child condition."""
     reset_condition_state()
-    hero = create_tutorial_entity("Hero", (1, 1), "heroes")
-    goblin = create_tutorial_entity("Goblin", (2, 1), "monsters")
+    hero = create_tutorial_entity("Hero", (1, 1, 0), "heroes")
+    goblin = create_tutorial_entity("Goblin", (2, 1, 0), "monsters")
     parent = TutorialParentCondition(
         source_entity_uuid=hero.uuid,
         target_entity_uuid=goblin.uuid,

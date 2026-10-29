@@ -61,14 +61,14 @@ def test_native_arch_appearance_and_placement_publish_and_replay(arena):
     grid = get_map()
     for x in range(12):
         for y in range(10):
-            grid.set_tile_base_light((x, y), LightLevel.BRIGHT_LIGHT)
-    arch = place_opening((5, 4), span=2)
+            grid.set_tile_base_light((x, y, 0), LightLevel.BRIGHT_LIGHT)
+    arch = place_opening((5, 4, 0), span=2)
     EventQueue.register(WorldInitializedEvent(source_entity_uuid=uuid4(), phase=EventPhase.COMPLETION,
         use_register=False, battlefield_id="test.static_architecture", battlefield_name="Static architecture",
         bounds=grid.bounds, width=grid.width, height=grid.height,
         tiles=tuple(project_world_tile(tile) for tile in grid.get_all_tiles().values()),
         objects=(project_world_object(arch, grid.get_object_placement(arch.uuid)),)))
-    actor = walker(arena, (4, 4))
+    actor = walker(arena, (4, 4, 0))
     actor.update_entity_senses(max_distance=12)
     initialization = capture_interval(name="Architecture publication", start_cursor=0,
         end_cursor=EventQueue.event_cursor(), observer_uuid=actor.uuid, battlefield_id="test.static_architecture")
@@ -86,16 +86,16 @@ def test_native_arch_appearance_and_placement_publish_and_replay(arena):
 @pytest.mark.parametrize("span", (1, 2))
 def test_open_arch_has_real_piers_and_an_open_native_route(arena, span):
     grid = get_map()
-    arch = place_opening((5, 4), span=span)
-    actor = walker(arena, (4, 4))
+    arch = place_opening((5, 4, 0), span=span)
+    actor = walker(arena, (4, 4, 0))
     for y in range(4, 4 + span):
-        assert grid.can_transition((4, y), (5, y), actor.uuid)
-        assert grid.can_transition((5, y), (6, y), actor.uuid)
-        assert grid.raycast_clear((4, y), (6, y), WorldEdgeChannel.OPTICAL)
-        assert grid.raycast_clear((4, y), (6, y), WorldEdgeChannel.PROPAGATION)
+        assert grid.can_transition((4, y, 0), (5, y, 0), actor.uuid)
+        assert grid.can_transition((5, y, 0), (6, y, 0), actor.uuid)
+        assert grid.raycast_clear((4, y, 0), (6, y, 0), WorldEdgeChannel.OPTICAL)
+        assert grid.raycast_clear((4, y, 0), (6, y, 0), WorldEdgeChannel.PROPAGATION)
     for y in (3, 4 + span):
-        assert not grid.can_transition((4, y), (5, y), actor.uuid)
-        assert not grid.raycast_clear((4, y), (6, y), WorldEdgeChannel.OPTICAL)
+        assert not grid.can_transition((4, y, 0), (5, y, 0), actor.uuid)
+        assert not grid.raycast_clear((4, y, 0), (6, y, 0), WorldEdgeChannel.OPTICAL)
     state = project_world_object(arch, grid.get_object_placement(arch.uuid))
     restored = WorldObjectState.model_validate_json(state.model_dump_json())
     assert restored == state
@@ -104,34 +104,34 @@ def test_open_arch_has_real_piers_and_an_open_native_route(arena, span):
 
 
 def test_empty_doorway_has_explicit_two_cell_selection(arena):
-    item = place_opening((5, 4), span=2, design="empty_doorway89", orientation=CardinalDirection.NORTH)
+    item = place_opening((5, 4, 0), span=2, design="empty_doorway89", orientation=CardinalDirection.NORTH)
     assert item.visual_item_name == "triskelion.empty_doorway89.complete_two_cell"
-    assert get_map().can_transition((5, 3), (5, 4))
-    assert get_map().can_transition((4, 3), (4, 4))
+    assert get_map().can_transition((5, 3, 0), (5, 4, 0))
+    assert get_map().can_transition((4, 3, 0), (4, 4, 0))
     with pytest.raises(ValueError, match="two-cell"):
-        place_opening((7, 4), span=1, design="empty_doorway89")
+        place_opening((7, 4, 0), span=1, design="empty_doorway89")
 
 
 @pytest.mark.parametrize("singed", (False, True))
 def test_beam_uses_two_real_wall_bearings_without_creating_a_floor(arena, singed):
     grid = get_map()
     walls = []
-    for position, side in (((3, 5), CardinalDirection.WEST), ((7, 5), CardinalDirection.EAST)):
+    for position, side in (((3, 5, 0), CardinalDirection.WEST), ((7, 5, 0), CardinalDirection.EAST)):
         wall = build_solid_wall("environment.wall.fantasy_f8", uuid4(),
             variant=ItemVisualVariantParameters(visual_variant_id="triskelion.wall_lining.damp_dressed_stone"))
         wall.place_on_grid(position, boundary_direction=side)
         walls.append(wall)
-    beam = place_overhead_beam((5, 5), (walls[0].uuid, walls[1].uuid), singed=singed)
+    beam = place_overhead_beam((5, 5, 0), (walls[0].uuid, walls[1].uuid), singed=singed)
     placement = grid.get_object_placement(beam.uuid)
     assert placement.base_height_steps == 2
     assert len(placement.covered_supports) == 5
     assert all(grid.get_tile(*support.position).height == 0 for support in placement.covered_supports)
-    actor = walker(arena, (5, 4))
-    assert grid.can_transition((5, 4), (5, 5), actor.uuid)
-    assert grid.raycast_clear((5, 4), (5, 6), WorldEdgeChannel.OPTICAL)
-    assert grid.raycast_clear((5, 4), (5, 6), WorldEdgeChannel.PROPAGATION)
+    actor = walker(arena, (5, 4, 0))
+    assert grid.can_transition((5, 4, 0), (5, 5, 0), actor.uuid)
+    assert grid.raycast_clear((5, 4, 0), (5, 6, 0), WorldEdgeChannel.OPTICAL)
+    assert grid.raycast_clear((5, 4, 0), (5, 6, 0), WorldEdgeChannel.PROPAGATION)
     with pytest.raises(ValueError, match="both matching"):
-        place_overhead_beam((5, 5), (walls[0].uuid, uuid4()))
+        place_overhead_beam((5, 5, 0), (walls[0].uuid, uuid4()))
 
 
 @pytest.mark.parametrize("direction", ("up", "down"))
@@ -139,12 +139,15 @@ def test_spiral_uses_real_landing_supports_and_normal_traversal(arena, direction
     grid = get_map()
     lower_height = 0 if direction == "up" else -2
     for x, y in ((4, 4), (5, 4), (4, 5), (5, 5), (6, 4)):
-        grid.set_tile(x, y, height=lower_height)
-    grid.set_tile(5, 3, height=lower_height + 2)
-    connector = place_spiral_stairs((4, 4), authored_id="connector.test.spiral",
+        if lower_height != 0:
+            grid.remove_tile(x, y, 0)
+        grid.set_tile(x, y, lower_height)
+    grid.set_tile(5, 3, lower_height + 2)
+    connector = place_spiral_stairs((4, 4, lower_height), authored_id="connector.test.spiral",
         direction=direction, movement_cost_feet=10)
     start, end = (endpoint.position for endpoint in connector.endpoints)
-    assert not grid.can_transition(start, end)
+    # The supported-drop rule also admits the downward step; ascent needs stairs.
+    assert grid.can_transition(start, end) is (direction == "down")
     entity = walker(arena, start)
     template = TraverseConnector(source_entity_uuid=entity.uuid, template=True)
     variant, = template.discovery_forms(entity.action_scan(subjective=True))
@@ -157,7 +160,17 @@ def test_spiral_uses_real_landing_supports_and_normal_traversal(arena, direction
     assert abs(state.endpoint_elevations_feet[0] - state.endpoint_elevations_feet[1]) == 10
 
 
-def test_down_spiral_rejects_an_upper_floor_left_over_the_shaft(arena):
-    with pytest.raises(ValueError, match="H-2"):
-        place_spiral_stairs((4, 4), authored_id="connector.test.spiral", direction="down", movement_cost_feet=10)
+def test_down_spiral_rejects_missing_lower_supports(arena):
+    with pytest.raises(ValueError, match="walkable support"):
+        place_spiral_stairs((4, 4, -2), authored_id="connector.test.spiral", direction="down", movement_cost_feet=10)
     assert not get_map().get_all_connectors()
+
+
+def test_down_spiral_rejects_an_upper_floor_left_over_the_shaft(arena):
+    grid = get_map()
+    for x, y in ((4, 4), (5, 4), (4, 5), (5, 5), (6, 4)):
+        grid.set_tile(x, y, -2)
+    with pytest.raises(ValueError, match="shaft must be open"):
+        place_spiral_stairs((4, 4, -2), authored_id="connector.test.covered_spiral",
+            direction="down", movement_cost_feet=10)
+    assert not grid.get_all_connectors()

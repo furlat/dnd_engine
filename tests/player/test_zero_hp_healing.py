@@ -37,7 +37,7 @@ def healing_scene():
     cleric = replace(prepared_build(CharacterClass.CLERIC, 17), prepared_spells=(
         PreparedSpellSelection('class.cleric.spellcasting', tuple(key for key, _ in HEALING_SPELLS)),))
     session = create_session(player_builds=(cleric, prepared_build(CharacterClass.FIGHTER, 5)),
-        player_positions=((10, 10), (11, 10)))
+        player_positions=((10, 10, 0), (11, 10, 0)))
     try:
         yield tuple(session.game.entities[uid] for uid in session.player_uuids)
     finally:
@@ -92,7 +92,7 @@ def test_healing_never_offers_or_previews_actual_dead_patient(healing_scene):
 @pytest.mark.parametrize('mode', ('lesser', 'greater'))
 def test_prepared_paladin_offers_and_heals_zero_hp_patient(mode):
     session = create_session(player_builds=(prepared_build(CharacterClass.PALADIN, 5),
-        prepared_build(CharacterClass.FIGHTER, 5)), player_positions=((10, 10), (11, 10)))
+        prepared_build(CharacterClass.FIGHTER, 5)), player_positions=((10, 10, 0), (11, 10, 0)))
     try:
         caster, patient = (session.game.entities[uid] for uid in session.player_uuids)
         patient.receive_damage(patient.get_normal_hp(), DamageType.FORCE, caster.uuid)
@@ -121,7 +121,7 @@ def test_worker_stabilizes_heals_then_moves_the_original_patient(workers):
     caster, patient = (runtime.session.game.entities[uid] for uid in runtime.session.player_uuids)
     with fixed_dice_faces(*([1] * 500)):
         _, seat, _ = await_actor(runtime, caster.uuid)
-        patient.move((caster.position[0] + 1, caster.position[1]))
+        patient.move((caster.position[0] + 1, caster.position[1], 0))
         patient.receive_damage(patient.get_normal_hp(), DamageType.FORCE, caster.uuid)
         assert patient.health.life_state is LifeState.DYING
         for number, behavior, expected in (

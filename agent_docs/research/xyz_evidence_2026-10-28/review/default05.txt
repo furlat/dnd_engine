@@ -1,0 +1,4 @@
+Current review repair source before the attached-area boundary fix.
+8184 passed, 21 xfailed in 874.81s (0:14:34)
+Subsequent attached-area batch:94 passed; Monty closure contract:19 passed.
+Full original log: .runtime/xyz-migration/review-repair/default05.log

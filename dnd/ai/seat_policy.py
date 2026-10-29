@@ -133,7 +133,8 @@ def build_seat_candidates(value: SeatDecisionInput, memory: BasicPolicyMemory
             if other is not None and _hostile(state, actor, other):
                 for index, step in enumerate(approach.steps):
                     # Free connector legs still make progress along a route.
-                    route_progress[step.position] = max(route_progress.get(step.position, 0), step.cost_feet / 5 + index * .001)
+                    position = choices.positions[step.position]
+                    route_progress[position] = max(route_progress.get(position, 0), step.cost_feet / 5 + index * .001)
     condition_keys = frozenset(condition.state.semantic_key for condition in actor.conditions
         if condition.state is not None) if actor is not None else frozenset()
     candidates, seen = [], set()
@@ -143,7 +144,7 @@ def build_seat_candidates(value: SeatDecisionInput, memory: BasicPolicyMemory
         semantics = action_semantics_for_available_action(action)
         tags = semantics.tags
         walking_progress = None
-        if route_progress is not None and ((action.connector_traversal is not None
+        if route_progress and ((action.connector_traversal is not None
                 and action.connector_traversal.kind is TraversalConnectorKind.VERTICAL_STAIRS
                 and action.connector_traversal.action_cost_type is None) or any(
                 facet.key == 'movement' and facet.value == 'walking' for facet in action.variant_facets)):

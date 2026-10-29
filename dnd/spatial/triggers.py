@@ -22,7 +22,7 @@ from dnd.spatial.jaws import JawTrap
 from dnd.spatial.portals import Portal
 from dnd.types.controls import ActivationLink, ControlLink
 from dnd.types.position import WorldPosition
-from dnd.types.event_facts import GroupEntryKind
+from dnd.types.event_facts import GroupEntryKind, LandingKind, MovementTrajectory
 from dnd.types.senses import PerceivedSpatialEffect
 from dnd.types.spatial_effects import (
     SpatialEffectAnchorKind, SpatialEffectChangeOperation, SpatialEffectLayer, SpatialEffectOccupancyPolicy,
@@ -182,7 +182,7 @@ class Tripwire(SpatialCondition):
 
     @model_validator(mode="after")
     def validate_edge(self) -> "Tripwire":
-        if sum(abs(a - b) for a, b in zip(self.position, self.across)) != 1:
+        if sum(abs(a - b) for a, b in zip(self.position[:2], self.across[:2])) != 1:
             raise ValueError("Tripwire requires adjacent edge cells")
         return self
 
@@ -210,6 +210,9 @@ class Tripwire(SpatialCondition):
             parent = EventQueue.get_event_by_uuid(event.parent_event) if event.parent_event else None
             if not isinstance(parent, (StepMovementEvent, ForcedMovementEvent)):
                 return None  # Relocation, deployment and removal are not crossings.
+            if ((isinstance(parent, StepMovementEvent) and parent.trajectory is MovementTrajectory.DIRECT_ARC)
+                    or (isinstance(parent, ForcedMovementEvent) and parent.landing_kind in (LandingKind.CONTROLLED, LandingKind.IMPACT))):
+                return None  # Supported jumps/flight and controlled throws pass over the wire.
             actor = Entity.get(event.entity_uuid) if event.entity_uuid else None
             if actor is None or actor.position != event.position:
                 return None

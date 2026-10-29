@@ -26,10 +26,10 @@ def test_loot_all_preserves_rejected_items_and_records_accepted_transfers(
     game = Game()
     try:
         actor = Entity.create(
-            uuid4(), "Collector", config=EntityConfig(position=(1, 1)),
+            uuid4(), "Collector", config=EntityConfig(position=(1, 1, 0)),
         )
         actor.compose_entity()
-        game.deploy_entity(actor, (1, 1))
+        game.deploy_entity(actor, (1, 1, 0))
         actor.inventory.max_slots = max_slots
         if already_full:
             assert actor.loot_item(BaseItem(
@@ -47,7 +47,7 @@ def test_loot_all_preserves_rejected_items_and_records_accepted_transfers(
         ]
         for item in items:
             assert chest.chest_inventory.add_item(item)
-        chest.place_on_grid((2, 1))
+        chest.place_on_grid((2, 1, 0))
         actor.update_entity_senses(max_distance=4)
         actions = [
             row for row in actor.get_available_actions().all_actions

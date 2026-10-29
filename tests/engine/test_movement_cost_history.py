@@ -14,12 +14,12 @@ from tests.engine.test_navigation_movement_demand import make_actor
 def test_movement_history_detaches_costs_from_the_executable_action():
     actor = make_actor()
     try:
-        action = Move(source_entity_uuid=actor.uuid, end_position=(6, 0), use_register=False)
+        action = Move(source_entity_uuid=actor.uuid, end_position=(6, 0, 0), use_register=False)
         action.costs.append(Cost(name='Extra action cost', cost_type='bonus_actions', cost=1))
         action_ref = weakref.ref(action)
         result = action.apply()
         assert result is not None and not result.canceled
-        assert actor.position == (6, 0)
+        assert actor.position == (6, 0, 0)
         assert actor.action_economy.movement_remaining() == 0
         assert actor.action_economy.bonus_actions.normalized_score == 0
         history = EventQueue.get_events_by_lineage(result.lineage_uuid)

@@ -1,5 +1,6 @@
 """One mounted fixture owns one physical restraint and its ordinary actions."""
 
+from dnd.types.position import WorldPosition
 from dnd.core.elevation import support_distance_feet
 from typing import ClassVar
 from uuid import UUID
@@ -125,7 +126,7 @@ class ChainFixture(BaseCondition):
     description: str = "One reusable mounted fixture owns one exact physical restraint."
     condition_category: ConditionCategory = ConditionCategory.INTERNAL
     duration: Duration = Field(default_factory=lambda: Duration(duration=None, duration_type=DurationType.PERMANENT))
-    receiving_cell: tuple[int, int]
+    receiving_cell: WorldPosition
     receiving_height: int
     allowed_sizes: frozenset[Size]
     profile: str

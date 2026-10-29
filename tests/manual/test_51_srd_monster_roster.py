@@ -23,7 +23,7 @@ def _materialize_roster_fixture(
     creature_id: str,
     *,
     name: str | None = None,
-    position: tuple[int, int] = (1, 1),
+    position: tuple[int, int] = (1, 1, 0),
     faction: str = "monsters",
 ):
     declaration = SRD_CREATURE_DECLARATIONS_BY_ID[creature_id]

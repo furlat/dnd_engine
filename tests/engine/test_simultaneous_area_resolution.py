@@ -13,13 +13,13 @@ from dnd.runtime_reset import reset_engine_runtime
 from dnd.spells.evocation import Fireball
 from tests.manual.spell_regression_support import create_spell_regression_actor, reset_spell_regression_arena
 
-TARGET_CELLS = ((6, 6), (7, 6), (6, 7))
+TARGET_CELLS = ((6, 6, 0), (7, 6, 0), (6, 7, 0))
 
 
 @pytest.fixture
 def caster() -> Iterator[Entity]:
     reset_spell_regression_arena(13, 13)
-    actor = create_spell_regression_actor("Caster", (0, 0), "heroes", spell_slots={3: 3})
+    actor = create_spell_regression_actor("Caster", (0, 0, 0), "heroes", spell_slots={3: 3})
     yield actor
     reset_engine_runtime()
 
@@ -34,7 +34,7 @@ def _fireball(caster: Entity) -> list[tuple[int, Event]]:
     Entity.update_all_entities_senses()
     cursor = EventQueue.event_cursor()
     spell = Fireball(source_entity_uuid=caster.uuid, use_register=False, caster_level=5, cast_at_level=3,
-        end_position=(6, 6))
+        end_position=(6, 6, 0))
     with fixed_dice_faces(*islice(cycle((1, 2, 3, 4, 5, 6)), 400)):
         result = spell.apply()
     assert result is not None and not result.canceled

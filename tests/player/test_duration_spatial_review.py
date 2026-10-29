@@ -72,7 +72,7 @@ def activate(zone, owner):
 
 def test_item_duration_survival_updates_owned_equipment_without_reapplying(world):
     built = build_battlefield("battlefield.open_floor_bright")
-    owner = actor(world, "Owner", (5, 5))
+    owner = actor(world, "Owner", (5, 5, 0))
     weapon = build_authored_item("weapon.dagger", owner.uuid)
     assert owner.loot_item(weapon) and owner.equip_item(weapon.uuid, WeaponSlot.MELEE_MAIN)
     coating = build_timed_fire_weapon_coat(owner.uuid, rounds=3)
@@ -95,11 +95,11 @@ def test_item_duration_survival_updates_owned_equipment_without_reapplying(world
 
 def test_party_combines_disjoint_observations_of_one_spatial_effect(world):
     built = build_battlefield("battlefield.visibility_doorway_closed")
-    first = actor(world, "First", (5, 7))
-    second = actor(world, "Second", (8, 7))
+    first = actor(world, "First", (5, 7, 0))
+    second = actor(world, "Second", (8, 7, 0))
     projection, state = view(built, (first, second))
-    positions = {(5, 6), (8, 6)}
-    zone = GreaseZone(source_entity_uuid=first.uuid, position=(5, 6), affected_positions=positions,
+    positions = {(5, 6, 0), (8, 6, 0)}
+    zone = GreaseZone(source_entity_uuid=first.uuid, position=(5, 6, 0), affected_positions=positions,
         duration=Duration(duration_type=DurationType.ROUNDS, duration=3))
     root = activate(zone, first)
     state, _ = consume(projection, state, (root,))
@@ -107,7 +107,7 @@ def test_party_combines_disjoint_observations_of_one_spatial_effect(world):
     assert set(state.senses.spatial_effects[zone.uuid].positions) == positions
     # Changing only the first room must retain the second member's admitted
     # cells while correlating both slices of the same owner revision.
-    positions = positions | {(4, 6)}
+    positions = positions | {(4, 6, 0)}
     cause = Event(source_entity_uuid=first.uuid, event_type=EventType.BASE_ACTION, phase=EventPhase.EXECUTION)
     assert zone.change_footprint(positions, parent_event=cause)
     state, _ = consume(projection, state, (cause.phase_to(EventPhase.COMPLETION),))
@@ -116,11 +116,11 @@ def test_party_combines_disjoint_observations_of_one_spatial_effect(world):
 
 def test_spatial_duration_tick_is_visible_to_owner_and_hidden_from_witness(world):
     built = build_battlefield("battlefield.open_floor_bright")
-    owner = actor(world, "Owner", (5, 5))
-    witness = actor(world, "Witness", (6, 5))
+    owner = actor(world, "Owner", (5, 5, 0))
+    witness = actor(world, "Witness", (6, 5, 0))
     owned_projection, owned = view(built, (owner,))
     other_projection, other = view(built, (witness,))
-    zone = GreaseZone(source_entity_uuid=owner.uuid, position=(5, 7), affected_positions={(5, 7)},
+    zone = GreaseZone(source_entity_uuid=owner.uuid, position=(5, 7, 0), affected_positions={(5, 7, 0)},
         duration=Duration(duration_type=DurationType.ROUNDS, duration=3))
     root = activate(zone, owner)
     owned, _ = consume(owned_projection, owned, (root,))
@@ -149,12 +149,12 @@ def test_spatial_duration_tick_is_visible_to_owner_and_hidden_from_witness(world
 ])
 def test_authored_world_object_lifetime_publishes_surviving_duration(world, zone_type, builder):
     built = build_battlefield("battlefield.open_floor_bright")
-    owner = actor(world, "Owner", (5, 5))
+    owner = actor(world, "Owner", (5, 5, 0))
     projection, state = view(built, (owner,))
     anchor = builder(owner.uuid)
     cause = Event(source_entity_uuid=owner.uuid, event_type=EventType.BASE_ACTION, phase=EventPhase.EXECUTION)
-    anchor.place_on_grid((5, 7), parent_event=cause.uuid)
-    zone = zone_type(source_entity_uuid=owner.uuid, position=(5, 7), anchor_uuid=anchor.uuid,
+    anchor.place_on_grid((5, 7, 0), parent_event=cause.uuid)
+    zone = zone_type(source_entity_uuid=owner.uuid, position=(5, 7, 0), anchor_uuid=anchor.uuid,
         duration=Duration(duration_type=DurationType.ROUNDS, duration=3))
     zone.activate(parent_event=cause)
     state, _ = consume(projection, state, (cause.phase_to(EventPhase.COMPLETION),))

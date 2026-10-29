@@ -18,8 +18,8 @@ from tests.manual.spell_regression_support import (
 
 def scene():
     reset_spell_regression_arena(25, 12)
-    caster = create_spell_regression_actor("Caster", (2, 2), "heroes", spell_slots={5: 2, 6: 2, 8: 2, 9: 2})
-    target = create_spell_regression_actor("Target", (5, 2), "monsters")
+    caster = create_spell_regression_actor("Caster", (2, 2, 0), "heroes", spell_slots={5: 2, 6: 2, 8: 2, 9: 2})
+    target = create_spell_regression_actor("Target", (5, 2, 0), "monsters")
     Entity.update_all_entities_senses(max_distance=130)
     return caster, target
 
@@ -58,7 +58,7 @@ def test_control_cleanup_preserves_an_earlier_independent_condition(spell_type, 
 @pytest.mark.parametrize("invalid", ["undead", "range", "spacing"])
 def test_hold_monster_rejects_invalid_second_target_before_spending(invalid):
     caster, target = scene()
-    position = (24, 2) if invalid == "range" else (14, 2) if invalid == "spacing" else (6, 2)
+    position = (24, 2, 0) if invalid == "range" else (14, 2, 0) if invalid == "spacing" else (6, 2, 0)
     second = create_spell_regression_actor("Second", position, "monsters",
         creature_type=CreatureType.UNDEAD if invalid == "undead" else CreatureType.HUMANOID)
     Entity.update_all_entities_senses(max_distance=130)

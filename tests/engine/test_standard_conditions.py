@@ -89,7 +89,7 @@ def reset_condition_state() -> None:
     BaseObject._registry.clear()
     BaseBlock._registry.clear()
     ModifiableValue._registry.clear()
-    get_map().create_rectangle(0, 0, 20, 20)
+    get_map().create_rectangle(0, 0, 20, 20, z=0)
 
 
 def configured_entity(
@@ -136,9 +136,9 @@ def apply_to_target(condition_type, source: Entity, target: Entity):
 def test_eb_08_001_blinded_and_deafened_apply_sensory_failures() -> None:
     """EB-08-001: Blinded and Deafened attach sensory auto-fail modifiers."""
     reset_condition_state()
-    source = configured_entity("Source", (1, 1), "heroes")
-    target = configured_entity("Target", (2, 1), "monsters")
-    attacker = configured_entity("Attacker", (3, 1), "heroes")
+    source = configured_entity("Source", (1, 1, 0), "heroes")
+    target = configured_entity("Target", (2, 1, 0), "monsters")
+    attacker = configured_entity("Attacker", (3, 1, 0), "heroes")
 
     apply_to_target(Blinded, source, target)
 
@@ -161,9 +161,9 @@ def test_eb_08_001_blinded_and_deafened_apply_sensory_failures() -> None:
 def test_eb_08_002_charmed_blocks_attacks_and_helps_charmer_social_checks() -> None:
     """EB-08-002: Charmed is contextual to the charmer and charmed target."""
     reset_condition_state()
-    charmer = configured_entity("Charmer", (1, 1), "heroes")
-    target = configured_entity("Charmed Target", (2, 1), "monsters")
-    bystander = configured_entity("Bystander", (3, 1), "heroes")
+    charmer = configured_entity("Charmer", (1, 1, 0), "heroes")
+    target = configured_entity("Charmed Target", (2, 1, 0), "monsters")
+    bystander = configured_entity("Bystander", (3, 1, 0), "heroes")
 
     apply_to_target(Charmed, charmer, target)
 
@@ -181,8 +181,8 @@ def test_eb_08_002_charmed_blocks_attacks_and_helps_charmer_social_checks() -> N
 def test_eb_08_003_poisoned_and_frightened_penalize_attacks_and_checks() -> None:
     """EB-08-003: Poisoned is static; Frightened is sight-contextual."""
     reset_condition_state()
-    source = configured_entity("Frightener", (1, 1), "heroes")
-    target = configured_entity("Target", (2, 1), "monsters")
+    source = configured_entity("Frightener", (1, 1, 0), "heroes")
+    target = configured_entity("Target", (2, 1, 0), "monsters")
 
     apply_to_target(Poisoned, source, target)
 
@@ -205,8 +205,8 @@ def test_eb_08_003_poisoned_and_frightened_penalize_attacks_and_checks() -> None
 def test_eb_08_004_incapacitated_and_restrained_limit_actions() -> None:
     """EB-08-004: movement/action limiting conditions clamp action economy values."""
     reset_condition_state()
-    source = configured_entity("Source", (1, 1), "heroes")
-    target = configured_entity("Target", (2, 1), "monsters")
+    source = configured_entity("Source", (1, 1, 0), "heroes")
+    target = configured_entity("Target", (2, 1, 0), "monsters")
 
     apply_to_target(Incapacitated, source, target)
     assert target.action_economy.actions.normalized_score == 0
@@ -228,10 +228,10 @@ def test_eb_08_004_incapacitated_and_restrained_limit_actions() -> None:
 def test_eb_08_005_prone_uses_distance_context_for_incoming_attacks() -> None:
     """EB-08-005: Prone gives own attack disadvantage and distance-based incoming rolls."""
     reset_condition_state()
-    source = configured_entity("Source", (1, 1), "heroes")
-    target = configured_entity("Prone Target", (2, 1), "monsters")
-    adjacent_attacker = configured_entity("Adjacent", (2, 2), "heroes")
-    distant_attacker = configured_entity("Distant", (8, 8), "heroes")
+    source = configured_entity("Source", (1, 1, 0), "heroes")
+    target = configured_entity("Prone Target", (2, 1, 0), "monsters")
+    adjacent_attacker = configured_entity("Adjacent", (2, 2, 0), "heroes")
+    distant_attacker = configured_entity("Distant", (8, 8, 0), "heroes")
 
     apply_to_target(Prone, source, target)
 
@@ -245,10 +245,10 @@ def test_eb_08_005_prone_uses_distance_context_for_incoming_attacks() -> None:
 def test_eb_08_006_severe_conditions_own_direct_denial_transforms() -> None:
     """EB-08-006: severe conditions directly own denial and save transforms."""
     reset_condition_state()
-    source = configured_entity("Source", (1, 1), "heroes")
-    target = configured_entity("Target", (2, 1), "monsters")
-    adjacent_attacker = configured_entity("Adjacent", (2, 2), "heroes")
-    distant_attacker = configured_entity("Distant", (8, 8), "heroes")
+    source = configured_entity("Source", (1, 1, 0), "heroes")
+    target = configured_entity("Target", (2, 1, 0), "monsters")
+    adjacent_attacker = configured_entity("Adjacent", (2, 2, 0), "heroes")
+    distant_attacker = configured_entity("Distant", (8, 8, 0), "heroes")
 
     paralyzed = apply_to_target(Paralyzed, source, target)
     assert paralyzed.sub_conditions == []
@@ -359,9 +359,9 @@ def test_eb_08_006_severe_conditions_own_direct_denial_transforms() -> None:
 def test_eb_08_007_invisible_sets_perceivability_and_unseen_combat_modifiers() -> None:
     """EB-08-007: Invisible toggles perceivability and contextual combat modifiers."""
     reset_condition_state()
-    source = configured_entity("Source", (1, 1), "heroes")
-    target = configured_entity("Invisible Target", (2, 1), "monsters")
-    attacker = configured_entity("Attacker", (3, 1), "heroes")
+    source = configured_entity("Source", (1, 1, 0), "heroes")
+    target = configured_entity("Invisible Target", (2, 1, 0), "monsters")
+    attacker = configured_entity("Attacker", (3, 1, 0), "heroes")
 
     apply_to_target(Invisible, source, target)
 
@@ -390,7 +390,7 @@ def test_eb_08_008_srd_condition_gaps_are_explicit() -> None:
 def test_eb_08_009_prone_immediate_stand_on_own_turn_cancels_indexing() -> None:
     """EB-08-009: Prone cancels into immediate stand if applied mid-turn."""
     reset_condition_state()
-    target = configured_entity("Target", (2, 1), "heroes")
+    target = configured_entity("Target", (2, 1, 0), "heroes")
 
     target.on_turn_start()
     condition = Prone(source_entity_uuid=target.uuid, target_entity_uuid=target.uuid)
@@ -414,9 +414,9 @@ def test_eb_08_009_prone_immediate_stand_on_own_turn_cancels_indexing() -> None:
 def test_eb_08_010_prone_auto_stand_handler_is_standard_action_state() -> None:
     """EB-08-010: setup_standard_actions registers turn-start prone auto-stand."""
     reset_condition_state()
-    source = configured_entity("Source", (1, 1), "heroes")
-    target = configured_entity("Target", (2, 1), "heroes")
-    other = configured_entity("Other", (3, 1), "monsters")
+    source = configured_entity("Source", (1, 1, 0), "heroes")
+    target = configured_entity("Target", (2, 1, 0), "heroes")
+    other = configured_entity("Other", (3, 1, 0), "monsters")
     setup_standard_actions(target)
 
     apply_to_target(Prone, source, target)
@@ -439,7 +439,7 @@ def test_eb_08_010_prone_auto_stand_handler_is_standard_action_state() -> None:
 def test_eb_08_011_hidden_and_invisibility_reveal_handlers_filter_actions() -> None:
     """EB-08-011: reveal handlers ignore Dash and remove on revealing actions."""
     reset_condition_state()
-    target = configured_entity("Target", (2, 1), "heroes")
+    target = configured_entity("Target", (2, 1, 0), "heroes")
     hidden = Hidden(
         source_entity_uuid=target.uuid,
         target_entity_uuid=target.uuid,
@@ -523,9 +523,9 @@ def test_eb_08_012_standard_condition_removal_cleans_owned_state() -> None:
 
     for condition_type in condition_types:
         reset_condition_state()
-        source = configured_entity("Source", (1, 1), "heroes")
-        target = configured_entity("Target", (2, 1), "monsters")
-        adjacent_attacker = configured_entity("Adjacent", (2, 2), "heroes")
+        source = configured_entity("Source", (1, 1, 0), "heroes")
+        target = configured_entity("Target", (2, 1, 0), "monsters")
+        adjacent_attacker = configured_entity("Adjacent", (2, 2, 0), "heroes")
 
         target.update_entity_senses()
         condition = apply_to_target(condition_type, source, target)
@@ -598,9 +598,9 @@ def test_eb_08_012_standard_condition_removal_cleans_owned_state() -> None:
 def test_eb_08_013_greater_invisibility_uses_stealth_checks_instead_of_reveal() -> None:
     """EB-08-013: Greater Invisibility persists or ends by stealth checks."""
     reset_condition_state()
-    source = configured_entity("Source", (1, 1), "heroes")
-    target = configured_entity("Invisible Target", (2, 1), "heroes")
-    attacker = configured_entity("Attacker", (3, 1), "monsters")
+    source = configured_entity("Source", (1, 1, 0), "heroes")
+    target = configured_entity("Invisible Target", (2, 1, 0), "heroes")
+    attacker = configured_entity("Attacker", (3, 1, 0), "monsters")
 
     greater = GreaterInvisibilityEffect(
         source_entity_uuid=source.uuid,
@@ -655,8 +655,8 @@ def test_eb_08_013_greater_invisibility_uses_stealth_checks_instead_of_reveal() 
 def test_greater_invisibility_expires_after_ten_owner_turns() -> None:
     """Greater Invisibility's declared ten-round limit uses condition expiry."""
     reset_condition_state()
-    source = configured_entity("Source", (1, 1), "heroes")
-    target = configured_entity("Invisible Target", (2, 1), "heroes")
+    source = configured_entity("Source", (1, 1, 0), "heroes")
+    target = configured_entity("Invisible Target", (2, 1, 0), "heroes")
     greater = GreaterInvisibilityEffect(
         source_entity_uuid=source.uuid,
         target_entity_uuid=target.uuid,
@@ -678,9 +678,9 @@ def test_greater_invisibility_expires_after_ten_owner_turns() -> None:
 def test_eb_08_014_petrified_composes_severe_control_and_all_damage_resistance() -> None:
     """EB-08-014: Petrified composes severe-control and resistance effects."""
     reset_condition_state()
-    source = configured_entity("Source", (1, 1), "heroes")
-    target = configured_entity("Petrified Target", (2, 1), "monsters")
-    attacker = configured_entity("Attacker", (2, 2), "heroes")
+    source = configured_entity("Source", (1, 1, 0), "heroes")
+    target = configured_entity("Petrified Target", (2, 1, 0), "monsters")
+    attacker = configured_entity("Attacker", (2, 2, 0), "heroes")
 
     petrified = apply_to_target(Petrified, source, target)
 
@@ -728,8 +728,8 @@ def test_eb_08_014_petrified_composes_severe_control_and_all_damage_resistance()
 def test_eb_08_015_exhaustion_levels_are_cumulative_and_removable() -> None:
     """EB-08-015: Exhaustion levels compose cumulative SRD effects."""
     reset_condition_state()
-    source = configured_entity("Source", (1, 1), "heroes")
-    target = configured_entity("Exhausted Target", (2, 1), "monsters")
+    source = configured_entity("Source", (1, 1, 0), "heroes")
+    target = configured_entity("Exhausted Target", (2, 1, 0), "monsters")
     setup_standard_actions(target)
     base_movement = target.action_economy.movement_remaining()
     base_max_hp = get_max_hp(target)

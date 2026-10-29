@@ -28,20 +28,20 @@ class ProtectionScene:
 
 def _protection_scene(*, shield: bool = True) -> ProtectionScene:
     reset_combat_state()
-    get_map().create_rectangle(0, 0, 14, 10)
+    get_map().create_rectangle(0, 0, 14, 10, z=0)
     protector = create_skeleton(
         name="Protection Fighter",
-        position=(4, 4),
+        position=(4, 4, 0),
         faction="heroes",
     )
     ally = create_goblin(
         name="Protection Ally",
-        position=(4, 5),
+        position=(4, 5, 0),
         faction="heroes",
     )
     enemy = create_skeleton(
         name="Protection Enemy",
-        position=(4, 6),
+        position=(4, 6, 0),
         faction="monsters",
     )
     for entity in (protector, ally, enemy):
@@ -109,11 +109,11 @@ def test_protection_rejects_each_ineligible_reaction_gate(gate: str) -> None:
     target = scene.ally
 
     if gate == "target_too_far":
-        Entity.update_entity_position(scene.ally, (4, 8))
-        Entity.update_entity_position(scene.enemy, (4, 9))
+        Entity.update_entity_position(scene.ally, (4, 8, 0))
+        Entity.update_entity_position(scene.enemy, (4, 9, 0))
     elif gate == "protect_self":
         target = scene.protector
-        Entity.update_entity_position(scene.enemy, (4, 3))
+        Entity.update_entity_position(scene.enemy, (4, 3, 0))
     elif gate == "no_reaction":
         scene.protector.action_economy.consume("reactions", 1)
     elif gate == "unseen_attacker":

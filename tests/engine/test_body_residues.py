@@ -43,9 +43,9 @@ def world() -> Iterator[Game]:
         reset_engine_runtime()
 
 
-def actor(world: Game, *, health: HealthConfig | None = None) -> Entity:
+def actor(world: Game, *, position=(0, 1, 0), health: HealthConfig | None = None) -> Entity:
     creature = Entity.create(uuid4(), "Traveler", config=EntityConfig(
-        position=(0, 1),
+        position=position,
         ability_scores=AbilityScoresConfig(strength=AbilityConfig(ability_score=18)),
         health=health or HealthConfig(hit_dices=[HitDiceConfig(
             hit_dice_value=10, hit_dice_count=8, mode="maximums",
@@ -203,14 +203,14 @@ def test_release_in_air_retains_origin_without_ground_deposition(world: Game) ->
     release = injuries_since(cursor)[0].body_release
     assert release is not None
     assert (release.release_id, release.position, release.occupancy_layer, release.deposited_position) == (
-        "body.bone", (0, 1), OccupancyLayer.AIR, None,
+        "body.bone", (0, 1, 0), OccupancyLayer.AIR, None,
     )
-    tile = get_map().get_tile(0, 1)
+    tile = get_map().get_tile(0, 1, 0)
     assert tile is not None and tile.to_world_tile_state().residues == ()
 
 
 def test_distinct_residues_coexist_with_floor_spikes(world: Game) -> None:
-    tile = get_map().get_tile(2, 1)
+    tile = get_map().get_tile(2, 1, 0)
     assert tile is not None
     trap = materialize_spike_trap_condition({tile.position})
     for profile in (BLOOD_RESIDUE, BONE_RESIDUE, CORROSIVE_RESIDUE, BLOOD_RESIDUE):
@@ -222,7 +222,7 @@ def test_distinct_residues_coexist_with_floor_spikes(world: Game) -> None:
 
 
 @pytest.mark.parametrize("movement,residue_position,loss", (
-    ("walk", (1, 1), 2), ("jump", (1, 1), 0), ("jump", (3, 1), 2),
+    ("walk", (1, 1, 0), 2), ("jump", (1, 1, 0), 0), ("jump", (3, 1, 0), 2),
 ))
 def test_corrosive_residue_requires_actual_ground_entry(
     world: Game, movement: str, residue_position: tuple[int, int], loss: int,
@@ -236,10 +236,10 @@ def test_corrosive_residue_requires_actual_ground_entry(
     cursor = EventQueue.event_cursor()
     with fixed_dice_faces(2):
         if movement == "jump":
-            result = Jump(source_entity_uuid=creature.uuid, end_position=(3, 1)).apply()
+            result = Jump(source_entity_uuid=creature.uuid, end_position=(3, 1, 0)).apply()
         else:
-            result = Move(source_entity_uuid=creature.uuid, end_position=(3, 1),
-                          path=[(0, 1), (1, 1), (2, 1), (3, 1)], prefer_safe=False).apply()
+            result = Move(source_entity_uuid=creature.uuid, end_position=(3, 1, 0),
+                          path=[(0, 1, 0), (1, 1, 0), (2, 1, 0), (3, 1, 0)], prefer_safe=False).apply()
     assert result is not None and not result.canceled
     assert creature.get_hp() == hp - loss
     injuries = injuries_since(cursor)
@@ -263,11 +263,11 @@ def test_deposition_is_inert_until_entry_and_removal_restores_safe_route(world: 
     assert creature.get_hp() == hp - 2
     residue = tile.to_world_tile_state().residues[0]
     for _ in range(2):
-        Entity.update_entity_position(creature, (1, 1))
+        Entity.update_entity_position(creature, (1, 1, 0))
         with fixed_dice_faces(2):
-            Entity.update_entity_position(creature, (0, 1))
+            Entity.update_entity_position(creature, (0, 1, 0))
     assert creature.get_hp() == hp - 6
-    Entity.update_entity_position(creature, (1, 1))
+    Entity.update_entity_position(creature, (1, 1, 0))
     grid = get_map()
     unsafe_paths = grid.compute_paths(creature.position, requesting_entity_uuid=creature.uuid,
                                       walk_in_danger=False)
@@ -286,7 +286,7 @@ def test_deposition_is_inert_until_entry_and_removal_restores_safe_route(world: 
     (create_skeleton, "body.bone", "residue.bone_fragments"),
 ))
 def test_authored_bestiary_composition_installs_its_body_response(world: Game, factory, release_id: str, residue_id: str) -> None:
-    creature = factory(position=(1, 1))
+    creature = factory(position=(1, 1, 0))
     creature.compose_entity()
     world.deploy_entity(creature, creature.position)
     cursor = EventQueue.event_cursor()
@@ -304,7 +304,7 @@ def test_authored_bestiary_composition_installs_its_body_response(world: Game, f
 ))
 def test_explicit_demon_variants_preserve_canonical_dretch(world: Game, recipe, release_id: str | None) -> None:
     creature = materialize_creature(
-        recipe, runtime_entity_uuid=uuid4(), display_name="Demon", position=(1, 1), faction="demons",
+        recipe, runtime_entity_uuid=uuid4(), display_name="Demon", position=(1, 1, 0), faction="demons",
         deployment_role=CreatureDeploymentRole(role_id="tests.residue"),
         possession_mode=CreaturePossessionMode.INCLUDE_DEFAULT_POSSESSIONS,
     )
@@ -318,7 +318,7 @@ def test_explicit_demon_variants_preserve_canonical_dretch(world: Game, recipe, 
 
 def test_inert_residue_changes_tile_facts_without_rebuilding_routes(world: Game) -> None:
     actor(world)
-    tile = get_map().get_tile(2, 1)
+    tile = get_map().get_tile(2, 1, 0)
     assert tile is not None
     revision = get_map().movement_revision
     cursor = EventQueue.event_cursor()
@@ -341,7 +341,7 @@ def test_corrosive_entry_uses_normal_damage_defenses(world: Game, affinity: str,
         resistances=[DamageType.ACID] if affinity == "resistant" else [],
         immunities=[DamageType.ACID] if affinity == "immune" else [],
     ))
-    tile = get_map().get_tile(1, 1)
+    tile = get_map().get_tile(1, 1, 0)
     assert tile is not None
     deposit_residue(tile, CORROSIVE_RESIDUE)
     hp = creature.get_hp()
@@ -351,7 +351,7 @@ def test_corrosive_entry_uses_normal_damage_defenses(world: Game, affinity: str,
 
 
 def test_direct_player_composition_has_ordinary_blood(world: Game) -> None:
-    creature = create_premade_character(FIGHTER_PREMADE_ID, position=(1, 1))
+    creature = create_premade_character(FIGHTER_PREMADE_ID, position=(1, 1, 0))
     world.deploy_entity(creature, creature.position)
     cursor = EventQueue.event_cursor()
     creature.receive_damage(1, DamageType.PIERCING, creature.uuid)
@@ -366,15 +366,15 @@ def test_direct_player_composition_has_ordinary_blood(world: Game) -> None:
 @pytest.mark.parametrize("direction", ((1, 0), (0, 1), (-1, 0), (0, -1)))
 def test_native_injury_retains_directional_receiving_regions(world, kind, pattern, direction):
     creature = actor(world)
-    Entity.update_entity_position(creature, (2, 1))
+    Entity.update_entity_position(creature, (2, 1, 0))
     install_body_response(creature, BLOOD_BODY_RESPONSE)
     cursor = EventQueue.event_cursor()
     creature.receive_damage(1, kind, creature.uuid, impact_direction=direction)
     release = injuries_since(cursor)[0].body_release
     assert release is not None and release.pattern == pattern
     cells = {cell for region in release.regions for cell in region.positions}
-    ahead = (2 + direction[0], 1 + direction[1])
-    assert (2, 1) in cells and ahead in cells
+    ahead = (2 + direction[0], 1 + direction[1], 0)
+    assert (2, 1, 0) in cells and ahead in cells
     for cell in cells:
         tile = get_map().get_tile(*cell)
         assert tile is not None
@@ -394,31 +394,31 @@ def test_blood_footprint_uses_real_door_state(world, door_open):
     creature = actor(world)
     install_body_response(creature, BLOOD_BODY_RESPONSE)
     door = DirectionalDoor(source_entity_uuid=creature.uuid, item_id="test.door", is_open=door_open)
-    door.place_on_grid((0, 1), boundary_direction=CardinalDirection.EAST)
+    door.place_on_grid((0, 1, 0), boundary_direction=CardinalDirection.EAST)
     cursor = EventQueue.event_cursor()
     creature.receive_damage(1, DamageType.PIERCING, creature.uuid, impact_direction=(1, 0))
     release = injuries_since(cursor)[0].body_release
     assert release is not None
-    assert ((1, 1) in {cell for region in release.regions for cell in region.positions}) is door_open
+    assert ((1, 1, 0) in {cell for region in release.regions for cell in region.positions}) is door_open
 
 
 @pytest.mark.parametrize("origin_height,receiver_height,admitted", ((0, 1, False), (1, 0, False), (2, 2, True)))
 def test_deposits_require_same_support_elevation(world, origin_height, receiver_height, admitted):
     grid = get_map()
-    for cell, height in (((0, 1), origin_height), ((1, 1), receiver_height)):
+    for cell, height in (((0, 1, 0), origin_height), ((1, 1, 0), receiver_height)):
         grid.set_tile_elevation(cell, height=height, surface_kind=ElevationSurfaceKind.ORDINARY, slope_axis=None)
-    creature = actor(world)
+    creature = actor(world, position=(0, 1, origin_height))
     install_body_response(creature, BLOOD_BODY_RESPONSE)
     cursor = EventQueue.event_cursor()
     creature.receive_damage(1, DamageType.PIERCING, creature.uuid, impact_direction=(1, 0))
     release = injuries_since(cursor)[0].body_release
     assert release is not None and all(row.elevation_steps == origin_height for row in release.regions)
-    assert ((1, 1) in {cell for region in release.regions for cell in region.positions}) is admitted
+    assert ((1, 1, receiver_height) in {cell for region in release.regions for cell in region.positions}) is admitted
 
 
 def test_different_directions_accumulate_current_geometry_then_freeze_at_cap(world):
     creature = actor(world)
-    Entity.update_entity_position(creature, (2, 1))
+    Entity.update_entity_position(creature, (2, 1, 0))
     install_body_response(creature, BLOOD_BODY_RESPONSE)
     tile = get_map().get_tile(*creature.position)
     assert tile is not None

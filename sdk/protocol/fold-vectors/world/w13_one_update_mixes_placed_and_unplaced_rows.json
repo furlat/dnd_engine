@@ -8,13 +8,34 @@
   {
    "update": {
     "occurrence": 0,
-    "entered": {
-     "x0": 0,
-     "y0": 0,
-     "width": 4,
-     "height": 1,
-     "bits": "Dw=="
-    },
+    "cell_planes": [
+     {
+      "z": 0,
+      "entered": {
+       "x0": 0,
+       "y0": 0,
+       "width": 4,
+       "height": 1,
+       "bits": "Dw=="
+      },
+      "tile_columns": {
+       "cells": {
+        "x0": 0,
+        "y0": 0,
+        "width": 4,
+        "height": 1,
+        "bits": "Dw=="
+       },
+       "walking_cost": "AQEBAQ==",
+       "flying_cost": "AQEBAQ==",
+       "swimming_cost": "AAAAAA==",
+       "burrowing_cost": "AAAAAA==",
+       "flags": "AAAAAA==",
+       "default_light": "AwMDAw==",
+       "resolved_light": "AwMDAw=="
+      }
+     }
+    ],
     "tile_looks": [
      {
       "look_id": "652de935c25693e0",
@@ -30,52 +51,40 @@
      {
       "position": [
        0,
+       0,
        0
       ],
-      "tile_uuid": "00000000-0000-4000-8000-000100000000",
+      "tile_uuid": "8f180dbd-8586-56e4-abe8-3097e6d257eb",
       "look": "652de935c25693e0"
      },
      {
       "position": [
        1,
+       0,
        0
       ],
-      "tile_uuid": "00000000-0000-4000-8000-000100001000",
+      "tile_uuid": "d8b7f1dc-b235-5cdc-975a-1e7148f7f67e",
       "look": "652de935c25693e0"
      },
      {
       "position": [
        2,
+       0,
        0
       ],
-      "tile_uuid": "00000000-0000-4000-8000-000100002000",
+      "tile_uuid": "0d1cdf64-8c91-57a7-ab4a-afeaeda6ff75",
       "look": "652de935c25693e0"
      },
      {
       "position": [
        3,
+       0,
        0
       ],
-      "tile_uuid": "00000000-0000-4000-8000-000100003000",
+      "tile_uuid": "333dae89-0e6b-5155-af0c-8d3b29d7a116",
       "look": "652de935c25693e0"
      }
     ],
-    "tile_columns": {
-     "cells": {
-      "x0": 0,
-      "y0": 0,
-      "width": 4,
-      "height": 1,
-      "bits": "Dw=="
-     },
-     "walking_cost": "AQEBAQ==",
-     "flying_cost": "AQEBAQ==",
-     "swimming_cost": "AAAAAA==",
-     "burrowing_cost": "AAAAAA==",
-     "flags": "AAAAAA==",
-     "default_light": "AwMDAw==",
-     "resolved_light": "AwMDAw=="
-    },
     "object_looks": [
      {
       "item_uuid": "00000000-0000-4000-8000-000000002001",
@@ -120,10 +129,12 @@
       "position": [
        [
         1,
+        0,
         0
        ],
        [
         3,
+        0,
         0
        ]
       ],
@@ -136,10 +147,11 @@
    },
    "expected": {
     "tiles": {
-     "0,0": {
+     "0,0,0": {
       "tile": {
-       "tile_uuid": "00000000-0000-4000-8000-000100000000",
+       "tile_uuid": "8f180dbd-8586-56e4-abe8-3097e6d257eb",
        "position": [
+        0,
         0,
         0
        ],
@@ -166,11 +178,12 @@
       "conditions": [],
       "residues": {}
      },
-     "1,0": {
+     "1,0,0": {
       "tile": {
-       "tile_uuid": "00000000-0000-4000-8000-000100001000",
+       "tile_uuid": "d8b7f1dc-b235-5cdc-975a-1e7148f7f67e",
        "position": [
         1,
+        0,
         0
        ],
        "surface": {
@@ -196,11 +209,12 @@
       "conditions": [],
       "residues": {}
      },
-     "2,0": {
+     "2,0,0": {
       "tile": {
-       "tile_uuid": "00000000-0000-4000-8000-000100002000",
+       "tile_uuid": "0d1cdf64-8c91-57a7-ab4a-afeaeda6ff75",
        "position": [
         2,
+        0,
         0
        ],
        "surface": {
@@ -226,11 +240,12 @@
       "conditions": [],
       "residues": {}
      },
-     "3,0": {
+     "3,0,0": {
       "tile": {
-       "tile_uuid": "00000000-0000-4000-8000-000100003000",
+       "tile_uuid": "333dae89-0e6b-5155-af0c-8d3b29d7a116",
        "position": [
         3,
+        0,
         0
        ],
        "surface": {
@@ -261,9 +276,10 @@
      "00000000-0000-4000-8000-000000002001": {
       "placement": {
        "object_uuid": "00000000-0000-4000-8000-000000002001",
-       "tile_uuid": "00000000-0000-4000-8000-000100001000",
+       "tile_uuid": "d8b7f1dc-b235-5cdc-975a-1e7148f7f67e",
        "position": [
         1,
+        0,
         0
        ],
        "kind": "center",
@@ -276,9 +292,10 @@
         {
          "position": [
           1,
+          0,
           0
          ],
-         "tile_uuid": "00000000-0000-4000-8000-000100001000"
+         "tile_uuid": "d8b7f1dc-b235-5cdc-975a-1e7148f7f67e"
         }
        ],
        "removed_bands": []
@@ -295,9 +312,10 @@
      "00000000-0000-4000-8000-000000002004": {
       "placement": {
        "object_uuid": "00000000-0000-4000-8000-000000002004",
-       "tile_uuid": "00000000-0000-4000-8000-000100003000",
+       "tile_uuid": "333dae89-0e6b-5155-af0c-8d3b29d7a116",
        "position": [
         3,
+        0,
         0
        ],
        "kind": "center",
@@ -310,9 +328,10 @@
         {
          "position": [
           3,
+          0,
           0
          ],
-         "tile_uuid": "00000000-0000-4000-8000-000100003000"
+         "tile_uuid": "333dae89-0e6b-5155-af0c-8d3b29d7a116"
         }
        ],
        "removed_bands": []
@@ -377,6 +396,7 @@
       "position": [
        [
         2,
+        0,
         0
        ]
       ],
@@ -388,10 +408,11 @@
    },
    "expected": {
     "tiles": {
-     "0,0": {
+     "0,0,0": {
       "tile": {
-       "tile_uuid": "00000000-0000-4000-8000-000100000000",
+       "tile_uuid": "8f180dbd-8586-56e4-abe8-3097e6d257eb",
        "position": [
+        0,
         0,
         0
        ],
@@ -418,11 +439,12 @@
       "conditions": [],
       "residues": {}
      },
-     "1,0": {
+     "1,0,0": {
       "tile": {
-       "tile_uuid": "00000000-0000-4000-8000-000100001000",
+       "tile_uuid": "d8b7f1dc-b235-5cdc-975a-1e7148f7f67e",
        "position": [
         1,
+        0,
         0
        ],
        "surface": {
@@ -448,11 +470,12 @@
       "conditions": [],
       "residues": {}
      },
-     "2,0": {
+     "2,0,0": {
       "tile": {
-       "tile_uuid": "00000000-0000-4000-8000-000100002000",
+       "tile_uuid": "0d1cdf64-8c91-57a7-ab4a-afeaeda6ff75",
        "position": [
         2,
+        0,
         0
        ],
        "surface": {
@@ -478,11 +501,12 @@
       "conditions": [],
       "residues": {}
      },
-     "3,0": {
+     "3,0,0": {
       "tile": {
-       "tile_uuid": "00000000-0000-4000-8000-000100003000",
+       "tile_uuid": "333dae89-0e6b-5155-af0c-8d3b29d7a116",
        "position": [
         3,
+        0,
         0
        ],
        "surface": {
@@ -513,9 +537,10 @@
      "00000000-0000-4000-8000-000000002001": {
       "placement": {
        "object_uuid": "00000000-0000-4000-8000-000000002001",
-       "tile_uuid": "00000000-0000-4000-8000-000100001000",
+       "tile_uuid": "d8b7f1dc-b235-5cdc-975a-1e7148f7f67e",
        "position": [
         1,
+        0,
         0
        ],
        "kind": "center",
@@ -528,9 +553,10 @@
         {
          "position": [
           1,
+          0,
           0
          ],
-         "tile_uuid": "00000000-0000-4000-8000-000100001000"
+         "tile_uuid": "d8b7f1dc-b235-5cdc-975a-1e7148f7f67e"
         }
        ],
        "removed_bands": []
@@ -547,9 +573,10 @@
      "00000000-0000-4000-8000-000000002004": {
       "placement": {
        "object_uuid": "00000000-0000-4000-8000-000000002004",
-       "tile_uuid": "00000000-0000-4000-8000-000100003000",
+       "tile_uuid": "333dae89-0e6b-5155-af0c-8d3b29d7a116",
        "position": [
         3,
+        0,
         0
        ],
        "kind": "center",
@@ -562,9 +589,10 @@
         {
          "position": [
           3,
+          0,
           0
          ],
-         "tile_uuid": "00000000-0000-4000-8000-000100003000"
+         "tile_uuid": "333dae89-0e6b-5155-af0c-8d3b29d7a116"
         }
        ],
        "removed_bands": []
@@ -581,9 +609,10 @@
      "00000000-0000-4000-8000-000000002002": {
       "placement": {
        "object_uuid": "00000000-0000-4000-8000-000000002002",
-       "tile_uuid": "00000000-0000-4000-8000-000100002000",
+       "tile_uuid": "0d1cdf64-8c91-57a7-ab4a-afeaeda6ff75",
        "position": [
         2,
+        0,
         0
        ],
        "kind": "center",
@@ -596,9 +625,10 @@
         {
          "position": [
           2,
+          0,
           0
          ],
-         "tile_uuid": "00000000-0000-4000-8000-000100002000"
+         "tile_uuid": "0d1cdf64-8c91-57a7-ab4a-afeaeda6ff75"
         }
        ],
        "removed_bands": []

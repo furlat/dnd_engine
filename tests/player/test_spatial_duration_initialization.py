@@ -20,11 +20,11 @@ def test_initialization_retains_owned_spatial_duration() -> None:
     battlefield = build_battlefield("battlefield.open_floor_bright")
     game = Game()
     try:
-        owner = Entity.create(uuid4(), "Owner", config=EntityConfig(position=(5, 5)))
+        owner = Entity.create(uuid4(), "Owner", config=EntityConfig(position=(5, 5, 0)))
         owner.compose_entity()
-        game.deploy_entity(owner, (5, 5))
-        field = GreaseZone(source_entity_uuid=owner.uuid, position=(6, 5),
-            affected_positions={(6, 5)},
+        game.deploy_entity(owner, (5, 5, 0))
+        field = GreaseZone(source_entity_uuid=owner.uuid, position=(6, 5, 0),
+            affected_positions={(6, 5, 0)},
             duration=Duration(duration=3, duration_type=DurationType.ROUNDS))
         assert field.activate(parent_event=Event(event_type=EventType.BASE_ACTION,
             source_entity_uuid=owner.uuid)) is not None

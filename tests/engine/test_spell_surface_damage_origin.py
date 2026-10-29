@@ -20,7 +20,7 @@ def traveler():
     reset_engine_runtime(grid_size=(4, 3))
     game = Game()
     entity = Entity.create(uuid4(), "Surface traveler", config=EntityConfig(
-        position=(0, 1), health=HealthConfig(hit_dices=[
+        position=(0, 1, 0), health=HealthConfig(hit_dices=[
             HitDiceConfig(hit_dice_value=10, hit_dice_count=4, mode="maximums"),
         ]),
     ))
@@ -45,13 +45,13 @@ def test_surface_entry_retains_owned_spell_origin(traveler, surface_type, spell_
     ) if from_spell else None
     cause = Event(source_entity_uuid=traveler.uuid, event_type=EventType.BASE_ACTION,
         phase=EventPhase.EFFECT)
-    surface = surface_type(source_entity_uuid=traveler.uuid, position=(1, 1),
-        affected_positions={(1, 1)}, effect_origin=origin)
+    surface = surface_type(source_entity_uuid=traveler.uuid, position=(1, 1, 0),
+        affected_positions={(1, 1, 0)}, effect_origin=origin)
     surface.activate(parent_event=cause)
     hp = traveler.get_normal_hp()
 
     with fixed_dice_faces(2, 2):
-        Entity.update_entity_position(traveler, (1, 1), parent_event=cause.uuid)
+        Entity.update_entity_position(traveler, (1, 1, 0), parent_event=cause.uuid)
 
     # Electrified water also applies native Wet vulnerability. Its one d4 and
     # the fire's two d4 both deal four before spell resistance in this case.

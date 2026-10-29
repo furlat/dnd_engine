@@ -129,7 +129,7 @@ class DropTrackingItem(BaseItem):
 def reset_item_world(width: int = 20, height: int = 20) -> None:
     """Reset every engine registry and build one bright rectangular floor."""
     reset_combat_state()
-    get_map().create_rectangle(0, 0, width, height)
+    get_map().create_rectangle(0, 0, width, height, z=0)
 
 
 def create_actor(
@@ -240,15 +240,15 @@ def test_legacy_advanced_item_manifest_accounts_for_all_36_cases() -> None:
 def test_vision_blocker_hides_then_destroy_reveals_floor_item_and_entity() -> None:
     """Floor blockers censor both objects and actors until destruction."""
     reset_item_world()
-    observer = create_actor((1, 5), name="Observer")
+    observer = create_actor((1, 5, 0), name="Observer")
     blocker = create_breakable(
-        (3, 5),
+        (3, 5, 0),
         name="Barricade",
         blocks_vision=True,
         blocks_movement=True,
     )
-    hidden_item = create_floor_item((5, 5), name="Hidden Gem")
-    hidden_actor = create_actor((5, 5), name="Hidden Enemy", faction="monsters")
+    hidden_item = create_floor_item((5, 5, 0), name="Hidden Gem")
+    hidden_actor = create_actor((5, 5, 0), name="Hidden Enemy", faction="monsters")
 
     Entity.update_all_entities_senses()
 
@@ -266,9 +266,9 @@ def test_vision_blocker_hides_then_destroy_reveals_floor_item_and_entity() -> No
 def test_portable_vision_blocker_drop_and_pickup_update_los() -> None:
     """Dropping and looting a portable blocker invalidate observer FOV."""
     reset_item_world()
-    watcher = create_actor((1, 5), name="Watcher")
-    dropper = create_actor((3, 5), name="Dropper", faction="helpers")
-    hidden_item = create_floor_item((5, 5), name="Far Gem")
+    watcher = create_actor((1, 5, 0), name="Watcher")
+    dropper = create_actor((3, 5, 0), name="Dropper", faction="helpers")
+    hidden_item = create_floor_item((5, 5, 0), name="Far Gem")
     blocker = BaseItem(
         source_entity_uuid=dropper.uuid,
         item_id="test.portable_wall",
@@ -287,7 +287,7 @@ def test_portable_vision_blocker_drop_and_pickup_update_los() -> None:
     assert dropped is not None and not dropped.canceled
     assert hidden_item.uuid not in watcher.senses.objects
 
-    picker = create_actor((3, 4), name="Picker", faction="helpers")
+    picker = create_actor((3, 4, 0), name="Picker", faction="helpers")
     assert picker.loot_item(blocker)
     Entity.update_all_entities_senses()
 
@@ -298,26 +298,26 @@ def test_movement_blocker_destroy_reopens_cached_paths() -> None:
     """Destroying an object invalidates and recomputes path availability."""
     reset_item_world()
     blocker = create_breakable(
-        (3, 5),
+        (3, 5, 0),
         name="Wooden Gate",
         blocks_movement=True,
     )
-    mover = create_actor((2, 5), name="Mover")
+    mover = create_actor((2, 5, 0), name="Mover")
     Entity.update_all_entities_senses()
-    assert not has_route(mover.senses.paths, (3, 5))
+    assert not has_route(mover.senses.paths, (3, 5, 0))
 
     blocker.receive_damage(100, DamageType.BLUDGEONING, mover.uuid)
     Entity.update_all_entities_senses()
 
     assert BaseBlock.get(blocker.uuid) is None
-    assert has_route(mover.senses.paths, (3, 5))
+    assert has_route(mover.senses.paths, (3, 5, 0))
 
 
 def test_inventory_removes_floor_item_from_grid_senses_and_object_targets() -> None:
     """One loot operation removes every floor-facing representation."""
     reset_item_world()
     grid = get_map()
-    actor = create_actor((3, 3))
+    actor = create_actor((3, 3, 0))
     source_uuid = uuid4()
     crate = BaseItem(
         source_entity_uuid=source_uuid,
@@ -327,7 +327,7 @@ def test_inventory_removes_floor_item_from_grid_senses_and_object_targets() -> N
         is_targetable=True,
         health=BaseItem.create_item_health(source_uuid, 16),
     )
-    crate.place_on_grid((4, 3))
+    crate.place_on_grid((4, 3, 0))
     Entity.update_all_entities_senses()
     assert crate.uuid in actor.senses.objects
 
@@ -335,7 +335,7 @@ def test_inventory_removes_floor_item_from_grid_senses_and_object_targets() -> N
     Entity.update_all_entities_senses()
 
     assert grid.get_object_position(crate.uuid) is None
-    assert crate.uuid not in grid.get_objects_at((4, 3))
+    assert crate.uuid not in grid.get_objects_at((4, 3, 0))
     assert crate.uuid not in actor.senses.objects
     assert crate.uuid not in object_target_uuids(actor, "action.attack")
     assert crate.uuid not in object_target_uuids(actor, "Pick Up")
@@ -344,7 +344,7 @@ def test_inventory_removes_floor_item_from_grid_senses_and_object_targets() -> N
 def test_discovered_drop_commits_lifecycle_hook_and_refuses_foreign_item() -> None:
     """Drop routes explicitly, fires its hook, and handles a foreign UUID."""
     reset_item_world()
-    actor = create_actor((5, 5))
+    actor = create_actor((5, 5, 0))
     item = DropTrackingItem(
         source_entity_uuid=actor.uuid,
         item_id="test.drop_tracking_item",
@@ -373,9 +373,9 @@ def test_dropped_and_colocated_items_preserve_grid_and_visibility() -> None:
     """Each item keeps independent membership when several share one tile."""
     reset_item_world()
     grid = get_map()
-    dropper = create_actor((5, 5), name="Dropper")
-    watcher_a = create_actor((5, 6), name="Watcher A", faction="others")
-    watcher_b = create_actor((6, 5), name="Watcher B", faction="others")
+    dropper = create_actor((5, 5, 0), name="Dropper")
+    watcher_a = create_actor((5, 6, 0), name="Watcher A", faction="others")
+    watcher_b = create_actor((6, 5, 0), name="Watcher B", faction="others")
     first = create_floor_item(name="Gem One")
     second = create_floor_item(name="Gem Two")
     assert dropper.inventory.add_item(first)
@@ -387,23 +387,23 @@ def test_dropped_and_colocated_items_preserve_grid_and_visibility() -> None:
     execute_drop(dropper, second.uuid)
     Entity.update_all_entities_senses()
 
-    assert {first.uuid, second.uuid} <= set(grid.get_objects_at((5, 5)))
+    assert {first.uuid, second.uuid} <= set(grid.get_objects_at((5, 5, 0)))
     assert {first.uuid, second.uuid} <= set(watcher_a.senses.objects)
     assert {first.uuid, second.uuid} <= set(watcher_b.senses.objects)
 
     assert dropper.loot_item(first)
 
     assert grid.get_object_position(first.uuid) is None
-    assert grid.get_object_position(second.uuid) == (5, 5)
-    assert second.uuid in grid.get_objects_at((5, 5))
+    assert grid.get_object_position(second.uuid) == (5, 5, 0)
+    assert second.uuid in grid.get_objects_at((5, 5, 0))
 
 
 def test_pickup_removes_floor_visibility_for_other_observers() -> None:
     """A floor pickup is removed from every observer, not only the picker."""
     reset_item_world()
-    item = create_floor_item((5, 5), name="Shared Gem")
-    picker = create_actor((5, 4), name="Picker")
-    watcher = create_actor((5, 6), name="Watcher", faction="others")
+    item = create_floor_item((5, 5, 0), name="Shared Gem")
+    picker = create_actor((5, 4, 0), name="Picker")
+    watcher = create_actor((5, 6, 0), name="Watcher", faction="others")
     Entity.update_all_entities_senses()
     assert item.uuid in watcher.senses.objects
 
@@ -417,7 +417,7 @@ def test_non_targetable_or_unseen_items_are_not_object_targets() -> None:
     """Object attack selection requires current visibility and explicit targetability."""
     reset_item_world()
     grid = get_map()
-    actor = create_actor((1, 5))
+    actor = create_actor((1, 5, 0))
     pillar = BaseItem(
         source_entity_uuid=uuid4(),
         item_id="test.pillar",
@@ -426,16 +426,16 @@ def test_non_targetable_or_unseen_items_are_not_object_targets() -> None:
         is_pickable=False,
         health=None,
     )
-    pillar.place_on_grid((2, 5))
+    pillar.place_on_grid((2, 5, 0))
     for y in range(10):
         grid.set_tile(
             3,
-            y,
+            y, 0,
             walking_cost=0,
             blocks_optics=True,
             name="Wall",
         )
-    hidden = create_floor_item((5, 5), name="Hidden Gem")
+    hidden = create_floor_item((5, 5, 0), name="Hidden Gem")
     Entity.update_all_entities_senses()
 
     assert hidden.uuid not in actor.senses.objects
@@ -446,9 +446,9 @@ def test_non_targetable_or_unseen_items_are_not_object_targets() -> None:
 def test_pickup_targets_respect_capacity_and_five_foot_range() -> None:
     """Pick Up includes an adjacent diagonal, excludes ten feet and full bags."""
     reset_item_world()
-    actor = create_actor((3, 3))
-    adjacent = create_floor_item((4, 4), name="Close Gem")
-    distant = create_floor_item((5, 3), name="Far Gem")
+    actor = create_actor((3, 3, 0))
+    adjacent = create_floor_item((4, 4, 0), name="Close Gem")
+    distant = create_floor_item((5, 3, 0), name="Far Gem")
     Entity.update_all_entities_senses()
 
     targets = object_target_uuids(actor, "Pick Up")
@@ -465,18 +465,18 @@ def test_destroy_cleans_colocated_grid_entries() -> None:
     """Destroy removes only the matching identity from a shared floor cell."""
     reset_item_world()
     grid = get_map()
-    first = create_breakable((5, 5), name="Burning Crate")
-    second = create_breakable((5, 5), name="Other Crate")
-    assert len(grid.get_objects_at((5, 5))) == 2
+    first = create_breakable((5, 5, 0), name="Burning Crate")
+    second = create_breakable((5, 5, 0), name="Other Crate")
+    assert len(grid.get_objects_at((5, 5, 0))) == 2
 
     first.receive_damage(100, DamageType.FIRE, uuid4())
 
     assert BaseBlock.get(first.uuid) is None
-    assert second.uuid in grid.get_objects_at((5, 5))
+    assert second.uuid in grid.get_objects_at((5, 5, 0))
 
     second.receive_damage(100, DamageType.BLUDGEONING, uuid4())
 
-    assert grid.get_objects_at((5, 5)) == set()
+    assert grid.get_objects_at((5, 5, 0)) == set()
 
 
 def test_inventory_weight_equippable_flags_and_tag_filters() -> None:
@@ -541,9 +541,9 @@ def test_multiple_loot_drop_and_colocation_round_trips() -> None:
     """Sequential loot and drop preserve one location per item."""
     reset_item_world()
     grid = get_map()
-    actor = create_actor((3, 3))
+    actor = create_actor((3, 3, 0))
     items = [
-        create_floor_item((4, 3), name=f"Gem {index}")
+        create_floor_item((4, 3, 0), name=f"Gem {index}")
         for index in range(5)
     ]
     Entity.update_all_entities_senses()

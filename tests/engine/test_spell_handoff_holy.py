@@ -27,7 +27,7 @@ def zones(kind):
     return [zone for zone in get_map().get_spatial_conditions() if isinstance(zone, kind)]
 
 
-def feast_for(caster, position=(3, 2)):
+def feast_for(caster, position=(3, 2, 0)):
     cast(HeroesFeast, caster, end_position=position)
     return next(obj for identity in get_map().get_objects_at(position)
         if isinstance(obj := HeroesFeastObject.get(identity), HeroesFeastObject))
@@ -44,7 +44,7 @@ def eat(feast, target, faces=(4, 5)):
 
 @pytest.mark.parametrize('damage_type', [DamageType.RADIANT, DamageType.NECROTIC])
 def test_guardians_appearance_slow_is_immediate_but_damage_waits_for_recipient(damage_type, game):
-    caster, target = actor(game), actor(game, 'Nearby', (4, 2), 'foes')
+    caster, target = actor(game), actor(game, 'Nearby', (4, 2, 0), 'foes')
     force_save_result(target, 'wisdom', succeeds=False)
     before = target.get_hp()
     result = cast(SpiritGuardians, caster, damage_type=damage_type)
@@ -63,8 +63,8 @@ def test_guardians_appearance_slow_is_immediate_but_damage_waits_for_recipient(d
 
 def test_guardians_explicit_exclusion_survives_faction_change(game):
     caster = actor(game)
-    excluded = actor(game, 'Excluded', (4, 2), 'foes')
-    ally = actor(game, 'Ally', (4, 3), 'heroes')
+    excluded = actor(game, 'Excluded', (4, 2, 0), 'foes')
+    ally = actor(game, 'Ally', (4, 3, 0), 'heroes')
     cast(SpiritGuardians, caster, excluded_entity_uuids=frozenset({excluded.uuid}))
     assert 'Spirit Guardians Slowed' not in excluded.active_conditions
     assert 'Spirit Guardians Slowed' in ally.active_conditions
@@ -76,7 +76,7 @@ def test_guardians_explicit_exclusion_survives_faction_change(game):
 
 
 def test_guardians_rejects_unseen_exclusion_before_payment(game):
-    caster, target = actor(game), actor(game, 'Hidden', (4, 2), 'foes')
+    caster, target = actor(game), actor(game, 'Hidden', (4, 2, 0), 'foes')
     target.set_invisible(True)
     Entity.update_all_entities_senses()
     result = SpiritGuardians(source_entity_uuid=caster.uuid,
@@ -87,10 +87,10 @@ def test_guardians_rejects_unseen_exclusion_before_payment(game):
 
 
 def test_guardians_aura_movement_does_not_deal_entry_damage(game):
-    caster, target = actor(game), actor(game, 'Outside', (7, 2), 'foes')
+    caster, target = actor(game), actor(game, 'Outside', (7, 2, 0), 'foes')
     before = target.get_hp()
     cast(SpiritGuardians, caster)
-    Entity.update_entity_position(caster, (4, 2))
+    Entity.update_entity_position(caster, (4, 2, 0))
     assert target.get_hp() == before
     assert target.action_economy.current_speed() == 15
     game.remove_entity(caster.uuid)
@@ -99,17 +99,17 @@ def test_guardians_aura_movement_does_not_deal_entry_damage(game):
 
 
 def test_guardians_entry_first_per_turn_and_start_turn_are_independent(game):
-    caster, target = actor(game), actor(game, 'Visitor', (7, 2), 'foes')
+    caster, target = actor(game), actor(game, 'Visitor', (7, 2, 0), 'foes')
     force_save_result(target, 'wisdom', succeeds=False)
     cast(SpiritGuardians, caster, cast_at_level=4)
     before = target.get_hp()
     turn = EventQueue.begin_turn_execution()
     try:
         with fixed_dice_faces(*([2]*30)):
-            Entity.update_entity_position(target, (5, 2))
-            Entity.update_entity_position(target, (4, 2))
-            Entity.update_entity_position(target, (7, 2))
-            Entity.update_entity_position(target, (5, 2))
+            Entity.update_entity_position(target, (5, 2, 0))
+            Entity.update_entity_position(target, (4, 2, 0))
+            Entity.update_entity_position(target, (7, 2, 0))
+            Entity.update_entity_position(target, (5, 2, 0))
         assert target.get_hp() == before - 8
         with fixed_dice_faces(*([2]*10)):
             target.on_turn_start(round_number=1)
@@ -119,18 +119,18 @@ def test_guardians_entry_first_per_turn_and_start_turn_are_independent(game):
 
 
 def test_guardian_large_placement_no_creation_attack_and_source_absence(game):
-    caster, enemy = actor(game), actor(game, 'Enemy', (8, 2), 'foes')
+    caster, enemy = actor(game), actor(game, 'Enemy', (8, 2, 0), 'foes')
     force_save_result(enemy, 'dexterity', succeeds=False)
     before = enemy.get_hp()
-    cast(GuardianOfFaith, caster, end_position=(5, 2))
+    cast(GuardianOfFaith, caster, end_position=(5, 2, 0))
     zone = zones(GuardianOfFaithZone)[0]
     placement = get_map().get_object_placement(zone.anchor_uuid)
-    assert placement is not None and set(placement.positions) == {(5, 2), (6, 2), (5, 3), (6, 3)}
+    assert placement is not None and set(placement.positions) == {(5, 2, 0), (6, 2, 0), (5, 3, 0), (6, 3, 0)}
     assert all(not get_map().is_walkable_for(*cell) for cell in placement.positions)
     assert enemy.get_hp() == before
     game.remove_entity(caster.uuid)
     with fixed_dice_faces(10):
-        Entity.update_entity_position(enemy, (8, 3))
+        Entity.update_entity_position(enemy, (8, 3, 0))
     assert enemy.get_hp() == before - 20
     assert zone.damage_dealt == 20
     enemy.on_turn_start(round_number=1)
@@ -139,36 +139,36 @@ def test_guardian_large_placement_no_creation_attack_and_source_absence(game):
 
 def test_guardian_rejects_occupied_nonanchor_cell_before_payment(game):
     caster = actor(game)
-    actor(game, 'Occupant', (6, 3), 'foes')
-    result = GuardianOfFaith(source_entity_uuid=caster.uuid, end_position=(5, 2), alt_skip_slot=True).apply()
+    actor(game, 'Occupant', (6, 3, 0), 'foes')
+    result = GuardianOfFaith(source_entity_uuid=caster.uuid, end_position=(5, 2, 0), alt_skip_slot=True).apply()
     assert result is not None and result.canceled
     assert caster.action_economy.actions.normalized_score == 1
     assert not zones(GuardianOfFaithZone)
-    assert not get_map().get_objects_at((5, 2))
+    assert not get_map().get_objects_at((5, 2, 0))
 
 
 @pytest.mark.parametrize('resistance,expected', [(ResistanceStatus.NONE, 20),
     (ResistanceStatus.RESISTANCE, 10), (ResistanceStatus.IMMUNITY, 0)])
 def test_guardian_counts_resolved_temp_hp_absorption(game, resistance, expected):
-    caster, enemy = actor(game), actor(game, 'Enemy', (8, 2), 'foes')
+    caster, enemy = actor(game), actor(game, 'Enemy', (8, 2, 0), 'foes')
     force_save_result(enemy, 'dexterity', succeeds=False)
     add_modifier(enemy.health.damage_reduction, Channel.SELF_STATIC, Kind.RESISTANCE, ResistanceModifier(name='Defense',
         value=resistance, damage_type=DamageType.RADIANT, source_entity_uuid=enemy.uuid, target_entity_uuid=enemy.uuid))
     enemy.health.add_temporary_hit_points(30, source_entity_uuid=enemy.uuid)
     before = enemy.get_normal_hp()
-    cast(GuardianOfFaith, caster, end_position=(5, 2))
+    cast(GuardianOfFaith, caster, end_position=(5, 2, 0))
     zone = zones(GuardianOfFaithZone)[0]
     with fixed_dice_faces(10):
-        Entity.update_entity_position(enemy, (8, 3))
+        Entity.update_entity_position(enemy, (8, 3, 0))
     assert enemy.get_normal_hp() == before
     assert zone.damage_dealt == expected
 
 
 @pytest.mark.parametrize("canceled", [False, True])
 def test_guardian_counter_uses_own_packet_despite_reactive_damage_and_healing(game, canceled):
-    caster, enemy = actor(game), actor(game, "Enemy", (8, 2), "foes")
+    caster, enemy = actor(game), actor(game, "Enemy", (8, 2, 0), "foes")
     force_save_result(enemy, "dexterity", succeeds=False)
-    cast(GuardianOfFaith, caster, end_position=(5, 2))
+    cast(GuardianOfFaith, caster, end_position=(5, 2, 0))
     zone = zones(GuardianOfFaithZone)[0]
     before = enemy.get_normal_hp()
 
@@ -188,15 +188,15 @@ def test_guardian_counter_uses_own_packet_despite_reactive_damage_and_healing(ga
                 event_phase=EventPhase.EFFECT, event_target_entity_uuid=enemy.uuid)],
             event_processor=lambda event, _: event.cancel(status_message="Damage refused")))
     with fixed_dice_faces(10):
-        Entity.update_entity_position(enemy, (8, 3))
+        Entity.update_entity_position(enemy, (8, 3, 0))
     assert enemy.get_normal_hp() == before
     assert zone.damage_dealt == (0 if canceled else 20)
 
 
 def test_guardian_admission_temp_hp_keeps_counter_equal_to_its_applied_fact(game):
-    caster, enemy = actor(game), actor(game, "Enemy", (8, 2), "foes")
+    caster, enemy = actor(game), actor(game, "Enemy", (8, 2, 0), "foes")
     force_save_result(enemy, "dexterity", succeeds=False)
-    cast(GuardianOfFaith, caster, end_position=(5, 2))
+    cast(GuardianOfFaith, caster, end_position=(5, 2, 0))
     zone = zones(GuardianOfFaithZone)[0]
 
     def grant_during_admission(event, _):
@@ -209,7 +209,7 @@ def test_guardian_admission_temp_hp_keeps_counter_equal_to_its_applied_fact(game
         event_processor=grant_during_admission))
     cursor = EventQueue.event_cursor()
     with fixed_dice_faces(10):
-        Entity.update_entity_position(enemy, (8, 3))
+        Entity.update_entity_position(enemy, (8, 3, 0))
     facts = [event.applied_damage for _, event in EventQueue.iter_events_since(cursor)
         if isinstance(event, DamageAppliedEvent) and event.phase is EventPhase.COMPLETION
         and event.source_condition_uuid == zone.uuid]
@@ -218,7 +218,7 @@ def test_guardian_admission_temp_hp_keeps_counter_equal_to_its_applied_fact(game
 
 def test_feast_full_benefits_and_exact_tenth_recipient_turn_expiry(game):
     caster = actor(game)
-    target = actor(game, 'Guest', (3, 3))
+    target = actor(game, 'Guest', (3, 3, 0))
     target.add_condition(Poisoned(source_entity_uuid=caster.uuid, target_entity_uuid=target.uuid))
     target.add_condition(Frightened(source_entity_uuid=caster.uuid, target_entity_uuid=target.uuid))
     disease = BaseCondition(name='Disease', source_entity_uuid=caster.uuid, target_entity_uuid=target.uuid,
@@ -245,10 +245,10 @@ def test_feast_full_benefits_and_exact_tenth_recipient_turn_expiry(game):
 
 
 def test_feast_overlap_preserves_weaker_source_without_rehealing(game):
-    caster, target = actor(game), actor(game, 'Guest', (3, 3))
+    caster, target = actor(game), actor(game, 'Guest', (3, 3, 0))
     maximum = target.get_max_hp()
     set_hp(target, maximum - 30)
-    first, second = feast_for(caster), feast_for(caster, (4, 3))
+    first, second = feast_for(caster), feast_for(caster, (4, 3, 0))
     eat(first, target, (4, 4))
     effect = target.active_conditions["Heroes' Feast"]
     modifier_uuid = effect.modifier_uuid
@@ -265,7 +265,7 @@ def test_feast_overlap_preserves_weaker_source_without_rehealing(game):
     assert BaseObject.get(modifier_uuid) is None
 
 def test_feast_duplicate_and_remote_use_do_not_pay_or_consume(game):
-    caster, target = actor(game), actor(game, 'Guest', (3, 3))
+    caster, target = actor(game), actor(game, 'Guest', (3, 3, 0))
     feast = feast_for(caster)
     stale = feast.get_use_actions(target.uuid)[0]
     eat(feast, target)
@@ -273,14 +273,14 @@ def test_feast_duplicate_and_remote_use_do_not_pay_or_consume(game):
     result = stale.apply()
     assert result is not None and result.canceled
     assert feast.charges == 12 and target.action_economy.actions.normalized_score == 1
-    remote = actor(game, 'Remote', (12, 3))
+    remote = actor(game, 'Remote', (12, 3, 0))
     result = feast.get_use_actions(remote.uuid)[0].apply()
     assert result is not None and result.canceled
     assert feast.charges == 12 and remote.action_economy.actions.normalized_score == 1
 
 
 def test_feast_prop_expiry_and_caster_removal_leave_recipient_benefits(game):
-    caster, target = actor(game), actor(game, 'Guest', (3, 3))
+    caster, target = actor(game), actor(game, 'Guest', (3, 3, 0))
     feast = feast_for(caster)
     eat(feast, target)
     game.remove_entity(caster.uuid)
@@ -296,35 +296,35 @@ def test_feast_prop_expiry_and_caster_removal_leave_recipient_benefits(game):
 
 def test_guardian_first_movement_each_turn_and_threshold_can_exceed_sixty(game):
     caster = actor(game)
-    cast(GuardianOfFaith, caster, end_position=(5, 2))
+    cast(GuardianOfFaith, caster, end_position=(5, 2, 0))
     zone = zones(GuardianOfFaithZone)[0]
     for index, saved in enumerate((True, False, False, False)):
-        enemy = actor(game, f'Enemy{index}', (10, index + 1), 'foes')
+        enemy = actor(game, f'Enemy{index}', (10, index + 1, 0), 'foes')
         force_save_result(enemy, 'dexterity', succeeds=saved)
         turn = EventQueue.begin_turn_execution()
         try:
             with fixed_dice_faces(10):
-                Entity.update_entity_position(enemy, (8, 2))
+                Entity.update_entity_position(enemy, (8, 2, 0))
             if index < 3:
                 after = enemy.get_hp()
-                Entity.update_entity_position(enemy, (7, 3))
+                Entity.update_entity_position(enemy, (7, 3, 0))
                 assert enemy.get_hp() == after
         finally:
             EventQueue.end_turn_execution(turn)
-        Entity.update_entity_position(enemy, (10, index + 1))
+        Entity.update_entity_position(enemy, (10, index + 1, 0))
     assert zone.damage_dealt == 70
     assert not zones(GuardianOfFaithZone)
     assert get_map().get_object_placement(zone.anchor_uuid) is None
-    assert get_map().is_walkable_for(5, 2)
+    assert get_map().is_walkable_for(5, 2, 0)
 
 
 def test_guardian_keeps_faction_and_expires_without_caster(game):
-    caster, ally = actor(game), actor(game, 'Ally', (8, 2), 'heroes')
-    cast(GuardianOfFaith, caster, end_position=(5, 2))
+    caster, ally = actor(game), actor(game, 'Ally', (8, 2, 0), 'heroes')
+    cast(GuardianOfFaith, caster, end_position=(5, 2, 0))
     zone = zones(GuardianOfFaithZone)[0]
     before = ally.get_hp()
     game.remove_entity(caster.uuid)
-    Entity.update_entity_position(ally, (8, 3))
+    Entity.update_entity_position(ally, (8, 3, 0))
     assert ally.get_hp() == before and zone.damage_dealt == 0
     for _ in range(4799):
         assert not zone.progress_spatial_duration()
@@ -333,7 +333,7 @@ def test_guardian_keeps_faction_and_expires_without_caster(game):
 
 
 def test_feast_source_cleanup_preserves_other_immunity_and_advantage_owners(game):
-    caster, target = actor(game), actor(game, 'Guest', (3, 3))
+    caster, target = actor(game), actor(game, 'Guest', (3, 3, 0))
     other = uuid4()
     target.add_condition_immunity_source('Poisoned', other)
     add_modifier(target.health.damage_reduction, Channel.SELF_STATIC, Kind.RESISTANCE, ResistanceModifier(
@@ -356,11 +356,11 @@ def test_feast_reserves_caster_serving_and_retires_at_thirteen(game):
     caster = actor(game)
     feast = feast_for(caster)
     for index in range(12):
-        guest = actor(game, f'Guest{index}', (7 + index % 10, 4 + index // 10))
-        Entity.update_entity_position(guest, (3, 3))
+        guest = actor(game, f'Guest{index}', (7 + index % 10, 4 + index // 10, 0))
+        Entity.update_entity_position(guest, (3, 3, 0))
         eat(feast, guest, (2, 2))
-        Entity.update_entity_position(guest, (7 + index % 10, 4 + index // 10))
-    thirteenth = actor(game, 'Extra guest', (3, 3))
+        Entity.update_entity_position(guest, (7 + index % 10, 4 + index // 10, 0))
+    thirteenth = actor(game, 'Extra guest', (3, 3, 0))
     assert feast.charges == 1 and not feast.get_use_actions(thirteenth.uuid)
     eat(feast, caster, (2, 2))
     assert feast.charges == 0 and len(feast.consumed_by) == 13
@@ -369,7 +369,7 @@ def test_feast_reserves_caster_serving_and_retires_at_thirteen(game):
 
 
 def test_feast_destroyed_prop_rejects_stale_use_without_ending_benefits(game):
-    caster, target = actor(game), actor(game, 'Guest', (3, 3))
+    caster, target = actor(game), actor(game, 'Guest', (3, 3, 0))
     feast = feast_for(caster)
     stale = feast.get_use_actions(caster.uuid)[0]
     eat(feast, target)
@@ -383,10 +383,10 @@ def test_feast_destroyed_prop_rejects_stale_use_without_ending_benefits(game):
 
 
 def test_feast_equal_and_weaker_contributions_do_not_stack_or_reheal(game):
-    caster, target = actor(game), actor(game, 'Guest', (3, 3))
+    caster, target = actor(game), actor(game, 'Guest', (3, 3, 0))
     maximum = target.get_max_hp()
     set_hp(target, maximum - 30)
-    for position, faces in (((3, 2), (5, 5)), ((4, 3), (5, 5)), ((3, 4), (2, 2))):
+    for position, faces in (((3, 2, 0), (5, 5)), ((4, 3, 0), (5, 5)), ((3, 4, 0), (2, 2))):
         eat(feast_for(caster, position), target, faces)
     assert target.get_max_hp() == maximum + 10 and target.get_normal_hp() == maximum - 20
     sources = sorted((c for c in target.active_conditions.values() if isinstance(c, HeroesFeastSource)),
@@ -399,8 +399,8 @@ def test_feast_equal_and_weaker_contributions_do_not_stack_or_reheal(game):
 
 
 def test_guardians_overlapping_sources_share_slow_and_cleanup_exactly(game):
-    first, second = actor(game), actor(game, 'Second caster', (2, 4))
-    target = actor(game, 'Target', (4, 3), 'foes')
+    first, second = actor(game), actor(game, 'Second caster', (2, 4, 0))
+    target = actor(game, 'Target', (4, 3, 0), 'foes')
     cast(SpiritGuardians, first, excluded_entity_uuids=frozenset({second.uuid}))
     cast(SpiritGuardians, second, excluded_entity_uuids=frozenset({first.uuid}))
     shared = target.active_conditions['Spirit Guardians Slowed'].uuid
@@ -413,7 +413,7 @@ def test_guardians_overlapping_sources_share_slow_and_cleanup_exactly(game):
 
 
 def test_guardians_expire_after_one_hundred_world_rounds(game):
-    caster, target = actor(game), actor(game, 'Target', (4, 2), 'foes')
+    caster, target = actor(game), actor(game, 'Target', (4, 2, 0), 'foes')
     cast(SpiritGuardians, caster)
     zone = zones(SpiritGuardiansZone)[0]
     for _ in range(99):
@@ -425,13 +425,13 @@ def test_guardians_expire_after_one_hundred_world_rounds(game):
 
 
 def test_feast_independent_serving_clocks_reveal_weaker_without_healing(game):
-    caster, target = actor(game), actor(game, 'Guest', (3, 3))
+    caster, target = actor(game), actor(game, 'Guest', (3, 3, 0))
     maximum = target.get_max_hp()
     set_hp(target, maximum - 30)
     eat(feast_for(caster), target, (5, 5))
     for tick in range(1, 6):
         target.on_turn_start(round_number=tick)
-    eat(feast_for(caster, (4, 3)), target, (2, 2))
+    eat(feast_for(caster, (4, 3, 0)), target, (2, 2))
     for tick in range(6, 11):
         target.on_turn_start(round_number=tick)
     assert target.get_max_hp() == maximum + 4 and target.get_normal_hp() == maximum - 20

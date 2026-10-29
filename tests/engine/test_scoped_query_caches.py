@@ -19,10 +19,10 @@ from dnd.types.world import CardinalDirection, WorldEdgeChannel
 from tests.engine.test_grid_pathfinding import create_skeleton, reset_grid_state
 from tests.engine.support import search_tables
 
-Cell = Tuple[int, int]
+Cell = Tuple[int, int, int]
 WIDTH, HEIGHT = 24, 16
-ORIGINS: Tuple[Cell, ...] = ((3, 3), (12, 8), (20, 12))
-LIGHT: Cell = (11, 7)
+ORIGINS: Tuple[Cell, ...] = ((3, 3, 0), (12, 8, 0), (20, 12, 0))
+LIGHT: Cell = (11, 7, 0)
 ALL_CHANNELS = (WorldEdgeChannel.MOVEMENT, WorldEdgeChannel.OPTICAL, WorldEdgeChannel.PROPAGATION)
 
 
@@ -33,7 +33,7 @@ class WorldState:
     pillars: FrozenSet[Cell] = frozenset()
     walls: FrozenSet[Cell] = frozenset()
     door: bool = False
-    walker: Cell = (8, 8)
+    walker: Cell = (8, 8, 0)
     # The walker passes an ally's cell but not an enemy's.
     bystander: str = "heroes"
 
@@ -54,7 +54,7 @@ def pillar(position: Cell) -> None:
 def door() -> DirectionalWall:
     wall = DirectionalWall(item_id='test.cache.door', source_entity_uuid=uuid4(), name="Door",
                            blocked_channels=ALL_CHANNELS)
-    wall.place_on_grid((12, 9), boundary_direction=CardinalDirection.EAST)
+    wall.place_on_grid((12, 9, 0), boundary_direction=CardinalDirection.EAST)
     return wall
 
 
@@ -84,9 +84,9 @@ def build_world(case: CacheCase, state: WorldState) -> Tuple[Entity, Callable[[W
     if case.directional:
         DirectionalWall(item_id='test.cache.far_wall', source_entity_uuid=uuid4(), name="Far Wall",
                         blocked_channels=(WorldEdgeChannel.OPTICAL,)).place_on_grid(
-                            (0, 15), boundary_direction=CardinalDirection.SOUTH)
+                            (0, 15, 0), boundary_direction=CardinalDirection.SOUTH)
     walker = create_skeleton(name="Walker", position=state.walker, faction="heroes")
-    bystander = create_skeleton(name="Bystander", position=(4, 3), faction=state.bystander)
+    bystander = create_skeleton(name="Bystander", position=(4, 3, 0), faction=state.bystander)
     for position in state.pillars:
         pillar(position)
     for position in state.walls:
@@ -133,19 +133,19 @@ def check(case: CacheCase) -> None:
         assert not stale, (case.name, index + 1, state, stale[:6])
 
 
-NEAR, EDGE, FAR = (6, 3), (19, 15), (18, 3)
+NEAR, EDGE, FAR = (6, 3, 0), (19, 15, 0), (18, 3, 0)
 STATES = (
     WorldState(),
     WorldState(pillars=frozenset({NEAR})),
     WorldState(pillars=frozenset({NEAR, EDGE})),
-    WorldState(pillars=frozenset({NEAR, EDGE}), walls=frozenset({(10, 8)})),
-    WorldState(pillars=frozenset({NEAR, EDGE}), walls=frozenset({(10, 8)}), door=True),
-    WorldState(pillars=frozenset({NEAR, EDGE}), walls=frozenset({(10, 8)}), door=True, walker=(14, 8)),
-    WorldState(pillars=frozenset({EDGE, FAR}), walls=frozenset({(10, 8)}), door=True, walker=(14, 8)),
-    WorldState(pillars=frozenset({EDGE, FAR}), walls=frozenset({(10, 8)}), walker=(14, 8)),
-    WorldState(pillars=frozenset({FAR}), walker=(14, 8)),
-    WorldState(pillars=frozenset({FAR}), walker=(14, 8), bystander="monsters"),
-    WorldState(pillars=frozenset({FAR}), walker=(14, 8)),
+    WorldState(pillars=frozenset({NEAR, EDGE}), walls=frozenset({(10, 8, 0)})),
+    WorldState(pillars=frozenset({NEAR, EDGE}), walls=frozenset({(10, 8, 0)}), door=True),
+    WorldState(pillars=frozenset({NEAR, EDGE}), walls=frozenset({(10, 8, 0)}), door=True, walker=(14, 8, 0)),
+    WorldState(pillars=frozenset({EDGE, FAR}), walls=frozenset({(10, 8, 0)}), door=True, walker=(14, 8, 0)),
+    WorldState(pillars=frozenset({EDGE, FAR}), walls=frozenset({(10, 8, 0)}), walker=(14, 8, 0)),
+    WorldState(pillars=frozenset({FAR}), walker=(14, 8, 0)),
+    WorldState(pillars=frozenset({FAR}), walker=(14, 8, 0), bystander="monsters"),
+    WorldState(pillars=frozenset({FAR}), walker=(14, 8, 0)),
 )
 
 

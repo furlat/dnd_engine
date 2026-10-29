@@ -19,11 +19,11 @@ from tests.player.test_high_level_spell_transport import region_aims
 @pytest.fixture
 def scene():
     reset_spell_regression_arena(40, 12)
-    caster = create_spell_regression_actor('Caster', (2, 5), 'heroes', spell_slots={1: 2, 4: 2, 5: 2, 6: 2})
+    caster = create_spell_regression_actor('Caster', (2, 5, 0), 'heroes', spell_slots={1: 2, 4: 2, 5: 2, 6: 2})
     recipients = [create_spell_regression_actor(name, pos, 'monsters') for name, pos in
-        [('Near', (8, 5)), ('Far', (30, 5)), ('Beyond primary range', (35, 5))]]
+        [('Near', (8, 5, 0)), ('Far', (30, 5, 0)), ('Beyond primary range', (35, 5, 0))]]
     item = build_authored_item('environment.furniture.clay_stove', caster.uuid)
-    item.place_on_grid((9, 7))
+    item.place_on_grid((9, 7, 0))
     yield caster, recipients, item
     reset_engine_runtime()
 

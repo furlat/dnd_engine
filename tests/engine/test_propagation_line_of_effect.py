@@ -60,12 +60,12 @@ def random_room(seed: int, furnishing: str) -> random.Random:
     rng = random.Random(seed)
     reset_engine_runtime()
     grid = get_map()
-    grid.create_rectangle(0, 0, SIZE, SIZE)
+    grid.create_rectangle(0, 0, SIZE, SIZE, z=0)
     cells = sorted(grid.get_all_tiles())
-    for x, y in rng.sample(cells, 9):
-        grid.set_tile(x, y, blocks_propagation=True, blocks_optics=rng.random() < .5)
-    for x, y in rng.sample(cells, 3):
-        grid.remove_tile(x, y)
+    for x, y, z in rng.sample(cells, 9):
+        grid.set_tile(x, y, z, blocks_propagation=True, blocks_optics=rng.random() < .5)
+    for x, y, z in rng.sample(cells, 3):
+        grid.remove_tile(x, y, z)
     if "boundaries" in furnishing:
         for position in rng.sample(sorted(grid.get_all_tiles()), 4):
             DirectionalWall(source_entity_uuid=uuid4(), item_id="test.line_of_effect.pane",
@@ -73,7 +73,7 @@ def random_room(seed: int, furnishing: str) -> random.Random:
                 position, boundary_direction=rng.choice(list(CardinalDirection)))
     if "conditions" in furnishing:
         x, y = rng.randrange(1, SIZE - 2), rng.randrange(1, SIZE - 2)
-        pane = {cell for cell in ((x, y), (x + 1, y), (x, y + 1)) if grid.has_tile(*cell)}
+        pane = {cell for cell in ((x, y, 0), (x + 1, y, 0), (x, y + 1, 0)) if grid.has_tile(*cell)}
         if pane:
             activate(PaneCrossing(source_entity_uuid=uuid4(), content_ref=content_ref("pane"),
                 position=min(pane), affected_positions=pane, layer=SpatialEffectLayer.FIELD,
@@ -81,11 +81,11 @@ def random_room(seed: int, furnishing: str) -> random.Random:
     return rng
 
 
-def reach(origin, radius) -> set[tuple[int, int]]:
+def reach(origin, radius) -> set[tuple[int, int, int]]:
     return set(get_map().compute_propagation_fov(origin, radius))
 
 
-def native_rays(origin, radius) -> set[tuple[int, int]]:
+def native_rays(origin, radius) -> set[tuple[int, int, int]]:
     grid = get_map()
     return {position for position in grid.get_all_tiles()
         if (radius is None or (position[0] - origin[0]) ** 2 + (position[1] - origin[1]) ** 2 <= radius ** 2)
@@ -112,7 +112,7 @@ def test_an_unrelated_condition_elsewhere_changes_no_reach(seed):
     rng = random_room(seed, "bare")
     origins = rng.sample(sorted(get_map().get_all_tiles()), 6)
     before = {(origin, radius): reach(origin, radius) for origin in origins for radius in RADII}
-    activate(unrelated_zone((SIZE - 1, SIZE - 1) if get_map().has_tile(SIZE - 1, SIZE - 1) else (0, 0)))
+    activate(unrelated_zone((SIZE - 1, SIZE - 1, 0) if get_map().has_tile(SIZE - 1, SIZE - 1, 0) else (0, 0, 0)))
     after = {(origin, radius): reach(origin, radius) for origin in origins for radius in RADII}
     assert after == before
 
@@ -122,10 +122,10 @@ def long_corridor(seed: int) -> random.Random:
     rng = random.Random(seed)
     reset_engine_runtime()
     grid = get_map()
-    grid.create_rectangle(0, 0, 200, 5)
+    grid.create_rectangle(0, 0, 200, 5, z=0)
     cells = sorted(grid.get_all_tiles())
-    for x, y in rng.sample(cells, 12):
-        grid.set_tile(x, y, blocks_propagation=True, blocks_optics=True)
+    for x, y, z in rng.sample(cells, 12):
+        grid.set_tile(x, y, z, blocks_propagation=True, blocks_optics=True)
     for position in rng.sample(sorted(grid.get_all_tiles()), 6):
         DirectionalWall(source_entity_uuid=uuid4(), item_id="test.line_of_effect.pane",
             blocked_channels=(WorldEdgeChannel.PROPAGATION,)).place_on_grid(
@@ -136,9 +136,9 @@ def long_corridor(seed: int) -> random.Random:
 @pytest.mark.parametrize("seed", range(3))
 def test_propagation_reach_beyond_eighty_cells_is_the_native_ray(seed):
     rng = long_corridor(seed)
-    origins = [(0, 2), (199, 2)] + rng.sample(sorted(get_map().get_all_tiles()), 2)
+    origins = [(0, 2, 0), (199, 2, 0)] + rng.sample(sorted(get_map().get_all_tiles()), 2)
     for origin in origins:
         for radius in (None, 150):
             reached = reach(origin, radius)
             assert reached == native_rays(origin, radius), (origin, radius)
-    assert any(abs(x - origin[0]) > 80 for origin in origins for x, _ in reach(origin, None))
+    assert any(abs(x - origin[0]) > 80 for origin in origins for x, _, _ in reach(origin, None))

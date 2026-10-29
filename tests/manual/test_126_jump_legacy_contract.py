@@ -38,13 +38,13 @@ def _reset_state(
 ) -> None:
     reset_combat_state()
     if create_rectangle:
-        get_map().create_rectangle(0, 0, width, height)
+        get_map().create_rectangle(0, 0, width, height, z=0)
 
 
 def _create_jumper(
     *,
     strength: int = 16,
-    position: tuple[int, int] = (5, 5),
+    position: tuple[int, int] = (5, 5, 0),
     faction: str = "heroes",
 ) -> Entity:
     config = EntityConfig(
@@ -105,19 +105,19 @@ def test_jump_reaches_visible_island_that_move_cannot_path_to() -> None:
     grid = get_map()
     for x in range(5):
         for y in range(5):
-            grid.set_tile(x, y, walking_cost=1, name="Floor")
+            grid.set_tile(x, y, 0, walking_cost=1, name="Floor")
     for x in range(5, 8):
         for y in range(5):
-            grid.set_tile(x, y, walking_cost=0, name="Water")
+            grid.set_tile(x, y, 0, walking_cost=0, name="Water")
     island_positions = {
-        (x, y)
+        (x, y, 0)
         for x in range(8, 11)
         for y in range(2, 5)
     }
-    for x, y in island_positions:
-        grid.set_tile(x, y, walking_cost=1, name="Island")
+    for x, y, z in island_positions:
+        grid.set_tile(x, y, 0, walking_cost=1, name="Island")
 
-    jumper = _create_jumper(strength=18, position=(2, 2))
+    jumper = _create_jumper(strength=18, position=(2, 2, 0))
     Entity.update_all_entities_senses()
     jump_positions = set(_jump_template(jumper).get_valid_positions())
     available = get_available_actions(jumper)
@@ -143,13 +143,13 @@ def test_jump_moves_and_spends_bonus_action_and_distance() -> None:
 
     event = Jump(
         source_entity_uuid=jumper.uuid,
-        end_position=(8, 5),
+        end_position=(8, 5, 0),
         template=False,
     ).apply()
 
     assert event is not None
     assert not event.canceled
-    assert jumper.position == (8, 5)
+    assert jumper.position == (8, 5, 0)
     assert (
         jumper.action_economy.bonus_actions.normalized_score
         == initial_bonus_actions - 1
@@ -164,7 +164,7 @@ def test_jump_declares_bonus_action_before_target_distance_cost() -> None:
     Entity.update_all_entities_senses()
     jump = Jump(
         source_entity_uuid=jumper.uuid,
-        end_position=(8, 5),
+        end_position=(8, 5, 0),
         template=False,
     )
 
@@ -201,7 +201,7 @@ def test_jump_pays_named_resources_without_double_spending_movement() -> None:
     Entity.update_all_entities_senses()
     jump = Jump(
         source_entity_uuid=jumper.uuid,
-        end_position=(8, 5),
+        end_position=(8, 5, 0),
         template=False,
         alt_extra_costs=[
             Cost(
@@ -226,7 +226,7 @@ def test_jump_rejects_an_occupied_landing_position() -> None:
     """Legacy ``test_jump.py::test_jump_occupied_position``."""
     _reset_state()
     jumper = _create_jumper()
-    blocker = _create_jumper(position=(8, 5), faction="monsters")
+    blocker = _create_jumper(position=(8, 5, 0), faction="monsters")
     Entity.update_all_entities_senses()
 
     event = Jump(
@@ -236,7 +236,7 @@ def test_jump_rejects_an_occupied_landing_position() -> None:
     ).apply()
 
     assert event is None or event.canceled
-    assert jumper.position == (5, 5)
+    assert jumper.position == (5, 5, 0)
 
 
 def test_jump_range_is_capped_by_remaining_movement_budget() -> None:
@@ -253,23 +253,23 @@ def test_jump_range_is_capped_by_remaining_movement_budget() -> None:
 
     too_far = Jump(
         source_entity_uuid=jumper.uuid,
-        end_position=(9, 5),
+        end_position=(9, 5, 0),
         template=False,
     ).apply()
 
     assert too_far is None or too_far.canceled
-    assert jumper.position == (5, 5)
+    assert jumper.position == (5, 5, 0)
     assert jumper.action_economy.bonus_actions.normalized_score == 1
 
     affordable = Jump(
         source_entity_uuid=jumper.uuid,
-        end_position=(6, 5),
+        end_position=(6, 5, 0),
         template=False,
     ).apply()
 
     assert affordable is not None
     assert not affordable.canceled
-    assert jumper.position == (6, 5)
+    assert jumper.position == (6, 5, 0)
     assert jumper.action_economy.movement_remaining() == 0
     assert jumper.action_economy.bonus_actions.normalized_score == 0
 
@@ -297,7 +297,7 @@ def test_jump_provokes_opportunity_attack_when_leaving_reach() -> None:
     jumper = _create_jumper()
     watcher = compose_and_deploy(create_skeleton(
         name="Jump Watcher",
-        position=(6, 5),
+        position=(6, 5, 0),
         faction="monsters",
     ))
     add_opportunity_attack_handler(watcher)
@@ -307,14 +307,14 @@ def test_jump_provokes_opportunity_attack_when_leaving_reach() -> None:
 
     event = Jump(
         source_entity_uuid=jumper.uuid,
-        end_position=(5, 8),
+        end_position=(5, 8, 0),
         template=False,
     ).apply()
 
     remove_attack_modifier(watcher, hit_modifier)
     assert event is not None
     assert not event.canceled
-    assert jumper.position == (5, 8)
+    assert jumper.position == (5, 8, 0)
     assert get_hp(jumper) < hp_before
     assert watcher.action_economy.reactions.normalized_score == 0
 
@@ -325,7 +325,7 @@ def test_disengage_prevents_opportunity_attack_during_jump() -> None:
     jumper = _create_jumper()
     watcher = compose_and_deploy(create_skeleton(
         name="Disengaged Jump Watcher",
-        position=(6, 5),
+        position=(6, 5, 0),
         faction="monsters",
     ))
     add_opportunity_attack_handler(watcher)
@@ -341,13 +341,13 @@ def test_disengage_prevents_opportunity_attack_during_jump() -> None:
 
     event = Jump(
         source_entity_uuid=jumper.uuid,
-        end_position=(5, 8),
+        end_position=(5, 8, 0),
         template=False,
     ).apply()
 
     remove_attack_modifier(watcher, hit_modifier)
     assert event is not None
     assert not event.canceled
-    assert jumper.position == (5, 8)
+    assert jumper.position == (5, 8, 0)
     assert get_hp(jumper) == hp_before
     assert watcher.action_economy.reactions.normalized_score == 1

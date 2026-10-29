@@ -25,7 +25,7 @@ def runtime():
     reset_engine_runtime(grid_size=(6, 4))
 
 
-def actor(game, name="Collector", position=(1, 1)):
+def actor(game, name="Collector", position=(1, 1, 0)):
     entity = Entity.create(uuid4(), name, config=EntityConfig())
     entity.compose_entity()
     game.deploy_entity(entity, position)
@@ -60,7 +60,7 @@ def test_rejected_pickup_preserves_floor_source_and_reports_action_failure(phase
     item = loose(entity)
     item.source_entity_uuid = uuid4()
     original_source = item.source_entity_uuid
-    item.place_on_grid((2, 1))
+    item.place_on_grid((2, 1, 0))
     entity.update_entity_senses()
     handler = veto(entity, EventType.SPATIAL_OBJECT_REMOVED, phase, item.uuid)
     cursor = EventQueue.event_cursor()
@@ -68,7 +68,7 @@ def test_rejected_pickup_preserves_floor_source_and_reports_action_failure(phase
         result = PickUp(source_entity_uuid=entity.uuid, target_entity_uuid=item.uuid).apply()
         assert result is not None and result.canceled
         assert not entity.inventory.has_item(item.uuid)
-        assert get_map().get_object_position(item.uuid) == (2, 1)
+        assert get_map().get_object_position(item.uuid) == (2, 1, 0)
         assert item.tile_uuid is not None
         assert item.owner_uuid is None and item.stored_in_uuid is None
         assert item.source_entity_uuid == original_source
@@ -86,14 +86,14 @@ def test_rejected_drop_preserves_inventory_and_can_be_retried(phase):
     handler = veto(entity, EventType.SPATIAL_OBJECT_PLACED, phase, item.uuid)
     cursor = EventQueue.event_cursor()
     try:
-        assert entity.drop_item(item.uuid, (2, 1)) is None
+        assert entity.drop_item(item.uuid, (2, 1, 0)) is None
         assert entity.inventory.items[item.uuid] is item
         assert item.owner_uuid == entity.uuid and item.stored_in_uuid == entity.inventory.uuid
         assert item.tile_uuid is None and get_map().get_object_position(item.uuid) is None
         assert not location_facts_since(cursor, item.uuid)
     finally:
         EventQueue.remove_event_handler(handler)
-    assert entity.drop_item(item.uuid, (2, 1)) is item
+    assert entity.drop_item(item.uuid, (2, 1, 0)) is item
     facts = location_facts_since(cursor, item.uuid)
     assert len(facts) == 1 and facts[0].location is ItemLocation.FLOOR
 
@@ -101,7 +101,7 @@ def test_rejected_drop_preserves_inventory_and_can_be_retried(phase):
 def test_full_inventory_transfer_keeps_original_container_without_rollback_merge():
     game = Game()
     first = actor(game)
-    second = actor(game, "Receiver", (2, 1))
+    second = actor(game, "Receiver", (2, 1, 0))
     item = loose(first)
     assert first.loot_item(item)
     second.inventory.max_slots = 0
@@ -135,7 +135,7 @@ def test_destination_occupied_during_drop_admission_keeps_item_in_inventory():
 
     def occupy_destination(event, _):
         if isinstance(event, SpatialChangeEvent) and event.object_uuid == item.uuid:
-            obstruction.place_on_grid((2, 1))
+            obstruction.place_on_grid((2, 1, 0))
         return event
 
     handler = EventHandler(name="Destination changes before commit", source_entity_uuid=entity.uuid,
@@ -143,11 +143,11 @@ def test_destination_occupied_during_drop_admission_keeps_item_in_inventory():
                                     event_phase=EventPhase.EFFECT)], event_processor=occupy_destination)
     EventQueue.add_event_handler(handler)
     try:
-        assert entity.drop_item(item.uuid, (2, 1)) is None
+        assert entity.drop_item(item.uuid, (2, 1, 0)) is None
         assert entity.inventory.items[item.uuid] is item
         assert item.owner_uuid == entity.uuid and item.stored_in_uuid == entity.inventory.uuid
         assert get_map().get_object_position(item.uuid) is None
-        assert get_map().get_object_position(obstruction.uuid) == (2, 1)
+        assert get_map().get_object_position(obstruction.uuid) == (2, 1, 0)
     finally:
         EventQueue.remove_event_handler(handler)
 
@@ -162,8 +162,8 @@ def test_initially_occupied_drop_returns_failure_without_detaching_item():
     obstruction = WorldItem(source_entity_uuid=entity.uuid, item_id="test.item.obstruction",
                             world_placement_spec=spec)
     assert entity.loot_item(item)
-    obstruction.place_on_grid((2, 1))
-    assert entity.drop_item(item.uuid, (2, 1)) is None
+    obstruction.place_on_grid((2, 1, 0))
+    assert entity.drop_item(item.uuid, (2, 1, 0)) is None
     assert entity.inventory.items[item.uuid] is item
     assert item.owner_uuid == entity.uuid and item.stored_in_uuid == entity.inventory.uuid
 
@@ -255,13 +255,13 @@ def test_direct_equipment_api_respects_floor_removal_veto_before_slot_commit():
     game = Game()
     entity = actor(game)
     weapon = build_authored_item("weapon.shortsword", entity.uuid)
-    weapon.place_on_grid((2, 1))
+    weapon.place_on_grid((2, 1, 0))
     handler = veto(entity, EventType.SPATIAL_OBJECT_REMOVED, EventPhase.EFFECT, weapon.uuid)
     try:
         assert not entity.equipment.equip(weapon, WeaponSlot.MELEE_MAIN)
         assert entity.equipment.get_weapon(WeaponSlot.MELEE_MAIN) is None
         assert not weapon.is_equipped and weapon.owner_uuid is None
-        assert get_map().get_object_position(weapon.uuid) == (2, 1)
+        assert get_map().get_object_position(weapon.uuid) == (2, 1, 0)
     finally:
         EventQueue.remove_event_handler(handler)
     assert entity.equipment.equip(weapon, WeaponSlot.MELEE_MAIN)
@@ -272,7 +272,7 @@ def test_direct_equipment_api_respects_floor_removal_veto_before_slot_commit():
 def test_transfers_require_ordinary_unequip_before_changing_equipped_ownership():
     game = Game()
     first = actor(game)
-    second = actor(game, "Recipient", (2, 1))
+    second = actor(game, "Recipient", (2, 1, 0))
     weapon = build_authored_item("weapon.dagger", first.uuid)
     assert first.loot_item(weapon) and first.equip_item(weapon.uuid, WeaponSlot.MELEE_MAIN)
     handler = EventHandler(name="Unequip requires permission from its native rule",
@@ -300,7 +300,7 @@ def test_chest_break_keeps_rejected_spill_lootable_in_the_same_wreck():
     chest.chest_inventory.source_entity_uuid = chest.uuid
     item = loose(chest)
     assert chest.chest_inventory.add_item(item)
-    chest.place_on_grid((2, 1))
+    chest.place_on_grid((2, 1, 0))
     handler = veto(entity, EventType.SPATIAL_OBJECT_PLACED, EventPhase.EFFECT, item.uuid)
     try:
         chest.destroy()

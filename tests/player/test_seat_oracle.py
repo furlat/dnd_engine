@@ -17,7 +17,7 @@ import pytest
 from devtools.performance import gallery_crowd, seat_oracle
 from dnd.core.events import WorldConnectorState
 from dnd.core.traversal_connectors import ConnectorProvocationPolicy, TraversalConnectorKind
-from dnd.core.cells import mask_positions
+from dnd.core.planes import plane_positions as mask_positions
 from dnd.core.presentation_geometry import SpherePresentationGeometry
 from dnd.player.application import initialize_audiences, seat_content
 from dnd.player.content_composition import ui_content_manifest

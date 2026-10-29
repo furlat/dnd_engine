@@ -1,5 +1,7 @@
 # M3 — Native layered sight, light and seat settlement
 
+> Historical evidence. Qualification claims below were reopened by the 29 October review. See [current repairs](../../../XYZ_REVIEW_REPAIRS_2026-10-29.md). Superseded one-off runners, source patches, profiler dumps and recording tarballs remain recoverable from commit `59991d590f`; current maintained drivers live in `devtools/performance/` and `devtools/player_server_acceptance/`.
+
 28 October 2026. Production baseline `690559b93a`; M2 checkpoint `ab8b256994`.
 Native integration is shared XY traversal plus the human-confirmed precomputed
 centre height coefficients. Six-foot receivers; fixed emitters retain their

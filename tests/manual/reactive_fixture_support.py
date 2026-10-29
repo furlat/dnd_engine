@@ -45,7 +45,7 @@ from dnd.actions import (
 )
 
 
-def create_intercept_processor(charge_destination: Tuple[int, int]):
+def create_intercept_processor(charge_destination: Tuple[int, int, int]):
     """Create a step-movement processor for a prepared intercept.
 
     Args:
@@ -103,7 +103,7 @@ def create_intercept_processor(charge_destination: Tuple[int, int]):
         for _ in range(5):
             if current_pos == charge_destination:
                 break
-            next_pos = (current_pos[0] + cdx, current_pos[1] + cdy)
+            next_pos = (current_pos[0] + cdx, current_pos[1] + cdy, current_pos[2])
             if not grid.can_transition(current_pos, next_pos, interceptor.uuid):
                 break
             Entity.update_entity_position(interceptor, next_pos, parent_event=event.uuid)
@@ -144,7 +144,7 @@ def create_intercept_processor(charge_destination: Tuple[int, int]):
     return intercept_processor
 
 
-def create_intercept_handler(source_entity_uuid: UUID, charge_destination: Tuple[int, int]) -> EventHandler:
+def create_intercept_handler(source_entity_uuid: UUID, charge_destination: Tuple[int, int, int]) -> EventHandler:
     """Create a handler that reacts to step movement entering the prepared cell.
 
     Args:
@@ -186,7 +186,7 @@ class Intercepting(BaseCondition):
         default="Ready to charge and attack approaching enemies",
         description="Player-facing summary for the prepared intercept condition.",
     )
-    charge_destination: Tuple[int, int] = Field(
+    charge_destination: Tuple[int, int, int] = Field(
         description="Grid cell the owner attempts to occupy when the intercept fires.",
     )
 
@@ -294,9 +294,9 @@ class PrepareIntercept(BaseAction):
 
     def get_disclosed_movement_path(
         self,
-        start_position: Tuple[int, int],
-        end_position: Tuple[int, int],
-    ) -> Optional[List[Tuple[int, int]]]:
+        start_position: Tuple[int, int, int],
+        end_position: Tuple[int, int, int],
+    ) -> Optional[List[Tuple[int, int, int]]]:
         """Return the exact axis-or-diagonal charge path."""
         dx = end_position[0] - start_position[0]
         dy = end_position[1] - start_position[1]
@@ -311,6 +311,7 @@ class PrepareIntercept(BaseAction):
             (
                 start_position[0] + step_x * step_index,
                 start_position[1] + step_y * step_index,
+                start_position[2],
             )
             for step_index in range(distance_cells + 1)
         ]
@@ -375,7 +376,7 @@ class PrepareIntercept(BaseAction):
         step_dy = (1 if dy > 0 else -1) if dy != 0 else 0
         current = entity.position
         for _ in range(distance_cells):
-            next_pos = (current[0] + step_dx, current[1] + step_dy)
+            next_pos = (current[0] + step_dx, current[1] + step_dy, current[2])
             if not grid.can_transition(current, next_pos, entity.uuid):
                 return declaration_event.cancel(status_message=f"Path blocked at {next_pos}")
             current = next_pos
@@ -462,7 +463,7 @@ def dodge_roll_processor(event: Event, source_entity_uuid: UUID) -> Optional[Eve
     current_pos = defender.position
 
     for _ in range(2):
-        next_pos = (current_pos[0] + dx, current_pos[1] + dy)
+        next_pos = (current_pos[0] + dx, current_pos[1] + dy, 0)
         if not grid.can_transition(current_pos, next_pos, defender.uuid):
             break
         Entity.update_entity_position(defender, next_pos, parent_event=event.uuid)

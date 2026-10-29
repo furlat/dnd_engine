@@ -17,7 +17,7 @@ from dnd.types.senses import SenseMode, SensesType
 from dnd.types.world import CardinalDirection, WorldEdgeChannel
 from tests.engine.test_senses_light_stealth import create_skeleton, reset_senses_state
 from tests.engine.test_sensory_initial_replay import sensory_since
-from dnd.types.cells import cell_in
+from dnd.core.planes import plane_contains as cell_in
 from dnd.core.sensory_fold import reduce_senses_snapshot
 
 
@@ -25,10 +25,10 @@ from dnd.core.sensory_fold import reduce_senses_snapshot
 def test_moving_torch_observations_equal_public_full_refresh(obscured):
     reset_senses_state(width=10, height=3, default_light=LightLevel.DARKNESS)
     grid = get_map()
-    mover = create_skeleton(name="Ordinary observer", position=(2, 1), darkvision=False)
-    target = create_skeleton(name="Light frontier", position=(5, 1), darkvision=False)
+    mover = create_skeleton(name="Ordinary observer", position=(2, 1, 0), darkvision=False)
+    target = create_skeleton(name="Light frontier", position=(5, 1, 0), darkvision=False)
     if obscured:
-        FogCloudZone(source_entity_uuid=uuid4(), position=(0, 1), affected_positions={(0, 1)}).activate(
+        FogCloudZone(source_entity_uuid=uuid4(), position=(0, 1, 0), affected_positions={(0, 1, 0)}).activate(
             parent_event=None)
     grid.add_light_source(mover.position, bright_radius_feet=5,
         dim_radius_feet=5, anchor_uuid=mover.uuid)
@@ -37,7 +37,7 @@ def test_moving_torch_observations_equal_public_full_refresh(obscured):
     assert target.uuid not in replayed.entities
     assert not cell_in(replayed.visible, target.position)
 
-    for destinations, expected_contact in ((((3, 1), (4, 1)), True), (((3, 1), (2, 1)), False)):
+    for destinations, expected_contact in ((((3, 1, 0), (4, 1, 0)), True), (((3, 1, 0), (2, 1, 0)), False)):
         cursor = EventQueue.event_cursor()
         for destination in destinations:
             Entity.update_entity_position(mover, destination)
@@ -64,7 +64,7 @@ def test_moving_torch_observations_equal_public_full_refresh(obscured):
 def test_moving_light_preserves_incident_contacts_across_boundary_coverage(nonvisual):
     reset_senses_state(width=18, height=4, default_light=LightLevel.DARKNESS)
     grid = get_map()
-    mover = create_skeleton(name='Boundary observer', position=(2, 1), darkvision=False)
+    mover = create_skeleton(name='Boundary observer', position=(2, 1, 0), darkvision=False)
     if nonvisual:
         mover.senses.sense_modes = [SenseMode(sense_type=SensesType.BLINDSIGHT, range_feet=15)]
     # Opposite owners contribute to the same route with different channels.
@@ -75,13 +75,13 @@ def test_moving_light_preserves_incident_contacts_across_boundary_coverage(nonvi
                             (12, CardinalDirection.EAST, WorldEdgeChannel.PROPAGATION)):
         wall = DirectionalWall(source_entity_uuid=mover.uuid, item_id='test.moving_incident_wall',
             blocked_channels=(channel,))
-        wall.place_on_grid((x, 2), boundary_direction=side)
+        wall.place_on_grid((x, 2, 0), boundary_direction=side)
     grid.add_light_source(mover.position, bright_radius_feet=10,
         dim_radius_feet=5, anchor_uuid=mover.uuid)
     mover.update_entity_senses(max_distance=3)
     replayed = capture_senses_snapshot(mover.senses)
     prior = []
-    for destination in ((3, 1), (4, 1), (5, 1), (6, 1), (13, 1), (12, 1), (11, 1), (4, 1)):
+    for destination in ((3, 1, 0), (4, 1, 0), (5, 1, 0), (6, 1, 0), (13, 1, 0), (12, 1, 0), (11, 1, 0), (4, 1, 0)):
         saved = capture_senses_snapshot(mover.senses)
         prior.append((saved, replace(saved, objects=dict(saved.objects))))
         cursor = EventQueue.event_cursor()

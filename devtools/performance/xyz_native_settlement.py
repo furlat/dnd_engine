@@ -12,7 +12,8 @@ from statistics import median
 from time import perf_counter_ns, process_time_ns
 import weakref
 
-from devtools.performance.xyz_native_senses import EVIDENCE, build
+from devtools.performance.xyz_native_senses import build
+from dnd.maps.xyz_buildings import scene_data
 from dnd.entity import Entity, EntityConfig
 from dnd.items.environment import DirectionalDoor
 from dnd.runtime_reset import reset_engine_runtime
@@ -26,9 +27,9 @@ def main():
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--samples', type=int, default=5)
     args = parser.parse_args()
-    document = json.loads((EVIDENCE/'connected-buildings.json').read_text())
+    document = scene_data()
     started = perf_counter_ns()
-    grid = build(document, default_light=LightLevel.DARKNESS)
+    grid = build(default_light=LightLevel.DARKNESS)
     actors = [create_test_entity(name=probe['name'], config=EntityConfig(
         position=tuple(probe['point']), faction='observers')) for probe in document['probes']]
     mover = actors[6]

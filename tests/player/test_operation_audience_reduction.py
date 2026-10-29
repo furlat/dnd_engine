@@ -55,10 +55,10 @@ def test_operation_view_matches_ordered_lineage_replay_without_mutating_history(
             fact = sensory
         elif step == 'entry':
             fact = SpatialFact(change_type=SpatialChangeType.ENTITY_ENTERED,
-                entity_uuid=owner.uuid, position=(7, 5), commit_occurrence=index)
+                entity_uuid=owner.uuid, position=(7, 5, 0), commit_occurrence=index)
         elif step == 'departure':
             fact = SpatialFact(change_type=SpatialChangeType.ENTITY_LEFT,
-                entity_uuid=witness.uuid, position=(6, 5), commit_occurrence=index,
+                entity_uuid=witness.uuid, position=(6, 5, 0), commit_occurrence=index,
                 terminal_departure=True)
         else:
             # The witness's body entering view again, hurt: every changeable field, its birth held.
@@ -92,7 +92,7 @@ def test_operation_view_matches_ordered_lineage_replay_without_mutating_history(
     assert before == frozen
     assert actual.senses is not None
     if steps[-1] == 'entry':
-        assert actual.senses.position == (7, 5)
+        assert actual.senses.position == (7, 5, 0)
     elif steps[-1] == 'observation':
         assert actual.actors[witness.uuid].normal_hp == 1
     elif steps[-1] == 'departure':

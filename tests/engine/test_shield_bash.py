@@ -49,8 +49,8 @@ def equip(owner, item_id, slot):
 
 
 def setup_bash(game, *, size=Size.MEDIUM):
-    owner = actor(game, 'Owner', (3, 3))
-    target = actor(game, 'Target', (4, 3), size=size)
+    owner = actor(game, 'Owner', (3, 3, 0))
+    target = actor(game, 'Target', (4, 3, 0), size=size)
     equip(owner, 'weapon.longsword', WeaponSlot.MELEE_MAIN)
     shield = equip(owner, 'shield.shield', WeaponSlot.MELEE_OFF)
     register_brute(owner)
@@ -143,7 +143,7 @@ def test_unwielded_or_transferred_shield_cannot_bash_and_does_not_spend_action(g
     owner, target, shield = setup_bash(game)
     assert owner.unequip_item(WeaponSlot.MELEE_OFF) is shield
     if release == 'transfer':
-        receiver = actor(game, 'Receiver', (3, 4))
+        receiver = actor(game, 'Receiver', (3, 4, 0))
         assert owner.inventory.transfer_to(shield.uuid, receiver.inventory)
         assert receiver.equip_item(shield.uuid, WeaponSlot.MELEE_OFF)
     row = next(row for row in owner.get_available_actions().entity_actions

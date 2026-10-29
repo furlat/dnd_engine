@@ -48,7 +48,7 @@ def world():
     built = build_battlefield('battlefield.open_floor_bright')
     game = Game()
     actors = []
-    for name, position in [('Owner', (5, 5)), ('Witness', (6, 5))]:
+    for name, position in [('Owner', (5, 5, 0)), ('Witness', (6, 5, 0))]:
         actor = Entity.create(uuid4(), name, config=EntityConfig(position=position))
         actor.compose_entity()
         game.deploy_entity(actor, position)
@@ -122,7 +122,7 @@ def test_wholly_unseen_area_expansion_has_no_public_operation(world):
     session = SessionProjection()
     projection, initial = start_view(session, built, owner)
     hidden = AreaReachEvent(source_entity_uuid=uuid4(), phase=EventPhase.COMPLETION,
-        newly_reached_positions=((99, 99),), stage_index=7)
+        newly_reached_positions=((99, 99, 0),), stage_index=7)
     native, = capture_lineages((hidden,), observer_uuid=owner.uuid)
     assert project_lineage(session, projection, native) is None
     assert projection.next_occurrence == initial.end_cursor

@@ -29,8 +29,8 @@ def cabinet_world():
     game = Game()
     for x in range(8):
         for y in range(7):
-            get_map().set_tile_base_light((x, y), LightLevel.BRIGHT_LIGHT)
-    assembly = place_cabinet_passage((3, 3))
+            get_map().set_tile_base_light((x, y, 0), LightLevel.BRIGHT_LIGHT)
+    assembly = place_cabinet_passage((3, 3, 0))
     grid = get_map()
     EventQueue.register(WorldInitializedEvent(source_entity_uuid=uuid4(), phase=EventPhase.COMPLETION,
         use_register=False, battlefield_id="test.cabinet", battlefield_name="Cabinet passage",
@@ -38,7 +38,7 @@ def cabinet_world():
         tiles=tuple(project_world_tile(tile) for tile in grid.get_all_tiles().values()),
         objects=tuple(project_world_object(item, grid.get_object_placement(item.uuid))
             for item in (assembly.body, assembly.back, assembly.hook, assembly.jug))))
-    actor = Entity.create(uuid4(), "Cabinet explorer", config=EntityConfig(position=(2, 3)))
+    actor = Entity.create(uuid4(), "Cabinet explorer", config=EntityConfig(position=(2, 3, 0)))
     actor.compose_entity()
     setup_standard_actions(actor)
     game.deploy_entity(actor, actor.position)
@@ -79,12 +79,12 @@ def seat(actor):
 
 def check_passage(actor, opened):
     grid = get_map()
-    assert (grid.can_transition((2, 3), (3, 3), actor.uuid)
-            and grid.can_transition((3, 3), (4, 3), actor.uuid)) is opened
-    assert (grid.can_transition((4, 3), (3, 3), actor.uuid)
-            and grid.can_transition((3, 3), (2, 3), actor.uuid)) is opened
+    assert (grid.can_transition((2, 3, 0), (3, 3, 0), actor.uuid)
+            and grid.can_transition((3, 3, 0), (4, 3, 0), actor.uuid)) is opened
+    assert (grid.can_transition((4, 3, 0), (3, 3, 0), actor.uuid)
+            and grid.can_transition((3, 3, 0), (2, 3, 0), actor.uuid)) is opened
     for channel in (WorldEdgeChannel.OPTICAL, WorldEdgeChannel.PROPAGATION):
-        assert grid.raycast_clear((2, 3), (4, 3), channel) is opened
+        assert grid.raycast_clear((2, 3, 0), (4, 3, 0), channel) is opened
 
 
 def test_discovered_jug_opens_back_but_front_still_gates_passage(cabinet_world):
@@ -111,12 +111,12 @@ def test_discovered_jug_opens_back_but_front_still_gates_passage(cabinet_world):
     # The actuator is an open request, including after its first activation.
     use(actor, cabinet.jug, "Toggle Lever")
     assert cabinet.back.is_open
-    Entity.update_entity_position(actor, (4, 3))
+    Entity.update_entity_position(actor, (4, 3, 0))
     discover(actor)
     use(actor, cabinet.back, "Close Door")
     check_passage(actor, False)
     assert cabinet.body.to_item_presentation_state().visual_variant_id == "white_mermaid"
-    Entity.update_entity_position(actor, (2, 3))
+    Entity.update_entity_position(actor, (2, 3, 0))
     use(actor, cabinet.jug, "Toggle Lever")
     check_passage(actor, True)
 
@@ -161,16 +161,16 @@ def test_closing_back_rejects_occupied_passage_then_succeeds(cabinet_world):
     discover(actor)
     use(actor, cabinet.jug, "Toggle Lever")
     use(actor, cabinet.body, "Open Chest")
-    Entity.update_entity_position(actor, (4, 3))
+    Entity.update_entity_position(actor, (4, 3, 0))
     discover(actor)
-    occupant = Entity.create(uuid4(), "Passage occupant", config=EntityConfig(position=(3, 3)))
+    occupant = Entity.create(uuid4(), "Passage occupant", config=EntityConfig(position=(3, 3, 0)))
     occupant.compose_entity()
     game.deploy_entity(occupant, occupant.position)
     result = execute_use_action(actor, cabinet.back.uuid, "Close Door")
     assert result is not None and result.canceled
     assert cabinet.back.is_open
     assert not cabinet.body.blocks_walking()
-    Entity.update_entity_position(occupant, (3, 4))
+    Entity.update_entity_position(occupant, (3, 4, 0))
     use(actor, cabinet.back, "Close Door")
     check_passage(actor, False)
 
@@ -180,10 +180,10 @@ def test_closing_back_rejects_a_real_ground_prop_without_partial_commit(cabinet_
     discover(actor)
     use(actor, cabinet.jug, "Toggle Lever")
     use(actor, cabinet.body, "Open Chest")
-    Entity.update_entity_position(actor, (4, 3))
+    Entity.update_entity_position(actor, (4, 3, 0))
     discover(actor)
     stool = build_world_prop("environment.furniture.work_stool")
-    stool.place_on_grid((3, 3))
+    stool.place_on_grid((3, 3, 0))
     result = execute_use_action(actor, cabinet.back.uuid, "Close Door")
     assert result is not None and result.canceled
     assert cabinet.back.is_open and not cabinet.body.blocks_walking()
@@ -198,13 +198,13 @@ def test_late_occupant_during_back_admission_prevents_partial_close(cabinet_worl
     discover(actor)
     use(actor, cabinet.jug, "Toggle Lever")
     use(actor, cabinet.body, "Open Chest")
-    Entity.update_entity_position(actor, (4, 3))
+    Entity.update_entity_position(actor, (4, 3, 0))
     discover(actor)
     stool = build_world_prop("environment.furniture.work_stool")
 
     def place_stool(event: SpatialChangeEvent, _source: UUID) -> Event:
         if event.object_is_open is False and get_map().get_object_placement(stool.uuid) is None:
-            stool.place_on_grid((3, 3))
+            stool.place_on_grid((3, 3, 0))
         return event
 
     EventQueue.add_event_handler(EventHandler(name="Stool enters during back admission", source_entity_uuid=actor.uuid,
@@ -214,7 +214,7 @@ def test_late_occupant_during_back_admission_prevents_partial_close(cabinet_worl
     result = execute_use_action(actor, cabinet.back.uuid, "Close Door")
     assert result is not None and result.canceled
     assert cabinet.back.is_open and not cabinet.body.blocks_walking()
-    assert get_map().get_object_position(stool.uuid) == (3, 3)
+    assert get_map().get_object_position(stool.uuid) == (3, 3, 0)
 
 
 def test_back_effect_observers_see_already_committed_body_geometry(cabinet_world):
@@ -233,12 +233,12 @@ def test_back_effect_observers_see_already_committed_body_geometry(cabinet_world
     EventQueue.add_event_handler(EventHandler(name="Observe committed cabinet route", source_entity_uuid=actor.uuid,
         trigger_conditions=[Trigger(event_type=EventType.SPATIAL_OBJECT_CHANGED, event_phase=EventPhase.EFFECT)],
         event_processor=inspect_body))
-    cabinet = place_cabinet_passage((6, 3))
-    Entity.update_entity_position(actor, (5, 3))
+    cabinet = place_cabinet_passage((6, 3, 0))
+    Entity.update_entity_position(actor, (5, 3, 0))
     discover(actor)
     use(actor, cabinet.body, "Open Chest")
     use(actor, cabinet.jug, "Toggle Lever")
-    Entity.update_entity_position(actor, (7, 3))
+    Entity.update_entity_position(actor, (7, 3, 0))
     discover(actor)
     use(actor, cabinet.back, "Close Door")
     assert observations == [(True, False, ((6, 3, 0),)), (False, True, ())]
@@ -274,13 +274,13 @@ def test_child_moved_after_retirement_admission_keeps_all_components(cabinet_wor
     _, _, cabinet = cabinet_world
     prepared = cabinet.body.prepare_retirement()
     assert prepared is not None
-    get_map().move_object(cabinet.jug.uuid, (1, 3))
+    get_map().move_object(cabinet.jug.uuid, (1, 3, 0))
     with pytest.raises(RuntimeError, match="Prepared condition removal no longer matches"):
         cabinet.body.commit_retirement(prepared)
     for item in (cabinet.body, cabinet.back, cabinet.hook, cabinet.jug):
         assert BaseBlock.get(item.uuid) is item
         assert get_map().get_object_placement(item.uuid) is not None
-    assert get_map().get_object_position(cabinet.jug.uuid) == (1, 3)
+    assert get_map().get_object_position(cabinet.jug.uuid) == (1, 3, 0)
     cabinet.body.cancel_retirement(prepared)
     assert cabinet.body.retire()
 
@@ -288,7 +288,7 @@ def test_child_moved_after_retirement_admission_keeps_all_components(cabinet_wor
 def test_child_publication_failure_does_not_skip_remaining_child_retirements(cabinet_world):
     _, actor, cabinet = cabinet_world
     grid = get_map()
-    light = grid.add_light_source((3, 3), bright_radius_feet=5, dim_radius_feet=0,
+    light = grid.add_light_source((3, 3, 0), bright_radius_feet=5, dim_radius_feet=0,
         very_bright_radius_feet=5, anchor_uuid=cabinet.back.uuid)
 
     def fail_after_light_removal(event: Event, _source: UUID) -> Event:
@@ -316,13 +316,13 @@ def test_child_publication_failure_does_not_skip_remaining_child_retirements(cab
 
 def test_rotated_cabinet_preserves_front_contact_and_far_back(cabinet_world):
     game, _, _ = cabinet_world
-    cabinet = place_cabinet_passage((6, 3), back_direction=CardinalDirection.NORTH)
-    actor = Entity.create(uuid4(), "North-facing explorer", config=EntityConfig(position=(6, 2)))
+    cabinet = place_cabinet_passage((6, 3, 0), back_direction=CardinalDirection.NORTH)
+    actor = Entity.create(uuid4(), "North-facing explorer", config=EntityConfig(position=(6, 2, 0)))
     actor.compose_entity()
     setup_standard_actions(actor)
     game.deploy_entity(actor, actor.position)
     discover(actor)
     use(actor, cabinet.jug, "Toggle Lever")
     use(actor, cabinet.body, "Open Chest")
-    assert get_map().can_transition((6, 2), (6, 3), actor.uuid)
-    assert get_map().can_transition((6, 3), (6, 4), actor.uuid)
+    assert get_map().can_transition((6, 2, 0), (6, 3, 0), actor.uuid)
+    assert get_map().can_transition((6, 3, 0), (6, 4, 0), actor.uuid)

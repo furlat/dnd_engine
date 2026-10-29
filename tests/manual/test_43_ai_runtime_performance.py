@@ -40,8 +40,8 @@ from tests.manual.authored_encounter_support import (
     reset_authored_encounter_state,
 )
 from dnd.core.values import Channel, Kind, add_modifier
-from dnd.types.cells import no_cells
-from dnd.core.cells import mask_positions
+from tests.sensory_planes import no_cells
+from dnd.core.planes import plane_positions as mask_positions
 
 
 @pytest.fixture(autouse=True)
@@ -126,8 +126,8 @@ def test_footprint_limited_propagation_matches_full_fov_for_candidates() -> None
     """Bounded propagation filtering is exact for a supplied AoE footprint."""
     assemble_authored_encounter("standard_skeleton_doors")
     grid = get_map()
-    origin = (9, 7)
-    candidate_positions = circle_positions(origin, radius=4)
+    origin = (9, 7, 0)
+    candidate_positions = {(*cell, origin[2]) for cell in circle_positions(origin[:2], radius=4)}
 
     full_fov = set(grid.compute_propagation_fov(origin, 4))
     bounded = line_of_effect_reach(origin, candidate_positions)
@@ -183,12 +183,12 @@ def test_supercover_line_reuses_relative_geometry_for_translated_rays() -> None:
 def test_subjective_aoe_preview_intersects_visibility_and_propagation() -> None:
     """A selected area discloses visible, reachable cells and perceived recipients."""
     reset_spell_regression_arena(12, 10)
-    caster = create_spell_regression_actor("Preview Caster", (2, 4), "heroes", spell_slots={4: 1})
-    target = create_spell_regression_actor("Visible Target", (5, 4), "monsters")
-    hidden = create_spell_regression_actor("Hidden Target", (8, 4), "monsters")
+    caster = create_spell_regression_actor("Preview Caster", (2, 4, 0), "heroes", spell_slots={4: 1})
+    target = create_spell_regression_actor("Visible Target", (5, 4, 0), "monsters")
+    hidden = create_spell_regression_actor("Hidden Target", (8, 4, 0), "monsters")
     hidden.set_stealth_dc(100)
     for y in range(10):
-        get_map().set_tile(7, y, blocks_optics=True, blocks_propagation=True, walking_cost=0)
+        get_map().set_tile(7, y, 0, blocks_optics=True, blocks_propagation=True, walking_cost=0)
     register_spell(caster, IceStorm)
     Entity.update_all_entities_senses(max_distance=100)
     actions = get_available_actions(caster, include_aoe_preview=False)
@@ -200,7 +200,7 @@ def test_subjective_aoe_preview_intersects_visibility_and_propagation() -> None:
     assert hidden.uuid not in preview.affected_entity_uuids
     visible = set(mask_positions(capture_senses_snapshot(caster.senses).visible))
     assert set(preview.affected_positions) <= visible
-    assert all(x <= 7 for x, _ in preview.affected_positions)
+    assert all(x <= 7 for x, _, _z in preview.affected_positions)
 
 
 def test_fireball_reports_each_resolved_save_roll_bonus() -> None:
@@ -427,15 +427,15 @@ def test_unit_cost_paths_use_breadth_first_fast_path(
 
 def test_weighted_paths_preserve_exact_terrain_costs() -> None:
     """Terrain weights contribute to route costs regardless of solver choice."""
-    get_map().create_rectangle(0, 0, 5, 1)
+    get_map().create_rectangle(0, 0, 5, 1, z=0)
     grid = get_map()
-    grid.set_tile(2, 0, walking_cost=3)
-    distances, paths = search_tables(grid.compute_paths((0, 0), movement_mode=MovementMode.WALKING))
-    easy, _ = search_tables(grid.compute_paths((0, 0), movement_mode=MovementMode.WALKING,
+    grid.set_tile(2, 0, 0, walking_cost=3)
+    distances, paths = search_tables(grid.compute_paths((0, 0, 0), movement_mode=MovementMode.WALKING))
+    easy, _ = search_tables(grid.compute_paths((0, 0, 0), movement_mode=MovementMode.WALKING,
                                                ignore_difficult_terrain=True))
-    assert distances[(4, 0)] == 6
-    assert easy[(4, 0)] == 4
-    assert paths[(4, 0)] == [(x, 0) for x in range(5)]
+    assert distances[(4, 0, 0)] == 6
+    assert easy[(4, 0, 0)] == 4
+    assert paths[(4, 0, 0)] == [(x, 0, 0) for x in range(5)]
 
 
 def test_move_discovery_uses_cached_senses_path_costs(
@@ -546,7 +546,7 @@ def test_grid_compute_paths_invalidates_on_occupancy_change(
     )
     assert solver_calls == 1
 
-    Entity.update_entity_position(blocker, (blocker.position[0], blocker.position[1] + 1))
+    Entity.update_entity_position(blocker, (blocker.position[0], blocker.position[1] + 1, 0))
     grid.compute_paths(
         actor.position,
         max_distance=20,

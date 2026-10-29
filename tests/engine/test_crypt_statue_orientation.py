@@ -16,8 +16,8 @@ def test_crypt_statues_publish_inward_world_facings() -> None:
         disclosed = {row.placement.object_uuid: row.model_dump(mode="json")
                      for row in world.objects}
         for key, position, direction in (
-            ("statue_north", (16, 3), CardinalDirection.NORTH),
-            ("statue_south", (16, 9), CardinalDirection.SOUTH),
+            ("statue_north", (16, 3, 0), CardinalDirection.NORTH),
+            ("statue_south", (16, 9, 0), CardinalDirection.SOUTH),
         ):
             identity = built.object_uuids[key]
             placement = get_map().get_object_placement(identity)

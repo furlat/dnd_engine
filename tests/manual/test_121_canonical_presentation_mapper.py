@@ -17,8 +17,8 @@ def test_step_completion_freezes_pre_and_post_position_evidence_for_logs() -> No
     observer_key = str(observer)
     effect = StepMovementEvent(
         source_entity_uuid=mover,
-        from_position=(7, 7),
-        to_position=(8, 7),
+        from_position=(7, 7, 0),
+        to_position=(8, 7, 0),
         path_index=1,
         total_path_length=2,
         committed=True,
@@ -33,8 +33,8 @@ def test_step_completion_freezes_pre_and_post_position_evidence_for_logs() -> No
     )
 
     expected = {
-        position_evidence_key((7, 7)): {observer_key},
-        position_evidence_key((8, 7)): {observer_key},
+        position_evidence_key((7, 7, 0)): {observer_key},
+        position_evidence_key((8, 7, 0)): {observer_key},
     }
     assert completion.located_position_observer_uuids == expected
     assert completion.combat_log is not None

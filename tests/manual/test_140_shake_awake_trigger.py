@@ -15,9 +15,9 @@ from tests.engine.test_combat_actions import (
 def test_shake_awake_uses_typed_removal_capability_for_every_supported_effect() -> None:
     """Shake Awake discovers Hypnotic Pattern without concrete-name coupling."""
     reset_core_action_state()
-    source = strong_entity("Source", (1, 1), "heroes")
-    helper = strong_entity("Helper", (2, 2), "heroes")
-    target = strong_entity("Target", (2, 1), "monsters")
+    source = strong_entity("Source", (1, 1, 0), "heroes")
+    helper = strong_entity("Helper", (2, 2, 0), "heroes")
+    target = strong_entity("Target", (2, 1, 0), "monsters")
     setup_standard_actions(helper)
     Entity.update_all_entities_senses(max_distance=80)
 

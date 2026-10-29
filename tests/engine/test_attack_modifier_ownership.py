@@ -27,11 +27,11 @@ def registered_advantages():
 @pytest.mark.parametrize("target_distance,threatened", [(17, False), (10, True), (17, True)])
 def test_repeated_ranged_attacks_preserve_disadvantage_without_retaining_penalties(target_distance, threatened):
     reset_core_action_state()
-    get_map().create_rectangle(0, 0, 30, 10)
-    archer = create_goblin_archer(name="Archer", position=(2, 2), faction="heroes")
-    target = create_skeleton(name="Target", position=(2 + target_distance, 2), faction="monsters")
+    get_map().create_rectangle(0, 0, 30, 10, z=0)
+    archer = create_goblin_archer(name="Archer", position=(2, 2, 0), faction="heroes")
+    target = create_skeleton(name="Target", position=(2 + target_distance, 2, 0), faction="monsters")
     if threatened:
-        create_goblin(name="Adjacent foe", position=(2, 3), faction="monsters")
+        create_goblin(name="Adjacent foe", position=(2, 3, 0), faction="monsters")
     Entity.update_all_entities_senses(max_distance=30)
     registered = registered_advantages()
     hp = target.get_hp()
@@ -53,8 +53,8 @@ def test_repeated_ranged_attacks_preserve_disadvantage_without_retaining_penalti
 
 def test_repeated_threatened_spell_attacks_preserve_disadvantage_without_retaining_penalties():
     reset_spell_family_state()
-    caster = create_spell_family_actor("Mage", (2, 2), "heroes")
-    target = create_spell_family_actor("Adjacent foe", (2, 3), "monsters")
+    caster = create_spell_family_actor("Mage", (2, 2, 0), "heroes")
+    target = create_spell_family_actor("Adjacent foe", (2, 3, 0), "monsters")
     Entity.update_all_entities_senses(max_distance=30)
     registered = registered_advantages()
     hp = target.get_hp()
@@ -74,8 +74,8 @@ def test_repeated_threatened_spell_attacks_preserve_disadvantage_without_retaini
 
 def test_repeated_metal_armor_spell_attacks_keep_advantage_without_retaining_rows():
     reset_spell_family_state()
-    caster = create_spell_family_actor("Mage", (2, 2), "heroes")
-    target = create_spell_family_actor("Armored foe", (2, 3), "monsters", hp_dice=50)
+    caster = create_spell_family_actor("Mage", (2, 2, 0), "heroes")
+    target = create_spell_family_actor("Armored foe", (2, 3, 0), "monsters", hp_dice=50)
     target.equipment.equip(build_authored_item("armor.chain_mail", target.uuid))
     Entity.update_all_entities_senses(max_distance=30)
     registered = registered_advantages()
@@ -98,8 +98,8 @@ def test_repeated_metal_armor_spell_attacks_keep_advantage_without_retaining_row
 
 def test_repeated_disintegrate_keeps_flat_damage_without_registering_read_rows():
     reset_spell_family_state()
-    caster = create_spell_family_actor("Mage", (2, 2), "heroes", spell_slots={6: 3})
-    target = create_spell_family_actor("Durable foe", (7, 2), "monsters", hp_dice=50)
+    caster = create_spell_family_actor("Mage", (2, 2, 0), "heroes", spell_slots={6: 3})
+    target = create_spell_family_actor("Durable foe", (7, 2, 0), "monsters", hp_dice=50)
     force_save_result(target, "dexterity", succeeds=False)
     Entity.update_all_entities_senses(max_distance=30)
     for round_number in range(1, 4):

@@ -49,7 +49,7 @@ from dnd.subjective_combat_log import project_combat_log
 from dnd.types.senses import PerceivedContact, SenseMode, SensesSnapshot, SensesType
 from dnd.types.world import LightLevel
 from dnd.core.cells import values_items
-from tests.sensory_cells import cells, packed_cells
+from tests.sensory_planes import cells, packed_cells
 from dnd.core.sensory_fold import reduce_senses_snapshot
 
 
@@ -164,8 +164,8 @@ def test_controlled_mover_retains_its_owned_geometry() -> None:
         source_uuid=CONTROLLED_UUID,
         target_name=None,
         target_uuid=None,
-        data=StepMovementLogData(from_position=(1, 2), to_position=(2, 2), movement_cost=5,
-            path_index=1, trajectory=MovementTrajectory.PATH, disclosed_path=((1, 2), (2, 2)),
+        data=StepMovementLogData(from_position=(1, 2, 0), to_position=(2, 2, 0), movement_cost=5,
+            path_index=1, trajectory=MovementTrajectory.PATH, disclosed_path=((1, 2, 0), (2, 2, 0)),
             from_elevation_feet=0, to_elevation_feet=0,
             provocation_policy=MovementProvocationPolicy.ORDINARY_EXIT, committed=True),
         perceiver_uuids=set(),
@@ -174,8 +174,8 @@ def test_controlled_mover_retains_its_owned_geometry() -> None:
     projected = _project(objective)
 
     assert isinstance(projected, CombatLogEntry)
-    assert projected.data.from_position == (1, 2)
-    assert projected.data.to_position == (2, 2)
+    assert projected.data.from_position == (1, 2, 0)
+    assert projected.data.to_position == (2, 2, 0)
     assert "91" not in projected.model_dump_json()
     assert "73" not in projected.model_dump_json()
 
@@ -186,7 +186,7 @@ def _completed_atomic_movement_log(
     *,
     movement_type: str,
     trajectory: str,
-    path: list[tuple[int, int]],
+    path: list[tuple[int, int, int]],
     start_elevation: int,
     end_elevation: int,
     movement_cost: int,
@@ -293,14 +293,14 @@ def _completed_atomic_movement_log(
 @pytest.mark.parametrize(
     ("movement_type", "trajectory", "path", "end_elevation", "cost"),
     (
-        ("jump", "direct_arc", [(4, 4), (5, 4), (6, 4)], 10, 10),
-        ("connector", "connector_transfer", [(1, 1), (2, 1)], 10, 10),
+        ("jump", "direct_arc", [(4, 4, 0), (5, 4, 0), (6, 4, 0)], 10, 10),
+        ("connector", "connector_transfer", [(1, 1, 0), (2, 1, 0)], 10, 10),
     ),
 )
 def test_atomic_geometry_requires_exact_event_time_position_evidence(
     movement_type: str,
     trajectory: str,
-    path: list[tuple[int, int]],
+    path: list[tuple[int, int, int]],
     end_elevation: int,
     cost: int,
 ) -> None:
@@ -331,7 +331,7 @@ def test_atomic_geometry_requires_exact_event_time_position_evidence(
     serialized = hidden_geometry.model_dump_json()
     assert hidden_geometry.data.observation_complete is False
     if movement_type == "jump":
-        assert f"[{hidden_position[0]},{hidden_position[1]}]" not in serialized
+        assert f"[{hidden_position[0]},{hidden_position[1]},{hidden_position[2]}]" not in serialized
     else:
         assert "connector_uuid" not in hidden_geometry.data.model_dump()
         assert "connector_authored_id" not in hidden_geometry.data.model_dump()
@@ -344,20 +344,20 @@ def test_sensory_updates_replay_independently_for_two_observers(
     second_uuid = UUID(OBSERVER_UUID)
     first_contact_uuid = uuid4()
     second_contact_uuid = uuid4()
-    first = Senses.create(source_entity_uuid=first_uuid, position=(0, 0))
-    second = Senses.create(source_entity_uuid=second_uuid, position=(7, 7))
+    first = Senses.create(source_entity_uuid=first_uuid, position=(0, 0, 0))
+    second = Senses.create(source_entity_uuid=second_uuid, position=(7, 7, 0))
     first_event = SensoryUpdateEvent(
         source_entity_uuid=first_uuid,
         observer_uuid=first_uuid,
-        observer_position=(1, 1),
+        observer_position=(1, 1, 0),
         observer_position_changed=True,
         cause_event_uuid=uuid4(),
         update_reason=SensoryUpdateReason.SELF_MOVEMENT,
-        **packed_cells({"visible_cells_added": [(1, 1), (2, 1)], "seen_cells_added": [(1, 1), (2, 1)],
-            "effective_light_levels_changed": {(1, 1): LightLevel.DIM_LIGHT, (2, 1): LightLevel.BRIGHT_LIGHT}}),
+        **packed_cells({"visible_cells_added": [(1, 1, 0), (2, 1, 0)], "seen_cells_added": [(1, 1, 0), (2, 1, 0)],
+            "effective_light_levels_changed": {(1, 1, 0): LightLevel.DIM_LIGHT, (2, 1, 0): LightLevel.BRIGHT_LIGHT}}),
         entity_contacts_changed={
             first_contact_uuid: PerceivedContact(
-                position=(2, 1),
+                position=(2, 1, 0),
                 visual=True,
             ),
         },
@@ -375,14 +375,14 @@ def test_sensory_updates_replay_independently_for_two_observers(
     second_event = SensoryUpdateEvent(
         source_entity_uuid=second_uuid,
         observer_uuid=second_uuid,
-        observer_position=(6, 7),
+        observer_position=(6, 7, 0),
         observer_position_changed=True,
         cause_event_uuid=uuid4(),
         update_reason=SensoryUpdateReason.SELF_MOVEMENT,
-        **packed_cells({"visible_cells_added": [(6, 7)], "seen_cells_added": [(6, 7)]}),
+        **packed_cells({"visible_cells_added": [(6, 7, 0)], "seen_cells_added": [(6, 7, 0)]}),
         entity_contacts_changed={
             second_contact_uuid: PerceivedContact(
-                position=(6, 6),
+                position=(6, 6, 0),
                 visual=False,
                 special_senses=(SensesType.TREMORSENSE,),
             ),
@@ -397,26 +397,26 @@ def test_sensory_updates_replay_independently_for_two_observers(
     first_after = _replay(first_uuid, capture_senses_snapshot(first), first_event)
     second_after = _replay(second_uuid, capture_senses_snapshot(second), second_event)
 
-    assert first_after.position == (1, 1)
-    assert cells(first_after.visible) == {(1, 1), (2, 1)}
-    assert cells(first_after.seen) == {(1, 1), (2, 1)}
+    assert first_after.position == (1, 1, 0)
+    assert cells(first_after.visible) == {(1, 1, 0), (2, 1, 0)}
+    assert cells(first_after.seen) == {(1, 1, 0), (2, 1, 0)}
     assert set(first_after.entities) == {first_contact_uuid}
-    assert values_items(first_after.effective_light_levels) == [((1, 1), LightLevel.DIM_LIGHT), ((2, 1), LightLevel.BRIGHT_LIGHT)]
+    assert [(x, value) for plane in first_after.effective_light_levels for p, value in values_items(plane.values) for x in [(p[0], p[1], plane.z)]] == [((1, 1, 0), LightLevel.DIM_LIGHT), ((2, 1, 0), LightLevel.BRIGHT_LIGHT)]
     assert first_after.sense_modes == (
         SenseMode(sense_type=SensesType.DARKVISION, range_feet=60),
     )
     assert first_after.passive_perception == 14
     assert first_after.paths_dirty is True
-    assert second_after.position == (6, 7)
-    assert cells(second_after.visible) == {(6, 7)}
-    assert cells(second_after.seen) == {(6, 7)}
+    assert second_after.position == (6, 7, 0)
+    assert cells(second_after.visible) == {(6, 7, 0)}
+    assert cells(second_after.seen) == {(6, 7, 0)}
     assert set(second_after.entities) == {second_contact_uuid}
     assert first_contact_uuid not in second_after.entities
     assert second_contact_uuid not in first_after.entities
     assert cells(first_after.visible) | cells(second_after.visible) == {
-        (1, 1),
-        (2, 1),
-        (6, 7),
+        (1, 1, 0),
+        (2, 1, 0),
+        (6, 7, 0),
     }
     with pytest.raises(ValueError, match="different observer"):
         _replay(first_uuid, first_after, second_event)
@@ -652,11 +652,11 @@ def test_sensory_replay_rejects_runtime_values_before_state_changes() -> None:
     """Schema revalidation excludes a live owner or callable from replay."""
     observer_uuid = UUID(CONTROLLED_UUID)
     contact_uuid = uuid4()
-    senses = Senses.create(source_entity_uuid=observer_uuid, position=(0, 0))
+    senses = Senses.create(source_entity_uuid=observer_uuid, position=(0, 0, 0))
     event = SensoryUpdateEvent(
         source_entity_uuid=observer_uuid,
         observer_uuid=observer_uuid,
-        observer_position=(1, 1),
+        observer_position=(1, 1, 0),
         observer_position_changed=True,
         cause_event_uuid=uuid4(),
         use_register=False,
@@ -686,12 +686,12 @@ def test_cold_world_creation_logs_and_two_senses_replay_match_live_values() -> N
         Entity.create(
             source_entity_uuid=uuid4(),
             name="First controlled actor",
-            config=EntityConfig(position=(2, 2), faction="heroes"),
+            config=EntityConfig(position=(2, 2, 0), faction="heroes"),
         ),
         Entity.create(
             source_entity_uuid=uuid4(),
             name="Second controlled actor",
-            config=EntityConfig(position=(4, 2), faction="heroes"),
+            config=EntityConfig(position=(4, 2, 0), faction="heroes"),
         ),
     )
     initial_senses = tuple(

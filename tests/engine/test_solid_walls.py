@@ -55,10 +55,10 @@ def review_actor(game: Game, name: str, position: tuple[int, int], *, strength: 
 
 
 @pytest.mark.parametrize("item_id", ("environment.directional_wall", *SOLID_WALL_MATERIALS))
-@pytest.mark.parametrize("side", ((2, 2), (3, 2)))
+@pytest.mark.parametrize("side", ((2, 2, 0), (3, 2, 0)))
 def test_discovered_attacks_damage_then_clear_wall_from_either_side(arena, item_id, side):
     wall = build_authored_item(item_id, uuid4())
-    wall.place_on_grid((2, 2), boundary_direction=CardinalDirection.EAST)
+    wall.place_on_grid((2, 2, 0), boundary_direction=CardinalDirection.EAST)
     actor = review_actor(arena, "Wall attacker", side, strength=18)
     actor.update_entity_senses()
     choices = [(row, choice) for row in get_available_actions(actor).all_actions
@@ -71,11 +71,11 @@ def test_discovered_attacks_damage_then_clear_wall_from_either_side(arena, item_
         result = execute_available_action(actor, row, choice)
     assert result is not None and not result.canceled
     assert 0 < wall.get_hp() < hp
-    assert not get_map().can_transition((2, 2), (3, 2), actor.uuid)
+    assert not get_map().can_transition((2, 2, 0), (3, 2, 0), actor.uuid)
     wall.receive_damage(100, DamageType.BLUDGEONING, actor.uuid)
     wall.receive_damage(100, DamageType.BLUDGEONING, actor.uuid)
     assert wall.integrity is ItemIntegrity.DESTROYED
-    assert get_map().can_transition((2, 2), (3, 2), actor.uuid)
+    assert get_map().can_transition((2, 2, 0), (3, 2, 0), actor.uuid)
     assert wall.get_boundary_structure().blocked_channels == ()
     assert not wall.get_world_placement_spec().occupies_bands
     completions = [event for _, event in EventQueue.iter_events_since(0)
@@ -85,27 +85,27 @@ def test_discovered_attacks_damage_then_clear_wall_from_either_side(arena, item_
 
 
 def test_destroying_one_raised_corner_leg_preserves_other_edge_and_attachment_cascades(arena):
-    for position in ((2, 2), (3, 2), (2, 3)):
+    for position in ((2, 2, 0), (3, 2, 0), (2, 3, 0)):
         set_world_tile_elevation(position, author_uuid=uuid4(), height=2,
             surface_kind=ElevationSurfaceKind.ORDINARY, slope_axis=None)
     east, north = build_directional_wall(), build_directional_wall()
-    east.place_on_grid((2, 2), boundary_direction=CardinalDirection.EAST)
-    north.place_on_grid((2, 2), boundary_direction=CardinalDirection.NORTH)
+    east.place_on_grid((2, 2, 2), boundary_direction=CardinalDirection.EAST)
+    north.place_on_grid((2, 2, 2), boundary_direction=CardinalDirection.NORTH)
     child = build_window_component("environment.window.fantasy_g9", insert=True,
         source_entity_uuid=uuid4(), supported_by_uuid=east.uuid)
-    child.place_on_grid((2, 2), boundary_direction=CardinalDirection.EAST)
+    child.place_on_grid((2, 2, 2), boundary_direction=CardinalDirection.EAST)
     east.receive_damage(100, DamageType.BLUDGEONING, uuid4())
     assert north.integrity is ItemIntegrity.INTACT
     assert child.integrity is ItemIntegrity.DESTROYED
-    assert get_map().can_transition((2, 2), (3, 2))
-    assert not get_map().can_transition((2, 2), (2, 3))
+    assert get_map().can_transition((2, 2, 2), (3, 2, 2))
+    assert not get_map().can_transition((2, 2, 2), (2, 3, 2))
     facts = WorldFacts()
     for _, event in EventQueue.iter_events_since(0):
         apply_world_fact(facts, event)
     for identity in (east.uuid, child.uuid):
         remnant = facts.objects[identity]
         assert remnant.item.integrity is ItemIntegrity.DESTROYED
-        assert remnant.placement.position == (2, 2)
+        assert remnant.placement.position == (2, 2, 2)
         assert remnant.placement.boundary_direction is CardinalDirection.EAST
         assert remnant.placement.base_height_steps == 2
 

@@ -52,7 +52,7 @@ def reading(value, target_uuid=None):
 def _healing_caster(
     *,
     spell_slots: dict[int, int],
-    position: tuple[int, int] = (1, 4),
+    position: tuple[int, int] = (1, 4, 0),
 ) -> Entity:
     """Create one Wisdom caster with explicit legal slot ownership."""
     return create_spell_regression_actor(
@@ -117,7 +117,7 @@ def test_receive_healing_preserves_spell_level_through_completion() -> None:
     """Old case 3: entity healing publishes the supplied spell level."""
     reset_spell_regression_arena(8, 5)
     healer = _healing_caster(spell_slots={})
-    ally = create_spell_regression_actor("Levelled Heal Ally", (2, 4), "heroes")
+    ally = create_spell_regression_actor("Levelled Heal Ally", (2, 4, 0), "heroes")
     _wound(ally, 10, healer)
 
     actual = ally.receive_healing(
@@ -143,8 +143,8 @@ def test_receive_healing_preserves_spell_level_through_completion() -> None:
 def test_cure_wounds_basic_heals_adjacent_ally() -> None:
     """Old case 4: the base-level touch spell heals a selected ally."""
     reset_spell_regression_arena(10, 7)
-    caster = _healing_caster(spell_slots={1: 1}, position=(2, 3))
-    ally = create_spell_regression_actor("Cure Ally", (3, 3), "heroes")
+    caster = _healing_caster(spell_slots={1: 1}, position=(2, 3, 0))
+    ally = create_spell_regression_actor("Cure Ally", (3, 3, 0), "heroes")
     Entity.update_all_entities_senses(max_distance=40)
     hp_before = _wound(ally, 20, caster)
 
@@ -193,7 +193,7 @@ def test_healing_word_range_upcast_and_bonus_action_cost() -> None:
     """Old cases 8-10: ranged healing, upcast dice, and bonus-action cost."""
     reset_spell_regression_arena(16, 9)
     caster = _healing_caster(spell_slots={2: 1})
-    ally = create_spell_regression_actor("Distant Ally", (11, 4), "heroes")
+    ally = create_spell_regression_actor("Distant Ally", (11, 4, 0), "heroes")
     Entity.update_all_entities_senses(max_distance=80)
     hp_before = _wound(ally, 30, caster)
 
@@ -216,10 +216,10 @@ def test_prayer_of_healing_heals_selected_allies_and_rejects_enemy() -> None:
     reset_spell_regression_arena(16, 9)
     caster = _healing_caster(spell_slots={2: 2})
     allies = [
-        create_spell_regression_actor(f"Prayer Ally {index}", (2 + index, 4), "heroes")
+        create_spell_regression_actor(f"Prayer Ally {index}", (2 + index, 4, 0), "heroes")
         for index in range(2)
     ]
-    enemy = create_spell_regression_actor("Prayer Enemy", (4, 4), "monsters")
+    enemy = create_spell_regression_actor("Prayer Enemy", (4, 4, 0), "monsters")
     Entity.update_all_entities_senses(max_distance=80)
     ally_before = [_wound(ally, 30, caster) for ally in allies]
     enemy_before = _wound(enemy, 30, caster)
@@ -251,7 +251,7 @@ def test_mass_healing_word_multi_target_upcast_and_cost() -> None:
     reset_spell_regression_arena(16, 9)
     caster = _healing_caster(spell_slots={5: 1})
     allies = [
-        create_spell_regression_actor(f"Word Ally {index}", (2 + index, 4), "heroes")
+        create_spell_regression_actor(f"Word Ally {index}", (2 + index, 4, 0), "heroes")
         for index in range(2)
     ]
     Entity.update_all_entities_senses(max_distance=80)
@@ -276,12 +276,12 @@ def test_mass_healing_word_multi_target_upcast_and_cost() -> None:
 def test_mass_cure_wounds_aoe_upcast_excludes_enemy() -> None:
     """Old cases 15-16: L7 AoE healing is ally-only and uses five d8."""
     reset_spell_regression_arena(18, 12)
-    caster = _healing_caster(spell_slots={7: 1}, position=(4, 5))
+    caster = _healing_caster(spell_slots={7: 1}, position=(4, 5, 0))
     allies = [
-        create_spell_regression_actor("Mass Cure Ally 1", (6, 5), "heroes"),
-        create_spell_regression_actor("Mass Cure Ally 2", (6, 6), "heroes"),
+        create_spell_regression_actor("Mass Cure Ally 1", (6, 5, 0), "heroes"),
+        create_spell_regression_actor("Mass Cure Ally 2", (6, 6, 0), "heroes"),
     ]
-    enemy = create_spell_regression_actor("Mass Cure Enemy", (7, 5), "monsters")
+    enemy = create_spell_regression_actor("Mass Cure Enemy", (7, 5, 0), "monsters")
     Entity.update_all_entities_senses(max_distance=100)
     ally_before = [_wound(ally, 50, caster) for ally in allies]
     enemy_before = _wound(enemy, 50, caster)
@@ -289,7 +289,7 @@ def test_mass_cure_wounds_aoe_upcast_excludes_enemy() -> None:
     with fixed_dice_faces(*([3] * 40)):
         result = MassCureWounds(
             source_entity_uuid=caster.uuid,
-            end_position=(6, 5),
+            end_position=(6, 5, 0),
             cast_at_level=7,
         ).apply()
 
@@ -308,7 +308,7 @@ def test_heal_flat_amount_upcast_and_condition_cleanup(
     """Old cases 17-20: Heal owns flat scaling and sensory-condition cleanup."""
     reset_spell_regression_arena(14, 9)
     caster = _healing_caster(spell_slots={cast_at_level: 1})
-    ally = create_spell_regression_actor("Heal Ally", (2, 4), "heroes")
+    ally = create_spell_regression_actor("Heal Ally", (2, 4, 0), "heroes")
     Entity.update_all_entities_senses(max_distance=60)
     set_hp(ally, 1)
     ally.add_condition(
@@ -336,7 +336,7 @@ def test_mass_heal_distributes_pool_and_cleans_each_target() -> None:
     reset_spell_regression_arena(16, 9)
     caster = _healing_caster(spell_slots={9: 1})
     allies = [
-        create_spell_regression_actor(f"Mass Heal Ally {index}", (2 + index, 4), "heroes")
+        create_spell_regression_actor(f"Mass Heal Ally {index}", (2 + index, 4, 0), "heroes")
         for index in range(2)
     ]
     Entity.update_all_entities_senses(max_distance=80)
@@ -371,7 +371,7 @@ def test_regenerate_burst_turn_healing_expiry_and_nonconcentration() -> None:
     """Old cases 23-26: burst and ten owned ticks form one non-concentration rule."""
     reset_spell_regression_arena(14, 9)
     caster = _healing_caster(spell_slots={7: 1})
-    ally = create_spell_regression_actor("Regenerate Ally", (2, 4), "heroes")
+    ally = create_spell_regression_actor("Regenerate Ally", (2, 4, 0), "heroes")
     Entity.update_all_entities_senses(max_distance=60)
     hp_before = _wound(ally, 100, caster)
 
@@ -411,7 +411,7 @@ def test_lesser_restoration_condition_matrix(
     """Old cases 27-30: the supported list is closed and deterministic."""
     reset_spell_regression_arena(12, 7)
     caster = _healing_caster(spell_slots={2: 1})
-    ally = create_spell_regression_actor("Lesser Ally", (2, 4), "heroes")
+    ally = create_spell_regression_actor("Lesser Ally", (2, 4, 0), "heroes")
     Entity.update_all_entities_senses(max_distance=60)
     ally.add_condition(
         condition_type(source_entity_uuid=caster.uuid, target_entity_uuid=ally.uuid)
@@ -442,7 +442,7 @@ def test_greater_restoration_condition_matrix(
     """Old cases 31-33: each legacy major condition is removed."""
     reset_spell_regression_arena(12, 7)
     caster = _healing_caster(spell_slots={5: 1})
-    ally = create_spell_regression_actor("Greater Ally", (2, 4), "heroes")
+    ally = create_spell_regression_actor("Greater Ally", (2, 4, 0), "heroes")
     Entity.update_all_entities_senses(max_distance=60)
     ally.add_condition(
         condition_type(source_entity_uuid=caster.uuid, target_entity_uuid=ally.uuid)

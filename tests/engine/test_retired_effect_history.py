@@ -32,9 +32,9 @@ def release(enabled):
 @pytest.mark.parametrize('retire', (False, True))
 def test_delayed_blast_grows_and_releases_after_cast_history_leaves(game, retire):
     caster = high_actor(game)
-    victim = high_actor(game, 'Victim', (9, 2), 'foes')
+    victim = high_actor(game, 'Victim', (9, 2, 0), 'foes')
     force_save_result(victim, 'dexterity', succeeds=False)
-    cast(DelayedBlastFireball, caster, end_position=(8, 2))
+    cast(DelayedBlastFireball, caster, end_position=(8, 2, 0))
     item = next(item for item in BaseItem.get_all_items() if isinstance(item, SpellPayloadItem))
     release(retire)
     caster.on_turn_end()
@@ -53,7 +53,7 @@ def test_delayed_blast_grows_and_releases_after_cast_history_leaves(game, retire
 @pytest.mark.parametrize('retire', (False, True))
 def test_spare_the_dying_keeps_its_prepared_parent_order_after_retirement(game, retire):
     caster = high_actor(game)
-    target = high_actor(game, 'Dying', (3, 2))
+    target = high_actor(game, 'Dying', (3, 2, 0))
     target.uses_death_saves = True
     target.receive_damage(target.get_hp(), DamageType.FORCE, caster.uuid)
     assert target.health.life_state is LifeState.DYING
@@ -66,7 +66,7 @@ def test_spare_the_dying_keeps_its_prepared_parent_order_after_retirement(game, 
 @pytest.mark.parametrize('retire', (False, True))
 def test_multiattack_keeps_current_parent_graph_after_old_history_leaves(game, retire):
     owner = high_actor(game)
-    target = high_actor(game, 'Target', (3, 2), 'foes')
+    target = high_actor(game, 'Target', (3, 2, 0), 'foes')
     weapon = build_authored_item('weapon.longsword', owner.uuid)
     assert owner.loot_item(weapon) and owner.equip_item(weapon.uuid, WeaponSlot.MELEE_MAIN)
     release(retire)
@@ -85,13 +85,13 @@ def test_multiattack_keeps_current_parent_graph_after_old_history_leaves(game, r
 
 @pytest.mark.parametrize('retire', (False, True))
 def test_installed_tripwire_fires_after_installation_history_leaves(game, retire):
-    traveler = high_actor(game, position=(1, 1))
-    launcher = materialize_finite_trap((7, 3), geometry=LaneGeometry(), direction=(-1, 0))
-    materialize_tripwire((1, 1), (2, 1), ActivationLink(target_condition_uuid=launcher.uuid))
+    traveler = high_actor(game, position=(1, 1, 0))
+    launcher = materialize_finite_trap((7, 3, 0), geometry=LaneGeometry(), direction=(-1, 0))
+    materialize_tripwire((1, 1, 0), (2, 1, 0), ActivationLink(target_condition_uuid=launcher.uuid))
     traveler.update_entity_senses()
     release(retire)
     start = EventQueue.event_cursor()
-    result = Move(source_entity_uuid=traveler.uuid, end_position=(2, 1), prefer_safe=False).apply()
+    result = Move(source_entity_uuid=traveler.uuid, end_position=(2, 1, 0), prefer_safe=False).apply()
     assert result is not None and not result.canceled
     shots = [event for _, event in EventQueue.iter_events_since(start)
         if isinstance(event, MechanismActivationEvent) and event.mechanism_uuid == launcher.uuid

@@ -3565,11 +3565,12 @@ def _contact_maps(views: Sequence[ObserverView], rows: np.ndarray, uuids: np.nda
 
 
 def _world_gather(z: int, mask: np.ndarray, box: Box, positions: Sequence[WorldPosition]) -> np.ndarray:
-    if len(positions) == 1:
-        x, y, level = positions[0]
-        i, j = x - box[0], y - box[1]
-        return np.array([level == z and 0 <= i < mask.shape[0] and 0 <= j < mask.shape[1]
-                         and mask[i, j]], dtype=bool)
+    if len(positions) <= 32:
+        # Small visible footprints cost more to unpack into index arrays than
+        # to read directly. Keep the vectorized path for larger fields.
+        x0, y0, x1, y1 = box
+        return np.array([level == z and x0 <= x <= x1 and y0 <= y <= y1
+                         and mask[x - x0, y - y0] for x, y, level in positions], dtype=bool)
     cells = np.asarray(positions, dtype=np.int64).reshape(-1, 3)
     i, j = cells[:, 0] - box[0], cells[:, 1] - box[1]
     inside = ((cells[:, 2] == z) & (i >= 0) & (i < mask.shape[0])

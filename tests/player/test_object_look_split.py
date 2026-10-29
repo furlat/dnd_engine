@@ -55,7 +55,7 @@ def test_an_item_with_every_field_set_round_trips():
         door_mechanism=next(iter(DoorMechanism)),
         door_swing=next(iter(DoorSwing)), remnant_state=ItemRemnantState(door_open=True),
         integrity=ItemIntegrity.DESTROYED, destruction_outcome="splintered", construction_owner_uuid=uuid4(),
-        construction_suppressions=(SpellSuppression(provider_uuid=uuid4(), positions=((1, 2),)),),
+        construction_suppressions=(SpellSuppression(provider_uuid=uuid4(), positions=((1, 2, 0),)),),
         known_to_creator=True))
 
 
@@ -84,10 +84,10 @@ def test_object_rows_round_trip_through_their_columns():
         current_hit_points=0,
         concentration_slots=(ItemConcentrationSlot(slot_uuid=uuid4(), spell_name="Light"),),
         remnant_state=ItemRemnantState(door_open=True), integrity=ItemIntegrity.DESTROYED,
-        destruction_outcome="splintered", construction_geometry=SpherePresentationGeometry(center=(1, 2), radius_feet=5),
-        construction_suppressions=(SpellSuppression(provider_uuid=uuid4(), positions=((1, 2),)),))
-    support = WorldObjectSupport(position=(3, 4), tile_uuid=uuid4())
-    placed = ObjectPlacement(position=(1, 2), top_height_steps=3, boundary_direction=CardinalDirection.EAST,
+        destruction_outcome="splintered", construction_geometry=SpherePresentationGeometry(center=(1, 2, 0), radius_feet=5),
+        construction_suppressions=(SpellSuppression(provider_uuid=uuid4(), positions=((1, 2, 0),)),))
+    support = WorldObjectSupport(position=(3, 4, 0), tile_uuid=uuid4())
+    placed = ObjectPlacement(position=(1, 2, 0), top_height_steps=3, boundary_direction=CardinalDirection.EAST,
         tile_uuid=uuid4(), covered_supports=(support,), occupies_bands=False, base_height_steps=1,
         orientation=CardinalDirection.SOUTH, removed_bands=((1, 2, 1),))
     defaults = asdict(plain)
@@ -95,7 +95,7 @@ def test_object_rows_round_trip_through_their_columns():
     rows = (ObjectRow(item_uuid=uuid4(), state=plain),
             ObjectRow(item_uuid=uuid4(), members=3, state=full, placement=placed,
                 observed_faces=(CardinalDirection.WEST,)),
-            ObjectRow(item_uuid=uuid4(), state=plain, placement=ObjectPlacement(position=(0, 0), top_height_steps=2)))
+            ObjectRow(item_uuid=uuid4(), state=plain, placement=ObjectPlacement(position=(0, 0, 0), top_height_steps=2)))
     for group in (rows, rows[:1], rows[1:2], (rows[2], rows[2])):
         assert unpack_object_rows(pack_object_rows(group)) == group
     assert pack_object_rows(()) is None and unpack_object_rows(None) == ()

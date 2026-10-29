@@ -122,7 +122,8 @@ from tests.engine.support import (
     reset_combat_state,
     set_hp,
 )
-from dnd.types.cells import cell_in, value_at
+from dnd.core.planes import plane_contains as cell_in
+from tests.sensory_planes import value_at
 
 
 def attack_read(entity, weapon_slot, target_uuid, context):
@@ -138,12 +139,12 @@ def reset_spell_family_state(width: int = 12, height: int = 8) -> None:
     BaseObject._registry.clear()
     BaseBlock._registry.clear()
     ModifiableValue._registry.clear()
-    get_map().create_rectangle(0, 0, width, height)
+    get_map().create_rectangle(0, 0, width, height, z=0)
 
 
 def create_family_caster(
     name: str = "Caster",
-    position: tuple[int, int] = (1, 1),
+    position: tuple[int, int] = (1, 1, 0),
     spell_slots: Optional[dict[int, int]] = None,
     faction: str = "heroes",
 ) -> Entity:
@@ -173,7 +174,7 @@ def create_family_caster(
 
 def create_family_target(
     name: str = "Target",
-    position: tuple[int, int] = (3, 1),
+    position: tuple[int, int] = (3, 1, 0),
     faction: str = "monsters",
     hp_dice: int = 8,
     requires_breathing: bool = True,
@@ -408,7 +409,7 @@ def test_eb_15_002_evocation_attack_save_and_area_damage_patterns() -> None:
     """EB-15-002: evocation covers spell attacks, save cantrips, and AoE saves."""
     reset_spell_family_state()
     caster = create_family_caster(spell_slots={3: 1})
-    target = create_family_target(position=(4, 1))
+    target = create_family_target(position=(4, 1, 0))
     Entity.update_all_entities_senses()
 
     force_spell_attack_hit(caster)
@@ -443,7 +444,7 @@ def test_eb_15_002_evocation_attack_save_and_area_damage_patterns() -> None:
     assert get_hp(target) == sacred_hp - sacred_event.total_damage
 
     caster.action_economy.reset_all_costs()
-    area_target = create_family_target(name="Area Target", position=(7, 1))
+    area_target = create_family_target(name="Area Target", position=(7, 1, 0))
     penalize_save(area_target, "dexterity")
     Entity.update_all_entities_senses()
     area_hp = get_hp(area_target)
@@ -464,10 +465,10 @@ def test_eb_15_003_auto_hit_and_healing_spell_patterns() -> None:
     """EB-15-003: auto-hit damage and healing both use spell events."""
     reset_spell_family_state()
     caster = create_family_caster(spell_slots={1: 3})
-    target = create_family_target(position=(3, 1))
+    target = create_family_target(position=(3, 1, 0))
     ally = create_family_target(
         name="Ally",
-        position=(2, 1),
+        position=(2, 1, 0),
         faction="heroes",
         hp_dice=4,
     )
@@ -550,7 +551,7 @@ def test_eb_15_023_restoration_spells_remove_supported_effects_only() -> None:
     """EB-15-023: restoration spells remove supported effects and preserve others."""
     reset_spell_family_state()
     caster = create_family_caster(spell_slots={2: 2, 3: 1, 5: 2})
-    ally = create_family_target(name="Restoration Ally", position=(2, 1), faction="heroes")
+    ally = create_family_target(name="Restoration Ally", position=(2, 1, 0), faction="heroes")
     Entity.update_all_entities_senses()
 
     ally.add_condition(Poisoned(source_entity_uuid=caster.uuid, target_entity_uuid=ally.uuid))
@@ -664,7 +665,7 @@ def test_eb_15_038_greater_restoration_removes_srd_tagged_effect_surfaces() -> N
     """EB-15-038: Greater Restoration removes SRD-tagged effect surfaces."""
     reset_spell_family_state()
     caster = create_family_caster(spell_slots={5: 3})
-    ally = create_family_target(name="Restoration Ally", position=(2, 1), faction="heroes")
+    ally = create_family_target(name="Restoration Ally", position=(2, 1, 0), faction="heroes")
     Entity.update_all_entities_senses()
 
     base_strength_score = ally.ability_scores.strength.ability_score.score
@@ -740,7 +741,7 @@ def test_eb_15_039_greater_restoration_removes_standard_petrified_condition() ->
     """EB-15-039: Greater Restoration removes standard Petrified state."""
     reset_spell_family_state()
     caster = create_family_caster(spell_slots={5: 1})
-    ally = create_family_target(name="Petrified Ally", position=(2, 1), faction="heroes")
+    ally = create_family_target(name="Petrified Ally", position=(2, 1, 0), faction="heroes")
     Entity.update_all_entities_senses()
 
     ally.add_condition(
@@ -777,7 +778,7 @@ def test_eb_15_040_greater_restoration_reduces_exhaustion_one_level() -> None:
     """EB-15-040: Greater Restoration reduces Exhaustion by one level."""
     reset_spell_family_state()
     caster = create_family_caster(spell_slots={5: 3})
-    ally = create_family_target(name="Exhausted Ally", position=(2, 1), faction="heroes")
+    ally = create_family_target(name="Exhausted Ally", position=(2, 1, 0), faction="heroes")
     Entity.update_all_entities_senses()
     base_movement = ally.action_economy.movement_remaining()
 
@@ -849,8 +850,8 @@ def test_eb_15_025_protective_abjurations_prevent_and_absorb_effects() -> None:
     """EB-15-025: protective abjurations prevent, absorb, and clean up effects."""
     reset_spell_family_state()
     caster = create_family_caster(spell_slots={2: 1, 4: 3, 9: 2})
-    ally = create_family_target(name="Protected Ally", position=(2, 1), faction="heroes")
-    doomed = create_family_target(name="Doomed Target", position=(3, 1), faction="monsters")
+    ally = create_family_target(name="Protected Ally", position=(2, 1, 0), faction="heroes")
+    doomed = create_family_target(name="Doomed Target", position=(3, 1, 0), faction="monsters")
     setup_standard_actions(doomed)
     Entity.update_all_entities_senses()
 
@@ -1037,10 +1038,10 @@ def test_eb_15_025_protective_abjurations_prevent_and_absorb_effects() -> None:
     assert protected_ranged_attack.advantage == AdvantageStatus.NONE
     assert protected_ranged_attack.auto_hit == AutoHitStatus.NONE
 
-    water_lane = [(8, 1), (9, 1), (10, 1)]
+    water_lane = [(8, 1, 0), (9, 1, 0), (10, 1, 0)]
     grid = get_map()
     for position in water_lane:
-        grid.set_tile(position[0], position[1], tile=water_factory(position), fire_event=False)
+        grid.set_tile(position[0], position[1], 0, tile=water_factory(position), fire_event=False)
 
     Entity.update_entity_position(ally, water_lane[0])
     ally.update_entity_senses(max_distance=20)
@@ -1170,13 +1171,13 @@ def test_eb_15_009_shield_reaction_converts_marginal_attack_hit_to_miss() -> Non
     reset_spell_family_state()
     shielded = create_family_caster(
         name="Shielded Mage",
-        position=(1, 1),
+        position=(1, 1, 0),
         spell_slots={1: 1},
         faction="heroes",
     )
     attacker = create_family_target(
         name="Attacker",
-        position=(1, 2),
+        position=(1, 2, 0),
         faction="monsters",
     )
     register_shield_reaction(shielded)
@@ -1199,18 +1200,18 @@ def test_eb_15_010_shield_blocks_magic_missile_darts_against_its_target_only() -
     reset_spell_family_state()
     shielded = create_family_caster(
         name="Shielded Mage",
-        position=(1, 1),
+        position=(1, 1, 0),
         spell_slots={1: 1},
         faction="heroes",
     )
     ally = create_family_target(
         name="Ally",
-        position=(2, 1),
+        position=(2, 1, 0),
         faction="heroes",
     )
     attacker = create_family_caster(
         name="Missile Caster",
-        position=(1, 5),
+        position=(1, 5, 0),
         spell_slots={1: 1},
         faction="monsters",
     )
@@ -1245,13 +1246,13 @@ def test_eb_15_020_shield_non_firing_persistence_and_turn_cleanup() -> None:
         reset_spell_family_state()
         shielded = create_family_caster(
             name="Shielded Mage",
-            position=(1, 1),
+            position=(1, 1, 0),
             spell_slots=spell_slots or {1: 1},
             faction="heroes",
         )
         attacker = create_family_target(
             name="Attacker",
-            position=(1, 2),
+            position=(1, 2, 0),
             faction="monsters",
         )
         register_shield_reaction(shielded)
@@ -1326,13 +1327,13 @@ def test_eb_15_022_shield_handler_toggle_gates_attack_and_missile_reactions() ->
     reset_spell_family_state()
     shielded = create_family_caster(
         name="Shielded Mage",
-        position=(1, 1),
+        position=(1, 1, 0),
         spell_slots={1: 2},
         faction="heroes",
     )
     attacker = create_family_target(
         name="Attacker",
-        position=(1, 2),
+        position=(1, 2, 0),
         faction="monsters",
     )
     register_shield_reaction(shielded)
@@ -1367,13 +1368,13 @@ def test_eb_15_022_shield_handler_toggle_gates_attack_and_missile_reactions() ->
     reset_spell_family_state()
     shielded = create_family_caster(
         name="Shielded Mage",
-        position=(1, 1),
+        position=(1, 1, 0),
         spell_slots={1: 1},
         faction="heroes",
     )
     missile_caster = create_family_caster(
         name="Missile Caster",
-        position=(1, 5),
+        position=(1, 5, 0),
         spell_slots={1: 1},
         faction="monsters",
     )
@@ -1404,13 +1405,13 @@ def test_eb_15_036_shield_condition_log_nests_under_triggering_attack() -> None:
     captured_logs: list[CombatLogEntry] = []
     shielded = create_family_caster(
         name="Shielded Mage",
-        position=(1, 1),
+        position=(1, 1, 0),
         spell_slots={1: 1},
         faction="heroes",
     )
     attacker = create_family_target(
         name="Attacker",
-        position=(1, 2),
+        position=(1, 2, 0),
         faction="monsters",
     )
     register_shield_reaction(shielded)
@@ -1443,8 +1444,8 @@ def test_eb_15_005_multi_target_concentration_links_each_effect() -> None:
     """EB-15-005: multi-target concentration links every applied effect."""
     reset_spell_family_state()
     caster = create_family_caster(spell_slots={1: 1})
-    ally_one = create_family_target(name="Ally One", position=(2, 1), faction="heroes")
-    ally_two = create_family_target(name="Ally Two", position=(3, 1), faction="heroes")
+    ally_one = create_family_target(name="Ally One", position=(2, 1, 0), faction="heroes")
+    ally_two = create_family_target(name="Ally Two", position=(3, 1, 0), faction="heroes")
     Entity.update_all_entities_senses()
 
     event = Bless(
@@ -1474,8 +1475,8 @@ def test_eb_15_015_bless_and_bane_rewrite_save_d20_results() -> None:
     """EB-15-015: Bless and Bane rewrite saving throw d20 result events."""
     reset_spell_family_state()
     caster = create_family_caster(spell_slots={1: 2})
-    ally = create_family_target(name="Blessed Ally", position=(2, 1), faction="heroes")
-    enemy = create_family_target(name="Baned Enemy", position=(3, 1), faction="monsters")
+    ally = create_family_target(name="Blessed Ally", position=(2, 1, 0), faction="heroes")
+    enemy = create_family_target(name="Baned Enemy", position=(3, 1, 0), faction="monsters")
     penalize_save(enemy, "charisma")
     Entity.update_all_entities_senses()
 
@@ -1567,8 +1568,8 @@ def test_eb_15_024_d20_mutation_handlers_are_roll_type_scoped() -> None:
     """EB-15-024: Bless, Bane, and Guidance mutate only their roll types."""
     reset_spell_family_state()
     caster = create_family_caster(spell_slots={1: 1})
-    ally = create_family_target(name="Blessed Ally", position=(2, 1), faction="heroes")
-    target = create_family_target(name="Attack Target", position=(3, 1), faction="monsters")
+    ally = create_family_target(name="Blessed Ally", position=(2, 1, 0), faction="heroes")
+    target = create_family_target(name="Attack Target", position=(3, 1, 0), faction="monsters")
     Entity.update_all_entities_senses()
 
     bless_event = Bless(
@@ -1609,8 +1610,8 @@ def test_eb_15_024_d20_mutation_handlers_are_roll_type_scoped() -> None:
 
     reset_spell_family_state()
     caster = create_family_caster(spell_slots={1: 1})
-    enemy = create_family_target(name="Baned Enemy", position=(2, 1), faction="monsters")
-    target = create_family_target(name="Attack Target", position=(3, 1), faction="heroes")
+    enemy = create_family_target(name="Baned Enemy", position=(2, 1, 0), faction="monsters")
+    target = create_family_target(name="Attack Target", position=(3, 1, 0), faction="heroes")
     penalize_save(enemy, "charisma")
     Entity.update_all_entities_senses()
 
@@ -1712,7 +1713,7 @@ def test_eb_15_017_hold_person_failed_save_repeat_save_and_cleanup() -> None:
     """EB-15-017: Hold Person applies Paralyzed and repeat-save cleanup."""
     reset_spell_family_state()
     caster = create_family_caster(spell_slots={2: 1})
-    target = create_family_target(name="Held Humanoid", position=(3, 1))
+    target = create_family_target(name="Held Humanoid", position=(3, 1, 0))
     penalize_save(target, "wisdom")
     Entity.update_all_entities_senses()
 
@@ -1748,7 +1749,7 @@ def test_eb_15_017_hold_person_successful_initial_save_has_truthful_synced_log()
     """Hold Person reports the resolved save and cleans empty concentration."""
     reset_spell_family_state()
     caster = create_family_caster(spell_slots={2: 1})
-    target = create_family_target(name="Resisting Humanoid", position=(3, 1))
+    target = create_family_target(name="Resisting Humanoid", position=(3, 1, 0))
     boost_save(target, "wisdom")
     Entity.update_all_entities_senses()
 
@@ -1790,9 +1791,9 @@ def test_eb_15_018_hold_monster_excludes_undead_and_repeats_cleanup() -> None:
     """EB-15-018: Hold Monster rejects undead and cleans up on repeat save."""
     reset_spell_family_state()
     caster = create_family_caster(spell_slots={5: 1})
-    undead = create_family_target(name="Skeleton", position=(3, 1))
+    undead = create_family_target(name="Skeleton", position=(3, 1, 0))
     undead.creature_type = CreatureType.UNDEAD
-    target = create_family_target(name="Living Monster", position=(4, 1))
+    target = create_family_target(name="Living Monster", position=(4, 1, 0))
     target.creature_type = CreatureType.MONSTROSITY
     penalize_save(target, "wisdom")
     Entity.update_all_entities_senses()
@@ -1838,7 +1839,7 @@ def test_eb_15_018_hold_monster_successful_initial_save_has_synced_log() -> None
     """Hold Monster keeps its per-target spell log aligned with the child save."""
     reset_spell_family_state()
     caster = create_family_caster(spell_slots={5: 1})
-    target = create_family_target(name="Resisting Monster", position=(3, 1))
+    target = create_family_target(name="Resisting Monster", position=(3, 1, 0))
     target.creature_type = CreatureType.MONSTROSITY
     boost_save(target, "wisdom")
     Entity.update_all_entities_senses()
@@ -1880,7 +1881,7 @@ def test_eb_15_019_mirror_image_duplicates_absorb_missed_attacks() -> None:
     """EB-15-019: Mirror Image adds AC and consumes duplicates on misses."""
     reset_spell_family_state()
     caster = create_family_caster(spell_slots={2: 2})
-    attacker = create_family_target(name="Attacker", position=(2, 1), faction="monsters")
+    attacker = create_family_target(name="Attacker", position=(2, 1, 0), faction="monsters")
     Entity.update_all_entities_senses()
     base_ac_bonus = caster.equipment.ac_bonus.normalized_score
 
@@ -1948,7 +1949,7 @@ def test_eb_15_035_mirror_image_recast_replaces_and_duration_expires() -> None:
     """EB-15-035: Mirror Image recasts replace state and duration expires."""
     reset_spell_family_state()
     caster = create_family_caster(spell_slots={2: 3})
-    attacker = create_family_target(name="Mirror Attacker", position=(2, 1), faction="monsters")
+    attacker = create_family_target(name="Mirror Attacker", position=(2, 1, 0), faction="monsters")
     Entity.update_all_entities_senses()
     base_ac_bonus = caster.equipment.ac_bonus.normalized_score
 
@@ -2029,7 +2030,7 @@ def test_eb_15_006_zone_spells_create_spatial_handlers_and_cleanup_links() -> No
 
     event = SpikeGrowth(
         source_entity_uuid=caster.uuid,
-        end_position=(5, 3),
+        end_position=(5, 3, 0),
         template=False,
     ).apply()
 
@@ -2059,8 +2060,8 @@ def test_eb_15_006_zone_spells_create_spatial_handlers_and_cleanup_links() -> No
 def test_eb_15_021_zone_spell_family_entry_turn_start_and_cleanup_edges() -> None:
     """EB-15-021: zone spell families use entry, turn-start, and cleanup handlers."""
     reset_spell_family_state(width=18, height=18)
-    caster = create_family_caster(position=(1, 1), spell_slots={1: 1})
-    target = create_family_target(name="Grease Target", position=(8, 5))
+    caster = create_family_caster(position=(1, 1, 0), spell_slots={1: 1})
+    target = create_family_target(name="Grease Target", position=(8, 5, 0))
     setup_standard_actions(target)
     penalize_save(target, "dexterity")
     Entity.update_all_entities_senses(max_distance=30)
@@ -2068,7 +2069,7 @@ def test_eb_15_021_zone_spell_family_entry_turn_start_and_cleanup_edges() -> Non
     with patch("dnd.core.dice.random.randint", side_effect=fixed_zone_randint):
         grease_event = Grease(
             source_entity_uuid=caster.uuid,
-            end_position=(5, 5),
+            end_position=(5, 5, 0),
             template=False,
         ).apply()
 
@@ -2090,7 +2091,7 @@ def test_eb_15_021_zone_spell_family_entry_turn_start_and_cleanup_edges() -> Non
     )
 
     with patch("dnd.core.dice.random.randint", side_effect=fixed_zone_randint):
-        Entity.update_entity_position(target, (5, 5))
+        Entity.update_entity_position(target, (5, 5, 0))
     assert "Prone" in target.active_conditions
 
     target.remove_condition("Prone")
@@ -2104,15 +2105,15 @@ def test_eb_15_021_zone_spell_family_entry_turn_start_and_cleanup_edges() -> Non
     assert not grease_zone.applied
 
     reset_spell_family_state(width=18, height=18)
-    caster = create_family_caster(position=(1, 1), spell_slots={2: 1})
-    target = create_family_target(name="Web Target", position=(8, 5))
+    caster = create_family_caster(position=(1, 1, 0), spell_slots={2: 1})
+    target = create_family_target(name="Web Target", position=(8, 5, 0))
     penalize_save(target, "dexterity")
     Entity.update_all_entities_senses(max_distance=30)
 
     with patch("dnd.core.dice.random.randint", side_effect=fixed_zone_randint):
         web_event = Web(
             source_entity_uuid=caster.uuid,
-            end_position=(5, 5),
+            end_position=(5, 5, 0),
             template=False,
         ).apply()
 
@@ -2132,7 +2133,7 @@ def test_eb_15_021_zone_spell_family_entry_turn_start_and_cleanup_edges() -> Non
     } == {"Web Turn Start Save"}
 
     with patch("dnd.core.dice.random.randint", side_effect=fixed_zone_randint):
-        Entity.update_entity_position(target, (5, 5))
+        Entity.update_entity_position(target, (5, 5, 0))
     memberships = [
         condition
         for condition in target.active_conditions_by_uuid.values()
@@ -2153,15 +2154,15 @@ def test_eb_15_021_zone_spell_family_entry_turn_start_and_cleanup_edges() -> Non
     assert "Restrained" in target.active_conditions
 
     reset_spell_family_state(width=24, height=24)
-    caster = create_family_caster(position=(1, 1), spell_slots={5: 1})
-    target = create_family_target(name="Cloudkill Target", position=(15, 10), hp_dice=10)
+    caster = create_family_caster(position=(1, 1, 0), spell_slots={5: 1})
+    target = create_family_target(name="Cloudkill Target", position=(15, 10, 0), hp_dice=10)
     penalize_save(target, "constitution")
     Entity.update_all_entities_senses(max_distance=40)
 
     with patch("dnd.core.dice.random.randint", side_effect=fixed_zone_randint):
         cloudkill_event = Cloudkill(
             source_entity_uuid=caster.uuid,
-            end_position=(10, 10),
+            end_position=(10, 10, 0),
             template=False,
         ).apply()
 
@@ -2178,12 +2179,12 @@ def test_eb_15_021_zone_spell_family_entry_turn_start_and_cleanup_edges() -> Non
     assert len(cloudkill_zone.event_handlers_uuids) == 2
     assert (
         OpticalObscurement.HEAVY
-        in OBSCUREMENT_SETS[get_map().optical_obscurement_bits_at((10, 10))]
+        in OBSCUREMENT_SETS[get_map().optical_obscurement_bits_at((10, 10, 0))]
     )
 
     hp_before_entry = get_hp(target)
     with patch("dnd.core.dice.random.randint", side_effect=fixed_zone_randint):
-        Entity.update_entity_position(target, (10, 10))
+        Entity.update_entity_position(target, (10, 10, 0))
     assert hp_before_entry - get_hp(target) == 15
 
     hp_before_start = get_hp(target)
@@ -2197,16 +2198,16 @@ def test_eb_15_021_zone_spell_family_entry_turn_start_and_cleanup_edges() -> Non
     assert cloudkill_zone.position != old_center
 
     reset_spell_family_state(width=18, height=18)
-    caster = create_family_caster(position=(5, 5), spell_slots={3: 1}, faction="heroes")
+    caster = create_family_caster(position=(5, 5, 0), spell_slots={3: 1}, faction="heroes")
     enemy = create_family_target(
         name="Spirit Enemy",
-        position=(10, 5),
+        position=(10, 5, 0),
         faction="monsters",
         hp_dice=10,
     )
     ally = create_family_target(
         name="Spirit Ally",
-        position=(10, 6),
+        position=(10, 6, 0),
         faction="heroes",
         hp_dice=10,
     )
@@ -2235,9 +2236,9 @@ def test_eb_15_021_zone_spell_family_entry_turn_start_and_cleanup_edges() -> Non
     movement_turn = EventQueue.begin_turn_execution()
     try:
         with patch("dnd.core.dice.random.randint", side_effect=fixed_zone_randint):
-            Entity.update_entity_position(enemy, (6, 5))
-            Entity.update_entity_position(ally, (6, 6))
-            Entity.update_entity_position(enemy, (7, 5))
+            Entity.update_entity_position(enemy, (6, 5, 0))
+            Entity.update_entity_position(ally, (6, 6, 0))
+            Entity.update_entity_position(enemy, (7, 5, 0))
     finally:
         EventQueue.end_turn_execution(movement_turn)
     assert enemy_hp_before - get_hp(enemy) == 9
@@ -2248,7 +2249,7 @@ def test_eb_15_021_zone_spell_family_entry_turn_start_and_cleanup_edges() -> Non
     assert "Spirit Guardians Slowed" in enemy.active_conditions
 
     with patch("dnd.core.dice.random.randint", side_effect=fixed_zone_randint):
-        Entity.update_entity_position(enemy, (12, 12))
+        Entity.update_entity_position(enemy, (12, 12, 0))
     assert "Spirit Guardians Slowed" not in enemy.active_conditions
 
     caster.remove_condition("Concentrating")
@@ -2262,12 +2263,12 @@ def test_eb_15_021_zone_spell_family_entry_turn_start_and_cleanup_edges() -> Non
 def test_eb_15_026_light_zone_spells_apply_obscurement_and_dispel_darkness() -> None:
     """EB-15-026: light-zone spells alter tiles and Daylight dispels Darkness."""
     reset_spell_family_state(width=36, height=36)
-    caster = create_family_caster(position=(8, 8), spell_slots={2: 1})
+    caster = create_family_caster(position=(8, 8, 0), spell_slots={2: 1})
     Entity.update_all_entities_senses(max_distance=160)
 
     fog_event = FogCloud(
         source_entity_uuid=caster.uuid,
-        end_position=(16, 16),
+        end_position=(16, 16, 0),
         cast_at_level=2,
         template=False,
     ).apply()
@@ -2280,20 +2281,20 @@ def test_eb_15_026_light_zone_spells_apply_obscurement_and_dispel_darkness() -> 
     ]
     assert len(fog_zones) == 1
     fog_zone = fog_zones[0]
-    fog_center_tile = get_map().get_tile(16, 16)
-    fog_edge_tile = get_map().get_tile(24, 16)
-    fog_outside_tile = get_map().get_tile(25, 16)
+    fog_center_tile = get_map().get_tile(16, 16, 0)
+    fog_edge_tile = get_map().get_tile(24, 16, 0)
+    fog_outside_tile = get_map().get_tile(25, 16, 0)
     assert fog_center_tile is not None
     assert fog_edge_tile is not None
     assert fog_outside_tile is not None
     assert fog_zone.area == Sphere(radius_feet=40, propagation="connected")
-    assert (24, 16) in fog_zone.affected_positions
+    assert (24, 16, 0) in fog_zone.affected_positions
     assert fog_center_tile.resolved_light_level == LightLevel.BRIGHT_LIGHT
     assert fog_edge_tile.resolved_light_level == LightLevel.BRIGHT_LIGHT
-    assert OBSCUREMENT_SETS[get_map().optical_obscurement_bits_at((16, 16))] == {
+    assert OBSCUREMENT_SETS[get_map().optical_obscurement_bits_at((16, 16, 0))] == {
         OpticalObscurement.HEAVY
     }
-    assert OBSCUREMENT_SETS[get_map().optical_obscurement_bits_at((24, 16))] == {
+    assert OBSCUREMENT_SETS[get_map().optical_obscurement_bits_at((24, 16, 0))] == {
         OpticalObscurement.HEAVY
     }
     assert fog_outside_tile.resolved_light_level == LightLevel.BRIGHT_LIGHT
@@ -2302,24 +2303,24 @@ def test_eb_15_026_light_zone_spells_apply_obscurement_and_dispel_darkness() -> 
     caster.remove_condition("Concentrating")
     assert fog_zone not in get_map().get_spatial_conditions()
     assert fog_center_tile.resolved_light_level == LightLevel.BRIGHT_LIGHT
-    assert OBSCUREMENT_SETS[get_map().optical_obscurement_bits_at((16, 16))] == set()
+    assert OBSCUREMENT_SETS[get_map().optical_obscurement_bits_at((16, 16, 0))] == set()
 
     reset_spell_family_state(width=24, height=24)
     dark_caster = create_family_caster(
         name="Dark Caster",
-        position=(6, 6),
+        position=(6, 6, 0),
         spell_slots={2: 1},
         faction="monsters",
     )
     light_caster = create_family_caster(
         name="Light Caster",
-        position=(6, 7),
+        position=(6, 7, 0),
         spell_slots={3: 1},
         faction="heroes",
     )
     darkvision_observer = create_family_target(
         name="Darkvision Observer",
-        position=(10, 10),
+        position=(10, 10, 0),
         faction="heroes",
     )
     darkvision_observer.senses.sense_modes = [
@@ -2329,7 +2330,7 @@ def test_eb_15_026_light_zone_spells_apply_obscurement_and_dispel_darkness() -> 
 
     darkness_event = Darkness(
         source_entity_uuid=dark_caster.uuid,
-        end_position=(11, 10),
+        end_position=(11, 10, 0),
         template=False,
     ).apply()
 
@@ -2339,20 +2340,20 @@ def test_eb_15_026_light_zone_spells_apply_obscurement_and_dispel_darkness() -> 
         for condition in get_map().get_spatial_conditions()
         if isinstance(condition, DarknessZone)
     )
-    center_tile = get_map().get_tile(11, 10)
+    center_tile = get_map().get_tile(11, 10, 0)
     assert center_tile is not None
     assert center_tile.resolved_light_level == LightLevel.DARKNESS
     assert not center_tile.blocks_optics_at_center()
-    assert not cell_in(capture_senses_snapshot(darkvision_observer.senses).visible, (11, 10))
-    assert value_at(capture_senses_snapshot(darkvision_observer.senses).effective_light_levels, (11, 10)) is None
-    assert OBSCUREMENT_SETS[get_map().optical_obscurement_bits_at((11, 10))] == {
+    assert not cell_in(capture_senses_snapshot(darkvision_observer.senses).visible, (11, 10, 0))
+    assert value_at(capture_senses_snapshot(darkvision_observer.senses).effective_light_levels, (11, 10, 0)) is None
+    assert OBSCUREMENT_SETS[get_map().optical_obscurement_bits_at((11, 10, 0))] == {
         OpticalObscurement.MAGICAL_DARKNESS
     }
     assert "Concentrating" in dark_caster.active_conditions
 
     daylight_event = Daylight(
         source_entity_uuid=light_caster.uuid,
-        end_position=(11, 10),
+        end_position=(11, 10, 0),
         template=False,
     ).apply()
 
@@ -2366,15 +2367,15 @@ def test_eb_15_026_light_zone_spells_apply_obscurement_and_dispel_darkness() -> 
     assert darkness_zone not in get_map().get_spatial_conditions()
     assert "Concentrating" not in dark_caster.active_conditions
     assert center_tile.resolved_light_level == LightLevel.VERY_BRIGHT
-    assert (11, 10) in daylight_zone.affected_positions
+    assert (11, 10, 0) in daylight_zone.affected_positions
     assert "Concentrating" in light_caster.active_conditions
 
 
 def test_eb_15_027_damage_zones_cover_upcast_obscurement_and_movement() -> None:
     """EB-15-027: damage zones cover upcast dice, obscurement, and movement."""
     reset_spell_family_state(width=24, height=24)
-    caster = create_family_caster(position=(5, 5), spell_slots={7: 1})
-    target = create_family_target(name="Insect Target", position=(10, 5), hp_dice=20)
+    caster = create_family_caster(position=(5, 5, 0), spell_slots={7: 1})
+    target = create_family_target(name="Insect Target", position=(10, 5, 0), hp_dice=20)
     penalize_save(target, "constitution")
     set_hp(target, 300)
     Entity.update_all_entities_senses(max_distance=120)
@@ -2383,7 +2384,7 @@ def test_eb_15_027_damage_zones_cover_upcast_obscurement_and_movement() -> None:
     with patch("dnd.core.dice.random.randint", side_effect=fixed_zone_randint):
         plague_event = InsectPlague(
             source_entity_uuid=caster.uuid,
-            end_position=(10, 5),
+            end_position=(10, 5, 0),
             cast_at_level=7,
             template=False,
         ).apply()
@@ -2394,13 +2395,13 @@ def test_eb_15_027_damage_zones_cover_upcast_obscurement_and_movement() -> None:
         for condition in get_map().get_spatial_conditions()
         if isinstance(condition, InsectPlagueZone)
     )
-    plague_center_tile = get_map().get_tile(10, 5)
+    plague_center_tile = get_map().get_tile(10, 5, 0)
     assert plague_center_tile is not None
     assert plague_zone.adds_difficult_terrain
     assert plague_zone.optical_obscurement is None
     assert plague_center_tile.get_movement_cost(MovementMode.WALKING) == 2
     assert plague_center_tile.resolved_light_level == LightLevel.BRIGHT_LIGHT
-    assert OBSCUREMENT_SETS[get_map().optical_obscurement_bits_at((10, 5))] == set()
+    assert OBSCUREMENT_SETS[get_map().optical_obscurement_bits_at((10, 5, 0))] == set()
     assert target_hp_before - get_hp(target) == 18
     assert caster.action_economy.spell_slot_7.normalized_score == 0
 
@@ -2408,11 +2409,11 @@ def test_eb_15_027_damage_zones_cover_upcast_obscurement_and_movement() -> None:
     assert plague_zone not in get_map().get_spatial_conditions()
     assert plague_center_tile.get_movement_cost(MovementMode.WALKING) == 1
     assert plague_center_tile.resolved_light_level == LightLevel.BRIGHT_LIGHT
-    assert OBSCUREMENT_SETS[get_map().optical_obscurement_bits_at((10, 5))] == set()
+    assert OBSCUREMENT_SETS[get_map().optical_obscurement_bits_at((10, 5, 0))] == set()
 
     reset_spell_family_state(width=30, height=30)
-    caster = create_family_caster(position=(5, 10), spell_slots={8: 1})
-    target = create_family_target(name="Cloud Target", position=(10, 10), hp_dice=20)
+    caster = create_family_caster(position=(5, 10, 0), spell_slots={8: 1})
+    target = create_family_target(name="Cloud Target", position=(10, 10, 0), hp_dice=20)
     penalize_save(target, "dexterity")
     set_hp(target, 300)
     Entity.update_all_entities_senses(max_distance=120)
@@ -2421,7 +2422,7 @@ def test_eb_15_027_damage_zones_cover_upcast_obscurement_and_movement() -> None:
     with patch("dnd.core.dice.random.randint", side_effect=fixed_zone_randint):
         cloud_event = IncendiaryCloud(
             source_entity_uuid=caster.uuid,
-            end_position=(10, 10),
+            end_position=(10, 10, 0),
             template=False,
         ).apply()
 
@@ -2433,7 +2434,7 @@ def test_eb_15_027_damage_zones_cover_upcast_obscurement_and_movement() -> None:
     )
     old_center = cloud_zone.position
     old_center_tile = get_map().get_tile(*old_center)
-    old_trailing_tile = get_map().get_tile(6, 10)
+    old_trailing_tile = get_map().get_tile(6, 10, 0)
     assert old_center_tile is not None
     assert old_trailing_tile is not None
     assert not cloud_zone.adds_difficult_terrain
@@ -2443,7 +2444,7 @@ def test_eb_15_027_damage_zones_cover_upcast_obscurement_and_movement() -> None:
     assert OBSCUREMENT_SETS[get_map().optical_obscurement_bits_at(old_center)] == {
         OpticalObscurement.HEAVY
     }
-    assert OBSCUREMENT_SETS[get_map().optical_obscurement_bits_at((6, 10))] == {
+    assert OBSCUREMENT_SETS[get_map().optical_obscurement_bits_at((6, 10, 0))] == {
         OpticalObscurement.HEAVY
     }
     assert target_hp_before - get_hp(target) == 30
@@ -2454,18 +2455,18 @@ def test_eb_15_027_damage_zones_cover_upcast_obscurement_and_movement() -> None:
 
     new_center = cloud_zone.position
     new_center_tile = get_map().get_tile(*new_center)
-    new_leading_tile = get_map().get_tile(16, 10)
+    new_leading_tile = get_map().get_tile(16, 10, 0)
     assert new_center != old_center
     assert new_center_tile is not None
     assert new_leading_tile is not None
     assert old_trailing_tile.resolved_light_level == LightLevel.BRIGHT_LIGHT
-    assert OBSCUREMENT_SETS[get_map().optical_obscurement_bits_at((6, 10))] == set()
+    assert OBSCUREMENT_SETS[get_map().optical_obscurement_bits_at((6, 10, 0))] == set()
     assert new_center_tile.resolved_light_level == LightLevel.BRIGHT_LIGHT
     assert new_leading_tile.resolved_light_level == LightLevel.BRIGHT_LIGHT
     assert OBSCUREMENT_SETS[get_map().optical_obscurement_bits_at(new_center)] == {
         OpticalObscurement.HEAVY
     }
-    assert OBSCUREMENT_SETS[get_map().optical_obscurement_bits_at((16, 10))] == {
+    assert OBSCUREMENT_SETS[get_map().optical_obscurement_bits_at((16, 10, 0))] == {
         OpticalObscurement.HEAVY
     }
 
@@ -2473,9 +2474,9 @@ def test_eb_15_027_damage_zones_cover_upcast_obscurement_and_movement() -> None:
 def test_eb_15_028_gas_and_ice_zones_match_srd_turn_start_edges() -> None:
     """EB-15-028: Stinking Cloud and Sleet Storm preserve SRD zone edges."""
     reset_spell_family_state(width=24, height=18)
-    caster = create_family_caster(position=(5, 5), spell_slots={3: 2})
-    retching_target = create_family_target(name="Retching Target", position=(10, 5), hp_dice=8)
-    immune_target = create_family_target(name="Poison Immune Target", position=(10, 6), hp_dice=8)
+    caster = create_family_caster(position=(5, 5, 0), spell_slots={3: 2})
+    retching_target = create_family_target(name="Retching Target", position=(10, 5, 0), hp_dice=8)
+    immune_target = create_family_target(name="Poison Immune Target", position=(10, 6, 0), hp_dice=8)
     penalize_save(retching_target, "constitution")
     penalize_save(immune_target, "constitution")
     add_modifier(immune_target.health.damage_reduction, Channel.SELF_STATIC, Kind.RESISTANCE, ResistanceModifier(
@@ -2490,7 +2491,7 @@ def test_eb_15_028_gas_and_ice_zones_match_srd_turn_start_edges() -> None:
     with patch("dnd.core.dice.random.randint", return_value=10):
         cloud_event = StinkingCloud(
             source_entity_uuid=caster.uuid,
-            end_position=(10, 5),
+            end_position=(10, 5, 0),
             template=False,
         ).apply()
 
@@ -2500,12 +2501,12 @@ def test_eb_15_028_gas_and_ice_zones_match_srd_turn_start_edges() -> None:
         for condition in get_map().get_spatial_conditions()
         if isinstance(condition, StinkingCloudZone)
     )
-    cloud_center_tile = get_map().get_tile(10, 5)
+    cloud_center_tile = get_map().get_tile(10, 5, 0)
     assert cloud_center_tile is not None
     assert not cloud_zone.adds_difficult_terrain
     assert cloud_zone.optical_obscurement == OpticalObscurement.HEAVY
     assert cloud_center_tile.resolved_light_level == LightLevel.BRIGHT_LIGHT
-    assert OBSCUREMENT_SETS[get_map().optical_obscurement_bits_at((10, 5))] == {
+    assert OBSCUREMENT_SETS[get_map().optical_obscurement_bits_at((10, 5, 0))] == {
         OpticalObscurement.HEAVY
     }
     assert "Nauseated" not in retching_target.active_conditions
@@ -2526,23 +2527,23 @@ def test_eb_15_028_gas_and_ice_zones_match_srd_turn_start_edges() -> None:
     caster.remove_condition("Concentrating")
     assert cloud_zone not in get_map().get_spatial_conditions()
     assert cloud_center_tile.resolved_light_level == LightLevel.BRIGHT_LIGHT
-    assert OBSCUREMENT_SETS[get_map().optical_obscurement_bits_at((10, 5))] == set()
+    assert OBSCUREMENT_SETS[get_map().optical_obscurement_bits_at((10, 5, 0))] == set()
 
     reset_spell_family_state(width=24, height=18)
     grid = get_map()
     grid.set_tile(
         11,
-        10,
+        10, 0,
         walking_cost=0,
         flying_cost=0,
         blocks_optics=True,
         blocks_propagation=True,
         name="Wall",
     )
-    caster = create_family_caster(position=(10, 5), spell_slots={3: 1})
+    caster = create_family_caster(position=(10, 5, 0), spell_slots={3: 1})
     concentrating_target = create_family_target(
         name="Concentrating Target",
-        position=(12, 10),
+        position=(12, 10, 0),
         hp_dice=8,
     )
     penalize_save(concentrating_target, "dexterity")
@@ -2551,7 +2552,7 @@ def test_eb_15_028_gas_and_ice_zones_match_srd_turn_start_edges() -> None:
     with patch("dnd.core.dice.random.randint", return_value=10):
         storm_event = SleetStorm(
             source_entity_uuid=caster.uuid,
-            end_position=(10, 10),
+            end_position=(10, 10, 0),
             template=False,
         ).apply()
 
@@ -2561,14 +2562,14 @@ def test_eb_15_028_gas_and_ice_zones_match_srd_turn_start_edges() -> None:
         for condition in get_map().get_spatial_conditions()
         if isinstance(condition, SleetStormZone)
     )
-    storm_center_tile = get_map().get_tile(10, 10)
+    storm_center_tile = get_map().get_tile(10, 10, 0)
     assert storm_center_tile is not None
     assert storm_zone.area.kind == "cylinder"
     assert concentrating_target.position in storm_zone.affected_positions
     assert "Prone" not in concentrating_target.active_conditions
     assert storm_center_tile.get_movement_cost(MovementMode.WALKING) == 2
     assert storm_center_tile.resolved_light_level == LightLevel.BRIGHT_LIGHT
-    assert OBSCUREMENT_SETS[get_map().optical_obscurement_bits_at((10, 10))] == {
+    assert OBSCUREMENT_SETS[get_map().optical_obscurement_bits_at((10, 10, 0))] == {
         OpticalObscurement.HEAVY
     }
 
@@ -2590,21 +2591,21 @@ def test_eb_15_028_gas_and_ice_zones_match_srd_turn_start_edges() -> None:
     assert storm_zone not in get_map().get_spatial_conditions()
     assert storm_center_tile.get_movement_cost(MovementMode.WALKING) == 1
     assert storm_center_tile.resolved_light_level == LightLevel.BRIGHT_LIGHT
-    assert OBSCUREMENT_SETS[get_map().optical_obscurement_bits_at((10, 10))] == set()
+    assert OBSCUREMENT_SETS[get_map().optical_obscurement_bits_at((10, 10, 0))] == set()
 
 
 def test_eb_15_041_stinking_cloud_skips_breathless_creatures() -> None:
     """EB-15-041: Stinking Cloud skips creatures that do not breathe."""
     reset_spell_family_state(width=24, height=18)
-    caster = create_family_caster(position=(5, 5), spell_slots={3: 1})
+    caster = create_family_caster(position=(5, 5, 0), spell_slots={3: 1})
     breathing_target = create_family_target(
         name="Breathing Target",
-        position=(10, 5),
+        position=(10, 5, 0),
         hp_dice=8,
     )
     breathless_target = create_family_target(
         name="Breathless Target",
-        position=(10, 6),
+        position=(10, 6, 0),
         hp_dice=8,
         requires_breathing=False,
     )
@@ -2615,7 +2616,7 @@ def test_eb_15_041_stinking_cloud_skips_breathless_creatures() -> None:
     with patch("dnd.core.dice.random.randint", return_value=10):
         cloud_event = StinkingCloud(
             source_entity_uuid=caster.uuid,
-            end_position=(10, 5),
+            end_position=(10, 5, 0),
             template=False,
         ).apply()
 
@@ -2647,12 +2648,12 @@ def test_eb_15_041_stinking_cloud_skips_breathless_creatures() -> None:
 def test_eb_15_044_stinking_cloud_wind_dispersal_uses_srd_rounds() -> None:
     """EB-15-044: Stinking Cloud disperses after SRD wind exposure rounds."""
     reset_spell_family_state(width=24, height=18)
-    caster = create_family_caster(position=(2, 2), spell_slots={3: 1})
+    caster = create_family_caster(position=(2, 2, 0), spell_slots={3: 1})
     Entity.update_all_entities_senses(max_distance=120)
 
     cloud_event = StinkingCloud(
         source_entity_uuid=caster.uuid,
-        end_position=(10, 5),
+        end_position=(10, 5, 0),
         template=False,
     ).apply()
 
@@ -2662,14 +2663,14 @@ def test_eb_15_044_stinking_cloud_wind_dispersal_uses_srd_rounds() -> None:
         for condition in get_map().get_spatial_conditions()
         if isinstance(condition, StinkingCloudZone)
     )
-    assert (10, 5) in cloud_zone.affected_positions
+    assert (10, 5, 0) in cloud_zone.affected_positions
     assert len(cloud_zone.event_handlers_uuids) == 1
     assert len(cloud_zone.spatial_handler_uuids) == 1
 
     moderate_wind = SpatialEffectInteractionEvent(
         source_entity_uuid=caster.uuid,
         operation=SpatialEffectInteractionOperation.DISPERSE,
-        positions=((10, 5),),
+        positions=((10, 5, 0),),
         intensity=SpatialEffectInteractionIntensity.MODERATE,
         phase=EventPhase.DECLARATION,
     )
@@ -2691,13 +2692,13 @@ def test_eb_15_044_stinking_cloud_wind_dispersal_uses_srd_rounds() -> None:
     assert cloud_zone.spatial_handler_uuids == []
 
     reset_spell_family_state(width=24, height=18)
-    cloud_caster = create_family_caster(name="Cloud Caster", position=(1, 1), spell_slots={3: 1})
-    wind_caster = create_family_caster(name="Wind Caster", position=(2, 5), spell_slots={2: 1})
+    cloud_caster = create_family_caster(name="Cloud Caster", position=(1, 1, 0), spell_slots={3: 1})
+    wind_caster = create_family_caster(name="Wind Caster", position=(2, 5, 0), spell_slots={2: 1})
     Entity.update_all_entities_senses(max_distance=120)
 
     cloud_event = StinkingCloud(
         source_entity_uuid=cloud_caster.uuid,
-        end_position=(8, 5),
+        end_position=(8, 5, 0),
         template=False,
     ).apply()
 
@@ -2717,7 +2718,7 @@ def test_eb_15_044_stinking_cloud_wind_dispersal_uses_srd_rounds() -> None:
     )
     gust_zone.activate(parent_event=cloud_event)
 
-    assert (8, 5) in gust_zone.affected_positions
+    assert (8, 5, 0) in gust_zone.affected_positions
     assert cloud_zone in get_map().get_spatial_conditions()
 
     assert cloud_zone.duration.duration == 1
@@ -2736,7 +2737,7 @@ def test_eb_15_045_gust_terrain_removal_restores_cached_move_targets() -> None:
     for x in range(25):
         grid.set_tile(
             x,
-            9,
+            9, 0,
             walking_cost=0,
             flying_cost=0,
             blocks_optics=True,
@@ -2745,7 +2746,7 @@ def test_eb_15_045_gust_terrain_removal_restores_cached_move_targets() -> None:
         )
         grid.set_tile(
             x,
-            11,
+            11, 0,
             walking_cost=0,
             flying_cost=0,
             blocks_optics=True,
@@ -2754,12 +2755,12 @@ def test_eb_15_045_gust_terrain_removal_restores_cached_move_targets() -> None:
         )
 
     caster = create_family_caster(
-        position=(1, 10),
+        position=(1, 10, 0),
         spell_slots={2: 1},
     )
     mover = create_family_target(
         name="Mover",
-        position=(5, 10),
+        position=(5, 10, 0),
     )
     setup_standard_actions(mover)
     boost_save(mover, "strength")
@@ -2782,13 +2783,13 @@ def test_eb_15_045_gust_terrain_removal_restores_cached_move_targets() -> None:
     revision_before = grid.movement_revision
     cast_event = GustOfWind(
         source_entity_uuid=caster.uuid,
-        end_position=(20, 10),
+        end_position=(20, 10, 0),
         cast_at_level=2,
         template=False,
     ).apply()
 
     assert_completed_spell(cast_event)
-    assert mover.position == (5, 10)
+    assert mover.position == (5, 10, 0)
     assert mover.senses._paths_dirty is True
     assert grid.movement_revision > revision_before
 
@@ -2808,8 +2809,8 @@ def test_eb_15_043_sleet_storm_douses_exposed_flames() -> None:
     """EB-15-043: Sleet Storm douses exposed carried and placed flames."""
     reset_spell_family_state(width=24, height=18)
     grid = get_map()
-    caster = create_family_caster(position=(5, 5), spell_slots={3: 1})
-    torchbearer = create_family_target(name="Torchbearer", position=(10, 5), hp_dice=8)
+    caster = create_family_caster(position=(5, 5, 0), spell_slots={3: 1})
+    torchbearer = create_family_target(name="Torchbearer", position=(10, 5, 0), hp_dice=8)
     penalize_save(torchbearer, "dexterity")
     carried_torch = build_authored_item(
         "equipment.portable_torch",
@@ -2818,9 +2819,9 @@ def test_eb_15_043_sleet_storm_douses_exposed_flames() -> None:
     torchbearer.loot_item(carried_torch)
     carried_torch.ignite(torchbearer.uuid)
     wall_torch = build_wall_torch()
-    wall_torch.mount((10, 6), lit=True)
+    wall_torch.mount((10, 6, 0), lit=True)
     outside_torch = build_wall_torch()
-    outside_torch.mount((1, 1), lit=True)
+    outside_torch.mount((1, 1, 0), lit=True)
     carried_light_uuid = carried_torch._light_source_uuid
     wall_light_uuid = wall_torch._light_source_uuid
     outside_light_uuid = outside_torch._light_source_uuid
@@ -2832,7 +2833,7 @@ def test_eb_15_043_sleet_storm_douses_exposed_flames() -> None:
     with patch("dnd.core.dice.random.randint", return_value=10):
         storm_event = SleetStorm(
             source_entity_uuid=caster.uuid,
-            end_position=(10, 5),
+            end_position=(10, 5, 0),
             template=False,
         ).apply()
 
@@ -2842,10 +2843,10 @@ def test_eb_15_043_sleet_storm_douses_exposed_flames() -> None:
         for condition in get_map().get_spatial_conditions()
         if isinstance(condition, SleetStormZone)
     )
-    storm_center_tile = get_map().get_tile(10, 5)
+    storm_center_tile = get_map().get_tile(10, 5, 0)
     assert storm_center_tile is not None
     assert torchbearer.position in storm_zone.affected_positions
-    assert (10, 6) in storm_zone.affected_positions
+    assert (10, 6, 0) in storm_zone.affected_positions
     assert len(storm_zone.event_handlers_uuids) == 2
     assert carried_torch.is_lit is False
     assert carried_torch._light_source_uuid is None
@@ -2882,8 +2883,8 @@ def test_eb_15_043_sleet_storm_douses_exposed_flames() -> None:
 def test_eb_15_029_web_models_obscurement_grounding_and_escape_cleanup() -> None:
     """EB-15-029: Web models obscurement, grounded persistence, and escape cleanup."""
     reset_spell_family_state(width=18, height=18)
-    caster = create_family_caster(position=(1, 1), spell_slots={2: 1})
-    target = create_family_target(name="Web Target", position=(5, 5), hp_dice=8)
+    caster = create_family_caster(position=(1, 1, 0), spell_slots={2: 1})
+    target = create_family_target(name="Web Target", position=(5, 5, 0), hp_dice=8)
     penalize_save(target, "dexterity")
     add_modifier(target.skill_set.get_skill("athletics").skill_bonus, Channel.SELF_STATIC, Kind.VALUE, NumericalModifier.create(
             source_entity_uuid=target.uuid,
@@ -2896,7 +2897,7 @@ def test_eb_15_029_web_models_obscurement_grounding_and_escape_cleanup() -> None
     with patch("dnd.core.dice.random.randint", side_effect=fixed_zone_randint):
         web_event = Web(
             source_entity_uuid=caster.uuid,
-            end_position=(5, 5),
+            end_position=(5, 5, 0),
             template=False,
         ).apply()
 
@@ -2908,14 +2909,14 @@ def test_eb_15_029_web_models_obscurement_grounding_and_escape_cleanup() -> None
     ]
     assert len(web_zones) == 1
     web_zone = web_zones[0]
-    web_center_tile = get_map().get_tile(5, 5)
+    web_center_tile = get_map().get_tile(5, 5, 0)
     assert web_center_tile is not None
     assert web_zone.area.kind == "cube"
     assert web_zone.adds_difficult_terrain
     assert web_zone.optical_obscurement is None
     assert web_center_tile.get_movement_cost(MovementMode.WALKING) == 2
     assert web_center_tile.resolved_light_level == LightLevel.DIM_LIGHT  # Web lowers light one level (human Q5)
-    assert OBSCUREMENT_SETS[get_map().optical_obscurement_bits_at((5, 5))] == set()
+    assert OBSCUREMENT_SETS[get_map().optical_obscurement_bits_at((5, 5, 0))] == set()
     assert any(
         isinstance(condition, WebRestrained)
         for condition in target.active_conditions_by_uuid.values()
@@ -2945,21 +2946,21 @@ def test_eb_15_029_web_models_obscurement_grounding_and_escape_cleanup() -> None
     assert web_zone not in get_map().get_spatial_conditions()
     assert web_center_tile.get_movement_cost(MovementMode.WALKING) == 1
     assert web_center_tile.resolved_light_level == LightLevel.BRIGHT_LIGHT
-    assert OBSCUREMENT_SETS[get_map().optical_obscurement_bits_at((5, 5))] == set()
+    assert OBSCUREMENT_SETS[get_map().optical_obscurement_bits_at((5, 5, 0))] == set()
 
 
 def test_entangle_owns_difficult_terrain_restraint_and_concentration_cleanup() -> None:
     """Entangle installs one exact field, source lease, and escape action."""
     reset_spell_family_state(width=18, height=18)
-    caster = create_family_caster(position=(1, 1), spell_slots={1: 1})
-    target = create_family_target(name="Entangle Target", position=(5, 5))
+    caster = create_family_caster(position=(1, 1, 0), spell_slots={1: 1})
+    target = create_family_target(name="Entangle Target", position=(5, 5, 0))
     penalize_save(target, "strength")
     Entity.update_all_entities_senses(max_distance=90)
 
     with patch("dnd.core.dice.random.randint", side_effect=fixed_zone_randint):
         result = Entangle(
             source_entity_uuid=caster.uuid,
-            end_position=(5, 5),
+            end_position=(5, 5, 0),
             template=False,
         ).apply()
 
@@ -2970,7 +2971,7 @@ def test_entangle_owns_difficult_terrain_restraint_and_concentration_cleanup() -
         if isinstance(condition, EntangleZone)
     )
     assert len(zone.affected_positions) == 16
-    assert get_map().get_tile(5, 5).get_movement_cost(MovementMode.WALKING) == 2
+    assert get_map().get_tile(5, 5, 0).get_movement_cost(MovementMode.WALKING) == 2
     membership = next(
         condition
         for condition in target.active_conditions_by_uuid.values()
@@ -2987,16 +2988,16 @@ def test_entangle_owns_difficult_terrain_restraint_and_concentration_cleanup() -
     assert zone not in get_map().get_spatial_conditions()
     assert membership.uuid not in target.active_conditions_by_uuid
     assert "Restrained" not in target.active_conditions
-    assert get_map().get_tile(5, 5).get_movement_cost(MovementMode.WALKING) == 1
+    assert get_map().get_tile(5, 5, 0).get_movement_cost(MovementMode.WALKING) == 1
 
 
 def test_black_tentacles_entry_damages_restrains_and_exposes_both_escapes() -> None:
     """Black Tentacles resolves one entry and owns both escape choices."""
     reset_spell_family_state(width=18, height=18)
-    caster = create_family_caster(position=(1, 1), spell_slots={4: 1})
+    caster = create_family_caster(position=(1, 1, 0), spell_slots={4: 1})
     target = create_family_target(
         name="Tentacles Target",
-        position=(2, 2),
+        position=(2, 2, 0),
         hp_dice=8,
     )
     penalize_save(target, "dexterity")
@@ -3004,7 +3005,7 @@ def test_black_tentacles_entry_damages_restrains_and_exposes_both_escapes() -> N
 
     result = EvardsBlackTentacles(
         source_entity_uuid=caster.uuid,
-        end_position=(8, 8),
+        end_position=(8, 8, 0),
         template=False,
     ).apply()
 
@@ -3016,7 +3017,7 @@ def test_black_tentacles_entry_damages_restrains_and_exposes_both_escapes() -> N
     )
     hp_before = get_hp(target)
     with patch("dnd.core.dice.random.randint", side_effect=fixed_zone_randint):
-        Entity.update_entity_position(target, (8, 8))
+        Entity.update_entity_position(target, (8, 8, 0))
 
     membership = zone.find_restraint(target)
     assert isinstance(membership, BlackTentaclesRestrained)
@@ -3040,13 +3041,13 @@ def test_black_tentacles_entry_damages_restrains_and_exposes_both_escapes() -> N
 def test_eb_15_037_web_unanchored_cast_collapses_on_caster_turn_start() -> None:
     """EB-15-037: unanchored Web ends at the caster's next turn start."""
     reset_spell_family_state(width=18, height=18)
-    caster = create_family_caster(position=(1, 1), spell_slots={2: 1})
+    caster = create_family_caster(position=(1, 1, 0), spell_slots={2: 1})
     Entity.update_all_entities_senses(max_distance=60)
 
     with patch("dnd.core.dice.random.randint", side_effect=fixed_zone_randint):
         web_event = Web(
             source_entity_uuid=caster.uuid,
-            end_position=(5, 5),
+            end_position=(5, 5, 0),
             anchored_or_layered=False,
             template=False,
         ).apply()
@@ -3059,7 +3060,7 @@ def test_eb_15_037_web_unanchored_cast_collapses_on_caster_turn_start() -> None:
     ]
     assert len(web_zones) == 1
     web_zone = web_zones[0]
-    web_center_tile = get_map().get_tile(5, 5)
+    web_center_tile = get_map().get_tile(5, 5, 0)
     assert web_center_tile is not None
     assert not web_zone.anchored_or_layered
     assert {
@@ -3069,7 +3070,7 @@ def test_eb_15_037_web_unanchored_cast_collapses_on_caster_turn_start() -> None:
     assert "Concentrating" in caster.active_conditions
     assert web_center_tile.get_movement_cost(MovementMode.WALKING) == 2
     assert web_center_tile.resolved_light_level == LightLevel.DIM_LIGHT  # Web lowers light one level (human Q5)
-    assert OBSCUREMENT_SETS[get_map().optical_obscurement_bits_at((5, 5))] == set()
+    assert OBSCUREMENT_SETS[get_map().optical_obscurement_bits_at((5, 5, 0))] == set()
 
     turn_start = caster.on_turn_start(round_number=2, turn_index=0)
 
@@ -3079,13 +3080,13 @@ def test_eb_15_037_web_unanchored_cast_collapses_on_caster_turn_start() -> None:
     assert web_zone.event_handlers_uuids == []
     assert web_center_tile.get_movement_cost(MovementMode.WALKING) == 1
     assert web_center_tile.resolved_light_level == LightLevel.BRIGHT_LIGHT
-    assert OBSCUREMENT_SETS[get_map().optical_obscurement_bits_at((5, 5))] == set()
+    assert OBSCUREMENT_SETS[get_map().optical_obscurement_bits_at((5, 5, 0))] == set()
 
 
 def test_web_restraint_memberships_release_only_their_exact_source() -> None:
     """Two Web sources share mechanics while retaining exact escape ownership."""
     reset_spell_family_state()
-    target = create_family_target(name="Overlapping Web Target", position=(2, 2))
+    target = create_family_target(name="Overlapping Web Target", position=(2, 2, 0))
     cause = Event(
         name="Overlapping Web Sources",
         source_entity_uuid=target.uuid,
@@ -3138,15 +3139,15 @@ def test_web_restraint_memberships_release_only_their_exact_source() -> None:
 def test_eb_15_042_web_fire_exposure_burns_one_cube_for_one_round() -> None:
     """EB-15-042: Web fire exposure burns one cube and deals one-round fire."""
     reset_spell_family_state(width=18, height=18)
-    caster = create_family_caster(position=(1, 1), spell_slots={2: 1})
-    target = create_family_target(name="Web Fire Target", position=(5, 5), hp_dice=8)
+    caster = create_family_caster(position=(1, 1, 0), spell_slots={2: 1})
+    target = create_family_target(name="Web Fire Target", position=(5, 5, 0), hp_dice=8)
     penalize_save(target, "dexterity")
     Entity.update_all_entities_senses(max_distance=60)
 
     with patch("dnd.core.dice.random.randint", side_effect=fixed_zone_randint):
         web_event = Web(
             source_entity_uuid=caster.uuid,
-            end_position=(5, 5),
+            end_position=(5, 5, 0),
             template=False,
         ).apply()
 
@@ -3158,16 +3159,16 @@ def test_eb_15_042_web_fire_exposure_burns_one_cube_for_one_round() -> None:
     ]
     assert len(web_zones) == 1
     web_zone = web_zones[0]
-    web_center_tile = get_map().get_tile(5, 5)
-    adjacent_web_tile = get_map().get_tile(6, 5)
+    web_center_tile = get_map().get_tile(5, 5, 0)
+    adjacent_web_tile = get_map().get_tile(6, 5, 0)
     assert web_center_tile is not None
     assert adjacent_web_tile is not None
-    assert (5, 5) in web_zone.affected_positions
-    assert (6, 5) in web_zone.affected_positions
+    assert (5, 5, 0) in web_zone.affected_positions
+    assert (6, 5, 0) in web_zone.affected_positions
     assert web_center_tile.get_movement_cost(MovementMode.WALKING) == 2
     assert web_center_tile.resolved_light_level == LightLevel.DIM_LIGHT  # Web lowers light one level (human Q5)
-    assert OBSCUREMENT_SETS[get_map().optical_obscurement_bits_at((5, 5))] == set()
-    assert web_zone in get_map().get_spatial_conditions_at((5, 5))
+    assert OBSCUREMENT_SETS[get_map().optical_obscurement_bits_at((5, 5, 0))] == set()
+    assert web_zone in get_map().get_spatial_conditions_at((5, 5, 0))
     assert any(
         isinstance(condition, WebRestrained)
         for condition in target.active_conditions_by_uuid.values()
@@ -3188,7 +3189,7 @@ def test_eb_15_042_web_fire_exposure_burns_one_cube_for_one_round() -> None:
         SpatialEffectInteractionEvent(
             source_entity_uuid=caster.uuid,
             operation=SpatialEffectInteractionOperation.IGNITE,
-            positions=((5, 5),),
+            positions=((5, 5, 0),),
             intensity=SpatialEffectInteractionIntensity.STRONG,
             phase=EventPhase.DECLARATION,
             use_register=False,
@@ -3199,11 +3200,11 @@ def test_eb_15_042_web_fire_exposure_burns_one_cube_for_one_round() -> None:
     fire_event = fire_event.phase_to(EventPhase.COMPLETION)
 
     assert fire_event.phase == EventPhase.COMPLETION
-    assert (5, 5) not in web_zone.affected_positions
-    assert (6, 5) in web_zone.affected_positions
+    assert (5, 5, 0) not in web_zone.affected_positions
+    assert (6, 5, 0) in web_zone.affected_positions
     burning_webs = [
         condition
-        for condition in get_map().get_spatial_conditions_at((5, 5))
+        for condition in get_map().get_spatial_conditions_at((5, 5, 0))
         if isinstance(condition, BurningWeb)
     ]
     assert len(burning_webs) == 1
@@ -3211,11 +3212,11 @@ def test_eb_15_042_web_fire_exposure_burns_one_cube_for_one_round() -> None:
     assert len(web_zone.event_handlers_uuids) == 1
     assert web_center_tile.get_movement_cost(MovementMode.WALKING) == 1
     assert web_center_tile.resolved_light_level == LightLevel.BRIGHT_LIGHT
-    assert OBSCUREMENT_SETS[get_map().optical_obscurement_bits_at((5, 5))] == set()
-    assert web_zone not in get_map().get_spatial_conditions_at((5, 5))
+    assert OBSCUREMENT_SETS[get_map().optical_obscurement_bits_at((5, 5, 0))] == set()
+    assert web_zone not in get_map().get_spatial_conditions_at((5, 5, 0))
     assert adjacent_web_tile.get_movement_cost(MovementMode.WALKING) == 2
     assert adjacent_web_tile.resolved_light_level == LightLevel.DIM_LIGHT  # still webbed (human Q5)
-    assert OBSCUREMENT_SETS[get_map().optical_obscurement_bits_at((6, 5))] == set()
+    assert OBSCUREMENT_SETS[get_map().optical_obscurement_bits_at((6, 5, 0))] == set()
     assert not any(
         isinstance(condition, WebRestrained)
         for condition in target.active_conditions_by_uuid.values()
@@ -3247,14 +3248,14 @@ def test_eb_15_042_web_fire_exposure_burns_one_cube_for_one_round() -> None:
     assert web_zone.event_handlers_uuids == []
     assert adjacent_web_tile.get_movement_cost(MovementMode.WALKING) == 1
     assert adjacent_web_tile.resolved_light_level == LightLevel.BRIGHT_LIGHT
-    assert OBSCUREMENT_SETS[get_map().optical_obscurement_bits_at((6, 5))] == set()
+    assert OBSCUREMENT_SETS[get_map().optical_obscurement_bits_at((6, 5, 0))] == set()
 
 
 def test_eb_15_011_haste_modifier_bundle_and_lethargy_cleanup() -> None:
     """EB-15-011: Haste applies a modifier bundle and lethargy on cleanup."""
     reset_spell_family_state()
     caster = create_family_caster(spell_slots={3: 1})
-    target = create_family_target(name="Hasted Ally", position=(3, 1), faction="heroes")
+    target = create_family_target(name="Hasted Ally", position=(3, 1, 0), faction="heroes")
     Entity.update_all_entities_senses()
     base_speed = target.action_economy.movement_remaining()
     base_ac_bonus = target.equipment.ac_bonus.normalized_score
@@ -3298,8 +3299,8 @@ def test_eb_15_012_slow_multi_target_modifier_bundle_and_cleanup() -> None:
     """EB-15-012: Slow applies failed-save debuffs to each linked target."""
     reset_spell_family_state()
     caster = create_family_caster(spell_slots={3: 1})
-    target_one = create_family_target(name="Slowed One", position=(3, 1), faction="monsters")
-    target_two = create_family_target(name="Slowed Two", position=(4, 1), faction="monsters")
+    target_one = create_family_target(name="Slowed One", position=(3, 1, 0), faction="monsters")
+    target_two = create_family_target(name="Slowed Two", position=(4, 1, 0), faction="monsters")
     Entity.update_all_entities_senses()
     base_speed = target_one.action_economy.movement_remaining()
     base_ac_bonus = target_one.equipment.ac_bonus.normalized_score
@@ -3309,7 +3310,7 @@ def test_eb_15_012_slow_multi_target_modifier_bundle_and_cleanup() -> None:
 
     event = Slow(
         source_entity_uuid=caster.uuid,
-        end_position=(3, 1),
+        end_position=(3, 1, 0),
         template=False,
     ).apply()
 
@@ -3342,10 +3343,10 @@ def test_eb_15_013_sleep_hp_pool_selection_immunity_and_wake_on_damage() -> None
     """EB-15-013: Sleep spends a lowest-HP pool and wakes targets on damage."""
     reset_spell_family_state()
     caster = create_family_caster(spell_slots={1: 2})
-    low = create_family_target(name="Low HP Goblin", position=(5, 3), hp_dice=1)
-    mid = create_family_target(name="Mid HP Goblin", position=(6, 3), hp_dice=1)
-    high = create_family_target(name="High HP Bugbear", position=(7, 3), hp_dice=2)
-    undead = create_family_target(name="Skeleton", position=(5, 4), hp_dice=1)
+    low = create_family_target(name="Low HP Goblin", position=(5, 3, 0), hp_dice=1)
+    mid = create_family_target(name="Mid HP Goblin", position=(6, 3, 0), hp_dice=1)
+    high = create_family_target(name="High HP Bugbear", position=(7, 3, 0), hp_dice=2)
+    undead = create_family_target(name="Skeleton", position=(5, 4, 0), hp_dice=1)
     set_hp(low, 5)
     set_hp(mid, 10)
     set_hp(high, 20)
@@ -3355,7 +3356,7 @@ def test_eb_15_013_sleep_hp_pool_selection_immunity_and_wake_on_damage() -> None
 
     selector = Sleep(
         source_entity_uuid=caster.uuid,
-        end_position=(5, 3),
+        end_position=(5, 3, 0),
         template=False,
     )
     selector.hp_pool_rolled = 16
@@ -3374,7 +3375,7 @@ def test_eb_15_013_sleep_hp_pool_selection_immunity_and_wake_on_damage() -> None
 
     sleep = Sleep(
         source_entity_uuid=caster.uuid,
-        end_position=(5, 3),
+        end_position=(5, 3, 0),
         template=False,
     )
     sleep.hp_pool_rolled = 5
@@ -3402,10 +3403,10 @@ def test_eb_15_013_sleep_hp_pool_selection_immunity_and_wake_on_damage() -> None
 def test_eb_15_014_color_spray_hp_pool_skips_and_blinded_cleanup() -> None:
     """EB-15-014: Color Spray spends an HP pool over valid cone targets."""
     reset_spell_family_state(width=12, height=10)
-    caster = create_family_caster(position=(5, 5), spell_slots={1: 2})
-    already_blinded = create_family_target(name="Already Blinded", position=(6, 5), hp_dice=1)
-    low = create_family_target(name="Low HP Goblin", position=(7, 5), hp_dice=1)
-    high = create_family_target(name="High HP Ogre", position=(8, 5), hp_dice=2)
+    caster = create_family_caster(position=(5, 5, 0), spell_slots={1: 2})
+    already_blinded = create_family_target(name="Already Blinded", position=(6, 5, 0), hp_dice=1)
+    low = create_family_target(name="Low HP Goblin", position=(7, 5, 0), hp_dice=1)
+    high = create_family_target(name="High HP Ogre", position=(8, 5, 0), hp_dice=2)
     set_hp(already_blinded, 3)
     set_hp(low, 8)
     set_hp(high, 15)
@@ -3419,7 +3420,7 @@ def test_eb_15_014_color_spray_hp_pool_skips_and_blinded_cleanup() -> None:
 
     selector = ColorSpray(
         source_entity_uuid=caster.uuid,
-        end_position=(10, 5),
+        end_position=(10, 5, 0),
         template=False,
     )
     selector.hp_pool_rolled = 10
@@ -3437,7 +3438,7 @@ def test_eb_15_014_color_spray_hp_pool_skips_and_blinded_cleanup() -> None:
 
     color_spray = ColorSpray(
         source_entity_uuid=caster.uuid,
-        end_position=(10, 5),
+        end_position=(10, 5, 0),
         template=False,
     )
     color_spray.hp_pool_rolled = 8
@@ -3462,11 +3463,11 @@ def test_eb_15_014_color_spray_hp_pool_skips_and_blinded_cleanup() -> None:
 def test_eb_15_030_hp_pool_spells_cover_upcast_and_immunity_edges() -> None:
     """EB-15-030: HP-pool spells cover upcast dice and skip invalid targets."""
     reset_spell_family_state(width=14, height=10)
-    caster = create_family_caster(position=(5, 5), spell_slots={3: 2})
-    unconscious = create_family_target(name="Unconscious Goblin", position=(5, 3), hp_dice=1)
-    undead = create_family_target(name="Undead Goblin", position=(6, 3), hp_dice=1)
-    charmed_immune = create_family_target(name="Charmless Goblin", position=(7, 3), hp_dice=1)
-    valid_sleep = create_family_target(name="Sleepable Goblin", position=(8, 3), hp_dice=1)
+    caster = create_family_caster(position=(5, 5, 0), spell_slots={3: 2})
+    unconscious = create_family_target(name="Unconscious Goblin", position=(5, 3, 0), hp_dice=1)
+    undead = create_family_target(name="Undead Goblin", position=(6, 3, 0), hp_dice=1)
+    charmed_immune = create_family_target(name="Charmless Goblin", position=(7, 3, 0), hp_dice=1)
+    valid_sleep = create_family_target(name="Sleepable Goblin", position=(8, 3, 0), hp_dice=1)
     set_hp(unconscious, 2)
     set_hp(undead, 3)
     set_hp(charmed_immune, 4)
@@ -3483,7 +3484,7 @@ def test_eb_15_030_hp_pool_spells_cover_upcast_and_immunity_edges() -> None:
 
     sleep_selector = Sleep(
         source_entity_uuid=caster.uuid,
-        end_position=(5, 3),
+        end_position=(5, 3, 0),
         cast_at_level=3,
         template=False,
     )
@@ -3499,11 +3500,11 @@ def test_eb_15_030_hp_pool_spells_cover_upcast_and_immunity_edges() -> None:
     assert valid_sleep.uuid in sleep_targets
     assert sleep_selector.hp_pool_remaining == 15
 
-    spray_unconscious = create_family_target(name="Spray Unconscious", position=(6, 5), hp_dice=1)
-    spray_blinded = create_family_target(name="Spray Blinded", position=(6, 6), hp_dice=1)
-    spray_immune = create_family_target(name="Spray Immune", position=(7, 5), hp_dice=1)
-    spray_sightless = create_family_target(name="Spray Sightless", position=(8, 5), hp_dice=1)
-    spray_valid = create_family_target(name="Spray Valid", position=(7, 6), hp_dice=1)
+    spray_unconscious = create_family_target(name="Spray Unconscious", position=(6, 5, 0), hp_dice=1)
+    spray_blinded = create_family_target(name="Spray Blinded", position=(6, 6, 0), hp_dice=1)
+    spray_immune = create_family_target(name="Spray Immune", position=(7, 5, 0), hp_dice=1)
+    spray_sightless = create_family_target(name="Spray Sightless", position=(8, 5, 0), hp_dice=1)
+    spray_valid = create_family_target(name="Spray Valid", position=(7, 6, 0), hp_dice=1)
     set_hp(spray_unconscious, 2)
     set_hp(spray_blinded, 3)
     set_hp(spray_immune, 4)
@@ -3527,7 +3528,7 @@ def test_eb_15_030_hp_pool_spells_cover_upcast_and_immunity_edges() -> None:
 
     color_selector = ColorSpray(
         source_entity_uuid=caster.uuid,
-        end_position=(10, 7),
+        end_position=(10, 7, 0),
         cast_at_level=3,
         template=False,
     )
@@ -3548,9 +3549,9 @@ def test_eb_15_030_hp_pool_spells_cover_upcast_and_immunity_edges() -> None:
 def test_eb_15_031_eyebite_granted_action_lifecycle_and_repeat_save() -> None:
     """EB-15-031: Eyebite links first and repeat strikes to concentration."""
     reset_spell_family_state(width=12, height=8)
-    caster = create_family_caster(position=(1, 1), spell_slots={6: 1})
-    first = create_family_target(name="First Gaze Target", position=(4, 1))
-    second = create_family_target(name="Second Gaze Target", position=(5, 1))
+    caster = create_family_caster(position=(1, 1, 0), spell_slots={6: 1})
+    first = create_family_target(name="First Gaze Target", position=(4, 1, 0))
+    second = create_family_target(name="Second Gaze Target", position=(5, 1, 0))
     penalize_save(first, "wisdom")
     penalize_save(second, "wisdom")
     Entity.update_all_entities_senses(max_distance=80)
@@ -3596,9 +3597,9 @@ def test_eb_15_031_eyebite_granted_action_lifecycle_and_repeat_save() -> None:
 def test_eb_15_032_eyebite_blocks_successful_retargets_and_unseen_targets() -> None:
     """EB-15-032: Eyebite enforces save memory and visible targets."""
     reset_spell_family_state(width=12, height=8)
-    caster = create_family_caster(position=(1, 1), spell_slots={6: 1})
-    saved = create_family_target(name="Resolved Target", position=(4, 1))
-    vulnerable = create_family_target(name="Fresh Target", position=(5, 1))
+    caster = create_family_caster(position=(1, 1, 0), spell_slots={6: 1})
+    saved = create_family_target(name="Resolved Target", position=(4, 1, 0))
+    vulnerable = create_family_target(name="Fresh Target", position=(5, 1, 0))
     boost_save(saved, "wisdom", value=200)
     penalize_save(vulnerable, "wisdom")
     Entity.update_all_entities_senses(max_distance=80)
@@ -3631,10 +3632,10 @@ def test_eb_15_032_eyebite_blocks_successful_retargets_and_unseen_targets() -> N
     assert caster.action_economy.actions.normalized_score == 0
 
     reset_spell_family_state(width=12, height=8)
-    caster = create_family_caster(position=(1, 1), spell_slots={6: 1})
-    visible = create_family_target(name="Visible Initial Target", position=(5, 1))
+    caster = create_family_caster(position=(1, 1, 0), spell_slots={6: 1})
+    visible = create_family_target(name="Visible Initial Target", position=(5, 1, 0))
     penalize_save(visible, "wisdom")
-    unseen = create_family_target(name="Unseen Target", position=(4, 1))
+    unseen = create_family_target(name="Unseen Target", position=(4, 1, 0))
     unseen.set_invisible(True)
     penalize_save(unseen, "wisdom")
     Entity.update_all_entities_senses(max_distance=80)
@@ -3663,9 +3664,9 @@ def test_eb_15_032_eyebite_blocks_successful_retargets_and_unseen_targets() -> N
 def test_eb_15_033_shake_awake_action_ends_sleep_and_eyebite_asleep() -> None:
     """EB-15-033: Shake Awake spends an action to wake magical sleepers."""
     reset_spell_family_state(width=12, height=8)
-    caster = create_family_caster(position=(1, 1), spell_slots={1: 1})
-    helper = create_family_target(name="Helper", position=(4, 2), faction="heroes")
-    sleeper = create_family_target(name="Sleep Target", position=(4, 1), hp_dice=1)
+    caster = create_family_caster(position=(1, 1, 0), spell_slots={1: 1})
+    helper = create_family_target(name="Helper", position=(4, 2, 0), faction="heroes")
+    sleeper = create_family_target(name="Sleep Target", position=(4, 1, 0), hp_dice=1)
     set_hp(sleeper, 5)
     setup_standard_actions(helper)
     Entity.update_all_entities_senses(max_distance=80)
@@ -3717,9 +3718,9 @@ def test_eb_15_033_shake_awake_action_ends_sleep_and_eyebite_asleep() -> None:
     assert inactive_shake_action.valid_targets == []
 
     reset_spell_family_state(width=12, height=8)
-    caster = create_family_caster(position=(1, 1), spell_slots={6: 1})
-    helper = create_family_target(name="Helper", position=(4, 2), faction="heroes")
-    sleeper = create_family_target(name="Eyebite Sleeper", position=(4, 1), hp_dice=1)
+    caster = create_family_caster(position=(1, 1, 0), spell_slots={6: 1})
+    helper = create_family_target(name="Helper", position=(4, 2, 0), faction="heroes")
+    sleeper = create_family_target(name="Eyebite Sleeper", position=(4, 1, 0), hp_dice=1)
     setup_standard_actions(helper)
     penalize_save(sleeper, "wisdom")
     Entity.update_all_entities_senses(max_distance=80)
@@ -3762,8 +3763,8 @@ def test_eb_15_033_shake_awake_action_ends_sleep_and_eyebite_asleep() -> None:
 def test_eb_15_034_eyebite_panicked_forces_dash_movement_and_distance_cleanup() -> None:
     """EB-15-034: Panicked forces Dash movement and ends by distance plus sight."""
     reset_spell_family_state(width=24, height=5)
-    caster = create_family_caster(position=(1, 2), spell_slots={6: 1})
-    target = create_family_target(name="Panicked Target", position=(4, 2), hp_dice=4)
+    caster = create_family_caster(position=(1, 2, 0), spell_slots={6: 1})
+    target = create_family_target(name="Panicked Target", position=(4, 2, 0), hp_dice=4)
     penalize_save(target, "wisdom")
     Entity.update_all_entities_senses(max_distance=80)
 
@@ -3826,13 +3827,13 @@ def test_eb_15_007_mobility_and_sense_utility_spells_change_state() -> None:
     start_position = caster.position
     misty_event = MistyStep(
         source_entity_uuid=caster.uuid,
-        end_position=(4, 1),
+        end_position=(4, 1, 0),
         template=False,
     ).apply()
 
     misty_event = assert_completed_spell(misty_event)
     assert start_position != caster.position
-    assert caster.position == (4, 1)
+    assert caster.position == (4, 1, 0)
     assert caster.action_economy.bonus_actions.normalized_score == 0
 
 

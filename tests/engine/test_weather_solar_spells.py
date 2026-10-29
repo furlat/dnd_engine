@@ -35,9 +35,9 @@ from dnd.core.values import Channel, Kind, add_modifier, remove_all_modifiers
 @pytest.fixture
 def scene():
     reset_spell_regression_arena(35, 12)
-    caster = create_spell_regression_actor("Caster", (2, 5), "heroes",
+    caster = create_spell_regression_actor("Caster", (2, 5, 0), "heroes",
         spell_slots={3: 3, 4: 2, 5: 1, 6: 2, 8: 2})
-    target = create_spell_regression_actor("Recipient", (14, 5), "enemies")
+    target = create_spell_regression_actor("Recipient", (14, 5, 0), "enemies")
     force_save_result(target, "dexterity", succeeds=False)
     force_save_result(target, "constitution", succeeds=False)
     Entity.update_all_entities_senses(max_distance=300)
@@ -73,7 +73,7 @@ def boundary(event_type):
 @pytest.mark.parametrize("slot, damage", [(4, 12), (5, 14)])
 def test_ice_storm_range_mixed_damage_and_next_source_turn_end(scene, slot, damage):
     caster, target = scene
-    Entity.update_entity_position(target, (20, 5))
+    Entity.update_entity_position(target, (20, 5, 0))
     Entity.update_all_entities_senses(max_distance=300)
     before = target.get_normal_hp()
     result = cast(IceStorm, caster, target.position, cast_at_level=slot)
@@ -90,7 +90,7 @@ def test_ice_storm_range_mixed_damage_and_next_source_turn_end(scene, slot, dama
 
 def test_ice_storm_empty_area_and_source_absence_fallback(scene):
     caster, _ = scene
-    result = cast(IceStorm, caster, (28, 5))
+    result = cast(IceStorm, caster, (28, 5, 0))
     assert not result.canceled
     terrain = zone_named("Ice Storm Terrain")
     caster._detach_from_world()
@@ -136,11 +136,11 @@ def test_sleet_disrupts_concentration_against_spell_dc_even_when_already_prone(s
 
 def test_sunbeam_initial_is_one_cast_with_paid_repeat_and_next_caster_blind_expiry(scene):
     caster, target = scene
-    Entity.update_entity_position(target, (10, 5))
+    Entity.update_entity_position(target, (10, 5, 0))
     Entity.update_all_entities_senses(max_distance=300)
     before = target.get_normal_hp()
     cursor = EventQueue.event_cursor()
-    initial = cast(Sunbeam, caster, (14, 5))
+    initial = cast(Sunbeam, caster, (14, 5, 0))
     assert not initial.canceled and before - target.get_normal_hp() == 12
     assert "Blinded" in target.active_conditions
     spells = completed(cursor, SpellEvent)
@@ -156,7 +156,7 @@ def test_sunbeam_initial_is_one_cast_with_paid_repeat_and_next_caster_blind_expi
     caster.on_turn_start()
     assert "Blinded" not in target.active_conditions
     with fixed_dice_faces(*([2] * 200)):
-        activated = repeat.instantiate(end_position=(14, 5)).apply()
+        activated = repeat.instantiate(end_position=(14, 5, 0)).apply()
     assert isinstance(activated, SpellEvent) and not activated.canceled
     assert activated.event_type is EventType.BASE_ACTION
     assert activated.lineage_uuid != initial.lineage_uuid
@@ -169,25 +169,25 @@ def test_sunbeam_initial_is_one_cast_with_paid_repeat_and_next_caster_blind_expi
 
 def test_sunbeam_light_moves_and_ends_with_exact_owner(scene):
     caster, _ = scene
-    assert not cast(Sunbeam, caster, (2, 10)).canceled
-    assert get_map().is_sunlit((2, 5)) and get_map().is_sunlit((13, 5))
-    assert not get_map().is_sunlit((16, 5))
-    Entity.update_entity_position(caster, (8, 5))
-    assert get_map().is_sunlit((19, 5))
+    assert not cast(Sunbeam, caster, (2, 10, 0)).canceled
+    assert get_map().is_sunlit((2, 5, 0)) and get_map().is_sunlit((13, 5, 0))
+    assert not get_map().is_sunlit((16, 5, 0))
+    Entity.update_entity_position(caster, (8, 5, 0))
+    assert get_map().is_sunlit((19, 5, 0))
     for _ in range(10):
         caster.on_turn_start()
     assert caster.get_action_template("Sunbeam Strike") is None
-    assert not get_map().is_sunlit((8, 5))
+    assert not get_map().is_sunlit((8, 5, 0))
 
 
 @pytest.mark.parametrize("creature_type", [CreatureType.UNDEAD, CreatureType.OOZE])
 def test_sunbeam_disadvantages_undead_and_oozes(scene, creature_type):
     caster, target = scene
     target.creature_type = creature_type
-    Entity.update_entity_position(target, (10, 5))
+    Entity.update_entity_position(target, (10, 5, 0))
     Entity.update_all_entities_senses(max_distance=300)
     cursor = EventQueue.event_cursor()
-    assert not cast(Sunbeam, caster, (14, 5)).canceled
+    assert not cast(Sunbeam, caster, (14, 5, 0)).canceled
     saves = completed(cursor, SavingThrowEvent)
     assert len(saves) == 1 and saves[0].dice_roll is not None
     assert saves[0].dice_roll.advantage_status is AdvantageStatus.DISADVANTAGE
@@ -210,16 +210,16 @@ def test_sunburst_blindness_retains_prior_blindness_and_source_independent_lifet
 
 def test_empty_sunburst_dispels_spell_darkness_without_removing_other_areas(scene):
     caster, target = scene
-    Entity.update_entity_position(target, (32, 5))
-    darkness = DarknessZone(source_entity_uuid=caster.uuid, position=(20, 5),
+    Entity.update_entity_position(target, (32, 5, 0))
+    darkness = DarknessZone(source_entity_uuid=caster.uuid, position=(20, 5, 0),
         effect_origin=EffectOrigin.spell(source_id="darkness", source_event_lineage_uuid=str(uuid4()),
             source_position=caster.position, base_spell_level=2, effective_spell_level=2))
     parent = Event(source_entity_uuid=caster.uuid, event_type=EventType.CAST_SPELL)
     darkness.activate(parent_event=parent)
-    fog = FogCloudZone(source_entity_uuid=caster.uuid, position=(20, 5))
+    fog = FogCloudZone(source_entity_uuid=caster.uuid, position=(20, 5, 0))
     fog.activate(parent_event=parent)
     Entity.update_all_entities_senses(max_distance=300)
-    result = cast(Sunburst, caster, (15, 5))
+    result = cast(Sunburst, caster, (15, 5, 0))
     assert not result.canceled
     assert not darkness.applied
     assert fog.applied
@@ -243,19 +243,19 @@ def test_round_boundary_publishes_once_and_ticks_world_duration_once(scene):
 def test_sleet_entry_fence_does_not_skip_turn_start_and_douses_flames(scene):
     caster, target = scene
     torch = build_standing_torch()
-    torch.place_on_grid((14, 6))
+    torch.place_on_grid((14, 6, 0))
     assert torch.light() is not None and torch.is_lit
-    Entity.update_entity_position(target, (25, 5))
+    Entity.update_entity_position(target, (25, 5, 0))
     Entity.update_all_entities_senses(max_distance=300)
-    assert not cast(SleetStorm, caster, (14, 5)).canceled
+    assert not cast(SleetStorm, caster, (14, 5, 0)).canceled
     assert not torch.is_lit
     cursor = EventQueue.event_cursor()
     turn = EventQueue.begin_turn_execution()
     try:
         with fixed_dice_faces(*([2] * 100)):
-            Entity.update_entity_position(target, (14, 5))
-            Entity.update_entity_position(target, (25, 5))
-            Entity.update_entity_position(target, (14, 5))
+            Entity.update_entity_position(target, (14, 5, 0))
+            Entity.update_entity_position(target, (25, 5, 0))
+            Entity.update_entity_position(target, (14, 5, 0))
             target.on_turn_start()
     finally:
         EventQueue.end_turn_execution(turn)
@@ -268,9 +268,9 @@ def test_sleet_entry_fence_does_not_skip_turn_start_and_douses_flames(scene):
 
 def test_sunbeam_blindness_survives_concentration_loss_until_missing_source_round(scene):
     caster, target = scene
-    Entity.update_entity_position(target, (10, 5))
+    Entity.update_entity_position(target, (10, 5, 0))
     Entity.update_all_entities_senses(max_distance=300)
-    assert not cast(Sunbeam, caster, (14, 5)).canceled
+    assert not cast(Sunbeam, caster, (14, 5, 0)).canceled
     caster.remove_condition("Concentrating")
     assert "Blinded" in target.active_conditions
     caster._detach_from_world()
@@ -285,7 +285,7 @@ def test_sunlight_contribution_gate_retains_identity_and_authored_toggle(scene):
     caster, _ = scene
     grid = get_map()
     grid.set_tile_base_light(caster.position, LightLevel.DARKNESS)
-    assert not cast(Sunbeam, caster, (2, 10)).canceled
+    assert not cast(Sunbeam, caster, (2, 10, 0)).canceled
     owner = caster.active_conditions["Sunbeam"]
     assert isinstance(owner, SunbeamEffect) and owner.light_source_uuid is not None
     identity = owner.light_source_uuid
@@ -302,14 +302,14 @@ def test_sunlight_contribution_gate_retains_identity_and_authored_toggle(scene):
 
 def test_sunlight_uses_occlusion_and_existing_sensitivity_consumers(scene):
     caster, target = scene
-    Entity.update_entity_position(target, (4, 5))
+    Entity.update_entity_position(target, (4, 5, 0))
     register_sunlight_sensitivity(target)
-    assert not cast(Sunbeam, caster, (2, 10)).canceled
+    assert not cast(Sunbeam, caster, (2, 10, 0)).canceled
     assert target.attack_bonus().advantage is AdvantageStatus.DISADVANTAGE
     assert target.skill_bonus(None, "perception").advantage is AdvantageStatus.DISADVANTAGE
     wall = DirectionalWall(source_entity_uuid=caster.uuid, item_id="test.sunlight_wall",
         blocked_channels=(WorldEdgeChannel.OPTICAL,))
-    wall.place_on_grid((3, 5), boundary_direction=CardinalDirection.EAST)
+    wall.place_on_grid((3, 5, 0), boundary_direction=CardinalDirection.EAST)
     assert not get_map().is_sunlit(target.position)
     assert target.attack_bonus().advantage is not AdvantageStatus.DISADVANTAGE
     assert target.skill_bonus(None, "perception").advantage is not AdvantageStatus.DISADVANTAGE
@@ -328,10 +328,10 @@ def test_sunburst_success_halves_damage_and_repeat_save_survives_source_absence(
     assert "Sunburst Blindness" not in target.active_conditions and "Blinded" not in target.active_conditions
 
 
-@pytest.mark.parametrize("spell, destination, damage", [(Sunbeam, (14, 5), 6), (Sunburst, (14, 5), 12)])
+@pytest.mark.parametrize("spell, destination, damage", [(Sunbeam, (14, 5, 0), 6), (Sunburst, (14, 5, 0), 12)])
 def test_solar_success_halves_damage_without_blindness(scene, spell, destination, damage):
     caster, target = scene
-    Entity.update_entity_position(target, (10, 5))
+    Entity.update_entity_position(target, (10, 5, 0))
     Entity.update_all_entities_senses(max_distance=300)
     remove_all_modifiers(target.saving_throws.get_saving_throw("constitution").bonus)
     force_save_result(target, "constitution", succeeds=True)
@@ -359,9 +359,9 @@ def test_ice_storm_mixed_resistance_and_source_death_preserve_terrain_until_roun
 def test_counterspell_intercepts_sunbeam_cast_but_not_retained_activation(scene, repeat):
     caster, target = scene
     if repeat:
-        assert not cast(Sunbeam, caster, (14, 5)).canceled
+        assert not cast(Sunbeam, caster, (14, 5, 0)).canceled
         caster.on_turn_start()
-    abjurer = create_spell_regression_actor("Abjurer", (6, 6), "enemies", spell_slots={6: 1})
+    abjurer = create_spell_regression_actor("Abjurer", (6, 6, 0), "enemies", spell_slots={6: 1})
     register_counterspell_reaction(abjurer)
     Entity.update_all_entities_senses(max_distance=300)
     before = target.get_normal_hp()
@@ -369,12 +369,12 @@ def test_counterspell_intercepts_sunbeam_cast_but_not_retained_activation(scene,
         template = caster.get_action_template("Sunbeam Strike")
         assert template is not None
         with fixed_dice_faces(*([2] * 100)):
-            result = template.instantiate(end_position=(14, 5)).apply()
+            result = template.instantiate(end_position=(14, 5, 0)).apply()
         assert result is not None and not result.canceled
         assert target.get_normal_hp() == before - 12
         assert abjurer.action_economy.spell_slot_6.normalized_score == 1
     else:
-        result = cast(Sunbeam, caster, (14, 5))
+        result = cast(Sunbeam, caster, (14, 5, 0))
         assert result.canceled and target.get_normal_hp() == before
         assert "Sunbeam" not in caster.active_conditions
         assert not get_map().is_sunlit(caster.position)

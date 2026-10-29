@@ -17,7 +17,7 @@ def test_prone_application_during_owner_turn_respects_movement() -> None:
     test_eb_08_009_prone_immediate_stand_on_own_turn_cancels_indexing.
     """
     reset_condition_state()
-    immobile = configured_entity("Immobile actor", (2, 1), "heroes")
+    immobile = configured_entity("Immobile actor", (2, 1, 0), "heroes")
     immobile.on_turn_start()
     immobile.action_economy.consume("movement", 30)
 

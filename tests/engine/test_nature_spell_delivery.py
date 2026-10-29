@@ -15,7 +15,7 @@ from tests.manual.spell_regression_support import force_save_result
 @pytest.mark.parametrize('level,dice', [(1,1),(5,2),(11,3),(17,4)])
 @pytest.mark.parametrize('hit', [True,False])
 def test_direct_flame_damage_cost_and_no_retained_state(game, level, dice, hit):
-    caster, enemy = actor(game), actor(game, 'Enemy', (5,2), 'foes')
+    caster, enemy = actor(game), actor(game, 'Enemy', (5,2, 0), 'foes')
     hp = enemy.get_hp()
     lights = tuple(caster.get_attached_light_sources())
     actions = {a.uuid for a in caster.registered_actions}
@@ -31,8 +31,8 @@ def test_direct_flame_damage_cost_and_no_retained_state(game, level, dice, hit):
 
 
 def test_direct_flame_cannot_cast_in_silence(game):
-    caster, enemy = actor(game), actor(game,'Enemy',(5,2),'foes')
-    silencer = actor(game,'Silencer',(2,5))
+    caster, enemy = actor(game), actor(game,'Enemy',(5,2, 0),'foes')
+    silencer = actor(game,'Silencer',(2,5, 0))
     result = Silence(source_entity_uuid=silencer.uuid,end_position=caster.position,alt_skip_slot=True).apply()
     assert result is not None and not result.canceled
     hp = enemy.get_hp()
@@ -44,7 +44,7 @@ def test_direct_flame_cannot_cast_in_silence(game):
 
 @pytest.mark.parametrize('saves',[False,True])
 def test_direct_flame_respects_sanctuary_before_payment(game,saves):
-    caster,enemy=actor(game),actor(game,'Warded',(5,2),'foes')
+    caster,enemy=actor(game),actor(game,'Warded',(5,2, 0),'foes')
     cast(Sanctuary,enemy)
     force_save_result(caster,'wisdom',succeeds=saves)
     with fixed_dice_faces(15,4):
@@ -54,7 +54,7 @@ def test_direct_flame_respects_sanctuary_before_payment(game,saves):
 
 
 def test_direct_flame_breaks_own_sanctuary_on_miss(game):
-    caster,enemy=actor(game),actor(game,'Enemy',(5,2),'foes')
+    caster,enemy=actor(game),actor(game,'Enemy',(5,2, 0),'foes')
     cast(Sanctuary,caster)
     caster.action_economy.reset_all_costs()
     with fixed_dice_faces(1):
@@ -64,7 +64,7 @@ def test_direct_flame_breaks_own_sanctuary_on_miss(game):
 
 
 def test_direct_flame_critical_keeps_two_death_save_failures(game):
-    caster,enemy=actor(game),actor(game,'Dying enemy',(5,2),'foes')
+    caster,enemy=actor(game),actor(game,'Dying enemy',(5,2, 0),'foes')
     enemy.uses_death_saves=True
     enemy.receive_damage(enemy.get_hp(),DamageType.FORCE,caster.uuid)
     assert enemy.health.life_state is LifeState.DYING
@@ -76,7 +76,7 @@ def test_direct_flame_critical_keeps_two_death_save_failures(game):
 
 @pytest.mark.parametrize('self_target',[False,True])
 def test_direct_flame_rejects_self_or_range_before_payment(game,self_target):
-    caster,enemy=actor(game),actor(game,'Too far',(9,2),'foes')
+    caster,enemy=actor(game),actor(game,'Too far',(9,2, 0),'foes')
     target=caster if self_target else enemy
     hp=target.get_hp()
     result=ProduceFlame(source_entity_uuid=caster.uuid,target_entity_uuid=target.uuid).apply()
@@ -87,7 +87,7 @@ def test_direct_flame_rejects_self_or_range_before_payment(game,self_target):
 
 @pytest.mark.parametrize('protection',[GlobeOfInvulnerability])
 def test_direct_flame_respects_spell_protection(game,protection):
-    caster,enemy=actor(game),actor(game,'Defender',(7,2),'foes')
+    caster,enemy=actor(game),actor(game,'Defender',(7,2, 0),'foes')
     cast(protection,enemy)
     hp=enemy.get_hp()
     with fixed_dice_faces(15,4,20):

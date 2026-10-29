@@ -24,7 +24,7 @@ def reset_entity_state() -> None:
     ModifiableValue._registry.clear()
     BaseBlock._registry.clear()
     Entity._entity_registry.clear()
-    get_map().create_rectangle(0, 0, 10, 10)
+    get_map().create_rectangle(0, 0, 10, 10, z=0)
 
 
 def create_tutorial_hero() -> Entity:
@@ -66,7 +66,7 @@ def create_tutorial_hero() -> Entity:
         ),
         proficiency_bonus=3,
         initiative_modifiers=[("Alert", 5)],
-        position=(2, 3),
+        position=(2, 3, 0),
         faction="heroes",
         weight=180,
         creature_type=CreatureType.HUMANOID,
@@ -90,8 +90,8 @@ def test_configured_entity_registers_identity_position_and_blocks() -> None:
     assert hero.name == "Tutorial Hero"
     assert Entity.get(hero.uuid) is hero
     assert BaseBlock.get(hero.uuid) is hero
-    assert hero.uuid in get_map().get_entities_at((2, 3))
-    assert get_map().get_entity_position(hero.uuid) == (2, 3)
+    assert hero.uuid in get_map().get_entities_at((2, 3, 0))
+    assert get_map().get_entity_position(hero.uuid) == (2, 3, 0)
 
     owned_blocks = [
         hero.ability_scores,
@@ -110,7 +110,7 @@ def test_configured_entity_registers_identity_position_and_blocks() -> None:
     assert hero.ability_scores.strength.source_entity_uuid == hero.uuid
     assert hero.skill_set.athletics.source_entity_uuid == hero.uuid
     assert hero.saving_throws.dexterity_saving_throw.source_entity_uuid == hero.uuid
-    assert hero.senses.position == (2, 3)
+    assert hero.senses.position == (2, 3, 0)
 
 
 def test_entity_methods_compose_abilities_skills_saves_and_passives() -> None:
@@ -163,10 +163,10 @@ def test_entity_position_updates_stay_in_sync() -> None:
 
     hero = create_tutorial_hero()
 
-    Entity.update_entity_position(hero, (4, 5))
+    Entity.update_entity_position(hero, (4, 5, 0))
 
-    assert hero.position == (4, 5)
-    assert hero.senses.position == (4, 5)
-    assert hero.uuid not in get_map().get_entities_at((2, 3))
-    assert hero.uuid in get_map().get_entities_at((4, 5))
-    assert get_map().get_entity_position(hero.uuid) == (4, 5)
+    assert hero.position == (4, 5, 0)
+    assert hero.senses.position == (4, 5, 0)
+    assert hero.uuid not in get_map().get_entities_at((2, 3, 0))
+    assert hero.uuid in get_map().get_entities_at((4, 5, 0))
+    assert get_map().get_entity_position(hero.uuid) == (4, 5, 0)

@@ -1,4 +1,4 @@
-"""The schema-16 bodies golden vectors fold to their expected client bodies and items (plan §3.3-§3.5).
+"""The schema-25 bodies golden vectors fold to their expected client bodies and items (plan §3.3-§3.5).
 
 Each file of `sdk/protocol/fold-vectors/bodies/` is a seat's audience and a sequence of received records with the
 bodies and items expected after each, written by hand (`devtools/fold_vectors_bodies.py`). Godot folds the same
@@ -14,13 +14,12 @@ import pytest
 from pydantic import TypeAdapter
 
 from devtools.fold_vectors_bodies import DIRECTORY, documents
-from dnd.core.cells import mask_from_positions
+from dnd.core.planes import pack_planes
 from dnd.player.audience import PlayerAudience
 from dnd.player.facts import (ActorChangeFact, BodyRecord, PlayerActor, PlayerItem, PlayerState,
     PlayerWorld, SpatialFact)
 from dnd.player.reduction import (apply_actor_change_fact, apply_record_fact, clear_unseen_positions, copy_target,
     enter_body)
-from dnd.types.cells import EMPTY_VALUES
 from dnd.types.senses import PerceivedContact, SensesSnapshot
 
 BODY, CHANGE, SPATIAL = TypeAdapter(BodyRecord), TypeAdapter(ActorChangeFact), TypeAdapter(SpatialFact)
@@ -58,9 +57,9 @@ def _seen(state: PlayerState, step: dict) -> None:
     """The composed view after a sensory fold: its cells and contacts; a visual contact places its body."""
     contacts = {UUID(identity): PerceivedContact(position=tuple(row["position"]), visual=row["visual"])
                 for identity, row in step["contacts"].items()}
-    visible = mask_from_positions(tuple(tuple(position) for position in step["visible"]))
-    state.senses = SensesSnapshot(position=(0, 0), visible=visible, seen=visible, entities=contacts, objects={},
-        effective_light_levels=EMPTY_VALUES, paths_dirty=False, passive_perception=10, sense_modes_key=(),
+    visible = pack_planes(tuple(tuple(position) for position in step["visible"]))
+    state.senses = SensesSnapshot(position=(0, 0, 0), visible=visible, seen=visible, entities=contacts, objects={},
+        effective_light_levels=(), paths_dirty=False, passive_perception=10, sense_modes_key=(),
         sense_modes=(), visual_access=1)
     clear_unseen_positions(state)
     for identity, contact in contacts.items():

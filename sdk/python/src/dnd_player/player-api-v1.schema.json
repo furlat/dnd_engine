@@ -1539,27 +1539,11 @@
       "additionalProperties": false,
       "properties": {
         "position": {
-          "maxItems": 3,
-          "minItems": 3,
-          "prefixItems": [
-            {
-              "type": "integer",
-              "minimum": -9007199254740991,
-              "maximum": 9007199254740991
-            },
-            {
-              "type": "integer",
-              "minimum": -9007199254740991,
-              "maximum": 9007199254740991
-            },
-            {
-              "type": "integer",
-              "minimum": -9007199254740991,
-              "maximum": 9007199254740991
-            }
-          ],
+          "description": "Index into the enclosing Choices positions table.",
+          "minimum": 0,
           "title": "Position",
-          "type": "array"
+          "type": "integer",
+          "maximum": 9007199254740991
         },
         "cost_feet": {
           "minimum": 0,
@@ -10901,7 +10885,7 @@
     },
     "KnownApproachRoute": {
       "additionalProperties": false,
-      "description": "Native walking route to a free support beside a currently perceived actor.\n\nCosts accumulate from the querying actor, without a current-turn budget.\nThe route is advice; execute only a destination offered by normal Choices.",
+      "description": "Native walking route to a free support beside a currently perceived actor.\n\nCosts accumulate from the querying actor within a 120-foot lookahead.\nThe route is advice; execute only a destination offered by normal Choices.",
       "properties": {
         "actor_uuid": {
           "format": "uuid",

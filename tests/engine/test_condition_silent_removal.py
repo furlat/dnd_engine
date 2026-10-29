@@ -43,8 +43,8 @@ def sustain(caster, target, effect):
 
 @pytest.mark.parametrize('kind', [Hidden, SeeInvisibilityEffect, TrueSeeingEffect, DarkvisionEffect])
 def test_perception_condition_removal_commits_before_observers(kind):
-    caster = strong_entity('Caster', (1, 1), 'heroes')
-    target = strong_entity('Recipient', (2, 1), 'heroes')
+    caster = strong_entity('Caster', (1, 1, 0), 'heroes')
+    target = strong_entity('Recipient', (2, 1, 0), 'heroes')
     modes = tuple(target.senses.sense_modes)
     effect = kind(source_entity_uuid=caster.uuid, target_entity_uuid=target.uuid)
     target.add_condition(effect)
@@ -74,7 +74,7 @@ def test_perception_condition_removal_commits_before_observers(kind):
     (DarkvisionEffect, SensesType.DARKVISION, 60),
 ])
 def test_removing_granted_sense_preserves_same_baseline_sense(kind, sense, distance):
-    target = strong_entity('Recipient', (2, 1), 'heroes')
+    target = strong_entity('Recipient', (2, 1, 0), 'heroes')
     original = SenseMode(sense_type=sense, range_feet=distance)
     target.senses.sense_modes.append(original)
     effect = kind(source_entity_uuid=target.uuid, target_entity_uuid=target.uuid)
@@ -86,8 +86,8 @@ def test_removing_granted_sense_preserves_same_baseline_sense(kind, sense, dista
 
 @pytest.mark.parametrize('kind', [LightEffect, FireShieldEffect])
 def test_light_condition_removal_commits_before_light_observers(kind):
-    caster = strong_entity('Caster', (1, 1), 'heroes')
-    target = strong_entity('Recipient', (2, 1), 'heroes')
+    caster = strong_entity('Caster', (1, 1, 0), 'heroes')
+    target = strong_entity('Recipient', (2, 1, 0), 'heroes')
     grid = get_map()
     grid.set_tile_base_light(target.position, LightLevel.DARKNESS)
     tile = grid.get_tile(*target.position)
@@ -116,7 +116,7 @@ def test_light_condition_removal_commits_before_light_observers(kind):
 
 
 def test_continual_flame_item_owner_retains_light_observation_until_publication():
-    caster = strong_entity('Caster', (1, 1), 'heroes')
+    caster = strong_entity('Caster', (1, 1, 0), 'heroes')
     grid = get_map()
     grid.set_tile_base_light(caster.position, LightLevel.DARKNESS)
     tile = grid.get_tile(*caster.position)
@@ -150,8 +150,8 @@ def membership(kind, target):
 
 @pytest.mark.parametrize('kind,manifestation', [(WebRestrained, Restrained), (SpiritGuardiansSlowSource, SpiritGuardiansSlowed)])
 def test_shared_manifestation_is_preserved_then_removed_silently_with_last_source(kind, manifestation):
-    caster = strong_entity('Caster', (1, 1), 'heroes')
-    target = strong_entity('Recipient', (2, 1), 'heroes')
+    caster = strong_entity('Caster', (1, 1, 0), 'heroes')
+    target = strong_entity('Recipient', (2, 1, 0), 'heroes')
     first, second = membership(kind, target), membership(kind, target)
     public = next(condition for condition in target.active_conditions.values() if isinstance(condition, manifestation))
     sustain(caster, target, first)
@@ -176,8 +176,8 @@ def test_shared_manifestation_is_preserved_then_removed_silently_with_last_sourc
 
 @pytest.mark.parametrize('kind,manifestation', [(WebRestrained, Restrained), (SpiritGuardiansSlowSource, SpiritGuardiansSlowed)])
 def test_shared_manifestation_removal_veto_is_admitted_before_source_replacement(kind, manifestation):
-    caster = strong_entity('Caster', (1, 1), 'heroes')
-    target = strong_entity('Recipient', (2, 1), 'heroes')
+    caster = strong_entity('Caster', (1, 1, 0), 'heroes')
+    target = strong_entity('Recipient', (2, 1, 0), 'heroes')
     source = membership(kind, target)
     public = next(condition for condition in target.active_conditions.values() if isinstance(condition, manifestation))
     previous = sustain(caster, target, source)
@@ -196,7 +196,7 @@ def test_shared_manifestation_removal_veto_is_admitted_before_source_replacement
 
 @pytest.mark.parametrize('kind', [Hidden, SeeInvisibilityEffect, TrueSeeingEffect, DarkvisionEffect])
 def test_rejected_prepared_perception_effect_leaves_no_provisional_sense_or_stealth(kind):
-    target = strong_entity('Recipient', (2, 1), 'heroes')
+    target = strong_entity('Recipient', (2, 1, 0), 'heroes')
     before = tuple(target.senses.sense_modes)
     incoming = kind(source_entity_uuid=target.uuid, target_entity_uuid=target.uuid)
     prepared = target.prepare_condition_application(incoming)

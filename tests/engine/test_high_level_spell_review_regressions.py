@@ -47,9 +47,9 @@ from dnd.core.values import Channel, Kind, add_modifier
 @pytest.mark.parametrize("kind", [Shove, AllyHelp, ShakeAwake])
 def test_sphere_rejects_external_contact_actions(game, kind):
     caster = high_actor(game)
-    target = high_actor(game, "Inside", (4, 2))
-    helper = high_actor(game, "Helper", (3, 2))
-    enemy = high_actor(game, "Enemy", (5, 2), "foes")
+    target = high_actor(game, "Inside", (4, 2, 0))
+    helper = high_actor(game, "Helper", (3, 2, 0))
+    enemy = high_actor(game, "Enemy", (5, 2, 0), "foes")
     sleep = GlyphSleepEffect(
         source_entity_uuid=enemy.uuid, target_entity_uuid=target.uuid
     )
@@ -72,14 +72,14 @@ def test_sphere_rejects_external_contact_actions(game, kind):
 
 def test_sphere_blocks_direct_native_forced_movement(game):
     caster = high_actor(game)
-    target = high_actor(game, "Inside", (4, 2))
-    helper = high_actor(game, "Helper", (3, 2))
+    target = high_actor(game, "Inside", (4, 2, 0))
+    helper = high_actor(game, "Helper", (3, 2, 0))
     cast(ResilientSphere, caster, target)
     movement = ForcedMovementEvent(
         source_entity_uuid=helper.uuid,
         target_entity_uuid=target.uuid,
         start_position=target.position,
-        end_position=(5, 2),
+        end_position=(5, 2, 0),
         direction=(1, 0),
         intended_distance=5,
         actual_distance=5,
@@ -89,12 +89,12 @@ def test_sphere_blocks_direct_native_forced_movement(game):
     movement = movement.phase_to(EventPhase.EFFECT)
     movement = commit_forced_movement(target, movement, parent_event=movement)
     position = target.position
-    assert position == (4, 2)
+    assert position == (4, 2, 0)
 
 
 def test_sphere_self_dodge_and_nonspell_healing_remain_legal(game):
     caster = high_actor(game)
-    target = high_actor(game, "Inside", (4, 2))
+    target = high_actor(game, "Inside", (4, 2, 0))
     target.receive_damage(10, DamageType.FORCE, caster.uuid)
     cast(ResilientSphere, caster, target)
     result = Dodge(source_entity_uuid=target.uuid).apply()
@@ -108,13 +108,13 @@ def test_sphere_self_dodge_and_nonspell_healing_remain_legal(game):
 
 def test_tenacity_critical_miss_still_deals_four(battle):
     _, _, system, caster, target = battle
-    Entity.update_entity_position(target, (5, 2))
+    Entity.update_entity_position(target, (5, 2, 0))
     Entity.update_all_entities_senses()
     creation = ConjureElemental(
         source_entity_uuid=caster.uuid,
         form_id="air_myrmidon",
         cast_at_level=6,
-        end_position=(4, 2),
+        end_position=(4, 2, 0),
     ).apply()
     created = creation is not None and not creation.canceled
     assert created
@@ -135,23 +135,23 @@ def test_tenacity_critical_miss_still_deals_four(battle):
 
 def test_shell_teleport_does_not_sweep_intermediate_creature(game):
     caster = high_actor(game)
-    high_actor(game, "Middle", (5, 2), "foes")
+    high_actor(game, "Middle", (5, 2, 0), "foes")
     cast(AntilifeShell, caster)
     caster.action_economy.reset_all_costs()
     Entity.update_all_entities_senses()
-    result = MistyStep(source_entity_uuid=caster.uuid, end_position=(8, 2)).apply()
+    result = MistyStep(source_entity_uuid=caster.uuid, end_position=(8, 2, 0)).apply()
     position = caster.position
     retained = "Concentrating" in caster.active_conditions
     accepted = result is not None and not result.canceled
     assert accepted
-    assert position == (8, 2)
+    assert position == (8, 2, 0)
     assert retained, "Teleport does not sweep the shell through intermediate cells"
 
 
 def test_shell_recomputes_round_footprint_after_leaving_map_edge(game):
-    caster = high_actor(game, position=(1, 2))
+    caster = high_actor(game, position=(1, 2, 0))
     cast(AntilifeShell, caster)
-    Entity.update_entity_position(caster, (2, 2))
+    Entity.update_entity_position(caster, (2, 2, 0))
     zones = [
         zone
         for zone in get_map().get_spatial_conditions()
@@ -159,14 +159,14 @@ def test_shell_recomputes_round_footprint_after_leaving_map_edge(game):
     ]
     assert len(zones) == 1
     cells = set(zones[0].affected_positions)
-    assert (0, 2) in cells, "The left fringe remains within ten feet of the new anchor"
+    assert (0, 2, 0) in cells, "The left fringe remains within ten feet of the new anchor"
 
 
 def test_shell_initial_edge_occupant_remains_enclosed_after_move(game):
-    caster = high_actor(game, position=(1, 2))
-    high_actor(game, "Enclosed", (0, 2))
+    caster = high_actor(game, position=(1, 2, 0))
+    high_actor(game, "Enclosed", (0, 2, 0))
     cast(AntilifeShell, caster)
-    Entity.update_entity_position(caster, (2, 2))
+    Entity.update_entity_position(caster, (2, 2, 0))
     retained = "Concentrating" in caster.active_conditions
     assert retained, (
         "A creature inside both old and new shells did not cross the boundary"
@@ -174,9 +174,9 @@ def test_shell_initial_edge_occupant_remains_enclosed_after_move(game):
 
 
 def test_break_enchantment_late_veto_preserves_charm_and_ward(game):
-    caster = high_actor(game, position=(3, 2))
-    target = high_actor(game, "Charmed", (4, 2))
-    fey = high_actor(game, "Fey", (5, 2), "foes", creature_type=CreatureType.FEY)
+    caster = high_actor(game, position=(3, 2, 0))
+    target = high_actor(game, "Charmed", (4, 2, 0))
+    fey = high_actor(game, "Fey", (5, 2, 0), "foes", creature_type=CreatureType.FEY)
     force_save_result(target, "wisdom", succeeds=False)
     cast(CharmMonster, fey, target)
     cast(DispelEvilAndGood, caster)
@@ -240,7 +240,7 @@ def test_all_bound_body_basic_attack_numeric_damage(
     battle, body, normal_damage, critical_damage, critical
 ):
     _, _, _, _, target = battle
-    Entity.update_entity_position(target, (5, 2))
+    Entity.update_entity_position(target, (5, 2, 0))
     actor = summon(battle, body).entity
     Entity.update_all_entities_senses()
     template = next(
@@ -263,7 +263,7 @@ def test_all_bound_body_basic_attack_numeric_damage(
 @pytest.mark.parametrize("critical", [False, True])
 def test_cambion_actual_srd_rays_numeric_damage(battle, critical):
     _, _, _, _, target = battle
-    Entity.update_entity_position(target, (8, 2))
+    Entity.update_entity_position(target, (8, 2, 0))
     actor = summon(battle, "cambion").entity
     Entity.update_all_entities_senses()
     template = next(
@@ -286,11 +286,11 @@ def test_cambion_actual_srd_rays_numeric_damage(battle, critical):
 def test_sphere_blocks_existing_residue_but_not_deadline_or_owner_cleanup(
     game, enclose_emitter
 ):
-    sphere_caster = high_actor(game, position=(2, 2))
+    sphere_caster = high_actor(game, position=(2, 2, 0))
     acid_caster = high_actor(
-        game, "Acid caster", (3, 2) if enclose_emitter else (10, 2), "foes"
+        game, "Acid caster", (3, 2, 0) if enclose_emitter else (10, 2, 0), "foes"
     )
-    target = high_actor(game, "Residue target", (8, 2) if enclose_emitter else (4, 2))
+    target = high_actor(game, "Residue target", (8, 2, 0) if enclose_emitter else (4, 2, 0))
     force_save_result(target, "dexterity", succeeds=False)
     with fixed_dice_faces(*([2] * 200)):
         cast(VitriolicSphere, acid_caster, end_position=target.position)
@@ -317,7 +317,7 @@ def test_sphere_blocks_existing_residue_but_not_deadline_or_owner_cleanup(
 
 def test_sphere_allows_held_self_consumable_through_native_item_action(game):
     caster = high_actor(game)
-    target = high_actor(game, "Inside", (4, 2))
+    target = high_actor(game, "Inside", (4, 2, 0))
     target.receive_damage(10, DamageType.FORCE, caster.uuid)
     potion = build_healing_potion(target.uuid, heal_amount=5)
     loaded = target.loot_item(potion)
@@ -338,7 +338,7 @@ def test_tenacity_uses_current_strength_modifier_with_minimum_one(
     battle, strength, expected
 ):
     _, _, _, _, target = battle
-    Entity.update_entity_position(target, (5, 2))
+    Entity.update_entity_position(target, (5, 2, 0))
     actor = summon(battle, "air_myrmidon").entity
     add_modifier(actor.ability_scores.strength.ability_score, Channel.SELF_STATIC, Kind.VALUE, NumericalModifier(
             name="Changed Strength", value=strength - 18, source_entity_uuid=actor.uuid
@@ -357,7 +357,7 @@ def test_tenacity_uses_current_strength_modifier_with_minimum_one(
 
 def test_tenacity_later_effect_veto_cannot_deal_miss_damage(battle):
     _, _, _, _, target = battle
-    Entity.update_entity_position(target, (5, 2))
+    Entity.update_entity_position(target, (5, 2, 0))
     actor = summon(battle, "air_myrmidon").entity
 
     def veto(event, owner_uuid):

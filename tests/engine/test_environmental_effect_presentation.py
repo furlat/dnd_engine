@@ -14,8 +14,8 @@ from tests.engine.test_roster_support_spells import game as game
 ))
 def test_visible_environmental_effect_has_a_useful_public_description(game, effect_type, meaning):
     observer = combatant(game)
-    effect = effect_type(source_entity_uuid=observer.uuid, position=(3, 2),
-                         affected_positions={(3, 2)})
+    effect = effect_type(source_entity_uuid=observer.uuid, position=(3, 2, 0),
+                         affected_positions={(3, 2, 0)})
     cause = Event(name="Create surface", event_type=EventType.BASE_ACTION,
                   source_entity_uuid=observer.uuid).phase_to(EventPhase.EFFECT)
     result = effect.activate(parent_event=cause)
