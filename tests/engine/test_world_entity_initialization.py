@@ -73,7 +73,7 @@ def test_visual_terrace_walks_up_and_down_the_stairs_not_through_cliff_edges() -
         assert grid.can_transition(a, b)
         assert grid.can_transition(b, a)
     for high, low in (((14, 22, 2), (13, 22, 0)), ((15, 23, 2), middle), ((17, 23, 2), middle)):
-        assert grid.can_transition(high, low)  # Supported voluntary drops are now legal.
+        assert not grid.can_transition(high, low)  # No walking off ledges (R9).
         assert not grid.can_transition(low, high)
     assert grid.can_transition(upper, (15, 22, 2))  # Same-height sideways remains legal.
     actor = Entity.create(source_entity_uuid=uuid4(), name="Stair walker",

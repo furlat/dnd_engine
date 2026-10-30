@@ -213,8 +213,8 @@ def test_shove_off_supported_ledge_stops_at_landing_and_caps_actual_fall(drop_fe
     assert movement.drop_feet == drop_feet
     assert movement.disclosed_path == ((4, 2, drop_feet // 5), (5, 2, 0))
     assert (movement.start_elevation_feet, movement.end_elevation_feet) == (drop_feet, 0)
-    # The XYZ migration admits voluntary supported drops through Move too.
-    assert get_map().can_transition((4, 2, drop_feet // 5), (5, 2, 0), target.uuid)
+    # A walker does not step off the ledge (R9); only a push drops.
+    assert not get_map().can_transition((4, 2, drop_feet // 5), (5, 2, 0), target.uuid)
 
 
 @pytest.mark.parametrize("blocker", ["wall", "occupied", "missing"])

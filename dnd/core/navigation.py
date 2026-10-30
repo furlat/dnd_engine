@@ -59,8 +59,7 @@ class PathTree:
     """One path search's published result, from `origin` over the padded box (x0, y0, width, height); its
     arrays are flat over the box plus OFF.
 
-    `cost` is each reached cell's cost (-1 unreached): ordinary flat trees retain movement units;
-    multi-plane trees use integer feet to preserve arbitrary authored connector costs.
+    `cost` is each reached cell's cost in integer feet (-1 unreached), on every tree (M6).
     `pred` is its predecessor (OFF for the
     origin and unreached cells), `order` the reached cells in the order the search found them (origin first).
     """
@@ -281,10 +280,9 @@ def has_route(routes: Routes, position: WorldPosition) -> bool:
 
 
 def route_units(routes: Routes, position: WorldPosition) -> Optional[float]:
-    """A destination's movement cost in movement units, None for any other cell."""
+    """A destination's movement cost in movement units, None for any other cell. Trees hold feet (M6)."""
     flat = _flat(routes.tree, position)
-    return (int(routes.tree.cost[flat]) / (5 if routes.tree.plane_offsets else 1)
-            if routes.slot[flat] >= 0 else None)
+    return int(routes.tree.cost[flat]) / 5 if routes.slot[flat] >= 0 else None
 
 
 def route_cost(routes: Routes, position: WorldPosition) -> Optional[int]:
@@ -356,7 +354,7 @@ def route_items(routes: Routes) -> List[Tuple[WorldPosition, List[WorldPosition]
 
 def route_costs(routes: Routes) -> List[Tuple[WorldPosition, int]]:
     """Every destination with its movement cost in feet, in tree order."""
-    return list(zip(route_destinations(routes), (routes.tree.cost[routes.destinations] * (1 if routes.tree.plane_offsets else 5)).tolist()))
+    return list(zip(route_destinations(routes), routes.tree.cost[routes.destinations].tolist()))
 
 
 def routes_box(routes: Routes) -> Optional[Box]:
@@ -484,7 +482,7 @@ def route_candidates(routes: Routes, search: PathSearch, known: np.ndarray, haza
     feet = np.where(integral, step_cost, 0).astype(np.int64) * 5
     tree_feet = np.where(steps, feet[paths[:-1]], 0).sum(axis=0)
     tree_integral = np.where(steps, integral[paths[:-1]], True).all(axis=0)
-    weighed &= tree_integral & (tree_feet == tree.cost[cells] * 5)
+    weighed &= tree_integral & (tree_feet == tree.cost[cells])
     if not weighed.any():
         return None
 

@@ -98,11 +98,11 @@ from dnd.core.traversal_connectors import (
     TraversalConnectorKind,
 )
 from dnd.core.creature_types import DamageType
-from dnd.core.gridmap import ConcealmentHolder, get_map
+from dnd.core.gridmap import ConcealmentHolder, GridMap, get_map
 from dnd.core.concealment_types import (
     NOTICED_ON_OBJECTS, ConcealedAspect, Concealment, knower_key, knows, with_failure, with_knowers,
 )
-from dnd.core.planes import cell_visible, visible_positions
+from dnd.core.planes import cell_seen, cell_visible, visible_positions
 from dnd.core.geometry import position_in_sector, supercover_line
 from dnd.core.presentation_geometry import AoEPresentationGeometry
 from dnd.core.naming import normalize_spell_id
@@ -396,7 +396,7 @@ def commit_forced_movement(target: Entity, event: ForcedMovementEvent, *,
                     destination = position
         if start != destination:
             if (not target.can_end_movement_at(destination)
-                    or grid.admit_airborne_transfer(start, destination, target.uuid) is None):
+                    or not grid.transfer_clear(start, [destination], target.uuid)[0]):
                 return event.cancel(status_message="Landing is no longer available")
             Entity.update_entity_position(target, destination, parent_event=event.uuid,
                 occupancy_layer=OccupancyLayer.GROUND)
@@ -745,6 +745,7 @@ class Move(BaseAction):
             requesting_entity_uuid=source_entity.uuid,
             movement_mode=self.movement_mode,
             subjective=True,
+            collision_blocked=source_entity.senses.collision_blocked,
         ), end_position)
 
     def set_target_position(self, position: WorldPosition) -> None:
@@ -814,8 +815,9 @@ class Move(BaseAction):
                 return "Flying movement is unavailable"
             if len(path) > 2:
                 return "Flight requires one direct landing"
-            if not cell_visible(source_entity.senses.cells, end_position):
-                return "Flight landing is not currently visible"
+            if not (cell_visible(source_entity.senses.cells, end_position)
+                    or cell_seen(source_entity.senses.seen, end_position)):
+                return "Flight landing is not known"
             if any(grid.get_tile(*position) is None for position in path):
                 return "Flight requires supported positions"
         if path[0] != source_entity.position:
@@ -832,7 +834,7 @@ class Move(BaseAction):
                     return 'Selected stair route is no longer available'
                 continue
             if movement_mode is MovementMode.FLYING:
-                if not grid.admit_flight_transfer(from_pos, to_pos, source_entity.uuid, subjective=True):
+                if not grid.transfer_clear(from_pos, [to_pos], source_entity.uuid, subjective=True)[0]:
                     return f"Invalid flight landing at {to_pos}"
             elif (max(abs(from_pos[0] - to_pos[0]), abs(from_pos[1] - to_pos[1])) != 1
                     or not grid.can_transition(from_pos, to_pos, source_entity.uuid, movement_mode, subjective=True)):
@@ -865,6 +867,7 @@ class Move(BaseAction):
                 requesting_entity_uuid=source_entity.uuid,
                 movement_mode=self.movement_mode,
                 subjective=True,
+                collision_blocked=source_entity.senses.collision_blocked,
             ), end_position)
 
         costs = list(self.costs)
@@ -1014,15 +1017,19 @@ class Move(BaseAction):
                 flying = self.movement_mode is MovementMode.FLYING
                 endpoint_occupied = ((flying or i == total_path_length - 1)
                     and not source_entity.can_end_movement_at(to_pos))
-                clear = (grid.admit_flight_transfer(from_pos, to_pos, source_entity.uuid) if flying
+                clear = (bool(grid.transfer_clear(from_pos, [to_pos], source_entity.uuid)[0]) if flying
                          else grid.can_transition(from_pos, to_pos, source_entity.uuid, self.movement_mode))
                 if endpoint_occupied or not clear:
                     transition_check_seconds += time.perf_counter() - phase_started
-                    if not flying and grid.can_transition(from_pos, to_pos, source_entity.uuid, self.movement_mode, subjective=True):
-                        cell_blocked = endpoint_occupied or not grid.is_walkable_for(to_pos[0], to_pos[1], to_pos[2], source_entity.uuid, self.movement_mode)
+                    # A step or landing believed clear failed objectively: remember it and bump (R8). A failed flight
+                    # landing is remembered as a blocked cell; a walk remembers the cell or the side it met.
+                    believed = (bool(grid.transfer_clear(from_pos, [to_pos], source_entity.uuid, subjective=True)[0]) if flying
+                                else grid.can_transition(from_pos, to_pos, source_entity.uuid, self.movement_mode, subjective=True))
+                    if believed:
+                        cell_blocked = flying or endpoint_occupied or not grid.is_walkable_for(to_pos[0], to_pos[1], to_pos[2], source_entity.uuid, self.movement_mode)
                         directions = []
                         from_tile = grid.get_tile(*from_pos)
-                        if from_tile:
+                        if from_tile and not flying:
                             directions = list(from_tile.directions_toward(to_pos))
                         senses = source_entity.senses
                         if cell_blocked:
@@ -1064,7 +1071,6 @@ class Move(BaseAction):
                     termination_reason = MovementTerminationReason.INSUFFICIENT_MOVEMENT
                     break
 
-                dropping = (self.movement_mode is MovementMode.WALKING and grid.is_drop_step(from_pos, to_pos))
                 step_event = StepMovementEvent(
                     source_entity_uuid=self.source_entity_uuid,
                     source_entity_name=source_entity.name,
@@ -1073,7 +1079,7 @@ class Move(BaseAction):
                     path_index=i,
                     total_path_length=total_path_length,
                     movement_cost=step_cost_feet,
-                    trajectory=MovementTrajectory.DIRECT_ARC if flying or dropping else execution_event.trajectory,
+                    trajectory=MovementTrajectory.DIRECT_ARC if flying else execution_event.trajectory,
                     movement_mode=self.movement_mode,
                     from_layer=source_entity.occupancy_layer,
                     to_layer=source_entity.occupancy_layer,
@@ -1108,7 +1114,7 @@ class Move(BaseAction):
                     break
 
                 phase_started = time.perf_counter()
-                clear = (grid.admit_flight_transfer(from_pos, to_pos, source_entity.uuid) if flying
+                clear = (bool(grid.transfer_clear(from_pos, [to_pos], source_entity.uuid)[0]) if flying
                          else grid.can_transition(from_pos, to_pos, source_entity.uuid, self.movement_mode))
                 if (source_entity.position != from_pos
                         or ((flying or i == total_path_length - 1) and not source_entity.can_end_movement_at(to_pos))
@@ -1139,9 +1145,6 @@ class Move(BaseAction):
 
                 phase_started = time.perf_counter()
                 Entity.update_entity_position(source_entity, to_pos, parent_event=processed_step.uuid)
-                if dropping:
-                    resolve_fall_damage(source_entity, drop_feet=(from_pos[2] - to_pos[2]) * 5,
-                        source_entity_uuid=source_entity.uuid, parent_event=processed_step)
                 actual_end_position = source_entity.position
                 traversed_path.append(to_pos)
                 traversed_movement_cost += step_cost_feet
@@ -3698,7 +3701,7 @@ class Jump(BaseAction):
             if not grid.is_walkable_for(pos[0], pos[1], pos[2], entity.uuid):
                 continue
 
-            if grid.admit_airborne_transfer(entity.position, pos, entity.uuid, subjective=True) is None:
+            if not grid.transfer_clear(entity.position, [pos], entity.uuid, subjective=True)[0]:
                 continue
 
             valid.append(pos)
@@ -3773,21 +3776,96 @@ class Jump(BaseAction):
         end_pos = selection.positions[0]
         grid = get_map()
 
-        if end_pos not in scan.visible:
-            return f"Position {end_pos} not visible"
+        # A known landing (M4): seen now, or seen before.
+        if end_pos not in scan.visible and not cell_seen(source_entity.senses.seen, end_pos):
+            return f"Position {end_pos} not known"
 
         max_range = scan.jump_feet
         distance = source_entity.senses.get_feet_distance(end_pos)
         if distance > max_range:
             return f"Position {end_pos} out of jump range ({distance}ft > {max_range}ft)"
 
+        # Judged on what the jumper knows (M4); the objective check runs at take-off, where a failed landing bumps.
         admitted = (end_pos in scan.supported_transfers if scan.supported_transfers is not None else
-                    grid.admit_airborne_transfer(source_entity.position, end_pos, source_entity.uuid,
-                                                 subjective=scan.subjective) is not None)
+                    bool(grid.transfer_clear(source_entity.position, [end_pos], source_entity.uuid,
+                                             subjective=True)[0]))
         if not admitted:
             return f"Path to {end_pos} is blocked"
 
         return None
+
+    @staticmethod
+    def _remember_failed_landing(grid: GridMap, jumper: Entity, from_pos: WorldPosition, to_pos: WorldPosition,
+                                 parent_event: Event) -> None:
+        """A landing the jumper believed clear failed objectively: remember the cell and bump, as Move does (R8),
+        so it leaves the jump's Choices this turn."""
+        if not grid.transfer_clear(from_pos, [to_pos], jumper.uuid, subjective=True)[0]:
+            return
+        senses = jumper.senses
+        senses.collision_blocked[to_pos[2]] = remember_blocked_cell(
+            senses.collision_blocked.get(to_pos[2], NO_CELLS_LAYER), to_pos[:2])
+        grid.publish_spatial_event(SpatialChangeEvent.movement_collision(
+            position=to_pos, mover_uuid=jumper.uuid, parent_event=parent_event.uuid,
+            transition_from=from_pos, transition_to=to_pos))
+
+    def _transfer(self, grid: GridMap, source_entity: Entity, execution_event: JumpEvent, effect_event: JumpEvent,
+                  from_pos: WorldPosition, to_pos: WorldPosition, traversed_path: List[WorldPosition]) -> bool:
+        """The jump's one transfer (M4): the objective check at take-off, the take-off step and its reactions, the
+        check again, then one paid commit. Returns whether it was interrupted."""
+        step_source_cursor_start = EventQueue.event_cursor()
+        step_cost_feet = support_distance_feet(from_pos, to_pos)
+        if source_entity.action_economy.movement_remaining() < step_cost_feet:
+            return False
+        if not grid.transfer_clear(from_pos, [to_pos], source_entity.uuid)[0]:
+            self._remember_failed_landing(grid, source_entity, from_pos, to_pos, effect_event)
+            return True
+        processed_step = StepMovementEvent(
+            source_entity_uuid=self.source_entity_uuid,
+            source_entity_name=source_entity.name,
+            from_position=from_pos,
+            to_position=to_pos,
+            path_index=1,
+            total_path_length=2,
+            movement_cost=step_cost_feet,
+            trajectory=execution_event.trajectory,
+            movement_mode=MovementMode.WALKING,
+            from_layer=source_entity.occupancy_layer,
+            to_layer=OccupancyLayer.GROUND,
+            disclosed_path=(from_pos, to_pos),
+            from_elevation_feet=grid.get_support_elevation_feet(from_pos),
+            to_elevation_feet=grid.get_support_elevation_feet(to_pos),
+            provocation_policy=MovementProvocationPolicy.ORDINARY_EXIT,
+            phase=EventPhase.EFFECT,
+            parent_event=effect_event.uuid,
+            use_register=False
+        ).post(use_register=True)
+        if processed_step.canceled:
+            return False
+        if not source_entity.can_take_actions():
+            processed_step.phase_to(EventPhase.COMPLETION, committed=False,
+                                    status_message=f"Jump step interrupted before entering {to_pos}")
+            return True
+        landing_clear = bool(grid.transfer_clear(from_pos, [to_pos], source_entity.uuid)[0])
+        if (source_entity.position != from_pos
+                or source_entity.action_economy.movement_remaining() < step_cost_feet
+                or step_cost_feet > source_entity.jump_distance_feet()
+                or not landing_clear):
+            if not landing_clear and source_entity.position == from_pos:
+                self._remember_failed_landing(grid, source_entity, from_pos, to_pos, effect_event)
+            processed_step.phase_to(EventPhase.COMPLETION, committed=False)
+            return True
+        resolved_speed_feet = source_entity.action_economy.current_speed()
+        source_entity.action_economy.consume("movement", step_cost_feet)
+        Entity.update_entity_position(source_entity, to_pos, parent_event=processed_step.uuid,
+            occupancy_layer=OccupancyLayer.GROUND)
+        resolve_fall_damage(source_entity,
+            drop_feet=execution_event.start_elevation_feet - grid.get_support_elevation_feet(to_pos),
+            source_entity_uuid=source_entity.uuid, parent_event=processed_step)
+        traversed_path.append(to_pos)
+        processed_step.phase_to(EventPhase.COMPLETION, committed=True, resolved_speed_feet=resolved_speed_feet)
+        if resolve_paid_entry_retreats(source_entity, since_cursor=step_source_cursor_start, parent_event=effect_event):
+            return True
+        return source_entity.position != to_pos
 
     def _apply(self, execution_event: JumpEvent) -> JumpEvent:
         """Take-off reactions, one supported commit, then landing reactions."""
@@ -3797,8 +3875,6 @@ class Jump(BaseAction):
 
         grid = get_map()
         path = execution_event.path or []
-        total_path_length = len(path)
-        actual_end_position = source_entity.position
         traversed_path = [source_entity.position]
         interrupted_by_condition = False
 
@@ -3810,84 +3886,9 @@ class Jump(BaseAction):
             if effect_event.canceled:
                 return effect_event
 
-            for i in range(1, total_path_length):
-                from_pos = path[i - 1]
-                to_pos = path[i]
-                step_source_cursor_start = EventQueue.event_cursor()
-
-                step_cost_feet = support_distance_feet(from_pos, to_pos)
-                remaining_movement = source_entity.action_economy.movement_remaining()
-                if remaining_movement < step_cost_feet:
-                    break
-
-                step_event = StepMovementEvent(
-                    source_entity_uuid=self.source_entity_uuid,
-                    source_entity_name=source_entity.name,
-                    from_position=from_pos,
-                    to_position=to_pos,
-                    path_index=i,
-                    total_path_length=total_path_length,
-                    movement_cost=step_cost_feet,
-                    trajectory=execution_event.trajectory,
-                    movement_mode=MovementMode.WALKING,
-                    from_layer=source_entity.occupancy_layer,
-                    to_layer=OccupancyLayer.GROUND,
-                    disclosed_path=(from_pos, to_pos),
-                    from_elevation_feet=grid.get_support_elevation_feet(
-                        from_pos
-                    ),
-                    to_elevation_feet=grid.get_support_elevation_feet(to_pos),
-                    provocation_policy=MovementProvocationPolicy.ORDINARY_EXIT,
-                    phase=EventPhase.EFFECT,
-                    parent_event=effect_event.uuid,
-                    use_register=False
-                )
-                processed_step = step_event.post(use_register=True)
-
-                if processed_step.canceled:
-                    break
-
-                if not source_entity.can_take_actions():
-                    interrupted_by_condition = True
-                    processed_step.phase_to(
-                        EventPhase.COMPLETION,
-                        committed=False,
-                        status_message=f"Jump step interrupted before entering {to_pos}",
-                    )
-                    break
-
-                if (source_entity.position != from_pos
-                        or source_entity.action_economy.movement_remaining() < step_cost_feet
-                        or step_cost_feet > source_entity.jump_distance_feet()
-                        or grid.admit_airborne_transfer(from_pos, to_pos, source_entity.uuid) is None):
-                    interrupted_by_condition = True
-                    processed_step.phase_to(EventPhase.COMPLETION, committed=False)
-                    break
-
-                resolved_speed_feet = source_entity.action_economy.current_speed()
-                source_entity.action_economy.consume("movement", step_cost_feet)
-                Entity.update_entity_position(source_entity, to_pos, parent_event=processed_step.uuid,
-                    occupancy_layer=OccupancyLayer.GROUND)
-                resolve_fall_damage(source_entity,
-                    drop_feet=execution_event.start_elevation_feet - grid.get_support_elevation_feet(to_pos),
-                    source_entity_uuid=source_entity.uuid, parent_event=processed_step)
-                actual_end_position = source_entity.position
-                traversed_path.append(to_pos)
-
-                processed_step.phase_to(EventPhase.COMPLETION, committed=True,
-                                        resolved_speed_feet=resolved_speed_feet)
-
-                if resolve_paid_entry_retreats(source_entity, since_cursor=step_source_cursor_start, parent_event=effect_event):
-                    interrupted_by_condition = True
-                    actual_end_position = source_entity.position
-                    break
-
-                if source_entity.position != to_pos:
-                    interrupted_by_condition = True
-                    break
-
-                if not source_entity.can_take_actions():
-                    break
+            if len(path) >= 2:
+                interrupted_by_condition = self._transfer(grid, source_entity, execution_event, effect_event,
+                                                          path[0], path[-1], traversed_path)
 
             actual_end_position = source_entity.position
             effect_event = effect_event.with_updates(end_layer=source_entity.occupancy_layer)

@@ -37,11 +37,6 @@ DECIDED_WORKLOAD_CHANGES = {'gallery.choices_fighter': 'C7', 'gallery.choices_ca
                             **{'kernel.'+c: 'C1/C2 (walls at the crossing height, low props)' for c in KERNEL
                                if c.split('.')[-1] in ('buildings', 'exercise') and not c.startswith('light.')},
                             **{'kernel.'+c: 'C1 and the flight rule (M3)' for c in KERNEL if c.startswith('flight.')}}
-JUMP_AUDITS = {
-    'choices_caster': (658, {(28, 13, 0), (29, 12, 0)}),
-    'choices_fighter': (385, {(29, 12, 0), (30, 11, 0), (30, 12, 0), (30, 13, 0),
-                              (31, 9, 0), (31, 11, 0), (31, 12, 0), (31, 13, 0)}),
-}
 
 
 def lane_parts(case):
@@ -111,40 +106,12 @@ def workload(case, data):
         assert tuple(op['kind'] for op in data['operations'] if 'total_ms' in op) == (
             'choices_miss', 'choices_hit', 'preview', 'command'), 'Choices did not exercise the complete command flow'
     operations = data['operations']
-    if family == 'gallery' and name in ('choices_caster', 'choices_fighter') and (seats, ai) == ('faction', 'on'):
-        operations = normalize_gallery_jumps(name, operations)
     return [(op['kind'], {key: op[key] for key in (
         'semantic_signature', 'event_versions', 'completed_facts', 'outcome',
         'deaths', 'damaged', 'arrived', 'departed', 'actor', 'turn_already_started',
         'logged_workload', 'rows', 'target_rows', 'can_confirm', 'measured_behavior', 'choice_workload',
         'behavior', 'round', 'request', 'error', 'human_turns', 'expected_turns', 'stop')
         if key in op}) for op in operations]
-
-
-def normalize_gallery_jumps(name, operations):
-    """Only the audited statue/chair crossings differ under BODY admission.
-
-    Raw reports retain both menus and counts. Every other target, cost, action,
-    event and command outcome still participates in strict workload comparison.
-    See m3-cost/choices-target-difference.json and review/fighter-jump-audit12.json.
-    """
-    expected_count, removed_positions = JUMP_AUDITS[name]
-    first = operations[0]
-    audit = first['choice_workload']
-    jump, = [a for a in audit['actions'] if a['behavior_id'] == 'action.jump']
-    pool_index = jump['target_set']
-    assert {a['behavior_id'] for a in audit['actions'] if a['target_set'] == pool_index} == {'action.jump'}
-    pool = audit['pools'][pool_index]
-    removed = [t for t in pool if tuple(t.get('position', ())) in removed_positions]
-    assert len(removed) in (0, len(removed_positions)), 'Only some of the audited BODY crossings changed'
-    assert first['target_rows'] == expected_count + len(removed), f'Unexpected Gallery {name} target count'
-    if not removed:
-        return operations
-    assert {tuple(t['position']) for t in removed} == removed_positions
-    assert all(t['kind'] == 'position' for t in removed)
-    pools = list(audit['pools'])
-    pools[pool_index] = [t for t in pool if t not in removed]
-    return [{**first, 'target_rows': expected_count, 'choice_workload': {**audit, 'pools': pools}}, *operations[1:]]
 
 
 def sample(source, case, output, label, index):
@@ -197,9 +164,6 @@ def sample(source, case, output, label, index):
         assert audit['status'] == 'passed' and audit['game_log']['complete']
         assert data['operations'][0]['target_rows'] == audit['operations'][0]['target_rows']
         data['operations'][0]['choice_workload'] = audit['operations'][0]['choice_workload']
-        if name in JUMP_AUDITS and (seats, ai) == ('faction', 'on'):
-            expected, _ = JUMP_AUDITS[name]  # both trees admit BODY since 4f0a2d0bfe
-            assert data['operations'][0]['target_rows'] == expected, f'{case}: unexpected {label} Jump workload'
         path.write_text(json.dumps(data, indent=2)+'\n')
     if family == 'gallery' and name == 'ai_decision':
         add_ai_workload(data, Path(data['game_log']['path']))

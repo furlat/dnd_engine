@@ -6291,11 +6291,15 @@ class Entity(BaseBlock):
         executable: List[AvailableTarget] = []
         remaining_movement = self.action_economy.movement_remaining()
         if contract.requires_supported_transfer:
-            scan = replace(scan, supported_transfers=get_map().admit_airborne_transfers(
-                self.position, (candidate.position for candidate in candidates
-                    if candidate.position is not None and (not contract.bounded_by_remaining_movement
-                        or candidate.path_cost is None or candidate.path_cost <= remaining_movement)),
-                self.uuid, subjective=scan.subjective))
+            # A landing remembered as failed this turn is not offered again (R8).
+            blocked = self.senses.collision_blocked
+            landings = [candidate.position for candidate in candidates
+                        if candidate.position is not None and (not contract.bounded_by_remaining_movement
+                            or candidate.path_cost is None or candidate.path_cost <= remaining_movement)
+                        and not layer_value(blocked.get(candidate.position[2], NO_CELLS_LAYER), candidate.position[:2])]
+            clear = get_map().transfer_clear(self.position, landings, self.uuid, subjective=scan.subjective)
+            scan = replace(scan, supported_transfers=frozenset(
+                landing for landing, admitted in zip(landings, clear.tolist()) if admitted))
         # Cost evaluation only reads the selected destination. Keep one detached
         # probe for this query instead of copying the full action for every cell.
         targeted_template = template.model_copy(deep=True)
@@ -6522,6 +6526,7 @@ class Entity(BaseBlock):
                             movement_mode=movement_mode,
                             subjective=scan.subjective,
                             ignore_difficult_terrain=self.ignore_difficult_terrain,
+                            collision_blocked=self.senses.collision_blocked,
                         ).tree
                         paths_by_position = admit(
                             tree, tree_plane_cells(tree, {z: c.visible for z, c in self.senses.cells.items()}) | tree_plane_cells(tree, self.senses.seen),

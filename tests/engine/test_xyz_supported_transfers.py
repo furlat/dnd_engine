@@ -13,7 +13,8 @@ from dnd.core.events import (EventPhase, EventQueue, ForcedMovementEvent, EventH
 from dnd.core.gridmap import get_map
 from dnd.core.elevation import support_distance_feet
 from dnd.core.navigation import route, route_cost, route_items
-from dnd.core.planes import cell_visible
+from dnd.core.base_block import LightLevel
+from dnd.core.planes import cell_seen, cell_visible
 from dnd.entity import Entity
 from dnd.items.environment import DirectionalWall, DirectionalDoor
 from dnd.runtime_reset import reset_engine_runtime
@@ -154,8 +155,7 @@ def test_support_transfer_uses_body_channel_on_existing_owner_bands(barrier, all
                     DirectionalDoor(source_entity_uuid=uuid4(), item_id='test.transfer.door', is_open=barrier == 'open_door',
                                     vertical_extent_steps=4))
         provider.place_on_grid((1, 0, 0), boundary_direction=CardinalDirection.EAST)
-    admitted = grid.admit_airborne_transfer(actor.position, (3, 0, 2), actor.uuid)
-    assert (admitted is not None) is allowed
+    assert bool(grid.transfer_clear(actor.position, [(3, 0, 2)], actor.uuid)[0]) is allowed
     paths = grid.compute_paths(actor.position, max_distance=6, requesting_entity_uuid=actor.uuid,
                               movement_mode=MovementMode.FLYING)
     assert (route_cost(paths, (3, 0, 2)) is not None) is allowed
@@ -169,7 +169,7 @@ def test_support_transfer_uses_body_channel_on_existing_owner_bands(barrier, all
 def test_vertical_transfer_cannot_pass_through_its_landing_slab():
     grid, actor, _ = transfer_scene()
     grid.create_rectangle(0, 0, 1, 1, z=2)
-    assert grid.admit_airborne_transfer(actor.position, (0, 0, 2), actor.uuid) is None
+    assert not grid.transfer_clear(actor.position, [(0, 0, 2)], actor.uuid)[0]
 
 
 def test_flight_reuses_visibility_even_when_ordinary_body_corridor_rejects_a_low_slab():
@@ -179,8 +179,8 @@ def test_flight_reuses_visibility_even_when_ordinary_body_corridor_rejects_a_low
     actor.register_action(Move(source_entity_uuid=actor.uuid, template=True, movement_mode=MovementMode.FLYING))
     Entity.update_all_entities_senses(max_distance=20)
     assert cell_visible(actor.senses.cells, destination)
-    # Jump/forced-transfer geometry remains strict; flight deliberately trusts sight.
-    assert grid.admit_airborne_transfer(actor.position, destination, actor.uuid) is None
+    # One transfer check (M2): what flight admits, a jump or a throw admits.
+    assert grid.transfer_clear(actor.position, [destination], actor.uuid)[0]
     row = flight_choices(actor)
     selected = next(target for target in row.valid_targets if target.position == destination)
     assert preview_available_selection(actor, row, (selected,)).can_confirm
@@ -203,29 +203,36 @@ def test_force_wall_blocks_flight_without_disclosing_an_unseen_barrier(sees_wall
     Entity.update_all_entities_senses(max_distance=20)
     destination = (0, 2, 0)
     assert cell_visible(actor.senses.cells, destination)
-    assert not grid.admit_flight_transfer(actor.position, destination, actor.uuid)
+    assert not grid.transfer_clear(actor.position, [destination], actor.uuid)[0]
     assert (destination in {target.position for target in flight_choices(actor).valid_targets}) is not sees_wall
     result = Move(source_entity_uuid=actor.uuid, end_position=destination, movement_mode=MovementMode.FLYING).apply()
     assert result.canceled and actor.position == (0, -2, 0)
     wall, = grid.get_spatial_conditions()
     assert wall.deactivate()
     Entity.update_all_entities_senses(max_distance=20)
+    # A landing that failed this turn (the unseen wall: a bump) is not offered again this turn (R8, M3) ...
+    assert (destination in {target.position for target in flight_choices(actor).valid_targets}) is sees_wall
+    # ... and returns when the next turn starts (Encounter._refresh_turn_start_senses).
+    actor.senses.collision_blocked = {}
     row = flight_choices(actor)
     target = next(target for target in row.valid_targets if target.position == destination)
     result = execute_available_action(actor, row, target)
     assert not result.canceled and actor.position == destination
 
 
-@pytest.mark.parametrize('middle_holes,upper_holes,clear', [({1}, {5}, False), ({2, 3}, {5}, True)])
+# Admitted exactly when the 6 ft line reaches the landing (M2): from 6 ft at x 0 to 26 ft at x 6 it passes the 10-ft
+# floor at x 1.2 and the 20-ft floor at x 4.2, so only those holes let it through.
+@pytest.mark.parametrize('middle_holes,upper_holes,clear', [({1}, {5}, False), ({2, 3}, {5}, False), ({1}, {4}, True)])
 def test_transfer_must_clear_the_intermediate_slabs_on_its_projected_corridor(middle_holes, upper_holes, clear):
     grid = get_map()
-    grid.create_rectangle(0, 0, 1, 1, z=0)
+    grid.create_rectangle(0, 0, 7, 1, z=0)  # ground along the row: a missing ground cell is solid (R2)
     for z, holes in ((2, middle_holes), (4, upper_holes)):
         for x in range(7):
             if x not in holes:
                 grid.create_rectangle(x, 0, 1, 1, z=z)
     actor = strong_entity('Traveler', (0, 0, 0), 'heroes', setup_actions=False)
-    assert (grid.admit_airborne_transfer(actor.position, (6, 0, 4), actor.uuid) is not None) is clear
+    assert bool(grid.transfer_clear(actor.position, [(6, 0, 4)], actor.uuid)[0]) is clear
+    assert grid.raycast_clear(actor.position, (6, 0, 4)) is clear
 
 
 def test_landing_consequence_and_later_flight_loss_do_not_rewind_the_transfer():
@@ -268,20 +275,15 @@ def test_forced_finite_transfer_never_commits_air_or_an_intermediate_position(di
     assert [event.position for event in arrivals] == ([expected] if distance == 15 else [])
 
 
-def disclose_landing(actor, position):
-    # Native command fixture input: the landing is already perceived. Layered
-    # perception itself is qualified in M3; this does not substitute for it.
-    actor.senses.cells[position[2]] = replace(NO_CELLS, visible=cells_layer({position[:2]}, True))
-
-
-@pytest.mark.parametrize('height,allowed', [(2, True), (3, True), (4, False)])
+# A 15-ft ledge 5 ft away is not jumped onto: the line from 6 ft meets its underside, so its top is not seen (M2).
+@pytest.mark.parametrize('height,allowed', [(2, True), (3, False), (4, False)])
 def test_jump_command_checks_vertical_allowance_and_pays_one_supported_transfer(height, allowed):
     grid = get_map()
     grid.create_rectangle(0, 0, 1, 1, z=0)
     grid.create_rectangle(1, 0, 1, 1, z=height)
     actor = strong_entity('Jumper', (0, 0, 0), 'heroes', strength=10, setup_actions=False)
     target = (1, 0, height)
-    disclose_landing(actor, target)
+    Entity.update_all_entities_senses()
     cursor = EventQueue.event_cursor()
     result = Jump(source_entity_uuid=actor.uuid, end_position=target).apply()
     assert result is not None and result.canceled is not allowed
@@ -298,7 +300,7 @@ def test_jump_takeoff_interruption_keeps_origin_and_paid_bonus_but_no_movement()
     grid.create_rectangle(0, 0, 1, 1, z=0)
     grid.create_rectangle(1, 0, 1, 1, z=2)
     actor = strong_entity('Jumper', (0, 0, 0), 'heroes', strength=10, setup_actions=False)
-    disclose_landing(actor, (1, 0, 2))
+    Entity.update_all_entities_senses()
     takeoffs = []
     def interrupt(event, _source):
         takeoffs.append((event.from_position, event.to_position))
@@ -326,7 +328,7 @@ def test_weapon_reach_across_open_edge_and_up_onto_a_low_slab(target, allowed):
     grid.create_rectangle(target[0], target[1], 1, 1, z=target[2])
     actor = strong_entity('Watcher', (0, 0, 0), 'heroes', setup_actions=False)
     other = strong_entity('Target', target, 'monsters', setup_actions=False)
-    disclose_landing(actor, target)
+    Entity.update_all_entities_senses()
     assert grid.can_reach_between(actor.position, other.position, PhysicalAccess.WEAPON, actor.uuid) is allowed
     assert (target in actor.senses.get_threathened_positions()) is allowed
 
@@ -358,7 +360,8 @@ def test_flight_takeoff_executes_real_opportunity_attack_before_supported_commit
 
 
 @pytest.mark.parametrize('landing', ['clear', 'occupied', 'missing', 'deeper'])
-def test_voluntary_move_off_ledge_uses_first_support_and_resolves_one_fall(landing):
+def test_walking_never_steps_off_a_ledge(landing):
+    """No walking off ledges (R9): whatever lies below, a walk neither routes nor steps down a ledge."""
     grid = get_map()
     start, first, deeper = (0, 0, 4), (1, 0, 2), (1, 0, 0)
     grid.create_rectangle(0, 0, 1, 1, z=4)
@@ -370,21 +373,18 @@ def test_voluntary_move_off_ledge_uses_first_support_and_resolves_one_fall(landi
         strong_entity('First landing occupant', first, 'heroes', setup_actions=False)
     target = deeper if landing == 'deeper' else first
     routes = grid.compute_paths(start, max_distance=6, requesting_entity_uuid=actor.uuid)
-    assert route_cost(routes, target) == (5 if landing == 'clear' else None)
+    assert route_cost(routes, target) is None
     before, cursor = actor.get_hp(), EventQueue.event_cursor()
     action = Move(source_entity_uuid=actor.uuid, end_position=target,
                   path=[start, target] if landing != 'missing' else None)
     with fixed_dice_faces(*([2] * 64)):
-        result = action.apply()
-    assert result is not None
-    assert actor.position == (first if landing == 'clear' else start)
-    assert before - actor.get_hp() == (2 if landing == 'clear' else 0)
-    assert actor.action_economy.movement_spent() == (5 if landing == 'clear' else 0)
-    assert ('Prone' in actor.active_conditions) is (landing == 'clear')
+        action.apply()
+    assert actor.position == start and actor.get_hp() == before
+    assert actor.action_economy.movement_spent() == 0 and 'Prone' not in actor.active_conditions
     arrivals = [event for _, event in EventQueue.iter_events_since(cursor)
         if isinstance(event, SpatialChangeEvent) and event.phase is EventPhase.COMPLETION
         and event.change_type is SpatialChangeType.ENTITY_ENTERED and event.entity_uuid == actor.uuid]
-    assert [event.position for event in arrivals] == ([first] if landing == 'clear' else [])
+    assert not arrivals
 
 
 def test_flight_choices_and_preview_charge_the_full_supported_hop():
@@ -421,7 +421,7 @@ def test_flight_does_not_search_a_detour_around_a_visible_body_barrier():
     assert cell_visible(actor.senses.cells, destination)
     detour = [actor.position, (0, 2, 0), (3, 2, 0), destination]
     assert sum(support_distance_feet(a, b) for a, b in zip(detour, detour[1:])) <= 30
-    assert all(grid.admit_airborne_transfer(a, b, actor.uuid) is not None for a, b in zip(detour, detour[1:]))
+    assert all(grid.transfer_clear(a, [b], actor.uuid)[0] for a, b in zip(detour, detour[1:]))
     assert destination not in {target.position for target in flight_choices(actor).valid_targets}
     paths = grid.compute_paths(actor.position, max_distance=6, requesting_entity_uuid=actor.uuid,
                               movement_mode=MovementMode.FLYING)
@@ -435,37 +435,36 @@ def test_flight_does_not_search_a_detour_around_a_visible_body_barrier():
     assert target.path_cost == 15
 
 
-def test_flight_choices_filter_current_visibility_range_occupancy_and_refresh_visibility():
+def test_flight_choices_offer_known_landings_in_range_and_never_unseen_ones():
+    """M3: knowledge picks landings (visible, or seen before), the objective line admits them. Real light, dark map:
+    a lamp shows `near` and the occupied cell; a second lamp shows `remembered`, then goes out."""
     grid = get_map()
-    grid.create_rectangle(0, 0, 8, 3, z=0)
+    grid.create_rectangle(0, 0, 10, 5, z=0)
+    for position in grid.get_all_tiles():
+        grid.set_tile_base_light(position, LightLevel.DARKNESS)
+    grid.set_tile_base_light((0, 1, 0), LightLevel.BRIGHT_LIGHT)  # the flyer stands in light
     actor = strong_entity('Flyer', (0, 1, 0), 'heroes', setup_actions=False)
     actor.add_condition(FlyEffect(source_entity_uuid=actor.uuid, target_entity_uuid=actor.uuid, flying_speed=30))
     actor.register_action(Move(source_entity_uuid=actor.uuid, template=True, movement_mode=MovementMode.FLYING))
-    near, remembered, unknown, far, occupied = (3, 1, 0), (4, 1, 0), (5, 1, 0), (7, 1, 0), (2, 2, 0)
-    occupant = strong_entity('Occupant', occupied, 'heroes', setup_actions=False)
+    near, remembered, unknown, far, occupied = (3, 1, 0), (5, 1, 0), (4, 3, 0), (7, 1, 0), (3, 2, 0)
+    strong_entity('Occupant', occupied, 'heroes', setup_actions=False)
+    grid.add_light_source(near, bright_radius_feet=5, dim_radius_feet=0)
+    lamp = grid.add_light_source((6, 1, 0), bright_radius_feet=5, dim_radius_feet=0)
     Entity.update_all_entities_senses(max_distance=20)
-    assert occupant.uuid in actor.senses.entities
-    # Perception is an input to movement; change only its cell masks so the
-    # second menu must refresh even though physical geometry is unchanged.
-    actor.senses.cells[0] = replace(NO_CELLS, visible=cells_layer(
-        {point[:2] for point in (actor.position, near, far, occupied)}, True))
-    actor.senses.seen = {0: cells_layer(
-        {point[:2] for point in (actor.position, near, remembered, far, occupied)}, True)}
-    first = flight_choices(actor)
-    assert {target.position for target in first.valid_targets} == {near}
-    target = first.valid_targets[0]
-    assert target.path_cost == support_distance_feet(actor.position, near) == 15
-    actor.senses.cells[0] = replace(NO_CELLS, visible=cells_layer(
-        {actor.position[:2], remembered[:2]}, True))
-    second = flight_choices(actor)
-    assert {target.position for target in second.valid_targets} == {remembered}
-    assert unknown not in {target.position for target in second.valid_targets}
-    assert not preview_available_selection(actor, first, (target,)).can_confirm
-    assert Move.path_error([actor.position, near], near, actor.uuid, MovementMode.FLYING) == 'Flight landing is not currently visible'
-    selected = second.valid_targets[0]
-    result = execute_available_action(actor, second, selected)
+    assert cell_visible(actor.senses.cells, remembered) and cell_visible(actor.senses.cells, far)
+    grid.remove_light_source(lamp)
+    Entity.update_all_entities_senses(max_distance=20)
+    assert not cell_visible(actor.senses.cells, remembered) and not cell_visible(actor.senses.cells, unknown)
+    row = flight_choices(actor)
+    offered = {target.position for target in row.valid_targets}
+    assert {near, remembered} <= offered and not offered & {unknown, far, occupied}
+    assert all(cell_visible(actor.senses.cells, position) or cell_seen(actor.senses.seen, position) for position in offered)
+    assert Move.path_error([actor.position, unknown], unknown, actor.uuid, MovementMode.FLYING) == 'Flight landing is not known'
+    selected = next(target for target in row.valid_targets if target.position == remembered)
+    assert selected.path_cost == support_distance_feet(actor.position, remembered) == 25
+    result = execute_available_action(actor, row, selected)
     assert not result.canceled and actor.position == remembered
-    assert actor.action_economy.movement_remaining(MovementMode.FLYING) == 10
+    assert actor.action_economy.movement_remaining(MovementMode.FLYING) == 5
 
 
 def test_jump_listing_and_execution_recheck_transparent_body_barrier_changes():
@@ -498,3 +497,27 @@ def test_jump_listing_and_execution_recheck_transparent_body_barrier_changes():
     grid.remove_object(glass.uuid)
     Entity.update_all_entities_senses(max_distance=20)
     assert destinations <= {target.position for target in offered().valid_targets}
+
+
+def test_a_failed_jump_landing_is_remembered_and_leaves_jump_choices_this_turn():
+    """R8 for Jump: a landing believed clear that the objective check refuses cancels at take-off, bumps, and is
+    not offered again this turn. The jumper cannot see the Wall of Force between it and the landing."""
+    grid = get_map()
+    grid.create_rectangle(-4, -4, 9, 9, z=0)
+    caster = create_spell_regression_actor('Caster', (-3, -3, 0), 'heroes', spell_slots={5: 1})
+    actor = strong_entity('Jumper', (0, -1, 0), 'heroes', setup_actions=False)
+    actor.register_action(Jump(source_entity_uuid=actor.uuid, template=True))
+    cast(WallOfForce, caster, start=(-2, 0, 0), end=(2, 0, 0))
+    Entity.update_all_entities_senses(max_distance=20)
+    landing = (0, 1, 0)
+    row = next(row for row in get_available_actions(actor).position_actions if row.behavior_id == 'action.jump')
+    assert landing in {target.position for target in row.valid_targets}
+    cursor = EventQueue.event_cursor()
+    result = Jump(source_entity_uuid=actor.uuid, end_position=landing).apply()
+    assert result is not None and actor.position == (0, -1, 0) and actor.action_economy.movement_spent() == 0
+    bumps = [event for _, event in EventQueue.iter_events_since(cursor)
+             if isinstance(event, SpatialChangeEvent) and event.change_type is SpatialChangeType.MOVEMENT_COLLISION
+             and event.phase is EventPhase.COMPLETION]
+    assert [event.position for event in bumps] == [landing]
+    row = next(row for row in get_available_actions(actor).position_actions if row.behavior_id == 'action.jump')
+    assert landing not in {target.position for target in row.valid_targets}

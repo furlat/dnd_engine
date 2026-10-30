@@ -74,16 +74,17 @@ def test_telekinesis_cast_and_paid_repeat_land_upstairs_then_below(allied):
     caster.action_economy.reset_all_costs()
     Entity.update_all_entities_senses(max_distance=30)
     with fixed_dice_faces(*([2]*100)):
-        moved=repeat.instantiate(target_entity_uuid=target.uuid,end_position=(8,1,0)).apply()
+        # Past the platform's edge: under it (8,1,0) the line meets the platform floor (one line rule, M2).
+        moved=repeat.instantiate(target_entity_uuid=target.uuid,end_position=(12,1,0)).apply()
     assert moved is not None and not moved.canceled
-    assert target.position==(8,1,0)
+    assert target.position==(12,1,0)
     assert caster.action_economy.actions.normalized_score==0
     assert caster.action_economy.spell_slot_5.normalized_score==1
     assert target.get_normal_hp()==before-(0 if allied else 26)
     transfers=[event for _,event in EventQueue.iter_events_since(cursor)
         if isinstance(event,ForcedMovementEvent) and event.phase is EventPhase.COMPLETION]
     assert [(event.start_position,event.end_position) for event in transfers]==[
-        ((3,1,0),(7,1,2)),((7,1,2),(8,1,0))]
+        ((3,1,0),(7,1,2)),((7,1,2),(12,1,0))]
     assert all(grid.has_tile(*position) for event in transfers for position in (event.start_position,event.end_position))
 
 
@@ -194,7 +195,7 @@ def test_public_repeat_rejects_a_stale_landing_without_spending(change):
     row = next(row for row in get_available_actions(caster).all_actions
                if row.behavior_id == 'action.spell.telekinesis.move')
     selected = next(choice for choice in row.valid_targets if choice.target_uuid == target.uuid)
-    destination = (8, 1, 0)
+    destination = (12, 1, 0)  # past the platform's edge; the ground under it is behind its floor (M2)
     assert destination in get_extra_position_options(caster, row, selected)
     assert preview_available_selection(caster, row, (selected,), extra_target_positions=[destination]).can_confirm
     if change == 'remove':

@@ -1553,7 +1553,7 @@ def _telekinesis_selection_error(caster: Entity, target: Entity | None,
         return "Target and destination must be within 60ft"
     if support_distance_feet(target.position, destination) > 30:
         return "Telekinesis displacement exceeds 30ft"
-    if grid.admit_airborne_transfer(target.position, destination, target.uuid) is None:
+    if not grid.transfer_clear(target.position, [destination], target.uuid)[0]:
         return "Transfer path or landing is blocked"
     return None
 
@@ -1572,9 +1572,9 @@ def _resolve_telekinetic_transfer(caster: Entity, target: Entity,
         return
     grid = get_map()
     start = target.position
-    path = grid.admit_airborne_transfer(start, destination, target.uuid)
-    if path is None or start == destination:
+    if start == destination or not grid.transfer_clear(start, [destination], target.uuid)[0]:
         return
+    path = (start, destination)
     delta = (destination[0] - start[0], destination[1] - start[1])
     distance = support_distance_feet(start, destination)
     event = ForcedMovementEvent(source_entity_uuid=caster.uuid, target_entity_uuid=target.uuid,

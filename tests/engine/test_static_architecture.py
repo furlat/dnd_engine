@@ -146,8 +146,8 @@ def test_spiral_uses_real_landing_supports_and_normal_traversal(arena, direction
     connector = place_spiral_stairs((4, 4, lower_height), authored_id="connector.test.spiral",
         direction=direction, movement_cost_feet=10)
     start, end = (endpoint.position for endpoint in connector.endpoints)
-    # The supported-drop rule also admits the downward step; ascent needs stairs.
-    assert grid.can_transition(start, end) is (direction == "down")
+    # No walking off ledges (R9): the stairs are the way down as well as up.
+    assert not grid.can_transition(start, end)
     entity = walker(arena, start)
     template = TraverseConnector(source_entity_uuid=entity.uuid, template=True)
     variant, = template.discovery_forms(entity.action_scan(subjective=True))

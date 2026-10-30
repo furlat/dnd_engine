@@ -364,6 +364,8 @@ These replace `.runtime/xyz-flight-direct/measure-visible.py` (which reads the p
 
 Also fix the docstring at `facts.py:1145`.
 
+**Moved here from M4 (executor, 30 October):** jump Choices drawn from the flight search, listing remembered (seen) landings, need a new `candidate_source` value on the wire (`PositionRegion`, SDK `contracts.py:1448`). The command already accepts a remembered landing.
+
 **Versions:** player 27, PlayerSequence 12, RecordedSequence 10, LogHeader 4, `server/protocol.py:46`.
 
 **Regenerate, in order:** export, Python codegen, TypeScript codegen, the four fold-vector generators, then `cmp` the copies.

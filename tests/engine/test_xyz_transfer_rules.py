@@ -1,0 +1,126 @@
+"""The one transfer check (cleanup plan M2-M5): flight, jumps and thrown bodies land where the creature could see,
+past no see-through body barrier, across no floor slab (glass included, C14); centre props never block (C7)."""
+
+from uuid import uuid4
+
+import pytest
+
+from dnd.actions import Jump, Move
+from dnd.actions_functional import execute_available_action
+from dnd.core.base_block import LightLevel, MovementMode
+from dnd.core.events import EventHandler, EventPhase, EventQueue, EventType, ForcedMovementEvent, Trigger
+from dnd.core.gridmap import get_map
+from dnd.core.planes import cell_seen, cell_visible
+from dnd.entity import Entity
+from dnd.runtime_reset import reset_engine_runtime
+from dnd.scenarios.battlefield_catalog import build_battlefield
+from dnd.types.event_facts import LandingKind
+from dnd.types.materials import Material, TileSurface
+from dnd.world_authoring import set_world_tile
+from dnd.actions import commit_forced_movement
+from dnd.spells.transmutation import FlyEffect
+from tests.engine.test_xyz_supported_transfers import flight_choices, strong_entity
+
+
+@pytest.fixture(autouse=True)
+def clean_runtime():
+    reset_engine_runtime()
+    yield
+    reset_engine_runtime()
+
+
+def test_no_transfer_passes_a_glass_floor():
+    """C14: a landing seen up through a glass ceiling is refused to flight, a jump and a controlled throw: a body
+    crosses no floor slab, transparent ones included. From 6 ft at x 0 to 26 ft at x 2 the line crosses the 10-ft
+    glass at x 0.4 and passes over the empty 20-ft level at x 1.4."""
+    grid = get_map()
+    grid.create_rectangle(0, 0, 3, 1, z=0)
+    for x in (0, 1):
+        set_world_tile((x, 0, 2), author_uuid=uuid4(), surface=TileSurface(base_material=Material.GLASS))
+    grid.create_rectangle(2, 0, 1, 1, z=4)
+    start, landing = (0, 0, 0), (2, 0, 4)
+    actor = strong_entity('Climber', start, 'heroes', setup_actions=False)
+    assert grid.raycast_clear(start, landing)
+    assert not grid.transfer_clear(start, [landing], actor.uuid)[0]  # one check for flight and jumps
+    event = ForcedMovementEvent(source_entity_uuid=actor.uuid, target_entity_uuid=actor.uuid, start_position=start,
+        end_position=landing, direction=(1, 0), intended_distance=20, actual_distance=20,
+        landing_kind=LandingKind.CONTROLLED, phase=EventPhase.EFFECT)
+    result = commit_forced_movement(actor, event, parent_event=event)
+    assert result.canceled and actor.position == start
+
+
+def test_a_jump_passes_over_a_lantern_gallery_statue():
+    """C7: centre props never block a transfer; the Gallery jumps over the winged statue at (28, 12) return."""
+    build_battlefield('battlefield.lantern_gallery')
+    grid = get_map()
+    jumper = strong_entity('Jumper', (27, 12, 0), 'heroes', setup_actions=False)
+    assert grid.get_center_objects_at((28, 12, 0))
+    assert grid.transfer_clear((27, 12, 0), [(29, 12, 0)], jumper.uuid)[0]
+
+
+def test_a_reaction_occupying_the_landing_after_take_off_stops_the_jump_before_movement_is_paid():
+    """M4: the objective check runs again after take-off reactions; a landing taken meanwhile stops the jump."""
+    grid = get_map()
+    grid.create_rectangle(0, 0, 4, 1, z=0)
+    actor = strong_entity('Jumper', (0, 0, 0), 'heroes', setup_actions=False)
+    bystander = strong_entity('Bystander', (3, 0, 0), 'heroes', setup_actions=False)
+    landing = (2, 0, 0)
+
+    def take_the_landing(event, _source):
+        Entity.update_entity_position(bystander, landing)
+        return event
+
+    handler = EventHandler(name='Take the landing', source_entity_uuid=actor.uuid,
+        trigger_conditions=[Trigger(event_type=EventType.STEP_MOVEMENT, event_phase=EventPhase.EFFECT,
+                                    event_source_entity_uuid=actor.uuid)], event_processor=take_the_landing)
+    EventQueue.add_event_handler(handler)
+    try:
+        Jump(source_entity_uuid=actor.uuid, end_position=landing).apply()
+    finally:
+        EventQueue.remove_event_handler(handler)
+    assert actor.position == (0, 0, 0) and bystander.position == landing
+    assert actor.action_economy.movement_spent() == 0
+
+
+def dark_scene(ledge):
+    grid = get_map()
+    grid.create_rectangle(0, 0, 4, 1, z=0)
+    grid.create_rectangle(ledge[0], ledge[1], 1, 1, z=ledge[2])
+    for position in grid.get_all_tiles():
+        grid.set_tile_base_light(position, LightLevel.DARKNESS)
+    grid.set_tile_base_light((0, 0, 0), LightLevel.BRIGHT_LIGHT)  # the actor stands in light
+    return grid
+
+
+def remember(grid, actor, landing):
+    """Real perception: a lamp shows the landing, then goes out; the landing stays seen, not visible."""
+    lamp = grid.add_light_source(landing, bright_radius_feet=5, dim_radius_feet=0)
+    Entity.update_all_entities_senses(max_distance=20)
+    assert cell_visible(actor.senses.cells, landing)
+    grid.remove_light_source(lamp)
+    Entity.update_all_entities_senses(max_distance=20)
+    assert not cell_visible(actor.senses.cells, landing) and cell_seen(actor.senses.seen, landing)
+
+
+def test_a_jump_lands_on_a_remembered_ledge():
+    """M4: a jump needs a known landing, seen now or before; the objective line still admits it."""
+    landing = (1, 0, 2)
+    grid = dark_scene(landing)
+    actor = strong_entity('Jumper', (0, 0, 0), 'heroes', strength=10, setup_actions=False)
+    remember(grid, actor, landing)
+    result = Jump(source_entity_uuid=actor.uuid, end_position=landing).apply()
+    assert result is not None and not result.canceled and actor.position == landing
+
+
+def test_flight_lands_on_a_remembered_upper_floor():
+    """M3: a cross-floor landing seen before is offered and reached."""
+    grid = dark_scene((2, 0, 2))
+    actor = strong_entity('Flyer', (0, 0, 0), 'heroes', setup_actions=False)
+    actor.add_condition(FlyEffect(source_entity_uuid=actor.uuid, target_entity_uuid=actor.uuid, flying_speed=30))
+    actor.register_action(Move(source_entity_uuid=actor.uuid, template=True, movement_mode=MovementMode.FLYING))
+    landing = (2, 0, 2)
+    remember(grid, actor, landing)
+    row = flight_choices(actor)
+    selected = next(target for target in row.valid_targets if target.position == landing)
+    result = execute_available_action(actor, row, selected)
+    assert not result.canceled and actor.position == landing

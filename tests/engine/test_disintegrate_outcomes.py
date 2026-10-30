@@ -230,7 +230,9 @@ def test_force_creation_commits_one_explicit_outcome_for_every_removed_section(s
     assert result is not None and not result.canceled
     zone, = (condition for condition in get_map().get_spatial_conditions() if isinstance(condition, WallOfForceZone))
     identities = set(zone.sections)
-    item = BaseBlock.get(next(iter(identities)))
+    # The panel facing the caster: a wall's own squares are solid to every line, so at this shallow angle the far
+    # panel lies behind the near one, for sight and shots alike.
+    item = BaseBlock.get(min(identities, key=lambda identity: zone.sections[identity].path.start))
     assert isinstance(item, WallSection)
     caster.action_economy.reset_all_costs()
     Entity.update_all_entities_senses(max_distance=100)
