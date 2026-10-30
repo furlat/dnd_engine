@@ -2,7 +2,7 @@
 
 Cases: a three-storey house with two rooms per floor, internal stairs and a
 one-cell shaft; a timber bridge over a walkable gully between two raised banks;
-a cliff with a ledge, a niche and stairs; a solid three-storey tower block; a
+a cliff with a ledge, a niche and stairs; a solid three-storey tower block with a flat roof that Fly can land on; a
 row of 5 ft props. The encounter's one opponent stands petrified on the top floor.
 
 Same document convention as xyz_buildings: the source names the +Y side 'south';

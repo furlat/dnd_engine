@@ -31,6 +31,7 @@ def test_test_map_builds_rooms_stairs_shaft_bridge_gully_and_probes():
     assert all(grid.has_tile(x, y, 2) for x in (22, 23) for y in range(4, 8))   # bridge deck
     assert all(grid.has_tile(x, y, 0) for x in (22, 23) for y in (5, 6))        # walkable gully under it
     assert sum(name.startswith('low_prop_') for name in built.object_uuids) == 6
+    assert all(grid.has_tile(x, y, 6) for x in (4, 5) for y in (14, 15))       # tower roof Fly can land on
 
 
 def test_test_map_encounter_has_one_controlled_sorcerer_and_a_petrified_opponent():

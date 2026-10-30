@@ -3661,6 +3661,30 @@
       "y": 14,
       "z": 4,
       "material": "wood"
+    },
+    {
+      "x": 4,
+      "y": 14,
+      "z": 6,
+      "material": "wood"
+    },
+    {
+      "x": 4,
+      "y": 15,
+      "z": 6,
+      "material": "wood"
+    },
+    {
+      "x": 5,
+      "y": 14,
+      "z": 6,
+      "material": "wood"
+    },
+    {
+      "x": 5,
+      "y": 15,
+      "z": 6,
+      "material": "wood"
     }
   ],
   "edges": [
@@ -5441,6 +5465,14 @@
         9,
         14,
         4
+      ]
+    },
+    {
+      "name": "Tower roof",
+      "point": [
+        4,
+        14,
+        6
       ]
     }
   ]
