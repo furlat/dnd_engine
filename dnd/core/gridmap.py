@@ -5652,9 +5652,7 @@ class GridMap:
         sample to each support's.
 
         Each origin is answered once, as far as its farthest request asks: by its kept entry when that
-        one reaches as far, else by a fresh solve kept in its place. On a single level the fresh solves
-        read one band, the samples' (`_compute_directional_fovs`); with more levels they read every band
-        a line can cross (`_compute_banded_fovs`). Both apply the same rule.
+        one reaches as far, else by a fresh solve kept in its place (`_line_fovs`).
         """
         timing = action_timing_enabled()
         farthest: Dict[WorldPosition, Optional[float]] = {}
@@ -5675,11 +5673,8 @@ class GridMap:
             if timing:
                 record_action_timing("grid.compute_fov.cache_miss_ms", cache_started)
             fresh.append((origin, max_distance))
-        if len(self._cell_exists) > 1:
-            solved = self._compute_banded_fovs([(origin, radius, origin[2] + SAMPLE_FEET / BAND_FEET)
-                                                for origin, radius in fresh], WorldEdgeChannel.OPTICAL)
-        else:
-            solved = self._compute_directional_fovs(fresh, WorldEdgeChannel.OPTICAL)
+        solved = self._line_fovs([(origin, radius, origin[2] + SAMPLE_FEET / BAND_FEET) for origin, radius in fresh],
+                                 WorldEdgeChannel.OPTICAL)
         for (origin, max_distance), cells in zip(fresh, solved):
             entry = entries[origin] = SightEntry(sight_read_box(origin, max_distance), max_distance, cells)
             self._fov_cache[origin] = entry
@@ -5687,6 +5682,46 @@ class GridMap:
             if len(self._fov_cache) > FOV_CACHE_ORIGINS:
                 self._fov_cache.popitem(last=False)
         return [sight_within(entries[origin], origin, max_distance) for origin, max_distance in requests]
+
+    def _line_fovs(self, requests: Sequence[Tuple[WorldPosition, Optional[float], float]],
+                   channel: WorldEdgeChannel) -> List[np.ndarray]:
+        """The one line rule's field from each (origin, planar reach, source height in steps), for every channel
+        (design §3.2): a request from the origin's 6 ft sample whose window holds only its own plane reads that
+        sample's band alone (`_compute_directional_fovs`); the others read every band their lines cross
+        (`_compute_banded_fovs`). The choice is per request, so a remote tile cannot change local sight."""
+        answers: List[np.ndarray] = [NO_WORLD_POSITIONS for _ in requests]
+        one_band = [index for index, (origin, reach, height) in enumerate(requests)
+                    if round(height * BAND_FEET) == BAND_FEET * origin[2] + SAMPLE_FEET
+                    and self._one_plane_window(origin, reach)]
+        chosen = set(one_band)
+        rest = [index for index in range(len(requests)) if index not in chosen]
+        for index, cells in zip(one_band, self._compute_directional_fovs(
+                [requests[index][:2] for index in one_band], channel)):
+            answers[index] = cells
+        for index, cells in zip(rest, self._compute_banded_fovs([requests[index] for index in rest], channel)):
+            answers[index] = cells
+        return answers
+
+    def _one_plane_window(self, origin: WorldPosition, reach: Optional[float]) -> bool:
+        """Whether every line from the origin's 6 ft sample within its planar reach stays in that sample's band:
+        the reach's window holds supports of the origin's plane only, and, above the ground, no cell without
+        one (air). On the ground a cell without a support is solid in that band, as the one band reads it."""
+        if self._bounds_dirty:
+            self._update_bounds()
+        radius = reach if reach is not None else max(self.width, self.height)
+        window = (math.floor(origin[0] - radius), math.floor(origin[1] - radius),
+                  math.ceil(origin[0] + radius), math.ceil(origin[1] + radius))
+        for z, layer in self._cell_exists.items():
+            box = layer.box
+            inside = (max(window[0], box[0]), max(window[1], box[1]), min(window[2], box[2]), min(window[3], box[3]))
+            cells = (layer_window(layer, inside) if inside[0] <= inside[2] and inside[1] <= inside[3]
+                     else np.zeros((0, 0), dtype=bool))
+            if z != origin[2]:
+                if cells.any():
+                    return False
+            elif z != 0 and (inside != window or not cells.all()):
+                return False
+        return True
 
     def _compute_banded_fovs(self, requests: Sequence[Tuple[WorldPosition, Optional[float], float]],
                              channel: WorldEdgeChannel) -> List[np.ndarray]:
@@ -6914,7 +6949,7 @@ class GridMap:
         light object declares it: a held torch 4 ft), on every map."""
         requests = [(pos, self._light_radius_tiles(source), pos[2] + source.height_feet / BAND_FEET)
                     for source, pos in zip(sources, positions)]
-        return [world_positions_list(cells) for cells in self._compute_banded_fovs(requests, WorldEdgeChannel.OPTICAL)]
+        return [world_positions_list(cells) for cells in self._line_fovs(requests, WorldEdgeChannel.OPTICAL)]
 
     def _light_levels(self, source: LightSourceData, pos: WorldPosition,
                       visible_positions: List[WorldPosition]) -> Dict[WorldPosition, LightLevel]:
@@ -7312,10 +7347,8 @@ class GridMap:
             record_action_timing("grid.compute_propagation_fov.cache_hit_ms", cache_started)
             return cached.cells
         record_action_timing("grid.compute_propagation_fov.cache_miss_ms", cache_started)
-        cells = (self._compute_banded_fovs(((origin, max_distance, origin[2] + SAMPLE_FEET / BAND_FEET),),
-                                           WorldEdgeChannel.PROPAGATION)[0]
-                 if len(self._cell_exists) > 1 else
-                 self._compute_directional_fovs(((origin, max_distance),), WorldEdgeChannel.PROPAGATION)[0])
+        cells = self._line_fovs(((origin, max_distance, origin[2] + SAMPLE_FEET / BAND_FEET),),
+                                WorldEdgeChannel.PROPAGATION)[0]
 
         self._propagation_fov_cache[cache_key] = PropagationEntry(sight_read_box(origin, max_distance), cells)
         self._propagation_fov_cache.move_to_end(cache_key)

@@ -238,6 +238,16 @@ def test_facing_buildings_engine_equals_the_line_rule(name: str) -> None:
     assert_engine_equals_rule(scene_of_map(get_map()), dict.fromkeys(units + sorted(built.notable_positions.values())))
 
 
+@pytest.mark.parametrize("name", ["battlefield.xyz_buildings", "battlefield.xyz_exercise"])
+def test_short_reach_from_every_support_equals_the_line_rule(name: str) -> None:
+    """15-ft windows from every support of both maps: open ground holds one plane, near the buildings several; each
+    request is answered by the one rule wherever it stands (a remote tile cannot change local sight)."""
+    reset_engine_runtime()
+    build_battlefield(name)
+    scene = scene_of_map(get_map())
+    assert_engine_equals_rule(scene, sorted(scene.floors), radius=3)
+
+
 @pytest.mark.parametrize("case", CASES, ids=[case.name for case in CASES])
 def test_engine_on_named_lines(case: LineCase) -> None:
     reset_engine_runtime()

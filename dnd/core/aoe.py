@@ -264,10 +264,8 @@ def line_of_effect_reach(origin: Position, cells: AbstractSet[Position]) -> Froz
     The reach radius covers the farthest cell; a widened or rounded line
     ends slightly beyond its authored length.
     """
-    farthest = (max(((x - origin[0]) ** 2 + (y - origin[1]) ** 2 for x, y, z in cells), default=0)
-                if len(get_map().cell_exists) == 1 else
-                max((max((x - origin[0]) ** 2 + (y - origin[1]) ** 2, (z - origin[2]) ** 2)
-                     for x, y, z in cells), default=0))
+    farthest = max((max((x - origin[0]) ** 2 + (y - origin[1]) ** 2, (z - origin[2]) ** 2)
+                    for x, y, z in cells), default=0)
     return frozenset(get_map().compute_propagation_fov(origin, ceil(sqrt(farthest)))).intersection(cells)
 
 
