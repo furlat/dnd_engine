@@ -3,6 +3,7 @@
 from math import ceil, floor, hypot
 from collections.abc import Iterable
 
+from dnd.core.layered_sight import BAND_FEET, SAMPLE_FEET
 from dnd.core.presentation_geometry import WallAssemblyPresentationGeometry, WallDome, WallPolyline, WallPresentationGeometry, WallRing, WallSegment
 from dnd.types.position import WorldPosition
 
@@ -235,3 +236,31 @@ def wall_support_path_contact(geometry: WallAssemblyPresentationGeometry,
         elif (contact := wall_path_contact(band_geometry, start[:2], end[:2], planar)) is not None:
             contacts.append((*contact, z))
     return min(contacts, key=lambda p: (p[0]-start[0])**2 + (p[1]-start[1])**2) if contacts else None
+
+
+def wall_line_contact(geometry: WallAssemblyPresentationGeometry,
+                      start: WorldPosition, end: WorldPosition,
+                      admitted: set[WorldPosition] | None = None) -> tuple[float, float, int] | None:
+    """First contact of the 6 ft line from start's sample to end's (the one line rule) with the wall: each
+    band the line passes is searched over the part of the line inside it, in order along the line, among the
+    admitted cells of that band. Z is the support plane whose sample falls in that band (band - 1)."""
+    source, target = BAND_FEET * start[2] + SAMPLE_FEET, BAND_FEET * end[2] + SAMPLE_FEET
+    top = geometry.base_height_steps + geometry.height_feet / 5
+    step = 1 if target >= source else -1
+    for band in range(source // BAND_FEET, target // BAND_FEET + step, step):
+        if not geometry.base_height_steps <= band < top:
+            continue
+        band_geometry = (geometry.model_copy(update={"base_height_steps": band, "height_feet": 5})
+                         if geometry.removed_sections else geometry)
+        planar = {(x, y) for x, y, z in admitted if z == band} if admitted is not None else None
+        if start[:2] == end[:2]:
+            if (planar is None or start[:2] in planar) and start[:2] in wall_shell_cells(band_geometry):
+                return float(start[0]), float(start[1]), band - 1
+            continue
+        low, high = (0., 1.) if source == target else sorted(
+            min(1., max(0., (BAND_FEET * edge - source) / (target - source))) for edge in (band, band + 1))
+        first = start[0] + (end[0] - start[0]) * low, start[1] + (end[1] - start[1]) * low
+        last = start[0] + (end[0] - start[0]) * high, start[1] + (end[1] - start[1]) * high
+        if (contact := wall_path_contact(band_geometry, first, last, planar)) is not None:
+            return contact[0], contact[1], band - 1
+    return None

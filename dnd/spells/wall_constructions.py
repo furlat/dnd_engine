@@ -28,7 +28,7 @@ from dnd.core.presentation_geometry import WallAssemblyPresentationGeometry, Wal
 from dnd.core.wall_geometry import wall_crosses_path, wall_support_path_contact, wall_support_cells
 from dnd.entity import Entity
 from dnd.spatial.area_conditions import AreaCondition, SpatialCondition
-from dnd.spells.wall_fields import wall_crossing_cells, WallDamageSpec, WallFieldZone, apply_wall_damage, selection_wall_support_error, wall_condition_ref
+from dnd.spells.wall_fields import wall_contact, wall_crossing_cells, WallDamageSpec, WallFieldZone, apply_wall_damage, selection_wall_support_error, wall_condition_ref
 from dnd.types.position import WorldPosition
 from dnd.types.discovery import ActorScan, ScanRecord
 from dnd.types.event_facts import GroupEntryKind
@@ -247,8 +247,8 @@ class SolidWallZone(AreaCondition):
             return False
         if channel is WorldEdgeChannel.MOVEMENT and mode is MovementMode.BURROWING and self.material != "force":
             return False
-        admitted = wall_crossing_cells(self, start, end)
-        return any(identity != terminal_provider_uuid and wall_support_path_contact(geometry, start, end, admitted) is not None
+        admitted = wall_crossing_cells(self, start, end, channel)
+        return any(identity != terminal_provider_uuid and wall_contact(geometry, start, end, admitted, channel) is not None
                    for identity, geometry in self.sections.items())
 
     def blocks_physical_optics_at(self, position: WorldPosition) -> bool:
@@ -862,9 +862,9 @@ class ForcecageZone(SolidWallZone):
 
     def blocks_crossing_between(self,start,end,channel,requester_uuid,mode,terminal_provider_uuid=None):
         if channel is WorldEdgeChannel.PROPAGATION and self.cage_form == "cage": return False
-        admitted = wall_crossing_cells(self, start, end)
+        admitted = wall_crossing_cells(self, start, end, channel)
         return any(identity != terminal_provider_uuid
-            and wall_support_path_contact(geometry, start, end, admitted) is not None
+            and wall_contact(geometry, start, end, admitted, channel) is not None
             for identity, geometry in self.sections.items())
 
     def _apply(self,event: Event):

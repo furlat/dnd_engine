@@ -14,8 +14,12 @@ from dnd.entity import Entity
 from dnd.runtime_reset import reset_engine_runtime
 from dnd.scenarios.battlefield_catalog import build_battlefield
 from dnd.spells.evocation import FireBolt
+from dnd.spells.wall_constructions import WallOfForce, WallOfStone
+from dnd.spells.wall_fields import WindWall
 from dnd.types.physical_access import PhysicalAccess
+from dnd.types.world import WorldEdgeChannel
 from tests.engine.test_line_oracle import cells, random_stacked_scene
+from tests.engine.test_remaining_walls import cast
 from tests.line_oracle import CHANNELS, Scene, build, line_clear, owners
 from tests.manual.spell_regression_support import create_spell_regression_actor
 
@@ -70,3 +74,63 @@ def test_one_corner_rule_for_sight_and_projectiles(pillars, clear: bool) -> None
     source = create_spell_regression_actor("Archer", (0, 0, 0), "heroes")
     assert grid.raycast_clear((0, 0, 0), (2, 2, 0)) is clear
     assert grid.can_reach_between((0, 0, 0), (2, 2, 0), PhysicalAccess.PROJECTILE, source.uuid) is clear
+
+
+def wall_scene(spell, wall_z: int, *, flat: bool = False):
+    """Ground from x -6 to 6; unless flat, 5-ft slabs at (-3, 2) and (3, 2) and a 10-ft bridge along x 0. The wall
+    runs along x 0 on the ground or on the bridge, so a ground line (row y 0) and a slab line (row y 2) cross it."""
+    reset_engine_runtime()
+    grid = get_map()
+    grid.create_rectangle(-6, -6, 13, 13, z=0)
+    if not flat:
+        grid.set_tile(-3, 2, 1)
+        grid.set_tile(3, 2, 1)
+        grid.create_rectangle(0, -6, 1, 13, z=2)
+    caster = create_spell_regression_actor("Caster", (0, -6, wall_z) if wall_z else (-6, -6, 0), "heroes",
+                                           spell_slots={5: 1})
+    cast(spell, caster, start=(0, -4, wall_z), end=(0, 4, wall_z))
+    return grid, caster
+
+
+# A spell wall stands in its own bands (S3c). A 10-ft wall on the ground stops the 6 ft line and lets the 11 ft line
+# over it; the same wall on the 10-ft bridge lets the 6 ft line under it and stops the 11 ft one. Force stops only
+# effects and shots.
+@pytest.mark.parametrize("spell,wall_z,flat,line,sight,effects", [
+    (WallOfStone, 0, True, ((-3, 0, 0), (3, 0, 0)), False, False),
+    (WallOfForce, 0, True, ((-3, 0, 0), (3, 0, 0)), True, False),
+    (WallOfStone, 0, False, ((-3, 0, 0), (3, 0, 0)), False, False),
+    (WallOfStone, 0, False, ((-3, 2, 1), (3, 2, 1)), True, True),
+    (WallOfStone, 2, False, ((-3, 0, 0), (3, 0, 0)), True, True),
+    (WallOfStone, 2, False, ((-3, 2, 1), (3, 2, 1)), False, False),
+    (WallOfForce, 0, False, ((-3, 2, 1), (3, 2, 1)), True, True),
+    (WallOfForce, 2, False, ((-3, 2, 1), (3, 2, 1)), True, False),
+], ids=("flat stone", "flat force", "ground stone, 6 ft", "ground stone, 11 ft over", "bridge stone, 6 ft under",
+        "bridge stone, 11 ft", "ground force, 11 ft over", "bridge force, 11 ft"))
+def test_spell_walls_stop_lines_in_their_own_bands(spell, wall_z, flat, line, sight: bool, effects: bool) -> None:
+    grid, caster = wall_scene(spell, wall_z, flat=flat)
+    a, b = line
+    for there, back in ((a, b), (b, a)):
+        assert grid.raycast_clear(there, back, WorldEdgeChannel.OPTICAL) is sight
+        assert (back in grid.compute_fov(there, 8)) is sight
+        assert grid.raycast_clear(there, back, WorldEdgeChannel.PROPAGATION) is effects
+        assert (back in grid.compute_propagation_fov(there, 8)) is effects
+        assert grid.can_reach_between(there, back, PhysicalAccess.PROJECTILE, caster.uuid) is effects
+
+
+# A 15-ft Wind Wall on the ground deflects a missile where the 6 ft line crosses it, and not one passing over its top
+# from a 20-ft tower. The contact's Z is the support plane whose 6 ft sample is in the band crossed (band - 1).
+@pytest.mark.parametrize("start,end,plane", [
+    ((-3, 0, 0), (3, 0, 0), 0),
+    ((-6, 0, 4), (2, 0, 0), 1),
+    ((-6, 0, 4), (6, 0, 0), None),
+], ids=("ground", "plunging, crosses at 11 ft", "from the tower, over the top"))
+def test_wind_wall_deflects_where_the_missile_crosses(start, end, plane) -> None:
+    reset_engine_runtime()
+    grid = get_map()
+    grid.create_rectangle(-7, -6, 15, 13, z=0)
+    for x in (-6, 6):
+        grid.set_tile(x, 0, 4)
+    caster = create_spell_regression_actor("Caster", (-6, -6, 0), "heroes", spell_slots={3: 1})
+    cast(WindWall, caster, start=(0, -4, 0), end=(0, 4, 0))
+    hit = grid.missile_interceptor(start, end, "ordinary")
+    assert (hit[1][2] if hit is not None else None) == plane

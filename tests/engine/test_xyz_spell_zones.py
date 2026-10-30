@@ -124,13 +124,15 @@ def test_forcecage_cut_leaves_upper_bars_and_contains_only_its_height():
     assert grid.spatial_crossing_allows((5, 3, 0), (7, 3, 0), WorldEdgeChannel.MOVEMENT)
     assert not grid.spatial_crossing_allows((5, 3, 2), (7, 3, 2), WorldEdgeChannel.MOVEMENT)
     ground_actor = create_spell_regression_actor('Ground attacker', (5, 3, 0), 'heroes')
-    assert grid.attack_object_contact(ground_actor.uuid, section.uuid, range_feet=5,
-                                      access=PhysicalAccess.WEAPON) is None
-    # Longer reach must trace to the surviving upper support, never to the
-    # vacated lower panel. The existing adjacent-edge contact policy applies.
-    contact = grid.attack_object_contact(ground_actor.uuid, section.uuid, range_feet=10,
+    # Never the vacated lower panel. The surviving bars stand above the 10-ft floor, which the line from below
+    # meets (one line rule): longer reach does not pass it.
+    for range_feet in (5, 10):
+        assert grid.attack_object_contact(ground_actor.uuid, section.uuid, range_feet=range_feet,
+                                          access=PhysicalAccess.WEAPON) is None
+    upper_actor = create_spell_regression_actor('Upper attacker', (5, 3, 2), 'heroes')
+    contact = grid.attack_object_contact(upper_actor.uuid, section.uuid, range_feet=5,
                                         access=PhysicalAccess.WEAPON)
-    assert contact is not None and contact[2] == 2
+    assert contact == (6, 3, 2)
 
 
 def test_destroying_upper_ice_leaves_cold_air_only_on_its_floor():
