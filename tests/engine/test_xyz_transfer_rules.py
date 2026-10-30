@@ -6,6 +6,7 @@ from uuid import uuid4
 import pytest
 
 from dnd.actions import Jump, Move
+from dnd.blocks.base_item import WorldItem
 from dnd.actions_functional import execute_available_action
 from dnd.core.base_block import LightLevel, MovementMode
 from dnd.core.events import EventHandler, EventPhase, EventQueue, EventType, ForcedMovementEvent, Trigger
@@ -16,6 +17,8 @@ from dnd.runtime_reset import reset_engine_runtime
 from dnd.scenarios.battlefield_catalog import build_battlefield
 from dnd.types.event_facts import LandingKind
 from dnd.types.materials import Material, TileSurface
+from dnd.types.world import CardinalDirection, WorldEdgeChannel
+from dnd.types.world_placement import BoundaryStructure, BoundaryStructureKind, WorldPlacementKind, WorldPlacementSpec
 from dnd.world_authoring import set_world_tile
 from dnd.actions import commit_forced_movement
 from dnd.spells.transmutation import FlyEffect
@@ -124,3 +127,47 @@ def test_flight_lands_on_a_remembered_upper_floor():
     selected = next(target for target in row.valid_targets if target.position == landing)
     result = execute_available_action(actor, row, selected)
     assert not result.canceled and actor.position == landing
+
+
+def see_through_barrier(anchor, side, steps, kind=BoundaryStructureKind.FENCE):
+    """A body-blocking barrier that sight passes: a railing (one step) or a glass wall (several)."""
+    barrier = WorldItem(source_entity_uuid=uuid4(), item_id="test.transfer.see_through", name="Barrier",
+        boundary_structure=BoundaryStructure(structure=kind, material=Material.WOOD,
+                                             blocked_channels=(WorldEdgeChannel.MOVEMENT,)),
+        world_placement_spec=WorldPlacementSpec(kind=WorldPlacementKind.BOUNDARY, occupies_bands=True,
+                                                vertical_extent_steps=steps))
+    barrier.place_on_grid(anchor, boundary_direction=side)
+    return barrier
+
+
+@pytest.mark.parametrize("landing", [(4, 0, 0), (6, 0, 0)], ids=("near", "far"))
+def test_a_flyer_leaves_a_railed_balcony_over_its_railing(landing):
+    """Human: a creature is not trapped on a railed balcony. A body goes over any see-through barrier lower than the
+    higher of its take-off and landing: the railing on the 10-ft balcony's edge stands 10-15 ft, the take-off 16 ft."""
+    grid = get_map()
+    grid.create_rectangle(0, 0, 8, 1, z=0)
+    grid.create_rectangle(0, 0, 3, 1, z=2)
+    see_through_barrier((2, 0, 2), CardinalDirection.EAST, steps=1)
+    actor = strong_entity('Flyer', (1, 0, 2), 'heroes', setup_actions=False)
+    assert grid.raycast_clear(actor.position, landing)
+    assert grid.transfer_clear(actor.position, [landing], actor.uuid)[0]
+
+
+@pytest.mark.parametrize("steps,passed", [(1, True), (4, False)], ids=("railing hopped", "glass wall"))
+def test_ground_barriers_are_passed_when_lower_than_the_path(steps, passed):
+    """Between two ground squares (6 ft samples) a 5-ft railing is hopped over; 20-ft glass stops the body."""
+    grid = get_map()
+    grid.create_rectangle(0, 0, 5, 1, z=0)
+    see_through_barrier((1, 0, 0), CardinalDirection.EAST, steps=steps)
+    actor = strong_entity('Jumper', (0, 0, 0), 'heroes', setup_actions=False)
+    assert bool(grid.transfer_clear(actor.position, [(3, 0, 0)], actor.uuid)[0]) is passed
+
+
+def test_a_push_off_a_balcony_is_still_stopped_by_its_railing():
+    """M5: a push has no sight line; the body meets the railing at its own height."""
+    grid = get_map()
+    grid.create_rectangle(0, 0, 5, 1, z=0)
+    grid.create_rectangle(0, 0, 3, 1, z=2)
+    see_through_barrier((2, 0, 2), CardinalDirection.EAST, steps=1)
+    actor = strong_entity('Pushed', (2, 0, 2), 'heroes', setup_actions=False)
+    assert grid.admit_forced_step((2, 0, 2), (3, 0, 0), actor.uuid) is None

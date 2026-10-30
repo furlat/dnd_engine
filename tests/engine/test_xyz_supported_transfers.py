@@ -124,7 +124,8 @@ def test_flight_revalidates_after_takeoff_and_spends_nothing_on_interruption(cha
             grid.create_rectangle(1, 0, 1, 1, z=0)
             glass = DirectionalWall(source_entity_uuid=actor.uuid, item_id='test.takeoff.glass',
                 blocked_channels=(WorldEdgeChannel.MOVEMENT,))
-            glass.place_on_grid((1, 0, 0), boundary_direction=CardinalDirection.EAST)
+            # On the take-off square's edge: the 6 ft line crosses it at 7.7 ft, inside the 10-ft glass.
+            glass.place_on_grid((0, 0, 0), boundary_direction=CardinalDirection.EAST)
         return event
     handler = EventHandler(name='Change at takeoff', source_entity_uuid=owner,
         trigger_conditions=[Trigger(event_type=EventType.STEP_MOVEMENT, event_phase=EventPhase.EFFECT,
@@ -154,7 +155,9 @@ def test_support_transfer_uses_body_channel_on_existing_owner_bands(barrier, all
                     blocked_channels=(WorldEdgeChannel.MOVEMENT,)) if barrier == 'glass' else
                     DirectionalDoor(source_entity_uuid=uuid4(), item_id='test.transfer.door', is_open=barrier == 'open_door',
                                     vertical_extent_steps=4))
-        provider.place_on_grid((1, 0, 0), boundary_direction=CardinalDirection.EAST)
+        # On the take-off square's edge: the 6 ft line crosses it at 7.7 ft, inside the 10-ft glass; farther out
+        # it would pass over it, as over a wall of the same height.
+        provider.place_on_grid((0, 0, 0), boundary_direction=CardinalDirection.EAST)
     assert bool(grid.transfer_clear(actor.position, [(3, 0, 2)], actor.uuid)[0]) is allowed
     paths = grid.compute_paths(actor.position, max_distance=6, requesting_entity_uuid=actor.uuid,
                               movement_mode=MovementMode.FLYING)

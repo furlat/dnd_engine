@@ -2814,8 +2814,10 @@ class GridMap:
     def spatial_crossing_allows(self, start: WorldPosition, end: WorldPosition,
                                 channel: CrossingChannel, requester_uuid: Optional[UUID] = None,
                                 mode: MovementMode = MovementMode.WALKING, *,
-                                subjective: bool = False, terminal_provider_uuids: AbstractSet[UUID] = frozenset(),
-                                known_crossing_owners: AbstractSet[UUID] = frozenset()) -> bool:
+                                subjective: bool = False, terminal_provider_uuids: AbstractSet[UUID] = frozenset()
+                                ) -> bool:
+        """Whether every spell wall (crossing owner) near the segment lets the channel cross it. A subjective query
+        reads only the walls the requester knows (G6): the effect is perceived, or one of its sections is."""
         requester = BaseBlock.get(requester_uuid) if requester_uuid is not None else None
         senses = requester.get_senses() if requester is not None else None
         candidates = set(self._global_crossing_owners)
@@ -2837,7 +2839,7 @@ class GridMap:
         for identity in sorted(candidates, key=str):
             owner = self._spatial_conditions[identity]
             if (subjective and senses is not None and owner.uuid not in senses.spatial_effects
-                    and owner.uuid not in known_crossing_owners):
+                    and not any(provider in senses.objects for provider in owner.crossing_provider_uuids())):
                 continue
             if owner.blocks_crossing_between(start, end, channel, requester_uuid, mode, terminal_provider_uuids):
                 return False
@@ -3066,7 +3068,7 @@ class GridMap:
         if self.get_support_elevation_feet(end) >= self.get_support_elevation_feet(start):
             return None
         over = np.array([(end[0], end[1], start[2])], dtype=np.int64)
-        if self._body_passage_clear(start, over, requester_uuid, None, sighted=False)[0]:
+        if self._body_passage_clear(start, over, requester_uuid)[0]:
             return LandingKind.FALL
         return None
 
@@ -3078,8 +3080,9 @@ class GridMap:
         - the support is on the objective 6 ft sight line from start: the creature could see it, read without
           light, so a remembered landing is judged by the same geometry and knowledge only picks candidates;
         - it is a free landing;
-        - no see-through body barrier (glass, a grille, a railing) stands on the line at the body's height, one
-          step above its feet; centre props never block (C7);
+        - no see-through body barrier (glass, a grille, a railing) occupies the height of the higher 6 ft sample
+          where the path crosses it (`_barriers_passed`): a body goes over lower ones and under higher ones (a
+          balcony railing is flown over; floor-to-ceiling glass is not); centre props never block (C7);
         - the line crosses no support slab, transparent ones included (C14);
         - no spell wall stops movement or the body (a subjective query reads only the walls it knows).
         """
@@ -3106,30 +3109,85 @@ class GridMap:
                 cell in self._tiles for cell in slab_cells(start, end, levels)))
         if not allowed.any():
             return allowed
-        allowed &= self._body_passage_clear(start, positions, requester_uuid, senses, sighted=True)
+        rows = np.flatnonzero(allowed).tolist()
+        kept = [points[row] for row in rows]
+        barriers = self._body_barriers(start, positions[rows], requester_uuid, senses, see_through=True)
+        clear = self._owners_clear(start, kept, requester_uuid, senses)
+        if barriers:
+            clear &= self._barriers_passed(start, kept, barriers)
+        allowed[rows] = clear
         return allowed
 
-    def _body_passage_clear(self, start: WorldPosition, positions: np.ndarray, requester_uuid: UUID | None,
-                            senses: Optional[SensesView], *, sighted: bool) -> np.ndarray:
-        """Whether a body moving straight from start to each position meets no body barrier on an edge at its own
-        height (one step above its feet) and no spell wall that stops movement or the body. With `sighted`,
-        only the barriers a sight line does not already stop count: see-through ones (glass, grilles, railings).
-        A subjective query (`senses`) reads only what it knows."""
-        allowed = np.ones(len(positions), dtype=bool)
-        points = world_positions_list(positions)
+    def _body_barriers(self, start: WorldPosition, positions: np.ndarray, requester_uuid: UUID | None,
+                       senses: Optional[SensesView], *, see_through: bool) -> Set[UUID]:
+        """The boundary objects between start and the positions that stop a body (all of them, or only the
+        see-through ones: glass, grilles, railings); a subjective query (`senses`) reads only what it knows."""
         box = (min(start[0], int(positions[:, 0].min()))-1, min(start[1], int(positions[:, 1].min()))-1,
                max(start[0], int(positions[:, 0].max()))+1, max(start[1], int(positions[:, 1].max()))+1)
-        barriers = []
+        barriers: Set[UUID] = set()
         for identity in {identity for _, _, rows in self.boundary_sides_in_box(box) for identity in rows}:
             if senses is not None and identity not in senses.objects:
                 continue
-            provider, placement = BaseBlock.get(identity), self._object_placements.get(identity)
+            provider = BaseBlock.get(identity)
             structure = provider.get_boundary_structure() if provider is not None else None
-            if (placement is None or structure is None
-                    or sighted and WorldEdgeChannel.OPTICAL in structure.blocked_channels
+            if (identity not in self._object_placements or structure is None
+                    or see_through and WorldEdgeChannel.OPTICAL in structure.blocked_channels
                     or contact_providers_allow((identity,), requester_uuid, PhysicalAccess.BODY, None, None,
                                                boundary=True)):
                 continue
+            barriers.add(identity)
+        return barriers
+
+    def _barriers_passed(self, start: WorldPosition, points: Sequence[WorldPosition], barriers: AbstractSet[UUID]
+                         ) -> np.ndarray:
+        """Whether a body moving straight from start to each landing passes every see-through barrier crossed:
+        it goes over any barrier lower than the higher of its take-off and landing (their 6 ft samples) and under
+        any barrier above that height, so only a barrier occupying the band of that height stops it (a railing on
+        the edge of a balcony is flown over; floor-to-ceiling glass is not)."""
+        allowed = np.ones(len(points), dtype=bool)
+        positions = np.asarray(points, dtype=np.int64).reshape(-1, 3)
+        for level in sorted({end[2] for end in points}):
+            rows = [row for row, end in enumerate(points) if end[2] == level]
+            band = (BAND_FEET * max(start[2], level) + SAMPLE_FEET) // BAND_FEET
+            rectangles = []
+            for identity in barriers:
+                placement = self._object_placements[identity]
+                for support in placement.covered_supports:
+                    if band not in placement.band_heights(support.position):
+                        continue
+                    x, y, _ = support.position
+                    left, bottom, right, top = x-.5, y-.5, x+.5, y+.5
+                    if placement.boundary_direction is not None:
+                        dx, dy = CARDINAL_STEPS[CARDINAL_INDEX[placement.boundary_direction]]
+                        if dx:
+                            left = right = x + dx*.5
+                        else:
+                            bottom = top = y + dy*.5
+                    rectangles.append((left, bottom, right, top, -1, max(self._cell_exists) + 2))
+            if rectangles:
+                allowed[rows] = flight_barriers_clear(start, positions[rows], rectangles)
+        return allowed
+
+    def _owners_clear(self, start: WorldPosition, points: Sequence[WorldPosition], requester_uuid: UUID | None,
+                      senses: Optional[SensesView]) -> np.ndarray:
+        """Whether no spell wall stops movement or the body between start and each position (a subjective query
+        reads only the walls it knows)."""
+        allowed = np.ones(len(points), dtype=bool)
+        channels = tuple(channel for channel in (WorldEdgeChannel.MOVEMENT, PhysicalAccess.BODY)
+            if self._global_crossing_owners or self._local_crossing_owners.get(channel))
+        if channels:
+            for row, end in enumerate(points):
+                allowed[row] = all(self.spatial_crossing_allows(start, end, channel, requester_uuid,
+                    MovementMode.FLYING, subjective=senses is not None) for channel in channels)
+        return allowed
+
+    def _body_passage_clear(self, start: WorldPosition, positions: np.ndarray, requester_uuid: UUID | None) -> np.ndarray:
+        """Whether a body pushed straight from start to each position (one cell sideways: no sight line) meets no
+        body barrier on an edge at its own height, opaque or see-through, and no spell wall that stops it."""
+        allowed = np.ones(len(positions), dtype=bool)
+        barriers = []
+        for identity in self._body_barriers(start, positions, requester_uuid, None, see_through=False):
+            placement = self._object_placements[identity]
             for support in placement.covered_supports:
                 x, y, _ = support.position
                 left, bottom, right, top = x-.5, y-.5, x+.5, y+.5
@@ -3143,17 +3201,7 @@ class GridMap:
                                 for z in placement.band_heights(support.position))
         if barriers:
             allowed &= flight_barriers_clear(start, positions, barriers)
-        channels = tuple(channel for channel in (WorldEdgeChannel.MOVEMENT, PhysicalAccess.BODY)
-            if self._global_crossing_owners or self._local_crossing_owners.get(channel))
-        if channels:
-            owners = self._global_crossing_owners | set().union(*(self._local_crossing_owners.get(channel, ()) for channel in channels))
-            known_owners = (frozenset(identity for identity in owners if any(provider in senses.objects
-                for provider in self._spatial_conditions[identity].crossing_provider_uuids())) if senses is not None else frozenset())
-            for row in np.flatnonzero(allowed).tolist():
-                allowed[row] = all(self.spatial_crossing_allows(start, points[row], channel, requester_uuid,
-                    MovementMode.FLYING, subjective=senses is not None, known_crossing_owners=known_owners)
-                    for channel in channels)
-        return allowed
+        return allowed & self._owners_clear(start, world_positions_list(positions), requester_uuid, None)
 
     def can_optical_transition(
         self,
