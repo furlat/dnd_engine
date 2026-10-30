@@ -22,10 +22,10 @@ from dnd.scenarios.encounter_compatibility import (
 )
 
 
-def test_battlefield_catalog_has_twenty_two_exact_mechanical_states() -> None:
-    assert len(BATTLEFIELDS) == 22
-    assert len({row.battlefield_id for row in BATTLEFIELDS}) == 22
-    assert len({row.content_digest for row in BATTLEFIELDS}) == 22
+def test_battlefield_catalog_has_twenty_three_exact_mechanical_states() -> None:
+    assert len(BATTLEFIELDS) == 23
+    assert len({row.battlefield_id for row in BATTLEFIELDS}) == 23
+    assert len({row.content_digest for row in BATTLEFIELDS}) == 23
     assert all(row.preview is not None for row in BATTLEFIELDS)
 
     bright = get_battlefield("battlefield.open_floor_bright")

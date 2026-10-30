@@ -32,6 +32,7 @@ from dnd.core.content.battlefields import (
 from dnd.core.gridmap import GridMap, get_map
 from dnd.maps.authored_support import authored_support
 from dnd.maps.xyz_buildings import battlefield_definition, build_xyz_buildings
+from dnd.maps import xyz_test_map
 from dnd.core.base_block import BaseBlock, LightLevel
 from dnd.core.base_conditions import BaseCondition
 from dnd.core.base_tiles import Tile
@@ -344,7 +345,7 @@ def _preview_for_battlefield(battlefield_id: str) -> BattlefieldPreview:
 
 
 BATTLEFIELDS: tuple[BattlefieldDefinition, ...] = (
-    battlefield_definition(), battlefield_definition(exercise=True),
+    battlefield_definition(), battlefield_definition(exercise=True), xyz_test_map.battlefield_definition(),
     BattlefieldDefinition(
         battlefield_id="battlefield.lantern_crypt", title="The Lantern Crypt",
         width=22, height=14, light_level="darkness",
@@ -1370,6 +1371,11 @@ def _build_window_proving_ground(
             "blocked_west": (4, 8), "blocked_east": (5, 8)}).items()}, object_uuids=objects)
 
 
+def _build_xyz_test_map(definition: BattlefieldDefinition, grid: GridMap) -> BuiltBattlefield:
+    probes, objects = xyz_test_map.build_xyz_test_map(grid)
+    return BuiltBattlefield(definition=definition, environment=None, notable_positions=probes, object_uuids=objects)
+
+
 def _build_xyz(definition: BattlefieldDefinition, grid: GridMap) -> BuiltBattlefield:
     probes, objects = build_xyz_buildings(grid, exercise=definition.battlefield_id == 'battlefield.xyz_exercise')
     return BuiltBattlefield(definition=definition, environment=None,
@@ -1384,6 +1390,7 @@ BattlefieldBuilder = Callable[
 _BUILDERS: dict[str, BattlefieldBuilder] = {
     "battlefield.xyz_buildings": _build_xyz,
     "battlefield.xyz_exercise": _build_xyz,
+    "battlefield.xyz_test_map": _build_xyz_test_map,
     "battlefield.lantern_gallery": _build_lantern_gallery,
     "battlefield.lantern_crypt": _build_lantern_crypt,
     "battlefield.storehouse_demo": _build_storehouse_demo,
