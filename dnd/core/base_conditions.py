@@ -310,6 +310,8 @@ class BaseCondition(BaseObject):
     model_config = ConfigDict(defer_build=True)
 
     requires_intact_item: bool = True
+    # Additional authored identities replaced through the ordinary admission transaction.
+    replaces_semantic_keys: ClassVar[frozenset[str]] = frozenset()
 
     def snapshot_tile_residue(self) -> Optional[TileResidueState]:
         """Return passive residue membership for a condition that owns it."""

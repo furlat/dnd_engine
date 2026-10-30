@@ -22,7 +22,7 @@ class PassiveArchitectureProfile:
 
 _PROFILES = (
     PassiveArchitectureProfile("triskelion.entrance.timber_abutment", "Timber bridge abutment",
-        None, ((0, 0),), solid=True),
+        "triskelion.entrance.timber-abutment", ((0, 0),), solid=True),
     PassiveArchitectureProfile("triskelion.entrance.stone_abutment", "Stone bridge abutment",
         None, ((0, 0),), solid=True),
     PassiveArchitectureProfile("triskelion.skylight109.opening", "Open skylight with light shaft",

@@ -1747,7 +1747,7 @@ class AttackEvent(ActionEvent):
     dice_roll: Optional[DiceRoll] = Field(default=None, description="Attack d20 roll after result handlers.")
     attack_outcome: Optional[AttackOutcome] = Field(default=None, description="Resolved attack outcome.")
     intercepted_by_condition_uuid: UUID | None = None
-    projectile_deflection_position: tuple[float, float] | None = None
+    projectile_deflection_position: tuple[float, float, int] | None = None
     damages: Optional[List[Damage]] = Field(default=None, description="Damage packets used on hit.")
     damage_rolls: Optional[List[DiceRoll]] = Field(default=None, description="Damage rolls after result handlers.")
     event_type: EventType = Field(default=EventType.ATTACK, description="Event category for attacks.")

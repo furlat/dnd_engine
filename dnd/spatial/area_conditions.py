@@ -114,7 +114,7 @@ class SpatialCondition(BaseCondition):
         return False
 
     def missile_deflection_contact(self, start: WorldPosition, end: WorldPosition,
-                                   missile_size: str) -> Tuple[float, float] | None:
+                                   missile_size: str) -> Tuple[float, float, int] | None:
         return None
 
     def spatial_channels(self) -> frozenset[SpatialChannel]:

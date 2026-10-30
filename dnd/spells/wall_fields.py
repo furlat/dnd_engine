@@ -177,7 +177,7 @@ class WindWallZone(WallFieldZone):
             or mode is MovementMode.FLYING and actor.size in {Size.TINY, Size.SMALL})
 
     # Read uncached when a ranged attack resolves, so it adds no spatial channel.
-    def missile_deflection_contact(self, start, end, missile_size) -> tuple[float, float] | None:
+    def missile_deflection_contact(self, start, end, missile_size) -> tuple[float, float, int] | None:
         return wall_support_path_contact(self.geometry, start, end,
                 wall_crossing_cells(self, start, end)) if missile_size == "ordinary" else None
 

@@ -152,6 +152,9 @@ class AttachmentRequest(TypedDict):
     expected_attachment_epoch: str | None
 
 
+type ProjectileDeflectionPositionItem = int
+
+
 type AttackOutcome = Literal['Hit', 'Miss', 'Crit', 'Crit Miss']
 
 
@@ -1464,7 +1467,7 @@ class PreviewRequest(TypedDict):
 
 class ProtocolIdentity(TypedDict):
     protocol_version: NotRequired[Literal[1]]
-    player_schema_version: NotRequired[Literal[25]]
+    player_schema_version: NotRequired[Literal[26]]
     schema_digest: str
 
 
@@ -3024,7 +3027,9 @@ class AttackFact(TypedDict):
     source_item_uuid: NotRequired[str | None]
     item_effects: NotRequired[list[ItemEffectPresentationState]]
     intercepted_by_condition_uuid: NotRequired[str | None]
-    projectile_deflection_position: NotRequired[list[float] | None]
+    projectile_deflection_position: NotRequired[
+        list[float | ProjectileDeflectionPositionItem] | None
+    ]
     target_kind: NotRequired[Literal['creature', 'object']]
     target_position: NotRequired[list[TargetPositionItem] | None]
     target_base_height_steps: NotRequired[int | None]

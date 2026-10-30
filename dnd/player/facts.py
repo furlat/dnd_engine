@@ -348,7 +348,9 @@ class AttackFact:
     source_item_uuid: Annotated[UUID | None, Field(exclude_if=_unset)] = None
     item_effects: Annotated[tuple[ItemEffectPresentationState, ...], Field(exclude_if=_no_rows)] = ()
     intercepted_by_condition_uuid: Annotated[UUID | None, Field(exclude_if=_unset)] = None
-    projectile_deflection_position: Annotated[tuple[float, float] | None, Field(exclude_if=_unset)] = None
+    projectile_deflection_position: Annotated[tuple[float, float, int] | None, Field(exclude_if=_unset,
+        description="Fractional grid X/Y and intercepted support band Z, all in five-foot units. "
+                    "Z is the native conservative contact band, not an interpolated projectile altitude.")] = None
     target_kind: Literal["creature", "object"] = "creature"
     target_position: Annotated[WorldPosition | None, Field(exclude_if=_unset)] = None
     target_base_height_steps: Annotated[int | None, Field(exclude_if=_unset)] = None
@@ -1539,9 +1541,9 @@ class PlayerInitialization:
 
 
 class PlayerSequence(BaseModel):
-    """Saved XYZ player stream; version 10 separates it from the former XY stream."""
+    """Saved XYZ player stream; version 11 adds XYZ missile deflection contacts."""
     model_config = ConfigDict(extra="forbid", frozen=True)
-    schema_version: Literal[10] = 10
+    schema_version: Literal[11] = 11
     initialization: PlayerInitialization
     lineages: tuple[PlayerLineage, ...]
     combat_log_appends: tuple[CombatLogAppend, ...] = ()

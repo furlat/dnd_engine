@@ -1507,9 +1507,16 @@ class BaseBlock(BaseModel):
         if row.independent_owner:
             row.condition.publish_runtime_owner_removal(row.effect)
             return
+        # Removal completion follows the whole replacement transaction. Its item
+        # after-value must not overwrite a newly committed coating with the
+        # provisional snapshot taken between removing and installing membership.
+        item = row.resulting_item
+        owner = BaseBlock.get(item.item_uuid) if item is not None else None
+        if owner is not None:
+            item = owner.snapshot_item_state()
         row.effect.phase_to(EventPhase.COMPLETION, condition_state=row.condition_state,
             resulting_stats=row.resulting_stats, resulting_tile=row.resulting_tile,
-            resulting_item=row.resulting_item, **row.post_removal_stats)
+            resulting_item=item, **row.post_removal_stats)
 
     @classmethod
     def _publish_committed_condition_removals(cls, committed: CommittedConditionRemovals) -> None:
@@ -1847,12 +1854,18 @@ class BaseBlock(BaseModel):
                 return effect
             prepared = PreparedConditionApplication(self, condition, effect)
             previous = self.active_conditions.get(condition.name)
-            if previous is not None and not condition.prepares_own_replacement():
-                canceled = self._prepare_condition_removal_tree(previous, condition_owner=self,
-                    expire=False, parent_event=effect, prepared=prepared.replacements, visited=set())
-                if canceled is not None:
-                    self.cancel_condition_application(prepared, canceled.status_message or "Replacement rejected")
-                    return canceled
+            replacements = (previous,) if previous is not None else ()
+            if condition.replaces_semantic_keys:
+                replacements = tuple(row for row in self.active_conditions_by_uuid.values()
+                    if row is previous or row.get_semantic_key() in condition.replaces_semantic_keys)
+            if not condition.prepares_own_replacement():
+                visited = set()
+                for previous in replacements:
+                    canceled = self._prepare_condition_removal_tree(previous, condition_owner=self,
+                        expire=False, parent_event=effect, prepared=prepared.replacements, visited=visited)
+                    if canceled is not None:
+                        self.cancel_condition_application(prepared, canceled.status_message or "Replacement rejected")
+                        return canceled
             if required_condition is not None:
                 owner, requirement = required_condition
                 accepted = dict(self._accepted_condition_removals.get() or {})

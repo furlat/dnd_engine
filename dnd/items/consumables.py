@@ -4,7 +4,7 @@ from dnd.spells.spell_utils import fire_heal_roll_result
 
 from functools import partial
 from types import MappingProxyType
-from typing import Optional, Literal, Self
+from typing import ClassVar, Optional, Literal, Self
 from uuid import UUID, uuid4
 
 from pydantic import Field, model_validator
@@ -395,6 +395,12 @@ def _saved_coat_damage(event: Event, source_entity_uuid: UUID, *, weapon_uuid: U
 
 class _WeaponCoatCondition(BaseCondition):
     """Shared internal mechanic for authored weapon-coat conditions."""
+
+    replaces_semantic_keys: ClassVar[frozenset[str]] = frozenset({
+        "condition.consumable.weapon_coat.basic_poison", "condition.consumable.weapon_coat.assassin_poison",
+        "condition.consumable.weapon_coat.fire", "condition.consumable.weapon_coat.lightning",
+        "condition.consumable.weapon_coat.concentration_fire", "condition.consumable.weapon_coat.timed_fire",
+    })
 
     name: str = Field(
         default="Weapon Coat",

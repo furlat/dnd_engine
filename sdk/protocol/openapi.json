@@ -3542,14 +3542,19 @@
           "projectile_deflection_position": {
             "anyOf": [
               {
-                "maxItems": 2,
-                "minItems": 2,
+                "maxItems": 3,
+                "minItems": 3,
                 "prefixItems": [
                   {
                     "type": "number"
                   },
                   {
                     "type": "number"
+                  },
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
                   }
                 ],
                 "type": "array"
@@ -3559,6 +3564,7 @@
               }
             ],
             "default": null,
+            "description": "Fractional grid X/Y and intercepted support band Z, all in five-foot units. Z is the native conservative contact band, not an interpolated projectile altitude.",
             "title": "Projectile Deflection Position"
           },
           "target_kind": {
@@ -17930,8 +17936,8 @@
             "maximum": 9007199254740991
           },
           "player_schema_version": {
-            "const": 25,
-            "default": 25,
+            "const": 26,
+            "default": 26,
             "title": "Player Schema Version",
             "type": "integer",
             "minimum": -9007199254740991,

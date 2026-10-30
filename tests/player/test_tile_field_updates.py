@@ -83,18 +83,18 @@ def test_known_tile_light_updates_carry_only_changed_fields_at_each_event():
 def test_saved_xyz_sequences_have_distinct_versions_and_reject_old_envelopes():
     start = initial((), ((1, 0, 0),), {})
     native = RecordedSequence(initialization=start, lineages=())
-    assert native.schema_version == 8
+    assert native.schema_version == 9
     restored = RecordedSequence.model_validate_json(native.model_dump_json(), context=PASSIVE_EVENT_REPLAY)
     public = project_sequence(restored)
-    assert public.schema_version == 10
+    assert public.schema_version == 11
     state, packets = decode_player_sequence(encode_player_sequence(public))
     assert not packets and set(state.tiles) == {(1, 0, 0)}
     old_native = native.model_dump(mode='json')
-    old_native['schema_version'] = 7
+    old_native['schema_version'] = 8
     with pytest.raises(ValidationError, match='schema_version'):
         RecordedSequence.model_validate_json(json.dumps(old_native), context=PASSIVE_EVENT_REPLAY)
     old_public = public.model_dump(mode='json')
-    old_public['schema_version'] = 9
+    old_public['schema_version'] = 10
     with pytest.raises(ValueError, match='Unsupported player schema version.*matching code revision'):
         decode_player_sequence(json.dumps(old_public).encode('utf-8'))
 

@@ -569,12 +569,14 @@ def _project_fact(event: Event, observer: PlayerAudience, actors: Mapping[UUID, 
                 target = event.target_entity_uuid if event.target_entity_uuid in observed_objects else None
             if source is None or target is None:
                 return None
-            deflection_visible = (event.projectile_deflection_position is not None
+            contact = event.projectile_deflection_position
+            contact_support = (floor(contact[0] + .5), floor(contact[1] + .5), contact[2]) if contact is not None else None
+            deflection_visible = (contact_support is not None
                 and event.intercepted_by_condition_uuid is not None
                 and any(snapshot is not None
                     and (owner := snapshot.spatial_effects.get(event.intercepted_by_condition_uuid)) is not None
-                    and tuple(floor(value+.5) for value in event.projectile_deflection_position) in owner.positions
-                    and cell_in(snapshot.visible, tuple(floor(value+.5) for value in event.projectile_deflection_position))
+                    and contact_support in owner.positions
+                    and cell_in(snapshot.visible, contact_support)
                     for snapshot in (senses, declaration_senses)))
             return AttackFact(source_entity_uuid=source, target_entity_uuid=target,
                 behavior_id=event.behavior_id, name=event.name, weapon_slot=event.weapon_slot,

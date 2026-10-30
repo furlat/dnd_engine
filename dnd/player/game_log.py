@@ -132,7 +132,7 @@ class OperationBoundary(BaseModel):
 class LogHeader(BaseModel):
     model_config = ConfigDict(extra='forbid', frozen=True)
     kind: Literal['header'] = 'header'
-    schema_version: Literal[2] = 2
+    schema_version: Literal[3] = 3
     game_id: str
     game_epoch: UUID
     encounter_uuid: UUID
@@ -145,14 +145,14 @@ class LogHeader(BaseModel):
 
     @model_validator(mode='before')
     @classmethod
-    def require_xyz_log_version(cls, value):
-        # Reject the old envelope before interpreting its XY snapshots as XYZ.
+    def require_current_log_version(cls, value):
+        # Older logs lack XYZ supports or the intercepted missile contact band.
         # Model instances are already admitted; ordinary construction may omit
         # the version and use this schema's default.
-        if isinstance(value, Mapping) and value.get('schema_version', 2) != 2:
+        if isinstance(value, Mapping) and value.get('schema_version', 3) != 3:
             revision = value.get('code_commit', 'the recorded code_commit')
             raise ValueError(f'Unsupported objective log schema {value["schema_version"]}; '
-                             f'expected 2 (XYZ). Replay with code revision {revision} '
+                             f'expected 3 (XYZ missile contacts). Replay with code revision {revision} '
                              'and its matching dependencies.')
         return value
 

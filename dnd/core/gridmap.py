@@ -410,7 +410,7 @@ class SpatialConditionOwner(Protocol):
 
     def crossing_provider_uuids(self) -> Tuple[UUID, ...]: ...
 
-    def missile_deflection_contact(self, start: WorldPosition, end: WorldPosition, missile_size: str) -> Optional[Tuple[float, float]]: ...
+    def missile_deflection_contact(self, start: WorldPosition, end: WorldPosition, missile_size: str) -> Optional[Tuple[float, float, int]]: ...
 
     def spatial_channels(self) -> frozenset[SpatialChannel]: ...
 
@@ -2742,7 +2742,7 @@ class GridMap:
                 return False
         return True
 
-    def missile_interceptor(self, start: WorldPosition, end: WorldPosition, missile_size: str) -> Optional[Tuple[UUID, Tuple[float, float]]]:
+    def missile_interceptor(self, start: WorldPosition, end: WorldPosition, missile_size: str) -> Optional[Tuple[UUID, Tuple[float, float, int]]]:
         contacts = [(owner.uuid, contact) for owner in self.get_spatial_conditions()
                     if (contact := owner.missile_deflection_contact(start, end, missile_size)) is not None]
         return min(contacts, key=lambda row: ((row[1][0] - start[0]) ** 2 + (row[1][1] - start[1]) ** 2,

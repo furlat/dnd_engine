@@ -49,8 +49,8 @@ def test_native_bridge_has_independent_passages_and_filled_banks(arena, material
     assert grid.raycast_clear((1, -1, 0), (1, 2, 0), WorldEdgeChannel.OPTICAL)
     assert not grid.raycast_clear((1, 0, 0), (1, 0, 2), WorldEdgeChannel.OPTICAL)
     assert len(banks) == 4
-    assert {grid.get_object_placement(identity).orientation for identity in banks} == {
-        CardinalDirection.EAST, CardinalDirection.WEST}
+    assert {grid.get_object_placement(identity).orientation for identity in banks} == (
+        {CardinalDirection.EAST, CardinalDirection.WEST} if material == "timber" else {CardinalDirection.EAST})
 
 
 @pytest.mark.parametrize("orientation,xs,ys,banks", (

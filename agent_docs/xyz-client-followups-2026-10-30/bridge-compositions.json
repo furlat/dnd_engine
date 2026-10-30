@@ -1,0 +1,247 @@
+{
+  "units": "five-foot steps; offsets relative to owning upper support; XY pivot stays at that support",
+  "orientation": "rotate all members by surface appearance.quarter_turns counterclockwise",
+  "stone_bank_duplicates": "Bank visual_item_name and upper surface can select the same stone cut. Coalesce art_id + world XYZ anchor + orientation. Keep the cut when either source is perceived.",
+  "surfaces": [
+    {
+      "appearance_key": "triskelion.entrance.timber-bridge-cell-0",
+      "local_cell": [
+        0,
+        0
+      ],
+      "members": [
+        {
+          "art_id": "triskelion.entrance.timber-deck-0",
+          "z_offset_steps": 0
+        },
+        {
+          "art_id": "triskelion.entrance.girders-cell-0",
+          "z_offset_steps": -0.4
+        }
+      ]
+    },
+    {
+      "appearance_key": "triskelion.entrance.timber-bridge-cell-1",
+      "local_cell": [
+        0,
+        1
+      ],
+      "members": [
+        {
+          "art_id": "triskelion.entrance.timber-deck-1",
+          "z_offset_steps": 0
+        },
+        {
+          "art_id": "triskelion.entrance.girders-cell-1",
+          "z_offset_steps": -0.4
+        }
+      ]
+    },
+    {
+      "appearance_key": "triskelion.entrance.timber-bridge-cell-2",
+      "local_cell": [
+        1,
+        0
+      ],
+      "members": [
+        {
+          "art_id": "triskelion.entrance.timber-deck-1",
+          "z_offset_steps": 0
+        },
+        {
+          "art_id": "triskelion.entrance.girders-cell-2",
+          "z_offset_steps": -0.4
+        }
+      ]
+    },
+    {
+      "appearance_key": "triskelion.entrance.timber-bridge-cell-3",
+      "local_cell": [
+        1,
+        1
+      ],
+      "members": [
+        {
+          "art_id": "triskelion.entrance.timber-deck-0",
+          "z_offset_steps": 0
+        },
+        {
+          "art_id": "triskelion.entrance.girders-cell-3",
+          "z_offset_steps": -0.4
+        }
+      ]
+    },
+    {
+      "appearance_key": "triskelion.entrance.timber-bridge-cell-4",
+      "local_cell": [
+        2,
+        0
+      ],
+      "members": [
+        {
+          "art_id": "triskelion.entrance.timber-deck-0",
+          "z_offset_steps": 0
+        },
+        {
+          "art_id": "triskelion.entrance.girders-cell-4",
+          "z_offset_steps": -0.4
+        }
+      ]
+    },
+    {
+      "appearance_key": "triskelion.entrance.timber-bridge-cell-5",
+      "local_cell": [
+        2,
+        1
+      ],
+      "members": [
+        {
+          "art_id": "triskelion.entrance.timber-deck-1",
+          "z_offset_steps": 0
+        },
+        {
+          "art_id": "triskelion.entrance.girders-cell-5",
+          "z_offset_steps": -0.4
+        }
+      ]
+    },
+    {
+      "appearance_key": "triskelion.entrance.timber-bridge-cell-6",
+      "local_cell": [
+        3,
+        0
+      ],
+      "members": [
+        {
+          "art_id": "triskelion.entrance.timber-deck-1",
+          "z_offset_steps": 0
+        },
+        {
+          "art_id": "triskelion.entrance.girders-cell-6",
+          "z_offset_steps": -0.4
+        }
+      ]
+    },
+    {
+      "appearance_key": "triskelion.entrance.timber-bridge-cell-7",
+      "local_cell": [
+        3,
+        1
+      ],
+      "members": [
+        {
+          "art_id": "triskelion.entrance.timber-deck-0",
+          "z_offset_steps": 0
+        },
+        {
+          "art_id": "triskelion.entrance.girders-cell-7",
+          "z_offset_steps": -0.4
+        }
+      ]
+    },
+    {
+      "appearance_key": "triskelion.entrance.stone-bridge-cell-0",
+      "local_cell": [
+        0,
+        0
+      ],
+      "members": [
+        {
+          "art_id": "triskelion.entrance.stone-cell-0",
+          "z_offset_steps": -2
+        }
+      ]
+    },
+    {
+      "appearance_key": "triskelion.entrance.stone-bridge-cell-1",
+      "local_cell": [
+        0,
+        1
+      ],
+      "members": [
+        {
+          "art_id": "triskelion.entrance.stone-cell-1",
+          "z_offset_steps": -2
+        }
+      ]
+    },
+    {
+      "appearance_key": "triskelion.entrance.stone-bridge-cell-2",
+      "local_cell": [
+        1,
+        0
+      ],
+      "members": [
+        {
+          "art_id": "triskelion.entrance.stone-cell-2",
+          "z_offset_steps": -2
+        }
+      ]
+    },
+    {
+      "appearance_key": "triskelion.entrance.stone-bridge-cell-3",
+      "local_cell": [
+        1,
+        1
+      ],
+      "members": [
+        {
+          "art_id": "triskelion.entrance.stone-cell-3",
+          "z_offset_steps": -2
+        }
+      ]
+    },
+    {
+      "appearance_key": "triskelion.entrance.stone-bridge-cell-4",
+      "local_cell": [
+        2,
+        0
+      ],
+      "members": [
+        {
+          "art_id": "triskelion.entrance.stone-cell-4",
+          "z_offset_steps": -2
+        }
+      ]
+    },
+    {
+      "appearance_key": "triskelion.entrance.stone-bridge-cell-5",
+      "local_cell": [
+        2,
+        1
+      ],
+      "members": [
+        {
+          "art_id": "triskelion.entrance.stone-cell-5",
+          "z_offset_steps": -2
+        }
+      ]
+    },
+    {
+      "appearance_key": "triskelion.entrance.stone-bridge-cell-6",
+      "local_cell": [
+        3,
+        0
+      ],
+      "members": [
+        {
+          "art_id": "triskelion.entrance.stone-cell-6",
+          "z_offset_steps": -2
+        }
+      ]
+    },
+    {
+      "appearance_key": "triskelion.entrance.stone-bridge-cell-7",
+      "local_cell": [
+        3,
+        1
+      ],
+      "members": [
+        {
+          "art_id": "triskelion.entrance.stone-cell-7",
+          "z_offset_steps": -2
+        }
+      ]
+    }
+  ]
+}

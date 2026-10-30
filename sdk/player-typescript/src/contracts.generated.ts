@@ -29,7 +29,7 @@ export type Kind = "health";
 export type Status = "ok";
 export type Kind1 = "bootstrap";
 export type ProtocolVersion = 1;
-export type PlayerSchemaVersion = 25;
+export type PlayerSchemaVersion = 26;
 export type SchemaDigest = string;
 export type GameId = string;
 export type GameEpoch = string;
@@ -262,7 +262,10 @@ export type Description1 = string;
 export type AppliedSourceEventCursor = number | null;
 export type ItemEffects = ItemEffectPresentationState[];
 export type InterceptedByConditionUuid = string | null;
-export type ProjectileDeflectionPosition = [number, number] | null;
+/**
+ * Fractional grid X/Y and intercepted support band Z, all in five-foot units. Z is the native conservative contact band, not an interpolated projectile altitude.
+ */
+export type ProjectileDeflectionPosition = [number, number, number] | null;
 export type TargetKind = "creature" | "object";
 export type TargetPosition = [number, number, number] | null;
 export type TargetBaseHeightSteps = number | null;

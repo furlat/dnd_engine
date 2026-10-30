@@ -209,11 +209,12 @@ def wall_path_contact(geometry: WallAssemblyPresentationGeometry,
 
 def wall_support_path_contact(geometry: WallAssemblyPresentationGeometry,
                               start: WorldPosition, end: WorldPosition,
-                              admitted: set[WorldPosition] | None = None) -> tuple[float, float] | None:
+                              admitted: set[WorldPosition] | None = None) -> tuple[float, float, int] | None:
     """Apply existing support/body bands before the unchanged planar contact.
 
     Transfers keep the conservative endpoint height band used by native BODY
-    admission. This produces a contact, never an intermediate actor position.
+    admission. Z is the intercepted five-foot support band, not an interpolated
+    projectile altitude. This produces a contact, never an actor position.
     """
     low, high = min(start[2], end[2]), max(start[2], end[2]) + 1
     if high <= geometry.base_height_steps or low >= geometry.base_height_steps + geometry.height_feet / 5:
@@ -222,17 +223,15 @@ def wall_support_path_contact(geometry: WallAssemblyPresentationGeometry,
     # only open in its own height bands; a transfer must clear every band it spans.
     bands = range(max(low, geometry.base_height_steps),
                   min(high, ceil(geometry.base_height_steps + geometry.height_feet / 5)))
-    geometries = (tuple(geometry.model_copy(update={"base_height_steps": z, "height_feet": 5})
-                        for z in bands) if geometry.removed_sections else (geometry,))
     contacts = []
-    for band_geometry in geometries:
-        band_low, band_high = ((band_geometry.base_height_steps, band_geometry.base_height_steps + 1)
-                              if geometry.removed_sections else (low, high))
-        planar = ({(x, y) for x, y, z in admitted if band_low <= z < band_high}
+    for z in bands:
+        band_geometry = (geometry.model_copy(update={"base_height_steps": z, "height_feet": 5})
+                         if geometry.removed_sections else geometry)
+        planar = ({(x, y) for x, y, height in admitted if height == z}
                   if admitted is not None else None)
         if start[:2] == end[:2]:
             if (planar is None or start[:2] in planar) and start[:2] in wall_shell_cells(band_geometry):
-                return float(start[0]), float(start[1])
+                return float(start[0]), float(start[1]), z
         elif (contact := wall_path_contact(band_geometry, start[:2], end[:2], planar)) is not None:
-            contacts.append(contact)
+            contacts.append((*contact, z))
     return min(contacts, key=lambda p: (p[0]-start[0])**2 + (p[1]-start[1])**2) if contacts else None

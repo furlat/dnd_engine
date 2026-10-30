@@ -12,6 +12,7 @@ from dnd.player.projection import SessionProjection, begin_projection, project_l
 class RecordedSequence(BaseModel):
     """Private native event inputs, including local objective diagnostics.
 
+    Version 9: missile deflection contacts retain their intercepted XYZ band.
     Version 8: native positions and sensory planes carry XYZ support identity.
     Version 7 introduced the startup world interval's actor change record for each version, which the
     session's actor fold reads (engine-free replay builds bodies from births and records), and each lineage the
@@ -21,7 +22,7 @@ class RecordedSequence(BaseModel):
     """
 
     model_config = ConfigDict(extra="forbid", frozen=True)
-    schema_version: Literal[8] = 8
+    schema_version: Literal[9] = 9
     initialization: IntervalEnvelope
     lineages: tuple[CompletedLineage, ...]
     combat_log_appends: tuple[CombatLogAppend, ...] = ()

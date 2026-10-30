@@ -17,6 +17,7 @@ from dnd.core.traversal_connectors import (
     ConnectorProvocationPolicy, TraversalConnector, TraversalConnectorDefinition,
     TraversalConnectorKind,
 )
+from dnd.types.materials import Material, SurfaceAppearance, TileSurface
 from dnd.types.world import CardinalDirection, MovementMode
 from dnd.types.position import PlanarPosition, WorldPosition
 from dnd.types.world_placement import CARDINAL_DELTAS
@@ -276,10 +277,13 @@ def place_bridge_abutments(position: WorldPosition, *,
         _floor(cell)
     upper_tiles = tuple(grid.get_tile(*cell) for cell in upper_cells)
     bodies = tuple(build_passive_architecture(f"triskelion.entrance.{material}_abutment") for _ in banks)
+    if material == "stone":
+        for body, cell in zip(bodies, (0, 1, 6, 7), strict=True):
+            body.visual_item_name = f"triskelion.entrance.stone-cell-{cell}"
     tokens = []
     try:
         for index, (body, bank) in enumerate(zip(bodies, banks, strict=True)):
-            facing = orientation if index < 2 else _direction(CardinalDirection.WEST, orientation)
+            facing = orientation if material == "stone" or index < 2 else _direction(CardinalDirection.WEST, orientation)
             token = grid.prepare_object_placement(body.uuid, bank, orientation=facing)
             if token is None:
                 raise ValueError("Bridge abutment placement was refused")
@@ -302,3 +306,19 @@ def place_bridge_abutments(position: WorldPosition, *,
         token.obj.synchronize_floor_placement(token.placement)
     grid.publish_object_sections(tuple(tokens))
     return bodies
+
+
+def bridge_deck_surface(material: Literal["timber", "stone"], cell: int,
+                        quarter_turns: Literal[0, 1, 2, 3] = 0) -> TileSurface:
+    """Select one finite bridge composition, local index = 2*x + y.
+
+    Client composition: timber deck at support Z plus matching girder at Z-.4;
+    stone cut at Z-2 (includes the bank at end cells). These are visual offsets,
+    never supports or additional physical owners. See the client follow-up handoff.
+    """
+    if material not in ("timber", "stone") or not 0 <= cell < 8:
+        raise ValueError("Expected a timber/stone bridge cell in the finite 4×2 span")
+    return TileSurface(base_material=Material.WOOD if material == "timber" else Material.STONE,
+        appearance=SurfaceAppearance(
+            appearance_key=f"triskelion.entrance.{material}-bridge-cell-{cell}",
+            quarter_turns=quarter_turns))
