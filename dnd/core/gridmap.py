@@ -23,8 +23,7 @@ from dnd.core.view import (CARDINAL_DIRECTIONS, CARDINAL_STEPS, EDGE_SHIFTS, OPP
 from dnd.core.planes import cell_visible, visible_positions
 from dnd.core.elevation import contact_distance_feet, support_distance_feet
 from dnd.core.effect_types import ObjectSectionVolume
-from dnd.core.shadowcast import compute_fov
-from dnd.core.layered_sight import LayeredGeometry, height_limits, layered_visibility, prepare_layered, query_bounds
+from dnd.core.layered_sight import BAND_FEET, SAMPLE_FEET, BandedGeometry, banded_visibility, prepare_bands
 from dnd.core.navigation import (CARDINAL_COUNT, DIAGONAL_EPSILON, NO_CELLS_LAYER, NO_SIDES_LAYER, STEP_BITS,
     STEP_INDEX, STEPS, PathQuery, PathSearch, PathTree, Routes, flat_offsets, frozen_array, layer_key, lone_search, padded,
     path_tree, reached_routes, remembered_cells, route, search_box, side_bit)
@@ -66,7 +65,6 @@ from dnd.core.world_edges import (
     world_edge_contribution_allows,
 )
 from dnd.types.world import (
-    EDGE_CHANNEL_REVISIONS,
     cell_key,
     CardinalDirection,
     OccupancyLayer,
@@ -139,11 +137,12 @@ def contact_providers_allow(identities: Iterable[UUID], requester_uuid: UUID | N
 # A transition between adjacent cells reads cells within this distance of its first cell:
 # its diagonal bridges and every crossing candidate next to the legs (`spatial_crossing_allows`).
 TRANSITION_READ_REACH = 2
-# One channel's transit grid (`GridMap._transit`), per cell, for each outgoing cardinal edge d
-# (CARDINAL_STEPS order): bit d "its predicate's answer is settled", bit 4 + d "it blocks" (the
-# answer), bit 8 + d "it is structured" (its sides hold boundary objects, or an end holds a local
-# crossing owner of the channel: only then can it block between two Tiles); then bit 12 "the
-# center blocks", meaningful where a Tile exists (readers treat a cell without a Tile as blocking).
+# One channel's transit grid (`GridMap._transit`), per 5-ft height band, per cell, for each outgoing
+# cardinal edge d (CARDINAL_STEPS order): bit d "its predicate's answer in this band is settled",
+# bit 4 + d "it blocks" (the answer), bit 8 + d "it is structured" (a boundary object occupies this
+# band on one of its sides, or an end holds a local crossing owner of the channel: only then can it
+# block); then bit 12 "a centre stops the channel in this band" (an owner occupying it). A band word
+# does not depend on which floor its owners stand on; a line from a support at Z samples band Z + 1.
 ALL_EDGES = 0xF
 EDGES_SETTLED = ALL_EDGES
 EDGE_BLOCKED_SHIFT = 4
@@ -151,6 +150,7 @@ EDGE_STRUCTURED_SHIFT = 8
 STRUCTURED_EDGES = ALL_EDGES << EDGE_STRUCTURED_SHIFT
 CENTER_BLOCKS = 1 << 12
 UNSETTLE_EDGES = np.uint16(0xFFFF ^ EDGES_SETTLED)
+NO_TRANSIT = CellLayer(0, 0, np.zeros((0, 0), dtype=np.uint16))
 TRANSIT_CHANNELS = (WorldEdgeChannel.OPTICAL, WorldEdgeChannel.PROPAGATION)
 CARDINAL_INDEX = {direction: index for index, direction in enumerate(CARDINAL_DIRECTIONS)}
 CARDINAL_STEP_X = np.array([step[0] for step in CARDINAL_STEPS])
@@ -184,9 +184,9 @@ def cells_and_neighbors(positions: Collection[WorldPosition]) -> Set[WorldPositi
 def sight_read_box(origin: WorldPosition, radius: Optional[float]) -> Optional[CellBox]:
     """Every cell an optical/propagation solve from ``origin`` within ``radius`` can read.
 
-    Both solvers only visit cells in the radius' bounding box (the shadowcast's
-    rows, the directional sweep's targets and the edges between them); each
-    visited transition reads up to ``TRANSITION_READ_REACH`` cells further out.
+    The line solvers only visit cells in the radius' bounding box (its targets and
+    the edges between them); each visited transition reads up to
+    ``TRANSITION_READ_REACH`` cells further out.
     """
     if radius is None or radius == math.inf:
         return None
@@ -309,11 +309,6 @@ DIRECTIONS: Tuple[str, ...] = ("north", "south", "east", "west")
 CrossingChannel = WorldEdgeChannel | PhysicalAccess
 ENTITY_WORLD_PRESENCE_LIGHT_SUPPRESSION_TOKEN = "entity.world_presence.absent"
 OBJECT_WORLD_PRESENCE_LIGHT_SUPPRESSION_TOKEN = "object.world_presence.absent"
-
-
-def revision_edge_channels(channels: AbstractSet[SpatialChannel]) -> Tuple[WorldEdgeChannel, ...]:
-    """Return the structural channels whose revision channel is in ``channels``."""
-    return tuple(edge for edge, revision in EDGE_CHANNEL_REVISIONS.items() if revision in channels)
 
 
 @dataclass(frozen=True, slots=True)
@@ -514,10 +509,14 @@ class GridMap:
         self._obscurement_layers: Dict[UUID, Dict[int, CellLayer]] = {}
         self._obscurement_active: Dict[UUID, bool] = {}
         self._cell_obscurement: Dict[int, CellLayer] = {}
-        # The objective transit facts the wall FOV reads (plan §6b), over the cell box,
-        # per channel (layout at EDGES_SETTLED). A write of the channel over some cells rewrites
-        # their center bits and unsettles every edge answer reading them (`_write_transits`); the
-        # boundary and crossing-owner writers rewrite the structured bits (`_write_structured_edges`).
+        # Supports whose surface lets sight through (glass, water), per level: a floor that does not
+        # stop the OPTICAL channel where a line crosses its height. Written with Tile presence.
+        self._cell_clear: Dict[int, CellLayer] = {}
+        # The objective transit facts the wall FOV reads (plan §6b), per channel and height band, over
+        # the planes' union box (layout at EDGES_SETTLED). A write of the channel over some cells
+        # rewrites their columns' center bits in every band and unsettles every edge answer reading
+        # them (`_write_transits`); the boundary and crossing-owner writers rewrite the structured
+        # bits (`_write_structured_edges`).
         # Edge answers are settled when a solve or a scalar reader first reads them
         # (`_settled_edge`): the predicates price wall geometry, and most written edges are
         # never read on the channel that wrote them.
@@ -546,14 +545,13 @@ class GridMap:
         # Query caches (plan P5). Every entry keeps the box of cells its solve
         # can read; a write drops exactly the entries whose box holds a changed
         # cell (`_bump_spatial_revisions`, `invalidate_occupancy_paths`).
-        self._fov_cache: OrderedDict[Tuple[WorldPosition, bool, bool], SightEntry] = OrderedDict()
-        self._layered_geometry: Dict[WorldEdgeChannel, Tuple[int, LayeredGeometry]] = {}
+        self._fov_cache: OrderedDict[WorldPosition, SightEntry] = OrderedDict()
+        # Per channel, the line inputs over every level's box, compiled from the band words at one channel
+        # revision (`_banded_geometry`): every query until the next write of the channel reads it.
+        self._banded_geometry_cache: Dict[WorldEdgeChannel, Tuple[int, BandedGeometry]] = {}
         self._propagation_fov_cache: OrderedDict[
-            Tuple[WorldPosition, Optional[float], bool], PropagationEntry,
+            Tuple[WorldPosition, Optional[float]], PropagationEntry,
         ] = OrderedDict()
-        # Placed boundaries blocking each structural channel, kept at every placement write.
-        self._directional_blocking_owners: Dict[WorldEdgeChannel, Set[UUID]] = {
-            channel: set() for channel in WorldEdgeChannel}
         # Monotonic traversal (movement topology and occupancy) counters per spatial chunk,
         # never reset (`traversal_stamp`).
         self._traversal_chunk_revisions: DefaultDict[PlanarPosition, int] = defaultdict(int)
@@ -690,9 +688,8 @@ class GridMap:
             self._cell_exists[z] = CellLayer(0, 0, np.zeros((0, 0), dtype=bool))
             self._cell_light[z] = CellLayer(0, 0, np.zeros((0, 0), dtype=np.uint8))
             self._cell_obscurement[z] = CellLayer(0, 0, np.zeros((0, 0), dtype=np.uint8))
+            self._cell_clear[z] = CellLayer(0, 0, np.zeros((0, 0), dtype=bool))
             self._cell_light_slots[z] = CellLayer(0, 0, np.zeros((0, 0, 1), dtype=np.uint64))
-            for channel in TRANSIT_CHANNELS:
-                self._transit[channel][z] = CellLayer(0, 0, np.zeros((0, 0), dtype=np.uint16))
         current = self._cell_exists[z]
         if current.values.size and all(current.box[i] <= box[i] for i in (0, 1)) and all(
                 current.box[i] >= box[i] for i in (2, 3)):
@@ -704,9 +701,8 @@ class GridMap:
         self._cell_light[z] = CellLayer(target[0], target[1], embed(self._cell_light[z], target, np.dtype(np.uint8)))
         self._cell_obscurement[z] = CellLayer(target[0], target[1],
                                            embed(self._cell_obscurement[z], target, np.dtype(np.uint8)))
-        for channel in TRANSIT_CHANNELS:
-            self._transit[channel][z] = CellLayer(target[0], target[1],
-                                               embed(self._transit[channel][z], target, np.dtype(np.uint16)))
+        self._cell_clear[z] = CellLayer(target[0], target[1], embed(self._cell_clear[z], target, np.dtype(bool)))
+        self._cover_bands((z, z + 1))
         self._bump_sight_grids()
         self._bump_light_grid()
         slots = self._cell_light_slots[z]
@@ -717,12 +713,12 @@ class GridMap:
         self._cell_light_slots[z] = CellLayer(target[0], target[1], words)
 
     def _write_cells(self, positions: Iterable[WorldPosition]) -> None:
-        """Write exact Tile presence/light into its existing planar arrays."""
+        """Write exact Tile presence/light/clear surface into its existing planar arrays."""
         exists_changed = light_changed = False
         for z, cells in split_planes(positions).items():
             if z not in self._cell_exists:
                 continue
-            exists, light = self._cell_exists[z], self._cell_light[z]
+            exists, light, clear = self._cell_exists[z], self._cell_light[z], self._cell_clear[z]
             width, height = exists.values.shape
             for x, y in cells:
                 tile = self._tiles.get((x, y, z))
@@ -731,6 +727,7 @@ class GridMap:
                     continue
                 present = tile is not None
                 level = tile.resolved_light_level.value if tile is not None else 0
+                clear.values[i, j] = tile is not None and not support_surface_opaque(tile.surface)
                 if exists.values[i, j] != present:
                     exists.values[i, j] = present
                     exists_changed = True
@@ -748,9 +745,9 @@ class GridMap:
             exists = self._cell_exists.get(z)
             if exists is None or exists.values.any():
                 continue
-            self._layered_geometry.clear()
-            for layers in (self._cell_exists, self._cell_light, self._cell_obscurement,
-                           self._cell_light_slots, *self._transit.values()):
+            self._banded_geometry_cache.clear()
+            for layers in (self._cell_exists, self._cell_light, self._cell_obscurement, self._cell_light_slots,
+                           self._cell_clear):
                 layers.pop(z, None)
 
     def _bump_sight_grids(self) -> None:
@@ -1031,50 +1028,110 @@ class GridMap:
             self._propagation_revision += 1
             self._write_transits(WorldEdgeChannel.PROPAGATION, positions)
             drop_reading_entries(self._propagation_fov_cache, positions, "cache.drop.propagation")
-        directional_channels = revision_edge_channels(channels)
-        if directional_channels:
-            owners = {identity for position in positions
-                      for identity in self._boundary_placements_by_position.get(position, ())}
-            self._refresh_directional_blocker_owners(directional_channels, owners)
+
+    def _cover_bands(self, bands: Iterable[int]) -> None:
+        """Give both transit channels a layer for these bands, every layer over the planes' union box
+        (never shrinks)."""
+        boxes = [layer.box for layer in self._cell_exists.values() if layer.values.size]
+        if not boxes:
+            return
+        box = boxes[0]
+        for other in boxes[1:]:
+            box = union_box(box, other)
+        for channel in TRANSIT_CHANNELS:
+            layers = self._transit[channel]
+            for band in set(bands) | layers.keys():
+                current = layers.get(band)
+                if current is None or current.box != box:
+                    layers[band] = CellLayer(box[0], box[1],
+                                             embed(current if current is not None else NO_TRANSIT, box, np.dtype(np.uint16)))
+
+    def _column_band_blocks(self, channel: WorldEdgeChannel, column: PlanarPosition) -> Set[int]:
+        """The bands in which a centre stops the channel in this column: a wall Tile fills its storey,
+        an object the bands it occupies on a support's centre, an opaque spatial condition its storey."""
+        optical = channel is WorldEdgeChannel.OPTICAL
+        bands: Set[int] = set()
+        for z in self._cell_exists:
+            position = (column[0], column[1], z)
+            tile = self._tiles.get(position)
+            if tile is None:
+                continue
+            if tile.blocks_optics_at_center() if optical else tile.blocks_propagation():
+                bands.update((z, z + 1))
+            for height, members in tile.get_center_object_bands():
+                if any((block := BaseBlock.get(identity)) is not None
+                       and (block.blocks_optics_at_center() if optical else block.blocks_propagation())
+                       for identity in members.object_uuids):
+                    bands.add(height)
+            if optical and any(condition.blocks_physical_optics_at(position)
+                               for condition in self.get_spatial_conditions_at(position)):
+                bands.update((z, z + 1))
+        return bands
 
     def _write_transits(self, channel: WorldEdgeChannel, positions: Collection[WorldPosition]) -> None:
-        """Write centre bits and unsettle nearby edges in each changed plane."""
-        for z, positions_xy in split_planes(positions).items():
-            layer = self._transit[channel][z]
+        """Rewrite the centre bits of these positions' columns in every band, and unsettle the edges
+        near them."""
+        columns = sorted({(x, y) for x, y, _ in positions})
+        if not columns:
+            return
+        blocked = [self._column_band_blocks(channel, column) for column in columns]
+        self._cover_bands(set().union(*blocked))
+        cells = np.array(columns, dtype=np.int64).reshape(-1, 2)
+        near = (cells[:, None, :] + _READ_OFFSETS[None, :, :]).reshape(-1, 2)
+        for band, layer in self._transit[channel].items():
             width, height = layer.values.shape
-            cells = np.array(positions_xy, dtype=np.int64).reshape(-1, 2) - (layer.x0, layer.y0)
-            for i, j in cells[(cells[:, 0] >= 0) & (cells[:, 0] < width) & (cells[:, 1] >= 0) & (cells[:, 1] < height)]:
-                blocks = self._center_predicate(channel, (layer.x0 + int(i), layer.y0 + int(j), z))
-                layer.values[i, j] = (int(layer.values[i, j]) & ~CENTER_BLOCKS) | (CENTER_BLOCKS if blocks else 0)
-            near = (cells[:, None, :] + _READ_OFFSETS[None, :, :]).reshape(-1, 2)
-            inside = (near[:, 0] >= 0) & (near[:, 0] < width) & (near[:, 1] >= 0) & (near[:, 1] < height)
-            layer.values[near[inside, 0], near[inside, 1]] &= UNSETTLE_EDGES
+            for (x, y), bands in zip(columns, blocked):
+                i, j = x - layer.x0, y - layer.y0
+                if 0 <= i < width and 0 <= j < height:
+                    layer.values[i, j] = ((int(layer.values[i, j]) & ~CENTER_BLOCKS)
+                                          | (CENTER_BLOCKS if band in bands else 0))
+            local = near - (layer.x0, layer.y0)
+            inside = (local[:, 0] >= 0) & (local[:, 0] < width) & (local[:, 1] >= 0) & (local[:, 1] < height)
+            layer.values[local[inside, 0], local[inside, 1]] &= UNSETTLE_EDGES
+
+    def _column_sides(self, column: PlanarPosition) -> Dict[int, int]:
+        """Per band, the directions (bits in CARDINAL_STEPS order) in which a boundary object occupies
+        that band on this column's side, over every support of the column."""
+        sides: Dict[int, int] = {}
+        for z in self._cell_exists:
+            position = (column[0], column[1], z)
+            tile = self._tiles.get(position)
+            if tile is None:
+                continue
+            for direction, side in enumerate(CARDINAL_DIRECTIONS):
+                for height, members in tile.get_boundary_object_bands(side):
+                    if members.object_uuids:
+                        sides[height] = sides.get(height, 0) | (1 << direction)
+        return sides
 
     def _write_structured_edges(self, cells: Collection[WorldPosition]) -> None:
-        """Rewrite the structured bits of these cells' outgoing edges, in both channels, from the
-        boundary sides and the local crossing owners now on the map. A change of a cell's sides
-        or owners changes its own edges and its neighbors' edges toward it
-        (`cells_and_neighbors`)."""
-        read = cells_and_neighbors(cells)
-        sides = {cell: sum(1 << CARDINAL_INDEX[direction] for direction, identities in self._boundary_candidate_cells.get(
-                     self._spatial_chunk(cell), {}).get(cell, {}).items() if identities) for cell in read}
+        """Rewrite, in every band, the structured bits of these cells' columns, in both channels: an
+        edge is structured in a band when a boundary object occupies that band on either of its sides,
+        or an end holds a local crossing owner of the channel (only then can it block). A change of a
+        column's sides or owners changes its own edges and its neighbors' edges toward it."""
+        columns = sorted({(x, y) for x, y, _ in cells})
+        read = {(x + dx, y + dy) for x, y in columns for dx, dy in ((0, 0), *CARDINAL_STEPS)}
+        sides = {column: self._column_sides(column) for column in read}
+        self._cover_bands({band for per_band in sides.values() for band in per_band})
         for channel in TRANSIT_CHANNELS:
             local = self._local_crossing_owners.get(channel, set())
-            owners = {cell for cell in read if local and (tile := self._tiles.get(cell)) is not None
-                      and tile.get_spatial_condition_uuids() & local}
-            for cell in cells:
-                layer = self._transit[channel][cell[2]]
+            owners = {column for column in read if local and any(
+                (tile := self._tiles.get((column[0], column[1], z))) is not None
+                and tile.get_spatial_condition_uuids() & local for z in self._cell_exists)}
+            for band, layer in self._transit[channel].items():
                 width, height = layer.values.shape
-                i, j = cell[0] - layer.x0, cell[1] - layer.y0
-                if not (0 <= i < width and 0 <= j < height):
-                    continue
-                structured = 0
-                for direction, (dx, dy) in enumerate(CARDINAL_STEPS):
-                    neighbor = (cell[0] + dx, cell[1] + dy, cell[2])
-                    if (sides[cell] & (1 << direction) or sides[neighbor] & (1 << OPPOSITE_CARDINAL[direction])
-                            or cell in owners or neighbor in owners):
-                        structured |= 1 << (EDGE_STRUCTURED_SHIFT + direction)
-                layer.values[i, j] = (int(layer.values[i, j]) & ~STRUCTURED_EDGES) | structured
+                for column in columns:
+                    i, j = column[0] - layer.x0, column[1] - layer.y0
+                    if not (0 <= i < width and 0 <= j < height):
+                        continue
+                    structured = 0
+                    for direction, (dx, dy) in enumerate(CARDINAL_STEPS):
+                        neighbor = (column[0] + dx, column[1] + dy)
+                        if (sides[column].get(band, 0) & (1 << direction)
+                                or sides[neighbor].get(band, 0) & (1 << OPPOSITE_CARDINAL[direction])
+                                or column in owners or neighbor in owners):
+                            structured |= 1 << (EDGE_STRUCTURED_SHIFT + direction)
+                    layer.values[i, j] = (int(layer.values[i, j]) & ~STRUCTURED_EDGES) | structured
 
     def _write_crossing_owner(self, condition_uuid: UUID, crossing_channels: Optional[frozenset[CrossingChannel]],
                               footprint: Collection[WorldPosition]) -> None:
@@ -1102,7 +1159,7 @@ class GridMap:
             for channel in TRANSIT_CHANNELS:
                 for layer in self._transit[channel].values():
                     layer.values[...] &= UNSETTLE_EDGES
-            self._layered_geometry.clear()
+            self._banded_geometry_cache.clear()
             self._fov_cache.clear()
             self._propagation_fov_cache.clear()
         if was_local or (crossing_channels is not None and any(channel in crossing_channels
@@ -2456,27 +2513,29 @@ class GridMap:
         return self._center_blocks_at(WorldEdgeChannel.OPTICAL, (x, y, z))
 
     def _center_blocks_at(self, channel: WorldEdgeChannel, position: WorldPosition) -> bool:
-        """The channel's written center bit; a cell without a Tile blocks (the transit grids
-        share the cell box of `_cell_exists`)."""
-        exists, layer = self._cell_exists.get(position[2]), self._transit[channel].get(position[2])
-        if exists is None or layer is None:
+        """Whether a centre stops the channel in a support's cell (a per-cell reader, not a line): a cell
+        without a Tile blocks, else a centre owner in either band of the support's storey (Z, Z + 1)."""
+        exists = self._cell_exists.get(position[2])
+        if exists is None:
             return True
-        i, j = position[0] - layer.x0, position[1] - layer.y0
-        width, height = layer.values.shape
+        i, j = position[0] - exists.x0, position[1] - exists.y0
+        width, height = exists.values.shape
         if not (0 <= i < width and 0 <= j < height) or not exists.values[i, j]:
             return True
-        return bool(layer.values[i, j] & CENTER_BLOCKS)
+        for band in (position[2], position[2] + 1):
+            layer = self._transit[channel].get(band)
+            if layer is None:
+                continue
+            i, j = position[0] - layer.x0, position[1] - layer.y0
+            width, height = layer.values.shape
+            if 0 <= i < width and 0 <= j < height and layer.values[i, j] & CENTER_BLOCKS:
+                return True
+        return False
 
-    def _center_predicate(self, channel: WorldEdgeChannel, position: WorldPosition) -> bool:
-        if channel is WorldEdgeChannel.OPTICAL:
-            return self._center_blocks_optics(*position)
-        return self.is_blocking_propagation(*position)
-
-    def _settled_edge(self, channel: WorldEdgeChannel, start: WorldPosition, direction: int) -> bool:
-        """Whether the channel's transition from ``start`` across its edge CARDINAL_STEPS[direction]
-        blocks: the settled answer, else its predicate's, settled in the transit grid."""
-        step = CARDINAL_STEPS[direction]
-        end = (start[0] + step[0], start[1] + step[1], start[2])
+    def _settled_edge(self, channel: WorldEdgeChannel, start: Tuple[int, int, int], direction: int) -> bool:
+        """Whether the channel's crossing of the edge from column (start[0], start[1]) toward
+        CARDINAL_STEPS[direction] blocks in band start[2]: the settled answer, else its predicate's,
+        settled in that band's transit layer."""
         layer = self._transit[channel][start[2]]
         i, j = start[0] - layer.x0, start[1] - layer.y0
         width, height = layer.values.shape
@@ -2486,29 +2545,54 @@ class GridMap:
         blocked_bit = 1 << (EDGE_BLOCKED_SHIFT + direction)
         if bits & (1 << direction):
             return bool(bits & blocked_bit)
-        blocked = not self._transition_allows(channel, start, end)
+        blocked = self._band_edge_blocks(channel, start, direction)
         layer.values[i, j] = (bits & ~blocked_bit) | (1 << direction) | (blocked_bit if blocked else 0)
         return blocked
 
-    def _transition_allows(self, channel: WorldEdgeChannel, start: WorldPosition, end: WorldPosition) -> bool:
-        if channel is WorldEdgeChannel.OPTICAL:
-            return self.can_optical_transition(start, end)
-        return self.can_propagate_transition(start, end)
+    def _entered_section(self, channel: WorldEdgeChannel, position: WorldPosition,
+                         band: Optional[int] = None) -> Optional[UUID]:
+        """The section of a local crossing owner of the channel standing at this support's centre (in `band`,
+        else in any band): a step into the cell reaches its face, so it is that step's terminal provider."""
+        local = self._local_crossing_owners.get(channel)
+        tile = self._tiles.get(position)
+        if not local or tile is None:
+            return None
+        sections = {identity for owner in tile.get_spatial_condition_uuids() & local
+                    for identity in self._spatial_conditions[owner].crossing_provider_uuids()}
+        entered = sorted(sections & tile.get_center_object_uuids(band), key=str)
+        return entered[0] if entered else None
 
-    def _center_blocks_optics(self, x: int, y: int, z: int) -> bool:
-        tile = self._tiles.get((x, y, z))
-        if tile is None or tile.blocks_optics_at_center():
-            return True
-        for obj_uuid in self.get_center_objects_at((x, y, z)):
-            block = BaseBlock.get(obj_uuid)
-            if block is not None and block.blocks_optics_at_center():
-                return True
-        if any(
-            condition.blocks_physical_optics_at((x, y, z))
-            for condition in self.get_spatial_conditions_at((x, y, z))
-        ):
-            return True
-        return False
+    def _storey_edge_blocks(self, channel: WorldEdgeChannel, position: WorldPosition, direction: int) -> bool:
+        """Whether the edge from a support's cell blocks the channel in either band of the support's storey (a
+        per-cell reader, not a line: a spread over the floor meets any owner standing in its storey)."""
+        return any(self._settled_edge(channel, (position[0], position[1], band), direction)
+                   for band in (position[2], position[2] + 1))
+
+    def _band_edge_blocks(self, channel: WorldEdgeChannel, start: Tuple[int, int, int], direction: int) -> bool:
+        """The edge predicate in one band: a boundary object occupying that band on either side, over
+        every support of both columns, whose structure blocks the channel; else a crossing owner, asked
+        between the two cells of the support plane whose sample falls in that band (Z = band - 1). A
+        crossing owner's own section in the entered cell is the step's terminal provider: its shell does
+        not stop the step that reaches its face (leaving the cell, it does)."""
+        x, y, band = start
+        step_x, step_y = CARDINAL_STEPS[direction]
+        terminal = next((section for z in self._cell_exists
+                         if (section := self._entered_section(channel, (x + step_x, y + step_y, z), band)) is not None),
+                        None)
+        sides = ((x, y, CARDINAL_DIRECTIONS[direction]),
+                 (x + step_x, y + step_y, CARDINAL_DIRECTIONS[OPPOSITE_CARDINAL[direction]]))
+        for column_x, column_y, side in sides:
+            for z in self._cell_exists:
+                tile = self._tiles.get((column_x, column_y, z))
+                if tile is None:
+                    continue
+                for identity in tile.get_boundary_object_uuids(side, band):
+                    provider = BaseBlock.get(identity)
+                    structure = provider.get_boundary_structure() if provider is not None else None
+                    if structure is not None and channel in structure.blocked_channels:
+                        return True
+        return not self.spatial_crossing_allows((x, y, band - 1), (x + step_x, y + step_y, band - 1), channel,
+                                                terminal_provider_uuid=terminal)
 
     def get_directional_block_map(self, position: WorldPosition) -> Dict[WorldEdgeChannel, Dict[str, bool]]:
         """Derive canonical side blockers from live ordered world edges."""
@@ -2630,10 +2714,13 @@ class GridMap:
             return side_cache[key]
         exit_direction = self._transition_direction(from_pos, to_pos)
         entry_direction = self._opposite_direction(exit_direction)
+        # Sight and effects reach the face of a crossing owner's section in the entered cell (the line rule's
+        # terminal provider, as in `_band_edge_blocks`); movement keeps every crossing.
+        terminal = self._entered_section(channel, to_pos) if channel in TRANSIT_CHANNELS else None
         if (not self.has_boundary_objects_at(from_pos, exit_direction)
                 and not self.has_boundary_objects_at(to_pos, entry_direction)):
             result = self.spatial_crossing_allows(from_pos, to_pos, channel,
-                requester_uuid, movement_mode, subjective=subjective)
+                requester_uuid, movement_mode, subjective=subjective, terminal_provider_uuid=terminal)
         else:
             result = self._world_edge_channel_allows(
                 self.get_world_edge(from_pos, to_pos),
@@ -2641,6 +2728,7 @@ class GridMap:
                 movement_mode=movement_mode,
                 requester_uuid=requester_uuid,
                 subjective=subjective,
+                ignored_provider_uuid=terminal,
             )
         if side_cache is not None:
             side_cache[key] = result
@@ -4261,9 +4349,6 @@ class GridMap:
                                positions: Collection[WorldPosition]) -> None:
         """Invalidate existing blocker caches."""
         self._bump_spatial_revisions(channels, positions)
-        # A retained boundary can have no occupied bands. Its placement identity
-        # still participates in the native global directional-solver decision.
-        self._refresh_directional_blocker_owners(tuple(WorldEdgeChannel), (object_uuid,))
 
     def _object_revision_channels(self, obj: BaseBlock) -> frozenset[SpatialChannel]:
         """Return the revision channels of everything one placed object blocks."""
@@ -5269,16 +5354,14 @@ class GridMap:
         tile = self._tiles.get(position)
         chunk = self._spatial_chunk(position)
         sides = tile.snapshot_boundary_object_uuids() if tile is not None else {}
-        previous = self._boundary_candidate_cells.get(chunk, {}).get(position, {})
         if any(sides.values()):
             self._boundary_candidate_cells[chunk][position] = sides
         elif chunk in self._boundary_candidate_cells:
             self._boundary_candidate_cells[chunk].pop(position, None)
             if not self._boundary_candidate_cells[chunk]:
                 del self._boundary_candidate_cells[chunk]
-        if ({direction for direction, identities in previous.items() if identities}
-                != {direction for direction, identities in sides.items() if identities}):
-            self._write_structured_edges(cells_and_neighbors((position,)))
+        # Band words read each side band, so any membership change rewrites the column's edges.
+        self._write_structured_edges(cells_and_neighbors((position,)))
 
     def get_boundary_route_layers(
         self,
@@ -5329,24 +5412,6 @@ class GridMap:
             if block is not None and block.active_conditions:
                 result.append(block)
         return result
-
-    def _has_directional_blockers(self, channel: WorldEdgeChannel) -> bool:
-        """Return whether any placed boundary blocks the canonical channel."""
-        return bool(self._directional_blocking_owners[channel])
-
-    def _refresh_directional_blocker_owners(self, channels: Collection[WorldEdgeChannel],
-                                            identities: Collection[UUID]) -> None:
-        """Reconcile these providers' membership in the maintained blocking-boundary sets."""
-        for identity in identities:
-            placement = self._object_placements.get(identity)
-            provider = (BaseBlock.get(identity) if placement is not None
-                        and placement.kind is WorldPlacementKind.BOUNDARY else None)
-            structure = provider.get_boundary_structure() if provider is not None else None
-            for channel in channels:
-                if structure is not None and channel in structure.blocked_channels:
-                    self._directional_blocking_owners[channel].add(identity)
-                else:
-                    self._directional_blocking_owners[channel].discard(identity)
 
     def _transition_clear(
         self,
@@ -5441,8 +5506,9 @@ class GridMap:
         timing = action_timing_enabled()
         box = covering_box([request.window for request in asked])
         exists = layer_window(self._cell_exists[z], box)
-        # A view of the grid: it holds the answers `_settled_edge` writes below.
-        transit = layer_window(self._transit[channel][z], box)
+        # A view of the grid at the band the origins' 6 ft samples fall in: it holds the answers
+        # `_settled_edge` writes below.
+        transit = layer_window(self._transit[channel][z + 1], box)
         # A global crossing owner may block any edge; otherwise only structured edges can.
         structured = (np.full(transit.shape, ALL_EDGES, dtype=np.uint16) if self._global_crossing_owners
                       else (transit >> EDGE_STRUCTURED_SHIFT) & ALL_EDGES)
@@ -5479,7 +5545,7 @@ class GridMap:
                       & ((off_x + edge_step_x) ** 2 + (off_y + edge_step_y) ** 2 <= radius_squared))
             for i, j, direction in zip(edge_x[needed].tolist(), edge_y[needed].tolist(),
                                        edge_direction[needed].tolist()):
-                self._settled_edge(channel, (box[0] + i, box[1] + j, z), direction)
+                self._settled_edge(channel, (box[0] + i, box[1] + j, z + 1), direction)
             unsettled &= ~needed
         blocked = (transit >> EDGE_BLOCKED_SHIFT) & structured & (transit & EDGES_SETTLED)
         clear = wall_visibility(CellLayer(box[0], box[1], ~exists | opaque), CellLayer(box[0], box[1], blocked), solves)
@@ -5564,17 +5630,15 @@ class GridMap:
         requests: Sequence[Tuple[WorldPosition, Optional[float]]],
     ) -> List[np.ndarray]:
         """The cells visible from each origin within its max distance (None: unbounded), as read-only
-        (n, 3) int64 support positions. Flat maps retain directional-ray or shadowcast order;
-        layered maps share projected routes and apply the height table across sparse supports.
+        (n, 3) int64 support positions, by the one line rule (`layered_sight`): from the origin's 6 ft
+        sample to each support's.
 
         Each origin is answered once, as far as its farthest request asks: by its kept entry when that
-        one reaches as far, else by a fresh solve kept in its place. With an optical boundary on the map
-        the fresh solves are one `_compute_directional_fovs` call (the wall FOV over the map bounds),
-        else one shadowcast each.
+        one reaches as far, else by a fresh solve kept in its place. On a single level the fresh solves
+        read one band, the samples' (`_compute_directional_fovs`); with more levels they read every band
+        a line can cross (`_compute_banded_fovs`). Both apply the same rule.
         """
         timing = action_timing_enabled()
-        # The solver is a global choice; a result is reused only under the one that made it.
-        directional = self._has_directional_blockers(WorldEdgeChannel.OPTICAL)
         farthest: Dict[WorldPosition, Optional[float]] = {}
         for origin, max_distance in requests:
             so_far = farthest.get(origin, max_distance)
@@ -5583,9 +5647,9 @@ class GridMap:
         fresh: List[Tuple[WorldPosition, Optional[float]]] = []
         for origin, max_distance in farthest.items():
             cache_started = time.perf_counter() if timing else 0.0
-            cached = self._fov_cache.get((origin, directional, len(self._cell_exists) > 1))
+            cached = self._fov_cache.get(origin)
             if cached is not None and sight_reaches(cached.distance, max_distance):
-                self._fov_cache.move_to_end((origin, directional, len(self._cell_exists) > 1))
+                self._fov_cache.move_to_end(origin)
                 entries[origin] = cached
                 if timing:
                     record_action_timing("grid.compute_fov.cache_hit_ms", cache_started)
@@ -5594,141 +5658,75 @@ class GridMap:
                 record_action_timing("grid.compute_fov.cache_miss_ms", cache_started)
             fresh.append((origin, max_distance))
         if len(self._cell_exists) > 1:
-            solved = self._compute_layered_fovs([(origin, radius, origin[2]+1.2) for origin, radius in fresh],
-                                               WorldEdgeChannel.OPTICAL)
-        elif directional:
-            solved = self._compute_directional_fovs(fresh, WorldEdgeChannel.OPTICAL)
+            solved = self._compute_banded_fovs([(origin, radius, origin[2] + SAMPLE_FEET / BAND_FEET)
+                                                for origin, radius in fresh], WorldEdgeChannel.OPTICAL)
         else:
-            solved = []
-            optical_planes = {}
-            for origin, max_distance in fresh:
-                visible_positions: List[WorldPosition] = []
-                z = origin[2]
-                if z not in optical_planes:
-                    exists, transit = self._cell_exists.get(z), self._transit[WorldEdgeChannel.OPTICAL].get(z)
-                    if exists is None or transit is None:
-                        optical_planes[z] = (0, 0, np.ones((0, 0), dtype=bool))
-                    else:
-                        optical_planes[z] = (transit.x0, transit.y0,
-                            ~exists.values | ((transit.values & CENTER_BLOCKS) != 0))
-                x0, y0, blocked = optical_planes[z]
-                width, height = blocked.shape
-
-                def blocks(x: int, y: int) -> bool:
-                    i, j = x - x0, y - y0
-                    return not (0 <= i < width and 0 <= j < height) or blocked[i, j]
-
-                compute_fov(origin[:2], blocks,
-                            lambda x, y: visible_positions.append((x, y, z)), max_distance)
-                solved.append(frozen_array(np.array(visible_positions, dtype=np.int64).reshape(-1, 3)))
+            solved = self._compute_directional_fovs(fresh, WorldEdgeChannel.OPTICAL)
         for (origin, max_distance), cells in zip(fresh, solved):
             entry = entries[origin] = SightEntry(sight_read_box(origin, max_distance), max_distance, cells)
-            self._fov_cache[(origin, directional, len(self._cell_exists) > 1)] = entry
-            self._fov_cache.move_to_end((origin, directional, len(self._cell_exists) > 1))
+            self._fov_cache[origin] = entry
+            self._fov_cache.move_to_end(origin)
             if len(self._fov_cache) > FOV_CACHE_ORIGINS:
                 self._fov_cache.popitem(last=False)
         return [sight_within(entries[origin], origin, max_distance) for origin, max_distance in requests]
 
-    def _compute_layered_fovs(self, requests: Sequence[Tuple[WorldPosition, Optional[float], float]],
-                              channel: WorldEdgeChannel) -> List[np.ndarray]:
-        """Existing owners sampled at endpoint bands, then one shared XY pass per source."""
+    def _compute_banded_fovs(self, requests: Sequence[Tuple[WorldPosition, Optional[float], float]],
+                             channel: WorldEdgeChannel) -> List[np.ndarray]:
+        """Lines from each (origin, planar reach, source height in steps) to every support within reach."""
         if not requests:
             return []
-        windows = [query_bounds(self._cell_exists, (request,)) for request in requests]
-        groups = compact_window_groups(windows)
-        if len(groups) > 1:
-            answers = [NO_WORLD_POSITIONS for _ in requests]
-            for group in groups:
-                for index, cells in zip(group, self._compute_layered_fovs([requests[i] for i in group], channel)):
-                    answers[index] = cells
-            return answers
-        bounds = covering_box(windows)
-        source_heights = {height for _, _, height in requests}
-        heights = {math.floor(z+1.2) for z in self._cell_exists} | {math.floor(height) for height in source_heights}
+        asked = [(origin, reach, round(height * BAND_FEET)) for origin, reach, height in requests]
+        return banded_visibility(self._banded_geometry(channel, [feet for _, _, feet in asked]), asked)
+
+    def _banded_geometry(self, channel: WorldEdgeChannel, source_feet: Sequence[int]) -> BandedGeometry:
+        """The line inputs over every level's box, kept until the next write of the channel: per band the
+        centre stops (a cell with no ground support is solid ground in bands 0 and 1) and the blocked edges,
+        every structured edge settled first; per level the supports and the floors that stop the channel."""
         revision = self._optical_revision if channel is WorldEdgeChannel.OPTICAL else self._propagation_revision
-        cached = self._layered_geometry.get(channel)
-        if cached is not None and cached[0] == revision and heights <= cached[1].bands.keys():
-            geometry = cached[1]
-            if (geometry.bounds[0] <= bounds[0] and geometry.bounds[1] <= bounds[1]
-                    and geometry.bounds[2] >= bounds[2] and geometry.bounds[3] >= bounds[3]):
-                if any((height, z) not in geometry.limits for height in source_heights for z in self._cell_exists):
-                    geometry.limits = height_limits(geometry.slabs, geometry.planes, tuple(source_heights))
-                return layered_visibility(geometry, requests)
-        shape = bounds[2]-bounds[0]+1, bounds[3]-bounds[1]+1
-        opaque_floors = {z: embed(layer, bounds, np.dtype(bool)) for z, layer in self._cell_exists.items()}
-        stops = {height: np.zeros(shape, dtype=bool) for height in heights}
-        edges = {height: np.zeros(shape, dtype=np.uint8) for height in heights}
-        cliffs = {}
-        for position, tile in self._tiles.items():
-            if not (bounds[0] <= position[0] <= bounds[2] and bounds[1] <= position[1] <= bounds[3]):
-                continue
-            # Support does not make water or glass an opaque wooden deck.
-            # Existing full material layers can cover that transparent base.
-            if channel is WorldEdgeChannel.OPTICAL and not support_surface_opaque(tile.surface):
-                opaque_floors[position[2]][position[0]-bounds[0], position[1]-bounds[1]] = False
-            blocked = tile.blocks_optics_at_center() if channel is WorldEdgeChannel.OPTICAL else tile.blocks_propagation()
-            if blocked:
-                stops[math.floor(position[2]+1.2)][position[0]-bounds[0], position[1]-bounds[1]] = True
-        for condition in self._spatial_conditions.values():
-            if channel is WorldEdgeChannel.OPTICAL and condition.blocks_physical_optics:
-                for position in self._spatial_condition_positions[condition.uuid]:
-                    if (bounds[0] <= position[0] <= bounds[2] and bounds[1] <= position[1] <= bounds[3]
-                            and condition.blocks_physical_optics_at(position)):
-                        stops[math.floor(position[2]+1.2)][position[0]-bounds[0], position[1]-bounds[1]] = True
-        for placement in self._object_placements.values():
-            provider = BaseBlock.get(placement.object_uuid)
-            if provider is None:
-                continue
-            structure = provider.get_boundary_structure() if placement.kind is WorldPlacementKind.BOUNDARY else None
-            blocked = (channel in structure.blocked_channels if structure is not None else
-                       provider.blocks_optics_at_center() if channel is WorldEdgeChannel.OPTICAL else provider.blocks_propagation())
-            if not blocked:
-                continue
-            for position in placement.positions:
-                i, j = position[0]-bounds[0], position[1]-bounds[1]
-                if not (0 <= i < shape[0] and 0 <= j < shape[1]):
-                    continue
-                for band in heights.intersection(placement.band_heights(position)):
-                    if structure is None:
-                        stops[band][i, j] = True
-                    else:
-                        direction = CARDINAL_INDEX[placement.boundary_direction]
-                        dx, dy = CARDINAL_STEPS[direction]
-                        if structure.structure is BoundaryStructureKind.CLIFF:
-                            target_edges = cliffs.get(band)
-                            if target_edges is None:
-                                target_edges = cliffs[band] = np.zeros(shape, dtype=np.uint8)
-                        else:
-                            target_edges = edges[band]
-                        target_edges[i, j] |= np.uint8(1 << direction)
-                        if 0 <= i+dx < shape[0] and 0 <= j+dy < shape[1]:
-                            target_edges[i+dx, j+dy] |= np.uint8(1 << OPPOSITE_CARDINAL[direction])
-        # Preserve authored crossing predicates. Plain fixtures have no such owners.
-        local = self._local_crossing_owners.get(channel, ())
-        if local or self._global_crossing_owners:
-            cells = (set(self._tiles) if self._global_crossing_owners else
-                     cells_and_neighbors({p for identity in local for p in self._spatial_condition_positions[identity]}))
-            # Physical spell walls may be supported below a void at another
-            # receiver level. Query their existing column owners there too.
-            cells = {(x, y, z) for x, y in {(p[0], p[1]) for p in cells}
-                     for z in self._cell_exists}
-            for position in cells:
-                band = math.floor(position[2]+1.2)
-                if band not in edges:
-                    continue
-                for direction, (dx, dy) in enumerate(CARDINAL_STEPS):
-                    target = position[0]+dx, position[1]+dy, position[2]
-                    if not self.spatial_crossing_allows(position, target, channel):
-                        i, j = position[0]-bounds[0], position[1]-bounds[1]
-                        if 0 <= i < shape[0] and 0 <= j < shape[1]:
-                            edges[band][i, j] |= np.uint8(1 << direction)
-        obstacles = {band: (CellLayer(bounds[0], bounds[1], stops[band]),
-                            CellLayer(bounds[0], bounds[1], edges[band])) for band in heights}
-        geometry = prepare_layered(self._cell_exists, obstacles, bounds,
-            {z: CellLayer(bounds[0], bounds[1], cells) for z, cells in opaque_floors.items()},
-            {z: CellLayer(bounds[0], bounds[1], cells) for z, cells in cliffs.items()}, tuple(source_heights))
-        self._layered_geometry[channel] = revision, geometry
-        return layered_visibility(geometry, requests)
+        heights = [*source_feet, *(BAND_FEET * z + SAMPLE_FEET for z in self._cell_exists)]
+        bands = range(min(heights) // BAND_FEET, max(heights) // BAND_FEET + 1)
+        cached = self._banded_geometry_cache.get(channel)
+        if (cached is not None and cached[0] == revision and cached[1].lowest_band <= bands.start
+                and bands.stop <= cached[1].lowest_band + cached[1].band_count):
+            return cached[1]
+        if cached is not None and cached[0] == revision:
+            bands = range(min(bands.start, cached[1].lowest_band),
+                          max(bands.stop, cached[1].lowest_band + cached[1].band_count))
+        bounds = covering_box([layer.box for layer in self._cell_exists.values()])
+        self._cover_bands(bands)
+        supports = {z: embed(layer, bounds, np.dtype(bool)) for z, layer in self._cell_exists.items()}
+        no_cells = np.zeros(next(iter(supports.values())).shape, dtype=bool)
+        ground, raised = supports.get(0, no_cells), supports.get(1, no_cells)
+        stops: List[np.ndarray] = []
+        edges: List[np.ndarray] = []
+        for band in bands:
+            transit = self._settled_band(channel, band, bounds)
+            stop = (transit & CENTER_BLOCKS) != 0
+            if band == 0:
+                stop = stop | ~ground
+            elif band == 1:
+                stop = stop | (~ground & ~raised)
+            structured = (np.full(transit.shape, ALL_EDGES, dtype=np.uint16) if self._global_crossing_owners
+                          else (transit >> EDGE_STRUCTURED_SHIFT) & ALL_EDGES)
+            stops.append(stop)
+            edges.append(((transit >> EDGE_BLOCKED_SHIFT) & structured & (transit & EDGES_SETTLED)).astype(np.uint8))
+        slabs = ({z: cells & ~embed(self._cell_clear[z], bounds, np.dtype(bool)) for z, cells in supports.items()}
+                 if channel is WorldEdgeChannel.OPTICAL else supports)
+        geometry = prepare_bands(bounds, bands.start, stops, edges, supports, slabs)
+        self._banded_geometry_cache[channel] = revision, geometry
+        return geometry
+
+    def _settled_band(self, channel: WorldEdgeChannel, band: int, bounds: Box) -> np.ndarray:
+        """A view of one band's transit words over the bounds, every structured edge answer settled."""
+        transit = layer_window(self._transit[channel][band], bounds)
+        structured = (np.full(transit.shape, ALL_EDGES, dtype=np.uint16) if self._global_crossing_owners
+                      else (transit >> EDGE_STRUCTURED_SHIFT) & ALL_EDGES)
+        unsettled = structured & ~transit & EDGES_SETTLED
+        for direction in range(len(CARDINAL_STEPS)):
+            xs, ys = np.nonzero((unsettled >> direction) & 1)
+            for i, j in zip(xs.tolist(), ys.tolist()):
+                self._settled_edge(channel, (bounds[0] + i, bounds[1] + j, band), direction)
+        return transit
 
     def compute_light_fov(self, origin: WorldPosition, max_distance: Optional[float] = None) -> List[WorldPosition]:
         """Compute ordinary light reach through the shared optical topology."""
@@ -6893,13 +6891,11 @@ class GridMap:
         return self._light_levels(source, pos, self._light_fovs((source,), (pos,))[0])
 
     def _light_fovs(self, sources: Sequence[LightSourceData], positions: Sequence[WorldPosition]) -> List[List[WorldPosition]]:
-        if len(self._cell_exists) == 1:
-            return self.compute_fovs([(pos, self._light_radius_tiles(source)) for source, pos in zip(sources, positions)])
-        requests = [(pos, self._light_radius_tiles(source),
-                     pos[2]+1.2 if source.anchor_uuid is not None and self.get_entity_position(source.anchor_uuid) is not None
-                     else self._light_height(source) + pos[2]-source.position[2])
+        """Each emitter's lit field by the one line rule from its support's 6 ft sample (R1: no floor-level
+        emitters), on every map."""
+        requests = [(pos, self._light_radius_tiles(source), pos[2] + SAMPLE_FEET / BAND_FEET)
                     for source, pos in zip(sources, positions)]
-        return [world_positions_list(cells) for cells in self._compute_layered_fovs(requests, WorldEdgeChannel.OPTICAL)]
+        return [world_positions_list(cells) for cells in self._compute_banded_fovs(requests, WorldEdgeChannel.OPTICAL)]
 
     def _light_levels(self, source: LightSourceData, pos: WorldPosition,
                       visible_positions: List[WorldPosition]) -> Dict[WorldPosition, LightLevel]:
@@ -7153,7 +7149,7 @@ class GridMap:
         """
         self._fov_cache.clear()
         self._propagation_fov_cache.clear()
-        self._layered_geometry.clear()
+        self._banded_geometry_cache.clear()
         positions = set(self._tiles)
         for channel in TRANSIT_CHANNELS:
             self._write_transits(channel, positions)
@@ -7181,20 +7177,7 @@ class GridMap:
 
     def sight_cache_diagnostics(self) -> dict[str, int]:
         """Retained query data, excluding the world's ordinary owner arrays."""
-        arrays: dict[int, np.ndarray] = {}
-        coefficients = 0
-        for _, data in self._layered_geometry.values():
-            values = [data.union, data.target_x, data.target_y, data.entries,
-                      *data.planes.values(), *data.slabs.values()]
-            for group in (data.bands, data.cliffs):
-                for row in group.values():
-                    values.extend(row)
-            arrays.update((id(array), array) for array in values)
-            coefficients += sum(len(rows) for rows in data.limits.values())
         return {
-            'prepared_snapshots': len(self._layered_geometry),
-            'prepared_array_bytes': sum(array.nbytes for array in arrays.values()),
-            'height_coefficients': coefficients,
             'fov_entries': len(self._fov_cache),
             'propagation_entries': len(self._propagation_fov_cache),
         }
@@ -7303,14 +7286,15 @@ class GridMap:
         map bounds within ``max_distance``.
         """
         cache_started = time.perf_counter()
-        cache_key = (origin, max_distance, len(self._cell_exists) > 1)
+        cache_key = (origin, max_distance)
         cached = self._propagation_fov_cache.get(cache_key)
         if cached is not None:
             self._propagation_fov_cache.move_to_end(cache_key)
             record_action_timing("grid.compute_propagation_fov.cache_hit_ms", cache_started)
             return cached.cells
         record_action_timing("grid.compute_propagation_fov.cache_miss_ms", cache_started)
-        cells = (self._compute_layered_fovs(((origin, max_distance, origin[2]+1.2),), WorldEdgeChannel.PROPAGATION)[0]
+        cells = (self._compute_banded_fovs(((origin, max_distance, origin[2] + SAMPLE_FEET / BAND_FEET),),
+                                           WorldEdgeChannel.PROPAGATION)[0]
                  if len(self._cell_exists) > 1 else
                  self._compute_directional_fovs(((origin, max_distance),), WorldEdgeChannel.PROPAGATION)[0])
 
@@ -7343,7 +7327,7 @@ class GridMap:
                 neighbor = (current[0] + dx, current[1] + dy, current[2])
                 if neighbor not in remaining:
                     continue
-                if not self._settled_edge(WorldEdgeChannel.PROPAGATION, current, direction):
+                if not self._storey_edge_blocks(WorldEdgeChannel.PROPAGATION, current, direction):
                     remaining.remove(neighbor)
                     reached.add(neighbor)
                     pending.append(neighbor)
@@ -7417,6 +7401,7 @@ class GridMap:
         self._obscurement_layers.clear()
         self._obscurement_active.clear()
         self._cell_obscurement: Dict[int, CellLayer] = {}
+        self._cell_clear: Dict[int, CellLayer] = {}
         for channel in TRANSIT_CHANNELS:
             self._transit[channel].clear()
         self._bump_sight_grids()
@@ -7439,11 +7424,9 @@ class GridMap:
         self._propagation_revision += 1
         # The world itself is gone: every cached query goes with it.
         self._path_cache.clear()
-        self._layered_geometry.clear()
         self._fov_cache.clear()
         self._propagation_fov_cache.clear()
-        for owners in self._directional_blocking_owners.values():
-            owners.clear()
+        self._banded_geometry_cache.clear()
 
     def get_all_tiles(self) -> Dict[WorldPosition, Tile]:
         """Get all tiles (for serialization/debugging)."""

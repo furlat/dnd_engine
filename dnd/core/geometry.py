@@ -225,11 +225,10 @@ def supercover_route_steps(dx: np.ndarray, dy: np.ndarray, radius: int) -> Tuple
     return steps, lengths
 
 
-@lru_cache(maxsize=1)
-def supercover_route_table() -> Tuple[np.ndarray, np.ndarray]:
-    """The routes to every endpoint within ROUTE_TABLE_RADIUS (`supercover_route_steps`), kept:
+@lru_cache(maxsize=16)
+def supercover_route_table(radius: int = ROUTE_TABLE_RADIUS) -> Tuple[np.ndarray, np.ndarray]:
+    """The routes to every endpoint within ``radius`` (`supercover_route_steps`), kept per radius:
     row ``(dx + r) * (2r + 1) + (dy + r)`` holds the route to (dx, dy)."""
-    radius = ROUTE_TABLE_RADIUS
     dx, dy = (axis.ravel() for axis in np.meshgrid(
         np.arange(-radius, radius + 1), np.arange(-radius, radius + 1), indexing="ij"))
     return supercover_route_steps(dx, dy, radius)
@@ -237,10 +236,10 @@ def supercover_route_table() -> Tuple[np.ndarray, np.ndarray]:
 
 def supercover_routes(dx: np.ndarray, dy: np.ndarray, radius: int) -> Tuple[np.ndarray, np.ndarray]:
     """The routes to the endpoints (dx, dy) in the frame of ``radius``, trimmed to the longest:
-    read from the kept table when the radius is the table's, computed by the same rule otherwise."""
-    if radius != ROUTE_TABLE_RADIUS:
+    read from the kept table of that radius up to ROUTE_TABLE_RADIUS, computed by the same rule beyond."""
+    if radius > ROUTE_TABLE_RADIUS:
         return supercover_route_steps(dx, dy, radius)
-    steps, lengths = supercover_route_table()
+    steps, lengths = supercover_route_table(radius)
     rows = (dx + radius) * (2 * radius + 1) + (dy + radius)
     kept = lengths[rows]
     return steps[rows, :int(kept.max()) if rows.size else 1], kept

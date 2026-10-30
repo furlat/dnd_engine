@@ -75,7 +75,8 @@ def test_shove_lands_on_first_support_below_or_stays_at_takeoff(landing, dy):
 
 def transfer_scene():
     grid = get_map()
-    grid.create_rectangle(0, 0, 1, 1, z=0)
+    # Open ground under the flight: a missing cell at Z 0 would be solid ground up to 10 ft.
+    grid.create_rectangle(0, 0, 3, 1, z=0)
     grid.create_rectangle(3, 0, 1, 1, z=2)
     actor = strong_entity('Flyer', (0, 0, 0), 'heroes', setup_actions=False)
     flight = FlyEffect(source_entity_uuid=actor.uuid, target_entity_uuid=actor.uuid, flying_speed=30)
@@ -147,11 +148,11 @@ def test_flight_revalidates_after_takeoff_and_spends_nothing_on_interruption(cha
 @pytest.mark.parametrize('barrier,allowed', [('empty', True), ('glass', False), ('closed_door', False), ('open_door', True)])
 def test_support_transfer_uses_body_channel_on_existing_owner_bands(barrier, allowed):
     grid, actor, _ = transfer_scene()
-    grid.create_rectangle(1, 0, 1, 1, z=0)
     if barrier != 'empty':
         provider = (DirectionalWall(source_entity_uuid=uuid4(), item_id='test.transparent.barrier',
                     blocked_channels=(WorldEdgeChannel.MOVEMENT,)) if barrier == 'glass' else
-                    DirectionalDoor(source_entity_uuid=uuid4(), item_id='test.transfer.door', is_open=barrier == 'open_door'))
+                    DirectionalDoor(source_entity_uuid=uuid4(), item_id='test.transfer.door', is_open=barrier == 'open_door',
+                                    vertical_extent_steps=4))
         provider.place_on_grid((1, 0, 0), boundary_direction=CardinalDirection.EAST)
     admitted = grid.admit_airborne_transfer(actor.position, (3, 0, 2), actor.uuid)
     assert (admitted is not None) is allowed

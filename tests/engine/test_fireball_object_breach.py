@@ -16,7 +16,8 @@ from dnd.core.events import (
 )
 from dnd.core.gridmap import get_map
 from dnd.items.environment import DirectionalDoor
-from dnd.types.world_placement import WorldPlacementSpec, WorldPlacementKind
+from dnd.types.materials import Material
+from dnd.types.world_placement import BoundaryStructure, BoundaryStructureKind, WorldPlacementSpec, WorldPlacementKind
 from dnd.core.item_types import ItemDestructionProfile, ItemIntegrity
 from dnd.entity import Entity
 from dnd.runtime_reset import reset_engine_runtime
@@ -191,7 +192,9 @@ def test_upper_blast_breaks_lower_owned_tall_door_once_and_keeps_lower_actors_sa
     barrier = DirectionalDoor(source_entity_uuid=source.uuid, name='Tall test door', item_id='environment.door.desert_c7',
         health=BaseItem.create_item_health(source.uuid, 4), vertical_extent_steps=4,
         world_placement_spec=WorldPlacementSpec(kind=WorldPlacementKind.BOUNDARY, occupies_bands=True, vertical_extent_steps=4),
-        destruction_profile=ItemDestructionProfile(name='Destroyed door', outcome='clear'))
+        destruction_profile=ItemDestructionProfile(name='Destroyed door', outcome='clear',
+            boundary_structure=BoundaryStructure(structure=BoundaryStructureKind.DOOR, material=Material.WOOD,
+                blocked_channels=())))
     barrier.place_on_grid((3, 0, 0), boundary_direction=CardinalDirection.WEST)
     low = door(5, hp=100)
     upper = create_spell_regression_actor('Upper', (4, 0, 2), 'enemies')

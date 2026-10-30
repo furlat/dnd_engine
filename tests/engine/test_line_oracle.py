@@ -1,7 +1,8 @@
-"""The one line rule (sight core design S0).
+"""The one line rule (sight core design S0-S2).
 
-Named lines of the scalar reference, checked both ways; the facing-buildings encounter's real maps; and
-today's flat ray kernel equal to the reference on flat worlds whose owners fill the storey.
+Named lines of the scalar reference, checked both ways; the engine's sight and effect fields equal to the
+reference on those lines, on random flat and multi-floor worlds, on the facing-buildings encounter's real
+maps and across a door toggled on an upper floor.
 """
 
 from dataclasses import dataclass
@@ -10,6 +11,7 @@ from typing import FrozenSet, Set
 
 import pytest
 
+from dnd.content.items.environment_item_builders import build_directional_door
 from dnd.core.gridmap import get_map
 from dnd.core.view import CARDINAL_DIRECTIONS, CARDINAL_STEPS
 from dnd.runtime_reset import reset_engine_runtime
@@ -214,18 +216,59 @@ def test_tower_lines(exercise_scene: Scene, name: str, origin: Position, target:
         assert (line_clear(o, origin, target), line_clear(o, target, origin)) == (expected, expected), channel.value
 
 
-def test_facing_buildings_today_equals_the_line_rule() -> None:
-    """Every unit square and named point of the facing-buildings encounter, every floor within 10 cells."""
-    reset_engine_runtime()
-    built = build_battlefield("battlefield.xyz_buildings")
-    grid = get_map()
-    scene = scene_of_map(grid)
-    units = [(3, 2, 2), (14, 2, 0), (18, 2, 2), (18, 3, 2)]
+def assert_engine_equals_rule(scene: Scene, origins, radius: int = 10) -> None:
+    """The engine's fields from each origin equal the rule over every support within `radius` cells (planar)
+    and `radius` levels, in both channels."""
     for channel in CHANNELS:
         o = owners(scene, channel)
-        for origin in dict.fromkeys(units + sorted(built.notable_positions.values())):
-            targets = [p for p in scene.floors
-                       if (p[0] - origin[0]) ** 2 + (p[1] - origin[1]) ** 2 <= 100 and abs(p[2] - origin[2]) <= 10]
-            engine, oracle = engine_field(channel, origin, 10) & set(targets), field_of(o, origin, targets)
+        for origin in origins:
+            targets = [p for p in scene.floors if (p[0] - origin[0]) ** 2 + (p[1] - origin[1]) ** 2 <= radius * radius
+                       and abs(p[2] - origin[2]) <= radius]
+            engine, oracle = engine_field(channel, origin, radius), field_of(o, origin, targets)
             assert engine == oracle, (channel.value, origin, "engine only", sorted(engine - oracle)[:8],
                                       "oracle only", sorted(oracle - engine)[:8])
+
+
+@pytest.mark.parametrize("name", ["battlefield.xyz_buildings", "battlefield.xyz_exercise"])
+def test_facing_buildings_engine_equals_the_line_rule(name: str) -> None:
+    """Every unit square and named point of the facing-buildings encounter, every floor within 10 cells."""
+    reset_engine_runtime()
+    built = build_battlefield(name)
+    units = [(3, 2, 2), (14, 2, 0), (18, 2, 2), (18, 3, 2)]
+    assert_engine_equals_rule(scene_of_map(get_map()), dict.fromkeys(units + sorted(built.notable_positions.values())))
+
+
+@pytest.mark.parametrize("case", CASES, ids=[case.name for case in CASES])
+def test_engine_on_named_lines(case: LineCase) -> None:
+    reset_engine_runtime()
+    build(case.scene)
+    reach = max(abs(case.target[0] - case.origin[0]), abs(case.target[1] - case.origin[1]),
+                abs(case.target[2] - case.origin[2])) + 1
+    for channel, expected in zip(CHANNELS, (case.sight, case.effect)):
+        assert (case.target in engine_field(channel, case.origin, reach)) == expected, channel.value
+
+
+@pytest.mark.parametrize("seed", range(10))
+def test_engine_on_random_multi_floor_worlds(seed: int) -> None:
+    scene = random_stacked_scene(seed)
+    reset_engine_runtime()
+    build(scene)
+    rng = random.Random(seed)
+    assert_engine_equals_rule(scene, rng.sample(sorted(scene.floors), 6), radius=rng.choice((6, 10)))
+
+
+def test_a_door_toggled_on_an_upper_floor() -> None:
+    """Two floors; a door on the upper floor's edge (bands 2-3). Opening and closing it changes exactly the
+    lines that cross it, on both floors."""
+    open_scene = Scene(TWO_FLOORS | cells(0, 3, 1, 1) | cells(0, 3, 1, 1, z=2))
+    closed_scene = Scene(open_scene.floors, edges=(Edge((1, 0, 2), EAST, 2, 4),))
+    reset_engine_runtime()
+    build(open_scene)
+    door = build_directional_door(is_open=False)
+    door.place_on_grid((1, 0, 2), boundary_direction=EAST, base_height_steps=2)
+    origins = [(0, 0, 2), (0, 1, 2), (3, 0, 0), (0, 0, 0)]
+    assert_engine_equals_rule(closed_scene, origins, radius=6)
+    door.open()
+    assert_engine_equals_rule(open_scene, origins, radius=6)
+    door.close()
+    assert_engine_equals_rule(closed_scene, origins, radius=6)

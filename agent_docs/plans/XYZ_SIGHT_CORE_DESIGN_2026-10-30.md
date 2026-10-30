@@ -157,4 +157,4 @@ The rest of the cleanup plan (movement, fixes, schema 27, docs, qualification) r
 
 ## 8. Questions for the human
 
-None open. The human may still veto C2 (low props under 5 ft stop blocking a 6 ft line); C12 is now the corner rule, conditional on the §6 gate.
+None open. C2 is accepted ("it makes sense to see through a clay stove"); partial cover from low owners is a later item, read from the same bands and, after S4, from the corner lines. C12 is the corner rule, conditional on the §6 gate.

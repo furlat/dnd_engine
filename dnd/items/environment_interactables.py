@@ -36,7 +36,7 @@ from dnd.spatial.jaws import JawTrap
 from dnd.spatial.gas_traps import GasVent
 from dnd.types.traps import TrapState
 from dnd.types.discovery import ActorScan
-from dnd.types.world_placement import WorldPlacementSpec
+from dnd.types.world_placement import WorldPlacementKind, WorldPlacementSpec
 from dnd.core.base_object import empty_list
 
 
@@ -158,6 +158,10 @@ class DoorObject(UsableItem):
     blocks_optics_field: bool = Field(default=True, description="Closed doors block ordinary optics.")
     blocks_propagation_field: bool = Field(default=True, description="Closed doors block physical propagation.")
     is_open: bool = Field(default=False, description="Whether the door is currently open.")
+    world_placement_spec: WorldPlacementSpec | None = Field(
+        default_factory=lambda: WorldPlacementSpec(kind=WorldPlacementKind.CENTER, occupies_bands=True,
+                                                   vertical_extent_steps=2),
+        frozen=True, description="A door fills its storey's two 5-ft bands.")
 
     is_targetable: bool = True
 

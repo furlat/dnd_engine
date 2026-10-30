@@ -91,8 +91,9 @@ def test_low_stove_blocks_shots_and_entry_until_actually_broken(arena: Game, spe
     assert step is not None and not step.canceled and source.position == (3, 3, 0)
 
 
+# The stove is 5 ft (one band): a 6 ft line passes over it (C2). The oven is 10 ft and opaque.
 @pytest.mark.parametrize("suffix,opaque", (("clay_stove", False), ("clay_oven", True)))
-def test_prop_blocks_propagation_and_only_opaque_body_blocks_light(arena: Game, suffix: str, opaque: bool):
+def test_prop_blocks_propagation_by_its_height_and_only_opaque_body_blocks_light(arena: Game, suffix: str, opaque: bool):
     prop = build_authored_item(f"environment.furniture.{suffix}", uuid4())
     prop.place_on_grid((3, 3, 0))
     grid = get_map()
@@ -101,7 +102,7 @@ def test_prop_blocks_propagation_and_only_opaque_body_blocks_light(arena: Game, 
     tile = grid.get_tile(4, 3, 0)
     assert tile is not None
     assert ((4, 3, 0) in grid.compute_fov((2, 3, 0), 5)) is not opaque
-    assert (4, 3, 0) not in grid.compute_propagation_fov((2, 3, 0), 5)
+    assert ((4, 3, 0) in grid.compute_propagation_fov((2, 3, 0), 5)) is not opaque
     assert tile.resolved_light_level is (LightLevel.DARKNESS if opaque else LightLevel.BRIGHT_LIGHT)
     prop.destroy()
     assert (4, 3, 0) in grid.compute_fov((2, 3, 0), 5)

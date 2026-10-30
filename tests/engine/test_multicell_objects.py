@@ -51,13 +51,13 @@ def actor(game: Game, position: tuple[int, int]) -> Entity:
 
 
 def furniture(*, offsets: tuple[tuple[int, int], ...] = ((0, 0), (1, 0)),
-              pickable: bool = False) -> WorldItem:
+              pickable: bool = False, steps: int = 1) -> WorldItem:
     result = WorldItem(
         item_id="test.long_furniture", name="Long furniture", source_entity_uuid=uuid4(),
         is_pickable=pickable, is_targetable=True, blocks_movement=True,
         blocks_optics_field=True, blocks_propagation_field=True,
         world_placement_spec=WorldPlacementSpec(kind=WorldPlacementKind.CENTER,
-            occupies_bands=True, vertical_extent_steps=1, footprint_offsets=offsets),
+            occupies_bands=True, vertical_extent_steps=steps, footprint_offsets=offsets),
         destruction_profile=ItemDestructionProfile(name="Small wreck",
             placement_spec=WorldPlacementSpec(kind=WorldPlacementKind.CENTER,
                 occupies_bands=False, vertical_extent_steps=1)),
@@ -293,7 +293,8 @@ def test_manual_use_discovery_and_execution_reject_wall_and_stale_distance(arena
 
 def test_nonanchor_geometry_change_updates_light_outside_anchor_range(arena: Game) -> None:
     grid = get_map()
-    item = furniture(offsets=((0, 0), (1, 0), (2, 0)))
+    # Tall enough to shadow a 6 ft light (C2: an owner under 5 ft does not).
+    item = furniture(offsets=((0, 0), (1, 0), (2, 0)), steps=2)
     item.place_on_grid((1, 3, 0))
     shadow = (2, 3, 0)
     grid.set_tile_base_light(shadow, LightLevel.DARKNESS)

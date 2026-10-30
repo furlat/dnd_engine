@@ -64,7 +64,7 @@ def test_explicit_room_blockers_and_layered_gaps_are_stable_when_adding_a_plane(
             assert {p for p in query(origin, 8) if p[2] == 0} == baseline[index, origin]
 
 
-def test_legacy_flat_void_and_implicit_layered_air_are_distinct_without_air_tiles():
+def test_a_ground_gap_stays_solid_when_a_remote_upper_tile_appears():
     grid = get_map()
     grid.create_rectangle(0, 0, 7, 1, z=0)
     grid.remove_tile(3, 0, 0)
@@ -75,8 +75,9 @@ def test_legacy_flat_void_and_implicit_layered_air_are_distinct_without_air_tile
         assert (6, 0, 0) not in query((0, 0, 0), 8)
     supports = set(grid.get_all_tiles())
     grid.set_tile(40, 40, 2)
+    # A missing cell is air only above ground: a remote tile does not change local sight (C2).
     for query in queries:
-        assert (6, 0, 0) in query((0, 0, 0), 8)
+        assert (6, 0, 0) not in query((0, 0, 0), 8)
     assert set(grid.get_all_tiles()) == supports | {(40, 40, 2)}
     assert not grid.has_tile(3, 0, 0)
     grid.set_tile(4, 0, 0, blocks_optics=True, blocks_propagation=True)
@@ -332,12 +333,10 @@ def test_last_upper_support_removal_retires_plane_and_rejoins_flat_visibility():
                                  anchor_uuid=observer.uuid)
     observer.update_entity_senses(max_distance=20)
     assert (4, 0, 2) in visible(observer)
-    assert grid.sight_cache_diagnostics()['prepared_array_bytes'] > 0
     before, cursor = capture_senses_snapshot(observer.senses), EventQueue.event_cursor()
     grid.remove_tile(4, 0, 2)
     assert all(position[2] == 0 for position in visible(observer))
     assert set(grid.cell_exists) == {0}
-    assert grid.sight_cache_diagnostics()['prepared_array_bytes'] == 0
     assert all(position[2] == 0 for position in grid.get_light_source_affected_positions(light))
     check_refresh_and_fold(observer, before, cursor)
 
@@ -402,7 +401,7 @@ def test_native_height_table_matches_independent_finite_floor_faces(holes):
         assert set(grid.compute_fov(source, 30)) == expected
 
 
-def test_carried_light_and_declared_low_emitter_use_their_own_height_tables():
+def test_carried_and_placed_lights_both_light_from_six_feet():
     grid = get_map()
     grid.create_rectangle(0, 0, 5, 1, z=0, default_light=LightLevel.DARKNESS)
     grid.create_rectangle(0, 0, 5, 1, z=2, default_light=LightLevel.DARKNESS)
@@ -411,5 +410,6 @@ def test_carried_light_and_declared_low_emitter_use_their_own_height_tables():
     carried = grid.add_light_source(source.position, bright_radius_feet=40, dim_radius_feet=0,
                                    anchor_uuid=source.uuid)
     fixed = grid.add_light_source(source.position, bright_radius_feet=40, dim_radius_feet=0)
+    # R1: every emitter samples its support's 6 ft, so both light the upper floor through the hole.
     assert (4, 0, 2) in grid.get_light_source_affected_positions(carried)
-    assert (4, 0, 2) not in grid.get_light_source_affected_positions(fixed)
+    assert (4, 0, 2) in grid.get_light_source_affected_positions(fixed)

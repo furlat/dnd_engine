@@ -170,7 +170,9 @@ def test_blocked_exit_leaves_actor_at_entrance(game, blocker):
 def test_exit_need_not_be_visible_and_keeps_its_own_height(game):
     traveler = actor(game, (0, 1, 0))
     for y in range(4):
+        # Two storeys of wall: a line to the raised exit crosses this column at 13.5 ft.
         get_map().set_tile(4, y, 0, name="Wall", walking_cost=0, blocks_optics=True)
+        get_map().set_tile(4, y, 2, name="Wall", walking_cost=0, blocks_optics=True)
     get_map().set_tile_elevation((7, 2, 0), height=3, surface_kind=ElevationSurfaceKind.ORDINARY, slope_axis=None)
     materialize_portal({(1, 1, 0)}, (7, 2, 3))
     Entity.update_all_entities_senses()

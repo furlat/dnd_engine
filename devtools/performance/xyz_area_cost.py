@@ -43,8 +43,6 @@ def layered_sphere(shape: Sphere, origin: tuple[int, int, int]):
 def measure(operation, *, cold=False):
     grid = get_map()
     grid._propagation_fov_cache.clear()
-    if cold:
-        grid._layered_geometry.clear()
     wall, cpu = perf_counter_ns(), process_time_ns()
     result = operation()
     return {'wall_ms': (perf_counter_ns()-wall)/1e6,

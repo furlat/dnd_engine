@@ -470,15 +470,15 @@ def compact_window_groups(windows: Sequence[Box]) -> List[List[int]]:
     return done
 
 
-def entry_layers(stop: np.ndarray, blocked: np.ndarray) -> np.ndarray:
-    """Per ENTRY_STEPS step and cell, whether a route entering the cell by that step stops there: the step blocks,
-    or the cell it leaves stops (`stop`: no Tile, or a center that blocks). A cardinal step blocks when its edge
-    does (`blocked`: bit d set when the cell's edge toward its neighbor in CARDINAL_STEPS[d] blocks); a diagonal
-    one when no bridge (a cell beside both of its ends) is open, that is, neither stops nor has a blocked leg.
-    A cell entered from outside the arrays stays False."""
+def crossing_layers(stop: np.ndarray, blocked: np.ndarray) -> np.ndarray:
+    """Per ENTRY_STEPS step and cell, whether the step entering the cell is blocked by the crossing itself, the
+    cell it leaves not read. A cardinal step blocks when its edge does (`blocked`: bit d set when the cell's edge
+    toward its neighbor in CARDINAL_STEPS[d] blocks); a diagonal one when no bridge (a cell beside both of its
+    ends) is open, that is, neither stops (`stop`) nor has a blocked leg. A cell entered from outside the arrays
+    stays False."""
     width, height = stop.shape
     edges = ((blocked[None] >> EDGE_SHIFTS) & 1) != 0
-    # A cardinal step out of a cell stops at its edge or at the cell itself.
+    # A cardinal step out of a bridge stops at its edge or at the bridge itself.
     leaving = edges | stop[None]
     along_x = {step: entered_by(step, width) for step in (-1, 0, 1)}
     along_y = {step: entered_by(step, height) for step in (-1, 0, 1)}
@@ -486,13 +486,24 @@ def entry_layers(stop: np.ndarray, blocked: np.ndarray) -> np.ndarray:
     for layer, (dx, dy) in enumerate(ENTRY_STEPS):
         (xs, from_xs), (ys, from_ys) = along_x[dx], along_y[dy]
         if not (dx and dy):
-            layers[layer, xs, ys] = leaving[layer, from_xs, from_ys]
+            layers[layer, xs, ys] = edges[layer, from_xs, from_ys]
             continue
         edge_x, edge_y = CARDINAL_STEPS.index((dx, 0)), CARDINAL_STEPS.index((0, dy))
         # From p = c - (dx, dy) through (c.x, p.y) or through (p.x, c.y).
         through_x = edges[edge_x, from_xs, from_ys] | leaving[edge_y, xs, from_ys]
         through_y = edges[edge_y, from_xs, from_ys] | leaving[edge_x, from_xs, ys]
-        layers[layer, xs, ys] = (through_x & through_y) | stop[from_xs, from_ys]
+        layers[layer, xs, ys] = through_x & through_y
+    return layers
+
+
+def entry_layers(stop: np.ndarray, blocked: np.ndarray) -> np.ndarray:
+    """Per ENTRY_STEPS step and cell, whether a route entering the cell by that step stops there: the crossing
+    blocks (`crossing_layers`), or the cell it leaves stops (`stop`: no Tile, or a center that blocks)."""
+    width, height = stop.shape
+    layers = crossing_layers(stop, blocked)
+    for layer, (dx, dy) in enumerate(ENTRY_STEPS):
+        (xs, from_xs), (ys, from_ys) = entered_by(dx, width), entered_by(dy, height)
+        layers[layer, xs, ys] |= stop[from_xs, from_ys]
     return layers
 
 

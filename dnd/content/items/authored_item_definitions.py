@@ -313,10 +313,11 @@ _STATIC_BLOCKERS = (
         blocks_movement=True,
         blocks_optics=True,
         blocks_propagation=True,
+        # Blocking sight needs the 5-10 ft band a 6 ft line samples.
         placement_spec=WorldPlacementSpec(
             kind=WorldPlacementKind.CENTER,
             occupies_bands=True,
-            vertical_extent_steps=1,
+            vertical_extent_steps=2,
         ),
     ),
 )

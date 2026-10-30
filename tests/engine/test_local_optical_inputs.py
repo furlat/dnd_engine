@@ -256,8 +256,8 @@ def test_zero_band_boundary_lifecycle_preserves_native_visibility_choice(channel
         if sum((a-b)**2 for a, b in zip(position, origin)) <= radius**2
         and grid.raycast_clear(origin, position, channel)}
     assert witness not in expected
-    # Sight shadowcasts until a boundary exists; propagation is always the native ray.
-    assert (witness in before) is (channel is WorldEdgeChannel.OPTICAL)
+    # Sight and propagation read the same line rule: the pillar hides the witness from both.
+    assert witness not in before
 
     boundary = zero_band_boundary()
     boundary.place_on_grid((6, 6, 0), boundary_direction=CardinalDirection.NORTH)

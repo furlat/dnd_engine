@@ -6,7 +6,8 @@ import pytest
 from pydantic import Field
 
 from dnd.action_timing import reset_action_timing_recorder, set_action_timing_recorder
-from dnd.blocks.base_item import BaseItem
+from dnd.blocks.base_item import BaseItem, WorldItem
+from dnd.types.world_placement import WorldPlacementKind, WorldPlacementSpec
 from dnd.blocks.sensory import capture_senses_snapshot
 from dnd.core.aoe import AoEShape, Cone, Cylinder, Line, Sphere, objective_footprint
 from dnd.core.base_block import BaseBlock, MovementMode
@@ -499,12 +500,15 @@ def test_eb_11_022_fov_cache_invalidates_when_vision_blockers_change() -> None:
     first_revision = grid.optical_revision
     assert (5, 1, 0) in first_fov
 
-    wall = BaseItem(
+    # A 10-ft wall: an owner under 5 ft does not block a 6 ft line (C2).
+    wall = WorldItem(
         item_id='test.grid.vision_cache_wall',
         source_entity_uuid=uuid4(),
         name="Vision Cache Wall",
         is_pickable=False,
         blocks_optics_field=True,
+        world_placement_spec=WorldPlacementSpec(kind=WorldPlacementKind.CENTER, occupies_bands=True,
+                                                vertical_extent_steps=2),
     )
     grid.place_object(wall.uuid, (2, 1, 0))
 
@@ -542,12 +546,14 @@ def check_propagation_cache(grid, computed: list[str]) -> None:
     assert (99, 99, 0) not in second_fov
     assert (5, 1, 0) in second_fov
 
-    wall = BaseItem(
+    wall = WorldItem(
         item_id='test.grid.propagation_cache_wall',
         source_entity_uuid=uuid4(),
         name="Propagation Cache Wall",
         is_pickable=False,
         blocks_propagation_field=True,
+        world_placement_spec=WorldPlacementSpec(kind=WorldPlacementKind.CENTER, occupies_bands=True,
+                                                vertical_extent_steps=2),
     )
     grid.place_object(wall.uuid, (2, 1, 0))
     third_fov = grid.compute_propagation_fov((0, 1, 0), max_distance=6)
