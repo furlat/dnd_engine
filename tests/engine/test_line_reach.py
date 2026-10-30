@@ -53,15 +53,20 @@ def test_fire_bolt_from_the_rim_hits_a_seen_basin_target() -> None:
 
 
 @pytest.mark.parametrize("above,reachable", [(1, True), (2, False)], ids=("5-ft slab", "upper floor"))
-def test_reach_straight_up(above: int, reachable: bool) -> None:
-    """A creature on a 5 ft slab directly above is in reach; one on the floor above is behind that floor."""
+def test_reach_straight_up_and_down(above: int, reachable: bool) -> None:
+    """A creature on a 5 ft slab directly above is in reach and sight, and reaches back down (C3: the 6 ft lines
+    pass over the slab's 5 ft plane); one on the floor above is behind that floor, both ways."""
     reset_engine_runtime()
     grid = get_map()
     grid.create_rectangle(0, 0, 3, 1, z=0)
     grid.set_tile(1, 0, above)
-    source = create_spell_regression_actor("Below", (1, 0, 0), "heroes")
+    low, high = (1, 0, 0), (1, 0, above)
+    below = create_spell_regression_actor("Below", low, "heroes")
+    on_top = create_spell_regression_actor("Above", high, "monsters")
     for access in (PhysicalAccess.HAND, PhysicalAccess.WEAPON, PhysicalAccess.PROJECTILE):
-        assert grid.can_reach_between((1, 0, 0), (1, 0, above), access, source.uuid) is reachable, access
+        assert grid.can_reach_between(low, high, access, below.uuid) is reachable, access
+        assert grid.can_reach_between(high, low, access, on_top.uuid) is reachable, access
+    assert grid.raycast_clear(low, high) is grid.raycast_clear(high, low) is reachable
 
 
 @pytest.mark.parametrize("pillars,clear", [({(1, 0, 0)}, True), ({(1, 0, 0), (0, 1, 0)}, False)],

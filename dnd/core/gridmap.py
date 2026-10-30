@@ -6993,10 +6993,19 @@ class GridMap:
 
     def _light_fovs(self, sources: Sequence[LightSourceData], positions: Sequence[WorldPosition]) -> List[List[WorldPosition]]:
         """Each emitter's lit field by the one line rule, from its own emitting height above its support (each
-        light object declares it: a held torch 4 ft), on every map."""
+        light object declares it: a held torch 4 ft), on every map. A light at the 6 ft sample lights what a
+        creature standing there sees: the sight field, kept per origin (`compute_fov_cells`)."""
         requests = [(pos, self._light_radius_tiles(source), pos[2] + source.height_feet / BAND_FEET)
                     for source, pos in zip(sources, positions)]
-        return [world_positions_list(cells) for cells in self._line_fovs(requests, WorldEdgeChannel.OPTICAL)]
+        at_sample = [index for index, source in enumerate(sources) if source.height_feet == SAMPLE_FEET]
+        chosen = set(at_sample)
+        rest = [index for index in range(len(requests)) if index not in chosen]
+        fields: List[np.ndarray] = [NO_WORLD_POSITIONS for _ in requests]
+        for index, cells in zip(at_sample, self.compute_fov_cells([requests[index][:2] for index in at_sample])):
+            fields[index] = cells
+        for index, cells in zip(rest, self._line_fovs([requests[index] for index in rest], WorldEdgeChannel.OPTICAL)):
+            fields[index] = cells
+        return [world_positions_list(cells) for cells in fields]
 
     def _light_levels(self, source: LightSourceData, pos: WorldPosition,
                       visible_positions: List[WorldPosition]) -> Dict[WorldPosition, LightLevel]:
