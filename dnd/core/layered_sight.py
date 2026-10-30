@@ -14,7 +14,7 @@ from typing import Sequence
 import numpy as np
 
 from dnd.core.geometry import ROUTE_STEP_SHIFT, STEP_ALONG_Y, supercover_routes
-from dnd.core.view import Box, ENTRY_KINDS, ENTRY_STEPS, crossing_layers
+from dnd.core.view import CARDINAL_STEPS, Box, ENTRY_KINDS, ENTRY_STEPS, crossing_layers
 from dnd.types.position import WorldPosition
 
 BAND_FEET = 5
@@ -177,3 +177,67 @@ def banded_visibility(data: BandedGeometry,
         results.append(answer)
     return results
 
+
+
+def line_steps(origin: WorldPosition, target: WorldPosition, source_feet: int | None = None,
+               ) -> tuple[list[tuple[int, int, int, int, int, int, bool]], list[tuple[int, int, int]]]:
+    """One line's exact steps under the rule `banded_visibility` applies to whole fields, for per-pair readers.
+
+    The line runs from `source_feet` (else the origin's 6 ft sample) to the target's 6 ft sample. Returns
+    (crossings, centres): each crossing as (x, y, next_x, next_y, band, direction index, corner), in order,
+    `corner` marking an exact grid corner (next is then the diagonal cell and `direction` the x step); and
+    each cell strictly between as (x, y, band) at the line's clamped centre fraction."""
+    s = BAND_FEET * origin[2] + SAMPLE_FEET if source_feet is None else source_feet
+    rise = BAND_FEET * target[2] + SAMPLE_FEET - s
+    dx, dy = target[0] - origin[0], target[1] - origin[1]
+    adx, ady = abs(dx), abs(dy)
+    sx, sy = (dx > 0) - (dx < 0), (dy > 0) - (dy < 0)
+    crossings: list[tuple[int, int, int, int, int, int, bool]] = []
+    centres: list[tuple[int, int, int]] = []
+    x, y, k, m = origin[0], origin[1], 1, 1
+    entry: tuple[int, int] | None = None
+    length2 = dx * dx + dy * dy
+    while (x, y) != (target[0], target[1]):
+        if ady == 0 or (adx and (2 * k - 1) * ady < (2 * m - 1) * adx):
+            p, q, step, corner = 2 * k - 1, 2 * adx, (sx, 0), False
+        elif adx == 0 or (2 * m - 1) * adx < (2 * k - 1) * ady:
+            p, q, step, corner = 2 * m - 1, 2 * ady, (0, sy), False
+        else:
+            p, q, step, corner = 2 * k - 1, 2 * adx, (sx, sy), True
+        if entry is not None:
+            pc, qc = (x - origin[0]) * dx + (y - origin[1]) * dy, length2
+            if pc * entry[1] < entry[0] * qc:
+                pc, qc = entry
+            if pc * q > p * qc:
+                pc, qc = p, q
+            centres.append((x, y, (s * qc + rise * pc) // (BAND_FEET * qc)))
+        band = (s * q + rise * p) // (BAND_FEET * q)
+        direction = CARDINAL_STEPS.index((step[0], 0) if corner else step)
+        crossings.append((x, y, x + step[0], y + step[1], band, direction, corner))
+        k += step[0] != 0
+        m += step[1] != 0
+        x, y, entry = x + step[0], y + step[1], (p, q)
+    return crossings, centres
+
+
+def slab_cells(origin: WorldPosition, target: WorldPosition, levels: Sequence[int],
+               source_feet: int | None = None) -> list[tuple[int, int, int]]:
+    """The floor cells (x, y, level) under the points where the line reaches each level's height; on a seam,
+    every cell touching the point."""
+    s = BAND_FEET * origin[2] + SAMPLE_FEET if source_feet is None else source_feet
+    rise = BAND_FEET * target[2] + SAMPLE_FEET - s
+    dx, dy = target[0] - origin[0], target[1] - origin[1]
+    found = []
+    for level in levels:
+        num = BAND_FEET * level - s
+        if not (min(0, rise) < num <= max(0, rise)) or rise == 0:
+            continue
+        axes = []
+        for start, delta in ((origin[0], dx), (origin[1], dy)):
+            top, base = 2 * delta * num + rise, 2 * rise
+            if base < 0:
+                top, base = -top, -base
+            cell = top // base
+            axes.append((start + cell - 1, start + cell) if top % base == 0 else (start + cell,))
+        found.extend((x, y, level) for x in axes[0] for y in axes[1])
+    return found

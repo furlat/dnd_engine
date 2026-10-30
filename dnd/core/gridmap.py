@@ -23,7 +23,7 @@ from dnd.core.view import (CARDINAL_DIRECTIONS, CARDINAL_STEPS, EDGE_SHIFTS, OPP
 from dnd.core.planes import cell_visible, visible_positions
 from dnd.core.elevation import contact_distance_feet, support_distance_feet
 from dnd.core.effect_types import ObjectSectionVolume
-from dnd.core.layered_sight import BAND_FEET, SAMPLE_FEET, BandedGeometry, banded_visibility, prepare_bands
+from dnd.core.layered_sight import BAND_FEET, SAMPLE_FEET, BandedGeometry, banded_visibility, line_steps, prepare_bands, slab_cells
 from dnd.core.navigation import (CARDINAL_COUNT, DIAGONAL_EPSILON, NO_CELLS_LAYER, NO_SIDES_LAYER, STEP_BITS,
     STEP_INDEX, STEPS, PathQuery, PathSearch, PathTree, Routes, flat_offsets, frozen_array, layer_key, lone_search, padded,
     path_tree, reached_routes, remembered_cells, route, search_box, side_bit)
@@ -424,6 +424,8 @@ class LightSourceData(BaseModel):
     position: WorldPosition = Field(description="Current position of the light source")
     revision: int = 0
     base_height_steps: int = 0
+    height_feet: int = Field(default=SAMPLE_FEET, ge=0,
+        description="Emitting height above the source's support, in feet: each light object declares its own.")
     appearance: Literal["torch", "neutral"] = "neutral"
     very_bright_radius_feet: int = Field(default=0, description="Radius of very bright light in feet (innermost zone)")
     bright_radius_feet: int = Field(description="Radius of bright light in feet (extends beyond very bright)")
@@ -3770,10 +3772,10 @@ class GridMap:
         knowledge_observer_uuid: Optional[UUID] = None,
         terminal_provider_uuid: Optional[UUID] = None,
     ) -> bool:
-        """Trace physical passage, independently of sight, range and occupancy.
-
-        At an exact grid corner all incident faces must admit the segment; an
-        L-shaped walking detour cannot establish straight weapon reach.
+        """Trace physical passage, independently of sight, range and occupancy, on the one line (R3, R4): the
+        6 ft line's route, each step read in its own band (`_walk_line`), with this access's own question per owner
+        (`contact_passage_allows`), the target's own cell included. Floors the line crosses stop it; a missing
+        cell at Z 0 is solid ground.
         """
         if start not in self._tiles or end not in self._tiles:
             return False
@@ -3784,84 +3786,59 @@ class GridMap:
                 start, end, access, requester_uuid, subjective=subjective,
                 terminal_provider_uuid=terminal_provider_uuid):
             return False
+        if start == end:
+            return True
         requester = BaseBlock.get(knowledge_observer_uuid or requester_uuid)
         senses = requester.get_senses() if requester is not None else None
 
-        def known(identity: UUID) -> bool:
-            return not subjective or senses is None or identity in senses.objects
+        def counted(identity: UUID) -> bool:
+            return identity != terminal_provider_uuid and (not subjective or senses is None or identity in senses.objects)
 
-        def cell_allows(position: WorldPosition) -> bool:
-            if position not in self._tiles:
-                return False
-            if self._tiles[position].blocks_propagation():
-                return False
-            for identity in self.get_center_objects_at(position):
-                if identity == terminal_provider_uuid or not known(identity):
-                    continue
-                provider = BaseBlock.get(identity)
-                if provider is None:
-                    continue
-                if access is PhysicalAccess.PROJECTILE:
-                    if provider.blocks_propagation():
-                        return False
-                elif not contact_passage_allows(
-                    provider.get_contact_passage(), access,
-                    blocks_movement=provider.blocks_walking(requester_uuid),
-                ):
-                    return False
-            # Terrain support and creature occupancy do not obstruct contact.
-            if access is PhysicalAccess.PROJECTILE:
-                return True
-            return not any(condition.blocks_walking_at(position, requester_uuid)
-                           for condition in self.get_spatial_conditions_at(position))
+        def column(cell: PlanarPosition) -> List[Tile]:
+            return [tile for z in self._cell_exists if (tile := self._tiles.get((cell[0], cell[1], z))) is not None]
 
-        def side_allows(first: WorldPosition, second: WorldPosition) -> bool:
-            if first not in self._tiles or second not in self._tiles:
-                return False
-            exit_direction = self._transition_direction(first, second)
-            entry_direction = self._opposite_direction(exit_direction)
-            if (not self.has_boundary_objects_at(first, exit_direction)
-                    and not self.has_boundary_objects_at(second, entry_direction)):
-                return True
-            edge = self.get_world_edge(first, second)
-            for contribution in (*edge.exit_contributions, *edge.entry_contributions):
-                if contribution.provider_uuid == terminal_provider_uuid or not known(contribution.provider_uuid):
-                    continue
-                if access is PhysicalAccess.PROJECTILE:
-                    if WorldEdgeChannel.PROPAGATION in contribution.blocked_channels:
-                        return False
-                elif (contribution.top_height_steps <= min(edge.source_height_steps, edge.destination_height_steps)
-                      or contribution.base_height_steps >= max(edge.source_height_steps, edge.destination_height_steps) + 1):
-                    continue
-                elif not contact_passage_allows(
-                    contribution.contact_passage, access,
-                    blocks_movement=not world_edge_contribution_allows(
-                        contribution, WorldEdgeChannel.MOVEMENT,
-                        source_height=edge.source_height_steps,
-                        destination_height=edge.destination_height_steps,
-                        movement_mode=MovementMode.WALKING,
-                    ),
-                ):
-                    return False
-            return True
+        def cell_blocks(cell: PlanarPosition, band: int) -> bool:
+            for tile in column(cell):
+                storey = band in (tile.position[2], tile.position[2] + 1)
+                if storey and tile.blocks_propagation():
+                    return True
+                for identity in tile.get_center_object_uuids(band):
+                    provider = BaseBlock.get(identity) if counted(identity) else None
+                    if provider is None:
+                        continue
+                    if access is PhysicalAccess.PROJECTILE:
+                        if provider.blocks_propagation():
+                            return True
+                    elif not contact_passage_allows(provider.get_contact_passage(), access,
+                                                    blocks_movement=provider.blocks_walking(requester_uuid)):
+                        return True
+                # Terrain support and creature occupancy do not obstruct contact.
+                if storey and access is not PhysicalAccess.PROJECTILE and any(
+                        condition.blocks_walking_at(tile.position, requester_uuid)
+                        for condition in self.get_spatial_conditions_at(tile.position)):
+                    return True
+            return self._ground_void(cell, band)
 
-        if start == end:
-            return True
-        if start[2] != end[2] or len(self._cell_exists) > 1:
-            return self._support_contact_clear(start, end, access, requester_uuid,
-                senses.objects.keys() if subjective and senses is not None else None, terminal_provider_uuid)
-        ray = [(x, y, start[2]) for x, y in supercover_line(start[:2], end[:2])]
-        for first, second in zip(ray, ray[1:]):
-            if not cell_allows(second):
-                return False
-            if first[0] != second[0] and first[1] != second[1]:
-                for bridge in ((first[0], second[1], first[2]), (second[0], first[1], first[2])):
-                    if not (cell_allows(bridge) and side_allows(first, bridge)
-                            and side_allows(bridge, second)):
-                        return False
-            elif not side_allows(first, second):
-                return False
-        return True
+        def edge_blocks(cell: PlanarPosition, direction: int, band: int) -> bool:
+            step_x, step_y = CARDINAL_STEPS[direction]
+            for side_cell, side in ((cell, CARDINAL_DIRECTIONS[direction]),
+                                    ((cell[0] + step_x, cell[1] + step_y), CARDINAL_DIRECTIONS[OPPOSITE_CARDINAL[direction]])):
+                for tile in column(side_cell):
+                    for identity in tile.get_boundary_object_uuids(side, band):
+                        provider = BaseBlock.get(identity) if counted(identity) else None
+                        structure = provider.get_boundary_structure() if provider is not None else None
+                        if structure is None:
+                            continue
+                        if access is PhysicalAccess.PROJECTILE:
+                            if WorldEdgeChannel.PROPAGATION in structure.blocked_channels:
+                                return True
+                        elif not contact_passage_allows(structure.contact_passage, access, blocks_movement=(
+                                WorldEdgeChannel.MOVEMENT in structure.blocked_channels)):
+                            return True
+            return False
+
+        return self._walk_line(start, end, cell_blocks, edge_blocks, lambda position: position in self._tiles,
+                               target_cell=True)
 
     def manual_object_contact(
         self, requester_uuid: UUID, object_uuid: UUID, *,
@@ -5413,34 +5390,75 @@ class GridMap:
                 result.append(block)
         return result
 
+    def _walk_line(self, start: WorldPosition, end: WorldPosition,
+                   cell_blocks: Callable[[PlanarPosition, int], bool],
+                   edge_blocks: Callable[[PlanarPosition, int, int], bool],
+                   slab_blocks: Callable[[WorldPosition], bool], *, target_cell: bool = False) -> bool:
+        """The one line rule for one pair (`line_steps`), with the reader's own predicates: a crossing blocks by
+        its edge in its band; an exact corner when no bridge is open (a bridge: the cell beside both ends and its
+        two legs, in that band); a cell strictly between by its centre band; a floor where the line reaches its
+        height over it. `target_cell` also reads the target's own cell at its sample band."""
+        crossings, centres = line_steps(start, end)
+        if any(cell_blocks((x, y), band) for x, y, band in centres):
+            return False
+        for x, y, next_x, next_y, band, direction, corner in crossings:
+            if not corner:
+                if edge_blocks((x, y), direction, band):
+                    return False
+                continue
+            along_x = CARDINAL_STEPS.index((next_x - x, 0))
+            along_y = CARDINAL_STEPS.index((0, next_y - y))
+            through_x = (edge_blocks((x, y), along_x, band) or cell_blocks((next_x, y), band)
+                         or edge_blocks((next_x, y), along_y, band))
+            through_y = (edge_blocks((x, y), along_y, band) or cell_blocks((x, next_y), band)
+                         or edge_blocks((x, next_y), along_x, band))
+            if through_x and through_y:
+                return False
+        if any(slab_blocks(cell) for cell in slab_cells(start, end, sorted(self._cell_exists))):
+            return False
+        return not (target_cell and cell_blocks((end[0], end[1]), end[2] + 1))
+
+    def _ground_void(self, cell: PlanarPosition, band: int) -> bool:
+        """A cell with no ground support is solid ground in bands 0 and 1, up to a support at Z 1 (R2)."""
+        if band not in (0, 1) or (cell[0], cell[1], 0) in self._tiles:
+            return False
+        return band == 0 or (cell[0], cell[1], 1) not in self._tiles
+
+    def _band_stop(self, channel: WorldEdgeChannel, cell: PlanarPosition, band: int) -> bool:
+        layer = self._transit[channel].get(band)
+        if layer is not None:
+            i, j = cell[0] - layer.x0, cell[1] - layer.y0
+            width, height = layer.values.shape
+            if 0 <= i < width and 0 <= j < height and layer.values[i, j] & CENTER_BLOCKS:
+                return True
+        return self._ground_void(cell, band)
+
+    def _band_edge(self, channel: WorldEdgeChannel, cell: PlanarPosition, direction: int, band: int) -> bool:
+        layer = self._transit[channel].get(band)
+        if layer is None:
+            return False
+        i, j = cell[0] - layer.x0, cell[1] - layer.y0
+        width, height = layer.values.shape
+        return 0 <= i < width and 0 <= j < height and self._settled_edge(channel, (cell[0], cell[1], band), direction)
+
     def _transition_clear(
         self,
         start: WorldPosition,
         end: WorldPosition,
         channel: WorldEdgeChannel,
     ) -> bool:
-        if start[2] != end[2]:
-            return False
-        path = [(x, y, start[2]) for x, y in supercover_line(start[:2], end[:2])]
-        if not path:
-            return False
-        for index in range(1, len(path)):
-            prev = path[index - 1]
-            current = path[index]
-            if channel is WorldEdgeChannel.OPTICAL:
-                if not self.can_optical_transition(prev, current):
-                    return False
-                blocks_cell = self.is_blocking_optics(*current)
-            elif channel is WorldEdgeChannel.PROPAGATION:
-                if not self.can_propagate_transition(prev, current):
-                    return False
-                blocks_cell = self.is_blocking_propagation(*current)
-            else:
-                raise ValueError(f"Unsupported raycast channel: {channel}")
-
-            if index < len(path) - 1 and blocks_cell:
-                return False
-        return True
+        """The channel's line from start's 6 ft sample to end's, read in the band words like the field kernel."""
+        if channel not in TRANSIT_CHANNELS:
+            raise ValueError(f"Unsupported raycast channel: {channel}")
+        if start == end:
+            return True
+        optical = channel is WorldEdgeChannel.OPTICAL
+        return self._walk_line(
+            start, end,
+            lambda cell, band: self._band_stop(channel, cell, band),
+            lambda cell, direction, band: self._band_edge(channel, cell, direction, band),
+            lambda position: position in self._tiles and not (
+                optical and layer_value(self._cell_clear[position[2]], (position[0], position[1])) != 0))
 
     def raycast_clear(
         self,
@@ -6606,7 +6624,8 @@ class GridMap:
                          parent_event: Optional[UUID] = None,
                          publish_event: bool = True, sunlight: bool = False,
                          contribution_owner_uuid: Optional[UUID] = None,
-                         appearance: Literal["torch", "neutral"] = "neutral") -> UUID:
+                         appearance: Literal["torch", "neutral"] = "neutral",
+                         height_feet: int = SAMPLE_FEET) -> UUID:
         """Add a light source at a position.
 
         Computes illuminated area via FOV from position.
@@ -6623,7 +6642,7 @@ class GridMap:
             UUID of the light source
         """
         source = LightSourceData(
-            position=position, appearance=appearance,
+            position=position, appearance=appearance, height_feet=height_feet,
             very_bright_radius_feet=very_bright_radius_feet,
             bright_radius_feet=bright_radius_feet,
             dim_radius_feet=dim_radius_feet,
@@ -6891,9 +6910,9 @@ class GridMap:
         return self._light_levels(source, pos, self._light_fovs((source,), (pos,))[0])
 
     def _light_fovs(self, sources: Sequence[LightSourceData], positions: Sequence[WorldPosition]) -> List[List[WorldPosition]]:
-        """Each emitter's lit field by the one line rule from its support's 6 ft sample (R1: no floor-level
-        emitters), on every map."""
-        requests = [(pos, self._light_radius_tiles(source), pos[2] + SAMPLE_FEET / BAND_FEET)
+        """Each emitter's lit field by the one line rule, from its own emitting height above its support (each
+        light object declares it: a held torch 4 ft), on every map."""
+        requests = [(pos, self._light_radius_tiles(source), pos[2] + source.height_feet / BAND_FEET)
                     for source, pos in zip(sources, positions)]
         return [world_positions_list(cells) for cells in self._compute_banded_fovs(requests, WorldEdgeChannel.OPTICAL)]
 

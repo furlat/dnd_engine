@@ -247,12 +247,11 @@ def test_manual_reach_cannot_pass_an_unrelated_wall_or_blocked_corner(arena: Gam
     assert result is not None and result.canceled
     assert item.get_hp() == 8
     wall.retire()
-    if diagonal:
-        # A straight reach still intersects the remaining face at the corner;
-        # the newly available walking detour does not establish weapon contact.
-        assert get_map().manual_object_contact(attacker.uuid, item.uuid) is None
-        second.retire()
+    # One corner rule for every line (C11): at the exact corner one open bridge, here through (4, 3), admits reach.
     assert get_map().manual_object_contact(attacker.uuid, item.uuid) == target_pos
+    if diagonal:
+        second.retire()
+        assert get_map().manual_object_contact(attacker.uuid, item.uuid) == target_pos
 
 
 def test_stale_attack_rechecks_after_execution_interception(arena: Game) -> None:

@@ -38,8 +38,10 @@ Not yet in the baseline: `kernel.sight.exercise` and `kernel.effect.exercise` (a
 | Step | State |
 | --- | --- |
 | S0 | Committed (`73cbc459fd`, `6a21cfea3d`): the vertical line oracle, named vertical rows, both buildings maps, random flat and multi-floor worlds, timing lanes. |
-| S1 | Built: blocking data per 5-ft band, written incrementally; a door or spell wall rewrites only its columns' bands and nearby edges. |
-| S2 | Built: one line kernel for sight, effects and light on every map; the layered snapshot, shadowcasting and the cliff family are gone. |
+| S1 | Committed (`4aac17cba2`): blocking data per 5-ft band, written incrementally; a door or spell wall rewrites only its columns' bands and nearby edges. |
+| S2 | Committed (`4aac17cba2`): one line kernel for sight, effects and light on every map; the layered snapshot, shadowcasting and the cliff family are gone. |
+| S3a | Built: reach, projectiles and `raycast_clear` walk the same 6 ft line (`layered_sight.line_steps`), each step in its own band, one corner rule (C11), floors crossed, solid ground gaps. `raycast_clear` equals the oracle across floors. Fire Bolt from the cliff top hits the basin (C3). |
+| S3b | Held: transfers (flight, jump, drops, forced moves) keep the existing body check (`_support_contact_clear`) until the human decides the body model (open questions). |
 
 ### S2 speed, interim (3 interleaved samples against the base tree, machine busy with test sweeps)
 
@@ -62,7 +64,7 @@ The spell-wall target is met: after a Wall of Force or Wall of Stone, queries co
 - **C2 (low owners), accepted by the human:** "it makes sense to see through a clay stove -- later one we can add partial cover rules for ac maybe". An owner occupying only band 0 (under 5 ft) no longer blocks a 6 ft line. Partial cover (a low owner in band 0 between attacker and target giving half cover) is a later item; the S4 corner lines give the DMG cover count. Per-cell readers (a spreading area, `is_blocking_optics`) keep today's meaning: anything in the support's storey blocks.
 - **Shadowcasting removed (S2).** Flat maps without wall edges now use the ray table: squares a knight's move behind a pillar are hidden until the corner rule (S4) brings them back. The 7 catalog maps that used shadowcasting showed 0 differences in the vision study.
 - **Spell wall faces.** A line reaches the face of a crossing owner's section in the cell it enters (the section is that step's terminal provider); leaving the cell is still blocked. The field kernels and the per-pair checks apply the same rule. Before, shadowcasting maps ignored spell walls altogether and the ray table hid the wall's own cells, so Disintegrate could not target a Wall of Stone it saw.
-- **Light from 6 ft (R1).** Every emitter lights from its support's 6 ft sample on every map; stacked maps lit placed torches from floor level before. A torch above a slab therefore leaves the floor below unlit, and an owner under 5 ft no longer shadows light (C2). The rest of G3 (the `compute_light_fov` alias, `WallTorch.light`, its own tests) comes with S3.
+- **Each light has its own height (human: "a torch is more like at 4 feet", "stuff like the spells dancing light").** Light sources carry `height_feet` (emitting height above their support); the kernel lights from there on every map. Declared today: carried torch 4 ft, lying torch 1 ft, wall torch 6 ft, standing torch 5 ft, hearth fire 1 ft, Light 4 ft, Dancing Lights 7 ft, Continual Flame and Sacred Weapon 4 ft held / 1 ft lying, Flame Blade and Sunbeam 4 ft, Holy Nimbus, Fire Shield, Holy Aura, Faerie Fire (and the other outlined creatures) and Flaming Sphere 3 ft. The height is backend data only; the client is not sent it.
 
 ## Content heights (audit of every blocker, 30 October)
 
@@ -77,7 +79,11 @@ The spell-wall target is met: after a Wall of Force or Wall of Stone, queries co
 | `test_local_optical_inputs` (sight sees a square behind a pillar that propagation hides) | shadowcasting removed: one line rule for both channels | expectation updated; the corner rule (S4) restores it |
 | `test_connected_footprint_queries` (a connected spread passed a 5-ft solid) | the per-cell reader read only band Z + 1 | fixed: per-cell readers read the support's storey (bands Z and Z + 1) |
 | `test_multicell_objects` (light behind an object) | R1 lights from 6 ft and C2 lets a 5-ft object pass it | fixture: the object is 10 ft |
-| `test_xyz_layered_senses` (a placed low emitter did not light the upper floor through a hole) | R1: every emitter samples 6 ft | expectation updated: carried and placed lights both light it |
+| `test_xyz_layered_senses` (a placed low emitter did not light the upper floor through a hole) | every light from its own height (both are 6 ft there) | expectation updated: both light it |
+| `tests/player/test_xyz_navigation_advice` (a stair foot hidden by a closed door) | C1: the line from the upper tile passes over a 10-ft door at 11 ft | fixture: a 20-ft door |
+| `test_environment_prop_access` (low solids block arrows and Fire Bolt) | one line: what can be seen over can be shot over (human) | expectations from each prop's own height: a 5-ft prop lets shots over, a 10-ft one stops them; entry stays blocked |
+| `test_multicell_objects` (diagonal reach past one wall) | C11: one corner rule, one open bridge admits reach | expectation updated |
+| `test_xyz_supported_transfers` (weapon reach to a 5-ft slab directly above) | C3 | expectation updated: in reach |
 | `test_disintegrate_outcomes` (Disintegrate on a Wall of Stone panel refused) | the ray table hid the wall's own cells (already true on base maps with an edge) | fixed: spell wall faces (above) |
 | `test_spatial_crossing_candidates` (field equals `raycast_clear`) | the kernel and the per-pair check differed on wall faces | fixed: the same rule in both |
 | `test_fireball_object_breach` (upper blast through a 20-ft door anchored below) | the door now blocks the upper floor (C1); the test's destruction profile kept the closed door's structure | fixture: the destroyed door gets an empty structure, as real doors have |
@@ -88,6 +94,9 @@ The spell-wall target is met: after a Wall of Force or Wall of Stone, queries co
 | `test_environment_prop_access` (clay stove blocks effects) | C2: the stove is 5 ft | expectation: effects pass over the stove, the 10-ft oven still blocks |
 
 ## Open questions for the human
+
+- **Transfer body model (S3b).** The plan's M2 says transfers ride "the OPTICAL line", which does not say where a body is. The reviewed transfer tests need: a creature pushed off a ledge stopped by a railing on that ledge (the body leaves sideways at its own height), Telekinesis from an upper floor to the ground beyond its edge (the eye line hits the floor near the edge), and a jump up through aligned holes (only the feet line passes them). The existing check (a feet line with a one-step body, per-cell height ranges, endpoint floors exempt) passes all of them and reads the same tile bands, so it stays until the human chooses.
+- **Light colour and more lights (research, 30 October).** No colour exists in the backend; the client maps `appearance` (`torch` / `neutral`) to a colour itself. Proposal: a semantic appearance key per light (fire, candle, radiant, sunlight, faerie blue/green/violet, neutral), the client keeping key-to-RGB as now; a protocol enum change with SDKs, no RGB on the wire. Content that looks lit but emits nothing: campfire, candlesticks, chandeliers (the first lights high above the floor), unlit crucible/oven/fire pit, Produce Flame, Moonbeam; no lanterns or candles exist as gear.
 
 - **Undercroft:** asserted only.
 - **Trench Z:** supports below Z 0 are refused by the oracle until decided.

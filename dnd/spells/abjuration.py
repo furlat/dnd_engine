@@ -3653,7 +3653,8 @@ class HolyAuraEffect(BaseCondition):
             value=AdvantageStatus.DISADVANTAGE, source_entity_uuid=target.uuid))
         modifiers.append((value.uuid, ident))
         self.light_source_uuid = get_map().add_light_source(target.position, bright_radius_feet=0,
-            dim_radius_feet=5, anchor_uuid=target.uuid, contribution_owner_uuid=self.uuid, parent_event=event.uuid)
+            dim_radius_feet=5, anchor_uuid=target.uuid, contribution_owner_uuid=self.uuid, parent_event=event.uuid,
+            height_feet=3)  # the warded creature's body
         def hit(boundary: Event, _: UUID):
             if boundary.canceled or boundary.lineage_uuid in self.seen_hits: return None
             if isinstance(boundary, AttackEvent):

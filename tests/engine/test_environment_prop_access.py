@@ -47,8 +47,9 @@ def actor(game: Game, name: str, position: tuple[int, int]) -> Entity:
     return entity
 
 
+# One line: what can be seen over can be shot over. The 5-ft stove blocks entry, not a 6 ft shot.
 @pytest.mark.parametrize("spell", (False, True), ids=("longbow", "fire-bolt"))
-def test_low_stove_blocks_shots_and_entry_until_actually_broken(arena: Game, spell: bool):
+def test_low_stove_lets_shots_over_and_blocks_entry_until_actually_broken(arena: Game, spell: bool):
     source = actor(arena, "Archer", (2, 3, 0))
     target = actor(arena, "Target", (4, 3, 0))
     stove = build_authored_item("environment.furniture.clay_stove", source.uuid)
@@ -59,12 +60,8 @@ def test_low_stove_blocks_shots_and_entry_until_actually_broken(arena: Game, spe
     action = (FireBolt(source_entity_uuid=source.uuid, target_entity_uuid=target.uuid)
               if spell else Attack(source_entity_uuid=source.uuid,
                   target_entity_uuid=target.uuid, weapon_slot=WeaponSlot.RANGED_MAIN))
-    assert not admitted_in_discovery(action)
-    hp, budget = target.get_hp(), source.action_economy.actions.normalized_score
-    result = action.apply()
-    assert result is not None and result.canceled
-    assert target.get_hp() == hp
-    assert source.action_economy.actions.normalized_score == budget
+    assert admitted_in_discovery(action)
+    hp = target.get_hp()
     movement = source.action_economy.movement_remaining()
     step = Move(source_entity_uuid=source.uuid, path=[(2, 3, 0), (3, 3, 0)],
                 end_position=(3, 3, 0), prefer_safe=False).apply()
@@ -185,7 +182,9 @@ def test_environment_batch_has_authored_channels_and_clears_every_support(arena:
         xs = [x for x, row_y, _z in placement.positions if row_y == y]
         start, end = (min(xs) - 1, y, 0), (max(xs) + 1, y, 0)
         assert (end in grid.compute_fov(start, 8)) is not opaque
-        assert grid.can_reach_between(start, end, PhysicalAccess.PROJECTILE, prop.uuid) is not solid
+        # A shot at 6 ft clears a solid under 5 ft.
+        tall = any(1 in placement.band_heights(point) for point in placement.positions)
+        assert grid.can_reach_between(start, end, PhysicalAccess.PROJECTILE, prop.uuid) is not (solid and tall)
     for point in placement.positions:
         assert grid.is_walkable_for(*point) is not solid
         assert prop.uuid in grid.get_center_objects_at(point)
@@ -214,7 +213,9 @@ def test_large_prop_far_cell_blocks_and_can_be_attacked_then_entered(arena: Game
     origin, beyond = (far[0] - dx, far[1] - dy, 0), (far[0] + dx, far[1] + dy, 0)
     source = actor(arena, "Far-end attacker", origin)
     Entity.update_all_entities_senses()
-    assert not get_map().can_reach_between(origin, beyond, PhysicalAccess.PROJECTILE, source.uuid)
+    # A shot at 6 ft clears the 5-ft cart and log; the 10-ft wagon stops it.
+    tall = any(1 in placement.band_heights(point) for point in placement.positions)
+    assert get_map().can_reach_between(origin, beyond, PhysicalAccess.PROJECTILE, source.uuid) is not tall
     budget = source.action_economy.movement_remaining()
     denied = Move(source_entity_uuid=source.uuid, path=[origin, far], end_position=far, prefer_safe=False).apply()
     assert denied is not None and source.position == origin

@@ -3186,7 +3186,7 @@ class SunbeamEffect(ConcentrationActionMarker):
             self.light_source_uuid = get_map().add_light_source(caster.position,
                 bright_radius_feet=30, dim_radius_feet=30, sunlight=True,
                 anchor_uuid=caster.uuid, parent_event=effect.uuid,
-                contribution_owner_uuid=self.uuid)
+                contribution_owner_uuid=self.uuid, height_feet=4)  # the mote in the caster's hand
         return result
 
     def _release_owned_runtime_state(self, *, parent_event: Event | None = None) -> None:
@@ -3966,6 +3966,7 @@ class LightEffect(BaseCondition):
             position=target.position,
             bright_radius_feet=20,
             dim_radius_feet=20,
+            height_feet=4,  # the touched object, carried
             anchor_uuid=target.uuid,
             contribution_owner_uuid=self.uuid,
             parent_event=declaration_event.uuid,
@@ -4116,7 +4117,8 @@ class ContinualFlameCondition(BaseCondition):
         if self._light_source_uuid is None:
             self._light_source_uuid = grid.add_light_source(position=position,
                 bright_radius_feet=20, dim_radius_feet=20,
-                anchor_uuid=anchor_uuid, parent_event=event.uuid, contribution_owner_uuid=self.uuid)
+                anchor_uuid=anchor_uuid, parent_event=event.uuid, contribution_owner_uuid=self.uuid,
+                height_feet=1 if placement is not None else 4)  # lying on the floor, or held
         else:
             grid.move_light_source(self._light_source_uuid, position, parent_event=event.uuid)
 
@@ -4886,7 +4888,8 @@ class FireShieldEffect(BaseCondition):
             source_entity_uuid=self.source_entity_uuid, target_entity_uuid=target.uuid)
         add_modifier(value, Channel.SELF_STATIC, Kind.RESISTANCE, modifier)
         self.light_source_uuid = get_map().add_light_source(position=target.position,
-            bright_radius_feet=10, dim_radius_feet=10, anchor_uuid=target.uuid, parent_event=event.uuid)
+            bright_radius_feet=10, dim_radius_feet=10, anchor_uuid=target.uuid, parent_event=event.uuid,
+            height_feet=3)  # flames wreathing the body
 
         def retaliate(attack: Event, owner_uuid: UUID):
             if attack.canceled or attack.lineage_uuid in self.retaliated_lineages:
@@ -5304,7 +5307,8 @@ class DancingLightsEffect(ConcentrationActionMarker):
 
     def _apply(self,event: Event):
         self.light_source_uuid=get_map().add_light_source(self.position,bright_radius_feet=30,dim_radius_feet=0,
-            contribution_owner_uuid=self.uuid,parent_event=event.uuid)
+            contribution_owner_uuid=self.uuid,parent_event=event.uuid,
+            height_feet=7)  # hovering in the air, just above head height
         return [],[],[],[],event.phase_to(EventPhase.EFFECT)
 
     def _release_owned_runtime_state(self,*,parent_event: Event | None=None) -> None:

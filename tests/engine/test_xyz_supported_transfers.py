@@ -318,8 +318,9 @@ def test_jump_takeoff_interruption_keeps_origin_and_paid_bonus_but_no_movement()
     assert actor.action_economy.movement_spent() == 0
 
 
-@pytest.mark.parametrize('target,allowed', [((1, 0, 1), True), ((0, 0, 1), False)])
-def test_weapon_reach_across_open_edge_but_not_through_floor(target, allowed):
+# C3: a creature on a 5 ft slab directly above is in reach (the 6 ft line from below clears the 5 ft slab).
+@pytest.mark.parametrize('target,allowed', [((1, 0, 1), True), ((0, 0, 1), True)])
+def test_weapon_reach_across_open_edge_and_up_onto_a_low_slab(target, allowed):
     grid = get_map()
     grid.create_rectangle(0, 0, 1, 1, z=0)
     grid.create_rectangle(target[0], target[1], 1, 1, z=target[2])

@@ -3110,7 +3110,7 @@ class Revealed(BaseCondition):
         if self.bright_radius_feet or self.dim_radius_feet:
             self.light_source_uuid=grid.add_light_source(position=position,bright_radius_feet=self.bright_radius_feet,
                 dim_radius_feet=self.dim_radius_feet,anchor_uuid=target.uuid,contribution_owner_uuid=self.uuid,
-                parent_event=event.uuid)
+                parent_event=event.uuid,height_feet=3)  # the outlined creature's body
         return modifiers,[],[],[],event.phase_to(EventPhase.EFFECT)
 
     def _release_owned_runtime_state(self,*,parent_event: Optional[Event]=None) -> None:

@@ -141,7 +141,8 @@ class FlamingSphereAura(BaseCondition):
             return [],[],[],[],event.cancel(status_message="Sphere aura was rejected")
         self.add_linked_condition(zone.uuid,zone.uuid)
         self.light_source_uuid=get_map().add_light_source(sphere.position,bright_radius_feet=20,dim_radius_feet=20,
-            anchor_uuid=sphere.uuid,contribution_owner_uuid=self.uuid,parent_event=event.uuid)
+            anchor_uuid=sphere.uuid,contribution_owner_uuid=self.uuid,parent_event=event.uuid,
+            height_feet=3)  # a 5 ft sphere rolling on the floor
         def trail(change: Event,_: UUID):
             if isinstance(change,SpatialChangeEvent) and change.entity_uuid==sphere.uuid and change.old_position is not None:
                 patch=FireSurface(source_entity_uuid=caster.uuid,position=change.old_position,

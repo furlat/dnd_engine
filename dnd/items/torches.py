@@ -262,6 +262,8 @@ class Torch(UsableItem):
         default=10,
         description="Very-bright light radius emitted while lit.",
     )
+    held_height_feet: int = Field(default=4, ge=0, description="Flame height above the floor while carried.")
+    lying_height_feet: int = Field(default=1, ge=0, description="Flame height above the floor while lying on it.")
     bright_radius_feet: int = Field(
         default=20,
         description="Bright light radius emitted while lit.",
@@ -337,6 +339,7 @@ class Torch(UsableItem):
             bright_radius_feet=self.bright_radius_feet,
             dim_radius_feet=self.dim_radius_feet,
             appearance="torch", anchor_uuid=anchor,
+            height_feet=self.lying_height_feet if placement is not None else self.held_height_feet,
             parent_event=parent_event, publish_event=publish_event,
         )
         if not publish_event:
@@ -413,6 +416,7 @@ class Torch(UsableItem):
             dim_radius_feet=self.dim_radius_feet,
             appearance="torch",
             anchor_uuid=entity_uuid,
+            height_feet=self.held_height_feet,
             publish_event=carrier.creation_committed,
         )
 
@@ -604,6 +608,7 @@ class WallTorch(UsableItem):
         default=10,
         description="Dim light radius emitted while lit.",
     )
+    flame_height_feet: int = Field(default=6, ge=0, description="Flame height above the floor: a wall sconce.")
     is_lit: bool = Field(
         default=False,
         description="Whether the wall torch currently has a light source.",
@@ -788,6 +793,7 @@ class WallTorch(UsableItem):
             dim_radius_feet=self.dim_radius_feet,
             appearance="torch",
             anchor_uuid=self.uuid,
+            height_feet=self.flame_height_feet,
             parent_event=current.uuid,
             publish_event=False,
         )
@@ -876,6 +882,7 @@ class StandingTorch(WallTorch):
         default="Standing Torch",
         description="Display name for the freestanding fixed torch.",
     )
+    flame_height_feet: int = Field(default=5, ge=0, description="Flame height above the floor: a torch on a pole.")
 
 
 __all__ = [

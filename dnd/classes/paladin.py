@@ -1219,6 +1219,7 @@ class SacredWeaponEffect(BaseCondition):
                     anchor_uuid=anchor_uuid,
                     contribution_owner_uuid=self.uuid,
                     parent_event=event.uuid,
+                    height_feet=1 if placement is not None else 4,  # lying on the floor, or held
                 )
             else:
                 get_map().move_light_source(
@@ -1500,6 +1501,7 @@ class HolyNimbusEffect(BaseCondition):
             actor.position,
             bright_radius_feet=30,
             dim_radius_feet=30,
+            height_feet=3,  # shines from the paladin's body
             anchor_uuid=actor.uuid,
             contribution_owner_uuid=self.uuid,
             parent_event=event.uuid,

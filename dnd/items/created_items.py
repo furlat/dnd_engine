@@ -150,7 +150,8 @@ class FlameBladeLifetime(CreatedItemsLifetime):
         if effect is None or effect.canceled or caster is None:
             return modifiers,handlers,children,spatial,effect
         self.light_source_uuid=get_map().add_light_source(caster.position,bright_radius_feet=10,dim_radius_feet=10,
-            anchor_uuid=caster.uuid,contribution_owner_uuid=self.uuid,parent_event=effect.uuid)
+            anchor_uuid=caster.uuid,contribution_owner_uuid=self.uuid,parent_event=effect.uuid,
+            height_feet=4)  # the blade in the caster's hand
         return modifiers,handlers,children,spatial,effect
 
     def _release_owned_runtime_state(self,*,parent_event: Event | None=None):

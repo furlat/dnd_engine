@@ -1,5 +1,7 @@
 """Shared route advice lets the ordinary policy move away before taking stairs."""
 
+from uuid import uuid4
+
 import pytest
 
 from dnd.actions import Move
@@ -8,7 +10,7 @@ from dnd.core.gridmap import get_map
 from dnd.core.navigation import route, route_connector_commands
 from dnd.core.traversal_connectors import TraversalConnectorDefinition, TraversalConnectorKind, ConnectorProvocationPolicy
 from dnd.entity import Entity
-from dnd.content.items.environment_item_builders import build_directional_door
+from dnd.items.environment import DirectionalDoor
 from dnd.player.audience import PlayerAudience
 from dnd.player.choice_projection import project_choices
 from dnd.player.navigation import add_known_approach_routes
@@ -80,7 +82,8 @@ def test_stair_requires_joint_observation_then_remains_known_until_changed():
     grid = get_map()
     grid.create_rectangle(0,0,6,1,z=0)
     grid.set_tile(5,0,2)
-    door = build_directional_door(is_open=False)
+    # 20 ft: the line from the upper tile to the stair foot crosses this edge at 11 ft (C1).
+    door = DirectionalDoor(source_entity_uuid=uuid4(), item_id='test.stair.door', is_open=False, vertical_extent_steps=4)
     door.place_on_grid((4,0,0), boundary_direction=CardinalDirection.EAST)
     walker = strong_entity('Walker',(0,0,0),'heroes',setup_actions=False)
     Entity.update_all_entities_senses(max_distance=20)

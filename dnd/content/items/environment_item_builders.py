@@ -294,7 +294,7 @@ def build_hearth_fire() -> WallTorch:
     """Construct one fire burning in a fireplace, as an exposed fixed flame."""
     return WallTorch(
         source_entity_uuid=uuid4(), item_id="environment.hearth_fire", name="Hearth fire",
-        bright_radius_feet=20, dim_radius_feet=20, is_targetable=False,
+        bright_radius_feet=20, dim_radius_feet=20, is_targetable=False, flame_height_feet=1,
     )
 
 
