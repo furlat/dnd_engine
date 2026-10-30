@@ -1102,7 +1102,8 @@ class GridMap:
         for z in self._cell_exists:
             position = (column[0], column[1], z)
             tile = self._tiles.get(position)
-            if tile is None:
+            # Only the indexed cells hold boundary objects (`_refresh_boundary_candidate_cell`).
+            if tile is None or position not in self._boundary_candidate_cells.get(self._spatial_chunk(position), ()):
                 continue
             for direction, side in enumerate(CARDINAL_DIRECTIONS):
                 for height, members in tile.get_boundary_object_bands(side):
@@ -5742,11 +5743,13 @@ class GridMap:
                     and self._one_plane_window(origin, reach)]
         chosen = set(one_band)
         rest = [index for index in range(len(requests)) if index not in chosen]
-        for index, cells in zip(one_band, self._compute_directional_fovs(
-                [requests[index][:2] for index in one_band], channel)):
-            answers[index] = cells
-        for index, cells in zip(rest, self._compute_banded_fovs([requests[index] for index in rest], channel)):
-            answers[index] = cells
+        if one_band:
+            for index, cells in zip(one_band, self._compute_directional_fovs(
+                    [requests[index][:2] for index in one_band], channel)):
+                answers[index] = cells
+        if rest:
+            for index, cells in zip(rest, self._compute_banded_fovs([requests[index] for index in rest], channel)):
+                answers[index] = cells
         return answers
 
     def _one_plane_window(self, origin: WorldPosition, reach: Optional[float]) -> bool:
@@ -7001,10 +7004,13 @@ class GridMap:
         chosen = set(at_sample)
         rest = [index for index in range(len(requests)) if index not in chosen]
         fields: List[np.ndarray] = [NO_WORLD_POSITIONS for _ in requests]
-        for index, cells in zip(at_sample, self.compute_fov_cells([requests[index][:2] for index in at_sample])):
-            fields[index] = cells
-        for index, cells in zip(rest, self._line_fovs([requests[index] for index in rest], WorldEdgeChannel.OPTICAL)):
-            fields[index] = cells
+        if at_sample:
+            for index, cells in zip(at_sample, self.compute_fov_cells([requests[index][:2] for index in at_sample])):
+                fields[index] = cells
+        if rest:
+            for index, cells in zip(rest, self._line_fovs([requests[index] for index in rest],
+                                                          WorldEdgeChannel.OPTICAL)):
+                fields[index] = cells
         return [world_positions_list(cells) for cells in fields]
 
     def _light_levels(self, source: LightSourceData, pos: WorldPosition,
