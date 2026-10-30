@@ -3840,7 +3840,7 @@ class AntilifeShellZone(AreaCondition):
     tags: Set[ConditionTag] = Field(default_factory=lambda: {ConditionTag.MAGICAL})
     crossing_channels: ClassVar[frozenset[CrossingChannel] | None] = frozenset({WorldEdgeChannel.MOVEMENT})
 
-    def blocks_crossing_between(self, start, end, channel, requester_uuid, mode, terminal_provider_uuid=None):
+    def blocks_crossing_between(self, start, end, channel, requester_uuid, mode, terminal_provider_uuids=frozenset()):
         actor = Entity.get(requester_uuid) if requester_uuid else None
         if channel is not WorldEdgeChannel.MOVEMENT or actor is None or actor.uuid == self.anchor_uuid or                actor.creature_type in {CreatureType.CONSTRUCT, CreatureType.UNDEAD}: return False
         inside = start in self.affected_positions and self.allows_contribution_at(start)

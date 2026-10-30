@@ -39,7 +39,7 @@ class PaneCrossing(SpatialCondition):
     def spatial_channels(self):
         return super().spatial_channels() | {SpatialChannel.PROPAGATION}
 
-    def blocks_crossing_between(self, start, end, channel, requester_uuid, mode, terminal_provider_uuid=None):
+    def blocks_crossing_between(self, start, end, channel, requester_uuid, mode, terminal_provider_uuids=frozenset()):
         return (channel is WorldEdgeChannel.PROPAGATION
             and (start in self.affected_positions) != (end in self.affected_positions))
 

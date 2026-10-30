@@ -181,7 +181,7 @@ class WindWallZone(WallFieldZone):
     trigger_kinds: frozenset[SpatialEffectTriggerKind] = frozenset({SpatialEffectTriggerKind.APPEAR})
 
 
-    def blocks_crossing_between(self, start, end, channel, requester_uuid, mode, terminal_provider_uuid=None) -> bool:
+    def blocks_crossing_between(self, start, end, channel, requester_uuid, mode, terminal_provider_uuids=frozenset()) -> bool:
         if channel is not WorldEdgeChannel.MOVEMENT or wall_support_path_contact(self.geometry, start, end,
                 wall_crossing_cells(self, start, end, channel)) is None:
             return False

@@ -73,7 +73,7 @@ def test_native_solid_wall_blocks_long_segments_in_both_directions(spell, optica
         if geometry.path.start == (-2., 0.))
     for channel in WorldEdgeChannel:
         assert grid.spatial_crossing_allows((-1, -9, 0), (-1, 9, 0), channel, caster.uuid,
-            terminal_provider_uuid=section)
+            terminal_provider_uuids={section})
 
 
 @pytest.mark.parametrize("start,end,allowed", [
@@ -118,7 +118,7 @@ class RemoteCrossingRule(SpatialCondition):
         return super().spatial_channels() | {SpatialChannel.PROPAGATION}
 
     def blocks_crossing_between(self, start, end, channel, requester_uuid, mode,
-                               terminal_provider_uuid=None):
+                               terminal_provider_uuids=frozenset()):
         return (self.allows_contribution_at(None) and channel is WorldEdgeChannel.PROPAGATION
             and min(start[0], end[0]) < .5 < max(start[0], end[0]))
 

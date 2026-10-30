@@ -511,6 +511,11 @@ class BaseCondition(BaseObject):
         del position
         return False
 
+    def blocks_physical_propagation_at(self, position: WorldPosition) -> bool:
+        """Return no physical block to effects for an ordinary condition."""
+        del position
+        return False
+
     def remove_from_runtime_owner(
         self,
         *,

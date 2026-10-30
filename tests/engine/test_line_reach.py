@@ -76,9 +76,10 @@ def test_one_corner_rule_for_sight_and_projectiles(pillars, clear: bool) -> None
     assert grid.can_reach_between((0, 0, 0), (2, 2, 0), PhysicalAccess.PROJECTILE, source.uuid) is clear
 
 
-def wall_scene(spell, wall_z: int, *, flat: bool = False):
+def wall_scene(spell, wall_z: int, *, flat: bool = False, path=((0, -4), (0, 4))):
     """Ground from x -6 to 6; unless flat, 5-ft slabs at (-3, 2) and (3, 2) and a 10-ft bridge along x 0. The wall
-    runs along x 0 on the ground or on the bridge, so a ground line (row y 0) and a slab line (row y 2) cross it."""
+    follows `path`, by default along x 0 on the ground or on the bridge, so a ground line (row y 0) and a slab line
+    (row y 2) cross it."""
     reset_engine_runtime()
     grid = get_map()
     grid.create_rectangle(-6, -6, 13, 13, z=0)
@@ -88,7 +89,10 @@ def wall_scene(spell, wall_z: int, *, flat: bool = False):
         grid.create_rectangle(0, -6, 1, 13, z=2)
     caster = create_spell_regression_actor("Caster", (0, -6, wall_z) if wall_z else (-6, -6, 0), "heroes",
                                            spell_slots={5: 1})
-    cast(spell, caster, start=(0, -4, wall_z), end=(0, 4, wall_z))
+    with fixed_dice_faces(*([4] * 300)):
+        result = spell(source_entity_uuid=caster.uuid, end_position=(*path[0], wall_z),
+                       extra_target_positions=[(*point, wall_z) for point in path[1:]]).apply()
+    assert result is not None and not result.canceled, result
     return grid, caster
 
 
@@ -134,3 +138,32 @@ def test_wind_wall_deflects_where_the_missile_crosses(start, end, plane) -> None
     cast(WindWall, caster, start=(0, -4, 0), end=(0, 4, 0))
     hit = grid.missile_interceptor(start, end, "ordinary")
     assert (hit[1][2] if hit is not None else None) == plane
+
+
+# What a line can see past, it can shoot past (human): spell walls are read one way by every line. Panels meet in
+# joint cells along every wall (stone panels follow the grid and may bend; Force is one slanted plane); from each
+# origin beside the wall, to every support within 30 ft, a shot passes exactly when effects do, and, for opaque
+# stone, exactly when sight does.
+STRAIGHT, BENT = ((0, -4), (0, 4)), ((-4, 0), (0, 0), (0, 4))
+@pytest.mark.parametrize("flat", [True, False], ids=("flat", "stacked"))
+@pytest.mark.parametrize("spell,path", [
+    (WallOfStone, STRAIGHT), (WallOfStone, BENT), (WallOfForce, STRAIGHT),
+    (WallOfForce, ((-3, -4), (3, 4))), (WallOfForce, ((-4, -3), (4, 3))),
+], ids=("stone straight", "stone bent", "force straight", "force steep", "force shallow"))
+def test_spell_walls_stop_shots_exactly_where_they_stop_lines(spell, path, flat) -> None:
+    grid, caster = wall_scene(spell, 0, flat=flat, path=path)
+    zone, = grid.get_spatial_conditions()
+    walled = {(x, y) for x, y, _ in zone.affected_positions}
+    supports = sorted(grid.get_all_tiles())
+    origins = [p for p in supports if p[:2] not in walled and abs(p[0]) + abs(p[1]) <= 5][::3]
+    for origin in origins:
+        effects = set(grid.compute_propagation_fov(origin, 6))
+        sight = set(grid.compute_fov(origin, 6))
+        for target in supports:
+            if target == origin or (target[0] - origin[0]) ** 2 + (target[1] - origin[1]) ** 2 > 36:
+                continue
+            shot = grid.can_reach_between(origin, target, PhysicalAccess.PROJECTILE, caster.uuid)
+            assert shot is grid.raycast_clear(origin, target, WorldEdgeChannel.PROPAGATION) is (target in effects), \
+                (origin, target)
+            if spell is WallOfStone:
+                assert (target in sight) is (target in effects), (origin, target)

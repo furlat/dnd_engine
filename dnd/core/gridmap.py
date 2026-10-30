@@ -393,6 +393,8 @@ class SpatialConditionOwner(Protocol):
 
     def blocks_physical_optics_at(self, position: WorldPosition) -> bool: ...
 
+    def blocks_physical_propagation_at(self, position: WorldPosition) -> bool: ...
+
     def get_spatial_observation(
         self, positions: Set[WorldPosition], *, observer_uuid: UUID,
     ) -> Optional[PerceivedSpatialEffect]: ...
@@ -401,7 +403,7 @@ class SpatialConditionOwner(Protocol):
 
     def blocks_crossing_between(self, start: WorldPosition, end: WorldPosition,
                                 channel: CrossingChannel, requester_uuid: Optional[UUID],
-                                mode: MovementMode, terminal_provider_uuid: Optional[UUID] = None) -> bool: ...
+                                mode: MovementMode, terminal_provider_uuids: AbstractSet[UUID] = frozenset()) -> bool: ...
 
     def crossing_provider_uuids(self) -> Tuple[UUID, ...]: ...
 
@@ -1050,7 +1052,8 @@ class GridMap:
 
     def _column_band_blocks(self, channel: WorldEdgeChannel, column: PlanarPosition) -> Set[int]:
         """The bands in which a centre stops the channel in this column: a wall Tile fills its storey,
-        an object the bands it occupies on a support's centre, an opaque spatial condition its storey."""
+        an object the bands it occupies on a support's centre, a spatial condition that physically blocks the
+        channel there (an opaque wall for sight, a solid wall for effects) its storey."""
         optical = channel is WorldEdgeChannel.OPTICAL
         bands: Set[int] = set()
         for z in self._cell_exists:
@@ -1065,8 +1068,9 @@ class GridMap:
                        and (block.blocks_optics_at_center() if optical else block.blocks_propagation())
                        for identity in members.object_uuids):
                     bands.add(height)
-            if optical and any(condition.blocks_physical_optics_at(position)
-                               for condition in self.get_spatial_conditions_at(position)):
+            if any(condition.blocks_physical_optics_at(position) if optical
+                   else condition.blocks_physical_propagation_at(position)
+                   for condition in self.get_spatial_conditions_at(position)):
                 bands.update((z, z + 1))
         return bands
 
@@ -1960,7 +1964,7 @@ class GridMap:
         if (not self._elevation_transition_allows(source, destination, MovementMode.WALKING)
                 or not self._world_edge_channel_allows(
                     edge, WorldEdgeChannel.MOVEMENT, requester_uuid=requester_uuid,
-                    subjective=subjective, ignored_provider_uuid=frame.uuid)):
+                    subjective=subjective, ignored_provider_uuids=frozenset({frame.uuid}))):
             return None
         cost = self.movement_edge_cost_units(source, destination, MovementMode.WALKING,
             ignore_difficult_terrain=ignore_difficult_terrain)
@@ -2551,18 +2555,18 @@ class GridMap:
         layer.values[i, j] = (bits & ~blocked_bit) | (1 << direction) | (blocked_bit if blocked else 0)
         return blocked
 
-    def _entered_section(self, channel: WorldEdgeChannel, position: WorldPosition,
-                         band: Optional[int] = None) -> Optional[UUID]:
-        """The section of a local crossing owner of the channel standing at this support's centre (in `band`,
-        else in any band): a step into the cell reaches its face, so it is that step's terminal provider."""
+    def _entered_sections(self, channel: CrossingChannel, cell: PlanarPosition,
+                          band: Optional[int] = None) -> frozenset[UUID]:
+        """The sections of local crossing owners of the channel standing at the centre of the cell (in `band`,
+        else in any band), over every support of its column: a step into the cell reaches their face (all
+        of them where two panels meet), so they are that step's terminal providers."""
         local = self._local_crossing_owners.get(channel)
-        tile = self._tiles.get(position)
-        if not local or tile is None:
-            return None
-        sections = {identity for owner in tile.get_spatial_condition_uuids() & local
-                    for identity in self._spatial_conditions[owner].crossing_provider_uuids()}
-        entered = sorted(sections & tile.get_center_object_uuids(band), key=str)
-        return entered[0] if entered else None
+        if not local:
+            return frozenset()
+        return frozenset(identity for tile in self.supports_at(*cell)
+                         for owner in tile.get_spatial_condition_uuids() & local
+                         for identity in self._spatial_conditions[owner].crossing_provider_uuids()
+                         if identity in tile.get_center_object_uuids(band))
 
     def _storey_edge_blocks(self, channel: WorldEdgeChannel, position: WorldPosition, direction: int) -> bool:
         """Whether the edge from a support's cell blocks the channel in either band of the support's storey (a
@@ -2570,17 +2574,28 @@ class GridMap:
         return any(self._settled_edge(channel, (position[0], position[1], band), direction)
                    for band in (position[2], position[2] + 1))
 
+    def _band_crossing_blocks(self, channel: CrossingChannel, cell: PlanarPosition, direction: int, band: int,
+                              requester_uuid: Optional[UUID] = None, *, subjective: bool = False,
+                              terminal_provider_uuids: AbstractSet[UUID] = frozenset()) -> bool:
+        """Whether a crossing owner (a spell wall) stops the line's step from `cell` toward
+        CARDINAL_STEPS[direction] in `band`: the owner is asked between the two cells of the support plane
+        whose sample falls in that band (Z = band - 1). The sections in the entered cell that the left cell
+        does not hold are the step's terminal providers: the step reaches their face, so their shell does not
+        stop it; a step leaving a section's cell, or running along it into another of its cells, is stopped.
+        Every line reads spell walls this way: sight, effects, light, reach and shots."""
+        step_x, step_y = CARDINAL_STEPS[direction]
+        entered = (cell[0] + step_x, cell[1] + step_y)
+        faces = self._entered_sections(channel, entered, band) - self._entered_sections(channel, cell, band)
+        return not self.spatial_crossing_allows(
+            (cell[0], cell[1], band - 1), (*entered, band - 1), channel, requester_uuid, subjective=subjective,
+            terminal_provider_uuids=terminal_provider_uuids | faces)
+
     def _band_edge_blocks(self, channel: WorldEdgeChannel, start: Tuple[int, int, int], direction: int) -> bool:
         """The edge predicate in one band: a boundary object occupying that band on either side, over
-        every support of both columns, whose structure blocks the channel; else a crossing owner, asked
-        between the two cells of the support plane whose sample falls in that band (Z = band - 1). A
-        crossing owner's own section in the entered cell is the step's terminal provider: its shell does
-        not stop the step that reaches its face (leaving the cell, it does)."""
+        every support of both columns, whose structure blocks the channel; else a crossing owner in that
+        band (`_band_crossing_blocks`)."""
         x, y, band = start
         step_x, step_y = CARDINAL_STEPS[direction]
-        terminal = next((section for z in self._cell_exists
-                         if (section := self._entered_section(channel, (x + step_x, y + step_y, z), band)) is not None),
-                        None)
         sides = ((x, y, CARDINAL_DIRECTIONS[direction]),
                  (x + step_x, y + step_y, CARDINAL_DIRECTIONS[OPPOSITE_CARDINAL[direction]]))
         for column_x, column_y, side in sides:
@@ -2593,8 +2608,7 @@ class GridMap:
                     structure = provider.get_boundary_structure() if provider is not None else None
                     if structure is not None and channel in structure.blocked_channels:
                         return True
-        return not self.spatial_crossing_allows((x, y, band - 1), (x + step_x, y + step_y, band - 1), channel,
-                                                terminal_provider_uuid=terminal)
+        return self._band_crossing_blocks(channel, (x, y), direction, band)
 
     def get_directional_block_map(self, position: WorldPosition) -> Dict[WorldEdgeChannel, Dict[str, bool]]:
         """Derive canonical side blockers from live ordered world edges."""
@@ -2718,11 +2732,12 @@ class GridMap:
         entry_direction = self._opposite_direction(exit_direction)
         # Sight and effects reach the face of a crossing owner's section in the entered cell (the line rule's
         # terminal provider, as in `_band_edge_blocks`); movement keeps every crossing.
-        terminal = self._entered_section(channel, to_pos) if channel in TRANSIT_CHANNELS else None
+        terminal = (self._entered_sections(channel, to_pos[:2]) if channel in TRANSIT_CHANNELS
+                    else frozenset[UUID]())
         if (not self.has_boundary_objects_at(from_pos, exit_direction)
                 and not self.has_boundary_objects_at(to_pos, entry_direction)):
             result = self.spatial_crossing_allows(from_pos, to_pos, channel,
-                requester_uuid, movement_mode, subjective=subjective, terminal_provider_uuid=terminal)
+                requester_uuid, movement_mode, subjective=subjective, terminal_provider_uuids=terminal)
         else:
             result = self._world_edge_channel_allows(
                 self.get_world_edge(from_pos, to_pos),
@@ -2730,7 +2745,7 @@ class GridMap:
                 movement_mode=movement_mode,
                 requester_uuid=requester_uuid,
                 subjective=subjective,
-                ignored_provider_uuid=terminal,
+                ignored_provider_uuids=terminal,
             )
         if side_cache is not None:
             side_cache[key] = result
@@ -2744,15 +2759,15 @@ class GridMap:
         movement_mode: MovementMode = MovementMode.WALKING,
         requester_uuid: Optional[UUID] = None,
         subjective: bool = False,
-        ignored_provider_uuid: Optional[UUID] = None,
+        ignored_provider_uuids: AbstractSet[UUID] = frozenset(),
     ) -> bool:
         """Require both ordered Tile-side layers to transmit one channel."""
         if not self.spatial_crossing_allows(edge.source_position, edge.destination_position,
                 channel, requester_uuid, movement_mode, subjective=subjective,
-                terminal_provider_uuid=ignored_provider_uuid):
+                terminal_provider_uuids=ignored_provider_uuids):
             return False
         for contribution in (*edge.exit_contributions, *edge.entry_contributions):
-            if contribution.provider_uuid == ignored_provider_uuid:
+            if contribution.provider_uuid in ignored_provider_uuids:
                 continue
             if (
                 channel is WorldEdgeChannel.MOVEMENT
@@ -2803,7 +2818,7 @@ class GridMap:
     def spatial_crossing_allows(self, start: WorldPosition, end: WorldPosition,
                                 channel: CrossingChannel, requester_uuid: Optional[UUID] = None,
                                 mode: MovementMode = MovementMode.WALKING, *,
-                                subjective: bool = False, terminal_provider_uuid: Optional[UUID] = None,
+                                subjective: bool = False, terminal_provider_uuids: AbstractSet[UUID] = frozenset(),
                                 known_crossing_owners: AbstractSet[UUID] = frozenset()) -> bool:
         requester = BaseBlock.get(requester_uuid) if requester_uuid is not None else None
         senses = requester.get_senses() if requester is not None else None
@@ -2828,15 +2843,40 @@ class GridMap:
             if (subjective and senses is not None and owner.uuid not in senses.spatial_effects
                     and owner.uuid not in known_crossing_owners):
                 continue
-            if owner.blocks_crossing_between(start, end, channel, requester_uuid, mode, terminal_provider_uuid):
+            if owner.blocks_crossing_between(start, end, channel, requester_uuid, mode, terminal_provider_uuids):
                 return False
         return True
 
     def missile_interceptor(self, start: WorldPosition, end: WorldPosition, missile_size: str) -> Optional[Tuple[UUID, Tuple[float, float, int]]]:
-        contacts = [(owner.uuid, contact) for owner in self.get_spatial_conditions()
-                    if (contact := owner.missile_deflection_contact(start, end, missile_size)) is not None]
-        return min(contacts, key=lambda row: ((row[1][0] - start[0]) ** 2 + (row[1][1] - start[1]) ** 2,
-                                             str(row[0]))) if contacts else None
+        """The first owner deflecting the missile on the one line, decided as sight reads spell walls: each step
+        of the 6 ft line asked in its band (the support plane whose sample falls in it, Z = band - 1); an exact
+        corner deflects only when both bridges do. The contact shown is where the whole line meets that owner,
+        else the step's."""
+        owners = self.get_spatial_conditions()
+
+        def contact(a: PlanarPosition, b: PlanarPosition, band: int) -> Optional[Tuple[UUID, Tuple[float, float, int]]]:
+            hits = [(owner.uuid, hit) for owner in owners
+                    if (hit := owner.missile_deflection_contact((*a, band - 1), (*b, band - 1), missile_size)) is not None]
+            return min(hits, key=lambda row: ((row[1][0] - a[0]) ** 2 + (row[1][1] - a[1]) ** 2,
+                                              str(row[0]))) if hits else None
+
+        def shown(hit: Tuple[UUID, Tuple[float, float, int]]) -> Tuple[UUID, Tuple[float, float, int]]:
+            exact = self._spatial_conditions[hit[0]].missile_deflection_contact(start, end, missile_size)
+            return (hit[0], exact) if exact is not None else hit
+
+        if not owners:
+            return None
+        for x, y, next_x, next_y, band, _direction, corner in line_steps(start, end)[0]:
+            if not corner:
+                if (hit := contact((x, y), (next_x, next_y), band)) is not None:
+                    return shown(hit)
+                continue
+            bridges = [next((hit for a, b in legs if (hit := contact(a, b, band)) is not None), None)
+                       for legs in ((((x, y), (next_x, y)), ((next_x, y), (next_x, next_y))),
+                                    (((x, y), (x, next_y)), ((x, next_y), (next_x, next_y))))]
+            if bridges[0] is not None and bridges[1] is not None:
+                return shown(bridges[0])
+        return None
 
     @staticmethod
     def _terrain_units(tile: Tile, movement_mode: MovementMode, ignore_difficult_terrain: bool) -> int:
@@ -3774,36 +3814,37 @@ class GridMap:
     ) -> bool:
         """Trace physical passage, independently of sight, range and occupancy, on the one line (R3, R4): the
         6 ft line's route, each step read in its own band (`_walk_line`), with this access's own question per owner
-        (`contact_passage_allows`), the target's own cell included. Floors the line crosses stop it; a missing
-        cell at Z 0 is solid ground.
+        (`contact_passage_allows`), the target's own cell included. Spell walls are asked per step in its band,
+        as sight asks them (`_band_crossing_blocks`): what a line can see past, it can reach past. Floors the
+        line crosses stop it; a missing cell at Z 0 is solid ground.
         """
         if start not in self._tiles or end not in self._tiles:
-            return False
-        if not self.spatial_crossing_allows(start, end, WorldEdgeChannel.PROPAGATION, requester_uuid,
-                subjective=subjective, terminal_provider_uuid=terminal_provider_uuid):
-            return False
-        if access is not PhysicalAccess.PROJECTILE and not self.spatial_crossing_allows(
-                start, end, access, requester_uuid, subjective=subjective,
-                terminal_provider_uuid=terminal_provider_uuid):
             return False
         if start == end:
             return True
         requester = BaseBlock.get(knowledge_observer_uuid or requester_uuid)
         senses = requester.get_senses() if requester is not None else None
+        target = frozenset({terminal_provider_uuid}) if terminal_provider_uuid is not None else frozenset[UUID]()
+        # The wall sections in the target's own cell are its face, as for the step that enters it.
+        face = target | self._entered_sections(WorldEdgeChannel.PROPAGATION, end[:2], end[2] + 1)
+        owner_channels = tuple(channel for channel in (WorldEdgeChannel.PROPAGATION, access)
+                               if channel is not PhysicalAccess.PROJECTILE
+                               and (self._global_crossing_owners or self._local_crossing_owners.get(channel)))
 
-        def counted(identity: UUID) -> bool:
-            return identity != terminal_provider_uuid and (not subjective or senses is None or identity in senses.objects)
+        def counted(identity: UUID, ignored: AbstractSet[UUID] = target) -> bool:
+            return identity not in ignored and (not subjective or senses is None or identity in senses.objects)
 
         def column(cell: PlanarPosition) -> List[Tile]:
             return [tile for z in self._cell_exists if (tile := self._tiles.get((cell[0], cell[1], z))) is not None]
 
         def cell_blocks(cell: PlanarPosition, band: int) -> bool:
+            ignored = face if cell == end[:2] else target
             for tile in column(cell):
                 storey = band in (tile.position[2], tile.position[2] + 1)
                 if storey and tile.blocks_propagation():
                     return True
                 for identity in tile.get_center_object_uuids(band):
-                    provider = BaseBlock.get(identity) if counted(identity) else None
+                    provider = BaseBlock.get(identity) if counted(identity, ignored) else None
                     if provider is None:
                         continue
                     if access is PhysicalAccess.PROJECTILE:
@@ -3812,6 +3853,10 @@ class GridMap:
                     elif not contact_passage_allows(provider.get_contact_passage(), access,
                                                     blocks_movement=provider.blocks_walking(requester_uuid)):
                         return True
+                # A spell wall's cell strictly between is solid, as for effects; the target's own is its face.
+                if storey and cell != end[:2] and any(condition.blocks_physical_propagation_at(tile.position)
+                                                      for condition in self.get_spatial_conditions_at(tile.position)):
+                    return True
                 # Terrain support and creature occupancy do not obstruct contact.
                 if storey and access is not PhysicalAccess.PROJECTILE and any(
                         condition.blocks_walking_at(tile.position, requester_uuid)
@@ -3835,7 +3880,9 @@ class GridMap:
                         elif not contact_passage_allows(structure.contact_passage, access, blocks_movement=(
                                 WorldEdgeChannel.MOVEMENT in structure.blocked_channels)):
                             return True
-            return False
+            return any(self._band_crossing_blocks(channel, cell, direction, band, requester_uuid,
+                                                  subjective=subjective, terminal_provider_uuids=target)
+                       for channel in owner_channels)
 
         return self._walk_line(start, end, cell_blocks, edge_blocks, lambda position: position in self._tiles,
                                target_cell=True)

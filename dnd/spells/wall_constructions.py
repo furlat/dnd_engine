@@ -242,17 +242,21 @@ class SolidWallZone(AreaCondition):
         return tuple(self.sections)
 
     def blocks_crossing_between(self, start, end, channel, requester_uuid, mode,
-                                terminal_provider_uuid=None) -> bool:
+                                terminal_provider_uuids=frozenset()) -> bool:
         if channel is WorldEdgeChannel.OPTICAL and self.material != "stone":
             return False
         if channel is WorldEdgeChannel.MOVEMENT and mode is MovementMode.BURROWING and self.material != "force":
             return False
         admitted = wall_crossing_cells(self, start, end, channel)
-        return any(identity != terminal_provider_uuid and wall_contact(geometry, start, end, admitted, channel) is not None
+        return any(identity not in terminal_provider_uuids and wall_contact(geometry, start, end, admitted, channel) is not None
                    for identity, geometry in self.sections.items())
 
     def blocks_physical_optics_at(self, position: WorldPosition) -> bool:
-        return self.material == "stone" and self.allows_contribution_at(position) and any(position in wall_support_cells(g,get_map().cell_exists) for g in self.sections.values())
+        return self.material == "stone" and self.blocks_physical_propagation_at(position)
+
+    def blocks_physical_propagation_at(self, position: WorldPosition) -> bool:
+        """The wall's own cells are solid to every line it stops, as its crossings are."""
+        return self.allows_contribution_at(position) and any(position in wall_support_cells(g,get_map().cell_exists) for g in self.sections.values())
 
     def get_spatial_observation(self, positions: set[WorldPosition], *, observer_uuid) -> PerceivedSpatialEffect | None:
         live = set().union(*(wall_support_cells(g,get_map().cell_exists) for g in self.sections.values())) if self.sections else set()
@@ -860,10 +864,14 @@ class ForcecageZone(SolidWallZone):
         return (self.center[2] <= position[2] < self.center[2] + self.side_feet / 5
             and abs(position[0]-self.center[0]) < half and abs(position[1]-self.center[1]) < half)
 
-    def blocks_crossing_between(self,start,end,channel,requester_uuid,mode,terminal_provider_uuid=None):
+    def blocks_physical_propagation_at(self, position: WorldPosition) -> bool:
+        # Effects pass between a cage's bars.
+        return self.cage_form != "cage" and super().blocks_physical_propagation_at(position)
+
+    def blocks_crossing_between(self,start,end,channel,requester_uuid,mode,terminal_provider_uuids=frozenset()):
         if channel is WorldEdgeChannel.PROPAGATION and self.cage_form == "cage": return False
         admitted = wall_crossing_cells(self, start, end, channel)
-        return any(identity != terminal_provider_uuid
+        return any(identity not in terminal_provider_uuids
             and wall_contact(geometry, start, end, admitted, channel) is not None
             for identity, geometry in self.sections.items())
 

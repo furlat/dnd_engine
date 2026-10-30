@@ -110,7 +110,7 @@ class SpatialCondition(BaseCondition):
 
     def blocks_crossing_between(self, start: WorldPosition, end: WorldPosition,
                                 channel: CrossingChannel, requester_uuid: Optional[UUID],
-                                mode: MovementMode, terminal_provider_uuid: Optional[UUID] = None) -> bool:
+                                mode: MovementMode, terminal_provider_uuids: FrozenSet[UUID] = frozenset()) -> bool:
         return False
 
     def missile_deflection_contact(self, start: WorldPosition, end: WorldPosition,
