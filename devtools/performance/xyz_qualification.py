@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parents[2]
 GALLERY_WRAPPER = Path(__file__).with_name('xyz_gallery_timing.py')
 KERNEL_WRAPPER = Path(__file__).with_name('xyz_kernel_timing.py')
 NATIVE = ('traps', 'objects_plain', 'objects_hidden')
-KERNEL_MAPS = ('crypt', 'gallery', 'open_floor', 'workshop', 'buildings')
+KERNEL_MAPS = ('crypt', 'gallery', 'open_floor', 'workshop', 'buildings', 'exercise')
 KERNEL = (tuple(f'{kind}.{name}' for kind in ('sight', 'effect') for name in KERNEL_MAPS) + ('door.exercise',)
           + tuple(f'flight.{feet}' for feet in (30, 60, 120)) + ('light.crypt', 'light.buildings')
           + tuple(f'spell.{wall}.{name}' for wall in ('stone', 'force', 'fire') for name in ('crypt', 'exercise')))
@@ -31,10 +31,12 @@ CASES = (tuple('native.'+c for c in NATIVE) + tuple('content.'+c for c in CONTEN
 # Lanes whose work a decided change alters: both workloads are recorded and timing is still compared.
 DECIDED_WORKLOAD_CHANGES = {'gallery.choices_fighter': 'C7', 'gallery.choices_caster': 'C7',
                             'gallery.fireball': 'C2', 'gallery.spirit_guardians_walk': 'C2',
-                            **{'kernel.'+c: 'C2/C12 (low props, corner rule)' for c in KERNEL
-                               if c.split('.')[0] in ('sight', 'effect', 'door', 'spell')},
-                            **{'kernel.'+c: 'C12 (corner rule: more cells seen, more landings)' for c in KERNEL
-                               if c.startswith('flight.')}}
+                            **{'kernel.'+c: 'C2 (low props)' for c in KERNEL
+                               if c.split('.')[0] in ('sight', 'effect', 'spell') and c.endswith('crypt')
+                               or c.split('.')[-1] in ('gallery', 'open_floor', 'workshop')},
+                            **{'kernel.'+c: 'C1/C2 (walls at the crossing height, low props)' for c in KERNEL
+                               if c.split('.')[-1] in ('buildings', 'exercise') and not c.startswith('light.')},
+                            **{'kernel.'+c: 'C1 and the flight rule (M3)' for c in KERNEL if c.startswith('flight.')}}
 JUMP_AUDITS = {
     'choices_caster': (658, {(28, 13, 0), (29, 12, 0)}),
     'choices_fighter': (385, {(29, 12, 0), (30, 11, 0), (30, 12, 0), (30, 13, 0),

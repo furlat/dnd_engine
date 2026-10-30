@@ -132,7 +132,7 @@ def paths(grid, starts):
     return (time.perf_counter_ns() - start) / 1e6, reached
 
 
-# Stone blocks sight, effects and walking (crossing owner and opaque cells; it needs stone floor), Force blocks
+# Stone blocks sight, effects and walking (crossing owner and opaque cells), Force blocks
 # effects and walking but is see-through (crossing owner), Fire blocks sight only (opaque cells).
 WALLS = {'stone': WallOfStone, 'force': WallOfForce, 'fire': WallOfFire}
 

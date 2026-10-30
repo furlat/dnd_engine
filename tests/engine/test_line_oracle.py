@@ -84,8 +84,6 @@ CASES = [
 
 @pytest.mark.parametrize("case", CASES, ids=[case.name for case in CASES])
 def test_line_rule(case: LineCase) -> None:
-    reset_engine_runtime()
-    build(case.scene)
     for channel, expected in zip(CHANNELS, (case.sight, case.effect)):
         o = owners(case.scene, channel)
         both_ways = (line_clear(o, case.origin, case.target), line_clear(o, case.target, case.origin))
@@ -106,6 +104,64 @@ def random_flat_scene(seed: int, size: int = 15) -> Scene:
         dx, dy = CARDINAL_STEPS[CARDINAL_DIRECTIONS.index(side)]
         edges.setdefault(frozenset(((x, y), (x + dx, y + dy))), Edge(anchor, side, 0, 2))
     return Scene(floors, walls=walls, props=props, edges=tuple(edges.values()))
+
+
+def random_stacked_scene(seed: int, size: int = 12) -> Scene:
+    """Ground with gaps; one or two buildings of two or three storeys with holes and glass floors, walls on both
+    storeys with door gaps, a ground-anchored wall tall enough to reach the upper band; props of one or two bands."""
+    rng = random.Random(seed)
+    ground = sorted((x, y, 0) for x in range(size) for y in range(size))
+    floors = set(ground) - set(rng.sample(ground, rng.randrange(0, 6)))
+    glass: Set[Position] = set()
+    edges: dict = {}
+
+    def wall(anchor: Position, side: CardinalDirection, base: int, top: int) -> None:
+        x, y, _ = anchor
+        dx, dy = CARDINAL_STEPS[CARDINAL_DIRECTIONS.index(side)]
+        key = frozenset(((x, y), (x + dx, y + dy)))
+        taken = edges.setdefault(key, [])
+        if anchor in floors and not any(base < other.top and other.base < top for other in taken):
+            taken.append(Edge(anchor, side, base, top))
+
+    for _ in range(rng.randrange(1, 3)):
+        x0, y0, w, h = rng.randrange(0, size - 4), rng.randrange(0, size - 4), rng.randrange(2, 5), rng.randrange(2, 5)
+        storeys = rng.choice((2, 4))
+        for z in range(2, storeys + 1, 2):
+            for x in range(x0, x0 + w):
+                for y in range(y0, y0 + h):
+                    if rng.random() > 0.15:
+                        floors.add((x, y, z))
+                        if rng.random() < 0.1:
+                            glass.add((x, y, z))
+        for z in range(0, storeys, 2):
+            for x in range(x0, x0 + w):
+                for y, side in ((y0, CardinalDirection.SOUTH), (y0 + h - 1, CardinalDirection.NORTH)):
+                    if rng.random() > 0.25:
+                        wall((x, y, z), side, z, z + 2)
+            for y in range(y0, y0 + h):
+                for x, side in ((x0, CardinalDirection.WEST), (x0 + w - 1, CardinalDirection.EAST)):
+                    if rng.random() > 0.25:
+                        wall((x, y, z), side, z, z + 2)
+    for anchor in rng.sample(sorted(p for p in floors if p[2] == 0), 2):
+        wall(anchor, rng.choice(list(CardinalDirection)), 0, 4)
+    props = tuple(Prop(anchor, anchor[2], anchor[2] + rng.choice((1, 2)))
+                  for anchor in rng.sample(sorted(floors - glass), rng.randrange(0, 6)))
+    return Scene(frozenset(floors), glass=frozenset(glass), props=props,
+                 edges=tuple(edge for taken in edges.values() for edge in taken))
+
+
+@pytest.mark.parametrize("seed", range(10))
+def test_random_multi_floor_worlds_are_authored_and_symmetric(seed: int) -> None:
+    scene = random_stacked_scene(seed)
+    reset_engine_runtime()
+    build(scene)
+    rng = random.Random(seed)
+    cells = sorted(scene.floors)
+    for channel in CHANNELS:
+        o = owners(scene, channel)
+        for _ in range(150):
+            a, b = rng.sample(cells, 2)
+            assert line_clear(o, a, b) == line_clear(o, b, a), (channel.value, a, b)
 
 
 def engine_field(channel: WorldEdgeChannel, origin: Position, radius: int) -> Set[Position]:

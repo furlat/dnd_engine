@@ -76,9 +76,9 @@ Measured in bits read against today's single route (S0 analysis, flat maps): Gal
 3. **Per origin:** the existing frame fill, one word per needed band.
 4. **Per target:** gather `frame[steps]` along its route from the existing supercover route table.
 5. **Height correction** (the single extra pass), only for targets on another plane:
-   - **One height per member.** Each square or edge of an offset's sets is tested at the fraction where it projects onto the axis from the viewer's centre to the target's centre, clamped to [0, 1]: an edge at its midpoint, a square at its centre. The height is linear along that axis, so swapping viewer and target gives the same height, and the rule stays symmetric. The fraction is precomputed per member, next to its mask.
-     - Example from Astra, centre line: from (0,0,0) to (4,0,4), the first edge projects at f = 0.125, height 8.5 ft, band 1. `k/len` would pick band 2.
-   - Squares and edges stay separate members, each with its own fraction.
+   - **Edges** are tested at the line's **actual crossing fraction**, not `k/len`, because grid steps are not evenly spaced along a ray. The route table gains a precomputed crossing fraction per step, next to the steps it already stores.
+     - Example from Astra: from (0,0,0) to (4,0,4), the first edge is crossed at f = 0.125, height 8.5 ft, band 1. `k/len` would pick band 2.
+   - **Centre blockers** are tested separately from edges, at the fraction where the line passes the cell's centre, clamped to the cell's entry and exit. Today's entry bits merge centre and edge into one bit per step; for cross-plane targets they are kept as two bits, each with its own fraction. (`tests/line_oracle.py` is the reference.)
    - The band at a fraction f is `floor(s + (t − s)·f)` for sample heights s and t (support + 1.2 steps). AND it with that band's bit, then any-reduce.
    - **Slabs:** the existing `limits` table (f = (H − S)/(T − S)), checked at the crossing point.
 6. **Radius:** unchanged in this design: today's per-kernel radius filters are kept, so flat results stay comparable. Moving every radius to `support_distance_feet` stays in the cleanup plan's G4, with its C9 boundary changes (Astra: offset (6,1) is outside today's 6-cell radius but inside the floored distance).

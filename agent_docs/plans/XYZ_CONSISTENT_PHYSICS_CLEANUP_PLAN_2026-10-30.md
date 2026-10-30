@@ -82,7 +82,7 @@
 
 | # | Change | Rule |
 | --- | --- | --- |
-| C1 | Someone on a floor resting on a 10-ft wall sees and shoots the ground outside. Probe today: none of x3–8 is seen; the geometry says all of it is. | R3 |
+| C1 | Walls and edges are tested at the height where the line crosses them, not over the line's whole height range. Someone on a floor resting on a 10-ft wall sees and shoots the ground outside (probe today: none of x3–8 is seen; the geometry says all of it is). On `xyz_exercise`, units on the upper floors see past the courtyard tower: 407 looking-down and 53 looking-up sight pairs, and 312 / 44 effect pairs, become visible (S0 measurement, 101 origins). `xyz_buildings` is unchanged. | R3 |
 | C2 | A remote tile can no longer change local sight. Ground-level gaps stay solid, so flat maps keep today's behaviour. Low (band-0, under 5 ft) props no longer block a 6 ft line: the Gallery gains +3 to +35 propagation cells at 4 of 25 origins over low benches. | R2, R3, R7 |
 | C3 | Fire Bolt from a cliff top hits a basin target it can see. Reach up to a creature on a 5 ft slab directly above becomes legal. | R4 |
 | C4 | Floor-level torches light down through holes. | R1 |
