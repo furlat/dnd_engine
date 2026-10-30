@@ -27,10 +27,12 @@
 | 9 | Jump and forced moves | `_support_contact_clear` corridor; drops admitted through walking's `can_transition` | air | jump distance | `actions.py:364-440, 3596-3940` |
 | 10 | Walking | adjacency, stairs and slopes; **multi-level drop edges**; unseen blockers ignored; bumps remembered | — | step costs | `gridmap.py:2853-2880, 6063-6065` |
 | 11 | Tremorsense | propagation ray, with ground connectivity **only on layered maps** | as 5 | sense radius | `sensory.py:2215-2232` |
-| 12 | Sense ranges (darkvision etc.) | **planar frame distance; vertical ignored** | — | `FRAME_DISTANCE_FEET` | `view.py:210, 319-327` |
+| 12 | Sense ranges (darkvision etc.) | already `max(vertical_feet, floored planar)`; no change needed (Astra's correction) | — | as `support_distance_feet` | `view.py:358-366` |
 | 13 | Spell walls (crossing rules) | per-step predicate on flat maps; layered stamps them at the **6 ft band of every floor in the column** | — | — | `gridmap.py:5703-5718` |
+| 14 | Missile interception and spell-wall contacts | `wall_support_path_contact`: **band overlap over the whole endpoint height range**. Probe: it reports a contact with a 10-ft wall where the line crosses at 23.5 ft. | — | — | `wall_geometry.py:210`, used by `wall_constructions.py:67, 82, 252, 874` and `wall_fields.py:172` (Wind Wall) |
+| 15 | Corner policy at an exact grid corner | the sight/propagation kernel accepts **either** diagonal passage; the reach walk requires **both**. Probe: propagation True, projectile reach False for the same diagonal. | — | — | `layered_sight.py`/`view.py` entry rules; `gridmap.py:3775-3790` |
 
-**Result:** 5 vertical rules, 2 missing-cell rules, 4 distance formulas and 3 line implementations: shared route, `_support_contact_clear`, `_transition_clear`.
+**Result:** 5 vertical rules, 2 missing-cell rules, 4 distance formulas (3, since sense ranges already match), 4 line implementations (shared route, `_support_contact_clear`, `_transition_clear`, `wall_support_path_contact`) and 2 corner policies.
 
 ## 3. The one rule set (target)
 
@@ -47,22 +49,25 @@
   - Cliff faces are ordinary edges; the `cliffs` family is deleted.
   - A same-floor line has constant height, so it reduces **exactly** to today's 2D wall pass at band z+1.
   - Implementation: one extra per-step band bit (the band at that step's line height) AND-ed into the existing packed edge bits before the existing OR-reduce. Bands are built for every integer height between the samples in the window. No full 3D.
+  - **One corner policy for every line:** the kernel's existing entry rule at an exact grid corner. Reach, projectiles and transfers use it too (C11).
+  - **Other line tests follow the same rule:** missile interception and spell-wall contacts (`wall_support_path_contact`, audit row 14) use the crossing height too, so the published contact Z is the crossing band.
 - **R4 — Three channels on the one line.**
 
   | Channel | Used by | What blocks |
   | --- | --- | --- |
   | OPTICAL | sight, light | optical owners |
   | PROPAGATION | spells, AoE line of effect, reach, threat, touch, projectiles, the tremorsense ray, `raycast_clear` | propagation owners |
-  | Transfer | flight, jump, forced pushes | **the OPTICAL line plus see-through edge body blockers (glass, grilles) plus crossing rules**, the human's flight rule; centre props never block |
+  | Transfer | flight, jump, forced pushes | **the OPTICAL line plus see-through edge body blockers (glass, grilles) plus every support slab the line crosses (transparent ones too, from existing support data) plus crossing rules**, the human's flight rule; centre props never block |
 
 - **R5 — Crossing rules** are evaluated at the step where the line crosses them, per channel, with one knowledge rule for everyone. An owner is known if it is in `spatial_effects`, or if any of its `crossing_provider_uuids()` is perceived.
 - **R6 — One distance: 2D plus a height correction.** `support_distance_feet` (floored planar distance, corrected by the height difference) is used for every range:
   - FOV radius;
-  - sense ranges, now including the vertical;
   - reach and spell range;
   - flight and jump budgets;
-  - AoE spheres, as the same planar circle on each floor within vertical reach;
+  - the AoE radius;
   - light radii (human: "2d plus a small fix").
+
+  Sense ranges already use it (`view.py:358-366`). **Cross-floor AoE stays deferred** (human: "we can ignore cross floor aoe for now"), so areas keep their origin floor (`Sphere.positions_from`).
 - **R7 — Kernel choice is speed only, per query.** Use the flat fast path when the query window holds one plane. It must equal R1–R6, proven by a randomized parity test. Shadowcast is deleted. The flags are removed from the cache keys.
 - **R8 — One knowledge rule for plans.**
   - Walking, flight and jump plans use cells visible now or remembered (`senses.seen`), and ignore unperceived owners.
@@ -83,8 +88,12 @@
 | C6 | Flight takes remembered landings. A blind flyer can fly to remembered spots. A failed landing is remembered and offered again only from the next turn. | R8 |
 | C7 | The fighter's 8 Gallery jump targets over the statue and chair return, and so do the caster's 2, (28,13,0) and (29,12,0). Jumps cancel at take-off like flight. | R4 |
 | C8 | Ordinary Move no longer drops off ledges (revert). A shove off any height lands on the first support below. | R9 |
-| C9 | Range boundary cells shift slightly where unfloored distances become `support_distance_feet`: the sight radius edge, torch bright/dim edges (about one ring), and darkvision now counting the height difference. | R6 |
+| C9 | Range boundary cells shift slightly where unfloored distances become `support_distance_feet`: the sight radius edge, and torch bright/dim edges (about one ring). | R6 |
 | C10 | Tremorsense on flat maps also requires ground connectivity. | R10 |
+| C11 | At an exact grid corner between two blockers, weapon reach and projectiles pass exactly when sight and spells pass. Today reach demands both diagonal sides open. | R3 corner policy |
+| C12 | Flat maps without optical edges move from shadowcasting to the directional ray kernel. Corner shadows behind pillars change: from (1,1,0), a full-height pillar at (3,3,0) now hides (4,5,0). The 20 flat catalog maps measured 0 differences. | R7 |
+| C13 | Missile interception (Wind Wall and spell walls) no longer triggers when the line passes above the wall. | R3 |
+| C14 | Flight, jump and controlled forced moves can no longer pass through a transparent (glass) floor slab. This is a correction: the old body-transfer check rejected it, and a naive optical check would let it through. | R4 |
 
 Human decisions on the remaining handoff items:
 - **Dimension Door:** "it's a spell — you need to see where you cast it for now". Options are the currently visible supports within range, so no unseen cell is listed.
@@ -143,6 +152,11 @@ These replace `.runtime/xyz-flight-direct/measure-visible.py` (which reads the p
 - a wall on an intermediate storey blocks a line crossing at its height;
 - a crossing-rule wall blocks only at its bands.
 
+**Interception (audit row 14, C13):** `wall_support_path_contact` (`wall_geometry.py:210`) tests the wall at the line's crossing height, not over the whole endpoint height range. Its callers keep their signatures: `wall_constructions.py:67, 82, 252, 874` and `wall_fields.py:172` (Wind Wall). Tests:
+- a missile whose line crosses a 10-ft wall at 23.5 ft gets no contact;
+- one crossing at 6 ft does;
+- the published contact Z equals the crossing band (`test_xyz_client_followups.py` Wind Wall cases).
+
 **Speed:** `kernel.*` layered sight and propagation should be no slower than base.
 - One optimization attempt is allowed: the per-step band bit, built only for bands present in the window.
 - If it is clearly slower after that, stop and report the number. Do not drop the rule, and do not start open-ended kernel work.
@@ -152,7 +166,7 @@ These replace `.runtime/xyz-flight-direct/measure-visible.py` (which reads the p
 - **Missing cells by their own Z (R2).**
   - Flat masks (`gridmap.py:5480`) keep `~exists` for Z ≤ 0 planes and drop it for Z > 0.
   - The layered build adds missing Z ≤ 0 cells as full-storey stops, like wall tiles, and treats missing Z > 0 cells as air.
-  - Flat-map results are unchanged.
+  - Flat-map gap semantics are unchanged. Deleting shadowcast changes only corner shadows (C12).
 - Delete the shadowcast path (`:5605-5620`) with all its bookkeeping:
   - `dnd/core/shadowcast.py` and its import (`:26`);
   - `_directional_blocking_owners` (`:555-556`), its refreshes (`:1038, 4266`) and its reset (`:7445`);
@@ -166,7 +180,9 @@ These replace `.runtime/xyz-flight-direct/measure-visible.py` (which reads the p
   - `area_object_contacts` (`gridmap.py:3924`) keeps its layered branch, the one consistent with R2 (a boundary contact toward a missing neighbour is admitted). Delete the flat branch.
 - **Tests:**
   - Replace `test_xyz_layered_senses.py:67-81` with `test_a_gap_means_the_same_with_or_without_other_floors`: (6,0,0) sight and propagation are equal with no tile, with (40,40,2), (3,5,2) or (3,0,2), and after each is removed. The (4,0,0) blocker still blocks.
-  - Add a randomized fast-path-versus-layered parity test: gaps, pillars, band-0 props, edges.
+  - Add a randomized fast-path-versus-layered parity test: gaps, pillars, band-0 props, edges. This proves the two new kernels agree; it does not prove parity with the old behaviour.
+  - Pin the C12 change explicitly: a flat 7×7 room, observer (1,1,0), full-height pillar (3,3,0). (4,5,0) is not seen; shadowcasting saw it.
+  - Re-run the 20 flat catalog maps' sight per origin. They must still show 0 differences against base; any difference is reported.
   - `test_propagation_line_of_effect` (120 random rooms) and `test_eb_12_003d` should stay green unchanged, since ground-level gaps stay solid. A failure there is a regression, not a rule change.
 - **Speed:** all flat lanes, plus `kernel.*` flat sight, which is expected faster without shadowcast (measured 5–15× per cold origin).
 - **Stop condition:** if a single-plane query has to use the slower layered kernel (6–10×), stop and report.
@@ -188,11 +204,11 @@ These replace `.runtime/xyz-flight-direct/measure-visible.py` (which reads the p
 ### G4 — One distance (R6)
 
 - FOV radius filters (`sight_within`, `gridmap.py:268-275`; `layered_visibility`'s `within` and \|dz\| check) use `support_distance_feet`.
-- Sense ranges (`range_bits` via `FRAME_DISTANCE_FEET`) include the vertical difference: pass the per-target support distance in the layered path.
-- AoE radius uses it too (`aoe.py:271`).
+- Sense ranges already do (`view.py:358-366`); no change.
+- The AoE propagation radius uses it (`aoe.py:271`). Membership stays on the origin floor: cross-floor AoE is deferred.
 - Light radii use it (`_light_levels`, `gridmap.py:6913-6916`).
 - Add a vectorized `support_distances_feet(origin, positions)` to `dnd/core/elevation.py`, used by every array call site, including the flight inline copy (`gridmap.py:5945`).
-- **Tests:** boundary cells for sight radius, darkvision across floors, an AoE sphere and a torch radius.
+- **Tests:** boundary cells for the sight radius, an AoE sphere and a torch radius.
 
 ### G5 — One line for reach and body responses (R4)
 
@@ -201,7 +217,9 @@ These replace `.runtime/xyz-flight-direct/measure-visible.py` (which reads the p
 **So `can_reach_between` keeps exactly one provider walk inside GridMap:**
 - It is today's flat `cell_allows`/`side_allows` walk along the shared supercover route (`:3775-3790`).
 - At each step it reads the owner bands at **the 6 ft line's height at that step**, the same R3 rule.
-- This makes it valid across heights.
+- **At an exact grid corner it uses the kernel's entry rule** (one corner policy, C11), not "both diagonal sides open".
+- **Slabs:** it checks every opaque or body-blocking support slab the line crosses, using the same `limits` crossing data. That includes a same-XY vertical line, which has no XY steps.
+- Together these make it valid across heights.
 - Delete the `_support_contact_clear` call and its layered branch (`:3762-3764`).
 - Same line and same heights as the kernel; a different predicate per access.
 
@@ -212,6 +230,8 @@ These replace `.runtime/xyz-flight-direct/measure-visible.py` (which reads the p
   - Fire Bolt from the `xyz_buildings` rim (−12,7,2) hits a seen basin target (−6,7,0);
   - reach to a creature on a 5 ft slab directly above (C3);
   - bars or a grille admit a hand or light weapon but not a body or longsword, at the same height and across heights;
+  - reach through a slab between floors at the same XY is refused;
+  - at an exact diagonal corner between two blockers, projectile reach equals propagation (C11);
   - `test_xyz_supported_transfers.py:320-330` flips;
   - threat cells and `body_responses` regressions stay green.
 
@@ -247,6 +267,7 @@ These replace `.runtime/xyz-flight-direct/measure-visible.py` (which reads the p
     - be on the objective OPTICAL line from G1. This is the human's "can I see it", read without light, so remembered landings use the geometric line and knowledge only picks the candidates;
     - be a free support;
     - have no see-through **edge** body blocker (glass, grilles) on the line. The barrier list is built once per call; a subjective query uses only perceived blockers;
+    - cross no support slab at all, transparent ones included, read from existing support data with the same `limits` crossing rule (C14);
     - pass `spatial_crossing_allows` for MOVEMENT and BODY, which includes G6's knowledge rule.
   - Delete the centre-contact branch (`gridmap.py:2984`), so centre props never block.
   - `:3016`'s `defaultdict` indexing disappears with `_flight_landing_mask` (M3). If any such indexing survives, use `.get(channel, ())`.
@@ -272,13 +293,20 @@ These replace `.runtime/xyz-flight-direct/measure-visible.py` (which reads the p
   - Discovery is the flight search with budget = min(`jump_distance_feet()`, remaining movement), then `admit(visible|seen)` and `candidate_source="transfer"`.
   - Delete `requires_supported_transfer` (set at `actions.py:3619`), `ActorScan.supported_transfers` and `entity.py:6293-6298`.
   - **One jump discovery path.** `Jump.get_valid_positions` (`actions.py:3667-3705`) is a second, visible-only path. Its callers are `base_actions.py:1566, 1568, 1630` and `entity.py:7406`. It reads the same flight tree plus `admit(visible|seen)`, or is deleted if those callers can take the shared one.
-  - `rule_error`: ground contact, known landing, range, `transfer_clear`. `_apply` is one transfer with the objective check before the step event; delete the loop at `:3813`.
+  - `rule_error`: ground contact, known landing, range, `transfer_clear`.
+  - `_apply` is one transfer, and the loop at `:3813` is deleted.
+    - The objective `transfer_clear` runs **before** the step event, so it cancels at take-off.
+    - It runs **again after** the take-off reactions and before payment and commit, as today (`:3862`). Reactions can remove or occupy the landing, move the actor or change its movement.
+  - **Failed-landing memory for Jump**, in `Jump._apply` (R8): when the subjective check passed but an objective check fails, add the landing cell to `collision_blocked` and publish the same `movement_collision` event as Move.
   - Restore the 8 Gallery targets, and delete `JUMP_AUDITS` and the 385/77 expectations (`xyz_qualification.py`).
   - **Tests:**
     - `:182` flips;
     - `:218-227` becomes "admitted exactly when the line reaches the landing";
     - `:277-318`: no private writes; drive the vertical case through real remembered perception;
-    - a Lantern Gallery jump over the statue.
+    - a Lantern Gallery jump over the statue;
+    - a reaction that occupies the landing after take-off cancels the jump before payment;
+    - a failed jump landing disappears from jump Choices this turn;
+    - flight, jump and controlled forced moves up through a glass slab at the same XY are rejected (C14).
 - **M5 — Forced movement.**
   - The push is checked by the **same `transfer_clear` barrier list** from M2, with a geometric end `(x+dx, y+dy, z)` that needs no support. No new band test.
   - No air position is ever created or published: the target is committed only at the landing support.
@@ -352,7 +380,7 @@ Also fix the docstring at `facts.py:1145`.
   - the stairs note;
   - the cliff anchor change;
   - the object-reach note: raised material counts its height, e.g. the window-99 grille at 7 ft is 10 ft away;
-  - C1–C10.
+  - C1–C14.
 - Run fresh `xyz_buildings` and `xyz_exercise` SDK match transcripts and commit one compressed archive.
 
 ## 11. Phase 6: docs and evidence
@@ -381,7 +409,7 @@ Also fix the docstring at `facts.py:1145`.
     /home/tommaso/.cache/dnd-engine/venv/bin/python -m pytest -q -p no:cacheprovider \
     --junitxml=.runtime/opus-xyz/default.xml 2>&1 | tee .runtime/opus-xyz/default.log
   ```
-- **Per-failure ledger** in the status doc. Each failure is setup/API conversion, a decided rule change (cite C1–C10), or a regression (fixed).
+- **Per-failure ledger** in the status doc. Each failure is setup/API conversion, a decided rule change (cite C1–C14), or a regression (fixed).
 - **Also run:** both SDK suites, the fold vectors, and every Phase 0 gate on the final commit. A slower lane is reported, never waived.
 
 ## 13. Phase 8: performance (requires the human's go after phase 7)
@@ -406,4 +434,4 @@ Also fix the docstring at `facts.py:1145`.
 
 ## 15. Questions for the human
 
-- None open. The human may still veto any of C1–C10.
+- None open. The human may still veto any of C1–C14.
