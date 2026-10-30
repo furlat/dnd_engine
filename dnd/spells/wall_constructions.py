@@ -32,7 +32,6 @@ from dnd.spells.wall_fields import wall_crossing_cells, WallDamageSpec, WallFiel
 from dnd.types.position import WorldPosition
 from dnd.types.discovery import ActorScan, ScanRecord
 from dnd.types.event_facts import GroupEntryKind
-from dnd.types.materials import Material
 from dnd.types.physical_access import PhysicalAccess
 from dnd.types.senses import PerceivedSpatialEffect
 from dnd.types.spatial_effects import SpatialEffectChangeOperation, SpatialEffectLayer, SpatialEffectOccupancyPolicy, SpatialEffectTriggerKind
@@ -693,12 +692,6 @@ class ConstructWall(SpellAction):
         sections = construction_sections(geometry, self.stone_panel_width_feet if self.construction_material == "stone" else 10)
         if sections is None:
             return "Select contiguous complete ten-foot panels, at most ten"
-        if self.construction_material == "stone":
-            # This bounded vertical lane is merged into existing stone support;
-            # it does not claim unsupported spans, bridges or ramps.
-            if any((tile := get_map().get_tile(*p)) is None
-                   or tile.surface.base_material is not Material.STONE for p in wall_support_cells(geometry)):
-                return "Stone panels require existing stone support"
         caster = Entity.get(self.source_entity_uuid)
         if caster is None or displacement_plan(caster, geometry,
                 side=self.displacement_side, subjective=subjective) is None:
