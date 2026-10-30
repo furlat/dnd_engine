@@ -5,6 +5,8 @@
 - **Safety reviewer:** Astra, via the human.
 - **Inputs:** the [handoff](../XYZ_FLIGHT_AND_FIXES_HANDOFF_2026-10-30.md), four code studies, and Opus's geometry consistency pass (§2), all at `4f0a2d0bfe`. Probes are under `/tmp/claude-1000/-mnt-c-Users-tommaso-Documents-Dev-dnd-engine/ab518066-b09e-4d5f-b4c8-5b2d938240f6/scratchpad/{study_*,q1}`.
 
+**Phase 1 (G1, G2 and the line-test parts of G3/G5) is replaced by the [sight-core design](XYZ_SIGHT_CORE_DESIGN_2026-10-30.md).** The other phases resume on top of it.
+
 ## 1. Goal and principles (the human's words)
 
 - **One consistent physics.** Walking, flight, jump, forced movement, reach, light and sight read the same masks and the same centre height table, under the same rules. No movement type gets its own special-case geometry. Never full 3D: "I prefer we use masks/table for height/z rather than doing full3d".
