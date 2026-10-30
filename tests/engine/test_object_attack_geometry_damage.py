@@ -42,14 +42,14 @@ def actor(game: Game, position: tuple[int, int, int]) -> Entity:
 
 
 def prop(*, hp: int = 30, immune_fire: bool = False,
-         offsets: tuple[tuple[int, int], ...] = ((0, 0),)) -> WorldItem:
+         offsets: tuple[tuple[int, int], ...] = ((0, 0),), steps: int = 1) -> WorldItem:
     owner = uuid4()
     return WorldItem(source_entity_uuid=owner, item_id="test.attackable_prop", name="Prop",
         is_targetable=True, blocks_movement=True, blocks_propagation_field=True,
         health=BaseItem.create_item_health(owner, hp,
             immunities=[DamageType.FIRE] if immune_fire else []),
         world_placement_spec=WorldPlacementSpec(kind=WorldPlacementKind.CENTER,
-            occupies_bands=True, vertical_extent_steps=1, footprint_offsets=offsets),
+            occupies_bands=True, vertical_extent_steps=steps, footprint_offsets=offsets),
         destruction_profile=ItemDestructionProfile(name="Debris"))
 
 
@@ -94,7 +94,8 @@ def test_ranged_contact_uses_rotated_far_support_and_manual_use_stays_five_feet(
         range_feet=10, access=PhysicalAccess.WEAPON) is None
     assert grid.attack_object_contact(attacker.uuid, item.uuid,
         range_feet=15, access=PhysicalAccess.PROJECTILE) == (3, 3, 0)
-    blocker = prop()
+    # A 10-ft blocker: a shot passes over a 5-ft one (C2, one line).
+    blocker = prop(steps=2)
     blocker.place_on_grid((3, 5, 0))
     assert grid.attack_object_contact(attacker.uuid, item.uuid,
         range_feet=60, access=PhysicalAccess.PROJECTILE) is None

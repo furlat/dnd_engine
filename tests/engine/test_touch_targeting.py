@@ -38,7 +38,8 @@ def recipients(caster, name):
             if row.display_name.startswith(name) for target in row.valid_targets}
 
 
-@pytest.mark.parametrize("destination,admitted", [((3, 2, 1), True), ((3, 2, 2), False), ((2, 2, 1), False)])
+# A creature on a 5 ft slab directly above is in reach (C3): the 6 ft line meets no floor.
+@pytest.mark.parametrize("destination,admitted", [((3, 2, 1), True), ((3, 2, 2), False), ((2, 2, 1), True)])
 def test_touch_grant_checks_height_and_floor_barriers(destination, admitted):
     caster, ally = scene(Longstrider)
     get_map().set_tile(*destination)
@@ -107,16 +108,23 @@ def test_touch_grant_requires_real_window_contact_even_when_window_unseen(spell_
     assert result is not None and not result.canceled
 
 
+# One corner rule (C11): a diagonal touch passes the corner when one of its two sides is open, as sight does; closing
+# both sides stops it.
+@pytest.mark.parametrize("closed,admitted", [((CardinalDirection.EAST,), True),
+                                             ((CardinalDirection.EAST, CardinalDirection.NORTH), False)],
+                         ids=("one side closed", "both sides closed"))
 @pytest.mark.parametrize("spell_type", [DarkvisionSpell, TrueSeeing, Longstrider])
-def test_touch_grant_cannot_reach_diagonally_around_a_closed_boundary(spell_type):
+def test_touch_grant_reaches_diagonally_only_past_an_open_side(spell_type, closed, admitted):
     caster, ally = scene(spell_type)
     Entity.update_entity_position(ally, (3, 3, 0))
-    place_window("environment.window.fantasy_g8", (2, 2, 0), CardinalDirection.EAST)
-    assert ally.uuid not in recipients(caster, spell_type(source_entity_uuid=uuid4()).name)
+    for direction in closed:
+        place_window("environment.window.fantasy_g8", (2, 2, 0), direction)
+    assert (ally.uuid in recipients(caster, spell_type(source_entity_uuid=uuid4()).name)) is admitted
     before = caster.action_economy.actions.normalized_score
     result = spell_type(source_entity_uuid=caster.uuid, target_entity_uuid=ally.uuid).apply()
-    assert result is not None and result.canceled
-    assert caster.action_economy.actions.normalized_score == before
+    assert result is not None and result.canceled is not admitted
+    if not admitted:
+        assert caster.action_economy.actions.normalized_score == before
 
 
 @pytest.mark.parametrize("spell_type", [DarkvisionSpell, TrueSeeing, Longstrider])

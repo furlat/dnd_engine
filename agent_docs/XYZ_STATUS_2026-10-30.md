@@ -94,6 +94,9 @@ The spell-wall target is met: after a Wall of Force or Wall of Stone, queries co
 | `test_xyz_supported_transfers` (flight over missing ground) | a missing cell at Z 0 is solid ground up to 10 ft (human): the flyer stood in a pit | fixture: ground under the flight; the transfer door is 20 ft so the line meets it |
 | `test_portals` (exit hidden behind a 10-ft wall) | C1: the line passes over the wall at 13.5 ft | fixture: a two-storey wall |
 | `test_grid_pathfinding` (vision and propagation cache walls) | C2: generic items default to one band (5 ft) | fixture: 10-ft walls |
+| `test_touch_targeting` (touch to a creature on a 5-ft slab directly above refused) | C3 | expectation updated: in reach |
+| `test_touch_targeting` (diagonal touch past a window on one side refused) | C11: one open side admits it, as sight | expectation updated; closing both sides still refuses (new row) |
+| `test_object_attack_geometry_damage` (a 5-ft prop stops a shot behind it) | C2: the 6 ft shot passes over it | fixture: a 10-ft blocker |
 | `test_xyz_spell_zones` (a ground attacker with 10-ft reach contacted a Forcecage bar above the 10-ft floor overhead) | S3a: the line from below meets that floor (as reach straight up to the upper floor) | expectation: no contact from below; an attacker on the upper floor contacts the bar at Z 2 |
 | `test_environment_prop_access` (clay stove blocks effects) | C2: the stove is 5 ft | expectation: effects pass over the stove, the 10-ft oven still blocks |
 
