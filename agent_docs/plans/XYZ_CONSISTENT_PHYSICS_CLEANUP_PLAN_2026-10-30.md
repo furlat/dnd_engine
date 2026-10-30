@@ -93,7 +93,7 @@
 | C9 | Range boundary cells shift slightly where unfloored distances become `support_distance_feet`: the sight radius edge, and torch bright/dim edges (about one ring). | R6 |
 | C10 | Tremorsense on flat maps also requires ground connectivity. | R10 |
 | C11 | At an exact grid corner between two blockers, weapon reach and projectiles pass exactly when sight and spells pass. Today reach demands both diagonal sides open. | R3 corner policy |
-| C12 | Flat maps without optical edges move from shadowcasting to the directional ray kernel. Corner shadows behind pillars change: from (1,1,0), a full-height pillar at (3,3,0) now hides (4,5,0). The 20 flat catalog maps measured 0 differences. | R7 |
+| C12 | Every map moves to the DMG corner rule (human, 30 October; see the [sight design](XYZ_SIGHT_CORE_DESIGN_2026-10-30.md) §1), symmetric, for sight, effects and light. Nothing today's ray table sees becomes hidden; squares a knight's move behind pillars become visible. On random rooms with pillars it sees 1,711 more squares than the ray table, and 945 more / 38 fewer than shadowcasting. Conditional on the cost gate. | R7 |
 | C13 | Missile interception (Wind Wall and spell walls) no longer triggers when the line passes above the wall. | R3 |
 | C14 | Flight, jump and controlled forced moves can no longer pass through a transparent (glass) floor slab. This is a correction: the old body-transfer check rejected it, and a naive optical check would let it through. | R4 |
 

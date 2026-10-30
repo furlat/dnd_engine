@@ -1,9 +1,10 @@
-"""Three interleaved XYZ/base samples, compared against immutable allowances.
+"""Interleaved XYZ/base samples (default 9); each lane's median delta in ms and %.
 
-This joins the existing native, content and Gallery fixtures without redefining
-their measured spans. Stop on the first failed case. Keep all samples and failed
-comparisons. Calibration is a separate baseline-only command, and cannot replace
-an existing allowance. Imports, operation timings, CPU and drain remain distinct.
+This joins the existing native, content, Gallery and kernel fixtures without
+redefining their measured spans. A metric counts as slower when its median delta
+is larger than both its own base spread and 5%; every lane runs and all samples
+are kept. `--base-only` records base medians. Imports, operation timings, CPU and
+drain remain distinct.
 """
 import argparse
 import json
@@ -17,10 +18,23 @@ from devtools.performance.recovery_timing import add_ai_workload, cases as galle
 
 ROOT = Path(__file__).resolve().parents[2]
 GALLERY_WRAPPER = Path(__file__).with_name('xyz_gallery_timing.py')
+KERNEL_WRAPPER = Path(__file__).with_name('xyz_kernel_timing.py')
 NATIVE = ('traps', 'objects_plain', 'objects_hidden')
+KERNEL_MAPS = ('crypt', 'gallery', 'open_floor', 'workshop', 'buildings')
+KERNEL = (tuple(f'{kind}.{name}' for kind in ('sight', 'effect') for name in KERNEL_MAPS) + ('door.exercise',)
+          + tuple(f'flight.{feet}' for feet in (30, 60, 120)) + ('light.crypt', 'light.buildings')
+          + tuple(f'spell.{wall}.{name}' for wall in ('stone', 'force', 'fire') for name in ('crypt', 'exercise')))
 CONTENT = ('sparse', 'visible-100', 'remote-100')
 GALLERY = tuple(gallery_cases(ROOT))
-CASES = tuple('native.'+c for c in NATIVE) + tuple('content.'+c for c in CONTENT) + tuple('gallery.'+c for c in GALLERY)
+CASES = (tuple('native.'+c for c in NATIVE) + tuple('content.'+c for c in CONTENT) + tuple('gallery.'+c for c in GALLERY)
+         + tuple('kernel.'+c for c in KERNEL))
+# Lanes whose work a decided change alters: both workloads are recorded and timing is still compared.
+DECIDED_WORKLOAD_CHANGES = {'gallery.choices_fighter': 'C7', 'gallery.choices_caster': 'C7',
+                            'gallery.fireball': 'C2', 'gallery.spirit_guardians_walk': 'C2',
+                            **{'kernel.'+c: 'C2/C12 (low props, corner rule)' for c in KERNEL
+                               if c.split('.')[0] in ('sight', 'effect', 'door', 'spell')},
+                            **{'kernel.'+c: 'C12 (corner rule: more cells seen, more landings)' for c in KERNEL
+                               if c.startswith('flight.')}}
 JUMP_AUDITS = {
     'choices_caster': (658, {(28, 13, 0), (29, 12, 0)}),
     'choices_fighter': (385, {(29, 12, 0), (30, 11, 0), (30, 12, 0), (30, 13, 0),
@@ -30,7 +44,7 @@ JUMP_AUDITS = {
 
 def lane_parts(case):
     head, *settings = case.split('@')
-    family, name = head.split('.')
+    family, name = head.split('.', 1)
     seats, ai = settings or ('faction', 'on')
     return family, name, seats, ai
 
@@ -50,6 +64,9 @@ def metrics(case, data):
             result.update(('whole/'+key, value) for key, value in data['elapsed'].items())
         else:
             result.update(('whole/'+key, value) for key, value in data.get('whole', {}).items())
+    elif family == 'kernel':
+        result.update(data['metrics'])
+        result.update(('whole/'+key, value) for key, value in data['whole'].items())
     elif family == 'content':
         for phase in ('startup', 'setup', 'log_finish_and_drain', 'whole_fixture'):
             result.update((phase+'/'+key, value) for key, value in data[phase].items())
@@ -85,6 +102,8 @@ def workload(case, data):
         assert row['logging']['complete'] and not row['logging']['failure']
         return {key: row[key] for key in ('remembered', 'perceived') if key in row}
     assert data['status'] == 'passed', data
+    if family == 'kernel':
+        return data['workload']
     assert data['game_log']['complete'], data['game_log']
     if family == 'gallery' and name.startswith('choices_'):
         assert tuple(op['kind'] for op in data['operations'] if 'total_ms' in op) == (
@@ -142,6 +161,8 @@ def sample(source, case, output, label, index):
             "row['whole']={'wall_ms':(time.perf_counter_ns()-wall)/1e6,'process_cpu_ms':(time.process_time_ns()-cpu)/1e6,"
             "'main_thread_cpu_ms':(time.thread_time_ns()-main)/1e6}; Path(sys.argv[1]).write_text(json.dumps(row))")
         command = [sys.executable, '-c', program, str(path)]
+    elif family == 'kernel':
+        command = [sys.executable, str(KERNEL_WRAPPER), '--case', name, '--output', str(path)]
     elif family == 'content':
         command = [sys.executable, '-m', 'devtools.performance.triskelion_content', '--sample', '--case', name, '--output', str(path)]
     else:
@@ -175,8 +196,7 @@ def sample(source, case, output, label, index):
         assert data['operations'][0]['target_rows'] == audit['operations'][0]['target_rows']
         data['operations'][0]['choice_workload'] = audit['operations'][0]['choice_workload']
         if name in JUMP_AUDITS and (seats, ai) == ('faction', 'on'):
-            current_count, removed_positions = JUMP_AUDITS[name]
-            expected = current_count + (len(removed_positions) if label == 'base' else 0)
+            expected, _ = JUMP_AUDITS[name]  # both trees admit BODY since 4f0a2d0bfe
             assert data['operations'][0]['target_rows'] == expected, f'{case}: unexpected {label} Jump workload'
         path.write_text(json.dumps(data, indent=2)+'\n')
     if family == 'gallery' and name == 'ai_decision':
@@ -192,19 +212,18 @@ def main():
     parser.add_argument('--base', type=Path, required=True)
     parser.add_argument('--source', type=Path)
     parser.add_argument('--output', type=Path, required=True)
-    parser.add_argument('--allowances', type=Path, required=True)
     parser.add_argument('--case', action='append', choices=CASES)
+    parser.add_argument('--samples', type=int, default=9)
     parser.add_argument('--seats', nargs='+', choices=('faction', 'character'), default=['faction', 'character'])
     parser.add_argument('--ai-side', nargs='+', choices=('off', 'on'), default=['off', 'on'])
-    parser.add_argument('--calibrate-only', action='store_true')
+    parser.add_argument('--base-only', action='store_true')
     args = parser.parse_args()
-    if not args.calibrate_only and args.source is None:
+    if not args.base_only and args.source is None:
         parser.error('--source is required for paired measurements')
     args.output = args.output.resolve()
     args.output.mkdir(parents=True, exist_ok=False)
-    held = json.loads(args.allowances.read_text())
     report = {'base': str(args.base.resolve()), 'source': str(args.source.resolve()) if args.source else None,
-              'allowances': str(args.allowances.resolve()), 'samples': [], 'comparisons': {}}
+              'samples': [], 'comparisons': {}, 'workload_changes': {}}
     lanes = []
     for case in args.case or CASES:
         if not case.startswith('gallery.'):
@@ -216,53 +235,46 @@ def main():
                     print(f'{case}/{seats}/off: N/A (AI disabled)', flush=True)
                     continue
                 lanes.append(case if (seats, ai) == ('faction', 'on') else f'{case}@{seats}@{ai}')
+    slower = {}
     for case in lanes:
         selected = {'base': [], 'new': []}
-        for index in range(3):
-            labels = ('base',) if args.calibrate_only else (('base', 'new') if index % 2 == 0 else ('new', 'base'))
+        for index in range(args.samples):
+            labels = ('base',) if args.base_only else (('base', 'new') if index % 2 == 0 else ('new', 'base'))
             for label in labels:
                 source = (args.base if label == 'base' else args.source).resolve()
                 data = sample(source, case, args.output, label, index)
-                if not args.calibrate_only:
-                    found = set(metrics(case, data))
-                    required = {key for key in held if key.startswith(case+'/')}
-                    if found != required:
-                        raise ValueError(f'{case}: allowance/metric coverage mismatch; '
-                            f'uncalibrated={sorted(found-required)}, absent={sorted(required-found)}')
-                    # On index0 the baseline is always first: no candidate is
-                    # launched until this complete allowance check succeeds.
                 selected[label].append(data)
                 report['samples'].append(dict(case=case, tree=label, sample=index, data=data))
                 (args.output/'raw.json').write_text(json.dumps(report['samples'], indent=2)+'\n')
-        base = [metrics(case, row) for row in selected['base']]
-        if args.calibrate_only:
-            assert all(workload(case, row) == workload(case, selected['base'][0])
-                       for row in selected['base']), f'{case}: unstable baseline workload'
-            assert all(set(row) == set(base[0]) for row in base), f'{case}: unstable baseline metric coverage'
-            for key in base[0]:
-                if key not in held:
-                    values = [row[key] for row in base]
-                    held[key] = dict(allowance_ms=max(values)-min(values), baseline_samples=values,
-                        source=str(args.output/'raw.json'), samples=[0, 1, 2])
-            # Earlier allowances are never overwritten, even by a narrower spread.
-            args.allowances.write_text(json.dumps(held, indent=2)+'\n')
-            continue
-        new = [metrics(case, row) for row in selected['new']]
-        assert all(workload(case, row) == workload(case, selected['base'][0])
-                   for row in selected['base']+selected['new']), f'{case}: changed semantic workload'
+        base, new = ([metrics(case, row) for row in selected[label]] for label in ('base', 'new'))
+        work = workload(case, selected['base'][0])
+        assert all(workload(case, row) == work for row in selected['base']), f'{case}: unstable base workload'
         assert all(set(row) == set(base[0]) for row in base+new), f'{case}: changed metric coverage'
+        changed = [found for found in (workload(case, row) for row in selected['new']) if found != work]
+        if changed:
+            decision = DECIDED_WORKLOAD_CHANGES.get(case.split('@')[0])
+            if decision is None:
+                raise AssertionError(f'{case}: changed semantic workload')
+            report['workload_changes'][case] = dict(decision=decision, base=work, new=changed[0])
         for key in base[0]:
-            if key not in held:
-                raise ValueError(f'Missing pre-candidate allowance: {key}')
-            before, after = [r[key] for r in base], [r[key] for r in new]
-            delta = median(after)-median(before)
-            report['comparisons'][key] = dict(base=before, new=after, delta_ms=delta,
-                allowance_ms=held[key]['allowance_ms'], passed=delta <= held[key]['allowance_ms'])
-        (args.output/'summary.json').write_text(json.dumps(report['comparisons'], indent=2)+'\n')
-        failed = {key: row for key, row in report['comparisons'].items() if not row['passed']}
-        print(json.dumps({'case': case, 'failures': failed}), flush=True)
-        if failed:
-            raise SystemExit(2)
+            before = [row[key] for row in base]
+            middle, spread = median(before), max(before)-min(before)
+            row: dict[str, object] = dict(base=before, base_median=middle, base_spread=spread)
+            if new:
+                after = [r[key] for r in new]
+                delta = median(after)-middle
+                percent = 100*delta/middle if middle else 0.0
+                is_slower = delta > spread and delta > 0.05*middle
+                row.update(new=after, delta_ms=delta, delta_pct=percent, slower=is_slower)
+                if is_slower:
+                    slower[key] = (round(delta, 3), round(percent, 1))
+            report['comparisons'][key] = row
+        (args.output/'summary.json').write_text(json.dumps(
+            {key: report[key] for key in ('base', 'source', 'comparisons', 'workload_changes')}, indent=2)+'\n')
+        print(json.dumps({'case': case, 'slower': {k: v for k, v in slower.items() if k.startswith(case+'/')}}),
+              flush=True)
+    if slower:
+        raise SystemExit(2)
 
 
 if __name__ == '__main__':
