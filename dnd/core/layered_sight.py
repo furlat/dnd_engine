@@ -120,14 +120,13 @@ def _route_geometry(dx: np.ndarray, dy: np.ndarray) -> RouteGeometry:
 
 @lru_cache(maxsize=1)
 def _kept_route_geometry() -> tuple[RouteGeometry, np.ndarray]:
-    """The kept geometry (row dx * (radius + 1) + dy for 0 <= dx, dy <= ROUTE_GEOMETRY_RADIUS), allocated empty
-    (padding steps everywhere), and which rows are filled."""
+    """The kept geometry (row dx * (radius + 1) + dy for 0 <= dx, dy <= ROUTE_GEOMETRY_RADIUS), allocated zeroed
+    (no memory is touched until a row is filled), and which rows are filled; a row is filled whole, its padding
+    steps included."""
     rows, steps = (ROUTE_GEOMETRY_RADIUS + 1) ** 2, 2 * ROUTE_GEOMETRY_RADIUS + 1
-    return RouteGeometry(np.zeros((rows, steps), dtype=np.int16), np.zeros((rows, steps), dtype=np.int16),
-                         np.zeros((rows, steps), dtype=np.uint8), np.zeros((rows, steps), dtype=np.int16),
-                         np.ones((rows, steps), dtype=np.int16), np.zeros((rows, steps), dtype=np.int16),
-                         np.ones((rows, steps), dtype=np.int16), np.zeros((rows, steps), dtype=np.uint8),
-                         np.ones(rows, dtype=np.int32)), np.zeros(rows, dtype=bool)
+    return RouteGeometry(*(np.zeros((rows, steps), dtype=dtype) for dtype in (
+        np.int16, np.int16, np.uint8, np.int16, np.int16, np.int16, np.int16, np.uint8)),
+        np.zeros(rows, dtype=np.int32)), np.zeros(rows, dtype=bool)
 
 
 def route_geometry(dx: np.ndarray, dy: np.ndarray) -> tuple[RouteGeometry, np.ndarray]:
@@ -145,6 +144,7 @@ def route_geometry(dx: np.ndarray, dy: np.ndarray) -> tuple[RouteGeometry, np.nd
             kept.kind[missing, :span], kept.between[missing, :span] = built.kind, built.between
             kept.p[missing, :span], kept.q[missing, :span] = built.p, built.q
             kept.pc[missing, :span], kept.qc[missing, :span] = built.pc, built.qc
+            kept.q[missing, span:], kept.qc[missing, span:] = 1, 1
             kept.lengths[missing] = built.lengths
             filled[missing] = True
         return kept, rows
