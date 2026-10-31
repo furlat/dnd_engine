@@ -6212,8 +6212,13 @@ class Entity(BaseBlock):
         if cached_targets is not None:
             return list(cached_targets)
 
-        candidate_positions = (sorted(route_destinations(self.senses.paths)) if contract.candidate_source == "reachable"
-                               else self._get_subjective_visible_positions(template, visible_cells))
+        if contract.candidate_source == "reachable":
+            candidate_positions = sorted(route_destinations(self.senses.paths))
+        elif contract.candidate_source == "transfer":
+            # Within the action's range; the selected-cost filter then reports landings the movement left cannot pay.
+            candidate_positions = sorted(route_destinations(self.known_routes(MovementMode.FLYING, max_range)))
+        else:
+            candidate_positions = self._get_subjective_visible_positions(template, visible_cells)
 
         perceived_occupancy = {
             contact.position for contact in self.senses.entities.values()
@@ -6519,18 +6524,7 @@ class Entity(BaseBlock):
                     elif movement_mode == MovementMode.WALKING:
                         paths_by_position = self.senses.paths
                     else:
-                        tree = grid.compute_paths(
-                            self.senses.position,
-                            max_distance=remaining_movement / 5,
-                            requesting_entity_uuid=self.uuid,
-                            movement_mode=movement_mode,
-                            subjective=scan.subjective,
-                            ignore_difficult_terrain=self.ignore_difficult_terrain,
-                            collision_blocked=self.senses.collision_blocked,
-                        ).tree
-                        paths_by_position = admit(
-                            tree, tree_plane_cells(tree, {z: c.visible for z, c in self.senses.cells.items()}) | tree_plane_cells(tree, self.senses.seen),
-                            tree_mask(tree, ()))
+                        paths_by_position = self.known_routes(movement_mode, remaining_movement, subjective=scan.subjective)
 
                     if template.is_movement and movement_exhausted:
                         pass
@@ -6655,6 +6649,21 @@ class Entity(BaseBlock):
                 ):
                     return True
         return False
+
+    def known_routes(self, movement_mode: MovementMode, budget_feet: int, *, subjective: bool = True) -> Routes:
+        """The routes of one non-walking mode within a budget, to landings seen now or remembered (M3, M4): the
+        search runs on objective geometry and knowledge picks the ends. A jump reads the flight routes."""
+        tree = get_map().compute_paths(
+            self.senses.position,
+            max_distance=budget_feet / 5,
+            requesting_entity_uuid=self.uuid,
+            movement_mode=movement_mode,
+            subjective=subjective,
+            ignore_difficult_terrain=self.ignore_difficult_terrain,
+            collision_blocked=self.senses.collision_blocked,
+        ).tree
+        return admit(tree, tree_plane_cells(tree, {z: c.visible for z, c in self.senses.cells.items()})
+                     | tree_plane_cells(tree, self.senses.seen), tree_mask(tree, ()))
 
     def _can_fast_collect_move_targets(self, template: BaseAction, movement_mode: MovementMode) -> bool:
         """Return whether path action discovery can use cached senses paths."""

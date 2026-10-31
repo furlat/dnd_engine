@@ -308,7 +308,7 @@ def _sighted_effect(sighting: SpatialEffectSighting, content: SpatialEffectConte
         anchor_item_uuid=sighting.anchor_item_uuid, anchor_entity_uuid=sighting.anchor_entity_uuid,
         energy_type=sighting.energy_type, presence_mode=sighting.presence_mode,
         sustainer_item_uuid=sighting.sustainer_item_uuid, concentration_slot_uuid=sighting.concentration_slot_uuid,
-        anchor_position=sighting.anchor_position, anchor_elevation_steps=sighting.anchor_elevation_steps,
+        anchor_position=sighting.anchor_position,
         area_geometry=sighting.area_geometry, construction_sections=sighting.construction_sections,
         area_propagation=sighting.area_propagation, deposit_source=sighting.deposit_source,
         visible_volume_positions=tuple(mask_positions(sighting.visible_volume_positions)),

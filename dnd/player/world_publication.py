@@ -162,7 +162,7 @@ def disclosed_floor_item(world: WorldFacts, view: SensesSnapshot, identity: UUID
         provider = view.spatial_effects.get(outcome.provider_uuid)
         if provider is not None and provider.area_geometry is not None:
             suppressions.append(outcome.model_copy(update={"provider_content_ref": provider.content_ref,
-                "area_geometry": provider.area_geometry, "anchor_elevation_steps": provider.anchor_elevation_steps,
+                "area_geometry": provider.area_geometry,
                 "positions": tuple(sorted(position for position in outcome.positions
                     if cell_in(view.visible, position)))}))
     item = obj.item.model_copy(update={"remnant_state": observed_remnant(obj.item.remnant_state, known),
@@ -274,8 +274,6 @@ def _scalars(changes: WorldTileChanges, keys: Iterable[str], tile: WorldTileStat
                 changes["blocks_optics"] = tile.blocks_optics
             case "blocks_propagation":
                 changes["blocks_propagation"] = tile.blocks_propagation
-            case "elevation_steps":
-                changes["elevation_steps"] = tile.elevation_steps
             case "surface_kind":
                 changes["surface_kind"] = tile.surface_kind
             case "slope_axis":

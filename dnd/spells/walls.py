@@ -127,8 +127,7 @@ class WallOfFireZone(AreaCondition):
         observed = SpatialCondition.get_spatial_observation(
             self, flames, observer_uuid=observer_uuid,
         )
-        return observed.model_copy(update={"area_geometry": self.geometry,
-            "anchor_elevation_steps": self.geometry.base_height_steps}) if observed is not None else None
+        return observed.model_copy(update={"area_geometry": self.geometry}) if observed is not None else None
 
     def _deal_damage(self, entity: Entity, *, parent_event: Event, appearance: bool = False) -> None:
         caster = Entity.get(self.source_entity_uuid)

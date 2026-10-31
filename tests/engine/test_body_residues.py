@@ -412,7 +412,8 @@ def test_deposits_require_same_support_elevation(world, origin_height, receiver_
     cursor = EventQueue.event_cursor()
     creature.receive_damage(1, DamageType.PIERCING, creature.uuid, impact_direction=(1, 0))
     release = injuries_since(cursor)[0].body_release
-    assert release is not None and all(row.elevation_steps == origin_height for row in release.regions)
+    # Schema 27: a region's Z is its positions' (the release's floor).
+    assert release is not None and all(cell[2] == origin_height for row in release.regions for cell in row.positions)
     assert ((1, 1, receiver_height) in {cell for region in release.regions for cell in region.positions}) is admitted
 
 

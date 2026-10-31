@@ -226,3 +226,35 @@ def test_bridge_appearances_reach_worker_journals_reconnect_and_objective_replay
     assert any(body.uuid in states["opponent"].objects for body in banks)
     if directory := os.environ.get("XYZ_CLIENT_RECORDINGS"):
         (Path(directory) / f"bridge-{material}.journal.json").write_text(json.dumps(packets, separators=(",", ":")))
+
+
+def test_a_descending_arrow_keeps_its_air_contact_with_a_seen_ground_wind_wall(world):
+    """Review (Astra): an arrow shot down from a balcony meets a ground Wind Wall in the air (Z 1, no support there).
+    The shooter sees the wall's column, so the contact reaches the player replay."""
+    game, built, _ = world
+    for x in range(9, 12):
+        for y in range(7, 9):
+            set_world_tile((x, y, 2), author_uuid=uuid4())
+    caster = high_actor(game, position=(8, 8, 0))
+    shooter = high_actor(game, "Archer", (10, 8, 2), "heroes")
+    target = high_actor(game, "Target", (11, 13, 0), "foes")
+    bow = build_authored_item("weapon.longbow", shooter.uuid)
+    shooter.inventory.add_item(bow)
+    assert shooter.equipment.equip(bow, WeaponSlot.RANGED_MAIN)
+    cast(WindWall, caster, end_position=(8, 10, 0), extra_target_positions=[(12, 10, 0)])
+    Entity.update_all_entities_senses()
+    audience = PlayerAudience(controlled=(shooter.uuid, target.uuid), observers=(shooter.uuid,))
+    initial = capture_interval(name="XYZ Wind Wall", start_cursor=0,
+        end_cursor=EventQueue.event_cursor(), observer_uuid=shooter.uuid,
+        battlefield_id=built.definition.battlefield_id, audience=audience)
+    with fixed_dice_faces(19, 4):
+        result = Attack(source_entity_uuid=shooter.uuid, target_entity_uuid=target.uuid,
+            weapon_slot=WeaponSlot.RANGED_MAIN).apply()
+    assert result is not None and not result.canceled
+    contact = result.projectile_deflection_position
+    assert contact is not None and contact[2] == 1 and not get_map().has_tile(round(contact[0]), round(contact[1]), 1)
+    lineages = capture_lineages((result,), observer_uuid=shooter.uuid, audience=audience)
+    public = replay_capture(initial, lineages, "wind-descending-visible")
+    facts = [node.fact for lineage in public.lineages for node in lineage.events
+             if isinstance(node.fact, AttackFact) and node.fact.intercepted_by_condition_uuid is not None]
+    assert facts and {fact.projectile_deflection_position for fact in facts} == {contact}

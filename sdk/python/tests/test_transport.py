@@ -335,6 +335,8 @@ def test_overflowing_json_number_is_rejected():
     ('ActionSelection', {'action_index': 0, 'target_indices': [], 'extra_target_positions': [[1, 2]]}),
     ('ActionSelection', {'action_index': 0, 'target_indices': [], 'extra_target_positions': [[1, '2', 0]]}),
     ('ActionSelection', {'action_index': 0, 'target_indices': [], 'extra_target_positions': [[True, 2, 0]]}),
+    # Schema 27: a tile's Z is its position; it is never a changed scalar.
+    ('TileFieldUpdate', {'position': [1, 0, 0], 'changes': {'elevation_steps': 0}}),
 ])
 def test_published_schema_rejects_extras_formats_unions_and_invalid_tuples(root, value):
     with pytest.raises(sdk.ProtocolError):

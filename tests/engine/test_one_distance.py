@@ -3,7 +3,7 @@ floored planar distance or the height difference, whichever is larger (`support_
 
 import pytest
 
-from dnd.core.aoe import line_of_effect_reach
+from dnd.core.aoe import Sphere, line_of_effect_reach
 from dnd.core.base_block import LightLevel
 from dnd.core.elevation import support_distance_feet
 from dnd.core.gridmap import get_map
@@ -26,9 +26,12 @@ def test_the_sight_radius_edge_is_the_support_distance(cell, inside):
     assert (cell in get_map().compute_propagation_fov((0, 0, 0), 6)) is inside
 
 
-def test_an_area_reaches_every_cell_within_its_support_distance():
-    cells = {(x, y, 0) for x in range(-5, 6) for y in range(-5, 6) if support_distance_feet((0, 0, 0), (x, y, 0)) <= 20}
-    assert (4, 2, 0) in cells and (4, 3, 0) not in cells
+@pytest.mark.parametrize("radius_feet", [5, 10, 15, 20, 30])
+def test_the_area_reach_never_cuts_a_real_sphere(radius_feet):
+    """G4: the propagation radius measures support distance, so it reaches every cell of a real sphere on open floor.
+    The sphere's own cells keep the plain circle (plan: only the propagation radius moved)."""
+    cells = Sphere(radius_feet=radius_feet).positions_from((0, 0, 0), (0, 0, 0))
+    assert max(support_distance_feet((0, 0, 0), cell) for cell in cells) <= radius_feet
     assert line_of_effect_reach((0, 0, 0), cells) == cells
 
 

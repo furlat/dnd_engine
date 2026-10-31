@@ -115,8 +115,7 @@ class WallFieldZone(AreaCondition):
     def get_spatial_observation(self, positions: set[WorldPosition], *, observer_uuid) -> PerceivedSpatialEffect | None:
         observed = SpatialCondition.get_spatial_observation(self, positions,
             observer_uuid=observer_uuid)
-        return observed.model_copy(update={"area_geometry": self.geometry,
-            "anchor_elevation_steps": self.geometry.base_height_steps}) if observed is not None else None
+        return observed.model_copy(update={"area_geometry": self.geometry}) if observed is not None else None
 
     def _apply_appearance_effect(self, entity: Entity, *, parent_event: Event) -> None:
         if self.formation_damage is not None:

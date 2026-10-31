@@ -47,7 +47,7 @@ def test_objective_log_round_trips_after_native_registry_reset(logged_game):
     before = dict(BaseObject._registry)
     records = tuple(read_game_log(path))
     assert isinstance(records[0], LogHeader)
-    assert records[0].schema_version == 3
+    assert records[0].schema_version == 4
     assert isinstance(records[-1], LogEnd) and records[-1].complete
     batches = [record for record in records if isinstance(record, LogBatch)]
     assert [version.index for batch in batches for version in batch.versions] == list(range(final_cursor))

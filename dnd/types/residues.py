@@ -35,13 +35,12 @@ class ResidueContribution(BaseModel):
 
 
 class BodyReleaseRegion(BaseModel):
-    """One common world ellipse and its actual receiving floor pieces."""
+    """One common world ellipse and its actual receiving floor pieces (their Z is the release's floor)."""
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     ellipse: ResidueEllipse
     positions: tuple[WorldPosition, ...]
-    elevation_steps: int
 
 
 class BodyReleaseResult(BaseModel):

@@ -19,4 +19,3 @@ class SpellSuppression(BaseModel):
     positions: tuple[WorldPosition, ...]
     provider_content_ref: ContentRef | None = None
     area_geometry: AoEPresentationGeometry | None = None
-    anchor_elevation_steps: int | None = None

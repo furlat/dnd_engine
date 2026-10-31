@@ -6,7 +6,7 @@ from uuid import uuid4
 import pytest
 
 from dnd.actions import Jump, Move
-from dnd.actions_functional import execute_available_action
+from dnd.actions_functional import execute_available_action, get_available_actions
 from dnd.core.base_block import LightLevel, MovementMode
 from dnd.core.events import EventHandler, EventPhase, EventQueue, EventType, ForcedMovementEvent, Trigger
 from dnd.core.gridmap import get_map
@@ -21,6 +21,9 @@ from dnd.world_authoring import set_world_tile
 from dnd.actions import commit_forced_movement
 from dnd.spells.transmutation import FlyEffect
 from tests.engine.test_xyz_supported_transfers import flight_choices, see_through_barrier, strong_entity
+from tests.engine.test_remaining_walls import cast
+from tests.manual.spell_regression_support import create_spell_regression_actor
+from dnd.spells.wall_constructions import WallOfForce, WallOfStone
 
 
 @pytest.fixture(autouse=True)
@@ -113,6 +116,21 @@ def test_a_jump_lands_on_a_remembered_ledge():
     assert result is not None and not result.canceled and actor.position == landing
 
 
+def test_jump_choices_offer_a_remembered_ledge_but_no_square_never_known():
+    """Schema 27 (M4): jump Choices come from the flight routes within the jump, to landings seen now or remembered,
+    as the command accepts them; a dark square never seen (and out of touch) is not offered."""
+    landing = (1, 0, 2)
+    grid = dark_scene(landing)
+    actor = strong_entity('Jumper', (0, 0, 0), 'heroes', strength=10, setup_actions=False)
+    actor.register_action(Jump(source_entity_uuid=actor.uuid, template=True))
+    remember(grid, actor, landing)
+    row = next(row for row in get_available_actions(actor).position_actions if row.behavior_id == 'action.jump')
+    offered = {target.position for target in row.valid_targets}
+    assert landing in offered and (3, 0, 0) not in offered
+    result = execute_available_action(actor, row, next(t for t in row.valid_targets if t.position == landing))
+    assert not result.canceled and actor.position == landing
+
+
 def test_flight_lands_on_a_remembered_upper_floor():
     """M3: a cross-floor landing seen before is offered and reached."""
     grid = dark_scene((2, 0, 2))
@@ -158,3 +176,20 @@ def test_a_push_off_a_balcony_is_still_stopped_by_its_railing():
     see_through_barrier((2, 0, 2), CardinalDirection.EAST, steps=1)
     actor = strong_entity('Pushed', (2, 0, 2), 'heroes', setup_actions=False)
     assert grid.admit_forced_step((2, 0, 2), (3, 0, 0), actor.uuid) is None
+
+
+@pytest.mark.parametrize("spell", [WallOfStone, WallOfForce])
+def test_a_flight_from_a_platform_goes_over_a_low_spell_wall_that_a_ground_hop_cannot(spell):
+    """Review (Astra): from a 40-ft platform the 6 ft line to the ground beyond a 10-ft spell wall clears it, and so
+    does the body, carried at the height of the higher sample as over see-through barriers. Between two ground
+    squares the same wall stops the body."""
+    grid = get_map()
+    grid.create_rectangle(-3, -5, 7, 11, z=0)
+    grid.create_rectangle(0, -4, 1, 1, z=8)
+    caster = create_spell_regression_actor("Caster", (-3, -5, 0), "heroes", spell_slots={5: 1, 6: 1})
+    cast(spell, caster, start=(-2, 0, 0), end=(2, 0, 0))
+    flyer = strong_entity('Flyer', (0, -4, 8), 'heroes', setup_actions=False)
+    walker = strong_entity('Hopper', (0, -2, 0), 'heroes', setup_actions=False)
+    assert grid.raycast_clear(flyer.position, (0, 3, 0), WorldEdgeChannel.PROPAGATION)
+    assert grid.transfer_clear(flyer.position, [(0, 3, 0)], flyer.uuid)[0]
+    assert not grid.transfer_clear(walker.position, [(0, 2, 0)], walker.uuid)[0]

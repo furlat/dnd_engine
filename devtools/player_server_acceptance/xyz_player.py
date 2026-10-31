@@ -22,9 +22,10 @@ EXERCISE_STEPS = {
     ),
     'Gap Jumper': (('action.jump',(5,2,2),None), ('action.jump',(6,2,2),None),
                    ('action.jump',(8,2,2),None)),
+    # Move never drops off a ledge (C8): the fighter jumps the 10 ft down to the lower floor.
     'Ledge Fighter': (('action.shove', 'Skeleton Warrior', None),
                       ('action.move',(3,4,4),None), ('action.move',(-2,2,4),None),
-                      ('action.move',(-2,3,2),None)),
+                      ('action.jump',(-2,3,2),None)),
     'Survey Archer': (('action.item.torch.extinguish',None,None),
                        ('action.item.torch.ignite',None,None)),
     'Tower Surveyor': (('action.item.torch.extinguish',None,None),
@@ -64,9 +65,10 @@ def exercise_choice(discovered, name, stage, turns, enemies):
     attack = choose(discovered, len(GOALS))[0]
     if attack is not None:
         return attack, stage
+    # Move never drops off a ledge (C8): a creature above its enemies jumps down to them.
     movements = [(row,target) for row in all_actions(discovered)
-        if row['can_afford'] and row['behavior_id']=='action.move'
-        for target in action_options(discovered,row)]
+        if row['can_afford'] and row['behavior_id'] in ('action.move', 'action.jump')
+        for target in action_options(discovered,row) if binding_path(discovered,target)]
     if enemies and movements:
         distance = lambda point: min(max(abs(point[0]-goal[0]),abs(point[1]-goal[1]),abs(point[2]-goal[2]))
                                      for goal in enemies)

@@ -2812,10 +2812,12 @@ class GridMap:
     def spatial_crossing_allows(self, start: WorldPosition, end: WorldPosition,
                                 channel: CrossingChannel, requester_uuid: Optional[UUID] = None,
                                 mode: MovementMode = MovementMode.WALKING, *,
-                                subjective: bool = False, terminal_provider_uuids: AbstractSet[UUID] = frozenset()
-                                ) -> bool:
+                                subjective: bool = False, terminal_provider_uuids: AbstractSet[UUID] = frozenset(),
+                                carried_band: Optional[int] = None) -> bool:
         """Whether every spell wall (crossing owner) near the segment lets the channel cross it. A subjective query
-        reads only the walls the requester knows (G6): the effect is perceived, or one of its sections is."""
+        reads only the walls the requester knows (G6): the effect is perceived, or one of its sections is. A
+        transfer names the band it carries the body over (`carried_band`): each wall is asked about the body in that
+        band only, so it goes over lower walls and under higher ones, as over see-through barriers."""
         requester = BaseBlock.get(requester_uuid) if requester_uuid is not None else None
         senses = requester.get_senses() if requester is not None else None
         candidates = set(self._global_crossing_owners)
@@ -2834,12 +2836,13 @@ class GridMap:
                 for x, y in planar:
                     for tile in self.supports_at(x, y):
                         candidates.update(tile.get_spatial_condition_uuids() & local_owners)
+        asked = (start, end) if carried_band is None else ((*start[:2], carried_band), (*end[:2], carried_band))
         for identity in sorted(candidates, key=str):
             owner = self._spatial_conditions[identity]
             if (subjective and senses is not None and owner.uuid not in senses.spatial_effects
                     and not any(provider in senses.objects for provider in owner.crossing_provider_uuids())):
                 continue
-            if owner.blocks_crossing_between(start, end, channel, requester_uuid, mode, terminal_provider_uuids):
+            if owner.blocks_crossing_between(*asked, channel, requester_uuid, mode, terminal_provider_uuids):
                 return False
         return True
 
@@ -3169,14 +3172,16 @@ class GridMap:
     def _owners_clear(self, start: WorldPosition, points: Sequence[WorldPosition], requester_uuid: UUID | None,
                       senses: Optional[SensesView]) -> np.ndarray:
         """Whether no spell wall stops movement or the body between start and each position (a subjective query
-        reads only the walls it knows)."""
+        reads only the walls it knows). The body is carried in the band of the higher 6 ft sample, as over
+        see-through barriers (`_barriers_passed`): a wall lower than that is flown or jumped over."""
         allowed = np.ones(len(points), dtype=bool)
         channels = tuple(channel for channel in (WorldEdgeChannel.MOVEMENT, PhysicalAccess.BODY)
             if self._global_crossing_owners or self._local_crossing_owners.get(channel))
         if channels:
             for row, end in enumerate(points):
+                carried = (BAND_FEET * max(start[2], end[2]) + SAMPLE_FEET) // BAND_FEET
                 allowed[row] = all(self.spatial_crossing_allows(start, end, channel, requester_uuid,
-                    MovementMode.FLYING, subjective=senses is not None) for channel in channels)
+                    MovementMode.FLYING, subjective=senses is not None, carried_band=carried) for channel in channels)
         return allowed
 
     def _body_passage_clear(self, start: WorldPosition, positions: np.ndarray, requester_uuid: UUID | None) -> np.ndarray:

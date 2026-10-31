@@ -136,7 +136,7 @@ def _sighting(effect: PerceivedSpatialEffect, owned: bool) -> SpatialEffectSight
         anchor_item_uuid=effect.anchor_item_uuid, anchor_entity_uuid=effect.anchor_entity_uuid,
         energy_type=effect.energy_type, presence_mode=effect.presence_mode,
         sustainer_item_uuid=effect.sustainer_item_uuid, concentration_slot_uuid=effect.concentration_slot_uuid,
-        anchor_position=effect.anchor_position, anchor_elevation_steps=effect.anchor_elevation_steps,
+        anchor_position=effect.anchor_position,
         area_geometry=effect.area_geometry, construction_sections=effect.construction_sections,
         area_propagation=effect.area_propagation, deposit_source=effect.deposit_source,
         visible_volume_positions=mask_from_positions(effect.visible_volume_positions),
@@ -176,8 +176,6 @@ def _sighting_changes(before: PerceivedSpatialEffect, after: PerceivedSpatialEff
         changes["concentration_slot_uuid"] = after.concentration_slot_uuid
     if before.anchor_position != after.anchor_position:
         changes["anchor_position"] = after.anchor_position
-    if before.anchor_elevation_steps != after.anchor_elevation_steps:
-        changes["anchor_elevation_steps"] = after.anchor_elevation_steps
     if before.area_geometry != after.area_geometry:
         changes["area_geometry"] = after.area_geometry
     if before.construction_sections != after.construction_sections:
@@ -570,13 +568,14 @@ def _project_fact(event: Event, observer: PlayerAudience, actors: Mapping[UUID, 
             if source is None or target is None:
                 return None
             contact = event.projectile_deflection_position
-            contact_support = (floor(contact[0] + .5), floor(contact[1] + .5), contact[2]) if contact is not None else None
-            deflection_visible = (contact_support is not None
+            # The contact may be in the air above the wall's support (a descending missile): it is shown when the
+            # seat perceives the wall and sees the wall's own square in the contact's column.
+            column = (floor(contact[0] + .5), floor(contact[1] + .5)) if contact is not None else None
+            deflection_visible = (column is not None
                 and event.intercepted_by_condition_uuid is not None
                 and any(snapshot is not None
                     and (owner := snapshot.spatial_effects.get(event.intercepted_by_condition_uuid)) is not None
-                    and contact_support in owner.positions
-                    and cell_in(snapshot.visible, contact_support)
+                    and any(position[:2] == column and cell_in(snapshot.visible, position) for position in owner.positions)
                     for snapshot in (senses, declaration_senses)))
             return AttackFact(source_entity_uuid=source, target_entity_uuid=target,
                 behavior_id=event.behavior_id, name=event.name, weapon_slot=event.weapon_slot,
@@ -792,8 +791,7 @@ def _project_fact(event: Event, observer: PlayerAudience, actors: Mapping[UUID, 
                             if cell == recorded.position or _position_allowed(event, cell, observer)
                             or senses is not None and cell_in(senses.visible, cell))
                         if positions:
-                            regions.append(BodyReleaseRegion(ellipse=region.ellipse,
-                                elevation_steps=region.elevation_steps, positions=positions))
+                            regions.append(BodyReleaseRegion(ellipse=region.ellipse, positions=positions))
                     release = BodyReleaseResult(release_id=recorded.release_id, position=recorded.position,
                         occupancy_layer=recorded.occupancy_layer, deposited_position=deposited,
                         pattern=recorded.pattern, critical_hit=recorded.critical_hit, regions=tuple(regions),

@@ -254,7 +254,6 @@ class WorldTileChanges(TypedDict, total=False):
     flying_cost: Annotated[StrictInt, Field(ge=0)]
     swimming_cost: Annotated[StrictInt, Field(ge=0)]
     burrowing_cost: Annotated[StrictInt, Field(ge=0)]
-    elevation_steps: StrictInt
     surface_kind: ElevationSurfaceKind
     slope_axis: Optional[SlopeAxis]
     default_light: LightLevel
@@ -270,7 +269,6 @@ class KeyedTileFields(TypedDict, total=False):
     burrowing_cost: Annotated[StrictInt, Field(ge=0)]
     blocks_optics: bool
     blocks_propagation: bool
-    elevation_steps: StrictInt
     surface_kind: ElevationSurfaceKind
     slope_axis: Optional[SlopeAxis]
     default_light: LightLevel

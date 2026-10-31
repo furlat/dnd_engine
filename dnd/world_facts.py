@@ -90,7 +90,7 @@ class _Written:
 
 # The changeable scalars a condition's tile after-value carries.
 _TILE_SCALARS = frozenset({"walking_cost", "flying_cost", "swimming_cost", "burrowing_cost", "blocks_optics",
-    "blocks_propagation", "elevation_steps", "surface_kind", "slope_axis", "default_light"})
+    "blocks_propagation", "surface_kind", "slope_axis", "default_light"})
 
 
 def _applied(written: _Written) -> AppliedWorldFact:
@@ -405,13 +405,14 @@ def apply_world_fact(
             previous = world.tiles.get(event.position)
             if previous is None:
                 return None
-            fields = KeyedTileFields(elevation_steps=event.new_height_steps, surface_kind=event.new_surface_kind,
-                slope_axis=event.new_slope_axis)
+            # A tile's Z is its position: a moved support is replaced at the new position.
+            fields = KeyedTileFields(surface_kind=event.new_surface_kind, slope_axis=event.new_slope_axis)
             destination = (event.position[0], event.position[1], event.new_height_steps)
             if destination != event.position:
                 del world.tiles[event.position]
                 written.replaced.update((event.position, destination))
-            world.tiles[destination] = event.tile_state or previous.model_copy(update={**fields, "position": destination})
+            world.tiles[destination] = event.tile_state or previous.model_copy(
+                update={**fields, "position": destination, "elevation_steps": event.new_height_steps})
             written.tile_fields.append((destination, frozenset(fields)))
         case SpatialChangeEvent():
             for row in event.container_states:

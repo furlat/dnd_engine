@@ -186,9 +186,10 @@ class PositionDiscoveryContract(BaseModel):
 
     requires_supported_transfer: bool = Field(default=False,
         description="Prepare native BODY transfer admission for this query's landing candidates.")
-    candidate_source: Literal["visible", "reachable"] = Field(
+    candidate_source: Literal["visible", "reachable", "transfer"] = Field(
         default="visible",
-        description="Subjective cell set from which position candidates are drawn.",
+        description="Subjective cell set from which position candidates are drawn: visible cells, walking "
+                    "destinations, or direct-transfer landings seen now or remembered.",
     )
     requires_subjective_walkable: bool = Field(
         default=False,
@@ -238,7 +239,7 @@ class PositionRegion(BaseModel):
 
     model_config = ConfigDict(frozen=True, extra="forbid")
     range_feet: Optional[int] = None
-    candidate_source: Literal["visible", "reachable"] = "visible"
+    candidate_source: Literal["visible", "reachable", "transfer"] = "visible"
     requires_unoccupied: bool = False
     requires_walkable: bool = False
     requires_axis_or_diagonal_alignment: bool = False

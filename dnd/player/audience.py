@@ -118,7 +118,7 @@ def _effect_signature(value: PerceivedSpatialEffect) -> tuple:
 
 def _joined_optional(value: PerceivedSpatialEffect) -> dict:
     """The fields one observation may leave unset and another may supply."""
-    return {'anchor_position': value.anchor_position, 'anchor_elevation_steps': value.anchor_elevation_steps,
+    return {'anchor_position': value.anchor_position,
         'anchor_entity_uuid': value.anchor_entity_uuid, 'anchor_item_uuid': value.anchor_item_uuid,
         'sustainer_item_uuid': value.sustainer_item_uuid, 'concentration_slot_uuid': value.concentration_slot_uuid,
         'area_geometry': value.area_geometry}
@@ -155,8 +155,8 @@ def _join_effects(first: PerceivedSpatialEffect, rows: Iterable[PerceivedSpatial
             for row in second.suppressions:
                 prior, united = staged.get(row.provider_uuid) or protections.get(row.provider_uuid, (None, None))
                 if prior is not None and (
-                        prior.provider_content_ref, prior.area_geometry, prior.anchor_elevation_steps
-                        ) != (row.provider_content_ref, row.area_geometry, row.anchor_elevation_steps):
+                        prior.provider_content_ref, prior.area_geometry
+                        ) != (row.provider_content_ref, row.area_geometry):
                     break
                 previous = united if united is not None else set(prior.positions) if prior is not None else set()
                 staged[row.provider_uuid] = (row, previous | set(row.positions))

@@ -79,7 +79,7 @@ def receiving_regions(position: WorldPosition, shapes: tuple[ResidueEllipse, ...
             if admitted[target]:
                 positions.append(target)
         if positions:
-            result.append(BodyReleaseRegion(ellipse=ellipse, positions=tuple(positions), elevation_steps=origin.height))
+            result.append(BodyReleaseRegion(ellipse=ellipse, positions=tuple(positions)))
     return tuple(result)
 
 
@@ -134,7 +134,7 @@ class BodyResponseProcessor:
             deposited = set(deposit_residues(self.profile.residue,
                 {destination: tuple(ellipses) for destination, ellipses in footprints.items()},
                 source_entity_uuid=owner.uuid, parent_event=event))
-            regions = tuple(BodyReleaseRegion(ellipse=region.ellipse, elevation_steps=region.elevation_steps,
+            regions = tuple(BodyReleaseRegion(ellipse=region.ellipse,
                 positions=tuple(cell for cell in region.positions if cell in deposited))
                 for region in regions if any(cell in deposited for cell in region.positions))
             if position in deposited:

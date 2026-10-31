@@ -1445,7 +1445,7 @@ class PositionPathSelection(TypedDict):
 
 class PositionRegion(TypedDict):
     range_feet: NotRequired[int | None]
-    candidate_source: NotRequired[Literal['visible', 'reachable']]
+    candidate_source: NotRequired[Literal['visible', 'reachable', 'transfer']]
     requires_unoccupied: NotRequired[bool]
     requires_walkable: NotRequired[bool]
     requires_axis_or_diagonal_alignment: NotRequired[bool]
@@ -1467,7 +1467,7 @@ class PreviewRequest(TypedDict):
 
 class ProtocolIdentity(TypedDict):
     protocol_version: NotRequired[Literal[1]]
-    player_schema_version: NotRequired[Literal[26]]
+    player_schema_version: NotRequired[Literal[27]]
     schema_digest: str
 
 
@@ -2159,7 +2159,6 @@ class WorldTileChanges(TypedDict):
     flying_cost: NotRequired[int]
     swimming_cost: NotRequired[int]
     burrowing_cost: NotRequired[int]
-    elevation_steps: NotRequired[int]
     surface_kind: NotRequired[ElevationSurfaceKind]
     slope_axis: NotRequired[SlopeAxis | None]
     default_light: NotRequired[LightLevel]
@@ -2313,7 +2312,6 @@ class AttributedDamageComponent(TypedDict):
 class BodyReleaseRegion(TypedDict):
     ellipse: ResidueEllipse
     positions: list[list[Position]]
-    elevation_steps: int
 
 
 class BodyReleaseResult(TypedDict):
@@ -3325,7 +3323,6 @@ class SpellSuppression(TypedDict):
         | WallAssemblyPresentationGeometry
         | None
     ]
-    anchor_elevation_steps: NotRequired[int | None]
 
 
 class TileLook(TypedDict):
@@ -3634,7 +3631,6 @@ class SightingChanges(TypedDict):
     sustainer_item_uuid: NotRequired[str | None]
     concentration_slot_uuid: NotRequired[str | None]
     anchor_position: NotRequired[list[AnchorPositionItem] | None]
-    anchor_elevation_steps: NotRequired[int | None]
     area_geometry: NotRequired[
         SpherePresentationGeometry
         | ConePresentationGeometry
@@ -3678,7 +3674,6 @@ class SpatialEffectSighting(TypedDict):
     sustainer_item_uuid: NotRequired[str | None]
     concentration_slot_uuid: NotRequired[str | None]
     anchor_position: NotRequired[list[AnchorPositionItem] | None]
-    anchor_elevation_steps: NotRequired[int | None]
     area_geometry: NotRequired[
         SpherePresentationGeometry
         | ConePresentationGeometry

@@ -263,8 +263,8 @@ class SolidWallZone(AreaCondition):
         observed = SpatialCondition.get_spatial_observation(self, positions & live,
             observer_uuid=observer_uuid)
         return observed.model_copy(update={"area_geometry": self.geometry,
-            "construction_sections": tuple(g for g in self.sections.values() if wall_support_cells(g,get_map().cell_exists) & positions),
-            "anchor_elevation_steps": self.geometry.base_height_steps}) if observed is not None else None
+            "construction_sections": tuple(g for g in self.sections.values() if wall_support_cells(g,get_map().cell_exists) & positions)}
+            ) if observed is not None else None
 
     def on_section_destroyed(self, identity: UUID, parent_event: Event) -> None:
         geometry = self.sections.pop(identity, None)

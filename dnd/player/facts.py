@@ -349,8 +349,8 @@ class AttackFact:
     item_effects: Annotated[tuple[ItemEffectPresentationState, ...], Field(exclude_if=_no_rows)] = ()
     intercepted_by_condition_uuid: Annotated[UUID | None, Field(exclude_if=_unset)] = None
     projectile_deflection_position: Annotated[tuple[float, float, int] | None, Field(exclude_if=_unset,
-        description="Fractional grid X/Y and intercepted support band Z, all in five-foot units. "
-                    "Z is the native conservative contact band, not an interpolated projectile altitude.")] = None
+        description="Fractional grid X/Y and, as Z, the support plane whose 6 ft sample falls in the band where the "
+                    "missile's line meets the wall (band - 1), all in five-foot units; not an interpolated altitude.")] = None
     target_kind: Literal["creature", "object"] = "creature"
     target_position: Annotated[WorldPosition | None, Field(exclude_if=_unset)] = None
     target_base_height_steps: Annotated[int | None, Field(exclude_if=_unset)] = None
@@ -685,7 +685,6 @@ class SpatialEffectSighting(BaseModel):
     sustainer_item_uuid: UUID | None = Field(default=None, exclude_if=_unset)
     concentration_slot_uuid: UUID | None = Field(default=None, exclude_if=_unset)
     anchor_position: WorldPosition | None = Field(default=None, exclude_if=_unset)
-    anchor_elevation_steps: int | None = Field(default=None, exclude_if=_unset)
     area_geometry: AoEPresentationGeometry | None = Field(default=None, exclude_if=_unset)
     construction_sections: tuple[WallAssemblyPresentationGeometry, ...] = Field(default=(), exclude_if=_no_rows)
     area_propagation: AreaPropagation | None = Field(default=None, exclude_if=_unset)
@@ -713,7 +712,6 @@ class SightingChanges(TypedDict, total=False):
     sustainer_item_uuid: UUID | None
     concentration_slot_uuid: UUID | None
     anchor_position: WorldPosition | None
-    anchor_elevation_steps: int | None
     area_geometry: AoEPresentationGeometry | None
     construction_sections: tuple[WallAssemblyPresentationGeometry, ...]
     area_propagation: AreaPropagation | None
@@ -1141,8 +1139,8 @@ class TileStatic:
 class TileColumns:
     """The changeable scalars of the entered cells that hold a tile, one byte per cell per column in `cells` order
     (x, then y: the `CellValues` order). `flags` holds blocks_optics (bit 0), blocks_propagation (bit 1), the
-    surface kind (bits 2-3: ordinary, stairs, ramp) and the slope axis (bits 4-5: none, north-south, east-west).
-    `elevation_steps` is empty when every cell is at 0."""
+    surface kind (bits 2-3: ordinary, stairs, ramp) and the slope axis (bits 4-5: none, north-south, east-west). A
+    tile's Z is its position."""
 
     cells: CellMask
     walking_cost: bytes
@@ -1541,9 +1539,10 @@ class PlayerInitialization:
 
 
 class PlayerSequence(BaseModel):
-    """Saved XYZ player stream; version 11 adds XYZ missile deflection contacts."""
+    """Saved XYZ player stream; version 12 reads every Z from positions (tile changes and spell-area sightings no
+    longer repeat it)."""
     model_config = ConfigDict(extra="forbid", frozen=True)
-    schema_version: Literal[11] = 11
+    schema_version: Literal[12] = 12
     initialization: PlayerInitialization
     lineages: tuple[PlayerLineage, ...]
     combat_log_appends: tuple[CombatLogAppend, ...] = ()

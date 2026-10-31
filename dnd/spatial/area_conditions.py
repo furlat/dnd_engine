@@ -189,7 +189,6 @@ class SpatialCondition(BaseCondition):
             positions=tuple(sorted(positions)),
             apparent_presence=self.concealment is None,
             anchor_position=self.position if self.position in positions else None,
-            anchor_elevation_steps=get_map().get_support_elevation_feet(self.position)//5 if self.position in positions else None,
             anchor_item_uuid=(self.anchor_uuid if self.anchor_kind is SpatialEffectAnchorKind.WORLD_OBJECT
                 and observer is not None and self.anchor_uuid in observer.senses.objects else None),
             anchor_entity_uuid=(self.anchor_uuid if self.anchor_kind is SpatialEffectAnchorKind.ENTITY
@@ -1120,9 +1119,7 @@ class AreaCondition(SpatialCondition):
             # A finite authored patch uses its source anchor to register each
             # visible fragment, just as a partly visible object's placement does.
             # Its disclosed positions still contain only observed cells.
-            support = get_map().get_tile(*self.position)
-            return observed.model_copy(update={"anchor_position": self.position,
-                "anchor_elevation_steps": support.height if support is not None else None})
+            return observed.model_copy(update={"anchor_position": self.position})
         # Geometry registers an observed volume without claiming its center cell
         # is visible. Ground fields retain only a previously established frame.
         anchor = self.position if self.layer is not SpatialEffectLayer.GROUND_SURFACE else observed.anchor_position
@@ -1131,14 +1128,11 @@ class AreaCondition(SpatialCondition):
             previous = observer.senses.spatial_effects.get(self.uuid) if observer is not None else None
             if previous is not None:
                 return observed.model_copy(update={"area_geometry": previous.area_geometry,
-                    "area_propagation": self.area.propagation,
-                    "anchor_elevation_steps": previous.anchor_elevation_steps})
+                    "area_propagation": self.area.propagation})
         geometry = (self.area.presentation_geometry(self.area_aim(anchor), anchor)
                     if anchor is not None else None)
-        support = get_map().get_tile(*anchor) if anchor is not None else None
         return observed.model_copy(update={"area_geometry": geometry,
-            "area_propagation": self.area.propagation,
-            "anchor_elevation_steps": support.height if support is not None else None})
+            "area_propagation": self.area.propagation})
 
     def area_aim(self, anchor: WorldPosition) -> WorldPosition:
         """Return the zone's aim when its area is anchored at ``anchor``."""

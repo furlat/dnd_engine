@@ -3,16 +3,17 @@
 `player-api-v1.schema.json` is exported directly from existing native/player type
 owners and the finite `server/protocol.py` envelopes. Its generated field ledger lists the current public roots,
 shared definitions and source owners. `protocol-identity.json` binds
-protocol 1 and player schema 25 to the exact canonical schema digest in `protocol-identity.json`.
+protocol 1 and player schema 27 to the exact canonical schema digest in `protocol-identity.json`.
 
 - `openapi.json`: actual HTTP paths, request/response types, identity headers,
   finite errors and SSE record types. Also served at the running host's `/openapi.json`.
 - `field-ledger.json`: each reachable field, required/default shape and source owner.
 - The Python and TypeScript packages carry the same schema and digest.
 
-## XYZ feature branch (schema 25)
+## XYZ (schema 27)
 
-Start client integration with the [consolidated XYZ client handoff](../../agent_docs/XYZ_CLIENT_HANDOFF_2026-10-29.md).
+Start client integration with the [consolidated XYZ client handoff](../../agent_docs/XYZ_CLIENT_HANDOFF_2026-10-29.md);
+its first section lists what schema 27 changed.
 
 Native positions, aim/route fields, authored deployments and SDK eligibility keys
 are XYZ. Packed world/sensory/footprint cells use Z-tagged planar batches.
@@ -390,8 +391,9 @@ or silently dropping the change. A tile discovered earlier in the same operation
 is a valid base; a future discovery is not. Existing animation/binding staging
 must not pre-apply future `tile_changes`.
 
-Use the generated `WorldTileChanges` type. Its fields match the nonidentity fields
-of `WorldTileState`; `position` and `tile_uuid` cannot occur inside `changes`.
+Use the generated `WorldTileChanges` type. Its fields match the changeable fields
+of `WorldTileState`; `position`, `tile_uuid` and `elevation_steps` cannot occur inside `changes` (a tile's Z is its
+position: a support that moves is replaced at the new position).
 Omitted fields retain their previous value. Explicit `false`, `0` and empty
 arrays replace the prior value. Only `slope_axis` permits explicit `null`.
 Nested `surface` and collection values replace the whole field; there is no

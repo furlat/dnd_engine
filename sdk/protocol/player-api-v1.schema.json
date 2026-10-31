@@ -1822,7 +1822,7 @@
             }
           ],
           "default": null,
-          "description": "Fractional grid X/Y and intercepted support band Z, all in five-foot units. Z is the native conservative contact band, not an interpolated projectile altitude.",
+          "description": "Fractional grid X/Y and, as Z, the support plane whose 6 ft sample falls in the band where the missile's line meets the wall (band - 1), all in five-foot units; not an interpolated altitude.",
           "title": "Projectile Deflection Position"
         },
         "target_kind": {
@@ -2494,7 +2494,7 @@
     },
     "BodyReleaseRegion": {
       "additionalProperties": false,
-      "description": "One common world ellipse and its actual receiving floor pieces.",
+      "description": "One common world ellipse and its actual receiving floor pieces (their Z is the release's floor).",
       "properties": {
         "ellipse": {
           "$ref": "#/$defs/ResidueEllipse"
@@ -2524,18 +2524,11 @@
           },
           "title": "Positions",
           "type": "array"
-        },
-        "elevation_steps": {
-          "title": "Elevation Steps",
-          "type": "integer",
-          "minimum": -9007199254740991,
-          "maximum": 9007199254740991
         }
       },
       "required": [
         "ellipse",
-        "positions",
-        "elevation_steps"
+        "positions"
       ],
       "title": "BodyReleaseRegion",
       "type": "object"
@@ -16023,7 +16016,8 @@
           "default": "visible",
           "enum": [
             "visible",
-            "reachable"
+            "reachable",
+            "transfer"
           ],
           "title": "Candidate Source",
           "type": "string"
@@ -16194,8 +16188,8 @@
           "maximum": 9007199254740991
         },
         "player_schema_version": {
-          "const": 26,
-          "default": 26,
+          "const": 27,
+          "default": 27,
           "title": "Player Schema Version",
           "type": "integer",
           "minimum": -9007199254740991,
@@ -18180,19 +18174,6 @@
           ],
           "title": "Anchor Position"
         },
-        "anchor_elevation_steps": {
-          "anyOf": [
-            {
-              "type": "integer",
-              "minimum": -9007199254740991,
-              "maximum": 9007199254740991
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "title": "Anchor Elevation Steps"
-        },
         "area_geometry": {
           "anyOf": [
             {
@@ -18952,20 +18933,6 @@
           ],
           "default": null,
           "title": "Anchor Position"
-        },
-        "anchor_elevation_steps": {
-          "anyOf": [
-            {
-              "type": "integer",
-              "minimum": -9007199254740991,
-              "maximum": 9007199254740991
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Anchor Elevation Steps"
         },
         "area_geometry": {
           "anyOf": [
@@ -20237,20 +20204,6 @@
           ],
           "default": null,
           "title": "Area Geometry"
-        },
-        "anchor_elevation_steps": {
-          "anyOf": [
-            {
-              "type": "integer",
-              "minimum": -9007199254740991,
-              "maximum": 9007199254740991
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Anchor Elevation Steps"
         }
       },
       "required": [
@@ -21221,7 +21174,7 @@
       "additionalProperties": false
     },
     "TileColumns": {
-      "description": "The changeable scalars of the entered cells that hold a tile, one byte per cell per column in `cells` order\n(x, then y: the `CellValues` order). `flags` holds blocks_optics (bit 0), blocks_propagation (bit 1), the\nsurface kind (bits 2-3: ordinary, stairs, ramp) and the slope axis (bits 4-5: none, north-south, east-west).\n`elevation_steps` is empty when every cell is at 0.",
+      "description": "The changeable scalars of the entered cells that hold a tile, one byte per cell per column in `cells` order\n(x, then y: the `CellValues` order). `flags` holds blocks_optics (bit 0), blocks_propagation (bit 1), the\nsurface kind (bits 2-3: ordinary, stairs, ramp) and the slope axis (bits 4-5: none, north-south, east-west). A\ntile's Z is its position.",
       "properties": {
         "cells": {
           "$ref": "#/$defs/CellMask"
@@ -22869,12 +22822,6 @@
           "minimum": 0,
           "title": "Burrowing Cost",
           "type": "integer",
-          "maximum": 9007199254740991
-        },
-        "elevation_steps": {
-          "title": "Elevation Steps",
-          "type": "integer",
-          "minimum": -9007199254740991,
           "maximum": 9007199254740991
         },
         "surface_kind": {

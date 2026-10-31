@@ -52,7 +52,7 @@ from dnd.spells.content_metadata import get_spell_catalog_metadata
 from dnd.types.summoning import SummonApplication
 from dnd.types.discovery import ActorScan
 from dnd.core.elevation import support_distance_feet
-from dnd.core.navigation import NO_CELLS_LAYER, NO_SIDES_LAYER, has_route, remember_blocked_cell, remember_blocked_sides, route, route_cost, route_connector_commands
+from dnd.core.navigation import NO_CELLS_LAYER, NO_SIDES_LAYER, has_route, remember_blocked_cell, remember_blocked_sides, route, route_cost, route_connector_commands, route_destinations
 from dnd.core.equipment_types import WeaponSet, WeaponSlot
 from dnd.core.effect_types import EffectOrigin
 from dnd.core.action_types import ActionAffordance, ActionSelection, ActionVariantFacet, CostSource, RestrictedActionKind
@@ -3614,13 +3614,14 @@ class Jump(BaseAction):
     creates = (Prone, Move)
 
     name: str = Field(default="Jump", description="Human-readable jump action name.")
-    description: str = Field(default="Jump to a visible position", description="Jump action description.")
-    target_type: TargetType = Field(default=TargetType.POSITION_LOS, description="Jump targets visible positions.")
+    description: str = Field(default="Jump to a known position", description="Jump action description.")
+    target_type: TargetType = Field(default=TargetType.POSITION_LOS, description="Jump targets known positions.")
     action_category: ActionCategory = Field(default=ActionCategory.MOVEMENT, description="Movement action category.")
     position_discovery: Optional[PositionDiscoveryContract] = Field(
         default_factory=lambda: PositionDiscoveryContract(
+            # Known landings: the flight routes end on free supports seen now or remembered, as the command admits.
+            candidate_source="transfer",
             requires_supported_transfer=True,
-            requires_subjective_walkable=True,
             requires_subjective_unoccupied=True,
             bounded_by_remaining_movement=True,
             distance_is_movement_cost=True,
@@ -3668,34 +3669,24 @@ class Jump(BaseAction):
         return Range(type=RangeType.REACH, normal=entity.jump_distance_feet())
 
     def get_valid_positions(self) -> List[WorldPosition]:
-        """Get valid landing positions for jump.
-
-        Valid if:
-        1. Visible (LOS)
-        2. Within jump range
-        3. Within available movement
-        4. Walkable tile
-        5. Unoccupied by other entities
-        """
+        """Get valid landing positions for jump: the flight routes within the jump's range and the movement left,
+        to landings seen now or remembered (M4), walkable, unoccupied and clear for the body."""
         entity = Entity.get(self.source_entity_uuid)
         if entity is None:
             return []
 
         action_range = self.get_range()
         max_range = action_range.normal if action_range else 15
-        movement_available = entity.action_economy.movement_remaining()
+        budget = min(max_range, entity.action_economy.movement_remaining())
         grid = get_map()
         valid: List[WorldPosition] = []
 
-        for pos in visible_positions(entity.senses.cells):
+        for pos in route_destinations(entity.known_routes(MovementMode.FLYING, budget)):
             if pos == entity.senses.position:
                 continue
 
             distance = entity.senses.get_feet_distance(pos)
-            if distance > max_range:
-                continue
-
-            if distance > movement_available:
+            if distance > budget:
                 continue
 
             if not grid.is_walkable_for(pos[0], pos[1], pos[2], entity.uuid):
@@ -3763,7 +3754,7 @@ class Jump(BaseAction):
         )
 
     def rule_error(self, scan: ActorScan, selection: ActionSelection) -> Optional[str]:
-        """A visible, walkable landing within jump range with a clear line from the jumper."""
+        """A known landing (seen now or before) within jump range, clear as far as the jumper knows."""
         source_entity = Entity.get(self.source_entity_uuid)
         if not source_entity:
             return "Entity not found"
@@ -3774,7 +3765,6 @@ class Jump(BaseAction):
         if not selection.positions:
             return "Choose a landing position"
         end_pos = selection.positions[0]
-        grid = get_map()
 
         # A known landing (M4): seen now, or seen before.
         if end_pos not in scan.visible and not cell_seen(source_entity.senses.seen, end_pos):
@@ -3785,13 +3775,16 @@ class Jump(BaseAction):
         if distance > max_range:
             return f"Position {end_pos} out of jump range ({distance}ft > {max_range}ft)"
 
-        # Judged on what the jumper knows (M4); the objective check runs at take-off, where a failed landing bumps.
-        admitted = (end_pos in scan.supported_transfers if scan.supported_transfers is not None else
-                    bool(grid.transfer_clear(source_entity.position, [end_pos], source_entity.uuid,
-                                             subjective=True)[0]))
-        if not admitted:
-            return f"Path to {end_pos} is blocked"
+        if scan.supported_transfers is not None:
+            return None if end_pos in scan.supported_transfers else f"Path to {end_pos} is blocked"
+        return Jump.landing_error(source_entity, end_pos)
 
+    @staticmethod
+    def landing_error(jumper: Entity, end_pos: WorldPosition) -> Optional[str]:
+        """A jump is admitted on what the jumper knows, as a flight leg is (`Move.path_error`): the objective check is
+        the take-off itself, where a landing that fails bumps and is remembered (M4, R8)."""
+        if not get_map().transfer_clear(jumper.position, [end_pos], jumper.uuid, subjective=True)[0]:
+            return f"Path to {end_pos} is blocked"
         return None
 
     @staticmethod

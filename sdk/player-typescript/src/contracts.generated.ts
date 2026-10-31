@@ -29,7 +29,7 @@ export type Kind = "health";
 export type Status = "ok";
 export type Kind1 = "bootstrap";
 export type ProtocolVersion = 1;
-export type PlayerSchemaVersion = 26;
+export type PlayerSchemaVersion = 27;
 export type SchemaDigest = string;
 export type GameId = string;
 export type GameEpoch = string;
@@ -263,7 +263,7 @@ export type AppliedSourceEventCursor = number | null;
 export type ItemEffects = ItemEffectPresentationState[];
 export type InterceptedByConditionUuid = string | null;
 /**
- * Fractional grid X/Y and intercepted support band Z, all in five-foot units. Z is the native conservative contact band, not an interpolated projectile altitude.
+ * Fractional grid X/Y and, as Z, the support plane whose 6 ft sample falls in the band where the missile's line meets the wall (band - 1), all in five-foot units; not an interpolated altitude.
  */
 export type ProjectileDeflectionPosition = [number, number, number] | null;
 export type TargetKind = "creature" | "object";
@@ -419,7 +419,6 @@ export type AreaGeometry1 =
       | WallAssemblyPresentationGeometry
     )
   | null;
-export type AnchorElevationSteps = number | null;
 export type Suppressions = SpellSuppression[];
 export type AreaPropagation = ("line_of_effect" | "connected" | "ignore_barriers") | null;
 export type TargetKind1 = "creature" | "object";
@@ -541,7 +540,6 @@ export type RadiusX = number;
 export type RadiusY = number;
 export type Angle = number;
 export type Positions1 = [number, number, number][];
-export type ElevationSteps = number;
 export type Regions = BodyReleaseRegion[];
 export type EffectId1 = string | null;
 export type SpatialEffectUuid = string;
@@ -2201,7 +2199,6 @@ export type WalkingCost1 = number;
 export type FlyingCost1 = number;
 export type SwimmingCost1 = number;
 export type BurrowingCost1 = number;
-export type ElevationSteps1 = number;
 /**
  * Authored support-surface behavior for ordinary walking.
  */
@@ -2481,7 +2478,6 @@ export type PresenceMode = ("awe" | "fear") | null;
 export type SustainerItemUuid = string | null;
 export type ConcentrationSlotUuid = string | null;
 export type AnchorPosition = [number, number, number] | null;
-export type AnchorElevationSteps1 = number | null;
 export type AreaGeometry2 =
   | (
       | SpherePresentationGeometry
@@ -2525,7 +2521,6 @@ export type PresenceMode1 = ("awe" | "fear") | null;
 export type SustainerItemUuid1 = string | null;
 export type ConcentrationSlotUuid1 = string | null;
 export type AnchorPosition1 = [number, number, number] | null;
-export type AnchorElevationSteps2 = number | null;
 export type AreaGeometry3 =
   | (
       | SpherePresentationGeometry
@@ -2695,7 +2690,7 @@ export type AllowOriginStart = boolean;
 export type OriginStartOffsetCells = number;
 export type Kind70 = "entity_destination";
 export type RangeFeet1 = number | null;
-export type CandidateSource = "visible" | "reachable";
+export type CandidateSource = "visible" | "reachable" | "transfer";
 export type RequiresUnoccupied = boolean;
 export type RequiresWalkable = boolean;
 export type RequiresAxisOrDiagonalAlignment = boolean;
@@ -3961,7 +3956,6 @@ export interface SpellSuppression {
   positions: Positions;
   provider_content_ref?: ContentRef | null;
   area_geometry?: AreaGeometry1;
-  anchor_elevation_steps?: AnchorElevationSteps;
 }
 /**
  * One disclosed propagation stage, ordered by actual structural breaks.
@@ -4078,12 +4072,11 @@ export interface BodyReleaseResult {
   secondary_damage_type?: DamageType | null;
 }
 /**
- * One common world ellipse and its actual receiving floor pieces.
+ * One common world ellipse and its actual receiving floor pieces (their Z is the release's floor).
  */
 export interface BodyReleaseRegion {
   ellipse: ResidueEllipse;
   positions: Positions1;
-  elevation_steps: ElevationSteps;
 }
 /**
  * An oriented world-space ellipse; tile ownership clips its original basis.
@@ -5520,8 +5513,8 @@ export interface CellMask1 {
 /**
  * The changeable scalars of the entered cells that hold a tile, one byte per cell per column in `cells` order
  * (x, then y: the `CellValues` order). `flags` holds blocks_optics (bit 0), blocks_propagation (bit 1), the
- * surface kind (bits 2-3: ordinary, stairs, ramp) and the slope axis (bits 4-5: none, north-south, east-west).
- * `elevation_steps` is empty when every cell is at 0.
+ * surface kind (bits 2-3: ordinary, stairs, ramp) and the slope axis (bits 4-5: none, north-south, east-west). A
+ * tile's Z is its position.
  */
 export interface TileColumns {
   cells: CellMask2;
@@ -5619,7 +5612,6 @@ export interface WorldTileChanges {
   flying_cost?: FlyingCost1;
   swimming_cost?: SwimmingCost1;
   burrowing_cost?: BurrowingCost1;
-  elevation_steps?: ElevationSteps1;
   surface_kind?: ElevationSurfaceKind;
   slope_axis?: SlopeAxis | null;
   default_light?: LightLevel;
@@ -6141,7 +6133,6 @@ export interface SpatialEffectSighting {
   sustainer_item_uuid?: SustainerItemUuid;
   concentration_slot_uuid?: ConcentrationSlotUuid;
   anchor_position?: AnchorPosition;
-  anchor_elevation_steps?: AnchorElevationSteps1;
   area_geometry?: AreaGeometry2;
   construction_sections?: ConstructionSections;
   area_propagation?: AreaPropagation1;
@@ -6201,7 +6192,6 @@ export interface SightingChanges {
   sustainer_item_uuid?: SustainerItemUuid1;
   concentration_slot_uuid?: ConcentrationSlotUuid1;
   anchor_position?: AnchorPosition1;
-  anchor_elevation_steps?: AnchorElevationSteps2;
   area_geometry?: AreaGeometry3;
   construction_sections?: ConstructionSections1;
   area_propagation?: AreaPropagation2;

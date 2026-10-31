@@ -2835,12 +2835,12 @@ class SpatialSensesSystem:
                 in_footprint = np.ones(occupied_x.size, dtype=bool)
             observation = condition.get_spatial_observation(set(), observer_uuid=view.owner.uuid)
             sphere = observation.area_geometry if observation is not None else None
-            base = observation.anchor_elevation_steps if observation is not None else None
             rows = frame_index(xs, ys, origin)
             in_view = candidates[rows]
             surfaces: Dict[Position, VolumeSurfaceSight] = {}
             dependencies: Set[Position] = set()
-            if isinstance(sphere, SpherePresentationGeometry) and base is not None:
+            # A sphere's top is measured from its anchor's support (its centre's Z); an unsupported anchor shows none.
+            if isinstance(sphere, SpherePresentationGeometry) and grid.has_tile(*sphere.center):
                 radius_squared = view.optical_radius ** 2
                 near = ~in_view & in_footprint & ((xs - origin[0]) ** 2 + (ys - origin[1]) ** 2 <= radius_squared)
                 for x, y in zip(xs[near].tolist(), ys[near].tolist()):
@@ -2857,7 +2857,7 @@ class SpatialSensesSystem:
                     # keeps a partly exposed cell without granting its lower half.
                     dx = max(0., abs(position[0] - sphere.center[0]) - .5)
                     dy = max(0., abs(position[1] - sphere.center[1]) - .5)
-                    top = base + math.sqrt(max(0., (sphere.radius_feet / 5) ** 2 - dx * dx - dy * dy))
+                    top = sphere.center[2] + math.sqrt(max(0., (sphere.radius_feet / 5) ** 2 - dx * dx - dy * dy))
                     if all(max(a * x + b * y + c for a, b, c in planes) >= top
                            for x, y in ((position[0] + cx, position[1] + cy) for cx in (-.5, .5) for cy in (-.5, .5))):
                         continue
@@ -3097,7 +3097,7 @@ class SpatialSensesSystem:
                         if provider is None or provider.area_geometry is None:
                             continue
                         retained = outcome.model_copy(update={"provider_content_ref": provider.content_ref,
-                            "area_geometry": provider.area_geometry, "anchor_elevation_steps": provider.anchor_elevation_steps})
+                            "area_geometry": provider.area_geometry})
                     admitted = {position for position in outcome.positions
                                 if is_visible(position) or position in volumes.get(identity, ())}
                     suppressions.append(retained.model_copy(update={"positions": tuple(sorted(admitted))}))

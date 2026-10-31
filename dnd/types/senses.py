@@ -110,7 +110,6 @@ class PerceivedSpatialEffect(BaseModel):
     sustainer_item_uuid: UUID | None = None
     concentration_slot_uuid: UUID | None = None
     anchor_position: WorldPosition | None = None
-    anchor_elevation_steps: int | None = None
     area_geometry: AoEPresentationGeometry | None = None
     construction_sections: tuple[WallAssemblyPresentationGeometry, ...] = ()
     area_propagation: AreaPropagation | None = None  # Absent in historical recordings.
