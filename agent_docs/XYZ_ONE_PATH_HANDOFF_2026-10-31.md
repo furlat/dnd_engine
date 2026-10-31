@@ -28,13 +28,27 @@ section "Full-scan follow-up". Plan: [one path](plans/XYZ_ONE_PATH_PLAN_2026-10-
 - `tests/engine/test_line_oracle.py` (the scalar oracle) and the focused XYZ batch.
 - G3: `test_a_cresset_by_a_hole_lights_what_its_flame_sees`; light footprint parity script in the status (824 cases, 0 differences).
 
+## Final state (31 October, evening)
+
+Later commits: flights read only see-through barriers (the human's rule, `0704cdd88`); a write marks kept sight
+answers stale and only the lines meeting it are re-solved (`5261e7661`); one store read per step, the boundary
+passes parting the reads only where a band boundary lies between a centre and the next crossing (`36d7305aa`);
+the senses' frame cells kept (`b03699b60`). Paired lanes: none of 19 slower than the base. Checks:
+`test_sight_cache_patch` (random and many-cell changes against a fresh solve), the settlement oracle made truly
+cold and played randomly on two floors; both catch injected faults. Client handoff:
+[XYZ_CLIENT_HANDOFF_2026-10-31.md](XYZ_CLIENT_HANDOFF_2026-10-31.md).
+
 ## Open, recorded in the status
 
 - Step 5's grant reads one line, to the top over the cell centre (routes run between cell centres); the corner lines
   serve only the client's planes. Senses call the engine's `step_bands` for the levels of their obscurement cells.
 
-- Flight's body-barrier collection per take-off (flight 60 ft lane +54% on `fa620e48b`): a kept store cannot answer
-  subjective queries without a second path.
+- Flight's body barriers are collected per take-off (a subjective query reads only the barriers its actor knows);
+  with only see-through barriers counted (the human's rule) a take-off with none in reach builds nothing, and
+  flight is at or under the base.
 - `_walk_line` per-pair access reads (reach, shots): the same route geometry and corner rule, per access predicates.
-- Long reach (80 cells): two reads per step, about 1.5 times base per origin; game reaches at par or faster.
+- Senses keep shortcuts beside a full recompute (observer selection, `relit_view`, the incremental contact table,
+  incremental contacts); the cold, randomized settlement oracle now checks them. Folding `relit_view` into
+  `lit_view` and the full contact-table build into the incremental one are possible simplifications, not done.
+- Walking: unit-cost searches breadth-first, weighted ones Dijkstra (equal-cost ties can differ).
 - Round step zones / turn start / room re-entry: workload differences traced, accepted in the harness.

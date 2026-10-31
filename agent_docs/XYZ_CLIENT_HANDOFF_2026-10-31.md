@@ -67,8 +67,9 @@ Measured against the base with the same workloads (Gallery actions, kernel field
 Sight, light and effect fields cost less per viewpoint than the base on the kernel maps (CPU, interleaved:
 buildings 0.30 against 0.41 ms, crypt 0.063 against 0.077). Flight is at or under the base (60 ft: 1.36-1.40
 against 1.44-1.51 ms per take-off). A door toggled in a lit room re-solves only the sight lines that can see it (the
-sight solve 7 ms against the base's 11). The final paired run on the last commit is in the
-[status](XYZ_STATUS_2026-10-30.md), section "Full-scan follow-up".
+sight solve 7 ms against the base's 11). Final paired run (7-9 samples per lane, base and new interleaved):
+none of the 19 measured lanes is slower than the base. Details in the [status](XYZ_STATUS_2026-10-30.md), section
+"Full-scan follow-up".
 
 ## What to check in Godot
 

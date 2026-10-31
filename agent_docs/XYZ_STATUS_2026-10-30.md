@@ -132,6 +132,18 @@ band, the left cell's stop at its centre's band) cost about 1.6 times the base's
 where the bands agree was measured slower (the comparison and a 50% larger store cost more than the saved read;
 reverted); skipping the centre band for lines that cross no band boundary would be the rejected split by line kind.
 
+**Final (31 October, evening).** After the human's flight rule was restored (`0704cdd88`), a write re-solves only
+the sight lines that can read it (`5261e7661`), every step reads the store once (`36d7305aa`) and the senses keep
+their frame cells (`b03699b60`): paired lanes against base `a6a84cd14`, 7 samples (9 for Cloudkill and Darkness),
+faction seats, AI on, base and new interleaved: **not slower on any of the 19 lanes** (room re-entry, flight 30 /
+60 / 120 ft, Cloudkill, Darkness and Daylight, Wall of Stone, turn start, round step zones, the fighter's choices,
+AI decision, kernel sight on gallery, crypt and workshop, kernel effect on gallery and workshop, content with 100
+visible and 100 remote props, traps). CPU per origin, interleaved: kernel sight gallery 0.077-0.080 ms (base
+0.086-0.087), crypt 0.063-0.065 (0.075-0.079), buildings 0.30-0.31 (0.41-0.42); reach 80 0.27-0.31 (0.30-0.36).
+Full suite on `46bdeead8`: 8,454 passed, 21 expected failures, 0 failed. Checks added: patched sight against a fresh
+solve under random and many-cell changes (`test_sight_cache_patch`); the settlement oracle made truly cold
+(`SpatialSensesSystem.forget_kept_state`) with random play on two floors; each was shown to catch injected faults.
+
 Flight's remaining cost is the body-barrier collection: every barrier in the box is checked per transfer in the bands
 the body occupies (base checked only see-through ones on flights, the opaque ones being left to sight). A kept,
 requester-independent body-barrier store per band would make it a read; not built (open, a design addition).
