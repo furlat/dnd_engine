@@ -51,6 +51,8 @@ Not yet in the baseline: `kernel.sight.exercise` and `kernel.effect.exercise` (a
 | Phase 3 | Built. An empty route advice is no advice (one owner, no behaviour change). The tile looked up after an elevation change is read through the tile index. A tripwire asks the moving event whether the body drags along the ground (`Event.crosses_ground_edges`): a shove does, a jump, a flight arc or a telekinetic transfer does not. A Magic Weapon recast publishes the live weapon (the item-condition removal snapshot is unchanged). Dimension Door (human: "you need to see where you cast it") lists the supports the caster sees within 500 ft and refuses any other destination before payment; a seen occupied or blocked support is still the paid mishap. |
 | Phase 4 | Built. The stone bridge banks are built with the source's cuts 0, 1, 6 and 7 (`build_passive_architecture(visual_item_name=)`); nothing patches them afterwards. The floor under an open-sided stair flight is published (test pins it; handoff note: the client draws it, stops inside the flight stay illegal). Every one-sided cliff edge on the buildings map is anchored at its upper support, facing the drop (all 106 were anchored below; handoff note: the edge data now names the solid upper side). |
 | Client requests (30 October) | Built: wood fences (`environment.wood_fence`, 5 ft, stops bodies not sight; look `rail` by default or `picket`); the woodworking bench is its own 1x2 item (`environment.furniture.woodworking_bench`; the counter no longer has that look); the SDK expires idle connections at 2 s and the server keeps them 30 s (the keep-alive race). Not done: Drop Prone (human: ignore). Areas and walls still stay on one floor (nothing to change). The XYZ test map is merged from `opus/xyz-test-map` (human: "integrate xyz with us"); its gully banks are 19 earth embankments (`environment.embankment`, a 1- or 2-step rise, anchored at the upper support like a cliff) and it has a wood fence run, four rail then four picket. |
+| Phase 5 (schema 27) | Built: every Z is read from a position. Gone from the wire: `WorldTileChanges.elevation_steps` (and from the internal keyed tile fields: a moved support is replaced at its new position), `anchor_elevation_steps` on sightings, sighting changes and spell suppressions (a sphere's top reads `center[2]`, still only over a supported anchor), and `BodyReleaseRegion.elevation_steps` (found by the adherence review; its positions carry the Z). Jump Choices draw from the flight routes within the jump (`candidate_source="transfer"`) and list remembered landings, as the command accepts; jump and flight share `Entity.known_routes`. Versions: player 27, PlayerSequence 12, RecordedSequence 10, LogHeader 4. SDKs, fold vectors, the five recordings and two SDK matches (`agent_docs/xyz-schema-27/`) regenerated; the client handoff has a Schema 27 section. Deviation from M4: `requires_supported_transfer` / `ActorScan.supported_transfers` stay, as the batch precompute of the jump command's own subjective check (deleting it runs that check once per landing; the Choices gate is still open). The sphere cells keep the plain circle (plan G4 moved only the propagation radius). |
+| Review fixes (Astra, 31 October) | Built: (1) a transfer meets a spell wall only in the band it carries the body over, the band of the higher 6 ft sample (`spatial_crossing_allows(carried_band=)`), as over see-through barriers: a flight from a 40-ft platform over a 10-ft Wall of Stone or Force lands, a ground hop over it does not (before, every band between take-off and landing was checked). (2) A missile contact in the air above a ground wall (a descending arrow meets a Wind Wall at Z 1) reaches a seat that perceives the wall and sees its square in the contact's column (before, the contact's own height had to be a seen support, so it never was). Both tests fail on the previous code. |
 | M6 | Built: every path tree holds integer feet; the navigation readers lost their two-unit branches. |
 | S3b | Built (M1, M2, M3, M5; M4 in part): one transfer check, `transfer_clear` (plan M2 and the human's rule: "flight = can I see it + no glass/forcewall between + enough movement"). A landing is on the objective 6 ft sight line, a free support, past no see-through body barrier at body height (centre props never block, C7), across no slab (glass included, C14) and no spell wall that stops movement or the body. Flight, jumps, Telekinesis and throws use it. A push off a ledge moves one cell sideways at body height past every body barrier on that edge, then drops straight to the first support (M5). Walking never steps off a ledge (M1). `_support_contact_clear` and the body-column machinery are gone. | Flight (M3): the candidates are the objective sight field, knowledge (visible or seen) picks among them, a remembered landing can be flown to, and a landing believed clear that fails bumps and is remembered (R8). Jump (M4): judged on what the jumper knows, checked objectively at take-off (a failed landing bumps, is remembered and leaves the jump Choices this turn), and the Gallery statue and chair landings return (C7; the harness audit that hid them is gone). A jump is one transfer (`Jump._transfer`); its command accepts a remembered landing. The jump and flight wrappers are gone: every caller uses `transfer_clear`. Left of M4, moved to schema 27 (plan §10): jump Choices listing remembered landings, which needs a new candidate source on the wire with the SDKs. |
 
@@ -125,6 +127,10 @@ Per-square sight on the Gallery equals base; the whole run was 40% slower. Cause
 | `test_banishment_dimension_door` (an unseen destination is listed and its arrival is the paid mishap; an unseen open space is reached) | Dimension Door: seen supports only (human) | a seen blocked support is the mishap; a hole, an unseen square and one past 500 ft are not listed and are refused before payment |
 | `test_xyz_supported_transfers` (10-ft glass on the take-off edge stops a flight to a 10-ft balcony) | See-through barriers lower than the path are flown over (human: the railing trap is "dumbish") | the glass is floor-to-ceiling (20 ft), which still stops the body; these two cases failed from `cb2e658ff` until this fix (the file was not rerun at that commit) |
 | `test_ice_disintegration_publication` (a blinded seat witnesses no destruction of the ice beside it) | Touch: the blinded seat feels the section diagonally beside it | the wall moved out of its touch |
+| `test_body_residues` (a release region names its elevation) | Schema 27: one Z | the region's positions carry it |
+| `devtools/player_server_acceptance/xyz_player.py` (the ledge fighter walks off a 10-ft ledge; the fallback advances only by walking) | C8: Move never drops off a ledge | the fighter jumps down; the fallback also jumps toward enemies |
+| `test_one_distance` (an area reach test on a hand-built set) | review: test a real sphere | real spheres, 5-30 ft |
+| `tests/architecture/test_rule_knowledge_mode` (a rule that takes the scan passes on its knowledge) | Jump's `rule_error` hard-coded the jumper's knowledge (M4, R8: the objective check is the take-off bump); failing from `7c609f231` (the sweeps did not cover `tests/architecture`) | the knowledge-based landing check moved to `Jump.landing_error`, as flight's is in `Move.path_error`; the test is unchanged |
 | `test_touch_targeting` (a neighbour in the dark or beside a blinded caster is not perceived at all) | Touch: it is felt, never seen | expectation: a non-visual contact; touch grants still reach it, Fire Bolt still does not |
 | `test_touch_targeting` (touch to a creature on a 5-ft slab directly above refused) | C3 | expectation updated: in reach |
 | `test_touch_targeting` (diagonal touch past a window on one side refused) | C11: one open side admits it, as sight | expectation updated; closing both sides still refuses (new row) |
@@ -132,6 +138,46 @@ Per-square sight on the Gallery equals base; the whole run was 40% slower. Cause
 | `test_xyz_spell_zones` (a ground attacker had no 5-ft contact with the cut Forcecage) | one reading: the uncut corner where two bars meet is the cage's face | expectation: contact at the corner (6, 2, 0), never the vacated cells; from the upper floor any contact on Z 2 |
 | `test_xyz_spell_zones` (a ground attacker with 10-ft reach contacted a Forcecage bar above the 10-ft floor overhead) | S3a: the line from below meets that floor (as reach straight up to the upper floor) | expectation: no contact from below; an attacker on the upper floor contacts the bar at Z 2 |
 | `test_environment_prop_access` (clay stove blocks effects) | C2: the stove is 5 ft | expectation: effects pass over the stove, the 10-ft oven still blocks |
+
+## Last suite and unqualified commits
+
+- Last full default suite: `fda91f9ec3` (29 October), 8,190 passed, 21 expected failures, 786.60 s; Python SDK 115
+  and TypeScript 87 passed on the same revision.
+- Since then: per-file sweeps of every `tests/engine` and `tests/player` file on snapshots (378 files), plus the SDK
+  suites, fold vectors and two SDK matches for schema 27. No full default suite and no complete timing run yet:
+  every production commit from `5eced7ad47` on is unqualified until Phase 7.
+
+## Performance failures and gate method
+
+- `gallery.turn_start` (faction seats, AI on), `bb8812dc0f` against base `690559b93a`, 3 samples each: the second
+  complete AI turn's median was 8,511.2 ms against 6,524.0 ms (+1,987.2 ms, +30.5%); main-thread CPU +1,927.5 ms.
+  Same workload on both sides (71 requests, 56 actions, 203 settlements, 6,282 event versions; 324 audited rows
+  match). Span diagnostics reproduce only about 220 ms (discovery +66, execution +71, sensory +40, logging +15,
+  publication -30). Evidence: `research/xyz_evidence_2026-10-28/review/matrix-partial15.json`,
+  `turn-start-attribution15.json`. Open; Phase 8.
+- That run used the old fixed-allowance method (its base samples spread 6,277 / 8,838 / 6,524 ms). It must be
+  re-measured with 9 samples under today's method (`xyz_qualification.py`), not read as a pass.
+- Flat area rebuild: after the crash fix the shaped-area footprint is rebuilt on every anchor move
+  (`area_conditions.py`); its flat cost was never measured. Phase 8.
+
+## Known limitations
+
+- Walking on a map with stair connectors searches the whole map bounds times every occupied floor
+  (`_search_stacked_paths`); a spread-out multi-floor map can cost more than its support count suggests. Not
+  qualified.
+- Only faction seats with AI on are measured; character seats and AI off never were (the old matrix passed 13 of
+  122 Gallery seat/AI lanes, all faction/AI on).
+- Circle of Death, Holy Aura, Magic Missile, Chain Lightning, Mass Heal, Grease, Web, Spike Growth, Cloudkill,
+  Delayed Blast Fireball, Thunderwave, Ice Storm and Gust of Wind were timed only against `690559b93a`, never on
+  this branch.
+- Client-facing limits (no mid-air positions, no climbing, cross-floor AoE deferred, hatch 115, bridge art
+  registration, no archive converter) are in the [XYZ client handoff](XYZ_CLIENT_HANDOFF_2026-10-29.md).
+
+## Open plan items (adherence review, 31 October)
+
+- G3 tests not yet written: a cresset (mounted height) lighting through a hole equals its sight set within its radius; flat light footprint parity on the Gallery and the crypt against the base tree. Both go with the Phase 2 gates.
+- Phase 2 gates not yet recorded: flight 30/60/120 ft (base 1.61/3.19/3.64 ms), Choices, fighter, caster; the scene-settlement and Gallery seat oracles.
+- `_one_plane_window` keeps a ground-only fast path (`origin[2] == 0` and one floor); it equals the general path and stays for the speed phase.
 
 ## Open questions for the human
 
@@ -141,5 +187,5 @@ Per-square sight on the Gallery equals base; the whole run was 40% slower. Cause
 
 - **Light colour and more lights (research, 30 October).** No colour exists in the backend; the client maps `appearance` (`torch` / `neutral`) to a colour itself. Proposal: a semantic appearance key per light (fire, candle, radiant, sunlight, faerie blue/green/violet, neutral), the client keeping key-to-RGB as now; a protocol enum change with SDKs, no RGB on the wire. Content that looks lit but emits nothing: campfire, candlesticks, chandeliers (the first lights high above the floor), unlit crucible/oven/fire pit, Produce Flame, Moonbeam; no lanterns or candles exist as gear.
 
-- **Undercroft:** asserted only.
+- **Undercroft:** asserted only. Its "authorization" traces only to unquoted lines in retired notes; no test names it. It is built through `triskelion_terrain.platform_deck`.
 - **Trench Z:** supports below Z 0 are refused by the oracle until decided.

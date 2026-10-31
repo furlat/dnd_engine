@@ -6,7 +6,7 @@
 - An independent engine review of `59991d590f..HEAD`.
 - Two probes against the real engine (darkness and walking, below).
 - Code reading.
-- [XYZ_SLOWDOWNS_AND_LIMITATIONS_2026-10-29.md](XYZ_SLOWDOWNS_AND_LIMITATIONS_2026-10-29.md).
+- [XYZ_STATUS_2026-10-30.md](XYZ_STATUS_2026-10-30.md) (it replaced the slowdowns note).
 
 **Section E is pending:** the reviews of repairs, tests/timing and protocol/assets will be appended.
 

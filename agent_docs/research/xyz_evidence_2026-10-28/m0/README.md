@@ -58,7 +58,7 @@ uv run --no-sync python -m devtools.performance.xyz_probes --output PROBES
 uv run --no-sync python -m devtools.performance.xyz_key_cost --output KEYS
 ```
 
-`probes-six-feet.json`: 54 observers across frozen no-stairs/connected scenes,
+`probes-six-feet.json` (kept untracked under `.runtime/xyz-evidence-untracked/`): 54 observers across frozen no-stairs/connected scenes,
 40 alternating warm samples per eye height, complete changed-cell sets and
 landmark lists. All 54 masks are unchanged at six feet. Ten named tests cover
 five/ten-foot cliffs, wall/glass/door channels, closed deck, aligned holes and

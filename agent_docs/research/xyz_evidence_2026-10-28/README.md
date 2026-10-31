@@ -31,4 +31,4 @@ Superseded one-off drivers, source patches, profiler dumps and recording tarball
 are recoverable from commit `59991d590f` (also kept in the ignored local evidence
 archive). Current qualification uses the maintained `xyz_qualification`,
 `xyz_gallery_timing`, `xyz_area_cost` and SDK acceptance tools. Historical pass
-claims do not override the [review repairs](../../XYZ_REVIEW_REPAIRS_2026-10-29.md).
+claims do not override the [status doc](../../XYZ_STATUS_2026-10-30.md).

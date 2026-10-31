@@ -1,14 +1,10 @@
-# XYZ data contract — feature-branch schema 25
+# XYZ data contract — schema 27
 
-**Review correction (29 October):** live schemas and reference folds are implemented,
-but full migration acceptance remains open. The four shared golden-vector families
-now use XYZ, including independent stacked-cell examples. Revision `fda91f9ec3`
-passes the complete default suite (8,190 passed, 21 expected failures), 115 Python
-SDK tests and 87 TypeScript SDK tests. Independent terminal-match evidence is
-recorded separately. Performance and Godot acceptance remain open; see
-[the review worklist](XYZ_REVIEW_REPAIRS_2026-10-29.md).
+Live schemas and reference folds are implemented; the four shared golden-vector families use XYZ, including
+independent stacked-cell examples. The current suite, timing and Godot acceptance status are in
+[the status doc](XYZ_STATUS_2026-10-30.md).
 
-The backend and generated Python/TypeScript SDKs use **schema 25**. Godot migration
+The backend and generated Python/TypeScript SDKs use **schema 27**. Godot migration
 belongs to the client owner and has not been performed or qualified here.
 Schema-24 clients are rejected by the existing handshake.
 
@@ -50,9 +46,11 @@ Owner-level batches avoid repeating unrelated UUID and object rows:
 
 Each cell batch keeps the current empty-field omission rules. A wholly empty
 batch is omitted. `TileColumns.cells` is planar within its batch; the redundant
-`elevation_steps` column has been removed. Compatibility
-height fields, if still published, derive from owning Z. Scalar tile changes and
-all other position-bearing rows carry XYZ.
+`elevation_steps` column has been removed. No field repeats a Z: every Z is the owning position's (schema 27
+removed the last repeats, on tile changes, spell-area sightings and body release regions). Scalar tile changes and
+all other position-bearing rows carry XYZ. A missile's `projectile_deflection_position` is fractional X/Y and, as Z,
+the support plane whose 6 ft sample falls in the band where the missile's line meets the wall (band - 1): an
+integer plane, not an interpolated altitude.
 
 For sensory `RowBits`, concatenate plane tables in increasing Z, retaining the
 existing per-plane X/Y/value order. Offsets derive from the current packet's
@@ -92,15 +90,15 @@ record). Godot consumption remains a separate client acceptance check.
 
 ## Live activation and archives
 
-The feature branch advances the player schema to 25 and regenerates
+Schema 27 is the player schema; it regenerates
 Python/TypeScript models and schema identity together. Handwritten SDK cell
 keys and eligibility maps now include Z; the backend reference fold is migrated. Reject old-schema connections using
 the existing version boundary. Objective event/snapshot schemas migrate with
 native data. Archive envelopes now explicitly distinguish XYZ: `PlayerSequence`
-version **10**, `RecordedSequence` version **8**, objective `LogHeader` version
-**2**. Objective framing remains `DNDGAME\x01`; no frame-layout change is needed.
-The header is admitted before its snapshots. Version-1 logs (including earlier
-unreleased XYZ checkpoints) are rejected with their recorded `code_commit` and
+version **12**, `RecordedSequence` version **10**, objective `LogHeader` version
+**4**. Objective framing remains `DNDGAME\x01`; no frame-layout change is needed.
+The header is admitted before its snapshots. Older logs (versions 1-3, including earlier
+XYZ checkpoints) are rejected with their recorded `code_commit` and
 matching-dependency guidance; replay them under that revision. Older standalone
 sequences use their existing recorded provenance.
 No archive conversion, parallel runtime service or live save/resume is added.

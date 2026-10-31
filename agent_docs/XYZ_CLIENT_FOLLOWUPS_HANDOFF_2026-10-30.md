@@ -99,9 +99,9 @@ Selected recordings live beside the composition mapping:
 - `coating-lightning-to-fire-accepted.player.json` and
   `coating-fire-to-lightning-accepted.player.json`: the real replacement and
   following hit, observed by a witness. Same `PlayerSequence` format.
-- `bridge-timber.journal.json.gz` and `bridge-stone.journal.json.gz`: compressed
-  real worker journal arrays, including above/below audiences, without filtering
-  or rewriting their contents. Decompress with `gzip -dk <file>` before import.
+- The bridge worker journals (`bridge-timber.journal.json`, `bridge-stone.journal.json`) are no longer kept in
+  git; regenerate them with the command below. The schema-27 SDK matches are in
+  [xyz-schema-27](xyz-schema-27/sdk-matches-2026-10-31.tar.gz).
 
 Full native captures, all refusal/rotation variants and uncompressed worker
 journal arrays are available locally under

@@ -1,11 +1,8 @@
 # Triskelion content on the XYZ branch
 
-This is the `feature/xyz3d` M6 update, using player schema 25. It supersedes the
-old bridge/undercroft limitations only on this branch. Focused content checks pass;
-revision `fda91f9ec3` also passes the complete default suite (8,190 passed,
-21 expected failures) and both SDK suites. Fixed-allowance timing and client
-acceptance remain open. Earlier milestone claims remain provisional under the
-29 October audit; passing gameplay checks is not rollout approval.
+Triskelion content on `feature/opus-xyz`, player schema 27. It supersedes the old bridge/undercroft limitations.
+Suite runs, timing and client acceptance are tracked in [the status doc](XYZ_STATUS_2026-10-30.md); passing gameplay
+checks is not rollout approval.
 No Godot or artwork files changed. The human can forward this note to the client
 owner; no message has been sent.
 
@@ -41,8 +38,8 @@ on intermediate levels, and rechecks after admission callbacks.
 | --- | --- |
 | Timber bank item | `triskelion.entrance.timber_abutment` |
 | Stone bank item | `triskelion.entrance.stone_abutment` |
-| Proposed bank artwork (not registered) | `triskelion.entrance.timber-abutment` / `stone-abutment` |
-| Proposed deck artwork (not registered) | `triskelion.entrance.timber-deck-0/1` / `stone-deck` |
+| Bank artwork | timber banks share one cut; stone banks show `triskelion.entrance.stone-cell-0/1/6/7` |
+| Deck artwork | `triskelion.entrance.{timber,stone}-bridge-cell-0..7` (the deck's surfaces) |
 
 The banks are real filled physical profiles. They block lower movement and
 sight without blocking movement or sight on their upper deck. The deck is an

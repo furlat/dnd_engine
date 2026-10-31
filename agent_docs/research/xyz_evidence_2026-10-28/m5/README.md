@@ -1,6 +1,6 @@
 # M5 combat/effects — qualified backend checkpoint
 
-> Historical evidence. Qualification claims below were reopened by the 29 October review. See [current repairs](../../../XYZ_REVIEW_REPAIRS_2026-10-29.md). Superseded one-off runners, source patches, profiler dumps and recording tarballs remain recoverable from commit `59991d590f`; current maintained drivers live in `devtools/performance/` and `devtools/player_server_acceptance/`.
+> Historical evidence. Qualification claims below were reopened by the 29 October review. See [the status doc](../../../XYZ_STATUS_2026-10-30.md). Superseded one-off runners, source patches, profiler dumps and recording tarballs remain recoverable from commit `59991d590f`; current maintained drivers live in `devtools/performance/` and `devtools/player_server_acceptance/`.
 
 M4 backend checkpoint: `b942a8d619`. These are subsequent working-tree changes;
 M5 is not yet qualified. SDK generation, focused native checks and live replay

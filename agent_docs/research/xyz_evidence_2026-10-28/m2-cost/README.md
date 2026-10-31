@@ -1,6 +1,6 @@
 # M2 cost iteration, still in progress
 
-> Historical evidence. Qualification claims below were reopened by the 29 October review. See [current repairs](../../../XYZ_REVIEW_REPAIRS_2026-10-29.md). Superseded one-off runners, source patches, profiler dumps and recording tarballs remain recoverable from commit `59991d590f`; current maintained drivers live in `devtools/performance/` and `devtools/player_server_acceptance/`.
+> Historical evidence. Qualification claims below were reopened by the 29 October review. See [the status doc](../../../XYZ_STATUS_2026-10-30.md). Superseded one-off runners, source patches, profiler dumps and recording tarballs remain recoverable from commit `59991d590f`; current maintained drivers live in `devtools/performance/` and `devtools/player_server_acceptance/`.
 
 Baseline: `690559b93a`; candidate: the uncommitted native XYZ cut on
 `a6bdc7f0d4`, CPython 3.13, WSL Linux filesystem. This evidence qualifies only

@@ -64,7 +64,7 @@ identity. The final folded item now retains exactly the native active owners.
 Anti-slop review and the scope tracker found no blocking scope issue. Their
 below-deck publication qualification is explicit in the client handoff.
 
-Remaining client work: adopt schema 26, consume Wind Wall contact Z, bind the
+Remaining client work: adopt schema 27 (see the [XYZ client handoff](../XYZ_CLIENT_HANDOFF_2026-10-29.md)), consume Wind Wall contact Z, bind the
 finite bridge compositions and replay the delivered samples. Fresh observers
 below a bridge still cannot receive central-span surface art from an unseen
 upper floor; this delivery adds no underside perception. Hatch115 stays

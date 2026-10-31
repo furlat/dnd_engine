@@ -1,6 +1,6 @@
 # M4 playable maps — backend qualification complete
 
-> Historical evidence. Qualification claims below were reopened by the 29 October review. See [current repairs](../../../XYZ_REVIEW_REPAIRS_2026-10-29.md). Superseded one-off runners, source patches, profiler dumps and recording tarballs remain recoverable from commit `59991d590f`; current maintained drivers live in `devtools/performance/` and `devtools/player_server_acceptance/`.
+> Historical evidence. Qualification claims below were reopened by the 29 October review. See [the status doc](../../../XYZ_STATUS_2026-10-30.md). Superseded one-off runners, source patches, profiler dumps and recording tarballs remain recoverable from commit `59991d590f`; current maintained drivers live in `devtools/performance/` and `devtools/player_server_acceptance/`.
 
 Branch `feature/xyz3d`, working implementation after `64a234cf52`, 29 October.
 The native and Gallery flat performance gates pass as detailed below. This is
@@ -89,7 +89,7 @@ content identities. A direct Fireball smoke passes. Frozen `m4-playable04` has
 the same engine as `m4-playable03` plus this fixture correction; its paired
 Gallery run executes all workloads successfully. Its initial three pairs found
 three timing failures: Fireball and two room-entry operations. The failed raw
-measurements are retained in `timing/gallery-m4-playable04/`.
+measurements are kept untracked under `.runtime/xyz-evidence-untracked/` (same path).
 
 The expanded 159-check batch found one real architecture failure: Move's
 connector leg called `TraverseConnector.apply` directly. It now uses the
