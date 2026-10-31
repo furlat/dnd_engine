@@ -210,14 +210,16 @@ def cells_between(origin_x: np.ndarray, origin_y: np.ndarray, source_feet: np.nd
     if span <= 2:
         none = np.zeros(0, dtype=np.int64)
         return none, none, none, np.zeros(len(dx), dtype=np.int64)
-    sign_x = np.where(dx < 0, -1, 1)[:, None]
-    sign_y = np.where(dy < 0, -1, 1)[:, None]
-    xs = origin_x[:, None] + sign_x * routes.off_x[rows, 1:span - 1]
-    ys = origin_y[:, None] + sign_y * routes.off_y[rows, 1:span - 1]
-    feet = source_feet.astype(np.int64)[:, None]
-    rise = (target_feet - source_feet).astype(np.int64)[:, None]
-    qc = routes.qc[rows, 1:span - 1]
-    band = (feet * qc + rise * routes.pc[rows, 1:span - 1]) // (BAND_FEET * qc)
+    sign_x = np.where(dx < 0, -1, 1).astype(np.int32)[:, None]
+    sign_y = np.where(dy < 0, -1, 1).astype(np.int32)[:, None]
+    xs = origin_x.astype(np.int32)[:, None] + sign_x * routes.off_x[rows, 1:span - 1]
+    ys = origin_y.astype(np.int32)[:, None] + sign_y * routes.off_y[rows, 1:span - 1]
+    # As in `lines_clear`: a line whose ends share a band is in it everywhere; the others are placed step by step.
+    band = np.broadcast_to((source_feet // BAND_FEET).astype(np.int32)[:, None], xs.shape).copy()
+    varying = np.flatnonzero(source_feet // BAND_FEET != target_feet // BAND_FEET)
+    if varying.size:
+        band[varying] = step_bands(source_feet[varying], target_feet[varying], routes.pc[rows[varying], 1:span - 1],
+                                   routes.qc[rows[varying], 1:span - 1])
     between = routes.between[rows, 1:span - 1].astype(bool)
     return (xs[between].astype(np.int64), ys[between].astype(np.int64), band[between].astype(np.int64),
             between.sum(axis=1))
