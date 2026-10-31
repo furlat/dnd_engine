@@ -13,20 +13,30 @@ push off a ledge, a teleport past a hazard.
 
 - **West keep**: ground hall (Z 0) and gallery (Z 2, 10 ft) joined by interior stairs. A 10-ft balcony on the
   courtyard side with a 5-ft wood railing (archers shoot over it; a flyer leaves over it). One glass pane in the
-  gallery's south wall (seen through, not passed). A door from the hall to the courtyard.
+  gallery's north wall (seen through, not passed). A door from the hall to the courtyard.
 - **East tower**: Z 0, Z 2, Z 4 and a roof at Z 6 with a low parapet; stairs inside; a door at its base.
-- **Bridge**: a timber bridge at Z 2 from the keep's gallery to the tower's second floor, over the courtyard
-  (the existing bridge builder).
-- **Courtyard** (Z 0): a well (blocks movement), crates (cover), a 5-ft statue.
-- **Light**: dim courtyard; wall torches and cressets in the interiors and on the bridge, so height and darkvision
-  matter.
+- **Walkway**: a railed timber walkway at Z 2 from the balcony to the tower's second floor, over the courtyard
+  (plain floor and rail rows; `xyz_bridge.py`'s 4 x 2 crossing has bank bodies at both ends and does not fit
+  between two buildings). Three cells of its south rail are broken: a rail stops a push, so this is the one ledge
+  a body can be pushed off (a 10-ft fall).
+- **Courtyard** (Z 0): a fountain (no well prop exists), crates and barrels (cover), a winged statue.
+- **Light**: dim courtyard; wall torches by the two doors and in the interiors, mounted unlit and lit by the
+  battlefield catalog after the cold build, so height and darkvision matter.
+
+**Engine gap (reported, not patched).** A cresset cannot be part of a cold battlefield: `place_cresset` emits 7
+events even unlit, and `build_battlefield` rejects a cold build that advances the EventQueue. No catalog map uses
+one; the showdown uses wall torches.
+
+**Heights.** Edge `height` is in 5-ft steps and must match the asset: walls, doors and the window frame are 2,
+every fence is 1 (5 ft; it stops bodies, not sight or effects). `build_document` reads it only for cliffs and
+embankments, so a wrong value elsewhere is silent.
 
 ## The sides
 
 - **Party** (human): a Knight; a Scout (longbow); a level-9 caster with Fog Cloud, Wall of Stone, Fly, Misty Step,
   Thunderwave (the spell grants the test map's surveyor uses).
 - **Garrison** (native AI): two goblin archers on the balcony, a skeleton archer on the tower roof, two Shieldwing
-  Imps (fly 40 ft, Devil's Sight), an ogre in the courtyard, a cult fanatic on the bridge.
+  Imps (fly 40 ft, Devil's Sight), an ogre in the courtyard, a cult fanatic on the walkway.
 
 ## Steps
 
