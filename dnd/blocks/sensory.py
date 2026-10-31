@@ -3665,15 +3665,14 @@ def _line_routes(origin: WorldPosition, cells: np.ndarray) -> RouteRows:
     xs, ys, bands, between = cells_between(np.full(count, origin[0], dtype=np.int64),
                                            np.full(count, origin[1], dtype=np.int64), source, cells[:, 0],
                                            cells[:, 1], sample_feet(cells[:, 2]))
-    levels = tuple(sorted({origin[2], *(bands - 1).tolist()}))
-    slot = {level: index for index, level in enumerate(levels)}
+    stack = np.unique(np.append(bands - 1, origin[2]))
+    levels = tuple(stack.tolist())
     stride = OFF + 1
     frame = (xs - origin[0] + R) * SIDE + (ys - origin[1] + R)
-    level_slots = np.array([slot[level] for level in (bands - 1).tolist()], dtype=np.int64)
-    along = level_slots * stride + frame
+    along = np.searchsorted(stack, bands - 1) * stride + frame
     empty = (offsets[:, 0] == 0) & (offsets[:, 1] == 0)
     firsts = np.cumsum(between) - between
-    before = np.insert(along, firsts[~empty], slot[origin[2]] * stride + CENTER)
+    before = np.insert(along, firsts[~empty], int(np.searchsorted(stack, origin[2])) * stride + CENTER)
     counts = np.where(empty, 0, between + 1)
     starts = np.cumsum(counts) - counts
     ends = firsts + between - 1
