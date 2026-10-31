@@ -9,14 +9,14 @@
 
 | Question | One owner | Deleted |
 | --- | --- | --- |
-| What a line reaches (sight, effects, light) | `LineStore` per channel (entry bits and stops per band, refreshed where written, only bands holding something) and `lines_clear` | `_compute_directional_fovs`, `_one_plane_window`, `_compute_banded_fovs`, `_banded_geometry`, `wall_visibility`, global crossing owners |
+| What a line reaches (sight, effects, light) | `LineStore` per channel (per band and cell: the entry bit of each step and the stop of the cell a step leaves, at a row stride of 161 doubled to the height; refreshed where written, only bands holding something) and `lines_clear` (every line of every origin in one read: origin cell + kept store code + band) | `_compute_directional_fovs`, `_one_plane_window`, `_compute_banded_fovs`, `_banded_geometry`, `wall_visibility`, global crossing owners |
 | Bands a moving body occupies | `body_bands` (ground: own bands; direct arc: the higher 6 ft sample's band), recorded on the move's `SpatialChangeEvent.arc` | the every-band transfer span, fake lifted endpoints |
 | A transfer / a push | sight line + its slabs + one body line at `body_bands` (`_body_lines_clear`, the line rule's corner rule) + spell walls | `flight_barriers_clear`, `_barriers_passed`, the clear-floor switch |
-| Cloud tops seen | `GridMap.volume_surface_sight` (eye at 6 ft, boundaries on every floor, ceiling) | `upper_volume_sight_planes`, the grant in Senses |
+| Cloud tops seen | `GridMap.volume_surface_sight`: `lines_clear` to the sphere's top over each cell (floors, crossings, centres in their bands); the client's lower planes from boundaries standing from at or below the eye | `upper_volume_sight_planes`, the grant in Senses |
 | What a blast touches | `area_object_contacts` on the storey (Z, Z + 1) | the floor-count branch |
-| Ground routes | `_search_paths` over the box and levels the budget reaches, grown only by reachable stairs (`_search_extent`) | `_search_stacked_paths`, the flat-tree branches in `navigation.py`, the whole-map read for any stair |
+| Ground routes | `_search_paths` over the box and levels the budget reaches, grown only by stair legs a walker takes, by the budget left at their far end (`_search_extent`, `_walking_legs`) | `_search_stacked_paths`, the flat-tree branches in `navigation.py`, the whole-map read for any stair |
 | Which levels join a cell | `_level_links` (progressive steps, current stair legs); walking and tremorsense ask their own question of it | two neighbour scans |
-| Obscurement along a sight line, cloud volume lines | `cells_between` (the engine's centres, each on its band's level) | the senses' 2D route walk, the cross-floor merge, the 80-cell route table (17 MB) |
+| Obscurement along a sight line, cloud volume lines | `frame_routes` (the kept store codes of stride 161: the engine's cells, each centre on its band's level) | the senses' 2D route walk, the cross-floor merge, the senses' own route table |
 | Per-pair steps and slabs (reach, shots) | `line_steps` / `slab_cells` on the engine's route geometry and slab points | the scalar stepping loop |
 | How a body moved | `SpatialChangeEvent.trajectory` (path, stairs, arc, or None: it appeared) | the arc flag |
 | Senses settlement | one settlement for every observer; felt fields solved in one batch; no one-plane merge shortcuts | one settlement per observer |
@@ -71,6 +71,60 @@ the shell (Wall of Stone cast, profiled: edge settlement 70 to 32 ms, line queri
 fixtures (gas vent and portal plates) still passed planar positions after schema 27 and failed in both trees; fixed.
 The long-game lane fails in the base tree itself (`ground_surface cell (51, 16, 0) already has a condition`).
 Focused batch after these: 857 passed.
+
+## Full-scan follow-up (31 October, afternoon)
+
+[Astra's full scan](XYZ_FULL_SCAN_2026-10-31.md) findings and their fixes, each with a reproduction run on the fix:
+
+| Finding | Fix (commit) | Reproduction |
+| --- | --- | --- |
+| cloud tops capped by the lowest support anywhere on the route | the line to the top by `lines_clear` (`fd2fdfcf9`) | one roof tile over the observer: surfaces kept (test) |
+| line-store notes grow for an idle channel | no notes without a store; covered boxes merge (`fd2fdfcf9`) | 1,000 door toggles: 0 propagation notes, 2 optical (was 1,002) |
+| disabled stairs widen walking preparation | `_walking_legs`, budget left at the far end (`fd2fdfcf9`) | 1 plane / 17 cells (was 21 / 421) |
+| destination decoding per cell | one array decoder (`fd2fdfcf9`); paths by plane `divmod` (`d4f3b09fb`) | 1,600 destinations 0.044 ms (base 0.043); 144 menu paths 0.154 ms (base 0.103, `1eb41f062` 2.156) |
+| doors on an upper storey hide a cloud below them | boundaries standing from above the eye make no lower plane (`d4f3b09fb`) | doors 40 ft up: surfaces kept (test; lost on `1eb41f062`) |
+| first sight query builds whole route tables (115 ms, +87-97 MiB) | kept tables zero-allocated, filled by bands of radius to the reach asked (`d4f3b09fb`) | radius 10: 4.6 ms CPU, +11 MB |
+
+Line engine, Gallery reach 80, ms per origin, same bench, interleaved (the "40%" in `87a7ccb43`'s message compared a cold
+run with a warm one; corrected here):
+
+| Commit | Cold | Warm |
+| --- | --- | --- |
+| base `a6a84cd14` | 0.34-0.38 | 0.31-0.41 |
+| `e75086d95` | 1.00-1.02 | 0.74-0.78 |
+| `689a6c0f4` | 1.01-1.11 | 0.78-0.83 |
+| `87a7ccb43` (per-origin frames, rows filled when first asked) | 1.16-2.09 | 0.58-0.64 |
+| `3c18cf9ec` (tables built whole, left-stop frames) | 0.64-0.66 | 0.55-0.56 |
+
+`d4f3b09fb` removes the per-origin frames: the store itself is laid out for the read, and every line of every origin
+is read in one pass. Short reaches with many origins are the game's case (observers and lights at 4-24 cells):
+kernel sight / effect on crypt and sight on gallery are no longer slower than base (5 samples).
+
+Full suite on `fd2fdfcf9`: 8,441 passed, 21 expected failures, 0 failed. On `d4f3b09fb`: 8,442 passed, 21 expected
+failures, 0 failed.
+
+Paired lanes against base `a6a84cd14` (5 samples, faction seats, AI on; "slower" is the gate's verdict, the share is
+the median excess of the slower metric):
+
+| Lane | `fd2fdfcf9` | `d4f3b09fb` |
+| --- | --- | --- |
+| Wall of Stone, Gust of Wind, Web, Holy Aura, Magic Missile, Mass Healing Word, Fireball, Sleet Storm, plates, plain objects | not slower | not slower (Wall of Stone) |
+| Cloudkill | +44% | not slower |
+| Fighter's choices (miss) | +34% | not slower |
+| Turn start (AI side) | +17.5% | not slower |
+| Content, 100 remote props: choices | +81% | not slower |
+| Traps listing | +16% | not slower |
+| Kernel sight / effect, gallery / crypt / workshop | +38% to +121% | not slower, but crypt sight +9.5% (0.008 ms per origin) |
+| Darkness | +24% | +24% (the senses' second code table grew inside the cast; removed in `cf4afff0f`, profiled 183 against 177 ms) |
+| Content, 100 visible props: choices | +23% | +33% (8.8 ms; profiled faster than base) |
+| Room re-entry: move, door close | +17% | +18%, +25% |
+| AI decision (process CPU) | +8% | +11% |
+| Flight 30 / 60 / 120 ft | +72% / +48% / +32% | +44% / +32% / +7% |
+| Round step zones | event count differs (open) | not rerun |
+
+Flight's remaining cost is the body-barrier collection: every barrier in the box is checked per transfer in the bands
+the body occupies (base checked only see-through ones on flights, the opaque ones being left to sight). A kept,
+requester-independent body-barrier store per band would make it a read; not built (open, a design addition).
 
 ## Measurement base and method
 
