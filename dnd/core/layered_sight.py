@@ -69,8 +69,8 @@ class LineStore:
     lowest: int = 0
 
 
-# The narrowest row stride of a line store: the frame side of the kept routes, so a store up to that height shares
-# the senses' code table (`frame_routes`); taller stores double it.
+# The narrowest row stride of a line store: the frame side of the kept routes (a store's code table is kept per
+# stride, `_kept_store_rows`); taller stores double it.
 FRAME_SIDE = 2 * ROUTE_TABLE_RADIUS + 1
 
 
@@ -320,14 +320,14 @@ def store_codes(dx: np.ndarray, dy: np.ndarray, routes: RouteGeometry, rows: np.
 
 def frame_routes(dx: np.ndarray, dy: np.ndarray) -> tuple[np.ndarray, RouteGeometry, np.ndarray]:
     """The routes to (dx, dy), each within ROUTE_GEOMETRY_RADIUS, as the frame cells of that radius their steps
-    enter ((dx + R) * FRAME_SIDE + (dy + R)), one row per route as long as the longest; FRAME_SIDE ** 2 for the
-    origin's step and past a route's end. Read from the store codes of stride FRAME_SIDE (`store_codes`). With the
-    route geometry and each route's row in it, for the steps' bands (`step_bands`)."""
+    enter ((dx + R) * FRAME_SIDE + (dy + R), from the route geometry's signed offsets), one row per route as long as
+    the longest; FRAME_SIDE ** 2 for the origin's step and past a route's end. With the route geometry and each
+    route's row in it, for the steps' bands (`step_bands`)."""
     routes, rows = route_geometry(np.abs(dx), np.abs(dy))
     span = int(routes.lengths[rows].max(initial=1))
-    codes = store_codes(dx, dy, routes, rows, FRAME_SIDE, span) + NO_READ
-    centre = ROUTE_GEOMETRY_RADIUS * FRAME_SIDE + ROUTE_GEOMETRY_RADIUS
-    return np.where(codes == NO_READ, FRAME_SIDE * FRAME_SIDE, codes // READ_SLOTS + centre), routes, rows
+    cells = ((np.where(dx < 0, -1, 1)[:, None] * routes.off_x[rows, :span] + ROUTE_GEOMETRY_RADIUS) * FRAME_SIDE
+             + np.where(dy < 0, -1, 1)[:, None] * routes.off_y[rows, :span] + ROUTE_GEOMETRY_RADIUS)
+    return np.where(routes.kind[rows, :span] != 0, cells, FRAME_SIDE * FRAME_SIDE), routes, rows
 
 
 def cells_between(origin_x: np.ndarray, origin_y: np.ndarray, source_feet: np.ndarray, target_x: np.ndarray,
