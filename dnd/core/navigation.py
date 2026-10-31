@@ -163,24 +163,32 @@ def _flat(tree: PathTree, position: WorldPosition) -> int:
     return tree.cost.size - 1
 
 
+def _positions(tree: PathTree, flats: np.ndarray) -> List[WorldPosition]:
+    """Flat indices inside the tree's planes as map positions: each index's plane is the last one starting at or
+    before it."""
+    ordered = sorted((offset, z) for z, offset in tree.plane_offsets.items())
+    offsets = np.array([offset for offset, _ in ordered], dtype=np.int64)
+    plane = np.searchsorted(offsets, flats, side="right") - 1
+    local = flats - offsets[np.maximum(plane, 0)]
+    if ((plane < 0) | (local >= tree.width * tree.height)).any():
+        raise ValueError('route index is outside its support planes')
+    levels = np.array([z for _, z in ordered], dtype=np.int64)
+    return list(zip((tree.x0 + local // tree.height).tolist(), (tree.y0 + local % tree.height).tolist(),
+                    levels[plane].tolist()))
+
+
 def _position(tree: PathTree, flat: int) -> WorldPosition:
-    size = tree.width * tree.height
-    for z, offset in tree.plane_offsets.items():
-        if offset <= flat < offset + size:
-            local = flat - offset
-            return tree.x0 + local // tree.height, tree.y0 + local % tree.height, z
-    raise ValueError('route index is outside its support planes')
+    return _positions(tree, np.array([flat], dtype=np.int64))[0]
 
 
 def _chain(tree: PathTree, flat: int) -> List[WorldPosition]:
     off = tree.cost.size - 1
     pred = tree.pred
-    reversed_path = []
+    flats = []
     while flat != off:
-        reversed_path.append(_position(tree, flat))
+        flats.append(flat)
         flat = int(pred[flat])
-    reversed_path.reverse()
-    return reversed_path
+    return _positions(tree, np.array(flats[::-1], dtype=np.int64))
 
 
 def tree_box(tree: PathTree) -> Box:
@@ -207,10 +215,14 @@ def tree_plane_cells(tree: PathTree, layers: Dict[int, CellLayer]) -> np.ndarray
 def tree_mask(tree: PathTree, positions: Collection[WorldPosition]) -> np.ndarray:
     """Some map cells over the tree's box as a flat bool array (cells outside it are dropped)."""
     mask = np.zeros(tree.cost.size, dtype=bool)
-    for position in positions:
-        flat = _flat(tree, position)
-        if flat < tree.cost.size - 1:
-            mask[flat] = True
+    if not positions:
+        return mask
+    cells = np.array(list(positions), dtype=np.int64).reshape(-1, 3)
+    i, j = cells[:, 0] - tree.x0, cells[:, 1] - tree.y0
+    inside = (i >= 0) & (i < tree.width) & (j >= 0) & (j < tree.height)
+    for z, offset in tree.plane_offsets.items():
+        on = inside & (cells[:, 2] == z)
+        mask[offset + i[on] * tree.height + j[on]] = True
     return mask
 
 
@@ -285,8 +297,7 @@ def route_cost(routes: Routes, position: WorldPosition) -> Optional[int]:
 
 def route_destinations(routes: Routes) -> List[WorldPosition]:
     """The admitted destinations, in tree order."""
-    tree = routes.tree
-    return [_position(tree, int(flat)) for flat in routes.destinations]
+    return _positions(routes.tree, routes.destinations)
 
 
 def _monotone(origin: WorldPosition, destination: WorldPosition, kind: int) -> List[WorldPosition]:

@@ -281,6 +281,11 @@ class TraversalConnector(BaseModel):
         return self
 
 
+def walkable_stair(connector: TraversalConnector) -> bool:
+    """Whether a walker takes this connector as part of its move: no action to pay, no aperture to admit it."""
+    return connector.action_cost_type is None and connector.aperture is None
+
+
 class TraversalConnectorCommand(BaseModel):
     """Collision-free engine command selected from current discovery."""
 

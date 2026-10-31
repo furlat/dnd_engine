@@ -19,7 +19,7 @@ from dnd.core.planes import split_planes, world_positions_list, NO_WORLD_POSITIO
 from dnd.types.position import PlanarPosition, WorldPosition
 from dnd.types.event_facts import GroupEntryKind, LandingKind, KeyedResidueChange, KeyedTileChange, KeyedTileFields, MovementTrajectory
 from dnd.core.geometry import grid_distance_feet, supercover_line
-from dnd.core.view import (CARDINAL_DIRECTIONS, CARDINAL_STEPS, EDGE_SHIFTS, OPPOSITE_CARDINAL, Box, CellLayer, boxes_intersect, cells_layer, compact_window_groups, covering_box, crossing_layers, embed, entered_by, layer_value, layer_window)
+from dnd.core.view import (CARDINAL_DIRECTIONS, CARDINAL_STEPS, EDGE_SHIFTS, OPPOSITE_CARDINAL, Box, CellLayer, boxes_cover, boxes_intersect, cells_layer, compact_window_groups, covering_box, crossing_layers, embed, entered_by, layer_value, layer_window)
 from dnd.core.planes import cell_seen, cell_visible
 from dnd.core.elevation import contact_distance_feet, support_distance_feet, support_distances_feet, support_reach_squared
 from dnd.core.effect_types import ObjectSectionVolume
@@ -50,6 +50,7 @@ from dnd.core.traversal_connectors import (
     TraversalConnectorCommand,
     TraversalConnectorKind,
     TraversalConnector,
+    walkable_stair,
     TraversalConnectorChangeOperation,
     TraversalConnectorDefinition,
     TraversalConnectorEndpoint,
@@ -1060,14 +1061,26 @@ class GridMap:
                 bands.update(storey(z))
         return bands
 
+    def _mark_line_dirty(self, channel: WorldEdgeChannel, written: Box) -> None:
+        """Note a written box for the channel's line store: none while the store does not exist (its first query
+        builds from the current data); none when an untouched box already covers it; and the boxes it covers are
+        dropped. A fixed world's notes are then at most its distinct written boxes, whatever the activity."""
+        if channel not in self._line_stores:
+            return
+        notes = self._line_dirty[channel]
+        if any(not done and boxes_cover(box, written) for box, done in notes):
+            return
+        notes[:] = [(box, done) for box, done in notes if not boxes_cover(written, box)]
+        notes.append((written, set()))
+
     def _write_transits(self, channel: WorldEdgeChannel, positions: Collection[WorldPosition]) -> None:
         """Rewrite the centre bits of these positions' columns in every band, and unsettle the edges
         near them."""
         columns = sorted({(x, y) for x, y, _ in positions})
         if not columns:
             return
-        self._line_dirty[channel].append(((min(x for x, _ in columns), min(y for _, y in columns),
-                                           max(x for x, _ in columns), max(y for _, y in columns)), set()))
+        self._mark_line_dirty(channel, (min(x for x, _ in columns), min(y for _, y in columns),
+                                        max(x for x, _ in columns), max(y for _, y in columns)))
         blocked = [self._column_band_blocks(channel, column) for column in columns]
         self._cover_bands(set().union(*blocked))
         layers = self._transit[channel]
@@ -1113,7 +1126,7 @@ class GridMap:
         if read:
             written = (min(x for x, _ in read), min(y for _, y in read), max(x for x, _ in read), max(y for _, y in read))
             for channel in TRANSIT_CHANNELS:
-                self._line_dirty[channel].append((written, set()))
+                self._mark_line_dirty(channel, written)
         sides = {column: self._column_sides(column) for column in read}
         self._cover_bands({band for per_band in sides.values() for band in per_band})
         for channel in TRANSIT_CHANNELS:
@@ -5359,44 +5372,49 @@ class GridMap:
         """The cells of a sphere's footprint on the observer's floor whose top the observer sees over what stands
         between, each with its lower visible planes (heights in steps: a * x + b * y + c), and every support the
         lines read (the dependencies). The lines run from the eye (the observer's 6 ft sample) over each optical
-        boundary they cross, on any floor; an opaque cell on the way hides the cell; the floor above them (the
-        lowest support over the observer's floor on the route) is a ceiling the seen top must stay under. A cell
-        is granted when part of its top lies above its planes and below the ceiling (cell-corner maxima, so a
-        partly exposed cell keeps its lower half hidden)."""
+        boundary they cross, on any floor. A cell is granted when the one line rule (`lines_clear`: crossings,
+        centres and floors in the bands it passes) clears the line from the eye to the sphere's top over the cell,
+        and part of that top lies above its planes (cell-corner maxima, so a partly exposed cell keeps its lower
+        half hidden)."""
         z = origin[2]
         eye = z + SAMPLE_FEET / BAND_FEET
         levels = sorted(self._cell_exists)
         shown: Dict[WorldPosition, Tuple[Tuple[float, float, float], ...]] = {}
         read: Set[WorldPosition] = set()
         count = len(cells)
+        if not count:
+            return shown, read
         targets = np.asarray(cells, dtype=np.int64).reshape(-1, 2)
-        bx, by, _, between = cells_between(np.full(count, origin[0], dtype=np.int64),
-                                           np.full(count, origin[1], dtype=np.int64),
-                                           np.full(count, sample_feet(z), dtype=np.int64), targets[:, 0], targets[:, 1],
-                                           np.full(count, sample_feet(z), dtype=np.int64))
+        source = np.full(count, sample_feet(z), dtype=np.int64)
+        origin_x, origin_y = np.full(count, origin[0], dtype=np.int64), np.full(count, origin[1], dtype=np.int64)
+        bx, by, _, between = cells_between(origin_x, origin_y, source, targets[:, 0], targets[:, 1], source)
         firsts = np.cumsum(between) - between
+        # The sphere's top over each cell (heights in steps), and whether the line from the eye reaches it.
+        dx = np.maximum(0., np.abs(targets[:, 0] - center[0]) - .5)
+        dy = np.maximum(0., np.abs(targets[:, 1] - center[1]) - .5)
+        tops = center[2] + np.sqrt(np.maximum(0., (radius_feet / BAND_FEET) ** 2 - dx * dx - dy * dy))
+        top_feet = np.floor(tops * BAND_FEET).astype(np.int64)
+        bands = range(min(int(source[0]), int(top_feet.min())) // BAND_FEET,
+                      max(int(source[0]), int(top_feet.max())) // BAND_FEET + 1)
+        store = self._line_store(WorldEdgeChannel.OPTICAL, int(source[0]), bands)
+        reached = (lines_clear(store, origin_x, origin_y, source, targets[:, 0], targets[:, 1], top_feet,
+                               self._slab_layers(WorldEdgeChannel.OPTICAL))
+                   if store is not None else np.ones(count, dtype=bool))
         for index, (x, y) in enumerate(cells):
-            position = (x, y, z)
             # The one line's cells (`cells_between`): the observer's, those strictly between, the target's.
             part = slice(int(firsts[index]), int(firsts[index] + between[index]))
             route = [origin[:2], *zip(bx[part].tolist(), by[part].tolist()), (x, y)]
             near = {(cx + dx, cy + dy) for cx, cy in route for dx, dy in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1))}
             read.update((cx, cy, level) for cx, cy in near for level in levels if (cx, cy, level) in self._tiles)
-            if any(self.is_blocking_optics(cx, cy, z) for cx, cy in route[1:]):
+            if not reached[index]:
                 continue
-            ceiling = min((level for cx, cy in route for level in levels
-                           if level > z and (cx, cy, level) in self._tiles), default=None)
             planes = self._boundary_shadow_planes(origin, eye, (x, y), route, levels)
             if not planes:
                 continue
-            dx = max(0., abs(x - center[0]) - .5)
-            dy = max(0., abs(y - center[1]) - .5)
-            top = center[2] + math.sqrt(max(0., (radius_feet / BAND_FEET) ** 2 - dx * dx - dy * dy))
-            seen_top = top if ceiling is None else min(top, ceiling)
-            if all(max(a * px + b * py + c for a, b, c in planes) >= seen_top
+            if all(max(a * px + b * py + c for a, b, c in planes) >= tops[index]
                    for px, py in ((x + cx, y + cy) for cx in (-.5, .5) for cy in (-.5, .5))):
                 continue
-            shown[position] = planes
+            shown[(x, y, z)] = planes
         return shown, read
 
     def _boundary_shadow_planes(self, origin: WorldPosition, eye: float, target: PlanarPosition,
@@ -5872,11 +5890,9 @@ class GridMap:
                         beside[:, 1:] |= cells[:, :-1]
                         beside[:, :-1] |= cells[:, 1:]
                 linked[offset:offset + plane_size] = beside.ravel()
-            for connector in self._connectors_by_uuid.values():
-                for endpoint in connector.endpoints:
-                    x, y, z = endpoint.position
-                    if z in planes and box[0] <= x <= box[2] and box[1] <= y <= box[3]:
-                        linked[planes[z] + (x - x0) * height + y - y0] = True
+            for (x, y, z), _, _ in self._walking_legs():
+                if z in planes and box[0] <= x <= box[2] and box[1] <= y <= box[3]:
+                    linked[planes[z] + (x - x0) * height + y - y0] = True
 
         def position(cell: int) -> WorldPosition:
             local = cell % plane_size
@@ -5917,7 +5933,7 @@ class GridMap:
                     if enter[target] and self.answer_steps(query, [source], [destination], side_cache, cell_cache)[0]:
                         found.append((target, 5 * int(costs[target]), costs[target] * 5, None))
                     continue
-                if connector.action_cost_type is not None or connector.aperture is not None:
+                if not walkable_stair(connector):
                     continue
                 if not enter[target] or not landing_clear(destination):
                     continue
@@ -5953,8 +5969,7 @@ class GridMap:
             (tile.position, None) for dx, dy in STEPS[:CARDINAL_COUNT]
             for tile in self.supports_at(position[0] + dx, position[1] + dy) if abs(tile.position[2] - position[2]) == 1]
         for connector in self.get_connectors_at(position):
-            if (not connector.enabled or connector.kind is not TraversalConnectorKind.VERTICAL_STAIRS
-                    or not self.connector_supports_are_current(connector)):
+            if not self._is_stair_leg(connector):
                 continue
             first, second = connector.endpoints
             if position == first.position:
@@ -5963,33 +5978,57 @@ class GridMap:
                 links.append((first.position, connector))
         return links
 
+    def _is_stair_leg(self, connector: TraversalConnector) -> bool:
+        """An enabled vertical stair whose supports are current: its legs join two levels."""
+        return (connector.enabled and connector.kind is TraversalConnectorKind.VERTICAL_STAIRS
+                and self.connector_supports_are_current(connector))
+
+    def _walking_legs(self) -> List[Tuple[WorldPosition, WorldPosition, TraversalConnector]]:
+        """The stair legs a walker takes on its own (`_is_stair_leg`, `walkable_stair`), as (the end it leaves,
+        the end it reaches, the stair): first to second, and back when bidirectional."""
+        legs: List[Tuple[WorldPosition, WorldPosition, TraversalConnector]] = []
+        for connector in self._connectors_by_uuid.values():
+            if not (walkable_stair(connector) and self._is_stair_leg(connector)):
+                continue
+            first, second = (endpoint.position for endpoint in connector.endpoints)
+            legs.append((first, second, connector))
+            if connector.bidirectional:
+                legs.append((second, first, connector))
+        return legs
+
     def _search_extent(self, start: WorldPosition, max_distance: Optional[int], walking: bool
                        ) -> Tuple[CellBox, Set[int], bool]:
-        """The box and levels a ground search can reach, and whether a stair leg lies in them: the budget's reach
-        around the start (`search_box`; a walker also climbs a level per unit), grown, for a walker, by the same
-        reach around the far end of every stair with an end inside, until no stair adds any."""
+        """The box and levels a ground search can reach, and whether a stair leg a walker takes lies in them
+        (`_walking_legs`): the budget's reach around the start (`search_box`; a walker also climbs a level per
+        unit), grown, for a walker, around the far end of each leg whose near end the budget reaches, by the
+        budget left there at most (the budget less the fewest units to the near end from a place already
+        reached, max(|dx|, |dy|, |dz|), less the leg's feet), until no leg adds any."""
         bounds = (self._min_x, self._min_y, self._max_x, self._max_y)
+        legs = self._walking_legs() if walking else []
         if max_distance is None:
-            return bounds, set(self._cell_exists), walking and bool(self._connectors_by_uuid)
+            return bounds, set(self._cell_exists), bool(legs)
 
-        def levels_near(z: int) -> Set[int]:
-            return {level for level in self._cell_exists if level == z or walking and abs(level - z) <= max_distance}
+        def levels_near(z: int, reach: float) -> Set[int]:
+            return {level for level in self._cell_exists if level == z or walking and abs(level - z) <= reach}
 
-        box, levels, stairs = search_box(start, max_distance, bounds), levels_near(start[2]), False
-        pending = list(self._connectors_by_uuid.values()) if walking else []
+        box, levels = search_box(start, max_distance, bounds), levels_near(start[2], max_distance)
+        reached: Dict[WorldPosition, float] = {start: float(max_distance)}
         grown = True
         while grown:
             grown = False
-            for connector in list(pending):
-                ends = [endpoint.position for endpoint in connector.endpoints]
-                if not any(box[0] <= x <= box[2] and box[1] <= y <= box[3] and z in levels for x, y, z in ends):
+            for near, far, connector in legs:
+                left = max(budget - max(abs(near[0] - x), abs(near[1] - y), abs(near[2] - z))
+                           for (x, y, z), budget in reached.items()) - connector.movement_cost_feet / BAND_FEET
+                if left < 0 or left <= reached.get(far, -1.):
                     continue
-                pending.remove(connector)
-                stairs = grown = True
-                for end in ends:
-                    box = union_box(box, search_box(end, max_distance, bounds))
-                    levels |= levels_near(end[2])
-        return box, levels, stairs
+                reached[far] = left
+                grown = True
+                box = union_box(box, search_box(far, left, bounds))
+                levels |= levels_near(far[2], left)
+
+        def inside(position: WorldPosition) -> bool:
+            return box[0] <= position[0] <= box[2] and box[1] <= position[1] <= box[3] and position[2] in levels
+        return box, levels, any(inside(near) and inside(far) for near, far, _ in legs)
 
     def _search_flight_paths(self, start: WorldPosition, max_distance: float, query: PathQuery) -> PathSearch:
         """Direct supported landings, never routes through intermediate landings (M3): the candidates are the

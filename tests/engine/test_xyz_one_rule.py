@@ -116,6 +116,23 @@ def test_a_ceiling_hides_the_top_of_a_cloud_behind_a_wall():
     assert (bool(open_sky), ceiling) == (True, ())
 
 
+def test_a_roof_over_the_observer_alone_leaves_a_distant_cloud_top_seen():
+    """The line to the cloud's top leaves the one roof tile below that tile's height (full scan finding 1)."""
+    reset_spell_regression_arena(15, 17)
+    grid = get_map()
+    caster = create_spell_regression_actor("Observer", (0, 8, 0), "heroes", spell_slots={1: 2})
+    for y in range(7, 10):
+        DirectionalDoor(source_entity_uuid=caster.uuid, item_id="test.volume.wall", vertical_extent_steps=2
+                        ).place_on_grid((6, y, 0), boundary_direction=CardinalDirection.EAST)
+    result = FogCloud(source_entity_uuid=caster.uuid, end_position=(5, 8, 0)).apply()
+    assert result is not None and not result.canceled
+    zone, = grid.get_spatial_conditions()
+    open_sky = caster.senses.spatial_effects[zone.uuid].upper_volume_surfaces
+    grid.set_tile(0, 8, 2)
+    roofed = caster.senses.spatial_effects[zone.uuid].upper_volume_surfaces
+    assert bool(open_sky) and roofed == open_sky
+
+
 def test_a_blast_touches_the_same_objects_whatever_floors_exist_elsewhere():
     reset_engine_runtime()
     grid = get_map()

@@ -174,6 +174,11 @@ def boxes_intersect(first: Box, second: Box) -> bool:
     return not (first[2] < second[0] or second[2] < first[0] or first[3] < second[1] or second[3] < first[1])
 
 
+def boxes_cover(outer: Box, inner: Box) -> bool:
+    """Whether `outer` holds every cell of `inner`."""
+    return outer[0] <= inner[0] and outer[1] <= inner[1] and inner[2] <= outer[2] and inner[3] <= outer[3]
+
+
 def embed(layer: CellLayer, box: Box, dtype: np.dtype) -> np.ndarray:
     """The layer's values over another box, zero where it does not reach."""
     out = np.zeros((box[2] - box[0] + 1, box[3] - box[1] + 1), dtype=dtype)
