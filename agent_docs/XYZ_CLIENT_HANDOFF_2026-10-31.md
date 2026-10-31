@@ -40,6 +40,8 @@ All of these arrive through existing fields; the client renders what it receives
     door or wall standing from above the eye (on a storey overhead) casts none.
   - Client: no code change; expect upper surfaces behind spell walls and under single overhead tiles where none
     came before, and none hidden by doors on an upper storey.
+  - Limitation: a cell whose cloud top is hidden (by a ceiling) is not granted, even where a lower part of the cloud
+    would show under that ceiling.
 - **Flight and jump Choices**: the rule of the 30 October correction stands: a landing is offered when the
   creature can see it, there is no see-through barrier (glass, force wall) across the body's path at the height it
   is carried, and it has the movement. Solid walls and doors count through sight. A push (no sight line) is
@@ -67,9 +69,9 @@ Measured against the base with the same workloads (Gallery actions, kernel field
 Sight, light and effect fields cost less per viewpoint than the base on the kernel maps (CPU, interleaved:
 buildings 0.30 against 0.41 ms, crypt 0.063 against 0.077). Flight is at or under the base (60 ft: 1.36-1.40
 against 1.44-1.51 ms per take-off). A door toggled in a lit room re-solves only the sight lines that can see it (the
-sight solve 7 ms against the base's 11). Final paired run (7-9 samples per lane, base and new interleaved):
-none of the 19 measured lanes is slower than the base. Details in the [status](XYZ_STATUS_2026-10-30.md), section
-"Full-scan follow-up".
+sight solve 7 ms against the base's 11). Final paired run (base and new interleaved): 18 lanes within the base's
+spread; **a Cloudkill cast is slower, 82.1 against 73.9 ms (+11%)**, the observers building their lines into the new
+cloud during the cast. Details in the [status](XYZ_STATUS_2026-10-30.md), section "Full-scan follow-up".
 
 ## What to check in Godot
 

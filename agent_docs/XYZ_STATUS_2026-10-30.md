@@ -134,11 +134,15 @@ reverted); skipping the centre band for lines that cross no band boundary would 
 
 **Final (31 October, evening).** After the human's flight rule was restored (`0704cdd88`), a write re-solves only
 the sight lines that can read it (`5261e7661`), every step reads the store once (`36d7305aa`) and the senses keep
-their frame cells (`b03699b60`): paired lanes against base `a6a84cd14`, 7 samples (9 for Cloudkill and Darkness),
-faction seats, AI on, base and new interleaved: **not slower on any of the 19 lanes** (room re-entry, flight 30 /
-60 / 120 ft, Cloudkill, Darkness and Daylight, Wall of Stone, turn start, round step zones, the fighter's choices,
-AI decision, kernel sight on gallery, crypt and workshop, kernel effect on gallery and workshop, content with 100
-visible and 100 remote props, traps). CPU per origin, interleaved: kernel sight gallery 0.077-0.080 ms (base
+their frame cells (`b03699b60`): paired lanes against base `a6a84cd14`, faction seats, AI on, base and new
+interleaved. The gate flags a lane when its median increase exceeds the base's measured spread; passing it means
+"within the spread", not "no slowdown". On `46bdeead8` (7 samples) 18 lanes pass: room re-entry, flight 30 / 60 /
+120 ft, Darkness and Daylight, Wall of Stone, turn start, round step zones, the fighter's choices, AI decision,
+kernel sight on gallery, crypt and workshop, kernel effect on gallery and workshop, content with 100 visible and 100
+remote props, traps. **Cloudkill is slower**: on `b03699b60` (9 samples) 82.13 ms against 73.91 (+11.1%), every one
+of the 9 paired casts slower, engine work 51.9 against 44.9 ms; it passes the gate only because the base's spread
+widened (8.13 to 12.11 ms). The remaining cost: each of the 30 observers builds the cells of its lines into the new
+cloud during the cast (`_route_lines`), where the base had built every line's cells when the field was solved. CPU per origin, interleaved: kernel sight gallery 0.077-0.080 ms (base
 0.086-0.087), crypt 0.063-0.065 (0.075-0.079), buildings 0.30-0.31 (0.41-0.42); reach 80 0.27-0.31 (0.30-0.36).
 Full suite on `46bdeead8` and on the last code commit `b03699b60`: 8,454 passed, 21 expected failures, 0 failed.
 Checks added: patched sight against a fresh
@@ -320,6 +324,11 @@ Per-square sight on the Gallery equals base; the whole run was 40% slower. Cause
 
 ## Known limitations
 
+- Cloud surfaces: a cell is granted by one line, to the sphere's top over its centre; when that top is hidden (by a
+  ceiling, say) the cell is rejected even where a lower part of the cloud would be visible under the ceiling.
+- Astra's final review (31 October) found two defects on this branch, fixed in `87fc3684e` with tests: a stale sight
+  entry evicted by its own batch before its merge (KeyError with more new origins than the cache holds), and fog
+  ignored for a target straight over or under the observer (a 2D "own cell" test in `_route_lines`).
 - Walking searches the box and levels its budget reaches, grown only by stair legs a walker takes (`_search_paths`,
   `_search_extent`); the old whole-map stacked search is gone. Unit-cost searches run breadth-first, weighted ones
   (stairs or costly terrain) Dijkstra: equal costs, ties can break differently (open).

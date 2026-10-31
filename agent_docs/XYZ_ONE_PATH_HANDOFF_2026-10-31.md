@@ -33,7 +33,9 @@ section "Full-scan follow-up". Plan: [one path](plans/XYZ_ONE_PATH_PLAN_2026-10-
 Later commits: flights read only see-through barriers (the human's rule, `0704cdd88`); a write marks kept sight
 answers stale and only the lines meeting it are re-solved (`5261e7661`); one store read per step, the boundary
 passes parting the reads only where a band boundary lies between a centre and the next crossing (`36d7305aa`);
-the senses' frame cells kept (`b03699b60`). Paired lanes: none of 19 slower than the base. Checks:
+the senses' frame cells kept (`b03699b60`). Paired lanes: 18 within the base's spread on `46bdeead8`; Cloudkill
+slower on `b03699b60` (+11.1%, 9 of 9 casts; it passes the gate only by the base's widened spread). Your final
+review's two defects are fixed with tests in `87fc3684e`. Checks:
 `test_sight_cache_patch` (random and many-cell changes against a fresh solve), the settlement oracle made truly
 cold and played randomly on two floors; both catch injected faults. Client handoff:
 [XYZ_CLIENT_HANDOFF_2026-10-31.md](XYZ_CLIENT_HANDOFF_2026-10-31.md).
@@ -41,7 +43,9 @@ cold and played randomly on two floors; both catch injected faults. Client hando
 ## Open, recorded in the status
 
 - Step 5's grant reads one line, to the top over the cell centre (routes run between cell centres); the corner lines
-  serve only the client's planes. Senses call the engine's `step_bands` for the levels of their obscurement cells.
+  serve only the client's planes. A cell whose top is hidden by a ceiling is rejected even where a lower part
+  would be visible.
+- Cloudkill +11%: the observers build their obscured lines during the cast. Senses call the engine's `step_bands` for the levels of their obscurement cells.
 
 - Flight's body barriers are collected per take-off (a subjective query reads only the barriers its actor knows);
   with only see-through barriers counted (the human's rule) a take-off with none in reach builds nothing, and
