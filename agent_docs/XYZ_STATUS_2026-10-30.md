@@ -53,6 +53,15 @@ Full suite (31 October, `665ff3e3f`, every test file in its own process, four at
 failures, 2 failed. Both were one bug, fixed in the next commit: supports below Z 0 (the Triskelion water trench) give
 negative bands, which the line store now offsets (`LineStore.lowest`); both files pass after it.
 
+Full suite on the final commit (`8a6e5009f`, same method): **8,440 passed, 21 expected failures, 0 failed.**
+
+Speed work after the suite, found by the paired lanes (both trees as clean worktrees on the Linux filesystem: the
+main checkout on `/mnt/c` made the fixture's `git describe --dirty` cost 1.8 s, which is not engine time): a flat map
+ran the level-link check at every reached cell (fixed: one array pass marks the cells beside another level or at a
+stair end); the 32-cell route bound rebuilt long senses routes on every query (fixed: one kept table to the
+perception reach, filled per route when first asked); per-pair reach checks paid numpy's per-call cost (fixed:
+cached route tuples); senses walked every visible line again for obscurement (fixed: only where obscurement lies).
+
 ## Measurement base and method
 
 - **Base tree:** an export of `3da0cf70bb` in `.runtime/xyz-base/s0`. Its production code is `4f0a2d0bfe` plus the human's Wall of Stone change (any floor), which the stacked spell lanes need.
