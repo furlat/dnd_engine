@@ -886,8 +886,8 @@ def open_slots(*names):
 
 def gas_vent_plate(runtime):
     """Setup: a pressure plate on the caster's next step, wired to a gas vent under the Fireball cluster."""
-    vent = materialize_gas_vent(GAS_VENT)
-    materialize_pressure_plate({PLATE}, ActivationLink(target_condition_uuid=vent.uuid))
+    vent = materialize_gas_vent((*GAS_VENT, 0))
+    materialize_pressure_plate({(*PLATE, 0)}, ActivationLink(target_condition_uuid=vent.uuid))
 
 
 def portal_plate(runtime):
@@ -896,9 +896,9 @@ def portal_plate(runtime):
     A portal has a single exit cell and cancels a transfer onto an occupied exit, so three occupants
     of one portal would commit one transfer; three portals commit three.
     """
-    portals = tuple(materialize_portal({position}, (position[0], position[1] + PORTAL_DROP),
+    portals = tuple(materialize_portal({(*position, 0)}, (position[0], position[1] + PORTAL_DROP, 0),
         trap_state=TrapState.READY) for position in PORTAL_ENTRANCES)
-    materialize_pressure_plate({PLATE}, tuple(ActivationLink(target_condition_uuid=portal.uuid)
+    materialize_pressure_plate({(*PLATE, 0)}, tuple(ActivationLink(target_condition_uuid=portal.uuid)
         for portal in portals))
 
 
