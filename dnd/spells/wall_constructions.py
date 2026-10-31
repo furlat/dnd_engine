@@ -25,7 +25,7 @@ from dnd.core.item_types import ItemPresentationState
 from dnd.core.life_types import RemainsDisposition
 from dnd.core.modifiers import ResistanceModifier, ResistanceStatus
 from dnd.core.presentation_geometry import WallAssemblyPresentationGeometry, WallDome, WallPolyline, WallRing, WallSegment
-from dnd.core.wall_geometry import wall_crosses_path, wall_support_path_contact, wall_support_cells
+from dnd.core.wall_geometry import wall_crosses_path, wall_near_segment, wall_support_path_contact, wall_support_cells
 from dnd.entity import Entity
 from dnd.spatial.area_conditions import AreaCondition, SpatialCondition
 from dnd.spells.wall_fields import wall_contact, wall_crossing_cells, WallDamageSpec, WallFieldZone, apply_wall_damage, selection_wall_support_error, wall_condition_ref
@@ -254,7 +254,8 @@ class SolidWallZone(AreaCondition):
         if channel is WorldEdgeChannel.MOVEMENT and mode is MovementMode.BURROWING and self.material != "force":
             return False
         admitted = wall_crossing_cells(self, start, end, channel, arc)
-        return any(identity not in terminal_provider_uuids and wall_contact(geometry, start, end, admitted, channel, arc, exact=False) is not None
+        return any(identity not in terminal_provider_uuids and wall_near_segment(geometry, start, end)
+                   and wall_contact(geometry, start, end, admitted, channel, arc, exact=False) is not None
                    for identity, geometry in self.sections.items())
 
     def blocks_physical_optics_at(self, position: WorldPosition) -> bool:
@@ -877,7 +878,7 @@ class ForcecageZone(SolidWallZone):
     def blocks_crossing_between(self,start,end,channel,requester_uuid,mode,terminal_provider_uuids=frozenset(),arc=False):
         if channel is WorldEdgeChannel.PROPAGATION and self.cage_form == "cage": return False
         admitted = wall_crossing_cells(self, start, end, channel, arc)
-        return any(identity not in terminal_provider_uuids
+        return any(identity not in terminal_provider_uuids and wall_near_segment(geometry, start, end)
             and wall_contact(geometry, start, end, admitted, channel, arc, exact=False) is not None
             for identity, geometry in self.sections.items())
 

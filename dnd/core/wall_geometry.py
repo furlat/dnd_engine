@@ -62,6 +62,26 @@ def wall_shell_cells(geometry: WallPresentationGeometry | WallAssemblyPresentati
     return frozenset(positions)
 
 
+@lru_cache(maxsize=8192)
+def wall_shell_box(geometry: WallPresentationGeometry | WallAssemblyPresentationGeometry
+                   ) -> tuple[int, int, int, int] | None:
+    """The box of the cells the shell crosses (`wall_shell_cells`), None when it crosses none."""
+    cells = wall_shell_cells(geometry)
+    if not cells:
+        return None
+    xs, ys = [x for x, _ in cells], [y for _, y in cells]
+    return min(xs), min(ys), max(xs), max(ys)
+
+
+def wall_near_segment(geometry: WallPresentationGeometry | WallAssemblyPresentationGeometry,
+                      start: WorldPosition, end: WorldPosition) -> bool:
+    """Whether the shell crosses a cell within the segment's box: no piece of a segment outside it meets the
+    wall, so every contact query may skip such a section."""
+    box = wall_shell_box(geometry)
+    return box is not None and (box[0] <= max(start[0], end[0]) and min(start[0], end[0]) <= box[2]
+                                and box[1] <= max(start[1], end[1]) and min(start[1], end[1]) <= box[3])
+
+
 def wall_support_cells(geometry: WallPresentationGeometry | WallAssemblyPresentationGeometry,
                        levels: Iterable[int] | None = None) -> set[WorldPosition]:
     """Attach the planar shell to its base, or to supplied intersecting levels."""
