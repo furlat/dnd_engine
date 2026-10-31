@@ -33,7 +33,7 @@ from dnd.core.view import (FRAME_DISTANCE_FEET, MAGICAL_DARKNESS_BIT, NO_CELLS, 
     boxes_intersect, embed, frame_box, frame_index, frame_of, frame_rows, layer_value, layer_window, lit_view,
     CENTER, RouteLines, range_bits, relit_view, route_sight, rows_positions, sense_radius_cells, union_box,
     window_of)
-from dnd.core.layered_sight import BAND_FEET, frame_routes, sample_feet, step_bands
+from dnd.core.layered_sight import BAND_FEET, frame_routes, keep_frame_routes, sample_feet, step_bands
 from dnd.core.events import (
     Event, EventType, EventPhase, SpatialChangeEvent,
     SpatialEffectChangeEvent, DeathEvent, EventQueue, OpenGroup, SensoryUpdateEvent,
@@ -3660,6 +3660,8 @@ def _line_routes(origin: WorldPosition, cells: np.ndarray) -> RouteRows:
     offsets = cells[:, :2] - np.asarray(origin[:2], dtype=np.int64)
     if offsets.size and np.abs(offsets).max() > R:
         raise ValueError(f"perception reach exceeds the frame radius {R}")
+    # The field's lines are read through the kept frame codes when obscurement lies on them (`_route_lines`).
+    keep_frame_routes(int(np.abs(offsets).max(initial=0)))
     unsorted = (offsets[:, 0] + R) * SIDE + offsets[:, 1] + R
     order = np.argsort(unsorted, kind="stable")
     plane = int(cells[0, 2]) if len(cells) else origin[2]

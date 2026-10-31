@@ -23,7 +23,7 @@ from dnd.core.view import (CARDINAL_DIRECTIONS, CARDINAL_STEPS, EDGE_SHIFTS, OPP
 from dnd.core.planes import cell_seen, cell_visible
 from dnd.core.elevation import contact_distance_feet, support_distance_feet, support_distances_feet, support_reach_squared
 from dnd.core.effect_types import ObjectSectionVolume
-from dnd.core.layered_sight import BAND_FEET, SAMPLE_FEET, LineStore, body_bands, cells_between, line_steps, lines_clear, new_line_store, sample_feet, slab_cells, slabs_clear, storey, write_line_store
+from dnd.core.layered_sight import BAND_FEET, SAMPLE_FEET, LineStore, body_band_bounds, cells_between, line_steps, lines_clear, new_line_store, sample_feet, slab_cells, slabs_clear, storey, write_line_store
 from dnd.core.navigation import (CARDINAL_COUNT, DIAGONAL_EPSILON, NO_CELLS_LAYER, NO_SIDES_LAYER, STEP_BITS,
     STEP_INDEX, STEPS, PathQuery, PathSearch, PathTree, Routes, flat_offsets, frozen_array, layer_key, lone_search, padded,
     path_tree, reached_routes, remembered_cells, route, search_box, side_bit)
@@ -117,17 +117,27 @@ def contact_providers_allow(identities: Iterable[UUID], requester_uuid: UUID | N
         if provider is None:
             continue
         structure = provider.get_boundary_structure() if boundary else None
-        if access is PhysicalAccess.PROJECTILE:
-            if (WorldEdgeChannel.PROPAGATION in structure.blocked_channels if structure is not None
-                    else provider.blocks_propagation()):
+        if structure is not None:
+            if not boundary_structure_allows(structure, access):
                 return False
             continue
-        policy = structure.contact_passage if structure is not None else provider.get_contact_passage()
-        blocked = (WorldEdgeChannel.MOVEMENT in structure.blocked_channels if structure is not None
-                   else provider.blocks_walking(requester_uuid, mode))
-        if not contact_passage_allows(policy, access, blocks_movement=blocked):
+        if access is PhysicalAccess.PROJECTILE:
+            if provider.blocks_propagation():
+                return False
+            continue
+        if not contact_passage_allows(provider.get_contact_passage(), access,
+                                      blocks_movement=provider.blocks_walking(requester_uuid, mode)):
             return False
     return True
+
+
+def boundary_structure_allows(structure: BoundaryStructure, access: PhysicalAccess) -> bool:
+    """Whether a boundary of this structure lets this access through: a projectile unless it blocks propagation,
+    else by its contact passage and whether it blocks movement."""
+    if access is PhysicalAccess.PROJECTILE:
+        return WorldEdgeChannel.PROPAGATION not in structure.blocked_channels
+    return contact_passage_allows(structure.contact_passage, access,
+                                  blocks_movement=WorldEdgeChannel.MOVEMENT in structure.blocked_channels)
 
 
 def _shadow_planes(origin: WorldPosition, eye: float, target: PlanarPosition, near: AbstractSet[PlanarPosition],
@@ -3157,9 +3167,7 @@ class GridMap:
                 continue
             provider = BaseBlock.get(identity)
             structure = provider.get_boundary_structure() if provider is not None else None
-            if (identity not in self._object_placements or structure is None
-                    or contact_providers_allow((identity,), requester_uuid, PhysicalAccess.BODY, None, None,
-                                               boundary=True)):
+            if structure is None or boundary_structure_allows(structure, PhysicalAccess.BODY):
                 continue
             barriers.add(identity)
         return barriers
@@ -3171,9 +3179,15 @@ class GridMap:
         edges in the occupied bands, each line flat in each of its bands): a body on an arc goes over barriers lower
         than its band and under higher ones."""
         allowed = np.ones(len(positions), dtype=bool)
-        spans = [body_bands(start, tuple(end), arc) for end in positions.tolist()]
-        occupied = {band for span in spans for band in span}
-        barriers = self._body_barriers(start, positions, requester_uuid, senses, occupied) if len(positions) else set()
+        if not len(positions):
+            return allowed
+        low_bands, high_bands = body_band_bounds(start[2], positions[:, 2], arc)
+        # Each position once per band its body occupies.
+        counts = high_bands - low_bands + 1
+        rows = np.repeat(np.arange(len(positions)), counts)
+        bands_of_rows = low_bands[rows] + np.arange(len(rows)) - np.repeat(np.cumsum(counts) - counts, counts)
+        occupied = set(np.unique(bands_of_rows).tolist())
+        barriers = self._body_barriers(start, positions, requester_uuid, senses, occupied)
         if not barriers:
             return allowed
         box = (min(start[0], int(positions[:, 0].min())) - 1, min(start[1], int(positions[:, 1].min())) - 1,
@@ -3199,8 +3213,7 @@ class GridMap:
         no_stops = np.zeros((width, height), dtype=bool)
         for layer in np.flatnonzero(edges.reshape(len(edges), -1).any(axis=1)).tolist():
             write_line_store(store, layer, box, crossing_layers(no_stops, edges[layer]), no_stops)
-        rows = np.array([row for row, span in enumerate(spans) for _ in span], dtype=np.int64)
-        feet = np.array([BAND_FEET * band + 1 for span in spans for band in span], dtype=np.int64)
+        feet = (BAND_FEET * bands_of_rows + 1).astype(np.int64)
         clear = lines_clear(store, np.full(len(rows), start[0]), np.full(len(rows), start[1]), feet,
                             positions[rows, 0], positions[rows, 1], feet, {})
         np.logical_and.at(allowed, rows, clear)
@@ -5411,7 +5424,6 @@ class GridMap:
         half hidden)."""
         z = origin[2]
         eye = z + SAMPLE_FEET / BAND_FEET
-        levels = sorted(self._cell_exists)
         shown: Dict[WorldPosition, Tuple[Tuple[float, float, float], ...]] = {}
         read: Set[WorldPosition] = set()
         count = len(cells)
@@ -5434,13 +5446,13 @@ class GridMap:
         reached = (lines_clear(store, origin_x, origin_y, source, targets[:, 0], targets[:, 1], top_feet,
                                self._slab_layers(WorldEdgeChannel.OPTICAL))
                    if store is not None else np.zeros(count, dtype=bool))
-        edge_tops = self._edge_tops(origin, targets, eye)
+        edge_tops = self._edge_tops(origin, targets, eye, int(top_feet.max()) // BAND_FEET)
         for index, (x, y) in enumerate(cells):
             # The one line's cells (`cells_between`): the observer's, those strictly between, the target's.
             part = slice(int(firsts[index]), int(firsts[index] + between[index]))
             route = [origin[:2], *zip(bx[part].tolist(), by[part].tolist()), (x, y)]
             near = {(cx + dx, cy + dy) for cx, cy in route for dx, dy in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1))}
-            read.update((cx, cy, level) for cx, cy in near for level in levels if (cx, cy, level) in self._tiles)
+            read.update(tile.position for cx, cy in near for tile in self.supports_at(cx, cy))
             if not reached[index]:
                 continue
             planes = _shadow_planes(origin, eye, (x, y), near, edge_tops)
@@ -5452,11 +5464,14 @@ class GridMap:
             shown[(x, y, z)] = planes
         return shown, read
 
-    def _edge_tops(self, origin: WorldPosition, targets: np.ndarray, eye: float) -> Dict[Tuple[int, int, int], int]:
+    def _edge_tops(self, origin: WorldPosition, targets: np.ndarray, eye: float, high: int
+                   ) -> Dict[Tuple[int, int, int], int]:
         """Per optical edge (column x, y and the CARDINAL_STEPS direction it leaves by) within a cell of the box of
         the observer and the targets, the top (in steps) of the highest run of bands it blocks that starts at or
-        below the eye's band: the store's band words, every structured edge there settled first. A run starting
-        above the eye makes none (a line below its base passes under it)."""
+        below the eye's band: the store's band words from the observer's floor band to `high`, every structured
+        edge there settled first. A run starting above the eye makes none (a line below its base passes under it);
+        a run still blocking at `high` tops at high + 1, above every surface asked about, which its plane then hides
+        as the run's real top would; a run below the observer's floor makes a plane under every surface."""
         layers = self._transit[WorldEdgeChannel.OPTICAL]
         if not layers:
             return {}
@@ -5468,7 +5483,7 @@ class GridMap:
         eye_band = math.floor(eye)
         top = np.zeros((box[2] - box[0] + 1, box[3] - box[1] + 1, len(CARDINAL_STEPS)), dtype=np.int64)
         running = np.zeros(top.shape, dtype=bool)
-        for band in range(min(layers), max(layers) + 1):
+        for band in range(origin[2], high + 1):
             if band not in layers:
                 running[:] = False
                 continue

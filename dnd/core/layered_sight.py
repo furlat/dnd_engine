@@ -322,16 +322,22 @@ def store_codes(dx: np.ndarray, dy: np.ndarray, routes: RouteGeometry, rows: np.
                                                      + (dy + ROUTE_GEOMETRY_RADIUS)]
 
 
+def keep_frame_routes(radius: int) -> None:
+    """Grow the kept codes `frame_routes` reads to `radius` (`_kept_store_codes` at stride FRAME_SIDE), so the lines
+    of a field this far are a gather when an operation first reads them."""
+    _kept_store_codes(FRAME_SIDE, min(radius, ROUTE_GEOMETRY_RADIUS))
+
+
 def frame_routes(dx: np.ndarray, dy: np.ndarray) -> tuple[np.ndarray, RouteGeometry, np.ndarray]:
     """The routes to (dx, dy), each within ROUTE_GEOMETRY_RADIUS, as the frame cells of that radius their steps
-    enter ((dx + R) * FRAME_SIDE + (dy + R), from the route geometry's signed offsets), one row per route as long as
-    the longest; FRAME_SIDE ** 2 for the origin's step and past a route's end. With the route geometry and each
-    route's row in it, for the steps' bands (`step_bands`)."""
+    enter ((dx + R) * FRAME_SIDE + (dy + R)), one row per route as long as the longest; FRAME_SIDE ** 2 for the
+    origin's step and past a route's end. Read from the store codes of stride FRAME_SIDE (`store_codes`). With the
+    route geometry and each route's row in it, for the steps' bands (`step_bands`)."""
     routes, rows = route_geometry(np.abs(dx), np.abs(dy))
     span = int(routes.lengths[rows].max(initial=1))
-    cells = ((np.where(dx < 0, -1, 1)[:, None] * routes.off_x[rows, :span] + ROUTE_GEOMETRY_RADIUS) * FRAME_SIDE
-             + np.where(dy < 0, -1, 1)[:, None] * routes.off_y[rows, :span] + ROUTE_GEOMETRY_RADIUS)
-    return np.where(routes.kind[rows, :span] != 0, cells, FRAME_SIDE * FRAME_SIDE), routes, rows
+    codes = store_codes(dx, dy, routes, rows, FRAME_SIDE, span) + NO_READ
+    centre = ROUTE_GEOMETRY_RADIUS * FRAME_SIDE + ROUTE_GEOMETRY_RADIUS
+    return np.where(codes == NO_READ, FRAME_SIDE * FRAME_SIDE, codes // CELL_SLOTS + centre), routes, rows
 
 
 def cells_between(origin_x: np.ndarray, origin_y: np.ndarray, source_feet: np.ndarray, target_x: np.ndarray,
@@ -406,14 +412,22 @@ def _slab_hits(supports: np.ndarray, clear: Optional[np.ndarray], ox: np.ndarray
     return hits
 
 
-def body_bands(start: WorldPosition, end: WorldPosition, arc: bool) -> range:
-    """The bands a body moving from start to end occupies: along the ground (walking, pushed, falling, a connector)
-    its own bands from the lower support to the higher; on a direct arc (flight, jump) the band of the higher
-    endpoint's 6 ft sample, which it is carried in, over anything lower and under anything higher."""
+def body_band_bounds(start_z, end_z, arc: bool):
+    """The lowest and highest band a body moving between supports at these levels occupies (numbers or arrays):
+    along the ground (walking, pushed, falling, a connector) its own bands from the lower support to the higher; on
+    a direct arc (flight, jump) the band of the higher endpoint's 6 ft sample, which it is carried in, over
+    anything lower and under anything higher."""
+    high = np.maximum(start_z, end_z)
     if arc:
-        band = (BAND_FEET * max(start[2], end[2]) + SAMPLE_FEET) // BAND_FEET
-        return range(band, band + 1)
-    return range(min(start[2], end[2]), max(start[2], end[2]) + 1)
+        band = (BAND_FEET * high + SAMPLE_FEET) // BAND_FEET
+        return band, band
+    return np.minimum(start_z, end_z), high
+
+
+def body_bands(start: WorldPosition, end: WorldPosition, arc: bool) -> range:
+    """The bands a body moving from start to end occupies (`body_band_bounds`)."""
+    low, high = body_band_bounds(start[2], end[2], arc)
+    return range(int(low), int(high) + 1)
 
 
 @lru_cache(maxsize=16384)
