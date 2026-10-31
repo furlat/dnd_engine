@@ -168,8 +168,8 @@ Per-square sight on the Gallery equals base; the whole run was 40% slower. Cause
 - Gallery lanes timed 31 October (`d21cd1e11`, 9 interleaved samples each, faction seats, AI on, machine loaded): not slower: Fireball, Sleet Storm, Spirit Guardians walk, Darkness/Daylight, caster steps, Circle of Death, Holy Aura, Magic Missile, Mass Heal, Grease, Cloudkill, and every cast or step of Web, Spike Growth, Delayed Blast Fireball, Thunderwave and Ice Storm. Slower: their shared startup (+7 to +14%, 118-220 ms), from the map build (+95 ms CPU on the Gallery) - fixed below; the first step after Gust of Wind (+6.5 ms, +12.6%; the five steps after it are equal or faster) - open, reported; on `891e897ed` the same step is +6.0 ms (+11.3%) inside base spread (11.9 ms), not flagged. Three lanes changed workload with the same actions; the harness accepts exactly those differences so their timing is compared, and the causes are open (see the open items). After the map build fix (`639891d3b`, 9 samples): startup +2.7 to +8%, inside base spread, on Chain Lightning, room re-entry, Web and Ice Storm; none of those lanes is slower.
 - Map build (31 October): a placed tile whose column and neighbours hold no boundary object, with no crossing owner on the map, keeps unstructured edges, so its edges are no longer rewritten; the transit writer indexes its shared box once per write, not per band. On all 25 catalog maps the written transit words equal a full rewrite. The Gallery build is at base: 360 ms against 367 (it was 462).
 - Flat area rebuild: after the crash fix the shaped-area footprint is rebuilt on every anchor move
-  (`area_conditions.py`). Measured through the Spirit Guardians walk (31 October): not slower than base. Plan §13
-  says to fix it; whether to keep it as it is goes to the human (open question).
+  (`area_conditions.py`). Measured through the Spirit Guardians walk (31 October): not slower than base. Kept as it
+  is (human).
 
 ## Known limitations
 
@@ -190,15 +190,16 @@ Per-square sight on the Gallery equals base; the whole run was 40% slower. Cause
 - `_one_plane_window` keeps a ground-only fast path (`origin[2] == 0` and one floor); it equals the general path and stays for the speed phase.
 
 - Workload changes whose cause is not isolated (same actions; the harness accepts exactly these differences):
-  turn start (event versions 6,285 against 6,282), room re-entry (two steps of the torch carrier each reach 31 seats'
-  senses against 26), Chain Lightning (a dying carrier's torch changes no cell's light level, so it is published as a
-  light-source change). Ruled out: touch (disabling it keeps all three) and the carried torch's 4 ft height (6 ft keeps
-  them). Left: the sight core's line rule and the one-distance light and sight radii.
+  turn start (event versions 6,285 against 6,282), room re-entry, Chain Lightning (a dying carrier's torch changes no
+  cell's light level, so it is published as a light-source change). Room re-entry, traced: the 10 extra updates are five
+  far creatures (around (34, 26)) that keep perceiving the caster's torch for one more step as it rounds the corner at
+  (18, 5) / (18, 4), both ways. Ruled out: touch, the carried torch's 4 ft height, the one-distance light rings. Left:
+  the sight core's line rule (C1/C2). Same actions in all three; nothing a player does changes.
 
 ## Open questions for the human
 
-- **Flat area rebuild (plan §13 says fix it).** Measured: the Spirit Guardians walk is not slower than base. Keep it
-  as it is, or still make it skip unchanged footprints?
+- **Flat area rebuild:** kept as it is (human, 31 October: "whatever"); the Spirit Guardians walk is not slower than
+  base.
 
 - **Close high ledges, accepted for now (human: "for now is okay ... a flyer can hop by and 'see' from the sky and then fly on top").** A landing is admitted only on the line from 6 ft above the creature's floor to 6 ft above the landing, remembered or not: beside a 15-ft ledge the ledge's own floor hides its top (admitted from 10 ft back). Later: a flyer may rise until it sees the roof from the air, then land, with no mid-air stop.
 
