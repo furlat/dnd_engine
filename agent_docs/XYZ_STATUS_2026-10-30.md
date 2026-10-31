@@ -122,6 +122,16 @@ the median excess of the slower metric):
 | Flight 30 / 60 / 120 ft | +72% / +48% / +32% | +44% / +32% / +7% |
 | Round step zones | event count differs (open) | not rerun |
 
+On `778d859e5` (7 samples, machine loaded by other jobs, base and new interleaved): not slower: kernel sight on
+crypt and gallery, Darkness, content with 100 remote props, flight 120 ft. Slower: kernel sight / effect on the
+workshop +18% / +14% (0.014 / 0.010 ms per origin), flight 30 / 60 ft +43% / +34% (0.36 / 0.59 ms per take-off),
+Cloudkill +15.5%, room re-entry's door close +35% (21.6 ms), one AI turn of round step zones +7.6%. Door close,
+traced with timers: the store refresh is 0.6 ms; 35 observers' fields are re-read (`lines_clear`, 26 ms against
+the base's 11 ms directional solve), most seeing far in lit rooms, where a step's two reads (entry at its crossing's
+band, the left cell's stop at its centre's band) cost about 1.6 times the base's one. Folding the two into one slot
+where the bands agree was measured slower (the comparison and a 50% larger store cost more than the saved read;
+reverted); skipping the centre band for lines that cross no band boundary would be the rejected split by line kind.
+
 Flight's remaining cost is the body-barrier collection: every barrier in the box is checked per transfer in the bands
 the body occupies (base checked only see-through ones on flights, the opaque ones being left to sight). A kept,
 requester-independent body-barrier store per band would make it a read; not built (open, a design addition).
