@@ -5399,14 +5399,17 @@ class Entity(BaseBlock):
 
     @classmethod
     def update_all_entities_senses(cls, max_distance: int = 10) -> None:
-        """Reduce and materialize senses for every deployed observer."""
-        for observer_uuid in sorted(
-            spatial_senses_system.senses_by_observer,
-            key=str,
-        ):
-            entity = cls.get(observer_uuid)
-            if isinstance(entity, cls) and entity.is_deployed:
-                entity.update_entity_senses(max_distance)
+        """Reduce senses for every deployed observer in one settlement, then materialize each one's navigation
+        and record its delta (`update_entity_senses` for all of them)."""
+        observers = [entity for observer_uuid in sorted(spatial_senses_system.senses_by_observer, key=str)
+                     if isinstance(entity := cls.get(observer_uuid), cls) and entity.is_deployed]
+        before = {entity.uuid: published_senses(entity.senses) for entity in observers}
+        noticed = spatial_senses_system.recompute_observers([entity.uuid for entity in observers],
+                                                            max_distance=max_distance)
+        for entity in observers:
+            entity.materialize_navigation(max_distance=max_distance)
+            spatial_senses_system.publish_observer_refresh(entity.uuid, before[entity.uuid],
+                                                           concealed_noticed=noticed[entity.uuid])
 
     def register_action(self, action: BaseAction) -> None:
         """Register an action template.

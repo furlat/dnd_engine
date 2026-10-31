@@ -26,13 +26,13 @@ from dnd.core.base_tiles import Tile
 from dnd.core.gridmap import CellBox, ConcealmentHolder, GridMap, SpatialConditionOwner, get_map
 from dnd.core.concealment_types import NOTICED_ON_OBJECTS, Concealment, knower_key, knows, notices, with_knowers
 from dnd.core.navigation import NO_CELLS_LAYER, NO_ROUTES, NO_SIDES_LAYER, Routes, has_route
-from dnd.core.geometry import ROUTE_STEP_SHIFT, supercover_line, supercover_route_table
 from dnd.core.presentation_geometry import SpherePresentationGeometry
 from dnd.core.values import ModifiableValue
 from dnd.core.view import (FRAME_DISTANCE_FEET, MAGICAL_DARKNESS_BIT, NO_CELLS, NO_POSITIONS, OFF, PLAIN, R,
     SIDE, SPECIAL, SURVIVORS, Box, CellLayer, OpticalView, PerceivedCells, Position, RouteRows, RouteSight,
     boxes_intersect, embed, frame_box, frame_index, frame_of, frame_rows, layer_value, layer_window, lit_view,
-    range_bits, relit_view, route_rows, route_sight, rows_positions, sense_radius_cells, union_box, window_of)
+    CENTER, RouteRows, range_bits, relit_view, route_sight, rows_positions, sense_radius_cells, union_box, window_of)
+from dnd.core.layered_sight import BAND_FEET, SAMPLE_FEET, cells_between
 from dnd.core.events import (
     Event, EventType, EventPhase, SpatialChangeEvent,
     SpatialEffectChangeEvent, DeathEvent, EventQueue, OpenGroup, SensoryUpdateEvent,
@@ -41,7 +41,7 @@ from dnd.core.events import (
 from dnd.core.cells import pack_layers, pack_mask, pack_values
 from dnd.core.planes import cell_visible, split_planes, world_positions_list
 from dnd.types.position import WorldPosition
-from dnd.core.elevation import support_distance_feet
+from dnd.core.elevation import support_distance_feet, support_reach_squared
 from dnd.core.sensory_fold import sense_modes_key
 from dnd.types.cells import (EMPTY_CELLS, EMPTY_VALUES, CellMask, CellValues, no_cells,
     PlaneMask, PlaneMasks, PlaneValues, ValuePlanes)
@@ -757,7 +757,7 @@ class SightInputs:
     scalars: Tuple                   # origin, perception reach, sense modes, ordinary sight, visual access,
                                      # optical and propagation revisions, window
     exists: np.ndarray               # Tile presence over the window
-    obscurement: np.ndarray          # combined OBSCUREMENT_BITS over the window
+    obscurement: np.ndarray          # OBSCUREMENT_BITS over the reach on every level the lines read, then the window
     version: int                     # the settlement's grid version these were read at
 
 
@@ -1713,10 +1713,12 @@ class SpatialSensesSystem:
         senses = self.senses_by_observer[observer_uuid]
         before, effect_before, _, noticed = settled
         fields = self.fields[observer_uuid]
-        # A single plane already owns the complete contact delta. Multiple
-        # planes require the merged before/after comparison below.
-        contact_changes = (next(iter(fields.values())).contact_changes
-                           if len(fields) == 1 and before.cells.keys() == after.cells.keys() else None)
+        # A merged contact can change only where a plane's did: the planes' touched targets, unioned, bound the
+        # delta while the planes are the same ones.
+        changes = [field.contact_changes for field in fields.values()]
+        contact_changes = (tuple(frozenset().union(*(change[slot] for change in changes)) for slot in (0, 1))
+                           if all(change is not None for change in changes)
+                           and before.cells.keys() == after.cells.keys() else None)
         entity_delta = _contact_delta(before.entities, after.entities, initial,
                                       contact_changes[0] if contact_changes is not None else None)
         object_delta = _contact_delta(before.objects, after.objects, initial,
@@ -1757,22 +1759,36 @@ class SpatialSensesSystem:
             concealed_noticed=noticed,
         )
 
-    def recompute_observer(self, observer_uuid: UUID, *, max_distance: Optional[int] = None) -> FrozenSet[UUID]:
-        """Replace one observer's published cells and contacts from the current world."""
-        senses = self.senses_by_observer.get(observer_uuid)
-        if senses is None or BaseBlock.get(observer_uuid) is None:
-            return frozenset()
-        if self._recording():
-            # Inside a simultaneous group perception reads see pre-group
-            # perception; the observer settles once when the group closes.
-            settlement = self._pending.setdefault(observer_uuid, _GroupSettlement([]))
-            settlement.full = True
+    def recompute_observers(self, observer_uuids: Sequence[UUID], *,
+                            max_distance: Optional[int] = None) -> Dict[UUID, FrozenSet[UUID]]:
+        """Replace these observers' published cells and contacts from the current world, in one settlement; per
+        observer, the hidden things it noticed."""
+        noticed: Dict[UUID, FrozenSet[UUID]] = {}
+        settling: List[UUID] = []
+        for observer_uuid in observer_uuids:
+            noticed[observer_uuid] = frozenset()
+            senses = self.senses_by_observer.get(observer_uuid)
+            if senses is None or BaseBlock.get(observer_uuid) is None:
+                continue
+            if self._recording():
+                # Inside a simultaneous group perception reads see pre-group
+                # perception; the observer settles once when the group closes.
+                settlement = self._pending.setdefault(observer_uuid, _GroupSettlement([]))
+                settlement.full = True
+                if max_distance is not None:
+                    settlement.max_distance = max_distance
+                continue
             if max_distance is not None:
-                settlement.max_distance = max_distance
-            return frozenset()
-        if max_distance is not None:
-            senses._perception_max_distance = max_distance
-        return self._recompute([observer_uuid], {observer_uuid: None}, {}, None)[observer_uuid][2]
+                senses._perception_max_distance = max_distance
+            settling.append(observer_uuid)
+        if settling:
+            results = self._recompute(settling, {observer_uuid: None for observer_uuid in settling}, {}, None)
+            noticed.update({observer_uuid: results[observer_uuid][2] for observer_uuid in settling})
+        return noticed
+
+    def recompute_observer(self, observer_uuid: UUID, *, max_distance: Optional[int] = None) -> FrozenSet[UUID]:
+        """`recompute_observers` for one observer."""
+        return self.recompute_observers([observer_uuid], max_distance=max_distance)[observer_uuid]
 
     def publish_observer_refresh(
         self, observer_uuid: UUID, before: PublishedSenses, *,
@@ -1911,6 +1927,9 @@ class SpatialSensesSystem:
         scopes = [self._sight_scope(observer_uuid, world) for observer_uuid in observers for world in worlds.values()]
         started = time.perf_counter() if diagnostic else 0.0
         routes_of = self._wall_fov_routes(scopes)
+        # Every felt field this settlement reads, solved together (each view then reads it kept).
+        get_map().compute_propagation_fovs(sorted({(scope.origin, radius) for scope in scopes
+                                                   for _, _, radius in _felt_radii(scope)}))
         if diagnostic:
             record_action_timing("sensory.recompute.wall_fov_ms", started)
         # What happened to the light objectively: the cells whose light differs from each snapshot a settled
@@ -1982,23 +2001,20 @@ class SpatialSensesSystem:
         for identity, indexes in grouped_observers.items():
             senses = self.senses_by_observer[identity]
             for slot, name in ((0, "entities"), (1, "objects")):
-                if len(indexes) == 1:
-                    merged = contacts[indexes[0]][slot]
-                else:
-                    merged = {}
-                    origin = views[indexes[0]].origin
-                    for index in indexes:
-                        for target, contact in contacts[index][slot].items():
-                            prior = merged.get(target)
-                            if prior is None:
-                                merged[target] = contact
-                                continue
-                            chosen = min((prior, contact), key=lambda row:
-                                (not row.visual, _distance_feet(origin, row.position), row.position))
-                            special = tuple(sense for sense in SensesType
-                                if sense in prior.special_senses or sense in contact.special_senses)
-                            merged[target] = chosen.model_copy(update={
-                                'visual': prior.visual or contact.visual, 'special_senses': special})
+                merged = {}
+                origin = views[indexes[0]].origin
+                for index in indexes:
+                    for target, contact in contacts[index][slot].items():
+                        prior = merged.get(target)
+                        if prior is None:
+                            merged[target] = contact
+                            continue
+                        chosen = min((prior, contact), key=lambda row:
+                            (not row.visual, _distance_feet(origin, row.position), row.position))
+                        special = tuple(sense for sense in SensesType
+                            if sense in prior.special_senses or sense in contact.special_senses)
+                        merged[target] = chosen.model_copy(update={
+                            'visual': prior.visual or contact.visual, 'special_senses': special})
                 if slot == 0:
                     senses.entities = merged
                 else:
@@ -2060,15 +2076,12 @@ class SpatialSensesSystem:
             record_action_timing("sensory.recompute.light_sources_ms", started)
         for identity, indexes in grouped_observers.items():
             senses = self.senses_by_observer[identity]
-            if len(indexes) == 1:
-                merged = lights[indexes[0]][2]
-            else:
-                merged = {}
-                for index in indexes:
-                    for light_uuid, light in lights[index][2].items():
-                        prior = merged.get(light_uuid)
-                        if prior is None or (light.anchor_entity_uuid is not None or light.anchor_item_uuid is not None):
-                            merged[light_uuid] = light
+            merged = {}
+            for index in indexes:
+                for light_uuid, light in lights[index][2].items():
+                    prior = merged.get(light_uuid)
+                    if prior is None or (light.anchor_entity_uuid is not None or light.anchor_item_uuid is not None):
+                        merged[light_uuid] = light
             for light_uuid in senses.light_sources.keys() - merged.keys():
                 senses.light_source_removals[light_uuid] = max(senses.light_sources[light_uuid].revision,
                                                               get_map().light_source_revision(light_uuid))
@@ -2157,7 +2170,8 @@ class SpatialSensesSystem:
         routes_of: List[RouteRows] = []
         for index, (scope, routes) in enumerate(zip(scopes, kept)):
             if routes is None:
-                routes = route_rows(frame_rows(solved[index][solved[index][:, 2] == scope.z, :2] if index in solved else NO_POSITIONS, scope.origin[:2]))
+                routes = _line_routes(scope.origin, solved[index][solved[index][:, 2] == scope.z]
+                                      if index in solved else np.zeros((0, 3), dtype=np.int64))
             routes_of.append(routes)
         return routes_of
 
@@ -2172,39 +2186,31 @@ class SpatialSensesSystem:
         previous = self.fields.get(owner.uuid, {}).get(world.z)
         grid = get_map()
         reach = optical_reach
-        felt_radii: List[Tuple[Optional[SensesType], int, int]] = [
-            (sense_type, bit, sense_radius_cells(modes[sense_type], max_distance))
-                      for sense_type, bit in NONVISUAL_SENSES if sense_type in modes]
-        felt_radii.append((None, TOUCH_BIT, TOUCH_RADIUS_CELLS))
+        felt_radii = _felt_radii(scope)
         for _, _, radius in felt_radii:
             reach = max(reach, radius)
         obscurement = world.obscurement
-        if world.z != origin[2]:
-            source_obscurement = grid.cell_obscurement[origin[2]]
-            if source_obscurement.values.any():
-                box = union_box(obscurement.box, source_obscurement.box)
-                obscurement = CellLayer(box[0], box[1], embed(obscurement, box, np.dtype(np.uint8))
-                    | embed(source_obscurement, box, np.dtype(np.uint8)))
-        obscurement_frame = frame_of(obscurement, origin) if world.z != origin[2] else None
+        # The obscurement every line of this view reads: each level its cells lie on, by value over the reach.
+        reach_box = (origin[0] - reach, origin[1] - reach, origin[0] + reach, origin[1] + reach)
+        no_obscurement = CellLayer(0, 0, np.zeros((0, 0), dtype=np.uint8))
+        along_layers = [grid.cell_obscurement.get(level, no_obscurement) for level in routes.levels]
         cell_box = world.exists.box
         window = (max(origin[0] - reach, cell_box[0]), max(origin[1] - reach, cell_box[1]),
                   min(origin[0] + reach, cell_box[2]), min(origin[1] + reach, cell_box[3]))
         if window[0] > window[2] or window[1] > window[3]:
             window = (origin[0], origin[1], origin[0]-1, origin[1]-1)
         selection = (origin[0] - reach - 1, origin[1] - reach - 1, origin[0] + reach + 1, origin[1] + reach + 1)
+        along_inputs = np.concatenate([embed(layer, reach_box, np.dtype(np.uint8)).ravel() for layer in along_layers]
+                                      + [_window_values(obscurement, window).ravel()])
         scalars = (origin, max_distance, tuple(sorted(modes.items())), ordinary_sight, visual_access,
                    world.optical_revision, world.propagation_revision, window,
                    grid.connector_revision if SensesType.TREMORSENSE in modes else 0)
         if previous is not None and previous.sight_inputs.scalars == scalars:
             held = previous.sight_inputs
             inputs = held if held.version == world.sight_version else SightInputs(
-                scalars, _window_values(world.exists, window),
-                obscurement_frame if obscurement_frame is not None else _window_values(obscurement, window),
-                world.sight_version)
+                scalars, _window_values(world.exists, window), along_inputs, world.sight_version)
         else:
-            inputs = SightInputs(scalars, _window_values(world.exists, window),
-                obscurement_frame if obscurement_frame is not None else _window_values(obscurement, window),
-                world.sight_version)
+            inputs = SightInputs(scalars, _window_values(world.exists, window), along_inputs, world.sight_version)
         changed = _changed_light_rows(previous, inputs, light_changes)
         relit_rows, relit_cells = changed if changed is not None else (None, NO_POSITIONS)
         if previous is not None and relit_rows is not None:
@@ -2216,8 +2222,8 @@ class SpatialSensesSystem:
         else:
             record_action_count("sensory.full_recompute", 1)
             exists = frame_of(world.exists, origin)
-            sight = route_sight(routes, modes, ordinary_sight, exists,
-                                obscurement_frame if obscurement_frame is not None else frame_of(obscurement, origin),
+            sight = route_sight(routes, modes, ordinary_sight, exists, frame_of(obscurement, origin),
+                                np.concatenate([frame_of(layer, origin) for layer in along_layers]),
                                 vertical_feet=abs(world.z-origin[2])*5)
             keys: List[Tuple[Optional[SensesType], Tuple[Position, int, int, int]]] = []
             rows_of: List[np.ndarray] = []
@@ -2791,7 +2797,6 @@ class SpatialSensesSystem:
         exists = frame_of(world.exists, origin)
         candidates = np.zeros(OFF + 1, dtype=bool)
         candidates[view.field.routes.rows] = True
-        steps, lengths = supercover_route_table()
         frame = frame_box(origin)
         owner_frames = {owner_uuid: frame_of(layer, origin) for owner_uuid, layer in world.obscurement_owners
                         if boxes_intersect(layer.box, frame)}
@@ -2837,8 +2842,8 @@ class SpatialSensesSystem:
             dependencies: Set[Position] = set()
             # A sphere's top is measured from its anchor's support (its centre's Z); an unsupported anchor shows none.
             if isinstance(sphere, SpherePresentationGeometry) and grid.has_tile(*sphere.center):
-                radius_squared = view.optical_radius ** 2
-                near = ~in_view & in_footprint & ((xs - origin[0]) ** 2 + (ys - origin[1]) ** 2 <= radius_squared)
+                near = ~in_view & in_footprint & ((xs - origin[0]) ** 2 + (ys - origin[1]) ** 2
+                                                  < support_reach_squared(view.optical_radius))
                 shown, read = grid.volume_surface_sight(origin, list(zip(xs[near].tolist(), ys[near].tolist())),
                                                         sphere.center, sphere.radius_feet)
                 # Tested routes are dependencies even when rejected: a remote door closing OR reopening, or a floor
@@ -2855,7 +2860,7 @@ class SpatialSensesSystem:
             if tested.any() and established:
                 picked = rows[tested]
                 picked_x, picked_y = xs[tested], ys[tested]
-                routes = steps[picked, :int(lengths[picked].max())] >> ROUTE_STEP_SHIFT
+                routes = _frame_lines(origin, picked_x, picked_y, z)
                 codes = own[routes]
                 inside = codes != 0
                 enters = inside.any(axis=1)
@@ -2864,7 +2869,8 @@ class SpatialSensesSystem:
                 dark = (codes[line, entry] & MAGICAL_DARKNESS_BIT) != 0
                 light_rows = routes[line, np.where(dark & (entry > 0), entry - 1, entry)]
                 crossed = np.bitwise_or.reduce(others[routes], axis=1)
-                eligibility = range_bits(modes, view.ordinary_sight, FRAME_DISTANCE_FEET[picked]) & SURVIVORS[crossed]
+                eligibility = range_bits(modes, view.ordinary_sight, np.maximum(
+                    FRAME_DISTANCE_FEET[picked], abs(z - origin[2]) * BAND_FEET)) & SURVIVORS[crossed]
                 shown = enters & exists[light_rows] & (eligibility != 0) & (
                     ((eligibility & SPECIAL) != 0)
                     | (((eligibility & PLAIN) != 0) & (light[light_rows] > LightLevel.DARKNESS.value)))
@@ -3029,29 +3035,22 @@ class SpatialSensesSystem:
             view = views[indexes[0]]
             senses, owner = view.senses, view.owner
             reobserved = {views[index].z: drafts[index].reobserved for index in indexes if drafts[index] is not None}
-            if len(indexes) == 1:
-                # A single receiving plane is already composed. Keep its
-                # evidence instead of copying every footprint into a merge.
-                touched = set(active[0].touched)
-                candidates = active[0].candidates
-                volumes, upper, _ = sights[indexes[0]]
-            else:
-                touched = set().union(*(draft.touched for draft in active))
-                candidates = {}
-                volumes, upper = {}, {}
-                for index in indexes:
-                    seen_volumes, seen_upper, _ = sights[index]
-                    for identity, cells in seen_volumes.items():
-                        volumes.setdefault(identity, set()).update(cells)
-                    for identity, rows in seen_upper.items():
-                        upper.setdefault(identity, []).extend(rows)
-                for draft in active:
-                    for identity, (condition, observed, visible) in draft.candidates.items():
-                        if identity not in candidates:
-                            candidates[identity] = (condition, set(observed), set(visible))
-                        else:
-                            candidates[identity][1].update(observed)
-                            candidates[identity][2].update(visible)
+            touched = set().union(*(draft.touched for draft in active))
+            candidates = {}
+            volumes, upper = {}, {}
+            for index in indexes:
+                seen_volumes, seen_upper, _ = sights[index]
+                for identity, cells in seen_volumes.items():
+                    volumes.setdefault(identity, set()).update(cells)
+                for identity, rows in seen_upper.items():
+                    upper.setdefault(identity, []).extend(rows)
+            for draft in active:
+                for identity, (condition, observed, visible) in draft.candidates.items():
+                    if identity not in candidates:
+                        candidates[identity] = (condition, set(observed), set(visible))
+                    else:
+                        candidates[identity][1].update(observed)
+                        candidates[identity][2].update(visible)
 
             def is_visible(position: Position) -> bool:
                 return cell_visible(senses.cells, position)
@@ -3649,6 +3648,65 @@ def _cells_mask(positions: Iterable[WorldPosition], box: Box, z: int) -> np.ndar
 def _distance_feet(origin: Position, position: Position) -> int:
     return max(int(FRAME_DISTANCE_FEET[(position[0] - origin[0] + R) * SIDE + position[1] - origin[1] + R]),
                abs(position[2] - origin[2]) * 5)
+
+
+def _line_routes(origin: WorldPosition, cells: np.ndarray) -> RouteRows:
+    """The wall-FOV candidates `cells` ((n, 3), one plane) of an origin, with the cells each one's line passes
+    before it (`RouteRows`): the observer's cell, then the cells strictly between on the one 6 ft line
+    (`cells_between`), each on the level whose sample band the line passes it in (band - 1)."""
+    offsets = cells[:, :2] - np.asarray(origin[:2], dtype=np.int64)
+    if offsets.size and np.abs(offsets).max() > R:
+        raise ValueError(f"perception reach exceeds the frame radius {R}")
+    unsorted = (offsets[:, 0] + R) * SIDE + offsets[:, 1] + R
+    order = np.argsort(unsorted, kind="stable")
+    rows, cells, offsets = unsorted[order], cells[order], offsets[order]
+    count = len(rows)
+    source = np.full(count, BAND_FEET * origin[2] + SAMPLE_FEET, dtype=np.int64)
+    xs, ys, bands, between = cells_between(np.full(count, origin[0], dtype=np.int64),
+                                           np.full(count, origin[1], dtype=np.int64), source, cells[:, 0],
+                                           cells[:, 1], BAND_FEET * cells[:, 2] + SAMPLE_FEET)
+    levels = tuple(sorted({origin[2], *(bands - 1).tolist()}))
+    slot = {level: index for index, level in enumerate(levels)}
+    stride = OFF + 1
+    frame = (xs - origin[0] + R) * SIDE + (ys - origin[1] + R)
+    level_slots = np.array([slot[level] for level in (bands - 1).tolist()], dtype=np.int64)
+    along = level_slots * stride + frame
+    empty = (offsets[:, 0] == 0) & (offsets[:, 1] == 0)
+    firsts = np.cumsum(between) - between
+    before = np.insert(along, firsts[~empty], slot[origin[2]] * stride + CENTER)
+    counts = np.where(empty, 0, between + 1)
+    starts = np.cumsum(counts) - counts
+    ends = firsts + between - 1
+    near = np.where(between > 0, frame[np.clip(ends, 0, max(len(frame) - 1, 0))] if len(frame) else OFF,
+                    np.where(empty, OFF, CENTER)).astype(np.int64)
+    return RouteRows(rows, np.append(before, OFF), starts.astype(np.int64), empty, near, levels)
+
+
+def _frame_lines(origin: WorldPosition, xs: np.ndarray, ys: np.ndarray, z: int) -> np.ndarray:
+    """Per target (xs, ys) on plane z, the frame cells of its one 6 ft line in order: the origin's, the cells
+    strictly between (`cells_between`) and its own, padded with OFF."""
+    count = len(xs)
+    bx, by, _, between = cells_between(np.full(count, origin[0], dtype=np.int64), np.full(count, origin[1], dtype=np.int64),
+                                 np.full(count, BAND_FEET * origin[2] + SAMPLE_FEET, dtype=np.int64), xs, ys,
+                                 np.full(count, BAND_FEET * z + SAMPLE_FEET, dtype=np.int64))
+    width = int(between.max(initial=0)) + 2
+    lines = np.full((count, width), OFF, dtype=np.int64)
+    lines[:, 0] = CENTER
+    if bx.size:
+        line = np.repeat(np.arange(count), between)
+        step = np.arange(bx.size) - np.repeat(np.cumsum(between) - between, between) + 1
+        lines[line, step] = (bx - origin[0] + R) * SIDE + (by - origin[1] + R)
+    ends = (xs - origin[0] + R) * SIDE + (ys - origin[1] + R)
+    lines[np.arange(count), between + 1] = ends
+    lines[ends == CENTER, 1] = OFF
+    return lines
+
+
+def _felt_radii(scope: SightScope) -> List[Tuple[Optional[SensesType], int, int]]:
+    """A view's felt senses with their bits and radii in cells: each nonvisual sense it has, then touch."""
+    return [*((sense_type, bit, sense_radius_cells(scope.modes[sense_type], scope.max_distance))
+              for sense_type, bit in NONVISUAL_SENSES if sense_type in scope.modes),
+            (None, TOUCH_BIT, TOUCH_RADIUS_CELLS)]
 
 
 def _window_values(layer: CellLayer, window: Box) -> np.ndarray:

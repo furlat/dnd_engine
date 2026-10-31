@@ -22,8 +22,7 @@ from typing import AbstractSet, Collection, Dict, FrozenSet, List, Mapping, Opti
 
 import numpy as np
 
-from dnd.core.geometry import (ROUTE_STEP_SHIFT, ROUTE_TABLE_RADIUS, STEP_ALONG_X, STEP_ALONG_Y, STEP_DIAGONAL,
-                               supercover_route_table)
+from dnd.core.geometry import ROUTE_TABLE_RADIUS, STEP_ALONG_X, STEP_ALONG_Y, STEP_DIAGONAL
 from dnd.types.senses import OBSCUREMENT_BITS, OBSCUREMENT_SETS, OpticalObscurement, SensesType
 from dnd.types.world import CardinalDirection, LightLevel
 
@@ -270,41 +269,16 @@ def window_of(frame: np.ndarray, origin: Position, window: Box) -> np.ndarray:
 
 @dataclass(frozen=True)
 class RouteRows:
-    """Physical-FOV candidates of one origin and radius, with their supercover route gathers."""
+    """Physical-FOV candidates of one origin on one plane, with the cells each one's line passes before it: the
+    observer's cell, then the cells strictly between on the one 6 ft line, each on the level whose sample band
+    the line passes it in. `before` indexes a stack of obscurement frames, one per level of `levels`."""
 
     rows: np.ndarray       # frame rows of the wall-FOV candidates, sorted
-    before: np.ndarray     # every route's cells without its endpoint, concatenated, plus one OFF sentinel
-    starts: np.ndarray     # each route's first offset in `before`
-    empty: np.ndarray      # routes with no cell before the endpoint (the origin)
-    near: np.ndarray       # the route cell before the endpoint (OFF for the origin)
-
-
-@functools.lru_cache(maxsize=1)
-def _route_table_before() -> Tuple[np.ndarray, np.ndarray]:
-    """The kept route table's routes without their endpoints (frame rows), concatenated row after row,
-    and each table row's offset there: `route_rows` gathers any rows' routes in one pass."""
-    steps, lengths = supercover_route_table()
-    counts = lengths.astype(np.int64) - 1
-    flat = (steps[np.arange(steps.shape[1])[None, :] < counts[:, None]] >> ROUTE_STEP_SHIFT).astype(np.int32)
-    flat.flags.writeable = False
-    offsets = np.concatenate(([0], np.cumsum(counts)[:-1])).astype(np.int64)
-    offsets.flags.writeable = False
-    return flat, offsets
-
-
-def route_rows(rows: np.ndarray) -> RouteRows:
-    _, lengths = supercover_route_table()
-    flat, offsets = _route_table_before()
-    row_lengths = lengths[rows].astype(np.int64)
-    counts = row_lengths - 1
-    starts = (np.concatenate(([0], np.cumsum(counts)[:-1])).astype(np.int64) if rows.size
-              else np.zeros(0, np.int64))
-    total = int(counts.sum())
-    before = np.empty(total + 1, dtype=np.int64)
-    before[:total] = flat[np.repeat(offsets[rows] - starts, counts) + np.arange(total)]
-    before[total] = OFF
-    near = np.where(row_lengths >= 2, flat[np.maximum(offsets[rows] + counts - 1, 0)], OFF).astype(np.int64)
-    return RouteRows(rows, before, starts, row_lengths < 2, near)
+    before: np.ndarray     # every line's cells before its endpoint, concatenated, plus one OFF sentinel
+    starts: np.ndarray     # each line's first offset in `before`
+    empty: np.ndarray      # lines with no cell before the endpoint (above or below the origin, or the origin)
+    near: np.ndarray       # the frame cell before the endpoint on the line (OFF for none)
+    levels: Tuple[int, ...]  # the obscurement frames `before` indexes, in stack order
 
 
 def routes_or(routes: RouteRows, bits: np.ndarray) -> np.ndarray:
@@ -356,11 +330,13 @@ class OpticalView:
 
 
 def route_sight(routes: RouteRows, modes: Mapping[SensesType, int], ordinary_sight: bool,
-                exists: np.ndarray, obscurement: np.ndarray, *, vertical_feet: int = 0) -> RouteSight:
-    """Range and obscurement of every wall-FOV route; `exists` and `obscurement` are flat frames."""
+                exists: np.ndarray, obscurement: np.ndarray, along: np.ndarray, *,
+                vertical_feet: int = 0) -> RouteSight:
+    """Range and obscurement of every wall-FOV route; `exists` and `obscurement` are flat frames of the routes'
+    plane, `along` the stacked obscurement frames of `routes.levels`."""
     keep = exists[routes.rows]
     rows = routes.rows[keep]
-    before = routes_or(routes, obscurement)[keep] if obscurement.any() else np.zeros(rows.size, dtype=np.uint8)
+    before = routes_or(routes, along)[keep] if along.any() else np.zeros(rows.size, dtype=np.uint8)
     distance = FRAME_DISTANCE_FEET[rows]
     if vertical_feet:
         distance = np.maximum(distance, vertical_feet)

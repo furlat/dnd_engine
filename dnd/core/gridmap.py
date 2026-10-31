@@ -7124,30 +7124,41 @@ class GridMap:
 
     def compute_propagation_fov_cells(self, origin: WorldPosition,
                                       max_distance: Optional[float] = None) -> np.ndarray:
-        """Return reached support positions as a read-only (n, 3) int64 array.
+        """`compute_propagation_fovs` for one (origin, max_distance)."""
+        return self.compute_propagation_fovs(((origin, max_distance),))[0]
+
+    def compute_propagation_fovs(self, requests: Sequence[Tuple[WorldPosition, Optional[float]]]) -> List[np.ndarray]:
+        """Each request's reached support positions as a read-only (n, 3) int64 array.
 
         The one line rule (`_line_fovs`) on the propagation channel: slabs,
         physical bands, boundaries and propagation conditions block it, a cell
         with no ground support is solid ground in bands 0 and 1. Magical darkness
         does not block propagation. The reach is the map bounds within
-        ``max_distance``.
+        ``max_distance``. Each one is kept per (origin, max_distance); the ones
+        not kept are solved together.
         """
-        cache_started = time.perf_counter()
-        cache_key = (origin, max_distance)
-        cached = self._propagation_fov_cache.get(cache_key)
-        if cached is not None:
-            self._propagation_fov_cache.move_to_end(cache_key)
-            record_action_timing("grid.compute_propagation_fov.cache_hit_ms", cache_started)
-            return cached.cells
-        record_action_timing("grid.compute_propagation_fov.cache_miss_ms", cache_started)
-        cells = self._line_fovs(((origin, max_distance, origin[2] + SAMPLE_FEET / BAND_FEET),),
-                                WorldEdgeChannel.PROPAGATION)[0]
-
-        self._propagation_fov_cache[cache_key] = PropagationEntry(sight_read_box(origin, max_distance), cells)
-        self._propagation_fov_cache.move_to_end(cache_key)
-        if len(self._propagation_fov_cache) > FOV_CACHE_ORIGINS:
-            self._propagation_fov_cache.popitem(last=False)
-        return cells
+        answers: Dict[Tuple[WorldPosition, Optional[float]], np.ndarray] = {}
+        fresh: List[Tuple[WorldPosition, Optional[float]]] = []
+        for key in dict.fromkeys(requests):
+            cache_started = time.perf_counter()
+            cached = self._propagation_fov_cache.get(key)
+            if cached is not None:
+                self._propagation_fov_cache.move_to_end(key)
+                answers[key] = cached.cells
+                record_action_timing("grid.compute_propagation_fov.cache_hit_ms", cache_started)
+            else:
+                fresh.append(key)
+                record_action_timing("grid.compute_propagation_fov.cache_miss_ms", cache_started)
+        solved = self._line_fovs([(origin, max_distance, origin[2] + SAMPLE_FEET / BAND_FEET)
+                                  for origin, max_distance in fresh], WorldEdgeChannel.PROPAGATION)
+        for (origin, max_distance), cells in zip(fresh, solved):
+            answers[(origin, max_distance)] = cells
+            self._propagation_fov_cache[(origin, max_distance)] = PropagationEntry(sight_read_box(origin, max_distance),
+                                                                                   cells)
+            self._propagation_fov_cache.move_to_end((origin, max_distance))
+            if len(self._propagation_fov_cache) > FOV_CACHE_ORIGINS:
+                self._propagation_fov_cache.popitem(last=False)
+        return [answers[key] for key in requests]
 
     def connected_propagation_positions(
         self, origin: WorldPosition, geometric: Set[WorldPosition],

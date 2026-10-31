@@ -154,6 +154,30 @@ def lines_clear(store: LineStore, origin_x: np.ndarray, origin_y: np.ndarray, so
     return ~blocked
 
 
+def cells_between(origin_x: np.ndarray, origin_y: np.ndarray, source_feet: np.ndarray, target_x: np.ndarray,
+                  target_y: np.ndarray, target_feet: np.ndarray
+                  ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """Each line's cells strictly between its ends, in order, with the band the line passes each centre in: the
+    centres `lines_clear` reads. Returns x, y and band, line after line, and each line's count."""
+    dx, dy = target_x - origin_x, target_y - origin_y
+    routes, rows = route_geometry(np.abs(dx), np.abs(dy))
+    span = int(routes.lengths[rows].max(initial=1))
+    if span <= 2:
+        none = np.zeros(0, dtype=np.int64)
+        return none, none, none, np.zeros(len(dx), dtype=np.int64)
+    sign_x = np.where(dx < 0, -1, 1)[:, None]
+    sign_y = np.where(dy < 0, -1, 1)[:, None]
+    xs = origin_x[:, None] + sign_x * routes.off_x[rows, 1:span - 1]
+    ys = origin_y[:, None] + sign_y * routes.off_y[rows, 1:span - 1]
+    feet = source_feet.astype(np.int64)[:, None]
+    rise = (target_feet - source_feet).astype(np.int64)[:, None]
+    qc = routes.qc[rows, 1:span - 1]
+    band = (feet * qc + rise * routes.pc[rows, 1:span - 1]) // (BAND_FEET * qc)
+    between = routes.between[rows, 1:span - 1].astype(bool)
+    return (xs[between].astype(np.int64), ys[between].astype(np.int64), band[between].astype(np.int64),
+            between.sum(axis=1))
+
+
 def slabs_clear(origin_x: np.ndarray, origin_y: np.ndarray, source_feet: np.ndarray, target_x: np.ndarray,
                 target_y: np.ndarray, target_feet: np.ndarray,
                 slabs: dict[int, tuple[np.ndarray, Optional[np.ndarray], int, int]]) -> np.ndarray:

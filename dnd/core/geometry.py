@@ -159,9 +159,8 @@ def supercover_cells_relative(dx: int, dy: int) -> frozenset[Tuple[int, int]]:
 ROUTE_STEP_SHIFT = 2
 STEP_NONE, STEP_ALONG_X, STEP_ALONG_Y, STEP_DIAGONAL = 0, 1, 2, 3
 
-# Square radius in cells of the cached route table (161 x 161 endpoints, about 17 MB): the
-# engine's perception reach (`update_all_entities_senses(max_distance=80)`). Routes beyond it
-# come from the same stepping rule, computed for the endpoints asked about.
+# Square radius in cells of a senses frame: the engine's perception reach
+# (`update_all_entities_senses(max_distance=80)`).
 ROUTE_TABLE_RADIUS = 80
 
 
@@ -198,15 +197,6 @@ def supercover_route_steps(dx: np.ndarray, dy: np.ndarray, radius: int) -> Tuple
         steps[active, step] = ((((x + radius) * side + (y + radius)) << ROUTE_STEP_SHIFT) | kind)[active]
         lengths += active
     return steps, lengths
-
-
-@lru_cache(maxsize=16)
-def supercover_route_table(radius: int = ROUTE_TABLE_RADIUS) -> Tuple[np.ndarray, np.ndarray]:
-    """The routes to every endpoint within ``radius`` (`supercover_route_steps`), kept per radius:
-    row ``(dx + r) * (2r + 1) + (dy + r)`` holds the route to (dx, dy)."""
-    dx, dy = (axis.ravel() for axis in np.meshgrid(
-        np.arange(-radius, radius + 1), np.arange(-radius, radius + 1), indexing="ij"))
-    return supercover_route_steps(dx, dy, radius)
 
 
 @lru_cache(maxsize=8192)
