@@ -538,7 +538,8 @@ class GridMap:
         # Per channel, the blocking facts every line reads (`_line_store`), and the boxes written since its last
         # refresh: a query refreshes them first, so writes cost only the cells they change.
         self._line_stores: Dict[WorldEdgeChannel, LineStore] = {}
-        self._line_dirty: DefaultDict[WorldEdgeChannel, List[Box]] = defaultdict(list)
+        # Each written box with the bands already refreshed there: a query refreshes only the bands its lines pass.
+        self._line_dirty: DefaultDict[WorldEdgeChannel, List[Tuple[Box, Set[int]]]] = defaultdict(list)
         self._propagation_fov_cache: OrderedDict[
             Tuple[WorldPosition, Optional[float]], PropagationEntry,
         ] = OrderedDict()
@@ -1065,8 +1066,8 @@ class GridMap:
         columns = sorted({(x, y) for x, y, _ in positions})
         if not columns:
             return
-        self._line_dirty[channel].append((min(x for x, _ in columns), min(y for _, y in columns),
-                                          max(x for x, _ in columns), max(y for _, y in columns)))
+        self._line_dirty[channel].append(((min(x for x, _ in columns), min(y for _, y in columns),
+                                           max(x for x, _ in columns), max(y for _, y in columns)), set()))
         blocked = [self._column_band_blocks(channel, column) for column in columns]
         self._cover_bands(set().union(*blocked))
         layers = self._transit[channel]
@@ -1112,7 +1113,7 @@ class GridMap:
         if read:
             written = (min(x for x, _ in read), min(y for _, y in read), max(x for x, _ in read), max(y for _, y in read))
             for channel in TRANSIT_CHANNELS:
-                self._line_dirty[channel].append(written)
+                self._line_dirty[channel].append((written, set()))
         sides = {column: self._column_sides(column) for column in read}
         self._cover_bands({band for per_band in sides.values() for band in per_band})
         for channel in TRANSIT_CHANNELS:
@@ -5503,7 +5504,11 @@ class GridMap:
         if self._bounds_dirty:
             self._update_bounds()
         feet = [round(height * BAND_FEET) for _, _, height in requests]
-        store = self._line_store(channel, max(feet))
+        # The bands these lines can pass: between each source and the samples of the levels within its reach.
+        passed = {source // BAND_FEET for source in feet} | {
+            sample_feet(z) // BAND_FEET for z in self._cell_exists
+            if any(reach is None or abs(z - origin[2]) <= reach for origin, reach, _ in requests)}
+        store = self._line_store(channel, max(feet), range(min(passed), max(passed) + 1))
         answers: List[np.ndarray] = [NO_WORLD_POSITIONS for _ in requests]
         if store is None:
             return answers
@@ -5552,7 +5557,7 @@ class GridMap:
         return {z: (layer.values, self._cell_clear[z].values if optical else None, layer.x0, layer.y0)
                 for z, layer in self._cell_exists.items()}
 
-    def _line_store(self, channel: WorldEdgeChannel, source_feet: int) -> Optional[LineStore]:
+    def _line_store(self, channel: WorldEdgeChannel, source_feet: int, bands: range) -> Optional[LineStore]:
         """The channel's line store over the transit box, covering every band a line from `source_feet` or from
         any support's sample can be in, with the boxes written since the last query refreshed."""
         layers = self._transit[channel]
@@ -5568,7 +5573,7 @@ class GridMap:
             shape = (high - low + 2, *size)
             store = self._line_stores[channel] = LineStore(box[0], box[1], np.zeros(shape, dtype=np.uint8),
                                                            np.zeros(shape, dtype=np.uint8), low)
-            self._line_dirty[channel] = [box]
+            self._line_dirty[channel] = [(box, set())]
         elif ((store.x0, store.y0) != box[:2] or store.entries.shape[1:] != size or low < store.lowest
               or high >= store.lowest + store.entries.shape[0] - 1):
             # The transit box never shrinks: the kept bits move into the grown store, new bands hold nothing, and
@@ -5583,21 +5588,36 @@ class GridMap:
             grown.entries[kept] = store.entries[:-1]
             grown.stops[kept] = store.stops[:-1]
             store = self._line_stores[channel] = grown
-            self._line_dirty[channel] += [strip for strip in (
+            self._line_dirty[channel] += [(strip, set()) for strip in (
                 (box[0], box[1], old[0] - 1, box[3]), (old[2] + 1, box[1], box[2], box[3]),
                 (old[0], box[1], old[2], old[1] - 1), (old[0], old[3] + 1, old[2], box[3]))
                 if strip[0] <= strip[2] and strip[1] <= strip[3]]
-        dirty = self._line_dirty[channel]
-        if dirty:
-            self._line_dirty[channel] = []
-            for group in compact_window_groups(dirty):
-                self._refresh_line_store(channel, store, covering_box([dirty[index] for index in group]))
+        # A written box is refreshed in the bands this query's lines pass that hold something; it is kept, with
+        # the bands done, until every band holding something there is.
+        holding = {band for band in {0, 1} | set(self._transit[channel])
+                   if 0 <= band - store.lowest < store.entries.shape[0] - 1}
+        wanted = holding & set(bands)
+        # Boxes with the same bands done are refreshed together (`compact_window_groups`: a map build writes many).
+        alike: Dict[frozenset[int], List[Box]] = {}
+        for written, done in self._line_dirty[channel]:
+            alike.setdefault(frozenset(done), []).append(written)
+        merged = [(covering_box([boxes[index] for index in group]), set(done))
+                  for done, boxes in alike.items() for group in compact_window_groups(boxes)]
+        kept: List[Tuple[Box, Set[int]]] = []
+        for written, done in merged:
+            todo = wanted - done
+            if todo:
+                self._refresh_line_store(channel, store, written, todo)
+                done |= todo
+            if not holding <= done:
+                kept.append((written, done))
+        self._line_dirty[channel] = kept
         return store
 
-    def _refresh_line_store(self, channel: WorldEdgeChannel, store: LineStore, written: Box) -> None:
+    def _refresh_line_store(self, channel: WorldEdgeChannel, store: LineStore, written: Box, bands: Set[int]) -> None:
         """Recompute the store over a written box and one cell around it (an entry reads its neighbours' edges
-        and its bridges), every band: structured edges settled there first, then each band's centre stops (a cell
-        with no ground support is solid ground in bands 0 and 1) and entry bits (`crossing_layers`)."""
+        and its bridges), in these bands: structured edges settled there first, then each band's centre stops (a
+        cell with no ground support is solid ground in bands 0 and 1) and entry bits (`crossing_layers`)."""
         width, height = store.entries.shape[1:]
         limit = (store.x0, store.y0, store.x0 + width - 1, store.y0 + height - 1)
         inner = (max(limit[0], written[0] - 1), max(limit[1], written[1] - 1),
@@ -5612,12 +5632,9 @@ class GridMap:
         raised = embed(self._cell_exists[1], read, np.dtype(bool)) if 1 in self._cell_exists else no_cells
         part = (slice(inner[0] - read[0], inner[2] - read[0] + 1), slice(inner[1] - read[1], inner[3] - read[1] + 1))
         target = (slice(inner[0] - store.x0, inner[2] - store.x0 + 1), slice(inner[1] - store.y0, inner[3] - store.y0 + 1))
-        # Only bands holding something can change: a band with no transit layer never had a blocker, and one whose
-        # layer and stored bits are empty over the box stays empty; bands 0 and 1 also hold the ground void.
-        for band in sorted({0, 1} | set(self._transit[channel])):
+        # A band whose layer and stored bits are empty over the box stays empty; bands 0 and 1 hold the ground void.
+        for band in sorted(bands):
             index = band - store.lowest
-            if not 0 <= index < store.entries.shape[0] - 1:
-                continue
             layer = self._transit[channel].get(band)
             if layer is None:
                 stop, edges = no_cells.copy(), np.zeros(shape, dtype=np.uint8)
