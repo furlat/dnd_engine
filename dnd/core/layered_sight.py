@@ -47,6 +47,7 @@ for _west in (0, 1):
         _ENTRY_MASK[2 * _west + _south, STEP_ALONG_Y] = 1 << ENTRY_STEPS.index((0, _sy))
         _ENTRY_MASK[2 * _west + _south, STEP_DIAGONAL] = 1 << ENTRY_STEPS.index((_sx, _sy))
 _ENTRY_MASK.setflags(write=False)
+_ENTRY_MASK_FLAT = _ENTRY_MASK.ravel()
 
 
 @dataclass(slots=True)
@@ -167,7 +168,7 @@ def lines_clear(store: LineStore, origin_x: np.ndarray, origin_y: np.ndarray, so
     step_y = np.where(dy < 0, -1, 1).astype(np.int32)[:, None]
     base = ((origin_x - store.x0) * height + (origin_y - store.y0)).astype(np.int32)[:, None]
     cell = base + step_x * routes.off_x[rows, :span] + step_y * routes.off_y[rows, :span]
-    mask = _ENTRY_MASK[(2 * (dx < 0) + (dy < 0))[:, None], routes.kind[rows, :span]]
+    mask = _ENTRY_MASK_FLAT.take((8 * (dx < 0) + 4 * (dy < 0)).astype(np.int32)[:, None] + routes.kind[rows, :span])
     feet = source_feet.astype(np.int32)[:, None]
     rise = (target_feet - source_feet).astype(np.int32)[:, None]
     q = routes.q[rows, :span]
