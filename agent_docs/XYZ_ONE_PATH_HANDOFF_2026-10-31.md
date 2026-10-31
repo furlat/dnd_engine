@@ -45,7 +45,8 @@ cold and played randomly on two floors; both catch injected faults. Client hando
 - Step 5's grant reads one line, to the top over the cell centre (routes run between cell centres); the corner lines
   serve only the client's planes. A cell whose top is hidden by a ceiling is rejected even where a lower part
   would be visible.
-- Cloudkill +11%: the observers build their obscured lines during the cast. Senses call the engine's `step_bands` for the levels of their obscurement cells.
+- Cloudkill +11%: the observers build their obscured lines during the cast; kept by the human's decision (building
+  them with every field would charge every sight solve). Senses call the engine's `step_bands` for the levels of their obscurement cells.
 
 - Flight's body barriers are collected per take-off (a subjective query reads only the barriers its actor knows);
   with only see-through barriers counted (the human's rule) a take-off with none in reach builds nothing, and

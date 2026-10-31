@@ -142,7 +142,9 @@ kernel sight on gallery, crypt and workshop, kernel effect on gallery and worksh
 remote props, traps. **Cloudkill is slower**: on `b03699b60` (9 samples) 82.13 ms against 73.91 (+11.1%), every one
 of the 9 paired casts slower, engine work 51.9 against 44.9 ms; it passes the gate only because the base's spread
 widened (8.13 to 12.11 ms). The remaining cost: each of the 30 observers builds the cells of its lines into the new
-cloud during the cast (`_route_lines`), where the base had built every line's cells when the field was solved. CPU per origin, interleaved: kernel sight gallery 0.077-0.080 ms (base
+cloud during the cast (`_route_lines`), where the base had built every line's cells when the field was solved.
+Kept as it is (human, 31 October: "let's keep the 11%"): building them with every field would charge every sight
+solve, fog or not. CPU per origin, interleaved: kernel sight gallery 0.077-0.080 ms (base
 0.086-0.087), crypt 0.063-0.065 (0.075-0.079), buildings 0.30-0.31 (0.41-0.42); reach 80 0.27-0.31 (0.30-0.36).
 Full suite on `46bdeead8` and on the last code commit `b03699b60`: 8,454 passed, 21 expected failures, 0 failed.
 Checks added: patched sight against a fresh
