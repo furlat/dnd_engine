@@ -18,12 +18,12 @@ from pydantic import BaseModel, Field
 from dnd.core.planes import split_planes, world_positions_list, NO_WORLD_POSITIONS
 from dnd.types.position import PlanarPosition, WorldPosition
 from dnd.types.event_facts import GroupEntryKind, LandingKind, KeyedResidueChange, KeyedTileChange, KeyedTileFields
-from dnd.core.geometry import grid_distance_feet, supercover_line, flight_barriers_clear
+from dnd.core.geometry import grid_distance_feet, supercover_line
 from dnd.core.view import (CARDINAL_DIRECTIONS, CARDINAL_STEPS, EDGE_SHIFTS, OPPOSITE_CARDINAL, Box, CellLayer, boxes_intersect, cells_layer, compact_window_groups, covering_box, crossing_layers, embed, entered_by, layer_value, layer_window)
 from dnd.core.planes import cell_seen, cell_visible
 from dnd.core.elevation import contact_distance_feet, support_distance_feet, support_distances_feet, support_reach_squared
 from dnd.core.effect_types import ObjectSectionVolume
-from dnd.core.layered_sight import BAND_FEET, ENTRY_BITS, SAMPLE_FEET, LineStore, body_bands, line_steps, lines_clear, slab_cells
+from dnd.core.layered_sight import BAND_FEET, ENTRY_BITS, SAMPLE_FEET, LineStore, body_bands, line_steps, lines_clear, slab_cells, slabs_clear
 from dnd.core.navigation import (CARDINAL_COUNT, DIAGONAL_EPSILON, NO_CELLS_LAYER, NO_SIDES_LAYER, STEP_BITS,
     STEP_INDEX, STEPS, PathQuery, PathSearch, PathTree, Routes, flat_offsets, frozen_array, layer_key, lone_search, padded,
     path_tree, reached_routes, remembered_cells, route, search_box, side_bit)
@@ -3064,10 +3064,11 @@ class GridMap:
         - the support is on the objective 6 ft sight line from start: the creature could see it, read without
           light, so a remembered landing is judged by the same geometry and knowledge only picks candidates;
         - it is a free landing;
-        - no see-through body barrier (glass, a grille, a railing) occupies the height of the higher 6 ft sample
-          where the path crosses it (`_barriers_passed`): a body goes over lower ones and under higher ones (a
-          balcony railing is flown over; floor-to-ceiling glass is not); centre props never block (C7);
-        - the line crosses no support slab, transparent ones included (C14);
+        - the body's line at the band it is carried in (`body_bands`) crosses no body barrier, opaque or
+          see-through (glass, a grille, a railing), by the one corner rule (`_body_lines_clear`): it goes over
+          lower ones and under higher ones (a balcony railing is flown over; floor-to-ceiling glass is not);
+          centre props never block (C7);
+        - the 6 ft line crosses no support slab, transparent ones included (C14);
         - no spell wall stops movement or the body (a subjective query reads only the walls it knows).
         """
         positions = np.asarray(ends, dtype=np.int64).reshape(-1, 3)
@@ -3085,27 +3086,24 @@ class GridMap:
             return allowed
         reach = max(support_distance_feet(start, end) for end in points) / 5 + 1
         seen = {tuple(row) for row in self.compute_fov_cells([(start, reach)])[0].tolist()}
-        clear_floors = any(layer.values.any() for layer in self._cell_clear.values())
-        levels = sorted(self._cell_exists)
-        for row in np.flatnonzero(allowed).tolist():
-            end = points[row]
-            allowed[row] = end in seen and not (clear_floors and any(
-                cell in self._tiles for cell in slab_cells(start, end, levels)))
+        allowed &= np.array([end in seen for end in points], dtype=bool)
         if not allowed.any():
             return allowed
-        rows = np.flatnonzero(allowed).tolist()
-        kept = [points[row] for row in rows]
-        barriers = self._body_barriers(start, positions[rows], requester_uuid, senses, see_through=True)
-        clear = self._owners_clear(start, kept, requester_uuid, senses)
-        if barriers:
-            clear &= self._barriers_passed(start, kept, barriers)
+        rows = np.flatnonzero(allowed)
+        kept = positions[rows]
+        count = len(rows)
+        source = np.full(count, BAND_FEET * start[2] + SAMPLE_FEET, dtype=np.int64)
+        clear = slabs_clear(np.full(count, start[0]), np.full(count, start[1]), source, kept[:, 0], kept[:, 1],
+                            BAND_FEET * kept[:, 2] + SAMPLE_FEET, self._slab_layers(WorldEdgeChannel.PROPAGATION))
+        clear &= self._body_lines_clear(start, kept, requester_uuid, senses, arc=True)
+        clear &= self._owners_clear(start, world_positions_list(kept), requester_uuid, senses, arc=True)
         allowed[rows] = clear
         return allowed
 
     def _body_barriers(self, start: WorldPosition, positions: np.ndarray, requester_uuid: UUID | None,
-                       senses: Optional[SensesView], *, see_through: bool) -> Set[UUID]:
-        """The boundary objects between start and the positions that stop a body (all of them, or only the
-        see-through ones: glass, grilles, railings); a subjective query (`senses`) reads only what it knows."""
+                       senses: Optional[SensesView]) -> Set[UUID]:
+        """The boundary objects between start and the positions that stop a body, opaque or see-through; a
+        subjective query (`senses`) reads only what it knows."""
         box = (min(start[0], int(positions[:, 0].min()))-1, min(start[1], int(positions[:, 1].min()))-1,
                max(start[0], int(positions[:, 0].max()))+1, max(start[1], int(positions[:, 1].max()))+1)
         barriers: Set[UUID] = set()
@@ -3115,78 +3113,72 @@ class GridMap:
             provider = BaseBlock.get(identity)
             structure = provider.get_boundary_structure() if provider is not None else None
             if (identity not in self._object_placements or structure is None
-                    or see_through and WorldEdgeChannel.OPTICAL in structure.blocked_channels
                     or contact_providers_allow((identity,), requester_uuid, PhysicalAccess.BODY, None, None,
                                                boundary=True)):
                 continue
             barriers.add(identity)
         return barriers
 
-    def _barriers_passed(self, start: WorldPosition, points: Sequence[WorldPosition], barriers: AbstractSet[UUID]
-                         ) -> np.ndarray:
-        """Whether a body moving straight from start to each landing passes every see-through barrier crossed:
-        it goes over any barrier lower than the higher of its take-off and landing (their 6 ft samples) and under
-        any barrier above that height, so only a barrier occupying the band of that height stops it (a railing on
-        the edge of a balcony is flown over; floor-to-ceiling glass is not)."""
-        allowed = np.ones(len(points), dtype=bool)
-        positions = np.asarray(points, dtype=np.int64).reshape(-1, 3)
-        for level in sorted({end[2] for end in points}):
-            rows = [row for row, end in enumerate(points) if end[2] == level]
-            band = body_bands(start, (0, 0, level), True).start
-            rectangles = []
+    def _body_lines_clear(self, start: WorldPosition, positions: np.ndarray, requester_uuid: UUID | None,
+                          senses: Optional[SensesView], *, arc: bool) -> np.ndarray:
+        """Whether a body moving straight from start to each position meets no body barrier on an edge in the
+        bands it occupies (`body_bands`), by the line rule's corner rule (`lines_clear` on a one-band store of the
+        barriers' edges): a body on an arc goes over barriers lower than its band and under higher ones."""
+        allowed = np.ones(len(positions), dtype=bool)
+        barriers = self._body_barriers(start, positions, requester_uuid, senses) if len(positions) else set()
+        if not barriers:
+            return allowed
+        box = (min(start[0], int(positions[:, 0].min())) - 1, min(start[1], int(positions[:, 1].min())) - 1,
+               max(start[0], int(positions[:, 0].max())) + 1, max(start[1], int(positions[:, 1].max())) + 1)
+        width, height = box[2] - box[0] + 1, box[3] - box[1] + 1
+        spans = [body_bands(start, tuple(end), arc) for end in positions.tolist()]
+        for band in sorted({band for span in spans for band in span}):
+            edges = np.zeros((width, height), dtype=np.uint8)
             for identity in barriers:
                 placement = self._object_placements[identity]
+                direction = placement.boundary_direction
                 for support in placement.covered_supports:
-                    if band not in placement.band_heights(support.position):
+                    if direction is None or band not in placement.band_heights(support.position):
                         continue
-                    x, y, _ = support.position
-                    left, bottom, right, top = x-.5, y-.5, x+.5, y+.5
-                    if placement.boundary_direction is not None:
-                        dx, dy = CARDINAL_STEPS[CARDINAL_INDEX[placement.boundary_direction]]
-                        if dx:
-                            left = right = x + dx*.5
-                        else:
-                            bottom = top = y + dy*.5
-                    rectangles.append((left, bottom, right, top, -1, max(self._cell_exists) + 2))
-            if rectangles:
-                allowed[rows] = flight_barriers_clear(start, positions[rows], rectangles)
+                    index = CARDINAL_INDEX[direction]
+                    dx, dy = CARDINAL_STEPS[index]
+                    for (x, y), side in (((support.position[0], support.position[1]), index),
+                                         ((support.position[0] + dx, support.position[1] + dy), OPPOSITE_CARDINAL[index])):
+                        if 0 <= x - box[0] < width and 0 <= y - box[1] < height:
+                            edges[x - box[0], y - box[1]] |= np.uint8(1 << side)
+            if not edges.any():
+                continue
+            entries = np.bitwise_or.reduce(crossing_layers(np.zeros((width, height), dtype=bool), edges).astype(np.uint8)
+                                           << ENTRY_BITS, axis=0)
+            # One band, held at index 0: every line is flat at its height.
+            store = LineStore(box[0], box[1], np.stack((entries, np.zeros_like(entries))),
+                              np.zeros((2, width, height), dtype=np.uint8))
+            rows = np.array([band in span for span in spans], dtype=bool)
+            count = int(rows.sum())
+            flat = np.ones(count, dtype=np.int64)
+            allowed[rows] &= lines_clear(store, np.full(count, start[0]), np.full(count, start[1]), flat,
+                                         positions[rows, 0], positions[rows, 1], flat, {})
         return allowed
 
     def _owners_clear(self, start: WorldPosition, points: Sequence[WorldPosition], requester_uuid: UUID | None,
-                      senses: Optional[SensesView]) -> np.ndarray:
+                      senses: Optional[SensesView], *, arc: bool) -> np.ndarray:
         """Whether no spell wall stops movement or the body between start and each position (a subjective query
-        reads only the walls it knows). The body is on a direct arc (`body_bands`), as over see-through barriers
-        (`_barriers_passed`): a wall lower than its band is flown or jumped over."""
+        reads only the walls it knows), the body in the bands `body_bands` gives: on an arc, a wall lower than
+        its band is flown or jumped over."""
         allowed = np.ones(len(points), dtype=bool)
         channels = tuple(channel for channel in (WorldEdgeChannel.MOVEMENT, PhysicalAccess.BODY)
             if self._local_crossing_owners.get(channel))
         if channels:
             for row, end in enumerate(points):
                 allowed[row] = all(self.spatial_crossing_allows(start, end, channel, requester_uuid,
-                    MovementMode.FLYING, subjective=senses is not None, arc=True) for channel in channels)
+                    MovementMode.FLYING, subjective=senses is not None, arc=arc) for channel in channels)
         return allowed
 
     def _body_passage_clear(self, start: WorldPosition, positions: np.ndarray, requester_uuid: UUID | None) -> np.ndarray:
-        """Whether a body pushed straight from start to each position (one cell sideways: no sight line) meets no
-        body barrier on an edge at its own height, opaque or see-through, and no spell wall that stops it."""
-        allowed = np.ones(len(positions), dtype=bool)
-        barriers = []
-        for identity in self._body_barriers(start, positions, requester_uuid, None, see_through=False):
-            placement = self._object_placements[identity]
-            for support in placement.covered_supports:
-                x, y, _ = support.position
-                left, bottom, right, top = x-.5, y-.5, x+.5, y+.5
-                if placement.boundary_direction is not None:
-                    dx, dy = CARDINAL_STEPS[CARDINAL_INDEX[placement.boundary_direction]]
-                    if dx:
-                        left = right = x + dx*.5
-                    else:
-                        bottom = top = y + dy*.5
-                barriers.extend((left, bottom, right, top, z, z+1)
-                                for z in placement.band_heights(support.position))
-        if barriers:
-            allowed &= flight_barriers_clear(start, positions, barriers)
-        return allowed & self._owners_clear(start, world_positions_list(positions), requester_uuid, None)
+        """Whether a body pushed straight along the ground from start to each position (one cell sideways: no
+        sight line) meets no body barrier in its own bands, opaque or see-through, and no spell wall."""
+        return (self._body_lines_clear(start, positions, requester_uuid, None, arc=False)
+                & self._owners_clear(start, world_positions_list(positions), requester_uuid, None, arc=False))
 
     def can_optical_transition(
         self,
@@ -5525,8 +5517,8 @@ class GridMap:
         clear = np.empty(tx.size, dtype=bool)
         for start in range(0, tx.size, LINE_BATCH):
             part = slice(start, start + LINE_BATCH)
-            clear[part] = lines_clear(store, ox[part], oy[part], source[part], tx[part], ty[part], tz[part],
-                                      self._slab_layers(channel))
+            clear[part] = lines_clear(store, ox[part], oy[part], source[part], tx[part], ty[part],
+                                      BAND_FEET * tz[part] + SAMPLE_FEET, self._slab_layers(channel))
         order = np.argsort(owner[clear], kind="stable")
         kept = np.column_stack((tx[clear], ty[clear], tz[clear]))[order]
         bounds = np.searchsorted(owner[clear][order], np.arange(len(requests) + 1))

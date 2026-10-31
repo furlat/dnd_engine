@@ -52,7 +52,6 @@ def test_a_flight_admitted_over_frigid_air_does_not_enter_it():
     assert (hp - flyer.get_hp(), damage) == (0, [])
 
 
-@pytest.mark.xfail(strict=True, reason="plan step 3: transfers pass a corner by the line rule's bridges")
 def test_a_body_passes_a_corner_by_one_rule_for_reach_and_transfer():
     reset_engine_runtime()
     grid = get_map()

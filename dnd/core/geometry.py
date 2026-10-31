@@ -6,31 +6,6 @@ from typing import Literal, Set, Tuple, List, Optional
 import numpy as np
 
 
-def flight_barriers_clear(start: Tuple[int, int, int], ends: np.ndarray,
-                          barriers: List[Tuple[float, float, float, float, int, int]]) -> np.ndarray:
-    """Reject direct flight crossings of rare transparent provider bands.
-
-    Intersect each provider's XY rectangle/edge, then its existing one-step BODY
-    height interval. No floor/slab geometry or per-cell ray walk is involved.
-    """
-    delta = ends - np.asarray(start)
-    clear = np.ones(len(ends), dtype=bool)
-    for left, bottom, right, top, low, high in barriers:
-        enter, leave = np.zeros(len(ends)), np.ones(len(ends))
-        intersects = np.ones(len(ends), dtype=bool)
-        for axis, minimum, maximum in ((0, left, right), (1, bottom, top)):
-            moving = delta[:, axis] != 0
-            intersects &= moving | (minimum <= start[axis] <= maximum)
-            denominator = np.where(moving, delta[:, axis], 1)
-            first, last = (minimum-start[axis])/denominator, (maximum-start[axis])/denominator
-            enter = np.maximum(enter, np.where(moving, np.minimum(first, last), 0))
-            leave = np.minimum(leave, np.where(moving, np.maximum(first, last), 1))
-        first_z, last_z = start[2]+delta[:, 2]*enter, start[2]+delta[:, 2]*leave
-        intersects &= (enter <= leave) & (np.minimum(first_z, last_z) < high) & (np.maximum(first_z, last_z)+1 > low)
-        clear &= ~intersects
-    return clear
-
-
 def grid_distance_cells(
     origin: Tuple[int, int],
     target: Tuple[int, int],

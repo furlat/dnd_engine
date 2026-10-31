@@ -101,13 +101,12 @@ def route_geometry(radius: int) -> RouteGeometry:
 
 
 def lines_clear(store: LineStore, origin_x: np.ndarray, origin_y: np.ndarray, source_feet: np.ndarray,
-                target_x: np.ndarray, target_y: np.ndarray, target_z: np.ndarray,
+                target_x: np.ndarray, target_y: np.ndarray, target_feet: np.ndarray,
                 slabs: dict[int, tuple[np.ndarray, Optional[np.ndarray], int, int]]) -> np.ndarray:
-    """Whether each line, from (origin_x, origin_y) at `source_feet` to the 6 ft sample of the support at
-    (target_x, target_y, target_z), is clear: no crossing blocked in its band, no centre strictly between stopping
-    in its band, no floor where the line reaches that floor's height. Positions are map coordinates inside the
-    store's box, whose bands cover every source and sample. `slabs` per level: its supports, the see-through ones
-    among them (None: none), and the grids' first cell."""
+    """Whether each line, from (origin_x, origin_y) at `source_feet` to (target_x, target_y) at `target_feet` (a
+    support's 6 ft sample), is clear: no crossing blocked in its band, no centre strictly between stopping in its
+    band, no floor where the line reaches that floor's height (`slabs_clear`). Positions are map coordinates inside
+    the store's box, whose bands cover every height the lines pass."""
     dx, dy = target_x - origin_x, target_y - origin_y
     adx, ady = np.abs(dx), np.abs(dy)
     radius = max(1, int(adx.max(initial=0)), int(ady.max(initial=0)))
@@ -122,7 +121,7 @@ def lines_clear(store: LineStore, origin_x: np.ndarray, origin_y: np.ndarray, so
     cell = base + step_x * routes.off_x[rows, :span] + step_y * routes.off_y[rows, :span]
     mask = _ENTRY_MASK[(2 * (dx < 0) + (dy < 0))[:, None], routes.kind[rows, :span]]
     feet = source_feet.astype(np.int32)[:, None]
-    rise = (BAND_FEET * target_z + SAMPLE_FEET - source_feet).astype(np.int32)[:, None]
+    rise = (target_feet - source_feet).astype(np.int32)[:, None]
     q = routes.q[rows, :span]
     band = (feet * q + rise * routes.p[rows, :span]) // (BAND_FEET * q)
     blocked = (store.entries.reshape(-1).take(band * plane + cell) & mask).any(axis=1)
@@ -131,15 +130,29 @@ def lines_clear(store: LineStore, origin_x: np.ndarray, origin_y: np.ndarray, so
         centre = (feet * qc + rise * routes.pc[rows, 1:span - 1]) // (BAND_FEET * qc)
         blocked |= (store.stops.reshape(-1).take(centre * plane + cell[:, 1:-1])
                     & routes.between[rows, 1:span - 1]).any(axis=1)
-    rise, feet = rise[:, 0], feet[:, 0]
-    low, high = np.minimum(feet, feet + rise), np.maximum(feet, feet + rise)
-    for level, (supports, clear, x0, y0) in slabs.items():
-        crossing = ~blocked & (low < BAND_FEET * level) & (BAND_FEET * level <= high)
+    rows = np.flatnonzero(~blocked)
+    blocked[rows] = ~slabs_clear(origin_x[rows], origin_y[rows], source_feet[rows], target_x[rows], target_y[rows],
+                                 target_feet[rows], slabs)
+    return ~blocked
+
+
+def slabs_clear(origin_x: np.ndarray, origin_y: np.ndarray, source_feet: np.ndarray, target_x: np.ndarray,
+                target_y: np.ndarray, target_feet: np.ndarray,
+                slabs: dict[int, tuple[np.ndarray, Optional[np.ndarray], int, int]]) -> np.ndarray:
+    """Whether each line crosses no floor where it reaches that floor's height: per level, its supports, the
+    see-through ones among them that let it pass (None: none), and the grids' first cell."""
+    clear = np.ones(origin_x.shape, dtype=bool)
+    dx, dy = target_x - origin_x, target_y - origin_y
+    rise = target_feet - source_feet
+    low, high = np.minimum(source_feet, target_feet), np.maximum(source_feet, target_feet)
+    for level, (supports, see_through, x0, y0) in slabs.items():
+        crossing = clear & (low < BAND_FEET * level) & (BAND_FEET * level <= high)
         if crossing.any():
             chosen = np.flatnonzero(crossing)
-            blocked[chosen[_slab_hits(supports, clear, origin_x[chosen] - x0, origin_y[chosen] - y0, dx[chosen],
-                                      dy[chosen], BAND_FEET * level - feet[chosen], rise[chosen])]] = True
-    return ~blocked
+            clear[chosen[_slab_hits(supports, see_through, origin_x[chosen] - x0, origin_y[chosen] - y0,
+                                    dx[chosen], dy[chosen], BAND_FEET * level - source_feet[chosen],
+                                    rise[chosen])]] = False
+    return clear
 
 
 def _slab_hits(supports: np.ndarray, clear: Optional[np.ndarray], ox: np.ndarray, oy: np.ndarray, dx: np.ndarray,
