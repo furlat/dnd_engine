@@ -46,12 +46,13 @@ BODY_CHANNELS: frozenset[CrossingChannel] = frozenset({WorldEdgeChannel.MOVEMENT
 
 
 def wall_contact(geometry: WallAssemblyPresentationGeometry, start: WorldPosition, end: WorldPosition,
-                 admitted: set[WorldPosition], channel: CrossingChannel, arc: bool) -> tuple[float, float, int] | None:
+                 admitted: set[WorldPosition], channel: CrossingChannel, arc: bool, *,
+                 exact: bool = True) -> tuple[float, float, int] | None:
     """The channel's contact with the wall: a body's in the bands it occupies (`body_bands`), a line's where the
-    line meets it."""
+    line meets it; without `exact`, where the first piece that meets it starts (enough to know that it does)."""
     if channel in BODY_CHANNELS:
-        return wall_support_path_contact(geometry, start, end, admitted, arc=arc)
-    return wall_line_contact(geometry, start, end, admitted)
+        return wall_support_path_contact(geometry, start, end, admitted, arc=arc, exact=exact)
+    return wall_line_contact(geometry, start, end, admitted, exact=exact)
 
 
 def wall_crossing_cells(zone: SpatialCondition, start: WorldPosition, end: WorldPosition,
@@ -190,7 +191,7 @@ class WindWallZone(WallFieldZone):
     def blocks_crossing_between(self, start, end, channel, requester_uuid, mode, terminal_provider_uuids=frozenset(),
                                 arc=False) -> bool:
         if channel is not WorldEdgeChannel.MOVEMENT or wall_support_path_contact(self.geometry, start, end,
-                wall_crossing_cells(self, start, end, channel, arc), arc=arc) is None:
+                wall_crossing_cells(self, start, end, channel, arc), arc=arc, exact=False) is None:
             return False
         actor = Entity.get(requester_uuid) if requester_uuid is not None else None
         return actor is not None and (actor.gaseous_body

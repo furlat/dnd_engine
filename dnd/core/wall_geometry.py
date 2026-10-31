@@ -172,8 +172,9 @@ def _uncut_wall_crosses_path(geometry: WallAssemblyPresentationGeometry,
 
 def wall_path_contact(geometry: WallAssemblyPresentationGeometry,
                       start: tuple[float, float], end: tuple[float, float],
-                      admitted: set[tuple[int, int]] | None = None) -> tuple[float, float] | None:
-    """First physical intersection in admitted cells, independent of raster endpoints."""
+                      admitted: set[tuple[int, int]] | None = None, *, exact: bool = True) -> tuple[float, float] | None:
+    """First physical intersection in admitted cells, independent of raster endpoints; without `exact`, the start
+    of the first piece of the path that meets the wall (enough to know that it does)."""
     if start == end:
         return None
     delta = end[0] - start[0], end[1] - start[1]
@@ -196,6 +197,8 @@ def wall_path_contact(geometry: WallAssemblyPresentationGeometry,
         last = start[0] + delta[0] * high, start[1] + delta[1] * high
         if not wall_crosses_path(geometry, first, last):
             continue
+        if not exact:
+            return first
         left, right = low, high
         for _ in range(30):
             mid = (left + right) / 2
@@ -210,7 +213,8 @@ def wall_path_contact(geometry: WallAssemblyPresentationGeometry,
 
 def wall_support_path_contact(geometry: WallAssemblyPresentationGeometry,
                               start: WorldPosition, end: WorldPosition,
-                              admitted: set[WorldPosition] | None = None, *, arc: bool) -> tuple[float, float, int] | None:
+                              admitted: set[WorldPosition] | None = None, *, arc: bool,
+                              exact: bool = True) -> tuple[float, float, int] | None:
     """A moving body's first contact with the wall in the bands the body occupies (`body_bands`: along the ground
     its own, on a direct arc the carried band). Z is the band of the contact, never an actor position."""
     carried = body_bands(start, end, arc)
@@ -226,14 +230,14 @@ def wall_support_path_contact(geometry: WallAssemblyPresentationGeometry,
         if start[:2] == end[:2]:
             if (planar is None or start[:2] in planar) and start[:2] in wall_shell_cells(band_geometry):
                 return float(start[0]), float(start[1]), z
-        elif (contact := wall_path_contact(band_geometry, start[:2], end[:2], planar)) is not None:
+        elif (contact := wall_path_contact(band_geometry, start[:2], end[:2], planar, exact=exact)) is not None:
             contacts.append((*contact, z))
     return min(contacts, key=lambda p: (p[0]-start[0])**2 + (p[1]-start[1])**2) if contacts else None
 
 
 def wall_line_contact(geometry: WallAssemblyPresentationGeometry,
                       start: WorldPosition, end: WorldPosition,
-                      admitted: set[WorldPosition] | None = None) -> tuple[float, float, int] | None:
+                      admitted: set[WorldPosition] | None = None, *, exact: bool = True) -> tuple[float, float, int] | None:
     """First contact of the 6 ft line from start's sample to end's (the one line rule) with the wall: each
     band the line passes is searched over the part of the line inside it, in order along the line, among the
     admitted cells of that band. Z is the support plane whose sample falls in that band (band - 1)."""
@@ -254,6 +258,6 @@ def wall_line_contact(geometry: WallAssemblyPresentationGeometry,
             min(1., max(0., (BAND_FEET * edge - source) / (target - source))) for edge in (band, band + 1))
         first = start[0] + (end[0] - start[0]) * low, start[1] + (end[1] - start[1]) * low
         last = start[0] + (end[0] - start[0]) * high, start[1] + (end[1] - start[1]) * high
-        if (contact := wall_path_contact(band_geometry, first, last, planar)) is not None:
+        if (contact := wall_path_contact(band_geometry, first, last, planar, exact=exact)) is not None:
             return contact[0], contact[1], band - 1
     return None

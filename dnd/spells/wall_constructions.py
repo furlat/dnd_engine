@@ -254,7 +254,7 @@ class SolidWallZone(AreaCondition):
         if channel is WorldEdgeChannel.MOVEMENT and mode is MovementMode.BURROWING and self.material != "force":
             return False
         admitted = wall_crossing_cells(self, start, end, channel, arc)
-        return any(identity not in terminal_provider_uuids and wall_contact(geometry, start, end, admitted, channel, arc) is not None
+        return any(identity not in terminal_provider_uuids and wall_contact(geometry, start, end, admitted, channel, arc, exact=False) is not None
                    for identity, geometry in self.sections.items())
 
     def blocks_physical_optics_at(self, position: WorldPosition) -> bool:
@@ -878,7 +878,7 @@ class ForcecageZone(SolidWallZone):
         if channel is WorldEdgeChannel.PROPAGATION and self.cage_form == "cage": return False
         admitted = wall_crossing_cells(self, start, end, channel, arc)
         return any(identity not in terminal_provider_uuids
-            and wall_contact(geometry, start, end, admitted, channel, arc) is not None
+            and wall_contact(geometry, start, end, admitted, channel, arc, exact=False) is not None
             for identity, geometry in self.sections.items())
 
     def _apply(self,event: Event):
