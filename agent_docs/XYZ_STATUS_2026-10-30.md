@@ -324,6 +324,12 @@ Per-square sight on the Gallery equals base; the whole run was 40% slower. Cause
   far creatures (around (34, 26)) that keep perceiving the caster's torch for one more step as it rounds the corner at
   (18, 5) / (18, 4), both ways. Ruled out: touch, the carried torch's 4 ft height, the one-distance light rings. Left:
   the sight core's line rule (C1/C2). Same actions in all three; nothing a player does changes.
+  Round step zones (traced 31 October, event versions 3,332 against 3,340 in the second AI turn): the 8 are sensory
+  update completions. One AI creature ("Gallery crowd 22") walks an equal-length 11-step route, diagonal steps first
+  instead of cardinal first, to the neighbouring end cell ((30, 25) against (29, 25)); four creatures near (46-53,
+  14-17) see it at other steps. Present before the 31 October line-engine commits (`e75086d95`). An AI choice between
+  adjacent destinations (a tie broken in another order, or a sight-dependent score under the line rule); accepted in
+  the harness like the two above so the lane's timing is compared.
 
 ## Open questions for the human
 

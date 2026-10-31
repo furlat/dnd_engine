@@ -34,6 +34,8 @@ CASES = (tuple('native.'+c for c in NATIVE) + tuple('content.'+c for c in CONTEN
 ACCEPTED_WORKLOAD_DIFFERENCES = {
     'gallery.turn_start': frozenset({'event_versions'}),
     'gallery.room_reentry': frozenset({'event_versions', 'completed_facts.sensory_update'}),
+    # One AI creature walks an equal-length route to the next end cell; four others see it at other steps (+8 updates).
+    'gallery.round_step_zones': frozenset({'event_versions'}),
     # No cell changes level when a dying carrier's torch goes out, so it is published as a light-source change.
     'gallery.chain_lightning': frozenset({'completed_facts.spatial_light_changed',
                                           'completed_facts.spatial_light_sources_changed'}),
