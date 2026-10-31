@@ -7,7 +7,8 @@ import numpy as np
 import pytest
 
 from dnd.blocks.sensory import capture_senses_snapshot, spatial_senses_system
-from dnd.content.items.environment_item_builders import build_wall_torch
+from dnd.content.items.cresset_builders import place_cresset
+from dnd.content.items.environment_item_builders import build_directional_wall, build_wall_torch
 from dnd.core.base_tiles import tile_light_contributions
 from dnd.core.content.identities import ContentRef, ContentDefinitionKind
 from dnd.spatial.area_conditions import AreaCondition
@@ -451,6 +452,20 @@ def test_a_six_foot_light_lights_through_a_hole_what_it_sees():
     lit = set(grid.get_light_source_affected_positions(light))
     assert any(position[2] == 0 for position in lit)
     assert lit == set(grid.compute_fov((1, 1, 2), 4))
+
+
+def test_a_cresset_by_a_hole_lights_what_its_flame_sees():
+    """G3: a mounted cresset's torch burns at its receiving floor's 6 ft sample, so through a hole it lights exactly
+    the sight field from that floor within its radius (bright 20 + dim 20 ft: 8 cells), the floor below included."""
+    grid = dark_floors(hole=(3, 1, 2))
+    wall = build_directional_wall()
+    wall.place_on_grid((1, 1, 2), boundary_direction=CardinalDirection.EAST)
+    assembly = place_cresset(wall.uuid, lit=True)
+    light, = assembly.torch.get_attached_light_sources()
+    lit = set(grid.get_light_source_affected_positions(light))
+    receiver = grid.get_object_placement(assembly.torch.uuid).position
+    assert any(position[2] == 0 for position in lit)
+    assert lit == set(grid.compute_fov(receiver, 8))
 
 
 def test_lighting_a_wall_torch_by_a_hole_folds_as_a_fresh_rebuild():
