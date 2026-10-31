@@ -1,3 +1,13 @@
+Environment content (1 November): `features/astra-terrain` commits the neutral
+content-name migration (`0dafa8f26e`, matching Godot rename `0fa1b336f`) and the
+bounded appearance delivery (`16ce0b602a`). The [implementation plan](agent_docs/plans/ENVIRONMENT_APPEARANCE_CONTENT_PLAN_2026-11-01.md)
+records wall bases, faceted gray, 36 passive dressings, authored cliff heights,
+the door-swing convention and passing focused checks. Player schema is now 28;
+both SDKs are regenerated. The [client handoff](agent_docs/handoffs/ENVIRONMENT_APPEARANCE_CLIENT_HANDOFF_2026-11-01.md)
+records required contract adoption and remaining client/art composition. No
+artwork or new physical system was introduced. The [content catalogue](agent_docs/handoffs/TERRAIN_CONTENT_INDEX_2026-10-31.html)
+is maintained separately by its assigned catalogue agent.
+
 XYZ (31 October): the [consistent physics cleanup plan](agent_docs/plans/XYZ_CONSISTENT_PHYSICS_CLEANUP_PLAN_2026-10-30.md) is being executed on `feature/opus-xyz`; its status, suite runs, timing gates, per-failure ledger and open questions are in [XYZ_STATUS_2026-10-30.md](agent_docs/XYZ_STATUS_2026-10-30.md), and the client's entry point is the [XYZ client handoff](agent_docs/XYZ_CLIENT_HANDOFF_2026-10-29.md) (schema 27).
 
 Map research and sandbox history are in the [authoring study](agent_docs/research/MAP_AUTHORING_AND_PROCEDURAL_GENERATION_STUDY_2026-10-28.md),

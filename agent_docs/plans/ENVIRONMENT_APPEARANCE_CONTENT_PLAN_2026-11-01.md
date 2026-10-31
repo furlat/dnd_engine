@@ -84,4 +84,16 @@ Client adoption details: [environment appearance handoff](../handoffs/ENVIRONMEN
 Godot must adopt schema 28 and compose exact qualified base/film sources.
 The producer's 1 November addendum supersedes the older repair-in-progress note;
 matching-source film retargeting and runtime adoption remain separate.
-Catalogue refresh remains with its assigned Sol agent until its final report.
+Backend implementation checkpoint: `16ce0b602a`.
+
+Sol completed the requested catalogue and names-ledger refresh: **514 rows**
+(141 walls, 128 tiles, 172 props, 37 traps, 36 assemblies/recipes). This includes
+52 wall dressings, 35 floor dressings, 26 wall-look keys, owner wall_base and the
+variable-height cliff profile. All 51 old dressings remain. The current public
+ID/name/variant/appearance columns and exports use neutral names; original
+source identifiers are explicitly historical provenance. Its check found no
+old public tokens among 3,998 current values. JSON/embedded HTML data/CSV columns
+agree and linked source references resolve. The index reads current backend
+registries; no separate active coverage ledger was rewritten. Browser checks
+and the final scoped data checks passed. Backend delivery is complete; client
+contract/art adoption remains as described in the handoff.
