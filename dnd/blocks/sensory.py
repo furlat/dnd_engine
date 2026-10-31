@@ -2843,25 +2843,13 @@ class SpatialSensesSystem:
             if isinstance(sphere, SpherePresentationGeometry) and grid.has_tile(*sphere.center):
                 radius_squared = view.optical_radius ** 2
                 near = ~in_view & in_footprint & ((xs - origin[0]) ** 2 + (ys - origin[1]) ** 2 <= radius_squared)
-                for x, y in zip(xs[near].tolist(), ys[near].tolist()):
-                    position = (x, y, z)
-                    # Tested routes are granted even when rejected: a remote door
-                    # closing OR reopening must update this surface sight.
-                    dependencies.update((cell[0] + dx, cell[1] + dy, z) for cell in supercover_line(origin[:2], position[:2])
-                                        for dx, dy in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1))
-                                        if grid.get_tile(cell[0] + dx, cell[1] + dy, z) is not None)
-                    planes = grid.upper_volume_sight_planes(origin, position)
-                    if not planes:
-                        continue
-                    # Sphere top in native elevation steps. Cell-corner maximum
-                    # keeps a partly exposed cell without granting its lower half.
-                    dx = max(0., abs(position[0] - sphere.center[0]) - .5)
-                    dy = max(0., abs(position[1] - sphere.center[1]) - .5)
-                    top = sphere.center[2] + math.sqrt(max(0., (sphere.radius_feet / 5) ** 2 - dx * dx - dy * dy))
-                    if all(max(a * x + b * y + c for a, b, c in planes) >= top
-                           for x, y in ((position[0] + cx, position[1] + cy) for cx in (-.5, .5) for cy in (-.5, .5))):
-                        continue
-                    surfaces[position] = VolumeSurfaceSight(position=position, lower_height_planes=planes)
+                shown, read = grid.volume_surface_sight(origin, list(zip(xs[near].tolist(), ys[near].tolist())),
+                                                        sphere.center, sphere.radius_feet)
+                # Tested routes are dependencies even when rejected: a remote door closing OR reopening, or a floor
+                # laid above, must update this surface sight.
+                dependencies |= read
+                surfaces.update({position: VolumeSurfaceSight(position=position, lower_height_planes=planes)
+                                 for position, planes in shown.items()})
             tested = in_view.copy()
             if surfaces:
                 tested |= _cells_mask(surfaces, (int(xs.min()), int(ys.min()), int(xs.max()), int(ys.max())), z)[

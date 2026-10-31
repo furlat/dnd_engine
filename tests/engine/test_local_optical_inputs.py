@@ -136,7 +136,7 @@ def test_boundary_route_layers_follow_incident_faces_and_upper_planes():
         WorldEdgeChannel.OPTICAL) == ((exit_wall.uuid,), ())
     assert grid.get_boundary_route_layers((1, 1, 0), CardinalDirection.EAST,
         WorldEdgeChannel.PROPAGATION) == ((exit_wall.uuid,), (entry_wall.uuid,))
-    assert grid.upper_volume_sight_planes((0, 1, 0), (3, 1, 0))
+    assert grid.volume_surface_sight((0, 1, 0), [(3, 1)], (3, 1, 0), 20)[0][(3, 1, 0)]
     grid.remove_object(exit_wall.uuid)
     assert grid.get_boundary_route_layers((1, 1, 0), CardinalDirection.EAST,
         WorldEdgeChannel.OPTICAL) == ((), (entry_wall.uuid,))

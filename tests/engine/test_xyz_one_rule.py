@@ -68,7 +68,6 @@ def test_a_body_passes_a_corner_by_one_rule_for_reach_and_transfer():
     assert (one_side, both_sides) == ((True, True, [True]), (False, [False]))
 
 
-@pytest.mark.xfail(strict=True, reason="plan step 5: volume surfaces read the line rule's slabs")
 def test_a_ceiling_hides_the_top_of_a_cloud_behind_a_wall():
     reset_spell_regression_arena(15, 17)
     grid = get_map()

@@ -5367,26 +5367,55 @@ class GridMap:
         """Public transition-aware line check for physical topology."""
         return self._transition_clear(start, end, channel)
 
-    def upper_volume_sight_planes(
-        self, origin: WorldPosition, destination: WorldPosition,
-    ) -> Tuple[Tuple[float, float, float], ...]:
-        """Clearance over finite optical boundaries, from existing support height.
+    def volume_surface_sight(self, origin: WorldPosition, cells: Sequence[PlanarPosition], center: WorldPosition,
+                             radius_feet: int) -> Tuple[Dict[WorldPosition, Tuple[Tuple[float, float, float], ...]],
+                                                        Set[WorldPosition]]:
+        """The cells of a sphere's footprint on the observer's floor whose top the observer sees over what stands
+        between, each with its lower visible planes (heights in steps: a * x + b * y + c), and every support the
+        lines read (the dependencies). The lines run from the eye (the observer's 6 ft sample) over each optical
+        boundary they cross, on any floor; an opaque cell on the way hides the cell; the floor above them (the
+        lowest support over the observer's floor on the route) is a ceiling the seen top must stay under. A cell
+        is granted when part of its top lies above its planes and below the ceiling (cell-corner maxima, so a
+        partly exposed cell keeps its lower half hidden)."""
+        z = origin[2]
+        eye = z + SAMPLE_FEET / BAND_FEET
+        levels = sorted(self._cell_exists)
+        shown: Dict[WorldPosition, Tuple[Tuple[float, float, float], ...]] = {}
+        read: Set[WorldPosition] = set()
+        for x, y in cells:
+            position = (x, y, z)
+            route = supercover_line(origin[:2], (x, y))
+            near = {(cx + dx, cy + dy) for cx, cy in route for dx, dy in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1))}
+            read.update((cx, cy, level) for cx, cy in near for level in levels if (cx, cy, level) in self._tiles)
+            if any(self.is_blocking_optics(cx, cy, z) for cx, cy in route[1:]):
+                continue
+            ceiling = min((level for cx, cy in route for level in levels
+                           if level > z and (cx, cy, level) in self._tiles), default=None)
+            planes = self._boundary_shadow_planes(origin, eye, (x, y), route, levels)
+            if not planes:
+                continue
+            dx = max(0., abs(x - center[0]) - .5)
+            dy = max(0., abs(y - center[1]) - .5)
+            top = center[2] + math.sqrt(max(0., (radius_feet / BAND_FEET) ** 2 - dx * dx - dy * dy))
+            seen_top = top if ceiling is None else min(top, ceiling)
+            if all(max(a * px + b * py + c for a, b, c in planes) >= seen_top
+                   for px, py in ((x + cx, y + cy) for cx in (-.5, .5) for cy in (-.5, .5))):
+                continue
+            shown[position] = planes
+        return shown, read
 
-        This grants only an upper volume surface. Center-cell opacity remains
-        opaque; ordinary ground/actor FOV is unchanged. Include boundary ends
-        crossed by any corner ray to conservatively cover the whole target cell.
-        """
-        route = [(x, y, origin[2]) for x, y in supercover_line(origin[:2], destination[:2])]
-        support = self.get_tile(*origin)
-        if support is None or any(self.is_blocking_optics(*cell) for cell in route[1:]):
-            return ()
+    def _boundary_shadow_planes(self, origin: WorldPosition, eye: float, target: PlanarPosition,
+                                route: Sequence[PlanarPosition], levels: Sequence[int]) -> Tuple[Tuple[float, float, float], ...]:
+        """The lower visible planes behind each optical boundary the lines from the eye to the target cell cross
+        (its corners and centre), on any floor: the plane through the eye and the boundary's top."""
         providers: Set[UUID] = set()
         for cell in route:
             for dx, dy in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)):
-                nearby = cell[0] + dx, cell[1] + dy, cell[2]
-                for identities in self._boundary_candidate_cells.get(self._spatial_chunk(nearby), {}).get(
-                        nearby, {}).values():
-                    providers.update(identities)
+                for level in levels:
+                    nearby = cell[0] + dx, cell[1] + dy, level
+                    for identities in self._boundary_candidate_cells.get(self._spatial_chunk(nearby), {}).get(
+                            nearby, {}).values():
+                        providers.update(identities)
         planes: Set[Tuple[float, float, float]] = set()
         for identity in providers:
             provider = BaseBlock.get(identity)
@@ -5404,7 +5433,7 @@ class GridMap:
                 continue
             crossed = False
             for dx, dy in ((-.5, -.5), (-.5, .5), (.5, -.5), (.5, .5), (0., 0.)):
-                end = destination[0] + dx, destination[1] + dy
+                end = target[0] + dx, target[1] + dy
                 delta = end[axis] - origin[axis]
                 if delta == 0:
                     continue
@@ -5415,9 +5444,8 @@ class GridMap:
                     crossed = True
                     break
             if crossed:
-                slope = (placement.top_height_steps - support.height) / distance
-                planes.add((slope if axis == 0 else 0., slope if axis == 1 else 0.,
-                            support.height - slope * origin[axis]))
+                slope = (placement.top_height_steps - eye) / distance
+                planes.add((slope if axis == 0 else 0., slope if axis == 1 else 0., eye - slope * origin[axis]))
         return tuple(sorted(planes))
 
     def compute_fov(
