@@ -60,11 +60,9 @@ class SpatialRemovalPublication:
 class SpatialCondition(BaseCondition):
     """One condition that directly owns its world footprint and mechanics."""
 
-    # None keeps arbitrary crossing predicates global. A declared channel set
-    # promises that only segments touching the committed footprint can block.
-    # Families whose predicate stays the base's (blocks nothing) declare an empty
-    # set, so their presence does not push every optical ray onto the global path.
-    crossing_channels: ClassVar[frozenset[CrossingChannel] | None] = None
+    # The channels this condition's crossing predicate can block, only on segments touching its committed
+    # footprint. The base predicate blocks nothing, so it declares none; an override declares its channels.
+    crossing_channels: ClassVar[frozenset[CrossingChannel]] = frozenset()
 
     name: str = Field(default="Spatial Condition")
     content_ref: ContentRef = Field(
@@ -137,7 +135,7 @@ class SpatialCondition(BaseCondition):
             channels.add(SpatialChannel.OPTICAL)
         if self.optical_obscurement is not None:
             channels.add(SpatialChannel.OBSCUREMENT)
-        declared = self.crossing_channels or frozenset()
+        declared = self.crossing_channels
         channels.update(edge_revision_channels(channel for channel in WorldEdgeChannel if channel in declared))
         return frozenset(channels)
 

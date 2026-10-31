@@ -334,7 +334,7 @@ def main():
         )
         methods = (
             (sensory.SpatialSensesSystem, 'recompute_observer', 'sensory.recompute_observer', sensory.SpatialSensesSystem.recompute_observer),
-            (GridMap, '_compute_directional_fovs', 'grid._compute_directional_fovs', GridMap._compute_directional_fovs),
+            (GridMap, '_line_fovs', 'grid._line_fovs', GridMap._line_fovs),
             (GridMap, 'compute_fov_cells', 'grid.compute_fov_cells', GridMap.compute_fov_cells),
             (GridMap, 'compute_paths', 'grid.compute_paths', GridMap.compute_paths),
             (GridMap, 'move_light_source', 'grid.move_light', GridMap.move_light_source),

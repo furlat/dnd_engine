@@ -23,7 +23,7 @@ from typing import AbstractSet, Collection, Dict, FrozenSet, List, Mapping, Opti
 import numpy as np
 
 from dnd.core.geometry import (ROUTE_STEP_SHIFT, ROUTE_TABLE_RADIUS, STEP_ALONG_X, STEP_ALONG_Y, STEP_DIAGONAL,
-                               supercover_route_table, supercover_routes)
+                               supercover_route_table)
 from dnd.types.senses import OBSCUREMENT_BITS, OBSCUREMENT_SETS, OpticalObscurement, SensesType
 from dnd.types.world import CardinalDirection, LightLevel
 
@@ -425,14 +425,10 @@ def relit_view(view: OpticalView, sight: RouteSight, changed: np.ndarray, light:
 CARDINAL_DIRECTIONS = (CardinalDirection.EAST, CardinalDirection.WEST, CardinalDirection.NORTH, CardinalDirection.SOUTH)
 CARDINAL_STEPS = ((1, 0), (-1, 0), (0, 1), (0, -1))
 OPPOSITE_CARDINAL = tuple(CARDINAL_STEPS.index((-dx, -dy)) for dx, dy in CARDINAL_STEPS)
-# The steps a route can enter a cell by, one entry layer each (`entry_layers`): the cardinal ones in
+# The steps a route can enter a cell by, one entry layer each (`crossing_layers`): the cardinal ones in
 # CARDINAL_STEPS order, then the diagonal ones; and the route table's kind of each.
 ENTRY_STEPS = CARDINAL_STEPS + ((1, 1), (1, -1), (-1, 1), (-1, -1))
 ENTRY_KINDS = tuple(STEP_DIAGONAL if dx and dy else STEP_ALONG_X if dx else STEP_ALONG_Y for dx, dy in ENTRY_STEPS)
-
-
-# Routes gathered per batch of targets: bounds the step array a long reach builds.
-_ROUTE_BATCH = 16384
 
 
 # Shifts that spread a cell's four cardinal edge bits over four layers (CARDINAL_STEPS order).
@@ -495,70 +491,6 @@ def crossing_layers(stop: np.ndarray, blocked: np.ndarray, left: Optional[np.nda
             entered = through_x & through_y
         layers[layer, xs, ys] = entered if left is None else entered | left[from_xs, from_ys]
     return layers
-
-
-def entry_layers(stop: np.ndarray, blocked: np.ndarray) -> np.ndarray:
-    """Per ENTRY_STEPS step and cell, whether a route entering the cell by that step stops there: the crossing
-    blocks (`crossing_layers`), or the cell it leaves stops (`stop`: no Tile, or a center that blocks)."""
-    return crossing_layers(stop, blocked, stop)
-
-
-def wall_visibility(stop: CellLayer, blocked: CellLayer,
-                    solves: Sequence[Tuple[Position, Box, np.ndarray]]) -> List[Tuple[np.ndarray, np.ndarray]]:
-    """For each (origin, window, targets), the targets whose supercover route from the origin is clear, as
-    window indices, x-major.
-
-    `stop` and `blocked` (as in `entry_layers`) cover one box holding every window; a window holds its origin,
-    and `targets` marks the cells of the window asked about. A route is clear when every step crosses an open
-    edge and no cell strictly between the origin and the target stops it; a diagonal step is open through a
-    bridge that does not stop and has both legs open. A route and its bridges stay in the box between the origin
-    and its target, so only the inputs there are read.
-
-    A cell's entry bits depend on the origin only through the quadrant it is entered from: they are built once
-    for every origin, and each origin's frame takes the layers of its quadrants. The exception is the first
-    step: a route leaves its origin whatever the origin's center, so the neighbors of an origin that stops are
-    rebuilt with its stop cleared (a bridge is never the origin). The route table's steps then read one bit per
-    step of every target's route; every read steps back toward the origin from a cell off its row or column,
-    so it stays in the window.
-    """
-    layers = entry_layers(stop.values, blocked.values)
-    return [_clear_targets(origin, window, targets, stop, blocked, layers) for origin, window, targets in solves]
-
-
-def _clear_targets(origin: Position, window: Box, targets: np.ndarray, stop: CellLayer, blocked: CellLayer,
-                   layers: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
-    """One origin's clear targets (`wall_visibility`), from the entry layers of the solve's box."""
-    width, height = targets.shape
-    oi, oj = origin[0] - window[0], origin[1] - window[1]
-    # The frame holds the window: the kept route table's within R, a larger one beyond it.
-    radius = max(R, oi, oj, width - 1 - oi, height - 1 - oj)
-    side = 2 * radius + 1
-    fx, fy = radius - oi, radius - oj
-    frame = np.zeros((side * side + 1) << ROUTE_STEP_SHIFT, dtype=bool)   # STEP_NONE and the padding stay zero
-    entry = frame[:(side * side) << ROUTE_STEP_SHIFT].reshape(side, side, 1 << ROUTE_STEP_SHIFT)[
-        fx:fx + width, fy:fy + height]
-    ax, ay = window[0] - stop.x0, window[1] - stop.y0
-    for layer, ((dx, dy), kind) in enumerate(zip(ENTRY_STEPS, ENTRY_KINDS)):
-        # The cells a route from the origin enters by this step: past the origin along each axis the step moves.
-        xs = slice(oi + 1, width) if dx > 0 else slice(0, oi) if dx < 0 else slice(0, width)
-        ys = slice(oj + 1, height) if dy > 0 else slice(0, oj) if dy < 0 else slice(0, height)
-        entry[xs, ys, kind] = layers[layer, ax + xs.start:ax + xs.stop, ay + ys.start:ay + ys.stop]
-    gx, gy = origin[0] - stop.x0, origin[1] - stop.y0
-    if stop.values[gx, gy]:
-        x0, y0 = max(gx - 1, 0), max(gy - 1, 0)
-        near_stop = stop.values[x0:gx + 2, y0:gy + 2].copy()
-        near_stop[gx - x0, gy - y0] = False
-        near = entry_layers(near_stop, blocked.values[x0:gx + 2, y0:gy + 2])
-        for layer, ((dx, dy), kind) in enumerate(zip(ENTRY_STEPS, ENTRY_KINDS)):
-            if 0 <= oi + dx < width and 0 <= oj + dy < height:
-                entry[oi + dx, oj + dy, kind] = near[layer, gx + dx - x0, gy + dy - y0]
-    ti, tj = np.nonzero(targets)
-    clear = np.zeros(ti.size, dtype=bool)
-    for start in range(0, ti.size, _ROUTE_BATCH):
-        batch = slice(start, start + _ROUTE_BATCH)
-        steps, _ = supercover_routes(ti[batch] - oi, tj[batch] - oj, radius)
-        clear[batch] = ~frame[steps].any(axis=1)
-    return ti[clear], tj[clear]
 
 
 # ---------------------------------------------------------------- published cells and their queries

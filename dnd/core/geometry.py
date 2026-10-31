@@ -234,17 +234,6 @@ def supercover_route_table(radius: int = ROUTE_TABLE_RADIUS) -> Tuple[np.ndarray
     return supercover_route_steps(dx, dy, radius)
 
 
-def supercover_routes(dx: np.ndarray, dy: np.ndarray, radius: int) -> Tuple[np.ndarray, np.ndarray]:
-    """The routes to the endpoints (dx, dy) in the frame of ``radius``, trimmed to the longest:
-    read from the kept table of that radius up to ROUTE_TABLE_RADIUS, computed by the same rule beyond."""
-    if radius > ROUTE_TABLE_RADIUS:
-        return supercover_route_steps(dx, dy, radius)
-    steps, lengths = supercover_route_table(radius)
-    rows = (dx + radius) * (2 * radius + 1) + (dy + radius)
-    kept = lengths[rows]
-    return steps[rows, :int(kept.max()) if rows.size else 1], kept
-
-
 @lru_cache(maxsize=8192)
 def _supercover_line_cached(
     start: Tuple[int, int],

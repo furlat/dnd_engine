@@ -1,7 +1,7 @@
 """Architecture: a condition that can block a crossing declares the channels it blocks.
 
-An undeclared (None) crossing predicate is consulted globally: every optical
-ray checks it and FOV leaves its sparse path for every observer on the map.
+A crossing predicate is consulted only on segments touching its owner's
+footprint, for the channels it declares; the base declares none.
 """
 
 import ast
@@ -15,7 +15,6 @@ def test_crossing_predicates_declare_their_channels() -> None:
     undeclared = []
     for path in sorted((ROOT / "dnd").rglob("*.py")):
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
-            # SpatialCondition keeps None as the documented global default for undeclared subclasses.
             if not isinstance(node, ast.ClassDef) or node.name in ("SpatialConditionOwner", "SpatialCondition"):
                 continue
             overrides = any(isinstance(item, ast.FunctionDef) and item.name == "blocks_crossing_between"

@@ -1,96 +1,151 @@
-"""One line rule through stacked supports: the shared XY route table, each step read in its own height band.
+"""One line rule through stacked supports: every line's supercover route, each step read in its own height band.
 
 A line runs from a source height to each target's 6 ft sample. Every step of its supercover route is read in
 the band the line is in there: the crossing (an edge, or a corner's bridges) at its crossing fraction, the
 centre of the cell it leaves at the fraction where the line passes that centre, clamped to the cell. A floor
 stops the line where the line reaches its height over it. Heights are whole feet and fractions are integer
 ratios, so every band boundary and every cell seam is exact. No angular calculation and no full 3D.
+
+The blocking facts are a `LineStore` per channel, kept current by the map's writes; the routes' shapes (cell
+offsets, step kinds, fractions) are `route_geometry`, kept per radius. A query only gathers: `lines_clear`.
 """
 
 from dataclasses import dataclass
-import math
-from typing import Sequence
+from functools import lru_cache
+from typing import Optional, Sequence
 
 import numpy as np
 
-from dnd.core.elevation import support_reach_squared
-from dnd.core.geometry import ROUTE_STEP_SHIFT, STEP_ALONG_Y, supercover_routes
-from dnd.core.view import CARDINAL_STEPS, Box, ENTRY_KINDS, ENTRY_STEPS, crossing_layers
+from dnd.core.geometry import ROUTE_STEP_SHIFT, STEP_ALONG_X, STEP_ALONG_Y, STEP_DIAGONAL, supercover_route_steps
+from dnd.core.view import CARDINAL_STEPS, ENTRY_STEPS
 from dnd.types.position import WorldPosition
 
 BAND_FEET = 5
 SAMPLE_FEET = 6
 
+# Shifts packing a cell's ENTRY_STEPS entry bits (`crossing_layers`) into one byte.
+ENTRY_BITS = np.arange(len(ENTRY_STEPS), dtype=np.uint8)[:, None, None]
+ENTRY_BITS.setflags(write=False)
+
+# The entry bit of a step of each kind, per quadrant (2 * west + south) of its line; the origin and the padding
+# (STEP_NONE) read none.
+_ENTRY_MASK = np.zeros((4, 4), dtype=np.uint8)
+for _west in (0, 1):
+    for _south in (0, 1):
+        _sx, _sy = (-1 if _west else 1), (-1 if _south else 1)
+        _ENTRY_MASK[2 * _west + _south, STEP_ALONG_X] = 1 << ENTRY_STEPS.index((_sx, 0))
+        _ENTRY_MASK[2 * _west + _south, STEP_ALONG_Y] = 1 << ENTRY_STEPS.index((0, _sy))
+        _ENTRY_MASK[2 * _west + _south, STEP_DIAGONAL] = 1 << ENTRY_STEPS.index((_sx, _sy))
+_ENTRY_MASK.setflags(write=False)
+
 
 @dataclass(slots=True)
-class BandedGeometry:
-    """One group's line inputs over its box: crossing and stop bits packed per band (bit `band - lowest_band`),
-    and per support level the supports (targets) and the floors that stop the channel."""
-    bounds: Box
-    lowest_band: int
-    band_count: int
-    crossings: np.ndarray
+class LineStore:
+    """One channel's blocking facts over a box (x0, y0 its first cell), per band from 0 (the last band holds none):
+    `entries`, bit k set when a route entering the cell by ENTRY_STEPS[k] is blocked by the crossing (its edge, or a
+    corner with no open bridge, `crossing_layers`); `stops`, 1 when the cell's centre stops the channel in that band
+    (a blocking centre, or a cell with no ground support in bands 0 and 1)."""
+    x0: int
+    y0: int
+    entries: np.ndarray
     stops: np.ndarray
-    supports: dict[int, np.ndarray]
-    slabs: dict[int, np.ndarray]
 
 
-WORD_TYPES = (np.uint8, np.uint16, np.uint32, np.uint64)
+@dataclass(frozen=True, slots=True)
+class RouteGeometry:
+    """The routes to (dx, dy) with 0 <= dx, dy <= radius, row dx * (radius + 1) + dy, per step: the cell offsets, the
+    step kind, the crossing fraction p / q (0 / 1 off the crossings), the clamped centre fraction pc / qc and 1 for a
+    cell strictly between (0 / 1 and 0 elsewhere); and each route's length. A route in another quadrant is the same
+    steps with signed offsets (the stepping rule is symmetric)."""
+    off_x: np.ndarray
+    off_y: np.ndarray
+    kind: np.ndarray
+    p: np.ndarray
+    q: np.ndarray
+    pc: np.ndarray
+    qc: np.ndarray
+    between: np.ndarray
+    lengths: np.ndarray
 
 
-def pack_bands(layers: Sequence[np.ndarray]) -> np.ndarray:
-    """Same-shaped bool arrays, one per band, packed along a new last axis in the smallest unsigned word that holds
-    them all (several 64-bit words beyond 64 bands): band b is bit b % bits of word b // bits."""
-    dtype = np.dtype(next((word for word in WORD_TYPES if np.dtype(word).itemsize * 8 >= len(layers)), np.uint64))
-    bits = dtype.itemsize * 8
-    words = np.zeros((*layers[0].shape, (len(layers) + bits - 1) // bits), dtype=dtype)
-    for band, layer in enumerate(layers):
-        words[..., band // bits] |= layer.astype(dtype) << dtype.type(band % bits)
-    return words
+@lru_cache(maxsize=16)
+def route_geometry(radius: int) -> RouteGeometry:
+    """The routes from the origin to every (dx, dy) with 0 <= dx, dy <= radius, with their step fractions."""
+    side = radius + 1
+    dx, dy = (axis.ravel() for axis in np.meshgrid(np.arange(side), np.arange(side), indexing="ij"))
+    routes, lengths = supercover_route_steps(dx, dy, radius)
+    frame = 2 * radius + 1
+    cell, kind = routes >> ROUTE_STEP_SHIFT, routes & ((1 << ROUTE_STEP_SHIFT) - 1)
+    steps = np.arange(routes.shape[1])[None, :]
+    inside = steps < lengths[:, None]
+    off_x, off_y = np.where(inside, cell // frame - radius, 0), np.where(inside, cell % frame - radius, 0)
+    dx, dy = dx[:, None], dy[:, None]
+    along_y = kind == STEP_ALONG_Y
+    crossing = inside & (steps >= 1)
+    # The crossing fraction of the step into each cell (a corner: its x crossing).
+    p = np.where(crossing, np.where(along_y, 2 * off_y - 1, 2 * off_x - 1), 0)
+    q = np.where(crossing, np.maximum(np.where(along_y, 2 * dy, 2 * dx), 1), 1)
+    # A cell strictly between: the line passes its centre at (offset . d) / |d|^2, clamped between the crossing
+    # entering it and the one leaving it.
+    pc = off_x * dx + off_y * dy
+    qc = np.broadcast_to(np.maximum(dx * dx + dy * dy, 1), pc.shape).copy()
+    px, qx = np.roll(p, -1, axis=1), np.roll(q, -1, axis=1)
+    low = pc * q < p * qc
+    pc, qc = np.where(low, p, pc), np.where(low, q, qc)
+    high = pc * qx > px * qc
+    pc, qc = np.where(high, px, pc), np.where(high, qx, qc)
+    between = crossing & (steps < lengths[:, None] - 1)
+    return RouteGeometry(off_x.astype(np.int16), off_y.astype(np.int16), kind.astype(np.uint8),
+                         p.astype(np.int32), q.astype(np.int32), np.where(between, pc, 0).astype(np.int32),
+                         np.where(between, qc, 1).astype(np.int32), between.astype(np.uint8), lengths.astype(np.int32))
 
 
-def prepare_bands(bounds: Box, lowest_band: int, stops: Sequence[np.ndarray], edges: Sequence[np.ndarray],
-                  supports: dict[int, np.ndarray], slabs: dict[int, np.ndarray]) -> BandedGeometry:
-    """Each band's stops and blocked edges (bit d toward CARDINAL_STEPS[d]) over the bounds, compiled once."""
-    crossings = pack_bands([crossing_layers(stop, edge) for stop, edge in zip(stops, edges)])
-    return BandedGeometry(bounds, lowest_band, len(stops), crossings, pack_bands(list(stops)), supports, slabs)
+def lines_clear(store: LineStore, origin_x: np.ndarray, origin_y: np.ndarray, source_feet: np.ndarray,
+                target_x: np.ndarray, target_y: np.ndarray, target_z: np.ndarray,
+                slabs: dict[int, tuple[np.ndarray, Optional[np.ndarray], int, int]]) -> np.ndarray:
+    """Whether each line, from (origin_x, origin_y) at `source_feet` to the 6 ft sample of the support at
+    (target_x, target_y, target_z), is clear: no crossing blocked in its band, no centre strictly between stopping
+    in its band, no floor where the line reaches that floor's height. Positions are map coordinates inside the
+    store's box, whose bands cover every source and sample. `slabs` per level: its supports, the see-through ones
+    among them (None: none), and the grids' first cell."""
+    dx, dy = target_x - origin_x, target_y - origin_y
+    adx, ady = np.abs(dx), np.abs(dy)
+    radius = max(1, int(adx.max(initial=0)), int(ady.max(initial=0)))
+    routes = route_geometry(radius)
+    rows = adx * (radius + 1) + ady
+    span = int(routes.lengths[rows].max(initial=1))
+    bands, width, height = store.entries.shape
+    plane = width * height
+    step_x = np.where(dx < 0, -height, height).astype(np.int32)[:, None]
+    step_y = np.where(dy < 0, -1, 1).astype(np.int32)[:, None]
+    base = ((origin_x - store.x0) * height + (origin_y - store.y0)).astype(np.int32)[:, None]
+    cell = base + step_x * routes.off_x[rows, :span] + step_y * routes.off_y[rows, :span]
+    mask = _ENTRY_MASK[(2 * (dx < 0) + (dy < 0))[:, None], routes.kind[rows, :span]]
+    feet = source_feet.astype(np.int32)[:, None]
+    rise = (BAND_FEET * target_z + SAMPLE_FEET - source_feet).astype(np.int32)[:, None]
+    q = routes.q[rows, :span]
+    band = (feet * q + rise * routes.p[rows, :span]) // (BAND_FEET * q)
+    blocked = (store.entries.reshape(-1).take(band * plane + cell) & mask).any(axis=1)
+    if span > 2:
+        qc = routes.qc[rows, 1:span - 1]
+        centre = (feet * qc + rise * routes.pc[rows, 1:span - 1]) // (BAND_FEET * qc)
+        blocked |= (store.stops.reshape(-1).take(centre * plane + cell[:, 1:-1])
+                    & routes.between[rows, 1:span - 1]).any(axis=1)
+    rise, feet = rise[:, 0], feet[:, 0]
+    low, high = np.minimum(feet, feet + rise), np.maximum(feet, feet + rise)
+    for level, (supports, clear, x0, y0) in slabs.items():
+        crossing = ~blocked & (low < BAND_FEET * level) & (BAND_FEET * level <= high)
+        if crossing.any():
+            chosen = np.flatnonzero(crossing)
+            blocked[chosen[_slab_hits(supports, clear, origin_x[chosen] - x0, origin_y[chosen] - y0, dx[chosen],
+                                      dy[chosen], BAND_FEET * level - feet[chosen], rise[chosen])]] = True
+    return ~blocked
 
 
-def _band_bits(words: np.ndarray, rows: np.ndarray, slots: np.ndarray, count: int) -> np.ndarray:
-    """Bit `slots` of word rows `rows`; a band outside the prepared ones holds no owner and reads False."""
-    bits = words.dtype.itemsize * 8
-    inside = (slots >= 0) & (slots < count)
-    safe = np.where(inside, slots, 0)
-    values = words[rows, safe // bits]
-    return inside & (((values >> (safe % bits).astype(words.dtype)) & words.dtype.type(1)) != 0)
-
-
-def _frames(data: BandedGeometry, origin: WorldPosition, radius: int) -> tuple[np.ndarray, np.ndarray]:
-    """The origin's route frames: per (cell << ROUTE_STEP_SHIFT | kind) the crossing words of the quadrant it is
-    entered from, and per cell the stop words; one zero row past the end for padded route steps."""
-    bounds, side = data.bounds, 2 * radius + 1
-    words, dtype = data.stops.shape[-1], data.stops.dtype
-    box = (max(bounds[0], origin[0] - radius), max(bounds[1], origin[1] - radius),
-           min(bounds[2], origin[0] + radius), min(bounds[3], origin[1] + radius))
-    part = (slice(box[0] - bounds[0], box[2] - bounds[0] + 1), slice(box[1] - bounds[1], box[3] - bounds[1] + 1))
-    ix, iy = origin[0] - box[0], origin[1] - box[1]
-    width, height = box[2] - box[0] + 1, box[3] - box[1] + 1
-    window = (slice(radius - ix, radius - ix + width), slice(radius - iy, radius - iy + height))
-    crossing = np.zeros(((side * side + 1) << ROUTE_STEP_SHIFT, words), dtype=dtype)
-    patch = crossing[:-(1 << ROUTE_STEP_SHIFT)].reshape(side, side, 1 << ROUTE_STEP_SHIFT, words)[window]
-    crossings = data.crossings[:, part[0], part[1]]
-    for index, ((sx, sy), kind) in enumerate(zip(ENTRY_STEPS, ENTRY_KINDS)):
-        xs = slice(ix + 1, width) if sx > 0 else slice(0, ix) if sx < 0 else slice(0, width)
-        ys = slice(iy + 1, height) if sy > 0 else slice(0, iy) if sy < 0 else slice(0, height)
-        patch[xs, ys, kind] = crossings[index, xs, ys]
-    stop = np.zeros((side * side + 1, words), dtype=dtype)
-    stop[:-1].reshape(side, side, words)[window] = data.stops[part[0], part[1]]
-    return crossing, stop
-
-
-def _slab_hits(slab: np.ndarray, ox: int, oy: int, dx: np.ndarray, dy: np.ndarray, num: np.ndarray,
-               rise: np.ndarray) -> np.ndarray:
-    """Whether the floor cells under the crossing point (dx, dy) * num / rise hold a slab; on a seam, both cells."""
+def _slab_hits(supports: np.ndarray, clear: Optional[np.ndarray], ox: np.ndarray, oy: np.ndarray, dx: np.ndarray,
+               dy: np.ndarray, num: np.ndarray, rise: np.ndarray) -> np.ndarray:
+    """Whether a floor cell under the crossing point (dx, dy) * num / rise is a support that is not see-through; on
+    a seam, every cell touching the point."""
     hits = np.zeros(dx.shape, dtype=bool)
     cells = []
     for delta in (dx, dy):
@@ -100,84 +155,16 @@ def _slab_hits(slab: np.ndarray, ox: int, oy: int, dx: np.ndarray, dy: np.ndarra
         cell = np.floor_divide(top, base)
         cells.append((cell, (top % base) == 0))
     (cx, seam_x), (cy, seam_y) = cells
-    width, height = slab.shape
+    width, height = supports.shape
     for shift_x, use_x in ((0, True), (1, seam_x)):
         for shift_y, use_y in ((0, True), (1, seam_y)):
             x, y = ox + cx - shift_x, oy + cy - shift_y
             inside = use_x & use_y & (x >= 0) & (x < width) & (y >= 0) & (y < height)
-            hits[inside] |= slab[x[inside], y[inside]]
+            solid = supports[x[inside], y[inside]]
+            if clear is not None:
+                solid = solid & ~clear[x[inside], y[inside]]
+            hits[inside] |= solid
     return hits
-
-
-def banded_visibility(data: BandedGeometry,
-                      requests: Sequence[tuple[WorldPosition, float | None, int]]) -> list[np.ndarray]:
-    """For each (origin, planar reach in cells or None, source height in feet), the supports whose 6 ft sample
-    the line from the source reaches, as (n, 3) world positions."""
-    bounds = data.bounds
-    results = []
-    for origin, distance, source_feet in requests:
-        ox, oy = origin[0] - bounds[0], origin[1] - bounds[1]
-        found = []
-        for z, supports in data.supports.items():
-            if distance is not None and abs(z - origin[2]) > distance:
-                continue
-            xs, ys = np.nonzero(supports)
-            if distance is not None:
-                keep = (xs - ox) ** 2 + (ys - oy) ** 2 < support_reach_squared(distance)
-                xs, ys = xs[keep], ys[keep]
-            found.append((xs, ys, np.full(xs.size, z, dtype=np.int64)))
-        if not found:
-            results.append(np.empty((0, 3), dtype=np.int64))
-            continue
-        tx, ty, tz = (np.concatenate(column) for column in zip(*found))
-        dx, dy = tx - ox, ty - oy
-        # Routes in the frame of the query's own reach: a short query fills a small frame.
-        needed = max(1, int(np.abs(dx).max(initial=0)), int(np.abs(dy).max(initial=0)))
-        radius = max(needed, math.ceil(distance)) if distance is not None else needed
-        routes, lengths = supercover_routes(dx, dy, radius)
-        crossing, stop = _frames(data, origin, radius)
-        side = 2 * radius + 1
-        cell, kind = routes >> ROUTE_STEP_SHIFT, routes & ((1 << ROUTE_STEP_SHIFT) - 1)
-        rx, ry = cell // side - radius, cell % side - radius
-        steps = np.arange(routes.shape[1])[None, :]
-        rise = (BAND_FEET * tz + SAMPLE_FEET - source_feet)[:, None]
-        adx, ady = np.abs(dx)[:, None], np.abs(dy)[:, None]
-        # The crossing fraction p / q of the step into each route cell (a corner: its x crossing).
-        along_y = kind == STEP_ALONG_Y
-        p = np.where(along_y, 2 * np.abs(ry) - 1, 2 * np.abs(rx) - 1)
-        q = np.maximum(np.where(along_y, 2 * ady, 2 * adx), 1)
-        band = np.floor_divide(source_feet * q + rise * p, BAND_FEET * q)
-        crossed = (steps >= 1) & (steps < lengths[:, None])
-        blocked = (crossed & _band_bits(crossing, routes, band - data.lowest_band, data.band_count)).any(axis=1)
-        # The cells strictly between: their centre fraction, clamped to their entry and exit crossings.
-        if routes.shape[1] > 2:
-            inner = (steps[:, 1:-1] < lengths[:, None] - 1)
-            pe, qe, px, qx = p[:, 1:-1], q[:, 1:-1], p[:, 2:], q[:, 2:]
-            pc = rx[:, 1:-1] * dx[:, None] + ry[:, 1:-1] * dy[:, None]
-            qc = np.maximum(dx * dx + dy * dy, 1)[:, None] + 0 * pc
-            low = pc * qe < pe * qc
-            pc, qc = np.where(low, pe, pc), np.where(low, qe, qc)
-            high = pc * qx > px * qc
-            pc, qc = np.where(high, px, pc), np.where(high, qx, qc)
-            centre_band = np.floor_divide(source_feet * qc + rise * pc, BAND_FEET * qc)
-            blocked |= (inner & _band_bits(stop, cell[:, 1:-1], centre_band - data.lowest_band,
-                                           data.band_count)).any(axis=1)
-        rise = rise[:, 0]
-        low_feet, high_feet = np.minimum(source_feet, source_feet + rise), np.maximum(source_feet, source_feet + rise)
-        for level, slab in data.slabs.items():
-            crossing_slab = ~blocked & (low_feet < BAND_FEET * level) & (BAND_FEET * level <= high_feet)
-            if not crossing_slab.any():
-                continue
-            chosen = np.flatnonzero(crossing_slab)
-            hits = _slab_hits(slab, ox, oy, dx[chosen], dy[chosen],
-                              BAND_FEET * level - source_feet + 0 * chosen, rise[chosen])
-            blocked[chosen[hits]] = True
-        clear = ~blocked
-        answer = np.column_stack((tx[clear] + bounds[0], ty[clear] + bounds[1], tz[clear]))
-        answer.setflags(write=False)
-        results.append(answer)
-    return results
-
 
 
 def body_bands(start: WorldPosition, end: WorldPosition, arc: bool) -> range:
@@ -192,7 +179,7 @@ def body_bands(start: WorldPosition, end: WorldPosition, arc: bool) -> range:
 
 def line_steps(origin: WorldPosition, target: WorldPosition, source_feet: int | None = None,
                ) -> tuple[list[tuple[int, int, int, int, int, int, bool]], list[tuple[int, int, int]]]:
-    """One line's exact steps under the rule `banded_visibility` applies to whole fields, for per-pair readers.
+    """One line's exact steps under the rule `lines_clear` applies to whole fields, for per-pair readers.
 
     The line runs from `source_feet` (else the origin's 6 ft sample) to the target's 6 ft sample. Returns
     (crossings, centres): each crossing as (x, y, next_x, next_y, band, direction index, corner), in order,

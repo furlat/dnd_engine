@@ -165,13 +165,13 @@ def main():
         requests = [(origin, 30, origin[2]+1.2)]
         grid._fov_cache.clear()
         cold_start = perf_counter_ns()
-        grid._compute_banded_fovs(requests, WorldEdgeChannel.OPTICAL)
+        grid._line_fovs(requests, WorldEdgeChannel.OPTICAL)
         cold_ms = (perf_counter_ns()-cold_start)/1e6
         times = []
         for index in range(args.samples+3):
             wall, cpu = perf_counter_ns(), process_time_ns()
             # Fresh answer, with the native revision-qualified geometry snapshot.
-            result = grid._compute_banded_fovs(requests, WorldEdgeChannel.OPTICAL)[0]
+            result = grid._line_fovs(requests, WorldEdgeChannel.OPTICAL)[0]
             sample = ((perf_counter_ns()-wall)/1e6, (process_time_ns()-cpu)/1e6)
             if index >= 3:
                 times.append(sample)

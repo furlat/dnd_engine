@@ -282,3 +282,35 @@ def test_a_door_toggled_on_an_upper_floor() -> None:
     assert_engine_equals_rule(open_scene, origins, radius=6)
     door.close()
     assert_engine_equals_rule(closed_scene, origins, radius=6)
+
+
+@pytest.mark.parametrize("seed", range(6))
+def test_the_engine_follows_a_sequence_of_writes(seed: int) -> None:
+    """The fields stay the rule's after each write (doors placed, opened, closed, removed; supports added and
+    removed), read after earlier queries: what a write changes is refreshed, nothing else is rebuilt."""
+    scene = random_stacked_scene(seed)
+    reset_engine_runtime()
+    build(scene)
+    grid = get_map()
+    rng = random.Random(seed)
+    origins = rng.sample(sorted(scene.floors), 4)
+    assert_engine_equals_rule(scene, origins, radius=6)
+    doors = []
+    for _ in range(8):
+        kind = rng.choice(("door", "toggle", "remove", "support"))
+        floors = sorted(position for position in scene_of_map(grid).floors if position not in origins)
+        if kind == "door" or not doors and kind in ("toggle", "remove"):
+            door = build_directional_door(is_open=False)
+            door.place_on_grid(rng.choice(floors), boundary_direction=rng.choice(CARDINAL_DIRECTIONS))
+            doors.append(door)
+        elif kind == "toggle":
+            door = rng.choice(doors)
+            door.close() if door.is_open else door.open()
+        elif kind == "remove":
+            assert grid.remove_object(doors.pop(rng.randrange(len(doors))).uuid)
+        else:
+            x, y, z = rng.choice(floors)
+            target = (x + rng.choice((-1, 1)), y, z)
+            if grid.get_tile(*target) is None:
+                grid.set_tile(*target)
+        assert_engine_equals_rule(scene_of_map(grid), origins, radius=6)

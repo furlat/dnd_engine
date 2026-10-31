@@ -1,12 +1,10 @@
 """Public crossing outcomes survive footprint-scoped candidate selection."""
 
-from uuid import uuid4
 
 import pytest
 
 from dnd.actions import Move
 from dnd.spells.divination import SeeInvisibilityEffect
-from dnd.core.content.identities import ContentDefinitionKind, ContentRef
 from dnd.core.creature_types import Size
 from dnd.core.events import Event, EventPhase, EventType
 from dnd.core.elevation import support_distance_feet
@@ -16,11 +14,9 @@ from dnd.core.presentation_geometry import WallAssemblyPresentationGeometry, Wal
 from dnd.entity import Entity, EntityConfig
 from dnd.items.environment import DirectionalWall
 from dnd.runtime_reset import reset_engine_runtime
-from dnd.spatial.area_conditions import SpatialCondition
 from dnd.spells.wall_constructions import WallOfForce, WallOfStone
 from dnd.spells.wall_fields import WindWallZone
-from dnd.types.spatial_effects import SpatialEffectLayer, SpatialEffectOccupancyPolicy
-from dnd.types.world import CardinalDirection, MovementMode, SpatialChannel, WorldEdgeChannel
+from dnd.types.world import CardinalDirection, MovementMode, WorldEdgeChannel
 from tests.engine.support import create_test_entity
 from tests.engine.test_remaining_walls import cast
 from tests.manual.spell_regression_support import create_spell_regression_actor
@@ -113,56 +109,6 @@ def test_wind_footprint_replacement_preserves_current_crossings():
     assert not allowed(-2) and not allowed(2)
     zone.deactivate()
     assert allowed(-2) and allowed(2)
-
-
-class RemoteCrossingRule(SpatialCondition):
-    """An undeclared custom rule whose support does not delimit its authority."""
-
-    def spatial_channels(self):
-        return super().spatial_channels() | {SpatialChannel.PROPAGATION}
-
-    def blocks_crossing_between(self, start, end, channel, requester_uuid, mode,
-                               terminal_provider_uuids=frozenset(), arc=False):
-        return (self.allows_contribution_at(None) and channel is WorldEdgeChannel.PROPAGATION
-            and min(start[0], end[0]) < .5 < max(start[0], end[0]))
-
-
-def test_undeclared_custom_rule_still_blocks_outside_registered_footprint():
-    source = uuid4()
-    zone = RemoteCrossingRule(source_entity_uuid=source, position=(8, 8, 0),
-        content_ref=ContentRef(pack_id="test.crossing", definition_kind=ContentDefinitionKind.CONDITION,
-            content_id="condition.remote_crossing", content_version=1, definition_contract_hash="0" * 64),
-        layer=SpatialEffectLayer.FIELD, occupancy_policy=SpatialEffectOccupancyPolicy.OVERLAPPING)
-    result = zone.activate(parent_event=cause(source))
-    assert result is not None and not result.canceled
-    assert zone.affected_positions == {(8, 8, 0)}
-    grid = get_map()
-    assert not grid.spatial_crossing_allows((-8, 0, 0), (8, 0, 0), WorldEdgeChannel.PROPAGATION)
-    assert not grid.spatial_crossing_allows((8, 0, 0), (-8, 0, 0), WorldEdgeChannel.PROPAGATION)
-    assert grid.spatial_crossing_allows((-8, 0, 0), (-1, 0, 0), WorldEdgeChannel.PROPAGATION)
-    assert grid.spatial_crossing_allows((-8, 0, 0), (8, 0, 0), WorldEdgeChannel.OPTICAL)
-
-    # Keep the native directional branch active outside the queried radius.
-    wall = DirectionalWall(source_entity_uuid=source, item_id="test.crossing.remote_wall",
-        blocked_channels=(WorldEdgeChannel.OPTICAL, WorldEdgeChannel.PROPAGATION))
-    wall.place_on_grid((-10, -10, 0), boundary_direction=CardinalDirection.NORTH)
-    origin, radius = (-2, 0, 0), 5
-
-    def check_native_rays():
-        for channel, query in ((WorldEdgeChannel.OPTICAL, grid.compute_fov),
-                               (WorldEdgeChannel.PROPAGATION, grid.compute_propagation_fov)):
-            expected = {position for position in grid.get_all_tiles()
-                if support_distance_feet(origin, position) <= radius * 5
-                and grid.raycast_clear(origin, position, channel)}
-            assert set(query(origin, radius)) == expected
-
-    check_native_rays()
-    assert (2, 0, 0) not in grid.compute_propagation_fov(origin, radius)
-    assert (2, 0, 0) in grid.compute_fov(origin, radius)
-    zone.deactivate()
-    assert grid.spatial_crossing_allows((-8, 0, 0), (8, 0, 0), WorldEdgeChannel.PROPAGATION)
-    check_native_rays()
-    assert (2, 0, 0) in grid.compute_propagation_fov(origin, radius)
 
 
 @pytest.mark.parametrize("sees_wall", [False, True], ids=("unseen wall", "seen wall"))

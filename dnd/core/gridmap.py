@@ -19,11 +19,11 @@ from dnd.core.planes import split_planes, world_positions_list, NO_WORLD_POSITIO
 from dnd.types.position import PlanarPosition, WorldPosition
 from dnd.types.event_facts import GroupEntryKind, LandingKind, KeyedResidueChange, KeyedTileChange, KeyedTileFields
 from dnd.core.geometry import grid_distance_feet, supercover_line, flight_barriers_clear
-from dnd.core.view import (CARDINAL_DIRECTIONS, CARDINAL_STEPS, EDGE_SHIFTS, OPPOSITE_CARDINAL, Box, CellLayer, boxes_intersect, cells_layer, compact_window_groups, covering_box, embed, entered_by, layer_value, layer_window, wall_visibility)
+from dnd.core.view import (CARDINAL_DIRECTIONS, CARDINAL_STEPS, EDGE_SHIFTS, OPPOSITE_CARDINAL, Box, CellLayer, boxes_intersect, cells_layer, compact_window_groups, covering_box, crossing_layers, embed, entered_by, layer_value, layer_window)
 from dnd.core.planes import cell_seen, cell_visible
 from dnd.core.elevation import contact_distance_feet, support_distance_feet, support_distances_feet, support_reach_squared
 from dnd.core.effect_types import ObjectSectionVolume
-from dnd.core.layered_sight import BAND_FEET, SAMPLE_FEET, BandedGeometry, banded_visibility, body_bands, line_steps, prepare_bands, slab_cells
+from dnd.core.layered_sight import BAND_FEET, ENTRY_BITS, SAMPLE_FEET, LineStore, body_bands, line_steps, lines_clear, slab_cells
 from dnd.core.navigation import (CARDINAL_COUNT, DIAGONAL_EPSILON, NO_CELLS_LAYER, NO_SIDES_LAYER, STEP_BITS,
     STEP_INDEX, STEPS, PathQuery, PathSearch, PathTree, Routes, flat_offsets, frozen_array, layer_key, lone_search, padded,
     path_tree, reached_routes, remembered_cells, route, search_box, side_bit)
@@ -145,6 +145,8 @@ EDGE_STRUCTURED_SHIFT = 8
 STRUCTURED_EDGES = ALL_EDGES << EDGE_STRUCTURED_SHIFT
 CENTER_BLOCKS = 1 << 12
 UNSETTLE_EDGES = np.uint16(0xFFFF ^ EDGES_SETTLED)
+# Targets per batch of `lines_clear`: bounds its step arrays.
+LINE_BATCH = 16384
 NO_TRANSIT = CellLayer(0, 0, np.zeros((0, 0), dtype=np.uint16))
 TRANSIT_CHANNELS = (WorldEdgeChannel.OPTICAL, WorldEdgeChannel.PROPAGATION)
 CARDINAL_INDEX = {direction: index for index, direction in enumerate(CARDINAL_DIRECTIONS)}
@@ -243,16 +245,6 @@ class PropagationEntry(NamedTuple):
 
     box: Optional[CellBox]
     cells: np.ndarray        # (n, 2) int64 map positions, x-major, read-only
-
-
-class WallFovRequest(NamedTuple):
-    """One origin of a `_compute_directional_fovs` batch: its request index, its reach (planar squared distances
-    below it are within the support distance, `support_reach_squared`) and its window (the map bounds within it)."""
-
-    index: int
-    origin: WorldPosition
-    reach_squared: float
-    window: CellBox
 
 
 def sight_reaches(held: Optional[float], wanted: Optional[float]) -> bool:
@@ -406,7 +398,7 @@ class SpatialConditionOwner(Protocol):
     def spatial_channels(self) -> frozenset[SpatialChannel]: ...
 
     @property
-    def crossing_channels(self) -> Optional[frozenset[CrossingChannel]]: ...
+    def crossing_channels(self) -> frozenset[CrossingChannel]: ...
 
     def snapshot_mechanism_state(self) -> Optional[TrapState]: ...
 
@@ -464,7 +456,6 @@ class GridMap:
         self._next_object_placement_order = 0
         self._spatial_conditions: Dict[UUID, SpatialConditionOwner] = {}
         self._residue_fields: Dict[str, ResidueFieldState] = {}  # one per material (plan §5.9)
-        self._global_crossing_owners: Set[UUID] = set()
         self._local_crossing_owners: DefaultDict[CrossingChannel, Set[UUID]] = defaultdict(set)
         self._spatial_condition_positions: Dict[
             UUID,
@@ -544,9 +535,10 @@ class GridMap:
         # can read; a write drops exactly the entries whose box holds a changed
         # cell (`_bump_spatial_revisions`, `invalidate_occupancy_paths`).
         self._fov_cache: OrderedDict[WorldPosition, SightEntry] = OrderedDict()
-        # Per channel, the line inputs over every level's box, compiled from the band words at one channel
-        # revision (`_banded_geometry`): every query until the next write of the channel reads it.
-        self._banded_geometry_cache: Dict[WorldEdgeChannel, Tuple[int, BandedGeometry]] = {}
+        # Per channel, the blocking facts every line reads (`_line_store`), and the boxes written since its last
+        # refresh: a query refreshes them first, so writes cost only the cells they change.
+        self._line_stores: Dict[WorldEdgeChannel, LineStore] = {}
+        self._line_dirty: DefaultDict[WorldEdgeChannel, List[Box]] = defaultdict(list)
         self._propagation_fov_cache: OrderedDict[
             Tuple[WorldPosition, Optional[float]], PropagationEntry,
         ] = OrderedDict()
@@ -743,7 +735,6 @@ class GridMap:
             exists = self._cell_exists.get(z)
             if exists is None or exists.values.any():
                 continue
-            self._banded_geometry_cache.clear()
             for layers in (self._cell_exists, self._cell_light, self._cell_obscurement, self._cell_light_slots,
                            self._cell_clear):
                 layers.pop(z, None)
@@ -1074,6 +1065,8 @@ class GridMap:
         columns = sorted({(x, y) for x, y, _ in positions})
         if not columns:
             return
+        self._line_dirty[channel].append((min(x for x, _ in columns), min(y for _, y in columns),
+                                          max(x for x, _ in columns), max(y for _, y in columns)))
         blocked = [self._column_band_blocks(channel, column) for column in columns]
         self._cover_bands(set().union(*blocked))
         layers = self._transit[channel]
@@ -1116,6 +1109,10 @@ class GridMap:
         column's sides or owners changes its own edges and its neighbors' edges toward it."""
         columns = sorted({(x, y) for x, y, _ in cells})
         read = {(x + dx, y + dy) for x, y in columns for dx, dy in ((0, 0), *CARDINAL_STEPS)}
+        if read:
+            written = (min(x for x, _ in read), min(y for _, y in read), max(x for x, _ in read), max(y for _, y in read))
+            for channel in TRANSIT_CHANNELS:
+                self._line_dirty[channel].append(written)
         sides = {column: self._column_sides(column) for column in read}
         self._cover_bands({band for per_band in sides.values() for band in per_band})
         for channel in TRANSIT_CHANNELS:
@@ -1138,37 +1135,19 @@ class GridMap:
                             structured |= 1 << (EDGE_STRUCTURED_SHIFT + direction)
                     layer.values[i, j] = (int(layer.values[i, j]) & ~STRUCTURED_EDGES) | structured
 
-    def _write_crossing_owner(self, condition_uuid: UUID, crossing_channels: Optional[frozenset[CrossingChannel]],
+    def _write_crossing_owner(self, condition_uuid: UUID, crossing_channels: frozenset[CrossingChannel],
                               footprint: Collection[WorldPosition]) -> None:
-        """Record which channels a condition's crossing predicate can block: None for any segment
-        anywhere (a global owner), else only segments touching its footprint; frozenset() for none
-        (removal). Runs after the condition's Tile references over ``footprint`` (its previous and
-        new cells) are written.
-
-        A global owner reads no footprint, so its arrival or departure unsettles every edge answer
-        and every kept FOV; a local owner of a transit channel, before or after, rewrites the
-        structured edges touching its footprint.
-        """
-        was_global = condition_uuid in self._global_crossing_owners
+        """Record which channels a condition's crossing predicate can block: only segments touching its footprint
+        (frozenset() for none, and for removal). Runs after the condition's Tile references over ``footprint`` (its
+        previous and new cells) are written; an owner of a transit channel, before or after, rewrites the
+        structured edges touching its footprint."""
         was_local = any(condition_uuid in self._local_crossing_owners.get(channel, set())
                         for channel in TRANSIT_CHANNELS)
-        self._global_crossing_owners.discard(condition_uuid)
         for owners in self._local_crossing_owners.values():
             owners.discard(condition_uuid)
-        if crossing_channels is None:
-            self._global_crossing_owners.add(condition_uuid)
-        else:
-            for channel in crossing_channels:
-                self._local_crossing_owners[channel].add(condition_uuid)
-        if was_global or crossing_channels is None:
-            for channel in TRANSIT_CHANNELS:
-                for layer in self._transit[channel].values():
-                    layer.values[...] &= UNSETTLE_EDGES
-            self._banded_geometry_cache.clear()
-            self._fov_cache.clear()
-            self._propagation_fov_cache.clear()
-        if was_local or (crossing_channels is not None and any(channel in crossing_channels
-                                                               for channel in TRANSIT_CHANNELS)):
+        for channel in crossing_channels:
+            self._local_crossing_owners[channel].add(condition_uuid)
+        if was_local or any(channel in crossing_channels for channel in TRANSIT_CHANNELS):
             self._write_structured_edges(cells_and_neighbors(footprint))
 
     def _bump_all_spatial_revisions(self, positions: Collection[WorldPosition]) -> None:
@@ -2157,7 +2136,7 @@ class GridMap:
         layer: SpatialEffectLayer,
         occupancy_policy: SpatialEffectOccupancyPolicy,
         positions: Set[WorldPosition],
-        crossing_channels: Optional[frozenset[CrossingChannel]] = None,
+        crossing_channels: frozenset[CrossingChannel] = frozenset(),
     ) -> None:
         """Commit one independent condition's complete Tile footprint.
 
@@ -2204,7 +2183,7 @@ class GridMap:
             self.recompute_lights_at_positions(previous_positions | normalized)
 
     def _write_condition_footprint(self, condition: SpatialConditionOwner, normalized: Set[WorldPosition],
-                                   changed: Set[WorldPosition], crossing_channels: Optional[frozenset[CrossingChannel]]) -> None:
+                                   changed: Set[WorldPosition], crossing_channels: frozenset[CrossingChannel]) -> None:
         self._refresh_optical_candidate_cells(changed)
         self._write_crossing_owner(condition.uuid, crossing_channels, changed)
         footprints = self._condition_footprints[condition.uuid] = {
@@ -2825,7 +2804,7 @@ class GridMap:
         a direct arc (`arc`: a flight or a jump) is asked about in the band `body_bands` carries it in."""
         requester = BaseBlock.get(requester_uuid) if requester_uuid is not None else None
         senses = requester.get_senses() if requester is not None else None
-        candidates = set(self._global_crossing_owners)
+        candidates: Set[UUID] = set()
         local_owners = self._local_crossing_owners.get(channel)
         if local_owners:
             # Include corner-touching cells as well as the native ray cells.
@@ -3180,7 +3159,7 @@ class GridMap:
         (`_barriers_passed`): a wall lower than its band is flown or jumped over."""
         allowed = np.ones(len(points), dtype=bool)
         channels = tuple(channel for channel in (WorldEdgeChannel.MOVEMENT, PhysicalAccess.BODY)
-            if self._global_crossing_owners or self._local_crossing_owners.get(channel))
+            if self._local_crossing_owners.get(channel))
         if channels:
             for row, end in enumerate(points):
                 allowed[row] = all(self.spatial_crossing_allows(start, end, channel, requester_uuid,
@@ -3689,7 +3668,7 @@ class GridMap:
         face = target | self._entered_sections(WorldEdgeChannel.PROPAGATION, end[:2], end[2] + 1)
         owner_channels = tuple(channel for channel in (WorldEdgeChannel.PROPAGATION, access)
                                if channel is not PhysicalAccess.PROJECTILE
-                               and (self._global_crossing_owners or self._local_crossing_owners.get(channel)))
+                               and self._local_crossing_owners.get(channel))
 
         def counted(identity: UUID, ignored: AbstractSet[UUID] = target) -> bool:
             return identity not in ignored and (not subjective or senses is None or identity in senses.objects)
@@ -5396,112 +5375,6 @@ class GridMap:
         """Public transition-aware line check for physical topology."""
         return self._transition_clear(start, end, channel)
 
-    def _compute_directional_fovs(
-        self,
-        requests: Sequence[Tuple[WorldPosition, Optional[float]]],
-        channel: WorldEdgeChannel,
-    ) -> List[np.ndarray]:
-        """For each (origin, max_distance), the Tiles the channel's native ray reaches from the origin
-        (``raycast_clear``), as read-only (n, 2) int64 positions, x-major; none from an origin without a Tile.
-
-        Targets are the Tiles in the map bounds within the distance (the whole bounds when None), at
-        any reach. One array solve per group of origins (`wall_visibility`) over the channel's transit
-        grid: the written center bits, and the answers of the structured edges -- every edge while a
-        global crossing owner exists -- with the unsettled ones a route from one of the origins
-        crosses settled first. Any other edge between two Tiles is open. An unsettled edge that no
-        route of an origin decides is open in its solve whatever its answer, so settling every
-        origin's edges before the solve gives each origin its own answer.
-
-        The origins share the transit arrays and entry layers of the box covering their windows, in
-        groups whose box holds no more cells than their windows (`compact_window_groups`): the
-        shared work never exceeds the windows' own. The groups settle in turn.
-        """
-        timing = action_timing_enabled()
-        total_started = time.perf_counter() if timing else 0.0
-        if self._bounds_dirty:
-            self._update_bounds()
-        answers: List[np.ndarray] = [NO_WORLD_POSITIONS for _ in requests]
-        asked: List[WallFovRequest] = []
-        for index, (origin, max_distance) in enumerate(requests):
-            if origin not in self._tiles:
-                continue
-            radius = max_distance if max_distance is not None else max(self.width, self.height)
-            window = (max(self._min_x, math.floor(origin[0] - radius)), max(self._min_y, math.floor(origin[1] - radius)),
-                      min(self._max_x, math.ceil(origin[0] + radius)), min(self._max_y, math.ceil(origin[1] + radius)))
-            if window[0] <= window[2] and window[1] <= window[3]:
-                asked.append(WallFovRequest(index, origin, support_reach_squared(max_distance) if max_distance is not None
-                                            else math.inf, window))
-        planes: Dict[int, List[WallFovRequest]] = {}
-        for request in asked:
-            planes.setdefault(request.origin[2], []).append(request)
-        for z, plane in planes.items():
-            for group in compact_window_groups([request.window for request in plane]):
-                members = [plane[member] for member in group]
-                for request, answer in zip(members, self._solve_directional_group(z, members, channel)):
-                    answers[request.index] = answer
-        if timing:
-            record_action_count("grid.directional_fov.origins", len(asked))
-            record_action_timing("grid.directional_fov.total_ms", total_started)
-        return answers
-
-    def _solve_directional_group(self, z: int, asked: Sequence[WallFovRequest],
-                                 channel: WorldEdgeChannel) -> List[np.ndarray]:
-        """One group of `_compute_directional_fovs`, solved over the box covering its windows: each
-        request's answer, in order."""
-        timing = action_timing_enabled()
-        box = covering_box([request.window for request in asked])
-        exists = layer_window(self._cell_exists[z], box)
-        # A view of the grid at the band the origins' 6 ft samples fall in: it holds the answers
-        # `_settled_edge` writes below.
-        transit = layer_window(self._transit[channel][z + 1], box)
-        # A global crossing owner may block any edge; otherwise only structured edges can.
-        structured = (np.full(transit.shape, ALL_EDGES, dtype=np.uint16) if self._global_crossing_owners
-                      else (transit >> EDGE_STRUCTURED_SHIFT) & ALL_EDGES)
-        opaque = (transit & CENTER_BLOCKS) != 0
-        # The unsettled structured edges between two Tiles, by direction, then x-major: the answers a
-        # route from one of the group's origins may need. Each is settled once, for the first origin
-        # that needs it.
-        width, height = exists.shape
-        candidates = np.zeros((len(CARDINAL_STEPS), width, height), dtype=bool)
-        for direction, (step_x, step_y) in enumerate(CARDINAL_STEPS):
-            (enters_x, leaves_x), (enters_y, leaves_y) = entered_by(step_x, width), entered_by(step_y, height)
-            candidates[direction, leaves_x, leaves_y] = exists[enters_x, enters_y]
-        candidates &= exists[None] & ((((structured & ~transit)[None] >> EDGE_SHIFTS) & 1) != 0)
-        edge_direction, edge_x, edge_y = np.nonzero(candidates)
-        edge_step_x, edge_step_y = CARDINAL_STEP_X[edge_direction], CARDINAL_STEP_Y[edge_direction]
-        edge_opaque = opaque[edge_x, edge_y]
-        unsettled = np.ones(edge_x.size, dtype=bool)
-        solves: List[Tuple[PlanarPosition, CellBox, np.ndarray]] = []
-        for _, origin, reach_squared, window in asked:
-            dx = np.arange(window[0] - origin[0], window[2] - origin[0] + 1)
-            dy = np.arange(window[1] - origin[1], window[3] - origin[1] + 1)
-            wx, wy = window[0] - box[0], window[1] - box[1]
-            targets = (exists[wx:wx + dx.size, wy:wy + dy.size]
-                       & ((dx * dx)[:, None] + (dy * dy)[None, :] < reach_squared))
-            solves.append((origin[:2], window, targets))
-            if not edge_x.size:
-                continue
-            # A route from this origin steps away from it (east from its column on, west up to it, ...),
-            # between targets, and stops at an opaque cell it leaves: only such edges can decide one.
-            off_x, off_y = edge_x - (origin[0] - box[0]), edge_y - (origin[1] - box[1])
-            needed = (unsettled & np.where(edge_step_x != 0, edge_step_x * off_x >= 0, edge_step_y * off_y >= 0)
-                      & (~edge_opaque | ((off_x == 0) & (off_y == 0)))
-                      & (off_x * off_x + off_y * off_y < reach_squared)
-                      & ((off_x + edge_step_x) ** 2 + (off_y + edge_step_y) ** 2 < reach_squared))
-            for i, j, direction in zip(edge_x[needed].tolist(), edge_y[needed].tolist(),
-                                       edge_direction[needed].tolist()):
-                self._settled_edge(channel, (box[0] + i, box[1] + j, z + 1), direction)
-            unsettled &= ~needed
-        blocked = (transit >> EDGE_BLOCKED_SHIFT) & structured & (transit & EDGES_SETTLED)
-        clear = wall_visibility(CellLayer(box[0], box[1], ~exists | opaque), CellLayer(box[0], box[1], blocked), solves)
-        if timing:
-            record_action_count("grid.directional_fov.targets", sum(int(np.count_nonzero(targets))
-                                                                    for _, _, targets in solves))
-            record_action_count("grid.directional_fov.settled_predicates", int(np.count_nonzero(~unsettled)))
-            record_action_count("grid.directional_fov.visible_targets", sum(len(rows_x) for rows_x, _ in clear))
-        return [frozen_array(np.column_stack((rows_x + request.window[0], rows_y + request.window[1], np.full(rows_x.size, z, dtype=np.int64))))
-                for request, (rows_x, rows_y) in zip(asked, clear)]
-
     def upper_volume_sight_planes(
         self, origin: WorldPosition, destination: WorldPosition,
     ) -> Tuple[Tuple[float, float, float], ...]:
@@ -5613,103 +5486,132 @@ class GridMap:
     def _line_fovs(self, requests: Sequence[Tuple[WorldPosition, Optional[float], float]],
                    channel: WorldEdgeChannel) -> List[np.ndarray]:
         """The one line rule's field from each (origin, planar reach, source height in steps), for every channel
-        (design §3.2): a request from the origin's 6 ft sample whose window holds only its own plane reads that
-        sample's band alone (`_compute_directional_fovs`); the others read every band their lines cross
-        (`_compute_banded_fovs`). The choice is per request, so a remote tile cannot change local sight."""
-        answers: List[np.ndarray] = [NO_WORLD_POSITIONS for _ in requests]
-        one_band = [index for index, (origin, reach, height) in enumerate(requests)
-                    if round(height * BAND_FEET) == BAND_FEET * origin[2] + SAMPLE_FEET
-                    and self._one_plane_window(origin, reach)]
-        chosen = set(one_band)
-        rest = [index for index in range(len(requests)) if index not in chosen]
-        if one_band:
-            for index, cells in zip(one_band, self._compute_directional_fovs(
-                    [requests[index][:2] for index in one_band], channel)):
-                answers[index] = cells
-        if rest:
-            for index, cells in zip(rest, self._compute_banded_fovs([requests[index] for index in rest], channel)):
-                answers[index] = cells
-        return answers
-
-    def _one_plane_window(self, origin: WorldPosition, reach: Optional[float]) -> bool:
-        """Whether every line from the origin's 6 ft sample within its planar reach stays in that sample's band:
-        the reach's window holds supports of the origin's plane only, and, above the ground, no cell without
-        one (air). On the ground a cell without a support is solid in that band, as the one band reads it."""
-        if origin[2] == 0 and len(self._cell_exists) == 1:
-            return True  # only the ground exists: no window can hold another plane
-        if self._bounds_dirty:
-            self._update_bounds()
-        radius = reach if reach is not None else max(self.width, self.height)
-        window = (math.floor(origin[0] - radius), math.floor(origin[1] - radius),
-                  math.ceil(origin[0] + radius), math.ceil(origin[1] + radius))
-        for z, layer in self._cell_exists.items():
-            box = layer.box
-            inside = (max(window[0], box[0]), max(window[1], box[1]), min(window[2], box[2]), min(window[3], box[3]))
-            cells = (layer_window(layer, inside) if inside[0] <= inside[2] and inside[1] <= inside[3]
-                     else np.zeros((0, 0), dtype=bool))
-            if z != origin[2]:
-                if cells.any():
-                    return False
-            elif z != 0 and (inside != window or not cells.all()):
-                return False
-        return True
-
-    def _compute_banded_fovs(self, requests: Sequence[Tuple[WorldPosition, Optional[float], float]],
-                             channel: WorldEdgeChannel) -> List[np.ndarray]:
-        """Lines from each (origin, planar reach, source height in steps) to every support within reach."""
+        (design §3.2): the supports within reach whose 6 ft sample the line from the source reaches, read from the
+        channel's line store (`lines_clear`). Work grows with the targets in reach and their routes, never with the
+        map outside the windows."""
         if not requests:
             return []
-        asked = [(origin, reach, round(height * BAND_FEET)) for origin, reach, height in requests]
-        return banded_visibility(self._banded_geometry(channel, [feet for _, _, feet in asked]), asked)
+        if self._bounds_dirty:
+            self._update_bounds()
+        feet = [round(height * BAND_FEET) for _, _, height in requests]
+        store = self._line_store(channel, max(feet))
+        answers: List[np.ndarray] = [NO_WORLD_POSITIONS for _ in requests]
+        if store is None:
+            return answers
+        columns: List[List[np.ndarray]] = [[] for _ in range(6)]
+        for index, ((origin, reach, _), source) in enumerate(zip(requests, feet)):
+            radius = reach if reach is not None else max(self.width, self.height)
+            limit = support_reach_squared(reach) if reach is not None else math.inf
+            for z, layer in self._cell_exists.items():
+                if reach is not None and abs(z - origin[2]) > reach:
+                    continue
+                lx0, ly0, lx1, ly1 = layer.box
+                window = (max(lx0, math.floor(origin[0] - radius)), max(ly0, math.floor(origin[1] - radius)),
+                          min(lx1, math.ceil(origin[0] + radius)), min(ly1, math.ceil(origin[1] + radius)))
+                if window[0] > window[2] or window[1] > window[3]:
+                    continue
+                xs, ys = np.nonzero(layer_window(layer, window))
+                xs, ys = xs + window[0], ys + window[1]
+                if reach is not None:
+                    keep = (xs - origin[0]) ** 2 + (ys - origin[1]) ** 2 < limit
+                    xs, ys = xs[keep], ys[keep]
+                for column, values in zip(columns, (xs, ys, np.full(xs.size, z), np.full(xs.size, index),
+                                                    np.full(xs.size, origin[0]), np.full(xs.size, origin[1]))):
+                    column.append(values)
+        if not columns[0]:
+            return answers
+        tx, ty, tz, owner, ox, oy = (np.concatenate(column) for column in columns)
+        source = np.asarray(feet, dtype=np.int64)[owner]
+        clear = np.empty(tx.size, dtype=bool)
+        for start in range(0, tx.size, LINE_BATCH):
+            part = slice(start, start + LINE_BATCH)
+            clear[part] = lines_clear(store, ox[part], oy[part], source[part], tx[part], ty[part], tz[part],
+                                      self._slab_layers(channel))
+        order = np.argsort(owner[clear], kind="stable")
+        kept = np.column_stack((tx[clear], ty[clear], tz[clear]))[order]
+        bounds = np.searchsorted(owner[clear][order], np.arange(len(requests) + 1))
+        for index in range(len(requests)):
+            answer = kept[bounds[index]:bounds[index + 1]]
+            answer.setflags(write=False)
+            answers[index] = answer
+        return answers
 
-    def _banded_geometry(self, channel: WorldEdgeChannel, source_feet: Sequence[int]) -> BandedGeometry:
-        """The line inputs over every level's box, kept until the next write of the channel: per band the
-        centre stops (a cell with no ground support is solid ground in bands 0 and 1) and the blocked edges,
-        every structured edge settled first; per level the supports and the floors that stop the channel."""
-        revision = self._optical_revision if channel is WorldEdgeChannel.OPTICAL else self._propagation_revision
-        heights = [*source_feet, *(BAND_FEET * z + SAMPLE_FEET for z in self._cell_exists)]
-        bands = range(min(heights) // BAND_FEET, max(heights) // BAND_FEET + 1)
-        cached = self._banded_geometry_cache.get(channel)
-        if (cached is not None and cached[0] == revision and cached[1].lowest_band <= bands.start
-                and bands.stop <= cached[1].lowest_band + cached[1].band_count):
-            return cached[1]
-        if cached is not None and cached[0] == revision:
-            bands = range(min(bands.start, cached[1].lowest_band),
-                          max(bands.stop, cached[1].lowest_band + cached[1].band_count))
-        bounds = covering_box([layer.box for layer in self._cell_exists.values()])
-        self._cover_bands(bands)
-        supports = {z: embed(layer, bounds, np.dtype(bool)) for z, layer in self._cell_exists.items()}
-        no_cells = np.zeros(next(iter(supports.values())).shape, dtype=bool)
-        ground, raised = supports.get(0, no_cells), supports.get(1, no_cells)
-        stops: List[np.ndarray] = []
-        edges: List[np.ndarray] = []
-        for band in bands:
-            transit = self._settled_band(channel, band, bounds)
-            stop = (transit & CENTER_BLOCKS) != 0
+    def _slab_layers(self, channel: WorldEdgeChannel) -> Dict[int, Tuple[np.ndarray, Optional[np.ndarray], int, int]]:
+        """Per level, the floors that stop the channel where a line reaches their height: every support, less
+        the see-through ones for sight (glass floors), as views of the level's grids."""
+        optical = channel is WorldEdgeChannel.OPTICAL
+        return {z: (layer.values, self._cell_clear[z].values if optical else None, layer.x0, layer.y0)
+                for z, layer in self._cell_exists.items()}
+
+    def _line_store(self, channel: WorldEdgeChannel, source_feet: int) -> Optional[LineStore]:
+        """The channel's line store over the transit box, covering every band a line from `source_feet` or from
+        any support's sample can be in, with the boxes written since the last query refreshed."""
+        layers = self._transit[channel]
+        if not layers or not self._cell_exists:
+            return None
+        box = next(iter(layers.values())).box
+        top = max(source_feet, *(BAND_FEET * z + SAMPLE_FEET for z in self._cell_exists)) // BAND_FEET
+        bands = max(top, *layers.keys()) + 1
+        store = self._line_stores.get(channel)
+        if store is None or (store.x0, store.y0) != box[:2] or store.entries.shape[1:] != (
+                box[2] - box[0] + 1, box[3] - box[1] + 1) or store.entries.shape[0] <= bands:
+            shape = (bands + 1, box[2] - box[0] + 1, box[3] - box[1] + 1)
+            store = self._line_stores[channel] = LineStore(box[0], box[1], np.zeros(shape, dtype=np.uint8),
+                                                           np.zeros(shape, dtype=np.uint8))
+            self._line_dirty[channel] = [box]
+        dirty = self._line_dirty[channel]
+        if dirty:
+            self._line_dirty[channel] = []
+            for group in compact_window_groups(dirty):
+                self._refresh_line_store(channel, store, covering_box([dirty[index] for index in group]))
+        return store
+
+    def _refresh_line_store(self, channel: WorldEdgeChannel, store: LineStore, written: Box) -> None:
+        """Recompute the store over a written box and one cell around it (an entry reads its neighbours' edges
+        and its bridges), every band: structured edges settled there first, then each band's centre stops (a cell
+        with no ground support is solid ground in bands 0 and 1) and entry bits (`crossing_layers`)."""
+        width, height = store.entries.shape[1:]
+        limit = (store.x0, store.y0, store.x0 + width - 1, store.y0 + height - 1)
+        inner = (max(limit[0], written[0] - 1), max(limit[1], written[1] - 1),
+                 min(limit[2], written[2] + 1), min(limit[3], written[3] + 1))
+        read = (max(limit[0], inner[0] - 1), max(limit[1], inner[1] - 1),
+                min(limit[2], inner[2] + 1), min(limit[3], inner[3] + 1))
+        if inner[0] > inner[2] or inner[1] > inner[3]:
+            return
+        shape = (read[2] - read[0] + 1, read[3] - read[1] + 1)
+        no_cells = np.zeros(shape, dtype=bool)
+        ground = embed(self._cell_exists[0], read, np.dtype(bool)) if 0 in self._cell_exists else no_cells
+        raised = embed(self._cell_exists[1], read, np.dtype(bool)) if 1 in self._cell_exists else no_cells
+        part = (slice(inner[0] - read[0], inner[2] - read[0] + 1), slice(inner[1] - read[1], inner[3] - read[1] + 1))
+        target = (slice(inner[0] - store.x0, inner[2] - store.x0 + 1), slice(inner[1] - store.y0, inner[3] - store.y0 + 1))
+        for band in range(store.entries.shape[0] - 1):
+            layer = self._transit[channel].get(band)
+            if layer is None:
+                stop, edges = no_cells.copy(), np.zeros(shape, dtype=np.uint8)
+            else:
+                transit = self._settled_window(channel, band, read)
+                stop = (transit & CENTER_BLOCKS) != 0
+                edges = ((transit >> EDGE_BLOCKED_SHIFT) & (transit >> EDGE_STRUCTURED_SHIFT) & transit
+                         & ALL_EDGES).astype(np.uint8)
             if band == 0:
                 stop = stop | ~ground
             elif band == 1:
                 stop = stop | (~ground & ~raised)
-            structured = (np.full(transit.shape, ALL_EDGES, dtype=np.uint16) if self._global_crossing_owners
-                          else (transit >> EDGE_STRUCTURED_SHIFT) & ALL_EDGES)
-            stops.append(stop)
-            edges.append(((transit >> EDGE_BLOCKED_SHIFT) & structured & (transit & EDGES_SETTLED)).astype(np.uint8))
-        slabs = ({z: cells & ~embed(self._cell_clear[z], bounds, np.dtype(bool)) for z, cells in supports.items()}
-                 if channel is WorldEdgeChannel.OPTICAL else supports)
-        geometry = prepare_bands(bounds, bands.start, stops, edges, supports, slabs)
-        self._banded_geometry_cache[channel] = revision, geometry
-        return geometry
+            entries = crossing_layers(stop, edges)
+            store.entries[band][target] = np.bitwise_or.reduce(
+                entries[:, part[0], part[1]].astype(np.uint8) << ENTRY_BITS, axis=0)
+            store.stops[band][target] = stop[part]
 
-    def _settled_band(self, channel: WorldEdgeChannel, band: int, bounds: Box) -> np.ndarray:
-        """A view of one band's transit words over the bounds, every structured edge answer settled."""
-        transit = layer_window(self._transit[channel][band], bounds)
-        structured = (np.full(transit.shape, ALL_EDGES, dtype=np.uint16) if self._global_crossing_owners
-                      else (transit >> EDGE_STRUCTURED_SHIFT) & ALL_EDGES)
-        unsettled = structured & ~transit & EDGES_SETTLED
+    def _settled_window(self, channel: WorldEdgeChannel, band: int, box: Box) -> np.ndarray:
+        """A view of one band's transit words over a box inside the transit box, every structured edge answer
+        there settled first."""
+        layer = self._transit[channel][band]
+        transit = layer_window(layer, box)
+        unsettled = (transit >> EDGE_STRUCTURED_SHIFT) & ~transit & EDGES_SETTLED
         for direction in range(len(CARDINAL_STEPS)):
             xs, ys = np.nonzero((unsettled >> direction) & 1)
             for i, j in zip(xs.tolist(), ys.tolist()):
-                self._settled_edge(channel, (bounds[0] + i, bounds[1] + j, band), direction)
+                self._settled_edge(channel, (box[0] + i, box[1] + j, band), direction)
         return transit
 
     def compute_paths(self, start: WorldPosition, max_distance: Optional[int] = None,
@@ -6231,7 +6133,6 @@ class GridMap:
         near = (owner_cells[1:-1, 1:-1] | owner_cells[:-2, 1:-1] | owner_cells[2:, 1:-1]
                 | owner_cells[1:-1, :-2] | owner_cells[1:-1, 2:])
         remembered = embed(remembered_sides, padded_box, np.dtype(np.uint8))
-        every = bool(self._global_crossing_owners)
         ring = np.zeros((width, height), dtype=bool)
         ring[[0, -1], :] = True
         ring[:, [0, -1]] = True
@@ -6241,13 +6142,13 @@ class GridMap:
             target_exists = _shifted(exists, dx, dy)
             exit_bit, entry_bit = side_bit(CARDINAL_DIRECTIONS[CARDINAL_STEPS.index((dx, dy))]), side_bit(
                 CARDINAL_DIRECTIONS[CARDINAL_STEPS.index((-dx, -dy))])
-            structured.append(every | ((side & exit_bit) != 0) | ((_shifted(side, dx, dy) & entry_bit) != 0)
+            structured.append(((side & exit_bit) != 0) | ((_shifted(side, dx, dy) & entry_bit) != 0)
                               | near | _shifted(near, dx, dy) | ((remembered & exit_bit) != 0)
                               | (exists & target_exists & (heights != _shifted(heights, dx, dy))))
             allowed |= np.where(exists & target_exists & _shifted(enter, dx, dy), STEP_BITS[direction], np.uint8(0))
         for direction, (dx, dy) in enumerate(STEPS[CARDINAL_COUNT:], start=CARDINAL_COUNT):
             along_x, along_y = STEP_INDEX[(dx, 0)], STEP_INDEX[(0, dy)]
-            structured.append(every | near | _shifted(near, dx, dy)
+            structured.append(near | _shifted(near, dx, dy)
                               | (exists & _shifted(exists, dx, dy) & (heights != _shifted(heights, dx, dy)))
                               | structured[along_x] | _shifted(structured[along_y], dx, 0)
                               | structured[along_y] | _shifted(structured[along_x], 0, dy))
@@ -7131,7 +7032,7 @@ class GridMap:
         """
         self._fov_cache.clear()
         self._propagation_fov_cache.clear()
-        self._banded_geometry_cache.clear()
+        self._line_stores.clear()
         positions = set(self._tiles)
         for channel in TRANSIT_CHANNELS:
             self._write_transits(channel, positions)
@@ -7361,7 +7262,6 @@ class GridMap:
         self._next_object_placement_order = 0
         self._spatial_conditions.clear()
         self._residue_fields.clear()
-        self._global_crossing_owners.clear()
         self._local_crossing_owners.clear()
         self._spatial_condition_positions.clear()
         self._spatial_condition_layers.clear()
@@ -7406,7 +7306,8 @@ class GridMap:
         self._path_cache.clear()
         self._fov_cache.clear()
         self._propagation_fov_cache.clear()
-        self._banded_geometry_cache.clear()
+        self._line_stores.clear()
+        self._line_dirty.clear()
 
     def get_all_tiles(self) -> Dict[WorldPosition, Tile]:
         """Get all tiles (for serialization/debugging)."""
