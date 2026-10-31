@@ -3119,8 +3119,12 @@ class GridMap:
             if senses is not None and identity not in senses.objects:
                 continue
             placement = self._object_placements.get(identity)
-            if placement is None or not any(band in bands for support in placement.covered_supports
-                                            for band in placement.band_heights(support.position)):
+            # The placement's heights meet the bands (bands removed per support, when any, are then read).
+            if (placement is None or not any(placement.base_height_steps <= band < placement.top_height_steps
+                                             for band in bands)
+                    or placement.removed_bands and not any(
+                        band in bands for support in placement.covered_supports
+                        for band in placement.band_heights(support.position))):
                 continue
             provider = BaseBlock.get(identity)
             structure = provider.get_boundary_structure() if provider is not None else None
