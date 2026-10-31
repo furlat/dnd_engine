@@ -16,7 +16,7 @@ from typing import Optional, Sequence
 
 import numpy as np
 
-from dnd.core.geometry import ROUTE_STEP_SHIFT, STEP_ALONG_X, STEP_ALONG_Y, STEP_DIAGONAL, supercover_route_steps
+from dnd.core.geometry import ROUTE_STEP_SHIFT, ROUTE_TABLE_RADIUS, STEP_ALONG_X, STEP_ALONG_Y, STEP_DIAGONAL, supercover_route_steps
 from dnd.core.view import CARDINAL_STEPS, ENTRY_STEPS
 from dnd.types.position import WorldPosition
 
@@ -80,9 +80,10 @@ class RouteGeometry:
     lengths: np.ndarray
 
 
-# Radius in cells of the kept route geometry (a frame of 33 x 33 endpoints per quadrant, about 1 MB): sight,
-# light and effect reaches. A longer line's route is built for the endpoints asked, by the same stepping rule.
-ROUTE_GEOMETRY_RADIUS = 32
+# Radius in cells of the kept route geometry: the perception reach (`ROUTE_TABLE_RADIUS`). Its rows are filled
+# when first asked for, so it holds only the routes queries use (at most 81 x 81 routes of 161 steps, about 15 MB);
+# a longer line's route is built for the endpoints asked, by the same stepping rule.
+ROUTE_GEOMETRY_RADIUS = ROUTE_TABLE_RADIUS
 
 
 def _route_geometry(dx: np.ndarray, dy: np.ndarray) -> RouteGeometry:
@@ -117,18 +118,35 @@ def _route_geometry(dx: np.ndarray, dy: np.ndarray) -> RouteGeometry:
 
 
 @lru_cache(maxsize=1)
-def _kept_route_geometry() -> RouteGeometry:
-    """The routes to every (dx, dy) with 0 <= dx, dy <= ROUTE_GEOMETRY_RADIUS, row dx * (radius + 1) + dy."""
-    side = ROUTE_GEOMETRY_RADIUS + 1
-    dx, dy = (axis.ravel() for axis in np.meshgrid(np.arange(side), np.arange(side), indexing="ij"))
-    return _route_geometry(dx, dy)
+def _kept_route_geometry() -> tuple[RouteGeometry, np.ndarray]:
+    """The kept geometry (row dx * (radius + 1) + dy for 0 <= dx, dy <= ROUTE_GEOMETRY_RADIUS), allocated empty
+    (padding steps everywhere), and which rows are filled."""
+    rows, steps = (ROUTE_GEOMETRY_RADIUS + 1) ** 2, 2 * ROUTE_GEOMETRY_RADIUS + 1
+    return RouteGeometry(np.zeros((rows, steps), dtype=np.int16), np.zeros((rows, steps), dtype=np.int16),
+                         np.zeros((rows, steps), dtype=np.uint8), np.zeros((rows, steps), dtype=np.int16),
+                         np.ones((rows, steps), dtype=np.int16), np.zeros((rows, steps), dtype=np.int16),
+                         np.ones((rows, steps), dtype=np.int16), np.zeros((rows, steps), dtype=np.uint8),
+                         np.ones(rows, dtype=np.int32)), np.zeros(rows, dtype=bool)
 
 
 def route_geometry(dx: np.ndarray, dy: np.ndarray) -> tuple[RouteGeometry, np.ndarray]:
     """The route geometry holding the routes to the endpoints (dx, dy), all >= 0, and each endpoint's row in it:
-    the kept geometry within its radius, else one built for the endpoints asked (each distinct one once)."""
+    the kept geometry within its radius (rows not yet asked for are built now, each once), else one built for the
+    endpoints asked (each distinct one once)."""
     if int(dx.max(initial=0)) <= ROUTE_GEOMETRY_RADIUS and int(dy.max(initial=0)) <= ROUTE_GEOMETRY_RADIUS:
-        return _kept_route_geometry(), dx * (ROUTE_GEOMETRY_RADIUS + 1) + dy
+        kept, filled = _kept_route_geometry()
+        rows = dx * (ROUTE_GEOMETRY_RADIUS + 1) + dy
+        missing = np.unique(rows[~filled[rows]])
+        if missing.size:
+            built = _route_geometry(missing // (ROUTE_GEOMETRY_RADIUS + 1), missing % (ROUTE_GEOMETRY_RADIUS + 1))
+            span = built.off_x.shape[1]
+            kept.off_x[missing, :span], kept.off_y[missing, :span] = built.off_x, built.off_y
+            kept.kind[missing, :span], kept.between[missing, :span] = built.kind, built.between
+            kept.p[missing, :span], kept.q[missing, :span] = built.p, built.q
+            kept.pc[missing, :span], kept.qc[missing, :span] = built.pc, built.qc
+            kept.lengths[missing] = built.lengths
+            filled[missing] = True
+        return kept, rows
     pairs, rows = np.unique(np.stack((dx, dy)), axis=1, return_inverse=True)
     return _route_geometry(pairs[0], pairs[1]), rows.reshape(-1)
 
