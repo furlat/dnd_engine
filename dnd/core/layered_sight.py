@@ -269,6 +269,17 @@ def body_bands(start: WorldPosition, end: WorldPosition, arc: bool) -> range:
     return range(min(start[2], end[2]), max(start[2], end[2]) + 1)
 
 
+@lru_cache(maxsize=16384)
+def _route_row(dx: int, dy: int) -> tuple[tuple[int, ...], ...]:
+    """One route of the route geometry (dx, dy >= 0) as tuples, for per-pair readers: offsets, step kinds, crossing
+    and centre fractions."""
+    routes, rows = route_geometry(np.array([dx]), np.array([dy]))
+    row = int(rows[0])
+    length = int(routes.lengths[row])
+    return tuple(tuple(array[row, :length].tolist()) for array in (
+        routes.off_x, routes.off_y, routes.kind, routes.p, routes.q, routes.pc, routes.qc))
+
+
 def line_steps(origin: WorldPosition, target: WorldPosition, source_feet: int | None = None,
                ) -> tuple[list[tuple[int, int, int, int, int, int, bool]], list[tuple[int, int, int]]]:
     """One line's steps under the rule `lines_clear` applies to whole fields (the same route geometry and
@@ -281,13 +292,11 @@ def line_steps(origin: WorldPosition, target: WorldPosition, source_feet: int | 
     feet = sample_feet(origin[2]) if source_feet is None else source_feet
     rise = sample_feet(target[2]) - feet
     dx, dy = target[0] - origin[0], target[1] - origin[1]
-    routes, rows = route_geometry(np.array([abs(dx)]), np.array([abs(dy)]))
-    row, length = int(rows[0]), int(routes.lengths[int(rows[0])])
+    off_x, off_y, kinds, ps, qs, pcs, qcs = _route_row(abs(dx), abs(dy))
+    length = len(off_x)
     sign_x, sign_y = (-1 if dx < 0 else 1), (-1 if dy < 0 else 1)
-    xs = (origin[0] + sign_x * routes.off_x[row, :length].astype(np.int64)).tolist()
-    ys = (origin[1] + sign_y * routes.off_y[row, :length].astype(np.int64)).tolist()
-    kinds, ps, qs = routes.kind[row, :length].tolist(), routes.p[row, :length].tolist(), routes.q[row, :length].tolist()
-    pcs, qcs = routes.pc[row, :length].tolist(), routes.qc[row, :length].tolist()
+    xs = [origin[0] + sign_x * offset for offset in off_x]
+    ys = [origin[1] + sign_y * offset for offset in off_y]
     crossings: list[tuple[int, int, int, int, int, int, bool]] = []
     centres: list[tuple[int, int, int]] = []
     for k in range(1, length):
