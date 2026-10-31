@@ -160,14 +160,15 @@ Per-square sight on the Gallery equals base; the whole run was 40% slower. Cause
   match). Span diagnostics reproduce only about 220 ms (discovery +66, execution +71, sensory +40, logging +15,
   publication -30). Evidence: `research/xyz_evidence_2026-10-28/review/matrix-partial15.json`,
   `turn-start-attribution15.json`. Open; Phase 8.
-- Re-measured 31 October (`d21cd1e11` against the base tree, 9 interleaved samples, faction seats, AI on, machine loaded): the second complete AI turn 7,270.5 ms against 7,036.3 ms (+3.3%), the first 2,003.4 against 1,905.1 ms (+5.2%); base ranges 6,388-9,151 and 1,775-2,848 ms. Not slower under today's rule; the +30.5% does not reproduce. The workload differs only in perception: the same actions, 4,406 sensory updates against 4,403 (touch and C9), recorded as a decided workload change in the harness.
+- Re-measured 31 October (`d21cd1e11` against the base tree, 9 interleaved samples, faction seats, AI on, machine loaded): the second complete AI turn 7,270.5 ms against 7,036.3 ms (+3.3%), the first 2,003.4 against 1,905.1 ms (+5.2%); base ranges 6,388-9,151 and 1,775-2,848 ms. Not slower under today's rule; the +30.5% does not reproduce. The workload differs only in event versions (6,285 against 6,282) with the same actions; its cause is not isolated (see the open items).
 - That run used the old fixed-allowance method (its base samples spread 6,277 / 8,838 / 6,524 ms). It must be
   re-measured with 9 samples under today's method (`xyz_qualification.py`), not read as a pass.
 - Gallery Wall of Stone cast (31 October, 9 samples): +36.6 ms (+30%, flagged) in one run, +18.9 ms (+13.5%, inside base spread) in a second; the new median is a steady ~158 ms against a base median that moved between 122 and 140 ms. Attributed without a profiler (timing wrappers, 5 runs each): the effect is +32 ms, of which relighting is ~16 ms (eight carried torches burn at 4 ft, so their lines cross bands 0 and 1 and take the banded kernel, G3; settling the new wall's edges per band, the one line rule) and senses +7 ms. Fixed so far: a wall's crossing question reads only the cells its segment passes (`wall_crossing_cells`; 48,000 + 60,000 random contacts equal the old ones), cutting those questions 27%. The rest needs a faster banded settlement; open, Phase 8.
-- Gallery lanes timed 31 October (`d21cd1e11`, 9 interleaved samples each, faction seats, AI on, machine loaded): not slower: Fireball, Sleet Storm, Spirit Guardians walk, Darkness/Daylight, caster steps, Circle of Death, Holy Aura, Magic Missile, Mass Heal, Grease, Cloudkill, and every cast or step of Web, Spike Growth, Delayed Blast Fireball, Thunderwave and Ice Storm. Slower: their shared startup (+7 to +14%, 118-220 ms), from the map build (+95 ms CPU on the Gallery) - fixed below; the first step after Gust of Wind (+6.5 ms, +12.6%; the five steps after it are equal or faster: a one-time cost of the new zone). Workload changes recorded as decided: room re-entry and turn start (touch, C9: sensory updates only), Chain Lightning (the same 1,480 events; a dying carrier's torch is published as a light-source change). The flat area rebuild is not slower (Spirit Guardians walk), so it stays.
+- Gallery lanes timed 31 October (`d21cd1e11`, 9 interleaved samples each, faction seats, AI on, machine loaded): not slower: Fireball, Sleet Storm, Spirit Guardians walk, Darkness/Daylight, caster steps, Circle of Death, Holy Aura, Magic Missile, Mass Heal, Grease, Cloudkill, and every cast or step of Web, Spike Growth, Delayed Blast Fireball, Thunderwave and Ice Storm. Slower: their shared startup (+7 to +14%, 118-220 ms), from the map build (+95 ms CPU on the Gallery) - fixed below; the first step after Gust of Wind (+6.5 ms, +12.6%; the five steps after it are equal or faster) - open, reported. Three lanes changed workload with the same actions; the harness accepts exactly those differences so their timing is compared, and the causes are open (see the open items). After the map build fix (`639891d3b`, 9 samples): startup +2.7 to +8%, inside base spread, on Chain Lightning, room re-entry, Web and Ice Storm; none of those lanes is slower.
 - Map build (31 October): a placed tile whose column and neighbours hold no boundary object, with no crossing owner on the map, keeps unstructured edges, so its edges are no longer rewritten; the transit writer indexes its shared box once per write, not per band. On all 25 catalog maps the written transit words equal a full rewrite. The Gallery build is at base: 360 ms against 367 (it was 462).
 - Flat area rebuild: after the crash fix the shaped-area footprint is rebuilt on every anchor move
-  (`area_conditions.py`); its flat cost was never measured. Phase 8.
+  (`area_conditions.py`). Measured through the Spirit Guardians walk (31 October): not slower than base. Plan §13
+  says to fix it; whether to keep it as it is goes to the human (open question).
 
 ## Known limitations
 
@@ -177,8 +178,7 @@ Per-square sight on the Gallery equals base; the whole run was 40% slower. Cause
 - Only faction seats with AI on are measured; character seats and AI off never were (the old matrix passed 13 of
   122 Gallery seat/AI lanes, all faction/AI on).
 - Circle of Death, Holy Aura, Magic Missile, Chain Lightning, Mass Heal, Grease, Web, Spike Growth, Cloudkill,
-  Delayed Blast Fireball, Thunderwave, Ice Storm and Gust of Wind were timed only against `690559b93a`, never on
-  this branch.
+  Delayed Blast Fireball, Thunderwave, Ice Storm and Gust of Wind are timed on this branch (31 October, above).
 - Client-facing limits (no mid-air positions, no climbing, cross-floor AoE deferred, hatch 115, bridge art
   registration, no archive converter) are in the [XYZ client handoff](XYZ_CLIENT_HANDOFF_2026-10-29.md).
 
@@ -188,7 +188,16 @@ Per-square sight on the Gallery equals base; the whole run was 40% slower. Cause
 - Phase 2 gates (31 October, `d21cd1e11` against the base tree, 9 interleaved samples, faction seats, AI on, machine loaded by a test sweep): none slower. Flight per start 0.93 / 1.84 / 4.08 ms at 30 / 60 / 120 ft against base 2.08 / 3.62 / 5.21 ms (-55 / -49 / -22%), with more landings (C1, M3: 17,691 / 44,352 / 94,548 against 16,641 / 39,967 / 79,595). Choices: the first (uncached) request +18% for the fighter (60.3 to 71.3 ms) and +7% for the caster (149.0 to 159.9 ms), both inside base spread; hits, previews and commands equal or faster. The fighter's extra time is weapon reach (`can_reach_between` walking the 6 ft line per band, S3a), about 25 ms under the profiler over 471 pairs. Startup +8-11% (the Gallery build). The scene-settlement and Gallery seat oracles pass in the sweeps.
 - `_one_plane_window` keeps a ground-only fast path (`origin[2] == 0` and one floor); it equals the general path and stays for the speed phase.
 
+- Workload changes whose cause is not isolated (same actions; the harness accepts exactly these differences):
+  turn start (event versions 6,285 against 6,282), room re-entry (two steps of the torch carrier each reach 31 seats'
+  senses against 26), Chain Lightning (a dying carrier's torch changes no cell's light level, so it is published as a
+  light-source change). Ruled out: touch (disabling it keeps all three) and the carried torch's 4 ft height (6 ft keeps
+  them). Left: the sight core's line rule and the one-distance light and sight radii.
+
 ## Open questions for the human
+
+- **Flat area rebuild (plan §13 says fix it).** Measured: the Spirit Guardians walk is not slower than base. Keep it
+  as it is, or still make it skip unchanged footprints?
 
 - **Close high ledges, accepted for now (human: "for now is okay ... a flyer can hop by and 'see' from the sky and then fly on top").** A landing is admitted only on the line from 6 ft above the creature's floor to 6 ft above the landing, remembered or not: beside a 15-ft ledge the ledge's own floor hides its top (admitted from 10 ft back). Later: a flyer may rise until it sees the roof from the air, then land, with no mid-air stop.
 

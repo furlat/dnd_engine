@@ -5242,17 +5242,27 @@ class GridMap:
             if not self._boundary_candidate_cells[chunk]:
                 del self._boundary_candidate_cells[chunk]
         # A column with no sides before or after, beside no column with sides and with no crossing owner on the map,
-        # keeps its edges unstructured: nothing to rewrite (most cells of a map build).
-        if not was_indexed and not self._local_crossing_owners_present() and not any(
+        # keeps its edges unstructured: nothing to rewrite (most cells of a map build). A placement at the edge of
+        # the written box still rewrites: the box grows, and a column it newly covers may face a neighbour's side.
+        neighbourhood = [(position[0] + dx, position[1] + dy) for dx, dy in ((0, 0), *CARDINAL_STEPS)]
+        if (not was_indexed and not self._local_crossing_owners_present()
+                and self._transit_box_covers(neighbourhood) and not any(
                 (x, y, z) in self._boundary_candidate_cells.get(self._spatial_chunk((x, y, z)), ())
-                for x, y in ((position[0] + dx, position[1] + dy) for dx, dy in ((0, 0), *CARDINAL_STEPS))
-                for z in self._cell_exists):
+                for x, y in neighbourhood for z in self._cell_exists)):
             return
         # Band words read each side band, so any membership change rewrites the column's edges.
         self._write_structured_edges(cells_and_neighbors((position,)))
 
     def _local_crossing_owners_present(self) -> bool:
         return any(self._local_crossing_owners.get(channel) for channel in TRANSIT_CHANNELS)
+
+    def _transit_box_covers(self, columns: Iterable[PlanarPosition]) -> bool:
+        """Whether the transit layers already cover these columns (all layers share one box)."""
+        layer = next(iter(self._transit[TRANSIT_CHANNELS[0]].values()), None)
+        if layer is None:
+            return False
+        width, height = layer.values.shape
+        return all(0 <= x - layer.x0 < width and 0 <= y - layer.y0 < height for x, y in columns)
 
     def get_boundary_route_layers(
         self,

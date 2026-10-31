@@ -28,15 +28,37 @@ CONTENT = ('sparse', 'visible-100', 'remote-100')
 GALLERY = tuple(gallery_cases(ROOT))
 CASES = (tuple('native.'+c for c in NATIVE) + tuple('content.'+c for c in CONTENT) + tuple('gallery.'+c for c in GALLERY)
          + tuple('kernel.'+c for c in KERNEL))
+# Workload differences accepted only so the lane's timing is still compared: the same actions, with exactly these
+# fields different (a dotted name is one count inside a field). Their causes are not isolated (not touch, not the
+# carried torch's height) and are open in the status doc; any other difference still stops the lane.
+ACCEPTED_WORKLOAD_DIFFERENCES = {
+    'gallery.turn_start': frozenset({'event_versions'}),
+    'gallery.room_reentry': frozenset({'event_versions', 'completed_facts.sensory_update'}),
+    # No cell changes level when a dying carrier's torch goes out, so it is published as a light-source change.
+    'gallery.chain_lightning': frozenset({'completed_facts.spatial_light_changed',
+                                          'completed_facts.spatial_light_sources_changed'}),
+}
+
+
+def workload_differences(base, new) -> set[str]:
+    """The fields, or counts inside a field, in which two workloads of the same operations differ."""
+    if len(base) != len(new) or any(kind_b != kind_n for (kind_b, _), (kind_n, _) in zip(base, new)):
+        return {'operations'}
+    differences = set()
+    for (_, before), (_, after) in zip(base, new):
+        for key in set(before) | set(after):
+            first, second = before.get(key), after.get(key)
+            if first == second:
+                continue
+            if isinstance(first, dict) and isinstance(second, dict):
+                differences |= {f'{key}.{sub}' for sub in set(first) | set(second) if first.get(sub) != second.get(sub)}
+            else:
+                differences.add(key)
+    return differences
+
+
 # Lanes whose work a decided change alters: both workloads are recorded and timing is still compared.
 DECIDED_WORKLOAD_CHANGES = {'gallery.choices_fighter': 'C7', 'gallery.choices_caster': 'C7',
-                            # Same actions; 4,406 sensory updates against 4,403 (31 October diff of the logs).
-                            'gallery.turn_start': 'touch and C9 (perception only)',
-                            # Same actions; 545 sensory updates against 535 (31 October diff of the logs).
-                            'gallery.room_reentry': 'touch and C9 (perception only)',
-                            # Same 1,480 events; a dying carrier's torch is published as a light-source change
-                            # (spatial_light_sources_changed) instead of a cell-light change.
-                            'gallery.chain_lightning': 'S3a/G3 (lights from their own height)',
                             'gallery.fireball': 'C2', 'gallery.spirit_guardians_walk': 'C2',
                             **{'kernel.'+c: 'C2 (low props)' for c in KERNEL
                                if c.split('.')[0] in ('sight', 'effect', 'spell') and c.endswith('crypt')
@@ -225,7 +247,12 @@ def main():
         assert all(set(row) == set(base[0]) for row in base+new), f'{case}: changed metric coverage'
         changed = [found for found in (workload(case, row) for row in selected['new']) if found != work]
         if changed:
-            decision = DECIDED_WORKLOAD_CHANGES.get(case.split('@')[0])
+            lane = case.split('@')[0]
+            decision = DECIDED_WORKLOAD_CHANGES.get(lane)
+            accepted = ACCEPTED_WORKLOAD_DIFFERENCES.get(lane)
+            if decision is None and accepted is not None and all(
+                    workload_differences(work, found) <= accepted for found in changed):
+                decision = 'accepted: ' + ', '.join(sorted(accepted)) + ' (cause open)'
             if decision is None:
                 raise AssertionError(f'{case}: changed semantic workload')
             report['workload_changes'][case] = dict(decision=decision, base=work, new=changed[0])

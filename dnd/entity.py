@@ -6202,10 +6202,13 @@ class Entity(BaseBlock):
         action_range = template.get_range()
         max_range = action_range.normal if action_range is not None else 0
         exits = threats() if template.is_movement else ThreatExits(())
+        # A transfer's candidates are its routes only while movement is left (below).
+        transfer_routes = contract.candidate_source == "transfer" and self.action_economy.movement_remaining() > 0
         cache_key = (
             template.get_semantic_key(),
             contract.model_dump_json(),
             max_range,
+            transfer_routes,
             tuple((reactor.uuid, cells) for reactor, cells in exits.domains),
         )
         cached_targets = self._position_preview_cache.get(cache_key)
@@ -6214,13 +6217,10 @@ class Entity(BaseBlock):
 
         if contract.candidate_source == "reachable":
             candidate_positions = sorted(route_destinations(self.senses.paths))
-        elif contract.candidate_source == "transfer" and self.action_economy.movement_remaining() > 0:
+        elif transfer_routes:
             # Within the action's range; the selected-cost filter then reports landings the movement left cannot pay.
+            # With no movement left none is affordable, and the cells in sight (below) report it with no route search.
             candidate_positions = sorted(route_destinations(self.known_routes(MovementMode.FLYING, max_range)))
-        elif contract.candidate_source == "transfer":
-            # No movement left: no landing is affordable, and the cells in sight within range are enough to report
-            # it, with no route search (none runs at zero movement).
-            candidate_positions = self._get_subjective_visible_positions(template, visible_cells)
         else:
             candidate_positions = self._get_subjective_visible_positions(template, visible_cells)
 

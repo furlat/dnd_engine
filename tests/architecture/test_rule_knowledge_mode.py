@@ -85,17 +85,18 @@ KNOWLEDGE_TRANSFER_RULES = {"Move.path_error", "Move._apply", "Jump.get_valid_po
 
 
 def test_transfers_judged_on_knowledge_alone_are_the_named_landing_rules() -> None:
+    """Every function, method or module-level, that calls `transfer_clear` with a knowledge mode other than one
+    passed in (`subjective=True`) is named; a module-level one is named by its file."""
     found = set()
-    for tree in TREES.values():
-        for owner in ast.walk(tree):
-            if not isinstance(owner, ast.ClassDef):
+    for path, tree in TREES.items():
+        owners = {id(node): owner.name for owner in ast.walk(tree) if isinstance(owner, ast.ClassDef)
+                  for node in owner.body if isinstance(node, ast.FunctionDef)}
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.FunctionDef):
                 continue
-            for node in owner.body:
-                if not isinstance(node, ast.FunctionDef):
-                    continue
-                for call in ast.walk(node):
-                    if (isinstance(call, ast.Call) and _callee(call) == "transfer_clear"
-                            and {keyword.arg: ast.unparse(keyword.value) for keyword in call.keywords}.get("subjective")
-                            == "True"):
-                        found.add(f"{owner.name}.{node.name}")
+            for call in ast.walk(node):
+                if (isinstance(call, ast.Call) and _callee(call) == "transfer_clear"
+                        and {keyword.arg: ast.unparse(keyword.value) for keyword in call.keywords}.get("subjective")
+                        == "True"):
+                    found.add(f"{owners.get(id(node), path.stem)}.{node.name}")
     assert found == KNOWLEDGE_TRANSFER_RULES
