@@ -273,11 +273,13 @@ def box_reads_any(box: Optional[CellBox], changed: CellBox, positions: Collectio
 
 
 class SightEntry(NamedTuple):
-    """One kept sight answer and the cells its solve can read."""
+    """One kept sight answer, the cells its solve can read, and the box of the cells written since inside them
+    (None: none): only the lines whose box meets it can have changed (`GridMap.compute_fov_cells`)."""
 
     box: Optional[CellBox]
     distance: Optional[float]
-    cells: np.ndarray        # (n, 2) int64 map positions in answer order, read-only
+    cells: np.ndarray        # (n, 3) int64 support positions in answer order, read-only
+    stale: Optional[CellBox] = None
 
 
 class PropagationEntry(NamedTuple):
@@ -318,6 +320,26 @@ def drop_reading_entries(cache: Union[Dict[Any, SightEntry], Dict[Any, Propagati
         del cache[key]
     if stale:
         record_action_count(counter, len(stale))
+
+
+def stale_reading_entries(cache: Dict[Any, SightEntry], positions: Collection[WorldPosition]) -> None:
+    """Mark the sight entries whose read box holds a changed cell with the changed cells' box (a line reads only
+    cells inside the box of its ends, so the others keep their answers)."""
+    changed = cells_box(positions)
+    if changed is None:
+        return
+    stale = [key for key, entry in cache.items() if box_reads_any(entry.box, changed, positions)]
+    for key in stale:
+        entry = cache[key]
+        cache[key] = entry._replace(stale=union_box(changed, entry.stale))
+    if stale:
+        record_action_count("cache.stale.fov", len(stale))
+
+
+def lines_meet(origin: WorldPosition, xs: np.ndarray, ys: np.ndarray, box: CellBox) -> np.ndarray:
+    """Whether the box of each line's ends (origin to (xs, ys)) meets the box: the lines that can read its cells."""
+    return ((np.minimum(xs, origin[0]) <= box[2]) & (np.maximum(xs, origin[0]) >= box[0])
+            & (np.minimum(ys, origin[1]) <= box[3]) & (np.maximum(ys, origin[1]) >= box[1]))
 
 
 def _shifted(values: np.ndarray, dx: int, dy: int) -> np.ndarray:
@@ -1045,7 +1067,7 @@ class GridMap:
         if SpatialChannel.OPTICAL in channels:
             self._optical_revision += 1
             self._write_transits(WorldEdgeChannel.OPTICAL, positions)
-            drop_reading_entries(self._fov_cache, positions, "cache.drop.fov")
+            stale_reading_entries(self._fov_cache, positions)
         if SpatialChannel.MOVEMENT in channels:
             self._movement_revision += 1
             self._advance_traversal(positions)
@@ -5532,21 +5554,30 @@ class GridMap:
             farthest[origin] = None if so_far is None or max_distance is None else max(so_far, max_distance)
         entries: Dict[WorldPosition, SightEntry] = {}
         fresh: List[Tuple[WorldPosition, Optional[float]]] = []
+        # A kept entry with cells written inside it: only its lines meeting the written box are solved again.
+        only: List[Optional[CellBox]] = []
         for origin, max_distance in farthest.items():
             cache_started = time.perf_counter() if timing else 0.0
             cached = self._fov_cache.get(origin)
             if cached is not None and sight_reaches(cached.distance, max_distance):
                 self._fov_cache.move_to_end(origin)
-                entries[origin] = cached
-                if timing:
-                    record_action_timing("grid.compute_fov.cache_hit_ms", cache_started)
+                if cached.stale is None:
+                    entries[origin] = cached
+                    if timing:
+                        record_action_timing("grid.compute_fov.cache_hit_ms", cache_started)
+                    continue
+                fresh.append((origin, cached.distance))
+                only.append(cached.stale)
                 continue
             if timing:
                 record_action_timing("grid.compute_fov.cache_miss_ms", cache_started)
             fresh.append((origin, max_distance))
+            only.append(None)
         solved = self._line_fovs([(origin, radius, sample_feet(origin[2]) / BAND_FEET) for origin, radius in fresh],
-                                 WorldEdgeChannel.OPTICAL)
-        for (origin, max_distance), cells in zip(fresh, solved):
+                                 WorldEdgeChannel.OPTICAL, only)
+        for (origin, max_distance), box, cells in zip(fresh, only, solved):
+            if box is not None:
+                cells = self._merged_sight(origin, self._fov_cache[origin].cells, cells, box)
             entry = entries[origin] = SightEntry(sight_read_box(origin, max_distance), max_distance, cells)
             self._fov_cache[origin] = entry
             self._fov_cache.move_to_end(origin)
@@ -5554,12 +5585,23 @@ class GridMap:
                 self._fov_cache.popitem(last=False)
         return [sight_within(entries[origin], origin, max_distance) for origin, max_distance in requests]
 
+    def _merged_sight(self, origin: WorldPosition, kept: np.ndarray, solved: np.ndarray, box: CellBox) -> np.ndarray:
+        """A kept answer with its lines meeting `box` replaced by their new solve (`solved`), in the solve's order
+        (level as `_cell_exists` holds them, then x, then y)."""
+        cells = np.concatenate((kept[~lines_meet(origin, kept[:, 0], kept[:, 1], box)], solved))
+        order = {z: index for index, z in enumerate(self._cell_exists)}
+        levels = np.array([order.get(z, len(order)) for z in cells[:, 2].tolist()], dtype=np.int64)
+        cells = cells[np.lexsort((cells[:, 1], cells[:, 0], levels))]
+        cells.setflags(write=False)
+        return cells
+
     def _line_fovs(self, requests: Sequence[Tuple[WorldPosition, Optional[float], float]],
-                   channel: WorldEdgeChannel) -> List[np.ndarray]:
+                   channel: WorldEdgeChannel, only: Optional[Sequence[Optional[CellBox]]] = None) -> List[np.ndarray]:
         """The one line rule's field from each (origin, planar reach, source height in steps), for every channel
         (design §3.2): the supports within reach whose 6 ft sample the line from the source reaches, read from the
         channel's line store (`lines_clear`). Work grows with the targets in reach and their routes, never with the
-        map outside the windows."""
+        map outside the windows. With `only`, a request's box (when given) keeps only the targets whose line meets
+        it (`lines_meet`)."""
         if not requests:
             return []
         if self._bounds_dirty:
@@ -5589,6 +5631,9 @@ class GridMap:
                 xs, ys = xs + window[0], ys + window[1]
                 if reach is not None:
                     keep = (xs - origin[0]) ** 2 + (ys - origin[1]) ** 2 < limit
+                    xs, ys = xs[keep], ys[keep]
+                if only is not None and only[index] is not None:
+                    keep = lines_meet(origin, xs, ys, only[index])
                     xs, ys = xs[keep], ys[keep]
                 for column, values in zip(columns, (xs, ys, np.full(xs.size, z), np.full(xs.size, index),
                                                     np.full(xs.size, origin[0]), np.full(xs.size, origin[1]))):
