@@ -31,8 +31,12 @@ designing against either.
 Steps 1-9 are committed on `feature/opus-ishatmyself` (`6a958ac47` to `665ff3e3f`), with the fixes from Astra's
 in-progress review and the tracker's two passes, and the senses audit's second geometry folded into the engine.
 What stayed or changed against the steps below is in the [status](../XYZ_STATUS_2026-10-30.md#one-path-cleanup-31-october-featureopus-ishatmyself):
-transfers read a one-band store of the requester's barriers rather than a shared body channel (the barriers
-depend on the requester); cloud tops keep their own plane arithmetic over the engine's line cells.
+transfers read a store of the requester's barriers in the bands the body occupies rather than a shared body channel
+(a subjective query reads only the barriers its actor knows). After Astra's full scan (`87a7ccb43` to `029d0b61e`):
+the line store is laid out for the read (per band and cell, the entry bit of each step and the stop of the cell a
+step leaves, side by side) and every line of every origin is read in one pass, with no per-call preparation; cloud
+tops are granted by `lines_clear` and their lower planes come from the store's band words (step 5); the full scan's
+seven findings are fixed. Step 10: [handoff](../XYZ_ONE_PATH_HANDOFF_2026-10-31.md).
 
 ## The one rule per question
 
