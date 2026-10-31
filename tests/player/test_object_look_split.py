@@ -44,7 +44,7 @@ def test_a_plain_item_round_trips():
 
 def test_an_item_with_every_field_set_round_trips():
     check(FloorItem(item_uuid=uuid4(), item_id="item.door", name="Door", visual_item_name="door",
-        visual_variant_id="oak", map_char="+", boundary_structure=None, is_open=True, is_lit=False,
+        visual_variant_id="oak", wall_base="redwood", map_char="+", boundary_structure=None, is_open=True, is_lit=False,
         very_bright_radius_feet=5, bright_radius_feet=10, dim_radius_feet=20, stack_count=3, is_pickable=False,
         blocks_propagation=True, contact_passage=ContactPassage.STRUCTURAL, supported_by_uuid=uuid4(),
         is_engaged=True, surface_residues=(ObjectResidueState(condition_uuid=uuid4(), residue_id="residue.blood",

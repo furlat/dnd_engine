@@ -1275,6 +1275,9 @@ class ObjectLook(TypedDict):
     item_uuid: str
     item_id: str
     visual_variant_id: NotRequired[str | None]
+    wall_base: NotRequired[
+        Literal['none', 'dark-timber', 'redwood', 'gray-stone', 'pale-stone'] | None
+    ]
     contact_passage: NotRequired[ContactPassage]
     supported_by_uuid: NotRequired[str | None]
     door_mechanism: NotRequired[DoorMechanism | None]
@@ -1467,7 +1470,7 @@ class PreviewRequest(TypedDict):
 
 class ProtocolIdentity(TypedDict):
     protocol_version: NotRequired[Literal[1]]
-    player_schema_version: NotRequired[Literal[27]]
+    player_schema_version: NotRequired[Literal[28]]
     schema_digest: str
 
 
@@ -3425,6 +3428,9 @@ class FloorItem(TypedDict):
     name: str
     visual_item_name: str
     visual_variant_id: str | None
+    wall_base: NotRequired[
+        Literal['none', 'dark-timber', 'redwood', 'gray-stone', 'pale-stone'] | None
+    ]
     map_char: str
     boundary_structure: BoundaryStructure | None
     is_open: bool | None

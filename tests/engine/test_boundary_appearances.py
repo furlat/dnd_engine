@@ -5,8 +5,8 @@ from uuid import uuid4
 import pytest
 
 from dnd.content.items.authored_item_builders import build_authored_item
-from dnd.content.items.environment_item_builders import build_secret_door
-from dnd.content.items.wall_appearances import WALL_LININGS
+from dnd.content.items.environment_item_builders import build_cliff_face, build_secret_door
+from dnd.content.items.wall_appearances import WALL_DRESSINGS, WALL_LININGS
 from dnd.content.items.window_builders import place_window
 from dnd.core.creature_types import DamageType
 from dnd.core.gridmap import get_map
@@ -146,3 +146,79 @@ def test_default_boundary_keeps_its_resulting_broken_label(arena, item_id):
     state = item.to_item_presentation_state()
     assert state.integrity is ItemIntegrity.DESTROYED
     assert state.visual_item_name == state.name
+
+
+@pytest.mark.parametrize("base", (None, "none", "dark-timber", "redwood", "gray-stone", "pale-stone"))
+@pytest.mark.parametrize("item_id", (
+    "environment.wall.fantasy_a1", "environment.directional_wall", "environment.directional_door",
+    "environment.door.secret_stone", "environment.window.fantasy_g9.wall",
+))
+def test_wall_base_is_owner_presentation_without_a_new_physical_component(arena, base, item_id):
+    ordinary = build_authored_item(item_id, uuid4())
+    selected = build_authored_item(item_id, uuid4(), variant=ItemVisualVariantParameters(
+        wall_base=base, face_appearances=faces()))
+    cold = ItemPresentationState.model_validate_json(selected.to_item_presentation_state().model_dump_json())
+    assert cold.wall_base == base and cold.face_appearances == faces()
+    assert (selected.get_hp(), selected.armor_class, selected.get_world_placement_spec(),
+            selected.get_boundary_structure()) == (ordinary.get_hp(), ordinary.armor_class,
+                ordinary.get_world_placement_spec(), ordinary.get_boundary_structure())
+    assert cold.item_effects == ordinary.to_item_presentation_state().item_effects
+    if base is None:
+        assert "wall_base" not in cold.model_dump()
+
+
+def test_base_rejects_unknown_values_props_and_window_inserts_before_placement(arena):
+    with pytest.raises(ValueError):
+        ItemVisualVariantParameters(wall_base="invented")
+    for item_id in ("environment.furniture.couch", "environment.window.fantasy_g9.insert", "weapon.longsword"):
+        with pytest.raises(ValueError, match="does not admit"):
+            build_authored_item(item_id, uuid4(), variant=ItemVisualVariantParameters(wall_base="none"))
+    before = get_map().iter_object_placements()
+    with pytest.raises(ValueError, match="wall base"):
+        place_window("environment.window.fantasy_g9", (4, 3, 0), CardinalDirection.EAST,
+            insert_variant=ItemVisualVariantParameters(wall_base="redwood"))
+    assert get_map().iter_object_placements() == before
+    window = place_window("environment.window.fantasy_g9", (4, 3, 0), CardinalDirection.EAST,
+        wall_variant=ItemVisualVariantParameters(wall_base="redwood"))
+    assert window.wall.to_item_presentation_state().wall_base == "redwood"
+    assert window.insert.to_item_presentation_state().wall_base is None
+    door = build_secret_door(variant=ItemVisualVariantParameters(wall_base="dark-timber"),
+        camouflage_variant=ItemVisualVariantParameters(wall_base="pale-stone"))
+    fact = door.to_item_presentation_state()
+    assert fact.wall_base == "dark-timber" and fact.camouflage.wall_base == "pale-stone"
+
+
+def test_new_wall_films_keep_order_and_reject_unqualified_transforms(arena):
+    keys = tuple(key for key, profile in WALL_DRESSINGS.items() if profile.fixed_transform)
+    assert len(keys) == 18 and len(WALL_DRESSINGS) == 52
+    assert all(profile.description for profile in WALL_DRESSINGS.values())
+    finishes = ("authored.wall_lining.gray_painted_stone", "authored.wall_lining.gray_painted_stone_faceted")
+    assert WALL_LININGS[finishes[0]] != WALL_LININGS[finishes[1]]
+    for finish in finishes:
+        selections = tuple(SurfaceDecoration(appearance_key=key) for key in keys)
+        wall = build_authored_item("environment.wall.fantasy_a1", uuid4(), variant=ItemVisualVariantParameters(
+            face_appearances=(FaceAppearance(face=CardinalDirection.WEST,
+                appearance=SurfaceAppearance(appearance_key=finish, decorations=selections)),)))
+        fact = wall.to_item_presentation_state()
+        assert fact.face_appearances[0].appearance.decorations == selections
+        assert not fact.surface_residues and not fact.item_effects
+    for key in keys:
+        for turn, transform in ((0, {"anchor_offset": (0, .1)}), (0, {"quarter_turns": 1}), (1, {})):
+            with pytest.raises(ValueError, match="zero offset and turn"):
+                build_authored_item("environment.wall.fantasy_a1", uuid4(), variant=ItemVisualVariantParameters(
+                    face_appearances=(FaceAppearance(face=CardinalDirection.WEST, appearance=SurfaceAppearance(quarter_turns=turn,
+                        decorations=(SurfaceDecoration(appearance_key=key, **transform),))),)))
+
+
+@pytest.mark.parametrize("height", (1, 2, 3, 4))
+def test_cliff_publishes_its_authored_height_from_the_lower_base(arena, height):
+    grid = get_map()
+    grid.set_tile(4, 3, height)
+    cliff = build_cliff_face(height_steps=height)
+    cliff.place_on_grid((4, 3, height), boundary_direction=CardinalDirection.EAST, base_height_steps=0)
+    placement = grid.get_object_placement(cliff.uuid)
+    assert placement.base_height_steps == 0 and placement.top_height_steps == height
+    assert cliff.get_boundary_structure().blocked_channels == build_cliff_face().get_boundary_structure().blocked_channels
+    for invalid in (0, -1, 1.5):
+        with pytest.raises(ValueError, match="positive integral"):
+            build_cliff_face(height_steps=invalid)

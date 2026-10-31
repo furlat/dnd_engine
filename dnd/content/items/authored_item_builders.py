@@ -120,7 +120,7 @@ ItemBuilder = Callable[[UUID, int, ItemVisualVariantParameters | None], BaseItem
 
 def _fixed_appearance(variant: ItemVisualVariantParameters | None) -> None:
     if variant is not None and (variant.visual_variant_id is not None
-            or variant.display_name is not None or variant.face_appearances):
+            or variant.display_name is not None or variant.face_appearances or variant.wall_base is not None):
         raise ValueError("This item recipe does not admit appearance parameters")
 
 

@@ -186,7 +186,7 @@ def build_solid_wall(item_id: str, source_entity_uuid: UUID, *,
     return DirectionalWall(source_entity_uuid=source_entity_uuid, item_id=item_id,
         name=selected.display_name or solid_wall_name(item_id), material=material,
         visual_item_name=solid_wall_name(item_id) if selected.display_name else None, visual_variant_id=selected.visual_variant_id,
-        face_appearances=selected.face_appearances,
+        wall_base=selected.wall_base, face_appearances=selected.face_appearances,
         armor_class=OBJECT_ARMOR_CLASS_BY_MATERIAL[material])
 
 
@@ -202,7 +202,7 @@ def build_secret_door(item_id: str = "environment.door.secret_stone", *, dc: int
     door = build_authored_door(item_id, swing=swing, variant=variant)
     install_concealment(door, ConcealedAspect.CAMOUFLAGE, dc, shows=Camouflage(item_id=looks_like,
         name=shown.display_name or solid_wall_name(looks_like), map_char=WALL_MAP_CHAR,
-        visual_variant_id=shown.visual_variant_id, face_appearances=shown.face_appearances,
+        visual_variant_id=shown.visual_variant_id, wall_base=shown.wall_base, face_appearances=shown.face_appearances,
         boundary_structure=wall_structure(material, door.blocked_channels)))
     return door
 
@@ -221,7 +221,7 @@ def build_directional_wall(
         item_id="environment.directional_wall",
         name=selected.display_name or display_name,
         visual_item_name=display_name if selected.display_name else None, visual_variant_id=selected.visual_variant_id,
-        face_appearances=selected.face_appearances,
+        wall_base=selected.wall_base, face_appearances=selected.face_appearances,
         blocked_channels=blocked_channels,
         material=material,
         armor_class=OBJECT_ARMOR_CLASS_BY_MATERIAL[material],
@@ -248,13 +248,16 @@ def build_wood_fence(*, variant: ItemVisualVariantParameters | None = None) -> D
     )
 
 
-def build_cliff_face(*, display_name: str = "Cliff Face") -> DirectionalWall:
+def build_cliff_face(*, display_name: str = "Cliff Face", height_steps: int = 2) -> DirectionalWall:
     """Construct an opaque cliff face; its authored height bounds each channel."""
+    if height_steps < 1 or int(height_steps) != height_steps:
+        raise ValueError("A cliff face requires a positive integral height in steps")
     return DirectionalWall(
         source_entity_uuid=uuid4(),
         item_id="environment.cliff_face",
         name=display_name,
         structure_kind=BoundaryStructureKind.CLIFF,
+        vertical_extent_steps=height_steps,
         blocked_channels=DIRECTIONAL_CHANNELS,
         is_targetable=False,
         include_in_senses_objects=False,
@@ -297,7 +300,7 @@ def build_directional_door(
         item_id="environment.directional_door",
         name=selected.display_name or display_name,
         visual_item_name=display_name if selected.display_name else None, visual_variant_id=selected.visual_variant_id,
-        face_appearances=selected.face_appearances,
+        wall_base=selected.wall_base, face_appearances=selected.face_appearances,
         blocked_channels=blocked_channels,
         is_open=is_open,
         armor_class=OBJECT_ARMOR_CLASS_BY_MATERIAL[Material.WOOD],
@@ -461,7 +464,7 @@ def build_authored_door(item_id: str, *, swing: DoorSwing = DoorSwing.OUTWARD,
                      else OBJECT_ARMOR_CLASS_BY_MATERIAL[profile.material]),
         name=selected.display_name or profile.name, material=profile.material, mechanism=profile.mechanism,
         visual_item_name=profile.name if selected.display_name else None, visual_variant_id=selected.visual_variant_id,
-        face_appearances=selected.face_appearances,
+        wall_base=selected.wall_base, face_appearances=selected.face_appearances,
         swing=swing, is_open=is_open, vertical_extent_steps=profile.vertical_extent_steps,
         world_placement_spec=WorldPlacementSpec(kind=WorldPlacementKind.BOUNDARY,
             occupies_bands=True, vertical_extent_steps=profile.vertical_extent_steps,

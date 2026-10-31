@@ -29,7 +29,7 @@ export type Kind = "health";
 export type Status = "ok";
 export type Kind1 = "bootstrap";
 export type ProtocolVersion = 1;
-export type PlayerSchemaVersion = 27;
+export type PlayerSchemaVersion = 28;
 export type SchemaDigest = string;
 export type GameId = string;
 export type GameEpoch = string;
@@ -704,6 +704,11 @@ export type Charges = number | null;
 export type ItemIntegrity = "intact" | "destroyed";
 export type DestructionOutcome = string | null;
 export type DoorOpen = boolean | null;
+/**
+ * Outward opens toward the neighbor in placement.boundary_direction; inward
+ * opens toward the owning support cell. Rotation never changes that convention.
+ * This is presentation of the leaf, not a swept movement collider.
+ */
 export type DoorSwing = "inward" | "outward";
 /**
  * Mechanical mode of an installed device, independent of discovery.
@@ -1098,6 +1103,7 @@ export type ItemId3 = string;
 export type Name7 = string;
 export type VisualItemName1 = string;
 export type VisualVariantId1 = string | null;
+export type WallBase = ("none" | "dark-timber" | "redwood" | "gray-stone" | "pale-stone") | null;
 export type MapChar1 = string;
 export type IsOpen2 = boolean | null;
 export type IsLit3 = boolean | null;
@@ -2249,6 +2255,7 @@ export type ResiduesRemoved = ResidueKey[];
 export type ItemUuid8 = string;
 export type ItemId4 = string;
 export type VisualVariantId2 = string | null;
+export type WallBase1 = ("none" | "dark-timber" | "redwood" | "gray-stone" | "pale-stone") | null;
 export type ContactPassage3 = "structural" | "clear" | "blocked" | "light_weapons" | "hand_and_light_weapons";
 export type SupportedByUuid3 = string | null;
 export type MaximumHitPoints2 = number | null;
@@ -4681,6 +4688,7 @@ export interface FloorItem {
   name: Name7;
   visual_item_name: VisualItemName1;
   visual_variant_id: VisualVariantId1;
+  wall_base?: WallBase;
   map_char: MapChar1;
   boundary_structure: BoundaryStructure | null;
   is_open: IsOpen2;
@@ -5680,6 +5688,7 @@ export interface ObjectLook {
   item_uuid: ItemUuid8;
   item_id: ItemId4;
   visual_variant_id?: VisualVariantId2;
+  wall_base?: WallBase1;
   contact_passage?: ContactPassage3;
   supported_by_uuid?: SupportedByUuid3;
   door_mechanism?: DoorMechanism | null;

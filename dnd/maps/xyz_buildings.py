@@ -125,7 +125,7 @@ def build_document(grid: GridMap, document: dict, *,
         if row['kind'] == 'door':
             provider = build_directional_door(is_open=row['open'])
         elif row['kind'] == 'cliff':
-            provider = build_cliff_face()
+            provider = build_cliff_face(height_steps=row['height'])
         elif row['kind'] == 'embankment':
             provider = build_embankment(height_steps=row['height'])
         elif row['kind'] == 'fence':

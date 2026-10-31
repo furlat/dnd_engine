@@ -41,6 +41,7 @@ def test_reference_catalog_preserves_frozen_supports_stair_routes_and_boundary_o
         assert {position[:2] for side,position in sides} == {
             (row['x'],row['y']), (row['x']+dx,row['y']+dy)}
         assert placement.base_height_steps == row['z']
+        assert placement.top_height_steps == row['z'] + row['height']
         if row['kind'] == 'cliff':
             # A cliff edge is anchored at its upper support, above the drop (Phase 4).
             assert placement.position[2] == row['z'] + row['height'] and grid.has_tile(*placement.position)

@@ -43,3 +43,13 @@ def test_surface_and_disclosed_face_appearances_survive_sdk_admission():
         wrong = {**surface, 'layers': [{**surface['layers'][0], 'coverage': invalid}]}
         with pytest.raises(ProtocolError):
             decode('TileSurface', json.dumps(wrong).encode())
+
+
+@pytest.mark.parametrize("base", (None, "none", "dark-timber", "redwood", "gray-stone", "pale-stone"))
+def test_optional_wall_base_is_an_owner_look_selection(base):
+    row = {"item_uuid": "00000000-0000-0000-0000-0000000000c1", "item_id": "environment.wall.fantasy_a1", "wall_base": base}
+    assert decode("ObjectLook", json.dumps(row).encode()) == row
+    with pytest.raises(ProtocolError):
+        decode("ObjectLook", json.dumps({**row, "wall_base": "invented"}).encode())
+    with pytest.raises(ProtocolError):
+        decode("ObjectState", json.dumps({**LOCKED_CHEST, "wall_base": base}).encode())

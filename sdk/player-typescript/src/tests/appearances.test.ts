@@ -22,3 +22,15 @@ for (const coverage of ['large_strip', 'walkable']) {
       layers: [{...surface.layers![0], coverage}]}))), ProtocolError);
   });
 }
+
+for (const wall_base of [null, 'none', 'dark-timber', 'redwood', 'gray-stone', 'pale-stone']) {
+  test(`owner wall base ${wall_base} survives SDK admission`, () => {
+    const look = {item_uuid: '00000000-0000-0000-0000-0000000000c1',
+      item_id: 'environment.wall.fantasy_a1', wall_base};
+    assert.deepEqual(decode('ObjectLook', encoder.encode(JSON.stringify(look))), look);
+    assert.throws(() => decode('ObjectLook', encoder.encode(JSON.stringify({...look,
+      wall_base: 'invented'}))), ProtocolError);
+    assert.throws(() => decode('ObjectState', encoder.encode(JSON.stringify({...row,
+      wall_base}))), ProtocolError);
+  });
+}

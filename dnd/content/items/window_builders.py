@@ -33,7 +33,7 @@ def build_window_component(
     if definition is None:
         raise ValueError(f"{family} has no insert")
     selected = checked_boundary_variant(definition.item_id,
-        profile.insert_visual_variants if insert else profile.wall_visual_variants, variant)
+        profile.insert_visual_variants if insert else profile.wall_visual_variants, variant, bases=not insert)
     material = profile.insert_material if insert else profile.wall_material
     armor_class = profile.insert_armor_class if insert else profile.wall_armor_class
     channels = profile.insert_blocked_channels if insert else (WorldEdgeChannel.MOVEMENT,)
@@ -43,7 +43,7 @@ def build_window_component(
         item_id=definition.item_id, name=selected.display_name or definition.name, description=definition.description,
         visual_item_name=definition.visual_item_name or (definition.name if selected.display_name is not None else None),
         visual_variant_id=selected.visual_variant_id or definition.visual_variant_id,
-        face_appearances=selected.face_appearances,
+        wall_base=selected.wall_base, face_appearances=selected.face_appearances,
         tags=list(definition.tags), is_pickable=False, is_targetable=True,
         include_in_adjacent_senses_objects=True,
         armor_class=(armor_class if armor_class is not None
@@ -90,7 +90,7 @@ def place_window(
     if profile.insert is None and insert_variant is not None:
         raise ValueError(f"{family} has no insert to select an appearance for")
     if profile.insert is not None:
-        checked_boundary_variant(profile.insert.item_id, profile.insert_visual_variants, insert_variant)
+        checked_boundary_variant(profile.insert.item_id, profile.insert_visual_variants, insert_variant, bases=False)
     dx, dy = {CardinalDirection.NORTH: (0, 1), CardinalDirection.SOUTH: (0, -1),
               CardinalDirection.EAST: (1, 0), CardinalDirection.WEST: (-1, 0)}[direction]
     destination = (position[0] + dx, position[1] + dy, position[2])

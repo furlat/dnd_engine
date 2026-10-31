@@ -1,11 +1,15 @@
 """Passive finish and dressing values on independently observed object faces."""
 
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import AfterValidator, BaseModel, ConfigDict
 
 from dnd.types.materials import SurfaceAppearance
 from dnd.types.world import CardinalDirection
+
+
+# Optional trim belongs to the boundary owner, independent of either face.
+WallBase = Literal["none", "dark-timber", "redwood", "gray-stone", "pale-stone"]
 
 
 class FaceAppearance(BaseModel):

@@ -33,7 +33,7 @@ from dnd.core.life_types import LifeState, LifeStateChangeReason, RemainsDisposi
 from dnd.core.presentation_geometry import AoEPresentationGeometry, WallAssemblyPresentationGeometry
 from dnd.types.residues import BodyReleaseResult, ObjectResidueState, ResidueContribution
 from dnd.types.materials import TileSurface
-from dnd.types.surface_appearance import FaceAppearances
+from dnd.types.surface_appearance import FaceAppearances, WallBase
 from dnd.types.cells import (EMPTY_CELLS, EMPTY_VALUES, NO_ROWS, PACKED, CellMask, CellMaskField, CellValues,
     CellValuesField, RowBits, RowBitsField, no_cells, PlaneMasks)
 from dnd.types.senses import PerceivedSpatialEffect, SenseMode, SensesSnapshot, SensesType, VolumeSurfaceSight
@@ -1079,6 +1079,7 @@ class FloorItem:
     name: str
     visual_item_name: str
     visual_variant_id: str | None
+    wall_base: Annotated[WallBase | None, Field(exclude_if=_unset)] = None
     map_char: str
     boundary_structure: BoundaryStructure | None
     is_open: bool | None
@@ -1214,6 +1215,7 @@ class ObjectLook:
     item_uuid: UUID
     item_id: str
     visual_variant_id: Annotated[str | None, Field(exclude_if=_unset)] = None
+    wall_base: Annotated[WallBase | None, Field(exclude_if=_unset)] = None
     contact_passage: ContactPassage = ContactPassage.STRUCTURAL
     supported_by_uuid: Annotated[UUID | None, Field(exclude_if=_unset)] = None
     door_mechanism: Annotated[DoorMechanism | None, Field(exclude_if=_unset)] = None

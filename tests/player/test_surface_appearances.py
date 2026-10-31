@@ -6,7 +6,7 @@ from uuid import uuid4
 import pytest
 
 from dnd.content.items.environment_item_builders import build_directional_wall
-from dnd.content.surfaces import (FLOOR_COVERINGS, FLOOR_FINISHES, build_floor_surface,
+from dnd.content.surfaces import (FLOOR_COVERINGS, FLOOR_DRESSINGS, FLOOR_FINISHES, build_floor_surface,
     floor_dressing_surfaces, with_floor_layer)
 from dnd.core.base_object import PASSIVE_EVENT_REPLAY
 from dnd.core.events import WorldInitializedEvent
@@ -205,3 +205,32 @@ def test_old_web_uses_its_actual_wall_foot_receiver(floors, kind, anchor):
             update={"removed_bands": ((2, 0, 0),)})})
         with pytest.raises(ValueError, match="continuous"):
             floor_dressing_surfaces(receivers, key, anchor, walls=(walls[0], cut, walls[2]))
+
+
+def test_new_floor_films_are_finite_passive_layers_on_the_selected_xyz_support(floors):
+    new_keys = (
+        "authored.decal.dirt-scuff", "authored.decal.moss-damp", "authored.decal.plaster-chips",
+        "authored.decal.shoe-scuffs", "authored.decal.soot", "authored.decal.straw",
+        "authored.decal.wax-drips", "authored.decal.wine-spill", "authored.stencil.autumn-leaves",
+        "authored.stencil.candle-wax-pools", "authored.stencil.cart-ruts", "authored.stencil.cold-ash",
+        "authored.stencil.drag-scuffs", "authored.stencil.faded-floor-sigil", "authored.stencil.mud-bootprints",
+        "authored.stencil.spilled-grain", "authored.stencil.straw-chaff", "authored.stencil.wine-ring-spill")
+    assert len(FLOOR_DRESSINGS) == 35 and all(p.description for p in FLOOR_DRESSINGS.values())
+    position = (2, 2, 2)
+    floors.set_tile(*position)
+    original = project_world_tile(floors.get_tile(*position))
+    below = project_world_tile(floors.get_tile(2, 2, 0))
+    for key in new_keys:
+        receivers = {position: project_world_tile(floors.get_tile(*position)), (2, 2, 0): below}
+        result = floor_dressing_surfaces(receivers, key, position)
+        assert set(result) == {position}
+        changed = write_surface(floors, position, result[position])
+        assert changed.after.model_dump(exclude={"tile_uuid", "surface"}) == original.model_dump(exclude={"tile_uuid", "surface"})
+        assert not changed.after.condition_names and not changed.after.residues
+    assert project_world_tile(floors.get_tile(2, 2, 0)) == below
+    replay, _ = decode_player_sequence(encode_player_sequence(project_sequence(
+        RecordedSequence(initialization=native_initial(floors, (position,)), lineages=()))))
+    assert tuple(d.appearance_key for d in replay.tiles[position].surface.appearance.decorations) == new_keys
+    # The half-cell offset crosses a missing upper support even though a lower tile exists there.
+    with pytest.raises(ValueError, match="every receiving"):
+        floor_dressing_surfaces({position: original, (3, 2, 0): below}, "authored.stencil.cart-ruts", (2.5, 2, 2))

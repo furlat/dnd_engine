@@ -100,7 +100,7 @@ def structure_id(structure: BoundaryStructure) -> str:
 
 def split_floor_item(item: FloorItem) -> tuple[ObjectLook, ObjectState]:
     """A floor item's fixed look and changeable state (its boundary structure by content id)."""
-    return (ObjectLook(item_uuid=item.item_uuid, item_id=item.item_id, visual_variant_id=item.visual_variant_id, contact_passage=item.contact_passage,
+    return (ObjectLook(item_uuid=item.item_uuid, item_id=item.item_id, visual_variant_id=item.visual_variant_id, wall_base=item.wall_base, contact_passage=item.contact_passage,
             supported_by_uuid=item.supported_by_uuid, door_mechanism=item.door_mechanism, door_swing=item.door_swing,
             maximum_hit_points=item.maximum_hit_points, concentration_capacity=item.concentration_capacity,
             construction_owner_uuid=item.construction_owner_uuid, known_to_creator=item.known_to_creator),
@@ -127,7 +127,7 @@ def join_floor_item(look: ObjectLook, state: ObjectState, structures: Mapping[st
             raise ValueError("An object's boundary structure requires its static row")
     return FloorItem(item_uuid=look.item_uuid, item_id=look.item_id, name=state.name,
         visual_item_name=state.visual_item_name if state.visual_item_name is not None else state.name,
-        visual_variant_id=look.visual_variant_id, map_char=state.map_char,
+        visual_variant_id=look.visual_variant_id, wall_base=look.wall_base, map_char=state.map_char,
         boundary_structure=structure, is_open=state.is_open, is_lit=state.is_lit,
         very_bright_radius_feet=state.very_bright_radius_feet, bright_radius_feet=state.bright_radius_feet,
         dim_radius_feet=state.dim_radius_feet, stack_count=state.stack_count, is_pickable=state.is_pickable,

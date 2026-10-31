@@ -6367,6 +6367,7 @@
       "type": "string"
     },
     "DoorSwing": {
+      "description": "Outward opens toward the neighbor in placement.boundary_direction; inward\nopens toward the owning support cell. Rotation never changes that convention.\nThis is presentation of the leaf, not a swept movement collider.",
       "enum": [
         "inward",
         "outward"
@@ -8306,6 +8307,25 @@
             }
           ],
           "title": "Visual Variant Id"
+        },
+        "wall_base": {
+          "anyOf": [
+            {
+              "enum": [
+                "none",
+                "dark-timber",
+                "redwood",
+                "gray-stone",
+                "pale-stone"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Wall Base"
         },
         "map_char": {
           "title": "Map Char",
@@ -12663,6 +12683,25 @@
           "default": null,
           "title": "Visual Variant Id"
         },
+        "wall_base": {
+          "anyOf": [
+            {
+              "enum": [
+                "none",
+                "dark-timber",
+                "redwood",
+                "gray-stone",
+                "pale-stone"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Wall Base"
+        },
         "contact_passage": {
           "$ref": "#/$defs/ContactPassage",
           "default": "structural"
@@ -16188,8 +16227,8 @@
           "maximum": 9007199254740991
         },
         "player_schema_version": {
-          "const": 27,
-          "default": 27,
+          "const": 28,
+          "default": 28,
           "title": "Player Schema Version",
           "type": "integer",
           "minimum": -9007199254740991,

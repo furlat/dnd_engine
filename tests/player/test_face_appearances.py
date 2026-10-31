@@ -82,13 +82,14 @@ def test_finished_camouflage_hides_real_design_and_unobserved_fake_side_until_op
         appearance_key="authored.wall_lining.gray_marble"))
     fake_east = FaceAppearance(face=CardinalDirection.EAST, appearance=SurfaceAppearance(
         appearance_key="authored.wall_lining.green_wallpaper"))
-    obj = wall(item_id="environment.door.secret_stone", name="Secret stone door", is_open=False,
+    obj = wall(item_id="environment.door.secret_stone", name="Secret stone door", is_open=False, wall_base="redwood",
         camouflage_holder=uuid4(), camouflage=Camouflage(item_id="environment.wall.fantasy_a1", name="Wall",
-            map_char="W", face_appearances=(fake_east, fake_west)))
+            map_char="W", wall_base="gray-stone", face_appearances=(fake_east, fake_west)))
     start = initial((obj,), ((1, 0, 0),), {})
     _, public = begin_projection(SessionProjection(), start)
     encoded = PUBLIC.dump_json(public)
-    assert b"secret_stone" not in encoded
+    assert b"secret_stone" not in encoded and b"redwood" not in encoded
+    assert reduce_initialization(PUBLIC.validate_json(encoded)).objects[obj.item.item_uuid].item.wall_base == "gray-stone"
     for hidden in (fake_east, EAST, WEST):
         assert hidden.appearance.appearance_key.encode() not in encoded
     identity = obj.item.item_uuid
@@ -99,15 +100,18 @@ def test_finished_camouflage_hides_real_design_and_unobserved_fake_side_until_op
     assert views(before, identity) == {fake_west.face: fake_west.appearance}
     assert views(after, identity) == {WEST.face: WEST.appearance}
     assert after.objects[identity].item.item_id == "environment.door.secret_stone"
+    assert before.objects[identity].item.wall_base == "gray-stone"
+    assert after.objects[identity].item.wall_base == "redwood"
 
 
 def test_objective_log_keeps_both_faces_while_the_seat_replay_filters_them():
-    obj = wall()
+    obj = wall(wall_base="pale-stone")
     start = initial((obj,), ((1, 0, 0),), {})
     world = start.admitted[0][1]
     decoded = LOG_RECORD.validate_json(encode_log_record(event_batch(world))).versions[0].event
     assert isinstance(decoded, WorldInitializedEvent)
     assert decoded.objects[0].item.face_appearances == (EAST, WEST)
+    assert decoded.objects[0].item.wall_base == "pale-stone"
     assert views(check(start, ())[0], obj.item.item_uuid) == {WEST.face: WEST.appearance}
 
 
@@ -115,3 +119,20 @@ def test_ordinary_objects_keep_the_empty_appearance_field_off_the_wire():
     obj = wall(face_appearances=())
     _, public = begin_projection(SessionProjection(), initial((obj,), ((1, 0, 0),), {}))
     assert b"face_appearances" not in PUBLIC.dump_json(public)
+    assert b"wall_base" not in PUBLIC.dump_json(public)
+
+
+@pytest.mark.parametrize("replacement", ("none", None, "pale-stone"))
+def test_base_replacement_is_observed_owner_data_and_survives_cold_replay(replacement):
+    obj = wall(wall_base="redwood")
+    identity = obj.item.item_uuid
+    start = initial((obj,), ((1, 0, 0),), {})
+    after = obj.model_copy(update={"item": obj.item.model_copy(update={"wall_base": replacement})})
+    changed = WorldModifiedEvent.model_validate(dict(source_entity_uuid=start.observer_uuid, use_register=False,
+        phase=EventPhase.COMPLETION, object_uuid=identity, before=obj, after=after), context=PASSIVE_EVENT_REPLAY)
+    visible = check(start, (changed,))
+    assert visible[0].objects[identity].item.wall_base == "redwood"
+    assert visible[1].objects[identity].item.wall_base == replacement
+    hidden = check(start, (sensory(start.observer_uuid, visible_cells_removed=[(1, 0, 0)]), changed,
+        sensory(start.observer_uuid, visible_cells_added=[(1, 0, 0)])))
+    assert [state.objects[identity].item.wall_base for state in hidden] == ["redwood"] * 3 + [replacement]

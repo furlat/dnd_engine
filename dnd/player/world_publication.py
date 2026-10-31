@@ -87,7 +87,7 @@ def observed_remnant(state: ItemRemnantState | None, known: Collection[UUID]) ->
 def floor_item(item: ItemPresentationState, residues: tuple[ObjectResidueState, ...],
                face_appearances: tuple[FaceAppearance, ...] = ()) -> FloorItem:
     return FloorItem(item_uuid=item.item_uuid, item_id=item.item_id, name=item.name,
-        visual_item_name=item.visual_item_name, visual_variant_id=item.visual_variant_id,
+        visual_item_name=item.visual_item_name, visual_variant_id=item.visual_variant_id, wall_base=item.wall_base,
         stack_count=item.stack_count, is_pickable=item.is_pickable, item_effects=item.item_effects,
         map_char=item.map_char, boundary_structure=item.boundary_structure,
         contact_passage=item.contact_passage,
@@ -151,7 +151,7 @@ def disclosed_floor_item(world: WorldFacts, view: SensesSnapshot, identity: UUID
     shows = obj.item.camouflage
     if shows is not None and camouflaged(obj.item, found):
         return FloorItem(item_uuid=identity, item_id=shows.item_id, name=shows.name, visual_item_name=shows.name,
-            visual_variant_id=shows.visual_variant_id, map_char=shows.map_char,
+            visual_variant_id=shows.visual_variant_id, wall_base=shows.wall_base, map_char=shows.map_char,
             face_appearances=tuple(row for row in shows.face_appearances if row.face in faces),
             boundary_structure=shows.boundary_structure, is_open=None, is_lit=None,
             is_pickable=obj.item.is_pickable, blocks_propagation=obj.item.blocks_propagation,
@@ -358,8 +358,8 @@ def seat_world_update(world: WorldFacts, occurrence: int, applied: tuple[Applied
         if seen is None:
             continue
         placement = world.objects[identity].placement
-        state = split_floor_item(disclosed_floor_item(world, view, identity, known_before, found))[1]
-        if (stampable(state) and set(observed_faces(placement, visible)) <= seen.faces
+        look, state = split_floor_item(disclosed_floor_item(world, view, identity, known_before, found))
+        if (look == known_before.get(identity) and stampable(state) and set(observed_faces(placement, visible)) <= seen.faces
                 and object_members(world, perception, audience, identity) == seen.members
                 and unchanged_since(object_stamps(stamps, identity), identity, object_digest(state, placement))):
             unchanged.add(identity)

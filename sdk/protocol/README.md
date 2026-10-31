@@ -3,12 +3,38 @@
 `player-api-v1.schema.json` is exported directly from existing native/player type
 owners and the finite `server/protocol.py` envelopes. Its generated field ledger lists the current public roots,
 shared definitions and source owners. `protocol-identity.json` binds
-protocol 1 and player schema 27 to the exact canonical schema digest in `protocol-identity.json`.
+protocol 1 and player schema 28 to the exact canonical schema digest in `protocol-identity.json`.
 
 - `openapi.json`: actual HTTP paths, request/response types, identity headers,
   finite errors and SSE record types. Also served at the running host's `/openapi.json`.
 - `field-ledger.json`: each reachable field, required/default shape and source owner.
 - The Python and TypeScript packages carry the same schema and digest.
+
+## Environment appearance owners (schema 28)
+
+`ObjectLook.wall_base` optionally selects one cosmetic base for a boundary owner:
+`none`, `dark-timber`, `redwood`, `gray-stone`, or `pale-stone`. Missing/null uses
+legacy rendering; `none` explicitly suppresses optional trim. Face finishes stay
+independent. This value changes no material, support, collision, health or action.
+Window inserts do not own bases. An undiscovered secret door publishes only its
+camouflage's base.
+
+Object looks are complete replacement records: when a new look arrives, an
+omitted/null base clears the previous selection to legacy behavior. No look row
+means retain the previous look. `ObjectState`/packed state columns have no second
+base field. Re-observation publishes a changed look even when physical state is
+unchanged. Python and TypeScript exports include the new field; upgrade the
+client identity to schema 28 through its usual contract import.
+
+`DoorSwing.OUTWARD` opens toward the neighboring cell in the owner's
+`placement.boundary_direction`; `INWARD` opens toward the owning support cell.
+The convention rotates with that boundary, independently of camera orientation.
+It describes the leaf artwork; no swept collision area is implied. Cliff
+placements use the actual authored `base_height_steps`/`top_height_steps`, not
+a fixed two-step height.
+
+Content keys, examples and remaining client composition work are in the
+[environment appearance handoff](../../agent_docs/handoffs/ENVIRONMENT_APPEARANCE_CLIENT_HANDOFF_2026-11-01.md).
 
 ## XYZ (schema 27)
 

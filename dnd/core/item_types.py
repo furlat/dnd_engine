@@ -14,7 +14,7 @@ from dnd.core.creature_types import DamageType
 from dnd.core.equipment_types import EquipmentSlot
 from dnd.types.world_placement import BoundaryStructure, WorldPlacementSpec
 from dnd.types.residues import ObjectResidueState
-from dnd.types.surface_appearance import FaceAppearances
+from dnd.types.surface_appearance import FaceAppearances, WallBase
 from dnd.types.traps import TrapState
 from dnd.types.physical_access import ContactPassage
 from dnd.types.spell_suppression import SpellSuppression
@@ -102,6 +102,11 @@ class DoorMechanism(str, Enum):
 
 
 class DoorSwing(str, Enum):
+    """Outward opens toward the neighbor in placement.boundary_direction; inward
+    opens toward the owning support cell. Rotation never changes that convention.
+    This is presentation of the leaf, not a swept movement collider.
+    """
+
     INWARD = "inward"
     OUTWARD = "outward"
 
@@ -218,6 +223,7 @@ class ItemPresentationState(BaseModel):
     supported_by_uuid: Optional[UUID] = None
     contact_passage: ContactPassage = ContactPassage.STRUCTURAL
     surface_residues: tuple[ObjectResidueState, ...] = ()
+    wall_base: WallBase | None = Field(default=None, exclude_if=lambda value: value is None)
     face_appearances: FaceAppearances = Field(default=(), exclude_if=lambda rows: not rows)
     linked_spatial_condition_uuid: Optional[UUID] = None
     is_open: Optional[bool] = None
