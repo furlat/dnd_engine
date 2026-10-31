@@ -5397,9 +5397,10 @@ class GridMap:
         bands = range(min(int(source[0]), int(top_feet.min())) // BAND_FEET,
                       max(int(source[0]), int(top_feet.max())) // BAND_FEET + 1)
         store = self._line_store(WorldEdgeChannel.OPTICAL, int(source[0]), bands)
+        # No store: no line reaches anything (as `_line_fovs`), the routes still read.
         reached = (lines_clear(store, origin_x, origin_y, source, targets[:, 0], targets[:, 1], top_feet,
                                self._slab_layers(WorldEdgeChannel.OPTICAL))
-                   if store is not None else np.ones(count, dtype=bool))
+                   if store is not None else np.zeros(count, dtype=bool))
         for index, (x, y) in enumerate(cells):
             # The one line's cells (`cells_between`): the observer's, those strictly between, the target's.
             part = slice(int(firsts[index]), int(firsts[index] + between[index]))
