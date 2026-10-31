@@ -1,5 +1,6 @@
 """Pure wall-shell and one-sided band rasterization on five-foot cells."""
 
+from functools import lru_cache
 from math import ceil, floor, hypot
 from collections.abc import Iterable
 
@@ -25,11 +26,12 @@ def _segment_intersects_cell(path: WallSegment, x: int, y: int, half_width: floa
     return True
 
 
-def wall_shell_cells(geometry: WallPresentationGeometry | WallAssemblyPresentationGeometry) -> set[tuple[int, int]]:
-    """Return cells intersected by the physical shell, without map or propagation data."""
+@lru_cache(maxsize=8192)
+def wall_shell_cells(geometry: WallPresentationGeometry | WallAssemblyPresentationGeometry) -> frozenset[tuple[int, int]]:
+    """Return cells intersected by the physical shell, without map or propagation data (kept per geometry)."""
     path, half_width = geometry.path, geometry.width_feet / 10
     if isinstance(path, WallPolyline):
-        return set().union(*(wall_shell_cells(WallAssemblyPresentationGeometry(
+        return frozenset().union(*(wall_shell_cells(WallAssemblyPresentationGeometry(
             path=WallSegment(start=first, end=second), base_height_steps=geometry.base_height_steps,
             width_feet=geometry.width_feet, height_feet=geometry.height_feet,
         )) for first, second in zip(path.points, path.points[1:])))
@@ -57,7 +59,7 @@ def wall_shell_cells(geometry: WallPresentationGeometry | WallAssemblyPresentati
             volume.contains_band(position, geometry.base_height_steps)
             and (volume.base_height_steps + 2) * 5 >= geometry.base_height_steps * 5 + geometry.height_feet
             for volume in geometry.removed_sections)}
-    return positions
+    return frozenset(positions)
 
 
 def wall_support_cells(geometry: WallPresentationGeometry | WallAssemblyPresentationGeometry,
@@ -191,7 +193,8 @@ def wall_path_contact(geometry: WallAssemblyPresentationGeometry,
     for low, high in zip(times, times[1:]):
         midpoint = tuple(start[i] + delta[i] * (low + high) / 2 for i in (0, 1))
         cell = floor(midpoint[0] + .5), floor(midpoint[1] + .5)
-        if admitted is not None and cell not in admitted:
+        # A piece meets the wall only inside a cell its shell crosses.
+        if admitted is not None and cell not in admitted or cell not in wall_shell_cells(geometry):
             continue
         first = start[0] + delta[0] * low, start[1] + delta[1] * low
         last = start[0] + delta[0] * high, start[1] + delta[1] * high
