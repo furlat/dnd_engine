@@ -140,7 +140,8 @@ faction seats, AI on, base and new interleaved: **not slower on any of the 19 la
 AI decision, kernel sight on gallery, crypt and workshop, kernel effect on gallery and workshop, content with 100
 visible and 100 remote props, traps). CPU per origin, interleaved: kernel sight gallery 0.077-0.080 ms (base
 0.086-0.087), crypt 0.063-0.065 (0.075-0.079), buildings 0.30-0.31 (0.41-0.42); reach 80 0.27-0.31 (0.30-0.36).
-Full suite on `46bdeead8`: 8,454 passed, 21 expected failures, 0 failed. Checks added: patched sight against a fresh
+Full suite on `46bdeead8` and on the last code commit `b03699b60`: 8,454 passed, 21 expected failures, 0 failed.
+Checks added: patched sight against a fresh
 solve under random and many-cell changes (`test_sight_cache_patch`); the settlement oracle made truly cold
 (`SpatialSensesSystem.forget_kept_state`) with random play on two floors; each was shown to catch injected faults.
 
