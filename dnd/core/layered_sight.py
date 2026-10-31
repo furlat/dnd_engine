@@ -152,13 +152,31 @@ def route_geometry(dx: np.ndarray, dy: np.ndarray) -> tuple[RouteGeometry, np.nd
     return _route_geometry(pairs[0], pairs[1]), rows.reshape(-1)
 
 
+# A threshold no line's height reaches (heights times route denominators stay far below it in int32).
+_UNREACHED = 1 << 22
+
+
 def step_bands(source_feet: np.ndarray, target_feet: np.ndarray, p: np.ndarray, q: np.ndarray) -> np.ndarray:
-    """The band each line is in at the fractions p / q of its way (one row per line): its height there, source plus
-    p / q of its rise, in whole bands; exact integer arithmetic, so a band boundary is never missed. Every line,
-    every step, the same way."""
-    feet = source_feet.astype(np.int32)[:, None]
-    rise = (target_feet - source_feet).astype(np.int32)[:, None]
-    return (feet * q + rise * p) // (BAND_FEET * q)
+    """The band each line is in at the fractions p / q of its way (one row per line): its start band plus the band
+    boundaries (every 5 ft) its height has crossed by then, its height there being source plus p / q of its rise.
+    One pass per boundary crossed, as many passes as the line crossing the most; exact integer comparisons, so a
+    boundary is never missed. Every line, every step, the same way."""
+    start = (source_feet // BAND_FEET).astype(np.int32)
+    end = (target_feet // BAND_FEET).astype(np.int32)
+    sign, crossings = np.sign(end - start).astype(np.int32), np.abs(end - start)
+    band = np.repeat(start[:, None], p.shape[1], axis=1)
+    signed = None
+    for passed in range(1, int(crossings.max(initial=0)) + 1):
+        if signed is None:
+            # sign * height (in 1 / q feet), one more on a rising line: then "crossed" is one strict comparison.
+            signed = (sign[:, None] * (source_feet.astype(np.int32)[:, None] * q
+                                       + (target_feet - source_feet).astype(np.int32)[:, None] * p)
+                      + (sign > 0)[:, None])
+        # This pass's boundary per line: the passed-th between its ends (rising: start + passed; falling: the
+        # bottom of the band it leaves); none for a line crossing fewer.
+        boundary = np.where(passed <= crossings, sign * BAND_FEET * (start + sign * passed + (sign < 0)), _UNREACHED)
+        band += sign[:, None] * (signed > boundary[:, None] * q)
+    return band
 
 
 def lines_clear(store: LineStore, origin_x: np.ndarray, origin_y: np.ndarray, source_feet: np.ndarray,
