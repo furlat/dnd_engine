@@ -5837,6 +5837,24 @@ class GridMap:
         landing_cache: Dict[WorldPosition, bool] = {}
         requester = BaseBlock.get(query.requester_uuid) if query.requester_uuid is not None else None
         senses = requester.get_senses() if query.subjective and requester is not None else None
+        # The cells a walker may leave for another level: beside a support a level up or down, or at a stair's end.
+        linked = np.zeros(size + 1, dtype=bool)
+        if walking:
+            for z, offset in planes.items():
+                beside = np.zeros((width, height), dtype=bool)
+                for other in (z - 1, z + 1):
+                    if other in planes:
+                        cells = exists[planes[other]:planes[other] + plane_size].reshape(width, height)
+                        beside[1:, :] |= cells[:-1, :]
+                        beside[:-1, :] |= cells[1:, :]
+                        beside[:, 1:] |= cells[:, :-1]
+                        beside[:, :-1] |= cells[:, 1:]
+                linked[offset:offset + plane_size] = beside.ravel()
+            for connector in self._connectors_by_uuid.values():
+                for endpoint in connector.endpoints:
+                    x, y, z = endpoint.position
+                    if z in planes and box[0] <= x <= box[2] and box[1] <= y <= box[3]:
+                        linked[planes[z] + (x - x0) * height + y - y0] = True
 
         def position(cell: int) -> WorldPosition:
             local = cell % plane_size
@@ -5864,7 +5882,7 @@ class GridMap:
         def climbs(cell: int) -> List[Tuple[int, int, float, Optional[TraversalConnectorCommand]]]:
             """A walker's steps out of one cell to another level, with the feet they count and weigh (`_dijkstra`):
             progressive steps to a neighbouring support a level apart, then authored stair legs."""
-            if not walking:
+            if not linked[cell]:
                 return []
             source = position(cell)
             found: List[Tuple[int, int, float, Optional[TraversalConnectorCommand]]] = []
