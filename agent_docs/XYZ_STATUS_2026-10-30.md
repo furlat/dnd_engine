@@ -101,7 +101,7 @@ is read in one pass. Short reaches with many origins are the game's case (observ
 kernel sight / effect on crypt and sight on gallery are no longer slower than base (5 samples).
 
 Full suite on `fd2fdfcf9`: 8,441 passed, 21 expected failures, 0 failed. On `d4f3b09fb`: 8,442 passed, 21 expected
-failures, 0 failed.
+failures, 0 failed. On `029d0b61e` and on `778d859e5`: 8,443 passed, 21 expected failures, 0 failed.
 
 Paired lanes against base `a6a84cd14` (5 samples, faction seats, AI on; "slower" is the gate's verdict, the share is
 the median excess of the slower metric):
