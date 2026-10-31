@@ -12,7 +12,7 @@ from dnd.content.items.damaged_openings import place_door95
 from dnd.content.items.mounted_props import place_wall_pump
 from dnd.content.items.static_architecture import place_river_arch, place_timber_stairs, place_waterfall_ribbon
 from dnd.content.items.window_builders import place_window, place_window_shards
-from dnd.content.triskelion_terrain import dry_trench, platform_deck, river_surface
+from dnd.content.terrain import dry_trench, platform_deck, river_surface
 from dnd.core.creature_types import Size
 from dnd.core.events import EventHandler, EventPhase, EventQueue, EventType, TraversalConnectorChangeEvent, Trigger
 from dnd.core.gridmap import get_map
@@ -29,7 +29,7 @@ def test_new_openings_keep_real_retained_pieces_and_size_gates(arena):
     grid = get_map()
     user = walker(arena, (2, 2, 0))
     user.size = Size.SMALL
-    hinged = place_window('environment.window.triskelion_98', (3, 2, 0), CardinalDirection.EAST)
+    hinged = place_window('environment.window.decorative_98', (3, 2, 0), CardinalDirection.EAST)
     user.move((3, 2, 0))
     user.update_entity_senses()
     assert not passage(user)
@@ -42,7 +42,7 @@ def test_new_openings_keep_real_retained_pieces_and_size_gates(arena):
     assert result is not None and not result.canceled and not passage(user)
     hinged.wall.retire()
     for number in (101, 103):
-        assembly = place_window(f'environment.window.triskelion_{number}', (3, 2, 0), CardinalDirection.EAST)
+        assembly = place_window(f'environment.window.decorative_{number}', (3, 2, 0), CardinalDirection.EAST)
         shards = place_window_shards(assembly)
         assert len(shards.affected_positions) == (6 if number == 101 else 1)
         assert not passage(user)
@@ -147,7 +147,7 @@ def test_water_trench_deck_and_backdrop_keep_distinct_physics(arena):
     assert grid.can_optical_transition((2, 3, 0), (3, 3, 0))
     user = walker(arena, (2, 2, 0))
     assert not grid.can_transition((2, 2, 0), (3, 2, 0), user.uuid)
-    assert arch.visual_item_name == 'triskelion.river110.arch'
+    assert arch.visual_item_name == 'authored.river110.arch'
     cells = dry_trench((6, 1, 0))
     assert len(cells) == 8 and all(grid.get_tile(*p).height == -2 for p in cells)
     deck = platform_deck((6, 5, 0))

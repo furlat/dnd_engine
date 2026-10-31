@@ -23,10 +23,10 @@ __all__ = ["arena"]
 def faces():
     return (
         FaceAppearance(face=CardinalDirection.EAST,
-            appearance=SurfaceAppearance(appearance_key="triskelion.wall_lining.red_wallpaper")),
+            appearance=SurfaceAppearance(appearance_key="authored.wall_lining.red_wallpaper")),
         FaceAppearance(face=CardinalDirection.WEST,
-            appearance=SurfaceAppearance(appearance_key="triskelion.wall_lining.white_plaster", decorations=(
-                SurfaceDecoration(appearance_key="triskelion.wall_dressing.white_blood_high_impact",
+            appearance=SurfaceAppearance(appearance_key="authored.wall_lining.white_plaster", decorations=(
+                SurfaceDecoration(appearance_key="authored.wall_dressing.white_blood_high_impact",
                     anchor_offset=(0.2, 0.7)),))),
     )
 
@@ -35,7 +35,7 @@ def faces():
     ("environment.furniture.couch", "dark_green"),
     ("environment.furniture.mounted_antlers", "deer_head"),
     ("environment.door.alcove_curtain", "concealed_green_bulging"),
-    ("environment.wall.fantasy_a1", "triskelion.wall_lining.gray_marble"),
+    ("environment.wall.fantasy_a1", "authored.wall_lining.gray_marble"),
 ))
 def test_factory_designs_preserve_the_original_body_and_survive_destruction(arena, item_id, design):
     ordinary = build_authored_item(item_id, uuid4())
@@ -97,28 +97,28 @@ def test_unknown_or_inapplicable_designs_are_rejected_by_the_real_factory(arena)
     with pytest.raises(ValueError, match="at most one appearance"):
         ItemVisualVariantParameters(face_appearances=(faces()[0], faces()[0]))
     with pytest.raises(ValueError):
-        SurfaceDecoration(appearance_key="triskelion.wall_dressing.damp_local_a", anchor_offset=(float("inf"), 0))
+        SurfaceDecoration(appearance_key="authored.wall_dressing.damp_local_a", anchor_offset=(float("inf"), 0))
 
 
 def test_selected_wall_designs_and_frieze_remain_independent_passive_choices(arena):
     for appearance in WALL_LININGS.values():
         wall = build_authored_item("environment.wall.fantasy_a1", uuid4(), variant=ItemVisualVariantParameters(
             face_appearances=(FaceAppearance(face=CardinalDirection.WEST, appearance=appearance.model_copy(update={
-                "decorations": (SurfaceDecoration(appearance_key="triskelion.wall_lining.sailing_ship_frieze"),)})),)))
+                "decorations": (SurfaceDecoration(appearance_key="authored.wall_lining.sailing_ship_frieze"),)})),)))
         fact = wall.to_item_presentation_state()
         assert fact.face_appearances[0].appearance.appearance_key == appearance.appearance_key
         assert fact.surface_residues == () and fact.item_effects == ()
-    assert WALL_LININGS["triskelion.wall_lining.red_wood_panelling"] != WALL_LININGS[
-        "triskelion.wall_lining.painted_red_wood_panelling"]
+    assert WALL_LININGS["authored.wall_lining.red_wood_panelling"] != WALL_LININGS[
+        "authored.wall_lining.painted_red_wood_panelling"]
 
 
 def test_finished_secret_door_keeps_its_own_and_its_camouflage_designs_separate(arena):
     door = build_secret_door(variant=ItemVisualVariantParameters(face_appearances=faces()),
         camouflage_variant=ItemVisualVariantParameters(face_appearances=(FaceAppearance(
-            face=CardinalDirection.WEST, appearance=WALL_LININGS["triskelion.wall_lining.gray_marble"]),)))
+            face=CardinalDirection.WEST, appearance=WALL_LININGS["authored.wall_lining.gray_marble"]),)))
     fact = door.to_item_presentation_state()
     assert fact.face_appearances == faces() and fact.camouflage is not None
-    assert fact.camouflage.face_appearances[0].appearance.appearance_key == "triskelion.wall_lining.gray_marble"
+    assert fact.camouflage.face_appearances[0].appearance.appearance_key == "authored.wall_lining.gray_marble"
 
 
 def test_green_curtain_reveals_the_real_manikin_with_unchanged_passability(arena):

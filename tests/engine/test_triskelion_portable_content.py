@@ -7,7 +7,7 @@ import pytest
 from dnd.actions_functional import execute_available_action, execute_use_action, setup_standard_actions
 from dnd.content.items.authored_item_builders import build_authored_item
 from dnd.content.items.environment_item_builders import build_storage_chest
-from dnd.content.items.triskelion_supplies import build_glass_canister, build_supply
+from dnd.content.items.supplies import build_glass_canister, build_supply
 from dnd.content.items.world_prop_builders import build_searchable_pile
 from dnd.core.base_block import BaseBlock
 from dnd.core.dice import fixed_dice_faces

@@ -120,7 +120,7 @@ def test_bridge_appearances_and_stacked_actors_survive_player_replay(arena, mate
         if actor is above:
             appearances = [tile.surface.appearance for p, tile in state.tiles.items() if p[2] == 2]
             assert {a.appearance_key for a in appearances} == {
-                f"triskelion.entrance.{material}-bridge-cell-{index}" for index in range(8)}
+                f"authored.entrance.{material}-bridge-cell-{index}" for index in range(8)}
             assert all(a.quarter_turns == (CardinalDirection.EAST, CardinalDirection.NORTH,
                 CardinalDirection.WEST, CardinalDirection.SOUTH).index(orientation) for a in appearances)
         if actor is below:
@@ -222,7 +222,7 @@ def test_bridge_appearances_reach_worker_journals_reconnect_and_objective_replay
     Entity.update_entity_position(below, (10, 10, 0))
     settle(seats, cursor)
     assert {tile.surface.appearance.appearance_key for p, tile in states["party"].tiles.items() if p[2] == 2} == {
-        f"triskelion.entrance.{material}-bridge-cell-{index}" for index in range(8)}
+        f"authored.entrance.{material}-bridge-cell-{index}" for index in range(8)}
     assert any(body.uuid in states["opponent"].objects for body in banks)
     if directory := os.environ.get("XYZ_CLIENT_RECORDINGS"):
         (Path(directory) / f"bridge-{material}.journal.json").write_text(json.dumps(packets, separators=(",", ":")))

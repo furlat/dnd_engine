@@ -14,22 +14,22 @@ from dnd.types.materials import SurfaceAppearance
 
 
 WALL_LININGS = MappingProxyType({
-    f"triskelion.wall_lining.{family}": SurfaceAppearance(appearance_key=f"triskelion.wall_lining.{family}")
+    f"authored.wall_lining.{family}": SurfaceAppearance(appearance_key=f"authored.wall_lining.{family}")
     for family in (
         "black_red_marble", "blue_green_vertical_stripes", "blue_white_diamonds", "blue_white_stripes",
         "carved_crying_face", "carved_laughing_face", "carved_scowling_face", "clean_white_ceramic",
         "damp_dressed_stone", "dark_wood_panelling", "gray_marble", "gray_marble_v2", "gray_painted_stone",
         "green_wallpaper", "lemon_plaster", "ochre_plaster", "pink_blue_stripe_decor", "red_wallpaper",
         "red_wood_panelling", "painted_red_wood_panelling", "white_plaster",
-        "black_triskelion_shield_frieze", "grapevine_frieze", "oak_leaf_frieze", "sailing_ship_frieze",
+        "black_emblem_shield_frieze", "grapevine_frieze", "oak_leaf_frieze", "sailing_ship_frieze",
     )
 })
 
 # Friezes can sit above an independently chosen lining on the same face.
-WALL_FRIEZES = frozenset(f"triskelion.wall_lining.{family}" for family in (
-    "black_triskelion_shield_frieze", "grapevine_frieze", "oak_leaf_frieze", "sailing_ship_frieze"))
+WALL_FRIEZES = frozenset(f"authored.wall_lining.{family}" for family in (
+    "black_emblem_shield_frieze", "grapevine_frieze", "oak_leaf_frieze", "sailing_ship_frieze"))
 
-WALL_DRESSINGS = frozenset(f"triskelion.wall_dressing.{design}" for design in (
+WALL_DRESSINGS = frozenset(f"authored.wall_dressing.{design}" for design in (
     "old_corner_web", "charcoal_figures", "charcoal_horned_beast", "charcoal_shelter", "charcoal_tallies",
     "charcoal_span", "damp_local_a", "damp_local_b", "damp_local_c", "damp_local_d", "damp_span",
     "former_painting_back", "former_painting_front", "ochre_grime_lower_band", "ochre_grime_streak_and_band",
@@ -43,8 +43,8 @@ WALL_DRESSINGS = frozenset(f"triskelion.wall_dressing.{design}" for design in (
 # This elevated silk was fitted to this exact straight source and lining. The
 # corner cobweb and handprints are passive face selections on any authored wall.
 FITTED_WALL_DRESSINGS = MappingProxyType({
-    "triskelion.wall_dressing.heavy_cobweb": (
-        "environment.wall.fantasy_f8", "triskelion.wall_lining.painted_red_wood_panelling"),
+    "authored.wall_dressing.heavy_cobweb": (
+        "environment.wall.fantasy_f8", "authored.wall_lining.painted_red_wood_panelling"),
 })
 
 

@@ -97,7 +97,7 @@ def build_document(grid: GridMap, document: dict, *,
         grid.set_tile(row['x'], row['y'], row['z'], fire_event=False, default_light=default_light,
             surface=TileSurface(base_material=Material.WOOD if wood else Material.EARTH,
                 appearance=SurfaceAppearance(appearance_key=(
-                    'triskelion.floor.red-wood-panelling-0' if wood else 'fantasy.ground.a1'))))
+                    'authored.floor.red-wood-panelling-0' if wood else 'fantasy.ground.a1'))))
     objects = {}
     for index, row in enumerate(document['edges']):
         position = row['x'], row['y'], row['z']
@@ -117,7 +117,7 @@ def build_document(grid: GridMap, document: dict, *,
             direction = DIRECTIONS[row['side']]
         label = row.get('label', f'boundary_{index}')
         if row['kind'] == 'window':
-            assembly = place_window('environment.window.triskelion_97', position, direction)
+            assembly = place_window('environment.window.decorative_97', position, direction)
             objects[label] = assembly.wall.uuid
             if assembly.insert is not None:
                 objects[f'{label}_insert'] = assembly.insert.uuid

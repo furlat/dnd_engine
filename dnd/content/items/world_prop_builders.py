@@ -940,8 +940,8 @@ WORLD_PROP_PROFILES = MappingProxyType({
         destroyed_name="Split block", destroyed_description="Split wood; passable.",
         footprint_offsets=((0, 0),),
     ),
-    "environment.furniture.triskelion_statue": WorldPropProfile(
-        name="Triskelion statue",
+    "environment.furniture.three_faced_statue": WorldPropProfile(
+        name="Three-faced statue",
         description="A three-faced, three-armed marble statue holding a staff, a sword and a whip.",
         destroyed_name="Shattered statue", destroyed_description="Marble rubble; difficult terrain.",
         footprint_offsets=((0, 0), (1, 0), (0, 1), (1, 1)), material=Material.STONE, hit_points=54,
@@ -1036,7 +1036,7 @@ WORLD_PROP_PROFILES = MappingProxyType({
         footprint_offsets=((0, 0),), hit_points=5, blocks_movement=False, occupies_bands=False,
     ),
     "environment.furniture.mounted_shield": WorldPropProfile(
-        name="Mounted kite shield", description="A kite shield bearing the Triskelion insignia, hung on the wall.",
+        name="Mounted kite shield", description="A kite shield bearing a three-spoke emblem, hung on the wall.",
         destroyed_name="Broken shield", destroyed_description="A split shield against the wall.",
         footprint_offsets=((0, 0),), hit_points=10, blocks_movement=False, occupies_bands=False,
     ),

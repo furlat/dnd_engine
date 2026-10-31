@@ -39,7 +39,7 @@ def prepare_mounted_item(item: BaseItem, wall_uuid: UUID) -> PreparedObjectPlace
     assert direction is not None
     if chains and (not isinstance(wall, BaseItem) or wall.item_id != 'environment.wall.fantasy_f8'
             or not any(row.face is direction
-                and row.appearance.appearance_key == 'triskelion.wall_lining.painted_red_wood_panelling'
+                and row.appearance.appearance_key == 'authored.wall_lining.painted_red_wood_panelling'
                 for row in wall.face_appearances)):
         raise ValueError('Chains require the exact painted redwood F8 receiving face')
     dx, dy = CARDINAL_DELTAS[direction]

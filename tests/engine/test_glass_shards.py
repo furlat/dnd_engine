@@ -74,7 +74,7 @@ def test_glass_refuses_missing_source_receivers_and_shape_movement_without_mutat
 
 
 def test_selected_break_deposits_once_and_rejected_damage_leaves_no_shards(game):
-    insert = place_window("environment.window.triskelion_97", (3, 3, 0), CardinalDirection.NORTH).insert
+    insert = place_window("environment.window.decorative_97", (3, 3, 0), CardinalDirection.NORTH).insert
     assert insert is not None
     install_glass_break(insert, (3, 3, 0))
     veto = EventHandler(source_entity_uuid=insert.uuid,
@@ -98,7 +98,7 @@ def test_selected_break_deposits_once_and_rejected_damage_leaves_no_shards(game)
 
 @pytest.mark.parametrize("refusal", ("floor", "condition"))
 def test_refused_glass_does_not_undo_an_accepted_break_or_retry(game, refusal):
-    insert = place_window("environment.window.triskelion_97", (3, 3, 0), CardinalDirection.NORTH).insert
+    insert = place_window("environment.window.decorative_97", (3, 3, 0), CardinalDirection.NORTH).insert
     install_glass_break(insert, (3, 3, 0))
     if refusal == "floor":
         get_map().set_tile(2, 2, 0, tile=Tile.create((2, 2, 0), walking_cost=0))

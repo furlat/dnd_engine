@@ -25,12 +25,12 @@ class DoorProfile:
 
 
 DOOR_PROFILES = MappingProxyType({
-    "environment.door.triskelion_92": DoorProfile("Large double door", Material.WOOD,
+    "environment.door.wide_double": DoorProfile("Large double door", Material.WOOD,
         DoorMechanism.DOUBLE_HINGED, 18, supports_jammed_remnant=False,
         footprint_offsets=((0, 0), (0, 1), (0, 2), (0, 3))),
     "environment.door.wardrobe116.back": DoorProfile("Wardrobe back", Material.WOOD,
         DoorMechanism.SINGLE_HINGED, 18, supports_jammed_remnant=False),
-    "environment.door.triskelion_95": DoorProfile("Chewed wooden door", Material.WOOD,
+    "environment.door.chewed_wood": DoorProfile("Chewed wooden door", Material.WOOD,
         DoorMechanism.SINGLE_HINGED, 10, supports_jammed_remnant=False,
         closed_channels=(WorldEdgeChannel.MOVEMENT,), contact_passage=ContactPassage.HAND_AND_LIGHT_WEAPONS),
     **{f"environment.door.{pack}_a1": DoorProfile(
@@ -46,7 +46,7 @@ DOOR_PROFILES = MappingProxyType({
     **{f"environment.door.indoor_door_{style}": DoorProfile(
         f"{style.replace('_', ' ').title()} indoor door", Material.WOOD,
         DoorMechanism.SINGLE_HINGED, 18, supports_jammed_remnant=False,
-        visual_variants=(("triskelion_91_left", "triskelion_91_right") if style == "elegant"
+        visual_variants=(("paired_leaf_left", "paired_leaf_right") if style == "elegant"
                          else ("cabinet_false_back", "iron_skull", "burned_working", "barred", "unbarred")
                          if style == "shabby_plain" else ()))
         for style in ("shabby", "shabby_plain", "shabby_battens", "shabby_patched",

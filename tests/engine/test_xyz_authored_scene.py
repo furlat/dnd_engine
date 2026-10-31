@@ -63,8 +63,8 @@ def test_exercise_has_real_tower_window_holes_and_preserves_every_stair():
     assert door.get_spatial_open_state() is True
     frame = BaseBlock.get(built.object_uuids['tower_east_2'])
     glass = BaseBlock.get(built.object_uuids['tower_east_2_insert'])
-    assert frame.item_id == 'environment.window.triskelion_97.wall'
-    assert glass.item_id == 'environment.window.triskelion_97.insert'
+    assert frame.item_id == 'environment.window.decorative_97.wall'
+    assert glass.item_id == 'environment.window.decorative_97.insert'
     assert WorldEdgeChannel.OPTICAL not in glass.boundary_structure.blocked_channels
     assert WorldEdgeChannel.PROPAGATION in glass.boundary_structure.blocked_channels
     assert grid.forced_step_destination((-2,2,4), (0,1)) == (-2,3,2)

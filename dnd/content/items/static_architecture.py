@@ -1,4 +1,4 @@
-"""Finite Triskelion architecture composed from existing spatial primitives.
+"""Finite authored architecture composed from existing spatial primitives.
 
 These recipes author reusable parts, not rooms. Callers supply real floor
 Tiles before placing an arch, beam or finite bridge. A bridge keeps its lower
@@ -93,8 +93,8 @@ def place_opening(position: WorldPosition, *, span: Literal[1, 2],
     footprint = tuple((0, y) for y in range(-1, span + 1))
     for local in footprint:
         _floor(_offset(position, local, orientation))
-    key = (f"triskelion.open_arch.visual_v2_{'one' if span == 1 else 'two'}_cell"
-           if design == "stone_arch" else "triskelion.empty_doorway89.complete_two_cell")
+    key = (f"authored.open_arch.visual_v2_{'one' if span == 1 else 'two'}_cell"
+           if design == "stone_arch" else "authored.empty_doorway89.complete_two_cell")
     item = build_passive_architecture(key)
     return _place(((item, position, tile.height, None),), orientation)[0]
 
@@ -117,13 +117,13 @@ def place_overhead_beam(position: WorldPosition, bearings: tuple[UUID, UUID], *,
                 or placement.position != _offset(position, local, orientation)
                 or placement.boundary_direction is not _direction(side, orientation)
                 or placement.base_height_steps != height or placement.top_height_steps != height + 2
-                or wall.visual_variant_id != "triskelion.wall_lining.damp_dressed_stone"):
+                or wall.visual_variant_id != "authored.wall_lining.damp_dressed_stone"):
             raise ValueError("Beam requires both matching intact terminal wall bearings")
     footprint = tuple((x, 0) for x in range(-2, 3))
     for local in footprint:
         _floor(_offset(position, local, orientation))
-    key = ("triskelion.overhead_beam.singed_hewn_beam_v2" if singed
-           else "triskelion.overhead_beam.clean_hewn_beam")
+    key = ("authored.overhead_beam.singed_hewn_beam_v2" if singed
+           else "authored.overhead_beam.clean_hewn_beam")
     item = build_passive_architecture(key)
     return _place(((item, position, height + 2, None),), orientation)[0]
 
@@ -152,7 +152,7 @@ def place_spiral_stairs(position: WorldPosition, *, authored_id: str,
     _floor(upper)
     definition = TraversalConnectorDefinition(authored_id=authored_id,
         kind=TraversalConnectorKind.VERTICAL_STAIRS,
-        presentation_key=f"triskelion.stair_exit.spiral_{direction}_2h.native_v1",
+        presentation_key=f"authored.stair_exit.spiral_{direction}_2h.native_v1",
         endpoint_positions=(lower, upper) if direction == "up" else (upper, lower),
         movement_cost_feet=movement_cost_feet, bidirectional=True, enabled=True,
         provocation_policy=ConnectorProvocationPolicy.PROVOKES_SOURCE_EXIT)
@@ -175,7 +175,7 @@ def place_river_arch(position: WorldPosition, *,
         tile = grid.get_tile(*_offset(position, (0, y), orientation))
         if tile is None or tile.height != origin.height or tile.get_movement_cost(MovementMode.SWIMMING) <= 0:
             raise ValueError("River arch opening requires coplanar swimming receivers")
-    item = build_passive_architecture("triskelion.river110.arch")
+    item = build_passive_architecture("authored.river110.arch")
     return _place(((item, position, origin.height, None),), orientation)[0]
 
 def place_timber_stairs(position: WorldPosition, *, authored_id: str,
@@ -201,14 +201,14 @@ def place_timber_stairs(position: WorldPosition, *, authored_id: str,
     for lower, upper in endpoints:
         _floor(lower)
         _floor(upper)
-    body = build_passive_architecture("triskelion.auction114.flight")
+    body = build_passive_architecture("authored.auction114.flight")
     token = None
     try:
         token = grid.prepare_object_placement(body.uuid, position, base_height_steps=height, orientation=orientation)
         if token is None:
             raise ValueError("Stair flight placement refused")
         definitions = tuple(TraversalConnectorDefinition(authored_id=f"{authored_id}.lane{lane}",
-            kind=TraversalConnectorKind.VERTICAL_STAIRS, presentation_key="triskelion.auction114.flight",
+            kind=TraversalConnectorKind.VERTICAL_STAIRS, presentation_key="authored.auction114.flight",
             endpoint_positions=ends, flight_run_cells=3, owner_uuid=body.uuid,
             movement_cost_feet=25, bidirectional=True, enabled=True,
             provocation_policy=ConnectorProvocationPolicy.PROVOKES_SOURCE_EXIT)
@@ -233,7 +233,7 @@ def place_skylight(position: WorldPosition, *, ceiling_height_steps: int = 2,
     the opening; this creates no roof floor, obstruction, light source or route.
     The appearance selects the frame modules plus independent shaft composition.
     """
-    body = build_passive_architecture("triskelion.skylight109.opening")
+    body = build_passive_architecture("authored.skylight109.opening")
     return _place(((body, position, ceiling_height_steps, None),), orientation)[0]
 
 
@@ -248,7 +248,7 @@ def place_waterfall_ribbon(lip_position: WorldPosition, *,
     lip = get_map().get_tile(*lip_position)
     if lip is None:
         raise ValueError("Waterfall ribbon requires an existing lip support")
-    body = build_passive_architecture("triskelion.waterfall311.ribbon")
+    body = build_passive_architecture("authored.waterfall311.ribbon")
     return _place(((body, lip_position, lip.height - 3, None),), orientation)[0]
 
 
@@ -277,9 +277,9 @@ def place_bridge_abutments(position: WorldPosition, *,
         _floor(cell)
     upper_tiles = tuple(grid.get_tile(*cell) for cell in upper_cells)
     # The stone banks show the source's four bank cuts; the timber banks share one.
-    cuts = (tuple(f"triskelion.entrance.stone-cell-{cell}" for cell in (0, 1, 6, 7)) if material == "stone"
+    cuts = (tuple(f"authored.entrance.stone-cell-{cell}" for cell in (0, 1, 6, 7)) if material == "stone"
             else (None,) * len(banks))
-    bodies = tuple(build_passive_architecture(f"triskelion.entrance.{material}_abutment", visual_item_name=cut)
+    bodies = tuple(build_passive_architecture(f"authored.entrance.{material}_abutment", visual_item_name=cut)
                    for cut in cuts)
     tokens = []
     try:
@@ -321,5 +321,5 @@ def bridge_deck_surface(material: Literal["timber", "stone"], cell: int,
         raise ValueError("Expected a timber/stone bridge cell in the finite 4×2 span")
     return TileSurface(base_material=Material.WOOD if material == "timber" else Material.STONE,
         appearance=SurfaceAppearance(
-            appearance_key=f"triskelion.entrance.{material}-bridge-cell-{cell}",
+            appearance_key=f"authored.entrance.{material}-bridge-cell-{cell}",
             quarter_turns=quarter_turns))

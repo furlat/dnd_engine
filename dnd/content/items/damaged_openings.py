@@ -19,10 +19,10 @@ def place_door95(position: WorldPosition, direction: CardinalDirection) -> Direc
     Jagged source gap tops out at H.144–.443. The coarse Tiny rule and hand
     passage are authored adaptations; source straps and the whole leaf survive.
     """
-    door = build_authored_door("environment.door.triskelion_95", swing=DoorSwing.INWARD)
+    door = build_authored_door("environment.door.chewed_wood", swing=DoorSwing.INWARD)
     dx, dy = CARDINAL_DELTAS[direction]
     connector = TraversalConnectorDefinition(authored_id=f"connector.chewed.{uuid4().hex}",
-        kind=TraversalConnectorKind.PASSAGE, presentation_key="triskelion.door95.lower_gap",
+        kind=TraversalConnectorKind.PASSAGE, presentation_key="authored.door95.lower_gap",
         endpoint_positions=(position, (position[0] + dx, position[1] + dy, position[2])),
         movement_cost_feet=0, aperture=ApertureTraversal(frame_uuid=door.uuid, maximum_size=Size.TINY),
         bidirectional=True, enabled=True, provocation_policy=ConnectorProvocationPolicy.PROVOKES_SOURCE_EXIT)

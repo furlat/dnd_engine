@@ -105,7 +105,7 @@ def test_open_arch_has_real_piers_and_an_open_native_route(arena, span):
 
 def test_empty_doorway_has_explicit_two_cell_selection(arena):
     item = place_opening((5, 4, 0), span=2, design="empty_doorway89", orientation=CardinalDirection.NORTH)
-    assert item.visual_item_name == "triskelion.empty_doorway89.complete_two_cell"
+    assert item.visual_item_name == "authored.empty_doorway89.complete_two_cell"
     assert get_map().can_transition((5, 3, 0), (5, 4, 0))
     assert get_map().can_transition((4, 3, 0), (4, 4, 0))
     with pytest.raises(ValueError, match="two-cell"):
@@ -118,7 +118,7 @@ def test_beam_uses_two_real_wall_bearings_without_creating_a_floor(arena, singed
     walls = []
     for position, side in (((3, 5, 0), CardinalDirection.WEST), ((7, 5, 0), CardinalDirection.EAST)):
         wall = build_solid_wall("environment.wall.fantasy_f8", uuid4(),
-            variant=ItemVisualVariantParameters(visual_variant_id="triskelion.wall_lining.damp_dressed_stone"))
+            variant=ItemVisualVariantParameters(visual_variant_id="authored.wall_lining.damp_dressed_stone"))
         wall.place_on_grid(position, boundary_direction=side)
         walls.append(wall)
     beam = place_overhead_beam((5, 5, 0), (walls[0].uuid, walls[1].uuid), singed=singed)
@@ -156,7 +156,7 @@ def test_spiral_uses_real_landing_supports_and_normal_traversal(arena, direction
     assert result.phase is EventPhase.COMPLETION and entity.position == end
     assert entity.action_economy.movement_remaining() == before - 10
     state = project_world_connector(connector)
-    assert state.presentation_key == f"triskelion.stair_exit.spiral_{direction}_2h.native_v1"
+    assert state.presentation_key == f"authored.stair_exit.spiral_{direction}_2h.native_v1"
     assert abs(state.endpoint_elevations_feet[0] - state.endpoint_elevations_feet[1]) == 10
 
 

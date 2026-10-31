@@ -17,7 +17,7 @@ def river_surface(position: WorldPosition, *,
     return set_world_tile(position, author_uuid=author_uuid or uuid4(), name="River surface",
         walking_cost=0, swimming_cost=1,
         surface=TileSurface(base_material=Material.WATER, appearance=SurfaceAppearance(
-            appearance_key="triskelion.river310.surface", quarter_turns=quarter_turns)))
+            appearance_key="authored.river310.surface", quarter_turns=quarter_turns)))
 
 
 def dry_trench(position: WorldPosition, *, depth_steps: int = 2,
@@ -45,7 +45,7 @@ def dry_trench(position: WorldPosition, *, depth_steps: int = 2,
             slope_axis=tile.slope_axis, author_uuid=author)
         set_world_tile(target, author_uuid=author, name="Dry trench bed",
             surface=TileSurface(base_material=Material.EARTH, appearance=SurfaceAppearance(
-                appearance_key="triskelion.trench312.dry_lower_bed",
+                appearance_key="authored.trench312.dry_lower_bed",
                 quarter_turns={CardinalDirection.EAST: 0, CardinalDirection.NORTH: 1,
                      CardinalDirection.WEST: 2, CardinalDirection.SOUTH: 3}[orientation])))
     return lowered
@@ -74,12 +74,12 @@ def platform_deck(position: WorldPosition, *,
         corner = {(0, 0): 0, (3, 0): 1, (3, 3): 2, (0, 3): 3}.get((x, y))
         finish = ()
         if corner is not None:
-            finish = (SurfaceDecoration(appearance_key="triskelion.platform113.corner_fascia", quarter_turns=corner),)
+            finish = (SurfaceDecoration(appearance_key="authored.platform113.corner_fascia", quarter_turns=corner),)
         elif x in (0, 3) or y in (0, 3):
             rotation = 0 if y == 0 else 1 if x == 3 else 2 if y == 3 else 3
-            finish = (SurfaceDecoration(appearance_key="triskelion.platform113.edge_fascia", quarter_turns=rotation),)
+            finish = (SurfaceDecoration(appearance_key="authored.platform113.edge_fascia", quarter_turns=rotation),)
         set_world_tile((cell[0], cell[1], height), author_uuid=author, name="Raised wooden deck",
             surface=TileSurface(base_material=Material.WOOD, appearance=SurfaceAppearance(
-                appearance_key="triskelion.platform113.deck_cell_a" if index % 2 == 0 else "triskelion.platform113.deck_cell_b",
+                appearance_key="authored.platform113.deck_cell_a" if index % 2 == 0 else "authored.platform113.deck_cell_b",
                 decorations=finish)))
     return tuple((x, y, height) for x, y, _z in cells)

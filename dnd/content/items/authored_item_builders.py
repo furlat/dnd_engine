@@ -80,7 +80,7 @@ from dnd.content.items.window_builders import build_window_component
 from dnd.content.items.trap_hardware_builders import TRAP_HARDWARE_PROFILES, build_trap_hardware
 from dnd.content.items.ground_hardware_builders import GROUND_HARDWARE_PROFILES, build_ground_hardware
 from dnd.content.items.world_prop_builders import WORLD_PROP_PROFILES, build_world_prop, build_searchable_pile
-from dnd.content.items.triskelion_supplies import CANISTER_CONTENTS, SUPPLIES, build_glass_canister, build_supply
+from dnd.content.items.supplies import CANISTER_CONTENTS, SUPPLIES, build_glass_canister, build_supply
 from dnd.content.items.passive_architecture_builders import PASSIVE_ARCHITECTURE_PROFILES, build_passive_architecture
 from dnd.extensions.field_focus import build_field_kit
 from dnd.items.created_items import build_goodberry

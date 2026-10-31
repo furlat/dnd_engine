@@ -151,7 +151,7 @@ def place_wardrobe_passage(position: WorldPosition, *,
                 raise ValueError("Wardrobe placement was refused")
             prepared.append(token)
         definition = TraversalConnectorDefinition(authored_id=f"connector.wardrobe.{uuid4().hex}",
-            kind=TraversalConnectorKind.PASSAGE, presentation_key="triskelion.wardrobe116.passage",
+            kind=TraversalConnectorKind.PASSAGE, presentation_key="authored.wardrobe116.passage",
             endpoint_positions=(position, rear), movement_cost_feet=0,
             aperture=ApertureTraversal(frame_uuid=back.uuid, maximum_size=Size.SMALL, requires_open=True),
             enabled=True, bidirectional=True, provocation_policy=ConnectorProvocationPolicy.PROVOKES_SOURCE_EXIT)

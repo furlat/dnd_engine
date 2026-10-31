@@ -53,12 +53,12 @@ def _grilled_window(code: str, *, material: Material = Material.STONE, maximum_s
     )
 
 
-def _triskelion_window(number: int, *, hinged: bool = False, retained: bool = False) -> WindowDefinition:
+def _decorative_window(number: int, *, hinged: bool = False, retained: bool = False) -> WindowDefinition:
     return WindowDefinition(
-        wall=AuthoredItemDefinition(item_id=f"environment.window.triskelion_{number}.wall",
+        wall=AuthoredItemDefinition(item_id=f"environment.window.decorative_{number}.wall",
             name=f"Window {number} frame", description="Retained masonry, outer frame and sill.",
             tags=("environment", "window_frame")),
-        insert=AuthoredItemDefinition(item_id=f"environment.window.triskelion_{number}.insert",
+        insert=AuthoredItemDefinition(item_id=f"environment.window.decorative_{number}.insert",
             name=f"Window {number} {'retained bars' if retained else 'glazed sash'}",
             description=("Broken panes with retained bars; damaging this insert removes the remaining obstruction."
                 if retained else "An inward-opening glazed sash with one ordinary Open/Close state."),
@@ -72,32 +72,32 @@ def _triskelion_window(number: int, *, hinged: bool = False, retained: bool = Fa
 
 
 WINDOW_DEFINITIONS: Mapping[str, WindowDefinition] = MappingProxyType({
-    "environment.window.triskelion_99": WindowDefinition(
-        wall=AuthoredItemDefinition(item_id="environment.window.triskelion_99.wall",
+    "environment.window.decorative_99": WindowDefinition(
+        wall=AuthoredItemDefinition(item_id="environment.window.decorative_99.wall",
             name="High window frame", description="A narrow high-sill masonry window; no ordinary walking passage.",
             tags=("environment", "window_frame")),
-        insert=AuthoredItemDefinition(item_id="environment.window.triskelion_99.insert",
+        insert=AuthoredItemDefinition(item_id="environment.window.decorative_99.insert",
             name="High window glass", description="Fixed glass contacted seven feet above the frame's floor.",
             tags=("environment", "window_insert", "fixed_glass")),
         insert_material=Material.GLASS, insert_hit_points=12, maximum_size=Size.SMALL,
         insert_contact_height_feet=7, traversable=False,
         insert_blocked_channels=(WorldEdgeChannel.MOVEMENT, WorldEdgeChannel.PROPAGATION)),
-    "environment.window.triskelion_98": _triskelion_window(98, hinged=True),
-    "environment.window.triskelion_101": _triskelion_window(101, retained=True),
-    "environment.window.triskelion_103": _triskelion_window(103, retained=True),
+    "environment.window.decorative_98": _decorative_window(98, hinged=True),
+    "environment.window.decorative_101": _decorative_window(101, retained=True),
+    "environment.window.decorative_103": _decorative_window(103, retained=True),
     # Source Window97 has a 0.53-cell opening after the full insert breaks. SMALL
     # is the existing coarse aperture rule, not a certified fit to the artwork.
     # Glass and the three internal bars are one damage target; the outer oak
     # frame belongs to the retained masonry wall.
-    "environment.window.triskelion_97": WindowDefinition(
+    "environment.window.decorative_97": WindowDefinition(
         wall=AuthoredItemDefinition(
-            item_id="environment.window.triskelion_97.wall",
+            item_id="environment.window.decorative_97.wall",
             name="Window 97 masonry frame",
             description="A stone window surround with its fixed outer oak frame and sill.",
             tags=("environment", "window_frame"),
         ),
         insert=AuthoredItemDefinition(
-            item_id="environment.window.triskelion_97.insert",
+            item_id="environment.window.decorative_97.insert",
             name="Window 97 glazed insert",
             description="Six glass panes and three internal wooden bars form one fixed, breakable insert.",
             tags=("environment", "window_insert", "fixed_glass"),

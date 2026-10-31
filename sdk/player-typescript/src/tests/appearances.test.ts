@@ -4,13 +4,13 @@ import {decode, ProtocolError, type TileSurface, type ObjectState} from '../inde
 
 const encoder = new TextEncoder();
 const surface: TileSurface = {
-  base_material: 'stone', appearance: {appearance_key: 'triskelion.floor.gray-marble-0', decorations: [
-    {appearance_key: 'triskelion.stencil.blood_soak', anchor_offset: [0.2, -0.1], quarter_turns: 1}]},
+  base_material: 'stone', appearance: {appearance_key: 'authored.floor.gray-marble-0', decorations: [
+    {appearance_key: 'authored.stencil.blood_soak', anchor_offset: [0.2, -0.1], quarter_turns: 1}]},
   layers: [{material: 'fabric', coverage: 'threshold', appearance: {
-    appearance_key: 'triskelion.covering.blue', quarter_turns: 2}}],
+    appearance_key: 'authored.covering.blue', quarter_turns: 2}}],
 };
 const row: ObjectState = {name: 'Wall', map_char: 'W', face_appearances: [{face: 'west',
-  appearance: {appearance_key: 'triskelion.wall_lining.white_plaster'}}]};
+  appearance: {appearance_key: 'authored.wall_lining.white_plaster'}}]};
 
 test('surface and disclosed face appearances survive SDK admission', () => {
   assert.deepEqual(decode('TileSurface', encoder.encode(JSON.stringify(surface))), surface);

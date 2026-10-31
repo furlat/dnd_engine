@@ -29,7 +29,7 @@ def place_door92(position: WorldPosition, direction: CardinalDirection, *,
     if any(tile is None for tile in tiles) or len({tile.height for tile in tiles}) != 1:
         raise ValueError("Door92 requires coplanar supports on both sides of all four edges")
     receiver_height = tiles[0].height
-    door = build_authored_door("environment.door.triskelion_92",
+    door = build_authored_door("environment.door.wide_double",
         source_entity_uuid=source_entity_uuid, is_open=is_open, swing=swing)
     token = None
     try:
@@ -84,11 +84,11 @@ def place_door91(
     if any(grid.get_entities_at(cell) or any(grid.get_tile(*cell).get_center_object_bands()) for cell in pier_cells):
         raise ValueError('Door91 outer masonry receivers must be clear')
     owner = source_entity_uuid or uuid4()
-    frame = build_passive_architecture('triskelion.door91.frame', source_entity_uuid=owner)
+    frame = build_passive_architecture('authored.door91.frame', source_entity_uuid=owner)
     leaves = tuple(build_authored_door('environment.door.indoor_door_elegant',
         source_entity_uuid=owner, is_open=is_open, swing=swing,
         variant=ItemVisualVariantParameters(visual_variant_id=variant))
-        for variant in ('triskelion_91_left', 'triskelion_91_right'))
+        for variant in ('paired_leaf_left', 'paired_leaf_right'))
     first, second = leaves
     first.paired_door_uuid = second.uuid
     second.paired_door_uuid = first.uuid

@@ -47,7 +47,7 @@ def operate(operator, leaf, name):
 
 def fixed_masonry():
     return next(BaseBlock.get(row.object_uuid) for row in get_map().iter_object_placements()
-        if BaseBlock.get(row.object_uuid).item_id == 'triskelion.door91.frame')
+        if BaseBlock.get(row.object_uuid).item_id == 'authored.door91.frame')
 
 
 def changes_since(cursor, leaves):
@@ -75,7 +75,7 @@ def test_existing_actions_change_both_native_edges_and_publish_each_leaf(
     assert tuple(leaf.position for leaf in leaves) == anchors
     assert leaves[0].health is not leaves[1].health
     assert tuple(leaf.get_hp() for leaf in leaves) == (18, 18)
-    for leaf, variant in zip(leaves, ('triskelion_91_left', 'triskelion_91_right'), strict=True):
+    for leaf, variant in zip(leaves, ('paired_leaf_left', 'paired_leaf_right'), strict=True):
         state = leaf.to_item_presentation_state()
         assert state.door_mechanism is DoorMechanism.SINGLE_HINGED
         assert state.visual_variant_id == variant

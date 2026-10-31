@@ -11,7 +11,7 @@ from dnd.content.items.floorboard_cache import build_floorboard_cache
 from dnd.content.items.paired_doors import place_door92
 from dnd.content.items.static_architecture import place_skylight
 from dnd.content.items.window_builders import place_window
-from dnd.content.triskelion_terrain import platform_deck
+from dnd.content.terrain import platform_deck
 from dnd.core.dice import fixed_dice_faces
 from dnd.core.equipment_types import WeaponSlot
 from dnd.core.events import EventHandler, EventPhase, EventQueue, EventType, SpatialChangeEvent, Trigger
@@ -108,7 +108,7 @@ def test_wide_door_merges_visible_and_felt_edges_and_rechecks_receivers(arena):
 
 def test_high_window_reach_uses_support_height_and_keeps_high_sill(arena):
     grid = get_map()
-    window = place_window('environment.window.triskelion_99', (3, 3, 0), CardinalDirection.EAST)
+    window = place_window('environment.window.decorative_99', (3, 3, 0), CardinalDirection.EAST)
     user = actor(arena, position=(3, 3, 0))
     user.update_entity_senses()
     result = Attack(source_entity_uuid=user.uuid, weapon_slot=WeaponSlot.MELEE_MAIN,
@@ -193,15 +193,15 @@ def test_passive_architecture_and_wall_decorations_keep_gameplay_supports(arena)
     surfaces = [grid.get_tile(*cell).surface.appearance for cell in cells]
     assert all(grid.get_tile(*cell).height == 3 for cell in cells)
     finishes = [decoration.appearance_key for surface in surfaces for decoration in surface.decorations]
-    assert finishes.count('triskelion.platform113.corner_fascia') == 4
-    assert finishes.count('triskelion.platform113.edge_fascia') == 8
+    assert finishes.count('authored.platform113.corner_fascia') == 4
+    assert finishes.count('authored.platform113.edge_fascia') == 8
     for direction, position, motif in ((CardinalDirection.EAST, (7, 5, 0), 'corner_cobweb'),
             (CardinalDirection.NORTH, (8, 4, 0), 'corner_cobweb'),
             (CardinalDirection.WEST, (9, 5, 0), 'bloody_handprint_palm'),
             (CardinalDirection.SOUTH, (8, 6, 0), 'bloody_handprint_drag')):
         wall = build_authored_item('environment.wall.fantasy_f8', uuid4(), variant=ItemVisualVariantParameters(
             face_appearances=(FaceAppearance(face=direction, appearance=SurfaceAppearance(
-                decorations=(SurfaceDecoration(appearance_key=f'triskelion.wall_dressing.{motif}'),))),)))
+                decorations=(SurfaceDecoration(appearance_key=f'authored.wall_dressing.{motif}'),))),)))
         wall.place_on_grid(position, boundary_direction=direction)
         assert not grid.can_optical_transition(position, (position[0] + CARDINAL_DELTAS[direction][0], position[1] + CARDINAL_DELTAS[direction][1], position[2]))
         assert wall.to_item_presentation_state().face_appearances[0].appearance.decorations

@@ -56,7 +56,7 @@ def test_fireplace_remains_reach_two_steps_without_blocking_or_replacing_floor(a
     "green_nymphs", "snowy_peaks", "bathing_blue_nymphs", "dirty_unspecified"))
 def test_window97_is_transparent_then_one_attack_clears_the_whole_insert(arena, side, look):
     grid = get_map()
-    assembly = place_window("environment.window.triskelion_97", (2, 2, 0), CardinalDirection.EAST,
+    assembly = place_window("environment.window.decorative_97", (2, 2, 0), CardinalDirection.EAST,
         insert_variant=ItemVisualVariantParameters(visual_variant_id=look))
     insert = assembly.insert
     assert insert is not None
@@ -91,7 +91,7 @@ def test_window97_is_transparent_then_one_attack_clears_the_whole_insert(arena, 
 
 def test_window97_keeps_its_small_aperture_until_the_parent_wall_is_destroyed(arena):
     grid = get_map()
-    assembly = place_window("environment.window.triskelion_97", (2, 2, 0), CardinalDirection.EAST,
+    assembly = place_window("environment.window.decorative_97", (2, 2, 0), CardinalDirection.EAST,
         insert_destroyed=True)
     entity = actor(arena, size=Size.MEDIUM)
     assert not passage(entity) and not grid.can_transition((2, 2, 0), (3, 2, 0), entity.uuid)

@@ -53,8 +53,8 @@ def native_initial(grid, visible):
 def test_finishes_and_coverings_change_looks_without_changing_physics(floors):
     first, second = (1, 1, 0), (2, 1, 0)
     original = project_world_tile(floors.get_tile(*first))
-    marble = build_floor_surface("triskelion.floor.gray-marble-0")
-    ceramic = build_floor_surface("triskelion.newfloor.clean-white-tile-0", covering="triskelion.covering.blue")
+    marble = build_floor_surface("authored.floor.gray-marble-0")
+    ceramic = build_floor_surface("authored.newfloor.clean-white-tile-0", covering="authored.covering.blue")
     changed = write_surface(floors, first, marble)
     write_surface(floors, second, ceramic)
     assert changed.after.tile_uuid != original.tile_uuid
@@ -87,8 +87,8 @@ def test_all_selected_floor_designs_and_covering_palettes_are_constructible():
 
 
 def test_loose_floor_dressing_is_passive_and_survives_seat_replay(floors):
-    keys = ("triskelion.floor_dressing.metal_tableware", "triskelion.floor_dressing.coins_and_tokens",
-        "triskelion.floor_dressing.droppings", "triskelion.floor_dressing.slime_trail")
+    keys = ("authored.floor_dressing.metal_tableware", "authored.floor_dressing.coins_and_tokens",
+        "authored.floor_dressing.droppings", "authored.floor_dressing.slime_trail")
     positions = ((1, 1, 0), (1, 2, 0), (2, 1, 0), (2, 2, 0))
     receivers = {p: project_world_tile(floors.get_tile(*p)) for p in positions}
     for position, key in zip(positions, keys, strict=True):
@@ -103,10 +103,10 @@ def test_loose_floor_dressing_is_passive_and_survives_seat_replay(floors):
 
 def test_wide_patch_publishes_only_visible_receiver_fragment_and_does_not_repeat(floors):
     for position in tuple(floors.get_all_tiles()):
-        write_surface(floors, position, build_floor_surface("triskelion.floor.damp-dressed-stone-0",
-            covering="triskelion.covering.blue"))
+        write_surface(floors, position, build_floor_surface("authored.floor.damp-dressed-stone-0",
+            covering="authored.covering.blue"))
     receivers = {position: project_world_tile(tile) for position, tile in floors.get_all_tiles().items()}
-    key = "triskelion.floor_dressing.damp_mould"
+    key = "authored.floor_dressing.damp_mould"
     surfaces = floor_dressing_surfaces(receivers, key, (2.0, 2.0, 0), quarter_turns=1)
     for position, surface in surfaces.items():
         event = write_surface(floors, position, surface)
@@ -133,7 +133,7 @@ def test_wide_patch_publishes_only_visible_receiver_fragment_and_does_not_repeat
 def test_patch_rejects_missing_or_uneven_receivers_without_mutation(floors):
     receivers = {position: project_world_tile(tile) for position, tile in floors.get_all_tiles().items()}
     original = dict(receivers)
-    key = "triskelion.stencil.mud_tracked"
+    key = "authored.stencil.mud_tracked"
     with pytest.raises(ValueError, match="every receiving"):
         floor_dressing_surfaces(receivers, key, (0.0, 0.0, 0))
     uneven = {**receivers, (2, 2, 0): receivers[2, 2, 0].model_copy(update={"elevation_steps": 1})}
@@ -144,24 +144,24 @@ def test_patch_rejects_missing_or_uneven_receivers_without_mutation(floors):
 
 def test_fungal_joints_require_matching_ceramic_and_do_not_survive_replacement(floors):
     position = (2, 2, 0)
-    finish = "triskelion.newfloor.clean-white-tile-1"
-    key = "triskelion.fungal_joints.ceramic_bound.purple-fungus-joints-1"
+    finish = "authored.newfloor.clean-white-tile-1"
+    key = "authored.fungal_joints.ceramic_bound.purple-fungus-joints-1"
     write_surface(floors, position, build_floor_surface(finish, quarter_turns=1))
     receivers = {position: project_world_tile(floors.get_tile(*position))}
     with pytest.raises(ValueError, match="matching ceramic"):
         floor_dressing_surfaces(receivers, key, position, quarter_turns=0)
     surface = floor_dressing_surfaces(receivers, key, position, quarter_turns=1)[position]
     write_surface(floors, position, surface)
-    replaced = write_surface(floors, position, build_floor_surface("triskelion.floor.gray-marble-0"))
+    replaced = write_surface(floors, position, build_floor_surface("authored.floor.gray-marble-0"))
     assert replaced.after.surface.appearance.decorations == ()
     with pytest.raises(ValueError, match="matching ceramic"):
         floor_dressing_surfaces({position: replaced.after}, key, position, quarter_turns=1)
 
 
 def test_narrow_covering_and_threshold_are_explicit_and_rotatable(floors):
-    base = build_floor_surface("triskelion.floor.gray-marble-0")
+    base = build_floor_surface("authored.floor.gray-marble-0")
     for x, shape in enumerate(("full", "narrow_strip", "threshold")):
-        write_surface(floors, (x, 1, 0), with_floor_layer(base, "triskelion.covering.red_lush",
+        write_surface(floors, (x, 1, 0), with_floor_layer(base, "authored.covering.red_lush",
             coverage=shape, quarter_turns=1))
     public = project_sequence(RecordedSequence(initialization=native_initial(floors, ((0, 1, 0), (1, 1, 0), (2, 1, 0))),
         lineages=()))
@@ -174,7 +174,7 @@ def test_narrow_covering_and_threshold_are_explicit_and_rotatable(floors):
 @pytest.mark.parametrize("kind,anchor", [("edge", (2.0, 1.3, 0)), ("corner", (1.55, 1.55, 0))])
 def test_old_web_uses_its_actual_wall_foot_receiver(floors, kind, anchor):
     for position in tuple(floors.get_all_tiles()):
-        write_surface(floors, position, build_floor_surface("triskelion.floor.red-wood-panelling-0"))
+        write_surface(floors, position, build_floor_surface("authored.floor.red-wood-panelling-0"))
     walls = []
     for x in range(1, 4):
         wall = build_directional_wall()
@@ -185,7 +185,7 @@ def test_old_web_uses_its_actual_wall_foot_receiver(floors, kind, anchor):
         wall.place_on_grid((0, 1, 0), boundary_direction=CardinalDirection.EAST)
         walls.append(project_world_object(wall, floors.get_object_placement(wall.uuid)))
     receivers = {position: project_world_tile(tile) for position, tile in floors.get_all_tiles().items()}
-    key = f"triskelion.floor_dressing.old_web_{kind}"
+    key = f"authored.floor_dressing.old_web_{kind}"
     with pytest.raises(ValueError, match="actual wall feet"):
         floor_dressing_surfaces(receivers, key, anchor)
     surfaces = floor_dressing_surfaces(receivers, key, anchor, walls=walls)

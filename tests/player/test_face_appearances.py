@@ -22,10 +22,10 @@ from tests.player.test_projection_local_world import check, initial, item, place
 
 PUBLIC = TypeAdapter(PlayerInitialization)
 WEST = FaceAppearance(face=CardinalDirection.WEST, appearance=SurfaceAppearance(
-    appearance_key="triskelion.wall_lining.white_plaster", decorations=(SurfaceDecoration(
-        appearance_key="triskelion.wall_dressing.white_blood_high_impact", anchor_offset=(0.2, 0.7)),)))
+    appearance_key="authored.wall_lining.white_plaster", decorations=(SurfaceDecoration(
+        appearance_key="authored.wall_dressing.white_blood_high_impact", anchor_offset=(0.2, 0.7)),)))
 EAST = FaceAppearance(face=CardinalDirection.EAST, appearance=SurfaceAppearance(
-    appearance_key="triskelion.wall_lining.red_wallpaper"))
+    appearance_key="authored.wall_lining.red_wallpaper"))
 
 
 def wall(**values):
@@ -62,7 +62,7 @@ def test_unseen_face_memory_survives_until_that_face_is_observed_again():
     identity = obj.item.item_uuid
     start = initial((obj,), ((1, 0, 0),), {})
     painted = FaceAppearance(face=CardinalDirection.EAST, appearance=SurfaceAppearance(
-        appearance_key="triskelion.wall_lining.gray_painted_stone"))
+        appearance_key="authored.wall_lining.gray_painted_stone"))
     after = obj.model_copy(update={"item": obj.item.model_copy(update={"face_appearances": (painted,)})})
     changed = WorldModifiedEvent.model_validate(dict(source_entity_uuid=start.observer_uuid, use_register=False,
         phase=EventPhase.COMPLETION, object_uuid=identity, before=obj, after=after), context=PASSIVE_EVENT_REPLAY)
@@ -79,9 +79,9 @@ def test_unseen_face_memory_survives_until_that_face_is_observed_again():
 
 def test_finished_camouflage_hides_real_design_and_unobserved_fake_side_until_opened():
     fake_west = FaceAppearance(face=CardinalDirection.WEST, appearance=SurfaceAppearance(
-        appearance_key="triskelion.wall_lining.gray_marble"))
+        appearance_key="authored.wall_lining.gray_marble"))
     fake_east = FaceAppearance(face=CardinalDirection.EAST, appearance=SurfaceAppearance(
-        appearance_key="triskelion.wall_lining.green_wallpaper"))
+        appearance_key="authored.wall_lining.green_wallpaper"))
     obj = wall(item_id="environment.door.secret_stone", name="Secret stone door", is_open=False,
         camouflage_holder=uuid4(), camouflage=Camouflage(item_id="environment.wall.fantasy_a1", name="Wall",
             map_char="W", face_appearances=(fake_east, fake_west)))

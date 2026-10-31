@@ -104,7 +104,7 @@ def sample(args):
         target.add_condition(incap)
         wall = build_authored_item('environment.wall.fantasy_f8', uuid4(),
             variant=ItemVisualVariantParameters(face_appearances=(FaceAppearance(face=CardinalDirection.EAST,
-                appearance=SurfaceAppearance(appearance_key='triskelion.wall_lining.painted_red_wood_panelling')),)))
+                appearance=SurfaceAppearance(appearance_key='authored.wall_lining.painted_red_wood_panelling')),)))
         wall.place_on_grid((12, 12), boundary_direction=CardinalDirection.EAST)
         fixture = place_wall_chains(wall.uuid)
         actor.update_entity_senses()

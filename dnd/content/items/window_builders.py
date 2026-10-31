@@ -136,8 +136,8 @@ def place_window_shards(assembly: WindowAssembly) -> AreaCondition:
     Admission is separate from the retained insert: rejected floor terrain never
     undoes an accepted window, and later window retirement does not erase shards.
     """
-    source_key = {"environment.window.triskelion_101.wall": "glass293",
-        "environment.window.triskelion_103.wall": "window103"}[assembly.wall.item_id]
+    source_key = {"environment.window.decorative_101.wall": "glass293",
+        "environment.window.decorative_103.wall": "window103"}[assembly.wall.item_id]
     placement = get_map().get_object_placement(assembly.wall.uuid)
     if placement is None:
         raise ValueError("Window shards require the placed source frame")

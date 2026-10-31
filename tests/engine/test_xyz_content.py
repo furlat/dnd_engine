@@ -13,7 +13,7 @@ from dnd.content.items.paired_doors import place_door92
 from dnd.content.items.passive_architecture_builders import PASSIVE_ARCHITECTURE_PROFILES
 from dnd.content.items.window_builders import place_window
 from dnd.content.items.static_architecture import place_bridge_abutments
-from dnd.content.triskelion_terrain import platform_deck
+from dnd.content.terrain import platform_deck
 from dnd.core.gridmap import get_map
 from dnd.core.attack_types import NaturalWeaponSpec
 from dnd.core.creature_types import DamageType
@@ -83,9 +83,9 @@ def test_bridge_banks_are_built_with_their_exact_cuts(arena, material):
         for y in range(4, 6):
             grid.set_tile(x, y, 2)
     placed = place_bridge_abutments((5, 4, 0), material=material)
-    shared = PASSIVE_ARCHITECTURE_PROFILES[f"triskelion.entrance.{material}_abutment"].visual_item_name
+    shared = PASSIVE_ARCHITECTURE_PROFILES[f"authored.entrance.{material}_abutment"].visual_item_name
     assert [body.visual_item_name for body in placed] == (
-        [f"triskelion.entrance.stone-cell-{cell}" for cell in (0, 1, 6, 7)] if material == "stone" else [shared] * 4)
+        [f"authored.entrance.stone-cell-{cell}" for cell in (0, 1, 6, 7)] if material == "stone" else [shared] * 4)
 
 
 def test_platform_adds_an_upper_floor_without_erasing_the_actor_below(arena):
@@ -211,7 +211,7 @@ def test_discovery_keeps_a_raised_wall_reachable_from_its_own_level(arena):
 
 
 def test_high_window_range_classification_uses_its_material_height(arena):
-    window = place_window('environment.window.triskelion_99', (4, 2, 0), CardinalDirection.EAST)
+    window = place_window('environment.window.decorative_99', (4, 2, 0), CardinalDirection.EAST)
     actor = walker(arena, (4, 1, 0))
     actor.update_entity_senses()
     shot = NaturalWeaponSpec(name="Short shot", dice_numbers=1, damage_dice=4,

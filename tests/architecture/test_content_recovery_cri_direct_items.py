@@ -35,7 +35,7 @@ from dnd.content.items.ground_hardware_builders import GROUND_HARDWARE_PROFILES
 from dnd.content.items.world_prop_builders import WORLD_PROP_PROFILES
 from dnd.content.items.passive_architecture_builders import PASSIVE_ARCHITECTURE_PROFILES
 from dnd.content.items.trap_hardware_builders import TRAP_HARDWARE_PROFILES
-from dnd.content.items.triskelion_supplies import CANISTER_CONTENTS, SUPPLIES
+from dnd.content.items.supplies import CANISTER_CONTENTS, SUPPLIES
 from dnd.content.items.chain_builders import CHAIN_SIZES
 from dnd.content_system.builtin_inventory import BUILT_IN_DECLARATION_INVENTORY
 from dnd.content_system.runtime import SERVER_CONTENT_SYSTEM_RUNTIME
