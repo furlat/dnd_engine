@@ -23,6 +23,16 @@ from dnd.types.position import WorldPosition
 BAND_FEET = 5
 SAMPLE_FEET = 6
 
+def sample_feet(z):
+    """The height in feet of the 6 ft sample above a support at level z (ints or arrays)."""
+    return BAND_FEET * z + SAMPLE_FEET
+
+
+def storey(z: int) -> tuple[int, int]:
+    """The bands of a support's storey: its own and its sample's (Z, Z + 1)."""
+    return z, z + 1
+
+
 # Shifts packing a cell's ENTRY_STEPS entry bits (`crossing_layers`) into one byte.
 ENTRY_BITS = np.arange(len(ENTRY_STEPS), dtype=np.uint8)[:, None, None]
 ENTRY_BITS.setflags(write=False)
@@ -197,28 +207,34 @@ def slabs_clear(origin_x: np.ndarray, origin_y: np.ndarray, source_feet: np.ndar
     return clear
 
 
-def _slab_hits(supports: np.ndarray, clear: Optional[np.ndarray], ox: np.ndarray, oy: np.ndarray, dx: np.ndarray,
-               dy: np.ndarray, num: np.ndarray, rise: np.ndarray) -> np.ndarray:
-    """Whether a floor cell under the crossing point (dx, dy) * num / rise is a support that is not see-through; on
-    a seam, every cell touching the point."""
-    hits = np.zeros(dx.shape, dtype=bool)
+def _slab_points(dx: np.ndarray, dy: np.ndarray, num: np.ndarray, rise: np.ndarray
+                 ) -> list[tuple[np.ndarray, np.ndarray, np.ndarray]]:
+    """The floor cells under each line's crossing point (dx, dy) * num / rise, as offsets from its origin: the
+    cell holding the point, and on a seam every cell touching it (offset x, offset y, whether it applies)."""
     cells = []
     for delta in (dx, dy):
         # Cell i spans [i - 1/2, i + 1/2]: the crossing coordinate plus 1/2, as a ratio with a positive base.
         top, base = 2 * delta * num + rise, 2 * rise
         top, base = np.where(base < 0, -top, top), np.abs(base)
-        cell = np.floor_divide(top, base)
-        cells.append((cell, (top % base) == 0))
+        cells.append((np.floor_divide(top, base), (top % base) == 0))
     (cx, seam_x), (cy, seam_y) = cells
+    return [(cx - shift_x, cy - shift_y, use_x & use_y)
+            for shift_x, use_x in ((0, np.ones(cx.shape, dtype=bool)), (1, seam_x))
+            for shift_y, use_y in ((0, np.ones(cy.shape, dtype=bool)), (1, seam_y))]
+
+
+def _slab_hits(supports: np.ndarray, clear: Optional[np.ndarray], ox: np.ndarray, oy: np.ndarray, dx: np.ndarray,
+               dy: np.ndarray, num: np.ndarray, rise: np.ndarray) -> np.ndarray:
+    """Whether a floor cell under the crossing point (`_slab_points`) is a support that is not see-through."""
+    hits = np.zeros(dx.shape, dtype=bool)
     width, height = supports.shape
-    for shift_x, use_x in ((0, True), (1, seam_x)):
-        for shift_y, use_y in ((0, True), (1, seam_y)):
-            x, y = ox + cx - shift_x, oy + cy - shift_y
-            inside = use_x & use_y & (x >= 0) & (x < width) & (y >= 0) & (y < height)
-            solid = supports[x[inside], y[inside]]
-            if clear is not None:
-                solid = solid & ~clear[x[inside], y[inside]]
-            hits[inside] |= solid
+    for off_x, off_y, use in _slab_points(dx, dy, num, rise):
+        x, y = ox + off_x, oy + off_y
+        inside = use & (x >= 0) & (x < width) & (y >= 0) & (y < height)
+        solid = supports[x[inside], y[inside]]
+        if clear is not None:
+            solid = solid & ~clear[x[inside], y[inside]]
+        hits[inside] |= solid
     return hits
 
 
@@ -234,63 +250,49 @@ def body_bands(start: WorldPosition, end: WorldPosition, arc: bool) -> range:
 
 def line_steps(origin: WorldPosition, target: WorldPosition, source_feet: int | None = None,
                ) -> tuple[list[tuple[int, int, int, int, int, int, bool]], list[tuple[int, int, int]]]:
-    """One line's exact steps under the rule `lines_clear` applies to whole fields, for per-pair readers.
+    """One line's steps under the rule `lines_clear` applies to whole fields (the same route geometry and
+    fractions), for per-pair readers.
 
     The line runs from `source_feet` (else the origin's 6 ft sample) to the target's 6 ft sample. Returns
     (crossings, centres): each crossing as (x, y, next_x, next_y, band, direction index, corner), in order,
     `corner` marking an exact grid corner (next is then the diagonal cell and `direction` the x step); and
     each cell strictly between as (x, y, band) at the line's clamped centre fraction."""
-    s = BAND_FEET * origin[2] + SAMPLE_FEET if source_feet is None else source_feet
-    rise = BAND_FEET * target[2] + SAMPLE_FEET - s
+    feet = sample_feet(origin[2]) if source_feet is None else source_feet
+    rise = sample_feet(target[2]) - feet
     dx, dy = target[0] - origin[0], target[1] - origin[1]
-    adx, ady = abs(dx), abs(dy)
-    sx, sy = (dx > 0) - (dx < 0), (dy > 0) - (dy < 0)
+    routes, rows = route_geometry(np.array([abs(dx)]), np.array([abs(dy)]))
+    row, length = int(rows[0]), int(routes.lengths[int(rows[0])])
+    sign_x, sign_y = (-1 if dx < 0 else 1), (-1 if dy < 0 else 1)
+    xs = (origin[0] + sign_x * routes.off_x[row, :length].astype(np.int64)).tolist()
+    ys = (origin[1] + sign_y * routes.off_y[row, :length].astype(np.int64)).tolist()
+    kinds, ps, qs = routes.kind[row, :length].tolist(), routes.p[row, :length].tolist(), routes.q[row, :length].tolist()
+    pcs, qcs = routes.pc[row, :length].tolist(), routes.qc[row, :length].tolist()
     crossings: list[tuple[int, int, int, int, int, int, bool]] = []
     centres: list[tuple[int, int, int]] = []
-    x, y, k, m = origin[0], origin[1], 1, 1
-    entry: tuple[int, int] | None = None
-    length2 = dx * dx + dy * dy
-    while (x, y) != (target[0], target[1]):
-        if ady == 0 or (adx and (2 * k - 1) * ady < (2 * m - 1) * adx):
-            p, q, step, corner = 2 * k - 1, 2 * adx, (sx, 0), False
-        elif adx == 0 or (2 * m - 1) * adx < (2 * k - 1) * ady:
-            p, q, step, corner = 2 * m - 1, 2 * ady, (0, sy), False
-        else:
-            p, q, step, corner = 2 * k - 1, 2 * adx, (sx, sy), True
-        if entry is not None:
-            pc, qc = (x - origin[0]) * dx + (y - origin[1]) * dy, length2
-            if pc * entry[1] < entry[0] * qc:
-                pc, qc = entry
-            if pc * q > p * qc:
-                pc, qc = p, q
-            centres.append((x, y, (s * qc + rise * pc) // (BAND_FEET * qc)))
-        band = (s * q + rise * p) // (BAND_FEET * q)
+    for k in range(1, length):
+        step = (xs[k] - xs[k - 1], ys[k] - ys[k - 1])
+        corner = kinds[k] == STEP_DIAGONAL
         direction = CARDINAL_STEPS.index((step[0], 0) if corner else step)
-        crossings.append((x, y, x + step[0], y + step[1], band, direction, corner))
-        k += step[0] != 0
-        m += step[1] != 0
-        x, y, entry = x + step[0], y + step[1], (p, q)
+        crossings.append((xs[k - 1], ys[k - 1], xs[k], ys[k], (feet * qs[k] + rise * ps[k]) // (BAND_FEET * qs[k]),
+                          direction, corner))
+        if k < length - 1:
+            centres.append((xs[k], ys[k], (feet * qcs[k] + rise * pcs[k]) // (BAND_FEET * qcs[k])))
     return crossings, centres
 
 
 def slab_cells(origin: WorldPosition, target: WorldPosition, levels: Sequence[int],
                source_feet: int | None = None) -> list[tuple[int, int, int]]:
-    """The floor cells (x, y, level) under the points where the line reaches each level's height; on a seam,
-    every cell touching the point."""
-    s = BAND_FEET * origin[2] + SAMPLE_FEET if source_feet is None else source_feet
-    rise = BAND_FEET * target[2] + SAMPLE_FEET - s
+    """The floor cells (x, y, level) under the points where the line reaches each level's height (`_slab_points`,
+    as `slabs_clear` reads them); on a seam, every cell touching the point."""
+    feet = sample_feet(origin[2]) if source_feet is None else source_feet
+    rise = sample_feet(target[2]) - feet
     dx, dy = target[0] - origin[0], target[1] - origin[1]
     found = []
     for level in levels:
-        num = BAND_FEET * level - s
-        if not (min(0, rise) < num <= max(0, rise)) or rise == 0:
+        num = BAND_FEET * level - feet
+        if not (min(feet, feet + rise) < BAND_FEET * level <= max(feet, feet + rise)):
             continue
-        axes = []
-        for start, delta in ((origin[0], dx), (origin[1], dy)):
-            top, base = 2 * delta * num + rise, 2 * rise
-            if base < 0:
-                top, base = -top, -base
-            cell = top // base
-            axes.append((start + cell - 1, start + cell) if top % base == 0 else (start + cell,))
-        found.extend((x, y, level) for x in axes[0] for y in axes[1])
+        for off_x, off_y, use in _slab_points(np.array([dx]), np.array([dy]), np.array([num]), np.array([rise])):
+            if use[0]:
+                found.append((origin[0] + int(off_x[0]), origin[1] + int(off_y[0]), level))
     return found

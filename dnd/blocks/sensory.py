@@ -32,7 +32,7 @@ from dnd.core.view import (FRAME_DISTANCE_FEET, MAGICAL_DARKNESS_BIT, NO_CELLS, 
     SIDE, SPECIAL, SURVIVORS, Box, CellLayer, OpticalView, PerceivedCells, Position, RouteRows, RouteSight,
     boxes_intersect, embed, frame_box, frame_index, frame_of, frame_rows, layer_value, layer_window, lit_view,
     CENTER, RouteRows, range_bits, relit_view, route_sight, rows_positions, sense_radius_cells, union_box, window_of)
-from dnd.core.layered_sight import BAND_FEET, SAMPLE_FEET, cells_between
+from dnd.core.layered_sight import BAND_FEET, cells_between, sample_feet
 from dnd.core.events import (
     Event, EventType, EventPhase, SpatialChangeEvent,
     SpatialEffectChangeEvent, DeathEvent, EventQueue, OpenGroup, SensoryUpdateEvent,
@@ -3661,10 +3661,10 @@ def _line_routes(origin: WorldPosition, cells: np.ndarray) -> RouteRows:
     order = np.argsort(unsorted, kind="stable")
     rows, cells, offsets = unsorted[order], cells[order], offsets[order]
     count = len(rows)
-    source = np.full(count, BAND_FEET * origin[2] + SAMPLE_FEET, dtype=np.int64)
+    source = np.full(count, sample_feet(origin[2]), dtype=np.int64)
     xs, ys, bands, between = cells_between(np.full(count, origin[0], dtype=np.int64),
                                            np.full(count, origin[1], dtype=np.int64), source, cells[:, 0],
-                                           cells[:, 1], BAND_FEET * cells[:, 2] + SAMPLE_FEET)
+                                           cells[:, 1], sample_feet(cells[:, 2]))
     levels = tuple(sorted({origin[2], *(bands - 1).tolist()}))
     slot = {level: index for index, level in enumerate(levels)}
     stride = OFF + 1
@@ -3687,8 +3687,8 @@ def _frame_lines(origin: WorldPosition, xs: np.ndarray, ys: np.ndarray, z: int) 
     strictly between (`cells_between`) and its own, padded with OFF."""
     count = len(xs)
     bx, by, _, between = cells_between(np.full(count, origin[0], dtype=np.int64), np.full(count, origin[1], dtype=np.int64),
-                                 np.full(count, BAND_FEET * origin[2] + SAMPLE_FEET, dtype=np.int64), xs, ys,
-                                 np.full(count, BAND_FEET * z + SAMPLE_FEET, dtype=np.int64))
+                                 np.full(count, sample_feet(origin[2]), dtype=np.int64), xs, ys,
+                                 np.full(count, sample_feet(z), dtype=np.int64))
     width = int(between.max(initial=0)) + 2
     lines = np.full((count, width), OFF, dtype=np.int64)
     lines[:, 0] = CENTER

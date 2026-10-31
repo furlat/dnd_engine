@@ -3,7 +3,7 @@
 from math import ceil, floor, hypot
 from collections.abc import Iterable
 
-from dnd.core.layered_sight import BAND_FEET, SAMPLE_FEET, body_bands
+from dnd.core.layered_sight import BAND_FEET, body_bands, sample_feet
 from dnd.core.presentation_geometry import WallAssemblyPresentationGeometry, WallDome, WallPolyline, WallPresentationGeometry, WallRing, WallSegment
 from dnd.types.position import WorldPosition
 
@@ -237,7 +237,7 @@ def wall_line_contact(geometry: WallAssemblyPresentationGeometry,
     """First contact of the 6 ft line from start's sample to end's (the one line rule) with the wall: each
     band the line passes is searched over the part of the line inside it, in order along the line, among the
     admitted cells of that band. Z is the support plane whose sample falls in that band (band - 1)."""
-    source, target = BAND_FEET * start[2] + SAMPLE_FEET, BAND_FEET * end[2] + SAMPLE_FEET
+    source, target = sample_feet(start[2]), sample_feet(end[2])
     top = geometry.base_height_steps + geometry.height_feet / 5
     step = 1 if target >= source else -1
     for band in range(source // BAND_FEET, target // BAND_FEET + step, step):

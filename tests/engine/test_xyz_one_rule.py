@@ -109,8 +109,9 @@ def test_a_ceiling_hides_the_top_of_a_cloud_behind_a_wall():
     assert result is not None and not result.canceled
     zone, = grid.get_spatial_conditions()
     open_sky = caster.senses.spatial_effects[zone.uuid].upper_volume_surfaces
-    grid.create_rectangle(0, 0, 15, 17, z=2)
-    Entity.update_all_entities_senses()
+    for x in range(16):
+        for y in range(18):
+            grid.set_tile(x, y, 2)  # each support laid is a world change the observer's settlement reads
     ceiling = caster.senses.spatial_effects[zone.uuid].upper_volume_surfaces
     assert (bool(open_sky), ceiling) == (True, ())
 

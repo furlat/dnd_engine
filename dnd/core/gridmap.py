@@ -23,7 +23,7 @@ from dnd.core.view import (CARDINAL_DIRECTIONS, CARDINAL_STEPS, EDGE_SHIFTS, OPP
 from dnd.core.planes import cell_seen, cell_visible
 from dnd.core.elevation import contact_distance_feet, support_distance_feet, support_distances_feet, support_reach_squared
 from dnd.core.effect_types import ObjectSectionVolume
-from dnd.core.layered_sight import BAND_FEET, ENTRY_BITS, SAMPLE_FEET, LineStore, body_bands, line_steps, lines_clear, slab_cells, slabs_clear
+from dnd.core.layered_sight import BAND_FEET, ENTRY_BITS, SAMPLE_FEET, LineStore, body_bands, cells_between, line_steps, lines_clear, sample_feet, slab_cells, slabs_clear, storey
 from dnd.core.navigation import (CARDINAL_COUNT, DIAGONAL_EPSILON, NO_CELLS_LAYER, NO_SIDES_LAYER, STEP_BITS,
     STEP_INDEX, STEPS, PathQuery, PathSearch, PathTree, Routes, flat_offsets, frozen_array, layer_key, lone_search, padded,
     path_tree, reached_routes, remembered_cells, route, search_box, side_bit)
@@ -692,7 +692,7 @@ class GridMap:
         self._cell_obscurement[z] = CellLayer(target[0], target[1],
                                            embed(self._cell_obscurement[z], target, np.dtype(np.uint8)))
         self._cell_clear[z] = CellLayer(target[0], target[1], embed(self._cell_clear[z], target, np.dtype(bool)))
-        self._cover_bands((z, z + 1))
+        self._cover_bands(storey(z))
         self._bump_sight_grids()
         self._bump_light_grid()
         slots = self._cell_light_slots[z]
@@ -1047,7 +1047,7 @@ class GridMap:
             if tile is None:
                 continue
             if tile.blocks_optics_at_center() if optical else tile.blocks_propagation():
-                bands.update((z, z + 1))
+                bands.update(storey(z))
             for height, members in tile.get_center_object_bands():
                 if any((block := BaseBlock.get(identity)) is not None
                        and (block.blocks_optics_at_center() if optical else block.blocks_propagation())
@@ -1056,7 +1056,7 @@ class GridMap:
             if any(condition.blocks_physical_optics_at(position) if optical
                    else condition.blocks_physical_propagation_at(position)
                    for condition in self.get_spatial_conditions_at(position)):
-                bands.update((z, z + 1))
+                bands.update(storey(z))
         return bands
 
     def _write_transits(self, channel: WorldEdgeChannel, positions: Collection[WorldPosition]) -> None:
@@ -2506,7 +2506,7 @@ class GridMap:
         width, height = exists.values.shape
         if not (0 <= i < width and 0 <= j < height) or not exists.values[i, j]:
             return True
-        for band in (position[2], position[2] + 1):
+        for band in storey(position[2]):
             layer = self._transit[channel].get(band)
             if layer is None:
                 continue
@@ -2550,7 +2550,7 @@ class GridMap:
         """Whether the edge from a support's cell blocks the channel in either band of the support's storey (a
         per-cell reader, not a line: a spread over the floor meets any owner standing in its storey)."""
         return any(self._settled_edge(channel, (position[0], position[1], band), direction)
-                   for band in (position[2], position[2] + 1))
+                   for band in storey(position[2]))
 
     def _band_crossing_blocks(self, channel: CrossingChannel, cell: PlanarPosition, direction: int, band: int,
                               requester_uuid: Optional[UUID] = None, *, subjective: bool = False,
@@ -3086,9 +3086,9 @@ class GridMap:
         rows = np.flatnonzero(allowed)
         kept = positions[rows]
         count = len(rows)
-        source = np.full(count, BAND_FEET * start[2] + SAMPLE_FEET, dtype=np.int64)
+        source = np.full(count, sample_feet(start[2]), dtype=np.int64)
         clear = slabs_clear(np.full(count, start[0]), np.full(count, start[1]), source, kept[:, 0], kept[:, 1],
-                            BAND_FEET * kept[:, 2] + SAMPLE_FEET, self._slab_layers(WorldEdgeChannel.PROPAGATION))
+                            sample_feet(kept[:, 2]), self._slab_layers(WorldEdgeChannel.PROPAGATION))
         clear &= self._body_lines_clear(start, kept, requester_uuid, senses, arc=True)
         clear &= self._owners_clear(start, world_positions_list(kept), requester_uuid, senses, arc=True)
         allowed[rows] = clear
@@ -3665,8 +3665,8 @@ class GridMap:
         def cell_blocks(cell: PlanarPosition, band: int) -> bool:
             ignored = face if cell == end[:2] else target
             for tile in column(cell):
-                storey = band in (tile.position[2], tile.position[2] + 1)
-                if storey and tile.blocks_propagation():
+                in_storey = band in storey(tile.position[2])
+                if in_storey and tile.blocks_propagation():
                     return True
                 for identity in tile.get_center_object_uuids(band):
                     provider = BaseBlock.get(identity) if counted(identity, ignored) else None
@@ -3679,11 +3679,11 @@ class GridMap:
                                                     blocks_movement=provider.blocks_walking(requester_uuid)):
                         return True
                 # A spell wall's cell strictly between is solid, as for effects; the target's own is its face.
-                if storey and cell != end[:2] and any(condition.blocks_physical_propagation_at(tile.position)
+                if in_storey and cell != end[:2] and any(condition.blocks_physical_propagation_at(tile.position)
                                                       for condition in self.get_spatial_conditions_at(tile.position)):
                     return True
                 # Terrain support and creature occupancy do not obstruct contact.
-                if storey and access is not PhysicalAccess.PROJECTILE and any(
+                if in_storey and access is not PhysicalAccess.PROJECTILE and any(
                         condition.blocks_walking_at(tile.position, requester_uuid)
                         for condition in self.get_spatial_conditions_at(tile.position)):
                     return True
@@ -3759,8 +3759,13 @@ class GridMap:
         offsets = [(dx, dy) for dx in range(-steps, steps + 1) for dy in range(-steps, steps + 1)
                    if grid_distance_feet((0, 0), (dx, dy)) <= reach]
         contacts = self._object_contact_supports(placement)
-        near = {(x + dx, y + dy, level) for x, y, z in contacts for dx, dy in offsets
-                for level in self._cell_exists}
+        # An origin reaches the material only from a level within its reach of the bands the object fills.
+        if not contacts:
+            return ()
+        bands = ({band for owner in placement.positions for band in placement.band_heights(owner)}
+                 or {z for _, _, z in contacts})
+        levels = [level for level in self._cell_exists if min(bands) - steps - 1 <= level <= max(bands) + steps + 1]
+        near = {(x + dx, y + dy, level) for x, y, z in contacts for dx, dy in offsets for level in levels}
         return tuple(sorted(origin for origin in near.intersection(origins) if self.manual_object_contact(
             requester_uuid, object_uuid, subjective=subjective, origin=origin) is not None))
 
@@ -3858,9 +3863,9 @@ class GridMap:
             if position not in self._tiles:
                 continue
             x, y, z = position
-            storey = (z, z + 1)
+            storey_bands = storey(z)
             column = self.supports_at(x, y)
-            for identity in sorted({identity for tile in column for band in storey
+            for identity in sorted({identity for tile in column for band in storey_bands
                                     for identity in tile.get_center_object_uuids(band)}, key=str):
                 contacts.setdefault(identity, position)
             if position != origin and self._center_blocks_at(WorldEdgeChannel.PROPAGATION, position):
@@ -3871,9 +3876,9 @@ class GridMap:
                     continue
                 direction = self._transition_direction(position, neighbor)
                 opposite = self._opposite_direction(direction)
-                identities = {identity for tile in column for band in storey
+                identities = {identity for tile in column for band in storey_bands
                               for identity in tile.get_boundary_object_uuids(direction, band)}
-                identities.update(identity for tile in self.supports_at(x + dx, y + dy) for band in storey
+                identities.update(identity for tile in self.supports_at(x + dx, y + dy) for band in storey_bands
                                   for identity in tile.get_boundary_object_uuids(opposite, band))
                 for identity in sorted(identities, key=str):
                     contacts.setdefault(identity, position)
@@ -5357,9 +5362,18 @@ class GridMap:
         levels = sorted(self._cell_exists)
         shown: Dict[WorldPosition, Tuple[Tuple[float, float, float], ...]] = {}
         read: Set[WorldPosition] = set()
-        for x, y in cells:
+        count = len(cells)
+        targets = np.asarray(cells, dtype=np.int64).reshape(-1, 2)
+        bx, by, _, between = cells_between(np.full(count, origin[0], dtype=np.int64),
+                                           np.full(count, origin[1], dtype=np.int64),
+                                           np.full(count, sample_feet(z), dtype=np.int64), targets[:, 0], targets[:, 1],
+                                           np.full(count, sample_feet(z), dtype=np.int64))
+        firsts = np.cumsum(between) - between
+        for index, (x, y) in enumerate(cells):
             position = (x, y, z)
-            route = supercover_line(origin[:2], (x, y))
+            # The one line's cells (`cells_between`): the observer's, those strictly between, the target's.
+            part = slice(int(firsts[index]), int(firsts[index] + between[index]))
+            route = [origin[:2], *zip(bx[part].tolist(), by[part].tolist()), (x, y)]
             near = {(cx + dx, cy + dy) for cx, cy in route for dx, dy in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1))}
             read.update((cx, cy, level) for cx, cy in near for level in levels if (cx, cy, level) in self._tiles)
             if any(self.is_blocking_optics(cx, cy, z) for cx, cy in route[1:]):
@@ -5468,7 +5482,7 @@ class GridMap:
             if timing:
                 record_action_timing("grid.compute_fov.cache_miss_ms", cache_started)
             fresh.append((origin, max_distance))
-        solved = self._line_fovs([(origin, radius, origin[2] + SAMPLE_FEET / BAND_FEET) for origin, radius in fresh],
+        solved = self._line_fovs([(origin, radius, sample_feet(origin[2]) / BAND_FEET) for origin, radius in fresh],
                                  WorldEdgeChannel.OPTICAL)
         for (origin, max_distance), cells in zip(fresh, solved):
             entry = entries[origin] = SightEntry(sight_read_box(origin, max_distance), max_distance, cells)
@@ -5521,7 +5535,7 @@ class GridMap:
         for start in range(0, tx.size, LINE_BATCH):
             part = slice(start, start + LINE_BATCH)
             clear[part] = lines_clear(store, ox[part], oy[part], source[part], tx[part], ty[part],
-                                      BAND_FEET * tz[part] + SAMPLE_FEET, self._slab_layers(channel))
+                                      sample_feet(tz[part]), self._slab_layers(channel))
         order = np.argsort(owner[clear], kind="stable")
         kept = np.column_stack((tx[clear], ty[clear], tz[clear]))[order]
         bounds = np.searchsorted(owner[clear][order], np.arange(len(requests) + 1))
@@ -5545,15 +5559,30 @@ class GridMap:
         if not layers or not self._cell_exists:
             return None
         box = next(iter(layers.values())).box
-        top = max(source_feet, *(BAND_FEET * z + SAMPLE_FEET for z in self._cell_exists)) // BAND_FEET
+        top = max(source_feet, *(sample_feet(z) for z in self._cell_exists)) // BAND_FEET
         bands = max(top, *layers.keys()) + 1
         store = self._line_stores.get(channel)
-        if store is None or (store.x0, store.y0) != box[:2] or store.entries.shape[1:] != (
-                box[2] - box[0] + 1, box[3] - box[1] + 1) or store.entries.shape[0] <= bands:
-            shape = (bands + 1, box[2] - box[0] + 1, box[3] - box[1] + 1)
+        size = (box[2] - box[0] + 1, box[3] - box[1] + 1)
+        if store is None:
+            shape = (bands + 1, *size)
             store = self._line_stores[channel] = LineStore(box[0], box[1], np.zeros(shape, dtype=np.uint8),
                                                            np.zeros(shape, dtype=np.uint8))
             self._line_dirty[channel] = [box]
+        elif (store.x0, store.y0) != box[:2] or store.entries.shape[1:] != size or store.entries.shape[0] <= bands:
+            # The transit box never shrinks: the kept bits move into the grown store, new bands hold nothing, and
+            # only the cells the box gained are refreshed (a one-cell margin covers the seam).
+            old = (store.x0, store.y0, store.x0 + store.entries.shape[1] - 1, store.y0 + store.entries.shape[2] - 1)
+            shape = (max(bands + 1, store.entries.shape[0]), *size)
+            grown = LineStore(box[0], box[1], np.zeros(shape, dtype=np.uint8), np.zeros(shape, dtype=np.uint8))
+            kept = (slice(0, store.entries.shape[0] - 1), slice(old[0] - box[0], old[2] - box[0] + 1),
+                    slice(old[1] - box[1], old[3] - box[1] + 1))
+            grown.entries[kept] = store.entries[:-1]
+            grown.stops[kept] = store.stops[:-1]
+            store = self._line_stores[channel] = grown
+            self._line_dirty[channel] += [strip for strip in (
+                (box[0], box[1], old[0] - 1, box[3]), (old[2] + 1, box[1], box[2], box[3]),
+                (old[0], box[1], old[2], old[1] - 1), (old[0], old[3] + 1, old[2], box[3]))
+                if strip[0] <= strip[2] and strip[1] <= strip[3]]
         dirty = self._line_dirty[channel]
         if dirty:
             self._line_dirty[channel] = []
@@ -5710,9 +5739,11 @@ class GridMap:
                 search = self._search_paths(start, max_distance, query, ignore_difficult_terrain)
             if timing:
                 record_action_timing("grid.compute_paths.search_ms", started)
+        tree = search.reached.tree
         self._path_cache[cache_key] = PathEntry(
-            None if self._connectors_by_uuid and movement_mode is MovementMode.WALKING
-            else path_read_box(start, max_distance), search)
+            None if max_distance is None else (tree.x0 - TRANSITION_READ_REACH + 1, tree.y0 - TRANSITION_READ_REACH + 1,
+                                               tree.x0 + tree.width + TRANSITION_READ_REACH - 2,
+                                               tree.y0 + tree.height + TRANSITION_READ_REACH - 2), search)
         if len(self._path_cache) > PATH_CACHE_QUERIES:
             self._path_cache.popitem(last=False)
         return search
@@ -5773,16 +5804,14 @@ class GridMap:
         apart and takes authored stair legs. Per cell: the cost of entering it and whether the requester can; per
         edge its answer, settled when read. With every step costing one unit and no stair on the map the search is
         breadth-first, else weighted in integer feet (a stair's cost need not divide by five). A stair can be
-        cheaper than its XY span, so a walker on a map with stairs reads the map bounds and every level.
+        cheaper than its XY span: the box and levels grow by the reach of the budget around the far end of
+        every stair with an end inside them (`_search_extent`).
         """
-        bounds = (self._min_x, self._min_y, self._max_x, self._max_y)
         walking = query.mode is MovementMode.WALKING
-        stairs = walking and bool(self._connectors_by_uuid)
-        box = bounds if stairs else search_box(start, max_distance, bounds)
+        box, reach_levels, stairs = self._search_extent(start, max_distance, walking)
         x0, y0, width, height = padded(box)
         plane_size = width * height
-        levels = [z for z in sorted(self._cell_exists) if z == start[2] or walking and (
-            stairs or max_distance is None or abs(z - start[2]) <= max_distance)]
+        levels = [z for z in sorted(self._cell_exists) if z in reach_levels]
         planes = {z: index * plane_size for index, z in enumerate(levels)}
         size = len(levels) * plane_size
         enter = np.zeros(size + 1, dtype=bool)
@@ -5834,31 +5863,17 @@ class GridMap:
                 return []
             source = position(cell)
             found: List[Tuple[int, int, float, Optional[TraversalConnectorCommand]]] = []
-            for dx, dy in STEPS[:CARDINAL_COUNT]:
-                for tile in self.supports_at(source[0] + dx, source[1] + dy):
-                    destination = tile.position
-                    if (destination[2] == source[2] or abs(destination[2] - source[2]) > 1
-                            or destination[2] not in planes
-                            or not (box[0] <= destination[0] <= box[2] and box[1] <= destination[1] <= box[3])):
-                        continue
-                    target = flat(destination)
-                    if enter[target] and self.answer_steps(query, [source], [destination], side_cache, cell_cache)[0]:
-                        found.append((target, 5 * int(costs[target]), costs[target] * 5, None))
-            for connector in self.get_connectors_at(source):
-                if (not connector.enabled or connector.action_cost_type is not None
-                        or connector.kind is not TraversalConnectorKind.VERTICAL_STAIRS
-                        or connector.aperture is not None or not self.connector_supports_are_current(connector)):
-                    continue
-                first, second = connector.endpoints
-                if source == first.position:
-                    destination = second.position
-                elif connector.bidirectional:
-                    destination = first.position
-                else:
-                    continue
-                if destination[2] not in planes:
+            for destination, connector in self._level_links(source):
+                if (destination[2] not in planes
+                        or not (box[0] <= destination[0] <= box[2] and box[1] <= destination[1] <= box[3])):
                     continue
                 target = flat(destination)
+                if connector is None:
+                    if enter[target] and self.answer_steps(query, [source], [destination], side_cache, cell_cache)[0]:
+                        found.append((target, 5 * int(costs[target]), costs[target] * 5, None))
+                    continue
+                if connector.action_cost_type is not None or connector.aperture is not None:
+                    continue
                 if not enter[target] or not landing_clear(destination):
                     continue
                 feet = self.connector_movement_cost(connector, source, query.requester_uuid, Size.MEDIUM,
@@ -5884,6 +5899,52 @@ class GridMap:
                         planes, legs)
         return PathSearch(query, reached_routes(tree), frozen_array(costs), frozen_array(allowed),
                           frozen_array(settled))
+
+    def _level_links(self, position: WorldPosition) -> List[Tuple[WorldPosition, Optional[TraversalConnector]]]:
+        """The supports on another level joined to this one: each neighbouring support a level apart (a progressive
+        step, None), then the far end of each stair leg leaving it (enabled vertical stairs whose supports are
+        current, either way when bidirectional). Walking and connected spread each ask their own question of them."""
+        links: List[Tuple[WorldPosition, Optional[TraversalConnector]]] = [
+            (tile.position, None) for dx, dy in STEPS[:CARDINAL_COUNT]
+            for tile in self.supports_at(position[0] + dx, position[1] + dy) if abs(tile.position[2] - position[2]) == 1]
+        for connector in self.get_connectors_at(position):
+            if (not connector.enabled or connector.kind is not TraversalConnectorKind.VERTICAL_STAIRS
+                    or not self.connector_supports_are_current(connector)):
+                continue
+            first, second = connector.endpoints
+            if position == first.position:
+                links.append((second.position, connector))
+            elif connector.bidirectional:
+                links.append((first.position, connector))
+        return links
+
+    def _search_extent(self, start: WorldPosition, max_distance: Optional[int], walking: bool
+                       ) -> Tuple[CellBox, Set[int], bool]:
+        """The box and levels a ground search can reach, and whether a stair leg lies in them: the budget's reach
+        around the start (`search_box`; a walker also climbs a level per unit), grown, for a walker, by the same
+        reach around the far end of every stair with an end inside, until no stair adds any."""
+        bounds = (self._min_x, self._min_y, self._max_x, self._max_y)
+        if max_distance is None:
+            return bounds, set(self._cell_exists), walking and bool(self._connectors_by_uuid)
+
+        def levels_near(z: int) -> Set[int]:
+            return {level for level in self._cell_exists if level == z or walking and abs(level - z) <= max_distance}
+
+        box, levels, stairs = search_box(start, max_distance, bounds), levels_near(start[2]), False
+        pending = list(self._connectors_by_uuid.values()) if walking else []
+        grown = True
+        while grown:
+            grown = False
+            for connector in list(pending):
+                ends = [endpoint.position for endpoint in connector.endpoints]
+                if not any(box[0] <= x <= box[2] and box[1] <= y <= box[3] and z in levels for x, y, z in ends):
+                    continue
+                pending.remove(connector)
+                stairs = grown = True
+                for end in ends:
+                    box = union_box(box, search_box(end, max_distance, bounds))
+                    levels |= levels_near(end[2])
+        return box, levels, stairs
 
     def _search_flight_paths(self, start: WorldPosition, max_distance: float, query: PathQuery) -> PathSearch:
         """Direct supported landings, never routes through intermediate landings (M3): the candidates are the
@@ -7149,7 +7210,7 @@ class GridMap:
             else:
                 fresh.append(key)
                 record_action_timing("grid.compute_propagation_fov.cache_miss_ms", cache_started)
-        solved = self._line_fovs([(origin, max_distance, origin[2] + SAMPLE_FEET / BAND_FEET)
+        solved = self._line_fovs([(origin, max_distance, sample_feet(origin[2]) / BAND_FEET)
                                   for origin, max_distance in fresh], WorldEdgeChannel.PROPAGATION)
         for (origin, max_distance), cells in zip(fresh, solved):
             answers[(origin, max_distance)] = cells
@@ -7187,20 +7248,10 @@ class GridMap:
                     remaining.remove(neighbor)
                     reached.add(neighbor)
                     pending.append(neighbor)
-            connected = []
-            for dx, dy in CARDINAL_STEPS:
-                connected.extend(tile.position for tile in self.supports_at(current[0]+dx, current[1]+dy)
-                    if tile.position[2] != current[2]
-                    and self._elevation_transition_allows(current, tile.position, MovementMode.WALKING)
-                    and self.can_propagate_transition(current, tile.position))
-            for connector in self.get_connectors_at(current):
-                if not connector.enabled or connector.kind is not TraversalConnectorKind.VERTICAL_STAIRS:
-                    continue
-                first, second = connector.endpoints
-                if current == first.position:
-                    connected.append(second.position)
-                elif connector.bidirectional:
-                    connected.append(first.position)
+            connected = [destination for destination, connector in self._level_links(current)
+                         if connector is not None
+                         or self._elevation_transition_allows(current, destination, MovementMode.WALKING)
+                         and self.can_propagate_transition(current, destination)]
             for neighbor in connected:
                 if neighbor in remaining:
                     remaining.remove(neighbor)
