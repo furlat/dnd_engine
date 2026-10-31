@@ -62,6 +62,16 @@ stair end); the 32-cell route bound rebuilt long senses routes on every query (f
 perception reach, filled per route when first asked); per-pair reach checks paid numpy's per-call cost (fixed:
 cached route tuples); senses walked every visible line again for obscurement (fixed: only where obscurement lies).
 
+Then, from the Gallery lanes (Wall of Stone +47%, Cloudkill / Darkness +42%, the fighter's choices +28% on
+`8a6e5009f`): a query refreshes the store only in the bands its lines pass (a wall cast settled every band around
+the wall); a line whose ends share a band is read in it at every step, the others placed step by step (6 ft sight
+at long reach: 0.89 to 0.54 ms per 1,600 targets); spell-wall crossing checks stop at the first piece meeting the
+wall instead of bisecting to the contact point, keep shell cells per geometry and skip sections and pieces outside
+the shell (Wall of Stone cast, profiled: edge settlement 70 to 32 ms, line queries 89 to 41 ms). Two Gallery
+fixtures (gas vent and portal plates) still passed planar positions after schema 27 and failed in both trees; fixed.
+The long-game lane fails in the base tree itself (`ground_surface cell (51, 16, 0) already has a condition`).
+Focused batch after these: 857 passed.
+
 ## Measurement base and method
 
 - **Base tree:** an export of `3da0cf70bb` in `.runtime/xyz-base/s0`. Its production code is `4f0a2d0bfe` plus the human's Wall of Stone change (any floor), which the stacked spell lanes need.
