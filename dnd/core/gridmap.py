@@ -5559,23 +5559,27 @@ class GridMap:
         if not layers or not self._cell_exists:
             return None
         box = next(iter(layers.values())).box
-        top = max(source_feet, *(sample_feet(z) for z in self._cell_exists)) // BAND_FEET
-        bands = max(top, *layers.keys()) + 1
+        samples = [sample_feet(z) // BAND_FEET for z in self._cell_exists]
+        low = min(0, source_feet // BAND_FEET, *samples, *layers.keys())
+        high = max(source_feet // BAND_FEET, *samples, *layers.keys())
         store = self._line_stores.get(channel)
         size = (box[2] - box[0] + 1, box[3] - box[1] + 1)
         if store is None:
-            shape = (bands + 1, *size)
+            shape = (high - low + 2, *size)
             store = self._line_stores[channel] = LineStore(box[0], box[1], np.zeros(shape, dtype=np.uint8),
-                                                           np.zeros(shape, dtype=np.uint8))
+                                                           np.zeros(shape, dtype=np.uint8), low)
             self._line_dirty[channel] = [box]
-        elif (store.x0, store.y0) != box[:2] or store.entries.shape[1:] != size or store.entries.shape[0] <= bands:
+        elif ((store.x0, store.y0) != box[:2] or store.entries.shape[1:] != size or low < store.lowest
+              or high >= store.lowest + store.entries.shape[0] - 1):
             # The transit box never shrinks: the kept bits move into the grown store, new bands hold nothing, and
             # only the cells the box gained are refreshed (a one-cell margin covers the seam).
             old = (store.x0, store.y0, store.x0 + store.entries.shape[1] - 1, store.y0 + store.entries.shape[2] - 1)
-            shape = (max(bands + 1, store.entries.shape[0]), *size)
-            grown = LineStore(box[0], box[1], np.zeros(shape, dtype=np.uint8), np.zeros(shape, dtype=np.uint8))
-            kept = (slice(0, store.entries.shape[0] - 1), slice(old[0] - box[0], old[2] - box[0] + 1),
-                    slice(old[1] - box[1], old[3] - box[1] + 1))
+            low = min(low, store.lowest)
+            high = max(high, store.lowest + store.entries.shape[0] - 2)
+            shape = (high - low + 2, *size)
+            grown = LineStore(box[0], box[1], np.zeros(shape, dtype=np.uint8), np.zeros(shape, dtype=np.uint8), low)
+            kept = (slice(store.lowest - low, store.lowest - low + store.entries.shape[0] - 1),
+                    slice(old[0] - box[0], old[2] - box[0] + 1), slice(old[1] - box[1], old[3] - box[1] + 1))
             grown.entries[kept] = store.entries[:-1]
             grown.stops[kept] = store.stops[:-1]
             store = self._line_stores[channel] = grown
@@ -5611,14 +5615,15 @@ class GridMap:
         # Only bands holding something can change: a band with no transit layer never had a blocker, and one whose
         # layer and stored bits are empty over the box stays empty; bands 0 and 1 also hold the ground void.
         for band in sorted({0, 1} | set(self._transit[channel])):
-            if band >= store.entries.shape[0] - 1:
+            index = band - store.lowest
+            if not 0 <= index < store.entries.shape[0] - 1:
                 continue
             layer = self._transit[channel].get(band)
             if layer is None:
                 stop, edges = no_cells.copy(), np.zeros(shape, dtype=np.uint8)
             else:
-                if (band > 1 and not layer_window(layer, read).any() and not store.entries[band][target].any()
-                        and not store.stops[band][target].any()):
+                if (band > 1 and not layer_window(layer, read).any() and not store.entries[index][target].any()
+                        and not store.stops[index][target].any()):
                     continue
                 transit = self._settled_window(channel, band, read)
                 stop = (transit & CENTER_BLOCKS) != 0
@@ -5629,9 +5634,9 @@ class GridMap:
             elif band == 1:
                 stop = stop | (~ground & ~raised)
             entries = crossing_layers(stop, edges)
-            store.entries[band][target] = np.bitwise_or.reduce(
+            store.entries[index][target] = np.bitwise_or.reduce(
                 entries[:, part[0], part[1]].astype(np.uint8) << ENTRY_BITS, axis=0)
-            store.stops[band][target] = stop[part]
+            store.stops[index][target] = stop[part]
 
     def _settled_window(self, channel: WorldEdgeChannel, band: int, box: Box) -> np.ndarray:
         """A view of one band's transit words over a box inside the transit box, every structured edge answer

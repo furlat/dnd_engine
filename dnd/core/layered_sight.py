@@ -51,7 +51,8 @@ _ENTRY_MASK.setflags(write=False)
 
 @dataclass(slots=True)
 class LineStore:
-    """One channel's blocking facts over a box (x0, y0 its first cell), per band from 0 (the last band holds none):
+    """One channel's blocking facts over a box (x0, y0 its first cell), per band from `lowest` (index 0; supports
+    below the ground make it negative) up, the last band holding none:
     `entries`, bit k set when a route entering the cell by ENTRY_STEPS[k] is blocked by the crossing (its edge, or a
     corner with no open bridge, `crossing_layers`); `stops`, 1 when the cell's centre stops the channel in that band
     (a blocking centre, or a cell with no ground support in bands 0 and 1)."""
@@ -59,6 +60,7 @@ class LineStore:
     y0: int
     entries: np.ndarray
     stops: np.ndarray
+    lowest: int = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -151,11 +153,11 @@ def lines_clear(store: LineStore, origin_x: np.ndarray, origin_y: np.ndarray, so
     feet = source_feet.astype(np.int32)[:, None]
     rise = (target_feet - source_feet).astype(np.int32)[:, None]
     q = routes.q[rows, :span]
-    band = (feet * q + rise * routes.p[rows, :span]) // (BAND_FEET * q)
+    band = (feet * q + rise * routes.p[rows, :span]) // (BAND_FEET * q) - store.lowest
     blocked = (store.entries.reshape(-1).take(band * plane + cell) & mask).any(axis=1)
     if span > 2:
         qc = routes.qc[rows, 1:span - 1]
-        centre = (feet * qc + rise * routes.pc[rows, 1:span - 1]) // (BAND_FEET * qc)
+        centre = (feet * qc + rise * routes.pc[rows, 1:span - 1]) // (BAND_FEET * qc) - store.lowest
         blocked |= (store.stops.reshape(-1).take(centre * plane + cell[:, 1:-1])
                     & routes.between[rows, 1:span - 1]).any(axis=1)
     rows = np.flatnonzero(~blocked)

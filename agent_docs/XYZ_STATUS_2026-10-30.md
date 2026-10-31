@@ -14,7 +14,12 @@
 | A transfer / a push | sight line + its slabs + one body line at `body_bands` (`_body_lines_clear`, the line rule's corner rule) + spell walls | `flight_barriers_clear`, `_barriers_passed`, the clear-floor switch |
 | Cloud tops seen | `GridMap.volume_surface_sight` (eye at 6 ft, boundaries on every floor, ceiling) | `upper_volume_sight_planes`, the grant in Senses |
 | What a blast touches | `area_object_contacts` on the storey (Z, Z + 1) | the floor-count branch |
-| Ground routes | `_search_paths` over the levels the budget reaches | `_search_stacked_paths`, the flat-tree branches in `navigation.py` |
+| Ground routes | `_search_paths` over the box and levels the budget reaches, grown only by reachable stairs (`_search_extent`) | `_search_stacked_paths`, the flat-tree branches in `navigation.py`, the whole-map read for any stair |
+| Which levels join a cell | `_level_links` (progressive steps, current stair legs); walking and tremorsense ask their own question of it | two neighbour scans |
+| Obscurement along a sight line, cloud volume lines | `cells_between` (the engine's centres, each on its band's level) | the senses' 2D route walk, the cross-floor merge, the 80-cell route table (17 MB) |
+| Per-pair steps and slabs (reach, shots) | `line_steps` / `slab_cells` on the engine's route geometry and slab points | the scalar stepping loop |
+| How a body moved | `SpatialChangeEvent.trajectory` (path, stairs, arc, or None: it appeared) | the arc flag |
+| Senses settlement | one settlement for every observer; felt fields solved in one batch; no one-plane merge shortcuts | one settlement per observer |
 
 Ledger (31 October):
 
@@ -24,15 +29,29 @@ Ledger (31 October):
 | raised prop at band 2 under a ground blast | one storey rule | not touched, on one floor and on many (`test_xyz_one_rule`) |
 | flat-map area contacts | one storey rule | centre objects above Z + 1, boundary objects without a structure and a missing neighbour tile now follow the many-floor rule |
 | warding aura crossing on a transfer | owners see real endpoints, not lifted ones | the aura's boundary is asked on transfers too |
-| teleports (Misty Step, Dimension Door, portals) | they publish `arc=False` | open: a hazard reads a teleport's straight segment as a ground path |
+| teleports (Misty Step, Dimension Door, portals) | a teleport has no trajectory | fixed: a hazard reads only where it lands (`test_xyz_one_rule`) |
+| BODY reach past a spell wall | a line step reads the wall in its own band | band Z + 1 (the line's), was Z |
+| tremorsense over stairs | one level-link owner | stale stair supports no longer carry it |
+| fractional movement cost on stacked maps | one search, one rule | distance counts whole units per cell, stair legs exact feet, route choice the full cost (the flat rule) |
+| Naturally Stealthy | it called a 2D line on 3D positions | fixed (raised for every hider); reads the 6 ft line's cells in their bands |
+| refreshing every observer | one settlement for all | the deltas are published after all observers settle, not one by one |
 | boundary hint fields (`_boundary_event_metadata`) | reader audit: the senses hint and a moved boundary's revision bump read them; no SDK or client reader | kept, docstring corrected |
 
 Cost (focused probes, single machine, not the paired matrix): Astra's 4 ft light, local 0.29 ms and with a remote
 support 0.43 ms (was 0.41 / 7.79); remote support at Z 4 / 20 / 80: 0.28-0.29 ms flat (was 0.43-2.49); a two-support
 sight query 80 / 100 cells long: 0.08 MiB kept, 8-9 ms first query (was 22 / 43 MiB, 48 / 86 ms); per-origin traversal
 on the kernel maps (prototype): multi-floor maps -35%, 4 ft lights -35 to -40%, 6 ft sight on flat maps +10 to +45%.
-Open: the paired qualification matrix and full suite on the final commit, the flat 6 ft sight cost, the Wall of Stone
-cast, the connector box of a walking search with stairs (it reads the map bounds and every level).
+Open (not second rules, but recorded): unit-cost searches run breadth-first, weighted ones Dijkstra (equal costs,
+tie-breaks can differ; flat route tests pin the breadth-first ties); the corner rule has an array form
+(`crossing_layers`, fields) and a per-access form (`_walk_line`), tied by the line-oracle tests; body barriers on a
+transfer are built per call because they depend on the requester; senses keep incremental paths beside full ones
+(`relit_view`, incremental contacts and target table) checked by the settlement oracle; one view per observer and
+plane even where it sees nothing; tremorsense's connected spread is uncached; the flat 6 ft sight cost; the paired
+qualification matrix (below).
+
+Full suite (31 October, `665ff3e3f`, every test file in its own process, four at a time): 8,438 passed, 21 expected
+failures, 2 failed. Both were one bug, fixed in the next commit: supports below Z 0 (the Triskelion water trench) give
+negative bands, which the line store now offsets (`LineStore.lowest`); both files pass after it.
 
 ## Measurement base and method
 

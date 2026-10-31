@@ -26,6 +26,14 @@ cell counts in every case. Two samples, preparation not split from traversal: th
 not uniform (one map faster), so it is not the route-and-height method itself; step 3 splits the two before
 designing against either.
 
+## Progress (31 October)
+
+Steps 1-9 are committed on `feature/opus-ishatmyself` (`6a958ac47` to `665ff3e3f`), with the fixes from Astra's
+in-progress review and the tracker's two passes, and the senses audit's second geometry folded into the engine.
+What stayed or changed against the steps below is in the [status](../XYZ_STATUS_2026-10-30.md#one-path-cleanup-31-october-featureopus-ishatmyself):
+transfers read a one-band store of the requester's barriers rather than a shared body channel (the barriers
+depend on the requester); cloud tops keep their own plane arithmetic over the engine's line cells.
+
 ## The one rule per question
 
 | Question | Owner (after) | Consumers that must ask it |
