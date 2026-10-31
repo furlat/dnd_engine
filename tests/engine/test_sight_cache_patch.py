@@ -19,7 +19,7 @@ from dnd.content.items.environment_item_builders import build_directional_door, 
 from dnd.core.base_block import BaseBlock
 from dnd.core.creature_types import DamageType
 from dnd.core.dice import fixed_dice_faces
-from dnd.core.gridmap import get_map
+from dnd.core.gridmap import FOV_CACHE_ORIGINS, get_map
 from dnd.runtime_reset import reset_engine_runtime
 from dnd.spells.wall_constructions import Forcecage, WallOfIce, WallOfIceZone, WallOfStone, WallOfStoneZone
 from dnd.types.world import CardinalDirection
@@ -148,3 +148,17 @@ def test_patched_sight_equals_a_fresh_solve_across_many_cell_changes():
     for label, change in changes:
         change()
         assert_kept_equals_fresh(grid, asked, label)
+
+
+def test_a_stale_answer_requested_after_a_full_cache_of_new_origins_is_merged():
+    """A batch whose new answers evict a stale entry before its turn still merges that entry's kept answer."""
+    reset_engine_runtime()
+    grid = get_map()
+    grid.create_rectangle(0, 0, 20, 20, z=0)
+    stale = ((5, 5, 0), None)
+    grid.compute_fov_cells([stale])
+    build_directional_door().place_on_grid((6, 5, 0), boundary_direction=CardinalDirection.EAST)
+    others = [((x, y, 0), None) for x in range(20) for y in range(20) if (x, y, 0) != stale[0]][:FOV_CACHE_ORIGINS]
+    asked = others + [stale]
+    grid.compute_fov_cells(asked)
+    assert_kept_equals_fresh(grid, [stale], "stale after a full cache")

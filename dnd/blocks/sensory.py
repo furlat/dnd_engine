@@ -3685,12 +3685,13 @@ def _route_lines(routes: RouteRows, obscured: Optional[Box]) -> RouteLines:
     between on the one 6 ft line (steps 1 to length - 2 of its route, `frame_routes`), each on the level whose
     sample band the line passes its centre in (band - 1, `step_bands`). A line reads only cells within the box of
     its ends, so only the lines whose box meets the `obscured` box (every obscured cell they can read) are walked;
-    the others read none (no obscurement, no cell before)."""
+    the others read none (no obscurement, no cell before). The observer's own position is no line; a target over or
+    under it (same column, another level) is one, reading the observer's cell alone."""
     origin, cells = routes.origin, routes.cells
     walked = (np.zeros(len(cells), dtype=bool) if obscured is None else
               (np.minimum(cells[:, 0], origin[0]) <= obscured[2]) & (np.maximum(cells[:, 0], origin[0]) >= obscured[0])
               & (np.minimum(cells[:, 1], origin[1]) <= obscured[3]) & (np.maximum(cells[:, 1], origin[1]) >= obscured[1])
-              & ((cells[:, 0] != origin[0]) | (cells[:, 1] != origin[1])))
+              & ((cells[:, 0] != origin[0]) | (cells[:, 1] != origin[1]) | (cells[:, 2] != origin[2])))
     picked = cells[walked]
     count = len(picked)
     near = np.full(len(cells), OFF, dtype=np.int64)
@@ -3703,9 +3704,10 @@ def _route_lines(routes: RouteRows, obscured: Optional[Box]) -> RouteLines:
     line = np.arange(count)
     near[walked] = np.where(lengths >= 3, steps[line, np.maximum(lengths - 2, 0)], CENTER)
     # Steps 1 to length - 2: every step past the end is padding already; the target's own (step length - 1) is not.
+    # A line straight up or down (no step: the target over the observer's own cell) has none between.
     inner = steps[:, 1:max(steps.shape[1] - 1, 1)]
     target = lengths - 2
-    ending = target < inner.shape[1]
+    ending = (target >= 0) & (target < inner.shape[1])
     inner[line[ending], target[ending]] = OFF
     along = step_bands(inner, stride, routes.levels[0] + 1, np.full(count, sample_feet(origin[2]), dtype=np.int64),
                        sample_feet(picked[:, 2]), geometry.pc, geometry.qc, rows, slice(1, 1 + inner.shape[1]))

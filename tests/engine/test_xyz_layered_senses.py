@@ -220,6 +220,25 @@ def test_source_fog_still_blocks_sight_to_another_receiver_plane():
     check_refresh_and_fold(observer, before, cursor)
 
 
+def test_source_fog_blocks_sight_to_a_target_directly_overhead_through_glass():
+    """The line straight up has no cell between; it still starts in the observer's own fogged cell."""
+    grid = get_map()
+    grid.create_rectangle(0, 0, 2, 1, z=0)
+    for x in range(2):
+        grid.set_tile(x, 0, 2, surface=TileSurface(base_material=Material.GLASS))
+    observer, target = actor('Fog observer', (0, 0, 0)), actor('Overhead target', (0, 0, 2))
+    observer.update_entity_senses(max_distance=20)
+    assert target.uuid in observer.senses.entities
+    fog = FogCloudZone(source_entity_uuid=observer.uuid, position=observer.position,
+                       affected_positions={observer.position})
+    fog.activate(parent_event=None)
+    assert target.uuid not in observer.senses.entities
+    before, cursor = capture_senses_snapshot(observer.senses), EventQueue.event_cursor()
+    fog.deactivate(parent_event=None)
+    assert target.uuid in observer.senses.entities
+    check_refresh_and_fold(observer, before, cursor)
+
+
 @pytest.mark.parametrize('sense', [SensesType.TREMORSENSE, SensesType.BLINDSIGHT])
 def test_nonvisual_senses_keep_their_ground_connection_rule(sense):
     grid = get_map()

@@ -5554,8 +5554,10 @@ class GridMap:
             farthest[origin] = None if so_far is None or max_distance is None else max(so_far, max_distance)
         entries: Dict[WorldPosition, SightEntry] = {}
         fresh: List[Tuple[WorldPosition, Optional[float]]] = []
-        # A kept entry with cells written inside it: only its lines meeting the written box are solved again.
+        # A kept entry with cells written inside it: only its lines meeting the written box are solved again, merged
+        # with its kept answer (taken now: a fresh entry stored below can evict it before its merge).
         only: List[Optional[CellBox]] = []
+        kept: List[Optional[np.ndarray]] = []
         for origin, max_distance in farthest.items():
             cache_started = time.perf_counter() if timing else 0.0
             cached = self._fov_cache.get(origin)
@@ -5568,16 +5570,18 @@ class GridMap:
                     continue
                 fresh.append((origin, cached.distance))
                 only.append(cached.stale)
+                kept.append(cached.cells)
                 continue
             if timing:
                 record_action_timing("grid.compute_fov.cache_miss_ms", cache_started)
             fresh.append((origin, max_distance))
             only.append(None)
+            kept.append(None)
         solved = self._line_fovs([(origin, radius, sample_feet(origin[2]) / BAND_FEET) for origin, radius in fresh],
                                  WorldEdgeChannel.OPTICAL, only)
-        for (origin, max_distance), box, cells in zip(fresh, only, solved):
-            if box is not None:
-                cells = self._merged_sight(origin, self._fov_cache[origin].cells, cells, box)
+        for (origin, max_distance), box, held, cells in zip(fresh, only, kept, solved):
+            if box is not None and held is not None:
+                cells = self._merged_sight(origin, held, cells, box)
             entry = entries[origin] = SightEntry(sight_read_box(origin, max_distance), max_distance, cells)
             self._fov_cache[origin] = entry
             self._fov_cache.move_to_end(origin)
