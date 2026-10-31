@@ -7,7 +7,7 @@ import time
 from bisect import bisect_left
 from dnd.core.condition_types import ConditionDurationSummary
 
-from typing import Literal, AbstractSet, Callable, Collection, Any, Dict, Iterable, List, NamedTuple, Optional, Sequence, Tuple, Set, DefaultDict, Protocol, Union, cast
+from typing import Literal, AbstractSet, Callable, Collection, Any, Dict, Iterable, List, Mapping, NamedTuple, Optional, Sequence, Tuple, Set, DefaultDict, Protocol, Union, cast
 from uuid import UUID, uuid4
 from collections import OrderedDict, defaultdict, deque
 from dataclasses import dataclass
@@ -128,6 +128,35 @@ def contact_providers_allow(identities: Iterable[UUID], requester_uuid: UUID | N
         if not contact_passage_allows(policy, access, blocks_movement=blocked):
             return False
     return True
+
+
+def _shadow_planes(origin: WorldPosition, eye: float, target: PlanarPosition, near: AbstractSet[PlanarPosition],
+                   tops: Mapping[Tuple[int, int, int], int]) -> Tuple[Tuple[float, float, float], ...]:
+    """The lower visible planes (heights in steps: a * x + b * y + c) behind each optical edge of the `near` cells
+    with a top (`GridMap._edge_tops`) that a line from the eye to the target cell (its corners or centre) crosses:
+    the plane through the eye and the edge's top."""
+    planes: Set[Tuple[float, float, float]] = set()
+    for cell in near:
+        for direction, (step_x, step_y) in enumerate(CARDINAL_STEPS):
+            edge_top = tops.get((cell[0], cell[1], direction))
+            if edge_top is None:
+                continue
+            axis = 0 if step_x else 1
+            boundary = cell[axis] + .5 * (step_x or step_y)
+            distance = boundary - origin[axis]
+            if distance == 0:
+                continue
+            for dx, dy in ((-.5, -.5), (-.5, .5), (.5, -.5), (.5, .5), (0., 0.)):
+                end = target[0] + dx, target[1] + dy
+                delta = end[axis] - origin[axis]
+                if delta == 0:
+                    continue
+                t = distance / delta
+                if 0 < t <= 1 and abs(origin[1 - axis] + t * (end[1 - axis] - origin[1 - axis]) - cell[1 - axis]) <= .500001:
+                    slope = (edge_top - eye) / distance
+                    planes.add((slope if axis == 0 else 0., slope if axis == 1 else 0., eye - slope * origin[axis]))
+                    break
+    return tuple(sorted(planes))
 
 
 # A transition between adjacent cells reads cells within this distance of its first cell:
@@ -5376,7 +5405,7 @@ class GridMap:
         """The cells of a sphere's footprint on the observer's floor whose top the observer sees over what stands
         between, each with its lower visible planes (heights in steps: a * x + b * y + c), and every support the
         lines read (the dependencies). The lines run from the eye (the observer's 6 ft sample) over each optical
-        boundary they cross, on any floor. A cell is granted when the one line rule (`lines_clear`: crossings,
+        edge they cross, on any floor, its top read from the store's band words (`_edge_tops`). A cell is granted when the one line rule (`lines_clear`: crossings,
         centres and floors in the bands it passes) clears the line from the eye to the sphere's top over the cell,
         and part of that top lies above its planes (cell-corner maxima, so a partly exposed cell keeps its lower
         half hidden)."""
@@ -5405,6 +5434,7 @@ class GridMap:
         reached = (lines_clear(store, origin_x, origin_y, source, targets[:, 0], targets[:, 1], top_feet,
                                self._slab_layers(WorldEdgeChannel.OPTICAL))
                    if store is not None else np.zeros(count, dtype=bool))
+        edge_tops = self._edge_tops(origin, targets, eye)
         for index, (x, y) in enumerate(cells):
             # The one line's cells (`cells_between`): the observer's, those strictly between, the target's.
             part = slice(int(firsts[index]), int(firsts[index] + between[index]))
@@ -5413,7 +5443,7 @@ class GridMap:
             read.update((cx, cy, level) for cx, cy in near for level in levels if (cx, cy, level) in self._tiles)
             if not reached[index]:
                 continue
-            planes = self._boundary_shadow_planes(origin, eye, (x, y), route, levels)
+            planes = _shadow_planes(origin, eye, (x, y), near, edge_tops)
             if not planes:
                 continue
             if all(max(a * px + b * py + c for a, b, c in planes) >= tops[index]
@@ -5422,50 +5452,34 @@ class GridMap:
             shown[(x, y, z)] = planes
         return shown, read
 
-    def _boundary_shadow_planes(self, origin: WorldPosition, eye: float, target: PlanarPosition,
-                                route: Sequence[PlanarPosition], levels: Sequence[int]) -> Tuple[Tuple[float, float, float], ...]:
-        """The lower visible planes behind each optical boundary the lines from the eye to the target cell cross
-        (its corners and centre), on any floor: the plane through the eye and the boundary's top. A boundary
-        standing from above the eye makes none: a line below its base passes under it."""
-        providers: Set[UUID] = set()
-        for cell in route:
-            for dx, dy in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)):
-                for level in levels:
-                    nearby = cell[0] + dx, cell[1] + dy, level
-                    for identities in self._boundary_candidate_cells.get(self._spatial_chunk(nearby), {}).get(
-                            nearby, {}).values():
-                        providers.update(identities)
-        planes: Set[Tuple[float, float, float]] = set()
-        for identity in providers:
-            provider = BaseBlock.get(identity)
-            placement = self.get_object_placement(identity)
-            structure = provider.get_boundary_structure() if provider is not None else None
-            if (placement is None or structure is None or placement.base_height_steps > eye
-                    or WorldEdgeChannel.OPTICAL not in structure.blocked_channels):
+    def _edge_tops(self, origin: WorldPosition, targets: np.ndarray, eye: float) -> Dict[Tuple[int, int, int], int]:
+        """Per optical edge (column x, y and the CARDINAL_STEPS direction it leaves by) within a cell of the box of
+        the observer and the targets, the top (in steps) of the highest run of bands it blocks that starts at or
+        below the eye's band: the store's band words, every structured edge there settled first. A run starting
+        above the eye makes none (a line below its base passes under it)."""
+        layers = self._transit[WorldEdgeChannel.OPTICAL]
+        if not layers:
+            return {}
+        bounds = next(iter(layers.values())).box
+        box = (max(bounds[0], min(origin[0], int(targets[:, 0].min())) - 2),
+               max(bounds[1], min(origin[1], int(targets[:, 1].min())) - 2),
+               min(bounds[2], max(origin[0], int(targets[:, 0].max())) + 2),
+               min(bounds[3], max(origin[1], int(targets[:, 1].max())) + 2))
+        eye_band = math.floor(eye)
+        top = np.zeros((box[2] - box[0] + 1, box[3] - box[1] + 1, len(CARDINAL_STEPS)), dtype=np.int64)
+        running = np.zeros(top.shape, dtype=bool)
+        for band in range(min(layers), max(layers) + 1):
+            if band not in layers:
+                running[:] = False
                 continue
-            direction = placement.boundary_direction
-            axis = 0 if direction in (CardinalDirection.EAST, CardinalDirection.WEST) else 1
-            offset = .5 if direction in (CardinalDirection.EAST, CardinalDirection.NORTH) else -.5
-            boundary = placement.position[axis] + offset
-            distance = boundary - origin[axis]
-            if distance == 0:
-                continue
-            crossed = False
-            for dx, dy in ((-.5, -.5), (-.5, .5), (.5, -.5), (.5, .5), (0., 0.)):
-                end = target[0] + dx, target[1] + dy
-                delta = end[axis] - origin[axis]
-                if delta == 0:
-                    continue
-                t = distance / delta
-                cross = origin[1-axis] + t * (end[1-axis] - origin[1-axis])
-                if 0 < t <= 1 and any(abs(cross - position[1-axis]) <= .500001
-                                     for position in placement.positions):
-                    crossed = True
-                    break
-            if crossed:
-                slope = (placement.top_height_steps - eye) / distance
-                planes.add((slope if axis == 0 else 0., slope if axis == 1 else 0., eye - slope * origin[axis]))
-        return tuple(sorted(planes))
+            words = self._settled_window(WorldEdgeChannel.OPTICAL, band, box)
+            blocked = (((words >> EDGE_BLOCKED_SHIFT) & (words >> EDGE_STRUCTURED_SHIFT))[:, :, None]
+                       >> np.arange(len(CARDINAL_STEPS))) & 1 != 0
+            running = blocked & (running | (band <= eye_band))
+            top = np.where(running, band + 1, top)
+        xs, ys, directions = np.nonzero(top)
+        return {(box[0] + int(i), box[1] + int(j), int(d)): int(top[i, j, d])
+                for i, j, d in zip(xs.tolist(), ys.tolist(), directions.tolist())}
 
     def compute_fov(
         self,
