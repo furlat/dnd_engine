@@ -186,29 +186,123 @@ def lines_clear(store: LineStore, origin_x: np.ndarray, origin_y: np.ndarray, so
     """Whether each line, from (origin_x, origin_y) at `source_feet` to (target_x, target_y) at `target_feet` (a
     support's 6 ft sample), is clear: no crossing blocked in its band, no centre strictly between stopping in its
     band, no floor where the line reaches that floor's height (`slabs_clear`). Positions are map coordinates inside
-    the store's box, whose bands cover every height the lines pass."""
-    dx, dy = target_x - origin_x, target_y - origin_y
-    routes, rows = route_geometry(np.abs(dx), np.abs(dy))
-    span = int(routes.lengths[rows].max(initial=1))
-    bands, width, height = store.entries.shape
-    plane = width * height
-    step_x = np.where(dx < 0, -height, height).astype(np.int32)[:, None]
-    step_y = np.where(dy < 0, -1, 1).astype(np.int32)[:, None]
-    base = ((origin_x - store.x0) * height + (origin_y - store.y0)).astype(np.int32)[:, None]
-    cell = base + step_x * routes.off_x[rows, :span] + step_y * routes.off_y[rows, :span]
-    mask = _ENTRY_MASK_FLAT.take((8 * (dx < 0) + 4 * (dy < 0)).astype(np.int32)[:, None] + routes.kind[rows, :span])
-    # Each step's band, as an offset into the store (`step_bands`, every line alike).
-    index = step_bands(cell, plane, store.lowest, source_feet, target_feet, routes.p, routes.q, rows,
-                       slice(0, span))
-    blocked = (store.entries.reshape(-1).take(index) & mask).any(axis=1)
-    if span > 2:
-        inner = step_bands(cell[:, 1:-1], plane, store.lowest, source_feet, target_feet, routes.pc, routes.qc,
-                           rows, slice(1, span - 1))
-        blocked |= (store.stops.reshape(-1).take(inner) & routes.between[rows, 1:span - 1]).any(axis=1)
+    the store's box, whose bands cover every height the lines pass.
+
+    Per origin, the store's bits around it are laid once into frames, one per band its lines span (`_frames`); a
+    step is then one read at its route code (`route_codes`), shifted to the frame of the band it is in
+    (`step_bands`)."""
+    blocked = np.zeros(len(origin_x), dtype=bool)
+    # The lines by origin: one sort of the origins' cell keys, cut where the key changes.
+    key = (origin_x.astype(np.int64) << 32) + origin_y.astype(np.int64)
+    order = np.argsort(key, kind="stable")
+    bounds = np.concatenate(([0], np.flatnonzero(np.diff(key[order])) + 1, [len(order)]))
+    for first, last in zip(bounds[:-1], bounds[1:]):
+        lines = order[first:last]
+        origin = order[first]
+        blocked[lines] = _origin_lines_blocked(store, int(origin_x[origin]), int(origin_y[origin]),
+                                               source_feet[lines], target_x[lines], target_y[lines],
+                                               target_feet[lines])
     rows = np.flatnonzero(~blocked)
     blocked[rows] = ~slabs_clear(origin_x[rows], origin_y[rows], source_feet[rows], target_x[rows], target_y[rows],
                                  target_feet[rows], slabs)
     return ~blocked
+
+
+def _origin_lines_blocked(store: LineStore, ox: int, oy: int, source_feet: np.ndarray, target_x: np.ndarray,
+                          target_y: np.ndarray, target_feet: np.ndarray) -> np.ndarray:
+    """`lines_clear`'s crossings and centres for the lines of one origin."""
+    dx, dy = target_x - ox, target_y - oy
+    routes, rows = route_geometry(np.abs(dx), np.abs(dy))
+    reach = max(1, int(np.abs(dx).max(initial=0)), int(np.abs(dy).max(initial=0)))
+    radius = ROUTE_GEOMETRY_RADIUS if reach <= ROUTE_GEOMETRY_RADIUS else reach
+    span = int(routes.lengths[rows].max(initial=1))
+    codes, centres = route_codes(dx, dy, routes, rows, radius, span)
+    low = int(min(source_feet.min(), target_feet.min())) // BAND_FEET
+    high = int(max(source_feet.max(), target_feet.max())) // BAND_FEET
+    entries, stops = _frames(store, ox, oy, radius, reach, low, high)
+    index = step_bands(codes, entries.shape[1], low, source_feet, target_feet, routes.p, routes.q, rows,
+                       slice(0, span))
+    blocked = entries.reshape(-1).take(index).any(axis=1)
+    if span > 2:
+        inner = step_bands(centres[:, 1:span - 1], stops.shape[1], low, source_feet, target_feet, routes.pc,
+                           routes.qc, rows, slice(1, span - 1))
+        blocked |= stops.reshape(-1).take(inner).any(axis=1)
+    return blocked
+
+
+def _frames(store: LineStore, ox: int, oy: int, radius: int, reach: int, low: int, high: int
+            ) -> tuple[np.ndarray, np.ndarray]:
+    """One origin's frames (cell (dx + radius) * (2 radius + 1) + (dy + radius)), one row per band from `low` to
+    `high`: per cell and step kind, whether a route from the origin entering the cell by that kind is blocked (the
+    store's bit for the step on the origin's side: east of it the east step, and so on), then one empty slot; and
+    per cell whether its centre stops, then one empty slot. Only the cells within `reach` of the origin are laid."""
+    side = 2 * radius + 1
+    entries = np.zeros((high - low + 1, side * side * 4 + 1), dtype=bool)
+    stops = np.zeros((high - low + 1, side * side + 1), dtype=bool)
+    bands, width, height = store.entries.shape
+    x0, y0 = max(store.x0, ox - reach), max(store.y0, oy - reach)
+    x1, y1 = min(store.x0 + width, ox + reach + 1), min(store.y0 + height, oy + reach + 1)
+    part = (slice(x0 - store.x0, x1 - store.x0), slice(y0 - store.y0, y1 - store.y0))
+    frame = (slice(x0 - ox + radius, x1 - ox + radius), slice(y0 - oy + radius, y1 - oy + radius))
+    # The window's cells west / east of the origin's column, south / north of its row.
+    sides_x = ((-1, slice(0, ox - x0)), (1, slice(ox - x0 + 1, x1 - x0)))
+    sides_y = ((-1, slice(0, oy - y0)), (1, slice(oy - y0 + 1, y1 - y0)))
+    for row, band in enumerate(range(low, high + 1)):
+        layer = band - store.lowest
+        if not 0 <= layer < bands:
+            continue
+        bits = store.entries[layer][part]
+        laid = entries[row, :-1].reshape(side, side, 4)[frame]
+        for sx, xs in sides_x:
+            laid[xs, :, STEP_ALONG_X] = (bits[xs, :] >> ENTRY_STEPS.index((sx, 0))) & 1
+            for sy, ys in sides_y:
+                laid[xs, ys, STEP_DIAGONAL] = (bits[xs, ys] >> ENTRY_STEPS.index((sx, sy))) & 1
+        for sy, ys in sides_y:
+            laid[:, ys, STEP_ALONG_Y] = (bits[:, ys] >> ENTRY_STEPS.index((0, sy))) & 1
+        stops[row, :-1].reshape(side, side)[frame] = store.stops[layer][part] != 0
+    return entries, stops
+
+
+@lru_cache(maxsize=1)
+def _kept_route_codes() -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """The route codes (`route_codes`) of every (dx, dy) within ROUTE_GEOMETRY_RADIUS, row (dx + R) * (2R + 1) +
+    (dy + R), allocated zeroed (no memory is touched until a row is filled), and which rows are filled."""
+    side = 2 * ROUTE_GEOMETRY_RADIUS + 1
+    return (np.zeros((side * side, side), dtype=np.int32), np.zeros((side * side, side), dtype=np.int32),
+            np.zeros(side * side, dtype=bool))
+
+
+def _route_code_rows(dx: np.ndarray, dy: np.ndarray, routes: RouteGeometry, rows: np.ndarray, radius: int
+                     ) -> tuple[np.ndarray, np.ndarray]:
+    """The routes to (dx, dy) (their quadrant `rows` of `routes`) as codes in a frame of `radius` (`_frames`):
+    per step, the cell it enters times four plus its step kind, the frame's empty slot for the origin and the
+    padding; per step, the cell if strictly between, else the empty slot."""
+    side = 2 * radius + 1
+    cell = ((np.where(dx < 0, -1, 1)[:, None] * routes.off_x[rows].astype(np.int32) + radius) * side
+            + np.where(dy < 0, -1, 1)[:, None] * routes.off_y[rows].astype(np.int32) + radius)
+    kind = routes.kind[rows].astype(np.int32)
+    return (np.where(kind != 0, cell * 4 + kind, side * side * 4),
+            np.where(routes.between[rows] != 0, cell, side * side))
+
+
+def route_codes(dx: np.ndarray, dy: np.ndarray, routes: RouteGeometry, rows: np.ndarray, radius: int, span: int
+                ) -> tuple[np.ndarray, np.ndarray]:
+    """The codes (`_route_code_rows`) of the first `span` steps of the routes to (dx, dy), whose quadrant rows of
+    `routes` are `rows`: kept per route within ROUTE_GEOMETRY_RADIUS (each filled when first asked), built for the
+    endpoints beyond it."""
+    if radius != ROUTE_GEOMETRY_RADIUS:
+        codes, centres = _route_code_rows(dx, dy, routes, rows, radius)
+        return codes[:, :span], centres[:, :span]
+    codes, centres, filled = _kept_route_codes()
+    side = 2 * ROUTE_GEOMETRY_RADIUS + 1
+    kept = (dx + ROUTE_GEOMETRY_RADIUS) * side + (dy + ROUTE_GEOMETRY_RADIUS)
+    missing = ~filled[kept]
+    if missing.any():
+        new, first = np.unique(kept[missing], return_index=True)
+        picked = np.flatnonzero(missing)[first]
+        codes[new], centres[new] = _route_code_rows(dx[picked], dy[picked], routes, rows[picked], radius)
+        filled[new] = True
+    return codes[:, :span][kept], centres[:, :span][kept]
 
 
 def cells_between(origin_x: np.ndarray, origin_y: np.ndarray, source_feet: np.ndarray, target_x: np.ndarray,
