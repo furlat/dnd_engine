@@ -46,9 +46,9 @@ def _with_opening_roster(
     )
 
 
-def test_all_44_authored_encounters_have_complete_canonical_recipes() -> None:
-    assert len(AUTHORED_ENCOUNTER_RECIPES) == 44
-    assert len(set(ENCOUNTER_IDS)) == 44
+def test_all_45_authored_encounters_have_complete_canonical_recipes() -> None:
+    assert len(AUTHORED_ENCOUNTER_RECIPES) == 45
+    assert len(set(ENCOUNTER_IDS)) == 45
     for recipe in AUTHORED_ENCOUNTER_RECIPES:
         assert len(recipe.roster_slots) == {
             "encounter.xyz_buildings": 3, "encounter.xyz_exercise": 4,

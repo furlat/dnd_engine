@@ -58,30 +58,39 @@ def scene_data(*, exercise: bool = False) -> dict:
     return document
 
 
+def document_preview(document: dict) -> BattlefieldPreview:
+    """The map preview of a plain scene document (floors, edges, stair props)."""
+    return BattlefieldPreview(default_floor_z=None,
+        cells=tuple(BattlefieldPreviewCell(position=(row['x'],row['y'],row['z']),
+            terrain='floor', walkable=True) for row in document['floors']),
+        objects=tuple(BattlefieldPreviewObject(position=(row['x'],row['y'],row['z']),
+            kind=row['kind'], label=row.get('label', row['kind']),
+            blocked_directions=(DIRECTIONS[row['side']].value.lower(),),
+            is_open=row.get('open') if row['kind']=='door' else None)
+            for row in document['edges']) + tuple(
+                BattlefieldPreviewObject(position=(row['x'],row['y'],row['z']),
+                    kind='stairs', label=row['asset']) for row in document['props']))
+
+
 def battlefield_definition(*, exercise: bool = False) -> BattlefieldDefinition:
-    document = scene_data(exercise=exercise)
     return BattlefieldDefinition(
         battlefield_id='battlefield.xyz_exercise' if exercise else 'battlefield.xyz_buildings',
         title='XYZ buildings: tower and holes' if exercise else 'XYZ facing buildings',
         origin=(-14, -10), width=46, height=25,
         tags=('xyz', 'stairs', 'cliffs', 'three-storey'),
         capabilities=('stacked-supports', 'vertical-stairs', 'bright-light'),
-        preview=BattlefieldPreview(default_floor_z=None,
-            cells=tuple(BattlefieldPreviewCell(position=(row['x'],row['y'],row['z']),
-                terrain='floor', walkable=True) for row in document['floors']),
-            objects=tuple(BattlefieldPreviewObject(position=(row['x'],row['y'],row['z']),
-                kind=row['kind'], label=row.get('label', row['kind']),
-                blocked_directions=(DIRECTIONS[row['side']].value.lower(),),
-                is_open=row.get('open') if row['kind']=='door' else None)
-                for row in document['edges']) + tuple(
-                    BattlefieldPreviewObject(position=(row['x'],row['y'],row['z']),
-                        kind='stairs', label=row['asset']) for row in document['props'])))
+        preview=document_preview(scene_data(exercise=exercise)))
 
 
 def build_xyz_buildings(grid: GridMap, *, exercise: bool = False,
                         default_light: LightLevel = LightLevel.BRIGHT_LIGHT) -> tuple[dict[str, WorldPosition], dict[str, UUID]]:
     """Preserve all 1,382 supports and ten native stair transfers in the reference."""
-    document = scene_data(exercise=exercise)
+    return build_document(grid, scene_data(exercise=exercise), default_light=default_light)
+
+
+def build_document(grid: GridMap, document: dict, *,
+                   default_light: LightLevel = LightLevel.BRIGHT_LIGHT) -> tuple[dict[str, WorldPosition], dict[str, UUID]]:
+    """Place a plain scene document's floors, boundary edges and stairs; return its probes and objects."""
     for row in document['floors']:
         wood = row['material'] == 'wood'
         grid.set_tile(row['x'], row['y'], row['z'], fire_event=False, default_light=default_light,
