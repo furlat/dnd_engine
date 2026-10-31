@@ -39,14 +39,6 @@ support height). "Free" deletions below were untested claims.
 Outside geometry and movement the word "legacy" also marks compatibility seams (skills, armour class, the default
 spellcasting ability, content recovery); they are not part of this problem.
 
-## 3. Order (executed by [the one-path plan](../plans/XYZ_ONE_PATH_PLAN_2026-10-31.md))
+## 3. Order
 
-1. The free deletions first, each its own commit with the existing tests: D, E, G, H, fallback 4.
-2. F with the many-floor rule.
-3. Fallback 1 (one band-contact function), then 2 after the reader search.
-4. C behind its flat walking gate.
-5. A last: make the banded kernel fast, measured lane by lane against today's one-band cost, then delete the
-   one-band kernel and the window test. If the gate cannot be met, stop and show the numbers; never keep two kernels.
-
-Every step: a short plan with the anti-slop and anti-OOP reviewers (AGENTS.md), the existing parity tests, the full
-suite before its commit.
+Superseded: the [plan](../plans/XYZ_ONE_PATH_PLAN_2026-10-31.md) sets the order, the rules and the checks.

@@ -3,7 +3,7 @@
 from math import ceil, floor, hypot
 from collections.abc import Iterable
 
-from dnd.core.layered_sight import BAND_FEET, SAMPLE_FEET
+from dnd.core.layered_sight import BAND_FEET, SAMPLE_FEET, body_bands
 from dnd.core.presentation_geometry import WallAssemblyPresentationGeometry, WallDome, WallPolyline, WallPresentationGeometry, WallRing, WallSegment
 from dnd.types.position import WorldPosition
 
@@ -210,20 +210,13 @@ def wall_path_contact(geometry: WallAssemblyPresentationGeometry,
 
 def wall_support_path_contact(geometry: WallAssemblyPresentationGeometry,
                               start: WorldPosition, end: WorldPosition,
-                              admitted: set[WorldPosition] | None = None) -> tuple[float, float, int] | None:
-    """Apply existing support/body bands before the unchanged planar contact.
-
-    Transfers keep the conservative endpoint height band used by native BODY
-    admission. Z is the intercepted five-foot support band, not an interpolated
-    projectile altitude. This produces a contact, never an actor position.
-    """
-    low, high = min(start[2], end[2]), max(start[2], end[2]) + 1
-    if high <= geometry.base_height_steps or low >= geometry.base_height_steps + geometry.height_feet / 5:
-        return None
-    # With no apertures the unchanged planar predicate is sufficient. A cut is
-    # only open in its own height bands; a transfer must clear every band it spans.
-    bands = range(max(low, geometry.base_height_steps),
-                  min(high, ceil(geometry.base_height_steps + geometry.height_feet / 5)))
+                              admitted: set[WorldPosition] | None = None, *, arc: bool) -> tuple[float, float, int] | None:
+    """A moving body's first contact with the wall in the bands the body occupies (`body_bands`: along the ground
+    its own, on a direct arc the carried band). Z is the band of the contact, never an actor position."""
+    carried = body_bands(start, end, arc)
+    # A cut is open only in its own bands: each band the body occupies is searched on its own.
+    bands = range(max(carried.start, geometry.base_height_steps),
+                  min(carried.stop, ceil(geometry.base_height_steps + geometry.height_feet / 5)))
     contacts = []
     for z in bands:
         band_geometry = (geometry.model_copy(update={"base_height_steps": z, "height_feet": 5})

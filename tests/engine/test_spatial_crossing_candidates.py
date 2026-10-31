@@ -122,7 +122,7 @@ class RemoteCrossingRule(SpatialCondition):
         return super().spatial_channels() | {SpatialChannel.PROPAGATION}
 
     def blocks_crossing_between(self, start, end, channel, requester_uuid, mode,
-                               terminal_provider_uuids=frozenset()):
+                               terminal_provider_uuids=frozenset(), arc=False):
         return (self.allows_contribution_at(None) and channel is WorldEdgeChannel.PROPAGATION
             and min(start[0], end[0]) < .5 < max(start[0], end[0]))
 

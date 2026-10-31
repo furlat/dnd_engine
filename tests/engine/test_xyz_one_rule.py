@@ -28,7 +28,6 @@ from tests.manual.spell_regression_support import (create_spell_regression_actor
                                                    reset_spell_regression_arena)
 
 
-@pytest.mark.xfail(strict=True, reason="plan step 2: hazard entry reads the body band transfer admission reads")
 def test_a_flight_admitted_over_frigid_air_does_not_enter_it():
     caster = scene(6)
     cast(WallOfIce, caster)

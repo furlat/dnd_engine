@@ -23,7 +23,7 @@ from dnd.core.view import (CARDINAL_DIRECTIONS, CARDINAL_STEPS, EDGE_SHIFTS, OPP
 from dnd.core.planes import cell_seen, cell_visible
 from dnd.core.elevation import contact_distance_feet, support_distance_feet, support_distances_feet, support_reach_squared
 from dnd.core.effect_types import ObjectSectionVolume
-from dnd.core.layered_sight import BAND_FEET, SAMPLE_FEET, BandedGeometry, banded_visibility, line_steps, prepare_bands, slab_cells
+from dnd.core.layered_sight import BAND_FEET, SAMPLE_FEET, BandedGeometry, banded_visibility, body_bands, line_steps, prepare_bands, slab_cells
 from dnd.core.navigation import (CARDINAL_COUNT, DIAGONAL_EPSILON, NO_CELLS_LAYER, NO_SIDES_LAYER, STEP_BITS,
     STEP_INDEX, STEPS, PathQuery, PathSearch, PathTree, Routes, flat_offsets, frozen_array, layer_key, lone_search, padded,
     path_tree, reached_routes, remembered_cells, route, search_box, side_bit)
@@ -396,7 +396,8 @@ class SpatialConditionOwner(Protocol):
 
     def blocks_crossing_between(self, start: WorldPosition, end: WorldPosition,
                                 channel: CrossingChannel, requester_uuid: Optional[UUID],
-                                mode: MovementMode, terminal_provider_uuids: AbstractSet[UUID] = frozenset()) -> bool: ...
+                                mode: MovementMode, terminal_provider_uuids: AbstractSet[UUID] = frozenset(),
+                                arc: bool = False) -> bool: ...
 
     def crossing_provider_uuids(self) -> Tuple[UUID, ...]: ...
 
@@ -2577,7 +2578,8 @@ class GridMap:
                               terminal_provider_uuids: AbstractSet[UUID] = frozenset()) -> bool:
         """Whether a crossing owner (a spell wall) stops the line's step from `cell` toward
         CARDINAL_STEPS[direction] in `band`: the owner is asked between the two cells of the support plane
-        whose sample falls in that band (Z = band - 1). The sections in the entered cell that the left cell
+        whose sample falls in that band (Z = band - 1), a body on that line as carried in its band (`arc`). The
+        sections in the entered cell that the left cell
         does not hold are the step's terminal providers: the step reaches their face, so their shell does not
         stop it; a step leaving a section's cell, or running along it into another of its cells, is stopped.
         Every line reads spell walls this way: sight, effects, light, reach and shots."""
@@ -2586,7 +2588,7 @@ class GridMap:
         faces = self._entered_sections(channel, entered, band) - self._entered_sections(channel, cell, band)
         return not self.spatial_crossing_allows(
             (cell[0], cell[1], band - 1), (*entered, band - 1), channel, requester_uuid, subjective=subjective,
-            terminal_provider_uuids=terminal_provider_uuids | faces)
+            terminal_provider_uuids=terminal_provider_uuids | faces, arc=True)
 
     def _band_edge_blocks(self, channel: WorldEdgeChannel, start: Tuple[int, int, int], direction: int) -> bool:
         """The edge predicate in one band: a boundary object occupying that band on either side, over
@@ -2817,11 +2819,10 @@ class GridMap:
                                 channel: CrossingChannel, requester_uuid: Optional[UUID] = None,
                                 mode: MovementMode = MovementMode.WALKING, *,
                                 subjective: bool = False, terminal_provider_uuids: AbstractSet[UUID] = frozenset(),
-                                carried_band: Optional[int] = None) -> bool:
+                                arc: bool = False) -> bool:
         """Whether every spell wall (crossing owner) near the segment lets the channel cross it. A subjective query
-        reads only the walls the requester knows (G6): the effect is perceived, or one of its sections is. A
-        transfer names the band it carries the body over (`carried_band`): each wall is asked about the body in that
-        band only, so it goes over lower walls and under higher ones, as over see-through barriers."""
+        reads only the walls the requester knows (G6): the effect is perceived, or one of its sections is. A body on
+        a direct arc (`arc`: a flight or a jump) is asked about in the band `body_bands` carries it in."""
         requester = BaseBlock.get(requester_uuid) if requester_uuid is not None else None
         senses = requester.get_senses() if requester is not None else None
         candidates = set(self._global_crossing_owners)
@@ -2840,13 +2841,12 @@ class GridMap:
                 for x, y in planar:
                     for tile in self.supports_at(x, y):
                         candidates.update(tile.get_spatial_condition_uuids() & local_owners)
-        asked = (start, end) if carried_band is None else ((*start[:2], carried_band), (*end[:2], carried_band))
         for identity in sorted(candidates, key=str):
             owner = self._spatial_conditions[identity]
             if (subjective and senses is not None and owner.uuid not in senses.spatial_effects
                     and not any(provider in senses.objects for provider in owner.crossing_provider_uuids())):
                 continue
-            if owner.blocks_crossing_between(*asked, channel, requester_uuid, mode, terminal_provider_uuids):
+            if owner.blocks_crossing_between(start, end, channel, requester_uuid, mode, terminal_provider_uuids, arc):
                 return False
         return True
 
@@ -3153,7 +3153,7 @@ class GridMap:
         positions = np.asarray(points, dtype=np.int64).reshape(-1, 3)
         for level in sorted({end[2] for end in points}):
             rows = [row for row, end in enumerate(points) if end[2] == level]
-            band = (BAND_FEET * max(start[2], level) + SAMPLE_FEET) // BAND_FEET
+            band = body_bands(start, (0, 0, level), True).start
             rectangles = []
             for identity in barriers:
                 placement = self._object_placements[identity]
@@ -3176,16 +3176,15 @@ class GridMap:
     def _owners_clear(self, start: WorldPosition, points: Sequence[WorldPosition], requester_uuid: UUID | None,
                       senses: Optional[SensesView]) -> np.ndarray:
         """Whether no spell wall stops movement or the body between start and each position (a subjective query
-        reads only the walls it knows). The body is carried in the band of the higher 6 ft sample, as over
-        see-through barriers (`_barriers_passed`): a wall lower than that is flown or jumped over."""
+        reads only the walls it knows). The body is on a direct arc (`body_bands`), as over see-through barriers
+        (`_barriers_passed`): a wall lower than its band is flown or jumped over."""
         allowed = np.ones(len(points), dtype=bool)
         channels = tuple(channel for channel in (WorldEdgeChannel.MOVEMENT, PhysicalAccess.BODY)
             if self._global_crossing_owners or self._local_crossing_owners.get(channel))
         if channels:
             for row, end in enumerate(points):
-                carried = (BAND_FEET * max(start[2], end[2]) + SAMPLE_FEET) // BAND_FEET
                 allowed[row] = all(self.spatial_crossing_allows(start, end, channel, requester_uuid,
-                    MovementMode.FLYING, subjective=senses is not None, carried_band=carried) for channel in channels)
+                    MovementMode.FLYING, subjective=senses is not None, arc=True) for channel in channels)
         return allowed
 
     def _body_passage_clear(self, start: WorldPosition, positions: np.ndarray, requester_uuid: UUID | None) -> np.ndarray:
@@ -3515,8 +3514,10 @@ class GridMap:
         previous_occupancy_layer: Optional[OccupancyLayer] = None,
         occupancy_layer: Optional[OccupancyLayer] = None,
         terminal_release: TerminalOwnerRelease | None = None,
+        arc: bool = False,
     ) -> None:
-        """Publish LEFT then ENTERED for one already committed membership."""
+        """Publish LEFT then ENTERED for one already committed membership; `arc` when the body moved on a direct
+        arc (flight, jump) rather than along the ground."""
         block = BaseBlock.get(entity_uuid)
         if block is not None:
             if old_position is not None and previous_occupancy_layer is None:
@@ -3546,6 +3547,7 @@ class GridMap:
                     previous_occupancy_layer=previous_occupancy_layer,
                     occupancy_layer=occupancy_layer,
                     terminal_release=terminal_release,
+                    arc=arc,
                 )
             )
         if new_position is not None:
@@ -3557,6 +3559,7 @@ class GridMap:
                     parent_event=parent_event,
                     previous_occupancy_layer=previous_occupancy_layer,
                     occupancy_layer=occupancy_layer,
+                    arc=arc,
                 )
             )
 

@@ -110,7 +110,10 @@ class SpatialCondition(BaseCondition):
 
     def blocks_crossing_between(self, start: WorldPosition, end: WorldPosition,
                                 channel: CrossingChannel, requester_uuid: Optional[UUID],
-                                mode: MovementMode, terminal_provider_uuids: FrozenSet[UUID] = frozenset()) -> bool:
+                                mode: MovementMode, terminal_provider_uuids: FrozenSet[UUID] = frozenset(),
+                                arc: bool = False) -> bool:
+        """Whether this owner stops the channel between start and end; a body on a direct arc (`arc`) is in the
+        band `body_bands` gives, else in its own bands."""
         return False
 
     def missile_deflection_contact(self, start: WorldPosition, end: WorldPosition,

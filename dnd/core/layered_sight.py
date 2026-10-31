@@ -180,6 +180,16 @@ def banded_visibility(data: BandedGeometry,
 
 
 
+def body_bands(start: WorldPosition, end: WorldPosition, arc: bool) -> range:
+    """The bands a body moving from start to end occupies: along the ground (walking, pushed, falling, a connector)
+    its own bands from the lower support to the higher; on a direct arc (flight, jump) the band of the higher
+    endpoint's 6 ft sample, which it is carried in, over anything lower and under anything higher."""
+    if arc:
+        band = (BAND_FEET * max(start[2], end[2]) + SAMPLE_FEET) // BAND_FEET
+        return range(band, band + 1)
+    return range(min(start[2], end[2]), max(start[2], end[2]) + 1)
+
+
 def line_steps(origin: WorldPosition, target: WorldPosition, source_feet: int | None = None,
                ) -> tuple[list[tuple[int, int, int, int, int, int, bool]], list[tuple[int, int, int]]]:
     """One line's exact steps under the rule `banded_visibility` applies to whole fields, for per-pair readers.

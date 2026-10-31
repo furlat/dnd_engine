@@ -940,6 +940,7 @@ class Entity(BaseBlock):
         *,
         occupancy_layer: Optional[OccupancyLayer] = None,
         publish: bool = True,
+        arc: bool = False,
     ) -> None:
         """Commit objective position and contact layer, then publish spatial facts.
 
@@ -947,6 +948,7 @@ class Entity(BaseBlock):
             entity: Entity to move.
             new_position: New grid position.
             parent_event: Optional parent event UUID for movement lineage.
+            arc: The body moved on a direct arc (flight, jump), not along the ground.
         """
         if not entity.is_deployed:
             raise RuntimeError("cannot move an undeployed entity")
@@ -982,6 +984,7 @@ class Entity(BaseBlock):
                 parent_event=parent_event,
                 previous_occupancy_layer=old_layer,
                 occupancy_layer=new_layer,
+                arc=arc,
             )
         except PositionPublicationError:
             raise

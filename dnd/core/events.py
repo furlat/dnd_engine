@@ -3913,6 +3913,10 @@ class SpatialChangeEvent(Event):
         default=None,
         description="Secondary movement position: previous position on enter events, destination on leave events.",
     )
+    arc: bool = Field(
+        default=False,
+        description="The body moved on a direct arc (flight, jump), carried over the ground, not along it.",
+    )
     tile_walking_cost: Optional[StrictInt] = Field(
         default=None,
         ge=0,
@@ -4005,7 +4009,8 @@ class SpatialChangeEvent(Event):
                        directional_directions: Optional[List[str]] = None,
                        directional_channels: Optional[List[WorldEdgeChannel]] = None,
                        previous_occupancy_layer: Optional[OccupancyLayer] = None,
-                       occupancy_layer: Optional[OccupancyLayer] = None) -> 'SpatialChangeEvent':
+                       occupancy_layer: Optional[OccupancyLayer] = None,
+                       arc: bool = False) -> 'SpatialChangeEvent':
         """Create an event for an entity entering a cell.
 
         Event starts at DECLARATION phase to allow full lifecycle:
@@ -4044,6 +4049,7 @@ class SpatialChangeEvent(Event):
             previous_occupancy_layer=previous_occupancy_layer,
             occupancy_layer=occupancy_layer,
             old_position=old_position,
+            arc=arc,
             phase=EventPhase.DECLARATION,
             use_register=False,
             parent_event=parent_event,
@@ -4063,7 +4069,8 @@ class SpatialChangeEvent(Event):
                     directional_channels: Optional[List[WorldEdgeChannel]] = None,
                        previous_occupancy_layer: Optional[OccupancyLayer] = None,
                        occupancy_layer: Optional[OccupancyLayer] = None,
-                       terminal_release: TerminalOwnerRelease | None = None) -> 'SpatialChangeEvent':
+                       terminal_release: TerminalOwnerRelease | None = None,
+                       arc: bool = False) -> 'SpatialChangeEvent':
         """Create an event for an entity leaving a cell.
 
         Event starts at DECLARATION phase to allow full lifecycle:
@@ -4101,6 +4108,7 @@ class SpatialChangeEvent(Event):
             previous_occupancy_layer=previous_occupancy_layer,
             occupancy_layer=occupancy_layer,
             old_position=new_position,
+            arc=arc,
             phase=EventPhase.DECLARATION,
             use_register=False,
             parent_event=parent_event,

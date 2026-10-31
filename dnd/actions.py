@@ -1144,7 +1144,8 @@ class Move(BaseAction):
                 consume_movement_seconds += time.perf_counter() - phase_started
 
                 phase_started = time.perf_counter()
-                Entity.update_entity_position(source_entity, to_pos, parent_event=processed_step.uuid)
+                Entity.update_entity_position(source_entity, to_pos, parent_event=processed_step.uuid,
+                    arc=processed_step.trajectory is MovementTrajectory.DIRECT_ARC)
                 actual_end_position = source_entity.position
                 traversed_path.append(to_pos)
                 traversed_movement_cost += step_cost_feet
@@ -3850,7 +3851,7 @@ class Jump(BaseAction):
         resolved_speed_feet = source_entity.action_economy.current_speed()
         source_entity.action_economy.consume("movement", step_cost_feet)
         Entity.update_entity_position(source_entity, to_pos, parent_event=processed_step.uuid,
-            occupancy_layer=OccupancyLayer.GROUND)
+            occupancy_layer=OccupancyLayer.GROUND, arc=processed_step.trajectory is MovementTrajectory.DIRECT_ARC)
         resolve_fall_damage(source_entity,
             drop_feet=execution_event.start_elevation_feet - grid.get_support_elevation_feet(to_pos),
             source_entity_uuid=source_entity.uuid, parent_event=processed_step)

@@ -22,6 +22,7 @@ from dnd.core.events import Damage, Event, EventHandler, EventPhase, EventQueue,
 from dnd.core.gridmap import CrossingChannel, get_map
 from dnd.core.presentation_geometry import WallAssemblyPresentationGeometry, WallPolyline, WallRing, WallSegment
 from dnd.core.wall_geometry import wall_line_contact, wall_support_path_contact, wall_support_cells
+from dnd.core.layered_sight import body_bands
 from dnd.core.saving_throw_types import DamageSaveContext
 from dnd.entity import Entity
 from dnd.spatial.area_conditions import AreaCondition, SpatialCondition
@@ -45,16 +46,18 @@ BODY_CHANNELS: frozenset[CrossingChannel] = frozenset({WorldEdgeChannel.MOVEMENT
 
 
 def wall_contact(geometry: WallAssemblyPresentationGeometry, start: WorldPosition, end: WorldPosition,
-                 admitted: set[WorldPosition], channel: CrossingChannel) -> tuple[float, float, int] | None:
-    """The channel's contact with the wall: a body's in its bands, a line's where the line meets it."""
-    return (wall_support_path_contact if channel in BODY_CHANNELS else wall_line_contact)(geometry, start, end,
-                                                                                          admitted)
+                 admitted: set[WorldPosition], channel: CrossingChannel, arc: bool) -> tuple[float, float, int] | None:
+    """The channel's contact with the wall: a body's in the bands it occupies (`body_bands`), a line's where the
+    line meets it."""
+    if channel in BODY_CHANNELS:
+        return wall_support_path_contact(geometry, start, end, admitted, arc=arc)
+    return wall_line_contact(geometry, start, end, admitted)
 
 
 def wall_crossing_cells(zone: SpatialCondition, start: WorldPosition, end: WorldPosition,
-                        channel: CrossingChannel) -> set[WorldPosition]:
+                        channel: CrossingChannel, arc: bool) -> set[WorldPosition]:
     """Admit physical wall bands separately from the supports that own the field: each band the channel's
-    crossing occupies (a body's bands Z, a line's sample bands Z + 1), in a column the field still
+    crossing occupies (a body's `body_bands`, a line's sample bands Z + 1), in a column the field still
     contributes at, where the field owns that cell or the cell is air (no support)."""
     grid = get_map()
     # The contacts read only the cells the segment passes (a point on it rounded to its cell), so only the columns
@@ -63,10 +66,9 @@ def wall_crossing_cells(zone: SpatialCondition, start: WorldPosition, end: World
     y0, y1 = min(start[1], end[1]) - 1, max(start[1], end[1]) + 1
     owned = {cell for cell in zone.affected_positions
              if x0 <= cell[0] <= x1 and y0 <= cell[1] <= y1 and zone.allows_contribution_at(cell)}
-    lift = 0 if channel in BODY_CHANNELS else 1
-    return {(x, y, z) for x, y, _ in owned
-            for z in range(min(start[2], end[2]) + lift, max(start[2], end[2]) + 1 + lift)
-            if (x, y, z) in owned or not grid.has_tile(x, y, z)}
+    bands = (body_bands(start, end, arc) if channel in BODY_CHANNELS
+             else range(min(start[2], end[2]) + 1, max(start[2], end[2]) + 2))
+    return {(x, y, z) for x, y, _ in owned for z in bands if (x, y, z) in owned or not grid.has_tile(x, y, z)}
 
 
 class WallDamageSpec(BaseModel):
@@ -185,9 +187,10 @@ class WindWallZone(WallFieldZone):
     trigger_kinds: frozenset[SpatialEffectTriggerKind] = frozenset({SpatialEffectTriggerKind.APPEAR})
 
 
-    def blocks_crossing_between(self, start, end, channel, requester_uuid, mode, terminal_provider_uuids=frozenset()) -> bool:
+    def blocks_crossing_between(self, start, end, channel, requester_uuid, mode, terminal_provider_uuids=frozenset(),
+                                arc=False) -> bool:
         if channel is not WorldEdgeChannel.MOVEMENT or wall_support_path_contact(self.geometry, start, end,
-                wall_crossing_cells(self, start, end, channel)) is None:
+                wall_crossing_cells(self, start, end, channel, arc), arc=arc) is None:
             return False
         actor = Entity.get(requester_uuid) if requester_uuid is not None else None
         return actor is not None and (actor.gaseous_body
@@ -196,7 +199,7 @@ class WindWallZone(WallFieldZone):
     # Read uncached when a ranged attack resolves, so it adds no spatial channel.
     def missile_deflection_contact(self, start, end, missile_size) -> tuple[float, float, int] | None:
         return wall_line_contact(self.geometry, start, end, wall_crossing_cells(
-                self, start, end, PhysicalAccess.PROJECTILE)) if missile_size == "ordinary" else None
+                self, start, end, PhysicalAccess.PROJECTILE, False)) if missile_size == "ordinary" else None
 
     def _emit_wind_exposure(self, parent_event: Event) -> None:
         interaction = EventQueue.publish_declaration(SpatialEffectInteractionEvent(
