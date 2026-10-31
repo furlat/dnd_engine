@@ -309,7 +309,13 @@ Per-square sight on the Gallery equals base; the whole run was 40% slower. Cause
 
 ## Open plan items (adherence review, 31 October)
 
-- G3 tests not yet written: a cresset (mounted height) lighting through a hole equals its sight set within its radius; flat light footprint parity on the Gallery and the crypt against the base tree. Both go with the Phase 2 gates.
+- G3, done (31 October): a cresset by a hole lights exactly what its flame sees from its receiving floor, the floor
+  below included (`test_xyz_layered_senses`); flat light footprints equal the base tree's on the Gallery and the crypt
+  (824 cases: each map's own lights, and a 6 ft and a 4 ft torch at every fifth walkable cell; 0 differences).
+- Body channel (plan steps 3-4): the body line is one batched query per take-off on a store of the barriers' edges in
+  the occupied bands, built per call. Not a kept store: a subjective query reads only the barriers its actor knows,
+  which one objective store cannot answer without a second path (Astra: requester-dependent preparation). Flight's
+  extra cost against base is this collection (every barrier in the box, base read only see-through ones).
 - Phase 2 gates (31 October, `d21cd1e11` against the base tree, 9 interleaved samples, faction seats, AI on, machine loaded by a test sweep): none slower. Flight per start 0.93 / 1.84 / 4.08 ms at 30 / 60 / 120 ft against base 2.08 / 3.62 / 5.21 ms (-55 / -49 / -22%), with more landings (C1, M3: 17,691 / 44,352 / 94,548 against 16,641 / 39,967 / 79,595). Choices: the first (uncached) request +18% for the fighter (60.3 to 71.3 ms) and +7% for the caster (149.0 to 159.9 ms), both inside base spread; hits, previews and commands equal or faster. The fighter's extra time is weapon reach (`can_reach_between` walking the 6 ft line per band, S3a), about 25 ms under the profiler over 471 pairs. Startup +8-11% (the Gallery build). The scene-settlement and Gallery seat oracles pass in the sweeps.
 
 - Workload changes whose cause is not isolated (same actions; the harness accepts exactly these differences):
@@ -326,7 +332,7 @@ Per-square sight on the Gallery equals base; the whole run was 40% slower. Cause
 
 - **Close high ledges, accepted for now (human: "for now is okay ... a flyer can hop by and 'see' from the sky and then fly on top").** A landing is admitted only on the line from 6 ft above the creature's floor to 6 ft above the landing, remembered or not: beside a 15-ft ledge the ledge's own floor hides its top (admitted from 10 ft back). Later: a flyer may rise until it sees the roof from the air, then land, with no mid-air stop.
 
-- **See-through barriers (human: "this seems dumbish ensure is not true", on a flyer trapped by a balcony railing).** A body goes over any barrier lower than the band it is carried in (the higher 6 ft sample, `body_bands`) and under any barrier above it (`_body_lines_clear`): a flyer leaves a railed 10-ft balcony over its 5-ft railing, a jumper hops a ground railing, floor-to-ceiling glass still stops both. Opaque barriers count through sight ("can I see it"). A push (M5) has no sight line and is still stopped by a railing at body height.
+- **See-through barriers (human: "this seems dumbish ensure is not true", on a flyer trapped by a balcony railing).** A body goes over any barrier lower than the band it is carried in (the higher 6 ft sample, `body_bands`) and under any barrier above it (`_body_lines_clear`): a flyer leaves a railed 10-ft balcony over its 5-ft railing, a jumper hops a ground railing, floor-to-ceiling glass still stops both. Opaque barriers stop the body in the band it is carried in too (plan step 4: the body line reads every barrier, see-through ones included); sight checks the 6 ft line. A push (M5) has no sight line and is still stopped by a railing at body height.
 
 - **Light colour and more lights (research, 30 October).** No colour exists in the backend; the client maps `appearance` (`torch` / `neutral`) to a colour itself. Proposal: a semantic appearance key per light (fire, candle, radiant, sunlight, faerie blue/green/violet, neutral), the client keeping key-to-RGB as now; a protocol enum change with SDKs, no RGB on the wire. Content that looks lit but emits nothing: campfire, candlesticks, chandeliers (the first lights high above the floor), unlit crucible/oven/fire pit, Produce Flame, Moonbeam; no lanterns or candles exist as gear.
 
