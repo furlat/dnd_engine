@@ -52,41 +52,38 @@ _STEP_SLOT.setflags(write=False)
 class LineStore:
     """One channel's blocking facts over a box (x0, y0 its first cell, `width` x `height` cells), per band from
     `lowest` (index 0; supports below the ground make it negative) up, the last band holding none; cell (x, y) of
-    band index b at row b * width + x, column y of `stride` (`line_store_stride`: one kept code table serves every
-    store of a stride), each cell's READ_SLOTS slots:
-    `entries`, slot k whether a route entering the cell by ENTRY_STEPS[k] is blocked by the crossing (its edge, or a
-    corner with no open bridge, `crossing_layers`); `left_stops`, slot k whether the cell that step leaves stops the
-    channel at its centre; `stops` (one per cell), whether its centre stops the channel in that band (a blocking
-    centre, or a cell with no ground support in bands 0 and 1). Slot NO_READ is always False."""
+    band index b at row b * width + x, column y of `stride` (`line_store_stride`; a code table is kept per stride).
+    `reads`, CELL_SLOTS per cell, side by side so a step's two reads share a cache line: slot k whether a route
+    entering the cell by ENTRY_STEPS[k] is blocked by the crossing (its edge, or a corner with no open bridge,
+    `crossing_layers`); slot READ_SLOTS + k whether the cell that step leaves stops the channel at its centre; slots
+    NO_READ and READ_SLOTS + NO_READ always False. `stops` (one per cell), whether its centre stops the channel in
+    that band (a blocking centre, or a cell with no ground support in bands 0 and 1)."""
     x0: int
     y0: int
     width: int
     height: int
     stride: int
-    entries: np.ndarray
-    left_stops: np.ndarray
+    reads: np.ndarray
     stops: np.ndarray
     lowest: int = 0
 
 
-# The narrowest row stride of a line store: the frame side of the kept routes (a store's code table is kept per
-# stride, `_kept_store_rows`); taller stores double it.
+# A store cell's slots: its entry reads, then its left-stop reads.
+CELL_SLOTS = 2 * READ_SLOTS
+# Row strides are multiples of this many cells, so stores of nearby heights share a code table.
+STRIDE_STEP = 32
 FRAME_SIDE = 2 * ROUTE_TABLE_RADIUS + 1
 
 
 def line_store_stride(height: int) -> int:
-    """The row stride of a store `height` cells tall: FRAME_SIDE doubled until it holds the height."""
-    stride = FRAME_SIDE
-    while stride < height:
-        stride *= 2
-    return stride
+    """The row stride of a store `height` cells tall: the height rounded up to a multiple of STRIDE_STEP."""
+    return max(STRIDE_STEP, -(-height // STRIDE_STEP) * STRIDE_STEP)
 
 
 def new_line_store(x0: int, y0: int, width: int, height: int, bands: int, lowest: int = 0) -> LineStore:
     """An empty store over the box, `bands` bands from `lowest` (the last holding none)."""
     stride = line_store_stride(height)
-    return LineStore(x0, y0, width, height, stride, np.zeros((bands, width, stride, READ_SLOTS), dtype=bool),
-                     np.zeros((bands, width, stride, READ_SLOTS), dtype=bool),
+    return LineStore(x0, y0, width, height, stride, np.zeros((bands, width, stride, CELL_SLOTS), dtype=bool),
                      np.zeros((bands, width, stride), dtype=bool), lowest)
 
 
@@ -96,7 +93,7 @@ def write_line_store(store: LineStore, layer: int, box: tuple[int, int, int, int
     and centre stops; then the left stops of the box and of the ring around it, which read those stops."""
     xs = slice(box[0] - store.x0, box[2] - store.x0 + 1)
     ys = slice(box[1] - store.y0, box[3] - store.y0 + 1)
-    store.entries[layer, xs, ys, :NO_READ] = np.moveaxis(entries, 0, -1)
+    store.reads[layer, xs, ys, :NO_READ] = np.moveaxis(entries, 0, -1)
     store.stops[layer, xs, ys] = stops
     ring = (max(xs.start - 1, 0), min(xs.stop + 1, store.width), max(ys.start - 1, 0), min(ys.stop + 1, store.height))
     for slot, (step_x, step_y) in enumerate(ENTRY_STEPS):
@@ -104,7 +101,7 @@ def write_line_store(store: LineStore, layer: int, box: tuple[int, int, int, int
         x_lo, x_hi = max(ring[0], step_x), min(ring[1], store.width + step_x)
         y_lo, y_hi = max(ring[2], step_y), min(ring[3], store.height + step_y)
         if x_lo < x_hi and y_lo < y_hi:
-            store.left_stops[layer, x_lo:x_hi, y_lo:y_hi, slot] = store.stops[
+            store.reads[layer, x_lo:x_hi, y_lo:y_hi, READ_SLOTS + slot] = store.stops[
                 layer, x_lo - step_x:x_hi - step_x, y_lo - step_y:y_hi - step_y]
 
 
@@ -251,23 +248,24 @@ def lines_clear(store: LineStore, origin_x: np.ndarray, origin_y: np.ndarray, so
     the store's box, whose bands cover every height the lines pass.
 
     Every line of every origin at once: step k reads the store at its origin's cell plus its route code
-    (`store_codes`) plus its band (`step_bands`), in `entries` at the band of its crossing; for each cell k strictly
-    between, step k + 1's code reads `left_stops` (the cell that step leaves is cell k) at the band of cell k's
+    (`store_codes`) plus its band (`step_bands`), in its entry slot at the band of its crossing; for each cell k strictly
+    between, step k + 1's code reads its left-stop slot (the cell that step leaves is cell k) at the band of cell k's
     centre. The origin is never read as left, nor the target (no step leaves it)."""
     dx, dy = target_x - origin_x, target_y - origin_y
     routes, rows = route_geometry(np.abs(dx), np.abs(dy))
     span = int(routes.lengths[rows].max(initial=1))
     codes = store_codes(dx, dy, routes, rows, store.stride, span)
-    codes += (((origin_x - store.x0) * store.stride + (origin_y - store.y0)) * READ_SLOTS
+    codes += (((origin_x - store.x0) * store.stride + (origin_y - store.y0)) * CELL_SLOTS
               + NO_READ).astype(np.int32)[:, None]
-    scale = store.width * store.stride * READ_SLOTS
+    scale = store.width * store.stride * CELL_SLOTS
+    reads = store.reads.reshape(-1)
     index = step_bands(codes, scale, store.lowest, source_feet, target_feet, routes.p, routes.q, rows,
                        slice(0, span))
-    blocked = store.entries.reshape(-1).take(index).any(axis=1)
+    blocked = reads.take(index).any(axis=1)
     if span > 2:
-        inner = step_bands(codes[:, 2:span], scale, store.lowest, source_feet, target_feet, routes.pc, routes.qc,
-                           rows, slice(1, span - 1))
-        blocked |= store.left_stops.reshape(-1).take(inner).any(axis=1)
+        inner = step_bands(codes[:, 2:span] + READ_SLOTS, scale, store.lowest, source_feet, target_feet, routes.pc,
+                           routes.qc, rows, slice(1, span - 1))
+        blocked |= reads.take(inner).any(axis=1)
     rows = np.flatnonzero(~blocked)
     blocked[rows] = ~slabs_clear(origin_x[rows], origin_y[rows], source_feet[rows], target_x[rows], target_y[rows],
                                  target_feet[rows], slabs)
@@ -277,17 +275,18 @@ def lines_clear(store: LineStore, origin_x: np.ndarray, origin_y: np.ndarray, so
 def _store_code_rows(dx: np.ndarray, dy: np.ndarray, routes: RouteGeometry, rows: np.ndarray, stride: int
                      ) -> np.ndarray:
     """The routes to (dx, dy) (their quadrant `rows` of `routes`) as store codes for a row stride: per step, the
-    offset of the cell it enters from the origin's cell (x times `stride`, plus y), times READ_SLOTS, plus the slot
-    of its step (`_STEP_SLOT`); NO_READ for the origin's step and the padding."""
+    offset of the cell it enters from the origin's cell (x times `stride`, plus y), times CELL_SLOTS, plus the slot
+    of its step (`_STEP_SLOT`), the cell's offset counted in CELL_SLOTS; NO_READ for the origin's step and the
+    padding."""
     sign_x = np.where(dx < 0, -1, 1).astype(np.int32)[:, None]
     sign_y = np.where(dy < 0, -1, 1).astype(np.int32)[:, None]
     kind = routes.kind[rows].astype(np.int32)
     slot = _STEP_SLOT.reshape(-1).take((8 * (dx < 0) + 4 * (dy < 0)).astype(np.int32)[:, None] + kind)
     offset = sign_x * routes.off_x[rows].astype(np.int32) * stride + sign_y * routes.off_y[rows].astype(np.int32)
-    return np.where(kind != 0, offset * READ_SLOTS + slot, NO_READ).astype(np.int32)
+    return np.where(kind != 0, offset * CELL_SLOTS + slot, NO_READ).astype(np.int32)
 
 
-@lru_cache(maxsize=2)
+@lru_cache(maxsize=4)
 def _kept_store_rows(stride: int) -> tuple[np.ndarray, np.ndarray]:
     """The store codes of every (dx, dy) within ROUTE_GEOMETRY_RADIUS for a row stride, less NO_READ (so padding
     is zero and zeroed memory is touched only where rows are filled), row (dx + R) * FRAME_SIDE + (dy + R); and the

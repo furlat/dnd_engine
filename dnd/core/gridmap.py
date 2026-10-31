@@ -5602,17 +5602,16 @@ class GridMap:
             store = self._line_stores[channel] = new_line_store(box[0], box[1], *size, high - low + 2, low)
             self._line_dirty[channel] = [(box, set())]
         elif ((store.x0, store.y0) != box[:2] or (store.width, store.height) != size or low < store.lowest
-              or high >= store.lowest + store.entries.shape[0] - 1):
+              or high >= store.lowest + store.reads.shape[0] - 1):
             # The transit box never shrinks: the kept bits move into the grown store, new bands hold nothing, and
             # only the cells the box gained are refreshed (with the ring of left stops around them).
             old = (store.x0, store.y0, store.x0 + store.width - 1, store.y0 + store.height - 1)
             low = min(low, store.lowest)
-            high = max(high, store.lowest + store.entries.shape[0] - 2)
+            high = max(high, store.lowest + store.reads.shape[0] - 2)
             grown = new_line_store(box[0], box[1], *size, high - low + 2, low)
-            kept = (slice(store.lowest - low, store.lowest - low + store.entries.shape[0] - 1),
+            kept = (slice(store.lowest - low, store.lowest - low + store.reads.shape[0] - 1),
                     slice(old[0] - box[0], old[2] - box[0] + 1), slice(old[1] - box[1], old[3] - box[1] + 1))
-            grown.entries[kept] = store.entries[:-1, :, :store.height]
-            grown.left_stops[kept] = store.left_stops[:-1, :, :store.height]
+            grown.reads[kept] = store.reads[:-1, :, :store.height]
             grown.stops[kept] = store.stops[:-1, :, :store.height]
             store = self._line_stores[channel] = grown
             self._line_dirty[channel] += [(strip, set()) for strip in (
@@ -5622,7 +5621,7 @@ class GridMap:
         # A written box is refreshed in the bands this query's lines pass that hold something; it is kept, with
         # the bands done, until every band holding something there is.
         holding = {band for band in {0, 1} | set(self._transit[channel])
-                   if 0 <= band - store.lowest < store.entries.shape[0] - 1}
+                   if 0 <= band - store.lowest < store.reads.shape[0] - 1}
         wanted = holding & set(bands)
         # Boxes with the same bands done are refreshed together (`compact_window_groups`: a map build writes many).
         alike: Dict[frozenset[int], List[Box]] = {}
@@ -5665,7 +5664,7 @@ class GridMap:
             if layer is None:
                 stop, edges = no_cells.copy(), np.zeros(shape, dtype=np.uint8)
             else:
-                if (band > 1 and not layer_window(layer, read).any() and not store.entries[index][target].any()
+                if (band > 1 and not layer_window(layer, read).any() and not store.reads[index][target].any()
                         and not store.stops[index][target].any()):
                     continue
                 transit = self._settled_window(channel, band, read)
