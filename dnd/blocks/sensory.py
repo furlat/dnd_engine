@@ -33,7 +33,7 @@ from dnd.core.view import (FRAME_DISTANCE_FEET, MAGICAL_DARKNESS_BIT, NO_CELLS, 
     boxes_intersect, embed, frame_box, frame_index, frame_of, frame_rows, layer_value, layer_window, lit_view,
     CENTER, RouteLines, range_bits, relit_view, route_sight, rows_positions, sense_radius_cells, union_box,
     window_of)
-from dnd.core.layered_sight import BAND_FEET, cells_between, sample_feet
+from dnd.core.layered_sight import BAND_FEET, frame_routes, sample_feet, step_bands
 from dnd.core.events import (
     Event, EventType, EventPhase, SpatialChangeEvent,
     SpatialEffectChangeEvent, DeathEvent, EventQueue, OpenGroup, SensoryUpdateEvent,
@@ -2864,7 +2864,7 @@ class SpatialSensesSystem:
             if tested.any() and established:
                 picked = rows[tested]
                 picked_x, picked_y = xs[tested], ys[tested]
-                routes = _frame_lines(origin, picked_x, picked_y, z)
+                routes = _frame_lines(origin, picked_x, picked_y)
                 codes = own[routes]
                 inside = codes != 0
                 enters = inside.any(axis=1)
@@ -3669,9 +3669,10 @@ def _line_routes(origin: WorldPosition, cells: np.ndarray) -> RouteRows:
 
 def _route_lines(routes: RouteRows, obscured: Optional[Box]) -> RouteLines:
     """The cells each candidate's line passes before it (`RouteLines`): the observer's cell, then the cells strictly
-    between on the one 6 ft line (`cells_between`), each on the level whose sample band the line passes it in (band
-    - 1). A line reads only cells within the box of its ends, so only the lines whose box meets the `obscured` box
-    (every obscured cell they can read) are walked; the others read none (no obscurement, no cell before)."""
+    between on the one 6 ft line (steps 1 to length - 2 of its route, `frame_routes`), each on the level whose
+    sample band the line passes its centre in (band - 1, `step_bands`). A line reads only cells within the box of
+    its ends, so only the lines whose box meets the `obscured` box (every obscured cell they can read) are walked;
+    the others read none (no obscurement, no cell before)."""
     origin, cells = routes.origin, routes.cells
     walked = (np.zeros(len(cells), dtype=bool) if obscured is None else
               (np.minimum(cells[:, 0], origin[0]) <= obscured[2]) & (np.maximum(cells[:, 0], origin[0]) >= obscured[0])
@@ -3679,23 +3680,20 @@ def _route_lines(routes: RouteRows, obscured: Optional[Box]) -> RouteLines:
               & ((cells[:, 0] != origin[0]) | (cells[:, 1] != origin[1])))
     picked = cells[walked]
     count = len(picked)
-    xs, ys, bands, between = cells_between(np.full(count, origin[0], dtype=np.int64),
-                                           np.full(count, origin[1], dtype=np.int64),
-                                           np.full(count, sample_feet(origin[2]), dtype=np.int64), picked[:, 0],
-                                           picked[:, 1], sample_feet(picked[:, 2]))
-    stride = OFF + 1
-    frame = (xs - origin[0] + R) * SIDE + (ys - origin[1] + R)
-    along = (bands - 1 - routes.levels[0]) * stride + frame
-    firsts = np.cumsum(between) - between
-    before = np.insert(along, firsts, (origin[2] - routes.levels[0]) * stride + CENTER)
-    counts = np.zeros(len(cells), dtype=np.int64)
-    counts[walked] = between + 1
-    starts = np.cumsum(counts) - counts
     near = np.full(len(cells), OFF, dtype=np.int64)
-    ends = firsts + between - 1
-    near[walked] = np.where(between > 0, frame[np.clip(ends, 0, max(len(frame) - 1, 0))] if len(frame) else OFF,
-                            CENTER)
-    return RouteLines(np.append(before, OFF), starts.astype(np.int64), ~walked, near)
+    if not count:
+        return RouteLines(np.zeros((0, 1), dtype=np.int64), walked, near)
+    steps, geometry, rows = frame_routes(picked[:, 0] - origin[0], picked[:, 1] - origin[1])
+    lengths = geometry.lengths[rows].astype(np.int64)
+    span = steps.shape[1]
+    stride = OFF + 1
+    inner = np.where(np.arange(1, max(span - 1, 1))[None, :] < (lengths - 1)[:, None], steps[:, 1:max(span - 1, 1)],
+                     OFF)
+    along = step_bands(inner, stride, routes.levels[0] + 1, np.full(count, sample_feet(origin[2]), dtype=np.int64),
+                       sample_feet(picked[:, 2]), geometry.pc, geometry.qc, rows, slice(1, 1 + inner.shape[1]))
+    observer = np.full((count, 1), (origin[2] - routes.levels[0]) * stride + CENTER, dtype=np.int64)
+    near[walked] = np.where(lengths >= 3, steps[np.arange(count), np.maximum(lengths - 2, 0)], CENTER)
+    return RouteLines(np.concatenate((observer, along.astype(np.int64)), axis=1), walked, near)
 
 
 def _obscured_box(layers: Sequence[CellLayer], box: Box) -> Optional[Box]:
@@ -3711,23 +3709,13 @@ def _obscured_box(layers: Sequence[CellLayer], box: Box) -> Optional[Box]:
     return found
 
 
-def _frame_lines(origin: WorldPosition, xs: np.ndarray, ys: np.ndarray, z: int) -> np.ndarray:
-    """Per target (xs, ys) on plane z, the frame cells of its one 6 ft line in order: the origin's, the cells
-    strictly between (`cells_between`) and its own, padded with OFF."""
-    count = len(xs)
-    bx, by, _, between = cells_between(np.full(count, origin[0], dtype=np.int64), np.full(count, origin[1], dtype=np.int64),
-                                 np.full(count, sample_feet(origin[2]), dtype=np.int64), xs, ys,
-                                 np.full(count, sample_feet(z), dtype=np.int64))
-    width = int(between.max(initial=0)) + 2
-    lines = np.full((count, width), OFF, dtype=np.int64)
+def _frame_lines(origin: WorldPosition, xs: np.ndarray, ys: np.ndarray) -> np.ndarray:
+    """Per target (xs, ys), the frame cells of its one line in order (`frame_routes`): the origin's, the cells
+    strictly between and its own, padded with OFF."""
+    steps, _, _ = frame_routes(xs - origin[0], ys - origin[1])
+    lines = np.full((len(xs), max(steps.shape[1], 2)), OFF, dtype=np.int64)
+    lines[:, :steps.shape[1]] = steps
     lines[:, 0] = CENTER
-    if bx.size:
-        line = np.repeat(np.arange(count), between)
-        step = np.arange(bx.size) - np.repeat(np.cumsum(between) - between, between) + 1
-        lines[line, step] = (bx - origin[0] + R) * SIDE + (by - origin[1] + R)
-    ends = (xs - origin[0] + R) * SIDE + (ys - origin[1] + R)
-    lines[np.arange(count), between + 1] = ends
-    lines[ends == CENTER, 1] = OFF
     return lines
 
 

@@ -318,6 +318,16 @@ def route_codes(dx: np.ndarray, dy: np.ndarray, routes: RouteGeometry, rows: np.
     return _kept_route_codes()[:, :span][(dx + ROUTE_GEOMETRY_RADIUS) * side + (dy + ROUTE_GEOMETRY_RADIUS)]
 
 
+def frame_routes(dx: np.ndarray, dy: np.ndarray) -> tuple[np.ndarray, RouteGeometry, np.ndarray]:
+    """The routes to (dx, dy), each within ROUTE_GEOMETRY_RADIUS, as the frame cells of that radius their steps
+    enter ((dx + R) * (2R + 1) + (dy + R)), one row per route as long as the longest; (2R + 1) ** 2 for the
+    origin's step and past a route's end (`route_codes`). With the route geometry and each route's row in it, for
+    the steps' bands (`step_bands`)."""
+    routes, rows = route_geometry(np.abs(dx), np.abs(dy))
+    span = int(routes.lengths[rows].max(initial=1))
+    return route_codes(dx, dy, routes, rows, ROUTE_GEOMETRY_RADIUS, span) >> 2, routes, rows
+
+
 def cells_between(origin_x: np.ndarray, origin_y: np.ndarray, source_feet: np.ndarray, target_x: np.ndarray,
                   target_y: np.ndarray, target_feet: np.ndarray
                   ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:

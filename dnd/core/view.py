@@ -274,14 +274,13 @@ def window_of(frame: np.ndarray, origin: Position, window: Box) -> np.ndarray:
 
 @dataclass(frozen=True)
 class RouteLines:
-    """The cells each wall-FOV candidate's line passes before it: the observer's cell, then the cells strictly
-    between on the one 6 ft line, each on the level whose sample band the line passes it in. `before` indexes
-    the stack of obscurement frames of `RouteRows.levels`."""
+    """The cells each walked wall-FOV candidate's line passes before it: the observer's cell, then the cells
+    strictly between on the one 6 ft line, each on the level whose sample band the line passes it in. `before`
+    indexes the stack of obscurement frames of `RouteRows.levels` (each frame's OFF slot past a line's cells)."""
 
-    before: np.ndarray     # every line's cells before its endpoint, concatenated, plus one OFF sentinel
-    starts: np.ndarray     # each line's first offset in `before`
-    empty: np.ndarray      # lines with no cell before the endpoint (above or below the origin, or the origin)
-    near: np.ndarray       # the frame cell before the endpoint on the line (OFF for none)
+    before: np.ndarray     # one row per walked candidate: its line's cells before its endpoint, padded with OFF
+    walked: np.ndarray     # per candidate, whether its line was walked (the others read no cell before)
+    near: np.ndarray       # per candidate, the frame cell before the endpoint on the line (OFF for none)
 
 
 @dataclass(frozen=True)
@@ -296,11 +295,10 @@ class RouteRows:
 
 
 def routes_or(lines: RouteLines, bits: np.ndarray) -> np.ndarray:
-    """Per line, the OR of the stacked frames' bits over the cells before its endpoint."""
-    if lines.starts.size == 0:
-        return np.zeros(0, dtype=bits.dtype)
-    combined = np.bitwise_or.reduceat(bits[lines.before], lines.starts)
-    combined[lines.empty] = 0
+    """Per candidate, the OR of the stacked frames' bits over the cells before its endpoint (0 unwalked)."""
+    combined = np.zeros(lines.walked.size, dtype=bits.dtype)
+    if lines.before.size:
+        combined[lines.walked] = np.bitwise_or.reduce(bits[lines.before], axis=1)
     return combined
 
 
