@@ -154,7 +154,8 @@ def route_geometry(dx: np.ndarray, dy: np.ndarray) -> tuple[RouteGeometry, np.nd
 
 def step_bands(source_feet: np.ndarray, target_feet: np.ndarray, p: np.ndarray, q: np.ndarray) -> np.ndarray:
     """The band each line is in at the fractions p / q of its way (one row per line): its height there, source plus
-    p / q of its rise, in whole bands; exact integer arithmetic, so a band boundary is never missed."""
+    p / q of its rise, in whole bands; exact integer arithmetic, so a band boundary is never missed. Every line,
+    every step, the same way."""
     feet = source_feet.astype(np.int32)[:, None]
     rise = (target_feet - source_feet).astype(np.int32)[:, None]
     return (feet * q + rise * p) // (BAND_FEET * q)
@@ -177,21 +178,13 @@ def lines_clear(store: LineStore, origin_x: np.ndarray, origin_y: np.ndarray, so
     base = ((origin_x - store.x0) * height + (origin_y - store.y0)).astype(np.int32)[:, None]
     cell = base + step_x * routes.off_x[rows, :span] + step_y * routes.off_y[rows, :span]
     mask = _ENTRY_MASK_FLAT.take((8 * (dx < 0) + 4 * (dy < 0)).astype(np.int32)[:, None] + routes.kind[rows, :span])
-    # Each step's band, as an offset into the store: a straight line stays between its end heights, so a line
-    # whose ends share a band is in that band at every step; the others are placed step by step (`step_bands`).
-    index = cell + ((source_feet // BAND_FEET - store.lowest) * plane).astype(np.int32)[:, None]
-    varying = np.flatnonzero(source_feet // BAND_FEET != target_feet // BAND_FEET)
-    if varying.size:
-        index[varying] = cell[varying] + (step_bands(source_feet[varying], target_feet[varying],
-                                                     routes.p[rows[varying], :span], routes.q[rows[varying], :span])
-                                          - store.lowest) * plane
+    # Each step's band, as an offset into the store (`step_bands`, every line alike).
+    index = cell + (step_bands(source_feet, target_feet, routes.p[rows, :span], routes.q[rows, :span])
+                    - store.lowest) * plane
     blocked = (store.entries.reshape(-1).take(index) & mask).any(axis=1)
     if span > 2:
-        inner = cell[:, 1:-1] + ((source_feet // BAND_FEET - store.lowest) * plane).astype(np.int32)[:, None]
-        if varying.size:
-            inner[varying] = cell[varying, 1:-1] + (step_bands(
-                source_feet[varying], target_feet[varying], routes.pc[rows[varying], 1:span - 1],
-                routes.qc[rows[varying], 1:span - 1]) - store.lowest) * plane
+        inner = cell[:, 1:-1] + (step_bands(source_feet, target_feet, routes.pc[rows, 1:span - 1],
+                                            routes.qc[rows, 1:span - 1]) - store.lowest) * plane
         blocked |= (store.stops.reshape(-1).take(inner) & routes.between[rows, 1:span - 1]).any(axis=1)
     rows = np.flatnonzero(~blocked)
     blocked[rows] = ~slabs_clear(origin_x[rows], origin_y[rows], source_feet[rows], target_x[rows], target_y[rows],
@@ -214,12 +207,7 @@ def cells_between(origin_x: np.ndarray, origin_y: np.ndarray, source_feet: np.nd
     sign_y = np.where(dy < 0, -1, 1).astype(np.int32)[:, None]
     xs = origin_x.astype(np.int32)[:, None] + sign_x * routes.off_x[rows, 1:span - 1]
     ys = origin_y.astype(np.int32)[:, None] + sign_y * routes.off_y[rows, 1:span - 1]
-    # As in `lines_clear`: a line whose ends share a band is in it everywhere; the others are placed step by step.
-    band = np.broadcast_to((source_feet // BAND_FEET).astype(np.int32)[:, None], xs.shape).copy()
-    varying = np.flatnonzero(source_feet // BAND_FEET != target_feet // BAND_FEET)
-    if varying.size:
-        band[varying] = step_bands(source_feet[varying], target_feet[varying], routes.pc[rows[varying], 1:span - 1],
-                                   routes.qc[rows[varying], 1:span - 1])
+    band = step_bands(source_feet, target_feet, routes.pc[rows, 1:span - 1], routes.qc[rows, 1:span - 1])
     between = routes.between[rows, 1:span - 1].astype(bool)
     return (xs[between].astype(np.int64), ys[between].astype(np.int64), band[between].astype(np.int64),
             between.sum(axis=1))
