@@ -1,0 +1,52 @@
+# Vertical showdown: plan (1 November)
+
+Branches: engine `opus/vertical-showdown` (from `feature/opus-ishatmyself` 8c5ec8732), worktree
+`/home/tommaso/opus-worktrees/dnd_engine-vertical-showdown`; client `opus/vertical-showdown` (from
+`feature/xyz-migration` dd916e48a), worktree `/mnt/c/Users/tommaso/Documents/Dev/NDClientGodot-vertical-showdown`.
+
+**Goal.** One hand-built encounter that uses the XYZ mechanics together, playable in the Godot client and run end to
+end as a test: archers shooting over a balcony railing, a flyer that can see through glass but not pass it, fog in
+the courtyard with its top seen from the balcony, a Wall of Stone thrown across a gap, a door slammed mid-turn, a
+push off a ledge, a teleport past a hazard.
+
+## The map (28 x 22, dusk)
+
+- **West keep**: ground hall (Z 0) and gallery (Z 2, 10 ft) joined by interior stairs. A 10-ft balcony on the
+  courtyard side with a 5-ft wood railing (archers shoot over it; a flyer leaves over it). One glass pane in the
+  gallery's south wall (seen through, not passed). A door from the hall to the courtyard.
+- **East tower**: Z 0, Z 2, Z 4 and a roof at Z 6 with a low parapet; stairs inside; a door at its base.
+- **Bridge**: a timber bridge at Z 2 from the keep's gallery to the tower's second floor, over the courtyard
+  (the existing bridge builder).
+- **Courtyard** (Z 0): a well (blocks movement), crates (cover), a 5-ft statue.
+- **Light**: dim courtyard; wall torches and cressets in the interiors and on the bridge, so height and darkvision
+  matter.
+
+## The sides
+
+- **Party** (human): a Knight; a Scout (longbow); a level-9 caster with Fog Cloud, Wall of Stone, Fly, Misty Step,
+  Thunderwave (the spell grants the test map's surveyor uses).
+- **Garrison** (native AI): two goblin archers on the balcony, a skeleton archer on the tower roof, two Shieldwing
+  Imps (fly 40 ft, Devil's Sight), an ogre in the courtyard, a cult fanatic on the bridge.
+
+## Steps
+
+1. **Geometry as a live map** (`dnd/maps/opus/vertical_showdown.py`, through the live-map hook copied from
+   `opus/vertical-map`): built and rebuilt in the client with `tools/play.py --engine <worktree> --map <file>
+   --test-script res://tools/map_capture.gd`; captures read on every floor until the map reads right.
+2. **Frozen content**: `battlefield.vertical_showdown` built from the same module (one builder, no copy), and
+   `encounter.vertical_showdown` in the authored catalog: both rosters, deployment zones, the party human and the
+   garrison native AI; the catalog inventory tests updated.
+3. **Client branch**: `vertical_showdown` as a `tools/play.py` scenario; `authoring/server_ids.json` refreshed (the
+   content digest changes with a new encounter; the protocol does not).
+4. **End to end**: an engine test that builds the encounter and plays AI against AI for a number of rounds with the
+   checks on after every turn (the settlement oracle against a cold recompute, kept sight against a fresh solve), and
+   asserts the game progresses: the imps fly, the archers shoot from height, nobody stands in the air.
+5. **Watch it**: client captures of the opening and of a played turn on each floor.
+
+## Reviewers (AGENTS.md)
+
+- **Anti-slop**: the encounter is data. No engine rule, branch or special case for this map; anything the map needs
+  that the engine lacks is reported, not patched in for the scenario (scenarios README: no hidden mechanics). One
+  builder for the live map and the frozen battlefield. Claims about what the AI does carry the turn log.
+- **Anti-OOP**: plain builder functions and catalog data; no new map or encounter classes, no wrappers.
+- **Plan tracker**: a sub-agent checks each commit against this plan and stops side quests.
