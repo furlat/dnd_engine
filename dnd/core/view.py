@@ -279,17 +279,15 @@ class RouteLines:
     near: np.ndarray       # the frame cell before the endpoint on the line (OFF for none)
 
 
-@dataclass
+@dataclass(frozen=True)
 class RouteRows:
     """Physical-FOV candidates of one origin on one plane, and the levels their lines can read (from the origin's
-    to the plane's). Their lines' cells (`lines`) are read only where obscurement lies on those levels, and are
-    kept once read."""
+    to the plane's). Their lines' cells (`RouteLines`) are read only where obscurement lies."""
 
     rows: np.ndarray             # frame rows of the wall-FOV candidates, sorted
     cells: np.ndarray            # the candidates' positions (n, 3), aligned with rows
     origin: Tuple[int, int, int]
     levels: Tuple[int, ...]      # the obscurement frames a line can read, lowest first, contiguous
-    lines: Optional[RouteLines] = None
 
 
 def routes_or(lines: RouteLines, bits: np.ndarray) -> np.ndarray:

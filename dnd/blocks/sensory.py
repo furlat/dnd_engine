@@ -2225,7 +2225,8 @@ class SpatialSensesSystem:
             exists = frame_of(world.exists, origin)
             plane_obscurement = frame_of(obscurement, origin)
             along = np.concatenate([frame_of(layer, origin) for layer in along_layers])
-            sight = route_sight(routes, _route_lines(routes) if along.any() or plane_obscurement.any() else None,
+            sight = route_sight(routes, _route_lines(routes, _obscured_box(along_layers, reach_box))
+                                if along.any() or plane_obscurement.any() else None,
                                 modes, ordinary_sight, exists, plane_obscurement, along,
                                 vertical_feet=abs(world.z-origin[2])*5)
             keys: List[Tuple[Optional[SensesType], Tuple[Position, int, int, int]]] = []
@@ -3666,31 +3667,48 @@ def _line_routes(origin: WorldPosition, cells: np.ndarray) -> RouteRows:
                      tuple(range(min(origin[2], plane), max(origin[2], plane) + 1)))
 
 
-def _route_lines(routes: RouteRows) -> RouteLines:
-    """The cells each candidate's line passes before it (`RouteLines`), kept on the routes once read: the observer's
-    cell, then the cells strictly between on the one 6 ft line (`cells_between`), each on the level whose sample
-    band the line passes it in (band - 1)."""
-    if routes.lines is not None:
-        return routes.lines
+def _route_lines(routes: RouteRows, obscured: Optional[Box]) -> RouteLines:
+    """The cells each candidate's line passes before it (`RouteLines`): the observer's cell, then the cells strictly
+    between on the one 6 ft line (`cells_between`), each on the level whose sample band the line passes it in (band
+    - 1). A line reads only cells within the box of its ends, so only the lines whose box meets the `obscured` box
+    (every obscured cell they can read) are walked; the others read none (no obscurement, no cell before)."""
     origin, cells = routes.origin, routes.cells
-    count = len(cells)
+    walked = (np.zeros(len(cells), dtype=bool) if obscured is None else
+              (np.minimum(cells[:, 0], origin[0]) <= obscured[2]) & (np.maximum(cells[:, 0], origin[0]) >= obscured[0])
+              & (np.minimum(cells[:, 1], origin[1]) <= obscured[3]) & (np.maximum(cells[:, 1], origin[1]) >= obscured[1])
+              & ((cells[:, 0] != origin[0]) | (cells[:, 1] != origin[1])))
+    picked = cells[walked]
+    count = len(picked)
     xs, ys, bands, between = cells_between(np.full(count, origin[0], dtype=np.int64),
                                            np.full(count, origin[1], dtype=np.int64),
-                                           np.full(count, sample_feet(origin[2]), dtype=np.int64), cells[:, 0],
-                                           cells[:, 1], sample_feet(cells[:, 2]))
+                                           np.full(count, sample_feet(origin[2]), dtype=np.int64), picked[:, 0],
+                                           picked[:, 1], sample_feet(picked[:, 2]))
     stride = OFF + 1
     frame = (xs - origin[0] + R) * SIDE + (ys - origin[1] + R)
     along = (bands - 1 - routes.levels[0]) * stride + frame
-    empty = (cells[:, 0] == origin[0]) & (cells[:, 1] == origin[1])
     firsts = np.cumsum(between) - between
-    before = np.insert(along, firsts[~empty], (origin[2] - routes.levels[0]) * stride + CENTER)
-    counts = np.where(empty, 0, between + 1)
+    before = np.insert(along, firsts, (origin[2] - routes.levels[0]) * stride + CENTER)
+    counts = np.zeros(len(cells), dtype=np.int64)
+    counts[walked] = between + 1
     starts = np.cumsum(counts) - counts
+    near = np.full(len(cells), OFF, dtype=np.int64)
     ends = firsts + between - 1
-    near = np.where(between > 0, frame[np.clip(ends, 0, max(len(frame) - 1, 0))] if len(frame) else OFF,
-                    np.where(empty, OFF, CENTER)).astype(np.int64)
-    routes.lines = RouteLines(np.append(before, OFF), starts.astype(np.int64), empty, near)
-    return routes.lines
+    near[walked] = np.where(between > 0, frame[np.clip(ends, 0, max(len(frame) - 1, 0))] if len(frame) else OFF,
+                            CENTER)
+    return RouteLines(np.append(before, OFF), starts.astype(np.int64), ~walked, near)
+
+
+def _obscured_box(layers: Sequence[CellLayer], box: Box) -> Optional[Box]:
+    """The box of the obscured cells of these levels inside a box, None when there are none."""
+    found: Optional[Box] = None
+    for layer in layers:
+        cells = embed(layer, box, np.dtype(np.uint8))
+        xs, ys = np.nonzero(cells)
+        if xs.size:
+            found = union_box(found, (box[0] + int(xs.min()), box[1] + int(ys.min()),
+                                      box[0] + int(xs.max()), box[1] + int(ys.max()))) if found else (
+                box[0] + int(xs.min()), box[1] + int(ys.min()), box[0] + int(xs.max()), box[1] + int(ys.max()))
+    return found
 
 
 def _frame_lines(origin: WorldPosition, xs: np.ndarray, ys: np.ndarray, z: int) -> np.ndarray:
