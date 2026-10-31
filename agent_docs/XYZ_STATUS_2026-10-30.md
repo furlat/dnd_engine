@@ -146,7 +146,8 @@ cloud during the cast (`_route_lines`), where the base had built every line's ce
 Kept as it is (human, 31 October: "let's keep the 11%"): building them with every field would charge every sight
 solve, fog or not. CPU per origin, interleaved: kernel sight gallery 0.077-0.080 ms (base
 0.086-0.087), crypt 0.063-0.065 (0.075-0.079), buildings 0.30-0.31 (0.41-0.42); reach 80 0.27-0.31 (0.30-0.36).
-Full suite on `46bdeead8` and on the last code commit `b03699b60`: 8,454 passed, 21 expected failures, 0 failed.
+Full suite on `46bdeead8` and `b03699b60`: 8,454 passed, 21 expected failures, 0 failed; on the last code commit
+`87fc3684e` (with the final review's two fixes and their tests): 8,456 passed, 21 expected failures, 0 failed.
 Checks added: patched sight against a fresh
 solve under random and many-cell changes (`test_sight_cache_patch`); the settlement oracle made truly cold
 (`SpatialSensesSystem.forget_kept_state`) with random play on two floors; each was shown to catch injected faults.
