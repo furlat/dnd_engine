@@ -782,10 +782,12 @@ class WallTorch(UsableItem):
             return current.cancel(status_message="Torch is destroyed")
         grid = get_map()
         radius = max((self.bright_radius_feet + self.dim_radius_feet) // 5, 1)
-        previous_light = {(x, y, position[2]): tile.resolved_light_level
+        # Light reaches other floors (through holes, past edges): the same 3D box as a portable torch.
+        previous_light = {tile.position: tile.resolved_light_level
             for x in range(position[0] - radius, position[0] + radius + 1)
             for y in range(position[1] - radius, position[1] + radius + 1)
-            if (tile := grid.get_tile(x, y, position[2])) is not None}
+            for tile in grid.supports_at(x, y)
+            if abs(tile.position[2] - position[2]) <= radius}
         self._light_source_uuid = grid.add_light_source(
             position=position,
             very_bright_radius_feet=self.very_bright_radius_feet,

@@ -12,6 +12,7 @@ from typing import FrozenSet, Set
 import pytest
 
 from dnd.content.items.environment_item_builders import build_directional_door
+from dnd.core.elevation import support_distance_feet
 from dnd.core.gridmap import get_map
 from dnd.core.view import CARDINAL_DIRECTIONS, CARDINAL_STEPS
 from dnd.runtime_reset import reset_engine_runtime
@@ -183,7 +184,7 @@ def test_flat_ray_kernel_equals_the_line_rule(seed: int) -> None:
         o = owners(scene, channel)
         for origin in rng.sample(sorted(scene.floors), 4):
             radius = rng.choice((4, 6, 9, 14))
-            targets = [p for p in scene.floors if (p[0] - origin[0]) ** 2 + (p[1] - origin[1]) ** 2 <= radius * radius]
+            targets = [p for p in scene.floors if support_distance_feet(origin, p) <= radius * 5]
             engine, oracle = engine_field(channel, origin, radius), field_of(o, origin, targets)
             assert engine == oracle, (channel.value, origin, radius,
                                       "engine only", sorted(engine - oracle), "oracle only", sorted(oracle - engine))
@@ -222,8 +223,7 @@ def assert_engine_equals_rule(scene: Scene, origins, radius: int = 10) -> None:
     for channel in CHANNELS:
         o = owners(scene, channel)
         for origin in origins:
-            targets = [p for p in scene.floors if (p[0] - origin[0]) ** 2 + (p[1] - origin[1]) ** 2 <= radius * radius
-                       and abs(p[2] - origin[2]) <= radius]
+            targets = [p for p in scene.floors if support_distance_feet(origin, p) <= radius * 5]
             engine, oracle = engine_field(channel, origin, radius), field_of(o, origin, targets)
             assert engine == oracle, (channel.value, origin, "engine only", sorted(engine - oracle)[:8],
                                       "oracle only", sorted(oracle - engine)[:8])

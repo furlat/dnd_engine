@@ -13,6 +13,7 @@ from typing import Sequence
 
 import numpy as np
 
+from dnd.core.elevation import support_reach_squared
 from dnd.core.geometry import ROUTE_STEP_SHIFT, STEP_ALONG_Y, supercover_routes
 from dnd.core.view import CARDINAL_STEPS, Box, ENTRY_KINDS, ENTRY_STEPS, crossing_layers
 from dnd.types.position import WorldPosition
@@ -122,7 +123,7 @@ def banded_visibility(data: BandedGeometry,
                 continue
             xs, ys = np.nonzero(supports)
             if distance is not None:
-                keep = (xs - ox) ** 2 + (ys - oy) ** 2 <= distance * distance
+                keep = (xs - ox) ** 2 + (ys - oy) ** 2 < support_reach_squared(distance)
                 xs, ys = xs[keep], ys[keep]
             found.append((xs, ys, np.full(xs.size, z, dtype=np.int64)))
         if not found:

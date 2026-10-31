@@ -4,12 +4,16 @@ from uuid import uuid4
 
 import pytest
 
+from dnd.actions import Move
+from dnd.spells.divination import SeeInvisibilityEffect
 from dnd.core.content.identities import ContentDefinitionKind, ContentRef
 from dnd.core.creature_types import Size
 from dnd.core.events import Event, EventPhase, EventType
+from dnd.core.elevation import support_distance_feet
 from dnd.core.gridmap import get_map
+from dnd.core.navigation import route_cost
 from dnd.core.presentation_geometry import WallAssemblyPresentationGeometry, WallSegment
-from dnd.entity import EntityConfig
+from dnd.entity import Entity, EntityConfig
 from dnd.items.environment import DirectionalWall
 from dnd.runtime_reset import reset_engine_runtime
 from dnd.spatial.area_conditions import SpatialCondition
@@ -65,7 +69,7 @@ def test_native_solid_wall_blocks_long_segments_in_both_directions(spell, optica
         for channel, query in ((WorldEdgeChannel.OPTICAL, grid.compute_fov),
                                (WorldEdgeChannel.PROPAGATION, grid.compute_propagation_fov)):
             expected = {position for position in grid.get_all_tiles()
-                if sum((a-b)**2 for a, b in zip(position, origin)) <= 36
+                if support_distance_feet(origin, position) <= 30
                 and grid.raycast_clear(origin, position, channel)}
             assert set(query(origin, 6)) == expected, (spell, channel, origin)
     zone, = grid.get_spatial_conditions()
@@ -148,7 +152,7 @@ def test_undeclared_custom_rule_still_blocks_outside_registered_footprint():
         for channel, query in ((WorldEdgeChannel.OPTICAL, grid.compute_fov),
                                (WorldEdgeChannel.PROPAGATION, grid.compute_propagation_fov)):
             expected = {position for position in grid.get_all_tiles()
-                if (position[0] - origin[0]) ** 2 + (position[1] - origin[1]) ** 2 <= radius ** 2
+                if support_distance_feet(origin, position) <= radius * 5
                 and grid.raycast_clear(origin, position, channel)}
             assert set(query(origin, radius)) == expected
 
@@ -159,3 +163,23 @@ def test_undeclared_custom_rule_still_blocks_outside_registered_footprint():
     assert grid.spatial_crossing_allows((-8, 0, 0), (8, 0, 0), WorldEdgeChannel.PROPAGATION)
     check_native_rays()
     assert (2, 0, 0) in grid.compute_propagation_fov(origin, radius)
+
+
+@pytest.mark.parametrize("sees_wall", [False, True], ids=("unseen wall", "seen wall"))
+def test_a_walker_plans_through_a_wall_of_force_only_when_it_cannot_see_it(sees_wall):
+    """G6: a walker's planned path reads only the spell walls it knows (the effect or one of its sections is
+    perceived). Unseen, the straight 20-ft path runs through the wall and the step bumps; seen, it walks around."""
+    caster = create_spell_regression_actor("Caster", (-6, -6, 0), "heroes", spell_slots={5: 1})
+    walker = create_spell_regression_actor("Walker", (0, -2, 0), "heroes")
+    if sees_wall:
+        walker.add_condition(SeeInvisibilityEffect(source_entity_uuid=walker.uuid, target_entity_uuid=walker.uuid))
+    cast(WallOfForce, caster, start=(-2, 0, 0), end=(2, 0, 0))
+    Entity.update_all_entities_senses(max_distance=20)
+    destination = (0, 2, 0)
+    cost = route_cost(walker.senses.paths, destination)
+    assert cost is not None and (cost > 20) is sees_wall
+    result = Move(source_entity_uuid=walker.uuid, end_position=destination).apply()
+    assert result is not None
+    assert (walker.position == destination) is sees_wall
+    if not sees_wall:
+        assert walker.position[1] < 0  # stopped on its own side of the wall

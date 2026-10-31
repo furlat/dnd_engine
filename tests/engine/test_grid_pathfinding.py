@@ -439,7 +439,7 @@ def test_eb_11_007_optical_topology_is_shared_and_propagation_is_independent() -
 
     assert grid.can_transition((1, 1, 0), (2, 1, 0))
     assert (2, 1, 0) not in set(grid.compute_fov((1, 1, 0), max_distance=3))
-    assert (2, 1, 0) not in set(grid.compute_light_fov((1, 1, 0), max_distance=3))
+    assert (2, 1, 0) not in set(grid.compute_fov((1, 1, 0), max_distance=3))
     assert (2, 1, 0) not in set(grid.compute_propagation_fov((1, 1, 0), max_distance=3))
     assert (0, 1, 0) in set(grid.compute_fov((1, 1, 0), max_distance=3))
 

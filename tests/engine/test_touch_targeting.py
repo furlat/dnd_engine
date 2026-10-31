@@ -60,10 +60,11 @@ def test_touch_grants_discover_self_and_neighbors_without_sight(spell_type, dark
     caster, ally = scene(spell_type, dark=dark)
     if not dark:
         caster.add_condition(Blinded(source_entity_uuid=caster.uuid, target_entity_uuid=caster.uuid))
-    assert ally.uuid not in caster.senses.entities
+    # The neighbour is felt by touch, never seen (human: "things we can touch with reach").
+    assert not caster.senses.entities[ally.uuid].visual
     assert recipients(caster, spell_type(source_entity_uuid=uuid4()).name) == {caster.uuid, ally.uuid}
     assert recipients(caster, "Fire Bolt") == set()
-    assert ally.uuid not in caster.senses.entities
+    assert not caster.senses.entities[ally.uuid].visual
     result = spell_type(source_entity_uuid=caster.uuid, target_entity_uuid=ally.uuid).apply()
     assert result is not None and not result.canceled
     assert spell_type(source_entity_uuid=uuid4()).name in ally.active_conditions
@@ -137,7 +138,7 @@ def test_item_grant_uses_the_same_unseen_contact_candidates_and_execution(spell_
     available = caster.get_available_actions()
     row = next(row for row in available.entity_actions if row.source_item_uuid == item.uuid)
     target = next(target for target in row.valid_targets if target.target_uuid == ally.uuid)
-    assert ally.uuid not in caster.senses.entities
+    assert not caster.senses.entities[ally.uuid].visual
     result = execute_available_action(caster, row, target)
     assert result is not None and not result.canceled
     assert grant.name in ally.active_conditions and item.charges == 0

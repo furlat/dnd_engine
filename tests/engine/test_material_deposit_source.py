@@ -162,7 +162,8 @@ def test_visible_fragment_keeps_source_geometry_without_discovering_anchor_or_hi
     owner, = get_map().get_spatial_conditions()
     observed = observer.senses.spatial_effects[owner.uuid]
     assert observed.anchor_position is None and not cell_in(capture_senses_snapshot(observer.senses).visible, (3, 3, 0))
-    assert observed.positions == ((4, 3, 0),)
+    # A 1-square sight radius holds the diagonal neighbours too (C9: support distance, sqrt(2) floors to 1).
+    assert observed.positions == ((4, 2, 0), (4, 3, 0), (4, 4, 0))
     assert observed.deposit_source is not None and observed.deposit_source.origin == (3, 3, 0)
     assert barrel.uuid not in observer.senses.objects
     source = observed.deposit_source

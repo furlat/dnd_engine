@@ -6,7 +6,7 @@ declares the same area.
 """
 from __future__ import annotations
 
-from math import ceil, gcd, sqrt
+from math import gcd
 from typing import AbstractSet, ClassVar, FrozenSet, Literal, Optional, Set, Tuple
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -18,6 +18,7 @@ from dnd.core.geometry import (
     line_positions,
     rectangle_positions,
 )
+from dnd.core.elevation import support_distance_feet
 from dnd.core.gridmap import get_map
 from dnd.core.presentation_geometry import (
     AoEAimingGeometry,
@@ -264,9 +265,8 @@ def line_of_effect_reach(origin: Position, cells: AbstractSet[Position]) -> Froz
     The reach radius covers the farthest cell; a widened or rounded line
     ends slightly beyond its authored length.
     """
-    farthest = max((max((x - origin[0]) ** 2 + (y - origin[1]) ** 2, (z - origin[2]) ** 2)
-                    for x, y, z in cells), default=0)
-    return frozenset(get_map().compute_propagation_fov(origin, ceil(sqrt(farthest)))).intersection(cells)
+    farthest = max((support_distance_feet(origin, cell) for cell in cells), default=0) // 5
+    return frozenset(get_map().compute_propagation_fov(origin, farthest)).intersection(cells)
 
 
 def footprint_identity(shape: AoEShape, aim: Position, source_pos: Position) -> FootprintIdentity:

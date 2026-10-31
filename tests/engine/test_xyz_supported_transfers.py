@@ -16,6 +16,7 @@ from dnd.core.navigation import route, route_cost, route_items
 from dnd.core.base_block import LightLevel
 from dnd.core.planes import cell_seen, cell_visible
 from dnd.entity import Entity
+from dnd.blocks.base_item import WorldItem
 from dnd.items.environment import DirectionalWall, DirectionalDoor
 from dnd.runtime_reset import reset_engine_runtime
 from dnd.core.view import NO_CELLS, cells_layer
@@ -25,7 +26,9 @@ from dnd.spells.transmutation import FlyEffect
 from dnd.spells.divination import SeeInvisibilityEffect
 from dnd.spells.wall_constructions import WallOfForce
 from dnd.types.event_facts import LandingKind
+from dnd.types.materials import Material
 from dnd.types.world import CardinalDirection, MovementMode, OccupancyLayer, WorldEdgeChannel
+from dnd.types.world_placement import BoundaryStructure, BoundaryStructureKind, WorldPlacementKind, WorldPlacementSpec
 from dnd.types.physical_access import PhysicalAccess
 from tests.engine.test_combat_actions import strong_entity
 from tests.engine.test_remaining_walls import cast
@@ -105,6 +108,17 @@ def test_flight_queries_real_supports_and_commits_one_landing_at_support_distanc
     assert [(event.position, event.occupancy_layer) for event in arrivals] == [(destination, OccupancyLayer.GROUND)]
 
 
+def see_through_barrier(anchor, side, steps, kind=BoundaryStructureKind.FENCE):
+    """A body-blocking barrier that sight passes: a railing (one step) or a glass wall (several)."""
+    barrier = WorldItem(source_entity_uuid=uuid4(), item_id="test.transfer.see_through", name="Barrier",
+        boundary_structure=BoundaryStructure(structure=kind, material=Material.WOOD,
+                                             blocked_channels=(WorldEdgeChannel.MOVEMENT,)),
+        world_placement_spec=WorldPlacementSpec(kind=WorldPlacementKind.BOUNDARY, occupies_bands=True,
+                                                vertical_extent_steps=steps))
+    barrier.place_on_grid(anchor, boundary_direction=side)
+    return barrier
+
+
 @pytest.mark.parametrize('change', ['veto', 'flight_loss', 'landing_occupied', 'landing_removed', 'transparent_barrier'])
 def test_flight_revalidates_after_takeoff_and_spends_nothing_on_interruption(change):
     grid, actor, owner = transfer_scene()
@@ -122,10 +136,8 @@ def test_flight_revalidates_after_takeoff_and_spends_nothing_on_interruption(cha
             grid.remove_tile(*destination)
         else:
             grid.create_rectangle(1, 0, 1, 1, z=0)
-            glass = DirectionalWall(source_entity_uuid=actor.uuid, item_id='test.takeoff.glass',
-                blocked_channels=(WorldEdgeChannel.MOVEMENT,))
-            # On the take-off square's edge: the 6 ft line crosses it at 7.7 ft, inside the 10-ft glass.
-            glass.place_on_grid((0, 0, 0), boundary_direction=CardinalDirection.EAST)
+            # Floor-to-ceiling glass on the take-off edge: 20 ft, above the 16 ft path to the 10-ft balcony.
+            see_through_barrier((0, 0, 0), CardinalDirection.EAST, steps=4, kind=BoundaryStructureKind.WALL)
         return event
     handler = EventHandler(name='Change at takeoff', source_entity_uuid=owner,
         trigger_conditions=[Trigger(event_type=EventType.STEP_MOVEMENT, event_phase=EventPhase.EFFECT,
@@ -150,13 +162,13 @@ def test_flight_revalidates_after_takeoff_and_spends_nothing_on_interruption(cha
 @pytest.mark.parametrize('barrier,allowed', [('empty', True), ('glass', False), ('closed_door', False), ('open_door', True)])
 def test_support_transfer_uses_body_channel_on_existing_owner_bands(barrier, allowed):
     grid, actor, _ = transfer_scene()
-    if barrier != 'empty':
-        provider = (DirectionalWall(source_entity_uuid=uuid4(), item_id='test.transparent.barrier',
-                    blocked_channels=(WorldEdgeChannel.MOVEMENT,)) if barrier == 'glass' else
-                    DirectionalDoor(source_entity_uuid=uuid4(), item_id='test.transfer.door', is_open=barrier == 'open_door',
-                                    vertical_extent_steps=4))
-        # On the take-off square's edge: the 6 ft line crosses it at 7.7 ft, inside the 10-ft glass; farther out
-        # it would pass over it, as over a wall of the same height.
+    # Floor-to-ceiling (20 ft) on the take-off edge: above the 16 ft path to the 10-ft balcony, so a body cannot go
+    # over it (a lower see-through barrier is flown over).
+    if barrier == 'glass':
+        see_through_barrier((0, 0, 0), CardinalDirection.EAST, steps=4, kind=BoundaryStructureKind.WALL)
+    elif barrier != 'empty':
+        provider = DirectionalDoor(source_entity_uuid=uuid4(), item_id='test.transfer.door',
+                                   is_open=barrier == 'open_door', vertical_extent_steps=4)
         provider.place_on_grid((0, 0, 0), boundary_direction=CardinalDirection.EAST)
     assert bool(grid.transfer_clear(actor.position, [(3, 0, 2)], actor.uuid)[0]) is allowed
     paths = grid.compute_paths(actor.position, max_distance=6, requesting_entity_uuid=actor.uuid,

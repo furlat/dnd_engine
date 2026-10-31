@@ -7,6 +7,7 @@ import numpy as np
 import pytest
 
 from dnd.blocks.sensory import capture_senses_snapshot, spatial_senses_system
+from dnd.content.items.environment_item_builders import build_wall_torch
 from dnd.core.base_tiles import tile_light_contributions
 from dnd.core.content.identities import ContentRef, ContentDefinitionKind
 from dnd.spatial.area_conditions import AreaCondition
@@ -25,6 +26,7 @@ from dnd.types.materials import Material, TileSurface
 from dnd.types.senses import SenseMode, SensesType
 from dnd.types.world_placement import BoundaryStructureKind
 from dnd.types.world import CardinalDirection, LightLevel, WorldEdgeChannel
+from dnd.world_authoring import place_world_item
 from tests.engine.support import create_test_entity
 from mapeditor.solvers import prepare, reference
 
@@ -413,3 +415,54 @@ def test_carried_and_placed_lights_both_light_from_six_feet():
     # R1: every emitter samples its support's 6 ft, so both light the upper floor through the hole.
     assert (4, 0, 2) in grid.get_light_source_affected_positions(carried)
     assert (4, 0, 2) in grid.get_light_source_affected_positions(fixed)
+
+
+def dark_floors(hole=None):
+    """Ground and a 10-ft floor over x 0-8, both dark; `hole` is a missing square of the upper floor."""
+    grid = get_map()
+    grid.create_rectangle(0, 0, 9, 3, z=0, default_light=LightLevel.DARKNESS)
+    grid.create_rectangle(0, 0, 9, 3, z=2, default_light=LightLevel.DARKNESS)
+    if hole is not None:
+        assert grid.remove_tile(*hole)
+    return grid
+
+
+def test_a_torch_on_an_upper_floor_leaves_the_floor_below_unlit():
+    """G3: lights shine from their own height above their support; a solid floor stops them."""
+    grid = dark_floors()
+    for height in (1, 4, 6):
+        light = grid.add_light_source((4, 1, 2), bright_radius_feet=20, dim_radius_feet=0, height_feet=height)
+        assert all(position[2] == 2 for position in grid.get_light_source_affected_positions(light))
+        grid.remove_light_source(light)
+
+
+def test_a_ground_torch_lights_the_upper_floor_through_a_hole():
+    """G3: from 4 ft at x 1 the line to 16 ft over x 5 passes the 10-ft floor at x 3, the hole."""
+    grid = dark_floors(hole=(3, 1, 2))
+    light = grid.add_light_source((1, 1, 0), bright_radius_feet=30, dim_radius_feet=0, height_feet=4)
+    lit = grid.get_light_source_affected_positions(light)
+    assert (5, 1, 2) in lit and (1, 1, 2) not in lit
+
+
+def test_a_six_foot_light_lights_through_a_hole_what_it_sees():
+    """G3: a light at the 6 ft sample lights exactly the sight field from its square, within its radius."""
+    grid = dark_floors(hole=(3, 1, 2))
+    light = grid.add_light_source((1, 1, 2), bright_radius_feet=20, dim_radius_feet=0)
+    lit = set(grid.get_light_source_affected_positions(light))
+    assert any(position[2] == 0 for position in lit)
+    assert lit == set(grid.compute_fov((1, 1, 2), 4))
+
+
+def test_lighting_a_wall_torch_by_a_hole_folds_as_a_fresh_rebuild():
+    """G3: the wall torch's light change covers every floor it reaches, so the observer's fold equals a rebuild."""
+    grid = dark_floors(hole=(3, 1, 2))
+    observer = actor('Below', (5, 1, 0))
+    torch = build_wall_torch()
+    place_world_item(torch, (2, 1, 2), author_uuid=uuid4())
+    observer.update_entity_senses(max_distance=20)
+    before = capture_senses_snapshot(observer.senses)
+    cursor = EventQueue.event_cursor()
+    assert torch.light() is not None
+    light, = torch.get_attached_light_sources()
+    assert any(position[2] == 0 for position in grid.get_light_source_affected_positions(light))
+    check_refresh_and_fold(observer, before, cursor)

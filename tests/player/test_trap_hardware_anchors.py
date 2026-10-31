@@ -98,7 +98,8 @@ def test_trap_anchors_survive_transport_without_borrowing_hidden_or_spatial_only
     catalog, audiences, clients = clients_for(session)
     item_id = "environment.trap." + ("spikes" if kind.startswith("spikes") else kind)
     first, second, spatial, hidden = (mechanism(kind, position, stealth_dc=stealth)
-        for position, stealth in (((11, 10, 0), None), ((11, 12, 0), None), ((12, 13, 0), None), ((12, 14, 0), 1000)))
+        # Every trap stands out of the blinded seat's touch (it stands at (10, 12)).
+        for position, stealth in (((11, 10, 0), None), ((12, 11, 0), None), ((12, 13, 0), None), ((12, 14, 0), 1000)))
 
     cursor = EventQueue.event_cursor()
     first_body = install(first, item_id)

@@ -3,6 +3,7 @@
 GridMap callers must see the same native optical facts in a detached solve input;
 its public revision diagnostics must change only for intersecting subscriptions.
 """
+import math
 from uuid import uuid4
 
 import pytest
@@ -13,6 +14,7 @@ from dnd.core.base_block import LightLevel
 from dnd.core.base_tiles import resolve_tile_light_level
 from dnd.core.base_conditions import SpellProtection, SpellProtectionRegistry
 from dnd.core.events import Event, EventHandler, EventPhase, EventQueue, EventType, Trigger
+from dnd.core.elevation import support_distance_feet
 from dnd.core.gridmap import get_map
 from dnd.core.creature_types import DamageType
 from dnd.core.item_types import ItemDestructionProfile, ItemIntegrity
@@ -193,7 +195,7 @@ def test_batched_fov_matches_native_rays_for_each_target_path(channel):
     for origin in ((0, 0, 0), (-3, -2, 0), (3, 2, 0), (1, 0, 0), (0, -1, 0)):
         for radius in (2.5, 6, 0, 1.41, 1.42, None, 3, 1_000_000, 1e200):
             expected = [position for position in sorted(cells)
-                if (radius is None or sum((a-b)**2 for a, b in zip(position, origin)) <= radius * radius)
+                if (radius is None or support_distance_feet(origin, position) <= math.floor(radius) * 5)
                 and grid.raycast_clear(origin, position, channel)]
             assert query(origin, radius) == expected, (channel, origin, radius)
     visible = query((0, 0, 0), 4)
@@ -253,7 +255,7 @@ def test_zero_band_boundary_lifecycle_preserves_native_visibility_choice(channel
     query = grid.compute_fov if channel is WorldEdgeChannel.OPTICAL else grid.compute_propagation_fov
     before = set(query(origin, radius))
     expected = {position for position in grid.get_all_tiles()
-        if sum((a-b)**2 for a, b in zip(position, origin)) <= radius**2
+        if support_distance_feet(origin, position) <= math.floor(radius) * 5
         and grid.raycast_clear(origin, position, channel)}
     assert witness not in expected
     # Sight and propagation read the same line rule: the pillar hides the witness from both.
@@ -299,7 +301,7 @@ def test_directional_visibility_tracks_hole_creation_fill_and_rectangle_fill(cha
     def check():
         for origin in ((*offset, 0), (ox - 2, oy - 1, 0), (ox + 2, oy + 1, 0)):
             expected = [position for position in sorted(cells)
-                if sum((a-b)**2 for a, b in zip(position, origin)) <= 9
+                if support_distance_feet(origin, position) <= 15
                 and grid.raycast_clear(origin, position, channel)]
             assert query(origin, 3) == expected, (channel, offset, origin)
 

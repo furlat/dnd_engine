@@ -10,10 +10,13 @@ an unrelated condition far away, may change who an area reaches.
 import random
 from uuid import uuid4
 
+import math
+
 import pytest
 
 from dnd.core.content.identities import ContentDefinitionKind, ContentRef
 from dnd.core.events import Event, EventPhase, EventType
+from dnd.core.elevation import support_distance_feet
 from dnd.core.gridmap import get_map
 from dnd.items.environment import DirectionalWall
 from dnd.runtime_reset import reset_engine_runtime
@@ -88,7 +91,7 @@ def reach(origin, radius) -> set[tuple[int, int, int]]:
 def native_rays(origin, radius) -> set[tuple[int, int, int]]:
     grid = get_map()
     return {position for position in grid.get_all_tiles()
-        if (radius is None or (position[0] - origin[0]) ** 2 + (position[1] - origin[1]) ** 2 <= radius ** 2)
+        if (radius is None or support_distance_feet(origin, position) <= math.floor(radius) * 5)
         and grid.raycast_clear(origin, position, WorldEdgeChannel.PROPAGATION)}
 
 

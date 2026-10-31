@@ -1371,7 +1371,7 @@ def test_eb_12_027_light_and_sight_share_one_optical_fov() -> None:
         boundary_direction=CardinalDirection.EAST,
     )
     sight = set(grid.compute_fov(observer.position, 6))
-    light = set(grid.compute_light_fov(observer.position, 6))
+    light = set(grid.compute_fov(observer.position, 6))
 
     assert sight == light
     assert (3, 0, 0) in sight

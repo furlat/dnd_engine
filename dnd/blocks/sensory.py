@@ -31,7 +31,7 @@ from dnd.core.presentation_geometry import SpherePresentationGeometry
 from dnd.core.values import ModifiableValue
 from dnd.core.view import (FRAME_DISTANCE_FEET, MAGICAL_DARKNESS_BIT, NO_CELLS, NO_POSITIONS, OFF, PLAIN, R,
     SIDE, SPECIAL, SURVIVORS, Box, CellLayer, OpticalView, PerceivedCells, Position, RouteRows, RouteSight,
-    boxes_intersect, embed, frame_box, frame_index, frame_of, frame_rows, layer_value, lit_view,
+    boxes_intersect, embed, frame_box, frame_index, frame_of, frame_rows, layer_value, layer_window, lit_view,
     range_bits, relit_view, route_rows, route_sight, rows_positions, sense_radius_cells, union_box, window_of)
 from dnd.core.events import (
     Event, EventType, EventPhase, SpatialChangeEvent,
@@ -60,14 +60,21 @@ BLINDSIGHT_BIT, TREMORSENSE_BIT = SENSE_BITS[SensesType.BLINDSIGHT], SENSE_BITS[
 # The special-sense tuple of a mask in the two native orders: by value (one contact) and in enum
 # order (the merge of a multi-cell object's contacts).
 SENSES_BY_VALUE = tuple(tuple(sorted((sense for sense, bit in SENSE_BITS.items() if mask & bit), key=lambda s: s.value))
-                        for mask in range(1 << len(SENSE_BITS)))
+                        for mask in range(256))
 SENSES_BY_ENUM = tuple(tuple(sense for sense in SensesType if mask & SENSE_BITS[sense])
-                       for mask in range(1 << len(SENSE_BITS)))
+                       for mask in range(256))
 # The contact sense bits an optical eligibility establishes (its special visual senses).
 ELIGIBLE_SENSE_BITS = np.array([sum(SENSE_BITS[sense] for sense, bit in (
     (SensesType.DARKVISION, 2), (SensesType.DEVILS_SIGHT, 4), (SensesType.TRUESIGHT, 8)) if eligibility & bit)
     for eligibility in range(16)], dtype=np.uint8)
 NONVISUAL_SENSES = ((SensesType.BLINDSIGHT, BLINDSIGHT_BIT), (SensesType.TREMORSENSE, TREMORSENSE_BIT))
+# Every creature feels what it can touch, within 5 ft, in any light: those squares are known and a creature there is
+# felt, unseen (attacks on it have disadvantage). Touch does not pierce invisibility; Hide still applies. Its bit sits
+# outside the named senses (the sense tables cover every uint8 mask): a contact felt by touch names no special sense.
+TOUCH_BIT = 1 << 7
+assert TOUCH_BIT not in SENSE_BITS.values() and TOUCH_BIT > max(SENSE_BITS.values())
+TOUCH_RADIUS_CELLS = 1
+UNTOUCHED = np.uint8(0xFF & ~TOUCH_BIT)
 DELTAS = {CardinalDirection.NORTH: (0, 1), CardinalDirection.SOUTH: (0, -1),
           CardinalDirection.EAST: (1, 0), CardinalDirection.WEST: (-1, 0)}
 OPPOSITE = {CardinalDirection.NORTH: CardinalDirection.SOUTH, CardinalDirection.SOUTH: CardinalDirection.NORTH,
@@ -794,7 +801,7 @@ class ObserverField:
     selection: Box                   # the cells whose change can reach this view (window and one halo)
     optical_key: Tuple[Position, int, int]
     routes: RouteRows
-    felt_keys: Tuple[Tuple[SensesType, Tuple[Position, int, int, int]], ...]
+    felt_keys: Tuple[Tuple[Optional[SensesType], Tuple[Position, int, int, int]], ...]  # None: touch
     felt_rows: Tuple[np.ndarray, ...]
     sight_inputs: SightInputs
     sight: RouteSight
@@ -2165,8 +2172,10 @@ class SpatialSensesSystem:
         previous = self.fields.get(owner.uuid, {}).get(world.z)
         grid = get_map()
         reach = optical_reach
-        felt_radii = [(sense_type, bit, sense_radius_cells(modes[sense_type], max_distance))
+        felt_radii: List[Tuple[Optional[SensesType], int, int]] = [
+            (sense_type, bit, sense_radius_cells(modes[sense_type], max_distance))
                       for sense_type, bit in NONVISUAL_SENSES if sense_type in modes]
+        felt_radii.append((None, TOUCH_BIT, TOUCH_RADIUS_CELLS))
         for _, _, radius in felt_radii:
             reach = max(reach, radius)
         obscurement = world.obscurement
@@ -2210,7 +2219,7 @@ class SpatialSensesSystem:
             sight = route_sight(routes, modes, ordinary_sight, exists,
                                 obscurement_frame if obscurement_frame is not None else frame_of(obscurement, origin),
                                 vertical_feet=abs(world.z-origin[2])*5)
-            keys: List[Tuple[SensesType, Tuple[Position, int, int, int]]] = []
+            keys: List[Tuple[Optional[SensesType], Tuple[Position, int, int, int]]] = []
             rows_of: List[np.ndarray] = []
             felt_frame = np.zeros(OFF + 1, dtype=np.uint8)
             previous_felt = dict(zip(previous.felt_keys, previous.felt_rows)) if previous is not None else {}
@@ -2220,7 +2229,8 @@ class SpatialSensesSystem:
                 rows = previous_felt.get(key)
                 if rows is None:
                     cells = grid.compute_propagation_fov_cells(origin, radius)
-                    if sense_type is SensesType.TREMORSENSE and len(grid.cell_exists) > 1:
+                    # Tremorsense feels only through connected ground, on every map (G7, R10).
+                    if sense_type is SensesType.TREMORSENSE:
                         connected = grid.connected_propagation_positions(origin, set(world_positions_list(cells)))
                         cells = np.asarray(sorted(connected), dtype=np.int64).reshape(-1, 3)
                     rows = frame_rows(cells[cells[:, 2] == world.z, :2], origin[:2])
@@ -2537,6 +2547,15 @@ class SpatialSensesSystem:
                 seen_box = window if not seen.values.size else union_box(seen.box, window)
                 senses.seen = {**senses.seen, z: CellLayer(seen_box[0], seen_box[1], embed(seen, seen_box, np.dtype(bool))
                                         | embed(cells.visible, seen_box, np.dtype(bool)))}
+        # The squares touched are known (remembered as seen) in any light, so a creature can step into them.
+        touched = window_of((view.felt_frame & TOUCH_BIT) != 0, origin, window)
+        seen = senses.seen.get(z, NO_CELLS_LAYER)
+        if touched.any() and not (seen.values.size and window[0] >= seen.box[0] and window[1] >= seen.box[1]
+                                  and window[2] <= seen.box[2] and window[3] <= seen.box[3]
+                                  and np.all(layer_window(seen, window)[touched])):
+            seen_box = window if not seen.values.size else union_box(seen.box, window)
+            senses.seen = {**senses.seen, z: CellLayer(seen_box[0], seen_box[1], embed(seen, seen_box, np.dtype(bool))
+                                    | embed(CellLayer(window[0], window[1], touched), seen_box, np.dtype(bool)))}
         # Perception is committed before fixtures are observed: an observation reads the new contacts.
         senses.position = origin
         if senses.cells.get(z) is not cells:
@@ -2610,7 +2629,9 @@ class SpatialSensesSystem:
         cell_kind, cell_target = table.cell_kind[cell_rows], table.cell_target[cell_rows]
         rows, at = frame(cell_obs, cell_x, cell_y)
         cell_visual = seen[at] & (reveals(cell_obs, rows) | ~table.invisible[cell_target])
-        cell_mask = np.where(cell_visual, established[at], 0) | felt[at]
+        # Touch counts only where sight does not establish the contact, and never for an invisible target.
+        cell_mask = (np.where(cell_visual, established[at], 0)
+                     | np.where(table.invisible[cell_target] | cell_visual, felt[at] & UNTOUCHED, felt[at]))
         cell_on_floor = table.cell_z[cell_rows] == receiver_z[cell_obs]
         side_on_floor = table.side_z[side_rows] == receiver_z[side_obs]
         if len(grid.cell_exists) > 1:
@@ -2641,6 +2662,7 @@ class SpatialSensesSystem:
         own_rows, own = frame(side_obs, table.side_x[side_rows], table.side_y[side_rows])
         across_rows, across = frame(side_obs, table.across_x[side_rows], table.across_y[side_rows])
         own_optical = seen[own]
+        hidden = table.invisible[side_target]
         own_felt = felt[own]
         across_tile = table.across_tile[side_rows]
         if len(grid.cell_exists) > 1:
@@ -2648,10 +2670,12 @@ class SpatialSensesSystem:
         across_optical = seen[across] & across_tile & table.across_optical[side_rows]
         across_felt = felt[across]
         across_propagation = (across_felt != 0) & across_tile & table.across_propagation[side_rows]
-        hidden = table.invisible[side_target]
         visual_own = own_optical & (reveals(side_obs, own_rows) | ~hidden)
         visual_across = across_optical & (reveals(side_obs, across_rows) | ~hidden)
         side_visual = visual_own | visual_across
+        # Touch counts only where sight does not establish the contact, and never for an invisible target.
+        own_felt = np.where(hidden | side_visual, own_felt & UNTOUCHED, own_felt)
+        across_felt = np.where(hidden | side_visual, across_felt & UNTOUCHED, across_felt)
         side_mask = (np.where(visual_own, established[own], 0) | np.where(visual_across, established[across], 0)
                      | np.where(own_optical | (own_felt != 0), own_felt, 0)
                      | np.where(across_optical | across_propagation, across_felt, 0))

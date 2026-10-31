@@ -21,7 +21,7 @@ from dnd.types.event_facts import GroupEntryKind, LandingKind, KeyedResidueChang
 from dnd.core.geometry import grid_distance_feet, supercover_line, flight_barriers_clear
 from dnd.core.view import (CARDINAL_DIRECTIONS, CARDINAL_STEPS, EDGE_SHIFTS, OPPOSITE_CARDINAL, Box, CellLayer, boxes_intersect, cells_layer, compact_window_groups, covering_box, embed, entered_by, layer_value, layer_window, wall_visibility)
 from dnd.core.planes import cell_seen, cell_visible
-from dnd.core.elevation import contact_distance_feet, support_distance_feet
+from dnd.core.elevation import contact_distance_feet, support_distance_feet, support_distances_feet, support_reach_squared
 from dnd.core.effect_types import ObjectSectionVolume
 from dnd.core.layered_sight import BAND_FEET, SAMPLE_FEET, BandedGeometry, banded_visibility, line_steps, prepare_bands, slab_cells
 from dnd.core.navigation import (CARDINAL_COUNT, DIAGONAL_EPSILON, NO_CELLS_LAYER, NO_SIDES_LAYER, STEP_BITS,
@@ -246,12 +246,12 @@ class PropagationEntry(NamedTuple):
 
 
 class WallFovRequest(NamedTuple):
-    """One origin of a `_compute_directional_fovs` batch: its request index, its squared distance and its
-    window (the map bounds within the distance)."""
+    """One origin of a `_compute_directional_fovs` batch: its request index, its reach (planar squared distances
+    below it are within the support distance, `support_reach_squared`) and its window (the map bounds within it)."""
 
     index: int
     origin: WorldPosition
-    radius_squared: float
+    reach_squared: float
     window: CellBox
 
 
@@ -265,9 +265,7 @@ def sight_within(entry: SightEntry, origin: WorldPosition, max_distance: Optiona
     if max_distance == entry.distance:
         return entry.cells
     assert max_distance is not None
-    offsets = entry.cells - np.asarray(origin, dtype=np.int64)
-    return frozen_array(entry.cells[((offsets[:, :2] * offsets[:, :2]).sum(axis=1) <= max_distance * max_distance)
-                                   & (np.abs(offsets[:, 2]) <= max_distance)])
+    return frozen_array(entry.cells[support_distances_feet(origin, entry.cells) <= math.floor(max_distance) * 5])
 
 
 class PathEntry(NamedTuple):
@@ -5399,7 +5397,7 @@ class GridMap:
             window = (max(self._min_x, math.floor(origin[0] - radius)), max(self._min_y, math.floor(origin[1] - radius)),
                       min(self._max_x, math.ceil(origin[0] + radius)), min(self._max_y, math.ceil(origin[1] + radius)))
             if window[0] <= window[2] and window[1] <= window[3]:
-                asked.append(WallFovRequest(index, origin, max_distance * max_distance if max_distance is not None
+                asked.append(WallFovRequest(index, origin, support_reach_squared(max_distance) if max_distance is not None
                                             else math.inf, window))
         planes: Dict[int, List[WallFovRequest]] = {}
         for request in asked:
@@ -5442,12 +5440,12 @@ class GridMap:
         edge_opaque = opaque[edge_x, edge_y]
         unsettled = np.ones(edge_x.size, dtype=bool)
         solves: List[Tuple[PlanarPosition, CellBox, np.ndarray]] = []
-        for _, origin, radius_squared, window in asked:
+        for _, origin, reach_squared, window in asked:
             dx = np.arange(window[0] - origin[0], window[2] - origin[0] + 1)
             dy = np.arange(window[1] - origin[1], window[3] - origin[1] + 1)
             wx, wy = window[0] - box[0], window[1] - box[1]
             targets = (exists[wx:wx + dx.size, wy:wy + dy.size]
-                       & ((dx * dx)[:, None] + (dy * dy)[None, :] <= radius_squared))
+                       & ((dx * dx)[:, None] + (dy * dy)[None, :] < reach_squared))
             solves.append((origin[:2], window, targets))
             if not edge_x.size:
                 continue
@@ -5456,8 +5454,8 @@ class GridMap:
             off_x, off_y = edge_x - (origin[0] - box[0]), edge_y - (origin[1] - box[1])
             needed = (unsettled & np.where(edge_step_x != 0, edge_step_x * off_x >= 0, edge_step_y * off_y >= 0)
                       & (~edge_opaque | ((off_x == 0) & (off_y == 0)))
-                      & (off_x * off_x + off_y * off_y <= radius_squared)
-                      & ((off_x + edge_step_x) ** 2 + (off_y + edge_step_y) ** 2 <= radius_squared))
+                      & (off_x * off_x + off_y * off_y < reach_squared)
+                      & ((off_x + edge_step_x) ** 2 + (off_y + edge_step_y) ** 2 < reach_squared))
             for i, j, direction in zip(edge_x[needed].tolist(), edge_y[needed].tolist(),
                                        edge_direction[needed].tolist()):
                 self._settled_edge(channel, (box[0] + i, box[1] + j, z + 1), direction)
@@ -5604,6 +5602,8 @@ class GridMap:
     def _one_plane_window(self, origin: WorldPosition, reach: Optional[float]) -> bool:
         """Whether every line from the origin's 6 ft sample within its planar reach stays in that sample's band:
         the reach's window holds supports of the origin's plane only, and, above the ground, no cell without
+        if origin[2] == 0 and len(self._cell_exists) == 1:
+            return True  # only the ground exists: no window can hold another plane
         one (air). On the ground a cell without a support is solid in that band, as the one band reads it."""
         if self._bounds_dirty:
             self._update_bounds()
@@ -5679,10 +5679,6 @@ class GridMap:
             for i, j in zip(xs.tolist(), ys.tolist()):
                 self._settled_edge(channel, (bounds[0] + i, bounds[1] + j, band), direction)
         return transit
-
-    def compute_light_fov(self, origin: WorldPosition, max_distance: Optional[float] = None) -> List[WorldPosition]:
-        """Compute ordinary light reach through the shared optical topology."""
-        return self.compute_fov(origin, max_distance)
 
     def compute_paths(self, start: WorldPosition, max_distance: Optional[int] = None,
                       requesting_entity_uuid: Optional[UUID] = None,
@@ -5883,9 +5879,7 @@ class GridMap:
         """
         candidates = self.compute_fov(start, max_distance + 1)
         positions = np.array(candidates, dtype=np.int64).reshape(-1, 3)
-        delta = positions - np.asarray(start)
-        distances = np.maximum(np.sqrt(delta[:, 0] ** 2 + delta[:, 1] ** 2).astype(np.int64),
-                               np.abs(delta[:, 2])) * 5
+        distances = support_distances_feet(start, positions)
         selected = (distances > 0) & (distances <= round(max_distance * 5))
         positions, distances = positions[selected], distances[selected]
         if not len(positions):
@@ -6865,7 +6859,7 @@ class GridMap:
                 continue
             dx = tile_pos[0] - pos[0]
             dy = tile_pos[1] - pos[1]
-            dist_tiles = max(math.sqrt(dx * dx + dy * dy), abs(tile_pos[2]-pos[2]))
+            dist_tiles = support_distance_feet(pos, tile_pos) / 5
             if very_bright_radius_tiles > 0 and dist_tiles <= very_bright_radius_tiles:
                 result[tile_pos] = LightLevel.VERY_BRIGHT
             elif source.bright_radius_feet > 0 and dist_tiles <= bright_radius_tiles:

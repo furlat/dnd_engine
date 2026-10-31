@@ -6,7 +6,6 @@ from uuid import uuid4
 import pytest
 
 from dnd.actions import Jump, Move
-from dnd.blocks.base_item import WorldItem
 from dnd.actions_functional import execute_available_action
 from dnd.core.base_block import LightLevel, MovementMode
 from dnd.core.events import EventHandler, EventPhase, EventQueue, EventType, ForcedMovementEvent, Trigger
@@ -18,11 +17,10 @@ from dnd.scenarios.battlefield_catalog import build_battlefield
 from dnd.types.event_facts import LandingKind
 from dnd.types.materials import Material, TileSurface
 from dnd.types.world import CardinalDirection, WorldEdgeChannel
-from dnd.types.world_placement import BoundaryStructure, BoundaryStructureKind, WorldPlacementKind, WorldPlacementSpec
 from dnd.world_authoring import set_world_tile
 from dnd.actions import commit_forced_movement
 from dnd.spells.transmutation import FlyEffect
-from tests.engine.test_xyz_supported_transfers import flight_choices, strong_entity
+from tests.engine.test_xyz_supported_transfers import flight_choices, see_through_barrier, strong_entity
 
 
 @pytest.fixture(autouse=True)
@@ -127,17 +125,6 @@ def test_flight_lands_on_a_remembered_upper_floor():
     selected = next(target for target in row.valid_targets if target.position == landing)
     result = execute_available_action(actor, row, selected)
     assert not result.canceled and actor.position == landing
-
-
-def see_through_barrier(anchor, side, steps, kind=BoundaryStructureKind.FENCE):
-    """A body-blocking barrier that sight passes: a railing (one step) or a glass wall (several)."""
-    barrier = WorldItem(source_entity_uuid=uuid4(), item_id="test.transfer.see_through", name="Barrier",
-        boundary_structure=BoundaryStructure(structure=kind, material=Material.WOOD,
-                                             blocked_channels=(WorldEdgeChannel.MOVEMENT,)),
-        world_placement_spec=WorldPlacementSpec(kind=WorldPlacementKind.BOUNDARY, occupies_bands=True,
-                                                vertical_extent_steps=steps))
-    barrier.place_on_grid(anchor, boundary_direction=side)
-    return barrier
 
 
 @pytest.mark.parametrize("landing", [(4, 0, 0), (6, 0, 0)], ids=("near", "far"))

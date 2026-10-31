@@ -42,8 +42,9 @@ def ice_section(*, hidden_blue=False):
         runtime, seat, publication = world
         caster = runtime.session.game.entities[publication.boundary.input_actor_uuid]
         clients = clients_at_boundary(runtime)
+        # Out of the blue seats' touch (they stand at (8, 7) and (8, 8)): blinded, they keep no contact with it.
         discovered, selection, preview = selection_preview(world, 'spell.wall_of_ice', 'right',
-            positions=((6, 6, 0), (8, 6, 0)))
+            positions=((6, 4, 0), (8, 4, 0)))
         assert preview.can_confirm
         records = submit(runtime, seat, caster, discovered, selection, 20)
         fold_records(runtime, clients, records)
