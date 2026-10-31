@@ -268,25 +268,36 @@ def window_of(frame: np.ndarray, origin: Position, window: Box) -> np.ndarray:
 
 
 @dataclass(frozen=True)
-class RouteRows:
-    """Physical-FOV candidates of one origin on one plane, with the cells each one's line passes before it: the
-    observer's cell, then the cells strictly between on the one 6 ft line, each on the level whose sample band
-    the line passes it in. `before` indexes a stack of obscurement frames, one per level of `levels`."""
+class RouteLines:
+    """The cells each wall-FOV candidate's line passes before it: the observer's cell, then the cells strictly
+    between on the one 6 ft line, each on the level whose sample band the line passes it in. `before` indexes
+    the stack of obscurement frames of `RouteRows.levels`."""
 
-    rows: np.ndarray       # frame rows of the wall-FOV candidates, sorted
     before: np.ndarray     # every line's cells before its endpoint, concatenated, plus one OFF sentinel
     starts: np.ndarray     # each line's first offset in `before`
     empty: np.ndarray      # lines with no cell before the endpoint (above or below the origin, or the origin)
     near: np.ndarray       # the frame cell before the endpoint on the line (OFF for none)
-    levels: Tuple[int, ...]  # the obscurement frames `before` indexes, in stack order
 
 
-def routes_or(routes: RouteRows, bits: np.ndarray) -> np.ndarray:
-    """Per route, the OR of a frame's bits over the cells before its endpoint."""
-    if routes.rows.size == 0:
+@dataclass
+class RouteRows:
+    """Physical-FOV candidates of one origin on one plane, and the levels their lines can read (from the origin's
+    to the plane's). Their lines' cells (`lines`) are read only where obscurement lies on those levels, and are
+    kept once read."""
+
+    rows: np.ndarray             # frame rows of the wall-FOV candidates, sorted
+    cells: np.ndarray            # the candidates' positions (n, 3), aligned with rows
+    origin: Tuple[int, int, int]
+    levels: Tuple[int, ...]      # the obscurement frames a line can read, lowest first, contiguous
+    lines: Optional[RouteLines] = None
+
+
+def routes_or(lines: RouteLines, bits: np.ndarray) -> np.ndarray:
+    """Per line, the OR of the stacked frames' bits over the cells before its endpoint."""
+    if lines.starts.size == 0:
         return np.zeros(0, dtype=bits.dtype)
-    combined = np.bitwise_or.reduceat(bits[routes.before], routes.starts)
-    combined[routes.empty] = 0
+    combined = np.bitwise_or.reduceat(bits[lines.before], lines.starts)
+    combined[lines.empty] = 0
     return combined
 
 
@@ -329,19 +340,21 @@ class OpticalView:
     surface_eligibility: np.ndarray
 
 
-def route_sight(routes: RouteRows, modes: Mapping[SensesType, int], ordinary_sight: bool,
+def route_sight(routes: RouteRows, lines: Optional[RouteLines], modes: Mapping[SensesType, int], ordinary_sight: bool,
                 exists: np.ndarray, obscurement: np.ndarray, along: np.ndarray, *,
                 vertical_feet: int = 0) -> RouteSight:
     """Range and obscurement of every wall-FOV route; `exists` and `obscurement` are flat frames of the routes'
-    plane, `along` the stacked obscurement frames of `routes.levels`."""
+    plane, `along` the stacked obscurement frames of `routes.levels`. `lines` (`RouteLines`) is needed only when
+    there is obscurement: with none, nothing is obscured and no cell is a first surface."""
     keep = exists[routes.rows]
     rows = routes.rows[keep]
-    before = routes_or(routes, along)[keep] if along.any() else np.zeros(rows.size, dtype=np.uint8)
+    before = routes_or(lines, along)[keep] if lines is not None else np.zeros(rows.size, dtype=np.uint8)
+    near = lines.near[keep] if lines is not None else np.full(rows.size, OFF, dtype=np.int64)
     distance = FRAME_DISTANCE_FEET[rows]
     if vertical_feet:
         distance = np.maximum(distance, vertical_feet)
     in_range, at_cell = range_bits(modes, ordinary_sight, distance), obscurement[rows]
-    return RouteSight(rows, in_range, at_cell, before, routes.near[keep], in_range & SURVIVORS[before | at_cell])
+    return RouteSight(rows, in_range, at_cell, before, near, in_range & SURVIVORS[before | at_cell])
 
 
 def lit_view(sight: RouteSight, exists: np.ndarray, light: np.ndarray) -> OpticalView:

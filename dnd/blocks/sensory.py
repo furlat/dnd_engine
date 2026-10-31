@@ -31,7 +31,8 @@ from dnd.core.values import ModifiableValue
 from dnd.core.view import (FRAME_DISTANCE_FEET, MAGICAL_DARKNESS_BIT, NO_CELLS, NO_POSITIONS, OFF, PLAIN, R,
     SIDE, SPECIAL, SURVIVORS, Box, CellLayer, OpticalView, PerceivedCells, Position, RouteRows, RouteSight,
     boxes_intersect, embed, frame_box, frame_index, frame_of, frame_rows, layer_value, layer_window, lit_view,
-    CENTER, RouteRows, range_bits, relit_view, route_sight, rows_positions, sense_radius_cells, union_box, window_of)
+    CENTER, RouteLines, range_bits, relit_view, route_sight, rows_positions, sense_radius_cells, union_box,
+    window_of)
 from dnd.core.layered_sight import BAND_FEET, cells_between, sample_feet
 from dnd.core.events import (
     Event, EventType, EventPhase, SpatialChangeEvent,
@@ -2222,8 +2223,10 @@ class SpatialSensesSystem:
         else:
             record_action_count("sensory.full_recompute", 1)
             exists = frame_of(world.exists, origin)
-            sight = route_sight(routes, modes, ordinary_sight, exists, frame_of(obscurement, origin),
-                                np.concatenate([frame_of(layer, origin) for layer in along_layers]),
+            plane_obscurement = frame_of(obscurement, origin)
+            along = np.concatenate([frame_of(layer, origin) for layer in along_layers])
+            sight = route_sight(routes, _route_lines(routes) if along.any() or plane_obscurement.any() else None,
+                                modes, ordinary_sight, exists, plane_obscurement, along,
                                 vertical_feet=abs(world.z-origin[2])*5)
             keys: List[Tuple[Optional[SensesType], Tuple[Position, int, int, int]]] = []
             rows_of: List[np.ndarray] = []
@@ -3651,34 +3654,43 @@ def _distance_feet(origin: Position, position: Position) -> int:
 
 
 def _line_routes(origin: WorldPosition, cells: np.ndarray) -> RouteRows:
-    """The wall-FOV candidates `cells` ((n, 3), one plane) of an origin, with the cells each one's line passes
-    before it (`RouteRows`): the observer's cell, then the cells strictly between on the one 6 ft line
-    (`cells_between`), each on the level whose sample band the line passes it in (band - 1)."""
+    """The wall-FOV candidates `cells` ((n, 3), one plane) of an origin, sorted by frame row, with the levels their
+    lines can read: from the origin's level to the plane's."""
     offsets = cells[:, :2] - np.asarray(origin[:2], dtype=np.int64)
     if offsets.size and np.abs(offsets).max() > R:
         raise ValueError(f"perception reach exceeds the frame radius {R}")
     unsorted = (offsets[:, 0] + R) * SIDE + offsets[:, 1] + R
     order = np.argsort(unsorted, kind="stable")
-    rows, cells, offsets = unsorted[order], cells[order], offsets[order]
-    count = len(rows)
-    source = np.full(count, sample_feet(origin[2]), dtype=np.int64)
+    plane = int(cells[0, 2]) if len(cells) else origin[2]
+    return RouteRows(unsorted[order], cells[order], origin,
+                     tuple(range(min(origin[2], plane), max(origin[2], plane) + 1)))
+
+
+def _route_lines(routes: RouteRows) -> RouteLines:
+    """The cells each candidate's line passes before it (`RouteLines`), kept on the routes once read: the observer's
+    cell, then the cells strictly between on the one 6 ft line (`cells_between`), each on the level whose sample
+    band the line passes it in (band - 1)."""
+    if routes.lines is not None:
+        return routes.lines
+    origin, cells = routes.origin, routes.cells
+    count = len(cells)
     xs, ys, bands, between = cells_between(np.full(count, origin[0], dtype=np.int64),
-                                           np.full(count, origin[1], dtype=np.int64), source, cells[:, 0],
+                                           np.full(count, origin[1], dtype=np.int64),
+                                           np.full(count, sample_feet(origin[2]), dtype=np.int64), cells[:, 0],
                                            cells[:, 1], sample_feet(cells[:, 2]))
-    stack = np.unique(np.append(bands - 1, origin[2]))
-    levels = tuple(stack.tolist())
     stride = OFF + 1
     frame = (xs - origin[0] + R) * SIDE + (ys - origin[1] + R)
-    along = np.searchsorted(stack, bands - 1) * stride + frame
-    empty = (offsets[:, 0] == 0) & (offsets[:, 1] == 0)
+    along = (bands - 1 - routes.levels[0]) * stride + frame
+    empty = (cells[:, 0] == origin[0]) & (cells[:, 1] == origin[1])
     firsts = np.cumsum(between) - between
-    before = np.insert(along, firsts[~empty], int(np.searchsorted(stack, origin[2])) * stride + CENTER)
+    before = np.insert(along, firsts[~empty], (origin[2] - routes.levels[0]) * stride + CENTER)
     counts = np.where(empty, 0, between + 1)
     starts = np.cumsum(counts) - counts
     ends = firsts + between - 1
     near = np.where(between > 0, frame[np.clip(ends, 0, max(len(frame) - 1, 0))] if len(frame) else OFF,
                     np.where(empty, OFF, CENTER)).astype(np.int64)
-    return RouteRows(rows, np.append(before, OFF), starts.astype(np.int64), empty, near, levels)
+    routes.lines = RouteLines(np.append(before, OFF), starts.astype(np.int64), empty, near)
+    return routes.lines
 
 
 def _frame_lines(origin: WorldPosition, xs: np.ndarray, ys: np.ndarray, z: int) -> np.ndarray:
