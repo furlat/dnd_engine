@@ -10,6 +10,7 @@ from dnd.content.items.cabinet_builders import place_cabinet_passage
 from dnd.content.items.cresset_builders import place_cresset
 from dnd.content.items.environment_item_builders import build_directional_wall, build_storage_chest
 from dnd.content.items.paired_doors import place_door92
+from dnd.content.items.passive_architecture_builders import PASSIVE_ARCHITECTURE_PROFILES
 from dnd.content.items.window_builders import place_window
 from dnd.content.items.static_architecture import place_bridge_abutments
 from dnd.content.triskelion_terrain import platform_deck
@@ -72,6 +73,19 @@ def test_bridge_rotates_its_receivers_and_rejects_a_missing_landing(arena, orien
     grid.set_tile(*uppers[-1])
     placed = place_bridge_abutments(origin, material="timber", orientation=orientation)
     assert {grid.get_object_position(body.uuid) for body in placed} == banks
+
+
+@pytest.mark.parametrize("material", ["timber", "stone"])
+def test_bridge_banks_are_built_with_their_exact_cuts(arena, material):
+    """Phase 4: the stone banks show the source's bank cuts 0, 1, 6 and 7; the timber banks share their one cut."""
+    grid = get_map()
+    for x in range(5, 9):
+        for y in range(4, 6):
+            grid.set_tile(x, y, 2)
+    placed = place_bridge_abutments((5, 4, 0), material=material)
+    shared = PASSIVE_ARCHITECTURE_PROFILES[f"triskelion.entrance.{material}_abutment"].visual_item_name
+    assert [body.visual_item_name for body in placed] == (
+        [f"triskelion.entrance.stone-cell-{cell}" for cell in (0, 1, 6, 7)] if material == "stone" else [shared] * 4)
 
 
 def test_platform_adds_an_upper_floor_without_erasing_the_actor_below(arena):

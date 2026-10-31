@@ -57,11 +57,12 @@ _PROFILES = (
 PASSIVE_ARCHITECTURE_PROFILES = MappingProxyType({profile.item_id: profile for profile in _PROFILES})
 
 
-def build_passive_architecture(item_id: str, *, source_entity_uuid: UUID | None = None) -> WorldItem:
-    """Create an unplaced owner; its recipe admits actual bearings and floors."""
+def build_passive_architecture(item_id: str, *, source_entity_uuid: UUID | None = None,
+                               visual_item_name: str | None = None) -> WorldItem:
+    """Create an unplaced owner; its recipe admits actual bearings and floors. A recipe may name the cut it shows."""
     profile = PASSIVE_ARCHITECTURE_PROFILES[item_id]
     return WorldItem(source_entity_uuid=source_entity_uuid or uuid4(), item_id=profile.item_id, name=profile.name,
-        visual_item_name=profile.visual_item_name, is_pickable=False, is_usable=False, is_targetable=False,
+        visual_item_name=visual_item_name or profile.visual_item_name, is_pickable=False, is_usable=False, is_targetable=False,
         include_in_available_object_actions=False, blocks_movement=profile.solid or profile.walking_only,
         blocks_optics_field=profile.solid, blocks_propagation_field=profile.solid,
         removed_local_bands=profile.removed,

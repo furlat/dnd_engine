@@ -276,10 +276,11 @@ def place_bridge_abutments(position: WorldPosition, *,
     for cell in upper_cells:
         _floor(cell)
     upper_tiles = tuple(grid.get_tile(*cell) for cell in upper_cells)
-    bodies = tuple(build_passive_architecture(f"triskelion.entrance.{material}_abutment") for _ in banks)
-    if material == "stone":
-        for body, cell in zip(bodies, (0, 1, 6, 7), strict=True):
-            body.visual_item_name = f"triskelion.entrance.stone-cell-{cell}"
+    # The stone banks show the source's four bank cuts; the timber banks share one.
+    cuts = (tuple(f"triskelion.entrance.stone-cell-{cell}" for cell in (0, 1, 6, 7)) if material == "stone"
+            else (None,) * len(banks))
+    bodies = tuple(build_passive_architecture(f"triskelion.entrance.{material}_abutment", visual_item_name=cut)
+                   for cut in cuts)
     tokens = []
     try:
         for index, (body, bank) in enumerate(zip(bodies, banks, strict=True)):

@@ -644,3 +644,5 @@ def test_extra_assembly_push_reaches_worker_spool_and_cold_replay(seats):
     assert result is not None and not result.canceled and actor.position == (16, 9, 2)
     settle(seats, start)
     assert external['party'].objects[stairs.uuid].placement.top_height_steps == 2
+    # The floor under the open-sided flight stays published: the client draws it beneath the stairs.
+    assert all((x, y, 0) in external['party'].tiles for x in (16, 17) for y in (10, 11, 12))

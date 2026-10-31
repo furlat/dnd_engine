@@ -125,6 +125,10 @@ def test_flight_uses_two_real_landings_and_retires_its_connectors(arena):
         assert TraversalConnector.model_validate_json(connector.model_dump_json()) == connector
     user = walker(arena, (4, 6, 0))
     assert not grid.can_transition((4, 6, 0), (4, 5, 0), user.uuid)
+    # The floor under the open flight stays (the client draws it), but no creature stops inside the flight.
+    for cell in ((x, y, 0) for x in (4, 5) for y in (3, 4, 5)):
+        assert grid.has_tile(*cell)
+        assert not any(grid.is_walkable_for(*cell, user.uuid, mode) for mode in (MovementMode.WALKING, MovementMode.FLYING))
     before = user.action_economy.movement_remaining()
     route, = TraverseConnector(source_entity_uuid=user.uuid, template=True).discovery_forms(user.action_scan(subjective=True))
     result = route.apply()

@@ -92,6 +92,12 @@ def build_xyz_buildings(grid: GridMap, *, exercise: bool = False,
     for index, row in enumerate(document['edges']):
         position = row['x'], row['y'], row['z']
         direction = DIRECTIONS[row['side']]
+        if row['kind'] == 'cliff':
+            # A cliff edge is anchored at its upper support, so the edge names the solid side above the drop.
+            dx, dy = DELTAS[row['side']]
+            top = row['z'] + row['height']
+            position = (row['x'], row['y'], top) if grid.has_tile(row['x'], row['y'], top) else (row['x']+dx, row['y']+dy, top)
+            direction = direction if position[:2] == (row['x'], row['y']) else OPPOSITE[direction]
         if not grid.has_tile(*position):
             dx, dy = DELTAS[row['side']]
             position = row['x']+dx, row['y']+dy, row['z']
