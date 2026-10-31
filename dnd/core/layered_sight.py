@@ -152,31 +152,32 @@ def route_geometry(dx: np.ndarray, dy: np.ndarray) -> tuple[RouteGeometry, np.nd
     return _route_geometry(pairs[0], pairs[1]), rows.reshape(-1)
 
 
-# A threshold no line's height reaches (heights times route denominators stay far below it in int32).
-_UNREACHED = 1 << 22
-
-
-def step_bands(source_feet: np.ndarray, target_feet: np.ndarray, p: np.ndarray, q: np.ndarray) -> np.ndarray:
-    """The band each line is in at the fractions p / q of its way (one row per line): its start band plus the band
-    boundaries (every 5 ft) its height has crossed by then, its height there being source plus p / q of its rise.
-    One pass per boundary crossed, as many passes as the line crossing the most; exact integer comparisons, so a
-    boundary is never missed. Every line, every step, the same way."""
+def step_bands(base: np.ndarray, scale: int, lowest: int, source_feet: np.ndarray, target_feet: np.ndarray,
+               p_table: np.ndarray, q_table: np.ndarray, rows: np.ndarray, steps: slice) -> np.ndarray:
+    """`base` (one row per line, one column per route step) plus `scale` times the band each line is in at those
+    steps, counted from `lowest`: its start band, raised (or lowered) past each band boundary (every 5 ft) its
+    height has crossed by then, its height there being source plus p / q of its rise (route tables at `rows`,
+    `steps`). A pass per boundary moves the steps past it on the lines that cross it; exact integer comparisons,
+    so a boundary is never missed."""
     start = (source_feet // BAND_FEET).astype(np.int32)
     end = (target_feet // BAND_FEET).astype(np.int32)
     sign, crossings = np.sign(end - start).astype(np.int32), np.abs(end - start)
-    band = np.repeat(start[:, None], p.shape[1], axis=1)
-    signed = None
-    for passed in range(1, int(crossings.max(initial=0)) + 1):
-        if signed is None:
-            # sign * height (in 1 / q feet), one more on a rising line: then "crossed" is one strict comparison.
-            signed = (sign[:, None] * (source_feet.astype(np.int32)[:, None] * q
-                                       + (target_feet - source_feet).astype(np.int32)[:, None] * p)
-                      + (sign > 0)[:, None])
-        # This pass's boundary per line: the passed-th between its ends (rising: start + passed; falling: the
-        # bottom of the band it leaves); none for a line crossing fewer.
-        boundary = np.where(passed <= crossings, sign * BAND_FEET * (start + sign * passed + (sign < 0)), _UNREACHED)
-        band += sign[:, None] * (signed > boundary[:, None] * q)
-    return band
+    placed = base + ((start - lowest) * scale)[:, None]
+    crossing = np.flatnonzero(crossings)
+    if crossing.size:
+        p, q = p_table[rows[crossing], steps], q_table[rows[crossing], steps]
+        sign_c = sign[crossing]
+        # sign * height (in 1 / q feet), one more on a rising line: then "crossed" is one strict comparison.
+        signed = (sign_c[:, None] * (source_feet[crossing].astype(np.int32)[:, None] * q
+                                     + (target_feet - source_feet)[crossing].astype(np.int32)[:, None] * p)
+                  + (sign_c > 0)[:, None])
+        for passed in range(1, int(crossings.max()) + 1):
+            on = crossings[crossing] >= passed
+            line = crossing[on]
+            # This pass's boundary per line: rising, start + passed; falling, the bottom of the band it leaves.
+            boundary = sign_c[on] * BAND_FEET * (start[line] + sign_c[on] * passed + (sign_c[on] < 0))
+            placed[line] += (sign_c[on] * scale)[:, None] * (signed[on] > boundary[:, None] * q[on])
+    return placed
 
 
 def lines_clear(store: LineStore, origin_x: np.ndarray, origin_y: np.ndarray, source_feet: np.ndarray,
@@ -197,12 +198,12 @@ def lines_clear(store: LineStore, origin_x: np.ndarray, origin_y: np.ndarray, so
     cell = base + step_x * routes.off_x[rows, :span] + step_y * routes.off_y[rows, :span]
     mask = _ENTRY_MASK_FLAT.take((8 * (dx < 0) + 4 * (dy < 0)).astype(np.int32)[:, None] + routes.kind[rows, :span])
     # Each step's band, as an offset into the store (`step_bands`, every line alike).
-    index = cell + (step_bands(source_feet, target_feet, routes.p[rows, :span], routes.q[rows, :span])
-                    - store.lowest) * plane
+    index = step_bands(cell, plane, store.lowest, source_feet, target_feet, routes.p, routes.q, rows,
+                       slice(0, span))
     blocked = (store.entries.reshape(-1).take(index) & mask).any(axis=1)
     if span > 2:
-        inner = cell[:, 1:-1] + (step_bands(source_feet, target_feet, routes.pc[rows, 1:span - 1],
-                                            routes.qc[rows, 1:span - 1]) - store.lowest) * plane
+        inner = step_bands(cell[:, 1:-1], plane, store.lowest, source_feet, target_feet, routes.pc, routes.qc,
+                           rows, slice(1, span - 1))
         blocked |= (store.stops.reshape(-1).take(inner) & routes.between[rows, 1:span - 1]).any(axis=1)
     rows = np.flatnonzero(~blocked)
     blocked[rows] = ~slabs_clear(origin_x[rows], origin_y[rows], source_feet[rows], target_x[rows], target_y[rows],
@@ -225,7 +226,8 @@ def cells_between(origin_x: np.ndarray, origin_y: np.ndarray, source_feet: np.nd
     sign_y = np.where(dy < 0, -1, 1).astype(np.int32)[:, None]
     xs = origin_x.astype(np.int32)[:, None] + sign_x * routes.off_x[rows, 1:span - 1]
     ys = origin_y.astype(np.int32)[:, None] + sign_y * routes.off_y[rows, 1:span - 1]
-    band = step_bands(source_feet, target_feet, routes.pc[rows, 1:span - 1], routes.qc[rows, 1:span - 1])
+    band = step_bands(np.zeros(xs.shape, dtype=np.int32), 1, 0, source_feet, target_feet, routes.pc, routes.qc, rows,
+                      slice(1, span - 1))
     between = routes.between[rows, 1:span - 1].astype(bool)
     return (xs[between].astype(np.int64), ys[between].astype(np.int64), band[between].astype(np.int64),
             between.sum(axis=1))
