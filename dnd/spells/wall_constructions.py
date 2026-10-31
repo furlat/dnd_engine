@@ -62,10 +62,14 @@ class FrigidAirZone(WallFieldZone):
 
     def admits_occupancy_transition(self, event: SpatialChangeEvent) -> bool:
         return (SpatialCondition.admits_occupancy_transition(self, event)
-            and event.old_position is not None
-            and wall_support_path_contact(self.geometry, event.old_position, event.position,
-                {cell for cell in self.affected_positions if self.allows_contribution_at(cell)},
-                arc=event.arc) is not None)
+            and event.old_position is not None and self._body_contact(event) is not None)
+
+    def _body_contact(self, event: SpatialChangeEvent) -> tuple[float, float, int] | None:
+        """Where the moving body meets the cold air: in the bands it occupies (`body_bands`), over the physical
+        bands the air still fills, as a spell wall admits a body crossing it (`wall_crossing_cells`)."""
+        assert event.old_position is not None
+        return wall_support_path_contact(self.geometry, event.old_position, event.position, wall_crossing_cells(
+            self, event.old_position, event.position, WorldEdgeChannel.MOVEMENT, event.arc), arc=event.arc)
 
     def _occupancy_admits_trigger(self, kind, target_entity_uuid, event) -> bool:
         if isinstance(event, SpatialChangeEvent) and kind is SpatialEffectTriggerKind.ENTER:
@@ -79,9 +83,7 @@ class FrigidAirZone(WallFieldZone):
                  for dx in (-1, 0, 1) for dy in (-1, 0, 1) }
 
     def damage_contact_position(self, event: SpatialChangeEvent, entity: Entity) -> WorldPosition:
-        contact = (wall_support_path_contact(self.geometry, event.old_position, event.position,
-                {cell for cell in self.affected_positions if self.allows_contribution_at(cell)}, arc=event.arc)
-                   if event.old_position is not None else None)
+        contact = self._body_contact(event) if event.old_position is not None else None
         return (min(self.affected_positions, key=lambda p: hypot(p[0] - contact[0], p[1] - contact[1]))
                 if contact is not None else entity.position)
 

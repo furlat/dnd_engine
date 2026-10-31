@@ -2,6 +2,38 @@
 
 30 October 2026, branch `feature/opus-xyz`. The work follows the [sight core design](plans/XYZ_SIGHT_CORE_DESIGN_2026-10-30.md) and then the [cleanup plan](plans/XYZ_CONSISTENT_PHYSICS_CLEANUP_PLAN_2026-10-30.md). The human's direction: verticality first; the facing-buildings encounter (`encounter.xyz_buildings`, `battlefield.xyz_exercise`) is the scene the work must hold on.
 
+## One-path cleanup (31 October, `feature/opus-ishatmyself`)
+
+[Plan](plans/XYZ_ONE_PATH_PLAN_2026-10-31.md), after [Astra's review](XYZ_ONE_PATH_REVIEW_2026-10-31.md) and
+[in-progress review](XYZ_ONE_PATH_IN_PROGRESS_REVIEW_2026-10-31.md). One owner per question now:
+
+| Question | One owner | Deleted |
+| --- | --- | --- |
+| What a line reaches (sight, effects, light) | `LineStore` per channel (entry bits and stops per band, refreshed where written, only bands holding something) and `lines_clear` | `_compute_directional_fovs`, `_one_plane_window`, `_compute_banded_fovs`, `_banded_geometry`, `wall_visibility`, global crossing owners |
+| Bands a moving body occupies | `body_bands` (ground: own bands; direct arc: the higher 6 ft sample's band), recorded on the move's `SpatialChangeEvent.arc` | the every-band transfer span, fake lifted endpoints |
+| A transfer / a push | sight line + its slabs + one body line at `body_bands` (`_body_lines_clear`, the line rule's corner rule) + spell walls | `flight_barriers_clear`, `_barriers_passed`, the clear-floor switch |
+| Cloud tops seen | `GridMap.volume_surface_sight` (eye at 6 ft, boundaries on every floor, ceiling) | `upper_volume_sight_planes`, the grant in Senses |
+| What a blast touches | `area_object_contacts` on the storey (Z, Z + 1) | the floor-count branch |
+| Ground routes | `_search_paths` over the levels the budget reaches | `_search_stacked_paths`, the flat-tree branches in `navigation.py` |
+
+Ledger (31 October):
+
+| Test or behaviour | Cause | Decision |
+| --- | --- | --- |
+| `test_undeclared_custom_rule_still_blocks_outside_registered_footprint` | global crossing owners removed | test removed: a rule declares the channels it blocks |
+| raised prop at band 2 under a ground blast | one storey rule | not touched, on one floor and on many (`test_xyz_one_rule`) |
+| flat-map area contacts | one storey rule | centre objects above Z + 1, boundary objects without a structure and a missing neighbour tile now follow the many-floor rule |
+| warding aura crossing on a transfer | owners see real endpoints, not lifted ones | the aura's boundary is asked on transfers too |
+| teleports (Misty Step, Dimension Door, portals) | they publish `arc=False` | open: a hazard reads a teleport's straight segment as a ground path |
+| boundary hint fields (`_boundary_event_metadata`) | reader audit: the senses hint and a moved boundary's revision bump read them; no SDK or client reader | kept, docstring corrected |
+
+Cost (focused probes, single machine, not the paired matrix): Astra's 4 ft light, local 0.29 ms and with a remote
+support 0.43 ms (was 0.41 / 7.79); remote support at Z 4 / 20 / 80: 0.28-0.29 ms flat (was 0.43-2.49); a two-support
+sight query 80 / 100 cells long: 0.08 MiB kept, 8-9 ms first query (was 22 / 43 MiB, 48 / 86 ms); per-origin traversal
+on the kernel maps (prototype): multi-floor maps -35%, 4 ft lights -35 to -40%, 6 ft sight on flat maps +10 to +45%.
+Open: the paired qualification matrix and full suite on the final commit, the flat 6 ft sight cost, the Wall of Stone
+cast, the connector box of a walking search with stairs (it reads the map bounds and every level).
+
 ## Measurement base and method
 
 - **Base tree:** an export of `3da0cf70bb` in `.runtime/xyz-base/s0`. Its production code is `4f0a2d0bfe` plus the human's Wall of Stone change (any floor), which the stacked spell lanes need.
@@ -187,7 +219,6 @@ Per-square sight on the Gallery equals base; the whole run was 40% slower. Cause
 
 - G3 tests not yet written: a cresset (mounted height) lighting through a hole equals its sight set within its radius; flat light footprint parity on the Gallery and the crypt against the base tree. Both go with the Phase 2 gates.
 - Phase 2 gates (31 October, `d21cd1e11` against the base tree, 9 interleaved samples, faction seats, AI on, machine loaded by a test sweep): none slower. Flight per start 0.93 / 1.84 / 4.08 ms at 30 / 60 / 120 ft against base 2.08 / 3.62 / 5.21 ms (-55 / -49 / -22%), with more landings (C1, M3: 17,691 / 44,352 / 94,548 against 16,641 / 39,967 / 79,595). Choices: the first (uncached) request +18% for the fighter (60.3 to 71.3 ms) and +7% for the caster (149.0 to 159.9 ms), both inside base spread; hits, previews and commands equal or faster. The fighter's extra time is weapon reach (`can_reach_between` walking the 6 ft line per band, S3a), about 25 ms under the profiler over 471 pairs. Startup +8-11% (the Gallery build). The scene-settlement and Gallery seat oracles pass in the sweeps.
-- `_one_plane_window` keeps a ground-only fast path (`origin[2] == 0` and one floor); it equals the general path and stays for the speed phase.
 
 - Workload changes whose cause is not isolated (same actions; the harness accepts exactly these differences):
   turn start (event versions 6,285 against 6,282), room re-entry, Chain Lightning (a dying carrier's torch changes no
@@ -203,7 +234,7 @@ Per-square sight on the Gallery equals base; the whole run was 40% slower. Cause
 
 - **Close high ledges, accepted for now (human: "for now is okay ... a flyer can hop by and 'see' from the sky and then fly on top").** A landing is admitted only on the line from 6 ft above the creature's floor to 6 ft above the landing, remembered or not: beside a 15-ft ledge the ledge's own floor hides its top (admitted from 10 ft back). Later: a flyer may rise until it sees the roof from the air, then land, with no mid-air stop.
 
-- **See-through barriers (human: "this seems dumbish ensure is not true", on a flyer trapped by a balcony railing).** A body goes over any see-through barrier lower than the higher of its take-off and landing (their 6 ft samples) and under any barrier above it (`_barriers_passed`): a flyer leaves a railed 10-ft balcony over its 5-ft railing, a jumper hops a ground railing, floor-to-ceiling glass still stops both. Opaque barriers count through sight ("can I see it"). A push (M5) has no sight line and is still stopped by a railing at body height.
+- **See-through barriers (human: "this seems dumbish ensure is not true", on a flyer trapped by a balcony railing).** A body goes over any barrier lower than the band it is carried in (the higher 6 ft sample, `body_bands`) and under any barrier above it (`_body_lines_clear`): a flyer leaves a railed 10-ft balcony over its 5-ft railing, a jumper hops a ground railing, floor-to-ceiling glass still stops both. Opaque barriers count through sight ("can I see it"). A push (M5) has no sight line and is still stopped by a railing at body height.
 
 - **Light colour and more lights (research, 30 October).** No colour exists in the backend; the client maps `appearance` (`torch` / `neutral`) to a colour itself. Proposal: a semantic appearance key per light (fire, candle, radiant, sunlight, faerie blue/green/violet, neutral), the client keeping key-to-RGB as now; a protocol enum change with SDKs, no RGB on the wire. Content that looks lit but emits nothing: campfire, candlesticks, chandeliers (the first lights high above the floor), unlit crucible/oven/fire pit, Produce Flame, Moonbeam; no lanterns or candles exist as gear.
 

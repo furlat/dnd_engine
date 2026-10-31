@@ -7,7 +7,7 @@ stops the line where the line reaches its height over it. Heights are whole feet
 ratios, so every band boundary and every cell seam is exact. No angular calculation and no full 3D.
 
 The blocking facts are a `LineStore` per channel, kept current by the map's writes; the routes' shapes (cell
-offsets, step kinds, fractions) are `route_geometry`, kept per radius. A query only gathers: `lines_clear`.
+offsets, step kinds, fractions) are `route_geometry`, kept within a radius. A query only gathers: `lines_clear`.
 """
 
 from dataclasses import dataclass
@@ -53,7 +53,7 @@ class LineStore:
 
 @dataclass(frozen=True, slots=True)
 class RouteGeometry:
-    """The routes to (dx, dy) with 0 <= dx, dy <= radius, row dx * (radius + 1) + dy, per step: the cell offsets, the
+    """Routes to endpoints (dx, dy) with dx, dy >= 0, one row each, per step: the cell offsets, the
     step kind, the crossing fraction p / q (0 / 1 off the crossings), the clamped centre fraction pc / qc and 1 for a
     cell strictly between (0 / 1 and 0 elsewhere); and each route's length. A route in another quadrant is the same
     steps with signed offsets (the stepping rule is symmetric)."""
@@ -68,11 +68,15 @@ class RouteGeometry:
     lengths: np.ndarray
 
 
-@lru_cache(maxsize=16)
-def route_geometry(radius: int) -> RouteGeometry:
-    """The routes from the origin to every (dx, dy) with 0 <= dx, dy <= radius, with their step fractions."""
-    side = radius + 1
-    dx, dy = (axis.ravel() for axis in np.meshgrid(np.arange(side), np.arange(side), indexing="ij"))
+# Radius in cells of the kept route geometry (a frame of 33 x 33 endpoints per quadrant, about 1 MB): sight,
+# light and effect reaches. A longer line's route is built for the endpoints asked, by the same stepping rule.
+ROUTE_GEOMETRY_RADIUS = 32
+
+
+def _route_geometry(dx: np.ndarray, dy: np.ndarray) -> RouteGeometry:
+    """The routes from the origin to the endpoints (dx, dy), all >= 0, row k for endpoint k, with their step
+    fractions."""
+    radius = max(1, int(dx.max(initial=0)), int(dy.max(initial=0)))
     routes, lengths = supercover_route_steps(dx, dy, radius)
     frame = 2 * radius + 1
     cell, kind = routes >> ROUTE_STEP_SHIFT, routes & ((1 << ROUTE_STEP_SHIFT) - 1)
@@ -100,6 +104,23 @@ def route_geometry(radius: int) -> RouteGeometry:
                          np.where(between, qc, 1).astype(np.int32), between.astype(np.uint8), lengths.astype(np.int32))
 
 
+@lru_cache(maxsize=1)
+def _kept_route_geometry() -> RouteGeometry:
+    """The routes to every (dx, dy) with 0 <= dx, dy <= ROUTE_GEOMETRY_RADIUS, row dx * (radius + 1) + dy."""
+    side = ROUTE_GEOMETRY_RADIUS + 1
+    dx, dy = (axis.ravel() for axis in np.meshgrid(np.arange(side), np.arange(side), indexing="ij"))
+    return _route_geometry(dx, dy)
+
+
+def route_geometry(dx: np.ndarray, dy: np.ndarray) -> tuple[RouteGeometry, np.ndarray]:
+    """The route geometry holding the routes to the endpoints (dx, dy), all >= 0, and each endpoint's row in it:
+    the kept geometry within its radius, else one built for the endpoints asked (each distinct one once)."""
+    if int(dx.max(initial=0)) <= ROUTE_GEOMETRY_RADIUS and int(dy.max(initial=0)) <= ROUTE_GEOMETRY_RADIUS:
+        return _kept_route_geometry(), dx * (ROUTE_GEOMETRY_RADIUS + 1) + dy
+    pairs, rows = np.unique(np.stack((dx, dy)), axis=1, return_inverse=True)
+    return _route_geometry(pairs[0], pairs[1]), rows.reshape(-1)
+
+
 def lines_clear(store: LineStore, origin_x: np.ndarray, origin_y: np.ndarray, source_feet: np.ndarray,
                 target_x: np.ndarray, target_y: np.ndarray, target_feet: np.ndarray,
                 slabs: dict[int, tuple[np.ndarray, Optional[np.ndarray], int, int]]) -> np.ndarray:
@@ -108,10 +129,7 @@ def lines_clear(store: LineStore, origin_x: np.ndarray, origin_y: np.ndarray, so
     band, no floor where the line reaches that floor's height (`slabs_clear`). Positions are map coordinates inside
     the store's box, whose bands cover every height the lines pass."""
     dx, dy = target_x - origin_x, target_y - origin_y
-    adx, ady = np.abs(dx), np.abs(dy)
-    radius = max(1, int(adx.max(initial=0)), int(ady.max(initial=0)))
-    routes = route_geometry(radius)
-    rows = adx * (radius + 1) + ady
+    routes, rows = route_geometry(np.abs(dx), np.abs(dy))
     span = int(routes.lengths[rows].max(initial=1))
     bands, width, height = store.entries.shape
     plane = width * height

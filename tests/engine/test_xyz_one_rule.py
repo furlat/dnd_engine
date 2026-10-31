@@ -16,7 +16,7 @@ from dnd.entity import Entity
 from dnd.items.environment import DirectionalDoor
 from dnd.runtime_reset import reset_engine_runtime
 from dnd.spells.conjuration import FogCloud
-from dnd.spells.transmutation import FlyEffect
+from dnd.spells.transmutation import FlyEffect, Telekinesis
 from dnd.spells.wall_constructions import FrigidAirZone, WallOfIce, WallOfIceZone
 from dnd.types.physical_access import PhysicalAccess
 from dnd.types.world import CardinalDirection, MovementMode
@@ -28,28 +28,51 @@ from tests.manual.spell_regression_support import (create_spell_regression_actor
                                                    reset_spell_regression_arena)
 
 
-def test_a_flight_admitted_over_frigid_air_does_not_enter_it():
+def frigid_air_scene():
+    """A Wall of Ice with its first section destroyed: residual cold air 10 ft high over (5..7, 5, 0)."""
     caster = scene(6)
     cast(WallOfIce, caster)
     grid = get_map()
     zone = next(owner for owner in grid.get_spatial_conditions() if isinstance(owner, WallOfIceZone))
     BaseBlock.get(next(iter(zone.sections))).receive_damage(100, DamageType.FIRE, caster.uuid)
     air = next(owner for owner in grid.get_spatial_conditions() if isinstance(owner, FrigidAirZone))
-    start, end = (5, 1, 8), (5, 6, 0)
-    assert end not in air.affected_positions
-    grid.set_tile(*start)
+    return grid, air
+
+
+def fly(grid, start, end):
     flyer = create_spell_regression_actor("Flyer", start, "heroes")
     flyer.add_condition(FlyEffect(source_entity_uuid=flyer.uuid, target_entity_uuid=flyer.uuid))
-    force_save_result(flyer, "constitution", succeeds=False)
+    return flyer, lambda: Move(source_entity_uuid=flyer.uuid, end_position=end, movement_mode=MovementMode.FLYING)
+
+
+def lift(grid, start, end):
+    grid.set_tile(4, 1, 4)
+    target = create_spell_regression_actor("Target", start, "heroes")
+    caster = create_spell_regression_actor("Telekinetic caster", (4, 1, 4), "heroes", spell_slots={5: 2})
+    return target, lambda: Telekinesis(source_entity_uuid=caster.uuid, target_entity_uuid=target.uuid,
+                                       end_position=end)
+
+
+@pytest.mark.parametrize("move, start, end, cold", [
+    (fly, (5, 1, 8), (5, 6, 0), 0),    # carried high over the 10 ft air
+    (fly, (5, 1, 0), (5, 6, 0), 20),   # carried at 6 ft, through it
+    (lift, (5, 1, 4), (5, 6, 0), 0),   # an allied Telekinesis transfer from 20 ft, over it
+], ids=["high flight", "low flight", "telekinesis"])
+def test_a_transfer_takes_cold_damage_only_where_its_body_passes_the_air(move, start, end, cold):
+    grid, air = frigid_air_scene()
+    assert end not in air.affected_positions
+    grid.set_tile(*start)
+    body, action = move(grid, start, end)
+    force_save_result(body, "constitution", succeeds=False)
     Entity.update_all_entities_senses(max_distance=20)
-    assert grid.transfer_clear(start, [end], flyer.uuid).tolist() == [True]
-    hp, cursor = flyer.get_hp(), EventQueue.event_cursor()
+    assert grid.transfer_clear(start, [end], body.uuid).tolist() == [True]
+    hp, cursor = body.get_hp(), EventQueue.event_cursor()
     with fixed_dice_faces(*([4] * 100)):
-        result = Move(source_entity_uuid=flyer.uuid, end_position=end, movement_mode=MovementMode.FLYING).apply()
-    assert result is not None and not result.canceled and flyer.position == end
+        result = action().apply()
+    assert result is not None and not result.canceled and body.position == end
     damage = [event.applied_damage for _, event in EventQueue.iter_events_since(cursor)
               if isinstance(event, DamageAppliedEvent) and event.phase is EventPhase.COMPLETION]
-    assert (hp - flyer.get_hp(), damage) == (0, [])
+    assert (hp - body.get_hp(), sum(damage)) == (cold, cold)
 
 
 def test_a_body_passes_a_corner_by_one_rule_for_reach_and_transfer():
@@ -85,7 +108,6 @@ def test_a_ceiling_hides_the_top_of_a_cloud_behind_a_wall():
     assert (bool(open_sky), ceiling) == (True, ())
 
 
-@pytest.mark.xfail(strict=True, reason="plan step 4: a blast's contacts depend on its column, not the floor count")
 def test_a_blast_touches_the_same_objects_whatever_floors_exist_elsewhere():
     reset_engine_runtime()
     grid = get_map()
@@ -104,4 +126,5 @@ def test_a_blast_touches_the_same_objects_whatever_floors_exist_elsewhere():
 
     one_floor = touched()
     grid.set_tile(50, 50, 4)
-    assert (one_floor, touched()) == ((True, True), (True, True))
+    # The prop stands at 10-15 ft (band 2), above the ground support's storey (bands 0 and 1) on both maps.
+    assert (one_floor, touched()) == ((False, True), (False, True))

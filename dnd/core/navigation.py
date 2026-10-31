@@ -1,7 +1,8 @@
 """Navigation as arrays (plan §6b PT): the result of a path search, an observer's admitted routes, and their paths.
 
-A search runs over a padded box of map cells; a cell's flat index is (x - x0) * height + (y - y0), so flat
-order is (x, y) order, and the extra index OFF (= width * height) stands for "no cell". Its result is a
+A search runs over a padded box of map cells, one plane per level it reaches (`PathTree.plane_offsets`); a
+cell's flat index is its plane's offset plus (x - x0) * height + (y - y0), so flat order is (x, y) order within
+a plane, and the extra last index OFF stands for "no cell". Its result is a
 `PathTree`: each reached cell's cost and predecessor and the cells in the order the search found them. An
 observer's navigation is `Routes`: the destinations admitted over one tree, in tree order, each with the kind of
 path chosen for it (the tree path, or an equal-cost monotone route the preference picked). Paths are rebuilt
@@ -72,9 +73,8 @@ class PathTree:
     cost: np.ndarray
     pred: np.ndarray
     order: np.ndarray
-    # Only connected multi-plane searches use these query-local array offsets.
-    # The ordinary flat tree retains its existing arrays and addressing.
-    plane_offsets: Dict[int, int] = field(default_factory=dict)
+    # Each level's plane in the arrays (its first flat index), the origin's among them.
+    plane_offsets: Dict[int, int]
     connector_legs: Dict[int, TraversalConnectorCommand] = field(default_factory=dict)
 
 
@@ -138,7 +138,9 @@ def padded(box: Box) -> Tuple[int, int, int, int]:
 
 def path_tree(origin: WorldPosition, x0: int, y0: int, width: int, height: int, cost: np.ndarray, pred: np.ndarray,
               order: np.ndarray) -> PathTree:
-    return PathTree(origin, x0, y0, width, height, frozen_array(cost), frozen_array(pred), frozen_array(order))
+    """A tree over the origin's level only."""
+    return PathTree(origin, x0, y0, width, height, frozen_array(cost), frozen_array(pred), frozen_array(order),
+                    {origin[2]: 0})
 
 
 def lone_search(origin: WorldPosition, query: PathQuery) -> PathSearch:
@@ -155,21 +157,19 @@ def lone_search(origin: WorldPosition, query: PathQuery) -> PathSearch:
 def _flat(tree: PathTree, position: WorldPosition) -> int:
     """A cell's flat index in the tree's box, OFF outside it."""
     i, j = position[0] - tree.x0, position[1] - tree.y0
-    offset = tree.plane_offsets.get(position[2]) if tree.plane_offsets else (0 if position[2] == tree.origin[2] else None)
+    offset = tree.plane_offsets.get(position[2])
     if offset is not None and 0 <= i < tree.width and 0 <= j < tree.height:
         return offset + i * tree.height + j
     return tree.cost.size - 1
 
 
 def _position(tree: PathTree, flat: int) -> WorldPosition:
-    if tree.plane_offsets:
-        size = tree.width * tree.height
-        for z, offset in tree.plane_offsets.items():
-            if offset <= flat < offset + size:
-                local = flat - offset
-                return tree.x0 + local // tree.height, tree.y0 + local % tree.height, z
-        raise ValueError('route index is outside its support planes')
-    return tree.x0 + flat // tree.height, tree.y0 + flat % tree.height, tree.origin[2]
+    size = tree.width * tree.height
+    for z, offset in tree.plane_offsets.items():
+        if offset <= flat < offset + size:
+            local = flat - offset
+            return tree.x0 + local // tree.height, tree.y0 + local % tree.height, z
+    raise ValueError('route index is outside its support planes')
 
 
 def _chain(tree: PathTree, flat: int) -> List[WorldPosition]:
@@ -195,8 +195,6 @@ def tree_cells(tree: PathTree, layer: CellLayer) -> np.ndarray:
 
 def tree_plane_cells(tree: PathTree, layers: Dict[int, CellLayer]) -> np.ndarray:
     """Known or hazardous cells in the exact planes of this query's tree."""
-    if not tree.plane_offsets:
-        return tree_cells(tree, layers.get(tree.origin[2], NO_CELLS_LAYER))
     values = np.zeros(tree.cost.size, dtype=bool)
     size = tree.width * tree.height
     for z, offset in tree.plane_offsets.items():
@@ -209,16 +207,10 @@ def tree_plane_cells(tree: PathTree, layers: Dict[int, CellLayer]) -> np.ndarray
 def tree_mask(tree: PathTree, positions: Collection[WorldPosition]) -> np.ndarray:
     """Some map cells over the tree's box as a flat bool array (cells outside it are dropped)."""
     mask = np.zeros(tree.cost.size, dtype=bool)
-    if tree.plane_offsets:
-        for position in positions:
-            flat = _flat(tree, position)
-            if flat < tree.cost.size - 1:
-                mask[flat] = True
-        return mask
-    if positions:
-        cells = np.array(list(positions), dtype=np.int64).reshape(-1, 3) - (tree.x0, tree.y0, tree.origin[2])
-        inside = (cells[:, 2] == 0) & (cells[:, 0] >= 0) & (cells[:, 0] < tree.width) & (cells[:, 1] >= 0) & (cells[:, 1] < tree.height)
-        mask[cells[inside, 0] * tree.height + cells[inside, 1]] = True
+    for position in positions:
+        flat = _flat(tree, position)
+        if flat < tree.cost.size - 1:
+            mask[flat] = True
     return mask
 
 
@@ -294,11 +286,7 @@ def route_cost(routes: Routes, position: WorldPosition) -> Optional[int]:
 def route_destinations(routes: Routes) -> List[WorldPosition]:
     """The admitted destinations, in tree order."""
     tree = routes.tree
-    if tree.plane_offsets:
-        return [_position(tree, int(flat)) for flat in routes.destinations]
-    return [(x, y, tree.origin[2]) for x, y in zip(
-        (routes.destinations // tree.height + tree.x0).tolist(),
-        (routes.destinations % tree.height + tree.y0).tolist())]
+    return [_position(tree, int(flat)) for flat in routes.destinations]
 
 
 def _monotone(origin: WorldPosition, destination: WorldPosition, kind: int) -> List[WorldPosition]:
@@ -450,15 +438,16 @@ def route_candidates(routes: Routes, search: PathSearch, known: np.ndarray, haza
     same integer cost. None when no destination is weighed.
     """
     tree = routes.tree
-    if tree.plane_offsets:
-        # Planar monotone shortcuts cannot replace a path through a connector.
-        return None
-    height, size = tree.height, tree.width * tree.height
+    # The monotone routes are planar: only destinations whose tree path stays on the origin's level are weighed.
+    height, plane, size = tree.height, tree.width * tree.height, tree.cost.size - 1
     origin = _flat(tree, tree.origin)
+    base = origin - origin % plane
     cells = routes.destinations
+    paths = _ancestors(tree.pred, cells, size)
+    level = ((paths == size) | ((paths >= base) & (paths < base + plane))).all(axis=0)
     dx = cells // height - origin // height
     dy = cells % height - origin % height
-    moving = (dx != 0) | (dy != 0)
+    moving = level & ((dx != 0) | (dy != 0))
     if not moving.any():
         return None
     diagonal_steps = np.minimum(np.abs(dx), np.abs(dy))
@@ -467,8 +456,7 @@ def route_candidates(routes: Routes, search: PathSearch, known: np.ndarray, haza
     direction_of = np.zeros(2 * height + 3, dtype=np.int64)
     direction_of[flat_offsets(height) + height + 1] = np.arange(len(STEPS))
 
-    paths = _ancestors(tree.pred, cells, size)
-    steps = paths[1:] != size                                   # step k: paths[k + 1] -> paths[k]
+    steps = (paths[1:] != size) & level[None, :]                # step k: paths[k + 1] -> paths[k]
     step_direction = direction_of[np.where(steps, paths[:-1] - paths[1:], 0) + height + 1]
     turns = (steps[:-1] & steps[1:] & (step_direction[:-1] != step_direction[1:])).sum(axis=0)
     weighed = moving & ~((turns == minimum_turns) & (not has_reachable_hazard) & (not domains))

@@ -398,8 +398,9 @@ def commit_forced_movement(target: Entity, event: ForcedMovementEvent, *,
             if (not target.can_end_movement_at(destination)
                     or not grid.transfer_clear(start, [destination], target.uuid)[0]):
                 return event.cancel(status_message="Landing is no longer available")
+            # Admitted as a direct transfer: the body was carried through the air (`body_bands`).
             Entity.update_entity_position(target, destination, parent_event=event.uuid,
-                occupancy_layer=OccupancyLayer.GROUND)
+                occupancy_layer=OccupancyLayer.GROUND, arc=True)
             path.append(destination)
             endpoint = destination
     else:

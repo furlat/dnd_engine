@@ -5347,7 +5347,7 @@ class Entity(BaseBlock):
         known = tree_plane_cells(tree, {z: c.visible for z, c in senses.cells.items()}) | tree_plane_cells(tree, senses.seen)
         end_blocked = tree_mask(tree, self.end_blocked_cells(box))
         paths = admit(tree, known, end_blocked)
-        hazard = tree_plane_cells(tree, {z: grid.hazard_cells(z, box, self.uuid) for z in (tree.plane_offsets or {tree.origin[2]: 0})})
+        hazard = tree_plane_cells(tree, {z: grid.hazard_cells(z, box, self.uuid) for z in tree.plane_offsets})
         has_reachable_hazard = routes_touch(paths, hazard)
         safe_search: Optional[PathSearch] = None
         safe_paths = NO_ROUTES
@@ -5367,9 +5367,8 @@ class Entity(BaseBlock):
             safe_paths=safe_paths,
             path_max_distance=effective_path_distance,
         )
-        if tree.plane_offsets:
-            read_box = union_box(read_box, tree_box(tree))
-            read_stamp = grid.traversal_stamp(read_box)
+        read_box = union_box(read_box, tree_box(tree))
+        read_stamp = grid.traversal_stamp(read_box)
         spatial_senses_system.record_navigation_read(self.uuid, read_box, read_stamp, grid.connector_revision)
 
     def update_entity_senses(

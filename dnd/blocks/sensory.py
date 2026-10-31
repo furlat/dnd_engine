@@ -2634,26 +2634,23 @@ class SpatialSensesSystem:
                      | np.where(table.invisible[cell_target] | cell_visual, felt[at] & UNTOUCHED, felt[at]))
         cell_on_floor = table.cell_z[cell_rows] == receiver_z[cell_obs]
         side_on_floor = table.side_z[side_rows] == receiver_z[side_obs]
-        if len(grid.cell_exists) > 1:
-            # Contacts retain their real owner position. Existing physical bands
-            # may also provide evidence on another receiver floor.
-            placements = {index: grid.get_object_placement(identity)
-                          for index, identity in enumerate(table.uuids)}
-            for z in np.unique(receiver_z):
-                cell_members = np.flatnonzero((receiver_z[cell_obs] == z) & ~cell_on_floor
-                                             & (cell_kind == ROW_OBJECT))
-                for member in cell_members:
-                    placement = placements[cell_target[member]]
-                    if placement is not None:
-                        cell_on_floor[member] = int(z)+1 in placement.band_heights(
-                            (int(cell_x[member]), int(cell_y[member]), int(table.cell_z[cell_rows[member]])))
-                side_members = np.flatnonzero((receiver_z[side_obs] == z) & ~side_on_floor)
-                for member in side_members:
-                    row = side_rows[member]
-                    placement = placements[table.side_target[row]]
-                    if placement is not None:
-                        side_on_floor[member] = int(z)+1 in placement.band_heights(
-                            (int(table.side_x[row]), int(table.side_y[row]), int(table.side_z[row])))
+        # Contacts retain their real owner position. Existing physical bands
+        # may also provide evidence on another receiver floor.
+        for z in np.unique(receiver_z):
+            cell_members = np.flatnonzero((receiver_z[cell_obs] == z) & ~cell_on_floor
+                                         & (cell_kind == ROW_OBJECT))
+            for member in cell_members:
+                placement = grid.get_object_placement(table.uuids[cell_target[member]])
+                if placement is not None:
+                    cell_on_floor[member] = int(z)+1 in placement.band_heights(
+                        (int(cell_x[member]), int(cell_y[member]), int(table.cell_z[cell_rows[member]])))
+            side_members = np.flatnonzero((receiver_z[side_obs] == z) & ~side_on_floor)
+            for member in side_members:
+                row = side_rows[member]
+                placement = grid.get_object_placement(table.uuids[table.side_target[row]])
+                if placement is not None:
+                    side_on_floor[member] = int(z)+1 in placement.band_heights(
+                        (int(table.side_x[row]), int(table.side_y[row]), int(table.side_z[row])))
         cell_keep = (cell_on_floor & (table.stealth[cell_target] < passive[cell_obs]) & (cell_visual | (cell_mask != 0))
                      & ~((cell_kind == ROW_ENTITY) & (cell_target == own_index[cell_obs])))
         # Side rows: a side is reached from its owner Tile, and from across unless the far Tile's
@@ -2665,8 +2662,7 @@ class SpatialSensesSystem:
         hidden = table.invisible[side_target]
         own_felt = felt[own]
         across_tile = table.across_tile[side_rows]
-        if len(grid.cell_exists) > 1:
-            across_tile = np.stack([view.exists_frame for view in views]).reshape(-1)[across]
+        across_tile = np.stack([view.exists_frame for view in views]).reshape(-1)[across]
         across_optical = seen[across] & across_tile & table.across_optical[side_rows]
         across_felt = felt[across]
         across_propagation = (across_felt != 0) & across_tile & table.across_propagation[side_rows]
