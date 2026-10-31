@@ -35,6 +35,8 @@ BattlefieldPreviewDirection = Literal["north", "south", "east", "west"]
 BattlefieldPreviewObjectKind = Literal[
     "window",
     "cliff",
+    "embankment",
+    "fence",
     "stairs",
     "wall",
     "door",

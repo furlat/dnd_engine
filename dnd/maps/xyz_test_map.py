@@ -1,9 +1,10 @@
 """Single-character XYZ test map for floor visibility, occlusion and layered picking.
 
 Cases: a three-storey house with two rooms per floor, internal stairs and a
-one-cell shaft; a timber bridge over a walkable gully between two raised banks;
+one-cell shaft; a timber bridge over a walkable gully between two raised earth embankments;
 a cliff with a ledge, a niche and stairs; a solid three-storey tower block with a flat roof that Fly can land on; a
-row of 5 ft props. The encounter's one opponent stands petrified on the top floor.
+row of 5 ft props; a wood fence run, rail then picket. The encounter's one opponent stands petrified on the top
+floor.
 
 Same document convention as xyz_buildings: the source names the +Y side 'south';
 native NORTH is +Y. The JSON is plain map data.

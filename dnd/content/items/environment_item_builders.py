@@ -263,6 +263,26 @@ def build_cliff_face(*, display_name: str = "Cliff Face") -> DirectionalWall:
     )
 
 
+def build_embankment(*, height_steps: int = 2) -> DirectionalWall:
+    """An earth bank: the face of a 1- or 2-step rise. Like a cliff face it blocks within its height; above it a line
+    is clear. A taller drop is a cliff."""
+    if height_steps not in (1, 2):
+        raise ValueError("An embankment rises 1 or 2 steps; a taller drop is a cliff")
+    return DirectionalWall(
+        source_entity_uuid=uuid4(),
+        item_id="environment.embankment",
+        name="Embankment",
+        structure_kind=BoundaryStructureKind.EMBANKMENT,
+        blocked_channels=DIRECTIONAL_CHANNELS,
+        material=Material.EARTH,
+        vertical_extent_steps=height_steps,
+        is_targetable=False,
+        include_in_senses_objects=False,
+        include_in_adjacent_senses_objects=False,
+        include_in_available_object_actions=False,
+    )
+
+
 def build_directional_door(
     *,
     display_name: str = "Directional Door",

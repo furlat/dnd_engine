@@ -225,6 +225,7 @@ def resolve_character_build(build: CharacterBuild) -> ResolvedCharacterBuild:
             "environment.directional_wall",
             "environment.cliff_face",
             "environment.wood_fence",
+            "environment.embankment",
             "environment.directional_door",
             "environment.wall_torch",
             "environment.trap_lever",

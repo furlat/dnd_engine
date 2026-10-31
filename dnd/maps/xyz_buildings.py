@@ -9,12 +9,13 @@ import re
 from uuid import UUID
 
 from dnd.content.items.environment_item_builders import (
-    build_cliff_face, build_directional_door, build_directional_wall,
+    build_cliff_face, build_directional_door, build_directional_wall, build_embankment, build_wood_fence,
 )
 from dnd.content.items.window_builders import place_window
 from dnd.core.content.battlefields import BattlefieldDefinition, BattlefieldPreview, BattlefieldPreviewCell, BattlefieldPreviewObject
 from dnd.content.items.static_architecture import place_spiral_stairs, place_timber_stairs
 from dnd.core.gridmap import GridMap
+from dnd.items.visual_variants import ItemVisualVariantParameters
 from dnd.types.materials import Material, SurfaceAppearance, TileSurface
 from dnd.types.position import WorldPosition
 from dnd.types.world import CardinalDirection, LightLevel
@@ -101,8 +102,8 @@ def build_document(grid: GridMap, document: dict, *,
     for index, row in enumerate(document['edges']):
         position = row['x'], row['y'], row['z']
         direction = DIRECTIONS[row['side']]
-        if row['kind'] == 'cliff':
-            # A cliff edge is anchored at its upper support, so the edge names the solid side above the drop.
+        if row['kind'] in ('cliff', 'embankment'):
+            # A one-sided rise is anchored at its upper support, so the edge names the solid side above the drop.
             dx, dy = DELTAS[row['side']]
             top = row['z'] + row['height']
             position = (row['x'], row['y'], top) if grid.has_tile(row['x'], row['y'], top) else (row['x']+dx, row['y']+dy, top)
@@ -125,6 +126,10 @@ def build_document(grid: GridMap, document: dict, *,
             provider = build_directional_door(is_open=row['open'])
         elif row['kind'] == 'cliff':
             provider = build_cliff_face()
+        elif row['kind'] == 'embankment':
+            provider = build_embankment(height_steps=row['height'])
+        elif row['kind'] == 'fence':
+            provider = build_wood_fence(variant=ItemVisualVariantParameters(visual_variant_id=row.get('look', 'rail')))
         else:
             provider = build_directional_wall()
         provider.place_on_grid(position, boundary_direction=direction, base_height_steps=row['z'])

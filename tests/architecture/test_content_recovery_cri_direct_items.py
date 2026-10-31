@@ -262,7 +262,8 @@ def test_cri_public_item_inventory_is_complete_and_direct() -> None:
         | {profile.wall.item_id for profile in WINDOW_DEFINITIONS.values()}
         | {profile.insert.item_id for profile in WINDOW_DEFINITIONS.values() if profile.insert is not None}
         | _BEHAVIOR_ITEM_IDS
-        | {"environment.directional_wall", "environment.cliff_face", "environment.wood_fence"}
+        | {"environment.directional_wall", "environment.cliff_face", "environment.wood_fence",
+           "environment.embankment"}
     )
     assert public_ids == expected
     assert not public_ids.intersection({"consumable.arrow.ember", "consumable.arrow.frost",
