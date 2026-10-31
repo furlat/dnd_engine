@@ -13,7 +13,7 @@ from unittest.mock import patch
 
 import uvicorn
 
-from server.app import create_app
+from server.app import KEEP_ALIVE_SECONDS, create_app
 from server import connection, host as host_operations
 from server.config import ServerConfig
 
@@ -32,7 +32,7 @@ async def run(args):
     host = app.state.player_host
     worker_process = None
     server = uvicorn.Server(uvicorn.Config(app, host=args.host, port=args.port, log_level='warning',
-        timeout_graceful_shutdown=5))
+        timeout_graceful_shutdown=5, timeout_keep_alive=KEEP_ALIVE_SECONDS))
     async def first_human_publication():
         nonlocal worker_process
         async with host.changed:

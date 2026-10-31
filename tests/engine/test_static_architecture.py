@@ -174,3 +174,24 @@ def test_down_spiral_rejects_an_upper_floor_left_over_the_shaft(arena):
         place_spiral_stairs((4, 4, -2), authored_id="connector.test.covered_spiral",
             direction="down", movement_cost_feet=10)
     assert not grid.get_all_connectors()
+
+
+@pytest.mark.parametrize("look", [None, "rail", "picket"])
+def test_wood_fence_looks_and_a_body_goes_over_it_but_not_through(arena, look):
+    """Client request: wood fences are rail (default) or picket. A 5-ft fence stops a walker; sight passes it and a
+    flyer goes over it (it is lower than the 6 ft path)."""
+    variant = None if look is None else ItemVisualVariantParameters(visual_variant_id=look)
+    fence = build_authored_item("environment.wood_fence", uuid4(), variant=variant)
+    assert fence.visual_variant_id == (look or "rail") and "environment.wood_fence" in ui_content_manifest().item_ids
+    grid = get_map()
+    fence.place_on_grid((3, 3, 0), boundary_direction=CardinalDirection.EAST)
+    user = walker(arena, (3, 3, 0))
+    assert not grid.can_transition((3, 3, 0), (4, 3, 0), user.uuid)
+    assert grid.raycast_clear((3, 3, 0), (4, 3, 0), WorldEdgeChannel.OPTICAL)
+    assert grid.transfer_clear((3, 3, 0), [(5, 3, 0)], user.uuid)[0]
+
+
+def test_wood_fence_refuses_an_unknown_look():
+    with pytest.raises(ValueError, match="no visual variant"):
+        build_authored_item("environment.wood_fence", uuid4(),
+                            variant=ItemVisualVariantParameters(visual_variant_id="lattice"))

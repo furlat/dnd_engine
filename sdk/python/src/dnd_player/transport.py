@@ -162,7 +162,8 @@ async def request(connection: Connection, method: str, path: str, root: str,
 
 async def connect(base_url: str, credential: str, *, timeout: float = 30) -> Connection:
     http = httpx.AsyncClient(base_url=base_url.rstrip('/'), headers={'Authorization': 'Bearer ' + credential},
-        follow_redirects=False, timeout=timeout, limits=httpx.Limits(max_connections=8))
+        # Idle connections expire well before the server's keep-alive, so a reused one never races its close.
+        follow_redirects=False, timeout=timeout, limits=httpx.Limits(max_connections=8, keepalive_expiry=2.0))
     connection = Connection(http, cast(c.BootstrapResponse, {}))
     try:
         value, _ = await request(connection, 'GET', '/api/v1/bootstrap', 'BootstrapResponse')

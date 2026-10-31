@@ -88,6 +88,11 @@ class SpoolResponse(StreamingResponse):
             await self.chunks.aclose()
 
 
+# An idle HTTP connection stays open this long. Clients expire theirs sooner (the Python SDK at 2 s), so a reused
+# connection never races the server closing it.
+KEEP_ALIVE_SECONDS = 30
+
+
 def create_app(config: ServerConfig, *, limits: ServiceLimits | None = None) -> FastAPI:
     service = hosting.create_service(config, limits or ServiceLimits())
     initial_host = service.games[config.game_id]

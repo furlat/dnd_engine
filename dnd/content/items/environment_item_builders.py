@@ -22,7 +22,7 @@ from dnd.core.events import (
     ItemDestructionEvent,
 )
 from dnd.items.concealment import install_concealment
-from dnd.items.visual_variants import ItemVisualVariantParameters
+from dnd.items.visual_variants import ItemVisualVariantParameters, checked_item_variant
 from dnd.content.items.wall_appearances import WALL_LININGS, checked_boundary_variant
 from dnd.items.environment import (
     DIRECTIONAL_CHANNELS,
@@ -225,6 +225,26 @@ def build_directional_wall(
         blocked_channels=blocked_channels,
         material=material,
         armor_class=OBJECT_ARMOR_CLASS_BY_MATERIAL[material],
+    )
+
+
+WOOD_FENCE_LOOKS = ("rail", "picket")
+
+
+def build_wood_fence(*, variant: ItemVisualVariantParameters | None = None) -> DirectionalWall:
+    """A 5-ft wooden fence on one boundary side: it stops bodies, not sight or effects. Its look is rail (horizontal
+    planks, the default) or picket (vertical slats)."""
+    selected = checked_item_variant("environment.wood_fence", WOOD_FENCE_LOOKS, variant)
+    return DirectionalWall(
+        source_entity_uuid=uuid4(),
+        item_id="environment.wood_fence",
+        name="Wood Fence",
+        visual_variant_id=selected.visual_variant_id or WOOD_FENCE_LOOKS[0],
+        structure_kind=BoundaryStructureKind.FENCE,
+        blocked_channels=(WorldEdgeChannel.MOVEMENT,),
+        material=Material.WOOD,
+        armor_class=OBJECT_ARMOR_CLASS_BY_MATERIAL[Material.WOOD],
+        vertical_extent_steps=1,
     )
 
 

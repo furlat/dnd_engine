@@ -50,6 +50,7 @@ from dnd.content.items.environment_item_builders import (
     build_container,
     build_continual_light_rod,
     build_cliff_face,
+    build_wood_fence,
     build_directional_door,
     build_directional_wall,
     build_fireball_cannon,
@@ -427,6 +428,10 @@ def _build_directional_wall(_source_entity_uuid: UUID, variant: ItemVisualVarian
     return build_directional_wall(variant=variant)
 
 
+def _build_wood_fence(_source_entity_uuid: UUID, variant: ItemVisualVariantParameters | None) -> BaseItem:
+    return build_wood_fence(variant=variant)
+
+
 def _build_cliff_face(_source_entity_uuid: UUID) -> BaseItem:
     return build_cliff_face()
 
@@ -661,6 +666,9 @@ DIRECT_ITEM_BUILDERS: Mapping[str, ItemBuilder] = MappingProxyType({
     ),
     "environment.cliff_face": _single_item_builder(
         "environment.cliff_face", _build_cliff_face,
+    ),
+    "environment.wood_fence": _variant_item_builder(
+        "environment.wood_fence", _build_wood_fence,
     ),
     "environment.directional_door": _variant_item_builder(
         "environment.directional_door", _build_directional_door,

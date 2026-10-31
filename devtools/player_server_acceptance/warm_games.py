@@ -14,7 +14,7 @@ from time import perf_counter
 import uvicorn
 
 from devtools.player_server_acceptance.fixtures import combat_configuration, configuration
-from server.app import create_app
+from server.app import KEEP_ALIVE_SECONDS, create_app
 from server import service
 
 
@@ -107,7 +107,7 @@ async def run(args):
     app = create_app(configs[0])
     hosting = app.state.player_service
     server = uvicorn.Server(uvicorn.Config(app, host='127.0.0.1', port=args.port,
-        log_level='warning', timeout_graceful_shutdown=5))
+        log_level='warning', timeout_graceful_shutdown=5, timeout_keep_alive=KEEP_ALIVE_SECONDS))
     began = perf_counter()
     task = asyncio.create_task(server.serve())
     rows, processes = [], []

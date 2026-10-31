@@ -97,6 +97,7 @@ class DirectionalWall(BaseItem):
         default=Material.STONE,
         description="Physical material of this authored wall.",
     )
+    vertical_extent_steps: int = Field(default=2, ge=1, frozen=True)
 
     def model_post_init(self, __context) -> None:
         """Validate the provider's structural channels."""
@@ -123,7 +124,7 @@ class DirectionalWall(BaseItem):
         return WorldPlacementSpec(
             kind=WorldPlacementKind.BOUNDARY,
             occupies_bands=True,
-            vertical_extent_steps=2,
+            vertical_extent_steps=self.vertical_extent_steps,
         )
 
     def get_boundary_structure(self) -> BoundaryStructure:

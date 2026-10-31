@@ -484,3 +484,18 @@ def test_tile_field_updates_preserve_omission_and_explicit_clears(changes):
 def test_tile_field_updates_reject_invalid_values_and_identity_fields(changes):
     with pytest.raises(sdk.ProtocolError):
         sdk.decode('TileFieldUpdate', json.dumps({'position': [1, 0, 0], 'changes': changes}).encode())
+
+
+def test_idle_connections_expire_before_a_default_server_keep_alive(monkeypatch):
+    """A pooled connection reused just as the server closes it fails with `RemoteProtocolError`; idle connections
+    expire before uvicorn's default 5 s keep-alive (the engine server keeps them 30 s)."""
+    expiries = []
+
+    def record(*_args, limits, **_kwargs):
+        expiries.append(limits.keepalive_expiry)
+        raise RuntimeError('recorded')
+
+    monkeypatch.setattr(sdk.httpx, 'AsyncClient', record)
+    with pytest.raises(RuntimeError, match='recorded'):
+        asyncio.run(sdk.connect('http://test', 'credential'))
+    assert expiries and expiries[0] < 5

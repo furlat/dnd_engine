@@ -5,7 +5,7 @@ import secrets
 
 import uvicorn
 
-from server.app import create_app
+from server.app import KEEP_ALIVE_SECONDS, create_app
 from server.config import SeatCredential, ServerConfig
 
 
@@ -21,7 +21,7 @@ def main() -> None:
         credential = SeatCredential(seat_id='Expedition', token=secrets.token_urlsafe(32))
         config = ServerConfig(credentials=(credential,))
         print(f'Local Expedition credential: {credential.token}', flush=True)
-    uvicorn.run(create_app(config), host=args.host, port=args.port, workers=1)
+    uvicorn.run(create_app(config), host=args.host, port=args.port, workers=1, timeout_keep_alive=KEEP_ALIVE_SECONDS)
 
 
 if __name__ == '__main__':

@@ -224,6 +224,7 @@ def resolve_character_build(build: CharacterBuild) -> ResolvedCharacterBuild:
         if row.item_id in {
             "environment.directional_wall",
             "environment.cliff_face",
+            "environment.wood_fence",
             "environment.directional_door",
             "environment.wall_torch",
             "environment.trap_lever",

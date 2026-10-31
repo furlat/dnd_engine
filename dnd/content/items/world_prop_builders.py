@@ -142,7 +142,15 @@ WORLD_PROP_PROFILES = MappingProxyType({
         footprint_offsets=((0, 0),), material=Material.WOOD, hit_points=20,
         difficult_debris=True, vertical_extent_steps=1,
         blocks_optics=False, blocks_propagation=False,
-        visual_variants=('woodworking_bench',),
+    ),
+    # Its own item: the delivered bench art is two cells long (client request, 30 October).
+    "environment.furniture.woodworking_bench": WorldPropProfile(
+        name='Woodworking bench', description='A long, low wooden woodworking bench.',
+        destroyed_name='Broken woodworking bench',
+        destroyed_description='Broken woodworking bench; the remains leave difficult terrain.',
+        footprint_offsets=((0, 0), (1, 0)), material=Material.WOOD, hit_points=20,
+        difficult_debris=True, vertical_extent_steps=1,
+        blocks_optics=False, blocks_propagation=False,
     ),
     "environment.furniture.sack_bundles": WorldPropProfile(
         name='Sack bundles', description='A group of tied cloth sacks.',
