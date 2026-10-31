@@ -231,10 +231,13 @@ def test_stacked_advice_keeps_free_stairs_and_other_movement_modes_useful(mode):
 
 
 def test_empty_route_advice_keeps_existing_walking_behavior():
+    """No hostile route advice is no advice: the walker closes on its contact either way."""
     move = action(0, 'move', 0, category='movement', target_type='position_path',
         variant_facets=(ActionVariantFacet(key='movement', value='walking', label='Walking'),))
-    menu = choices(positions=(move,), cells=((0, 0, 0), (1, 0, 0)), targets=((
-        PositionBinding(kind='position', index=0, position=1, path=(0, 1), path_cost=5),),))
-    expected = decide(binding(), state(), menu)
-    assert expected is not None
+    cells = ((0, 0, 0), (1, 0, 0), (0, 1, 0), (4, 0, 0), (2, 0, 0), (3, 0, 0))
+    menu = choices(positions=(move,), cells=cells, targets=(tuple(
+        PositionBinding(kind='position', index=index, position=index + 1, path=(0, index + 1),
+                        path_cost=5 * cells[index + 1][0] or 5) for index in range(5)),))
+    expected = ActionSelection(0, (2,))
+    assert decide(binding(), state(), menu) == expected
     assert decide(binding(), state(), menu.model_copy(update={'approach_routes': ()})) == expected

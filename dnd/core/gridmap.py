@@ -4186,9 +4186,8 @@ class GridMap:
             return {"keyed_tile_changes": tuple(self._keyed_tile_change_after(change)
                 for change in event.keyed_tile_changes if change.position in self._tiles)}
         if event.change_type is SpatialChangeType.TILE_CHANGED:
-            position = ((event.position[0], event.position[1], event.new_height_steps)
-                        if isinstance(event, TileElevationChangeEvent) else event.position)
-            tile = self._tiles.get(position)
+            # A tile change names its tile; a moved support is found where it now stands.
+            tile = self._tiles.get(self._tiles_by_uuid.get(event.source_entity_uuid, event.position))
             if tile is None:
                 return {"tile_present": False, "tile_state": None}
             return {
@@ -5602,9 +5601,9 @@ class GridMap:
     def _one_plane_window(self, origin: WorldPosition, reach: Optional[float]) -> bool:
         """Whether every line from the origin's 6 ft sample within its planar reach stays in that sample's band:
         the reach's window holds supports of the origin's plane only, and, above the ground, no cell without
+        one (air). On the ground a cell without a support is solid in that band, as the one band reads it."""
         if origin[2] == 0 and len(self._cell_exists) == 1:
             return True  # only the ground exists: no window can hold another plane
-        one (air). On the ground a cell without a support is solid in that band, as the one band reads it."""
         if self._bounds_dirty:
             self._update_bounds()
         radius = reach if reach is not None else max(self.width, self.height)

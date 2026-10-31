@@ -10,7 +10,9 @@ from dnd.spells.reaction_spell_content import LEARNED_REACTION_SPELL_SPECS
 
 from dnd.actions import Attack, AllyHelp
 from dnd.content.items.authored_item_builders import build_authored_item
+from dnd.core.base_conditions import ConditionApplicationEvent, ConditionRemovalEvent, ConditionStateChangedEvent
 from dnd.core.dice import fixed_dice_faces
+from dnd.core.events import EventPhase, EventQueue
 from dnd.core.equipment_types import WeaponSlot
 from dnd.core.creature_types import DamageType
 from dnd.core.modifiers import AdvantageStatus
@@ -151,6 +153,28 @@ def test_magic_weapon_bonus_and_exact_concentration_cleanup(game):
     caster.remove_condition('Concentrating')
     assert ally.attack_bonus(WeaponSlot.MELEE_MAIN,enemy.uuid).normalized_score==baseline
     assert not weapon.attack_is_magical(ally.uuid)
+
+
+def test_magic_weapon_recast_leaves_one_bonus_and_publishes_the_live_weapon(game):
+    """Every item-condition removal publishes the live item (not only a coating's): after a recast replaces the old
+    Magic Weapon, the last published weapon state is the live one, carrying exactly one +1."""
+    caster=combatant(game)
+    ally=combatant(game,'Ally',(3,2, 0))
+    enemy=combatant(game,'Enemy',(4,2, 0),'foes')
+    weapon=equip(ally)
+    baseline=ally.attack_bonus(WeaponSlot.MELEE_MAIN,enemy.uuid).normalized_score
+    cast(MagicWeapon,caster,ally)
+    cursor=EventQueue.event_cursor()
+    cast(MagicWeapon,caster,ally)
+    assert ally.attack_bonus(WeaponSlot.MELEE_MAIN,enemy.uuid).normalized_score==baseline+1
+    assert weapon.attack_is_magical(ally.uuid)
+    published=[event.resulting_item for _,event in EventQueue.iter_events_since(cursor)
+        if isinstance(event,(ConditionApplicationEvent,ConditionStateChangedEvent,ConditionRemovalEvent))
+        and event.phase is EventPhase.COMPLETION and event.resulting_item is not None
+        and event.resulting_item.item_uuid==weapon.uuid]
+    assert published and published[-1]==weapon.snapshot_item_state()
+    caster.remove_condition('Concentrating')
+    assert ally.attack_bonus(WeaponSlot.MELEE_MAIN,enemy.uuid).normalized_score==baseline
 
 
 def test_learned_divine_smite_and_feature_share_five_toggles_and_one_hit(game):

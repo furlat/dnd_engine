@@ -429,6 +429,10 @@ class Event(BaseModel):
         """Return neutral effect provenance when this event carries any."""
         return None
 
+    def crosses_ground_edges(self) -> bool:
+        """Whether a body moved by this event drags along the ground, crossing what lies on it (a tripwire)."""
+        return False
+
     def get_affected_positions(self) -> Set[WorldPosition]:
         """Grid positions spatially relevant to this event.
 
@@ -4724,6 +4728,10 @@ class ForcedMovementEvent(Event):
     def get_effect_origin(self) -> EffectOrigin | None:
         return self.effect_origin
 
+    def crosses_ground_edges(self) -> bool:
+        # A controlled throw or an impact flies over the ground; a push or a drop slides across it.
+        return self.landing_kind not in (LandingKind.CONTROLLED, LandingKind.IMPACT)
+
 
     def generate_combat_log(self) -> CombatLogEntry:
         """Generate combat log for forced movement."""
@@ -4861,6 +4869,10 @@ class StepMovementEvent(Event):
         default=False,
         description="Whether the entity position was committed to the destination cell.",
     )
+
+    def crosses_ground_edges(self) -> bool:
+        # A supported jump or a flight arc passes over the ground.
+        return self.trajectory is not MovementTrajectory.DIRECT_ARC
 
     def completion_position_observer_evidence(
         self,

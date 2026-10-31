@@ -4098,23 +4098,14 @@ class DimensionDoor(SpellAction):
         return support_distance_feet(caster.position, position)
 
     def get_valid_positions(self) -> List[WorldPosition]:
-        # Keep blind aiming and the existing paid mishap at holes on an authored
-        # floor. A failed aim never commits a traveler off its current support.
-        grid = get_map()
-        x0, y0, x1, y1 = grid.bounds
-        levels = sorted(grid.cell_exists)
-        source = self.get_target_origin()
-        if source is None:
+        # The caster casts where it sees (human): the supports it currently sees, within range. An occupied or
+        # blocked support it sees still costs the paid mishap.
+        caster = Entity.get(self.source_entity_uuid)
+        if caster is None:
             return []
-        reach = self.get_range()
-        if reach is not None and reach.normal > 0:
-            radius = reach.normal // 5
-            x0, x1 = max(x0, source[0]-radius), min(x1, source[0]+radius)
-            y0, y1 = max(y0, source[1]-radius), min(y1, source[1]+radius)
-            levels = [z for z in levels if abs(z-source[2]) <= radius]
-        return [(x, y, z) for z in levels
-                for x in range(x0, x1 + 1) for y in range(y0, y1 + 1)
-                if self.target_position_error((x, y, z)) is None]
+        grid = get_map()
+        return [position for position in visible_positions(caster.senses.cells)
+                if grid.has_tile(*position) and self.target_position_error(position) is None]
 
     def _participants(self, selection: ActionSelection) -> tuple[Entity, ...]:
         caster = Entity.get(self.source_entity_uuid)
@@ -4141,8 +4132,10 @@ class DimensionDoor(SpellAction):
             if companion.uuid not in caster.senses.entities:
                 return "Companion is not perceived"
         destination = selection.positions[0]
-        if destination[2] not in get_map().cell_exists:
-            return "Destination has no authored floor"
+        if not get_map().has_tile(*destination):
+            return "Destination is not a support"
+        if not cell_visible(caster.senses.cells, destination):
+            return "Destination is not seen"
         return self.target_position_error(destination)
 
     def rule_error(self, scan: ActorScan, selection: ActionSelection) -> Optional[str]:

@@ -83,24 +83,26 @@ def test_dimension_door_commits_all_travelers_before_arrival_reactions(scene, wi
     assert caster.action_economy.spell_slot_4.normalized_score == 2
 
 
-@pytest.mark.parametrize("blocker", ["occupant", "support", "missing"])
-def test_unseen_destination_is_selectable_and_paid_mishap_damages_both(scene, blocker):
+def dimension_door_row(caster, companion):
+    register_spell(caster, DimensionDoor)
+    actions = get_available_actions(caster)
+    row = next(row for row in actions.entity_actions if row.behavior_id == "spell.dimension_door")
+    return row, next(option for option in row.valid_targets if option.target_uuid == companion.uuid)
+
+
+@pytest.mark.parametrize("blocker", ["occupant", "support"])
+def test_a_seen_blocked_support_is_selectable_and_its_paid_mishap_damages_both(scene, blocker):
+    """Human: "you need to see where you cast it". A support the caster sees is listed even when a creature or a
+    non-walkable floor blocks the arrival; that arrival is the paid mishap."""
     caster, companion, enemy = scene
     destination = (16, 6, 0)
     if blocker == "occupant":
         Entity.update_entity_position(enemy, destination)
-    elif blocker == "support":
-        get_map().set_tile(*destination, walking_cost=0)
     else:
-        get_map().remove_tile(*destination)
-    for y in range(8):
-        get_map().set_tile(9, y, 0, walking_cost=0, blocks_optics=True)
+        get_map().set_tile(*destination, walking_cost=0)
     Entity.update_all_entities_senses(max_distance=125)
-    assert not (cell_in(capture_senses_snapshot(caster.senses).visible, destination))
-    register_spell(caster, DimensionDoor)
-    actions = get_available_actions(caster)
-    row = next(row for row in actions.entity_actions if row.behavior_id == "spell.dimension_door")
-    selected = next(option for option in row.valid_targets if option.target_uuid == companion.uuid)
+    assert cell_in(capture_senses_snapshot(caster.senses).visible, destination)
+    row, selected = dimension_door_row(caster, companion)
     assert destination in get_extra_position_options(caster, row, selected)
     hp = caster.get_normal_hp(), companion.get_normal_hp()
     with fixed_dice_faces(*([2] * 80)):
@@ -110,6 +112,29 @@ def test_unseen_destination_is_selectable_and_paid_mishap_damages_both(scene, bl
     assert (caster.get_normal_hp(), companion.get_normal_hp()) == (hp[0] - 8, hp[1] - 8)
     assert caster.action_economy.actions.normalized_score == 0
     assert caster.action_economy.spell_slot_4.normalized_score == 2
+
+
+@pytest.mark.parametrize("reason", ["hole", "unseen", "beyond 500 ft"])
+def test_only_seen_supports_in_range_are_listed_and_the_rest_reject_before_payment(scene, reason):
+    caster, companion, _ = scene
+    destination = (105, 2, 0) if reason == "beyond 500 ft" else (12, 2, 0)
+    if reason == "hole":
+        get_map().remove_tile(*destination)
+    elif reason == "unseen":
+        for y in range(8):
+            get_map().set_tile(9, y, 0, walking_cost=0, blocks_optics=True)
+    else:
+        get_map().set_tile(*destination)
+    Entity.update_all_entities_senses(max_distance=125)
+    if reason == "unseen":
+        assert not cell_in(capture_senses_snapshot(caster.senses).visible, destination)
+    row, selected = dimension_door_row(caster, companion)
+    assert destination not in get_extra_position_options(caster, row, selected)
+    result = door(caster, companion, destination)
+    assert result is not None and result.canceled
+    assert (caster.position, companion.position) == ((2, 2, 0), (3, 2, 0))
+    assert caster.action_economy.actions.normalized_score == 1
+    assert caster.action_economy.spell_slot_4.normalized_score == 3
 
 
 @pytest.mark.parametrize("invalid", ["unwilling", "large", "far", "outside"])
@@ -221,21 +246,6 @@ def test_dimension_door_mishap_can_kill_caster_without_canceling_passenger_damag
     assert result is not None and not result.canceled
     assert caster.get_normal_hp() <= 0 and companion.get_normal_hp() == hp - 8
     assert caster.position == (2, 2, 0) and companion.position == (3, 2, 0)
-
-
-def test_dimension_door_unseen_open_space_succeeds_but_out_of_range_rejects(scene):
-    caster, companion, _ = scene
-    for y in range(8):
-        get_map().set_tile(9, y, 0, walking_cost=0, blocks_optics=True)
-    get_map().set_tile(105, 2, 0)
-    Entity.update_all_entities_senses(max_distance=125)
-    assert not cell_in(capture_senses_snapshot(caster.senses).visible, (12, 2, 0))
-    rejected = door(caster, caster, (105, 2, 0))
-    assert rejected is not None and rejected.canceled
-    assert caster.action_economy.spell_slot_4.normalized_score == 3
-    result = door(caster, companion, (12, 2, 0))
-    assert result is not None and not result.canceled
-    assert caster.position == (12, 2, 0) and companion.position == (13, 2, 0)
 
 
 def test_banishment_resistance_spends_cast_and_absence_keeps_other_duration_clock(scene):

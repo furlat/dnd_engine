@@ -114,6 +114,15 @@ def test_teleport_preserves_the_selected_floor_and_rejects_void(spell):
     assert caster.position==(5,1,2)
 
 
+def test_dimension_door_lists_the_seen_upper_support_and_no_air():
+    grid,caster,_=scene()
+    grid.set_tile(5,1,2)
+    Entity.update_all_entities_senses(max_distance=30)
+    options=set(DimensionDoor(source_entity_uuid=caster.uuid,target_entity_uuid=caster.uuid).get_valid_positions())
+    assert (5,1,2) in options and (5,1,3) not in options and (5,1,1) not in options
+    assert all(grid.has_tile(*position) for position in options)
+
+
 def test_misty_step_rechecks_upper_landing_after_effect_handlers():
     grid, caster, _ = scene()
     grid.set_tile(5, 1, 2)

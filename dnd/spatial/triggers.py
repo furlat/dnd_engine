@@ -8,7 +8,7 @@ from dnd.core.base_conditions import Duration
 from dnd.core.concealment_types import concealment
 from dnd.core.condition_types import DurationType
 from dnd.core.content.identities import ContentDefinitionKind, ContentRef
-from dnd.core.events import Event, EventHandler, EventPhase, EventQueue, EventType, SpatialChangeEvent, StepMovementEvent, ForcedMovementEvent, MechanismActivationEvent, MechanismInstallEvent, Trigger
+from dnd.core.events import Event, EventHandler, EventPhase, EventQueue, EventType, SpatialChangeEvent, MechanismActivationEvent, MechanismInstallEvent, Trigger
 from typing import ClassVar
 
 from dnd.core.gridmap import CrossingChannel, get_map
@@ -22,7 +22,7 @@ from dnd.spatial.jaws import JawTrap
 from dnd.spatial.portals import Portal
 from dnd.types.controls import ActivationLink, ControlLink
 from dnd.types.position import WorldPosition
-from dnd.types.event_facts import GroupEntryKind, LandingKind, MovementTrajectory
+from dnd.types.event_facts import GroupEntryKind
 from dnd.types.senses import PerceivedSpatialEffect
 from dnd.types.spatial_effects import (
     SpatialEffectAnchorKind, SpatialEffectChangeOperation, SpatialEffectLayer, SpatialEffectOccupancyPolicy,
@@ -208,11 +208,8 @@ class Tripwire(SpatialCondition):
                     or {event.old_position, event.position} != {self.position, self.across}):
                 return None
             parent = EventQueue.get_event_by_uuid(event.parent_event) if event.parent_event else None
-            if not isinstance(parent, (StepMovementEvent, ForcedMovementEvent)):
-                return None  # Relocation, deployment and removal are not crossings.
-            if ((isinstance(parent, StepMovementEvent) and parent.trajectory is MovementTrajectory.DIRECT_ARC)
-                    or (isinstance(parent, ForcedMovementEvent) and parent.landing_kind in (LandingKind.CONTROLLED, LandingKind.IMPACT))):
-                return None  # Supported jumps/flight and controlled throws pass over the wire.
+            if parent is None or not parent.crosses_ground_edges():
+                return None  # Relocation, deployment, jumps, flight and controlled throws do not drag over the wire.
             actor = Entity.get(event.entity_uuid) if event.entity_uuid else None
             if actor is None or actor.position != event.position:
                 return None
