@@ -3134,8 +3134,9 @@ class GridMap:
     def _body_lines_clear(self, start: WorldPosition, positions: np.ndarray, requester_uuid: UUID | None,
                           senses: Optional[SensesView], *, arc: bool) -> np.ndarray:
         """Whether a body moving straight from start to each position meets no body barrier on an edge in the
-        bands it occupies (`body_bands`), by the line rule's corner rule (`lines_clear` on a one-band store of the
-        barriers' edges): a body on an arc goes over barriers lower than its band and under higher ones."""
+        bands it occupies (`body_bands`), by the line rule's corner rule (`lines_clear` on one store of the barriers'
+        edges in the occupied bands, each line flat in each of its bands): a body on an arc goes over barriers lower
+        than its band and under higher ones."""
         allowed = np.ones(len(positions), dtype=bool)
         spans = [body_bands(start, tuple(end), arc) for end in positions.tolist()]
         occupied = {band for span in spans for band in span}
@@ -3145,31 +3146,31 @@ class GridMap:
         box = (min(start[0], int(positions[:, 0].min())) - 1, min(start[1], int(positions[:, 1].min())) - 1,
                max(start[0], int(positions[:, 0].max())) + 1, max(start[1], int(positions[:, 1].max())) + 1)
         width, height = box[2] - box[0] + 1, box[3] - box[1] + 1
-        for band in sorted({band for span in spans for band in span}):
-            edges = np.zeros((width, height), dtype=np.uint8)
-            for identity in barriers:
-                placement = self._object_placements[identity]
-                direction = placement.boundary_direction
-                for support in placement.covered_supports:
-                    if direction is None or band not in placement.band_heights(support.position):
-                        continue
-                    index = CARDINAL_INDEX[direction]
-                    dx, dy = CARDINAL_STEPS[index]
-                    for (x, y), side in (((support.position[0], support.position[1]), index),
-                                         ((support.position[0] + dx, support.position[1] + dy), OPPOSITE_CARDINAL[index])):
-                        if 0 <= x - box[0] < width and 0 <= y - box[1] < height:
-                            edges[x - box[0], y - box[1]] |= np.uint8(1 << side)
-            if not edges.any():
+        low, high = min(occupied), max(occupied)
+        # The barriers' edges in every occupied band, in one pass over them.
+        edges = np.zeros((high - low + 1, width, height), dtype=np.uint8)
+        for identity in barriers:
+            placement = self._object_placements[identity]
+            if placement.boundary_direction is None:
                 continue
-            # One band, held at index 0: every line is flat at its height.
-            store = new_line_store(box[0], box[1], width, height, 2)
-            write_line_store(store, 0, box, crossing_layers(np.zeros((width, height), dtype=bool), edges),
-                             np.zeros((width, height), dtype=bool))
-            rows = np.array([band in span for span in spans], dtype=bool)
-            count = int(rows.sum())
-            flat = np.ones(count, dtype=np.int64)
-            allowed[rows] &= lines_clear(store, np.full(count, start[0]), np.full(count, start[1]), flat,
-                                         positions[rows, 0], positions[rows, 1], flat, {})
+            index = CARDINAL_INDEX[placement.boundary_direction]
+            dx, dy = CARDINAL_STEPS[index]
+            for support in placement.covered_supports:
+                bands = [band - low for band in placement.band_heights(support.position) if band in occupied]
+                for (x, y), side in (((support.position[0], support.position[1]), index),
+                                     ((support.position[0] + dx, support.position[1] + dy), OPPOSITE_CARDINAL[index])):
+                    if bands and 0 <= x - box[0] < width and 0 <= y - box[1] < height:
+                        edges[bands, x - box[0], y - box[1]] |= np.uint8(1 << side)
+        # One store over the bands; each line flat in each band its body occupies.
+        store = new_line_store(box[0], box[1], width, height, high - low + 2, low)
+        no_stops = np.zeros((width, height), dtype=bool)
+        for layer in np.flatnonzero(edges.reshape(len(edges), -1).any(axis=1)).tolist():
+            write_line_store(store, layer, box, crossing_layers(no_stops, edges[layer]), no_stops)
+        rows = np.array([row for row, span in enumerate(spans) for _ in span], dtype=np.int64)
+        feet = np.array([BAND_FEET * band + 1 for span in spans for band in span], dtype=np.int64)
+        clear = lines_clear(store, np.full(len(rows), start[0]), np.full(len(rows), start[1]), feet,
+                            positions[rows, 0], positions[rows, 1], feet, {})
+        np.logical_and.at(allowed, rows, clear)
         return allowed
 
     def _owners_clear(self, start: WorldPosition, points: Sequence[WorldPosition], requester_uuid: UUID | None,

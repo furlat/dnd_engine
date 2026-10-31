@@ -222,18 +222,23 @@ def step_bands(base: np.ndarray, scale: int, lowest: int, source_feet: np.ndarra
     placed = base + ((start - lowest) * scale)[:, None]
     crossing = np.flatnonzero(crossings)
     if crossing.size:
-        p, q = p_table[rows[crossing], steps], q_table[rows[crossing], steps]
-        sign_c = sign[crossing]
+        # The crossing lines, most boundaries first: the lines a pass moves are a leading slice.
+        crossing = crossing[np.argsort(-crossings[crossing], kind="stable")]
+        counts = crossings[crossing]
+        p, q = p_table[rows[crossing], steps].astype(np.int32), q_table[rows[crossing], steps].astype(np.int32)
+        sign_c, start_c = sign[crossing], start[crossing]
         # sign * height (in 1 / q feet), one more on a rising line: then "crossed" is one strict comparison.
         signed = (sign_c[:, None] * (source_feet[crossing].astype(np.int32)[:, None] * q
                                      + (target_feet - source_feet)[crossing].astype(np.int32)[:, None] * p)
                   + (sign_c > 0)[:, None])
-        for passed in range(1, int(crossings.max()) + 1):
-            on = crossings[crossing] >= passed
-            line = crossing[on]
+        moved = np.zeros(signed.shape, dtype=np.int32)
+        for passed in range(1, int(counts[0]) + 1):
+            lines = int(np.searchsorted(-counts, -passed, side="right"))
             # This pass's boundary per line: rising, start + passed; falling, the bottom of the band it leaves.
-            boundary = sign_c[on] * BAND_FEET * (start[line] + sign_c[on] * passed + (sign_c[on] < 0))
-            placed[line] += (sign_c[on] * scale)[:, None] * (signed[on] > boundary[:, None] * q[on])
+            boundary = (sign_c[:lines] * BAND_FEET
+                        * (start_c[:lines] + sign_c[:lines] * passed + (sign_c[:lines] < 0)))
+            moved[:lines] += signed[:lines] > boundary[:, None] * q[:lines]
+        placed[crossing] += (sign_c[:, None] * moved) * scale
     return placed
 
 
