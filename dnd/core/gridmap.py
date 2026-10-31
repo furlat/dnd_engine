@@ -3096,14 +3096,18 @@ class GridMap:
         return allowed
 
     def _body_barriers(self, start: WorldPosition, positions: np.ndarray, requester_uuid: UUID | None,
-                       senses: Optional[SensesView]) -> Set[UUID]:
-        """The boundary objects between start and the positions that stop a body, opaque or see-through; a
-        subjective query (`senses`) reads only what it knows."""
+                       senses: Optional[SensesView], bands: AbstractSet[int]) -> Set[UUID]:
+        """The boundary objects between start and the positions that stop a body in one of these bands, opaque or
+        see-through; a subjective query (`senses`) reads only what it knows."""
         box = (min(start[0], int(positions[:, 0].min()))-1, min(start[1], int(positions[:, 1].min()))-1,
                max(start[0], int(positions[:, 0].max()))+1, max(start[1], int(positions[:, 1].max()))+1)
         barriers: Set[UUID] = set()
         for identity in {identity for _, _, rows in self.boundary_sides_in_box(box) for identity in rows}:
             if senses is not None and identity not in senses.objects:
+                continue
+            placement = self._object_placements.get(identity)
+            if placement is None or not any(band in bands for support in placement.covered_supports
+                                            for band in placement.band_heights(support.position)):
                 continue
             provider = BaseBlock.get(identity)
             structure = provider.get_boundary_structure() if provider is not None else None
@@ -3120,13 +3124,14 @@ class GridMap:
         bands it occupies (`body_bands`), by the line rule's corner rule (`lines_clear` on a one-band store of the
         barriers' edges): a body on an arc goes over barriers lower than its band and under higher ones."""
         allowed = np.ones(len(positions), dtype=bool)
-        barriers = self._body_barriers(start, positions, requester_uuid, senses) if len(positions) else set()
+        spans = [body_bands(start, tuple(end), arc) for end in positions.tolist()]
+        occupied = {band for span in spans for band in span}
+        barriers = self._body_barriers(start, positions, requester_uuid, senses, occupied) if len(positions) else set()
         if not barriers:
             return allowed
         box = (min(start[0], int(positions[:, 0].min())) - 1, min(start[1], int(positions[:, 1].min())) - 1,
                max(start[0], int(positions[:, 0].max())) + 1, max(start[1], int(positions[:, 1].max())) + 1)
         width, height = box[2] - box[0] + 1, box[3] - box[1] + 1
-        spans = [body_bands(start, tuple(end), arc) for end in positions.tolist()]
         for band in sorted({band for span in spans for band in span}):
             edges = np.zeros((width, height), dtype=np.uint8)
             for identity in barriers:
