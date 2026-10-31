@@ -3111,10 +3111,10 @@ class GridMap:
         - the support is on the objective 6 ft sight line from start: the creature could see it, read without
           light, so a remembered landing is judged by the same geometry and knowledge only picks candidates;
         - it is a free landing;
-        - the body's line at the band it is carried in (`body_bands`) crosses no body barrier, opaque or
-          see-through (glass, a grille, a railing), by the one corner rule (`_body_lines_clear`): it goes over
-          lower ones and under higher ones (a balcony railing is flown over; floor-to-ceiling glass is not);
-          centre props never block (C7);
+        - the body's line at the band it is carried in (`body_bands`) crosses no see-through body barrier (glass,
+          a grille, a railing; opaque ones count through the sight line: "can I see it, and no glass or force
+          wall between"), by the one corner rule (`_body_lines_clear`): it goes over lower ones and under higher
+          ones (a balcony railing is flown over; floor-to-ceiling glass is not); centre props never block (C7);
         - the 6 ft line crosses no support slab, transparent ones included (C14);
         - no spell wall stops movement or the body (a subjective query reads only the walls it knows).
         """
@@ -3148,9 +3148,10 @@ class GridMap:
         return allowed
 
     def _body_barriers(self, start: WorldPosition, positions: np.ndarray, requester_uuid: UUID | None,
-                       senses: Optional[SensesView], bands: AbstractSet[int]) -> Set[UUID]:
-        """The boundary objects between start and the positions that stop a body in one of these bands, opaque or
-        see-through; a subjective query (`senses`) reads only what it knows."""
+                       senses: Optional[SensesView], bands: AbstractSet[int], *, see_through: bool) -> Set[UUID]:
+        """The boundary objects between start and the positions that stop a body in one of these bands, only the
+        see-through ones when the move also has a sight line (`see_through`: opaque ones stop that line); a
+        subjective query (`senses`) reads only what it knows."""
         box = (min(start[0], int(positions[:, 0].min()))-1, min(start[1], int(positions[:, 1].min()))-1,
                max(start[0], int(positions[:, 0].max()))+1, max(start[1], int(positions[:, 1].max()))+1)
         barriers: Set[UUID] = set()
@@ -3167,7 +3168,8 @@ class GridMap:
                 continue
             provider = BaseBlock.get(identity)
             structure = provider.get_boundary_structure() if provider is not None else None
-            if structure is None or boundary_structure_allows(structure, PhysicalAccess.BODY):
+            if (structure is None or see_through and WorldEdgeChannel.OPTICAL in structure.blocked_channels
+                    or boundary_structure_allows(structure, PhysicalAccess.BODY)):
                 continue
             barriers.add(identity)
         return barriers
@@ -3177,7 +3179,8 @@ class GridMap:
         """Whether a body moving straight from start to each position meets no body barrier on an edge in the
         bands it occupies (`body_bands`), by the line rule's corner rule (`lines_clear` on one store of the barriers'
         edges in the occupied bands, each line flat in each of its bands): a body on an arc goes over barriers lower
-        than its band and under higher ones."""
+        than its band and under higher ones. An arc (flight, jump) also has a sight line, which opaque barriers
+        stop, so it reads only see-through ones; along the ground (a push) every barrier counts."""
         allowed = np.ones(len(positions), dtype=bool)
         if not len(positions):
             return allowed
@@ -3187,7 +3190,7 @@ class GridMap:
         rows = np.repeat(np.arange(len(positions)), counts)
         bands_of_rows = low_bands[rows] + np.arange(len(rows)) - np.repeat(np.cumsum(counts) - counts, counts)
         occupied = set(np.unique(bands_of_rows).tolist())
-        barriers = self._body_barriers(start, positions, requester_uuid, senses, occupied)
+        barriers = self._body_barriers(start, positions, requester_uuid, senses, occupied, see_through=arc)
         if not barriers:
             return allowed
         box = (min(start[0], int(positions[:, 0].min())) - 1, min(start[1], int(positions[:, 1].min())) - 1,

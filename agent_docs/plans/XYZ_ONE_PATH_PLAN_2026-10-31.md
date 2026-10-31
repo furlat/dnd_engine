@@ -113,8 +113,9 @@ targets.
      map (queries away from it do no extra work), the Wall of Stone cast with 4 ft torches (write cost in the wall's
      chunks). Preparation and traversal timed separately.
 4. **Transfers are one engine query.** A transfer is: the landing is seen (the optical field, which carries slabs),
-   and the body channel's line at the carried band is clear (boundaries, see-through ones included, with the one
-   corner rule), and no requester-dependent wall stops the body (`_owners_clear`). Batched over all landings.
+   and the body channel's line at the carried band is clear of see-through barriers (glass, force walls; opaque
+   ones stop the sight line: the human's rule "can I see it and there is no glass/forcewall in the middle"; the
+   first wording here, "see-through ones included", widened it to every barrier and was corrected on 31 October), and no requester-dependent wall stops the body (`_owners_clear`). Batched over all landings.
    `flight_barriers_clear`, `_barriers_passed`, `_body_passage_clear`'s rectangles and the `clear_floors` switch
    (`gridmap.py:3109`) are deleted. Glass-corner test passes. Cost: one batched query per take-off, like sight.
 5. **Volume surfaces from the store.** The grant, its planes and its invalidation set move into GridMap: the eye at
