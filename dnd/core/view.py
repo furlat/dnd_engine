@@ -278,7 +278,8 @@ class RouteLines:
     strictly between on the one 6 ft line, each on the level whose sample band the line passes it in. `before`
     indexes the stack of obscurement frames of `RouteRows.levels` (each frame's OFF slot past a line's cells)."""
 
-    before: np.ndarray     # one row per walked candidate: its line's cells before its endpoint, padded with OFF
+    before: np.ndarray     # one row per walked candidate: its line's cells strictly between, padded with OFF
+    observer: int          # the observer's own cell in the stack, which every walked line reads first
     walked: np.ndarray     # per candidate, whether its line was walked (the others read no cell before)
     near: np.ndarray       # per candidate, the frame cell before the endpoint on the line (OFF for none)
 
@@ -297,8 +298,9 @@ class RouteRows:
 def routes_or(lines: RouteLines, bits: np.ndarray) -> np.ndarray:
     """Per candidate, the OR of the stacked frames' bits over the cells before its endpoint (0 unwalked)."""
     combined = np.zeros(lines.walked.size, dtype=bits.dtype)
-    if lines.before.size:
-        combined[lines.walked] = np.bitwise_or.reduce(bits[lines.before], axis=1)
+    if lines.walked.any():
+        combined[lines.walked] = bits[lines.observer] | (np.bitwise_or.reduce(bits[lines.before], axis=1)
+                                                         if lines.before.shape[1] else 0)
     return combined
 
 

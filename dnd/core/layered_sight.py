@@ -363,22 +363,50 @@ def store_codes(dx: np.ndarray, dy: np.ndarray, routes: RouteGeometry, rows: np.
                                                      + (dy + ROUTE_GEOMETRY_RADIUS)]
 
 
+@lru_cache(maxsize=1)
+def _kept_frame_rows() -> tuple[np.ndarray, np.ndarray]:
+    """The frame cells of every route within ROUTE_GEOMETRY_RADIUS, less FRAME_SIDE ** 2 (so the padding is zero and
+    zeroed memory is touched only where rows are filled), row (dx + R) * FRAME_SIDE + (dy + R); and the radius it is
+    filled to (`_kept_frame_cells` fills it)."""
+    return np.zeros((FRAME_SIDE * FRAME_SIDE, FRAME_SIDE), dtype=np.int32), np.full(1, -1, dtype=np.int64)
+
+
+def _kept_frame_cells(radius: int) -> np.ndarray:
+    """The kept frame cells (`_kept_frame_rows`), filled to at least `radius` in all four quadrants from the kept
+    geometry (one band of radii at a time)."""
+    cells, filled = _kept_frame_rows()
+    if filled[0] < radius:
+        size_x, size_y = _grown_pairs(int(filled[0]), radius)
+        dx = np.concatenate((size_x, -size_x, size_x, -size_x))
+        dy = np.concatenate((size_y, size_y, -size_y, -size_y))
+        routes = _kept_route_geometry(radius)
+        rows = np.abs(dx) * (ROUTE_GEOMETRY_RADIUS + 1) + np.abs(dy)
+        built = ((np.where(dx < 0, -1, 1)[:, None] * routes.off_x[rows].astype(np.int32) + ROUTE_GEOMETRY_RADIUS)
+                 * FRAME_SIDE + np.where(dy < 0, -1, 1)[:, None] * routes.off_y[rows].astype(np.int32)
+                 + ROUTE_GEOMETRY_RADIUS)
+        built = np.where(routes.kind[rows] != 0, built - FRAME_SIDE * FRAME_SIDE, 0)
+        cells[(dx + ROUTE_GEOMETRY_RADIUS) * FRAME_SIDE + (dy + ROUTE_GEOMETRY_RADIUS), :2 * radius + 1] = (
+            built[:, :2 * radius + 1])
+        filled[0] = radius
+    return cells
+
+
 def keep_frame_routes(radius: int) -> None:
-    """Grow the kept codes `frame_routes` reads to `radius` (`_kept_store_codes` at stride FRAME_SIDE), so the lines
-    of a field this far are a gather when an operation first reads them."""
-    _kept_store_codes(FRAME_SIDE, min(radius, ROUTE_GEOMETRY_RADIUS))
+    """Grow the kept frame cells `frame_routes` reads to `radius`, so the lines of a field this far are a gather
+    when an operation first reads them."""
+    _kept_frame_cells(min(radius, ROUTE_GEOMETRY_RADIUS))
 
 
 def frame_routes(dx: np.ndarray, dy: np.ndarray) -> tuple[np.ndarray, RouteGeometry, np.ndarray]:
     """The routes to (dx, dy), each within ROUTE_GEOMETRY_RADIUS, as the frame cells of that radius their steps
     enter ((dx + R) * FRAME_SIDE + (dy + R)), one row per route as long as the longest; FRAME_SIDE ** 2 for the
-    origin's step and past a route's end. Read from the store codes of stride FRAME_SIDE (`store_codes`). With the
-    route geometry and each route's row in it, for the steps' bands (`step_bands`)."""
+    origin's step and past a route's end (the kept frame cells, `_kept_frame_cells`). With the route geometry and
+    each route's row in it, for the steps' bands (`step_bands`)."""
     routes, rows = route_geometry(np.abs(dx), np.abs(dy))
     span = int(routes.lengths[rows].max(initial=1))
-    codes = store_codes(dx, dy, routes, rows, FRAME_SIDE, span) + NO_READ
-    centre = ROUTE_GEOMETRY_RADIUS * FRAME_SIDE + ROUTE_GEOMETRY_RADIUS
-    return np.where(codes == NO_READ, FRAME_SIDE * FRAME_SIDE, codes // CELL_SLOTS + centre), routes, rows
+    reach = max(int(np.abs(dx).max(initial=0)), int(np.abs(dy).max(initial=0)))
+    cells = _kept_frame_cells(reach)[:, :span][(dx + ROUTE_GEOMETRY_RADIUS) * FRAME_SIDE + (dy + ROUTE_GEOMETRY_RADIUS)]
+    return cells + FRAME_SIDE * FRAME_SIDE, routes, rows
 
 
 def cells_between(origin_x: np.ndarray, origin_y: np.ndarray, source_feet: np.ndarray, target_x: np.ndarray,

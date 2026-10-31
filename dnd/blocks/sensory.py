@@ -3694,19 +3694,22 @@ def _route_lines(routes: RouteRows, obscured: Optional[Box]) -> RouteLines:
     picked = cells[walked]
     count = len(picked)
     near = np.full(len(cells), OFF, dtype=np.int64)
+    stride = OFF + 1
+    observer = (origin[2] - routes.levels[0]) * stride + CENTER
     if not count:
-        return RouteLines(np.zeros((0, 1), dtype=np.int64), walked, near)
+        return RouteLines(np.zeros((0, 0), dtype=np.int32), observer, walked, near)
     steps, geometry, rows = frame_routes(picked[:, 0] - origin[0], picked[:, 1] - origin[1])
     lengths = geometry.lengths[rows].astype(np.int64)
-    span = steps.shape[1]
-    stride = OFF + 1
-    inner = np.where(np.arange(1, max(span - 1, 1))[None, :] < (lengths - 1)[:, None], steps[:, 1:max(span - 1, 1)],
-                     OFF)
+    line = np.arange(count)
+    near[walked] = np.where(lengths >= 3, steps[line, np.maximum(lengths - 2, 0)], CENTER)
+    # Steps 1 to length - 2: every step past the end is padding already; the target's own (step length - 1) is not.
+    inner = steps[:, 1:max(steps.shape[1] - 1, 1)]
+    target = lengths - 2
+    ending = target < inner.shape[1]
+    inner[line[ending], target[ending]] = OFF
     along = step_bands(inner, stride, routes.levels[0] + 1, np.full(count, sample_feet(origin[2]), dtype=np.int64),
                        sample_feet(picked[:, 2]), geometry.pc, geometry.qc, rows, slice(1, 1 + inner.shape[1]))
-    observer = np.full((count, 1), (origin[2] - routes.levels[0]) * stride + CENTER, dtype=np.int64)
-    near[walked] = np.where(lengths >= 3, steps[np.arange(count), np.maximum(lengths - 2, 0)], CENTER)
-    return RouteLines(np.concatenate((observer, along.astype(np.int64)), axis=1), walked, near)
+    return RouteLines(along, observer, walked, near)
 
 
 def _obscured_box(layers: Sequence[CellLayer], box: Box) -> Optional[Box]:
