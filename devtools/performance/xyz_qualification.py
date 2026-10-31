@@ -32,6 +32,8 @@ CASES = (tuple('native.'+c for c in NATIVE) + tuple('content.'+c for c in CONTEN
 DECIDED_WORKLOAD_CHANGES = {'gallery.choices_fighter': 'C7', 'gallery.choices_caster': 'C7',
                             # Same actions; 4,406 sensory updates against 4,403 (31 October diff of the logs).
                             'gallery.turn_start': 'touch and C9 (perception only)',
+                            # Same actions; 545 sensory updates against 535 (31 October diff of the logs).
+                            'gallery.room_reentry': 'touch and C9 (perception only)',
                             'gallery.fireball': 'C2', 'gallery.spirit_guardians_walk': 'C2',
                             **{'kernel.'+c: 'C2 (low props)' for c in KERNEL
                                if c.split('.')[0] in ('sight', 'effect', 'spell') and c.endswith('crypt')

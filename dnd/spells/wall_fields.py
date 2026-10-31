@@ -57,7 +57,12 @@ def wall_crossing_cells(zone: SpatialCondition, start: WorldPosition, end: World
     crossing occupies (a body's bands Z, a line's sample bands Z + 1), in a column the field still
     contributes at, where the field owns that cell or the cell is air (no support)."""
     grid = get_map()
-    owned = {cell for cell in zone.affected_positions if zone.allows_contribution_at(cell)}
+    # The contacts read only the cells the segment passes (a point on it rounded to its cell), so only the columns
+    # within its box, one cell wider, are asked whether the field contributes there.
+    x0, x1 = min(start[0], end[0]) - 1, max(start[0], end[0]) + 1
+    y0, y1 = min(start[1], end[1]) - 1, max(start[1], end[1]) + 1
+    owned = {cell for cell in zone.affected_positions
+             if x0 <= cell[0] <= x1 and y0 <= cell[1] <= y1 and zone.allows_contribution_at(cell)}
     lift = 0 if channel in BODY_CHANNELS else 1
     return {(x, y, z) for x, y, _ in owned
             for z in range(min(start[2], end[2]) + lift, max(start[2], end[2]) + 1 + lift)
