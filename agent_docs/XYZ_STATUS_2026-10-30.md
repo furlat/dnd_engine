@@ -9,14 +9,14 @@
 
 | Question | One owner | Deleted |
 | --- | --- | --- |
-| What a line reaches (sight, effects, light) | `LineStore` per channel (per band and cell: the entry bit of each step and the stop of the cell a step leaves, at a row stride of 161 doubled to the height; refreshed where written, only bands holding something) and `lines_clear` (every line of every origin in one read: origin cell + kept store code + band) | `_compute_directional_fovs`, `_one_plane_window`, `_compute_banded_fovs`, `_banded_geometry`, `wall_visibility`, global crossing owners |
+| What a line reaches (sight, effects, light) | `LineStore` per channel (per band and cell: the entry bit of each step and the stop of the cell a step leaves, at a row stride of the height rounded up to 32; refreshed where written, only bands holding something) and `lines_clear` (every line of every origin in one read: origin cell + kept store code + band) | `_compute_directional_fovs`, `_one_plane_window`, `_compute_banded_fovs`, `_banded_geometry`, `wall_visibility`, global crossing owners |
 | Bands a moving body occupies | `body_bands` (ground: own bands; direct arc: the higher 6 ft sample's band), recorded on the move's `SpatialChangeEvent.arc` | the every-band transfer span, fake lifted endpoints |
 | A transfer / a push | sight line + its slabs + one body line at `body_bands` (`_body_lines_clear`, the line rule's corner rule) + spell walls | `flight_barriers_clear`, `_barriers_passed`, the clear-floor switch |
-| Cloud tops seen | `GridMap.volume_surface_sight`: `lines_clear` to the sphere's top over each cell (floors, crossings, centres in their bands); the client's lower planes from boundaries standing from at or below the eye | `upper_volume_sight_planes`, the grant in Senses |
+| Cloud tops seen | `GridMap.volume_surface_sight`: `lines_clear` to the sphere's top over each cell centre (floors, crossings, centres in their bands); the client's lower planes: tops from the store's band words (runs starting at or below the eye), the edges counted by the lines to the cell's corners and centre (`_shadow_planes`, the client's clipping geometry) | `upper_volume_sight_planes`, the grant in Senses |
 | What a blast touches | `area_object_contacts` on the storey (Z, Z + 1) | the floor-count branch |
 | Ground routes | `_search_paths` over the box and levels the budget reaches, grown only by stair legs a walker takes, by the budget left at their far end (`_search_extent`, `_walking_legs`) | `_search_stacked_paths`, the flat-tree branches in `navigation.py`, the whole-map read for any stair |
 | Which levels join a cell | `_level_links` (progressive steps, current stair legs); walking and tremorsense ask their own question of it | two neighbour scans |
-| Obscurement along a sight line, cloud volume lines | `frame_routes` (the kept store codes of stride 161: the engine's cells, each centre on its band's level) | the senses' 2D route walk, the cross-floor merge, the senses' own route table |
+| Obscurement along a sight line, cloud volume lines | `frame_routes` (the kept route geometry's signed offsets: the engine's cells, each centre on its band's level) | the senses' 2D route walk, the cross-floor merge, the senses' own route table |
 | Per-pair steps and slabs (reach, shots) | `line_steps` / `slab_cells` on the engine's route geometry and slab points | the scalar stepping loop |
 | How a body moved | `SpatialChangeEvent.trajectory` (path, stairs, arc, or None: it appeared) | the arc flag |
 | Senses settlement | one settlement for every observer; felt fields solved in one batch; no one-plane merge shortcuts | one settlement per observer |
@@ -297,9 +297,9 @@ Per-square sight on the Gallery equals base; the whole run was 40% slower. Cause
 
 ## Known limitations
 
-- Walking on a map with stair connectors searches the whole map bounds times every occupied floor
-  (`_search_stacked_paths`); a spread-out multi-floor map can cost more than its support count suggests. Not
-  qualified.
+- Walking searches the box and levels its budget reaches, grown only by stair legs a walker takes (`_search_paths`,
+  `_search_extent`); the old whole-map stacked search is gone. Unit-cost searches run breadth-first, weighted ones
+  (stairs or costly terrain) Dijkstra: equal costs, ties can break differently (open).
 - Only faction seats with AI on are measured; character seats and AI off never were (the old matrix passed 13 of
   122 Gallery seat/AI lanes, all faction/AI on).
 - Circle of Death, Holy Aura, Magic Missile, Chain Lightning, Mass Heal, Grease, Web, Spike Growth, Cloudkill,
@@ -316,7 +316,7 @@ Per-square sight on the Gallery equals base; the whole run was 40% slower. Cause
   the occupied bands, built per call. Not a kept store: a subjective query reads only the barriers its actor knows,
   which one objective store cannot answer without a second path (Astra: requester-dependent preparation). Flight's
   extra cost against base is this collection (every barrier in the box, base read only see-through ones).
-- Phase 2 gates (31 October, `d21cd1e11` against the base tree, 9 interleaved samples, faction seats, AI on, machine loaded by a test sweep): none slower. Flight per start 0.93 / 1.84 / 4.08 ms at 30 / 60 / 120 ft against base 2.08 / 3.62 / 5.21 ms (-55 / -49 / -22%), with more landings (C1, M3: 17,691 / 44,352 / 94,548 against 16,641 / 39,967 / 79,595). Choices: the first (uncached) request +18% for the fighter (60.3 to 71.3 ms) and +7% for the caster (149.0 to 159.9 ms), both inside base spread; hits, previews and commands equal or faster. The fighter's extra time is weapon reach (`can_reach_between` walking the 6 ft line per band, S3a), about 25 ms under the profiler over 471 pairs. Startup +8-11% (the Gallery build). The scene-settlement and Gallery seat oracles pass in the sweeps.
+- Phase 2 gates (superseded by the paired lanes above; 31 October, `d21cd1e11` on `feature/opus-xyz`, against the base tree, 9 interleaved samples, faction seats, AI on, machine loaded by a test sweep): none slower. Flight per start 0.93 / 1.84 / 4.08 ms at 30 / 60 / 120 ft against base 2.08 / 3.62 / 5.21 ms (-55 / -49 / -22%), with more landings (C1, M3: 17,691 / 44,352 / 94,548 against 16,641 / 39,967 / 79,595). Choices: the first (uncached) request +18% for the fighter (60.3 to 71.3 ms) and +7% for the caster (149.0 to 159.9 ms), both inside base spread; hits, previews and commands equal or faster. The fighter's extra time is weapon reach (`can_reach_between` walking the 6 ft line per band, S3a), about 25 ms under the profiler over 471 pairs. Startup +8-11% (the Gallery build). The scene-settlement and Gallery seat oracles pass in the sweeps.
 
 - Workload changes whose cause is not isolated (same actions; the harness accepts exactly these differences):
   turn start (event versions 6,285 against 6,282), room re-entry, Chain Lightning (a dying carrier's torch changes no

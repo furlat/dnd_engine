@@ -14,7 +14,7 @@ section "Full-scan follow-up". Plan: [one path](plans/XYZ_ONE_PATH_PLAN_2026-10-
 | Kept tables | route geometry and store codes zero-allocated, filled by bands of radius up to the largest reach asked; one code table per store stride | `d4f3b09fb`, `cf4afff0f` |
 | `step_bands` | crossing lines sorted by boundaries crossed; each pass a leading slice | `fa620e48b` |
 | Senses lines | `frame_routes` (frame cells from the kept geometry); `_route_lines` dense rows, one OR-reduce; `_frame_lines` the same rows | `1eb41f062`, `cf4afff0f` |
-| Cloud surfaces | grant: `lines_clear` to the sphere's top over the cell; lower planes: the store's band words (`_edge_tops`, `_shadow_planes`), runs starting above the eye make none | `fd2fdfcf9`, `d4f3b09fb`, `36059a4d6` |
+| Cloud surfaces | grant: `lines_clear` to the sphere's top over the cell centre; lower planes: tops from the store's band words (`_edge_tops`, from the observer's floor band to above the highest top; runs starting above the eye make none), the edges counted by the lines to the cell's corners and centre (`_shadow_planes`) | `fd2fdfcf9`, `d4f3b09fb`, `36059a4d6` |
 | Line-store notes | none without a store; covered boxes merge | `fd2fdfcf9` |
 | Walking extent | grows only by stair legs a walker takes (`_walking_legs`), by the budget left | `fd2fdfcf9` |
 | Route positions | one array decoder; paths decoded by plane `divmod` | `fd2fdfcf9`, `d4f3b09fb` |
@@ -29,6 +29,9 @@ section "Full-scan follow-up". Plan: [one path](plans/XYZ_ONE_PATH_PLAN_2026-10-
 - G3: `test_a_cresset_by_a_hole_lights_what_its_flame_sees`; light footprint parity script in the status (824 cases, 0 differences).
 
 ## Open, recorded in the status
+
+- Step 5's grant reads one line, to the top over the cell centre (routes run between cell centres); the corner lines
+  serve only the client's planes. Senses call the engine's `step_bands` for the levels of their obscurement cells.
 
 - Flight's body-barrier collection per take-off (flight 60 ft lane +54% on `fa620e48b`): a kept store cannot answer
   subjective queries without a second path.
