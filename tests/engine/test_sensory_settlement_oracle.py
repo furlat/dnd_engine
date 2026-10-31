@@ -9,6 +9,7 @@ The world grids their writers keep (combined obscurement, hazard owners) must
 equal a scan of the live world at every step.
 """
 
+import random
 from collections import Counter
 from dataclasses import dataclass
 from typing import Callable, Sequence
@@ -16,10 +17,12 @@ from unittest.mock import patch
 from uuid import uuid4
 
 import numpy as np
+import pytest
 
 from dnd.action_timing import reset_action_count_recorder, set_action_count_recorder
 from dnd.blocks.base_item import BaseItem
 from dnd.blocks.sensory import capture_senses_snapshot, spatial_senses_system
+from dnd.content.items.environment_item_builders import build_directional_door
 from dnd.core.base_block import BaseBlock, LightLevel
 from dnd.core.base_conditions import BaseCondition
 from dnd.core.condition_types import ConditionCategory, HazardFilter
@@ -28,7 +31,7 @@ from dnd.core.gridmap import get_map
 from dnd.entity import Entity
 from dnd.spells.conjuration import FogCloudZone, SpiritGuardians
 from dnd.types.senses import OBSCUREMENT_BITS
-from dnd.types.world import OccupancyLayer
+from dnd.types.world import CardinalDirection, OccupancyLayer
 from tests.engine.test_senses_light_stealth import create_skeleton, reset_senses_state
 from tests.engine.test_spell_families import (
     create_family_caster, create_family_target, fixed_zone_randint, reset_spell_family_state,
@@ -46,10 +49,11 @@ def assert_selection_matches_every_observer_recomputed() -> None:
     """The oracle: no registered observer's published perception moves under a full recompute."""
     observers = sorted(spatial_senses_system.senses_by_observer, key=str)
     settled = {identity: _published(identity) for identity in observers}
-    # Cold: no observer keeps routes, contact rows or light inputs from the settled pass, so a
-    # missed revision or touched set cannot hide behind a reused value.
+    # Cold: no observer keeps routes, contact rows or light inputs from the settled pass, and the contact
+    # table, emitter table and light snapshots are rebuilt, so a missed revision, touched set or named cell
+    # cannot hide behind a reused value.
     get_map().rebuild_sight_and_light()
-    spatial_senses_system.fields.clear()
+    spatial_senses_system.forget_kept_state()
     for identity in observers:
         spatial_senses_system.recompute_observer(identity)
     for identity in observers:
@@ -215,6 +219,77 @@ def _distant_observer_outside_every_window(with_far: bool = True):
                                 lambda: grid.place_object(crate.uuid, (3, 1, 0)),
                                 lambda: Entity.update_entity_position(mover, (2, 2, 0)),
                                 lambda: grid.remove_object(crate.uuid))
+
+
+def _random_play(seed: int, steps: int = 40):
+    """A two-floor room in the dark with doors, a carried torch, a fog bank and a crate; each step one public
+    change picked from the world as it then stands (a creature steps, a door turns, the fog comes or goes, the
+    crate is placed or lifted, an upper tile is laid or lifted)."""
+    rng = random.Random(seed)
+    reset_senses_state(width=12, height=8, default_light=LightLevel.DARKNESS)
+    grid = get_map()
+    grid.create_rectangle(0, 0, 6, 8, z=2)
+    grid.remove_tile(2, 3, 2)
+    creatures = [create_skeleton(name=f"Walker {index}", position=position, darkvision=index % 2 == 0)
+                 for index, position in enumerate(((1, 1, 0), (9, 6, 0), (4, 4, 2), (10, 1, 0)))]
+    grid.add_light_source(creatures[0].position, bright_radius_feet=15, dim_radius_feet=10, anchor_uuid=creatures[0].uuid)
+    doors = []
+    for position, direction in (((6, 2, 0), CardinalDirection.EAST), ((6, 5, 0), CardinalDirection.EAST),
+                                ((3, 6, 2), CardinalDirection.NORTH)):
+        door = build_directional_door()
+        door.place_on_grid(position, boundary_direction=direction)
+        doors.append(door)
+    for creature in creatures:
+        creature.update_entity_senses(max_distance=10)
+    source = uuid4()
+    fog = FogCloudZone(source_entity_uuid=source, position=(8, 3, 0),
+                       affected_positions={(x, y, 0) for x in (7, 8, 9) for y in (2, 3, 4)})
+    fog_on = [False]
+    crate = BaseItem(item_id="test.oracle.random_crate", source_entity_uuid=uuid4(), name="Crate", is_pickable=False)
+    crate_at = [None]
+
+    def free(position) -> bool:
+        return grid.has_tile(*position) and not grid.get_entities_at(position) and position != crate_at[0]
+
+    def step() -> None:
+        kind = rng.choice(("move", "move", "move", "door", "fog", "crate", "tile"))
+        if kind == "move":
+            mover = rng.choice(creatures)
+            x, y, z = mover.position
+            options = [(x + dx, y + dy, z) for dx in (-1, 0, 1) for dy in (-1, 0, 1) if (dx or dy)
+                       and free((x + dx, y + dy, z))]
+            if options:
+                Entity.update_entity_position(mover, rng.choice(options))
+        elif kind == "door":
+            door = rng.choice(doors)
+            door.close() if door.is_open else door.open()
+        elif kind == "fog":
+            (fog.deactivate if fog_on[0] else fog.activate)(parent_event=_cause(source))
+            fog_on[0] = not fog_on[0]
+        elif kind == "crate":
+            if crate_at[0] is None:
+                position = (rng.randrange(12), rng.randrange(8), 0)
+                if free(position):
+                    grid.place_object(crate.uuid, position)
+                    crate_at[0] = position
+            else:
+                grid.remove_object(crate.uuid)
+                crate_at[0] = None
+        else:
+            position = (rng.randrange(6), rng.randrange(8), 2)
+            if grid.has_tile(*position):
+                if free(position) and not any(door.position == position for door in doors):
+                    grid.remove_tile(*position)
+            else:
+                grid.set_tile(*position)
+    return creatures, tuple(step for _ in range(steps))
+
+
+@pytest.mark.parametrize("seed", (1, 2, 3, 4))
+def test_random_play_settlement_equals_every_observer_recomputed(seed) -> None:
+    """Long random play on two floors: after every public change, no observer's published perception moves under
+    a full recompute (selection, relighting, the incremental contact table and contacts all held)."""
+    check_settlement(SettlementCase(f"random play {seed}", lambda: _random_play(seed)))
 
 
 def test_window_selected_settlement_equals_every_observer_recomputed() -> None:

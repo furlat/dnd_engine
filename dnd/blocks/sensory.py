@@ -1384,6 +1384,17 @@ class SpatialSensesSystem:
             self.EVENT_TYPES,
         )
 
+    def forget_kept_state(self) -> None:
+        """Diagnostic cold state, the senses' side of `GridMap.rebuild_sight_and_light`: every kept field, the
+        contact table and its recorded changes, the emitter table and the light snapshots are dropped; the
+        observers stay, and their next recompute builds all of it from the world. Normal settlement never calls
+        it; a check compares what settlement published with what a recompute after it gives."""
+        self.fields.clear()
+        self._table = None
+        self._table_changes.clear()
+        self._light_table = None
+        self._light = {}
+
     def reset(self) -> None:
         """Clear observers and their fields."""
         self.senses_by_observer.clear()
