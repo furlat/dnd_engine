@@ -34,6 +34,9 @@ DECIDED_WORKLOAD_CHANGES = {'gallery.choices_fighter': 'C7', 'gallery.choices_ca
                             'gallery.turn_start': 'touch and C9 (perception only)',
                             # Same actions; 545 sensory updates against 535 (31 October diff of the logs).
                             'gallery.room_reentry': 'touch and C9 (perception only)',
+                            # Same 1,480 events; a dying carrier's torch is published as a light-source change
+                            # (spatial_light_sources_changed) instead of a cell-light change.
+                            'gallery.chain_lightning': 'S3a/G3 (lights from their own height)',
                             'gallery.fireball': 'C2', 'gallery.spirit_guardians_walk': 'C2',
                             **{'kernel.'+c: 'C2 (low props)' for c in KERNEL
                                if c.split('.')[0] in ('sight', 'effect', 'spell') and c.endswith('crypt')

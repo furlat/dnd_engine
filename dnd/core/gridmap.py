@@ -1075,18 +1075,22 @@ class GridMap:
             return
         blocked = [self._column_band_blocks(channel, column) for column in columns]
         self._cover_bands(set().union(*blocked))
-        cells = np.array(columns, dtype=np.int64).reshape(-1, 2)
+        layers = self._transit[channel]
+        if not layers:
+            return
+        # `_cover_bands` leaves every layer over one box: the cells and their neighbourhood index it once.
+        first = next(iter(layers.values()))
+        width, height = first.values.shape
+        cells = np.array(columns, dtype=np.int64).reshape(-1, 2) - (first.x0, first.y0)
+        own = [(i, j, bands) for (i, j), bands in zip(cells.tolist(), blocked) if 0 <= i < width and 0 <= j < height]
         near = (cells[:, None, :] + _READ_OFFSETS[None, :, :]).reshape(-1, 2)
-        for band, layer in self._transit[channel].items():
-            width, height = layer.values.shape
-            for (x, y), bands in zip(columns, blocked):
-                i, j = x - layer.x0, y - layer.y0
-                if 0 <= i < width and 0 <= j < height:
-                    layer.values[i, j] = ((int(layer.values[i, j]) & ~CENTER_BLOCKS)
-                                          | (CENTER_BLOCKS if band in bands else 0))
-            local = near - (layer.x0, layer.y0)
-            inside = (local[:, 0] >= 0) & (local[:, 0] < width) & (local[:, 1] >= 0) & (local[:, 1] < height)
-            layer.values[local[inside, 0], local[inside, 1]] &= UNSETTLE_EDGES
+        near = near[(near[:, 0] >= 0) & (near[:, 0] < width) & (near[:, 1] >= 0) & (near[:, 1] < height)]
+        near_i, near_j = near[:, 0], near[:, 1]
+        for band, layer in layers.items():
+            values = layer.values
+            for i, j, bands in own:
+                values[i, j] = (int(values[i, j]) & ~CENTER_BLOCKS) | (CENTER_BLOCKS if band in bands else 0)
+            values[near_i, near_j] &= UNSETTLE_EDGES
 
     def _column_sides(self, column: PlanarPosition) -> Dict[int, int]:
         """Per band, the directions (bits in CARDINAL_STEPS order) in which a boundary object occupies
@@ -5229,6 +5233,7 @@ class GridMap:
         """Index native side membership after its owning Tile bands settle."""
         tile = self._tiles.get(position)
         chunk = self._spatial_chunk(position)
+        was_indexed = position in self._boundary_candidate_cells.get(chunk, {})
         sides = tile.snapshot_boundary_object_uuids() if tile is not None else {}
         if any(sides.values()):
             self._boundary_candidate_cells[chunk][position] = sides
@@ -5236,8 +5241,18 @@ class GridMap:
             self._boundary_candidate_cells[chunk].pop(position, None)
             if not self._boundary_candidate_cells[chunk]:
                 del self._boundary_candidate_cells[chunk]
+        # A column with no sides before or after, beside no column with sides and with no crossing owner on the map,
+        # keeps its edges unstructured: nothing to rewrite (most cells of a map build).
+        if not was_indexed and not self._local_crossing_owners_present() and not any(
+                (x, y, z) in self._boundary_candidate_cells.get(self._spatial_chunk((x, y, z)), ())
+                for x, y in ((position[0] + dx, position[1] + dy) for dx, dy in ((0, 0), *CARDINAL_STEPS))
+                for z in self._cell_exists):
+            return
         # Band words read each side band, so any membership change rewrites the column's edges.
         self._write_structured_edges(cells_and_neighbors((position,)))
+
+    def _local_crossing_owners_present(self) -> bool:
+        return any(self._local_crossing_owners.get(channel) for channel in TRANSIT_CHANNELS)
 
     def get_boundary_route_layers(
         self,
