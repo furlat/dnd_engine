@@ -75,3 +75,27 @@ def test_every_scan_states_its_knowledge() -> None:
                 if "subjective" not in {keyword.arg for keyword in call.keywords}:
                     unstated.append(f"{path.relative_to(ROOT)}:{call.lineno}")
     assert unstated == []
+
+
+# R8 (XYZ cleanup plan): a flight or jump landing is admitted on what the creature knows; the objective check is the
+# take-off itself, where a landing that fails bumps and is remembered. These are the only rules that judge a transfer
+# on knowledge regardless of a scan, so a new one must be named here on purpose.
+KNOWLEDGE_TRANSFER_RULES = {"Move.path_error", "Move._apply", "Jump.get_valid_positions", "Jump.landing_error",
+                            "Jump._remember_failed_landing"}
+
+
+def test_transfers_judged_on_knowledge_alone_are_the_named_landing_rules() -> None:
+    found = set()
+    for tree in TREES.values():
+        for owner in ast.walk(tree):
+            if not isinstance(owner, ast.ClassDef):
+                continue
+            for node in owner.body:
+                if not isinstance(node, ast.FunctionDef):
+                    continue
+                for call in ast.walk(node):
+                    if (isinstance(call, ast.Call) and _callee(call) == "transfer_clear"
+                            and {keyword.arg: ast.unparse(keyword.value) for keyword in call.keywords}.get("subjective")
+                            == "True"):
+                        found.add(f"{owner.name}.{node.name}")
+    assert found == KNOWLEDGE_TRANSFER_RULES

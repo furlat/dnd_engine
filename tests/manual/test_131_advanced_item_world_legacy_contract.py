@@ -11,7 +11,7 @@ from uuid import UUID, uuid4
 from dnd.actions_functional import execute_drop, execute_available_action, free_aim_target, setup_standard_actions
 from dnd.blocks.abilities import AbilityConfig, AbilityScoresConfig
 from dnd.blocks.action_economy import ActionEconomyConfig
-from dnd.blocks.base_item import BaseItem, EquippableItem
+from dnd.blocks.base_item import BaseItem, EquippableItem, WorldItem
 from dnd.blocks.equipment import EquipmentConfig, Weapon
 from dnd.content.items.authored_item_builders import build_authored_item
 from dnd.blocks.health import HealthConfig, HitDiceConfig
@@ -24,6 +24,7 @@ from dnd.core.creature_types import DamageType
 from dnd.entity import Entity, EntityConfig
 from tests.engine.support import create_test_entity, reset_combat_state
 from dnd.core.navigation import has_route
+from dnd.types.world_placement import WorldPlacementKind, WorldPlacementSpec
 
 
 THIS_FILE = "tests/manual/test_131_advanced_item_world_legacy_contract.py"
@@ -199,10 +200,13 @@ def create_breakable(
     blocks_vision: bool = False,
     blocks_movement: bool = False,
 ) -> BaseItem:
-    """Create a destructible floor object with explicit blocking capabilities."""
+    """Create a destructible floor object with explicit blocking capabilities. A vision blocker stands 10 ft: an
+    object under 5 ft no longer blocks the 6 ft line of sight (C2)."""
     source_uuid = uuid4()
-    item = BaseItem(
+    item = WorldItem(
         source_entity_uuid=source_uuid,
+        world_placement_spec=WorldPlacementSpec(kind=WorldPlacementKind.CENTER, occupies_bands=False,
+                                                vertical_extent_steps=2 if blocks_vision else 1),
         item_id="test.breakable",
         name=name,
         is_pickable=False,
@@ -269,8 +273,11 @@ def test_portable_vision_blocker_drop_and_pickup_update_los() -> None:
     watcher = create_actor((1, 5, 0), name="Watcher")
     dropper = create_actor((3, 5, 0), name="Dropper", faction="helpers")
     hidden_item = create_floor_item((5, 5, 0), name="Far Gem")
-    blocker = BaseItem(
+    blocker = WorldItem(
         source_entity_uuid=dropper.uuid,
+        # 10 ft: an object under 5 ft no longer blocks the 6 ft line of sight (C2).
+        world_placement_spec=WorldPlacementSpec(kind=WorldPlacementKind.CENTER, occupies_bands=False,
+                                                vertical_extent_steps=2),
         item_id="test.portable_wall",
         name="Portable Wall",
         blocks_optics_field=True,

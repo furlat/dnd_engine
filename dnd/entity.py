@@ -6214,9 +6214,13 @@ class Entity(BaseBlock):
 
         if contract.candidate_source == "reachable":
             candidate_positions = sorted(route_destinations(self.senses.paths))
-        elif contract.candidate_source == "transfer":
+        elif contract.candidate_source == "transfer" and self.action_economy.movement_remaining() > 0:
             # Within the action's range; the selected-cost filter then reports landings the movement left cannot pay.
             candidate_positions = sorted(route_destinations(self.known_routes(MovementMode.FLYING, max_range)))
+        elif contract.candidate_source == "transfer":
+            # No movement left: no landing is affordable, and the cells in sight within range are enough to report
+            # it, with no route search (none runs at zero movement).
+            candidate_positions = self._get_subjective_visible_positions(template, visible_cells)
         else:
             candidate_positions = self._get_subjective_visible_positions(template, visible_cells)
 

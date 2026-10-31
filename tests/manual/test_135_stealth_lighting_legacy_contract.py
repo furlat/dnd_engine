@@ -1079,9 +1079,10 @@ def test_magical_darkness_controls_attack_discovery_by_sense_mode() -> None:
         faction="heroes",
         darkvision=True,
     )
+    # Out of the attacker's touch (5 ft), which would feel it in any darkness.
     target = create_skeleton(
         name="Target",
-        position=(2, 1, 0),
+        position=(3, 1, 0),
         faction="monsters",
         darkvision=False,
     )
@@ -1089,7 +1090,7 @@ def test_magical_darkness_controls_attack_discovery_by_sense_mode() -> None:
     assert target.uuid in attacker.senses.entities
     assert target_is_discoverable(attacker, target.uuid)
 
-    target_tile = get_map().get_tile(2, 1, 0)
+    target_tile = get_map().get_tile(3, 1, 0)
     assert target_tile is not None
     darkness = DarknessZone(
         source_entity_uuid=attacker.uuid,

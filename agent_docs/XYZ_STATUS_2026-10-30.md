@@ -131,6 +131,10 @@ Per-square sight on the Gallery equals base; the whole run was 40% slower. Cause
 | `devtools/player_server_acceptance/xyz_player.py` (the ledge fighter walks off a 10-ft ledge; the fallback advances only by walking) | C8: Move never drops off a ledge | the fighter jumps down; the fallback also jumps toward enemies |
 | `test_one_distance` (an area reach test on a hand-built set) | review: test a real sphere | real spheres, 5-30 ft |
 | `tests/architecture/test_rule_knowledge_mode` (a rule that takes the scan passes on its knowledge) | Jump's `rule_error` hard-coded the jumper's knowledge (M4, R8: the objective check is the take-off bump); failing from `7c609f231` (the sweeps did not cover `tests/architecture`) | the knowledge-based landing check moved to `Jump.landing_error`, as flight's is in `Move.path_error`; the test is unchanged |
+| `manual/test_43_ai_runtime_performance` (no path search at zero movement) | Schema 27 jump discovery searched the flight routes even with no movement left | fixed in code: with no movement the jump reports its landings unaffordable from the cells in sight, with no search |
+| `manual/test_31_subjective_runtime_epochs` (position variants share one destination scan, counted through the current-walkability check) | Jump no longer checks current walkability (remembered landings, M4) | counted at the destination projection cache instead (a store means a miss) |
+| `manual/test_135_stealth_lighting_legacy_contract` (magical darkness hides an adjacent target from darkvision) | Touch: the adjacent target is felt | the target stands two squares away |
+| `manual/test_131_advanced_item_world_legacy_contract` (5-ft floor objects hide what is behind them) | C2: under 5 ft no longer blocks the 6 ft line | the vision blockers stand 10 ft |
 | `test_touch_targeting` (a neighbour in the dark or beside a blinded caster is not perceived at all) | Touch: it is felt, never seen | expectation: a non-visual contact; touch grants still reach it, Fire Bolt still does not |
 | `test_touch_targeting` (touch to a creature on a 5-ft slab directly above refused) | C3 | expectation updated: in reach |
 | `test_touch_targeting` (diagonal touch past a window on one side refused) | C11: one open side admits it, as sight | expectation updated; closing both sides still refuses (new row) |
@@ -143,7 +147,8 @@ Per-square sight on the Gallery equals base; the whole run was 40% slower. Cause
 
 - Last full default suite: `fda91f9ec3` (29 October), 8,190 passed, 21 expected failures, 786.60 s; Python SDK 115
   and TypeScript 87 passed on the same revision.
-- Since then: per-file sweeps of every `tests/engine` and `tests/player` file on snapshots (378 files), plus the SDK
+- Full default suite on `b5b97b989` (31 October, 14 GB cap, machine loaded): 8,421 passed, 21 expected failures, 5 failed (2,872.5 s), all in `tests/manual`; the five are in the ledger below and fixed, and their files pass.
+- Before that: per-file sweeps of every `tests/engine` and `tests/player` file on snapshots (378 files), plus the SDK
   suites, fold vectors and two SDK matches for schema 27. No full default suite and no complete timing run yet:
   every production commit from `5eced7ad47` on is unqualified until Phase 7.
 
@@ -155,6 +160,7 @@ Per-square sight on the Gallery equals base; the whole run was 40% slower. Cause
   match). Span diagnostics reproduce only about 220 ms (discovery +66, execution +71, sensory +40, logging +15,
   publication -30). Evidence: `research/xyz_evidence_2026-10-28/review/matrix-partial15.json`,
   `turn-start-attribution15.json`. Open; Phase 8.
+- Re-measured 31 October (`d21cd1e11` against the base tree, 9 interleaved samples, faction seats, AI on, machine loaded): the second complete AI turn 7,270.5 ms against 7,036.3 ms (+3.3%), the first 2,003.4 against 1,905.1 ms (+5.2%); base ranges 6,388-9,151 and 1,775-2,848 ms. Not slower under today's rule; the +30.5% does not reproduce. The workload differs only in perception: the same actions, 4,406 sensory updates against 4,403 (touch and C9), recorded as a decided workload change in the harness.
 - That run used the old fixed-allowance method (its base samples spread 6,277 / 8,838 / 6,524 ms). It must be
   re-measured with 9 samples under today's method (`xyz_qualification.py`), not read as a pass.
 - Flat area rebuild: after the crash fix the shaped-area footprint is rebuilt on every anchor move
@@ -176,7 +182,7 @@ Per-square sight on the Gallery equals base; the whole run was 40% slower. Cause
 ## Open plan items (adherence review, 31 October)
 
 - G3 tests not yet written: a cresset (mounted height) lighting through a hole equals its sight set within its radius; flat light footprint parity on the Gallery and the crypt against the base tree. Both go with the Phase 2 gates.
-- Phase 2 gates not yet recorded: flight 30/60/120 ft (base 1.61/3.19/3.64 ms), Choices, fighter, caster; the scene-settlement and Gallery seat oracles.
+- Phase 2 gates (31 October, `d21cd1e11` against the base tree, 9 interleaved samples, faction seats, AI on, machine loaded by a test sweep): none slower. Flight per start 0.93 / 1.84 / 4.08 ms at 30 / 60 / 120 ft against base 2.08 / 3.62 / 5.21 ms (-55 / -49 / -22%), with more landings (C1, M3: 17,691 / 44,352 / 94,548 against 16,641 / 39,967 / 79,595). Choices: the first (uncached) request +18% for the fighter (60.3 to 71.3 ms) and +7% for the caster (149.0 to 159.9 ms), both inside base spread; hits, previews and commands equal or faster. The fighter's extra time is weapon reach (`can_reach_between` walking the 6 ft line per band, S3a), about 25 ms under the profiler over 471 pairs. Startup +8-11% (the Gallery build). The scene-settlement and Gallery seat oracles pass in the sweeps.
 - `_one_plane_window` keeps a ground-only fast path (`origin[2] == 0` and one floor); it equals the general path and stays for the speed phase.
 
 ## Open questions for the human

@@ -867,25 +867,26 @@ def test_visible_position_spell_targets_are_not_limited_to_walkable_paths() -> N
 def test_position_spell_variants_reuse_subjective_target_projection(
     monkeypatch,
 ) -> None:
-    """Equivalent position variants share one subjective destination scan."""
+    """Equivalent position variants share one subjective destination scan: the second discovery stores no new
+    destination projection (counted at the projection cache)."""
     arena = assemble_authored_encounter("high_level_spell_resource_duel")
     archmage = next(monster for monster in arena.monsters if "Archmage" in monster.name)
     archmage.update_entity_senses(max_distance=20)
-    walkability_checks = 0
-    original_check = Entity._is_subjectively_walkable_position
 
-    def track_check(self, *args, **kwargs):
-        nonlocal walkability_checks
-        walkability_checks += 1
-        return original_check(self, *args, **kwargs)
+    class CountingCache(dict):
+        stores = 0
 
-    monkeypatch.setattr(Entity, "_is_subjectively_walkable_position", track_check)
+        def __setitem__(self, key, value):
+            CountingCache.stores += 1
+            super().__setitem__(key, value)
+
+    monkeypatch.setattr(archmage, "_position_preview_cache", CountingCache())
     archmage.get_available_actions()
-    first_checks = walkability_checks
+    first_stores = CountingCache.stores
     archmage.get_available_actions()
 
-    assert first_checks > 0
-    assert walkability_checks == first_checks
+    assert first_stores > 0
+    assert CountingCache.stores == first_stores
 
 
 def test_jump_discovery_exposes_subjective_distance_and_movement_cost() -> None:
