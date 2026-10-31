@@ -17,7 +17,7 @@ from pydantic import BaseModel, Field
 
 from dnd.core.planes import split_planes, world_positions_list, NO_WORLD_POSITIONS
 from dnd.types.position import PlanarPosition, WorldPosition
-from dnd.types.event_facts import GroupEntryKind, LandingKind, KeyedResidueChange, KeyedTileChange, KeyedTileFields
+from dnd.types.event_facts import GroupEntryKind, LandingKind, KeyedResidueChange, KeyedTileChange, KeyedTileFields, MovementTrajectory
 from dnd.core.geometry import grid_distance_feet, supercover_line
 from dnd.core.view import (CARDINAL_DIRECTIONS, CARDINAL_STEPS, EDGE_SHIFTS, OPPOSITE_CARDINAL, Box, CellLayer, boxes_intersect, cells_layer, compact_window_groups, covering_box, crossing_layers, embed, entered_by, layer_value, layer_window)
 from dnd.core.planes import cell_seen, cell_visible
@@ -3479,10 +3479,10 @@ class GridMap:
         previous_occupancy_layer: Optional[OccupancyLayer] = None,
         occupancy_layer: Optional[OccupancyLayer] = None,
         terminal_release: TerminalOwnerRelease | None = None,
-        arc: bool = False,
+        trajectory: Optional[MovementTrajectory] = None,
     ) -> None:
-        """Publish LEFT then ENTERED for one already committed membership; `arc` when the body moved on a direct
-        arc (flight, jump) rather than along the ground."""
+        """Publish LEFT then ENTERED for one already committed membership, with how the body moved
+        (`SpatialChangeEvent.trajectory`; None: it appeared)."""
         block = BaseBlock.get(entity_uuid)
         if block is not None:
             if old_position is not None and previous_occupancy_layer is None:
@@ -3512,7 +3512,7 @@ class GridMap:
                     previous_occupancy_layer=previous_occupancy_layer,
                     occupancy_layer=occupancy_layer,
                     terminal_release=terminal_release,
-                    arc=arc,
+                    trajectory=trajectory,
                 )
             )
         if new_position is not None:
@@ -3524,7 +3524,7 @@ class GridMap:
                     parent_event=parent_event,
                     previous_occupancy_layer=previous_occupancy_layer,
                     occupancy_layer=occupancy_layer,
-                    arc=arc,
+                    trajectory=trajectory,
                 )
             )
 

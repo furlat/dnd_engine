@@ -584,7 +584,8 @@ class MistyStep(SpellAction):
             transfer.cancel(status_message="Misty Step landing is no longer available")
             return effect_event.with_updates(status_message="Misty Step transfer prevented")
         entry_cursor = EventQueue.event_cursor()
-        Entity.update_entity_position(caster, target_pos, parent_event=transfer.uuid, occupancy_layer=OccupancyLayer.GROUND)
+        Entity.update_entity_position(caster, target_pos, parent_event=transfer.uuid, occupancy_layer=OccupancyLayer.GROUND,
+                                      trajectory=None)
         transfer.phase_to(EventPhase.COMPLETION, committed=True)
         resolve_paid_entry_retreats(caster, since_cursor=entry_cursor, parent_event=effect_event)
 

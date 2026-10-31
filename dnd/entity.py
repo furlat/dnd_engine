@@ -73,7 +73,7 @@ from dnd.core.base_block import BaseBlock, MovementMode, PreparedConditionApplic
 from dnd.types.world import OccupancyLayer
 from dnd.types.physical_access import PhysicalAccess
 from dnd.core.traversal_connectors import ConnectorProvocationPolicy
-from dnd.core.events import RangeType
+from dnd.core.events import MovementTrajectory, RangeType
 from dnd.types.position import WorldPosition
 from dnd.types.actor import EntityStatsState, PendingSpatialReturn, SpatialDisposition
 from dnd.types.summoning import SummonOrigin, TerminalOwnerRelease
@@ -136,7 +136,7 @@ from dnd.core.gridmap import (
     union_box,
 )
 from dnd.core.positioning import PositionCommitError, PositionPublicationError
-from dnd.core.geometry import supercover_line
+from dnd.core.layered_sight import line_steps
 from dnd.core.aoe import AoEShape, FootprintIdentity, footprint_identity, objective_footprint
 from dnd.core.combat_log import EmptyLogData
 from dnd.core.combat_log import CombatLogEntry, CombatLogEntryType
@@ -940,7 +940,7 @@ class Entity(BaseBlock):
         *,
         occupancy_layer: Optional[OccupancyLayer] = None,
         publish: bool = True,
-        arc: bool = False,
+        trajectory: Optional[MovementTrajectory] = MovementTrajectory.PATH,
     ) -> None:
         """Commit objective position and contact layer, then publish spatial facts.
 
@@ -948,7 +948,8 @@ class Entity(BaseBlock):
             entity: Entity to move.
             new_position: New grid position.
             parent_event: Optional parent event UUID for movement lineage.
-            arc: The body moved on a direct arc (flight, jump), not along the ground.
+            trajectory: How the body moved: along the ground (the default), on a direct arc, or None when it
+                appears there (teleportation).
         """
         if not entity.is_deployed:
             raise RuntimeError("cannot move an undeployed entity")
@@ -984,7 +985,7 @@ class Entity(BaseBlock):
                 parent_event=parent_event,
                 previous_occupancy_layer=old_layer,
                 occupancy_layer=new_layer,
-                arc=arc,
+                trajectory=trajectory,
             )
         except PositionPublicationError:
             raise
@@ -1015,9 +1016,10 @@ class Entity(BaseBlock):
             if source == position and layer is OccupancyLayer.GROUND:
                 continue
             try:
+                # A transfer commit moves no body along a path (teleportation, a summons warping in).
                 get_map().publish_entity_membership(actor.uuid, source, position,
                     parent_event=parent, previous_occupancy_layer=layer,
-                    occupancy_layer=OccupancyLayer.GROUND)
+                    occupancy_layer=OccupancyLayer.GROUND, trajectory=None)
             except BaseException as error:
                 errors.append(error)
         if errors:
@@ -2101,13 +2103,14 @@ class Entity(BaseBlock):
             Size.GARGANTUAN,
         )
         own_size_index = size_order.index(self.size)
-        for position in supercover_line(
-            observer.position,
-            self.position,
-        )[1:-1]:
+        grid = get_map()
+        # The cells strictly between on the one 6 ft line, each in its band: a creature stands in that band when it
+        # is the band of its support's storey (Z or Z + 1).
+        for x, y, band in line_steps(observer.position, self.position)[1]:
             candidates = (
                 Entity.get(candidate_uuid)
-                for candidate_uuid in get_map().get_entities_at(position)
+                for z in (band - 1, band)
+                for candidate_uuid in grid.get_entities_at((x, y, z))
             )
             if any(
                 candidate is not None

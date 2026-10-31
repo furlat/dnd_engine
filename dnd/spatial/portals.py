@@ -148,7 +148,7 @@ class Portal(SpatialCondition):
             return event
         cursor = EventQueue.event_cursor()
         Entity.update_entity_position(entity, self.exit_position, parent_event=event.uuid,
-                                      occupancy_layer=OccupancyLayer.GROUND)
+                                      occupancy_layer=OccupancyLayer.GROUND, trajectory=None)
         # end_position is the crossing itself, even if the arrival causes a retreat.
         resolve_paid_entry_retreats(entity, since_cursor=cursor, parent_event=event)
         return event.phase_to(EventPhase.COMPLETION, committed=True)

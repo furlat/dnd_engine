@@ -31,7 +31,7 @@ from dnd.spatial.area_conditions import AreaCondition, SpatialCondition
 from dnd.spells.wall_fields import wall_contact, wall_crossing_cells, WallDamageSpec, WallFieldZone, apply_wall_damage, selection_wall_support_error, wall_condition_ref
 from dnd.types.position import WorldPosition
 from dnd.types.discovery import ActorScan, ScanRecord
-from dnd.types.event_facts import GroupEntryKind
+from dnd.types.event_facts import GroupEntryKind, MovementTrajectory
 from dnd.types.physical_access import PhysicalAccess
 from dnd.types.senses import PerceivedSpatialEffect
 from dnd.types.spatial_effects import SpatialEffectChangeOperation, SpatialEffectLayer, SpatialEffectOccupancyPolicy, SpatialEffectTriggerKind
@@ -65,11 +65,14 @@ class FrigidAirZone(WallFieldZone):
             and event.old_position is not None and self._body_contact(event) is not None)
 
     def _body_contact(self, event: SpatialChangeEvent) -> tuple[float, float, int] | None:
-        """Where the moving body meets the cold air: in the bands it occupies (`body_bands`), over the physical
-        bands the air still fills, as a spell wall admits a body crossing it (`wall_crossing_cells`)."""
+        """Where the moving body meets the cold air: in the bands it occupies along its path (`body_bands`), over
+        the physical bands the air still fills, as a spell wall admits a body crossing it (`wall_crossing_cells`);
+        a body that appeared (no trajectory) meets it only where it stands."""
         assert event.old_position is not None
-        return wall_support_path_contact(self.geometry, event.old_position, event.position, wall_crossing_cells(
-            self, event.old_position, event.position, WorldEdgeChannel.MOVEMENT, event.arc), arc=event.arc)
+        start = event.old_position if event.trajectory is not None else event.position
+        arc = event.trajectory is MovementTrajectory.DIRECT_ARC
+        return wall_support_path_contact(self.geometry, start, event.position, wall_crossing_cells(
+            self, start, event.position, WorldEdgeChannel.MOVEMENT, arc), arc=arc)
 
     def _occupancy_admits_trigger(self, kind, target_entity_uuid, event) -> bool:
         if isinstance(event, SpatialChangeEvent) and kind is SpatialEffectTriggerKind.ENTER:

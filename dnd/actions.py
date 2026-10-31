@@ -400,7 +400,7 @@ def commit_forced_movement(target: Entity, event: ForcedMovementEvent, *,
                 return event.cancel(status_message="Landing is no longer available")
             # Admitted as a direct transfer: the body was carried through the air (`body_bands`).
             Entity.update_entity_position(target, destination, parent_event=event.uuid,
-                occupancy_layer=OccupancyLayer.GROUND, arc=True)
+                occupancy_layer=OccupancyLayer.GROUND, trajectory=MovementTrajectory.DIRECT_ARC)
             path.append(destination)
             endpoint = destination
     else:
@@ -1146,7 +1146,7 @@ class Move(BaseAction):
 
                 phase_started = time.perf_counter()
                 Entity.update_entity_position(source_entity, to_pos, parent_event=processed_step.uuid,
-                    arc=processed_step.trajectory is MovementTrajectory.DIRECT_ARC)
+                    trajectory=processed_step.trajectory)
                 actual_end_position = source_entity.position
                 traversed_path.append(to_pos)
                 traversed_movement_cost += step_cost_feet
@@ -1704,6 +1704,7 @@ class TraverseConnector(BaseAction):
                 source,
                 destination,
                 parent_event=processed_step.uuid,
+                trajectory=processed_step.trajectory,
             )
         except Exception:
             source.action_economy.undo_prevalidated_debit(receipt)
@@ -3852,7 +3853,7 @@ class Jump(BaseAction):
         resolved_speed_feet = source_entity.action_economy.current_speed()
         source_entity.action_economy.consume("movement", step_cost_feet)
         Entity.update_entity_position(source_entity, to_pos, parent_event=processed_step.uuid,
-            occupancy_layer=OccupancyLayer.GROUND, arc=processed_step.trajectory is MovementTrajectory.DIRECT_ARC)
+            occupancy_layer=OccupancyLayer.GROUND, trajectory=processed_step.trajectory)
         resolve_fall_damage(source_entity,
             drop_feet=execution_event.start_elevation_feet - grid.get_support_elevation_feet(to_pos),
             source_entity_uuid=source_entity.uuid, parent_event=processed_step)

@@ -15,7 +15,7 @@ from dnd.core.gridmap import get_map
 from dnd.entity import Entity
 from dnd.items.environment import DirectionalDoor
 from dnd.runtime_reset import reset_engine_runtime
-from dnd.spells.conjuration import FogCloud
+from dnd.spells.conjuration import FogCloud, MistyStep
 from dnd.spells.transmutation import FlyEffect, Telekinesis
 from dnd.spells.wall_constructions import FrigidAirZone, WallOfIce, WallOfIceZone
 from dnd.types.physical_access import PhysicalAccess
@@ -24,6 +24,7 @@ from dnd.types.world_placement import BoundaryStructureKind, WorldPlacementKind,
 from tests.engine.test_combat_actions import strong_entity
 from tests.engine.test_remaining_walls import cast, scene
 from tests.engine.test_xyz_supported_transfers import see_through_barrier
+from tests.progression.test_direct_character_origins import Species, SpeciesVariant, _resolved, apply_origin
 from tests.manual.spell_regression_support import (create_spell_regression_actor, force_save_result,
                                                    reset_spell_regression_arena)
 
@@ -53,11 +54,17 @@ def lift(grid, start, end):
                                        end_position=end)
 
 
+def teleport(grid, start, end):
+    caster = create_spell_regression_actor("Teleporter", start, "heroes", spell_slots={2: 1})
+    return caster, lambda: MistyStep(source_entity_uuid=caster.uuid, end_position=end)
+
+
 @pytest.mark.parametrize("move, start, end, cold", [
+    (teleport, (5, 1, 0), (5, 6, 0), 0),  # no path: the air between is never crossed
     (fly, (5, 1, 8), (5, 6, 0), 0),    # carried high over the 10 ft air
     (fly, (5, 1, 0), (5, 6, 0), 20),   # carried at 6 ft, through it
     (lift, (5, 1, 4), (5, 6, 0), 0),   # an allied Telekinesis transfer from 20 ft, over it
-], ids=["high flight", "low flight", "telekinesis"])
+], ids=["teleport", "high flight", "low flight", "telekinesis"])
 def test_a_transfer_takes_cold_damage_only_where_its_body_passes_the_air(move, start, end, cold):
     grid, air = frigid_air_scene()
     assert end not in air.affected_positions
@@ -128,3 +135,15 @@ def test_a_blast_touches_the_same_objects_whatever_floors_exist_elsewhere():
     grid.set_tile(50, 50, 4)
     # The prop stands at 10-15 ft (band 2), above the ground support's storey (bands 0 and 1) on both maps.
     assert (one_floor, touched()) == ((False, True), (False, True))
+
+
+def test_a_naturally_stealthy_hider_is_covered_by_a_larger_creature_on_the_line():
+    """Naturally Stealthy reads the cells strictly between on the one 6 ft line (it raised on 3D positions)."""
+    reset_engine_runtime()
+    get_map().create_rectangle(0, 0, 5, 1, z=0)
+    hider = create_spell_regression_actor("Hider", (4, 0, 0), "heroes")
+    apply_origin(hider, _resolved(Species.HALFLING, SpeciesVariant.LIGHTFOOT), character_level=1)
+    observer = create_spell_regression_actor("Observer", (0, 0, 0), "monsters")
+    open_line = hider.is_obscured_by_larger_creature_from(observer, subjective=False)
+    create_spell_regression_actor("Bystander", (2, 0, 0), "monsters")
+    assert (open_line, hider.is_obscured_by_larger_creature_from(observer, subjective=False)) == (False, True)
