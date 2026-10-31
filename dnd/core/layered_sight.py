@@ -33,35 +33,79 @@ def storey(z: int) -> tuple[int, int]:
     return z, z + 1
 
 
-# Shifts packing a cell's ENTRY_STEPS entry bits (`crossing_layers`) into one byte.
-ENTRY_BITS = np.arange(len(ENTRY_STEPS), dtype=np.uint8)[:, None, None]
-ENTRY_BITS.setflags(write=False)
+# A store cell's read slots: one per ENTRY_STEPS step, then NO_READ, always False (the origin's step and padding).
+READ_SLOTS = len(ENTRY_STEPS) + 1
+NO_READ = len(ENTRY_STEPS)
 
-# The entry bit of a step of each kind, per quadrant (2 * west + south) of its line; the origin and the padding
-# (STEP_NONE) read none.
-_ENTRY_MASK = np.zeros((4, 4), dtype=np.uint8)
+# The read slot of a step of each kind, per quadrant (2 * west + south) of its line; STEP_NONE reads NO_READ.
+_STEP_SLOT = np.full((4, 4), NO_READ, dtype=np.int32)
 for _west in (0, 1):
     for _south in (0, 1):
         _sx, _sy = (-1 if _west else 1), (-1 if _south else 1)
-        _ENTRY_MASK[2 * _west + _south, STEP_ALONG_X] = 1 << ENTRY_STEPS.index((_sx, 0))
-        _ENTRY_MASK[2 * _west + _south, STEP_ALONG_Y] = 1 << ENTRY_STEPS.index((0, _sy))
-        _ENTRY_MASK[2 * _west + _south, STEP_DIAGONAL] = 1 << ENTRY_STEPS.index((_sx, _sy))
-_ENTRY_MASK.setflags(write=False)
-_ENTRY_MASK_FLAT = _ENTRY_MASK.ravel()
+        _STEP_SLOT[2 * _west + _south, STEP_ALONG_X] = ENTRY_STEPS.index((_sx, 0))
+        _STEP_SLOT[2 * _west + _south, STEP_ALONG_Y] = ENTRY_STEPS.index((0, _sy))
+        _STEP_SLOT[2 * _west + _south, STEP_DIAGONAL] = ENTRY_STEPS.index((_sx, _sy))
+_STEP_SLOT.setflags(write=False)
 
 
 @dataclass(slots=True)
 class LineStore:
-    """One channel's blocking facts over a box (x0, y0 its first cell), per band from `lowest` (index 0; supports
-    below the ground make it negative) up, the last band holding none:
-    `entries`, bit k set when a route entering the cell by ENTRY_STEPS[k] is blocked by the crossing (its edge, or a
-    corner with no open bridge, `crossing_layers`); `stops`, 1 when the cell's centre stops the channel in that band
-    (a blocking centre, or a cell with no ground support in bands 0 and 1)."""
+    """One channel's blocking facts over a box (x0, y0 its first cell, `width` x `height` cells), per band from
+    `lowest` (index 0; supports below the ground make it negative) up, the last band holding none; cell (x, y) of
+    band index b at row b * width + x, column y of `stride` (`line_store_stride`: one kept code table serves every
+    store of a stride), each cell's READ_SLOTS slots:
+    `entries`, slot k whether a route entering the cell by ENTRY_STEPS[k] is blocked by the crossing (its edge, or a
+    corner with no open bridge, `crossing_layers`); `left_stops`, slot k whether the cell that step leaves stops the
+    channel at its centre; `stops` (one per cell), whether its centre stops the channel in that band (a blocking
+    centre, or a cell with no ground support in bands 0 and 1). Slot NO_READ is always False."""
     x0: int
     y0: int
+    width: int
+    height: int
+    stride: int
     entries: np.ndarray
+    left_stops: np.ndarray
     stops: np.ndarray
     lowest: int = 0
+
+
+# The narrowest row stride of a line store: the frame side of the kept routes, so a store up to that height shares
+# the senses' code table (`frame_routes`); taller stores double it.
+FRAME_SIDE = 2 * ROUTE_TABLE_RADIUS + 1
+
+
+def line_store_stride(height: int) -> int:
+    """The row stride of a store `height` cells tall: FRAME_SIDE doubled until it holds the height."""
+    stride = FRAME_SIDE
+    while stride < height:
+        stride *= 2
+    return stride
+
+
+def new_line_store(x0: int, y0: int, width: int, height: int, bands: int, lowest: int = 0) -> LineStore:
+    """An empty store over the box, `bands` bands from `lowest` (the last holding none)."""
+    stride = line_store_stride(height)
+    return LineStore(x0, y0, width, height, stride, np.zeros((bands, width, stride, READ_SLOTS), dtype=bool),
+                     np.zeros((bands, width, stride, READ_SLOTS), dtype=bool),
+                     np.zeros((bands, width, stride), dtype=bool), lowest)
+
+
+def write_line_store(store: LineStore, layer: int, box: tuple[int, int, int, int], entries: np.ndarray,
+                     stops: np.ndarray) -> None:
+    """Write a box of one band (index `layer`): its entry bits (one layer per ENTRY_STEPS step, `crossing_layers`)
+    and centre stops; then the left stops of the box and of the ring around it, which read those stops."""
+    xs = slice(box[0] - store.x0, box[2] - store.x0 + 1)
+    ys = slice(box[1] - store.y0, box[3] - store.y0 + 1)
+    store.entries[layer, xs, ys, :NO_READ] = np.moveaxis(entries, 0, -1)
+    store.stops[layer, xs, ys] = stops
+    ring = (max(xs.start - 1, 0), min(xs.stop + 1, store.width), max(ys.start - 1, 0), min(ys.stop + 1, store.height))
+    for slot, (step_x, step_y) in enumerate(ENTRY_STEPS):
+        # A cell of the ring whose left cell (one step back) lies in the store.
+        x_lo, x_hi = max(ring[0], step_x), min(ring[1], store.width + step_x)
+        y_lo, y_hi = max(ring[2], step_y), min(ring[3], store.height + step_y)
+        if x_lo < x_hi and y_lo < y_hi:
+            store.left_stops[layer, x_lo:x_hi, y_lo:y_hi, slot] = store.stops[
+                layer, x_lo - step_x:x_hi - step_x, y_lo - step_y:y_hi - step_y]
 
 
 @dataclass(frozen=True, slots=True)
@@ -118,44 +162,49 @@ def _route_geometry(dx: np.ndarray, dy: np.ndarray) -> RouteGeometry:
                          np.where(between, qc, 1).astype(np.int32), between.astype(np.uint8), lengths.astype(np.int32))
 
 
-# Columns of dx built together for the kept geometry: few stepping passes, a small transient peak.
-KEPT_GEOMETRY_CHUNK = 9
-
-
 @lru_cache(maxsize=1)
-def _kept_route_geometry() -> RouteGeometry:
-    """The kept geometry, row dx * (R + 1) + dy for 0 <= dx, dy <= R (R = ROUTE_GEOMETRY_RADIUS), built whole on
-    first use (KEPT_GEOMETRY_CHUNK columns of dx at a time), its padding steps included."""
-    side = ROUTE_GEOMETRY_RADIUS + 1
-    starts = range(0, side, KEPT_GEOMETRY_CHUNK)
-    parts = [_route_geometry(np.repeat(np.arange(start, min(start + KEPT_GEOMETRY_CHUNK, side)), side),
-                             np.tile(np.arange(side), min(KEPT_GEOMETRY_CHUNK, side - start))) for start in starts]
-    width = 2 * ROUTE_GEOMETRY_RADIUS + 1
+def _kept_route_rows() -> tuple[RouteGeometry, np.ndarray]:
+    """The kept geometry, row dx * (R + 1) + dy for 0 <= dx, dy <= R (R = ROUTE_GEOMETRY_RADIUS), allocated as
+    padding (`_kept_route_geometry` fills it), and the radius it is filled to (every route with max(dx, dy) up to
+    it; -1 for none)."""
+    rows, steps = (ROUTE_GEOMETRY_RADIUS + 1) ** 2, 2 * ROUTE_GEOMETRY_RADIUS + 1
+    # Zeroed memory is touched only where rows are filled; the fractions' denominators pad with 1 (q, qc).
+    return RouteGeometry(*(np.zeros((rows, steps), dtype=dtype) if pad == 0 else np.full((rows, steps), pad, dtype)
+                           for dtype, pad in ((np.int16, 0), (np.int16, 0), (np.uint8, 0), (np.int16, 0),
+                                              (np.int16, 1), (np.int16, 0), (np.int16, 1), (np.uint8, 0))),
+                         np.zeros(rows, dtype=np.int32)), np.full(1, -1, dtype=np.int64)
 
-    def stacked(columns: list[np.ndarray], dtype: type, pad: int) -> np.ndarray:
-        kept = np.full((side * side, width), pad, dtype=dtype)
-        for start, values in zip(starts, columns):
-            kept[start * side:start * side + values.shape[0], :values.shape[1]] = values
-        kept.flags.writeable = False
-        return kept
 
-    lengths = np.concatenate([part.lengths for part in parts]).astype(np.int32)
-    lengths.flags.writeable = False
-    return RouteGeometry(stacked([part.off_x for part in parts], np.int16, 0),
-                         stacked([part.off_y for part in parts], np.int16, 0),
-                         stacked([part.kind for part in parts], np.uint8, 0),
-                         stacked([part.p for part in parts], np.int16, 0),
-                         stacked([part.q for part in parts], np.int16, 1),
-                         stacked([part.pc for part in parts], np.int16, 0),
-                         stacked([part.qc for part in parts], np.int16, 1),
-                         stacked([part.between for part in parts], np.uint8, 0), lengths)
+def _grown_pairs(filled: int, radius: int) -> tuple[np.ndarray, np.ndarray]:
+    """The endpoints (dx, dy), 0 <= dx, dy <= radius, with max(dx, dy) above `filled`: the band a kept table
+    grows by."""
+    dx, dy = np.divmod(np.arange((radius + 1) ** 2), radius + 1)
+    grown = np.maximum(dx, dy) > filled
+    return dx[grown], dy[grown]
+
+
+def _kept_route_geometry(radius: int) -> RouteGeometry:
+    """The kept geometry (`_kept_route_rows`), filled to at least `radius` (one band of radii at a time, so first
+    use costs what the reach asked needs)."""
+    kept, filled = _kept_route_rows()
+    if filled[0] < radius:
+        dx, dy = _grown_pairs(int(filled[0]), radius)
+        built, rows = _route_geometry(dx, dy), dx * (ROUTE_GEOMETRY_RADIUS + 1) + dy
+        span = built.off_x.shape[1]
+        kept.off_x[rows, :span], kept.off_y[rows, :span], kept.kind[rows, :span] = built.off_x, built.off_y, built.kind
+        kept.p[rows, :span], kept.q[rows, :span], kept.pc[rows, :span] = built.p, built.q, built.pc
+        kept.qc[rows, :span], kept.between[rows, :span] = built.qc, built.between
+        kept.lengths[rows] = built.lengths
+        filled[0] = radius
+    return kept
 
 
 def route_geometry(dx: np.ndarray, dy: np.ndarray) -> tuple[RouteGeometry, np.ndarray]:
     """The route geometry holding the routes to the endpoints (dx, dy), all >= 0, and each endpoint's row in it:
     the kept geometry within its radius, else one built for the endpoints asked (each distinct one once)."""
-    if int(dx.max(initial=0)) <= ROUTE_GEOMETRY_RADIUS and int(dy.max(initial=0)) <= ROUTE_GEOMETRY_RADIUS:
-        return _kept_route_geometry(), dx * (ROUTE_GEOMETRY_RADIUS + 1) + dy
+    reach = max(int(dx.max(initial=0)), int(dy.max(initial=0)))
+    if reach <= ROUTE_GEOMETRY_RADIUS:
+        return _kept_route_geometry(reach), dx * (ROUTE_GEOMETRY_RADIUS + 1) + dy
     pairs, rows = np.unique(np.stack((dx, dy)), axis=1, return_inverse=True)
     return _route_geometry(pairs[0], pairs[1]), rows.reshape(-1)
 
@@ -196,136 +245,89 @@ def lines_clear(store: LineStore, origin_x: np.ndarray, origin_y: np.ndarray, so
     band, no floor where the line reaches that floor's height (`slabs_clear`). Positions are map coordinates inside
     the store's box, whose bands cover every height the lines pass.
 
-    Per origin, the store's bits around it are laid once into frames, one per band its lines span (`_frames`); a
-    step is then one read at its route code (`route_codes`), shifted to the frame of the band it is in
-    (`step_bands`)."""
-    blocked = np.zeros(len(origin_x), dtype=bool)
-    # The lines by origin: one sort of the origins' cell keys, cut where the key changes.
-    key = (origin_x.astype(np.int64) << 32) + origin_y.astype(np.int64)
-    order = np.argsort(key, kind="stable")
-    bounds = np.concatenate(([0], np.flatnonzero(np.diff(key[order])) + 1, [len(order)]))
-    for first, last in zip(bounds[:-1], bounds[1:]):
-        lines = order[first:last]
-        origin = order[first]
-        blocked[lines] = _origin_lines_blocked(store, int(origin_x[origin]), int(origin_y[origin]),
-                                               source_feet[lines], target_x[lines], target_y[lines],
-                                               target_feet[lines])
+    Every line of every origin at once: step k reads the store at its origin's cell plus its route code
+    (`store_codes`) plus its band (`step_bands`), in `entries` at the band of its crossing; for each cell k strictly
+    between, step k + 1's code reads `left_stops` (the cell that step leaves is cell k) at the band of cell k's
+    centre. The origin is never read as left, nor the target (no step leaves it)."""
+    dx, dy = target_x - origin_x, target_y - origin_y
+    routes, rows = route_geometry(np.abs(dx), np.abs(dy))
+    span = int(routes.lengths[rows].max(initial=1))
+    codes = store_codes(dx, dy, routes, rows, store.stride, span)
+    codes += (((origin_x - store.x0) * store.stride + (origin_y - store.y0)) * READ_SLOTS
+              + NO_READ).astype(np.int32)[:, None]
+    scale = store.width * store.stride * READ_SLOTS
+    index = step_bands(codes, scale, store.lowest, source_feet, target_feet, routes.p, routes.q, rows,
+                       slice(0, span))
+    blocked = store.entries.reshape(-1).take(index).any(axis=1)
+    if span > 2:
+        inner = step_bands(codes[:, 2:span], scale, store.lowest, source_feet, target_feet, routes.pc, routes.qc,
+                           rows, slice(1, span - 1))
+        blocked |= store.left_stops.reshape(-1).take(inner).any(axis=1)
     rows = np.flatnonzero(~blocked)
     blocked[rows] = ~slabs_clear(origin_x[rows], origin_y[rows], source_feet[rows], target_x[rows], target_y[rows],
                                  target_feet[rows], slabs)
     return ~blocked
 
 
-def _origin_lines_blocked(store: LineStore, ox: int, oy: int, source_feet: np.ndarray, target_x: np.ndarray,
-                          target_y: np.ndarray, target_feet: np.ndarray) -> np.ndarray:
-    """`lines_clear`'s crossings and centres for the lines of one origin, by their route codes (`route_codes`):
-    step k's code read in the entry frames at the band of its crossing; and, for each cell k strictly between,
-    step k + 1's code read in the left-stop frames (the cell that step leaves is cell k) at the band of cell k's
-    centre. The origin is never read as left, nor the target (no step leaves it)."""
-    dx, dy = target_x - ox, target_y - oy
-    routes, rows = route_geometry(np.abs(dx), np.abs(dy))
-    reach = max(1, int(np.abs(dx).max(initial=0)), int(np.abs(dy).max(initial=0)))
-    radius = ROUTE_GEOMETRY_RADIUS if reach <= ROUTE_GEOMETRY_RADIUS else reach
-    span = int(routes.lengths[rows].max(initial=1))
-    codes = route_codes(dx, dy, routes, rows, radius, span)
-    low = int(min(source_feet.min(), target_feet.min())) // BAND_FEET
-    high = int(max(source_feet.max(), target_feet.max())) // BAND_FEET
-    entries, left_stops = _frames(store, ox, oy, radius, reach, low, high)
-    index = step_bands(codes, entries.shape[1], low, source_feet, target_feet, routes.p, routes.q, rows,
-                       slice(0, span))
-    blocked = entries.reshape(-1).take(index).any(axis=1)
-    if span > 2:
-        inner = step_bands(codes[:, 2:span], left_stops.shape[1], low, source_feet, target_feet, routes.pc,
-                           routes.qc, rows, slice(1, span - 1))
-        blocked |= left_stops.reshape(-1).take(inner).any(axis=1)
-    return blocked
-
-
-def _frames(store: LineStore, ox: int, oy: int, radius: int, reach: int, low: int, high: int
-            ) -> tuple[np.ndarray, np.ndarray]:
-    """One origin's frames over route codes (frame cell (dx + radius) * (2 radius + 1) + (dy + radius), times
-    four, plus the step kind), one row per band from `low` to `high`, each ending in one empty slot: entries,
-    whether a route entering the cell by that kind is blocked (the store's bit for the step on the origin's side:
-    east of it the east step, and so on); left stops, whether the cell that step leaves stops at its centre. Only
-    the cells within `reach` of the origin are laid."""
-    side = 2 * radius + 1
-    entries = np.zeros((high - low + 1, side * side * 4 + 1), dtype=bool)
-    left_stops = np.zeros((high - low + 1, side * side * 4 + 1), dtype=bool)
-    bands, width, height = store.entries.shape
-    x0, y0 = max(store.x0, ox - reach), max(store.y0, oy - reach)
-    x1, y1 = min(store.x0 + width, ox + reach + 1), min(store.y0 + height, oy + reach + 1)
-    part = (slice(x0 - store.x0, x1 - store.x0), slice(y0 - store.y0, y1 - store.y0))
-    frame = (slice(x0 - ox + radius, x1 - ox + radius), slice(y0 - oy + radius, y1 - oy + radius))
-    # The window's cells west / east of the origin's column, south / north of its row, and the cells a step
-    # toward them leaves (one back toward the origin).
-    sides_x = ((-1, slice(0, ox - x0), slice(1, ox - x0 + 1)),
-               (1, slice(ox - x0 + 1, x1 - x0), slice(ox - x0, x1 - x0 - 1)))
-    sides_y = ((-1, slice(0, oy - y0), slice(1, oy - y0 + 1)),
-               (1, slice(oy - y0 + 1, y1 - y0), slice(oy - y0, y1 - y0 - 1)))
-    for row, band in enumerate(range(low, high + 1)):
-        layer = band - store.lowest
-        if not 0 <= layer < bands:
-            continue
-        bits = store.entries[layer][part]
-        stop = store.stops[layer][part] != 0
-        laid = entries[row, :-1].reshape(side, side, 4)[frame]
-        left = left_stops[row, :-1].reshape(side, side, 4)[frame]
-        for sx, xs, from_xs in sides_x:
-            laid[xs, :, STEP_ALONG_X] = (bits[xs, :] >> ENTRY_STEPS.index((sx, 0))) & 1
-            left[xs, :, STEP_ALONG_X] = stop[from_xs, :]
-            for sy, ys, from_ys in sides_y:
-                laid[xs, ys, STEP_DIAGONAL] = (bits[xs, ys] >> ENTRY_STEPS.index((sx, sy))) & 1
-                left[xs, ys, STEP_DIAGONAL] = stop[from_xs, from_ys]
-        for sy, ys, from_ys in sides_y:
-            laid[:, ys, STEP_ALONG_Y] = (bits[:, ys] >> ENTRY_STEPS.index((0, sy))) & 1
-            left[:, ys, STEP_ALONG_Y] = stop[:, from_ys]
-    return entries, left_stops
-
-
-def _route_code_rows(dx: np.ndarray, dy: np.ndarray, routes: RouteGeometry, rows: np.ndarray, radius: int
+def _store_code_rows(dx: np.ndarray, dy: np.ndarray, routes: RouteGeometry, rows: np.ndarray, stride: int
                      ) -> np.ndarray:
-    """The routes to (dx, dy) (their quadrant `rows` of `routes`) as codes in a frame of `radius` (`_frames`):
-    per step, the cell it enters times four plus its step kind; the frame's empty slot for the origin and the
-    padding."""
-    side = 2 * radius + 1
-    cell = ((np.where(dx < 0, -1, 1)[:, None] * routes.off_x[rows].astype(np.int32) + radius) * side
-            + np.where(dy < 0, -1, 1)[:, None] * routes.off_y[rows].astype(np.int32) + radius)
+    """The routes to (dx, dy) (their quadrant `rows` of `routes`) as store codes for a row stride: per step, the
+    offset of the cell it enters from the origin's cell (x times `stride`, plus y), times READ_SLOTS, plus the slot
+    of its step (`_STEP_SLOT`); NO_READ for the origin's step and the padding."""
+    sign_x = np.where(dx < 0, -1, 1).astype(np.int32)[:, None]
+    sign_y = np.where(dy < 0, -1, 1).astype(np.int32)[:, None]
     kind = routes.kind[rows].astype(np.int32)
-    return np.where(kind != 0, cell * 4 + kind, side * side * 4)
+    slot = _STEP_SLOT.reshape(-1).take((8 * (dx < 0) + 4 * (dy < 0)).astype(np.int32)[:, None] + kind)
+    offset = sign_x * routes.off_x[rows].astype(np.int32) * stride + sign_y * routes.off_y[rows].astype(np.int32)
+    return np.where(kind != 0, offset * READ_SLOTS + slot, NO_READ).astype(np.int32)
 
 
-@lru_cache(maxsize=1)
-def _kept_route_codes() -> np.ndarray:
-    """The route codes of every (dx, dy) within ROUTE_GEOMETRY_RADIUS, row (dx + R) * (2R + 1) + (dy + R), built
-    whole on first use from the kept geometry."""
-    side = 2 * ROUTE_GEOMETRY_RADIUS + 1
-    offsets = np.arange(side) - ROUTE_GEOMETRY_RADIUS
-    dx, dy = np.repeat(offsets, side), np.tile(offsets, side)
-    codes = _route_code_rows(dx, dy, _kept_route_geometry(),
-                             np.abs(dx) * (ROUTE_GEOMETRY_RADIUS + 1) + np.abs(dy), ROUTE_GEOMETRY_RADIUS)
-    codes = codes.astype(np.int32)
-    codes.flags.writeable = False
+@lru_cache(maxsize=2)
+def _kept_store_rows(stride: int) -> tuple[np.ndarray, np.ndarray]:
+    """The store codes of every (dx, dy) within ROUTE_GEOMETRY_RADIUS for a row stride, less NO_READ (so padding
+    is zero and zeroed memory is touched only where rows are filled), row (dx + R) * FRAME_SIDE + (dy + R); and the
+    radius it is filled to (`_kept_store_codes` fills it)."""
+    return np.zeros((FRAME_SIDE * FRAME_SIDE, FRAME_SIDE), dtype=np.int32), np.full(1, -1, dtype=np.int64)
+
+
+def _kept_store_codes(stride: int, radius: int) -> np.ndarray:
+    """The kept store codes of a stride (`_kept_store_rows`), filled to at least `radius`, in all four quadrants,
+    from the kept geometry (one band of radii at a time)."""
+    codes, filled = _kept_store_rows(stride)
+    if filled[0] < radius:
+        size_x, size_y = _grown_pairs(int(filled[0]), radius)
+        dx = np.concatenate((size_x, -size_x, size_x, -size_x))
+        dy = np.concatenate((size_y, size_y, -size_y, -size_y))
+        built = _store_code_rows(dx, dy, _kept_route_geometry(radius),
+                                 np.abs(dx) * (ROUTE_GEOMETRY_RADIUS + 1) + np.abs(dy), stride)
+        codes[(dx + ROUTE_GEOMETRY_RADIUS) * FRAME_SIDE + (dy + ROUTE_GEOMETRY_RADIUS), :2 * radius + 1] = (
+            built[:, :2 * radius + 1] - NO_READ)
+        filled[0] = radius
     return codes
 
 
-def route_codes(dx: np.ndarray, dy: np.ndarray, routes: RouteGeometry, rows: np.ndarray, radius: int, span: int
+def store_codes(dx: np.ndarray, dy: np.ndarray, routes: RouteGeometry, rows: np.ndarray, stride: int, span: int
                 ) -> np.ndarray:
-    """The codes (`_route_code_rows`) of the first `span` steps of the routes to (dx, dy), whose quadrant rows of
-    `routes` are `rows`: kept within ROUTE_GEOMETRY_RADIUS, built for the endpoints beyond it."""
-    if radius != ROUTE_GEOMETRY_RADIUS:
-        return _route_code_rows(dx, dy, routes, rows, radius)[:, :span]
-    side = 2 * ROUTE_GEOMETRY_RADIUS + 1
-    return _kept_route_codes()[:, :span][(dx + ROUTE_GEOMETRY_RADIUS) * side + (dy + ROUTE_GEOMETRY_RADIUS)]
+    """The store codes (`_store_code_rows`) of the first `span` steps of the routes to (dx, dy), whose quadrant
+    rows of `routes` are `rows`, less NO_READ, as a new array: kept within ROUTE_GEOMETRY_RADIUS, built beyond it.
+    A reader adds NO_READ back with its own offset."""
+    reach = max(int(np.abs(dx).max(initial=0)), int(np.abs(dy).max(initial=0)))
+    if reach > ROUTE_GEOMETRY_RADIUS:
+        return _store_code_rows(dx, dy, routes, rows, stride)[:, :span] - NO_READ
+    return _kept_store_codes(stride, reach)[:, :span][(dx + ROUTE_GEOMETRY_RADIUS) * FRAME_SIDE
+                                                     + (dy + ROUTE_GEOMETRY_RADIUS)]
 
 
 def frame_routes(dx: np.ndarray, dy: np.ndarray) -> tuple[np.ndarray, RouteGeometry, np.ndarray]:
     """The routes to (dx, dy), each within ROUTE_GEOMETRY_RADIUS, as the frame cells of that radius their steps
-    enter ((dx + R) * (2R + 1) + (dy + R)), one row per route as long as the longest; (2R + 1) ** 2 for the
-    origin's step and past a route's end (`route_codes`). With the route geometry and each route's row in it, for
-    the steps' bands (`step_bands`)."""
+    enter ((dx + R) * FRAME_SIDE + (dy + R)), one row per route as long as the longest; FRAME_SIDE ** 2 for the
+    origin's step and past a route's end. Read from the store codes of stride FRAME_SIDE (`store_codes`). With the
+    route geometry and each route's row in it, for the steps' bands (`step_bands`)."""
     routes, rows = route_geometry(np.abs(dx), np.abs(dy))
     span = int(routes.lengths[rows].max(initial=1))
-    return route_codes(dx, dy, routes, rows, ROUTE_GEOMETRY_RADIUS, span) >> 2, routes, rows
+    codes = store_codes(dx, dy, routes, rows, FRAME_SIDE, span) + NO_READ
+    centre = ROUTE_GEOMETRY_RADIUS * FRAME_SIDE + ROUTE_GEOMETRY_RADIUS
+    return np.where(codes == NO_READ, FRAME_SIDE * FRAME_SIDE, codes // READ_SLOTS + centre), routes, rows
 
 
 def cells_between(origin_x: np.ndarray, origin_y: np.ndarray, source_feet: np.ndarray, target_x: np.ndarray,

@@ -133,6 +133,28 @@ def test_a_roof_over_the_observer_alone_leaves_a_distant_cloud_top_seen():
     assert bool(open_sky) and roofed == open_sky
 
 
+def test_doors_on_a_storey_overhead_leave_a_cloud_top_below_them_seen():
+    """A line below a door's base passes under it: doors 40 ft up hide no part of a cloud seen over a ground wall
+    (full scan, door overhead)."""
+    reset_spell_regression_arena(15, 17)
+    grid = get_map()
+    caster = create_spell_regression_actor("Observer", (0, 8, 0), "heroes", spell_slots={1: 2})
+    for y in range(7, 10):
+        DirectionalDoor(source_entity_uuid=caster.uuid, item_id="test.volume.wall", vertical_extent_steps=2
+                        ).place_on_grid((6, y, 0), boundary_direction=CardinalDirection.EAST)
+    result = FogCloud(source_entity_uuid=caster.uuid, end_position=(5, 8, 0)).apply()
+    assert result is not None and not result.canceled
+    zone, = grid.get_spatial_conditions()
+    open_sky = caster.senses.spatial_effects[zone.uuid].upper_volume_surfaces
+    for y in range(7, 10):
+        for x in (6, 7):
+            grid.set_tile(x, y, 8)
+        DirectionalDoor(source_entity_uuid=caster.uuid, item_id="test.volume.upper_wall", vertical_extent_steps=2
+                        ).place_on_grid((6, y, 8), boundary_direction=CardinalDirection.EAST)
+    overhead = caster.senses.spatial_effects[zone.uuid].upper_volume_surfaces
+    assert bool(open_sky) and overhead == open_sky
+
+
 def test_a_blast_touches_the_same_objects_whatever_floors_exist_elsewhere():
     reset_engine_runtime()
     grid = get_map()

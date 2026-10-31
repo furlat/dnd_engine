@@ -73,7 +73,8 @@ class PathTree:
     cost: np.ndarray
     pred: np.ndarray
     order: np.ndarray
-    # Each level's plane in the arrays (its first flat index), the origin's among them.
+    # Each level's plane in the arrays (its first flat index: its index among the planes times width * height),
+    # the origin's among them.
     plane_offsets: Dict[int, int]
     connector_legs: Dict[int, TraversalConnectorCommand] = field(default_factory=dict)
 
@@ -163,32 +164,41 @@ def _flat(tree: PathTree, position: WorldPosition) -> int:
     return tree.cost.size - 1
 
 
+def _plane_levels(tree: PathTree) -> List[int]:
+    """The tree's levels by plane: plane i's arrays start at i times the plane size (width * height)."""
+    size = tree.width * tree.height
+    levels = [0] * len(tree.plane_offsets)
+    for z, offset in tree.plane_offsets.items():
+        levels[offset // size] = z
+    return levels
+
+
+def _position(tree: PathTree, flat: int, levels: Sequence[int]) -> WorldPosition:
+    """A flat index inside the tree's planes (`levels`, `_plane_levels`) as a map position."""
+    plane, local = divmod(flat, tree.width * tree.height)
+    return tree.x0 + local // tree.height, tree.y0 + local % tree.height, levels[plane]
+
+
 def _positions(tree: PathTree, flats: np.ndarray) -> List[WorldPosition]:
-    """Flat indices inside the tree's planes as map positions: each index's plane is the last one starting at or
-    before it."""
-    ordered = sorted((offset, z) for z, offset in tree.plane_offsets.items())
-    offsets = np.array([offset for offset, _ in ordered], dtype=np.int64)
-    plane = np.searchsorted(offsets, flats, side="right") - 1
-    local = flats - offsets[np.maximum(plane, 0)]
-    if ((plane < 0) | (local >= tree.width * tree.height)).any():
+    """`_position` of many flat indices at once."""
+    plane, local = np.divmod(flats, tree.width * tree.height)
+    levels = np.array(_plane_levels(tree), dtype=np.int64)
+    if ((plane < 0) | (plane >= levels.size)).any():
         raise ValueError('route index is outside its support planes')
-    levels = np.array([z for _, z in ordered], dtype=np.int64)
     return list(zip((tree.x0 + local // tree.height).tolist(), (tree.y0 + local % tree.height).tolist(),
                     levels[plane].tolist()))
-
-
-def _position(tree: PathTree, flat: int) -> WorldPosition:
-    return _positions(tree, np.array([flat], dtype=np.int64))[0]
 
 
 def _chain(tree: PathTree, flat: int) -> List[WorldPosition]:
     off = tree.cost.size - 1
     pred = tree.pred
-    flats = []
+    levels = _plane_levels(tree)
+    reversed_path = []
     while flat != off:
-        flats.append(flat)
+        reversed_path.append(_position(tree, flat, levels))
         flat = int(pred[flat])
-    return _positions(tree, np.array(flats[::-1], dtype=np.int64))
+    reversed_path.reverse()
+    return reversed_path
 
 
 def tree_box(tree: PathTree) -> Box:
@@ -329,7 +339,7 @@ def route(routes: Routes, position: WorldPosition) -> Optional[List[WorldPositio
 def destination_path(routes: Routes, index: int) -> List[WorldPosition]:
     """The chosen path (a new list) of the destination at `index` in `route_destinations` order."""
     flat = int(routes.destinations[index])
-    return _chosen(routes, flat, index, _position(routes.tree, flat))
+    return _chosen(routes, flat, index, _position(routes.tree, flat, _plane_levels(routes.tree)))
 
 
 def route_connector_commands(routes: Routes, position: WorldPosition) -> Dict[int, TraversalConnectorCommand]:
