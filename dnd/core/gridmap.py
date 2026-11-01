@@ -543,6 +543,7 @@ class GridMap:
         self._boundary_candidate_cells: DefaultDict[
             PlanarPosition, Dict[WorldPosition, Dict[CardinalDirection, Tuple[UUID, ...]]]
         ] = defaultdict(dict)
+        self._boundary_surface_uuids: Set[UUID] = set()
         self._contact_candidate_cells: DefaultDict[
             PlanarPosition, Dict[WorldPosition, Tuple[Tuple[UUID, ...], Tuple[UUID, ...]]]
         ] = defaultdict(dict)
@@ -4312,6 +4313,12 @@ class GridMap:
     ) -> None:
         """Replace every immutable local band touched by one placement."""
         self._replace_item_wall_shape(placement, add=add)
+        if (add and placement.boundary_direction is not None
+                and (placement.base_height_steps != placement.position[2]
+                     or placement.top_height_steps > placement.position[2] + 2)):
+            self._boundary_surface_uuids.add(placement.object_uuid)
+        else:
+            self._boundary_surface_uuids.discard(placement.object_uuid)
         for support in placement.covered_supports:
             tile = self._tiles[support.position]
             if placement.kind is WorldPlacementKind.BOUNDARY:
@@ -5601,6 +5608,67 @@ class GridMap:
             lambda cell, direction, band: self._band_edge(channel, cell, direction, band),
             lambda position: position in self._tiles and not (
                 optical and layer_value(self._cell_clear[position[2]], (position[0], position[1])) != 0))
+
+    def boundary_surface_ids(self) -> frozenset[UUID]:
+        """Placed boundaries with material outside their owning floor's storey."""
+        return frozenset(self._boundary_surface_uuids)
+
+    def boundary_surface_sight(self, origin: WorldPosition, receiver_z: int,
+                               targets: Sequence[Tuple[UUID, WorldPosition]], radius: int,
+                               ) -> Tuple[np.ndarray, np.ndarray]:
+        """Visible material samples, as target indexes and numeric XYZ ray endpoints.
+
+        A sample is the usual six-foot sample above the level below its band
+        (one foot into the material band). Its near incident column supplies the
+        receiver surface, not a newly allocated floor. These are surface queries
+        through the same line store and finite-wall correction as ordinary FOV.
+        """
+        owners, samples = [], []
+        for index, (identity, owner) in enumerate(targets):
+            placement = self._object_placements.get(identity)
+            if placement is None or identity not in self._boundary_surface_uuids:
+                continue
+            direction = placement.boundary_direction
+            dx, dy = CARDINAL_STEPS[CARDINAL_INDEX[direction]]
+            outward = (origin[0] - owner[0]) * dx + (origin[1] - owner[1]) * dy > 0
+            near = (owner[0] + dx, owner[1] + dy) if outward else owner[:2]
+            if max(abs(near[0] - origin[0]), abs(near[1] - origin[1])) > radius:
+                continue
+            if (*near, receiver_z) not in self._tiles:
+                continue
+            toward = self._opposite_direction(direction) if outward else direction
+            for band in placement.band_heights(owner):
+                if band < receiver_z or abs(band - 1 - origin[2]) > radius:
+                    continue
+                # A front wall on the same incident edge hides the rear owner;
+                # its own support may be on a different level from the sample.
+                front = (other for tile in self.supports_at(*near)
+                         for other in tile.get_boundary_object_uuids(toward, band)
+                         if other != identity)
+                if any((provider := BaseBlock.get(other)) is not None
+                       and (structure := provider.get_boundary_structure()) is not None
+                       and WorldEdgeChannel.OPTICAL in structure.blocked_channels for other in front):
+                    continue
+                owners.append(index)
+                samples.append((*near, band - 1))
+        points = np.asarray(samples, dtype=np.int64).reshape(-1, 3)
+        indexes = np.asarray(owners, dtype=np.int64)
+        if not len(points):
+            return indexes, points
+        source = np.full(len(points), sample_feet(origin[2]), dtype=np.int64)
+        heights = points[:, 2] * BAND_FEET + SAMPLE_FEET
+        xs = np.full(len(points), origin[0], dtype=np.int64)
+        ys = np.full(len(points), origin[1], dtype=np.int64)
+        bands = range(min(int(source[0]), int(heights.min())) // BAND_FEET,
+                      max(int(source[0]), int(heights.max())) // BAND_FEET + 1)
+        store = self._line_store(WorldEdgeChannel.OPTICAL, int(source[0]), bands)
+        clear = (lines_clear(store, xs, ys, source, points[:, 0], points[:, 1], heights,
+                             self._slab_layers(WorldEdgeChannel.OPTICAL))
+                 if store is not None else np.zeros(len(points), dtype=bool))
+        if self._item_wall_shapes:
+            clear &= self._item_wall_lines_clear(np.column_stack((xs, ys, source)),
+                np.column_stack((points[:, :2], heights)))
+        return indexes[clear], points[clear]
 
     def raycast_clear(
         self,
@@ -7660,6 +7728,7 @@ class GridMap:
         self._connector_uuids_by_endpoint.clear()
         self._optical_candidate_cells.clear()
         self._boundary_candidate_cells.clear()
+        self._boundary_surface_uuids.clear()
         self._contact_candidate_cells.clear()
         self._light_sources.clear()
         self._light_source_revisions.clear()

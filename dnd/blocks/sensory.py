@@ -32,7 +32,7 @@ from dnd.core.view import (FRAME_DISTANCE_FEET, MAGICAL_DARKNESS_BIT, NO_CELLS, 
     SIDE, SPECIAL, SURVIVORS, Box, CellLayer, OpticalView, PerceivedCells, Position, RouteRows, RouteSight,
     boxes_intersect, embed, frame_box, frame_index, frame_of, frame_rows, layer_value, layer_window, lit_view,
     CENTER, RouteLines, range_bits, relit_view, route_sight, rows_positions, sense_radius_cells, union_box,
-    window_of)
+    window_of, routes_or, LIGHT_TABLE, UNSEEN)
 from dnd.core.layered_sight import BAND_FEET, frame_routes, keep_frame_routes, sample_feet, step_bands
 from dnd.core.events import (
     Event, EventType, EventPhase, SpatialChangeEvent,
@@ -1978,6 +1978,8 @@ class SpatialSensesSystem:
         since: Dict[Optional[int], Optional[np.ndarray]] = {}
         changed: List[Optional[np.ndarray]] = []
         volatile = table.target_key[table.volatile]
+        surface_keys = np.asarray([table.target_key[index] for identity in get_map().boundary_surface_ids()
+            if (index := table.targets.get((identity, False))) is not None], dtype=np.int64)
         for view in views:
             field, cells = view.field, affected[view.owner.uuid]
             # The table the published contacts were resolved against is compared with the current one
@@ -1995,7 +1997,7 @@ class SpatialSensesSystem:
                 if at is None:
                     at = named[cells_key] = _targets_at(table, cells_key)
                 seen_at = _targets_at(table, view.frame_changes) if view.frame_changes else at[:0]
-                changed.append(np.unique(np.concatenate((base, at, seen_at, volatile))))
+                changed.append(np.unique(np.concatenate((base, at, seen_at, volatile, surface_keys))))
                 record_action_count("sensory.contacts.incremental", 1)
             else:
                 changed.append(None)
@@ -2588,6 +2590,62 @@ class SpatialSensesSystem:
                   if relit is not None and hazard is published.hazard else None)
         return before_visible, within
 
+    def _boundary_surface_contacts(self, views: Sequence[ObserverView], table: ContactTable,
+                                   observers: np.ndarray, rows: np.ndarray,
+                                   ) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+        """Extra side evidence at material height, folded with the ordinary contacts.
+
+        As for volume surfaces, light comes from the real incident receiver
+        surface. Geometry and obscurement follow the line to the sampled band;
+        no air cell becomes a Tile or a visible/remembered floor.
+        """
+        grid = get_map()
+        identities = grid.boundary_surface_ids()
+        special = np.asarray([table.uuids[target] in identities for target in table.side_target[rows]], dtype=bool)
+        visual = np.zeros(len(rows), dtype=bool)
+        masks = np.zeros(len(rows), dtype=np.uint8)
+        for observer, view in enumerate(views):
+            if not view.optical_radius:
+                continue
+            members = np.flatnonzero((observers == observer) & special)
+            if not members.size:
+                continue
+            targets = [(table.uuids[table.side_target[row]],
+                        (int(table.side_x[row]), int(table.side_y[row]), int(table.side_z[row])))
+                       for row in rows[members]]
+            owners, points = grid.boundary_surface_sight(view.origin, view.z, targets, view.optical_radius)
+            if not len(points):
+                continue
+            light = frame_of(grid.cell_light[view.z], view.origin)
+            frame_rows = frame_index(points[:, 0], points[:, 1], view.origin)
+            obscured = np.zeros(len(points), dtype=np.uint8)
+            lowest = min(view.origin[2], int(points[:, 2].min()))
+            highest = max(view.origin[2], int(points[:, 2].max()))
+            if any(lowest <= z <= highest and layer.values.any()
+                   for z, layer in grid.cell_obscurement.items()):
+                for level in np.unique(points[:, 2]):
+                    subset = np.flatnonzero(points[:, 2] == level)
+                    subset = subset[np.argsort(frame_rows[subset], kind='stable')]
+                    routes = _line_routes(view.origin, points[subset])
+                    layers = tuple(grid.cell_obscurement.get(z, NO_CELLS_LAYER) for z in routes.levels)
+                    along = np.concatenate([frame_of(layer, view.origin) for layer in layers])
+                    obscured[subset] = (routes_or(_route_lines(routes,
+                        _obscured_box(layers, view.field.window)), along)
+                        | frame_of(grid.cell_obscurement.get(int(level), NO_CELLS_LAYER), view.origin)[routes.rows])
+            distance = np.maximum(FRAME_DISTANCE_FEET[frame_rows], abs(points[:, 2] - view.origin[2]) * BAND_FEET)
+            eligibility = range_bits(view.modes, view.ordinary_sight, distance) & SURVIVORS[obscured]
+            invisible = table.invisible[table.side_target[rows[members[owners]]]]
+            reveals = np.zeros(len(points), dtype=bool)
+            for sense in (SensesType.TRUESIGHT, SensesType.SEE_INVISIBLE):
+                reach = view.modes.get(sense, -1)
+                reveals |= (reach == 0) | ((reach > 0) & (distance <= reach))
+            seen = ((distance <= view.optical_radius * BAND_FEET)
+                    & (LIGHT_TABLE[eligibility, light[frame_rows]] != UNSEEN) & (~invisible | reveals))
+            chosen = members[owners[seen]]
+            visual[chosen] = True
+            np.bitwise_or.at(masks, chosen, ELIGIBLE_SENSE_BITS[eligibility[seen]])
+        return special, visual, masks
+
     def _contacts(self, views: Sequence[ObserverView], table: ContactTable, passives: Sequence[int],
                   changed: Sequence[Optional[np.ndarray]], shared: SharedValues,
                   ) -> List[ResolvedContacts]:
@@ -2696,6 +2754,18 @@ class SpatialSensesSystem:
         side_mask = (np.where(visual_own, established[own], 0) | np.where(visual_across, established[across], 0)
                      | np.where(own_optical | (own_felt != 0), own_felt, 0)
                      | np.where(across_optical | across_propagation, across_felt, 0))
+        if grid.boundary_surface_ids():
+            surface_rows, surface_keep, surface_mask = self._boundary_surface_contacts(views, table, side_obs, side_rows)
+            material = side_on_floor.copy()
+            for member in np.flatnonzero(surface_rows):
+                row = side_rows[member]
+                placement = grid.get_object_placement(table.uuids[table.side_target[row]])
+                material[member] = int(receiver_z[side_obs[member]]) + 1 in placement.band_heights(
+                    (int(table.side_x[row]), int(table.side_y[row]), int(table.side_z[row])))
+            side_visual = np.where(surface_rows, surface_keep, side_visual)
+            nonvisual = np.where(material, side_mask & (BLINDSIGHT_BIT | TREMORSENSE_BIT | TOUCH_BIT), 0)
+            side_mask = np.where(surface_rows, surface_mask | nonvisual, side_mask)
+            side_on_floor = np.where(surface_rows, material | surface_keep, side_on_floor)
         side_keep = side_on_floor & (table.stealth[side_target] < passive[side_obs]) & (side_visual | (side_mask != 0))
         # Observability is the target's own rule, asked once per kept (observer, target).
         targets = max(len(table.blocks), 1)

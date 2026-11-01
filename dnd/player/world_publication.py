@@ -67,6 +67,9 @@ def object_observed(world: WorldFacts, view: SensesSnapshot | None, identity: UU
     obj = world.objects[identity]
     if obj.item.supported_by_uuid is not None or obj.item.boundary_structure is None or obj.item.presence_concealed:
         return False
+    if (obj.placement.base_height_steps != obj.placement.position[2]
+            and not obj.placement.base_height_steps <= obj.placement.position[2] + 1 < obj.placement.top_height_steps):
+        return False  # Seeing its remote supporting floor does not expose a hanging facade.
     return any(cell_in(view.visible, cell) for _, cell in boundary_sides(obj.placement))
 
 
@@ -78,6 +81,9 @@ def observed_faces(world: WorldFacts, placement: WorldObjectPlacement,
     has no support at this height, the visible owning support discloses both
     faces. An existing but unseen opposite support does not grant that face.
     """
+    if (placement.base_height_steps != placement.position[2]
+            and not placement.base_height_steps <= placement.position[2] + 1 < placement.top_height_steps):
+        return ()
     sides = boundary_sides(placement)
     faces = set()
     for (inner, owner), (outer, opposite) in zip(sides[::2], sides[1::2]):
