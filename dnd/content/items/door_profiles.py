@@ -25,6 +25,12 @@ class DoorProfile:
 
 
 DOOR_PROFILES = MappingProxyType({
+    "environment.furniture.iron_cage": DoorProfile("Iron cage door", Material.METAL,
+        DoorMechanism.SINGLE_HINGED, 27, supports_jammed_remnant=False,
+        closed_channels=(WorldEdgeChannel.MOVEMENT,), contact_passage=ContactPassage.HAND_AND_LIGHT_WEAPONS),
+    "environment.furniture.wooden_cage": DoorProfile("Wooden cage door", Material.WOOD,
+        DoorMechanism.SINGLE_HINGED, 18, supports_jammed_remnant=False,
+        closed_channels=(WorldEdgeChannel.MOVEMENT,), contact_passage=ContactPassage.HAND_AND_LIGHT_WEAPONS),
     "environment.door.wide_double": DoorProfile("Large double door", Material.WOOD,
         DoorMechanism.DOUBLE_HINGED, 18, supports_jammed_remnant=False,
         footprint_offsets=((0, 0), (0, 1), (0, 2), (0, 3))),

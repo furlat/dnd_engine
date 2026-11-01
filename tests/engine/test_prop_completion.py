@@ -86,20 +86,12 @@ def test_rejected_mount_leaves_no_created_objects_and_static_rack_cannot_invent_
         assert set(BaseObject._registry) == before
 
 
-def test_fixed_cage_recipes_and_stone_arch_leave_only_the_authored_passages(arena):
-    closed = build_authored_item("environment.furniture.iron_cage", uuid4())
-    opened = build_authored_item("environment.furniture.open_iron_cage", uuid4())
+def test_stone_arch_leaves_its_authored_passage(arena):
     arch = build_authored_item("environment.architecture.circular_stone_arch", uuid4())
-    closed.place_on_grid((3, 3, 0))
-    opened.place_on_grid((5, 3, 0))
     arch.place_on_grid((8, 3, 0))
     grid = get_map()
-    assert not grid.is_walkable_for(3, 3, 0)
-    assert grid.is_walkable_for(5, 3, 0) and grid.is_walkable_for(8, 3, 0)
+    assert grid.is_walkable_for(8, 3, 0)
     assert not grid.is_walkable_for(8, 2, 0) and not grid.is_walkable_for(8, 4, 0)
-    assert not closed.is_usable and not opened.is_usable
-    closed.destroy()
-    assert grid.is_walkable_for(3, 3, 0)
 
 
 def test_sarcophagus_uses_existing_open_loot_and_close_actions(arena):

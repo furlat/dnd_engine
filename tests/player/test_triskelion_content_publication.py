@@ -18,6 +18,7 @@ from dnd.content.items.barred_doors import place_barred_door
 from dnd.content.items.cabinet_builders import place_cabinet_passage, place_wardrobe_passage
 from dnd.content.items.cresset_builders import place_cresset
 from dnd.content.items.mounted_props import place_wall_candle, place_wall_prop
+from dnd.content.items.interactive_props import place_cage, place_ladder
 from dnd.content.items.chain_builders import place_wall_chains
 from dnd.conditions import Blinded, Incapacitated
 from dnd.content.items.environment_item_builders import build_directional_wall
@@ -26,7 +27,7 @@ from dnd.content.items.floorboard_cache import build_floorboard_cache
 from dnd.content.items.window_builders import place_window
 from dnd.content.items.static_architecture import place_timber_stairs, place_skylight, place_waterfall_ribbon
 from dnd.content.terrain import river_surface, platform_deck
-from dnd.actions import TraverseConnector
+from dnd.actions import Move, TraverseConnector
 from dnd.content.items.world_prop_builders import build_broken_chair, build_world_prop
 from dnd.content.items.supplies import build_glass_canister
 from dnd.content.items.environment_item_builders import build_storage_chest
@@ -177,6 +178,39 @@ def test_completed_prop_profiles_mounts_and_lights_publish_and_cold_replay(seats
     assert objects[bench.uuid].item.integrity is ItemIntegrity.DESTROYED
     assert objects[sign.uuid].item.integrity is ItemIntegrity.DESTROYED
     assert not objects[candle.uuid].item.is_lit
+
+
+def test_interactive_cage_and_ladder_actions_publish_and_cold_replay(seats):
+    runtime, external, _, _ = seats
+    actor = runtime.session.game.entities[runtime.publications['party'].boundary.input_actor_uuid]
+    start = EventQueue.event_cursor()
+    set_world_tile((11, 13, 2), author_uuid=uuid4(), default_light=LightLevel.BRIGHT_LIGHT)
+    cage = place_cage((13, 13, 0), entrance=CardinalDirection.WEST)
+    ladder = place_ladder((12, 13, 0), (11, 13, 2), authored_id="connector.publication.prop_ladder")
+    Entity.update_entity_position(actor, (12, 13, 0))
+    settle(seats, start)
+    assert not external['party'].objects[cage.gate.uuid].item.is_open
+    start = EventQueue.event_cursor()
+    result = execute_use_action(actor, cage.gate.uuid, "Open Door")
+    assert result is not None and not result.canceled
+    for target in ((13, 13, 0), (12, 13, 0)):
+        result = Move(source_entity_uuid=actor.uuid,
+            path=[actor.position, target], end_position=target).apply()
+        assert result is not None and not result.canceled and actor.position == target
+    settle(seats, start)
+    assert external['party'].objects[cage.gate.uuid].item.is_open
+    start = EventQueue.event_cursor()
+    traversal = TraverseConnector(source_entity_uuid=actor.uuid, template=True)
+    variants = traversal.discovery_forms(actor.action_scan(subjective=True))
+    assert len(variants) == 1
+    result = variants[0].apply()
+    assert result is not None and not result.canceled and actor.position == (11, 13, 2)
+    settle(seats, start)
+    start = EventQueue.event_cursor()
+    ladder.destroy()
+    cage.gate.destroy()
+    settle(seats, start)
+    assert get_map().get_connector_by_authored_id("connector.publication.prop_ladder") is None
 
 
 def test_bounded_followups_publish_to_seats_reconnect_and_replay(seats):

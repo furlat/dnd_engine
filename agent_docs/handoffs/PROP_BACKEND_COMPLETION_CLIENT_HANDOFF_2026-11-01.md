@@ -1,6 +1,8 @@
 # Prop completion — backend and client handoff, 1 November 2026
 
-The backend adds 23 native content IDs and 19 appearance selectors across new and existing profiles. The existing standing torch also becomes available through `build_authored_item`. The implementation ledger covers 132 object-source lineages: 93 have existing counterparts and 39 receive new content or appearance authoring. These are assessment rows, not 132 missing objects or 39 new gameplay objects.
+The first batch (`209bae3448`) supplied missing prop content and appearance choices. The functional follow-up makes ladders traversable, cages usable enclosures, and cargo/market stock lootable through existing actions. It replaces the first batch’s static cage recipes. There are now 22 added native prop identities and 19 appearance selectors, plus two cage boundary component IDs. The former `environment.furniture.open_iron_cage` is removed: open and closed are states of the same iron cage. The standing torch also has a direct factory route.
+
+The ledger covers 132 source-lineage assessment rows: 88 existing counterparts and 44 receiving validated content, selectors or interaction upgrades. These rows are not a count of separate objects.
 
 No artwork is imported or modified. No protocol or SDK change: native `item_id`, `visual_variant_id`, integrity, `is_open`, `is_lit`, support parent and ordinary placements already carry the data. Client artwork selection remains a separate task.
 
@@ -37,7 +39,7 @@ The source names below are documentation references, never runtime paths. Blank 
 | `fantasy.misc.b7` | `environment.furniture.wooden_bench` | `blue_top` |
 | `fantasy.misc.c1` | `environment.furniture.stone_forge` | `default` |
 | `fantasy.misc.c12` | `environment.furniture.iron_cage` | `default` |
-| `fantasy.misc.c13` | `environment.furniture.open_iron_cage` | `default` |
+| `fantasy.misc.c13` | `environment.furniture.iron_cage` | `default`; author `is_open=True` |
 | `fantasy.misc.c14` | `environment.architecture.circular_stone_arch` | `default` |
 | `fantasy.misc.c3` | `environment.furniture.wheeled_siege_frame` | `default` |
 | `fantasy.misc.c9` | `environment.container.stone_sarcophagus` | `default` |
@@ -52,6 +54,18 @@ The source names below are documentation references, never runtime paths. Blank 
 
 Fork finish selectors additionally map `earth` → source state `preview-earth`, `stone` → `preview-stone`, and `wood` → `preview-wood` on artwork record `library:created.weapon.fork`. These are static appearance choices. `fork-cycle` is not an advertised action.
 
+## Functional authoring and client consumption
+
+Use these assembly recipes from `dnd/content/items/interactive_props.py`:
+
+- `place_ladder(lower, upper, authored_id=...)`: two cardinal-adjacent real floor supports, with a 5- or 10-foot rise and a clear shaft. The existing bidirectional `LADDER` connector costs 10 feet of movement per 5-foot rise. Its owner is `environment.furniture.wooden_ladder`, its presentation key is `traversal.wooden_ladder`. The normal action checks the landing; destruction or retirement removes the route. Author the ladder before occupying its endpoints. Creating the bare item alone does not create a route.
+- `place_cage(position, material="iron" | "wooden", entrance=..., is_open=False, key=None, lock_dc=15)`: one occupiable floor cell, an ordinary door on the entrance edge and bars on the other three edges. A supplied key installs the existing initially locked lock. Normal open/close, key unlock/lock, pick/force rules and gate destruction apply. Actors remain actors; they are never container contents. Creating only the gate through the direct factory is not a complete cage.
+- The cage returns `gate`, `sides` and the roof position. Its three side components use `environment.cage.iron_bars` or `environment.cage.wooden_bars`; these are non-targetable fixed boundaries with sight and hand/light-weapon contact through them. They are not three extra artwork objects. A real XYZ support slab two steps above the interior closes the top and permits a roof landing. An existing roof is preserved. Breaking the gate opens the entrance and leaves sides/roof standing.
+
+For iron cages, C12/C13 select the closed/open entrance of the same owner. Select an open entrance when `is_open` is true **or the gate integrity is destroyed**; destruction does not set `is_open=True`. The wooden cage has functional gate state, but a matching open/destroyed wooden entrance image has not been verified. Record that artwork gap or use the client’s established fallback; do not claim the iron image is a wooden state. Cage artwork/roof placement and component suppression require client composition; the backend does not pack or import sprites.
+
+Cargo boat and the covered/pale/red/rough/green market profiles now return ordinary lidless open storage through `build_authored_item`. Authors put actual items in `chest_inventory`. Existing loot actions remove stock and destruction spills remaining stock. The purple-canopy rough stall keeps its variant. Decorative crates/counter fittings stay in the same artwork; no new depletion animation is assumed.
+
 ## Existing mechanics supplied
 
 - `environment.furniture.roofed_well` uses the current Work Pump action to fill a carried empty waterskin with clean water. The washstand has no water-supply action.
@@ -63,8 +77,7 @@ Fork finish selectors additionally map `earth` → source state `preview-earth`,
 
 ## Honest limits
 
-- Boats, lifting frame, gallows, tower, ladder, tents, siege frame and arcane fork are static scenery. This pass adds no vehicle, hauling, execution, climbing, weapon, interior-room or extra playable-deck system. Their normal physical and destruction behavior is available.
-- Closed and permanently open iron cage are two fixed physical recipes for the same cage family, because an appearance selector cannot change collision. The open recipe is passable; the closed recipe blocks the cell. No containment, binding or interactive cage-door action is claimed.
+- Sailboat, lifting frame, gallows, tower, tents, siege frame and arcane fork remain ordinary physical scenery. The cargo boat has lootable cargo, but neither boat is a vehicle. The separate ladder recipe supplies traversal; the decorative ladder painted into the tower is not an authored connector. No hauling, execution, crafting, new weapon or vehicle system was added.
 - The circular stone arch uses the existing non-targetable passive-architecture path: side piers block, the center is open. It has no damage/destruction action.
 - The forge body is static. A lit scene can compose the existing `environment.hearth_fire`; no forge-light assembly or crafting action is delivered here.
 - New wreck renderings are not assumed merely because physics supports destruction. If source aftermath/clip artwork is absent, the client must use its established destruction fallback or record an artwork follow-up. Do not relabel intact art as a wreck.
@@ -74,11 +87,13 @@ Fork finish selectors additionally map `earth` → source state `preview-earth`,
 - B22/B23 are the existing coffin in closed/open state, not a second coffin or feed trough.
 - B53 uses the existing barricade counterpart, not a new chair/blocker identity.
 - Direct inspection of A1 shows bones and C9 shows a stone burial chest. The new native bone pile and sarcophagus preserve the existing ashes/bench objects rather than mutating unrelated content.
-- Direct inspection of B30–36 shows a matching family of suspended emblem signs. Earlier semantic labels calling B33/B34 gongs are uncertain; no ringing behavior is inferred. Wood is an authored material choice.
+- Direct inspection of B30–36 shows a matching family of suspended emblem signs. Earlier semantic labels calling some of these gongs were corrected after inspection; no ringing behavior is inferred. Wood is an authored material choice.
 - Spike colours/bloodied states, torch orientations and barrel destruction clips are existing-owner state/mapping work, not extra missing objects.
 
 ## Pipeline and validation
 
 Authoritative implementation tracking: `PROP_BACKEND_IMPLEMENTATION_LEDGER_2026-11-01.json`. The hosted catalogue reads it on refresh. Semantic descriptions and produced-art quality checks remain separate data feeds owned by their catalogue agents.
 
-Validation: 240 distinct targeted checks are qualified across the initial batch and corrections. The initial batch had 236 passes/four failures; after fixes, the affected mount/action/publication batch passes all 24 checks. The earlier nine-pass correction run also verifies the final bone material. Fixes supply immutable candle parenting at construction and reject absent mount parents before allocating registered owners; the remaining failure was a test using a method static props do not expose. No failure was waived. Both source reviewers found no remaining runtime issue. The full default suite was not run for this content-only change. Client artwork integration remains outstanding.
+Initial batch validation: 240 distinct targeted checks are qualified across the initial batch and corrections. The initial batch had 236 passes/four failures; after fixes, the affected mount/action/publication batch passes all 24 checks. The earlier nine-pass correction run also verifies the final bone material. Fixes supply immutable candle parenting at construction and reject absent mount parents before allocating registered owners; the remaining failure was a test using a method static props do not expose. No failure was waived. Both source reviewers found no remaining runtime issue. The full default suite was not run for this content-only change. Client artwork integration remains outstanding.
+
+Functional follow-up: the grouped batch passed 208 checks and found five failures. The actual content issue was an overhead center prop blocking the cage floor; the roof now uses the existing XYZ support slab. Test corrections use actual connector execution for occupied landings, register the veto handler, and author the ladder before placing its user. The final nine gameplay/publication checks pass, including real door/key actions, traversal cost/removal, cargo loot/spill, reconnect and disk-only cold replay. The additional roof rollback check also passes, exercising a failure after inserting the support and preserving an existing ceiling. Anti-OOP and plan-adherence reviews found no remaining runtime issue. No core engine, protocol, SDK or artwork files changed in this follow-up.

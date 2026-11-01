@@ -54,9 +54,32 @@ changes, appropriate destruction and the correct observed native identity and
 appearance. The ledger links each completed family to those current definitions
 and validation, while secondary artwork never becomes an extra object count.
 
-Status: implementation and targeted validation complete; client artwork selection and the independent visual-quality audit remain tracked in the catalogue.
+Status: initial content batch and functional follow-up complete and targeted checks pass. Client artwork composition/state selection remains tracked separately. The produced-art audit is complete; the newer human-requested floor transition study belongs to Sol.
 
-Reconciled 132 source-lineage work units: 93 existing counterparts and 39 with
+## Human correction: make the props interactable
+
+After the first batch, the human asked whether ladders and cages were merely
+scenery and explicitly said: “don't be lazy but make the world interactable”.
+The static-only choice is superseded for content that existing composers can
+make useful. Continue implementation, then run one grouped validation batch.
+
+- A placed ladder joins actual lower and upper supports with the existing
+  `LADDER` traversal connector. Movement spends the authored cost; occupied
+  landings are refused; breaking/removing the ladder removes its route.
+- A cage has a real interior floor, barred boundary sides and an ordinary
+  open/close door, with optional existing lock mechanics. Its open/closed art
+  follows actual state. Actors can enter, be enclosed, escape through an open
+  door or leave after destruction. Do not represent creatures as inventory.
+- Revisit other new static entries for bounded existing interactions, such as
+  lootable cargo and stocked stalls, rather than treating missing new systems
+  as a reason to omit ordinary existing actions.
+- Keep the same no-new-engine-system/no-new-animation constraint. A recipe may
+  compose existing spatial, container, light, lock or control owners. Explicit
+  authoring of endpoints/components is ordinary content, not a blocker.
+- Anti-slop tracker and anti-OOP reviewer review this follow-up. Update the
+  ledger and client handoff to supersede the first batch's static limitations.
+
+Initial batch (`209bae3448`): reconciled 132 source-lineage work units, 93 existing counterparts and 39 with
 new content or selectors. Added 23 native IDs, 19 appearance selectors and the
 existing standing-torch direct factory route. The ledger preserves static-only
 limits and corrected coffin, barricade, bones, sarcophagus and emblem evidence.
@@ -75,3 +98,29 @@ fix the affected mount/action/publication batch passed all 24 checks. The final
 bone profile also passed. All 240 distinct targeted checks are qualified across
 these runs; no failure was waived. The full default suite was not run for this
 content-only batch. No new protocol, SDK, gameplay class or artwork was added.
+
+## Functional follow-up outcome
+
+The human correction is implemented with existing content composers. Ladder
+owners supply bidirectional traversal with actual floor/landing checks and
+retirement removes their connector. Iron/wooden cages have occupiable interiors,
+ordinary gates and optional locks, three fixed barred sides and an XYZ roof
+support. Gate destruction opens an exit while the frame remains. C12/C13 share
+the iron cage owner; the redundant permanently-open cage ID is removed. Cargo
+boat and five market fixture IDs now provide actual lootable inventory.
+
+Final accounting: 22 added native prop IDs, two cage boundary component IDs and
+19 appearance selectors; 88 existing and 44 tested source-lineage rows. Components
+are not additional art families. Wooden cage open/destroyed entrance art remains
+unverified and is explicitly a client/artwork gap, not invented source coverage.
+
+The functional grouped run passed 208 checks and failed five. One real content
+issue used an overhead center prop as a cage roof, which blocked the floor under
+current collision rules. Replacing it with the existing XYZ support slab fixes
+the interior without changing the engine. Test corrections check occupied landing
+execution, register the veto handler, author the ladder before its actor and use
+the actual entity-position API. The affected nine gameplay/publication checks
+then passed, including reconnect and disk-only replay. The additional roof rollback
+test passes after using the real pre-completion hook (completion facts never invoke
+EventHandlers). Anti-OOP and adherence reviews are clear. No full default suite or
+new performance claim; no core engine, protocol, SDK or artwork changes.

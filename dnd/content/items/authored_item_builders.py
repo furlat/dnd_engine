@@ -66,6 +66,7 @@ from dnd.content.items.environment_item_builders import (
     build_standing_torch,
 )
 from dnd.content.items.chain_builders import build_chain_body
+from dnd.content.items.interactive_props import CAGE_COMPONENTS, build_cage_component
 from dnd.content.items.door_profiles import DOOR_PROFILES
 from dnd.content.items.authored_item_definitions import POWERED_WEARABLE_DEFINITIONS, SpellWearableDefinition
 from dnd.core.equipment_types import ArmorType
@@ -81,7 +82,9 @@ from dnd.content.items.window_definitions import WINDOW_DEFINITIONS
 from dnd.content.items.window_builders import build_window_component
 from dnd.content.items.trap_hardware_builders import TRAP_HARDWARE_PROFILES, build_trap_hardware
 from dnd.content.items.ground_hardware_builders import GROUND_HARDWARE_PROFILES, build_ground_hardware
-from dnd.content.items.world_prop_builders import WORLD_PROP_PROFILES, build_world_prop, build_searchable_pile
+from dnd.content.items.world_prop_builders import (
+    OPEN_STORAGE_PROP_IDS, WORLD_PROP_PROFILES, build_open_storage_prop, build_world_prop, build_searchable_pile,
+)
 from dnd.content.items.supplies import CANISTER_CONTENTS, SUPPLIES, build_glass_canister, build_supply
 from dnd.content.items.passive_architecture_builders import PASSIVE_ARCHITECTURE_PROFILES, build_passive_architecture
 from dnd.extensions.field_focus import build_field_kit
@@ -549,6 +552,8 @@ def _passive_architecture_builder(item_id: str) -> ItemBuilder:
 
 
 DIRECT_ITEM_BUILDERS: Mapping[str, ItemBuilder] = MappingProxyType({
+    **{item_id: _single_item_builder(item_id, lambda source, item_id=item_id: build_cage_component(item_id, source))
+       for item_id in CAGE_COMPONENTS},
     "environment.wall_chains.human": _single_item_builder(
         "environment.wall_chains.human", lambda source: build_chain_body("human", source)),
     "environment.wall_chains.golem": _single_item_builder(
@@ -567,6 +572,9 @@ DIRECT_ITEM_BUILDERS: Mapping[str, ItemBuilder] = MappingProxyType({
     **{item_id: _trap_hardware_builder(item_id) for item_id in TRAP_HARDWARE_PROFILES},
     **{item_id: _ground_hardware_builder(item_id) for item_id in GROUND_HARDWARE_PROFILES},
     **{item_id: _world_prop_builder(item_id) for item_id in WORLD_PROP_PROFILES},
+    **{item_id: _variant_item_builder(item_id, lambda source, variant, item_id=item_id:
+        build_open_storage_prop(item_id, source_entity_uuid=source, variant=variant))
+       for item_id in OPEN_STORAGE_PROP_IDS},
     "environment.furniture.monster_nest": _single_item_builder("environment.furniture.monster_nest",
         lambda source: build_searchable_pile(source_entity_uuid=source)),
     **{f"environment.container.glass_canister_{contents}": _glass_canister_builder(contents)

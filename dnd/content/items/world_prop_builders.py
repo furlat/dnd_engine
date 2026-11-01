@@ -100,21 +100,6 @@ WORLD_PROP_PROFILES = MappingProxyType({
         "Broken cargo boat", "Broken hull planking and crates make difficult terrain.",
         ((0, 0), (1, 0), (2, 0)), hit_points=30, difficult_debris=True,
         blocks_propagation=True, shoveable=False),
-    "environment.furniture.wooden_cage": WorldPropProfile(
-        "Wooden cage", "A closed barred wooden cage, with a solid base and roof.",
-        "Broken wooden cage", "Splintered bars and boards make difficult terrain.",
-        ((0, 0),), hit_points=18, vertical_extent_steps=2, difficult_debris=True),
-    "environment.furniture.iron_cage": WorldPropProfile(
-        "Iron cage", "A closed cylindrical iron cage with a domed top.",
-        "Broken iron cage", "Bent bars and rings make difficult terrain.",
-        ((0, 0),), material=Material.METAL, hit_points=27,
-        vertical_extent_steps=2, difficult_debris=True),
-    "environment.furniture.open_iron_cage": WorldPropProfile(
-        "Open iron cage", "An iron cage with its door fixed open.",
-        "Broken open cage", "Bent bars lie on the floor as difficult terrain.",
-        ((0, 0),), material=Material.METAL, hit_points=27,
-        vertical_extent_steps=2, difficult_debris=True,
-        blocks_movement=False, occupies_bands=False),
     "environment.furniture.lookout_tower": WorldPropProfile(
         "Lookout tower", "A fixed timber scaffold with a raised platform and a decorative side ladder.",
         "Collapsed lookout tower", "Broken posts and platform boards make difficult terrain.",
@@ -125,7 +110,7 @@ WORLD_PROP_PROFILES = MappingProxyType({
         "Wooden ladder", "A propped wooden ladder with narrow rails and evenly spaced rungs.",
         "Broken ladder", "Split rails and rungs leave the floor passable.",
         ((0, 0),), hit_points=12, vertical_extent_steps=2,
-        blocks_movement=False, occupies_bands=False),
+        blocks_movement=False, occupies_bands=False, shoveable=False),
     "environment.furniture.stone_forge": WorldPropProfile(
         "Stone forge", "A forge hearth with a tall stone back and shallow fire bowl.",
         "Broken forge", "Cracked masonry makes difficult terrain.",
@@ -1316,6 +1301,27 @@ def build_searchable_prop(item_id: str, *, dc: int = 13,
                            source_entity_uuid=source_entity_uuid, is_open=False)
     install_concealment(body, ConcealedAspect.CONTENTS, dc, skill=skill)
     return body
+
+
+OPEN_STORAGE_PROP_IDS = frozenset((
+    "environment.furniture.cargo_boat", "environment.furniture.covered_market_counter",
+    "environment.furniture.pale_market_stall", "environment.furniture.red_produce_stall",
+    "environment.furniture.rough_market_stall", "environment.furniture.green_market_stall",
+))
+
+
+def build_open_storage_prop(item_id: str, *, source_entity_uuid: UUID,
+                             variant: ItemVisualVariantParameters | None = None) -> StorageChest:
+    """Cargo and market stock use existing inventory/loot without invented fill artwork.
+
+    Crates/counter fittings remain part of the body. The author supplies actual
+    contents; emptying them does not claim a new visual-depletion state.
+    """
+    if item_id not in OPEN_STORAGE_PROP_IDS:
+        raise ValueError("This prop has no authored open-storage recipe")
+    profile = WORLD_PROP_PROFILES[item_id]
+    return _container_body(item_id, profile, _checked_variant(item_id, profile, variant),
+        source_entity_uuid=source_entity_uuid, is_open=True, has_lid=False)
 
 
 def build_display_prop(item_id: str, *, look: str | None = None, capacity: int = 1,

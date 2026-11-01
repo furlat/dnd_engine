@@ -37,6 +37,7 @@ from dnd.content.items.passive_architecture_builders import PASSIVE_ARCHITECTURE
 from dnd.content.items.trap_hardware_builders import TRAP_HARDWARE_PROFILES
 from dnd.content.items.supplies import CANISTER_CONTENTS, SUPPLIES
 from dnd.content.items.chain_builders import CHAIN_SIZES
+from dnd.content.items.interactive_props import CAGE_COMPONENTS
 from dnd.content_system.builtin_inventory import BUILT_IN_DECLARATION_INVENTORY
 from dnd.content_system.runtime import SERVER_CONTENT_SYSTEM_RUNTIME
 from dnd.core.content.identities import ContentDefinitionKind
@@ -249,6 +250,7 @@ def test_cri_public_item_inventory_is_complete_and_direct() -> None:
         | set(GROUND_HARDWARE_PROFILES)
         | set(WORLD_PROP_PROFILES)
         | set(PASSIVE_ARCHITECTURE_PROFILES)
+        | set(CAGE_COMPONENTS)
         | set(CONTAINER_PROFILES)
         | set(SUPPLIES)
         | {f"environment.container.glass_canister_{key}" for key in CANISTER_CONTENTS}

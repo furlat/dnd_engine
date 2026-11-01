@@ -521,19 +521,30 @@
         "library:fantasy.misc.b10",
         "library:modified.fantasy.misc.b10"
       ],
-      "status": "existing_counterpart",
+      "status": "tested",
       "candidate_backend_ids": [
         "environment.furniture.covered_market_counter"
       ],
       "backend_ids": [
         "environment.furniture.covered_market_counter"
       ],
-      "changes": [],
-      "affordances": [],
-      "validation": [],
+      "changes": [
+        "Direct factory now provides lidless storage with author-supplied inventory using the existing container composer."
+      ],
+      "affordances": [
+        "Lidless cargo/market container with real loot actions and destruction spill.",
+        "Existing fittings/crates remain the same appearance; no invented depletion clip."
+      ],
+      "validation": [
+        "Functional batch: 208 unchanged checks passed; affected gameplay/publication rerun passed 9 checks; new roof rollback check passed separately. No failure waived.",
+        "Factory coverage plus shared container behavior exercised through cargo boat and purple market stall: actual loot and destruction spill."
+      ],
       "client_followup": [],
-      "next_action": "Retain existing backend content; verify exact source artwork selection in client.",
-      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+      "next_action": "Client artwork/state selection and authored placement; backend functional recipe is validated.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation.",
+      "validation_history": [],
+      "limitations": [],
+      "authoring_route": "build_authored_item; populate returned chest_inventory with authored stock"
     },
     {
       "source_family": "fantasy.misc.b11",
@@ -569,20 +580,28 @@
         "environment.furniture.rough_market_stall"
       ],
       "changes": [
-        "Added authored content profile or admitted appearance using existing ECS composers."
+        "Added authored content profile or admitted appearance using existing ECS composers.",
+        "Direct factory now provides lidless storage with author-supplied inventory using the existing container composer."
       ],
       "affordances": [
-        "Existing object damage/destruction; other behavior only where explicitly listed."
+        "Lidless cargo/market container with real loot actions and destruction spill.",
+        "Existing fittings/crates remain the same appearance; no invented depletion clip."
       ],
       "validation": [
-        "Grouped native/factory/destruction/cold/publication batch: 236 initial passes; four failing cases corrected and all affected checks passed. Final mount/action/publication rerun:24 passed; preceding correction rerun also verifies bone material and gameplay."
+        "Functional batch: 208 unchanged checks passed; affected gameplay/publication rerun passed 9 checks; new roof rollback check passed separately. No failure waived.",
+        "Factory coverage plus shared container behavior exercised through cargo boat and purple market stall: actual loot and destruction spill."
       ],
       "client_followup": [
         "Select the source artwork for this native ID/variant; keep intact, wreck and clips separate."
       ],
-      "next_action": "Client: author exact source look, orientation and available destruction/animation selections; review separate produced-art quality flags.",
+      "next_action": "Client artwork/state selection and authored placement; backend functional recipe is validated.",
       "visual_variant_id": "purple_canopy",
-      "physical_dimensions": "Authored gameplay profile in five-foot cells, not measured from artwork."
+      "physical_dimensions": "Authored gameplay profile in five-foot cells, not measured from artwork.",
+      "validation_history": [
+        "Grouped native/factory/destruction/cold/publication batch: 236 initial passes; four failing cases corrected and all affected checks passed. Final mount/action/publication rerun:24 passed; preceding correction rerun also verifies bone material and gameplay."
+      ],
+      "limitations": [],
+      "authoring_route": "build_authored_item; populate returned chest_inventory with authored stock"
     },
     {
       "source_family": "fantasy.misc.b13",
@@ -610,19 +629,30 @@
         "library:fantasy.misc.b14",
         "library:modified.fantasy.misc.b14"
       ],
-      "status": "existing_counterpart",
+      "status": "tested",
       "candidate_backend_ids": [
         "environment.furniture.pale_market_stall"
       ],
       "backend_ids": [
         "environment.furniture.pale_market_stall"
       ],
-      "changes": [],
-      "affordances": [],
-      "validation": [],
+      "changes": [
+        "Direct factory now provides lidless storage with author-supplied inventory using the existing container composer."
+      ],
+      "affordances": [
+        "Lidless cargo/market container with real loot actions and destruction spill.",
+        "Existing fittings/crates remain the same appearance; no invented depletion clip."
+      ],
+      "validation": [
+        "Functional batch: 208 unchanged checks passed; affected gameplay/publication rerun passed 9 checks; new roof rollback check passed separately. No failure waived.",
+        "Factory coverage plus shared container behavior exercised through cargo boat and purple market stall: actual loot and destruction spill."
+      ],
       "client_followup": [],
-      "next_action": "Retain existing backend content; verify exact source artwork selection in client.",
-      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+      "next_action": "Client artwork/state selection and authored placement; backend functional recipe is validated.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation.",
+      "validation_history": [],
+      "limitations": [],
+      "authoring_route": "build_authored_item; populate returned chest_inventory with authored stock"
     },
     {
       "source_family": "fantasy.misc.b15",
@@ -673,19 +703,30 @@
         "library:fantasy.misc.b17",
         "library:modified.fantasy.misc.b17"
       ],
-      "status": "existing_counterpart",
+      "status": "tested",
       "candidate_backend_ids": [
         "environment.furniture.red_produce_stall"
       ],
       "backend_ids": [
         "environment.furniture.red_produce_stall"
       ],
-      "changes": [],
-      "affordances": [],
-      "validation": [],
+      "changes": [
+        "Direct factory now provides lidless storage with author-supplied inventory using the existing container composer."
+      ],
+      "affordances": [
+        "Lidless cargo/market container with real loot actions and destruction spill.",
+        "Existing fittings/crates remain the same appearance; no invented depletion clip."
+      ],
+      "validation": [
+        "Functional batch: 208 unchanged checks passed; affected gameplay/publication rerun passed 9 checks; new roof rollback check passed separately. No failure waived.",
+        "Factory coverage plus shared container behavior exercised through cargo boat and purple market stall: actual loot and destruction spill."
+      ],
       "client_followup": [],
-      "next_action": "Retain existing backend content; verify exact source artwork selection in client.",
-      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+      "next_action": "Client artwork/state selection and authored placement; backend functional recipe is validated.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation.",
+      "validation_history": [],
+      "limitations": [],
+      "authoring_route": "build_authored_item; populate returned chest_inventory with authored stock"
     },
     {
       "source_family": "fantasy.misc.b18",
@@ -694,19 +735,30 @@
         "library:fantasy.misc.b18",
         "library:modified.fantasy.misc.b18"
       ],
-      "status": "existing_counterpart",
+      "status": "tested",
       "candidate_backend_ids": [
         "environment.furniture.rough_market_stall"
       ],
       "backend_ids": [
         "environment.furniture.rough_market_stall"
       ],
-      "changes": [],
-      "affordances": [],
-      "validation": [],
+      "changes": [
+        "Direct factory now provides lidless storage with author-supplied inventory using the existing container composer."
+      ],
+      "affordances": [
+        "Lidless cargo/market container with real loot actions and destruction spill.",
+        "Existing fittings/crates remain the same appearance; no invented depletion clip."
+      ],
+      "validation": [
+        "Functional batch: 208 unchanged checks passed; affected gameplay/publication rerun passed 9 checks; new roof rollback check passed separately. No failure waived.",
+        "Factory coverage plus shared container behavior exercised through cargo boat and purple market stall: actual loot and destruction spill."
+      ],
       "client_followup": [],
-      "next_action": "Retain existing backend content; verify exact source artwork selection in client.",
-      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+      "next_action": "Client artwork/state selection and authored placement; backend functional recipe is validated.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation.",
+      "validation_history": [],
+      "limitations": [],
+      "authoring_route": "build_authored_item; populate returned chest_inventory with authored stock"
     },
     {
       "source_family": "fantasy.misc.b19",
@@ -715,19 +767,30 @@
         "library:fantasy.misc.b19",
         "library:modified.fantasy.misc.b19"
       ],
-      "status": "existing_counterpart",
+      "status": "tested",
       "candidate_backend_ids": [
         "environment.furniture.green_market_stall"
       ],
       "backend_ids": [
         "environment.furniture.green_market_stall"
       ],
-      "changes": [],
-      "affordances": [],
-      "validation": [],
+      "changes": [
+        "Direct factory now provides lidless storage with author-supplied inventory using the existing container composer."
+      ],
+      "affordances": [
+        "Lidless cargo/market container with real loot actions and destruction spill.",
+        "Existing fittings/crates remain the same appearance; no invented depletion clip."
+      ],
+      "validation": [
+        "Functional batch: 208 unchanged checks passed; affected gameplay/publication rerun passed 9 checks; new roof rollback check passed separately. No failure waived.",
+        "Factory coverage plus shared container behavior exercised through cargo boat and purple market stall: actual loot and destruction spill."
+      ],
       "client_followup": [],
-      "next_action": "Retain existing backend content; verify exact source artwork selection in client.",
-      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+      "next_action": "Client artwork/state selection and authored placement; backend functional recipe is validated.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation.",
+      "validation_history": [],
+      "limitations": [],
+      "authoring_route": "build_authored_item; populate returned chest_inventory with authored stock"
     },
     {
       "source_family": "fantasy.misc.b2",
@@ -1582,23 +1645,30 @@
         "environment.furniture.cargo_boat"
       ],
       "changes": [
-        "Added authored content profile or admitted appearance using existing ECS composers."
+        "Added authored content profile or admitted appearance using existing ECS composers.",
+        "Direct factory now provides lidless storage with author-supplied inventory using the existing container composer."
       ],
       "affordances": [
-        "Existing object damage/destruction; other behavior only where explicitly listed."
+        "Lidless cargo/market container with real loot actions and destruction spill.",
+        "Existing fittings/crates remain the same appearance; no invented depletion clip."
       ],
       "validation": [
-        "Grouped native/factory/destruction/cold/publication batch: 236 initial passes; four failing cases corrected and all affected checks passed. Final mount/action/publication rerun:24 passed; preceding correction rerun also verifies bone material and gameplay."
+        "Functional batch: 208 unchanged checks passed; affected gameplay/publication rerun passed 9 checks; new roof rollback check passed separately. No failure waived.",
+        "Factory coverage plus shared container behavior exercised through cargo boat and purple market stall: actual loot and destruction spill."
       ],
       "client_followup": [
         "Select the source artwork for this native ID/variant; keep intact, wreck and clips separate."
       ],
-      "next_action": "Client: author exact source look, orientation and available destruction/animation selections; review separate produced-art quality flags.",
+      "next_action": "Client artwork/state selection and authored placement; backend functional recipe is validated.",
       "visual_variant_id": null,
       "physical_dimensions": "Authored gameplay profile in five-foot cells, not measured from artwork.",
       "limitations": [
-        "Static prop using existing collision, damage and destruction. No new transport, climb, crane, confinement, weapon or interior-floor system."
-      ]
+        "Cargo is lootable; the boat is not a moving vehicle."
+      ],
+      "validation_history": [
+        "Grouped native/factory/destruction/cold/publication batch: 236 initial passes; four failing cases corrected and all affected checks passed. Final mount/action/publication rerun:24 passed; preceding correction rerun also verifies bone material and gameplay."
+      ],
+      "authoring_route": "build_authored_item; populate returned chest_inventory with authored stock"
     },
     {
       "source_family": "fantasy.misc.b51",
@@ -1613,22 +1683,32 @@
         "environment.furniture.wooden_cage"
       ],
       "changes": [
-        "Added authored content profile or admitted appearance using existing ECS composers."
+        "Added authored content profile or admitted appearance using existing ECS composers.",
+        "Supersedes static body with occupiable enclosure, ordinary gate, fixed barred sides and XYZ roof support."
       ],
       "affordances": [
-        "Existing object damage/destruction; other behavior only where explicitly listed."
+        "Occupable interior, three barred boundaries, ordinary door and a real XYZ roof support. Roof blocks flight through the top and is a landing.",
+        "Optional existing key/pick/force lock. Breaking the door opens the exit while the frame remains."
       ],
       "validation": [
-        "Grouped native/factory/destruction/cold/publication batch: 236 initial passes; four failing cases corrected and all affected checks passed. Final mount/action/publication rerun:24 passed; preceding correction rerun also verifies bone material and gameplay."
+        "Functional batch: 208 unchanged checks passed; affected gameplay/publication rerun passed 9 checks; new roof rollback check passed separately. No failure waived.",
+        "Actual open/close/key lock/unlock, entry/enclosure/exit, gate destruction preserving sides, collision rejection, existing roof preservation and post-insertion failure cleanup; iron cage publication/reconnect/cold replay."
       ],
       "client_followup": [
-        "Select the source artwork for this native ID/variant; keep intact, wreck and clips separate."
+        "Wooden gate is_open/integrity is authoritative. A matching wooden open/destroyed entrance image is not verified; retain an explicit artwork gap or established client fallback.",
+        "Bar sides are collision components, not extra prop art/family counts. Roof uses an existing XYZ support, not a center-cell blocker."
       ],
-      "next_action": "Client: author exact source look, orientation and available destruction/animation selections; review separate produced-art quality flags.",
+      "next_action": "Client artwork/state selection and authored placement; backend functional recipe is validated.",
       "visual_variant_id": null,
       "physical_dimensions": "Authored gameplay profile in five-foot cells, not measured from artwork.",
-      "limitations": [
-        "Static prop using existing collision, damage and destruction. No new transport, climb, crane, confinement, weapon or interior-floor system."
+      "limitations": [],
+      "validation_history": [
+        "Grouped native/factory/destruction/cold/publication batch: 236 initial passes; four failing cases corrected and all affected checks passed. Final mount/action/publication rerun:24 passed; preceding correction rerun also verifies bone material and gameplay."
+      ],
+      "authoring_route": "dnd.content.items.interactive_props.place_cage(position, material=\"wooden\", is_open=False)",
+      "initial_is_open": false,
+      "component_ids": [
+        "environment.cage.wooden_bars"
       ]
     },
     {
@@ -1816,20 +1896,24 @@
         "Added authored content profile or admitted appearance using existing ECS composers."
       ],
       "affordances": [
-        "Existing object damage/destruction; other behavior only where explicitly listed."
+        "Existing LADDER traversal between real floor supports, 10 feet of movement per 5-foot rise.",
+        "Landing occupancy and owner destruction/retirement use existing connector lifecycle."
       ],
       "validation": [
-        "Grouped native/factory/destruction/cold/publication batch: 236 initial passes; four failing cases corrected and all affected checks passed. Final mount/action/publication rerun:24 passed; preceding correction rerun also verifies bone material and gameplay."
+        "Functional batch: 208 unchanged checks passed; affected gameplay/publication rerun passed 9 checks; new roof rollback check passed separately. No failure waived.",
+        "Actual bidirectional traversal, movement cost, occupied landing refusal, owner destruction/retirement, shaft rejection and admission veto; player publication/reconnect/cold replay."
       ],
       "client_followup": [
         "Select the source artwork for this native ID/variant; keep intact, wreck and clips separate."
       ],
-      "next_action": "Client: author exact source look, orientation and available destruction/animation selections; review separate produced-art quality flags.",
+      "next_action": "Client artwork/state selection and authored placement; backend functional recipe is validated.",
       "visual_variant_id": null,
       "physical_dimensions": "Authored gameplay profile in five-foot cells, not measured from artwork.",
-      "limitations": [
-        "Static prop using existing collision, damage and destruction. No new transport, climb, crane, confinement, weapon or interior-floor system."
-      ]
+      "limitations": [],
+      "validation_history": [
+        "Grouped native/factory/destruction/cold/publication batch: 236 initial passes; four failing cases corrected and all affected checks passed. Final mount/action/publication rerun:24 passed; preceding correction rerun also verifies bone material and gameplay."
+      ],
+      "authoring_route": "dnd.content.items.interactive_props.place_ladder(lower, upper, authored_id=...)"
     },
     {
       "source_family": "fantasy.misc.b6",
@@ -2050,23 +2134,33 @@
         "environment.furniture.iron_cage"
       ],
       "changes": [
-        "Added authored content profile or admitted appearance using existing ECS composers."
+        "Added authored content profile or admitted appearance using existing ECS composers.",
+        "Supersedes static body: cage is an enclosure. Open source uses same iron_cage owner with is_open=True; redundant open_iron_cage nativeID removed."
       ],
       "affordances": [
-        "Existing object damage/destruction; other behavior only where explicitly listed."
+        "Occupable interior, three barred boundaries, ordinary door and a real XYZ roof support. Roof blocks flight through the top and is a landing.",
+        "Optional existing key/pick/force lock. Breaking the door opens the exit while the frame remains."
       ],
       "validation": [
-        "Grouped native/factory/destruction/cold/publication batch: 236 initial passes; four failing cases corrected and all affected checks passed. Final mount/action/publication rerun:24 passed; preceding correction rerun also verifies bone material and gameplay."
+        "Functional batch: 208 unchanged checks passed; affected gameplay/publication rerun passed 9 checks; new roof rollback check passed separately. No failure waived.",
+        "Actual open/close/key lock/unlock, entry/enclosure/exit, gate destruction preserving sides, collision rejection, existing roof preservation and post-insertion failure cleanup; iron cage publication/reconnect/cold replay."
       ],
       "client_followup": [
-        "Select the source artwork for this native ID/variant; keep intact, wreck and clips separate."
+        "Whole cage artwork follows gate is_open and integrity (destroyed gate uses open entrance art).",
+        "Bar sides are collision components, not extra prop art/family counts. Roof uses an existing XYZ support, not a center-cell blocker."
       ],
-      "next_action": "Client: author exact source look, orientation and available destruction/animation selections; review separate produced-art quality flags.",
+      "next_action": "Client artwork/state selection and authored placement; backend functional recipe is validated.",
       "visual_variant_id": null,
       "physical_dimensions": "Authored gameplay profile in five-foot cells, not measured from artwork.",
       "family_group": "iron_cage",
-      "limitations": [
-        "Separate fixed closed/open physical recipes for one cage family, not two discovered objects. No creature containment or open/close action is claimed."
+      "limitations": [],
+      "validation_history": [
+        "Grouped native/factory/destruction/cold/publication batch: 236 initial passes; four failing cases corrected and all affected checks passed. Final mount/action/publication rerun:24 passed; preceding correction rerun also verifies bone material and gameplay."
+      ],
+      "authoring_route": "dnd.content.items.interactive_props.place_cage(position, material=\"iron\", is_open=False)",
+      "initial_is_open": false,
+      "component_ids": [
+        "environment.cage.iron_bars"
       ]
     },
     {
@@ -2079,26 +2173,36 @@
       "status": "tested",
       "candidate_backend_ids": [],
       "backend_ids": [
-        "environment.furniture.open_iron_cage"
+        "environment.furniture.iron_cage"
       ],
       "changes": [
-        "Added authored content profile or admitted appearance using existing ECS composers."
+        "Added authored content profile or admitted appearance using existing ECS composers.",
+        "Supersedes static body: cage is an enclosure. Open source uses same iron_cage owner with is_open=True; redundant open_iron_cage nativeID removed."
       ],
       "affordances": [
-        "Existing object damage/destruction; other behavior only where explicitly listed."
+        "Occupable interior, three barred boundaries, ordinary door and a real XYZ roof support. Roof blocks flight through the top and is a landing.",
+        "Optional existing key/pick/force lock. Breaking the door opens the exit while the frame remains."
       ],
       "validation": [
-        "Grouped native/factory/destruction/cold/publication batch: 236 initial passes; four failing cases corrected and all affected checks passed. Final mount/action/publication rerun:24 passed; preceding correction rerun also verifies bone material and gameplay."
+        "Functional batch: 208 unchanged checks passed; affected gameplay/publication rerun passed 9 checks; new roof rollback check passed separately. No failure waived.",
+        "Actual open/close/key lock/unlock, entry/enclosure/exit, gate destruction preserving sides, collision rejection, existing roof preservation and post-insertion failure cleanup; iron cage publication/reconnect/cold replay."
       ],
       "client_followup": [
-        "Select the source artwork for this native ID/variant; keep intact, wreck and clips separate."
+        "Whole cage artwork follows gate is_open and integrity (destroyed gate uses open entrance art).",
+        "Bar sides are collision components, not extra prop art/family counts. Roof uses an existing XYZ support, not a center-cell blocker."
       ],
-      "next_action": "Client: author exact source look, orientation and available destruction/animation selections; review separate produced-art quality flags.",
+      "next_action": "Client artwork/state selection and authored placement; backend functional recipe is validated.",
       "visual_variant_id": null,
       "physical_dimensions": "Authored gameplay profile in five-foot cells, not measured from artwork.",
       "family_group": "iron_cage",
-      "limitations": [
-        "Separate fixed closed/open physical recipes for one cage family, not two discovered objects. No creature containment or open/close action is claimed."
+      "limitations": [],
+      "validation_history": [
+        "Grouped native/factory/destruction/cold/publication batch: 236 initial passes; four failing cases corrected and all affected checks passed. Final mount/action/publication rerun:24 passed; preceding correction rerun also verifies bone material and gameplay."
+      ],
+      "authoring_route": "dnd.content.items.interactive_props.place_cage(position, material=\"iron\", is_open=True)",
+      "initial_is_open": true,
+      "component_ids": [
+        "environment.cage.iron_bars"
       ]
     },
     {
@@ -3115,8 +3219,8 @@
   "updated": "2026-11-01",
   "summary": {
     "scope": "132 source-lineage assessment rows, not a missing-object count",
-    "existing_counterpart": 93,
-    "tested": 39
+    "existing_counterpart": 88,
+    "tested": 44
   },
   "validation_summary": {
     "distinct_checks_qualified": 240,
@@ -3137,6 +3241,34 @@
       "Validate missing mount parent before constructors allocate registered owners.",
       "Static scenery test uses actual usability flag rather than a method only usable items expose."
     ],
+    "full_default_suite_run": false
+  },
+  "current_status_counts": {
+    "existing_counterpart": 88,
+    "tested": 44
+  },
+  "interactive_followup": "Complete: functional ladders/cages and cargo/market loot through existing composers. Client artwork composition and wooden gate state artwork remain documented.",
+  "interactive_validation_summary": {
+    "grouped_batch": {
+      "passed": 208,
+      "failed": 5
+    },
+    "final_affected_gameplay_publication": {
+      "passed": 9,
+      "failed": 0
+    },
+    "roof_rollback_after_test_hook_correction": {
+      "passed": 1,
+      "failed": 0
+    },
+    "failure_resolution": [
+      "Use real XYZ support slab for cage roof instead of overhead center prop, which blocked its interior floor.",
+      "Test occupied landing through actual traversal execution, not menu absence.",
+      "Register veto handler and move the blocking entity through its actual supported API.",
+      "Author ladder before placing an actor on its endpoint in the publication fixture.",
+      "Exercise post-insertion rollback via the public pre-completion callback; completion facts do not dispatch EventHandlers."
+    ],
+    "review": "Anti-OOP and adherence review clear after roof cleanup corrections.",
     "full_default_suite_run": false
   }
 }
