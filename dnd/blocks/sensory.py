@@ -2249,8 +2249,7 @@ class SpatialSensesSystem:
             along = np.concatenate([frame_of(layer, origin) for layer in along_layers])
             sight = route_sight(routes, _route_lines(routes, _obscured_box(along_layers, reach_box))
                                 if along.any() or plane_obscurement.any() else None,
-                                modes, ordinary_sight, exists, plane_obscurement, along,
-                                vertical_feet=abs(world.z-origin[2])*5)
+                                modes, ordinary_sight, exists, plane_obscurement, along)
             keys: List[Tuple[Optional[SensesType], Tuple[Position, int, int, int]]] = []
             rows_of: List[np.ndarray] = []
             felt_frame = np.zeros(OFF + 1, dtype=np.uint8)
@@ -2644,8 +2643,7 @@ class SpatialSensesSystem:
                     if along.any() or plane.any():
                         lines = _route_lines(routes, _obscured_box(along_layers, view.field.window))
                 vertical = np.abs(points[subset, 2] - view.origin[2]) * BAND_FEET
-                sight = route_sight(routes, lines, view.modes, view.ordinary_sight, view.exists_frame, plane, along,
-                                    vertical_feet=vertical)
+                sight = route_sight(routes, lines, view.modes, view.ordinary_sight, view.exists_frame, plane, along)
                 kept = view.exists_frame[rows_at]
                 seen = np.zeros(len(subset), dtype=bool)
                 seen[kept] = lit_rows(sight, light) != UNSEEN

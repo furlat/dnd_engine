@@ -16,11 +16,11 @@ from typing import Optional, Sequence
 
 import numpy as np
 
-from dnd.core.geometry import ROUTE_STEP_SHIFT, ROUTE_TABLE_RADIUS, STEP_ALONG_X, STEP_ALONG_Y, STEP_DIAGONAL, supercover_route_steps
+from dnd.core.geometry import (BAND_FEET, ROUTE_STEP_SHIFT, ROUTE_TABLE_RADIUS, STEP_ALONG_X, STEP_ALONG_Y, STEP_DIAGONAL,
+    supercover_route_steps)
 from dnd.core.view import CARDINAL_STEPS, ENTRY_STEPS
 from dnd.types.position import WorldPosition
 
-BAND_FEET = 5
 SAMPLE_FEET = 6
 
 def sample_feet(z):
