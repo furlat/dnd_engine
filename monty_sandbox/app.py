@@ -113,18 +113,6 @@ def require_idle(sandbox: Sandbox) -> None:
         raise ValueError('Session busy; wait for its existing execution')
 
 
-def refusals_reach_the_agent(tool):
-    """Monty refuses with ValueError. MCP passes only a ToolError's text to the model; any other exception reaches
-    it as a bare "Error executing tool", so the agent could not tell which limit it broke."""
-    @wraps(tool)
-    async def answer(*args, **kwargs):
-        try:
-            return await tool(*args, **kwargs)
-        except ValueError as error:
-            raise ToolError(str(error)) from error
-    return answer
-
-
 async def execute_code(sandbox: Sandbox, run: Execution, observe: Observer = ignore) -> None:
     def printed(stream: str, text: str):
         remaining = 4000 - len(run.stdout)
@@ -228,6 +216,25 @@ def create_mcp(seats: dict[str, dict[str, str]], observe: Observer = ignore) -> 
 
     mcp = MCPServer('D&D Monty Sandbox', instructions=GUIDE, lifespan=lifespan)
 
+    def boundary(tool):
+        """What crosses to the agent. Monty refuses with ValueError, and MCP passes only a ToolError's text to the
+        model (any other exception reads as a bare "Error executing tool"). The journal records the characters
+        the agent sent and read on every call: the cost side of a session (monty_sandbox.costs)."""
+        @wraps(tool)
+        async def answer(**arguments):
+            sent = len(json.dumps(arguments, ensure_ascii=False, default=str))
+            reply = {'kind': 'mcp_reply', 'name': tool.__name__, 'session_id': arguments.get('session_id'),
+                'sent_chars': sent}
+            try:
+                result = await tool(**arguments)
+            except ValueError as error:
+                observe({**reply, 'refused': True, 'read_chars': len(str(error))})
+                raise ToolError(str(error)) from error
+            observe({**reply, 'session_id': reply['session_id'] or result.get('session_id'),
+                'read_chars': len(json.dumps(result, ensure_ascii=False, default=str))})
+            return result
+        return answer
+
     def session(session_id: str) -> Sandbox:
         if session_id not in sessions:
             raise ValueError('Unknown session_id; open_session returns one')
@@ -257,7 +264,7 @@ def create_mcp(seats: dict[str, dict[str, str]], observe: Observer = ignore) -> 
             raise
 
     @mcp.tool()
-    @refusals_reach_the_agent
+    @boundary
     async def open_session(seat: str | None = None, toolkit: Toolkit | None = None,
                            expected_attachment_epoch: str | None = None) -> dict[str, Any]:
         """Create an empty agent REPL, optionally load explicit source tools, then optionally join a seat."""
@@ -304,7 +311,7 @@ def create_mcp(seats: dict[str, dict[str, str]], observe: Observer = ignore) -> 
                 raise
 
     @mcp.tool()
-    @refusals_reach_the_agent
+    @boundary
     async def join_game(session_id: str, seat: str) -> dict[str, Any]:
         """Attach another configured game/seat to the same agent REPL. Returns an explicit game_ref."""
         sandbox = session(session_id)
@@ -316,7 +323,7 @@ def create_mcp(seats: dict[str, dict[str, str]], observe: Observer = ignore) -> 
                 return await attach_game(sandbox, session_id, seat)
 
     @mcp.tool()
-    @refusals_reach_the_agent
+    @boundary
     async def archive_game(session_id: str, game_ref: str) -> dict[str, Any]:
         """Close a finished game's connection; retain its frozen observation and records for analysis."""
         sandbox = session(session_id)
@@ -329,7 +336,7 @@ def create_mcp(seats: dict[str, dict[str, str]], observe: Observer = ignore) -> 
             return result
 
     @mcp.tool()
-    @refusals_reach_the_agent
+    @boundary
     async def export_tools(session_id: str, names: list[str]) -> dict[str, Any]:
         """Export named, explicitly saved source blocks in the requested order. No heap or history."""
         sandbox = session(session_id)
@@ -341,7 +348,7 @@ def create_mcp(seats: dict[str, dict[str, str]], observe: Observer = ignore) -> 
         return result
 
     @mcp.tool()
-    @refusals_reach_the_agent
+    @boundary
     async def execute(session_id: str, request_id: str, code: str, wait_ms: int = 1000,
                       save_as: str | None = None) -> dict[str, Any]:
         """Run Python in a persistent sandbox. Retry identical request_id/code safely; poll pending runs with wait_execution."""
@@ -376,7 +383,7 @@ def create_mcp(seats: dict[str, dict[str, str]], observe: Observer = ignore) -> 
         return await execution_result(run, request_id, wait_ms)
 
     @mcp.tool()
-    @refusals_reach_the_agent
+    @boundary
     async def wait_execution(session_id: str, request_id: str, wait_ms: int = 1000) -> dict[str, Any]:
         """Read a submitted execution without rerunning it. Results survive MCP reconnects."""
         sandbox = session(session_id)
@@ -387,7 +394,7 @@ def create_mcp(seats: dict[str, dict[str, str]], observe: Observer = ignore) -> 
         return await execution_result(sandbox.runs[request_id], request_id, wait_ms)
 
     @mcp.tool()
-    @refusals_reach_the_agent
+    @boundary
     async def close_session(session_id: str) -> dict[str, Any]:
         """Close only this sandbox and its player connection. Already committed actions remain committed."""
         sandbox = session(session_id)

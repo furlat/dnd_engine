@@ -4,7 +4,8 @@ import json
 
 from mcp import Client
 
-from monty_sandbox.app import create_mcp
+from monty_sandbox.app import GUIDE, create_mcp
+from monty_sandbox.costs import session_costs
 from monty_sandbox.observe import journal
 from monty_sandbox.watch import View, consume, line_summary, render, snapshot, update
 from rich.console import Console
@@ -109,6 +110,30 @@ def test_operator_can_replay_code_output_and_retries_without_reexecution(tmp_pat
     snapshot(view, tmp_path, 'local')
     assert 'hello operator' in (tmp_path / 'dashboard.txt').read_text()
     assert 'hello operator' in (tmp_path / 'dashboard.html').read_text()
+
+
+def test_journal_prices_each_session_in_round_trips_and_characters(tmp_path):
+    path = tmp_path / 'events.jsonl'
+    async def check():
+        async with Client(create_mcp({}, journal(path))) as client:
+            first = (await call(client, 'open_session'))['session_id']
+            second = (await call(client, 'open_session'))['session_id']
+            await call(client, 'execute', session_id=first, request_id='a', code="'x' * 1000")
+            await call(client, 'execute', session_id=first, request_id='a', code="'x' * 1000")
+            await refused(client, 'execute', session_id=first, request_id='b', code='1', wait_ms=20000)
+            await call(client, 'execute', session_id=second, request_id='a', code='1')
+    asyncio.run(check())
+    with path.open() as handle:
+        costs = session_costs(json.loads(line) for line in handle)
+    first, second = costs.values()
+    assert (first['mcp_calls'], first['executes'], first['refused']) == (4, 3, 1)
+    assert (second['mcp_calls'], second['executes'], second['refused']) == (2, 1, 0)
+    assert first['read_chars'] > len(GUIDE) + 2000 > second['read_chars'] > len(GUIDE)
+    # Each call rereads the session's earlier exchanges: the second session's execute rereads its open_session,
+    # and the first session's three later calls each reread at least the guide.
+    assert len(GUIDE) < second['reread_chars'] < second['sent_chars'] + second['read_chars']
+    assert first['reread_chars'] > 3 * len(GUIDE)
+    assert first['commands'] == first['turns_ended'] == 0 and first['per_command'] is None
 
 
 def test_operator_uses_each_games_controlled_actors_when_streams_interleave():
