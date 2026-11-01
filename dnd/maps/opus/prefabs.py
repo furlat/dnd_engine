@@ -45,7 +45,9 @@ def lined_house(site: Site, x0: int, y0: int, x1: int, y1: int, z: int, *, look:
     standalone windows), an optional timber upper storey and an optional roof terrace.
 
     upper: {'stairs': (x, y, orientation), 'well': ((x, y), ...), 'windows': {...}} puts a timber
-    storey at z+2 reached by an interior timber stair; the well is its stairwell hole. Optional
+    storey at z+2 reached by an interior timber stair; the well is its stairwell hole. 'spiral':
+    (x, y, orientation) uses a compact 2x2 spiral stair instead (its well is that 2x2), and 'look'
+    lines the upper storey like the ground one instead of timber. Optional
     'roof_stairs': (x, y, orientation) and 'hatch': ((x, y), ...) climb from that storey to the roof.
     roof: a floor finish for a terrace on top (parapet around it), or None; roof_open lists (x, y)
     roof cells whose parapet is left open (e.g. where a plank leaves).
@@ -59,10 +61,21 @@ def lined_house(site: Site, x0: int, y0: int, x1: int, y1: int, z: int, *, look:
     hatch: tuple = ()
     if upper:
         upper_z = top
-        sx, sy, orientation = upper['stairs']
-        site.timber_stairs(sx, sy, z, orientation)
-        site.deck(x0, y0, x1, y1, upper_z, UPPER_FLOOR, holes=tuple(upper['well']))
-        site.room(x0, y0, x1, y1, upper_z, material='wood', windows=upper.get('windows', {}))
+        if 'spiral' in upper:
+            sx, sy, orientation = upper['spiral']
+            assert orientation is EAST, 'the spiral well below is laid out for an east-facing spiral'
+            site.spiral(sx, sy, z, orientation)   # body (sx..sx+1, sy..sy+1); lands at (sx+1, sy-1) above
+            well = tuple((sx + dx, sy + dy) for dx in (0, 1) for dy in (0, 1))
+        else:
+            sx, sy, orientation = upper['stairs']
+            site.timber_stairs(sx, sy, z, orientation)
+            well = tuple(upper['well'])
+        site.deck(x0, y0, x1, y1, upper_z, UPPER_FLOOR, holes=well)
+        if 'look' in upper:
+            site.room(x0, y0, x1, y1, upper_z, kit=kit, outside=upper['look'], inside=upper['look'],
+                      windows=upper.get('windows', {}))
+        else:
+            site.room(x0, y0, x1, y1, upper_z, material='wood', windows=upper.get('windows', {}))
         if 'roof_stairs' in upper:
             rx, ry, rorientation = upper['roof_stairs']
             site.timber_stairs(rx, ry, upper_z, rorientation)
