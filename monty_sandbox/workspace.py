@@ -5,7 +5,7 @@ import json
 
 from dnd.player.facts import PlayerState
 
-from monty_sandbox import player, view
+from monty_sandbox import intents, player, view
 
 
 @dataclass
@@ -84,6 +84,37 @@ def callbacks(games: dict[str, GameEntry]) -> dict:
         result['outcome'] = view.command_outcome(entry.records, result['receipt']['command_number'])
         return result
 
+    async def options(game_ref: str):
+        response = await player.discover(require_live(games, game_ref))
+        return {'game_ref': game_ref, 'actor': response['choices']['entity_uuid'][:8],
+            **intents.options(response['choices'])}
+
+    async def do(game_ref: str, action: str, target: str | None = None, at: list[int] | None = None,
+                 toward: str | list[int] | None = None):
+        if isinstance(toward, str):
+            await situation(game_ref)
+            state = lookup(games, game_ref).state
+            known = [actor.last_visual_position for actor in state.actors.values()
+                     if str(actor.uuid).startswith(toward) and actor.last_visual_position is not None]
+            if not known:
+                return {'done': False, 'reason': f'No known place for {toward}'}
+            toward = list(known[0])
+        response = await player.discover(require_live(games, game_ref))
+        choices = response['choices']
+        chosen = intents.selection(choices, action, target, at, toward)
+        if isinstance(chosen, str):
+            return {'done': False, 'reason': chosen}
+        result = await act(game_ref, choices['entity_uuid'], response['state_revision'], {
+            'kind': 'execute_selection', 'discovery_generation': choices['discovery_generation'], 'selection': chosen})
+        return {'done': result['receipt']['kind'] == 'committed' and not result['outcome']['cancelled'],
+            'receipt': result['receipt']['kind'], **result['outcome']}
+
+    async def end_turn(game_ref: str):
+        live = require_live(games, game_ref)
+        boundary = (await player.read_game(live))['status']['boundary']
+        result = await act(game_ref, boundary['input_actor_uuid'], boundary['state_revision'], {'kind': 'end_turn'})
+        return {'receipt': result['receipt']['kind'], **result['outcome']}
+
     async def receipt(game_ref: str):
         result = await player.resolve_receipt(require_live(games, game_ref))
         result['observation'].update(describe(lookup(games, game_ref)))
@@ -103,4 +134,5 @@ def callbacks(games: dict[str, GameEntry]) -> dict:
 
     return {'game_list': list_games, 'game_read': read_game, 'game_events': events,
         'game_choices': choices, 'game_preview': preview, 'game_act': act,
-        'game_receipt': receipt, 'game_wait': wait, 'game_view': situation}
+        'game_receipt': receipt, 'game_wait': wait, 'game_view': situation, 'game_options': options,
+        'game_do': do, 'game_end_turn': end_turn}

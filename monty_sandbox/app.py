@@ -33,6 +33,11 @@ All game functions require game_ref. There is no implicit current game.
   await game_preview(game_ref, actor_uuid, state_revision, discovery_generation, selection) -> negotiated-protocol PreviewResponse
   await game_act(game_ref, actor_uuid, state_revision, intent) -> receipt, observation, outcome (the command's
     log lines, and actions the game cancelled: a committed receipt with a cancelled action did nothing)
+  await game_options(game_ref) -> actions: the acting actor's available actions by name with creature target ids,
+    'self', or {places}; objects: how many object targets each has (game_do takes their ids too)
+  await game_do(game_ref, action, target=id_prefix | at=[x, y, z] | toward=id_prefix or [x, y, z]) -> done,
+    receipt, log, cancelled (or reason). toward: the action's reachable place nearest to it (e.g. 'Move').
+  await game_end_turn(game_ref) -> receipt, log. Then game_wait(game_ref) for your next turn.
   await game_receipt(game_ref) -> resolves that game's saved unresolved command
   await game_wait(game_ref, timeout_seconds=20) -> observation at our input/encounter-end boundary or timeout
 Finished games can be archived with archive_game(session_id, game_ref). Their read/events

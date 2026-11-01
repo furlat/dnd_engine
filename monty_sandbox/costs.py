@@ -11,6 +11,11 @@ import json
 from pathlib import Path
 
 
+# The host functions that submit a command, and the receipt kind each reports.
+RECEIPTS = {'game_act': lambda result: (result.get('receipt') or {}).get('kind'),
+            'game_do': lambda result: result.get('receipt'), 'game_end_turn': lambda result: result.get('receipt')}
+
+
 def session_costs(events: Iterable[dict]) -> dict[str, dict]:
     sessions: dict[str, dict] = {}
 
@@ -35,10 +40,12 @@ def session_costs(events: Iterable[dict]) -> dict[str, dict]:
             row['failed_executes'] += event['answer']['state'] == 'failed'
         elif kind == 'host_call':
             row['host_calls'] += 1
+            # game_act(game_ref, actor_uuid, state_revision, intent): the intent by keyword or as the fourth argument.
             intent = event['kwargs'].get('intent', event['args'][3] if len(event['args']) > 3 else None)
-            row['turns_ended'] += event['name'] == 'game_act' and (intent or {}).get('kind') == 'end_turn'
-        elif kind == 'host_result' and event['name'] == 'game_act':
-            row['commands'] += (event['result'].get('receipt') or {}).get('kind') == 'committed'
+            row['turns_ended'] += (event['name'] == 'game_end_turn'
+                                   or event['name'] == 'game_act' and (intent or {}).get('kind') == 'end_turn')
+        elif kind == 'host_result' and event['name'] in RECEIPTS:
+            row['commands'] += RECEIPTS[event['name']](event['result']) == 'committed'
     for row in sessions.values():
         for name, count in (('per_command', row['commands']), ('per_turn', row['turns_ended'])):
             row[name] = None if not count else {'executes': round(row['executes'] / count, 2),
