@@ -76,6 +76,16 @@ def lined_house(site: Site, x0: int, y0: int, x1: int, y1: int, z: int, *, look:
     return {'ground': z, 'upper': upper_z, 'roof': roof_z}
 
 
+def fence_run(site: Site, x0: int, y0: int, x1: int, y1: int, z: int, side, *, look: str = 'picket',
+              gates: tuple = ()) -> None:
+    """Fence one side of a straight run of cells; gates lists (x, y) cells left open. There is no
+    floor transition art, so a fence along a material seam (garden to paving) makes it read as an edge."""
+    for x in range(min(x0, x1), max(x0, x1) + 1):
+        for y in range(min(y0, y1), max(y0, y1) + 1):
+            if (x, y) not in gates:
+                site.fence(x, y, z, side, look)
+
+
 def fence_pen(site: Site, x0: int, y0: int, x1: int, y1: int, z: int, *, look: str = 'rail',
               gate: tuple | None = None) -> None:
     """A fenced pen; gate is the (x, y, side) edge left open."""

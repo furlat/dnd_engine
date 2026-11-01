@@ -10,7 +10,7 @@ the courtyard held by the guard, the west garden flank, and House A's
 interior up to its roof terrace and across a plank onto the temple balcony.
 """
 from dnd.maps.opus.kit import EAST, NORTH, SOUTH, WEST, Site
-from dnd.maps.opus.prefabs import lined_house
+from dnd.maps.opus.prefabs import fence_run, lined_house
 
 TITLE = 'Saltstep'
 SIZE = (30, 24)
@@ -119,6 +119,13 @@ for x, y, item in ((22, 15, 'hay_bales_stacked'), (27, 15, 'loaded_wagon'), (28,
     site.prop(item, x, y, 6)
 site.torch(10, 15, 6)
 site.torch(13, 15, 6)
+# Fences on the ground seams (no floor transition art): the gardens off the paving, the yard off the court.
+# Gates face the routes: the west quay stair lands in the lower garden, the flank stair below the west garden.
+fence_run(site, 5, 6, 5, 9, 4, EAST, gates=((5, 7),))
+fence_run(site, 0, 9, 5, 9, 4, NORTH, gates=((2, 9),))
+fence_run(site, 0, 15, 6, 15, 6, SOUTH, gates=((1, 15), (2, 15)))
+fence_run(site, 6, 15, 6, 23, 6, EAST, gates=((6, 19),))
+fence_run(site, 21, 14, 21, 23, 6, WEST, look='rail', gates=((21, 15), (21, 19)))
 
 # Forces ----------------------------------------------------------------------
 site.spawn('zone_1', 5, 3, 2)                          # the archer lands on the quay
