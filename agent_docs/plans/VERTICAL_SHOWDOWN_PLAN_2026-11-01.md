@@ -64,3 +64,25 @@ embankments, so a wrong value elsewhere is silent.
   builder for the live map and the frozen battlefield. Claims about what the AI does carry the turn log.
 - **Anti-OOP**: plain builder functions and catalog data; no new map or encounter classes, no wrappers.
 - **Plan tracker**: a sub-agent checks each commit against this plan and stops side quests.
+
+## Status (1 November, paused by the human: rendering setup too much hassle)
+
+- **Step 1 done** (engine `6d2a59ae8`): the map, built cold through the catalog; heights checked against the
+  assets; one pushable ledge. **Step 2 done** (engine `cb7bde7a2`): `dnd/maps/vertical_showdown.py` is the one
+  builder of `battlefield.vertical_showdown`; `encounter.vertical_showdown` is in the authored catalog (written
+  through the models' `create`, digests computed); `tests/engine/test_vertical_showdown.py` plus the catalog
+  inventory tests pass (107), and the content-set and player suites (825).
+- **Step 3 half done** (client `opus/vertical-showdown`): backend pin `a3fe2f7be` (8c5ec8732), the
+  `vertical_showdown` scenario in `tools/play.py` and `tools/play_config.py` (`42a15b8fc`). Not done: a snapshot
+  of the showdown engine commit, the pin bump to it and the `authoring/server_ids.json` refresh.
+- **Not started**: step 4 (AI against AI; `sessions.create_authored_session` on the recipe with the party slot
+  switched to native AI, then `sessions.advance_controller` in a loop) and step 5.
+- **Rendering in a client worktree does not work without the main checkout's untracked files.** `/build/`
+  (generated presentation) and `/assets/*` (art) are git-ignored and exist only in
+  `/mnt/c/Users/tommaso/Documents/Dev/NDClientGodot`. A plain copy of `build/` over `/mnt/c` moved 0.9 GB in 28
+  minutes and did not finish. A directory junction (`mklink /J`) to the main checkout's `build/` worked at once.
+  The art needs the same per folder (several folders are partly tracked). With `build/` linked, the showdown
+  launched in Godot (`play.py --scenario vertical_showdown`) and the backend built it, but every sprite, icon and
+  portrait was missing, so the capture wrote nothing.
+- The client worktree keeps, uncommitted, the live-map tooling copied from the main checkout's uncommitted work
+  (`--map`, `tools/map_capture.gd`, `tools/map_preview.sh`).
