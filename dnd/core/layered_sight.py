@@ -305,6 +305,12 @@ def lines_clear(store: LineStore, origin_x: np.ndarray, origin_y: np.ndarray, so
             left = both + LEFT_SLOTS - (sign_c[line] * apart[line, step - 2]) * scale
             blocked[owner[reads.take(left)]] = True
     blocked |= reads.take(index).any(axis=1)
+    # A line within one column passes that column's centre in every band strictly between its ends' bands.
+    upright = np.flatnonzero((dx == 0) & (dy == 0) & (np.abs(end - start) > 1) & ~blocked)
+    for line in upright.tolist():
+        low, high = sorted((int(start[line]), int(end[line])))
+        x, y = int(origin_x[line]) - store.x0, int(origin_y[line]) - store.y0
+        blocked[line] = bool(store.stops[low + 1 - store.lowest:high - store.lowest, x, y].any())
     rows = np.flatnonzero(~blocked)
     blocked[rows] = ~slabs_clear(origin_x[rows], origin_y[rows], source_feet[rows], target_x[rows], target_y[rows],
                                  target_feet[rows], slabs)
@@ -529,6 +535,10 @@ def line_steps(origin: WorldPosition, target: WorldPosition, source_feet: int | 
     ys = [origin[1] + sign_y * offset for offset in off_y]
     crossings: list[tuple[int, int, int, int, int, int, bool]] = []
     centres: list[tuple[int, int, int]] = []
+    if dx == 0 and dy == 0:
+        # A line within one column passes that column's centre in every band strictly between its ends' bands.
+        low, high = sorted((feet // BAND_FEET, (feet + rise) // BAND_FEET))
+        centres = [(origin[0], origin[1], band) for band in range(low + 1, high)]
     for k in range(1, length):
         step = (xs[k] - xs[k - 1], ys[k] - ys[k - 1])
         corner = kinds[k] == STEP_DIAGONAL

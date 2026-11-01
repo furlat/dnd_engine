@@ -178,3 +178,13 @@ def test_selected_opening_bays_keep_existing_open_close_and_separate_flanks(aren
     if design == 'redwood_door':
         assert grid.can_transition((5, 4, 0), (6, 4, 0))
 
+
+
+def test_vertical_ray_does_not_skip_an_entire_target_column(arena):
+    grid = get_map()
+    # A line within one column reads that column's centres between its ends, as every line reads the cells it passes.
+    item = build_authored_item('environment.wall.dressed_stone_diagonal_rising', uuid4())
+    item.place_on_grid((4, 4, 0), base_height_steps=2)
+    assert not grid.raycast_clear((4, 4, 0), (4, 4, 5))
+    item.retire()
+    assert grid.raycast_clear((4, 4, 0), (4, 4, 5))
