@@ -15,8 +15,9 @@ from uuid import UUID
 
 from dnd.content.items.static_architecture import bridge_deck_surface, place_bridge_abutments
 from dnd.content.items.world_prop_builders import build_world_prop
-from dnd.core.content.battlefields import BattlefieldDefinition
+from dnd.core.content.battlefields import BattlefieldDefinition, BattlefieldPreview
 from dnd.core.gridmap import GridMap
+from dnd.maps import live_map
 from dnd.maps.xyz_buildings import ROTATIONS, build_document, document_preview
 from dnd.types.position import WorldPosition
 from dnd.types.world import CardinalDirection, LightLevel
@@ -42,6 +43,13 @@ def bridge_deck_cells(row: dict) -> tuple[tuple[WorldPosition, int], ...]:
 
 
 def battlefield_definition() -> BattlefieldDefinition:
+    if live_map.path() is not None:
+        module = live_map.load()
+        return BattlefieldDefinition(
+            battlefield_id='battlefield.xyz_test_map', title=module.TITLE,
+            origin=(0, 0), width=module.SIZE[0], height=module.SIZE[1],
+            tags=('xyz', 'live'), capabilities=('stacked-supports', 'vertical-stairs', 'bright-light'),
+            preview=BattlefieldPreview(default_floor_z=None, cells=(), objects=()))
     document = scene_data()
     document['floors'] = document['floors'] + [dict(x=x, y=y, z=z, material='wood')
         for row in document['bridges'] for (x, y, z), _ in bridge_deck_cells(row)]
@@ -56,6 +64,8 @@ def battlefield_definition() -> BattlefieldDefinition:
 
 def build_xyz_test_map(grid: GridMap, *, default_light: LightLevel = LightLevel.BRIGHT_LIGHT
                        ) -> tuple[dict[str, WorldPosition], dict[str, UUID]]:
+    if live_map.path() is not None:
+        return live_map.load().build(grid)
     document = scene_data()
     probes, objects = build_document(grid, document, default_light=default_light)
     for index, row in enumerate(document['bridges']):
