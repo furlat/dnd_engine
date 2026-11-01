@@ -1,9 +1,9 @@
-"""Serve the handoff catalogue and its two read-only semantic JSON feeds."""
+"""Serve the handoff catalogue and its read-only source JSON feeds."""
 import argparse
 import json
 import os
 import re
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, urlsplit, unquote
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -18,6 +18,15 @@ class CatalogueHandler(SimpleHTTPRequestHandler):
         resource = path.split('?', 1)[0]
         if resource in ('/asset_semantics/props.json', '/asset_semantics/quality.json', '/asset_semantics/ground_transitions.json'):
             return str(ROOT / resource.lstrip('/'))
+        if resource in ('/ground-contact-sheets', '/ground-contact-sheets/'):
+            return str(ROOT / 'asset_semantics/ground_contact_sheets')
+        if resource.startswith('/ground-contact-sheets/'):
+            name = unquote(resource[len('/ground-contact-sheets/'):])
+            folder = ROOT / 'asset_semantics/ground_contact_sheets'
+            allowed = {'README.md', 'index.json'} | {p.name for p in folder.glob('*.png')}
+            if name in allowed and '/' not in name and '\\' not in name:
+                return str(folder / name)
+            return str(ROOT / '_unavailable_ground_evidence')
         if resource == '/ground-example':
             # Only exact image samples declared by the ground study are exposed.
             # No path supplied by an HTTP caller is ever opened.
