@@ -256712,5 +256712,45 @@
       "recipe.place_workshop_wall_run",
       "recipe.place_workshop_opening_bay"
     ]
-  }
+  },
+  "backend_delivery_notes": [
+    {
+      "id": "cliff-observation-2026-11-01",
+      "title": "Tall and stacked cliff contact repair",
+      "status": "implemented_tested",
+      "commit": "3a754a1852",
+      "handoff": "FACTORY_COMPLETION_BACKEND_HANDOFF_2026-11-01.md",
+      "scope": "Selected six independent H8, H4+H4 and H2+H2+H4 cliff pieces are observed, seat-published and reproduced through spool/disk-only replay and independent removal.",
+      "authoring_notes": [
+        "Keep source/owner position separate from base_height_steps/top_height_steps: a segment may be anchored above its own top.",
+        "Use the published boundary direction and actual material span; covered_supports express ownership, not permission to reveal or invent upper floors.",
+        "Client Factory source origins, segment roles and art selection remain client presentation. Existing catalogue dimensions and inspected artwork associations are unchanged."
+      ],
+      "validation_scope": "Separate passing batches; results overlap and are not a unique test total.",
+      "validation": [
+        "307 grouped checks; 22 final focused native/publication/replay/incremental-oracle checks."
+      ],
+      "limits": "No schema/SDK change, artwork import or general Factory-art qualification. Material-transition work remains separate."
+    },
+    {
+      "id": "roof-authoring-2026-11-01",
+      "title": "Roof authoring helper — capability, not a roof-asset census",
+      "status": "implemented_tested",
+      "commit": "8c46839510",
+      "handoff": "ROOF_AUTHORING_CLIENT_HANDOFF_2026-11-01.md",
+      "scope": "dnd/content/roofs.py:place_roof authors opaque horizontal roof slabs at eave Z, preserving lower floors and omitting declared openings.",
+      "authoring_notes": [
+        "Player schema 30: optional TileSurface.roof carries exact footprint, eave_z, openings, form and ridge_axis. Eave Z uses native five-foot steps.",
+        "Flat roofs are walkable/landable. Gable/hip roofs are nonwalkable/nonlandable; their pitch/ridge are visual metadata, not native slopes or occupied air cells. Opaque slabs block sight, light and propagation above/below.",
+        "Actual Tile UUIDs, XYZ updates and removals remain authoritative; the shared layout must not recreate absent or removed roof slabs or grant lower-floor contents.",
+        "Openings omit slabs. This helper adds no closable hatch actuator, hatch animation, ladder or automatic traversal connector."
+      ],
+      "validation_scope": "Separate passing batches; results overlap and are not a unique test total.",
+      "validation": [
+        "87 final authoring/world-edit/DAG checks; 213 broader checks.",
+        "1 corrected real-seat/reconnect/cold-replay check; 96 TypeScript SDK checks. Both source reviews complete."
+      ],
+      "limits": "New authoring capability only. No roof artwork imported or selected, and no claim that all 57 roof source pieces have been individually indexed or qualified."
+    }
+  ]
 }
