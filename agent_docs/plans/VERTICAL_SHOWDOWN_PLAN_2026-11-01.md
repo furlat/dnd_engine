@@ -79,8 +79,9 @@ embankments, so a wrong value elsewhere is silent.
   switched to native AI, then `sessions.advance_controller` in a loop) and step 5.
 - **Rendering in a client worktree does not work without the main checkout's untracked files.** `/build/`
   (generated presentation) and `/assets/*` (art) are git-ignored and exist only in
-  `/mnt/c/Users/tommaso/Documents/Dev/NDClientGodot`. A plain copy of `build/` over `/mnt/c` moved 0.9 GB in 28
-  minutes and did not finish. A directory junction (`mklink /J`) to the main checkout's `build/` worked at once.
+  `/mnt/c/Users/tommaso/Documents/Dev/NDClientGodot`. The cost was running the client's file work from WSL (the
+  human's diagnosis): a WSL `cp -a` of `build/` over `/mnt/c` moved 0.9 GB in 28 minutes and did not finish, and
+  git on `/mnt/c` timed out. Copy from Windows instead (`cmd.exe /c robocopy ... /E`). A directory junction (`mklink /J`) to the main checkout's `build/` worked at once.
   The art needs the same per folder (several folders are partly tracked). With `build/` linked, the showdown
   launched in Godot (`play.py --scenario vertical_showdown`) and the backend built it, but every sprite, icon and
   portrait was missing, so the capture wrote nothing.
