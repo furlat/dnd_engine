@@ -12,11 +12,11 @@ Native directions: NORTH is +y, EAST is +x. Heights are in 5 ft steps; a
 storey is 2 steps.
 """
 from collections.abc import Callable
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from dnd.content.items.environment_item_builders import (
     build_authored_door, build_cliff_face, build_directional_door, build_directional_wall, build_embankment,
-    build_hearth_fire, build_standing_torch, build_wood_fence)
+    build_hearth_fire, build_solid_wall, build_standing_torch, build_wood_fence)
 from dnd.content.items.static_architecture import (
     bridge_deck_surface, place_bridge_abutments, place_spiral_stairs, place_timber_stairs)
 from dnd.content.items.window_builders import place_window
@@ -122,24 +122,29 @@ class Site:
         self.pieces.append((label, make))
 
     def wall(self, x: int, y: int, z: int, side: CardinalDirection, material: str = 'stone', *,
-             outside: str | None = None, inside: str | None = None, base: str | None = None) -> None:
+             outside: str | None = None, inside: str | None = None, base: str | None = None,
+             kit: str | None = None) -> None:
         """outside/inside: authored.wall_lining.<family> on the face toward side / toward the owner cell;
         base: an optional wall base ('none', 'dark-timber', 'redwood', 'gray-stone', 'pale-stone')."""
         faces = tuple(FaceAppearance(face=face, appearance=SurfaceAppearance(appearance_key=f'authored.wall_lining.{look}'))
                       for face, look in ((side, outside), (OPPOSITE[side], inside)) if look)
         variant = ItemVisualVariantParameters(face_appearances=faces, wall_base=base) if faces or base else None
         def make():
-            wall = build_directional_wall(material=MATERIALS[material], variant=variant)
+            # Linings draw on the solid kit they were made for (e.g. plaster on
+            # environment.wall.fantasy_f8); a plain directional wall has none.
+            wall = (build_solid_wall(kit, uuid4(), variant=variant) if kit
+                    else build_directional_wall(material=MATERIALS[material], variant=variant))
             wall.place_on_grid((x, y, z), boundary_direction=side, base_height_steps=z)
             return wall.uuid
         self._piece(f'wall_{x}_{y}_{z}_{side.name.lower()}', make)
 
     def door(self, x: int, y: int, z: int, side: CardinalDirection, item: str | None = None, *,
-             open: bool = False, swing: str = 'outward') -> None:
+             open: bool = False, swing: str = 'outward', look: str | None = None) -> None:
         """item: an environment.door.* id (authored assembly) or None for the plain directional door.
         swing: 'outward' opens toward the side's neighbour, 'inward' toward the owner cell."""
         def make():
-            door = (build_authored_door(item, is_open=open, swing=DoorSwing(swing)) if item
+            variant = ItemVisualVariantParameters(visual_variant_id=look) if look else None
+            door = (build_authored_door(item, is_open=open, swing=DoorSwing(swing), variant=variant) if item
                     else build_directional_door(is_open=open))
             door.place_on_grid((x, y, z), boundary_direction=side, base_height_steps=z)
             return door.uuid
@@ -159,7 +164,8 @@ class Site:
 
     def room(self, x0: int, y0: int, x1: int, y1: int, z: int, *, material: str = 'stone',
              doors: dict | None = None, windows: dict | None = None, open_sides: tuple = (),
-             outside: str | None = None, inside: str | None = None, base: str | None = None) -> None:
+             outside: str | None = None, inside: str | None = None, base: str | None = None,
+             kit: str | None = None) -> None:
         """Walls on the outer edges of the rectangle at height z. doors/windows map (x, y, side) to
         an item id (None: a plain door / default window); open_sides lists (x, y, side) left open."""
         doors, windows = doors or {}, windows or {}
@@ -171,11 +177,12 @@ class Site:
             if key in open_sides:
                 continue
             if key in doors:
-                self.door(x, y, z, side, doors[key])
+                item, look = doors[key] if isinstance(doors[key], tuple) else (doors[key], None)
+                self.door(x, y, z, side, item, look=look)
             elif key in windows:
                 self.window(x, y, z, side, *((windows[key],) if windows[key] else ()))
             else:
-                self.wall(x, y, z, side, material, outside=outside, inside=inside, base=base)
+                self.wall(x, y, z, side, material, outside=outside, inside=inside, base=base, kit=kit)
 
     def timber_stairs(self, x: int, y: int, z: int, orientation: CardinalDirection) -> None:
         """A 2-lane timber flight on the floor at z up to z+2 (see static_architecture). Its run cells
@@ -249,7 +256,11 @@ class Site:
 
     # Build -------------------------------------------------------------
     def _surface(self, floor: str) -> TileSurface:
-        """A base material name ('earth', 'stone', ...) or a floor finish key (authored.floor.*)."""
+        """A base material name ('earth', 'stone', ...), a floor finish key (authored.floor.*), or
+        'finish+covering' (e.g. 'authored.floor.red-wood-panelling-0+authored.covering.red_runner')."""
+        if '+' in floor:
+            finish, covering = floor.split('+', 1)
+            return build_floor_surface(finish, covering=covering)
         if floor in FLOOR_FINISHES:
             return build_floor_surface(floor)
         return TileSurface(base_material=MATERIALS[floor])

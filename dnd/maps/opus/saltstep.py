@@ -24,12 +24,16 @@ ROOF = 'authored.newfloor.clean-white-tile-0'
 HALL = 'authored.floor.red-white-checker-0'
 GALLERY = 'authored.floor.gray-marble-1'
 SLATE = 'authored.newfloor.slate-0'
+PLASTER = 'environment.wall.fantasy_f8'
+HOUSE_DOOR = ('environment.door.indoor_door_shabby_plain', 'unbarred')   # draws itself on lined walls     # the thin wall the plaster looks are made for
+MARBLE = 'environment.wall.fantasy_f1'      # the wall the gray marble look is made for
 
 site = Site(*SIZE, start_zone='zone_1')
 
 # Terrain tiers ----------------------------------------------------------
 site.fill(0, 0, 29, 1, 0, 'water')
 site.fill(0, 2, 29, 5, 2, QUAY)
+site.deck(12, 0, 13, 1, 2, 'wood')                     # a pier into the harbour
 site.fill(0, 6, 29, 13, 4, STREET)
 site.fill(0, 14, 29, 23, 6, COURT)
 site.floor(0, 15, 6, 23, 'vegetation')         # the west garden
@@ -45,12 +49,12 @@ site.timber_stairs(2, 13, 4, WEST)
 
 # House A: two storeys, roof terrace, plank to the temple balcony -----------
 site.floor(8, 8, 13, 12, HOUSE)
-site.room(8, 8, 13, 12, 4, outside='white_plaster', inside='white_plaster', base='gray-stone',
-          doors={(10, 8, SOUTH): 'environment.door.indoor_door_shabby'},
+site.room(8, 8, 13, 12, 4, kit=PLASTER, outside='ochre_plaster', inside='ochre_plaster', base='gray-stone',
+          doors={(10, 8, SOUTH): HOUSE_DOOR},
           windows={(12, 8, SOUTH): None, (8, 10, WEST): None, (13, 10, EAST): None})
 site.timber_stairs(12, 11, 4, WEST)                    # ground (y 8) up to the upper floor (y 12)
 site.deck(8, 8, 13, 12, 6, UPPER, holes=tuple((x, y) for x in (11, 12) for y in (9, 10, 11)))
-site.room(8, 8, 13, 12, 6, outside='white_plaster', inside='white_plaster',
+site.room(8, 8, 13, 12, 6, material='wood',                      # timber upper storey
           windows={(9, 8, SOUTH): None, (11, 8, SOUTH): None, (8, 11, WEST): None, (13, 9, EAST): None})
 site.timber_stairs(9, 9, 6, EAST)                      # upper floor (y 12) up to the roof (y 8)
 roof_a = tuple((x, y) for x in (9, 10) for y in (9, 10, 11))
@@ -65,12 +69,12 @@ for y in (13, 14):
 
 # House B: the bandit's roof over the quay ----------------------------------
 site.floor(19, 8, 24, 12, HOUSE)
-site.room(19, 8, 24, 12, 4, outside='white_plaster', inside='white_plaster', base='gray-stone',
-          doors={(19, 10, WEST): 'environment.door.indoor_door_shabby'},
+site.room(19, 8, 24, 12, 4, kit=PLASTER, outside='lemon_plaster', inside='lemon_plaster', base='gray-stone',
+          doors={(19, 10, WEST): HOUSE_DOOR},
           windows={(21, 8, SOUTH): None, (23, 8, SOUTH): None, (24, 11, EAST): None})
 site.timber_stairs(23, 9, 4, NORTH)                    # ground (x 20) up to the upper floor (x 24)
 site.deck(19, 8, 24, 12, 6, UPPER, holes=tuple((x, y) for x in (21, 22, 23) for y in (9, 10)))
-site.room(19, 8, 24, 12, 6, outside='white_plaster', inside='white_plaster',
+site.room(19, 8, 24, 12, 6, material='wood',                     # timber upper storey
           windows={(20, 8, SOUTH): None, (22, 8, SOUTH): None, (19, 12, NORTH): None, (24, 9, EAST): None})
 site.timber_stairs(20, 12, 6, SOUTH)                   # upper floor (x 23) up to the roof (x 19)
 roof_b = tuple((x, y) for x in (20, 21, 22) for y in (11, 12))
@@ -81,7 +85,7 @@ for x, y, side in ([(x, 8, SOUTH) for x in range(19, 25)] + [(x, 12, NORTH) for 
 
 # Temple: hall, galleried atrium, south balcony, slate roof ------------------
 site.floor(8, 16, 15, 21, HALL)
-site.room(8, 16, 15, 21, 6, outside='gray_marble', inside='gray_marble', base='pale-stone',
+site.room(8, 16, 15, 21, 6, kit=MARBLE, outside='gray_marble', inside='gray_marble', base='pale-stone',
           doors={(11, 16, SOUTH): 'environment.door.fantasy_a1'},
           windows={(8, 18, WEST): 'environment.window.fantasy_d7', (15, 18, EAST): 'environment.window.fantasy_d7',
                    (8, 20, WEST): 'environment.window.fantasy_d7'})
@@ -89,7 +93,7 @@ site.timber_stairs(14, 20, 6, WEST)                    # hall (y 17) up to the g
 atrium = tuple((x, y) for x in range(10, 13) for y in range(17, 21))
 stairwell = tuple((x, y) for x in (13, 14) for y in (18, 19, 20))
 site.deck(8, 16, 15, 21, 8, GALLERY, holes=atrium + stairwell)
-site.room(8, 16, 15, 21, 8, outside='gray_marble', inside='gray_marble',
+site.room(8, 16, 15, 21, 8, material='stone',                    # plain stone gallery level
           doors={(11, 16, SOUTH): 'environment.door.indoor_door_elegant'},
           windows={(13, 16, SOUTH): 'environment.window.fantasy_d7', (8, 19, WEST): 'environment.window.fantasy_d7',
                    (15, 17, EAST): 'environment.window.fantasy_d7'})
@@ -102,7 +106,7 @@ site.fence(14, 15, 8, EAST)
 site.deck(8, 16, 15, 21, 10, SLATE)                    # roof, Fly only
 
 # Belfry: an open lookout over the courtyard -------------------------------
-site.room(23, 18, 26, 21, 6, material='stone', doors={(23, 19, WEST): 'environment.door.indoor_door_shabby'})
+site.room(23, 18, 26, 21, 6, material='stone', doors={(23, 19, WEST): HOUSE_DOOR})
 site.spiral(24, 19, 6, EAST)                           # lands at (25, 18, 8)
 site.deck(23, 18, 26, 21, 8, 'stone', holes=((24, 19), (25, 19), (24, 20), (25, 20)))
 opening = 'environment.window.fantasy_g7'
@@ -115,7 +119,7 @@ site.deck(23, 18, 26, 21, 10, SLATE)
 for x, y, item in ((7, 3, 'crate_stack'), (8, 3, 'barrel_cluster'), (13, 4, 'sack_bundles'), (14, 2, 'large_crate_stack'),
                    (20, 3, 'barrel_cluster'), (21, 4, 'crate_stack'), (28, 4, 'hay_bale')):
     site.prop(item, x, y, 2)
-site.prop('green_market_stall', 17, 3, 2)
+site.prop('rough_market_stall', 17, 3, 2)
 for x, y, item in ((15, 7, 'barrel_cluster'), (16, 7, 'crate_stack'), (6, 11, 'wheelbarrow'), (26, 9, 'sack_bundles'),
                    (27, 12, 'timber_pile'), (3, 7, 'hay_bale')):
     site.prop(item, x, y, 4)
@@ -123,7 +127,12 @@ site.prop('hand_pump', 15, 10, 4)
 site.prop('nymph_fountain', 17, 18, 6)
 for x, y, item in ((19, 15, 'stone_bench'), (7, 15, 'winged_statue'), (20, 21, 'animal_statue'), (18, 22, 'stone_bench')):
     site.prop(item, x, y, 6, EAST)
-site.prop('shrine_platform', 11, 20, 6)
+site.prop('three_faced_statue', 11, 20, 6)
+# The east yard behind the belfry: a working yard with cover.
+site.floor(21, 14, 23, 17, 'vegetation')
+for x, y, item in ((22, 15, 'hay_bales_stacked'), (27, 15, 'loaded_wagon'), (28, 18, 'timber_pile'), (26, 22, 'feed_trough'),
+                   (21, 20, 'hand_pump'), (28, 21, 'barrel_cluster'), (24, 15, 'wheelbarrow')):
+    site.prop(item, x, y, 6)
 site.torch(10, 15, 6)
 site.torch(13, 15, 6)
 
