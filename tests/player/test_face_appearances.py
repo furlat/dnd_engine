@@ -1,5 +1,6 @@
 """Only observed wall designs reach a seat; cold recording preserves both sides."""
 
+from dataclasses import replace
 from uuid import uuid4
 
 from pydantic import TypeAdapter
@@ -8,6 +9,7 @@ import pytest
 from dnd.core.base_object import PASSIVE_EVENT_REPLAY
 from dnd.core.concealment_types import Camouflage
 from dnd.core.events import EventPhase, WorldInitializedEvent, WorldModifiedEvent
+from dnd.player.capture import WorldInterval
 from dnd.player.facts import PlayerInitialization
 from dnd.player.game_log import LOG_RECORD, encode_log_record
 from dnd.player.projection import SessionProjection, begin_projection
@@ -15,9 +17,11 @@ from dnd.player.reduction import reduce_initialization
 from dnd.types.materials import Material, SurfaceAppearance, SurfaceDecoration
 from dnd.types.surface_appearance import FaceAppearance
 from dnd.types.world import CardinalDirection
-from dnd.types.world_placement import BoundaryStructure, BoundaryStructureKind
+from dnd.types.world_placement import (
+    BoundaryStructure, BoundaryStructureKind, CARDINAL_DELTAS, OPPOSITE_DIRECTION, WorldObjectPlacement,
+)
 from tests.player.test_game_log_encoding import event_batch
-from tests.player.test_projection_local_world import check, initial, item, placed, sensory
+from tests.player.test_projection_local_world import check, initial, item, objective, placed, sensory
 
 
 PUBLIC = TypeAdapter(PlayerInitialization)
@@ -136,3 +140,114 @@ def test_base_replacement_is_observed_owner_data_and_survives_cold_replay(replac
     hidden = check(start, (sensory(start.observer_uuid, visible_cells_removed=[(1, 0, 0)]), changed,
         sensory(start.observer_uuid, visible_cells_added=[(1, 0, 0)])))
     assert [state.objects[identity].item.wall_base for state in hidden] == ["redwood"] * 3 + [replacement]
+
+
+def elevated_wall_start(*, direction=CardinalDirection.EAST, opposite_height=None,
+                        visible=True, **item_values):
+    """Recorded upper storey with a visible owning floor and optional far support."""
+    owner = (1, 0, 6)
+    dx, dy = CARDINAL_DELTAS[direction]
+    beyond = (owner[0] + dx, owner[1] + dy, 6)
+    inner = WEST.model_copy(update={"face": OPPOSITE_DIRECTION[direction]})
+    outer = EAST.model_copy(update={"face": direction})
+    obj = wall(**{"face_appearances": (inner, outer), **item_values})
+    placement = WorldObjectPlacement.model_validate({**obj.placement.model_dump(),
+        "position": owner, "covered_supports": (), "boundary_direction": direction,
+        "base_height_steps": 6, "top_height_steps": 8})
+    obj = obj.model_copy(update={"placement": placement})
+    start = initial((obj,), (owner,) if visible else (), {})
+    world, sense = (event for _, event in start.admitted)
+    template = world.tiles[1]
+    own_floor = template.model_copy(update={"position": owner,
+        "tile_uuid": placement.tile_uuid, "elevation_steps": 6})
+    tiles = (*world.tiles, own_floor)
+    if opposite_height is not None and opposite_height != 0:
+        tiles += (template.model_copy(update={"tile_uuid": uuid4(),
+            "position": (*beyond[:2], opposite_height), "elevation_steps": opposite_height}),)
+    world = world.model_copy(update={"tiles": tiles})
+    events = ((0, world), (1, sense))
+    return replace(start, admitted=events, world_interval=WorldInterval(events=events),
+        objective_rows=tuple(objective(index, event) for index, event in events)), obj, beyond
+
+
+@pytest.mark.parametrize("direction", tuple(CardinalDirection))
+@pytest.mark.parametrize("opposite_height", (None, 4, 6, 8))
+def test_upper_wall_publishes_exterior_only_when_far_same_height_support_is_absent(direction, opposite_height):
+    start, obj, beyond = elevated_wall_start(direction=direction, opposite_height=opposite_height)
+    _, public = begin_projection(SessionProjection(), start)
+    wire = PUBLIC.dump_json(public)
+    state = reduce_initialization(PUBLIC.validate_json(wire))
+    expected = {row.face: row.appearance for row in obj.item.face_appearances
+                if opposite_height != 6 or row.face != direction}
+    assert views(state, obj.item.item_uuid) == expected
+    assert (EAST.appearance.appearance_key.encode() in wire) == (opposite_height != 6)
+    # Air is not published as an extra tile or invented support.
+    assert beyond not in state.tiles
+    assert check(start, ())[0] == state
+
+
+def test_air_edge_wall_stays_hidden_without_visible_own_support():
+    start, obj, _ = elevated_wall_start(visible=False)
+    _, public = begin_projection(SessionProjection(), start)
+    wire = PUBLIC.dump_json(public)
+    assert obj.item.item_uuid not in reduce_initialization(PUBLIC.validate_json(wire)).objects
+    assert EAST.appearance.appearance_key.encode() not in wire
+    assert WEST.appearance.appearance_key.encode() not in wire
+
+
+def test_air_edge_camouflage_discloses_only_the_two_fake_faces():
+    fake = (EAST.model_copy(update={"appearance": SurfaceAppearance(
+        appearance_key="authored.wall_lining.gray_marble")}),
+        WEST.model_copy(update={"appearance": SurfaceAppearance(
+            appearance_key="authored.wall_lining.green_wallpaper")}))
+    start, obj, _ = elevated_wall_start(item_id="environment.door.secret_stone",
+        camouflage_holder=uuid4(), camouflage=Camouflage(item_id="environment.wall.fantasy_a1",
+            name="Wall", map_char="W", face_appearances=fake))
+    _, public = begin_projection(SessionProjection(), start)
+    wire = PUBLIC.dump_json(public)
+    assert views(reduce_initialization(PUBLIC.validate_json(wire)), obj.item.item_uuid) == {
+        row.face: row.appearance for row in fake}
+    for hidden in (b"secret_stone", EAST.appearance.appearance_key.encode(), WEST.appearance.appearance_key.encode()):
+        assert hidden not in wire
+
+
+def test_removing_unseen_far_support_reveals_face_and_adding_it_keeps_hidden_face_memory():
+    start, obj, beyond = elevated_wall_start(opposite_height=6)
+    identity = obj.item.item_uuid
+    world = start.admitted[0][1]
+    far = next(tile for tile in world.tiles if tile.position == beyond)
+
+    def change(**values):
+        return WorldModifiedEvent.model_validate(dict(source_entity_uuid=start.observer_uuid,
+            use_register=False, phase=EventPhase.COMPLETION, **values), context=PASSIVE_EVENT_REPLAY)
+
+    remove = change(tile_position=beyond, before=far, after=None)
+    restore = change(tile_position=beyond, before=None, after=far)
+    painted = EAST.model_copy(update={"appearance": SurfaceAppearance(
+        appearance_key="authored.wall_lining.gray_painted_stone")})
+    after = obj.model_copy(update={"item": obj.item.model_copy(update={"face_appearances": (WEST, painted)})})
+    repaint = change(object_uuid=identity, before=obj, after=after)
+    states = check(start, (remove, restore, repaint,
+        sensory(start.observer_uuid, visible_cells_added=[beyond])))
+    assert views(states[0], identity) == {WEST.face: WEST.appearance}
+    for state in states[1:4]:
+        assert views(state, identity) == {WEST.face: WEST.appearance, EAST.face: EAST.appearance}
+    assert views(states[4], identity) == {WEST.face: WEST.appearance, painted.face: painted.appearance}
+
+
+def test_air_edge_unseen_repaint_is_sent_on_reentry_and_clearing_removes_old_finish():
+    start, obj, _ = elevated_wall_start()
+    identity = obj.item.item_uuid
+    painted = EAST.model_copy(update={"appearance": SurfaceAppearance(
+        appearance_key="authored.wall_lining.gray_painted_stone")})
+    after = obj.model_copy(update={"item": obj.item.model_copy(update={"face_appearances": (WEST, painted)})})
+    changed = WorldModifiedEvent.model_validate(dict(source_entity_uuid=start.observer_uuid, use_register=False,
+        phase=EventPhase.COMPLETION, object_uuid=identity, before=obj, after=after), context=PASSIVE_EVENT_REPLAY)
+    cleared = after.model_copy(update={"item": after.item.model_copy(update={"face_appearances": (WEST,)})})
+    clear = WorldModifiedEvent.model_validate(dict(source_entity_uuid=start.observer_uuid, use_register=False,
+        phase=EventPhase.COMPLETION, object_uuid=identity, before=after, after=cleared), context=PASSIVE_EVENT_REPLAY)
+    states = check(start, (sensory(start.observer_uuid, visible_cells_removed=[obj.placement.position]),
+        changed, sensory(start.observer_uuid, visible_cells_added=[obj.placement.position]), clear))
+    assert views(states[2], identity) == {WEST.face: WEST.appearance, EAST.face: EAST.appearance}
+    assert views(states[3], identity) == {WEST.face: WEST.appearance, painted.face: painted.appearance}
+    assert views(states[4], identity) == {WEST.face: WEST.appearance}

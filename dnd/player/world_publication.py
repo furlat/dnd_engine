@@ -70,10 +70,23 @@ def object_observed(world: WorldFacts, view: SensesSnapshot | None, identity: UU
     return any(cell_in(view.visible, cell) for _, cell in boundary_sides(obj.placement))
 
 
-def observed_faces(placement: WorldObjectPlacement, visible: tuple[PlaneMask, ...]) -> tuple[CardinalDirection, ...]:
-    """A boundary's faces whose viewing cell is visible, by value; a center object has none."""
-    return tuple(sorted({face for face, cell in boundary_sides(placement) if cell_in(visible, cell)},
-                        key=lambda face: face.value))
+def observed_faces(world: WorldFacts, placement: WorldObjectPlacement,
+                   visible: tuple[PlaneMask, ...]) -> tuple[CardinalDirection, ...]:
+    """Visible incident faces, including the exterior over air from a visible owner.
+
+    Visibility masks contain supports, never air cells. When the opposite cell
+    has no support at this height, the visible owning support discloses both
+    faces. An existing but unseen opposite support does not grant that face.
+    """
+    sides = boundary_sides(placement)
+    faces = set()
+    for (inner, owner), (outer, opposite) in zip(sides[::2], sides[1::2]):
+        owner_visible = cell_in(visible, owner)
+        if owner_visible:
+            faces.add(inner)
+        if cell_in(visible, opposite) or (owner_visible and opposite not in world.tiles):
+            faces.add(outer)
+    return tuple(sorted(faces, key=lambda face: face.value))
 
 
 def observed_remnant(state: ItemRemnantState | None, known: Collection[UUID]) -> ItemRemnantState | None:
@@ -142,7 +155,7 @@ def disclosed_floor_item(world: WorldFacts, view: SensesSnapshot, identity: UUID
     providers it perceives (their cells it sees), a remnant naming only known attachments. A camouflaged object is
     its camouflage's renderer data and its physics, nothing else."""
     obj = world.objects[identity]
-    faces = set(observed_faces(obj.placement, view.visible))
+    faces = set(observed_faces(world, obj.placement, view.visible))
     residues = {}
     for residue in obj.item.surface_residues:
         seen = tuple(face for face in residue.faces if face in faces)
@@ -346,11 +359,14 @@ def seat_world_update(world: WorldFacts, occurrence: int, applied: tuple[Applied
     providers = set()
     for identity in effects:
         providers.update(world.constructions_by_provider.get(identity, ()))
-    candidates = written | world_objects_at(world, entered | left) | touching | providers | contacts
+    # Adding/removing an opposite support can change face disclosure even when
+    # the wall and its visible owning support did not change.
+    support_changed = world_objects_at(world, replaced) if replaced else set()
+    candidates = written | world_objects_at(world, entered | left) | touching | providers | contacts | support_changed
     after = {identity for identity in candidates
              if identity in world.objects and object_observed(world, view, identity)}
     before_observed = observed & candidates
-    whole = (after - observed) | (after & (touching | providers))
+    whole = (after - observed) | (after & (touching | providers | support_changed))
     unchanged = set()
     known_before = sent.object_looks | pending.object_looks
     for identity in whole:
@@ -359,7 +375,7 @@ def seat_world_update(world: WorldFacts, occurrence: int, applied: tuple[Applied
             continue
         placement = world.objects[identity].placement
         look, state = split_floor_item(disclosed_floor_item(world, view, identity, known_before, found))
-        if (look == known_before.get(identity) and stampable(state) and set(observed_faces(placement, visible)) <= seen.faces
+        if (look == known_before.get(identity) and stampable(state) and set(observed_faces(world, placement, visible)) <= seen.faces
                 and object_members(world, perception, audience, identity) == seen.members
                 and unchanged_since(object_stamps(stamps, identity), identity, object_digest(state, placement))):
             unchanged.add(identity)
@@ -384,7 +400,7 @@ def seat_world_update(world: WorldFacts, occurrence: int, applied: tuple[Applied
             state=state, placement=pack_placement(placement, anchor.tile_uuid
                 if anchor is not None and anchor.tile_uuid in held_tiles else None)
                 if identity in whole or identity in moved else None,
-            observed_faces=observed_faces(placement, visible)))
+            observed_faces=observed_faces(world, placement, visible)))
     removed = sorted((identity for identity in before_observed - after
         if identity in written or identity not in world.objects
         or any(cell_in(visible, cell) for cell in placement_support_cells(world.objects[identity].placement))),

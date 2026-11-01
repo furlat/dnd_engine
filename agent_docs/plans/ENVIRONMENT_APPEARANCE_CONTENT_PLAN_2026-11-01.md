@@ -97,3 +97,57 @@ agree and linked source references resolve. The index reads current backend
 registries; no separate active coverage ledger was rewritten. Browser checks
 and the final scoped data checks passed. Backend delivery is complete; client
 contract/art adoption remains as described in the handoff.
+
+## Current client follow-up: wall faces over open air
+
+Input: the client's current `agent_docs/HANDOFF_TO_BACKEND_2026-11-01.md`
+(pinned engine `afe046069a`). Its required remaining issue is face disclosure
+for upper-storey/stairwell/balcony/cliff-edge walls. Implement in the existing
+publication path: a visible owning support also discloses its boundary's outer
+face when the opposite incident cell has no support at that exact height.
+Two-sided supported boundaries keep their existing per-face visibility rule.
+Use cold WorldFacts, not native map lookup or a second geometry path. Use the
+same rule for appearances, residues and recorded observed-face metadata; refresh
+adjacent boundary publication when a support is added/removed. Camouflage and
+unseen-object rules remain intact. No schema/SDK/solver change.
+
+Acceptance: published initialization/deltas and cold replay show the exterior
+finish above open air; another floor below/above the opposite cell is not a
+same-height support. Supported unseen faces and wholly unseen walls remain
+hidden. Changes/removal of finishes and support changes survive re-entry. Run
+the existing face/local-world/re-entry/publication tests as one bounded batch.
+The anti-slop tracker and anti-OOP reviewer cover scope and ownership.
+
+Optional request check: the new hanging-banner family supports wall mounting,
+but the captured artwork belongs to tall_red_banner/tattered_captured, whose
+current recipe is freestanding. Do not claim the generic hanging-banner recipe
+closes that specific art request. Captured-banner mounting and healing-device
+destruction remain optional content work outside this publication fix. No maps
+are adopted.
+
+Follow-up implemented: all 62 focused publication/replay/architecture checks
+passed. Existing and new source reviews found no remaining issue. The only
+runtime edit is the existing world-publication module; no contract, SDK, map or
+solver change. Exact adoption and optional-request status are recorded at the
+top of the environment appearance client handoff.
+
+## Queued next: Factory wall workshop
+
+Source: [production handoff](../handoffs/ASSET_FACTORY_WALL_WORKSHOP_PRODUCTION_HANDOFF_2026-11-01.md).
+The human asked to queue this after the active fix, not begin it concurrently.
+
+- Author selected stone/redwood half-height, broken and full-to-half physical
+  states using current XYZ heights/bands where representable. Match collision,
+  sight and support to the authored physical state.
+- Review selected wall, door/window support and three-cell assemblies against
+  existing owner/material/opening/lifecycle contracts. Publish semantic owners;
+  visual joins, corners, skirting and films remain client composition.
+- Study diagonal and curved stock from actual source bounds/ports before choosing
+  a representation. Cardinal boundaries do not currently express diagonal
+  thickness/overhang; a rotated sprite is not a completed implementation.
+- Reuse schema28 wall_base/face appearances and neutral public names. No new
+  entity per sprite component and no automatic cliff/fill work in this queue.
+
+Implementation scope and focused acceptance checks will be settled from the
+selected source records when this queued batch starts, with anti-slop and
+anti-OOP review. Artwork remains outside backend runtime.

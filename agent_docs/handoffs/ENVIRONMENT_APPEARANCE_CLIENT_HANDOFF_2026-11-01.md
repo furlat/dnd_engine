@@ -1,5 +1,51 @@
 # Environment appearances and original client requests — 1 November 2026
 
+## Current follow-up: upper walls over open air
+
+The required face-publication issue in the client's current
+`agent_docs/HANDOFF_TO_BACKEND_2026-11-01.md` is fixed on `features/astra-terrain`.
+The schema remains **28**; no SDK regeneration or new client field is needed.
+
+- When a boundary's owning support is visible and the opposite incident cell
+  has no floor at that exact Z, its outer face is now disclosed too. A floor
+  below or above that cell does not suppress the exterior finish.
+- If both incident cells have supports at that Z, each face still requires its
+  own visible incident support. An unseen opposite room's finish stays hidden.
+- Adding/removing the neighbouring floor refreshes the affected boundary through
+  the existing world index. No new visibility solver, air tiles or map-wide scan.
+- The same observed-face set drives appearance, residue and update metadata.
+  Camouflage still publishes only its fake appearance, and hidden objects still
+  require the existing observation gate. A face that becomes hidden retains the
+  client's previous memory; it does not receive unseen paint changes.
+
+The client should continue consuming disclosed `face_appearances` normally. The
+provided two-storey exterior case no longer needs a bare-wall visual fallback
+when its owner support is visible and the outside has no same-height support.
+
+Validation: **62 focused checks passed**, covering all cardinal orientations,
+upper support configurations, hidden faces/objects, camouflage, initial wire and
+cold replay, neighbouring support edits, re-entry/finish removal, existing object
+look/stamp behavior and the native appearance/glass/rubble publication replay.
+The boundary-definition architecture check and both source reviews pass. No
+claim of a new full-suite or renderer run.
+
+Optional requests remain separate:
+
+- `environment.arcane_device` still has no health/destruction profile. No healing
+  gameplay change is bundled with this publication fix.
+- `environment.furniture.hanging_banner` already has `place_wall_prop` support,
+  but it is not the captured banner requested here. That artwork currently maps
+  to `environment.furniture.tall_red_banner`, variant `tattered_captured`, with a
+  freestanding physical recipe. Its specific wall-mount request remains open.
+- The `opus/vertical-map` maps have not been adopted.
+
+The human's Factory wall workshop is queued in the environment appearance plan:
+physical half/broken wall states and supported assemblies first; actual diagonal
+and curve representation requires review of the supplied geometry. Existing
+wall-base/film fields are reused. No workshop implementation is included here.
+
+---
+
 Backend branch: `features/astra-terrain`. Neutral public names were committed in
 backend `0dafa8f26e` and Godot `0fa1b336f`. The subsequent backend implementation
 adds owner bases, one wall finish and 36 passive dressing choices, forwards real
