@@ -31,7 +31,7 @@ for id,assignments in byid.items():
  else:
   r=existing
   if existing.get('backend_completion') or any(a['status']=='implemented' for a in assignments):
-   for key in ['label','source','destructibility','durability','physical','behavior','aftermath','variants','authoring']:
+   for key in ['label','source','destructibility','durability','physical','behavior','aftermath','variants','authoring','status','geometry_validation']:
     if key in generated:r[key]=generated[key]
   r['variants']=generated['variants']
   r['backend_identity']['name']=r['label']
@@ -99,13 +99,13 @@ for cid,owners in component_owners.items():
  r['backend_identity']={'id':cid,'name':r['label'],'kind':'Non-targetable collision component','native_item':True};r['backend_counterparts']=[{**r['backend_identity'],'relations':['component_only'],'verification':['Verified current cage component declaration'],'selectors':[],'evidence':['prop-completion-ledger']}]
 
 # Explicit current client-follow-up profiles, independent of the original implementation batch.
-recent_ids=['environment.furniture.captured_wall_banner','environment.arcane_device']+[id for id in ns['ns']['SOLID_WALL_PROFILES']]
+recent_ids=['environment.furniture.captured_wall_banner','environment.arcane_device']+[id for id in ns['ns']['SOLID_WALL_PROFILES']]+list(ns['ns']['SHAPED_WALL_PROFILES'])
 for id in recent_ids:
  generated=copy.deepcopy(current[id]);r=before.get(id)
  if r is None:
   r=generated;r.update(row_type='Physical profile',client_extra_resources=[],client_resource=None,client_status=['pending'],client_notes=['Exact current client artwork selection is not established by this backend profile update.'],client_selections=[],presentation_selectors=[],art_records=[],provenance='Unresolved mapping',provenance_reason='Backend definition is verified; art/provenance association remains unresolved in this indexed snapshot.',renamed_reference=False,backend_completion=None)
   r['backend_identity']={'id':id,'name':r['label'],'kind':'Native item/profile','native_item':True};r['backend_counterparts']=[];d['rows'].append(r);before[id]=r
- for key in ['label','source','category','family','destructibility','durability','physical','behavior','aftermath','variants','authoring']:
+ for key in ['label','source','category','family','destructibility','durability','physical','behavior','aftermath','variants','authoring','status','geometry_validation']:
   if key in generated:r[key]=generated[key]
  r['backend_identity']['name']=r['label'];r['recent_backend_profile_update']={'source':r['source'],'scope':'Current native definition; independent of the earlier 132-source implementation batch. Client mapping remains separate.'}
  evidence_key='current-profile:'+id;d['counterpart_evidence'][evidence_key]={'kind':'Current native profile/constructor','path':r['source']['path'],'line':r['source']['line']}
@@ -117,6 +117,25 @@ for id in recent_ids:
   r['behavior']+=' Nonblocking wall mounting uses the existing attachment cascade; destroying its parent follows the normal mounted-item lifecycle.'
  if r['family']=='Solid walls':r['physical']['wall_base']='optional independent owner-level base selection; no material/height change'
 
+shaped_ids=sorted(ns['ns']['SHAPED_WALL_PROFILES'])
+for id in shaped_ids:
+ r=before[id];r['artwork_qualification']='Native finite-wall geometry is implemented/tested in the selected 85-test batch; exact client artwork and physical registration remain separately qualified.'
+ r['client_notes']=['Factory artwork availability does not qualify the current client binding; the selected native geometry batch is implemented/tested. The indexed source uses actual native dimensions; do not substitute a rectangular full-height slab.']
+ r['authoring_input']={'path':str(R/'agent_docs/handoffs/ASSET_FACTORY_WALL_WORKSHOP_PRODUCTION_HANDOFF_2026-11-01.md'),'label':'Factory source delivery; native profile and gameplay qualification are separate'}
+d['shaped_wall_geometry']={'source':str(R/'dnd/content/items/shaped_wall_builders.py'),'native_ids':shaped_ids,'profile_count':len(shaped_ids),'validation':'implemented_tested','validation_evidence':['Final native/publication/fold/DAG batch: 85 passed in 114.99s; earlier opening-bay fixture/admission issue fixed.','TypeScript SDK: 95 passed.'],'scope':'14 straight shape states, 4 diagonal headings and 8 selected curved cell/states; existing two half-wall identities are reused. Geometry parameters are backend authoring data, not source pixels.'}
+# Remove only obsolete catalogue IDs previously indexed from this finite table.
+obsolete={r['id'] for r in d['rows'] if r.get('family')=='Finite shaped walls' and r['id'] not in shaped_ids}
+d['rows']=[r for r in d['rows'] if r['id'] not in obsolete]
+# Concrete composition routes; these catalogue keys are recipes, never native spawnable IDs.
+recipe_file='dnd/content/items/static_architecture.py'
+recipes=[('recipe.place_shaped_wall','Finite wall placement','place_shaped_wall',{'native_profile_choices':shaped_ids,'orientation':'cardinal rotation of the declared local shape','base_height_steps':'explicit override or position.z + profile.mounting_height_steps'},'Places one finite wall owner on a real Tile receiver. Arena stock defaults to H3 relative mounting; no extra floor Tile or climb route is created.'),('recipe.place_workshop_wall_run','Selected three-cell wall run','place_workshop_wall_run',{'family':['dressed_stone','redwood'],'design':['broken','full_to_half'],'independent_wall_owners':3},'Broken run: intact_control, broken_a, intact_control. Transition run: intact_control, full_to_half, half. Rotated offsets and owners are admitted as one placement; each wall keeps its own health/destruction.'),('recipe.place_workshop_opening_bay','Selected wall opening bay','place_workshop_opening_bay',{'design':['stone_window','redwood_door'],'support_cells':3,'opening_owners':['environment.window.decorative_98','environment.door.indoor_door_elegant']},'Two finite intact_control flank walls compose with the existing window frame/insert or working door. Receiver floors and ordinary opening rules remain; this recipe does not create an extra composite gameplay identity.')]
+for id,label,fn,physical,behavior in recipes:
+ if id not in before:
+  r={'id':id,'label':label,'category':'Assemblies','family':'Finite wall recipes','row_type':'Recipe','client_extra_resources':[],'client_resource':None,'client_status':['pending'],'client_notes':['Recipe references actual native owners; exact composite client artwork selection remains pending.'],'client_selections':[],'presentation_selectors':[],'art_records':[],'provenance':'No independent art','provenance_reason':'Composition of existing native owners, not an additional artwork family.','renamed_reference':False,'durability':{},'variants':[],'appearances':[],'backend_completion':None};before[id]=r;d['rows'].append(r)
+ r=before[id];r.update(label=label,source=ns['source'](recipe_file,'def '+fn+'('),physical=physical,behavior=behavior,status='Recipe implemented/tested — client art registration separate',destructibility='Per component',aftermath='Each actual component retains its normal destruction lifecycle.',authoring=fn,geometry_validation={'status':'implemented_tested','scope':'Selected placement/run/opening-bay recipes qualified in the final 85-test native/publication/fold/DAG batch; client composition remains separate.'})
+ r['backend_identity']={'id':id,'name':label,'kind':'Non-spawnable composition recipe','native_item':False};r['backend_counterparts']=[{**r['backend_identity'],'relations':['recipe_for'],'verification':['Verified current recipe declaration; selected native/publication/fold/DAG validation passed'],'selectors':[],'evidence':['finite-wall-recipes']}]
+ d['counterpart_evidence']['finite-wall-recipes']={'kind':'Current finite-wall placement recipes','path':str(R/recipe_file)}
+d['shaped_wall_geometry']['recipe_catalogue_keys']=[r[0] for r in recipes]
 d['recent_backend_profile_updates']=recent_ids
 d['backend_completion']={'handoff':str(HAND),'ledger':str(L),'baseline_prop_ids':sorted(baseline_ids),'baseline_variants':baseline_variants,'retired_native_ids':sorted(set(prior.get('retired_native_ids',[]))|retired),'component_ids':sorted(component_owners),'new_native_id_scope':'Native prop/enclosure owner keys; component_ids are separate and do not add object families.','new_native_key_count':len(newids)+len(component_owners),'new_native_ids':sorted(newids),'new_selectors':selectors,'standing_torch_factory_route':'Existing profile now admitted by build_authored_item','annotation_note':'Semantic source coverage may lag current backend identities. New backend rows remain present and use explicit ledger artwork IDs as source context.'}
 assert len({r['id'] for r in d['rows']})==len(d['rows'])
