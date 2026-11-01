@@ -24,6 +24,7 @@ so you can compare / with respect to number of turns/actions taken".
 | Rounds 1–3, no helpers, discovering the wire | 35 | 15 | 6 | 5.8 | 13,641 | 3,680 | ~330,000 |
 | Rounds 3–5, own helpers redefined after resume | 6 | 8 | 4 | 1.5 | 4,504 | 1,799 | 22,646 |
 | Rounds 5–6, `game_view` plus the saved `do` toolkit | 3 | 6 | 4 | 0.75 | 3,563 | 948 | 9,195 |
+| Rounds 7–9, fresh agent with `game_view`, `game_options`, `game_do`, `game_end_turn` | 7 | 13 | 7 | 1.0 | 3,201 | 483 | 16,011 |
 
 - **First row:** reconstructed from the old journal and the saved replies (`mcp_reply` did not exist yet). Its reread
   approximates the open_session reply as 7,200 characters.
@@ -31,6 +32,8 @@ so you can compare / with respect to number of turns/actions taken".
 - **Third row:** one execute per turn.
   - Its read characters are mostly the open_session reply: the guide plus the loaded toolkit.
   - Reread grows with session length, so rows of different lengths compare only roughly. Compare equal turn counts.
+
+- **Fourth row:** no toolkit; one execute per turn. Reading is mostly the session opening (guide 6k characters).
 
 ## Frictions (Monty)
 
@@ -188,3 +191,22 @@ so you can compare / with respect to number of turns/actions taken".
   with no target from their ledge come down to find one. Both are priced choices.
 - **Not done:** a danger measure per place (stepping into cover after a strike) and Hold Person on the same target
   again.
+
+## Monty: acting by name (F7)
+
+**F7. Every agent writes the same target resolver.**
+- Each session wrote a helper to turn "Fire Bolt at 9c9af048" into target-set indices: about 1,500 characters,
+  re-sent or re-loaded every session.
+- Mine used list offsets where native binding indices belong, and worked by coincidence.
+- **Fixed** (`monty_sandbox/intents.py`, pure functions over Choices, tested on a Choices response):
+  - `game_options`: the available actions with creature target ids; object targets counted apart (the Heavy
+    Crossbow listed 76 walls and crates).
+  - `game_do(action, target | at | toward)`: `toward` takes the action's reachable place nearest a creature's last
+    known place (from the fold) or a given place. It returns done, log and cancelled actions, or why not.
+  - `game_end_turn`.
+- `monty_sandbox.costs` counts commands and turns from these as well. Before the fix it reported 0 for a session
+  that played 13 commands.
+- **Seen in play:**
+  - `toward` refuses when a creature's last place is unknown ("No known place for 9c9af048" after the archer moved
+    unseen).
+  - Options list allies as creature targets too: a naive policy cast Light on the Scout. Factions are in the view.

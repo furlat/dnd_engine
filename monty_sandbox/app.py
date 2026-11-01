@@ -20,73 +20,52 @@ from monty_sandbox.observe import Observer, ignore, journal, summary
 from monty_sandbox.toolkit import Toolkit, selected_sources, validate_bundle, validate_source
 
 
-GUIDE = """Persistent agent workspace; no filesystem, network, or third-party imports.
-Join games with join_game(session_id, seat); keep the returned game_ref explicitly.
-All game functions require game_ref. There is no implicit current game.
-  await game_list() -> {games: [{game_ref, seat, identity, mode, record_count}, ...]}
-  await game_read(game_ref) -> status, cursor, audience, recording counts, recent commands, mode
-  await game_view(game_ref, after=-1) -> your situation: round, who acts, its resources, every known creature
-    (columns given once; feet from the acting actor; z in 5-ft steps; noticed_by = who perceives it now, by any
-    sense; empty = last known place) and log lines after cursor `after`.
-  await game_events(game_ref, after=-1, limit=16) -> records, next_after, has_more
-  await game_choices(game_ref, force_attack=False) -> negotiated-protocol ChoicesResponse
-  await game_preview(game_ref, actor_uuid, state_revision, discovery_generation, selection) -> negotiated-protocol PreviewResponse
-  await game_act(game_ref, actor_uuid, state_revision, intent) -> receipt, observation, outcome (the command's
-    log lines, and actions the game cancelled: a committed receipt with a cancelled action did nothing)
-  await game_options(game_ref) -> actions: the acting actor's available actions by name with creature target ids,
-    'self', or {places}; objects: how many object targets each has (game_do takes their ids too)
-  await game_do(game_ref, action, target=id_prefix | at=[x, y, z] | toward=id_prefix or [x, y, z]) -> done,
-    receipt, log, cancelled (or reason). toward: the action's reachable place nearest to it (e.g. 'Move').
-  await game_end_turn(game_ref) -> receipt, log. Then game_wait(game_ref) for your next turn.
-  await game_receipt(game_ref) -> resolves that game's saved unresolved command
-  await game_wait(game_ref, timeout_seconds=20) -> observation at our input/encounter-end boundary or timeout
-Finished games can be archived with archive_game(session_id, game_ref). Their read/events
-remain available offline; choices/preview/act/receipt/wait reject archived references.
-Refs are local to this workspace, with native game_id + game_epoch + audience_id identity.
-game_read returns current audience membership, folded from ordered audience facts in records.
-Use the latest status.boundary.input_actor_uuid if it belongs to audience.controlled; it may
-be a newly summoned creature. Human and Codex external turns both accept ordinary commands.
-Never infer control from a creature's name, faction or creation. Revocation can leave it alive.
-Choices contain entity_actions, position_actions, self_actions, object_actions.
-Each action references choices['target_sets'][action['target_set']]. Each binding has kind
-'subject', 'position' or 'self'. Subject bindings reference choices['subjects'][binding['subject']]
-(uuid, kind, optional name). A binding's optional position references choices['positions'].
-Read optional distance with binding.get('distance'); false path hazard and empty exposure
-lists can also be omitted. Keep these shared values read-only; store selection state separately.
-Use native discovery_index, target index, state_revision and discovery_generation unchanged.
-Table offsets are lookups, never replacement target indexes. A primary's secondary_set
-overrides its secondary pool; absent inherits the action pool, an explicit empty set has none.
-Selection = {action_index: int, target_indices: [int, ...], extra_target_positions: []}.
-An available position action can have an empty target set and a position_region. Read its
-admitted region, select a coordinate through extra_target_positions and check Preview.
-Execute intent = {kind: 'execute_selection', discovery_generation: int, selection: selection}.
-End-turn intent = {kind: 'end_turn'}. Other native intents remain supported.
-Targets are ordered and may repeat. Preview reports can_confirm and next_target_set;
-resolve preview['target_sets'][preview['next_target_set']] against Preview's own subjects
-and positions. next_positions and affected_positions also index that Preview's positions,
-including coordinates not present in Choices. Never resolve Preview offsets against Choices.
-Optional AoE effects are deferred in Choices; Preview computes the selected subjective area.
-A valid direct command needs no prior Preview; use Preview for compound selections or exact effects.
-Raw world_updates contain full tiles and tile_changes. Apply each change to its known tile
-in event order; omitted fields stay unchanged and explicit null clears a value.
-Rediscover after state changes; do not reuse stale action indexes. Data is only this seat's view.
-Only print output and the final expression enter model context. Filter large values in Python.
-Variables/functions persist. Each execute needs a unique request_id; retry the SAME id and code
-after transport failures, or use wait_execution. This never reruns an already accepted snippet.
-Return JSON-compatible values. Monty is a Python subset: this version evaluates generator
-expressions as lists, so use [item for item in items if condition][0] instead of next(...).
-A failed snippet can already have acted. Inspect recent receipts before deciding what to do next.
-Use execute(..., save_as='name') for source you explicitly want to reuse. Only a successful
-execution saves its exact code. export_tools(session_id, names=[...]) exports selected sources
-in that order. open_session(toolkit=bundle) loads them into a NEW empty workspace, without game
-callbacks during import. No globals, records, receipts or connections are copied. Source may
-itself contain data literals: inspect the bundle, and select dependencies explicitly.
-Sessions outlive MCP reconnections, not service restarts. Closing a session or archiving a game
-does not release that server seat for another client. A new match has a different epoch.
-To resume your same seat in a fresh session, explicitly supply its last known
-status.attachment_epoch as open_session(seat=..., expected_attachment_epoch=...).
-The default refuses an attached seat; an explicit stale epoch also fails. Resume catches up
-the existing game records and command counter; never replay commands from the closed session.
+GUIDE = """Persistent Python workspace (a Monty subset): no files, network or third-party imports. Variables and
+functions persist. Only printed output and the final expression reach you: return small selections.
+Helpers that await must be `async def`. Generator expressions evaluate as lists: [x for x in xs if c][0], not next().
+Join with open_session(seat=...) or join_game(session_id, seat) and keep the game_ref; every game function takes it.
+
+Playing (await each):
+  game_view(g, after=-1) -> round, acting ('name id'), yours, resources, creatures (rows under 'columns': name, id,
+    faction, hp, max_hp, at [x, y, z], feet from the acting actor, noticed_by, conditions), fallen, log, cursor.
+    z is in 5-ft steps. noticed_by: who perceives it now, by any sense; empty = its last known place.
+    Pass the last cursor as `after` to get only new log lines; traits come only with after=-1.
+  game_options(g) -> actions: the acting actor's available actions with creature target ids, 'self' or {places};
+    objects: how many object targets each has.
+  game_do(g, action, target=id | at=[x, y, z] | toward=id or [x, y, z]) -> done, receipt, log, cancelled, or a
+    reason. toward = the action's reachable place nearest a creature's last known place, or a place.
+  game_end_turn(g) -> receipt, log.  game_wait(g, timeout_seconds=20) -> at your next input, the end, or timeout.
+Each creature you control takes its own turn ('acting'); allies appear in options too, so check factions.
+A committed receipt can carry a cancelled action: it did nothing (see cancelled). Noticing is not seeing: a heard
+creature can be targeted, yet a wall you do not know of can stop the action.
+
+Raw protocol, when the helpers are not enough:
+  game_list(), game_read(g) (status, cursor, audience, counts, recent commands), game_events(g, after=-1, limit=16),
+  game_choices(g, force_attack=False), game_preview(g, actor_uuid, state_revision, discovery_generation, selection),
+  game_act(g, actor_uuid, state_revision, intent) -> receipt, observation, outcome; game_receipt(g) resolves a saved
+  unresolved command.
+- Act for status.boundary.input_actor_uuid when it is in audience.controlled (it may be a new summon). Never infer
+  control from a name, faction or creation; revocation can leave a creature alive.
+- Choices: entity_/position_/self_/object_actions; each action's target set is choices['target_sets'][action
+  ['target_set']]; a binding (kind subject, position or self) references choices['subjects'] / ['positions'].
+  Optional fields (distance, hazards, exposures) may be omitted. Keep shared values read-only.
+- Selection = {action_index: discovery_index, target_indices: [binding index, ...], extra_target_positions: []}:
+  native indexes, never list offsets. Targets are ordered and may repeat. A primary's secondary_set overrides its
+  pool (absent inherits, explicit empty has none). A position action with a position_region takes a coordinate in
+  extra_target_positions. Intents: {kind: 'execute_selection', discovery_generation, selection}, {kind: 'end_turn'}.
+- Preview (can_confirm, next_target_set, affected and next positions) indexes its own subjects and positions, never
+  Choices'. Deferred AoE areas are computed by Preview. A valid direct command needs no Preview.
+- Rediscover after any state change. world_updates: apply each tile change in event order; omitted fields stay,
+  null clears. Data is only this seat's view.
+
+Executes and sessions: each execute needs a unique request_id; after a transport failure retry the SAME id and code
+or use wait_execution (an accepted snippet never reruns). A failed snippet may already have acted: check receipts.
+execute(..., save_as='name') saves successful source; export_tools(session_id, names) exports it, and
+open_session(toolkit=bundle) loads it into a NEW empty workspace (no globals, records or connections; imports run
+without game callbacks; source can hold data literals, so inspect a bundle and pick its dependencies). Sessions outlive MCP reconnections, not service restarts. Closing a session or archiving a
+finished game (archive_game; reads stay, actions are refused) does not free the server seat. To resume a seat in a
+fresh session pass its last status.attachment_epoch: open_session(seat=..., expected_attachment_epoch=...); a stale
+epoch fails. Resume catches up records and the command counter; never replay commands. A new match has a new epoch.
 """
 
 
