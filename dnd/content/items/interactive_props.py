@@ -202,12 +202,9 @@ def place_crossbow_turret(position: WorldPosition, *, direction: CardinalDirecti
         avoidance=TrapSave(dc=12), payload=TrapPayload(damages=(
             TrapDamage(dice_count=1, dice_sides=8, damage_type=DamageType.PIERCING),)))
     body.perception_condition_uuid = mechanism.uuid
-    control = build_trap_lever(mechanism.uuid, charges=shots)
-    pull = control.use_action_templates[0]
-    pull.name = "Fire Crossbow Turret"
-    pull.desired_state = TrapState.ACTIVATED
-    pull.costs = [Cost(name="Fire Crossbow Turret", cost_type="actions", cost=1,
-        evaluator=entity_action_economy_cost_evaluator)]
+    control = build_trap_lever(mechanism.uuid, charges=shots, pull_name="Fire Crossbow Turret",
+        pull_state=TrapState.ACTIVATED, pull_costs=(Cost(name="Fire Crossbow Turret", cost_type="actions", cost=1,
+            evaluator=entity_action_economy_cost_evaluator),))
     cause = MechanismInstallEvent(name="Install crossbow turret", source_entity_uuid=body.uuid,
         use_register=False)
     try:
