@@ -522,6 +522,10 @@ class SpatialSemantics(SemanticModel):
         default=False,
         description="Whether movement changes position without traversing intermediate cells.",
     )
+    airborne: bool = Field(
+        default=False,
+        description="Whether the actor leaves the ground, so landing below its start is a fall.",
+    )
 
 
 class TopologyOperation(str, Enum):

@@ -95,8 +95,24 @@ so you can compare / with respect to number of turns/actions taken".
     `area_propagation: line_of_effect`.
 - **Asymmetry:** both party ranged attacks on the archer up its tower died this way, while the archer's shots down
   resolve ("Skeleton Archer misses Sorcerer").
-- **Engine question, outside Monty:** choices and preview offer a target that declaration then drops without a
-  reason, probably over line of effect.
+- **Root cause, reproduced in-process** (`random.seed(7)`, Sorcerer at (18, 17, 0), Skeleton Archer at (20, 8, 4)):
+  - The engine's message is "A physical barrier blocks this action" (`base_actions.py`, `can_reach_between`).
+    `cancellation.outcome_code` is null, and the message is not projected to the seat.
+  - The Sorcerer only hears the archer: it is in `senses.entities` but not in `senses.seen`. Choices offer a heard
+    creature as a target, which D&D allows.
+  - The authoritative trace is blocked by the tower's upper-storey directional walls, at (20, 11..12, 2..4) on
+    bands 2–5.
+  - The subjective trace passes because the seat does not know those walls. A wall is published through its owner
+    floor, and a ground observer cannot see the tower's upper floors, even though the walls' outer faces stand in
+    its view.
+- **Monty side, fixed:** `game_act` returns `outcome.cancelled` (action, phase, economy spent, reason). The agent now
+  reads "cancelled at declaration, nothing spent" instead of a bare `committed`.
+- **Engine gaps, logged, not fixed in this phase:**
+  - The seat is not told the outer faces of walls on storeys whose floors it cannot see. This is sensory publication,
+    with a performance cost to measure.
+  - A cancellation's reason does not reach the player; it would need a field on the wire's `ActionCancellation`.
+- **Harness note:** `view.STEP` drops movement lines by matching log text (tracker's note); a fact-kind filter
+  would be sturdier.
 
 ## Native AI behaviour (c2)
 
@@ -118,3 +134,57 @@ so you can compare / with respect to number of turns/actions taken".
 **Good: shoot and step out of sight.**
 - Skeleton Archer: "misses Sorcerer", "moves outside current perception". It was unseen by all three party members
   next turn.
+
+## The AI-vs-AI harness (plan step a)
+
+`PYTHONPATH=. python -m devtools.ai_turn_log encounter.vertical_showdown --seeds 1 2 … --output log.jsonl`.
+
+- **How it plays:** every slot plays `builtin.basic` through the AI tests' own composer (`tests.ai.support`).
+- **One row per decision:** round, actor, outcome, action and target (from the decision's row id), place before and
+  after, every HP change, and the decision's own `DECISION_TOTAL` time.
+- **The summary:** decisions, outcomes, actions, decision time median and p90, and self-damaging drops (the actor
+  ends two or more steps lower and loses HP).
+- **Seeds do not replay a game:** entity UUIDs come from `uuid4`, and the policy breaks ties on keys holding UUIDs.
+  Changes are therefore judged on distributions over several seeds, before and after, interleaved. "Before" runs
+  from `git archive HEAD` in a scratch copy.
+
+**Engine crash found by the harness:**
+- "Damage must be greater than 0 instead of -1": an unarmed strike at Strength 6 rolls 1 − 2.
+- Fixed in `Dice.roll`: damage and healing totals are at least 0.
+- Regression: `tests/engine/test_dice_event_semantics.py::test_a_negative_damage_bonus_never_makes_damage_negative`.
+
+## AI changes (c3), from first principles
+
+**Movement has a purpose:**
+- to reach a place to strike from;
+- or to explore when no foe is known.
+
+**Falls (A1, A2):**
+- A jump is `airborne` in the AI's spatial semantics.
+- Landing two or more steps below the start is a fall, so its risk is the expected 1d6 per 10 ft.
+- A fall whose worst case could kill is never taken.
+- The engine already applies fall damage ("takes 5 bludgeoning, gains Prone"); the AI did not price it.
+
+**After a strike on a creature that still stands:**
+- The first versions were refuted by the harness. "Hold" cut damage per round; "do not close in" sent creatures
+  wandering through the explore rule.
+- The rule kept:
+  - the actor closes in only if its strongest attack had no target where it began the turn (the ogre after its
+    javelin, greatclub 15.5 against javelin 8.5);
+  - otherwise it holds (archers keep range and height);
+  - a post-strike move must make progress (exploring is for when no foe is known).
+- Reach is observed from the seat's own choices at the turn's first decision; nothing is looked up by name.
+- The skeleton archer's "shoot then step out of sight" in the first log was the explore rule wandering. In the
+  original AI's post-strike moves it jittered between (20, 10, 6) and (20, 12, 6).
+
+**Showdown, 8 seeds × 150 decisions** (damage counts only damage to others):
+
+| | Self-damaging drops | Jumps | Moves | Rounds reached | Damage per round | Decision ms median / p90 |
+|---|---|---|---|---|---|---|
+| Before | 40 | 80 | 378 | 51 | 23.0 | 50.2 / 104.2 |
+| After | 11 | 45 | 242 | 62 | 25.6 | 48.0 / 112.0 |
+
+- **Remaining drops:** the Cult Fanatic (full HP) takes about 1d6 to reach melee range for its touch spell, and archers
+  with no target from their ledge come down to find one. Both are priced choices.
+- **Not done:** a danger measure per place (stepping into cover after a strike) and Hold Person on the same target
+  again.

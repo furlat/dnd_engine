@@ -410,6 +410,7 @@ def _jump_semantics() -> ActionSemantics:
         spatial=SpatialSemantics(
             movement_kind=MovementKind.VOLUNTARY,
             moves_actor=True,
+            airborne=True,
         ),
         information_effects=(
             InformationEffect(
