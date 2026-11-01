@@ -15,7 +15,7 @@ from dnd.player.reduction import reduce_initialization, reduce_operation
 from server.protocol import InitializationResponse, PlayerOperation
 
 
-CREATURE_COLUMNS = ('name', 'id', 'faction', 'hp', 'max_hp', 'at', 'feet', 'seen_by', 'conditions')
+CREATURE_COLUMNS = ('name', 'id', 'faction', 'hp', 'max_hp', 'at', 'feet', 'noticed_by', 'conditions')
 MARKUP = re.compile(r'\{[^{}:]+:([^{}]*)\}')
 # One line per step (own steps, observed steps); each move also logs its summary line, so these are dropped.
 STEP = re.compile(r' steps to |^[^()]+ \(\d+, \d+, \d+\) → \(\d+, \d+, \d+\)$')
@@ -68,8 +68,28 @@ def collapse(lines: list[str]) -> list[str]:
     return [line if count == 1 else f'{line} (x{count})' for line, count in runs]
 
 
-def seen_by(state: PlayerState, observers, members: int) -> list[str]:
-    """The seat's observers who perceive a creature now (bit i: observers[i]); empty: its last known place."""
+def log_lines(records) -> list[str]:
+    """Readable log lines: markup stripped, per-step lines dropped, repeats collapsed."""
+    return collapse([line for record in records for line in map(lambda text: MARKUP.sub(r'\1', text),
+        record_log(record)) if not STEP.search(line)])
+
+
+def command_outcome(records: Sequence[dict], command_number: int) -> dict:
+    """What one command did, from its own records: its log lines and any of its actions the game cancelled (a
+    cancelled action has no log line, so without this a committed receipt reads as success)."""
+    own = [record for record in records if record.get('command_number') == command_number]
+    cancelled = [{'action': node['fact'].get('name') or node['fact']['kind'], 'phase': node['cancellation']['phase'],
+                  'economy_spent': node['cancellation']['action_economy_spent'],
+                  'reason': node['cancellation']['outcome_code']}
+                 for record in own for lineage in record.get('lineages', []) for node in lineage['events']
+                 if node.get('canceled') and node.get('cancellation') and node.get('fact')]
+    return {'log': log_lines(own), 'cancelled': cancelled}
+
+
+def noticed_by(state: PlayerState, observers, members: int) -> list[str]:
+    """The seat's observers who perceive a creature now, by any sense (bit i: observers[i]); empty: its last known
+    place. Noticing is not seeing: a heard creature can be targeted, yet a wall the seat does not know of can stop
+    the action at declaration (game_act's outcome then lists it as cancelled)."""
     return [state.actors[observer].name if observer in state.actors else str(observer)[:8]
             for index, observer in enumerate(observers) if members >> index & 1]
 
@@ -88,15 +108,13 @@ def situation(state: PlayerState, records: Sequence[dict], after: int = -1) -> d
         at = actor.last_visual_position
         creatures.append([actor.name, str(actor.uuid)[:8], actor.faction, actor.normal_hp, actor.maximum_hp,
             None if at is None else list(at), feet(here, at),
-            None if actor.uuid in controlled else seen_by(state, observers, state.entity_members.get(actor.uuid, 0)),
+            None if actor.uuid in controlled else noticed_by(state, observers, state.entity_members.get(actor.uuid, 0)),
             [condition.name for condition in actor.conditions if not standing_trait(condition)]
             + ([] if actor.life_state is LifeState.ALIVE else [actor.life_state.value])])
     creatures.sort(key=lambda row: (row[6] is None, row[6] or 0))
     sheet = None if state.hud_snapshot is None or acting is None else next(
         (row for row in state.hud_snapshot.sheets if row.actor_uuid == acting.uuid), None)
-    lines = [MARKUP.sub(r'\1', line) for record in records if record['cursor']['sequence'] > after
-             for line in record_log(record)]
-    lines = collapse([line for line in lines if not STEP.search(line)])
+    lines = log_lines(record for record in records if record['cursor']['sequence'] > after)
     view = {'cursor': records[-1]['cursor']['sequence'] if records else -1, 'round': state.round_number,
         'acting': short(acting), 'yours': acting is not None and acting.uuid in controlled,
         'resources': None if sheet is None else {row.key: [row.current, row.maximum]

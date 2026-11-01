@@ -26,12 +26,13 @@ All game functions require game_ref. There is no implicit current game.
   await game_list() -> {games: [{game_ref, seat, identity, mode, record_count}, ...]}
   await game_read(game_ref) -> status, cursor, audience, recording counts, recent commands, mode
   await game_view(game_ref, after=-1) -> your situation: round, who acts, its resources, every known creature
-    (columns given once; feet from the acting actor; z in 5-ft steps; seen_by empty = last known place) and
-    log lines after cursor `after`. Only who sees a creature can target it.
+    (columns given once; feet from the acting actor; z in 5-ft steps; noticed_by = who perceives it now, by any
+    sense; empty = last known place) and log lines after cursor `after`.
   await game_events(game_ref, after=-1, limit=16) -> records, next_after, has_more
   await game_choices(game_ref, force_attack=False) -> negotiated-protocol ChoicesResponse
   await game_preview(game_ref, actor_uuid, state_revision, discovery_generation, selection) -> negotiated-protocol PreviewResponse
-  await game_act(game_ref, actor_uuid, state_revision, intent) -> receipt, observation
+  await game_act(game_ref, actor_uuid, state_revision, intent) -> receipt, observation, outcome (the command's
+    log lines, and actions the game cancelled: a committed receipt with a cancelled action did nothing)
   await game_receipt(game_ref) -> resolves that game's saved unresolved command
   await game_wait(game_ref, timeout_seconds=20) -> observation at our input/encounter-end boundary or timeout
 Finished games can be archived with archive_game(session_id, game_ref). Their read/events

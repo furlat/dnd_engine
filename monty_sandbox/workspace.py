@@ -79,7 +79,9 @@ def callbacks(games: dict[str, GameEntry]) -> dict:
 
     async def act(game_ref: str, actor_uuid: str, state_revision: str, intent: dict):
         result = await player.act(require_live(games, game_ref), actor_uuid, state_revision, intent)
-        result['observation'].update(describe(lookup(games, game_ref)))
+        entry = lookup(games, game_ref)
+        result['observation'].update(describe(entry))
+        result['outcome'] = view.command_outcome(entry.records, result['receipt']['command_number'])
         return result
 
     async def receipt(game_ref: str):
