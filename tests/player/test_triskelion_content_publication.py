@@ -816,7 +816,7 @@ def test_shaped_walls_exterior_surface_cut_destruction_and_cold_replay(seats):
     cause = WorldModifiedEvent(source_entity_uuid=actor.uuid, object_uuid=wall.uuid,
         before=project_world_object(wall, get_map().get_object_placement(wall.uuid)), phase=EventPhase.EFFECT)
     assert get_map().remove_object_section(wall.uuid,
-        ObjectSectionVolume(minimum_position=(12, 12, 0), base_height_steps=0), cause)
+        ObjectSectionVolume(minimum_position=(12, 12, 0), base_height_steps=1), cause)   # its top band
     cause.phase_to(EventPhase.COMPLETION,
         after=project_world_object(wall, get_map().get_object_placement(wall.uuid)))
     settle(seats, start)

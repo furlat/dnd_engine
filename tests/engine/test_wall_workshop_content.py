@@ -24,10 +24,10 @@ def test_half_wall_is_a_low_physical_barrier_and_clears_on_damage(arena, item_id
     wall.place_on_grid((3, 3, 0), orientation=direction)
     placement = grid.get_object_placement(wall.uuid)
     assert placement.top_height_steps == 1
-    assert not grid.can_transition((3, 3, 0), end)
+    assert not grid.is_walkable_for(3, 3, 0)    # the wall fills its cell
     assert grid.raycast_clear((3, 3, 0), end, WorldEdgeChannel.OPTICAL)
     wall.receive_damage(wall.get_hp(), DamageType.BLUDGEONING, uuid4())
-    assert grid.can_transition((3, 3, 0), end)
+    assert grid.is_walkable_for(3, 3, 0)
 
 
 def test_secret_door_cannot_use_a_contradictory_half_wall_disguise(arena):

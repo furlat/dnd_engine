@@ -59,7 +59,8 @@ in its bands. Its orientation changes only how it is drawn.
   draws the exact shape.
 - **Wire:** stays as schema 29/30 left it. The fields stay: `construction_geometry`, `height_profile`, `clip_bounds`,
   `removed_cells` and `touched_cells`.
-  - `touched_cells` becomes the wall's own cell: no overhang membership is produced any more.
+  - `touched_cells` is no longer produced: it is empty, as for every other object, because it only carried
+    overhang membership. The field stays on the wire until a later schema change drops it.
   - The `w16` overhang fold vector stays valid protocol data.
   - No schema bump.
 
@@ -73,8 +74,9 @@ in its bands. Its orientation changes only how it is drawn.
 - the `_object_revision_channels` all-channels case;
 - the `events.py` forced recomputes;
 - the contact-candidate shell code;
-- the `wall_geometry.py` physics functions (`wall_volume_hits`, `wall_shadow_planes`, `wall_shell_box`, and
-  `wall_shell_cells` if nothing else needs it).
+- the `wall_geometry.py` functions the commit added for the filter (`wall_volume_hits`, `_cut_wall_volume_hits`,
+  `_clip_positive`, `_circle_interval`, `_wall_top_edges`, `wall_shadow_planes`). `wall_shell_cells` and
+  `wall_shell_box` predate the commit and stay.
 
 **Alternatives weighed:**
 - Settling shaped walls edge by edge like spell walls would give edge-level precision for more code.
@@ -131,3 +133,21 @@ All other rows hold as they are (classification of all 4 test files: 13 function
   - the ledger lists every changed assertion.
 - **Anti-OOP:** no new classes or wrappers; profiles stay data; placement kinds are the existing ones.
 - **Plan tracker:** a sub-agent checks each commit against this plan.
+
+## Implementation notes (1 November)
+
+- **Deletion:** reverse-applying `3ded9c8d33`'s `gridmap.py` and `events.py` diffs onto the head. Every gridmap hunk
+  of that commit was part of the filter path. One hunk conflicted with `3a754a1852`'s boundary-surface tracking and
+  was removed by hand, along with that commit's own filter call in `boundary_surface_sight`.
+- **Walkability, the one change outside the deletion:** a centre object now stops a body standing at Z only if it
+  fills band Z, the body's band (`body_bands`), so a raised wall such as the arena curve 3 steps up is walked under.
+  Sight already read centre objects per band. Before this, any centre object on a tile blocked walking at every
+  height.
+- **Cuts:** these follow the existing rule. A section volume spans 2 cells by 2 bands; a cut that would remove every
+  band is refused ("whole retirement belongs to the item's existing owner").
+- **Tests:** the ledger rows were rewritten in `test_shaped_walls.py`, `test_wall_workshop_content.py` and the
+  publication test. Two rows were dropped: the `volume_surface_sight` lower-plane row (centre solids cast no lower
+  planes, as before for every centre solid) and the vertical-ray test.
+- **Found, not patched:** a vertical line inside one column (same XY) reads floors only in the one kernel, so a
+  centre solid in that column does not stop it. This holds for every centre solid, not only shaped walls; it is
+  reported to the human as a general gap.

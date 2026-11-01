@@ -1,7 +1,7 @@
 """Finite wall content; geometry is native authoring data, never sprite metadata."""
 
 from dataclasses import dataclass
-from math import ceil
+from math import floor
 from types import MappingProxyType
 from uuid import UUID, uuid4
 
@@ -95,7 +95,9 @@ SHAPED_WALL_PROFILES = MappingProxyType({
 
 def build_shaped_wall(item_id: str, source_entity_uuid: UUID, *,
                        variant: ItemVisualVariantParameters | None = None) -> WorldItem:
-    """One finite solid with ordinary health and a nonblocking destruction state."""
+    """One shaped wall filling its cell: it blocks movement, sight, light and propagation in the bands its height
+    rounds to (at least one); its exact shape is presentation only. Ordinary health and a nonblocking destruction
+    state."""
     profile = SHAPED_WALL_PROFILES[item_id]
     selected = checked_boundary_variant(item_id, WALL_LININGS, variant)
     if selected.face_appearances:
@@ -107,10 +109,10 @@ def build_shaped_wall(item_id: str, source_entity_uuid: UUID, *,
         visual_item_name=profile.name, visual_variant_id=selected.visual_variant_id or profile.lining,
         wall_base=selected.wall_base, tags=["wall", "environment", profile.material.value],
         is_targetable=True, is_pickable=False, is_equippable=False,
-        blocks_movement=False, blocks_optics_field=False, blocks_propagation_field=False,
+        blocks_movement=True, blocks_optics_field=True, blocks_propagation_field=True,
         health=WorldItem.create_item_health(identity, hp), armor_class=OBJECT_ARMOR_CLASS_BY_MATERIAL[profile.material],
-        world_placement_spec=WorldPlacementSpec(kind=WorldPlacementKind.CENTER, occupies_bands=False,
-            vertical_extent_steps=ceil(profile.geometry.height_feet / 5)),
+        world_placement_spec=WorldPlacementSpec(kind=WorldPlacementKind.CENTER, occupies_bands=True,
+            vertical_extent_steps=max(1, floor(profile.geometry.height_feet / 5 + .5))),
         local_wall_geometry=profile.geometry,
         destruction_profile=ItemDestructionProfile(name=f"Broken {profile.name.lower()}",
             description="Cleared remains of the wall.", placement_spec=WorldPlacementSpec(
