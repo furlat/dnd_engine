@@ -33,7 +33,8 @@ site = Site(*SIZE, start_zone='zone_1')
 # Terrain tiers ----------------------------------------------------------
 site.fill(0, 0, 29, 1, 0, 'water')
 site.fill(0, 2, 29, 5, 2, QUAY)
-site.deck(12, 0, 13, 1, 2, 'wood')                     # a pier into the harbour
+site.fill(9, 2, 16, 3, 0, 'water')                     # a harbour basin cut into the quay
+site.deck(12, 0, 13, 3, 2, 'wood')                     # a jetty from the quay out over the basin
 site.fill(0, 6, 29, 13, 4, STREET)
 site.fill(0, 14, 29, 23, 6, COURT)
 site.floor(0, 15, 6, 23, 'vegetation')         # the west garden
@@ -100,10 +101,6 @@ site.room(23, 18, 26, 21, 8, material='stone', windows={
 site.deck(23, 18, 26, 21, 10, SLATE)
 
 # Cover and life ------------------------------------------------------------
-for x, y, item in ((7, 3, 'crate_stack'), (8, 3, 'barrel_cluster'), (13, 4, 'sack_bundles'), (14, 2, 'large_crate_stack'),
-                   (20, 3, 'barrel_cluster'), (21, 4, 'crate_stack'), (28, 4, 'hay_bale')):
-    site.prop(item, x, y, 2)
-site.prop('rough_market_stall', 17, 3, 2)
 for x, y, item in ((15, 7, 'barrel_cluster'), (16, 7, 'crate_stack'), (6, 11, 'wheelbarrow'), (26, 9, 'sack_bundles'),
                    (27, 12, 'timber_pile'), (3, 7, 'hay_bale')):
     site.prop(item, x, y, 4)
@@ -119,6 +116,54 @@ for x, y, item in ((22, 15, 'hay_bales_stacked'), (27, 15, 'loaded_wagon'), (28,
     site.prop(item, x, y, 6)
 site.torch(10, 15, 6)
 site.torch(13, 15, 6)
+
+# Dressing: props the client draws (content index: client_status ready) ----------
+# Quay, around the basin: fish drying and stores on the west quay, a jetty with its catch, the market and
+# cargo on the east quay, torches against the town wall.
+for x, y, item in ((0, 2, 'timber_pile'), (1, 4, 'parked_cart'), (7, 3, 'crate_stack'), (7, 2, 'barrel_cluster'),
+                   (8, 2, 'hide_drying_rack'), (8, 3, 'hide_drying_rack'), (6, 5, 'wooden_signpost'),
+                   (12, 0, 'lidded_vessel'), (13, 0, 'barrel_cluster'), (10, 4, 'bucket'), (15, 4, 'sack_bundles'),
+                   (17, 3, 'rough_market_stall'), (19, 3, 'pale_market_stall'), (21, 3, 'green_market_stall'),
+                   (18, 4, 'produce_tub'), (20, 4, 'pottery_group'), (21, 4, 'crate_stack'), (23, 3, 'large_crate_stack'),
+                   (23, 2, 'barrel_cluster'), (26, 2, 'barrel_cluster'), (27, 2, 'lidded_vessel'), (29, 2, 'cannonball_pile'),
+                   (28, 4, 'hay_bale')):
+    site.prop(item, x, y, 2)
+site.torch(10, 5, 2)
+site.torch(22, 5, 2)
+# Lower town: a tavern in House A (sign and benches outside, bar and tables inside), stores in House B.
+for x, y, item, look in ((11, 7, 'tavern_sign', None), (12, 7, 'wooden_bench', None), (7, 9, 'long_bench', None),
+                         (18, 12, 'framed_notice_board', None), (25, 7, 'covered_handcart', None),
+                         (18, 9, 'pottery_jar', None), (18, 11, 'pottery_cluster', None),
+                         (1, 8, 'feed_trough', None), (4, 8, 'dog_hutch', None),
+                         (8, 12, 'bar_counter', 'end'), (9, 12, 'bar_counter', 'straight'), (9, 9, 'long_dining_table', None),
+                         (24, 12, 'storage_shelving', None), (20, 8, 'worktable', None), (24, 8, 'crate_stack', None)):
+    site.prop(item, x, y, 4, look=look)
+site.torch(7, 12, 4)
+site.torch(26, 10, 4)
+# Upper storeys and roof terraces: a bed upstairs, drying racks and pots on the roofs, cover for the bandit.
+for x, y, z, item, look in ((24, 8, 6, 'cot', None),
+                            (13, 8, 8, 'hide_drying_rack', None), (8, 8, 8, 'pottery_group', None), (8, 9, 8, 'long_bench', None),
+                            (23, 10, 8, 'crate_stack', None), (19, 8, 8, 'barrel_cluster', None), (24, 12, 8, 'hide_drying_rack', None)):
+    site.prop(item, x, y, z, look=look)
+# Court: banners at the temple, benches round the fountain, a notice board at the top of the grand stair.
+for x, y, item in ((8, 15, 'short_red_banner'), (15, 15, 'short_red_banner'), (16, 17, 'stone_bench'),
+                   (18, 14, 'framed_notice_board'), (19, 19, 'slender_monument')):
+    site.prop(item, x, y, 6)
+# Temple hall: a red runner up the nave to the statue, pews either side, a shrine.
+site.floor(11, 17, 11, 19, HALL + '+authored.covering.red_runner')
+for x, y in ((9, 17), (10, 17)):   # each bench is three cells long
+    site.prop('long_bench', x, y, 6)
+site.prop('shrine_platform', 12, 21, 6)
+# West garden: the temple's graveyard (no plant props exist).
+for x, y, item in ((1, 17, 'grave_marker'), (3, 17, 'grave_marker'), (1, 21, 'grave_marker'), (3, 21, 'grave_marker'),
+                   (5, 21, 'grave_marker'), (1, 23, 'grave_marker'), (3, 23, 'grave_marker'), (5, 17, 'slender_monument'),
+                   (5, 23, 'stone_bench')):
+    site.prop(item, x, y, 6)
+# East yard: a smithy and a training ground.
+for x, y, item in ((26, 16, 'anvil'), (25, 16, 'grindstone'), (29, 19, 'training_dummy'), (29, 22, 'archery_target'),
+                   (22, 18, 'loose_straw_1'), (24, 22, 'loose_straw_3'), (27, 17, 'loose_straw_5'), (25, 14, 'loose_straw_2'),
+                   (22, 22, 'felled_log'), (28, 23, 'dog_hutch'), (29, 15, 'hay_bales_upright')):
+    site.prop(item, x, y, 6)
 # Fences on the ground seams (no floor transition art): the gardens off the paving, the yard off the court.
 # Gates face the routes: the west quay stair lands in the lower garden, the flank stair below the west garden.
 fence_run(site, 5, 6, 5, 9, 4, EAST, gates=((5, 7),))
@@ -144,7 +189,8 @@ site.place('temple roof', 9, 17, 10, flight=True)
 
 DEPLOYMENT = site.deployment()
 PREVIEW = site.preview('zone_1', [(5, 3, 2), (26, 3, 2), (16, 9, 4), (3, 9, 4), (11, 10, 8), (21, 9, 8), (16, 16, 6),
-                      (2, 20, 6), (12, 15, 8), (9, 18, 8), (26, 21, 8), (27, 22, 6), (15, 19, 6)])
+                      (2, 20, 6), (12, 15, 8), (9, 18, 8), (26, 21, 8), (27, 22, 6), (15, 19, 6),
+                      (12, 1, 2)])   # the jetty end, over the basin
 SHOTS = [
     {'name': 'town', 'focus': [15, 12, 4], 'level': 10, 'zoom': 26, 'quarters': [0, 1, 2, 3]},
     {'name': 'houses', 'focus': [16, 10, 4], 'level': 8, 'zoom': 13, 'quarters': [0, 2]},
