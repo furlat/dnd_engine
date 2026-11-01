@@ -5,7 +5,7 @@ Branch `opus/saves-astra-again` (from `features/astra-terrain` a848912fc), workt
 
 ## What happened
 
-`3ded9c8d33` ("Implement finite workshop wall geometry and authoring") added 22 shaped walls
+`3ded9c8d33` ("Implement finite workshop wall geometry and authoring") added 26 shaped walls
 (`SHAPED_WALL_PROFILES`, `dnd/content/items/shaped_wall_builders.py`) and a **second obstruction path** for them:
 
 - **Grid:** each wall is a one-cell CENTER placement that blocks nothing on the grid (`occupies_bands=False`, coarse
@@ -29,12 +29,19 @@ The precedent for finite geometry on the one path already exists. Spell walls ar
 their footprint are marked structured, settled once by the exact predicate into the per-band transit words, and read
 by the one kernel (`lines_clear`) as plain bits.
 
+Astra's handoff (`agent_docs/handoffs/FINITE_WALL_ENGINE_HANDOFF_TO_OPUS_2026-11-01.md`, main checkout,
+uncommitted) confirms these facts. It adds:
+- the two `*_half` ids were kept but moved onto finite geometry;
+- the wire changes are in schema 29;
+- the global side-cache bypass and the cliff hook are listed among its review risks;
+- its own words: "do not assume exact continuous shape geometry is a fixed user requirement".
+
 ## Decision proposed: integrate on existing placement kinds, keep exact shape as presentation only
 
 No asset is rejected, and no new physics code is added. Each shaped wall is placed as an existing kind, and the one
 store, one kernel, one transition rule and one flight rule then cover it unchanged.
 
-**One rule for all 22 (the human, 1 November: "movement on that cell should be blocked"): a shaped wall fills its
+**One rule for all 26 (the human, 1 November: "movement on that cell should be blocked"): a shaped wall fills its
 cell.** Each is a CENTER placement with `occupies_bands=True`, blocking movement, sight, light and propagation
 in its bands. Its orientation changes only how it is drawn.
 
@@ -50,8 +57,14 @@ in its bands. Its orientation changes only how it is drawn.
   over the whole wall, judged by the same half-band rule. Destruction keeps today's `removed_bands` path.
 - **Client:** `construction_geometry` (`WallAssemblyPresentationGeometry`) stays published unchanged; the client still
   draws the exact shape.
-- **`touched_cells`:** keeps its meaning (the cells the object occupies) and is filled from the placement. No
-  protocol change.
+- **Wire:** stays as schema 29/30 left it. The fields stay: `construction_geometry`, `height_profile`, `clip_bounds`,
+  `removed_cells` and `touched_cells`.
+  - `touched_cells` becomes the wall's own cell: no overhang membership is produced any more.
+  - The `w16` overhang fold vector stays valid protocol data.
+  - No schema bump.
+
+**Kept:** the older geometry helpers that spell walls use (`wall_crosses_path`, `wall_path_contact`,
+`wall_support_path_contact`, `wall_line_contact`), and spell crossing owners as they are.
 
 **Deleted:**
 - every `_item_wall_*` member and hook;
