@@ -5,6 +5,7 @@ bank/cliff/fence kits). Every capture of it must report 0 missed sources and 0
 unresolved selections, so it doubles as a regression scene for the client.
 """
 from dnd.maps.opus.kit import EAST, NORTH, SOUTH, WEST, Site
+from dnd.maps.opus.prefabs import fence_pen, lined_house
 
 TITLE = 'Prefab gallery'
 SIZE = (40, 31)
@@ -38,14 +39,10 @@ site.floor(9, 1, 14, 5, WOOD_FLOOR)
 site.room(9, 1, 14, 5, 0, material='wood', doors={(11, 1, SOUTH): None},
           windows={(14, 3, EAST): 'environment.window.fantasy_g8', (9, 3, WEST): 'environment.window.fantasy_c4'})
 
-# P3 ochre plaster house on the f8 kit: lined straights, ends and corners, standalone
-# windows, a self-drawn door, a tiled roof terrace behind a picket parapet.
-site.floor(17, 1, 23, 6, WOOD_FLOOR)
-site.room(17, 1, 23, 6, 0, kit=PLASTER, outside='ochre_plaster', inside='ochre_plaster',
-          doors={(20, 1, SOUTH): SELF_DOOR},
-          windows={(18, 1, SOUTH): None, (22, 1, SOUTH): None, (23, 4, EAST): None, (17, 4, WEST): None})
-site.deck(17, 1, 23, 6, 2, ROOF_TILE)
-parapet(17, 1, 23, 6, 2)
+# P3 ochre plaster house on the f8 kit (prefab): lined straights, ends and corners,
+# standalone windows, a self-drawn door, gray-stone base, tiled roof terrace.
+lined_house(site, 17, 1, 23, 6, 0, look='ochre_plaster', door=(20, 1, SOUTH),
+            windows={(18, 1, SOUTH): None, (22, 1, SOUTH): None, (23, 4, EAST): None, (17, 4, WEST): None})
 
 # P4 gray marble hall on the f1 kit with a plain f1 dividing wall and a joined interior door.
 site.floor(26, 1, 31, 7, 'authored.floor.gray-marble-0')
@@ -73,30 +70,19 @@ for index, height in enumerate((1, 3, 4)):
 site.fill(16, 15, 21, 17, 1, 'earth', face='bank')
 site.fill(22, 15, 27, 17, 1, 'earth', face='cliff')
 
-# P7 fence pen: rail outside with a gate gap, a picket divider making two tees.
-for x in range(30, 38):
-    if x != 33:
-        site.fence(x, 10, 0, SOUTH)
-    site.fence(x, 16, 0, NORTH)
-for y in range(10, 17):
-    site.fence(30, y, 0, WEST)
-    site.fence(37, y, 0, EAST)
+# P7 fence pen (prefab): rail outside with a gate gap, a picket divider making two tees.
+fence_pen(site, 30, 10, 37, 16, 0, gate=(33, 10, SOUTH))
 for y in range(11, 17):
     site.fence(33, y, 0, EAST, 'picket')
 site.prop('hay_bale', 31, 14, 0)
 site.prop('feed_trough', 35, 13, 0)
 
-# P8 two-storey house: ochre plaster ground floor, timber upper storey, interior stair, roof terrace.
-site.floor(2, 21, 8, 27, WOOD_FLOOR)
-site.room(2, 21, 8, 27, 0, kit=PLASTER, outside='ochre_plaster', inside='ochre_plaster',
-          doors={(4, 21, SOUTH): SELF_DOOR}, windows={(7, 21, SOUTH): None, (2, 24, WEST): None, (8, 24, EAST): None})
-site.timber_stairs(7, 26, 0, WEST)            # ground (y 23) up to the upper floor (y 27)
-site.deck(2, 21, 8, 27, 2, WOOD_FLOOR, holes=tuple((x, y) for x in (6, 7) for y in (24, 25, 26)))
-site.room(2, 21, 8, 27, 2, material='wood',                       # timber upper storey (exterior looks over
-          # open air are not disclosed yet: see the backend handoff)
-          windows={(3, 21, SOUTH): None, (5, 21, SOUTH): None, (2, 25, WEST): None, (8, 22, EAST): None})
-site.deck(2, 21, 8, 27, 4, ROOF_TILE)
-parapet(2, 21, 8, 27, 4)
+# P8 two-storey house (prefab): ochre plaster ground floor, timber upper storey, interior stair,
+# tiled roof terrace.
+lined_house(site, 2, 21, 8, 27, 0, look='ochre_plaster', door=(4, 21, SOUTH),
+            windows={(7, 21, SOUTH): None, (2, 24, WEST): None, (8, 24, EAST): None},
+            upper={'stairs': (7, 26, WEST), 'well': tuple((x, y) for x in (6, 7) for y in (24, 25, 26)),
+                   'windows': {(3, 21, SOUTH): None, (5, 21, SOUTH): None, (2, 25, WEST): None, (8, 22, EAST): None}})
 
 # P9 wall material transitions: straight runs A A B of plain fantasy walls.
 for y, (a, b) in ((22, ('d1', 'f1')), (24, ('d1', 'd8')), (26, ('d8', 'g1'))):

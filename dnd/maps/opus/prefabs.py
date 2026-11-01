@@ -1,0 +1,92 @@
+"""Prefabs: buildings and pieces made only of combinations the client draws with
+real art (see agent_docs/MAP_AUTHORING_GUIDE_2026-11-01.md in the client).
+
+Every prefab places onto a Site at an inclusive rectangle and height. Doors
+and windows name edges as (x, y, side). Upper storeys are directional timber
+walls: the backend does not yet disclose the outer face of a wall standing over
+open air, so a lined upper storey would show its bare host outside.
+"""
+from dnd.maps.opus.kit import EAST, NORTH, SOUTH, WEST, Site
+
+F8 = 'environment.wall.fantasy_f8'          # plasters, wallpapers, stripes, panelling, gray painted stone
+F1 = 'environment.wall.fantasy_f1'          # gray marble, red wood panelling, damp dressed stone
+SELF_DOOR = ('environment.door.indoor_door_shabby_plain', 'unbarred')   # draws itself on lined walls
+WOOD_FLOOR = 'authored.floor.red-wood-panelling-0'
+UPPER_FLOOR = 'authored.floor.red-wood-panelling-1'
+ROOF_TILE = 'authored.newfloor.clean-white-tile-0'
+SLATE = 'authored.newfloor.slate-0'
+
+
+def parapet(site: Site, x0: int, y0: int, x1: int, y1: int, z: int, *, look: str = 'picket',
+            skip: tuple = ()) -> None:
+    """Fence the outer edges of a roof or balcony; skip lists (x, y) cells to leave open."""
+    for x in range(x0, x1 + 1):
+        for y, side in ((y0, SOUTH), (y1, NORTH)):
+            if (x, y) not in skip:
+                site.fence(x, y, z, side, look)
+    for y in range(y0, y1 + 1):
+        for x, side in ((x0, WEST), (x1, EAST)):
+            if (x, y) not in skip:
+                site.fence(x, y, z, side, look)
+
+
+def plain_room(site: Site, x0: int, y0: int, x1: int, y1: int, z: int, *, material: str = 'stone',
+               floor: str | None = None, door: tuple | None = None, windows: dict | None = None) -> None:
+    """Directional stone or wood walls (real straights and corners) with a directional door."""
+    if floor:
+        _floor(site, x0, y0, x1, y1, z, floor)
+    site.room(x0, y0, x1, y1, z, material=material, doors={door: None} if door else {}, windows=windows or {})
+
+
+def lined_house(site: Site, x0: int, y0: int, x1: int, y1: int, z: int, *, look: str, kit: str = F8,
+                door: tuple, windows: dict | None = None, floor: str = WOOD_FLOOR, base: str | None = 'gray-stone',
+                upper: dict | None = None, roof: str | None = ROOF_TILE, roof_skip: tuple = ()) -> dict:
+    """A lined ground storey (one look on both faces of every wall, a self-drawn door,
+    standalone windows), an optional timber upper storey and an optional roof terrace.
+
+    upper: {'stairs': (x, y, orientation), 'well': ((x, y), ...), 'windows': {...}} puts a timber
+    storey at z+2 reached by an interior timber stair; the well is its stairwell hole.
+    roof: a floor finish for a terrace on top (parapet around it), or None.
+    Returns the heights used: {'ground': z, 'upper': z+2 or None, 'roof': top or None}.
+    """
+    _floor(site, x0, y0, x1, y1, z, floor)
+    site.room(x0, y0, x1, y1, z, kit=kit, outside=look, inside=look, base=base,
+              doors={door: SELF_DOOR}, windows=windows or {})
+    top = z + 2
+    upper_z = None
+    if upper:
+        upper_z = top
+        sx, sy, orientation = upper['stairs']
+        site.timber_stairs(sx, sy, z, orientation)
+        site.deck(x0, y0, x1, y1, upper_z, UPPER_FLOOR, holes=tuple(upper['well']))
+        site.room(x0, y0, x1, y1, upper_z, material='wood', windows=upper.get('windows', {}))
+        top = upper_z + 2
+    roof_z = None
+    if roof:
+        roof_z = top
+        site.deck(x0, y0, x1, y1, roof_z, roof, holes=roof_skip)
+        parapet(site, x0, y0, x1, y1, roof_z, skip=roof_skip)
+    return {'ground': z, 'upper': upper_z, 'roof': roof_z}
+
+
+def fence_pen(site: Site, x0: int, y0: int, x1: int, y1: int, z: int, *, look: str = 'rail',
+              gate: tuple | None = None) -> None:
+    """A fenced pen; gate is the (x, y, side) edge left open."""
+    for x in range(x0, x1 + 1):
+        for y, side in ((y0, SOUTH), (y1, NORTH)):
+            if (x, y, side) != gate:
+                site.fence(x, y, z, side, look)
+    for y in range(y0, y1 + 1):
+        for x, side in ((x0, WEST), (x1, EAST)):
+            if (x, y, side) != gate:
+                site.fence(x, y, z, side, look)
+
+
+def _floor(site: Site, x0: int, y0: int, x1: int, y1: int, z: int, floor: str) -> None:
+    """Repaint ground at z, or lay a deck when the floor is above the ground there."""
+    ground = [site.ground.get((x, y)) for x in range(min(x0, x1), max(x0, x1) + 1)
+              for y in range(min(y0, y1), max(y0, y1) + 1)]
+    if all(cell is not None and cell.z == z for cell in ground):
+        site.floor(x0, y0, x1, y1, floor)
+    else:
+        site.deck(x0, y0, x1, y1, z, floor)
