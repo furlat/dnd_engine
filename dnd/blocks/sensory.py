@@ -2337,13 +2337,16 @@ class SpatialSensesSystem:
         if incremental and not named:
             return previous
         facts: Dict[Tuple[UUID, bool], Optional[TargetFacts]] = {}
+        # A boundary whose material leaves its owner's storey is a contact of its own (seen through its material
+        # samples); every other boundary is shown through its incident floors unless it is listed itself.
+        surfaces = grid.boundary_surface_ids()
 
         def target(identity: UUID, as_entity: bool) -> Optional[TargetFacts]:
             key = (identity, as_entity)
             if key not in facts:
                 block = BaseBlock.get(identity)
                 listed = block is not None and (block.appears_in_entity_contacts() if as_entity
-                                                else block.should_include_in_senses_objects())
+                                                else block.should_include_in_senses_objects() or identity in surfaces)
                 facts[key] = (block, self._target_key(identity, as_entity),
                               STEALTH_NONE if block.stealth_dc is None else block.stealth_dc, block.is_invisible,
                               block.observability_reads_the_world()) if listed else None

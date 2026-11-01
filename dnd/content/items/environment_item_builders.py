@@ -274,7 +274,7 @@ def build_cliff_face(*, display_name: str = "Cliff Face", height_steps: int = 2)
         vertical_extent_steps=height_steps,
         blocked_channels=DIRECTIONAL_CHANNELS,
         is_targetable=False,
-        include_in_senses_objects=True,
+        include_in_senses_objects=False,
         include_in_adjacent_senses_objects=False,
         include_in_available_object_actions=False,
     )
@@ -294,7 +294,7 @@ def build_embankment(*, height_steps: int = 2) -> DirectionalWall:
         material=Material.EARTH,
         vertical_extent_steps=height_steps,
         is_targetable=False,
-        include_in_senses_objects=True,
+        include_in_senses_objects=False,
         include_in_adjacent_senses_objects=False,
         include_in_available_object_actions=False,
     )
