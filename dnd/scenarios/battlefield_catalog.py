@@ -31,8 +31,8 @@ from dnd.core.content.battlefields import (
 )
 from dnd.core.gridmap import GridMap, get_map
 from dnd.maps.authored_support import authored_support
-from dnd.maps.xyz_buildings import battlefield_definition, build_xyz_buildings
-from dnd.maps import xyz_test_map
+from dnd.maps.xyz_buildings import battlefield_definition, build_xyz_buildings, document_preview
+from dnd.maps import vertical_showdown, xyz_test_map
 from dnd.core.base_block import BaseBlock, LightLevel
 from dnd.core.base_conditions import BaseCondition
 from dnd.core.base_tiles import Tile
@@ -346,6 +346,10 @@ def _preview_for_battlefield(battlefield_id: str) -> BattlefieldPreview:
 
 BATTLEFIELDS: tuple[BattlefieldDefinition, ...] = (
     battlefield_definition(), battlefield_definition(exercise=True), xyz_test_map.battlefield_definition(),
+    BattlefieldDefinition(
+        battlefield_id="battlefield.vertical_showdown", title=vertical_showdown.TITLE, origin=(0, 0),
+        width=vertical_showdown.SIZE[0], height=vertical_showdown.SIZE[1], tags=("xyz", "multi-floor", "dusk"),
+        capabilities=("stacked-supports", "vertical-stairs"), preview=document_preview(vertical_showdown.document())),
     BattlefieldDefinition(
         battlefield_id="battlefield.lantern_crypt", title="The Lantern Crypt",
         width=22, height=14, light_level="darkness",
@@ -1376,6 +1380,11 @@ def _build_xyz_test_map(definition: BattlefieldDefinition, grid: GridMap) -> Bui
     return BuiltBattlefield(definition=definition, environment=None, notable_positions=probes, object_uuids=objects)
 
 
+def _build_vertical_showdown(definition: BattlefieldDefinition, grid: GridMap) -> BuiltBattlefield:
+    probes, objects = vertical_showdown.build(grid)
+    return BuiltBattlefield(definition=definition, environment=None, notable_positions=probes, object_uuids=objects)
+
+
 def _build_xyz(definition: BattlefieldDefinition, grid: GridMap) -> BuiltBattlefield:
     probes, objects = build_xyz_buildings(grid, exercise=definition.battlefield_id == 'battlefield.xyz_exercise')
     return BuiltBattlefield(definition=definition, environment=None,
@@ -1391,6 +1400,7 @@ _BUILDERS: dict[str, BattlefieldBuilder] = {
     "battlefield.xyz_buildings": _build_xyz,
     "battlefield.xyz_exercise": _build_xyz,
     "battlefield.xyz_test_map": _build_xyz_test_map,
+    "battlefield.vertical_showdown": _build_vertical_showdown,
     "battlefield.lantern_gallery": _build_lantern_gallery,
     "battlefield.lantern_crypt": _build_lantern_crypt,
     "battlefield.storehouse_demo": _build_storehouse_demo,

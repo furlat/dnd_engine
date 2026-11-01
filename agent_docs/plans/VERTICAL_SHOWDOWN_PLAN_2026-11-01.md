@@ -34,9 +34,13 @@ embankments, so a wrong value elsewhere is silent.
 ## The sides
 
 - **Party** (human): a Knight; a Scout (longbow); a level-9 caster with Fog Cloud, Wall of Stone, Fly, Misty Step,
-  Thunderwave (the spell grants the test map's surveyor uses).
+  Thunderwave: the level-9 standard sorcerer premade (it knows Thunderwave) with the catalog's standard six grants
+  for that premade (Cloudkill, Haste, Hypnotic Pattern, Invisibility, Shatter, Slow; audited by test_191) plus
+  the other four.
 - **Garrison** (native AI): two goblin archers on the balcony, a skeleton archer on the tower roof, two Shieldwing
   Imps (fly 40 ft, Devil's Sight), an ogre in the courtyard, a cult fanatic on the walkway.
+  One faction and one participant in two roster slots, keep (archers, imps) and tower (the rest): reusable
+  formations hold five per zone and must fit every authored roster (test_72).
 
 ## Steps
 

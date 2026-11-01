@@ -172,6 +172,7 @@ def test_authored_encounter_catalog_has_complete_stable_inventory() -> None:
         "xyz_buildings",
         "xyz_exercise",
         "xyz_test_map",
+        "vertical_showdown",
     ]
     assert len(ids) == len(set(ids))
     assert all(recipe.tags == ("authored",) for recipe in AUTHORED_ENCOUNTER_RECIPES[:38])
