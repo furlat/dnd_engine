@@ -129,3 +129,6 @@ geometry.
 7. **All cliffs as sense objects:** every cliff and embankment now enters each observer's contact table
    (`include_in_senses_objects=True`), including short ones. Their cost is not measured separately; ordinary-wall
    scenes are unchanged.
+8. **Front walls before a cliff:** these are read once per target through the near column's side index
+   (`get_boundary_structure().blocked_channels`), not through the store's edge words as step 1 first asked. Edge
+   words merge both sides of an edge and cannot tell the front wall from the cliff behind it.
