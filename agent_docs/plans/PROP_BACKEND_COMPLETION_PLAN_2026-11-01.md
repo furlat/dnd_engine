@@ -54,7 +54,7 @@ changes, appropriate destruction and the correct observed native identity and
 appearance. The ledger links each completed family to those current definitions
 and validation, while secondary artwork never becomes an extra object count.
 
-Status: initial content batch and functional follow-up complete and targeted checks pass. Client artwork composition/state selection remains tracked separately. The produced-art audit is complete; the newer human-requested floor transition study belongs to Sol.
+Status: REOPENED for incomplete prop inventory. The first two backend batches pass their targeted checks, but their 132 source families were a filtered subset, not every prop. Full prop/counterpart coverage and the remaining content are still required. Ground research remains separate.
 
 ## Human correction: make the props interactable
 
@@ -109,7 +109,7 @@ support. Gate destruction opens an exit while the frame remains. C12/C13 share
 the iron cage owner; the redundant permanently-open cage ID is removed. Cargo
 boat and five market fixture IDs now provide actual lootable inventory.
 
-Final accounting: 22 added native prop IDs, two cage boundary component IDs and
+Prior-batch accounting: 22 added native prop IDs, two cage boundary component IDs and
 19 appearance selectors; 88 existing and 44 tested source-lineage rows. Components
 are not additional art families. Wooden cage open/destroyed entrance art remains
 unverified and is explicitly a client/artwork gap, not invented source coverage.
@@ -124,3 +124,46 @@ then passed, including reconnect and disk-only replay. The additional roof rollb
 test passes after using the real pre-completion hook (completion facts never invoke
 EventHandlers). Anti-OOP and adherence reviews are clear. No full default suite or
 new performance claim; no core engine, protocol, SDK or artwork changes.
+
+## Coverage correction requested by the human
+
+The human clarified that the original task was simple: index every prop and
+identify each missing backend counterpart. The filtered semantic scope omitted
+flora, trees, stone objects and some generated fixtures. The previous 22-ID
+addition qualifies that implementation batch only; it does not close the task.
+
+- Sol accounts for every entry in the full environment catalogue/source inventory,
+  including items outside the original category filter. Every actual prop receives
+  its backend ID/variant/placement recipe or a concrete missing-content result.
+  Destruction states, components and non-props are identified explicitly; a
+  fixture cannot disappear behind a secondary-art label without its owner/use.
+- Root implements missing content with existing composers and useful existing
+  actions. Trees/rocks/plants are part of this prop pass. Artwork paths/pixels stay
+  in documentation and client authoring, never in runtime definitions.
+- Preserve earlier work. Extend the implementation ledger and correct catalogue
+  completion counts rather than replacing evidence with a second claimed total.
+- The existing anti-slop/adherence and anti-OOP reviewers cover this correction.
+  Push a coherent implementation batch, then run the applicable grouped checks.
+
+## Complete-census content batch
+
+The delivered counterpart audit supplies 46 omitted source entries: 13 flora,
+9 stone fixtures, 15 trees/hedges, a broken stump, 5 interior fittings and 3
+animated props. Collapse palettes/shapes sharing authored coarse physics into
+finite variants. Add actual destroyable bodies, water collection for the blue
+well, lootable mounted shelves, mounted utensils, and inventory-only small
+papers/tableware. The three shadow/destruction sources belong to tree owners.
+A windmill or ballista body does not imply a new milling, aiming or ammunition
+system. Dimensions/HP are explicitly gameplay authoring, not pixel measurements.
+Qualify the batch through native factory, action, mounting and damage plus
+publication/replay. Keep client bindings and missing wreck artwork separate.
+
+The census batch is implemented: 46 source entries map to 20 new native profiles.
+The turret recipe uses the existing finite trap and rear lever, with three shots
+and an action cost; it does not introduce autonomous targeting. The initial
+grouped run passed 25 checks and found one misplaced-observer test fixture.
+The corrected tests and turret publication/retirement follow-up pass; the final
+census/client/replay batch passed 10 checks in 14.27 seconds. Rejected placement
+revealed Health assigned after TrapLever construction; supplying Health during
+construction fixes the actual modifier ownership leak. ArcaneDevice uses the
+same correction. No full-suite or timing-regression claim.

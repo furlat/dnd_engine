@@ -1,10 +1,10 @@
 """Wall rack and cresset recipes with an actual wall and receiving floor."""
 
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from dnd.blocks.base_item import BaseItem, WorldItem
 from dnd.content.items.environment_item_builders import build_wall_candle
-from dnd.content.items.world_prop_builders import build_display_prop, build_world_prop
+from dnd.content.items.world_prop_builders import build_display_prop, build_open_storage_prop, build_world_prop
 from dnd.core.base_block import BaseBlock
 from dnd.core.gridmap import PreparedObjectPlacement, get_map
 from dnd.items.environment_interactables import StorageChest
@@ -19,6 +19,7 @@ from dnd.types.world_placement import (
 MOUNTED_PROP_IDS = frozenset((
     'environment.furniture.wall_rack', 'environment.furniture.cresset',
     'environment.furniture.wall_pump', 'environment.furniture.hanging_shop_sign',
+    'environment.furniture.hanging_utensils', 'environment.furniture.wall_shelves',
     'environment.furniture.hanging_banner', 'environment.furniture.captured_wall_banner',
 ))
 
@@ -84,13 +85,15 @@ def place_mounted_item(item: BaseItem, wall_uuid: UUID) -> WorldObjectPlacement:
 
 
 def place_wall_prop(item_id: str, wall_uuid: UUID, *,
-                    variant: ItemVisualVariantParameters | None = None) -> WorldItem:
+                    variant: ItemVisualVariantParameters | None = None) -> WorldItem | StorageChest:
     """Mount a static authored sign, banner or rack on its real wall and receiving floor."""
     if item_id not in MOUNTED_PROP_IDS:
         raise ValueError('No mounted world-prop recipe for this item')
     if not isinstance(BaseBlock.get(wall_uuid), BaseItem):
         raise ValueError('Mount requires an existing supporting item')
-    item = build_world_prop(item_id, supported_by_uuid=wall_uuid, variant=variant)
+    item = (build_open_storage_prop(item_id, source_entity_uuid=uuid4(), supported_by_uuid=wall_uuid, variant=variant)
+            if item_id == 'environment.furniture.wall_shelves'
+            else build_world_prop(item_id, supported_by_uuid=wall_uuid, variant=variant))
     try:
         place_mounted_item(item, wall_uuid)
     except BaseException:

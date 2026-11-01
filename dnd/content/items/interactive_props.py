@@ -7,9 +7,17 @@ from uuid import UUID
 
 from dnd.blocks.base_item import BaseItem, WorldItem
 from dnd.content.items.door_profiles import DOOR_PROFILES
-from dnd.content.items.environment_item_builders import build_authored_door
+from dnd.content.items.environment_item_builders import build_authored_door, build_trap_lever
 from dnd.content.items.world_prop_builders import build_world_prop
 from dnd.core.base_block import BaseBlock
+from dnd.core.base_actions import Cost
+from dnd.actions import entity_action_economy_cost_evaluator
+from dnd.core.creature_types import DamageType
+from dnd.core.events import EventPhase, EventQueue, MechanismInstallEvent
+from dnd.items.environment_interactables import TrapLever
+from dnd.spatial.mechanisms import FiniteTrap, LaneGeometry, TrapSave
+from dnd.types.spatial_effects import SpatialEffectAnchorKind
+from dnd.types.traps import TrapDamage, TrapPayload, TrapState
 from dnd.core.gridmap import get_map
 from dnd.core.traversal_connectors import (
     ConnectorProvocationPolicy, TraversalConnectorDefinition, TraversalConnectorKind,
@@ -170,3 +178,66 @@ def place_cage(position: WorldPosition, *, material: Literal["iron", "wooden"] =
                 raise BaseExceptionGroup("Cage placement and cleanup failed", errors)
         raise
     return CageAssembly(gate, sides, roof)
+
+
+def place_crossbow_turret(position: WorldPosition, *, direction: CardinalDirection = CardinalDirection.EAST,
+                           shots: int = 3) -> tuple[WorldItem, TrapLever]:
+    """Fixed thirty-foot firing lane controlled from the adjacent rear tile.
+
+    This is the existing finite dart mechanism, with a one-action, finite-charge
+    lever. It hits the first recipient, allows the normal DC12 Dex avoidance,
+    and deals 1d8 piercing. No autonomous targeting, rotation or reload system.
+    """
+    if shots < 1:
+        raise ValueError("A turret must start with at least one shot")
+    grid = get_map()
+    dx, dy = CARDINAL_DELTAS[direction]
+    rear = position[0] - dx, position[1] - dy, position[2]
+    if any(grid.get_tile(*point) is None for point in (position, rear)):
+        raise ValueError("Turret and rear control need actual coplanar floors")
+    body = build_world_prop("environment.furniture.crossbow_turret")
+    mechanism = FiniteTrap(source_entity_uuid=body.uuid, position=position, affected_positions={position},
+        anchor_kind=SpatialEffectAnchorKind.WORLD_OBJECT, anchor_uuid=body.uuid,
+        name="Crossbow turret", geometry=LaneGeometry(range_feet=30), direction=(dx, dy),
+        avoidance=TrapSave(dc=12), payload=TrapPayload(damages=(
+            TrapDamage(dice_count=1, dice_sides=8, damage_type=DamageType.PIERCING),)))
+    body.perception_condition_uuid = mechanism.uuid
+    control = build_trap_lever(mechanism.uuid, charges=shots)
+    pull = control.use_action_templates[0]
+    pull.name = "Fire Crossbow Turret"
+    pull.desired_state = TrapState.ACTIVATED
+    pull.costs = [Cost(name="Fire Crossbow Turret", cost_type="actions", cost=1,
+        evaluator=entity_action_economy_cost_evaluator)]
+    cause = MechanismInstallEvent(name="Install crossbow turret", source_entity_uuid=body.uuid,
+        use_register=False)
+    try:
+        cause = EventQueue.publish_declaration(cause)
+        if cause.canceled:
+            raise ValueError("Turret installation was canceled")
+        for phase in (EventPhase.EXECUTION, EventPhase.EFFECT):
+            cause = cause.phase_to(phase)
+            if cause.canceled:
+                raise ValueError("Turret installation was canceled")
+        body.place_on_grid(position, orientation=direction, parent_event=cause.uuid)
+        control.place_on_grid(rear, orientation=direction, parent_event=cause.uuid)
+        activation = mechanism.activate(parent_event=cause)
+        if activation is None or activation.canceled or not mechanism.applied:
+            raise ValueError("Turret mechanism activation was canceled")
+    except BaseException as failure:
+        errors = [failure]
+        for item in (control, body):
+            try:
+                if not item.retire(parent_event=cause):
+                    raise RuntimeError("Rejected turret component could not retire")
+            except BaseException as cleanup:
+                errors.append(cleanup)
+        try:
+            if not mechanism.applied:
+                mechanism.discard_from_runtime_owner()
+        except BaseException as cleanup:
+            errors.append(cleanup)
+        if len(errors) > 1:
+            raise BaseExceptionGroup("Turret installation and cleanup failed", errors)
+        raise
+    cause.phase_to(EventPhase.COMPLETION)
+    return body, control

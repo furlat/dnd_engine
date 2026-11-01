@@ -18,7 +18,7 @@ from dnd.content.items.barred_doors import place_barred_door
 from dnd.content.items.cabinet_builders import place_cabinet_passage, place_wardrobe_passage
 from dnd.content.items.cresset_builders import place_cresset
 from dnd.content.items.mounted_props import place_wall_candle, place_wall_prop
-from dnd.content.items.interactive_props import place_cage, place_ladder
+from dnd.content.items.interactive_props import place_cage, place_crossbow_turret, place_ladder
 from dnd.content.items.chain_builders import place_wall_chains
 from dnd.conditions import Blinded, Incapacitated
 from dnd.content.items.environment_item_builders import build_arcane_device, build_directional_wall
@@ -732,3 +732,68 @@ def test_dispenser_and_captured_banner_destruction_publish_and_cold_replay(seats
     objects = external['party'].objects
     assert objects[banner.uuid].item.integrity is ItemIntegrity.DESTROYED
     assert objects[device.uuid].item.integrity is ItemIntegrity.DESTROYED
+
+
+def test_workshop_half_walls_publish_actual_heights_and_cold_replay(seats):
+    _, external, _, _ = seats
+    start = EventQueue.event_cursor()
+    walls = []
+    for x, item_id in ((11, "environment.wall.dressed_stone_half"), (13, "environment.wall.redwood_half")):
+        wall = build_authored_item(item_id, uuid4())
+        wall.place_on_grid((x, 12, 0), boundary_direction=CardinalDirection.EAST)
+        walls.append(wall)
+    settle(seats, start)
+    for wall in walls:
+        shown = external['party'].objects[wall.uuid]
+        assert shown.item.item_id == wall.item_id
+        assert shown.placement.top_height_steps == 1
+    start = EventQueue.event_cursor()
+    for wall in walls:
+        wall.destroy()
+    settle(seats, start)
+    assert all(external['party'].objects[wall.uuid].item.integrity is ItemIntegrity.DESTROYED for wall in walls)
+
+
+def test_census_props_mounts_and_destruction_publish_and_cold_replay(seats):
+    runtime, external, _, _ = seats
+    start = EventQueue.event_cursor()
+    actor = runtime.session.game.entities[runtime.publications['party'].boundary.input_actor_uuid]
+    Entity.update_entity_position(actor, (11, 11, 0))
+    tree = build_authored_item("environment.vegetation.broadleaf_tree", uuid4(),
+        variant=ItemVisualVariantParameters(visual_variant_id="autumn"))
+    tree.place_on_grid((11, 12, 0))
+    wall = build_directional_wall()
+    wall.place_on_grid((12, 11, 0), boundary_direction=CardinalDirection.WEST)
+    shelves = place_wall_prop("environment.furniture.wall_shelves", wall.uuid)
+    settle(seats, start)
+    objects = external['party'].objects
+    assert objects[tree.uuid].item.visual_variant_id == "autumn"
+    assert objects[shelves.uuid].item.supported_by_uuid == wall.uuid
+    start = EventQueue.event_cursor()
+    tree.destroy()
+    wall.destroy()
+    settle(seats, start)
+    objects = external['party'].objects
+    assert objects[tree.uuid].item.integrity is ItemIntegrity.DESTROYED
+    assert objects[shelves.uuid].item.integrity is ItemIntegrity.DESTROYED
+
+
+def test_turret_control_firing_and_breakage_publish_and_cold_replay(seats):
+    runtime, external, _, _ = seats
+    actor = runtime.session.game.entities[runtime.publications['party'].boundary.input_actor_uuid]
+    start = EventQueue.event_cursor()
+    Entity.update_entity_position(actor, (11, 13, 0))
+    turret, control = place_crossbow_turret((12, 13, 0), shots=2)
+    settle(seats, start)
+    objects = external['party'].objects
+    assert objects[turret.uuid].item.item_id == "environment.furniture.crossbow_turret"
+    assert objects[control.uuid].item.is_engaged is False
+    start = EventQueue.event_cursor()
+    result = execute_use_action(actor, control.uuid, "Fire Crossbow Turret")
+    assert result is not None and not result.canceled
+    settle(seats, start)
+    assert external['party'].objects[control.uuid].item.is_engaged is True
+    start = EventQueue.event_cursor()
+    turret.destroy()
+    settle(seats, start)
+    assert external['party'].objects[turret.uuid].item.integrity is ItemIntegrity.DESTROYED

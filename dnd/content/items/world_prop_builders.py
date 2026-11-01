@@ -46,10 +46,103 @@ class WorldPropProfile:
     visual_variants: tuple[str, ...] = ()
     shoveable: bool = True
     water: Literal["pump", "dry"] | None = None
+    pickable: bool = False
 
 
 WORLD_PROP_PROFILES = MappingProxyType({
     # Gameplay dimensions are authored in five-foot cells, independent of image pixels.
+    "environment.vegetation.groundcover": WorldPropProfile(
+        "Leafy groundcover", "A low patch of leaves growing across the ground.",
+        "Trampled groundcover", "Torn leaves remain on the ground.", ((0, 0),),
+        material=Material.WOOD, hit_points=3, blocks_movement=False, occupies_bands=False,
+        shoveable=False, visual_variants=("patch_1", "patch_2", "patch_3", "patch_4", "patch_5", "patch_6", "patch_7")),
+    "environment.vegetation.grassy_shrub": WorldPropProfile(
+        "Grassy shrub", "A compact clump of grass and leafy stems, below head height.",
+        "Cut grassy shrub", "Cut stems lie on the passable ground.", ((0, 0),),
+        material=Material.WOOD, hit_points=5, blocks_movement=False, occupies_bands=False,
+        shoveable=False, visual_variants=("clump_1", "clump_2", "clump_3", "clump_4", "clump_5", "clump_6")),
+    "environment.vegetation.broadleaf_tree": WorldPropProfile(
+        "Broadleaf tree", "A rooted tree with a thick trunk and leafy crown.",
+        "Felled broadleaf tree", "Broken wood and branches make difficult terrain.", ((0, 0),),
+        hit_points=40, vertical_extent_steps=3, blocks_optics=True, blocks_propagation=True,
+        difficult_debris=True, shoveable=False, visual_variants=("round_crown", "tall_crown", "spreading_crown", "autumn")),
+    "environment.vegetation.conifer": WorldPropProfile(
+        "Conifer", "A rooted evergreen with a dense spire of branches.",
+        "Felled conifer", "Broken trunk and evergreen branches make difficult terrain.", ((0, 0),),
+        hit_points=35, vertical_extent_steps=3, blocks_optics=True, blocks_propagation=True,
+        difficult_debris=True, shoveable=False, visual_variants=("slender", "broad_boughs", "wide")),
+    "environment.vegetation.bare_tree": WorldPropProfile(
+        "Bare tree", "A leafless rooted trunk with spreading bare branches.",
+        "Felled bare tree", "Splintered trunk and branches make difficult terrain.", ((0, 0),),
+        hit_points=25, vertical_extent_steps=3, blocks_propagation=True, difficult_debris=True,
+        shoveable=False, visual_variants=("forked", "branching")),
+    "environment.vegetation.tree_stump": WorldPropProfile(
+        "Tree stump", "A low rooted remainder of a tree trunk.",
+        "Splintered stump", "Wood fragments leave the floor passable.", ((0, 0),),
+        hit_points=15, shoveable=False, visual_variants=("cut", "leafy_broken")),
+    "environment.vegetation.clipped_shrub": WorldPropProfile(
+        "Clipped shrub", "A rounded shrub trimmed below standing eye height.",
+        "Cut shrub", "Cut branches and leaves lie on the ground.", ((0, 0),),
+        hit_points=10, blocks_propagation=True, shoveable=False),
+    "environment.vegetation.low_hedge": WorldPropProfile(
+        "Low hedge", "A dense low hedge occupying one garden cell.",
+        "Cut hedge", "Cut branches make difficult terrain.", ((0, 0),),
+        hit_points=15, blocks_propagation=True, difficult_debris=True, shoveable=False,
+        visual_variants=("straight", "corner")),
+    "environment.vegetation.tall_hedge": WorldPropProfile(
+        "Tall hedge", "A dense tall hedge occupying one garden cell and screening sight.",
+        "Cut tall hedge", "Cut branches make difficult terrain.", ((0, 0),),
+        hit_points=20, vertical_extent_steps=2, blocks_optics=True, blocks_propagation=True,
+        difficult_debris=True, shoveable=False, visual_variants=("straight", "corner")),
+    "environment.furniture.low_stone_remnant": WorldPropProfile(
+        "Low stone remnant", "Low broken masonry occupying one floor cell.",
+        "Crumbled masonry", "Loose masonry makes passable difficult terrain.", ((0, 0),),
+        material=Material.STONE, hit_points=20, blocks_propagation=True,
+        difficult_debris=True, shoveable=False, visual_variants=("irregular", "triangular", "timber_braced")),
+    "environment.furniture.crystal_outcrop": WorldPropProfile(
+        "Crystal outcrop", "A cluster of colored mineral crystals with no innate magical effect.",
+        "Shattered crystals", "Mineral fragments make passable difficult terrain.", ((0, 0),),
+        material=Material.GLASS, hit_points=12, blocks_propagation=True,
+        difficult_debris=True, shoveable=False, visual_variants=("blue", "red", "purple")),
+    "environment.furniture.open_stone_well": WorldPropProfile(
+        "Open stone well", "A round stone well providing clean water through the existing water-draw action.",
+        "Broken stone well", "Broken masonry seals the well mouth; no water can be drawn.", ((0, 0),),
+        material=Material.STONE, hit_points=30, water="pump", shoveable=False),
+    "environment.furniture.stone_basin": WorldPropProfile(
+        "Stone basin", "A round stone basin; its red-stained appearance supplies no drinkable resource.",
+        "Broken stone basin", "Broken stone fragments leave the floor passable.", ((0, 0),),
+        material=Material.STONE, hit_points=20, shoveable=False, visual_variants=("empty", "red_liquid")),
+    "environment.furniture.hanging_utensils": WorldPropProfile(
+        "Hanging utensils", "Kitchen utensils hanging from a fixed wall bar.",
+        "Fallen utensils", "Broken bar and utensils lie below the wall.", ((0, 0),),
+        material=Material.METAL, hit_points=10, blocks_movement=False, occupies_bands=False, shoveable=False),
+    "environment.furniture.wall_shelves": WorldPropProfile(
+        "Wall shelves", "Two wall-mounted shelves holding optional real inventory.",
+        "Broken wall shelves", "Broken shelves lie below the wall; their contents spill onto the floor.", ((0, 0),),
+        hit_points=12, blocks_movement=False, occupies_bands=False, shoveable=False),
+    "environment.furniture.papers_and_ink": WorldPropProfile(
+        "Papers and ink", "Loose papers and an inkpot; collected as inventory, with no hand-held rendering.",
+        "Ruined papers and ink", "Torn papers and spilled ink remain.", ((0, 0),),
+        material=Material.FABRIC, hit_points=2, blocks_movement=False, occupies_bands=False,
+        shoveable=False, pickable=True),
+    "environment.furniture.tableware": WorldPropProfile(
+        "Tableware", "Loose dishes and cups; collected as inventory, with no hand-held rendering.",
+        "Broken tableware", "Broken dishes leave the floor passable.", ((0, 0),),
+        material=Material.GLASS, hit_points=3, blocks_movement=False, occupies_bands=False,
+        shoveable=False, pickable=True),
+    "environment.furniture.wash_basin": WorldPropProfile(
+        "Wash basin", "A portable empty basin, without an automatic water supply.",
+        "Broken wash basin", "Broken basin pieces leave the floor passable.", ((0, 0),),
+        hit_points=8, blocks_movement=False, occupies_bands=False, shoveable=False, pickable=True),
+    "environment.furniture.windmill": WorldPropProfile(
+        "Windmill", "A stationary mill body; its authored sail motion has no separate milling simulation.",
+        "Collapsed windmill", "Broken mill timbers make difficult terrain.", ((0, 0), (0, 1), (1, 0), (1, 1)),
+        hit_points=50, vertical_extent_steps=4, blocks_optics=True, blocks_propagation=True,
+        difficult_debris=True, shoveable=False, visual_variants=("design_1", "design_2")),
+    "environment.furniture.crossbow_turret": WorldPropProfile(
+        "Crossbow turret", "A fixed crossbow mechanism; place_crossbow_turret adds its finite firing lane and rear control.",
+        "Broken crossbow turret", "Broken limbs and stand pieces make difficult terrain.", ((0, 0),),
+        hit_points=25, vertical_extent_steps=2, difficult_debris=True, shoveable=False),
     "environment.furniture.bone_pile": WorldPropProfile(
         "Scattered bones", "A scatter of old bones and skulls on the floor.",
         "Crushed bones", "Bone fragments remain scattered across the floor.",
@@ -1316,11 +1409,13 @@ OPEN_STORAGE_PROP_IDS = frozenset((
     "environment.furniture.cargo_boat", "environment.furniture.covered_market_counter",
     "environment.furniture.pale_market_stall", "environment.furniture.red_produce_stall",
     "environment.furniture.rough_market_stall", "environment.furniture.green_market_stall",
+    "environment.furniture.wall_shelves",
 ))
 
 
 def build_open_storage_prop(item_id: str, *, source_entity_uuid: UUID,
-                             variant: ItemVisualVariantParameters | None = None) -> StorageChest:
+                             variant: ItemVisualVariantParameters | None = None,
+                             supported_by_uuid: UUID | None = None) -> StorageChest:
     """Cargo and market stock use existing inventory/loot without invented fill artwork.
 
     Crates/counter fittings remain part of the body. The author supplies actual
@@ -1330,7 +1425,7 @@ def build_open_storage_prop(item_id: str, *, source_entity_uuid: UUID,
         raise ValueError("This prop has no authored open-storage recipe")
     profile = WORLD_PROP_PROFILES[item_id]
     return _container_body(item_id, profile, _checked_variant(item_id, profile, variant),
-        source_entity_uuid=source_entity_uuid, is_open=True, has_lid=False)
+        source_entity_uuid=source_entity_uuid, is_open=True, has_lid=False, supported_by_uuid=supported_by_uuid)
 
 
 def build_display_prop(item_id: str, *, look: str | None = None, capacity: int = 1,
@@ -1386,7 +1481,7 @@ def build_world_prop(
         supported_by_uuid=supported_by_uuid,
         visual_item_name=profile.name, visual_variant_id=variant.visual_variant_id,
         description=profile.description, tags=_profile_tags(profile),
-        is_pickable=False, is_targetable=True, blocks_movement=profile.blocks_movement,
+        is_pickable=profile.pickable, is_targetable=True, blocks_movement=profile.blocks_movement,
         blocks_optics_field=profile.blocks_optics, blocks_propagation_field=profile.blocks_propagation,
         health=BaseItem.create_item_health(source, hp), integrity=integrity,
         armor_class=(profile.armor_class if profile.armor_class is not None

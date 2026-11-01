@@ -163,31 +163,48 @@ class LiquidBarrel(BaseItem):
 OilBarrel = LiquidBarrel
 
 
-SOLID_WALL_MATERIALS = MappingProxyType({
-    "environment.wall.fantasy_a1": Material.STONE,
-    "environment.wall.fantasy_c1": Material.WOOD,
-    "environment.wall.fantasy_d1": Material.STONE,
-    "environment.wall.fantasy_d8": Material.STONE,
-    "environment.wall.fantasy_f1": Material.STONE,
-    "environment.wall.fantasy_f8": Material.STONE,
-    "environment.wall.fantasy_g1": Material.WOOD,
+@dataclass(frozen=True, slots=True)
+class SolidWallProfile:
+    name: str
+    material: Material
+    height_steps: int = 2
+    default_lining: str | None = None
+
+
+SOLID_WALL_PROFILES = MappingProxyType({
+    "environment.wall.fantasy_a1": SolidWallProfile("Fantasy A1 Wall", Material.STONE),
+    "environment.wall.fantasy_c1": SolidWallProfile("Fantasy C1 Wall", Material.WOOD),
+    "environment.wall.fantasy_d1": SolidWallProfile("Fantasy D1 Wall", Material.STONE),
+    "environment.wall.fantasy_d8": SolidWallProfile("Fantasy D8 Wall", Material.STONE),
+    "environment.wall.fantasy_f1": SolidWallProfile("Fantasy F1 Wall", Material.STONE),
+    "environment.wall.fantasy_f8": SolidWallProfile("Fantasy F8 Wall", Material.STONE),
+    "environment.wall.fantasy_g1": SolidWallProfile("Fantasy G1 Wall", Material.WOOD),
+    "environment.wall.dressed_stone_half": SolidWallProfile("Dressed-stone half wall", Material.STONE, 1,
+        "authored.wall_lining.damp_dressed_stone"),
+    "environment.wall.redwood_half": SolidWallProfile("Redwood half wall", Material.WOOD, 1,
+        "authored.wall_lining.painted_red_wood_panelling"),
 })
+
+# Existing authoring callers can still enumerate material by native identity.
+SOLID_WALL_MATERIALS = MappingProxyType({key: row.material for key, row in SOLID_WALL_PROFILES.items()})
 
 
 def solid_wall_name(item_id: str) -> str:
-    return f"Fantasy {item_id.rsplit('_', 1)[1].upper()} Wall"
+    return SOLID_WALL_PROFILES[item_id].name
 
 
 def build_solid_wall(item_id: str, source_entity_uuid: UUID, *,
                      variant: ItemVisualVariantParameters | None = None) -> DirectionalWall:
-    """Compose an already admitted solid skin on the ordinary wall lifecycle."""
-    material = SOLID_WALL_MATERIALS[item_id]
+    """Compose the selected physical height on the ordinary wall lifecycle."""
+    profile = SOLID_WALL_PROFILES[item_id]
     selected = checked_boundary_variant(item_id, WALL_LININGS, variant)
     return DirectionalWall(source_entity_uuid=source_entity_uuid, item_id=item_id,
-        name=selected.display_name or solid_wall_name(item_id), material=material,
-        visual_item_name=solid_wall_name(item_id) if selected.display_name else None, visual_variant_id=selected.visual_variant_id,
+        name=selected.display_name or profile.name, material=profile.material,
+        vertical_extent_steps=profile.height_steps,
+        visual_item_name=profile.name if selected.display_name else None,
+        visual_variant_id=selected.visual_variant_id or profile.default_lining,
         wall_base=selected.wall_base, face_appearances=selected.face_appearances,
-        armor_class=OBJECT_ARMOR_CLASS_BY_MATERIAL[material])
+        armor_class=OBJECT_ARMOR_CLASS_BY_MATERIAL[profile.material])
 
 
 def build_secret_door(item_id: str = "environment.door.secret_stone", *, dc: int = 15,
@@ -197,6 +214,8 @@ def build_secret_door(item_id: str = "environment.door.secret_stone", *, dc: int
                       camouflage_variant: ItemVisualVariantParameters | None = None) -> DirectionalDoor:
     """A door set flush in a wall: closed, a party that hasn't noticed or searched it out is shown the wall it is
     set in (its look, name and glyph, and a wall's structure of the door's own channels), nothing else."""
+    if SOLID_WALL_PROFILES[looks_like].height_steps != 2:
+        raise ValueError("A full-height secret door cannot masquerade as a half wall")
     material = SOLID_WALL_MATERIALS[looks_like]
     shown = checked_boundary_variant(looks_like, WALL_LININGS, camouflage_variant)
     door = build_authored_door(item_id, swing=swing, variant=variant)
@@ -416,7 +435,9 @@ def build_arcane_device(
         template=True,
         semantic_key="action.environment.arcane_device.activate",
     )
+    identity = uuid4()
     device = ArcaneDevice(
+        uuid=identity, health=BaseItem.create_item_health(identity, 27),
         source_entity_uuid=source_entity_uuid,
         item_id=item_id,
         is_targetable=True,
@@ -427,7 +448,6 @@ def build_arcane_device(
         ),
         use_action_templates=[action],
     )
-    device.health = device.create_item_health(device.uuid, 27)
     return device
 
 
@@ -534,8 +554,10 @@ def build_trap_lever(
 ) -> TrapLever:
     """Build a finite pull-only or explicitly reversible trap control."""
     item_id = "environment.trap_lever"
+    identity = uuid4()
     lever = TrapLever(
-        source_entity_uuid=uuid4(),
+        uuid=identity, source_entity_uuid=identity,
+        health=BaseItem.create_item_health(identity, 10),
         item_id=item_id,
         is_targetable=True,
         destruction_profile=ItemDestructionProfile(name="Broken Trap Lever"),
@@ -551,7 +573,6 @@ def build_trap_lever(
             template=True,
             semantic_key="action.environment.trap_lever.pull",
         ))
-    lever.health = lever.create_item_health(lever.uuid, 10)
     return lever
 
 

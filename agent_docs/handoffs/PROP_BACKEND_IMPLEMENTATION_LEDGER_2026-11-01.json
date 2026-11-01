@@ -3214,6 +3214,1391 @@
       "client_followup": [],
       "next_action": "Secondary destruction clip belongs to the barrel family, not a missing standalone prop.",
       "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+    },
+    {
+      "source_family": "fantasy.flora.a1",
+      "name": "Low leafy groundcover patch a1",
+      "artwork_ids": [
+        "library:fantasy.flora.a1"
+      ],
+      "status": "implemented_tested",
+      "candidate_backend_ids": [
+        "environment.vegetation.groundcover"
+      ],
+      "backend_ids": [
+        "environment.vegetation.groundcover"
+      ],
+      "visual_variant_id": "patch_1",
+      "changes": [
+        "Authored physical profile and native factory counterpart"
+      ],
+      "affordances": [
+        "build_authored_item",
+        "ordinary damage/destruction"
+      ],
+      "validation": [
+        "Grouped native content/action/destruction/mounting checks and cold publication/replay; final 10 checks pass."
+      ],
+      "client_followup": [
+        "Bind the supplied intact artwork to this exact native ID and selector; select or request a wreck separately."
+      ],
+      "next_action": "Client artwork binding against the recorded native ID and placement recipe.",
+      "mapping_scope": "Coarse gameplay dimensions explicitly authored in native five-foot cells, not measured from pixels."
+    },
+    {
+      "source_family": "fantasy.flora.a2",
+      "name": "Low leafy groundcover patch a2",
+      "artwork_ids": [
+        "library:fantasy.flora.a2"
+      ],
+      "status": "implemented_tested",
+      "candidate_backend_ids": [
+        "environment.vegetation.groundcover"
+      ],
+      "backend_ids": [
+        "environment.vegetation.groundcover"
+      ],
+      "visual_variant_id": "patch_2",
+      "changes": [
+        "Authored physical profile and native factory counterpart"
+      ],
+      "affordances": [
+        "build_authored_item",
+        "ordinary damage/destruction"
+      ],
+      "validation": [
+        "Grouped native content/action/destruction/mounting checks and cold publication/replay; final 10 checks pass."
+      ],
+      "client_followup": [
+        "Bind the supplied intact artwork to this exact native ID and selector; select or request a wreck separately."
+      ],
+      "next_action": "Client artwork binding against the recorded native ID and placement recipe.",
+      "mapping_scope": "Coarse gameplay dimensions explicitly authored in native five-foot cells, not measured from pixels."
+    },
+    {
+      "source_family": "fantasy.flora.a3",
+      "name": "Low leafy groundcover patch a3",
+      "artwork_ids": [
+        "library:fantasy.flora.a3"
+      ],
+      "status": "implemented_tested",
+      "candidate_backend_ids": [
+        "environment.vegetation.groundcover"
+      ],
+      "backend_ids": [
+        "environment.vegetation.groundcover"
+      ],
+      "visual_variant_id": "patch_3",
+      "changes": [
+        "Authored physical profile and native factory counterpart"
+      ],
+      "affordances": [
+        "build_authored_item",
+        "ordinary damage/destruction"
+      ],
+      "validation": [
+        "Grouped native content/action/destruction/mounting checks and cold publication/replay; final 10 checks pass."
+      ],
+      "client_followup": [
+        "Bind the supplied intact artwork to this exact native ID and selector; select or request a wreck separately."
+      ],
+      "next_action": "Client artwork binding against the recorded native ID and placement recipe.",
+      "mapping_scope": "Coarse gameplay dimensions explicitly authored in native five-foot cells, not measured from pixels."
+    },
+    {
+      "source_family": "fantasy.flora.a4",
+      "name": "Low leafy groundcover patch a4",
+      "artwork_ids": [
+        "library:fantasy.flora.a4"
+      ],
+      "status": "implemented_tested",
+      "candidate_backend_ids": [
+        "environment.vegetation.groundcover"
+      ],
+      "backend_ids": [
+        "environment.vegetation.groundcover"
+      ],
+      "visual_variant_id": "patch_4",
+      "changes": [
+        "Authored physical profile and native factory counterpart"
+      ],
+      "affordances": [
+        "build_authored_item",
+        "ordinary damage/destruction"
+      ],
+      "validation": [
+        "Grouped native content/action/destruction/mounting checks and cold publication/replay; final 10 checks pass."
+      ],
+      "client_followup": [
+        "Bind the supplied intact artwork to this exact native ID and selector; select or request a wreck separately."
+      ],
+      "next_action": "Client artwork binding against the recorded native ID and placement recipe.",
+      "mapping_scope": "Coarse gameplay dimensions explicitly authored in native five-foot cells, not measured from pixels."
+    },
+    {
+      "source_family": "fantasy.flora.a5",
+      "name": "Low leafy groundcover patch a5",
+      "artwork_ids": [
+        "library:fantasy.flora.a5"
+      ],
+      "status": "implemented_tested",
+      "candidate_backend_ids": [
+        "environment.vegetation.groundcover"
+      ],
+      "backend_ids": [
+        "environment.vegetation.groundcover"
+      ],
+      "visual_variant_id": "patch_5",
+      "changes": [
+        "Authored physical profile and native factory counterpart"
+      ],
+      "affordances": [
+        "build_authored_item",
+        "ordinary damage/destruction"
+      ],
+      "validation": [
+        "Grouped native content/action/destruction/mounting checks and cold publication/replay; final 10 checks pass."
+      ],
+      "client_followup": [
+        "Bind the supplied intact artwork to this exact native ID and selector; select or request a wreck separately."
+      ],
+      "next_action": "Client artwork binding against the recorded native ID and placement recipe.",
+      "mapping_scope": "Coarse gameplay dimensions explicitly authored in native five-foot cells, not measured from pixels."
+    },
+    {
+      "source_family": "fantasy.flora.a6",
+      "name": "Low leafy groundcover patch a6",
+      "artwork_ids": [
+        "library:fantasy.flora.a6"
+      ],
+      "status": "implemented_tested",
+      "candidate_backend_ids": [
+        "environment.vegetation.groundcover"
+      ],
+      "backend_ids": [
+        "environment.vegetation.groundcover"
+      ],
+      "visual_variant_id": "patch_6",
+      "changes": [
+        "Authored physical profile and native factory counterpart"
+      ],
+      "affordances": [
+        "build_authored_item",
+        "ordinary damage/destruction"
+      ],
+      "validation": [
+        "Grouped native content/action/destruction/mounting checks and cold publication/replay; final 10 checks pass."
+      ],
+      "client_followup": [
+        "Bind the supplied intact artwork to this exact native ID and selector; select or request a wreck separately."
+      ],
+      "next_action": "Client artwork binding against the recorded native ID and placement recipe.",
+      "mapping_scope": "Coarse gameplay dimensions explicitly authored in native five-foot cells, not measured from pixels."
+    },
+    {
+      "source_family": "fantasy.flora.a7",
+      "name": "Low leafy groundcover patch a7",
+      "artwork_ids": [
+        "library:fantasy.flora.a7"
+      ],
+      "status": "implemented_tested",
+      "candidate_backend_ids": [
+        "environment.vegetation.groundcover"
+      ],
+      "backend_ids": [
+        "environment.vegetation.groundcover"
+      ],
+      "visual_variant_id": "patch_7",
+      "changes": [
+        "Authored physical profile and native factory counterpart"
+      ],
+      "affordances": [
+        "build_authored_item",
+        "ordinary damage/destruction"
+      ],
+      "validation": [
+        "Grouped native content/action/destruction/mounting checks and cold publication/replay; final 10 checks pass."
+      ],
+      "client_followup": [
+        "Bind the supplied intact artwork to this exact native ID and selector; select or request a wreck separately."
+      ],
+      "next_action": "Client artwork binding against the recorded native ID and placement recipe.",
+      "mapping_scope": "Coarse gameplay dimensions explicitly authored in native five-foot cells, not measured from pixels."
+    },
+    {
+      "source_family": "fantasy.flora.b1",
+      "name": "Dense grassy shrub patch b1",
+      "artwork_ids": [
+        "library:fantasy.flora.b1"
+      ],
+      "status": "implemented_tested",
+      "candidate_backend_ids": [
+        "environment.vegetation.grassy_shrub"
+      ],
+      "backend_ids": [
+        "environment.vegetation.grassy_shrub"
+      ],
+      "visual_variant_id": "clump_1",
+      "changes": [
+        "Authored physical profile and native factory counterpart"
+      ],
+      "affordances": [
+        "build_authored_item",
+        "ordinary damage/destruction"
+      ],
+      "validation": [
+        "Grouped native content/action/destruction/mounting checks and cold publication/replay; final 10 checks pass."
+      ],
+      "client_followup": [
+        "Bind the supplied intact artwork to this exact native ID and selector; select or request a wreck separately."
+      ],
+      "next_action": "Client artwork binding against the recorded native ID and placement recipe.",
+      "mapping_scope": "Coarse gameplay dimensions explicitly authored in native five-foot cells, not measured from pixels."
+    },
+    {
+      "source_family": "fantasy.flora.b2",
+      "name": "Dense grassy shrub patch b2",
+      "artwork_ids": [
+        "library:fantasy.flora.b2"
+      ],
+      "status": "implemented_tested",
+      "candidate_backend_ids": [
+        "environment.vegetation.grassy_shrub"
+      ],
+      "backend_ids": [
+        "environment.vegetation.grassy_shrub"
+      ],
+      "visual_variant_id": "clump_2",
+      "changes": [
+        "Authored physical profile and native factory counterpart"
+      ],
+      "affordances": [
+        "build_authored_item",
+        "ordinary damage/destruction"
+      ],
+      "validation": [
+        "Grouped native content/action/destruction/mounting checks and cold publication/replay; final 10 checks pass."
+      ],
+      "client_followup": [
+        "Bind the supplied intact artwork to this exact native ID and selector; select or request a wreck separately."
+      ],
+      "next_action": "Client artwork binding against the recorded native ID and placement recipe.",
+      "mapping_scope": "Coarse gameplay dimensions explicitly authored in native five-foot cells, not measured from pixels."
+    },
+    {
+      "source_family": "fantasy.flora.b3",
+      "name": "Dense grassy shrub patch b3",
+      "artwork_ids": [
+        "library:fantasy.flora.b3"
+      ],
+      "status": "implemented_tested",
+      "candidate_backend_ids": [
+        "environment.vegetation.grassy_shrub"
+      ],
+      "backend_ids": [
+        "environment.vegetation.grassy_shrub"
+      ],
+      "visual_variant_id": "clump_3",
+      "changes": [
+        "Authored physical profile and native factory counterpart"
+      ],
+      "affordances": [
+        "build_authored_item",
+        "ordinary damage/destruction"
+      ],
+      "validation": [
+        "Grouped native content/action/destruction/mounting checks and cold publication/replay; final 10 checks pass."
+      ],
+      "client_followup": [
+        "Bind the supplied intact artwork to this exact native ID and selector; select or request a wreck separately."
+      ],
+      "next_action": "Client artwork binding against the recorded native ID and placement recipe.",
+      "mapping_scope": "Coarse gameplay dimensions explicitly authored in native five-foot cells, not measured from pixels."
+    },
+    {
+      "source_family": "fantasy.flora.b4",
+      "name": "Dense grassy shrub patch b4",
+      "artwork_ids": [
+        "library:fantasy.flora.b4"
+      ],
+      "status": "implemented_tested",
+      "candidate_backend_ids": [
+        "environment.vegetation.grassy_shrub"
+      ],
+      "backend_ids": [
+        "environment.vegetation.grassy_shrub"
+      ],
+      "visual_variant_id": "clump_4",
+      "changes": [
+        "Authored physical profile and native factory counterpart"
+      ],
+      "affordances": [
+        "build_authored_item",
+        "ordinary damage/destruction"
+      ],
+      "validation": [
+        "Grouped native content/action/destruction/mounting checks and cold publication/replay; final 10 checks pass."
+      ],
+      "client_followup": [
+        "Bind the supplied intact artwork to this exact native ID and selector; select or request a wreck separately."
+      ],
+      "next_action": "Client artwork binding against the recorded native ID and placement recipe.",
+      "mapping_scope": "Coarse gameplay dimensions explicitly authored in native five-foot cells, not measured from pixels."
+    },
+    {
+      "source_family": "fantasy.flora.b5",
+      "name": "Dense grassy shrub patch b5",
+      "artwork_ids": [
+        "library:fantasy.flora.b5"
+      ],
+      "status": "implemented_tested",
+      "candidate_backend_ids": [
+        "environment.vegetation.grassy_shrub"
+      ],
+      "backend_ids": [
+        "environment.vegetation.grassy_shrub"
+      ],
+      "visual_variant_id": "clump_5",
+      "changes": [
+        "Authored physical profile and native factory counterpart"
+      ],
+      "affordances": [
+        "build_authored_item",
+        "ordinary damage/destruction"
+      ],
+      "validation": [
+        "Grouped native content/action/destruction/mounting checks and cold publication/replay; final 10 checks pass."
+      ],
+      "client_followup": [
+        "Bind the supplied intact artwork to this exact native ID and selector; select or request a wreck separately."
+      ],
+      "next_action": "Client artwork binding against the recorded native ID and placement recipe.",
+      "mapping_scope": "Coarse gameplay dimensions explicitly authored in native five-foot cells, not measured from pixels."
+    },
+    {
+      "source_family": "fantasy.flora.b6",
+      "name": "Dense grassy shrub patch b6",
+      "artwork_ids": [
+        "library:fantasy.flora.b6"
+      ],
+      "status": "implemented_tested",
+      "candidate_backend_ids": [
+        "environment.vegetation.grassy_shrub"
+      ],
+      "backend_ids": [
+        "environment.vegetation.grassy_shrub"
+      ],
+      "visual_variant_id": "clump_6",
+      "changes": [
+        "Authored physical profile and native factory counterpart"
+      ],
+      "affordances": [
+        "build_authored_item",
+        "ordinary damage/destruction"
+      ],
+      "validation": [
+        "Grouped native content/action/destruction/mounting checks and cold publication/replay; final 10 checks pass."
+      ],
+      "client_followup": [
+        "Bind the supplied intact artwork to this exact native ID and selector; select or request a wreck separately."
+      ],
+      "next_action": "Client artwork binding against the recorded native ID and placement recipe.",
+      "mapping_scope": "Coarse gameplay dimensions explicitly authored in native five-foot cells, not measured from pixels."
+    },
+    {
+      "source_family": "fantasy.stone.a10",
+      "name": "Triangular stone rubble / wall remnant",
+      "artwork_ids": [
+        "library:fantasy.stone.a10"
+      ],
+      "status": "implemented_tested",
+      "candidate_backend_ids": [
+        "environment.furniture.low_stone_remnant"
+      ],
+      "backend_ids": [
+        "environment.furniture.low_stone_remnant"
+      ],
+      "visual_variant_id": "triangular",
+      "changes": [
+        "Authored physical profile and native factory counterpart"
+      ],
+      "affordances": [
+        "build_authored_item",
+        "ordinary damage/destruction"
+      ],
+      "validation": [
+        "Grouped native content/action/destruction/mounting checks and cold publication/replay; final 10 checks pass."
+      ],
+      "client_followup": [
+        "Bind the supplied intact artwork to this exact native ID and selector; select or request a wreck separately."
+      ],
+      "next_action": "Client artwork binding against the recorded native ID and placement recipe.",
+      "mapping_scope": "Coarse gameplay dimensions explicitly authored in native five-foot cells, not measured from pixels."
+    },
+    {
+      "source_family": "fantasy.stone.a11",
+      "name": "Low stone wall with timber braces",
+      "artwork_ids": [
+        "library:fantasy.stone.a11"
+      ],
+      "status": "implemented_tested",
+      "candidate_backend_ids": [
+        "environment.furniture.low_stone_remnant"
+      ],
+      "backend_ids": [
+        "environment.furniture.low_stone_remnant"
+      ],
+      "visual_variant_id": "timber_braced",
+      "changes": [
+        "Authored physical profile and native factory counterpart"
+      ],
+      "affordances": [
+        "build_authored_item",
+        "ordinary damage/destruction"
+      ],
+      "validation": [
+        "Grouped native content/action/destruction/mounting checks and cold publication/replay; final 10 checks pass."
+      ],
+      "client_followup": [
+        "Bind the supplied intact artwork to this exact native ID and selector; select or request a wreck separately."
+      ],
+      "next_action": "Client artwork binding against the recorded native ID and placement recipe.",
+      "mapping_scope": "Coarse gameplay dimensions explicitly authored in native five-foot cells, not measured from pixels."
+    },
+    {
+      "source_family": "fantasy.stone.a16",
+      "name": "Blue crystal outcrop",
+      "artwork_ids": [
+        "library:fantasy.stone.a16"
+      ],
+      "status": "implemented_tested",
+      "candidate_backend_ids": [
+        "environment.furniture.crystal_outcrop"
+      ],
+      "backend_ids": [
+        "environment.furniture.crystal_outcrop"
+      ],
+      "visual_variant_id": "blue",
+      "changes": [
+        "Authored physical profile and native factory counterpart"
+      ],
+      "affordances": [
+        "build_authored_item",
+        "ordinary damage/destruction"
+      ],
+      "validation": [
+        "Grouped native content/action/destruction/mounting checks and cold publication/replay; final 10 checks pass."
+      ],
+      "client_followup": [
+        "Bind the supplied intact artwork to this exact native ID and selector; select or request a wreck separately."
+      ],
+      "next_action": "Client artwork binding against the recorded native ID and placement recipe.",
+      "mapping_scope": "Coarse gameplay dimensions explicitly authored in native five-foot cells, not measured from pixels."
+    },
+    {
+      "source_family": "fantasy.stone.a21",
+      "name": "Red crystal outcrop",
+      "artwork_ids": [
+        "library:fantasy.stone.a21"
+      ],
+      "status": "implemented_tested",
+      "candidate_backend_ids": [
+        "environment.furniture.crystal_outcrop"
+      ],
+      "backend_ids": [
+        "environment.furniture.crystal_outcrop"
+      ],
+      "visual_variant_id": "red",
+      "changes": [
+        "Authored physical profile and native factory counterpart"
+      ],
+      "affordances": [
+        "build_authored_item",
+        "ordinary damage/destruction"
+      ],
+      "validation": [
+        "Grouped native content/action/destruction/mounting checks and cold publication/replay; final 10 checks pass."
+      ],
+      "client_followup": [
+        "Bind the supplied intact artwork to this exact native ID and selector; select or request a wreck separately."
+      ],
+      "next_action": "Client artwork binding against the recorded native ID and placement recipe.",
+      "mapping_scope": "Coarse gameplay dimensions explicitly authored in native five-foot cells, not measured from pixels."
+    },
+    {
+      "source_family": "fantasy.stone.a22",
+      "name": "Purple crystal outcrop",
+      "artwork_ids": [
+        "library:fantasy.stone.a22"
+      ],
+      "status": "implemented_tested",
+      "candidate_backend_ids": [
+        "environment.furniture.crystal_outcrop"
+      ],
+      "backend_ids": [
+        "environment.furniture.crystal_outcrop"
+      ],
+      "visual_variant_id": "purple",
+      "changes": [
+        "Authored physical profile and native factory counterpart"
+      ],
+      "affordances": [
+        "build_authored_item",
+        "ordinary damage/destruction"
+      ],
+      "validation": [
+        "Grouped native content/action/destruction/mounting checks and cold publication/replay; final 10 checks pass."
+      ],
+      "client_followup": [
+        "Bind the supplied intact artwork to this exact native ID and selector; select or request a wreck separately."
+      ],
+      "next_action": "Client artwork binding against the recorded native ID and placement recipe.",
+      "mapping_scope": "Coarse gameplay dimensions explicitly authored in native five-foot cells, not measured from pixels."
+    },
+    {
+      "source_family": "fantasy.stone.a6",
+      "name": "Round stone basin with blue liquid",
+      "artwork_ids": [
+        "library:fantasy.stone.a6"
+      ],
+      "status": "implemented_tested",
+      "candidate_backend_ids": [
+        "environment.furniture.open_stone_well"
+      ],
+      "backend_ids": [
+        "environment.furniture.open_stone_well"
+      ],
+      "visual_variant_id": null,
+      "changes": [
+        "Authored physical profile and native factory counterpart"
+      ],
+      "affordances": [
+        "Existing WorkPump action fills a waterskin; clean water is an authored gameplay choice, not inferred from blue pixels.",
+        "Damage/destruction removes the water source."
+      ],
+      "validation": [
+        "Grouped native content/action/destruction/mounting checks and cold publication/replay; final 10 checks pass."
+      ],
+      "client_followup": [
+        "Bind the supplied intact artwork to this exact native ID and selector; select or request a wreck separately."
+      ],
+      "next_action": "Client artwork binding against the recorded native ID and placement recipe.",
+      "mapping_scope": "Coarse gameplay dimensions explicitly authored in native five-foot cells, not measured from pixels."
+    },
+    {
+      "source_family": "fantasy.stone.a7",
+      "name": "Empty round stone basin",
+      "artwork_ids": [
+        "library:fantasy.stone.a7"
+      ],
+      "status": "implemented_tested",
+      "candidate_backend_ids": [
+        "environment.furniture.stone_basin"
+      ],
+      "backend_ids": [
+        "environment.furniture.stone_basin"
+      ],
+      "visual_variant_id": "empty",
+      "changes": [
+        "Authored physical profile and native factory counterpart"
+      ],
+      "affordances": [
+        "build_authored_item",
+        "ordinary damage/destruction"
+      ],
+      "validation": [
+        "Grouped native content/action/destruction/mounting checks and cold publication/replay; final 10 checks pass."
+      ],
+      "client_followup": [
+        "Bind the supplied intact artwork to this exact native ID and selector; select or request a wreck separately."
+      ],
+      "next_action": "Client artwork binding against the recorded native ID and placement recipe.",
+      "mapping_scope": "Coarse gameplay dimensions explicitly authored in native five-foot cells, not measured from pixels."
+    },
+    {
+      "source_family": "fantasy.stone.a8",
+      "name": "Round stone basin with red liquid",
+      "artwork_ids": [
+        "library:fantasy.stone.a8"
+      ],
+      "status": "implemented_tested",
+      "candidate_backend_ids": [
+        "environment.furniture.stone_basin"
+      ],
+      "backend_ids": [
+        "environment.furniture.stone_basin"
+      ],
+      "visual_variant_id": "red_liquid",
+      "changes": [
+        "Authored physical profile and native factory counterpart"
+      ],
+      "affordances": [
+        "build_authored_item",
+        "ordinary damage/destruction"
+      ],
+      "validation": [
+        "Grouped native content/action/destruction/mounting checks and cold publication/replay; final 10 checks pass."
+      ],
+      "client_followup": [
+        "Bind the supplied intact artwork to this exact native ID and selector; select or request a wreck separately."
+      ],
+      "next_action": "Client artwork binding against the recorded native ID and placement recipe.",
+      "mapping_scope": "Coarse gameplay dimensions explicitly authored in native five-foot cells, not measured from pixels."
+    },
+    {
+      "source_family": "fantasy.stone.a9",
+      "name": "Low irregular stone wall",
+      "artwork_ids": [
+        "library:fantasy.stone.a9"
+      ],
+      "status": "implemented_tested",
+      "candidate_backend_ids": [
+        "environment.furniture.low_stone_remnant"
+      ],
+      "backend_ids": [
+        "environment.furniture.low_stone_remnant"
+      ],
+      "visual_variant_id": "irregular",
+      "changes": [
+        "Authored physical profile and native factory counterpart"
+      ],
+      "affordances": [
+        "build_authored_item",
+        "ordinary damage/destruction"
+      ],
+      "validation": [
+        "Grouped native content/action/destruction/mounting checks and cold publication/replay; final 10 checks pass."
+      ],
+      "client_followup": [
+        "Bind the supplied intact artwork to this exact native ID and selector; select or request a wreck separately."
+      ],
+      "next_action": "Client artwork binding against the recorded native ID and placement recipe.",
+      "mapping_scope": "Coarse gameplay dimensions explicitly authored in native five-foot cells, not measured from pixels."
+    },
+    {
+      "source_family": "fantasy.tree.a1",
+      "name": "Broadleaf tree, dense round crown",
+      "artwork_ids": [
+        "library:fantasy.tree.a1"
+      ],
+      "status": "implemented_tested",
+      "candidate_backend_ids": [
+        "environment.vegetation.broadleaf_tree"
+      ],
+      "backend_ids": [
+        "environment.vegetation.broadleaf_tree"
+      ],
+      "visual_variant_id": "round_crown",
+      "changes": [
+        "Authored physical profile and native factory counterpart"
+      ],
+      "affordances": [
+        "build_authored_item",
+        "ordinary damage/destruction"
+      ],
+      "validation": [
+        "Grouped native content/action/destruction/mounting checks and cold publication/replay; final 10 checks pass."
+      ],
+      "client_followup": [
+        "Bind the supplied intact artwork to this exact native ID and selector; select or request a wreck separately."
+      ],
+      "next_action": "Client artwork binding against the recorded native ID and placement recipe.",
+      "mapping_scope": "Coarse gameplay dimensions explicitly authored in native five-foot cells, not measured from pixels."
+    },
+    {
+      "source_family": "fantasy.tree.a2",
+      "name": "Broadleaf tree, taller crown",
+      "artwork_ids": [
+        "library:fantasy.tree.a2"
+      ],
+      "status": "implemented_tested",
+      "candidate_backend_ids": [
+        "environment.vegetation.broadleaf_tree"
+      ],
+      "backend_ids": [
+        "environment.vegetation.broadleaf_tree"
+      ],
+      "visual_variant_id": "tall_crown",
+      "changes": [
+        "Authored physical profile and native factory counterpart"
+      ],
+      "affordances": [
+        "build_authored_item",
+        "ordinary damage/destruction"
+      ],
+      "validation": [
+        "Grouped native content/action/destruction/mounting checks and cold publication/replay; final 10 checks pass."
+      ],
+      "client_followup": [
+        "Bind the supplied intact artwork to this exact native ID and selector; select or request a wreck separately."
+      ],
+      "next_action": "Client artwork binding against the recorded native ID and placement recipe.",
+      "mapping_scope": "Coarse gameplay dimensions explicitly authored in native five-foot cells, not measured from pixels."
+    },
+    {
+      "source_family": "fantasy.tree.a3",
+      "name": "Broadleaf tree, open spreading crown",
+      "artwork_ids": [
+        "library:fantasy.tree.a3"
+      ],
+      "status": "implemented_tested",
+      "candidate_backend_ids": [
+        "environment.vegetation.broadleaf_tree"
+      ],
+      "backend_ids": [
+        "environment.vegetation.broadleaf_tree"
+      ],
+      "visual_variant_id": "spreading_crown",
+      "changes": [
+        "Authored physical profile and native factory counterpart"
+      ],
+      "affordances": [
+        "build_authored_item",
+        "ordinary damage/destruction"
+      ],
+      "validation": [
+        "Grouped native content/action/destruction/mounting checks and cold publication/replay; final 10 checks pass."
+      ],
+      "client_followup": [
+        "Bind the supplied intact artwork to this exact native ID and selector; select or request a wreck separately."
+      ],
+      "next_action": "Client artwork binding against the recorded native ID and placement recipe.",
+      "mapping_scope": "Coarse gameplay dimensions explicitly authored in native five-foot cells, not measured from pixels."
+    },
+    {
+      "source_family": "fantasy.tree.a4",
+      "name": "Cut tree stump",
+      "artwork_ids": [
+        "library:fantasy.tree.a4"
+      ],
+      "status": "implemented_tested",
+      "candidate_backend_ids": [
+        "environment.vegetation.tree_stump"
+      ],
+      "backend_ids": [
+        "environment.vegetation.tree_stump"
+      ],
+      "visual_variant_id": "cut",
+      "changes": [
+        "Authored physical profile and native factory counterpart"
+      ],
+      "affordances": [
+        "build_authored_item",
+        "ordinary damage/destruction"
+      ],
+      "validation": [
+        "Grouped native content/action/destruction/mounting checks and cold publication/replay; final 10 checks pass."
+      ],
+      "client_followup": [
+        "Bind the supplied intact artwork to this exact native ID and selector; select or request a wreck separately."
+      ],
+      "next_action": "Client artwork binding against the recorded native ID and placement recipe.",
+      "mapping_scope": "Coarse gameplay dimensions explicitly authored in native five-foot cells, not measured from pixels."
+    },
+    {
+      "source_family": "fantasy.tree.b1",
+      "name": "Rounded clipped shrub",
+      "artwork_ids": [
+        "library:fantasy.tree.b1"
+      ],
+      "status": "implemented_tested",
+      "candidate_backend_ids": [
+        "environment.vegetation.clipped_shrub"
+      ],
+      "backend_ids": [
+        "environment.vegetation.clipped_shrub"
+      ],
+      "visual_variant_id": null,
+      "changes": [
+        "Authored physical profile and native factory counterpart"
+      ],
+      "affordances": [
+        "build_authored_item",
+        "ordinary damage/destruction"
+      ],
+      "validation": [
+        "Grouped native content/action/destruction/mounting checks and cold publication/replay; final 10 checks pass."
+      ],
+      "client_followup": [
+        "Bind the supplied intact artwork to this exact native ID and selector; select or request a wreck separately."
+      ],
+      "next_action": "Client artwork binding against the recorded native ID and placement recipe.",
+      "mapping_scope": "Coarse gameplay dimensions explicitly authored in native five-foot cells, not measured from pixels."
+    },
+    {
+      "source_family": "fantasy.tree.b2",
+      "name": "Straight clipped hedge",
+      "artwork_ids": [
+        "library:fantasy.tree.b2"
+      ],
+      "status": "implemented_tested",
+      "candidate_backend_ids": [
+        "environment.vegetation.low_hedge"
+      ],
+      "backend_ids": [
+        "environment.vegetation.low_hedge"
+      ],
+      "visual_variant_id": "straight",
+      "changes": [
+        "Authored physical profile and native factory counterpart"
+      ],
+      "affordances": [
+        "build_authored_item",
+        "ordinary damage/destruction"
+      ],
+      "validation": [
+        "Grouped native content/action/destruction/mounting checks and cold publication/replay; final 10 checks pass."
+      ],
+      "client_followup": [
+        "Bind the supplied intact artwork to this exact native ID and selector; select or request a wreck separately."
+      ],
+      "next_action": "Client artwork binding against the recorded native ID and placement recipe.",
+      "mapping_scope": "Coarse gameplay dimensions explicitly authored in native five-foot cells, not measured from pixels."
+    },
+    {
+      "source_family": "fantasy.tree.b3",
+      "name": "Corner clipped hedge",
+      "artwork_ids": [
+        "library:fantasy.tree.b3"
+      ],
+      "status": "implemented_tested",
+      "candidate_backend_ids": [
+        "environment.vegetation.low_hedge"
+      ],
+      "backend_ids": [
+        "environment.vegetation.low_hedge"
+      ],
+      "visual_variant_id": "corner",
+      "changes": [
+        "Authored physical profile and native factory counterpart"
+      ],
+      "affordances": [
+        "build_authored_item",
+        "ordinary damage/destruction"
+      ],
+      "validation": [
+        "Grouped native content/action/destruction/mounting checks and cold publication/replay; final 10 checks pass."
+      ],
+      "client_followup": [
+        "Bind the supplied intact artwork to this exact native ID and selector; select or request a wreck separately."
+      ],
+      "next_action": "Client artwork binding against the recorded native ID and placement recipe.",
+      "mapping_scope": "Coarse gameplay dimensions explicitly authored in native five-foot cells, not measured from pixels."
+    },
+    {
+      "source_family": "fantasy.tree.b4",
+      "name": "Tall clipped hedge",
+      "artwork_ids": [
+        "library:fantasy.tree.b4"
+      ],
+      "status": "implemented_tested",
+      "candidate_backend_ids": [
+        "environment.vegetation.tall_hedge"
+      ],
+      "backend_ids": [
+        "environment.vegetation.tall_hedge"
+      ],
+      "visual_variant_id": "straight",
+      "changes": [
+        "Authored physical profile and native factory counterpart"
+      ],
+      "affordances": [
+        "build_authored_item",
+        "ordinary damage/destruction"
+      ],
+      "validation": [
+        "Grouped native content/action/destruction/mounting checks and cold publication/replay; final 10 checks pass."
+      ],
+      "client_followup": [
+        "Bind the supplied intact artwork to this exact native ID and selector; select or request a wreck separately."
+      ],
+      "next_action": "Client artwork binding against the recorded native ID and placement recipe.",
+      "mapping_scope": "Coarse gameplay dimensions explicitly authored in native five-foot cells, not measured from pixels."
+    },
+    {
+      "source_family": "fantasy.tree.b5",
+      "name": "Tall corner clipped hedge",
+      "artwork_ids": [
+        "library:fantasy.tree.b5"
+      ],
+      "status": "implemented_tested",
+      "candidate_backend_ids": [
+        "environment.vegetation.tall_hedge"
+      ],
+      "backend_ids": [
+        "environment.vegetation.tall_hedge"
+      ],
+      "visual_variant_id": "corner",
+      "changes": [
+        "Authored physical profile and native factory counterpart"
+      ],
+      "affordances": [
+        "build_authored_item",
+        "ordinary damage/destruction"
+      ],
+      "validation": [
+        "Grouped native content/action/destruction/mounting checks and cold publication/replay; final 10 checks pass."
+      ],
+      "client_followup": [
+        "Bind the supplied intact artwork to this exact native ID and selector; select or request a wreck separately."
+      ],
+      "next_action": "Client artwork binding against the recorded native ID and placement recipe.",
+      "mapping_scope": "Coarse gameplay dimensions explicitly authored in native five-foot cells, not measured from pixels."
+    },
+    {
+      "source_family": "fantasy.tree.c1",
+      "name": "Autumn broadleaf tree",
+      "artwork_ids": [
+        "library:fantasy.tree.c1"
+      ],
+      "status": "implemented_tested",
+      "candidate_backend_ids": [
+        "environment.vegetation.broadleaf_tree"
+      ],
+      "backend_ids": [
+        "environment.vegetation.broadleaf_tree"
+      ],
+      "visual_variant_id": "autumn",
+      "changes": [
+        "Authored physical profile and native factory counterpart"
+      ],
+      "affordances": [
+        "build_authored_item",
+        "ordinary damage/destruction"
+      ],
+      "validation": [
+        "Grouped native content/action/destruction/mounting checks and cold publication/replay; final 10 checks pass."
+      ],
+      "client_followup": [
+        "Bind the supplied intact artwork to this exact native ID and selector; select or request a wreck separately."
+      ],
+      "next_action": "Client artwork binding against the recorded native ID and placement recipe.",
+      "mapping_scope": "Coarse gameplay dimensions explicitly authored in native five-foot cells, not measured from pixels."
+    },
+    {
+      "source_family": "fantasy.tree.d1",
+      "name": "Slender conifer",
+      "artwork_ids": [
+        "library:fantasy.tree.d1"
+      ],
+      "status": "implemented_tested",
+      "candidate_backend_ids": [
+        "environment.vegetation.conifer"
+      ],
+      "backend_ids": [
+        "environment.vegetation.conifer"
+      ],
+      "visual_variant_id": "slender",
+      "changes": [
+        "Authored physical profile and native factory counterpart"
+      ],
+      "affordances": [
+        "build_authored_item",
+        "ordinary damage/destruction"
+      ],
+      "validation": [
+        "Grouped native content/action/destruction/mounting checks and cold publication/replay; final 10 checks pass."
+      ],
+      "client_followup": [
+        "Bind the supplied intact artwork to this exact native ID and selector; select or request a wreck separately."
+      ],
+      "next_action": "Client artwork binding against the recorded native ID and placement recipe.",
+      "mapping_scope": "Coarse gameplay dimensions explicitly authored in native five-foot cells, not measured from pixels."
+    },
+    {
+      "source_family": "fantasy.tree.d2",
+      "name": "Conifer with broader boughs",
+      "artwork_ids": [
+        "library:fantasy.tree.d2"
+      ],
+      "status": "implemented_tested",
+      "candidate_backend_ids": [
+        "environment.vegetation.conifer"
+      ],
+      "backend_ids": [
+        "environment.vegetation.conifer"
+      ],
+      "visual_variant_id": "broad_boughs",
+      "changes": [
+        "Authored physical profile and native factory counterpart"
+      ],
+      "affordances": [
+        "build_authored_item",
+        "ordinary damage/destruction"
+      ],
+      "validation": [
+        "Grouped native content/action/destruction/mounting checks and cold publication/replay; final 10 checks pass."
+      ],
+      "client_followup": [
+        "Bind the supplied intact artwork to this exact native ID and selector; select or request a wreck separately."
+      ],
+      "next_action": "Client artwork binding against the recorded native ID and placement recipe.",
+      "mapping_scope": "Coarse gameplay dimensions explicitly authored in native five-foot cells, not measured from pixels."
+    },
+    {
+      "source_family": "fantasy.tree.d3",
+      "name": "Wide conifer",
+      "artwork_ids": [
+        "library:fantasy.tree.d3"
+      ],
+      "status": "implemented_tested",
+      "candidate_backend_ids": [
+        "environment.vegetation.conifer"
+      ],
+      "backend_ids": [
+        "environment.vegetation.conifer"
+      ],
+      "visual_variant_id": "wide",
+      "changes": [
+        "Authored physical profile and native factory counterpart"
+      ],
+      "affordances": [
+        "build_authored_item",
+        "ordinary damage/destruction"
+      ],
+      "validation": [
+        "Grouped native content/action/destruction/mounting checks and cold publication/replay; final 10 checks pass."
+      ],
+      "client_followup": [
+        "Bind the supplied intact artwork to this exact native ID and selector; select or request a wreck separately."
+      ],
+      "next_action": "Client artwork binding against the recorded native ID and placement recipe.",
+      "mapping_scope": "Coarse gameplay dimensions explicitly authored in native five-foot cells, not measured from pixels."
+    },
+    {
+      "source_family": "fantasy.tree.e1",
+      "name": "Bare branching tree",
+      "artwork_ids": [
+        "library:fantasy.tree.e1"
+      ],
+      "status": "implemented_tested",
+      "candidate_backend_ids": [
+        "environment.vegetation.bare_tree"
+      ],
+      "backend_ids": [
+        "environment.vegetation.bare_tree"
+      ],
+      "visual_variant_id": "forked",
+      "changes": [
+        "Authored physical profile and native factory counterpart"
+      ],
+      "affordances": [
+        "build_authored_item",
+        "ordinary damage/destruction"
+      ],
+      "validation": [
+        "Grouped native content/action/destruction/mounting checks and cold publication/replay; final 10 checks pass."
+      ],
+      "client_followup": [
+        "Bind the supplied intact artwork to this exact native ID and selector; select or request a wreck separately."
+      ],
+      "next_action": "Client artwork binding against the recorded native ID and placement recipe.",
+      "mapping_scope": "Coarse gameplay dimensions explicitly authored in native five-foot cells, not measured from pixels."
+    },
+    {
+      "source_family": "fantasy.tree.e3",
+      "name": "Bare branching tree, alternate shape",
+      "artwork_ids": [
+        "library:fantasy.tree.e3"
+      ],
+      "status": "implemented_tested",
+      "candidate_backend_ids": [
+        "environment.vegetation.bare_tree"
+      ],
+      "backend_ids": [
+        "environment.vegetation.bare_tree"
+      ],
+      "visual_variant_id": "branching",
+      "changes": [
+        "Authored physical profile and native factory counterpart"
+      ],
+      "affordances": [
+        "build_authored_item",
+        "ordinary damage/destruction"
+      ],
+      "validation": [
+        "Grouped native content/action/destruction/mounting checks and cold publication/replay; final 10 checks pass."
+      ],
+      "client_followup": [
+        "Bind the supplied intact artwork to this exact native ID and selector; select or request a wreck separately."
+      ],
+      "next_action": "Client artwork binding against the recorded native ID and placement recipe.",
+      "mapping_scope": "Coarse gameplay dimensions explicitly authored in native five-foot cells, not measured from pixels."
+    },
+    {
+      "source_family": "fantasy.treetrunkbroken",
+      "name": "Broken leafy tree stump",
+      "artwork_ids": [
+        "library:fantasy.treetrunkbroken"
+      ],
+      "status": "implemented_tested",
+      "candidate_backend_ids": [
+        "environment.vegetation.tree_stump"
+      ],
+      "backend_ids": [
+        "environment.vegetation.tree_stump"
+      ],
+      "visual_variant_id": "leafy_broken",
+      "changes": [
+        "Authored physical profile and native factory counterpart"
+      ],
+      "affordances": [
+        "build_authored_item",
+        "ordinary damage/destruction"
+      ],
+      "validation": [
+        "Grouped native content/action/destruction/mounting checks and cold publication/replay; final 10 checks pass."
+      ],
+      "client_followup": [
+        "Bind the supplied intact artwork to this exact native ID and selector; select or request a wreck separately."
+      ],
+      "next_action": "Client artwork binding against the recorded native ID and placement recipe.",
+      "mapping_scope": "Coarse gameplay dimensions explicitly authored in native five-foot cells, not measured from pixels."
+    },
+    {
+      "source_family": "generated-hanging-utensils",
+      "name": "Generated hanging utensils",
+      "artwork_ids": [
+        "library:generated-hanging-utensils"
+      ],
+      "status": "implemented_tested",
+      "candidate_backend_ids": [
+        "environment.furniture.hanging_utensils"
+      ],
+      "backend_ids": [
+        "environment.furniture.hanging_utensils"
+      ],
+      "visual_variant_id": null,
+      "changes": [
+        "Authored physical profile and native factory counterpart"
+      ],
+      "affordances": [
+        "place_wall_prop",
+        "ordinary damage/destruction"
+      ],
+      "validation": [
+        "Grouped native content/action/destruction/mounting checks and cold publication/replay; final 10 checks pass."
+      ],
+      "client_followup": [
+        "Bind the supplied intact artwork to this exact native ID and selector; select or request a wreck separately."
+      ],
+      "next_action": "Client artwork binding against the recorded native ID and placement recipe.",
+      "mapping_scope": "Coarse gameplay dimensions explicitly authored in native five-foot cells, not measured from pixels."
+    },
+    {
+      "source_family": "generated-papers-and-ink",
+      "name": "Generated papers and ink",
+      "artwork_ids": [
+        "library:generated-papers-and-ink"
+      ],
+      "status": "implemented_tested",
+      "candidate_backend_ids": [
+        "environment.furniture.papers_and_ink"
+      ],
+      "backend_ids": [
+        "environment.furniture.papers_and_ink"
+      ],
+      "visual_variant_id": null,
+      "changes": [
+        "Authored physical profile and native factory counterpart"
+      ],
+      "affordances": [
+        "build_authored_item",
+        "ordinary damage/destruction"
+      ],
+      "validation": [
+        "Grouped native content/action/destruction/mounting checks and cold publication/replay; final 10 checks pass."
+      ],
+      "client_followup": [
+        "Bind the supplied intact artwork to this exact native ID and selector; select or request a wreck separately.",
+        "Floor/inventory placement is implemented; attachment to a tabletop is not supplied by this recipe."
+      ],
+      "next_action": "Client artwork binding against the recorded native ID and placement recipe.",
+      "mapping_scope": "Coarse gameplay dimensions explicitly authored in native five-foot cells, not measured from pixels."
+    },
+    {
+      "source_family": "generated-tableware",
+      "name": "Generated tableware",
+      "artwork_ids": [
+        "library:generated-tableware"
+      ],
+      "status": "implemented_tested",
+      "candidate_backend_ids": [
+        "environment.furniture.tableware"
+      ],
+      "backend_ids": [
+        "environment.furniture.tableware"
+      ],
+      "visual_variant_id": null,
+      "changes": [
+        "Authored physical profile and native factory counterpart"
+      ],
+      "affordances": [
+        "build_authored_item",
+        "ordinary damage/destruction"
+      ],
+      "validation": [
+        "Grouped native content/action/destruction/mounting checks and cold publication/replay; final 10 checks pass."
+      ],
+      "client_followup": [
+        "Bind the supplied intact artwork to this exact native ID and selector; select or request a wreck separately.",
+        "Floor/inventory placement is implemented; attachment to a tabletop is not supplied by this recipe."
+      ],
+      "next_action": "Client artwork binding against the recorded native ID and placement recipe.",
+      "mapping_scope": "Coarse gameplay dimensions explicitly authored in native five-foot cells, not measured from pixels."
+    },
+    {
+      "source_family": "generated-wall-shelves",
+      "name": "Generated wall shelves",
+      "artwork_ids": [
+        "library:generated-wall-shelves"
+      ],
+      "status": "implemented_tested",
+      "candidate_backend_ids": [
+        "environment.furniture.wall_shelves"
+      ],
+      "backend_ids": [
+        "environment.furniture.wall_shelves"
+      ],
+      "visual_variant_id": null,
+      "changes": [
+        "Authored physical profile and native factory counterpart"
+      ],
+      "affordances": [
+        "place_wall_prop",
+        "ordinary damage/destruction"
+      ],
+      "validation": [
+        "Grouped native content/action/destruction/mounting checks and cold publication/replay; final 10 checks pass."
+      ],
+      "client_followup": [
+        "Bind the supplied intact artwork to this exact native ID and selector; select or request a wreck separately."
+      ],
+      "next_action": "Client artwork binding against the recorded native ID and placement recipe.",
+      "mapping_scope": "Coarse gameplay dimensions explicitly authored in native five-foot cells, not measured from pixels."
+    },
+    {
+      "source_family": "generated-wash-basin",
+      "name": "Generated wash basin",
+      "artwork_ids": [
+        "library:generated-wash-basin"
+      ],
+      "status": "implemented_tested",
+      "candidate_backend_ids": [
+        "environment.furniture.wash_basin"
+      ],
+      "backend_ids": [
+        "environment.furniture.wash_basin"
+      ],
+      "visual_variant_id": null,
+      "changes": [
+        "Authored physical profile and native factory counterpart"
+      ],
+      "affordances": [
+        "build_authored_item",
+        "ordinary damage/destruction"
+      ],
+      "validation": [
+        "Grouped native content/action/destruction/mounting checks and cold publication/replay; final 10 checks pass."
+      ],
+      "client_followup": [
+        "Bind the supplied intact artwork to this exact native ID and selector; select or request a wreck separately."
+      ],
+      "next_action": "Client artwork binding against the recorded native ID and placement recipe.",
+      "mapping_scope": "Coarse gameplay dimensions explicitly authored in native five-foot cells, not measured from pixels."
+    },
+    {
+      "source_family": "vendor-package.animations-animated-tiles-windmill1",
+      "name": "Animations/animated tiles/windmill1",
+      "artwork_ids": [
+        "library:vendor-package.animations-animated-tiles-windmill1"
+      ],
+      "status": "implemented_tested",
+      "candidate_backend_ids": [
+        "environment.furniture.windmill"
+      ],
+      "backend_ids": [
+        "environment.furniture.windmill"
+      ],
+      "visual_variant_id": "design_1",
+      "changes": [
+        "Authored physical profile and native factory counterpart"
+      ],
+      "affordances": [
+        "build_authored_item",
+        "ordinary damage/destruction"
+      ],
+      "validation": [
+        "Grouped native content/action/destruction/mounting checks and cold publication/replay; final 10 checks pass."
+      ],
+      "client_followup": [
+        "Bind the supplied intact artwork to this exact native ID and selector; select or request a wreck separately.",
+        "Destructible stationary body only. Existing art motion does not imply milling, ammunition or autonomous firing behavior."
+      ],
+      "next_action": "Client artwork binding against the recorded native ID and placement recipe.",
+      "mapping_scope": "Coarse gameplay dimensions explicitly authored in native five-foot cells, not measured from pixels."
+    },
+    {
+      "source_family": "vendor-package.animations-animated-tiles-windmill2",
+      "name": "Animations/animated tiles/windmill2",
+      "artwork_ids": [
+        "library:vendor-package.animations-animated-tiles-windmill2"
+      ],
+      "status": "implemented_tested",
+      "candidate_backend_ids": [
+        "environment.furniture.windmill"
+      ],
+      "backend_ids": [
+        "environment.furniture.windmill"
+      ],
+      "visual_variant_id": "design_2",
+      "changes": [
+        "Authored physical profile and native factory counterpart"
+      ],
+      "affordances": [
+        "build_authored_item",
+        "ordinary damage/destruction"
+      ],
+      "validation": [
+        "Grouped native content/action/destruction/mounting checks and cold publication/replay; final 10 checks pass."
+      ],
+      "client_followup": [
+        "Bind the supplied intact artwork to this exact native ID and selector; select or request a wreck separately.",
+        "Destructible stationary body only. Existing art motion does not imply milling, ammunition or autonomous firing behavior."
+      ],
+      "next_action": "Client artwork binding against the recorded native ID and placement recipe.",
+      "mapping_scope": "Coarse gameplay dimensions explicitly authored in native five-foot cells, not measured from pixels."
+    },
+    {
+      "source_family": "vendor-package.animations-props-turret1",
+      "name": "Animations/props/turret1",
+      "artwork_ids": [
+        "library:vendor-package.animations-props-turret1"
+      ],
+      "status": "implemented_tested",
+      "candidate_backend_ids": [
+        "environment.furniture.crossbow_turret"
+      ],
+      "backend_ids": [
+        "environment.furniture.crossbow_turret"
+      ],
+      "visual_variant_id": null,
+      "changes": [
+        "Authored physical profile and native factory counterpart"
+      ],
+      "affordances": [
+        "place_crossbow_turret: native 30ft cardinal firing lane,3shots by default,1action each,DC12Dex,1d8piercing; existing rear lever controls it",
+        "first-recipient and obstacle stopping",
+        "damage/destruction removes anchored mechanism"
+      ],
+      "validation": [
+        "Grouped native content/action/destruction/mounting checks and cold publication/replay; final 10 checks pass."
+      ],
+      "client_followup": [
+        "Bind body and existing trap firing/lever events; no autonomous targeting, reload or rotation system."
+      ],
+      "next_action": "Client artwork binding against the recorded native ID and placement recipe.",
+      "mapping_scope": "Coarse gameplay dimensions explicitly authored in native five-foot cells, not measured from pixels."
     }
   ],
   "updated": "2026-11-01",
@@ -3245,7 +4630,8 @@
   },
   "current_status_counts": {
     "existing_counterpart": 88,
-    "tested": 44
+    "tested": 44,
+    "implemented_tested": 46
   },
   "interactive_followup": "Complete: functional ladders/cages and cargo/market loot through existing composers. Client artwork composition and wooden gate state artwork remain documented.",
   "interactive_validation_summary": {
@@ -3270,5 +4656,16 @@
     ],
     "review": "Anti-OOP and adherence review clear after roof cleanup corrections.",
     "full_default_suite_run": false
+  },
+  "census_followup": {
+    "source_entries": 46,
+    "new_native_ids": 20,
+    "status": "implemented_tested",
+    "secondary_components": [
+      "fantasy.tree.shadow",
+      "vendor-package.animations-destructible-tiles-tree-green-explosion",
+      "vendor-package.animations-destructible-tiles-tree-yellow-explosion"
+    ],
+    "validation": "Initial grouped batch:25 passed,1 fixture failure; corrected observer placement and subsequent turret/publication/ownership fixes pass. Final grouped census/client/replay:10 passed in14.27s. Half-wall/solid-wall/publication:28 passed. No full-suite claim."
   }
 }
