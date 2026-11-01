@@ -28,6 +28,10 @@ for y in range(SIZE[1]):
     site.fill(east + 1, y, SIZE[0] - 1, y, 2, 'earth', face='cliff')
 site.fill(22, 13, 31, 25, 4, 'stone', face='cliff')
 
+# Rock: a 3-step pillar standing in the gorge, a 1-step outcrop on the village terrace.
+site.fill(14, 15, 15, 16, 3, 'stone')
+site.fill(1, 1, 2, 2, 3, 'stone')
+
 # A terrain stair out of the gorge onto the ledge (progressive tiles, 2 lanes).
 site.terrain_stairs(16, 18, EAST, 0, 2, width=2, floor='stone')
 
@@ -120,6 +124,8 @@ SHOTS = [
     {'name': 'gorge', 'focus': [14, 13, 0], 'level': 0, 'zoom': 16, 'quarters': [0, 2]},
     {'name': 'village', 'focus': [7, 16, 2], 'level': 4, 'zoom': 14, 'quarters': [0, 2]},
     {'name': 'shrine', 'focus': [26, 19, 4], 'level': 8, 'zoom': 14, 'quarters': [1, 3]},
+    {'name': 'pillar', 'focus': [15, 15, 0], 'level': 4, 'zoom': 9, 'quarters': [0, 1, 2, 3]},
+    {'name': 'outcrop', 'focus': [2, 2, 2], 'level': 4, 'zoom': 8, 'quarters': [0, 2]},
 ]
 
 

@@ -1,9 +1,8 @@
 """Opus map kit: a battlefield written as ground heights plus raised floors.
 
 Ground is one support per column with a height. Where ground stands above its
-neighbour (or the map rim) the kit places the face itself: earth banks for a
-1-2 step rise of 'bank' ground, 2-step cliff faces stacked for anything else,
-a 1-step bank for an odd remainder. Raised floors (storeys, balconies, roofs,
+neighbour (or the map rim) the kit places the face itself: an earth bank for a
+1-2 step rise of 'bank' ground, otherwise one cliff face of the full drop. Raised floors (storeys, balconies, roofs,
 bridge decks) are decks and get no derived faces. Pieces (walls, doors,
 windows, fences, stairs, bridges, props, lights) are placed after every tile.
 build() then checks that every named place is reachable on foot from the
@@ -22,9 +21,12 @@ from dnd.content.items.static_architecture import (
     bridge_deck_surface, place_bridge_abutments, place_spiral_stairs, place_timber_stairs)
 from dnd.content.items.window_builders import place_window
 from dnd.content.items.world_prop_builders import build_world_prop
+from dnd.content.surfaces import FLOOR_FINISHES, build_floor_surface
 from dnd.core.world_edges import ElevationSurfaceKind, SlopeAxis
 from dnd.items.visual_variants import ItemVisualVariantParameters
-from dnd.types.materials import Material, TileSurface
+from dnd.types.materials import Material, SurfaceAppearance, TileSurface
+from dnd.types.surface_appearance import FaceAppearance
+from dnd.core.item_types import DoorSwing
 from dnd.types.world import CardinalDirection, LightLevel
 
 NORTH, SOUTH, EAST, WEST = (CardinalDirection.NORTH, CardinalDirection.SOUTH,
@@ -55,8 +57,12 @@ class Ground:
 
 
 class Site:
-    def __init__(self, width: int, height: int, *, light: LightLevel = LightLevel.BRIGHT_LIGHT):
+    def __init__(self, width: int, height: int, *, light: LightLevel = LightLevel.BRIGHT_LIGHT,
+                 rim: bool = True, start_zone: str = 'survey'):
+        """rim: draw faces where ground drops to the void at the map edge.
+        start_zone: the zone whose first cell starts the reachability check."""
         self.width, self.height, self.light = width, height, light
+        self.rim, self.start_zone = rim, start_zone
         self.ground: dict[Cell, Ground] = {}
         self.decks: dict[Point, str] = {}
         self.special: dict[Point, TileSurface] = {}
@@ -65,6 +71,7 @@ class Site:
         self.places: dict[str, Point] = {}
         self.flight_only: set[str] = set()
         self.spawns: dict[str, list[Point]] = {}
+        self.preview_cells: list[Point] = []
 
     # Ground and floors -------------------------------------------------
     def fill(self, x0: int, y0: int, x1: int, y1: int, z: int, floor: str = 'earth', face: str = 'cliff') -> None:
@@ -114,17 +121,26 @@ class Site:
     def _piece(self, label: str, make: Callable[[], object]) -> None:
         self.pieces.append((label, make))
 
-    def wall(self, x: int, y: int, z: int, side: CardinalDirection, material: str = 'stone') -> None:
+    def wall(self, x: int, y: int, z: int, side: CardinalDirection, material: str = 'stone', *,
+             outside: str | None = None, inside: str | None = None, base: str | None = None) -> None:
+        """outside/inside: authored.wall_lining.<family> on the face toward side / toward the owner cell;
+        base: an optional wall base ('none', 'dark-timber', 'redwood', 'gray-stone', 'pale-stone')."""
+        faces = tuple(FaceAppearance(face=face, appearance=SurfaceAppearance(appearance_key=f'authored.wall_lining.{look}'))
+                      for face, look in ((side, outside), (OPPOSITE[side], inside)) if look)
+        variant = ItemVisualVariantParameters(face_appearances=faces, wall_base=base) if faces or base else None
         def make():
-            wall = build_directional_wall(material=MATERIALS[material])
+            wall = build_directional_wall(material=MATERIALS[material], variant=variant)
             wall.place_on_grid((x, y, z), boundary_direction=side, base_height_steps=z)
             return wall.uuid
         self._piece(f'wall_{x}_{y}_{z}_{side.name.lower()}', make)
 
     def door(self, x: int, y: int, z: int, side: CardinalDirection, item: str | None = None, *,
-             open: bool = False) -> None:
+             open: bool = False, swing: str = 'outward') -> None:
+        """item: an environment.door.* id (authored assembly) or None for the plain directional door.
+        swing: 'outward' opens toward the side's neighbour, 'inward' toward the owner cell."""
         def make():
-            door = build_authored_door(item, is_open=open) if item else build_directional_door(is_open=open)
+            door = (build_authored_door(item, is_open=open, swing=DoorSwing(swing)) if item
+                    else build_directional_door(is_open=open))
             door.place_on_grid((x, y, z), boundary_direction=side, base_height_steps=z)
             return door.uuid
         self._piece(f'door_{x}_{y}_{z}', make)
@@ -142,7 +158,8 @@ class Site:
         self._piece(f'fence_{x}_{y}_{z}_{side.name.lower()}', make)
 
     def room(self, x0: int, y0: int, x1: int, y1: int, z: int, *, material: str = 'stone',
-             doors: dict | None = None, windows: dict | None = None, open_sides: tuple = ()) -> None:
+             doors: dict | None = None, windows: dict | None = None, open_sides: tuple = (),
+             outside: str | None = None, inside: str | None = None, base: str | None = None) -> None:
         """Walls on the outer edges of the rectangle at height z. doors/windows map (x, y, side) to
         an item id (None: a plain door / default window); open_sides lists (x, y, side) left open."""
         doors, windows = doors or {}, windows or {}
@@ -158,7 +175,7 @@ class Site:
             elif key in windows:
                 self.window(x, y, z, side, *((windows[key],) if windows[key] else ()))
             else:
-                self.wall(x, y, z, side, material)
+                self.wall(x, y, z, side, material, outside=outside, inside=inside, base=base)
 
     def timber_stairs(self, x: int, y: int, z: int, orientation: CardinalDirection) -> None:
         """A 2-lane timber flight on the floor at z up to z+2 (see static_architecture). Its run cells
@@ -218,11 +235,23 @@ class Site:
         self.spawns.setdefault(zone, []).append((x, y, z))
         self.place(f'{zone}_{len(self.spawns[zone])}', x, y, z)
 
+    def preview(self, zone: str, cells: list[Point]) -> dict[str, list[Point]]:
+        """Preview viewers for a zone (the first cell is the zone's own spawn); a cell may not hold another spawn."""
+        taken = {cell for other, spawns in self.spawns.items() if other != zone for cell in spawns}
+        clash = [cell for cell in cells if cell in taken]
+        if clash:
+            raise ValueError(f'Preview cells already hold another zone\'s spawn: {clash}')
+        self.preview_cells.extend(cells)
+        return {zone: list(cells)}
+
     def deployment(self) -> dict[str, list[Point]]:
         return {zone: list(cells) for zone, cells in self.spawns.items()}
 
     # Build -------------------------------------------------------------
     def _surface(self, floor: str) -> TileSurface:
+        """A base material name ('earth', 'stone', ...) or a floor finish key (authored.floor.*)."""
+        if floor in FLOOR_FINISHES:
+            return build_floor_surface(floor)
         return TileSurface(base_material=MATERIALS[floor])
 
     def _progressive(self, a: Ground, b: Ground, side: CardinalDirection) -> bool:
@@ -236,20 +265,19 @@ class Site:
             for side, (dx, dy) in DELTA.items():
                 below = self.ground.get((x + dx, y + dy))
                 low = below.z if below is not None else 0
+                if below is None and not self.rim:
+                    continue
                 if low >= cell.z or (x, y, side) in self.quiet:
                     continue
                 if below is not None and self._progressive(cell, below, side):
                     continue
                 drop = cell.z - low
-                heights = [drop] if cell.face == 'bank' and drop <= 2 else [2] * (drop // 2) + [1] * (drop % 2)
-                base = low
-                for height in heights:
-                    def make(x=x, y=y, z=cell.z, side=side, base=base, height=height):
-                        face = build_cliff_face() if height == 2 and cell.face != 'bank' else build_embankment(height_steps=height)
-                        face.place_on_grid((x, y, z), boundary_direction=side, base_height_steps=base)
-                        return face.uuid
-                    faces.append((f'face_{x}_{y}_{side.name.lower()}_{base}', make))
-                    base += height
+                bank = cell.face == 'bank' and drop <= 2
+                def make(x=x, y=y, z=cell.z, side=side, base=low, drop=drop, bank=bank):
+                    face = build_embankment(height_steps=drop) if bank else build_cliff_face(height_steps=drop)
+                    face.place_on_grid((x, y, z), boundary_direction=side, base_height_steps=base)
+                    return face.uuid
+                faces.append((f'face_{x}_{y}_{side.name.lower()}', make))
         return faces
 
     def build(self, grid) -> tuple[dict[str, Point], dict[str, UUID]]:
@@ -278,8 +306,11 @@ class Site:
         return dict(self.places), objects
 
     def check(self, grid) -> None:
-        start = self.spawns['survey'][0]
+        start = self.spawns[self.start_zone][0]
         lost = [name for name, point in self.places.items()
                 if name not in self.flight_only and point != start and grid.get_path(start, point) is None]
         if lost:
             raise ValueError('Not reachable on foot from the first spawn: ' + ', '.join(sorted(lost)))
+        floorless = [cell for cell in self.preview_cells if not grid.has_tile(*cell)]
+        if floorless:
+            raise ValueError(f'Preview cells without a floor: {floorless}')

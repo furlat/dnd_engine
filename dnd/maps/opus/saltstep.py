@@ -1,0 +1,156 @@
+"""Saltstep: a whitewashed hillside town climbing from its harbour.
+
+Tiers (5 ft steps): water 0, quay 2, lower town 4, upper town 6; house
+storeys 4/6 with roof terraces at 8; the temple hall 6, gallery 8, slate
+roof 10; the belfry 6/8.
+
+Routes up for the party landing on the quay: the east quay stair under the
+bandit on House B's roof, the covered west quay stair, the grand stair into
+the courtyard held by the guard, the west garden flank, and House A's
+interior up to its roof terrace and across a plank onto the temple balcony.
+"""
+from dnd.maps.opus.kit import EAST, NORTH, SOUTH, WEST, Site
+
+TITLE = 'Saltstep'
+SIZE = (30, 24)
+ENCOUNTER = 'encounter.srd_low_cr_patrol'   # Fighter archer vs bandit, guard, kobold, wolf, acolyte
+
+QUAY = 'authored.floor.damp-dressed-stone-0'
+STREET = 'authored.newfloor.gray-painted-stone-0'
+COURT = 'authored.floor.gray-marble-0'
+HOUSE = 'authored.floor.red-wood-panelling-0'
+UPPER = 'authored.floor.red-wood-panelling-1'
+ROOF = 'authored.newfloor.clean-white-tile-0'
+HALL = 'authored.floor.red-white-checker-0'
+GALLERY = 'authored.floor.gray-marble-1'
+SLATE = 'authored.newfloor.slate-0'
+
+site = Site(*SIZE, start_zone='zone_1')
+
+# Terrain tiers ----------------------------------------------------------
+site.fill(0, 0, 29, 1, 0, 'water')
+site.fill(0, 2, 29, 5, 2, QUAY)
+site.fill(0, 6, 29, 13, 4, STREET)
+site.fill(0, 14, 29, 23, 6, COURT)
+site.floor(0, 15, 6, 23, 'vegetation')         # the west garden
+site.floor(21, 14, 29, 23, 'earth')            # the east yard behind the belfry
+site.floor(0, 6, 5, 9, 'vegetation')           # a lower-town garden
+
+# Quay to lower town: east (exposed) and west (covered) stairs.
+site.timber_stairs(25, 5, 2, WEST)
+site.timber_stairs(4, 5, 2, WEST)
+# Lower to upper town: the grand stair and the west garden flank.
+site.timber_stairs(17, 13, 4, WEST)
+site.timber_stairs(2, 13, 4, WEST)
+
+# House A: two storeys, roof terrace, plank to the temple balcony -----------
+site.floor(8, 8, 13, 12, HOUSE)
+site.room(8, 8, 13, 12, 4, outside='white_plaster', inside='white_plaster', base='gray-stone',
+          doors={(10, 8, SOUTH): 'environment.door.indoor_door_shabby'},
+          windows={(12, 8, SOUTH): None, (8, 10, WEST): None, (13, 10, EAST): None})
+site.timber_stairs(12, 11, 4, WEST)                    # ground (y 8) up to the upper floor (y 12)
+site.deck(8, 8, 13, 12, 6, UPPER, holes=tuple((x, y) for x in (11, 12) for y in (9, 10, 11)))
+site.room(8, 8, 13, 12, 6, outside='white_plaster', inside='white_plaster',
+          windows={(9, 8, SOUTH): None, (11, 8, SOUTH): None, (8, 11, WEST): None, (13, 9, EAST): None})
+site.timber_stairs(9, 9, 6, EAST)                      # upper floor (y 12) up to the roof (y 8)
+roof_a = tuple((x, y) for x in (9, 10) for y in (9, 10, 11))
+site.deck(8, 8, 13, 12, 8, ROOF, holes=roof_a)
+for x, y, side in ([(x, 8, SOUTH) for x in range(8, 14)] + [(x, 12, NORTH) for x in (8, 9, 12, 13)]
+                   + [(8, y, WEST) for y in range(8, 13)] + [(13, y, EAST) for y in range(8, 13)]):
+    site.fence(x, y, 8, side, 'picket')
+site.deck(10, 13, 11, 14, 8, 'wood')                   # the plank over the street
+for y in (13, 14):
+    site.fence(10, y, 8, WEST)
+    site.fence(11, y, 8, EAST)
+
+# House B: the bandit's roof over the quay ----------------------------------
+site.floor(19, 8, 24, 12, HOUSE)
+site.room(19, 8, 24, 12, 4, outside='white_plaster', inside='white_plaster', base='gray-stone',
+          doors={(19, 10, WEST): 'environment.door.indoor_door_shabby'},
+          windows={(21, 8, SOUTH): None, (23, 8, SOUTH): None, (24, 11, EAST): None})
+site.timber_stairs(23, 9, 4, NORTH)                    # ground (x 20) up to the upper floor (x 24)
+site.deck(19, 8, 24, 12, 6, UPPER, holes=tuple((x, y) for x in (21, 22, 23) for y in (9, 10)))
+site.room(19, 8, 24, 12, 6, outside='white_plaster', inside='white_plaster',
+          windows={(20, 8, SOUTH): None, (22, 8, SOUTH): None, (19, 12, NORTH): None, (24, 9, EAST): None})
+site.timber_stairs(20, 12, 6, SOUTH)                   # upper floor (x 23) up to the roof (x 19)
+roof_b = tuple((x, y) for x in (20, 21, 22) for y in (11, 12))
+site.deck(19, 8, 24, 12, 8, ROOF, holes=roof_b)
+for x, y, side in ([(x, 8, SOUTH) for x in range(19, 25)] + [(x, 12, NORTH) for x in (19, 23, 24)]
+                   + [(19, y, WEST) for y in range(8, 13)] + [(24, y, EAST) for y in range(8, 13)]):
+    site.fence(x, y, 8, side, 'picket')
+
+# Temple: hall, galleried atrium, south balcony, slate roof ------------------
+site.floor(8, 16, 15, 21, HALL)
+site.room(8, 16, 15, 21, 6, outside='gray_marble', inside='gray_marble', base='pale-stone',
+          doors={(11, 16, SOUTH): 'environment.door.fantasy_a1'},
+          windows={(8, 18, WEST): 'environment.window.fantasy_d7', (15, 18, EAST): 'environment.window.fantasy_d7',
+                   (8, 20, WEST): 'environment.window.fantasy_d7'})
+site.timber_stairs(14, 20, 6, WEST)                    # hall (y 17) up to the gallery (y 21)
+atrium = tuple((x, y) for x in range(10, 13) for y in range(17, 21))
+stairwell = tuple((x, y) for x in (13, 14) for y in (18, 19, 20))
+site.deck(8, 16, 15, 21, 8, GALLERY, holes=atrium + stairwell)
+site.room(8, 16, 15, 21, 8, outside='gray_marble', inside='gray_marble',
+          doors={(11, 16, SOUTH): 'environment.door.indoor_door_elegant'},
+          windows={(13, 16, SOUTH): 'environment.window.fantasy_d7', (8, 19, WEST): 'environment.window.fantasy_d7',
+                   (15, 17, EAST): 'environment.window.fantasy_d7'})
+site.deck(9, 15, 14, 15, 8, 'wood')                    # the balcony over the courtyard
+for x in range(9, 15):
+    if x not in (10, 11):
+        site.fence(x, 15, 8, SOUTH)
+site.fence(9, 15, 8, WEST)
+site.fence(14, 15, 8, EAST)
+site.deck(8, 16, 15, 21, 10, SLATE)                    # roof, Fly only
+
+# Belfry: an open lookout over the courtyard -------------------------------
+site.room(23, 18, 26, 21, 6, material='stone', doors={(23, 19, WEST): 'environment.door.indoor_door_shabby'})
+site.spiral(24, 19, 6, EAST)                           # lands at (25, 18, 8)
+site.deck(23, 18, 26, 21, 8, 'stone', holes=((24, 19), (25, 19), (24, 20), (25, 20)))
+opening = 'environment.window.fantasy_g7'
+site.room(23, 18, 26, 21, 8, material='stone', windows={
+    (24, 18, SOUTH): opening, (25, 18, SOUTH): opening, (23, 20, WEST): opening, (26, 20, EAST): opening,
+    (24, 21, NORTH): opening, (25, 21, NORTH): opening})
+site.deck(23, 18, 26, 21, 10, SLATE)
+
+# Cover and life ------------------------------------------------------------
+for x, y, item in ((7, 3, 'crate_stack'), (8, 3, 'barrel_cluster'), (13, 4, 'sack_bundles'), (14, 2, 'large_crate_stack'),
+                   (20, 3, 'barrel_cluster'), (21, 4, 'crate_stack'), (28, 4, 'hay_bale')):
+    site.prop(item, x, y, 2)
+site.prop('green_market_stall', 17, 3, 2)
+for x, y, item in ((15, 7, 'barrel_cluster'), (16, 7, 'crate_stack'), (6, 11, 'wheelbarrow'), (26, 9, 'sack_bundles'),
+                   (27, 12, 'timber_pile'), (3, 7, 'hay_bale')):
+    site.prop(item, x, y, 4)
+site.prop('hand_pump', 15, 10, 4)
+site.prop('nymph_fountain', 17, 18, 6)
+for x, y, item in ((19, 15, 'stone_bench'), (7, 15, 'winged_statue'), (20, 21, 'animal_statue'), (18, 22, 'stone_bench')):
+    site.prop(item, x, y, 6, EAST)
+site.prop('shrine_platform', 11, 20, 6)
+site.torch(10, 15, 6)
+site.torch(13, 15, 6)
+
+# Forces ----------------------------------------------------------------------
+site.spawn('zone_1', 5, 3, 2)                          # the archer lands on the quay
+for x, y, z in ((21, 10, 8),    # bandit on House B's roof terrace
+                (16, 15, 6),    # guard at the top of the grand stair
+                (24, 21, 8),    # kobold in the belfry
+                (14, 9, 4),     # wolf in the street
+                (12, 18, 6)):   # acolyte in the temple hall
+    site.spawn('zone_2', x, y, z)
+site.place('house A roof', 11, 9, 8)
+site.place('plank', 10, 13, 8)
+site.place('temple balcony', 12, 15, 8)
+site.place('temple gallery', 9, 18, 8)
+site.place('west garden', 2, 18, 6)
+site.place('temple roof', 9, 17, 10, flight=True)
+
+DEPLOYMENT = site.deployment()
+PREVIEW = site.preview('zone_1', [(5, 3, 2), (26, 3, 2), (16, 9, 4), (3, 9, 4), (11, 10, 8), (21, 9, 8), (16, 16, 6),
+                      (2, 20, 6), (12, 15, 8), (9, 18, 8), (26, 21, 8), (27, 22, 6), (15, 19, 6)])
+SHOTS = [
+    {'name': 'town', 'focus': [15, 12, 4], 'level': 10, 'zoom': 26, 'quarters': [0, 1, 2, 3]},
+    {'name': 'houses', 'focus': [16, 10, 4], 'level': 8, 'zoom': 13, 'quarters': [0, 2]},
+    {'name': 'temple', 'focus': [12, 17, 6], 'level': 8, 'zoom': 12, 'quarters': [1, 3]},
+]
+
+
+def build(grid):
+    return site.build(grid)
