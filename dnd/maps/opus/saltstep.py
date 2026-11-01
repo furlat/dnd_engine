@@ -25,8 +25,7 @@ ROOF = 'authored.newfloor.clean-white-tile-0'
 HALL = 'authored.floor.red-white-checker-0'
 GALLERY = 'authored.floor.gray-marble-1'
 SLATE = 'authored.newfloor.slate-0'
-PLASTER = 'environment.wall.fantasy_f8'
-HOUSE_DOOR = ('environment.door.indoor_door_shabby_plain', 'unbarred')   # draws itself on lined walls     # the thin wall the plaster looks are made for
+HOUSE_DOOR = ('environment.door.indoor_door_shabby_plain', 'unbarred')   # draws itself on any wall
 MARBLE = 'environment.wall.fantasy_f1'      # the wall the gray marble look is made for
 
 site = Site(*SIZE, start_zone='zone_1')

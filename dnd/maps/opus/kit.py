@@ -34,6 +34,7 @@ NORTH, SOUTH, EAST, WEST = (CardinalDirection.NORTH, CardinalDirection.SOUTH,
 DELTA = {NORTH: (0, 1), SOUTH: (0, -1), EAST: (1, 0), WEST: (-1, 0)}
 OPPOSITE = {NORTH: SOUTH, SOUTH: NORTH, EAST: WEST, WEST: EAST}
 ROTATIONS = (EAST, NORTH, WEST, SOUTH)
+MAX_CLIFF = 4   # the tallest cliff column with client art; taller faces draw only the shared 2 steps
 MATERIALS = {'earth': Material.EARTH, 'stone': Material.STONE, 'wood': Material.WOOD, 'sand': Material.SAND,
              'water': Material.WATER, 'vegetation': Material.VEGETATION, 'metal': Material.METAL,
              'ice': Material.ICE, 'bone': Material.BONE}
@@ -283,6 +284,12 @@ class Site:
                 if below is not None and self._progressive(cell, below, side):
                     continue
                 drop = cell.z - low
+                if drop > MAX_CLIFF:
+                    if below is not None:
+                        raise ValueError(f'cliff at ({x}, {y}) {side.name.lower()} drops {drop} steps: the client has '
+                                         f'art up to {MAX_CLIFF}; add a terrace')
+                    # A rim face hangs from the edge: its top MAX_CLIFF steps have art, the void shows below.
+                    drop, low = MAX_CLIFF, cell.z - MAX_CLIFF
                 bank = cell.face == 'bank' and drop <= 2
                 def make(x=x, y=y, z=cell.z, side=side, base=low, drop=drop, bank=bank):
                     face = build_embankment(height_steps=drop) if bank else build_cliff_face(height_steps=drop)
