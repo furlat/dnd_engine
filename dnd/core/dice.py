@@ -305,7 +305,8 @@ class Dice(BaseModel):
                 roll[0]
                 for roll in self._roll(crit=(self.attack_outcome == AttackOutcome.CRIT))
             ]
-            total = sum(results) + self.bonus.normalized_score
+            # A negative modifier never makes damage or healing negative (an unarmed strike at Strength 6: 1 - 2).
+            total = max(0, sum(results) + self.bonus.normalized_score)
         else:
             roll_result = self._roll()[0]
             selected_value = roll_result[0]
