@@ -103,6 +103,11 @@ site.room(24, 21, 30, 27, 0, material='wood', doors={(27, 21, SOUTH): None},
           windows={(30, 24, EAST): 'environment.window.fantasy_g8'})
 site.prop('table', 27, 24, 0)
 
+# P12 a ground seam made to read as an edge: a vegetation garden on the earth, fenced, with a gate.
+site.floor(33, 22, 37, 26, 'vegetation')
+fence_pen(site, 33, 22, 37, 26, 0, look='picket', gate=(35, 22, SOUTH))
+site.prop('hay_bale', 36, 25, 0)
+
 # Names -----------------------------------------------------------------------
 site.spawn('survey', 20, 8, 0)
 site.spawn('statue', 35, 20, 0)
@@ -125,6 +130,7 @@ SHOTS = [
     {'name': 'row3', 'focus': [16, 25, 0], 'level': 4, 'zoom': 18, 'quarters': [0, 2]},
     {'name': 'marble', 'focus': [31, 4, 0], 'level': 2, 'zoom': 9, 'quarters': [0, 2]},
     {'name': 'fence', 'focus': [33, 13, 0], 'level': 2, 'zoom': 8, 'quarters': [0]},
+    {'name': 'seam', 'focus': [35, 24, 0], 'level': 2, 'zoom': 8, 'quarters': [0, 2]},
 ]
 
 
