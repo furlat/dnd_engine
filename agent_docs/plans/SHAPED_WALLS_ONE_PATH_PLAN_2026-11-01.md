@@ -99,7 +99,12 @@ form above and listed in the commit:
 
 All other rows hold as they are (classification of all 4 test files: 13 functions SAME, 7 with sub-cell rows, 2 unclear).
 
-## Questions for the human (recommendation first)
+## Decided by the human (1 November)
+
+1. Grid fidelity accepted: "1 i accept".
+2. Implemented on `opus/saves-astra-again`: "2 you do it".
+
+## Questions for the human (recommendation first; answered above)
 
 1. Accept grid fidelity for shaped walls, giving up sight through the empty half of a diagonal cell and through a
    notch narrower than its cell? **Recommended: yes.**
