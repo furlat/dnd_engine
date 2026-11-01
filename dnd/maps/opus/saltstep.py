@@ -10,6 +10,7 @@ the courtyard held by the guard, the west garden flank, and House A's
 interior up to its roof terrace and across a plank onto the temple balcony.
 """
 from dnd.maps.opus.kit import EAST, NORTH, SOUTH, WEST, Site
+from dnd.maps.opus.prefabs import lined_house
 
 TITLE = 'Saltstep'
 SIZE = (30, 24)
@@ -48,40 +49,24 @@ site.timber_stairs(17, 13, 4, WEST)
 site.timber_stairs(2, 13, 4, WEST)
 
 # House A: two storeys, roof terrace, plank to the temple balcony -----------
-site.floor(8, 8, 13, 12, HOUSE)
-site.room(8, 8, 13, 12, 4, kit=PLASTER, outside='ochre_plaster', inside='ochre_plaster', base='gray-stone',
-          doors={(10, 8, SOUTH): HOUSE_DOOR},
-          windows={(12, 8, SOUTH): None, (8, 10, WEST): None, (13, 10, EAST): None})
-site.timber_stairs(12, 11, 4, WEST)                    # ground (y 8) up to the upper floor (y 12)
-site.deck(8, 8, 13, 12, 6, UPPER, holes=tuple((x, y) for x in (11, 12) for y in (9, 10, 11)))
-site.room(8, 8, 13, 12, 6, material='wood',                      # timber upper storey
-          windows={(9, 8, SOUTH): None, (11, 8, SOUTH): None, (8, 11, WEST): None, (13, 9, EAST): None})
-site.timber_stairs(9, 9, 6, EAST)                      # upper floor (y 12) up to the roof (y 8)
-roof_a = tuple((x, y) for x in (9, 10) for y in (9, 10, 11))
-site.deck(8, 8, 13, 12, 8, ROOF, holes=roof_a)
-for x, y, side in ([(x, 8, SOUTH) for x in range(8, 14)] + [(x, 12, NORTH) for x in (8, 9, 12, 13)]
-                   + [(8, y, WEST) for y in range(8, 13)] + [(13, y, EAST) for y in range(8, 13)]):
-    site.fence(x, y, 8, side, 'picket')
+lined_house(site, 8, 8, 13, 12, 4, look='ochre_plaster', floor=HOUSE, door=(10, 8, SOUTH),
+            windows={(12, 8, SOUTH): None, (8, 10, WEST): None, (13, 10, EAST): None},
+            upper={'stairs': (12, 11, WEST), 'well': tuple((x, y) for x in (11, 12) for y in (9, 10, 11)),
+                   'windows': {(9, 8, SOUTH): None, (11, 8, SOUTH): None, (8, 11, WEST): None, (13, 9, EAST): None},
+                   'roof_stairs': (9, 9, EAST), 'hatch': tuple((x, y) for x in (9, 10) for y in (9, 10, 11))},
+            roof=ROOF, roof_open=((10, 12), (11, 12)))
 site.deck(10, 13, 11, 14, 8, 'wood')                   # the plank over the street
 for y in (13, 14):
     site.fence(10, y, 8, WEST)
     site.fence(11, y, 8, EAST)
 
 # House B: the bandit's roof over the quay ----------------------------------
-site.floor(19, 8, 24, 12, HOUSE)
-site.room(19, 8, 24, 12, 4, kit=PLASTER, outside='lemon_plaster', inside='lemon_plaster', base='gray-stone',
-          doors={(19, 10, WEST): HOUSE_DOOR},
-          windows={(21, 8, SOUTH): None, (23, 8, SOUTH): None, (24, 11, EAST): None})
-site.timber_stairs(23, 9, 4, NORTH)                    # ground (x 20) up to the upper floor (x 24)
-site.deck(19, 8, 24, 12, 6, UPPER, holes=tuple((x, y) for x in (21, 22, 23) for y in (9, 10)))
-site.room(19, 8, 24, 12, 6, material='wood',                     # timber upper storey
-          windows={(20, 8, SOUTH): None, (22, 8, SOUTH): None, (19, 12, NORTH): None, (24, 9, EAST): None})
-site.timber_stairs(20, 12, 6, SOUTH)                   # upper floor (x 23) up to the roof (x 19)
-roof_b = tuple((x, y) for x in (20, 21, 22) for y in (11, 12))
-site.deck(19, 8, 24, 12, 8, ROOF, holes=roof_b)
-for x, y, side in ([(x, 8, SOUTH) for x in range(19, 25)] + [(x, 12, NORTH) for x in (19, 23, 24)]
-                   + [(19, y, WEST) for y in range(8, 13)] + [(24, y, EAST) for y in range(8, 13)]):
-    site.fence(x, y, 8, side, 'picket')
+lined_house(site, 19, 8, 24, 12, 4, look='lemon_plaster', floor=HOUSE, door=(19, 10, WEST),
+            windows={(21, 8, SOUTH): None, (23, 8, SOUTH): None, (24, 11, EAST): None},
+            upper={'stairs': (23, 9, NORTH), 'well': tuple((x, y) for x in (21, 22, 23) for y in (9, 10)),
+                   'windows': {(20, 8, SOUTH): None, (22, 8, SOUTH): None, (19, 12, NORTH): None, (24, 9, EAST): None},
+                   'roof_stairs': (20, 12, SOUTH), 'hatch': tuple((x, y) for x in (20, 21, 22) for y in (11, 12))},
+            roof=ROOF)
 
 # Temple: hall, galleried atrium, south balcony, slate roof ------------------
 site.floor(8, 16, 15, 21, HALL)

@@ -40,13 +40,15 @@ def plain_room(site: Site, x0: int, y0: int, x1: int, y1: int, z: int, *, materi
 
 def lined_house(site: Site, x0: int, y0: int, x1: int, y1: int, z: int, *, look: str, kit: str = F8,
                 door: tuple, windows: dict | None = None, floor: str = WOOD_FLOOR, base: str | None = 'gray-stone',
-                upper: dict | None = None, roof: str | None = ROOF_TILE, roof_skip: tuple = ()) -> dict:
+                upper: dict | None = None, roof: str | None = ROOF_TILE, roof_open: tuple = ()) -> dict:
     """A lined ground storey (one look on both faces of every wall, a self-drawn door,
     standalone windows), an optional timber upper storey and an optional roof terrace.
 
     upper: {'stairs': (x, y, orientation), 'well': ((x, y), ...), 'windows': {...}} puts a timber
-    storey at z+2 reached by an interior timber stair; the well is its stairwell hole.
-    roof: a floor finish for a terrace on top (parapet around it), or None.
+    storey at z+2 reached by an interior timber stair; the well is its stairwell hole. Optional
+    'roof_stairs': (x, y, orientation) and 'hatch': ((x, y), ...) climb from that storey to the roof.
+    roof: a floor finish for a terrace on top (parapet around it), or None; roof_open lists (x, y)
+    roof cells whose parapet is left open (e.g. where a plank leaves).
     Returns the heights used: {'ground': z, 'upper': z+2 or None, 'roof': top or None}.
     """
     _floor(site, x0, y0, x1, y1, z, floor)
@@ -54,18 +56,23 @@ def lined_house(site: Site, x0: int, y0: int, x1: int, y1: int, z: int, *, look:
               doors={door: SELF_DOOR}, windows=windows or {})
     top = z + 2
     upper_z = None
+    hatch: tuple = ()
     if upper:
         upper_z = top
         sx, sy, orientation = upper['stairs']
         site.timber_stairs(sx, sy, z, orientation)
         site.deck(x0, y0, x1, y1, upper_z, UPPER_FLOOR, holes=tuple(upper['well']))
         site.room(x0, y0, x1, y1, upper_z, material='wood', windows=upper.get('windows', {}))
+        if 'roof_stairs' in upper:
+            rx, ry, rorientation = upper['roof_stairs']
+            site.timber_stairs(rx, ry, upper_z, rorientation)
+            hatch = tuple(upper['hatch'])
         top = upper_z + 2
     roof_z = None
     if roof:
         roof_z = top
-        site.deck(x0, y0, x1, y1, roof_z, roof, holes=roof_skip)
-        parapet(site, x0, y0, x1, y1, roof_z, skip=roof_skip)
+        site.deck(x0, y0, x1, y1, roof_z, roof, holes=hatch)
+        parapet(site, x0, y0, x1, y1, roof_z, skip=tuple(roof_open) + hatch)
     return {'ground': z, 'upper': upper_z, 'roof': roof_z}
 
 
