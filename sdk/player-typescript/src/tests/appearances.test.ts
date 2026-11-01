@@ -16,6 +16,14 @@ test('surface and disclosed face appearances survive SDK admission', () => {
   assert.deepEqual(decode('TileSurface', encoder.encode(JSON.stringify(surface))), surface);
   assert.deepEqual(decode('ObjectState', encoder.encode(JSON.stringify(row))), row);
 });
+
+test('roof layout survives SDK admission without artwork fields', () => {
+  const roof: TileSurface = {base_material: 'wood', roof: {
+    footprint: [[0, 0], [1, 0]], eave_z: 4, openings: [[1, 0]], form: 'gable', ridge_axis: 'x'}};
+  assert.deepEqual(decode('TileSurface', encoder.encode(JSON.stringify(roof))), roof);
+  assert.throws(() => decode('TileSurface', encoder.encode(JSON.stringify({...roof,
+    roof: {...roof.roof, form: 'vendor_a1'}}))), ProtocolError);
+});
 for (const coverage of ['large_strip', 'walkable']) {
   test(`unsupported covering ${coverage} is rejected`, () => {
     assert.throws(() => decode('TileSurface', encoder.encode(JSON.stringify({...surface,

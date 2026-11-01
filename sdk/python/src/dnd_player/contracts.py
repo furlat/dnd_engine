@@ -1470,7 +1470,7 @@ class PreviewRequest(TypedDict):
 
 class ProtocolIdentity(TypedDict):
     protocol_version: NotRequired[Literal[1]]
-    player_schema_version: NotRequired[Literal[29]]
+    player_schema_version: NotRequired[Literal[30]]
     schema_digest: str
 
 
@@ -1532,6 +1532,23 @@ class RollModificationLogFact(TypedDict):
     reason: str
     packet_damage_type: NotRequired[str | None]
     packet_dice: NotRequired[str | None]
+
+
+type FootprintItemItem = int
+
+
+type FootprintItem = list[FootprintItemItem]
+
+
+type Opening = int
+
+
+class RoofDefinition(TypedDict):
+    footprint: list[FootprintItem]
+    eave_z: int
+    openings: NotRequired[list[list[Opening]]]
+    form: NotRequired[Literal['flat', 'gable', 'hip']]
+    ridge_axis: NotRequired[Literal['x', 'y'] | None]
 
 
 class RowBits(TypedDict):
@@ -2941,6 +2958,7 @@ class TileSurface(TypedDict):
     layers: NotRequired[list[SurfaceLayer]]
     description: NotRequired[str]
     appearance: NotRequired[SurfaceAppearance | None]
+    roof: NotRequired[RoofDefinition | None]
 
 
 class UnequipItem(TypedDict):

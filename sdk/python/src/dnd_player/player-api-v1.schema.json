@@ -16238,8 +16238,8 @@
           "maximum": 9007199254740991
         },
         "player_schema_version": {
-          "const": 29,
-          "default": 29,
+          "const": 30,
+          "default": 30,
           "title": "Player Schema Version",
           "type": "integer",
           "minimum": -9007199254740991,
@@ -16760,6 +16760,94 @@
         "reason"
       ],
       "title": "RollModificationLogFact",
+      "type": "object"
+    },
+    "RoofDefinition": {
+      "additionalProperties": false,
+      "description": "Composition data, not an independent physical owner.\n\nActual Tile presence remains authoritative after edits. Coordinates are\nworld XY cells; heights use native five-foot steps. Material belongs to the\ncontaining TileSurface. Ridge direction is visual, never a movement slope.",
+      "properties": {
+        "footprint": {
+          "items": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            ],
+            "type": "array"
+          },
+          "minItems": 1,
+          "title": "Footprint",
+          "type": "array"
+        },
+        "eave_z": {
+          "title": "Eave Z",
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "openings": {
+          "default": [],
+          "items": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            ],
+            "type": "array"
+          },
+          "title": "Openings",
+          "type": "array"
+        },
+        "form": {
+          "default": "flat",
+          "enum": [
+            "flat",
+            "gable",
+            "hip"
+          ],
+          "title": "Form",
+          "type": "string"
+        },
+        "ridge_axis": {
+          "anyOf": [
+            {
+              "enum": [
+                "x",
+                "y"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ridge Axis"
+        }
+      },
+      "required": [
+        "footprint",
+        "eave_z"
+      ],
+      "title": "RoofDefinition",
       "type": "object"
     },
     "RowBits": {
@@ -21452,6 +21540,17 @@
           "anyOf": [
             {
               "$ref": "#/$defs/SurfaceAppearance"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "roof": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RoofDefinition"
             },
             {
               "type": "null"

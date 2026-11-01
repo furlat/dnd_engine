@@ -1,5 +1,10 @@
 # Production player contract
 
+Current roof addition (schema 30): `TileSurface.roof` optionally carries the shared
+authored footprint, eave Z, openings, form and ridge axis. Tile presence remains
+authoritative after edits. See the [roof client handoff](../../agent_docs/handoffs/ROOF_AUTHORING_CLIENT_HANDOFF_2026-11-01.md)
+and world fold vector w17. Both SDKs include the regenerated value type.
+
 `player-api-v1.schema.json` is exported directly from existing native/player type
 owners and the finite `server/protocol.py` envelopes. Its generated field ledger lists the current public roots,
 shared definitions and source owners. `protocol-identity.json` binds

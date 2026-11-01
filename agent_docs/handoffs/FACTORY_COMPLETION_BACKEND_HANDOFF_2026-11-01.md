@@ -50,5 +50,6 @@ incremental-oracle checks. This is not a full-suite or Factory-art qualification
 Exact cost evidence and remaining limits are in the
 [readiness plan](../plans/FACTORY_COMPLETION_BACKEND_READINESS_PLAN_2026-11-01.md).
 
-The subsequently requested roof helper is a separate delivery tracked in the
-[roof plan](../plans/ROOF_AUTHORING_HELPER_PLAN_2026-11-01.md).
+The subsequently requested roof helper is also implemented. Its optional
+TileSurface metadata advances the combined delivery to schema 30; see the
+[roof client handoff](ROOF_AUTHORING_CLIENT_HANDOFF_2026-11-01.md).

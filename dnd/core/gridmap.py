@@ -1420,6 +1420,10 @@ class GridMap:
             if effect is None:
                 raise ValueError("tile change was canceled")
 
+        if self._tiles.get(position) is not old_tile:
+            if effect is not None:
+                effect.cancel("Tile changed during admission")
+            raise ValueError("Tile changed during admission")
         if tile is None:
             tile = Tile.create(
                 position=position,
@@ -2149,6 +2153,8 @@ class GridMap:
         tile = self._tiles.get(position)
         if tile is None:
             raise ValueError(f"cannot set elevation on missing Tile {position}")
+        if tile.surface.roof is not None and (height != tile.height or surface_kind is not ElevationSurfaceKind.ORDINARY):
+            raise ValueError("Replace the roof layout before changing a roof Tile's elevation")
         destination = (position[0], position[1], height)
         if destination != position and destination in self._tiles:
             raise ValueError(f"support already exists at {destination}")

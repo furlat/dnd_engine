@@ -546,6 +546,7 @@ def set_world_tile(
     default_light: LightLevel = LightLevel.BRIGHT_LIGHT,
     elevation_surface_kind: ElevationSurfaceKind = ElevationSurfaceKind.ORDINARY,
     slope_axis: Optional[SlopeAxis] = None,
+    require_empty: bool = False,
 ) -> Optional[WorldModifiedEvent]:
     """Add or replace one semantic support Tile through its existing owner."""
     _validate_author(author_uuid, author_name)
@@ -571,6 +572,8 @@ def set_world_tile(
     )
     grid = get_map()
     previous = grid.get_tile(*position)
+    if require_empty and previous is not None:
+        raise ValueError("Tile creation requires an empty address")
     before = project_world_tile(previous) if previous is not None else None
     requested = (
         resolved_surface,
@@ -616,6 +619,8 @@ def set_world_tile(
         )
     )
     try:
+        if require_empty and grid.get_tile(*position) is not None:
+            raise ValueError("Tile address became occupied during authoring admission")
         tile = grid.set_tile(
             *position,
             blocks_optics=blocks_optics,

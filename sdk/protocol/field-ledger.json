@@ -27984,8 +27984,8 @@
     ],
     "required": false,
     "schema": {
-      "const": 29,
-      "default": 29,
+      "const": 30,
+      "default": 30,
       "title": "Player Schema Version",
       "type": "integer",
       "minimum": -9007199254740991,
@@ -28801,6 +28801,137 @@
       "default": null,
       "description": "Dice expression for an affected damage packet.",
       "title": "Packet Dice"
+    }
+  },
+  {
+    "field": "RoofDefinition.footprint",
+    "schema_pointer": "/$defs/RoofDefinition/properties/footprint",
+    "owners": [
+      {
+        "file": "dnd/types/roof.py",
+        "line": 18
+      }
+    ],
+    "required": true,
+    "schema": {
+      "items": {
+        "maxItems": 2,
+        "minItems": 2,
+        "prefixItems": [
+          {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        ],
+        "type": "array"
+      },
+      "minItems": 1,
+      "title": "Footprint",
+      "type": "array"
+    }
+  },
+  {
+    "field": "RoofDefinition.eave_z",
+    "schema_pointer": "/$defs/RoofDefinition/properties/eave_z",
+    "owners": [
+      {
+        "file": "dnd/types/roof.py",
+        "line": 19
+      }
+    ],
+    "required": true,
+    "schema": {
+      "title": "Eave Z",
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    }
+  },
+  {
+    "field": "RoofDefinition.openings",
+    "schema_pointer": "/$defs/RoofDefinition/properties/openings",
+    "owners": [
+      {
+        "file": "dnd/types/roof.py",
+        "line": 20
+      }
+    ],
+    "required": false,
+    "schema": {
+      "default": [],
+      "items": {
+        "maxItems": 2,
+        "minItems": 2,
+        "prefixItems": [
+          {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        ],
+        "type": "array"
+      },
+      "title": "Openings",
+      "type": "array"
+    }
+  },
+  {
+    "field": "RoofDefinition.form",
+    "schema_pointer": "/$defs/RoofDefinition/properties/form",
+    "owners": [
+      {
+        "file": "dnd/types/roof.py",
+        "line": 21
+      }
+    ],
+    "required": false,
+    "schema": {
+      "default": "flat",
+      "enum": [
+        "flat",
+        "gable",
+        "hip"
+      ],
+      "title": "Form",
+      "type": "string"
+    }
+  },
+  {
+    "field": "RoofDefinition.ridge_axis",
+    "schema_pointer": "/$defs/RoofDefinition/properties/ridge_axis",
+    "owners": [
+      {
+        "file": "dnd/types/roof.py",
+        "line": 22
+      }
+    ],
+    "required": false,
+    "schema": {
+      "anyOf": [
+        {
+          "enum": [
+            "x",
+            "y"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Ridge Axis"
     }
   },
   {
@@ -36224,7 +36355,7 @@
     "owners": [
       {
         "file": "dnd/types/materials.py",
-        "line": 45
+        "line": 47
       }
     ],
     "required": false,
@@ -36247,7 +36378,7 @@
     "owners": [
       {
         "file": "dnd/types/materials.py",
-        "line": 46
+        "line": 48
       }
     ],
     "required": false,
@@ -36271,7 +36402,7 @@
     "owners": [
       {
         "file": "dnd/types/materials.py",
-        "line": 47
+        "line": 49
       }
     ],
     "required": false,
@@ -36290,7 +36421,7 @@
     "owners": [
       {
         "file": "dnd/types/materials.py",
-        "line": 35
+        "line": 37
       }
     ],
     "required": true,
@@ -36306,7 +36437,7 @@
     "owners": [
       {
         "file": "dnd/types/materials.py",
-        "line": 36
+        "line": 38
       }
     ],
     "required": false,
@@ -36335,7 +36466,7 @@
     "owners": [
       {
         "file": "dnd/types/materials.py",
-        "line": 37
+        "line": 39
       }
     ],
     "required": false,
@@ -36359,7 +36490,7 @@
     "owners": [
       {
         "file": "dnd/types/materials.py",
-        "line": 60
+        "line": 62
       }
     ],
     "required": true,
@@ -36373,7 +36504,7 @@
     "owners": [
       {
         "file": "dnd/types/materials.py",
-        "line": 61
+        "line": 63
       }
     ],
     "required": false,
@@ -36394,7 +36525,7 @@
     "owners": [
       {
         "file": "dnd/types/materials.py",
-        "line": 63
+        "line": 65
       }
     ],
     "required": false,
@@ -36410,7 +36541,7 @@
     "owners": [
       {
         "file": "dnd/types/materials.py",
-        "line": 64
+        "line": 66
       }
     ],
     "required": false,
@@ -36878,7 +37009,7 @@
     "owners": [
       {
         "file": "dnd/types/materials.py",
-        "line": 76
+        "line": 78
       }
     ],
     "required": true,
@@ -36892,7 +37023,7 @@
     "owners": [
       {
         "file": "dnd/types/materials.py",
-        "line": 77
+        "line": 79
       }
     ],
     "required": false,
@@ -36911,7 +37042,7 @@
     "owners": [
       {
         "file": "dnd/types/materials.py",
-        "line": 78
+        "line": 80
       }
     ],
     "required": false,
@@ -36927,7 +37058,7 @@
     "owners": [
       {
         "file": "dnd/types/materials.py",
-        "line": 79
+        "line": 81
       }
     ],
     "required": false,
@@ -36935,6 +37066,28 @@
       "anyOf": [
         {
           "$ref": "#/$defs/SurfaceAppearance"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  {
+    "field": "TileSurface.roof",
+    "schema_pointer": "/$defs/TileSurface/properties/roof",
+    "owners": [
+      {
+        "file": "dnd/types/materials.py",
+        "line": 82
+      }
+    ],
+    "required": false,
+    "schema": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/RoofDefinition"
         },
         {
           "type": "null"

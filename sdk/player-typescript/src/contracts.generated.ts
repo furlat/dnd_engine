@@ -29,7 +29,7 @@ export type Kind = "health";
 export type Status = "ok";
 export type Kind1 = "bootstrap";
 export type ProtocolVersion = 1;
-export type PlayerSchemaVersion = 29;
+export type PlayerSchemaVersion = 30;
 export type SchemaDigest = string;
 export type GameId = string;
 export type GameEpoch = string;
@@ -2184,6 +2184,14 @@ export type Coverage = "full" | "narrow_strip" | "threshold";
 export type Description5 = string;
 export type Layers1 = SurfaceLayer[];
 export type Description6 = string;
+/**
+ * @minItems 1
+ */
+export type Footprint = [[number, number], ...[number, number][]];
+export type EaveZ = number;
+export type Openings = [number, number][];
+export type Form4 = "flat" | "gable" | "hip";
+export type RidgeAxis = ("x" | "y") | null;
 export type Name10 = string;
 export type TileLooks = TileLook[];
 /**
@@ -5582,6 +5590,7 @@ export interface TileSurface {
   layers?: Layers1;
   description?: Description6;
   appearance?: SurfaceAppearance | null;
+  roof?: RoofDefinition | null;
 }
 /**
  * One ordered semantic layer above a Tile base material.
@@ -5595,6 +5604,20 @@ export interface SurfaceLayer {
   coverage?: Coverage;
   description?: Description5;
   appearance?: SurfaceAppearance | null;
+}
+/**
+ * Composition data, not an independent physical owner.
+ *
+ * Actual Tile presence remains authoritative after edits. Coordinates are
+ * world XY cells; heights use native five-foot steps. Material belongs to the
+ * containing TileSurface. Ridge direction is visual, never a movement slope.
+ */
+export interface RoofDefinition {
+  footprint: Footprint;
+  eave_z: EaveZ;
+  openings?: Openings;
+  form?: Form4;
+  ridge_axis?: RidgeAxis;
 }
 /**
  * A tile's fixed part, sent once per tile uuid: no writer changes it for one uuid (a replaced tile has a new

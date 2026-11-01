@@ -45,6 +45,15 @@ def test_surface_and_disclosed_face_appearances_survive_sdk_admission():
             decode('TileSurface', json.dumps(wrong).encode())
 
 
+def test_roof_layout_survives_sdk_admission_without_artwork_fields():
+    surface = {'base_material': 'wood', 'roof': {'footprint': [[0, 0], [1, 0]],
+        'eave_z': 4, 'openings': [[1, 0]], 'form': 'gable', 'ridge_axis': 'x'}}
+    assert decode('TileSurface', json.dumps(surface).encode()) == surface
+    with pytest.raises(ProtocolError):
+        decode('TileSurface', json.dumps({**surface,
+            'roof': {**surface['roof'], 'form': 'vendor_a1'}}).encode())
+
+
 @pytest.mark.parametrize("base", (None, "none", "dark-timber", "redwood", "gray-stone", "pale-stone"))
 def test_optional_wall_base_is_an_owner_look_selection(base):
     row = {"item_uuid": "00000000-0000-0000-0000-0000000000c1", "item_id": "environment.wall.fantasy_a1", "wall_base": base}

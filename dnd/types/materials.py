@@ -5,6 +5,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from dnd.types.roof import RoofDefinition
+
 
 class Material(StrEnum):
     """Authored materials used by world builders and physical content."""
@@ -77,6 +79,7 @@ class TileSurface(BaseModel):
     layers: tuple[SurfaceLayer, ...] = ()
     description: str = ""
     appearance: SurfaceAppearance | None = Field(default=None, exclude_if=lambda value: value is None)
+    roof: RoofDefinition | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 __all__ = ["Material", "SurfaceAppearance", "SurfaceDecoration", "SurfaceLayer", "TileSurface"]

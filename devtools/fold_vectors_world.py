@@ -39,6 +39,7 @@ from dnd.player.world_columns import (pack_object_rows, pack_placement, split_fl
     tile_look_id)
 from dnd.types.event_facts import WorldConnectorState, WorldTileState
 from dnd.types.materials import Material, TileSurface
+from dnd.types.roof import RoofDefinition
 from dnd.types.residues import ObjectResidueState, ResidueContribution, ResidueEllipse
 from dnd.types.spell_suppression import SpellSuppression
 from dnd.types.world import CardinalDirection, LightLevel
@@ -238,7 +239,19 @@ def vectors() -> dict[str, tuple[str, tuple[UUID, ...], list[Step]]]:
     # A finite wall overhang is observed in a neighboring address without owning its floor.
     overhang_at = placement(WALL, (1, 0, 0)).model_copy(update={"touched_cells": ((2, 0, 0),)})
     overhang_look, overhang_row = look_and_row(item(WALL, "Wall"), overhang_at)
+    roof_surface = TileSurface(base_material=Material.WOOD, roof=RoofDefinition(
+        footprint=((4, 4), (4, 5), (5, 4)), openings=((4, 5),), eave_z=2, form="gable", ridge_axis="x"))
+    roof_tiles = tuple(tile(position, walking_cost=0).model_copy(update={
+        "surface": roof_surface, "name": "Roof", "flying_cost": 0}) for position in ((4, 4, 2), (5, 4, 2)))
     return {
+        "w17_roof_layout_does_not_recreate_missing_slabs": (
+            "Two roof slabs share one authored layout; an opening and a removed slab stay absent, "
+            "while the lower floor and remaining slab retain their own identities.", (A,), [
+            Step(entering(0, (lower, *roof_tiles)), view({"4,4,0": tile_view(lower),
+                "4,4,2": tile_view(roof_tiles[0]), "5,4,2": tile_view(roof_tiles[1])})),
+            Step(entering(1, (), cells=((4, 4, 2),)), view({"4,4,0": tile_view(lower),
+                "5,4,2": tile_view(roof_tiles[1])})),
+        ]),
         "w16_overhang_observation_membership_is_not_a_floor_support": (
             "A shape's touched_cells join its reset scope, while covered_supports retain only actual floors.", (A,), [
             Step(entering(0, (floor[(1, 0, 0)],), object_looks=(overhang_look,), objects=rows(overhang_row)),
