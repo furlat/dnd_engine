@@ -21,7 +21,7 @@ from dnd.content.items.mounted_props import place_wall_candle, place_wall_prop
 from dnd.content.items.interactive_props import place_cage, place_ladder
 from dnd.content.items.chain_builders import place_wall_chains
 from dnd.conditions import Blinded, Incapacitated
-from dnd.content.items.environment_item_builders import build_directional_wall
+from dnd.content.items.environment_item_builders import build_arcane_device, build_directional_wall
 from dnd.content.items.paired_doors import place_door91, place_door92
 from dnd.content.items.floorboard_cache import build_floorboard_cache
 from dnd.content.items.window_builders import place_window
@@ -33,6 +33,7 @@ from dnd.content.items.supplies import build_glass_canister
 from dnd.content.items.environment_item_builders import build_storage_chest
 from dnd.content.surfaces import build_floor_surface, floor_dressing_surfaces
 from dnd.core.base_object import BaseObject
+from dnd.core.creature_types import DamageType
 from dnd.core.dice import fixed_dice_faces
 from dnd.core.events import EventQueue
 from dnd.core.gridmap import get_map
@@ -709,3 +710,25 @@ def test_extra_assembly_push_reaches_worker_spool_and_cold_replay(seats):
     assert external['party'].objects[stairs.uuid].placement.top_height_steps == 2
     # The floor under the open-sided flight stays published: the client draws it beneath the stairs.
     assert all((x, y, 0) in external['party'].tiles for x in (16, 17) for y in (10, 11, 12))
+
+
+def test_dispenser_and_captured_banner_destruction_publish_and_cold_replay(seats):
+    _, external, _, _ = seats
+    start = EventQueue.event_cursor()
+    wall = build_directional_wall()
+    wall.place_on_grid((12, 11, 0), boundary_direction=CardinalDirection.WEST)
+    banner = place_wall_prop("environment.furniture.captured_wall_banner", wall.uuid)
+    device = build_arcane_device(uuid4())
+    device.place_on_grid((11, 12, 0))
+    settle(seats, start)
+    objects = external['party'].objects
+    assert objects[banner.uuid].item.supported_by_uuid == wall.uuid
+    assert objects[banner.uuid].item.item_id == "environment.furniture.captured_wall_banner"
+    assert objects[device.uuid].item.integrity is ItemIntegrity.INTACT
+    start = EventQueue.event_cursor()
+    wall.receive_damage(wall.get_hp(), DamageType.BLUDGEONING, uuid4())
+    device.receive_damage(device.get_hp(), DamageType.BLUDGEONING, uuid4())
+    settle(seats, start)
+    objects = external['party'].objects
+    assert objects[banner.uuid].item.integrity is ItemIntegrity.DESTROYED
+    assert objects[device.uuid].item.integrity is ItemIntegrity.DESTROYED

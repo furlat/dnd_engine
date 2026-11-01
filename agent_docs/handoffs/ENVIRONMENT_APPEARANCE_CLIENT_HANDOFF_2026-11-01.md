@@ -1,3 +1,24 @@
+## Client content continuation — dispenser and captured banner
+
+The healing dispenser (`environment.arcane_device`) now has 27 HP, AC 17 and
+ordinary object targeting/damage. At zero HP its existing owner remains with
+`integrity=destroyed` and no healing action. Its intact Arcana requirement and
+5 HP healing amount are unchanged. Use the already registered dispenser wreck.
+
+New native ID: `environment.furniture.captured_wall_banner`. Author it with
+`place_wall_prop(id, wall_uuid)`. This is the wall-mounted red trophy cloth,
+separate from the unchanged freestanding `tall_red_banner/tattered_captured`.
+It publishes `supported_by_uuid`, the adjacent floor receiver, cardinal mounting
+orientation and normal intact/destroyed integrity. It has 8 HP and a two-step
+visual extent; it never occupies walkable bands or blocks the receiving tile.
+Damage to it or destruction of its supporting wall leaves its floor remnant.
+
+Client binding still needed: map the new ID to the captured wall banner and
+its `wall_captured_tattered` wreck source, not the freestanding wreck. The
+Factory source is `deliveries/selected-banner-wreck-v5-candidate/source_capture/RELOCATED_SOURCE_BANK.json`.
+Keep the source mount transform for the intact cloth and the H0 receiver for
+its remnant. No artwork is moved by this backend change. No schema/SDK change.
+
 # Environment appearances and original client requests — 1 November 2026
 
 ## Current follow-up: upper walls over open air

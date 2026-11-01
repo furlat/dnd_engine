@@ -419,8 +419,15 @@ def build_arcane_device(
     device = ArcaneDevice(
         source_entity_uuid=source_entity_uuid,
         item_id=item_id,
+        is_targetable=True,
+        armor_class=17,
+        destruction_profile=ItemDestructionProfile(
+            name="Broken healing dispenser",
+            description="A shattered stone font; its healing sockets no longer function.",
+        ),
         use_action_templates=[action],
     )
+    device.health = device.create_item_health(device.uuid, 27)
     return device
 
 

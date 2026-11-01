@@ -43,9 +43,8 @@ new height, tint, scale or opacity control is implied. New single-film wall
 choices use zero offset and zero turn. Backend registration does not certify
 pending artwork or receiver pairings.
 
-The client must consume the new owner base and compose qualified sources. The
-optional healing-dispenser remnant and captured-banner mount requests are not
-part of these required fixes. No solver/performance track restart.
+The client must consume the new owner base and compose qualified sources. The healing-dispenser remnant and captured-banner mount now follow the required
+fix, as explicitly requested by the human. No solver/performance track restart.
 
 ## Reviews and validation
 
@@ -131,10 +130,24 @@ runtime edit is the existing world-publication module; no contract, SDK, map or
 solver change. Exact adoption and optional-request status are recorded at the
 top of the environment appearance client handoff.
 
-## Queued next: Factory wall workshop
+## Active continuation: client content and Factory wall workshop
 
 Source: [production handoff](../handoffs/ASSET_FACTORY_WALL_WORKSHOP_PRODUCTION_HANDOFF_2026-11-01.md).
-The human asked to queue this after the active fix, not begin it concurrently.
+The human has explicitly requested completing the remaining work without stopping
+after each batch. Implement the dispenser and captured-banner requests first,
+then the workshop content. The prior optional/queued wording is historical.
+
+1. Give the existing healing dispenser ordinary stone-object HP/AC and a
+   persistent destroyed remnant. Preserve its Arcana-gated healing action;
+   damage must destroy it and remove that action.
+2. Add the captured red wall-banner profile through the existing mounted-prop
+   composer. It has an actual supporting wall, a nonblocking cloth body and a
+   floor remnant. Preserve the freestanding banner. Verify normal damage and
+   parent destruction, publication and cold replay.
+3. Author the selected representable workshop content below. Use finite content
+   profiles and existing composers. Exact subcell fracture/diagonal/arc geometry
+   must be recorded separately where existing ordinary-owner physics cannot
+   represent it; do not invent a new physics system in this content sprint.
 
 - Author selected stone/redwood half-height, broken and full-to-half physical
   states using current XYZ heights/bands where representable. Match collision,
@@ -148,6 +161,16 @@ The human asked to queue this after the active fix, not begin it concurrently.
 - Reuse schema28 wall_base/face appearances and neutral public names. No new
   entity per sprite component and no automatic cliff/fill work in this queue.
 
-Implementation scope and focused acceptance checks will be settled from the
-selected source records when this queued batch starts, with anti-slop and
-anti-OOP review. Artwork remains outside backend runtime.
+Acceptance is native damage/use/mount/placement and published owner state, plus
+cold replay for each batch. Half walls must block movement while permitting the
+existing six-foot sight line above them. Door/window compositions must preserve
+independent insert actions and parent destruction. Anti-slop and anti-OOP review
+remain active; artwork stays outside backend runtime.
+
+Client content batch: dispenser and captured wall banner implemented using existing
+item damage and mounting. Final focused batch: **13 passed** (9.41 seconds),
+including real healing, damage, inert remnants, parent cascade and disk-only
+publication replay. The first batch had 12 passes and one incorrect test
+expectation: the public use helper raises `ValueError` for a missing action;
+the corrected test now asserts that rejection. Anti-OOP review found no defect.
+No schema, SDK, solver or artwork changed. Workshop work continues below.

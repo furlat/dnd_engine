@@ -567,6 +567,15 @@ WORLD_PROP_PROFILES = MappingProxyType({
         blocks_optics=False, blocks_propagation=True,
         blocks_movement=True, occupies_bands=True,
     ),
+    'environment.furniture.captured_wall_banner': WorldPropProfile(
+        name='Captured wall banner',
+        description='A tattered red trophy banner hanging from a wall-mounted crossbar.',
+        destroyed_name='Torn captured banner',
+        destroyed_description='Torn cloth and broken crossbar pieces lie below the wall.',
+        footprint_offsets=((0, 0),), material=Material.FABRIC, hit_points=8,
+        vertical_extent_steps=2, blocks_movement=False, blocks_propagation=False,
+        occupies_bands=False, shoveable=False,
+    ),
     'environment.furniture.tall_red_banner': WorldPropProfile(
         name='Tall freestanding red banner', description='Tall freestanding red banner.',
         destroyed_name='Broken tall freestanding red banner',

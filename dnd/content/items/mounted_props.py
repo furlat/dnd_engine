@@ -19,7 +19,7 @@ from dnd.types.world_placement import (
 MOUNTED_PROP_IDS = frozenset((
     'environment.furniture.wall_rack', 'environment.furniture.cresset',
     'environment.furniture.wall_pump', 'environment.furniture.hanging_shop_sign',
-    'environment.furniture.hanging_banner',
+    'environment.furniture.hanging_banner', 'environment.furniture.captured_wall_banner',
 ))
 
 
