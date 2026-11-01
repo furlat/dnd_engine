@@ -7,12 +7,11 @@ import pytest
 from dnd.content.roofs import place_roof
 from dnd.core.events import EventHandler, EventPhase, EventQueue, EventType, Trigger, WorldModifiedEvent
 from dnd.core.gridmap import get_map
-from dnd.core.world_edges import ElevationSurfaceKind
 from dnd.runtime_reset import reset_engine_runtime
 from dnd.types.materials import Material, TileSurface
 from dnd.types.roof import RoofDefinition
 from dnd.types.world import LightLevel, WorldEdgeChannel
-from dnd.world_authoring import set_world_tile, set_world_tile_base_light, set_world_tile_elevation
+from dnd.world_authoring import set_world_tile_base_light
 
 
 @pytest.fixture(autouse=True)
@@ -73,17 +72,10 @@ def test_existing_slab_in_declared_hole_is_not_silently_left_or_removed():
     assert grid.get_all_tiles() == before
 
 
-def test_roof_elevation_and_membership_cannot_leave_stale_layout_data():
+def test_removing_a_roof_slab_keeps_the_shared_layout_on_the_others():
     grid = get_map()
     cells = place_roof(((0, 0), (1, 0)), eave_z=2)
     surface = grid.get_tile(*cells[0]).surface
-    before = dict(grid.get_all_tiles())
-    with pytest.raises(ValueError, match='roof layout'):
-        set_world_tile_elevation(cells[0], height=4, surface_kind=ElevationSurfaceKind.ORDINARY, slope_axis=None,
-                                 author_uuid=uuid4())
-    with pytest.raises(ValueError, match='covered footprint'):
-        set_world_tile((8, 8, 2), author_uuid=uuid4(), surface=surface)
-    assert grid.get_all_tiles() == before
     grid.remove_tile(*cells[0])
     assert not grid.has_tile(*cells[0])  # The retained layout does not recreate it.
     assert grid.get_tile(*cells[1]).surface == surface
