@@ -823,8 +823,9 @@ class ObserverField:
     light_inputs: Optional[Tuple]    # what the published emitters were derived from (reused while equal)
     volumes: Dict[UUID, FrozenSet[Position]]          # the seen volumes the published fixtures were observed with
     upper: Dict[UUID, Tuple[VolumeSurfaceSight, ...]]  # and their upper surfaces
-    volume_grants: FrozenSet[Position]                 # the cells those volumes' routes tested
+    volume_grants: FrozenSet[Position]                 # the cells those volumes' and tall surfaces' lines tested
     known_concealed: FrozenSet[UUID]                   # the hidden things in view it knew when last settled
+    surface_reads: Mapping[int, FrozenSet[Tuple[int, int]]]  # per tall-boundary target key, the columns its samples read
 
 
 def _changed_light_rows(previous: Optional[ObserverField], inputs: SightInputs,
@@ -1978,14 +1979,6 @@ class SpatialSensesSystem:
         since: Dict[Optional[int], Optional[np.ndarray]] = {}
         changed: List[Optional[np.ndarray]] = []
         volatile = table.target_key[table.volatile]
-        # A tall boundary's material samples read cells no fact names, so its contact is resolved again in every
-        # settled view whose window holds it (not in every view on the map).
-        surface_targets = np.asarray([index for identity in get_map().boundary_surface_ids()
-                                      if (index := table.targets.get((identity, False))) is not None], dtype=np.int64)
-        surface_rows = (np.isin(table.side_target, surface_targets) if surface_targets.size
-                        else np.zeros(len(table.side_target), dtype=bool))
-        surface_x, surface_y = table.side_x[surface_rows], table.side_y[surface_rows]
-        surface_keys = table.side_target_key[surface_rows]
         for view in views:
             field, cells = view.field, affected[view.owner.uuid]
             # The table the published contacts were resolved against is compared with the current one
@@ -2003,14 +1996,18 @@ class SpatialSensesSystem:
                 if at is None:
                     at = named[cells_key] = _targets_at(table, cells_key)
                 seen_at = _targets_at(table, view.frame_changes) if view.frame_changes else at[:0]
-                window = field.window
-                near = ((surface_x >= window[0]) & (surface_x <= window[2])
-                        & (surface_y >= window[1]) & (surface_y <= window[3]))
-                changed.append(np.unique(np.concatenate((base, at, seen_at, volatile, surface_keys[near]))))
+                # A tall boundary's samples read columns away from it (`boundary_surface_sight`): it is resolved
+                # again when a cell of one of them is named.
+                if field.surface_reads:
+                    columns = {position[:2] for position in cells}
+                    at = np.concatenate((at, np.asarray([key for key, read in field.surface_reads.items()
+                                                         if not read.isdisjoint(columns)], dtype=np.int64)))
+                changed.append(np.unique(np.concatenate((base, at, seen_at, volatile))))
                 record_action_count("sensory.contacts.incremental", 1)
             else:
                 changed.append(None)
-        contacts = self._contacts(views, table, [passives[view.owner.uuid] for view in views], changed, shared)
+        contacts, surface_reads = self._contacts(views, table, [passives[view.owner.uuid] for view in views],
+                                                 changed, shared)
         if diagnostic:
             record_action_timing("sensory.settlement.contacts_ms", started)
         # The views publish stage by stage, each stage over every view: cells, volume sight, fixtures,
@@ -2115,10 +2112,14 @@ class SpatialSensesSystem:
         touched: Dict[UUID, Tuple[Dict[UUID, Optional[PerceivedSpatialEffect]], Optional[Box], FrozenSet[UUID]]] = {}
         grants: Dict[UUID, Optional[Dict[int, CellLayer]]] = {}
         for view, (entities, objects, contact_rows, contact_uuids, contact_changes), (volumes, upper, volume_grants), effect_before, \
-                (light_inputs, light_values, light_sources), (_, cells_within), known in zip(views, contacts, sights, effects, lights,
-                                                                               published, knowledge):
+                (light_inputs, light_values, light_sources), (_, cells_within), known, resolved, reads in zip(
+                    views, contacts, sights, effects, lights, published, knowledge, changed, surface_reads):
             observer_uuid, field = view.owner.uuid, view.field
-            granted = frozenset(volume_grants)
+            if resolved is not None and field.surface_reads:
+                again = set(resolved.tolist())
+                reads = {**{key: read for key, read in field.surface_reads.items() if key not in again}, **reads}
+            granted = frozenset(volume_grants).union((x, y, view.z) for read in reads.values() for x, y in read) \
+                if reads else frozenset(volume_grants)
             if not (view.frame_changes is not None and field.volume_grants == granted):
                 # Unless the sight held (its routes, felt cells, origin and window are the published ones) and so
                 # did the cells its volumes tested, its row in the grant table is written again.
@@ -2128,7 +2129,7 @@ class SpatialSensesSystem:
                 field.felt_rows, field.sight_inputs, field.sight, field.light, field.optical,
                 field.exists_frame, field.felt_frame, field.seen_frame, field.senses_frame,
                 contact_rows, contact_uuids, (entities, objects), contact_changes, self._table_version, passives[observer_uuid],
-                light_sources, light_values, light_inputs, volumes, upper, granted, known.known)
+                light_sources, light_values, light_inputs, volumes, upper, granted, known.known, reads)
             prior = touched.get(observer_uuid)
             if prior is None:
                 touched[observer_uuid] = (effect_before, cells_within, known.noticed)
@@ -2318,7 +2319,8 @@ class SpatialSensesSystem:
                               previous.volumes if previous is not None else {},
                               previous.upper if previous is not None else {},
                               previous.volume_grants if previous is not None else frozenset(),
-                              previous.known_concealed if previous is not None else frozenset())
+                              previous.known_concealed if previous is not None else frozenset(),
+                              previous.surface_reads if previous is not None else {})
         return ObserverView(owner, senses, origin, modes, ordinary_sight, optical_reach,
                             field, previous is not None, lit_kept, relit, frame_changes, optical, exists,
                             seen_frame,
@@ -2600,16 +2602,19 @@ class SpatialSensesSystem:
 
     def _boundary_surface_contacts(self, views: Sequence[ObserverView], table: ContactTable,
                                    observers: np.ndarray, rows: np.ndarray, truesight: np.ndarray,
-                                   see_invisible: np.ndarray) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+                                   see_invisible: np.ndarray,
+                                   ) -> Tuple[np.ndarray, np.ndarray, np.ndarray, List[Dict[int, FrozenSet[Tuple[int, int]]]]]:
         """Side evidence of tall boundaries at their material's height (`boundary_surface_sight` samples), judged
         like every route: `route_sight` and `lit_view` per sample level, the light of the real incident receiver
-        floor (no air cell becomes a Tile or a visible floor), and the one reveal rule for an invisible target."""
+        floor (no air cell becomes a Tile or a visible floor), and the one reveal rule for an invisible target.
+        Also each view's read columns per target key (`boundary_surface_sight`), the target's dependencies."""
         grid = get_map()
         surface_targets = np.asarray([index for identity in grid.boundary_surface_ids()
                                       if (index := table.targets.get((identity, False))) is not None], dtype=np.int64)
         special = np.isin(table.side_target[rows], surface_targets)
         visual = np.zeros(len(rows), dtype=bool)
         masks = np.zeros(len(rows), dtype=np.uint8)
+        reads: List[Dict[int, FrozenSet[Tuple[int, int]]]] = [{} for _ in views]
         for observer, view in enumerate(views):
             if not view.optical_radius:
                 continue
@@ -2619,7 +2624,11 @@ class SpatialSensesSystem:
             targets = [(table.uuids[table.side_target[row]],
                         (int(table.side_x[row]), int(table.side_y[row]), int(table.side_z[row])))
                        for row in rows[members]]
-            owners, points = grid.boundary_surface_sight(view.origin, view.z, targets, view.optical_radius)
+            owners, points, target_reads = grid.boundary_surface_sight(view.origin, view.z, targets,
+                                                                       view.optical_radius)
+            for index, read in target_reads.items():
+                key = int(table.side_target_key[rows[members[index]]])
+                reads[observer][key] = reads[observer].get(key, frozenset()) | read
             if not len(points):
                 continue
             light = frame_of(grid.cell_light[view.z], view.origin)
@@ -2655,11 +2664,11 @@ class SpatialSensesSystem:
                 seen &= ~invisible | _reveals(truesight[observer], see_invisible[observer], distance)
                 visual[chosen[seen]] = True
                 np.bitwise_or.at(masks, chosen[seen], ELIGIBLE_SENSE_BITS[eligibility[seen]])
-        return special, visual, masks
+        return special, visual, masks, reads
 
     def _contacts(self, views: Sequence[ObserverView], table: ContactTable, passives: Sequence[int],
                   changed: Sequence[Optional[np.ndarray]], shared: SharedValues,
-                  ) -> List[ResolvedContacts]:
+                  ) -> Tuple[List[ResolvedContacts], List[Dict[int, FrozenSet[Tuple[int, int]]]]]:
         """Every view's entity and object contacts, as evidence rows over the settlement's table.
 
         A target's contact is a function of the observer's view and of that target's rows (its
@@ -2763,8 +2772,9 @@ class SpatialSensesSystem:
         side_mask = (np.where(visual_own, established[own], 0) | np.where(visual_across, established[across], 0)
                      | np.where(own_optical | (own_felt != 0), own_felt, 0)
                      | np.where(across_optical | across_propagation, across_felt, 0))
+        surface_reads: List[Dict[int, FrozenSet[Tuple[int, int]]]] = [{} for _ in views]
         if grid.boundary_surface_ids():
-            surface_rows, surface_keep, surface_mask = self._boundary_surface_contacts(
+            surface_rows, surface_keep, surface_mask, surface_reads = self._boundary_surface_contacts(
                 views, table, side_obs, side_rows, truesight, see_invisible)
             material = side_on_floor.copy()
             for member in np.flatnonzero(surface_rows):
@@ -2859,7 +2869,7 @@ class SpatialSensesSystem:
         before = _row_identity(previous_obs[compared], previous_rows[compared])
         new_changed[resolved], old_changed[compared] = _changed_rows(now, before)
         return _contact_maps(views, merged, merged_uuids, merged_obs, new_changed,
-                             previous_rows, previous_uuids, previous_obs, old_changed, shared)
+                             previous_rows, previous_uuids, previous_obs, old_changed, shared), surface_reads
 
     @staticmethod
     def _open_channels(grid, position: Position, direction: CardinalDirection) -> Tuple[WorldEdgeChannel, ...]:

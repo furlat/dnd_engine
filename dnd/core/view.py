@@ -353,7 +353,10 @@ def route_sight(routes: RouteRows, lines: Optional[RouteLines], modes: Mapping[S
     rows = routes.rows[keep]
     before = routes_or(lines, along)[keep] if lines is not None else np.zeros(rows.size, dtype=np.uint8)
     near = lines.near[keep] if lines is not None else np.full(rows.size, OFF, dtype=np.int64)
-    distance = np.maximum(FRAME_DISTANCE_FEET[rows], np.abs(routes.cells[keep, 2] - routes.origin[2]) * BAND_FEET)
+    distance = FRAME_DISTANCE_FEET[rows]
+    levels = routes.cells[keep, 2] - routes.origin[2]
+    if levels.any():
+        distance = np.maximum(distance, np.abs(levels) * BAND_FEET)
     in_range, at_cell = range_bits(modes, ordinary_sight, distance), obscurement[rows]
     return RouteSight(rows, in_range, at_cell, before, near, in_range & SURVIVORS[before | at_cell])
 

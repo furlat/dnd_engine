@@ -7,7 +7,7 @@ import time
 from bisect import bisect_left
 from dnd.core.condition_types import ConditionDurationSummary
 
-from typing import Literal, AbstractSet, Callable, Collection, Any, Dict, Iterable, List, Mapping, NamedTuple, Optional, Sequence, Tuple, Set, DefaultDict, Protocol, Union, cast
+from typing import Literal, AbstractSet, Callable, Collection, Any, Dict, FrozenSet, Iterable, List, Mapping, NamedTuple, Optional, Sequence, Tuple, Set, DefaultDict, Protocol, Union, cast
 from uuid import UUID, uuid4
 from collections import OrderedDict, defaultdict, deque
 from dataclasses import dataclass
@@ -5450,15 +5450,18 @@ class GridMap:
 
     def boundary_surface_sight(self, origin: WorldPosition, receiver_z: int,
                                targets: Sequence[Tuple[UUID, WorldPosition]], radius: int,
-                               ) -> Tuple[np.ndarray, np.ndarray]:
-        """Visible material samples, as target indexes and numeric XYZ ray endpoints.
+                               ) -> Tuple[np.ndarray, np.ndarray, Dict[int, FrozenSet[PlanarPosition]]]:
+        """Visible material samples, as target indexes and numeric XYZ ray endpoints, and each target's read cells.
 
         A sample is the usual six-foot sample above the level below its band
         (one foot into the material band). Its near incident column supplies the
         receiver surface, not a newly allocated floor. These are surface queries
-        through the same line store and finite-wall correction as ordinary FOV.
+        through the same line store as ordinary FOV. A target in range reads, whether its samples are seen or not,
+        the columns along its line and around them, its near column included (as `volume_surface_sight` reads its
+        routes): a change at any level of them must test it again.
         """
         owners, samples = [], []
+        lines: List[Tuple[int, PlanarPosition]] = []
         for index, (identity, owner) in enumerate(targets):
             placement = self._object_placements.get(identity)
             if placement is None or identity not in self._boundary_surface_uuids:
@@ -5469,6 +5472,7 @@ class GridMap:
             near = (owner[0] + dx, owner[1] + dy) if outward else owner[:2]
             if max(abs(near[0] - origin[0]), abs(near[1] - origin[1])) > radius:
                 continue
+            lines.append((index, near))
             if (*near, receiver_z) not in self._tiles:
                 continue
             toward = self._opposite_direction(direction) if outward else direction
@@ -5489,10 +5493,21 @@ class GridMap:
                 if low <= band <= high and band not in hidden:
                     owners.append(index)
                     samples.append((*near, band - 1))
+        reads: Dict[int, FrozenSet[PlanarPosition]] = {}
+        if lines:
+            ends = np.asarray([near for _, near in lines], dtype=np.int64)
+            count = len(ends)
+            source_line = np.full(count, sample_feet(origin[2]), dtype=np.int64)
+            bx, by, _, between = cells_between(np.full(count, origin[0], dtype=np.int64),
+                np.full(count, origin[1], dtype=np.int64), source_line, ends[:, 0], ends[:, 1], source_line)
+            firsts = np.cumsum(between) - between
+            for (index, near), first, length in zip(lines, firsts.tolist(), between.tolist()):
+                route = [origin[:2], *zip(bx[first:first + length].tolist(), by[first:first + length].tolist()), near]
+                reads[index] = frozenset((cx + dx, cy + dy) for cx, cy in route for dx, dy in ((0, 0), *CARDINAL_STEPS))
         points = np.asarray(samples, dtype=np.int64).reshape(-1, 3)
         indexes = np.asarray(owners, dtype=np.int64)
         if not len(points):
-            return indexes, points
+            return indexes, points, reads
         source = np.full(len(points), sample_feet(origin[2]), dtype=np.int64)
         heights = points[:, 2] * BAND_FEET + SAMPLE_FEET
         xs = np.full(len(points), origin[0], dtype=np.int64)
@@ -5503,7 +5518,7 @@ class GridMap:
         clear = (lines_clear(store, xs, ys, source, points[:, 0], points[:, 1], heights,
                              self._slab_layers(WorldEdgeChannel.OPTICAL))
                  if store is not None else np.zeros(len(points), dtype=bool))
-        return indexes[clear], points[clear]
+        return indexes[clear], points[clear], reads
 
     def raycast_clear(
         self,
