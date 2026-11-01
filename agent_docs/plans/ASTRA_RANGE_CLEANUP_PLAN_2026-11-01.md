@@ -110,25 +110,17 @@ geometry.
 - **Anti-OOP:** placement facts stay data; no new classes or wrappers.
 - **Plan tracker:** checks each commit against this plan.
 
-## Open items for the human (not done here)
+## The former open items (the human: "fix all stuff")
 
-1. **Cliff samples, dependencies:** each sample's line should register the cells it reads, as volume surfaces do.
-   Until then, the surfaces inside each settled view's window are re-resolved on every settle; this is scoped, not
-   removed. The cliff path costs about 5% more than Astra's inlined version on `bench_cliff_contacts`.
-2. **Faces of hanging facades:** a facade seen only through material samples publishes with no faces (unchanged).
-   Choosing the face toward the observer needs `observed_faces` to see observer positions, which is a publication
-   signature change.
-3. **Vertical lines inside one column:** they read floors only in the one kernel, so a centre solid in that column
-   does not stop them. This holds for every centre solid, not only shaped walls.
-4. **Exterior faces (`4de434f5f4`):** the outer-face grant reads the objective world (`opposite not in
-   world.tiles`), so a seat can infer that an unseen support exists. Low severity.
-5. **Roof layout:** the full footprint is copied onto every slab and goes stale after edits by design (`w17`).
-6. **Content tidiness:** item-id special cases in shared builders (`wall_rack` with the `compact_tools` look,
-   `wall_candle`, `wall_shelves`); `place_wall_prop` duplicates the dedicated rack, cresset and pump helpers; the
-   turret edits its lever template after building it; the cage roof slab has no owner link.
-7. **All cliffs as sense objects:** every cliff and embankment now enters each observer's contact table
-   (`include_in_senses_objects=True`), including short ones. Their cost is not measured separately; ordinary-wall
-   scenes are unchanged.
-8. **Front walls before a cliff:** these are read once per target through the near column's side index
-   (`get_boundary_structure().blocked_channels`), not through the store's edge words as step 1 first asked. Edge
-   words merge both sides of an edge and cannot tell the front wall from the cliff behind it.
+| # | Item | Outcome |
+|---|---|---|
+| 1 | Cliff samples forced every settle | Fixed (`8ef4d040b`): each target records the columns its line reads; they join the grants and select re-resolution. Incremental cliffs 2.387 -> 2.284 ms. A full recompute of six cliffs costs ~0.18 ms more than Astra's inlined copy. |
+| 2 | Faces of hanging facades | Fixed (`2d0a7c05a`): the face toward a floor the seat sees beside it below its top. |
+| 3 | Vertical lines inside one column | Fixed (`7d99c56f7`): `line_steps` and `lines_clear` read the column's centres between the ends. |
+| 4 | Exterior faces read the objective world | Kept: the tested contract (`4de434f5f4`). The knowledge-based alternatives leak more: an outer finish toward an unknown room, or upper-room walls to the floor below. |
+| 5 | Roof footprint copied per slab | Kept: requested content metadata (schema 30) that lets the client draw a whole roof from part of it; changing it is a roof client-contract decision. |
+| 6 | Content tidiness | Fixed (`7801a00e0`): profile data, one mount recipe set, turret lever, descriptions, dead fields. The cage roof slab stays an independent part, like every assembly part. |
+| 7 | All cliffs as sense objects | Fixed (`cbe1e39c3`): a boundary is listed when its material leaves its storey; cliffs are back to unlisted. |
+| 8 | Front walls through the side index | Kept: correct as built. Edge words merge both sides of an edge and cannot tell the front wall from the cliff. |
+
+Client handoff: `agent_docs/handoffs/SHAPED_WALLS_AND_CLIFFS_CLIENT_HANDOFF_2026-11-01.md`.
