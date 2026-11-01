@@ -1,0 +1,3142 @@
+{
+  "scope": "Props only; source families are work units, not extra native object counts. Stencils and secondary artwork remain separate.",
+  "plan": "agent_docs/plans/PROP_BACKEND_COMPLETION_PLAN_2026-11-01.md",
+  "rows": [
+    {
+      "source_family": "fantasy.chest.a1",
+      "name": "Banded arched-lid chest",
+      "artwork_ids": [
+        "backend:environment.chest.fantasy_a1",
+        "library:modified.fantasy.chest.a1",
+        "library:modified.fantasy.chest.a2"
+      ],
+      "status": "existing_counterpart",
+      "candidate_backend_ids": [
+        "environment.chest.fantasy_a1",
+        "environment.storage_chest"
+      ],
+      "backend_ids": [
+        "environment.chest.fantasy_a1",
+        "environment.storage_chest"
+      ],
+      "changes": [],
+      "affordances": [],
+      "validation": [],
+      "client_followup": [],
+      "next_action": "Retain existing backend content; verify exact source artwork selection in client.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+    },
+    {
+      "source_family": "fantasy.chest.a3",
+      "name": "Banded wooden chest",
+      "artwork_ids": [
+        "backend:environment.chest.fantasy_a3",
+        "library:modified.fantasy.chest.a3",
+        "library:modified.fantasy.chest.a4"
+      ],
+      "status": "existing_counterpart",
+      "candidate_backend_ids": [
+        "environment.chest.fantasy_a3"
+      ],
+      "backend_ids": [
+        "environment.chest.fantasy_a3"
+      ],
+      "changes": [],
+      "affordances": [],
+      "validation": [],
+      "client_followup": [],
+      "next_action": "Retain existing backend content; verify exact source artwork selection in client.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+    },
+    {
+      "source_family": "fantasy.chest.b1",
+      "name": "Gold-banded chest",
+      "artwork_ids": [
+        "backend:environment.chest.fantasy_b1",
+        "library:modified.fantasy.chest.b1",
+        "library:modified.fantasy.chest.b2"
+      ],
+      "status": "existing_counterpart",
+      "candidate_backend_ids": [
+        "environment.chest.fantasy_b1"
+      ],
+      "backend_ids": [
+        "environment.chest.fantasy_b1"
+      ],
+      "changes": [],
+      "affordances": [],
+      "validation": [],
+      "client_followup": [],
+      "next_action": "Retain existing backend content; verify exact source artwork selection in client.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+    },
+    {
+      "source_family": "created.fixture.boulder",
+      "name": "Rounded boulder",
+      "artwork_ids": [
+        "library:created.fixture.boulder"
+      ],
+      "status": "existing_counterpart",
+      "candidate_backend_ids": [],
+      "backend_ids": [
+        "environment.blocker.boulder"
+      ],
+      "changes": [],
+      "affordances": [],
+      "validation": [],
+      "client_followup": [],
+      "next_action": "Retain existing backend content; verify exact source artwork selection in client.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+    },
+    {
+      "source_family": "created.fixture.lever",
+      "name": "Floor lever",
+      "artwork_ids": [
+        "library:created.fixture.lever"
+      ],
+      "status": "existing_counterpart",
+      "candidate_backend_ids": [],
+      "backend_ids": [
+        "environment.control_lever",
+        "environment.trap_lever"
+      ],
+      "changes": [],
+      "affordances": [],
+      "validation": [],
+      "client_followup": [],
+      "next_action": "Retain existing backend content; verify exact source artwork selection in client.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+    },
+    {
+      "source_family": "created.fixture.spikes-coated",
+      "name": "Green-tipped spike fixture",
+      "artwork_ids": [
+        "library:created.fixture.spikes-coated"
+      ],
+      "status": "existing_counterpart",
+      "candidate_backend_ids": [],
+      "backend_ids": [
+        "environment.trap.spikes"
+      ],
+      "changes": [],
+      "affordances": [],
+      "validation": [],
+      "client_followup": [],
+      "next_action": "Map source ready/triggered/coated/bloodied states to existing trap publication; do not create separate props for each state.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+    },
+    {
+      "source_family": "created.fixture.spikes-coated-bloodied",
+      "name": "Bloodied spikes",
+      "artwork_ids": [
+        "library:created.fixture.spikes-coated-bloodied"
+      ],
+      "status": "existing_counterpart",
+      "candidate_backend_ids": [],
+      "backend_ids": [
+        "environment.trap.spikes"
+      ],
+      "changes": [],
+      "affordances": [],
+      "validation": [],
+      "client_followup": [],
+      "next_action": "Map source ready/triggered/coated/bloodied states to existing trap publication; do not create separate props for each state.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+    },
+    {
+      "source_family": "created.fixture.spikes-plain-bloodied",
+      "name": "Dark pointed spike array",
+      "artwork_ids": [
+        "library:created.fixture.spikes-plain-bloodied"
+      ],
+      "status": "existing_counterpart",
+      "candidate_backend_ids": [],
+      "backend_ids": [
+        "environment.trap.spikes"
+      ],
+      "changes": [],
+      "affordances": [],
+      "validation": [],
+      "client_followup": [],
+      "next_action": "Map source ready/triggered/coated/bloodied states to existing trap publication; do not create separate props for each state.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+    },
+    {
+      "source_family": "created.fixture.torch-standing",
+      "name": "Unlit standing torch fixture",
+      "artwork_ids": [
+        "library:created.fixture.torch-standing"
+      ],
+      "status": "existing_counterpart",
+      "candidate_backend_ids": [],
+      "backend_ids": [
+        "environment.standing_torch"
+      ],
+      "changes": [],
+      "affordances": [],
+      "validation": [],
+      "client_followup": [],
+      "next_action": "Retain existing backend content; verify exact source artwork selection in client.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+    },
+    {
+      "source_family": "created.fixture.torch-wall",
+      "name": "Wall torch bracket",
+      "artwork_ids": [
+        "library:created.fixture.torch-wall"
+      ],
+      "status": "existing_counterpart",
+      "candidate_backend_ids": [],
+      "backend_ids": [
+        "environment.wall_torch"
+      ],
+      "changes": [],
+      "affordances": [],
+      "validation": [],
+      "client_followup": [],
+      "next_action": "Retain existing backend content; verify exact source artwork selection in client.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+    },
+    {
+      "source_family": "created.weapon.arcane",
+      "name": "Arcane turret",
+      "artwork_ids": [
+        "library:created.weapon.arcane"
+      ],
+      "status": "existing_counterpart",
+      "candidate_backend_ids": [
+        "environment.arcane_machine_gun"
+      ],
+      "backend_ids": [
+        "environment.arcane_machine_gun"
+      ],
+      "changes": [],
+      "affordances": [],
+      "validation": [],
+      "client_followup": [],
+      "next_action": "Retain existing backend content; verify exact source artwork selection in client.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+    },
+    {
+      "source_family": "created.weapon.fork",
+      "name": "Fork device",
+      "artwork_ids": [
+        "library:created.weapon.fork"
+      ],
+      "status": "tested",
+      "candidate_backend_ids": [],
+      "backend_ids": [
+        "environment.furniture.arcane_fork"
+      ],
+      "changes": [
+        "Added authored content profile or admitted appearance using existing ECS composers."
+      ],
+      "affordances": [
+        "Existing object damage/destruction; other behavior only where explicitly listed."
+      ],
+      "validation": [
+        "Grouped native/factory/destruction/cold/publication batch: 236 initial passes; four failing cases corrected and all affected checks passed. Final mount/action/publication rerun:24 passed; preceding correction rerun also verifies bone material and gameplay."
+      ],
+      "client_followup": [
+        "Select the source artwork for this native ID/variant; keep intact, wreck and clips separate."
+      ],
+      "next_action": "Client: author exact source look, orientation and available destruction/animation selections; review separate produced-art quality flags.",
+      "visual_variant_id": null,
+      "physical_dimensions": "Authored gameplay profile in five-foot cells, not measured from artwork.",
+      "limitations": [
+        "Static prop using existing collision, damage and destruction. No new transport, climb, crane, confinement, weapon or interior-floor system.",
+        "fork-cycle is source animation evidence only; no firing/activation action is created."
+      ],
+      "additional_visual_variants": [
+        {
+          "visual_variant_id": "earth",
+          "artwork_id": "library:created.weapon.fork",
+          "source_state_id": "preview-earth"
+        },
+        {
+          "visual_variant_id": "stone",
+          "artwork_id": "library:created.weapon.fork",
+          "source_state_id": "preview-stone"
+        },
+        {
+          "visual_variant_id": "wood",
+          "artwork_id": "library:created.weapon.fork",
+          "source_state_id": "preview-wood"
+        }
+      ]
+    },
+    {
+      "source_family": "fantasy.fireplace",
+      "name": "Stone-ringed fire pit",
+      "artwork_ids": [
+        "library:fantasy.fireplace"
+      ],
+      "status": "existing_counterpart",
+      "candidate_backend_ids": [],
+      "backend_ids": [
+        "environment.furniture.cold_fire_pit",
+        "environment.campfire"
+      ],
+      "changes": [],
+      "affordances": [],
+      "validation": [],
+      "client_followup": [],
+      "next_action": "Retain existing backend content; verify exact source artwork selection in client.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+    },
+    {
+      "source_family": "fantasy.misc.a1",
+      "name": "Bones",
+      "artwork_ids": [
+        "library:fantasy.misc.a1",
+        "library:modified.fantasy.misc.a1"
+      ],
+      "status": "tested",
+      "candidate_backend_ids": [
+        "environment.furniture.spent_ashes"
+      ],
+      "backend_ids": [
+        "environment.furniture.bone_pile"
+      ],
+      "changes": [
+        "Added authored content profile or admitted appearance using existing ECS composers.",
+        "Direct original-image inspection contradicts legacy ashes/bench association; preserve old content and assign the actual bones/burial chest."
+      ],
+      "affordances": [
+        "Existing object damage/destruction; other behavior only where explicitly listed."
+      ],
+      "validation": [
+        "Grouped native/factory/destruction/cold/publication batch: 236 initial passes; four failing cases corrected and all affected checks passed. Final mount/action/publication rerun:24 passed; preceding correction rerun also verifies bone material and gameplay."
+      ],
+      "client_followup": [
+        "Select the source artwork for this native ID/variant; keep intact, wreck and clips separate."
+      ],
+      "next_action": "Client: author exact source look, orientation and available destruction/animation selections; review separate produced-art quality flags.",
+      "visual_variant_id": null,
+      "physical_dimensions": "Authored gameplay profile in five-foot cells, not measured from artwork."
+    },
+    {
+      "source_family": "fantasy.misc.a2",
+      "name": "Brown lidded jar",
+      "artwork_ids": [
+        "library:fantasy.misc.a2",
+        "library:modified.fantasy.misc.a2"
+      ],
+      "status": "existing_counterpart",
+      "candidate_backend_ids": [
+        "environment.furniture.pottery_jar"
+      ],
+      "backend_ids": [
+        "environment.furniture.pottery_jar"
+      ],
+      "changes": [],
+      "affordances": [],
+      "validation": [],
+      "client_followup": [],
+      "next_action": "Retain existing backend content; verify exact source artwork selection in client.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+    },
+    {
+      "source_family": "fantasy.misc.a3",
+      "name": "Cluster of earthenware jars",
+      "artwork_ids": [
+        "library:fantasy.misc.a3",
+        "library:modified.fantasy.misc.a3"
+      ],
+      "status": "existing_counterpart",
+      "candidate_backend_ids": [
+        "environment.furniture.pottery_group"
+      ],
+      "backend_ids": [
+        "environment.furniture.pottery_group"
+      ],
+      "changes": [],
+      "affordances": [],
+      "validation": [],
+      "client_followup": [],
+      "next_action": "Retain existing backend content; verify exact source artwork selection in client.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+    },
+    {
+      "source_family": "fantasy.misc.a4",
+      "name": "Stack of clay jars",
+      "artwork_ids": [
+        "library:fantasy.misc.a4",
+        "library:modified.fantasy.misc.a4"
+      ],
+      "status": "existing_counterpart",
+      "candidate_backend_ids": [
+        "environment.furniture.pottery_cluster"
+      ],
+      "backend_ids": [
+        "environment.furniture.pottery_cluster"
+      ],
+      "changes": [],
+      "affordances": [],
+      "validation": [],
+      "client_followup": [],
+      "next_action": "Retain existing backend content; verify exact source artwork selection in client.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+    },
+    {
+      "source_family": "fantasy.misc.a5",
+      "name": "Clay oven",
+      "artwork_ids": [
+        "library:fantasy.misc.a5",
+        "library:modified.fantasy.misc.a5"
+      ],
+      "status": "existing_counterpart",
+      "candidate_backend_ids": [
+        "environment.furniture.clay_oven"
+      ],
+      "backend_ids": [
+        "environment.furniture.clay_oven"
+      ],
+      "changes": [],
+      "affordances": [],
+      "validation": [],
+      "client_followup": [],
+      "next_action": "Retain existing backend content; verify exact source artwork selection in client.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+    },
+    {
+      "source_family": "fantasy.misc.a6",
+      "name": "Round brown vessel",
+      "artwork_ids": [
+        "library:fantasy.misc.a6",
+        "library:modified.fantasy.misc.a6"
+      ],
+      "status": "existing_counterpart",
+      "candidate_backend_ids": [
+        "environment.furniture.clay_stove"
+      ],
+      "backend_ids": [
+        "environment.furniture.clay_stove"
+      ],
+      "changes": [],
+      "affordances": [],
+      "validation": [],
+      "client_followup": [],
+      "next_action": "Retain existing backend content; verify exact source artwork selection in client.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+    },
+    {
+      "source_family": "fantasy.misc.a7",
+      "name": "Straw skep",
+      "artwork_ids": [
+        "library:fantasy.misc.a7",
+        "library:modified.fantasy.misc.a7"
+      ],
+      "status": "existing_counterpart",
+      "candidate_backend_ids": [
+        "environment.furniture.lidded_vessel"
+      ],
+      "backend_ids": [
+        "environment.furniture.lidded_vessel"
+      ],
+      "changes": [],
+      "affordances": [],
+      "validation": [],
+      "client_followup": [],
+      "next_action": "Retain existing backend content; verify exact source artwork selection in client.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+    },
+    {
+      "source_family": "fantasy.misc.a8",
+      "name": "Wooden barrel",
+      "artwork_ids": [
+        "library:fantasy.misc.a8",
+        "library:modified.fantasy.misc.a8"
+      ],
+      "status": "existing_counterpart",
+      "candidate_backend_ids": [
+        "environment.blocker.blood_barrel",
+        "environment.blocker.dread_blood_barrel",
+        "environment.blocker.grease_barrel",
+        "environment.blocker.oil_barrel",
+        "environment.blocker.poison_barrel",
+        "environment.blocker.water_barrel"
+      ],
+      "backend_ids": [
+        "environment.blocker.blood_barrel",
+        "environment.blocker.dread_blood_barrel",
+        "environment.blocker.grease_barrel",
+        "environment.blocker.oil_barrel",
+        "environment.blocker.poison_barrel",
+        "environment.blocker.water_barrel"
+      ],
+      "changes": [],
+      "affordances": [],
+      "validation": [],
+      "client_followup": [],
+      "next_action": "Retain existing backend content; verify exact source artwork selection in client.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+    },
+    {
+      "source_family": "fantasy.misc.a9",
+      "name": "Three lidded barrels",
+      "artwork_ids": [
+        "library:fantasy.misc.a9",
+        "library:modified.fantasy.misc.a9"
+      ],
+      "status": "existing_counterpart",
+      "candidate_backend_ids": [
+        "environment.furniture.barrel_cluster"
+      ],
+      "backend_ids": [
+        "environment.furniture.barrel_cluster"
+      ],
+      "changes": [],
+      "affordances": [],
+      "validation": [],
+      "client_followup": [],
+      "next_action": "Retain existing backend content; verify exact source artwork selection in client.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+    },
+    {
+      "source_family": "fantasy.misc.b1",
+      "name": "Wooden crate",
+      "artwork_ids": [
+        "library:fantasy.misc.b1",
+        "library:modified.fantasy.misc.b1"
+      ],
+      "status": "existing_counterpart",
+      "candidate_backend_ids": [
+        "environment.blocker.crate"
+      ],
+      "backend_ids": [
+        "environment.blocker.crate"
+      ],
+      "changes": [],
+      "affordances": [],
+      "validation": [],
+      "client_followup": [],
+      "next_action": "Retain existing backend content; verify exact source artwork selection in client.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+    },
+    {
+      "source_family": "fantasy.misc.b10",
+      "name": "Red covered counter",
+      "artwork_ids": [
+        "library:fantasy.misc.b10",
+        "library:modified.fantasy.misc.b10"
+      ],
+      "status": "existing_counterpart",
+      "candidate_backend_ids": [
+        "environment.furniture.covered_market_counter"
+      ],
+      "backend_ids": [
+        "environment.furniture.covered_market_counter"
+      ],
+      "changes": [],
+      "affordances": [],
+      "validation": [],
+      "client_followup": [],
+      "next_action": "Retain existing backend content; verify exact source artwork selection in client.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+    },
+    {
+      "source_family": "fantasy.misc.b11",
+      "name": "Covered handcart",
+      "artwork_ids": [
+        "library:fantasy.misc.b11",
+        "library:modified.fantasy.misc.b11"
+      ],
+      "status": "existing_counterpart",
+      "candidate_backend_ids": [
+        "environment.furniture.covered_handcart"
+      ],
+      "backend_ids": [
+        "environment.furniture.covered_handcart"
+      ],
+      "changes": [],
+      "affordances": [],
+      "validation": [],
+      "client_followup": [],
+      "next_action": "Retain existing backend content; verify exact source artwork selection in client.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+    },
+    {
+      "source_family": "fantasy.misc.b12",
+      "name": "Purple-canopied market stall",
+      "artwork_ids": [
+        "library:fantasy.misc.b12",
+        "library:modified.fantasy.misc.b12"
+      ],
+      "status": "tested",
+      "candidate_backend_ids": [],
+      "backend_ids": [
+        "environment.furniture.rough_market_stall"
+      ],
+      "changes": [
+        "Added authored content profile or admitted appearance using existing ECS composers."
+      ],
+      "affordances": [
+        "Existing object damage/destruction; other behavior only where explicitly listed."
+      ],
+      "validation": [
+        "Grouped native/factory/destruction/cold/publication batch: 236 initial passes; four failing cases corrected and all affected checks passed. Final mount/action/publication rerun:24 passed; preceding correction rerun also verifies bone material and gameplay."
+      ],
+      "client_followup": [
+        "Select the source artwork for this native ID/variant; keep intact, wreck and clips separate."
+      ],
+      "next_action": "Client: author exact source look, orientation and available destruction/animation selections; review separate produced-art quality flags.",
+      "visual_variant_id": "purple_canopy",
+      "physical_dimensions": "Authored gameplay profile in five-foot cells, not measured from artwork."
+    },
+    {
+      "source_family": "fantasy.misc.b13",
+      "name": "Loose wooden floorboards",
+      "artwork_ids": [
+        "library:fantasy.misc.b13",
+        "library:modified.fantasy.misc.b13"
+      ],
+      "status": "existing_counterpart",
+      "candidate_backend_ids": [],
+      "backend_ids": [
+        "environment.furniture.loose_floorboards"
+      ],
+      "changes": [],
+      "affordances": [],
+      "validation": [],
+      "client_followup": [],
+      "next_action": "Retain existing backend content; verify exact source artwork selection in client.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+    },
+    {
+      "source_family": "fantasy.misc.b14",
+      "name": "Gray-canopied stall",
+      "artwork_ids": [
+        "library:fantasy.misc.b14",
+        "library:modified.fantasy.misc.b14"
+      ],
+      "status": "existing_counterpart",
+      "candidate_backend_ids": [
+        "environment.furniture.pale_market_stall"
+      ],
+      "backend_ids": [
+        "environment.furniture.pale_market_stall"
+      ],
+      "changes": [],
+      "affordances": [],
+      "validation": [],
+      "client_followup": [],
+      "next_action": "Retain existing backend content; verify exact source artwork selection in client.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+    },
+    {
+      "source_family": "fantasy.misc.b15",
+      "name": "Training dummy",
+      "artwork_ids": [
+        "library:fantasy.misc.b15",
+        "library:modified.fantasy.misc.b15"
+      ],
+      "status": "existing_counterpart",
+      "candidate_backend_ids": [
+        "environment.furniture.training_dummy"
+      ],
+      "backend_ids": [
+        "environment.furniture.training_dummy"
+      ],
+      "changes": [],
+      "affordances": [],
+      "validation": [],
+      "client_followup": [],
+      "next_action": "Retain existing backend content; verify exact source artwork selection in client.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+    },
+    {
+      "source_family": "fantasy.misc.b16",
+      "name": "Bench grindstone",
+      "artwork_ids": [
+        "library:fantasy.misc.b16",
+        "library:modified.fantasy.misc.b16"
+      ],
+      "status": "existing_counterpart",
+      "candidate_backend_ids": [
+        "environment.furniture.grindstone"
+      ],
+      "backend_ids": [
+        "environment.furniture.grindstone"
+      ],
+      "changes": [],
+      "affordances": [],
+      "validation": [],
+      "client_followup": [],
+      "next_action": "Retain existing backend content; verify exact source artwork selection in client.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+    },
+    {
+      "source_family": "fantasy.misc.b17",
+      "name": "Red produce stall",
+      "artwork_ids": [
+        "library:fantasy.misc.b17",
+        "library:modified.fantasy.misc.b17"
+      ],
+      "status": "existing_counterpart",
+      "candidate_backend_ids": [
+        "environment.furniture.red_produce_stall"
+      ],
+      "backend_ids": [
+        "environment.furniture.red_produce_stall"
+      ],
+      "changes": [],
+      "affordances": [],
+      "validation": [],
+      "client_followup": [],
+      "next_action": "Retain existing backend content; verify exact source artwork selection in client.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+    },
+    {
+      "source_family": "fantasy.misc.b18",
+      "name": "Canopied market shelter",
+      "artwork_ids": [
+        "library:fantasy.misc.b18",
+        "library:modified.fantasy.misc.b18"
+      ],
+      "status": "existing_counterpart",
+      "candidate_backend_ids": [
+        "environment.furniture.rough_market_stall"
+      ],
+      "backend_ids": [
+        "environment.furniture.rough_market_stall"
+      ],
+      "changes": [],
+      "affordances": [],
+      "validation": [],
+      "client_followup": [],
+      "next_action": "Retain existing backend content; verify exact source artwork selection in client.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+    },
+    {
+      "source_family": "fantasy.misc.b19",
+      "name": "Green-canopied market stall",
+      "artwork_ids": [
+        "library:fantasy.misc.b19",
+        "library:modified.fantasy.misc.b19"
+      ],
+      "status": "existing_counterpart",
+      "candidate_backend_ids": [
+        "environment.furniture.green_market_stall"
+      ],
+      "backend_ids": [
+        "environment.furniture.green_market_stall"
+      ],
+      "changes": [],
+      "affordances": [],
+      "validation": [],
+      "client_followup": [],
+      "next_action": "Retain existing backend content; verify exact source artwork selection in client.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+    },
+    {
+      "source_family": "fantasy.misc.b2",
+      "name": "Crate pile",
+      "artwork_ids": [
+        "library:fantasy.misc.b2",
+        "library:modified.fantasy.misc.b2"
+      ],
+      "status": "existing_counterpart",
+      "candidate_backend_ids": [
+        "environment.furniture.crate_stack"
+      ],
+      "backend_ids": [
+        "environment.furniture.crate_stack"
+      ],
+      "changes": [],
+      "affordances": [],
+      "validation": [],
+      "client_followup": [],
+      "next_action": "Retain existing backend content; verify exact source artwork selection in client.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+    },
+    {
+      "source_family": "fantasy.misc.b20",
+      "name": "Tub of green produce",
+      "artwork_ids": [
+        "library:fantasy.misc.b20",
+        "library:modified.fantasy.misc.b20"
+      ],
+      "status": "existing_counterpart",
+      "candidate_backend_ids": [
+        "environment.furniture.produce_tub"
+      ],
+      "backend_ids": [
+        "environment.furniture.produce_tub"
+      ],
+      "changes": [],
+      "affordances": [],
+      "validation": [],
+      "client_followup": [],
+      "next_action": "Retain existing backend content; verify exact source artwork selection in client.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+    },
+    {
+      "source_family": "fantasy.misc.b21",
+      "name": "Hide stretched on a rack",
+      "artwork_ids": [
+        "library:fantasy.misc.b21",
+        "library:modified.fantasy.misc.b21"
+      ],
+      "status": "existing_counterpart",
+      "candidate_backend_ids": [
+        "environment.furniture.hide_drying_rack"
+      ],
+      "backend_ids": [
+        "environment.furniture.hide_drying_rack"
+      ],
+      "changes": [],
+      "affordances": [],
+      "validation": [],
+      "client_followup": [],
+      "next_action": "Retain existing backend content; verify exact source artwork selection in client.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+    },
+    {
+      "source_family": "fantasy.misc.b22",
+      "name": "Closed wooden coffin",
+      "artwork_ids": [
+        "library:fantasy.misc.b22"
+      ],
+      "status": "existing_counterpart",
+      "candidate_backend_ids": [],
+      "backend_ids": [
+        "environment.container.coffin"
+      ],
+      "changes": [],
+      "affordances": [],
+      "validation": [],
+      "client_followup": [],
+      "next_action": "Retain existing backend content; verify exact source artwork selection in client.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+    },
+    {
+      "source_family": "fantasy.misc.b23",
+      "name": "Open wooden coffin",
+      "artwork_ids": [
+        "library:fantasy.misc.b23",
+        "library:modified.fantasy.misc.b23"
+      ],
+      "status": "existing_counterpart",
+      "candidate_backend_ids": [
+        "environment.furniture.feed_trough"
+      ],
+      "backend_ids": [
+        "environment.container.coffin"
+      ],
+      "changes": [
+        "Corrected proposed feed_trough association: directly inspected artwork is an open coffin. Use coffin is_open state."
+      ],
+      "affordances": [],
+      "validation": [],
+      "client_followup": [],
+      "next_action": "Retain existing backend content; verify exact source artwork selection in client.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+    },
+    {
+      "source_family": "fantasy.misc.b24",
+      "name": "Notice board",
+      "artwork_ids": [
+        "library:fantasy.misc.b24",
+        "library:modified.fantasy.misc.b24"
+      ],
+      "status": "existing_counterpart",
+      "candidate_backend_ids": [
+        "environment.furniture.notice_board"
+      ],
+      "backend_ids": [
+        "environment.furniture.notice_board"
+      ],
+      "changes": [],
+      "affordances": [],
+      "validation": [],
+      "client_followup": [],
+      "next_action": "Retain existing backend content; verify exact source artwork selection in client.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+    },
+    {
+      "source_family": "fantasy.misc.b25",
+      "name": "Low wooden platform",
+      "artwork_ids": [
+        "library:fantasy.misc.b25",
+        "library:modified.fantasy.misc.b25"
+      ],
+      "status": "tested",
+      "candidate_backend_ids": [],
+      "backend_ids": [
+        "environment.furniture.low_wooden_platform"
+      ],
+      "changes": [
+        "Added authored content profile or admitted appearance using existing ECS composers."
+      ],
+      "affordances": [
+        "Existing object damage/destruction; other behavior only where explicitly listed."
+      ],
+      "validation": [
+        "Grouped native/factory/destruction/cold/publication batch: 236 initial passes; four failing cases corrected and all affected checks passed. Final mount/action/publication rerun:24 passed; preceding correction rerun also verifies bone material and gameplay."
+      ],
+      "client_followup": [
+        "Select the source artwork for this native ID/variant; keep intact, wreck and clips separate."
+      ],
+      "next_action": "Client: author exact source look, orientation and available destruction/animation selections; review separate produced-art quality flags.",
+      "visual_variant_id": null,
+      "physical_dimensions": "Authored gameplay profile in five-foot cells, not measured from artwork.",
+      "limitations": [
+        "Static prop using existing collision, damage and destruction. No new transport, climb, crane, confinement, weapon or interior-floor system."
+      ]
+    },
+    {
+      "source_family": "fantasy.misc.b26",
+      "name": "Low wooden bench",
+      "artwork_ids": [
+        "library:fantasy.misc.b26",
+        "library:modified.fantasy.misc.b26"
+      ],
+      "status": "existing_counterpart",
+      "candidate_backend_ids": [
+        "environment.furniture.wooden_bench"
+      ],
+      "backend_ids": [
+        "environment.furniture.wooden_bench"
+      ],
+      "changes": [],
+      "affordances": [],
+      "validation": [],
+      "client_followup": [],
+      "next_action": "Retain existing backend content; verify exact source artwork selection in client.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+    },
+    {
+      "source_family": "fantasy.misc.b27",
+      "name": "Wooden crib",
+      "artwork_ids": [
+        "library:fantasy.misc.b27",
+        "library:modified.fantasy.misc.b27"
+      ],
+      "status": "existing_counterpart",
+      "candidate_backend_ids": [
+        "environment.furniture.wooden_crib"
+      ],
+      "backend_ids": [
+        "environment.furniture.wooden_crib"
+      ],
+      "changes": [],
+      "affordances": [],
+      "validation": [],
+      "client_followup": [],
+      "next_action": "Retain existing backend content; verify exact source artwork selection in client.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+    },
+    {
+      "source_family": "fantasy.misc.b28",
+      "name": "Wooden display table with objects",
+      "artwork_ids": [
+        "library:fantasy.misc.b28",
+        "library:modified.fantasy.misc.b28"
+      ],
+      "status": "existing_counterpart",
+      "candidate_backend_ids": [
+        "environment.furniture.small_wooden_table"
+      ],
+      "backend_ids": [
+        "environment.furniture.small_wooden_table"
+      ],
+      "changes": [],
+      "affordances": [],
+      "validation": [],
+      "client_followup": [],
+      "next_action": "Retain existing backend content; verify exact source artwork selection in client.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+    },
+    {
+      "source_family": "fantasy.misc.b29",
+      "name": "Gallows",
+      "artwork_ids": [
+        "library:fantasy.misc.b29",
+        "library:modified.fantasy.misc.b29"
+      ],
+      "status": "tested",
+      "candidate_backend_ids": [],
+      "backend_ids": [
+        "environment.furniture.gallows"
+      ],
+      "changes": [
+        "Added authored content profile or admitted appearance using existing ECS composers."
+      ],
+      "affordances": [
+        "Existing object damage/destruction; other behavior only where explicitly listed."
+      ],
+      "validation": [
+        "Grouped native/factory/destruction/cold/publication batch: 236 initial passes; four failing cases corrected and all affected checks passed. Final mount/action/publication rerun:24 passed; preceding correction rerun also verifies bone material and gameplay."
+      ],
+      "client_followup": [
+        "Select the source artwork for this native ID/variant; keep intact, wreck and clips separate."
+      ],
+      "next_action": "Client: author exact source look, orientation and available destruction/animation selections; review separate produced-art quality flags.",
+      "visual_variant_id": null,
+      "physical_dimensions": "Authored gameplay profile in five-foot cells, not measured from artwork.",
+      "limitations": [
+        "Static prop using existing collision, damage and destruction. No new transport, climb, crane, confinement, weapon or interior-floor system."
+      ]
+    },
+    {
+      "source_family": "fantasy.misc.b3",
+      "name": "Stack of wooden crates",
+      "artwork_ids": [
+        "library:fantasy.misc.b3",
+        "library:modified.fantasy.misc.b3"
+      ],
+      "status": "existing_counterpart",
+      "candidate_backend_ids": [
+        "environment.furniture.large_crate_stack"
+      ],
+      "backend_ids": [
+        "environment.furniture.large_crate_stack"
+      ],
+      "changes": [],
+      "affordances": [],
+      "validation": [],
+      "client_followup": [],
+      "next_action": "Retain existing backend content; verify exact source artwork selection in client.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+    },
+    {
+      "source_family": "fantasy.misc.b30",
+      "name": "Hanging round sign with diagonal marks",
+      "artwork_ids": [
+        "library:fantasy.misc.b30",
+        "library:modified.fantasy.misc.b30"
+      ],
+      "status": "tested",
+      "candidate_backend_ids": [],
+      "backend_ids": [
+        "environment.furniture.hanging_shop_sign"
+      ],
+      "changes": [
+        "Added authored content profile or admitted appearance using existing ECS composers.",
+        "Direct contact-sheet inspection shows a matching suspended emblem/sign family. Earlier semantic gong labels are uncertain; no sound mechanic is claimed. Wood is an authored material choice."
+      ],
+      "affordances": [
+        "Existing object damage/destruction; other behavior only where explicitly listed.",
+        "place_wall_prop: real wall parent and receiving floor, destruction follows mount lifecycle."
+      ],
+      "validation": [
+        "Grouped native/factory/destruction/cold/publication batch: 236 initial passes; four failing cases corrected and all affected checks passed. Final mount/action/publication rerun:24 passed; preceding correction rerun also verifies bone material and gameplay."
+      ],
+      "client_followup": [
+        "Select the source artwork for this native ID/variant; keep intact, wreck and clips separate."
+      ],
+      "next_action": "Client: author exact source look, orientation and available destruction/animation selections; review separate produced-art quality flags.",
+      "visual_variant_id": null,
+      "physical_dimensions": "Authored gameplay profile in five-foot cells, not measured from artwork."
+    },
+    {
+      "source_family": "fantasy.misc.b31",
+      "name": "Chain-hung oval ring with square opening",
+      "artwork_ids": [
+        "library:fantasy.misc.b31",
+        "library:modified.fantasy.misc.b31"
+      ],
+      "status": "tested",
+      "candidate_backend_ids": [],
+      "backend_ids": [
+        "environment.furniture.hanging_shop_sign"
+      ],
+      "changes": [
+        "Added authored content profile or admitted appearance using existing ECS composers.",
+        "Direct contact-sheet inspection shows a matching suspended emblem/sign family. Earlier semantic gong labels are uncertain; no sound mechanic is claimed. Wood is an authored material choice."
+      ],
+      "affordances": [
+        "Existing object damage/destruction; other behavior only where explicitly listed.",
+        "place_wall_prop: real wall parent and receiving floor, destruction follows mount lifecycle."
+      ],
+      "validation": [
+        "Grouped native/factory/destruction/cold/publication batch: 236 initial passes; four failing cases corrected and all affected checks passed. Final mount/action/publication rerun:24 passed; preceding correction rerun also verifies bone material and gameplay."
+      ],
+      "client_followup": [
+        "Select the source artwork for this native ID/variant; keep intact, wreck and clips separate."
+      ],
+      "next_action": "Client: author exact source look, orientation and available destruction/animation selections; review separate produced-art quality flags.",
+      "visual_variant_id": "square_cutout",
+      "physical_dimensions": "Authored gameplay profile in five-foot cells, not measured from artwork."
+    },
+    {
+      "source_family": "fantasy.misc.b32",
+      "name": "Suspended shield and crossed weapons",
+      "artwork_ids": [
+        "library:fantasy.misc.b32",
+        "library:modified.fantasy.misc.b32"
+      ],
+      "status": "tested",
+      "candidate_backend_ids": [],
+      "backend_ids": [
+        "environment.furniture.hanging_shop_sign"
+      ],
+      "changes": [
+        "Added authored content profile or admitted appearance using existing ECS composers.",
+        "Direct contact-sheet inspection shows a matching suspended emblem/sign family. Earlier semantic gong labels are uncertain; no sound mechanic is claimed. Wood is an authored material choice."
+      ],
+      "affordances": [
+        "Existing object damage/destruction; other behavior only where explicitly listed.",
+        "place_wall_prop: real wall parent and receiving floor, destruction follows mount lifecycle."
+      ],
+      "validation": [
+        "Grouped native/factory/destruction/cold/publication batch: 236 initial passes; four failing cases corrected and all affected checks passed. Final mount/action/publication rerun:24 passed; preceding correction rerun also verifies bone material and gameplay."
+      ],
+      "client_followup": [
+        "Select the source artwork for this native ID/variant; keep intact, wreck and clips separate."
+      ],
+      "next_action": "Client: author exact source look, orientation and available destruction/animation selections; review separate produced-art quality flags.",
+      "visual_variant_id": "crossed_emblem",
+      "physical_dimensions": "Authored gameplay profile in five-foot cells, not measured from artwork."
+    },
+    {
+      "source_family": "fantasy.misc.b33",
+      "name": "Hanging gong",
+      "artwork_ids": [
+        "library:fantasy.misc.b33",
+        "library:modified.fantasy.misc.b33"
+      ],
+      "status": "tested",
+      "candidate_backend_ids": [],
+      "backend_ids": [
+        "environment.furniture.hanging_shop_sign"
+      ],
+      "changes": [
+        "Added authored content profile or admitted appearance using existing ECS composers.",
+        "Direct contact-sheet inspection shows a matching suspended emblem/sign family. Earlier semantic gong labels are uncertain; no sound mechanic is claimed. Wood is an authored material choice."
+      ],
+      "affordances": [
+        "Existing object damage/destruction; other behavior only where explicitly listed.",
+        "place_wall_prop: real wall parent and receiving floor, destruction follows mount lifecycle."
+      ],
+      "validation": [
+        "Grouped native/factory/destruction/cold/publication batch: 236 initial passes; four failing cases corrected and all affected checks passed. Final mount/action/publication rerun:24 passed; preceding correction rerun also verifies bone material and gameplay."
+      ],
+      "client_followup": [
+        "Select the source artwork for this native ID/variant; keep intact, wreck and clips separate."
+      ],
+      "next_action": "Client: author exact source look, orientation and available destruction/animation selections; review separate produced-art quality flags.",
+      "visual_variant_id": "round_emblem",
+      "physical_dimensions": "Authored gameplay profile in five-foot cells, not measured from artwork."
+    },
+    {
+      "source_family": "fantasy.misc.b34",
+      "name": "Hanging bronze-colored gong",
+      "artwork_ids": [
+        "library:fantasy.misc.b34",
+        "library:modified.fantasy.misc.b34"
+      ],
+      "status": "tested",
+      "candidate_backend_ids": [],
+      "backend_ids": [
+        "environment.furniture.hanging_shop_sign"
+      ],
+      "changes": [
+        "Added authored content profile or admitted appearance using existing ECS composers.",
+        "Direct contact-sheet inspection shows a matching suspended emblem/sign family. Earlier semantic gong labels are uncertain; no sound mechanic is claimed. Wood is an authored material choice."
+      ],
+      "affordances": [
+        "Existing object damage/destruction; other behavior only where explicitly listed.",
+        "place_wall_prop: real wall parent and receiving floor, destruction follows mount lifecycle."
+      ],
+      "validation": [
+        "Grouped native/factory/destruction/cold/publication batch: 236 initial passes; four failing cases corrected and all affected checks passed. Final mount/action/publication rerun:24 passed; preceding correction rerun also verifies bone material and gameplay."
+      ],
+      "client_followup": [
+        "Select the source artwork for this native ID/variant; keep intact, wreck and clips separate."
+      ],
+      "next_action": "Client: author exact source look, orientation and available destruction/animation selections; review separate produced-art quality flags.",
+      "visual_variant_id": "notched_emblem",
+      "physical_dimensions": "Authored gameplay profile in five-foot cells, not measured from artwork."
+    },
+    {
+      "source_family": "fantasy.misc.b35",
+      "name": "Hanging round sign with central motif",
+      "artwork_ids": [
+        "library:fantasy.misc.b35",
+        "library:modified.fantasy.misc.b35"
+      ],
+      "status": "tested",
+      "candidate_backend_ids": [],
+      "backend_ids": [
+        "environment.furniture.hanging_shop_sign"
+      ],
+      "changes": [
+        "Added authored content profile or admitted appearance using existing ECS composers.",
+        "Direct contact-sheet inspection shows a matching suspended emblem/sign family. Earlier semantic gong labels are uncertain; no sound mechanic is claimed. Wood is an authored material choice."
+      ],
+      "affordances": [
+        "Existing object damage/destruction; other behavior only where explicitly listed.",
+        "place_wall_prop: real wall parent and receiving floor, destruction follows mount lifecycle."
+      ],
+      "validation": [
+        "Grouped native/factory/destruction/cold/publication batch: 236 initial passes; four failing cases corrected and all affected checks passed. Final mount/action/publication rerun:24 passed; preceding correction rerun also verifies bone material and gameplay."
+      ],
+      "client_followup": [
+        "Select the source artwork for this native ID/variant; keep intact, wreck and clips separate."
+      ],
+      "next_action": "Client: author exact source look, orientation and available destruction/animation selections; review separate produced-art quality flags.",
+      "visual_variant_id": "clustered_emblem",
+      "physical_dimensions": "Authored gameplay profile in five-foot cells, not measured from artwork."
+    },
+    {
+      "source_family": "fantasy.misc.b36",
+      "name": "Chain-hung oval ring with dark inset",
+      "artwork_ids": [
+        "library:fantasy.misc.b36",
+        "library:modified.fantasy.misc.b36"
+      ],
+      "status": "tested",
+      "candidate_backend_ids": [],
+      "backend_ids": [
+        "environment.furniture.hanging_shop_sign"
+      ],
+      "changes": [
+        "Added authored content profile or admitted appearance using existing ECS composers.",
+        "Direct contact-sheet inspection shows a matching suspended emblem/sign family. Earlier semantic gong labels are uncertain; no sound mechanic is claimed. Wood is an authored material choice."
+      ],
+      "affordances": [
+        "Existing object damage/destruction; other behavior only where explicitly listed.",
+        "place_wall_prop: real wall parent and receiving floor, destruction follows mount lifecycle."
+      ],
+      "validation": [
+        "Grouped native/factory/destruction/cold/publication batch: 236 initial passes; four failing cases corrected and all affected checks passed. Final mount/action/publication rerun:24 passed; preceding correction rerun also verifies bone material and gameplay."
+      ],
+      "client_followup": [
+        "Select the source artwork for this native ID/variant; keep intact, wreck and clips separate."
+      ],
+      "next_action": "Client: author exact source look, orientation and available destruction/animation selections; review separate produced-art quality flags.",
+      "visual_variant_id": "oval_inset",
+      "physical_dimensions": "Authored gameplay profile in five-foot cells, not measured from artwork."
+    },
+    {
+      "source_family": "fantasy.misc.b37",
+      "name": "Red-covered table",
+      "artwork_ids": [
+        "library:fantasy.misc.b37",
+        "library:modified.fantasy.misc.b37"
+      ],
+      "status": "existing_counterpart",
+      "candidate_backend_ids": [
+        "environment.furniture.red_covered_table"
+      ],
+      "backend_ids": [
+        "environment.furniture.red_covered_table"
+      ],
+      "changes": [],
+      "affordances": [],
+      "validation": [],
+      "client_followup": [],
+      "next_action": "Retain existing backend content; verify exact source artwork selection in client.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+    },
+    {
+      "source_family": "fantasy.misc.b38",
+      "name": "Gray cloth table",
+      "artwork_ids": [
+        "library:fantasy.misc.b38",
+        "library:modified.fantasy.misc.b38"
+      ],
+      "status": "existing_counterpart",
+      "candidate_backend_ids": [
+        "environment.furniture.pale_covered_table"
+      ],
+      "backend_ids": [
+        "environment.furniture.pale_covered_table"
+      ],
+      "changes": [],
+      "affordances": [],
+      "validation": [],
+      "client_followup": [],
+      "next_action": "Retain existing backend content; verify exact source artwork selection in client.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+    },
+    {
+      "source_family": "fantasy.misc.b39",
+      "name": "Red patterned rug",
+      "artwork_ids": [
+        "library:fantasy.misc.b39",
+        "library:modified.fantasy.misc.b39"
+      ],
+      "status": "existing_counterpart",
+      "candidate_backend_ids": [
+        "environment.furniture.red_rug"
+      ],
+      "backend_ids": [
+        "environment.furniture.red_rug"
+      ],
+      "changes": [],
+      "affordances": [],
+      "validation": [],
+      "client_followup": [],
+      "next_action": "Retain existing backend content; verify exact source artwork selection in client.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+    },
+    {
+      "source_family": "fantasy.misc.b40",
+      "name": "Blue-grey ridged sheet or mat",
+      "artwork_ids": [
+        "library:fantasy.misc.b40",
+        "library:modified.fantasy.misc.b40"
+      ],
+      "status": "existing_counterpart",
+      "candidate_backend_ids": [
+        "environment.furniture.pale_rug"
+      ],
+      "backend_ids": [
+        "environment.furniture.pale_rug"
+      ],
+      "changes": [],
+      "affordances": [],
+      "validation": [],
+      "client_followup": [],
+      "next_action": "Retain existing backend content; verify exact source artwork selection in client.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+    },
+    {
+      "source_family": "fantasy.misc.b41",
+      "name": "Tan pitched tent",
+      "artwork_ids": [
+        "library:fantasy.misc.b41",
+        "library:modified.fantasy.misc.b41"
+      ],
+      "status": "tested",
+      "candidate_backend_ids": [],
+      "backend_ids": [
+        "environment.furniture.pitched_tent"
+      ],
+      "changes": [
+        "Added authored content profile or admitted appearance using existing ECS composers."
+      ],
+      "affordances": [
+        "Existing object damage/destruction; other behavior only where explicitly listed."
+      ],
+      "validation": [
+        "Grouped native/factory/destruction/cold/publication batch: 236 initial passes; four failing cases corrected and all affected checks passed. Final mount/action/publication rerun:24 passed; preceding correction rerun also verifies bone material and gameplay."
+      ],
+      "client_followup": [
+        "Select the source artwork for this native ID/variant; keep intact, wreck and clips separate."
+      ],
+      "next_action": "Client: author exact source look, orientation and available destruction/animation selections; review separate produced-art quality flags.",
+      "visual_variant_id": null,
+      "physical_dimensions": "Authored gameplay profile in five-foot cells, not measured from artwork.",
+      "limitations": [
+        "Static prop using existing collision, damage and destruction. No new transport, climb, crane, confinement, weapon or interior-floor system."
+      ]
+    },
+    {
+      "source_family": "fantasy.misc.b42",
+      "name": "Roofed stone well",
+      "artwork_ids": [
+        "library:fantasy.misc.b42",
+        "library:modified.fantasy.misc.b42"
+      ],
+      "status": "tested",
+      "candidate_backend_ids": [],
+      "backend_ids": [
+        "environment.furniture.roofed_well"
+      ],
+      "changes": [
+        "Added authored content profile or admitted appearance using existing ECS composers."
+      ],
+      "affordances": [
+        "Existing object damage/destruction; other behavior only where explicitly listed.",
+        "Existing Work Pump action draws clean water and fills a carried empty waterskin."
+      ],
+      "validation": [
+        "Grouped native/factory/destruction/cold/publication batch: 236 initial passes; four failing cases corrected and all affected checks passed. Final mount/action/publication rerun:24 passed; preceding correction rerun also verifies bone material and gameplay."
+      ],
+      "client_followup": [
+        "Select the source artwork for this native ID/variant; keep intact, wreck and clips separate."
+      ],
+      "next_action": "Client: author exact source look, orientation and available destruction/animation selections; review separate produced-art quality flags.",
+      "visual_variant_id": null,
+      "physical_dimensions": "Authored gameplay profile in five-foot cells, not measured from artwork."
+    },
+    {
+      "source_family": "fantasy.misc.b43",
+      "name": "Tan tent",
+      "artwork_ids": [
+        "library:fantasy.misc.b43",
+        "library:modified.fantasy.misc.b43"
+      ],
+      "status": "tested",
+      "candidate_backend_ids": [],
+      "backend_ids": [
+        "environment.furniture.pavilion_tent"
+      ],
+      "changes": [
+        "Added authored content profile or admitted appearance using existing ECS composers."
+      ],
+      "affordances": [
+        "Existing object damage/destruction; other behavior only where explicitly listed."
+      ],
+      "validation": [
+        "Grouped native/factory/destruction/cold/publication batch: 236 initial passes; four failing cases corrected and all affected checks passed. Final mount/action/publication rerun:24 passed; preceding correction rerun also verifies bone material and gameplay."
+      ],
+      "client_followup": [
+        "Select the source artwork for this native ID/variant; keep intact, wreck and clips separate."
+      ],
+      "next_action": "Client: author exact source look, orientation and available destruction/animation selections; review separate produced-art quality flags.",
+      "visual_variant_id": null,
+      "physical_dimensions": "Authored gameplay profile in five-foot cells, not measured from artwork.",
+      "limitations": [
+        "Static prop using existing collision, damage and destruction. No new transport, climb, crane, confinement, weapon or interior-floor system."
+      ]
+    },
+    {
+      "source_family": "fantasy.misc.b44",
+      "name": "Red hanging banner on stand",
+      "artwork_ids": [
+        "library:fantasy.misc.b44",
+        "library:modified.fantasy.misc.b44"
+      ],
+      "status": "existing_counterpart",
+      "candidate_backend_ids": [
+        "environment.furniture.short_red_banner"
+      ],
+      "backend_ids": [
+        "environment.furniture.short_red_banner"
+      ],
+      "changes": [],
+      "affordances": [],
+      "validation": [],
+      "client_followup": [],
+      "next_action": "Retain existing backend content; verify exact source artwork selection in client.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+    },
+    {
+      "source_family": "fantasy.misc.b45",
+      "name": "Red hanging banner",
+      "artwork_ids": [
+        "library:fantasy.misc.b45",
+        "library:modified.fantasy.misc.b45"
+      ],
+      "status": "existing_counterpart",
+      "candidate_backend_ids": [
+        "environment.furniture.tall_red_banner"
+      ],
+      "backend_ids": [
+        "environment.furniture.tall_red_banner"
+      ],
+      "changes": [],
+      "affordances": [],
+      "validation": [],
+      "client_followup": [],
+      "next_action": "Retain existing backend content; verify exact source artwork selection in client.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+    },
+    {
+      "source_family": "fantasy.misc.b46",
+      "name": "Red square market tent",
+      "artwork_ids": [
+        "library:fantasy.misc.b46",
+        "library:modified.fantasy.misc.b46"
+      ],
+      "status": "tested",
+      "candidate_backend_ids": [],
+      "backend_ids": [
+        "environment.furniture.pavilion_tent"
+      ],
+      "changes": [
+        "Added authored content profile or admitted appearance using existing ECS composers."
+      ],
+      "affordances": [
+        "Existing object damage/destruction; other behavior only where explicitly listed."
+      ],
+      "validation": [
+        "Grouped native/factory/destruction/cold/publication batch: 236 initial passes; four failing cases corrected and all affected checks passed. Final mount/action/publication rerun:24 passed; preceding correction rerun also verifies bone material and gameplay."
+      ],
+      "client_followup": [
+        "Select the source artwork for this native ID/variant; keep intact, wreck and clips separate."
+      ],
+      "next_action": "Client: author exact source look, orientation and available destruction/animation selections; review separate produced-art quality flags.",
+      "visual_variant_id": "red",
+      "physical_dimensions": "Authored gameplay profile in five-foot cells, not measured from artwork.",
+      "limitations": [
+        "Static prop using existing collision, damage and destruction. No new transport, climb, crane, confinement, weapon or interior-floor system."
+      ]
+    },
+    {
+      "source_family": "fantasy.misc.b47",
+      "name": "Red pitched tent",
+      "artwork_ids": [
+        "library:fantasy.misc.b47",
+        "library:modified.fantasy.misc.b47"
+      ],
+      "status": "tested",
+      "candidate_backend_ids": [],
+      "backend_ids": [
+        "environment.furniture.pitched_tent"
+      ],
+      "changes": [
+        "Added authored content profile or admitted appearance using existing ECS composers."
+      ],
+      "affordances": [
+        "Existing object damage/destruction; other behavior only where explicitly listed."
+      ],
+      "validation": [
+        "Grouped native/factory/destruction/cold/publication batch: 236 initial passes; four failing cases corrected and all affected checks passed. Final mount/action/publication rerun:24 passed; preceding correction rerun also verifies bone material and gameplay."
+      ],
+      "client_followup": [
+        "Select the source artwork for this native ID/variant; keep intact, wreck and clips separate."
+      ],
+      "next_action": "Client: author exact source look, orientation and available destruction/animation selections; review separate produced-art quality flags.",
+      "visual_variant_id": "red",
+      "physical_dimensions": "Authored gameplay profile in five-foot cells, not measured from artwork.",
+      "limitations": [
+        "Static prop using existing collision, damage and destruction. No new transport, climb, crane, confinement, weapon or interior-floor system."
+      ]
+    },
+    {
+      "source_family": "fantasy.misc.b48",
+      "name": "Wooden lifting frame",
+      "artwork_ids": [
+        "library:fantasy.misc.b48"
+      ],
+      "status": "tested",
+      "candidate_backend_ids": [],
+      "backend_ids": [
+        "environment.furniture.lifting_frame"
+      ],
+      "changes": [
+        "Added authored content profile or admitted appearance using existing ECS composers."
+      ],
+      "affordances": [
+        "Existing object damage/destruction; other behavior only where explicitly listed."
+      ],
+      "validation": [
+        "Grouped native/factory/destruction/cold/publication batch: 236 initial passes; four failing cases corrected and all affected checks passed. Final mount/action/publication rerun:24 passed; preceding correction rerun also verifies bone material and gameplay."
+      ],
+      "client_followup": [
+        "Select the source artwork for this native ID/variant; keep intact, wreck and clips separate."
+      ],
+      "next_action": "Client: author exact source look, orientation and available destruction/animation selections; review separate produced-art quality flags.",
+      "visual_variant_id": null,
+      "physical_dimensions": "Authored gameplay profile in five-foot cells, not measured from artwork.",
+      "limitations": [
+        "Static prop using existing collision, damage and destruction. No new transport, climb, crane, confinement, weapon or interior-floor system."
+      ]
+    },
+    {
+      "source_family": "fantasy.misc.b49",
+      "name": "Small single-sail boat",
+      "artwork_ids": [
+        "library:fantasy.misc.b49"
+      ],
+      "status": "tested",
+      "candidate_backend_ids": [],
+      "backend_ids": [
+        "environment.furniture.sailboat"
+      ],
+      "changes": [
+        "Added authored content profile or admitted appearance using existing ECS composers."
+      ],
+      "affordances": [
+        "Existing object damage/destruction; other behavior only where explicitly listed."
+      ],
+      "validation": [
+        "Grouped native/factory/destruction/cold/publication batch: 236 initial passes; four failing cases corrected and all affected checks passed. Final mount/action/publication rerun:24 passed; preceding correction rerun also verifies bone material and gameplay."
+      ],
+      "client_followup": [
+        "Select the source artwork for this native ID/variant; keep intact, wreck and clips separate."
+      ],
+      "next_action": "Client: author exact source look, orientation and available destruction/animation selections; review separate produced-art quality flags.",
+      "visual_variant_id": null,
+      "physical_dimensions": "Authored gameplay profile in five-foot cells, not measured from artwork.",
+      "limitations": [
+        "Static prop using existing collision, damage and destruction. No new transport, climb, crane, confinement, weapon or interior-floor system."
+      ]
+    },
+    {
+      "source_family": "fantasy.misc.b5",
+      "name": "Damaged wooden cart",
+      "artwork_ids": [
+        "library:fantasy.misc.b5",
+        "library:modified.fantasy.misc.b5"
+      ],
+      "status": "existing_counterpart",
+      "candidate_backend_ids": [
+        "environment.furniture.parked_cart"
+      ],
+      "backend_ids": [
+        "environment.furniture.parked_cart"
+      ],
+      "changes": [],
+      "affordances": [],
+      "validation": [],
+      "client_followup": [],
+      "next_action": "Retain existing backend content; verify exact source artwork selection in client.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+    },
+    {
+      "source_family": "fantasy.misc.b50",
+      "name": "Cargo boat",
+      "artwork_ids": [
+        "library:fantasy.misc.b50"
+      ],
+      "status": "tested",
+      "candidate_backend_ids": [],
+      "backend_ids": [
+        "environment.furniture.cargo_boat"
+      ],
+      "changes": [
+        "Added authored content profile or admitted appearance using existing ECS composers."
+      ],
+      "affordances": [
+        "Existing object damage/destruction; other behavior only where explicitly listed."
+      ],
+      "validation": [
+        "Grouped native/factory/destruction/cold/publication batch: 236 initial passes; four failing cases corrected and all affected checks passed. Final mount/action/publication rerun:24 passed; preceding correction rerun also verifies bone material and gameplay."
+      ],
+      "client_followup": [
+        "Select the source artwork for this native ID/variant; keep intact, wreck and clips separate."
+      ],
+      "next_action": "Client: author exact source look, orientation and available destruction/animation selections; review separate produced-art quality flags.",
+      "visual_variant_id": null,
+      "physical_dimensions": "Authored gameplay profile in five-foot cells, not measured from artwork.",
+      "limitations": [
+        "Static prop using existing collision, damage and destruction. No new transport, climb, crane, confinement, weapon or interior-floor system."
+      ]
+    },
+    {
+      "source_family": "fantasy.misc.b51",
+      "name": "Barred wooden cage",
+      "artwork_ids": [
+        "library:fantasy.misc.b51",
+        "library:modified.fantasy.misc.b51"
+      ],
+      "status": "tested",
+      "candidate_backend_ids": [],
+      "backend_ids": [
+        "environment.furniture.wooden_cage"
+      ],
+      "changes": [
+        "Added authored content profile or admitted appearance using existing ECS composers."
+      ],
+      "affordances": [
+        "Existing object damage/destruction; other behavior only where explicitly listed."
+      ],
+      "validation": [
+        "Grouped native/factory/destruction/cold/publication batch: 236 initial passes; four failing cases corrected and all affected checks passed. Final mount/action/publication rerun:24 passed; preceding correction rerun also verifies bone material and gameplay."
+      ],
+      "client_followup": [
+        "Select the source artwork for this native ID/variant; keep intact, wreck and clips separate."
+      ],
+      "next_action": "Client: author exact source look, orientation and available destruction/animation selections; review separate produced-art quality flags.",
+      "visual_variant_id": null,
+      "physical_dimensions": "Authored gameplay profile in five-foot cells, not measured from artwork.",
+      "limitations": [
+        "Static prop using existing collision, damage and destruction. No new transport, climb, crane, confinement, weapon or interior-floor system."
+      ]
+    },
+    {
+      "source_family": "fantasy.misc.b52",
+      "name": "Hanging sign",
+      "artwork_ids": [
+        "library:fantasy.misc.b52",
+        "library:modified.fantasy.misc.b52"
+      ],
+      "status": "existing_counterpart",
+      "candidate_backend_ids": [
+        "environment.furniture.wooden_signpost"
+      ],
+      "backend_ids": [
+        "environment.furniture.wooden_signpost"
+      ],
+      "changes": [],
+      "affordances": [],
+      "validation": [],
+      "client_followup": [],
+      "next_action": "Retain existing backend content; verify exact source artwork selection in client.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+    },
+    {
+      "source_family": "fantasy.misc.b53",
+      "name": "Wooden braced barrier",
+      "artwork_ids": [
+        "library:fantasy.misc.b53",
+        "library:modified.fantasy.misc.b53"
+      ],
+      "status": "existing_counterpart",
+      "candidate_backend_ids": [
+        "environment.furniture.wooden_chair"
+      ],
+      "backend_ids": [
+        "environment.blocker.barricade"
+      ],
+      "changes": [
+        "Use existing barricade counterpart; do not create another chair or blocker."
+      ],
+      "affordances": [],
+      "validation": [],
+      "client_followup": [],
+      "next_action": "Retain existing backend content; verify exact source artwork selection in client.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+    },
+    {
+      "source_family": "fantasy.misc.b54",
+      "name": "Framed notice board",
+      "artwork_ids": [
+        "library:fantasy.misc.b54",
+        "library:modified.fantasy.misc.b54"
+      ],
+      "status": "existing_counterpart",
+      "candidate_backend_ids": [
+        "environment.furniture.framed_notice_board"
+      ],
+      "backend_ids": [
+        "environment.furniture.framed_notice_board"
+      ],
+      "changes": [],
+      "affordances": [],
+      "validation": [],
+      "client_followup": [],
+      "next_action": "Retain existing backend content; verify exact source artwork selection in client.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+    },
+    {
+      "source_family": "fantasy.misc.b55",
+      "name": "Wooden lookout tower",
+      "artwork_ids": [
+        "library:fantasy.misc.b55",
+        "library:modified.fantasy.misc.b55"
+      ],
+      "status": "tested",
+      "candidate_backend_ids": [],
+      "backend_ids": [
+        "environment.furniture.lookout_tower"
+      ],
+      "changes": [
+        "Added authored content profile or admitted appearance using existing ECS composers."
+      ],
+      "affordances": [
+        "Existing object damage/destruction; other behavior only where explicitly listed."
+      ],
+      "validation": [
+        "Grouped native/factory/destruction/cold/publication batch: 236 initial passes; four failing cases corrected and all affected checks passed. Final mount/action/publication rerun:24 passed; preceding correction rerun also verifies bone material and gameplay."
+      ],
+      "client_followup": [
+        "Select the source artwork for this native ID/variant; keep intact, wreck and clips separate."
+      ],
+      "next_action": "Client: author exact source look, orientation and available destruction/animation selections; review separate produced-art quality flags.",
+      "visual_variant_id": null,
+      "physical_dimensions": "Authored gameplay profile in five-foot cells, not measured from artwork.",
+      "limitations": [
+        "Static prop using existing collision, damage and destruction. No new transport, climb, crane, confinement, weapon or interior-floor system."
+      ]
+    },
+    {
+      "source_family": "fantasy.misc.b56",
+      "name": "Wooden lookout tower",
+      "artwork_ids": [
+        "library:fantasy.misc.b56",
+        "library:modified.fantasy.misc.b56"
+      ],
+      "status": "tested",
+      "candidate_backend_ids": [],
+      "backend_ids": [
+        "environment.furniture.lookout_tower"
+      ],
+      "changes": [
+        "Added authored content profile or admitted appearance using existing ECS composers."
+      ],
+      "affordances": [
+        "Existing object damage/destruction; other behavior only where explicitly listed."
+      ],
+      "validation": [
+        "Grouped native/factory/destruction/cold/publication batch: 236 initial passes; four failing cases corrected and all affected checks passed. Final mount/action/publication rerun:24 passed; preceding correction rerun also verifies bone material and gameplay."
+      ],
+      "client_followup": [
+        "Select the source artwork for this native ID/variant; keep intact, wreck and clips separate."
+      ],
+      "next_action": "Client: author exact source look, orientation and available destruction/animation selections; review separate produced-art quality flags.",
+      "visual_variant_id": "red_banner",
+      "physical_dimensions": "Authored gameplay profile in five-foot cells, not measured from artwork.",
+      "limitations": [
+        "Static prop using existing collision, damage and destruction. No new transport, climb, crane, confinement, weapon or interior-floor system."
+      ]
+    },
+    {
+      "source_family": "fantasy.misc.b57",
+      "name": "Practice target",
+      "artwork_ids": [
+        "library:fantasy.misc.b57",
+        "library:modified.fantasy.misc.b57"
+      ],
+      "status": "existing_counterpart",
+      "candidate_backend_ids": [
+        "environment.furniture.archery_target"
+      ],
+      "backend_ids": [
+        "environment.furniture.archery_target"
+      ],
+      "changes": [],
+      "affordances": [],
+      "validation": [],
+      "client_followup": [],
+      "next_action": "Retain existing backend content; verify exact source artwork selection in client.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+    },
+    {
+      "source_family": "fantasy.misc.b58",
+      "name": "Fallen log with greenery",
+      "artwork_ids": [
+        "library:fantasy.misc.b58",
+        "library:modified.fantasy.misc.b58"
+      ],
+      "status": "existing_counterpart",
+      "candidate_backend_ids": [
+        "environment.furniture.felled_log"
+      ],
+      "backend_ids": [
+        "environment.furniture.felled_log"
+      ],
+      "changes": [],
+      "affordances": [],
+      "validation": [],
+      "client_followup": [],
+      "next_action": "Retain existing backend content; verify exact source artwork selection in client.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+    },
+    {
+      "source_family": "fantasy.misc.b59",
+      "name": "Wooden ladder",
+      "artwork_ids": [
+        "library:fantasy.misc.b59",
+        "library:modified.fantasy.misc.b59"
+      ],
+      "status": "tested",
+      "candidate_backend_ids": [],
+      "backend_ids": [
+        "environment.furniture.wooden_ladder"
+      ],
+      "changes": [
+        "Added authored content profile or admitted appearance using existing ECS composers."
+      ],
+      "affordances": [
+        "Existing object damage/destruction; other behavior only where explicitly listed."
+      ],
+      "validation": [
+        "Grouped native/factory/destruction/cold/publication batch: 236 initial passes; four failing cases corrected and all affected checks passed. Final mount/action/publication rerun:24 passed; preceding correction rerun also verifies bone material and gameplay."
+      ],
+      "client_followup": [
+        "Select the source artwork for this native ID/variant; keep intact, wreck and clips separate."
+      ],
+      "next_action": "Client: author exact source look, orientation and available destruction/animation selections; review separate produced-art quality flags.",
+      "visual_variant_id": null,
+      "physical_dimensions": "Authored gameplay profile in five-foot cells, not measured from artwork.",
+      "limitations": [
+        "Static prop using existing collision, damage and destruction. No new transport, climb, crane, confinement, weapon or interior-floor system."
+      ]
+    },
+    {
+      "source_family": "fantasy.misc.b6",
+      "name": "Loaded wooden wagon",
+      "artwork_ids": [
+        "library:fantasy.misc.b6",
+        "library:modified.fantasy.misc.b6"
+      ],
+      "status": "existing_counterpart",
+      "candidate_backend_ids": [
+        "environment.furniture.loaded_wagon"
+      ],
+      "backend_ids": [
+        "environment.furniture.loaded_wagon"
+      ],
+      "changes": [],
+      "affordances": [],
+      "validation": [],
+      "client_followup": [],
+      "next_action": "Retain existing backend content; verify exact source artwork selection in client.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+    },
+    {
+      "source_family": "fantasy.misc.b60",
+      "name": "Spinning wheel and yarn stand",
+      "artwork_ids": [
+        "library:fantasy.misc.b60",
+        "library:modified.fantasy.misc.b60"
+      ],
+      "status": "existing_counterpart",
+      "candidate_backend_ids": [
+        "environment.furniture.workshop_apparatus"
+      ],
+      "backend_ids": [
+        "environment.furniture.workshop_apparatus"
+      ],
+      "changes": [],
+      "affordances": [],
+      "validation": [],
+      "client_followup": [],
+      "next_action": "Retain existing backend content; verify exact source artwork selection in client.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+    },
+    {
+      "source_family": "fantasy.misc.b61",
+      "name": "Alchemy bench",
+      "artwork_ids": [
+        "library:fantasy.misc.b61",
+        "library:modified.fantasy.misc.b61"
+      ],
+      "status": "existing_counterpart",
+      "candidate_backend_ids": [
+        "environment.furniture.alchemy_bench"
+      ],
+      "backend_ids": [
+        "environment.furniture.alchemy_bench"
+      ],
+      "changes": [],
+      "affordances": [],
+      "validation": [],
+      "client_followup": [],
+      "next_action": "Retain existing backend content; verify exact source artwork selection in client.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+    },
+    {
+      "source_family": "fantasy.misc.b7",
+      "name": "Blue-topped wooden bench",
+      "artwork_ids": [
+        "library:fantasy.misc.b7",
+        "library:modified.fantasy.misc.b7"
+      ],
+      "status": "tested",
+      "candidate_backend_ids": [],
+      "backend_ids": [
+        "environment.furniture.wooden_bench"
+      ],
+      "changes": [
+        "Added authored content profile or admitted appearance using existing ECS composers."
+      ],
+      "affordances": [
+        "Existing object damage/destruction; other behavior only where explicitly listed."
+      ],
+      "validation": [
+        "Grouped native/factory/destruction/cold/publication batch: 236 initial passes; four failing cases corrected and all affected checks passed. Final mount/action/publication rerun:24 passed; preceding correction rerun also verifies bone material and gameplay."
+      ],
+      "client_followup": [
+        "Select the source artwork for this native ID/variant; keep intact, wreck and clips separate."
+      ],
+      "next_action": "Client: author exact source look, orientation and available destruction/animation selections; review separate produced-art quality flags.",
+      "visual_variant_id": "blue_top",
+      "physical_dimensions": "Authored gameplay profile in five-foot cells, not measured from artwork."
+    },
+    {
+      "source_family": "fantasy.misc.b8",
+      "name": "Pile of broken timbers",
+      "artwork_ids": [
+        "library:fantasy.misc.b8",
+        "library:modified.fantasy.misc.b8"
+      ],
+      "status": "existing_counterpart",
+      "candidate_backend_ids": [
+        "environment.furniture.timber_pile"
+      ],
+      "backend_ids": [
+        "environment.furniture.timber_pile"
+      ],
+      "changes": [],
+      "affordances": [],
+      "validation": [],
+      "client_followup": [],
+      "next_action": "Retain existing backend content; verify exact source artwork selection in client.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+    },
+    {
+      "source_family": "fantasy.misc.b9",
+      "name": "Handcart with pale load",
+      "artwork_ids": [
+        "library:fantasy.misc.b9",
+        "library:modified.fantasy.misc.b9"
+      ],
+      "status": "existing_counterpart",
+      "candidate_backend_ids": [
+        "environment.furniture.wheelbarrow"
+      ],
+      "backend_ids": [
+        "environment.furniture.wheelbarrow"
+      ],
+      "changes": [],
+      "affordances": [],
+      "validation": [],
+      "client_followup": [],
+      "next_action": "Retain existing backend content; verify exact source artwork selection in client.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+    },
+    {
+      "source_family": "fantasy.misc.c1",
+      "name": "Stone forge with glowing hearth",
+      "artwork_ids": [
+        "library:fantasy.misc.c1",
+        "library:modified.fantasy.misc.c1"
+      ],
+      "status": "tested",
+      "candidate_backend_ids": [],
+      "backend_ids": [
+        "environment.furniture.stone_forge"
+      ],
+      "changes": [
+        "Added authored content profile or admitted appearance using existing ECS composers."
+      ],
+      "affordances": [
+        "Existing object damage/destruction; other behavior only where explicitly listed."
+      ],
+      "validation": [
+        "Grouped native/factory/destruction/cold/publication batch: 236 initial passes; four failing cases corrected and all affected checks passed. Final mount/action/publication rerun:24 passed; preceding correction rerun also verifies bone material and gameplay."
+      ],
+      "client_followup": [
+        "Select the source artwork for this native ID/variant; keep intact, wreck and clips separate."
+      ],
+      "next_action": "Client: author exact source look, orientation and available destruction/animation selections; review separate produced-art quality flags.",
+      "visual_variant_id": null,
+      "physical_dimensions": "Authored gameplay profile in five-foot cells, not measured from artwork.",
+      "limitations": [
+        "Forge body is static. A lit placement composes existing environment.hearth_fire; no crafting mechanic."
+      ]
+    },
+    {
+      "source_family": "fantasy.misc.c10",
+      "name": "Gray block",
+      "artwork_ids": [
+        "library:fantasy.misc.c10",
+        "library:modified.fantasy.misc.c10"
+      ],
+      "status": "existing_counterpart",
+      "candidate_backend_ids": [
+        "environment.furniture.grave_marker"
+      ],
+      "backend_ids": [
+        "environment.furniture.grave_marker"
+      ],
+      "changes": [],
+      "affordances": [],
+      "validation": [],
+      "client_followup": [],
+      "next_action": "Retain existing backend content; verify exact source artwork selection in client.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+    },
+    {
+      "source_family": "fantasy.misc.c11",
+      "name": "Small gray upright statue",
+      "artwork_ids": [
+        "library:fantasy.misc.c11",
+        "library:modified.fantasy.misc.c11"
+      ],
+      "status": "existing_counterpart",
+      "candidate_backend_ids": [
+        "environment.furniture.slender_monument"
+      ],
+      "backend_ids": [
+        "environment.furniture.slender_monument"
+      ],
+      "changes": [],
+      "affordances": [],
+      "validation": [],
+      "client_followup": [],
+      "next_action": "Retain existing backend content; verify exact source artwork selection in client.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+    },
+    {
+      "source_family": "fantasy.misc.c12",
+      "name": "Tall cylindrical cage",
+      "artwork_ids": [
+        "library:fantasy.misc.c12",
+        "library:modified.fantasy.misc.c12"
+      ],
+      "status": "tested",
+      "candidate_backend_ids": [],
+      "backend_ids": [
+        "environment.furniture.iron_cage"
+      ],
+      "changes": [
+        "Added authored content profile or admitted appearance using existing ECS composers."
+      ],
+      "affordances": [
+        "Existing object damage/destruction; other behavior only where explicitly listed."
+      ],
+      "validation": [
+        "Grouped native/factory/destruction/cold/publication batch: 236 initial passes; four failing cases corrected and all affected checks passed. Final mount/action/publication rerun:24 passed; preceding correction rerun also verifies bone material and gameplay."
+      ],
+      "client_followup": [
+        "Select the source artwork for this native ID/variant; keep intact, wreck and clips separate."
+      ],
+      "next_action": "Client: author exact source look, orientation and available destruction/animation selections; review separate produced-art quality flags.",
+      "visual_variant_id": null,
+      "physical_dimensions": "Authored gameplay profile in five-foot cells, not measured from artwork.",
+      "family_group": "iron_cage",
+      "limitations": [
+        "Separate fixed closed/open physical recipes for one cage family, not two discovered objects. No creature containment or open/close action is claimed."
+      ]
+    },
+    {
+      "source_family": "fantasy.misc.c13",
+      "name": "Open iron cage",
+      "artwork_ids": [
+        "library:fantasy.misc.c13",
+        "library:modified.fantasy.misc.c13"
+      ],
+      "status": "tested",
+      "candidate_backend_ids": [],
+      "backend_ids": [
+        "environment.furniture.open_iron_cage"
+      ],
+      "changes": [
+        "Added authored content profile or admitted appearance using existing ECS composers."
+      ],
+      "affordances": [
+        "Existing object damage/destruction; other behavior only where explicitly listed."
+      ],
+      "validation": [
+        "Grouped native/factory/destruction/cold/publication batch: 236 initial passes; four failing cases corrected and all affected checks passed. Final mount/action/publication rerun:24 passed; preceding correction rerun also verifies bone material and gameplay."
+      ],
+      "client_followup": [
+        "Select the source artwork for this native ID/variant; keep intact, wreck and clips separate."
+      ],
+      "next_action": "Client: author exact source look, orientation and available destruction/animation selections; review separate produced-art quality flags.",
+      "visual_variant_id": null,
+      "physical_dimensions": "Authored gameplay profile in five-foot cells, not measured from artwork.",
+      "family_group": "iron_cage",
+      "limitations": [
+        "Separate fixed closed/open physical recipes for one cage family, not two discovered objects. No creature containment or open/close action is claimed."
+      ]
+    },
+    {
+      "source_family": "fantasy.misc.c14",
+      "name": "Circular stone arch",
+      "artwork_ids": [
+        "library:fantasy.misc.c14",
+        "library:modified.fantasy.misc.c14"
+      ],
+      "status": "tested",
+      "candidate_backend_ids": [],
+      "backend_ids": [
+        "environment.architecture.circular_stone_arch"
+      ],
+      "changes": [
+        "Added authored content profile or admitted appearance using existing ECS composers."
+      ],
+      "affordances": [
+        "Existing static architecture: solid side piers with an open central passage. No damage/destruction actions."
+      ],
+      "validation": [
+        "Grouped native/factory/destruction/cold/publication batch: 236 initial passes; four failing cases corrected and all affected checks passed. Final mount/action/publication rerun:24 passed; preceding correction rerun also verifies bone material and gameplay."
+      ],
+      "client_followup": [
+        "Select the source artwork for this native ID/variant; keep intact, wreck and clips separate."
+      ],
+      "next_action": "Client: author exact source look, orientation and available destruction/animation selections; review separate produced-art quality flags.",
+      "visual_variant_id": null,
+      "physical_dimensions": "Authored gameplay profile in five-foot cells, not measured from artwork.",
+      "limitations": [
+        "Non-targetable architecture, following current open-arch content."
+      ]
+    },
+    {
+      "source_family": "fantasy.misc.c2",
+      "name": "Anvil",
+      "artwork_ids": [
+        "library:fantasy.misc.c2",
+        "library:modified.fantasy.misc.c2"
+      ],
+      "status": "existing_counterpart",
+      "candidate_backend_ids": [
+        "environment.furniture.anvil"
+      ],
+      "backend_ids": [
+        "environment.furniture.anvil"
+      ],
+      "changes": [],
+      "affordances": [],
+      "validation": [],
+      "client_followup": [],
+      "next_action": "Retain existing backend content; verify exact source artwork selection in client.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+    },
+    {
+      "source_family": "fantasy.misc.c3",
+      "name": "Wheeled wooden mechanism",
+      "artwork_ids": [
+        "library:fantasy.misc.c3",
+        "library:modified.fantasy.misc.c3"
+      ],
+      "status": "tested",
+      "candidate_backend_ids": [],
+      "backend_ids": [
+        "environment.furniture.wheeled_siege_frame"
+      ],
+      "changes": [
+        "Added authored content profile or admitted appearance using existing ECS composers."
+      ],
+      "affordances": [
+        "Existing object damage/destruction; other behavior only where explicitly listed."
+      ],
+      "validation": [
+        "Grouped native/factory/destruction/cold/publication batch: 236 initial passes; four failing cases corrected and all affected checks passed. Final mount/action/publication rerun:24 passed; preceding correction rerun also verifies bone material and gameplay."
+      ],
+      "client_followup": [
+        "Select the source artwork for this native ID/variant; keep intact, wreck and clips separate."
+      ],
+      "next_action": "Client: author exact source look, orientation and available destruction/animation selections; review separate produced-art quality flags.",
+      "visual_variant_id": null,
+      "physical_dimensions": "Authored gameplay profile in five-foot cells, not measured from artwork.",
+      "limitations": [
+        "Static prop using existing collision, damage and destruction. No new transport, climb, crane, confinement, weapon or interior-floor system."
+      ]
+    },
+    {
+      "source_family": "fantasy.misc.c4",
+      "name": "Pile of dark round stones",
+      "artwork_ids": [
+        "library:fantasy.misc.c4",
+        "library:modified.fantasy.misc.c4"
+      ],
+      "status": "existing_counterpart",
+      "candidate_backend_ids": [
+        "environment.furniture.cannonball_pile"
+      ],
+      "backend_ids": [
+        "environment.furniture.cannonball_pile"
+      ],
+      "changes": [],
+      "affordances": [],
+      "validation": [],
+      "client_followup": [],
+      "next_action": "Retain existing backend content; verify exact source artwork selection in client.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+    },
+    {
+      "source_family": "fantasy.misc.c5",
+      "name": "Stone animal statue",
+      "artwork_ids": [
+        "library:fantasy.misc.c5",
+        "library:modified.fantasy.misc.c5"
+      ],
+      "status": "existing_counterpart",
+      "candidate_backend_ids": [
+        "environment.furniture.animal_statue"
+      ],
+      "backend_ids": [
+        "environment.furniture.animal_statue"
+      ],
+      "changes": [],
+      "affordances": [],
+      "validation": [],
+      "client_followup": [],
+      "next_action": "Retain existing backend content; verify exact source artwork selection in client.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+    },
+    {
+      "source_family": "fantasy.misc.c6",
+      "name": "Winged stone figure",
+      "artwork_ids": [
+        "library:fantasy.misc.c6",
+        "library:modified.fantasy.misc.c6"
+      ],
+      "status": "existing_counterpart",
+      "candidate_backend_ids": [
+        "environment.furniture.winged_statue"
+      ],
+      "backend_ids": [
+        "environment.furniture.winged_statue"
+      ],
+      "changes": [],
+      "affordances": [],
+      "validation": [],
+      "client_followup": [],
+      "next_action": "Retain existing backend content; verify exact source artwork selection in client.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+    },
+    {
+      "source_family": "fantasy.misc.c7",
+      "name": "Stone pillar",
+      "artwork_ids": [
+        "library:fantasy.misc.c7",
+        "library:modified.fantasy.misc.c7"
+      ],
+      "status": "existing_counterpart",
+      "candidate_backend_ids": [
+        "environment.furniture.stone_pedestal"
+      ],
+      "backend_ids": [
+        "environment.furniture.stone_pedestal"
+      ],
+      "changes": [],
+      "affordances": [],
+      "validation": [],
+      "client_followup": [],
+      "next_action": "Retain existing backend content; verify exact source artwork selection in client.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+    },
+    {
+      "source_family": "fantasy.misc.c8",
+      "name": "Gray bowl of dark lumps",
+      "artwork_ids": [
+        "library:fantasy.misc.c8",
+        "library:modified.fantasy.misc.c8"
+      ],
+      "status": "existing_counterpart",
+      "candidate_backend_ids": [
+        "environment.furniture.unlit_crucible"
+      ],
+      "backend_ids": [
+        "environment.furniture.unlit_crucible"
+      ],
+      "changes": [],
+      "affordances": [],
+      "validation": [],
+      "client_followup": [],
+      "next_action": "Retain existing backend content; verify exact source artwork selection in client.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+    },
+    {
+      "source_family": "fantasy.misc.c9",
+      "name": "Stone sarcophagus",
+      "artwork_ids": [
+        "library:fantasy.misc.c9",
+        "library:modified.fantasy.misc.c9"
+      ],
+      "status": "tested",
+      "candidate_backend_ids": [
+        "environment.furniture.stone_bench"
+      ],
+      "backend_ids": [
+        "environment.container.stone_sarcophagus"
+      ],
+      "changes": [
+        "Added authored content profile or admitted appearance using existing ECS composers.",
+        "Direct original-image inspection contradicts legacy ashes/bench association; preserve old content and assign the actual bones/burial chest."
+      ],
+      "affordances": [
+        "Existing object damage/destruction; other behavior only where explicitly listed.",
+        "Existing container open/close, authored stock, loot and destruction spill."
+      ],
+      "validation": [
+        "Grouped native/factory/destruction/cold/publication batch: 236 initial passes; four failing cases corrected and all affected checks passed. Final mount/action/publication rerun:24 passed; preceding correction rerun also verifies bone material and gameplay."
+      ],
+      "client_followup": [
+        "Select the source artwork for this native ID/variant; keep intact, wreck and clips separate."
+      ],
+      "next_action": "Client: author exact source look, orientation and available destruction/animation selections; review separate produced-art quality flags.",
+      "visual_variant_id": null,
+      "physical_dimensions": "Authored gameplay profile in five-foot cells, not measured from artwork."
+    },
+    {
+      "source_family": "fantasy.misc.d1",
+      "name": "Blue hanging banner",
+      "artwork_ids": [
+        "library:fantasy.misc.d1",
+        "library:modified.fantasy.misc.d1"
+      ],
+      "status": "tested",
+      "candidate_backend_ids": [],
+      "backend_ids": [
+        "environment.furniture.hanging_banner"
+      ],
+      "changes": [
+        "Added authored content profile or admitted appearance using existing ECS composers."
+      ],
+      "affordances": [
+        "Existing object damage/destruction; other behavior only where explicitly listed.",
+        "place_wall_prop: mount on the exact wall with an adjacent floor."
+      ],
+      "validation": [
+        "Grouped native/factory/destruction/cold/publication batch: 236 initial passes; four failing cases corrected and all affected checks passed. Final mount/action/publication rerun:24 passed; preceding correction rerun also verifies bone material and gameplay."
+      ],
+      "client_followup": [
+        "Select the source artwork for this native ID/variant; keep intact, wreck and clips separate."
+      ],
+      "next_action": "Client: author exact source look, orientation and available destruction/animation selections; review separate produced-art quality flags.",
+      "visual_variant_id": null,
+      "physical_dimensions": "Authored gameplay profile in five-foot cells, not measured from artwork."
+    },
+    {
+      "source_family": "fantasy.misc.d2",
+      "name": "Blue hanging pennant",
+      "artwork_ids": [
+        "library:fantasy.misc.d2",
+        "library:modified.fantasy.misc.d2"
+      ],
+      "status": "tested",
+      "candidate_backend_ids": [],
+      "backend_ids": [
+        "environment.furniture.hanging_banner"
+      ],
+      "changes": [
+        "Added authored content profile or admitted appearance using existing ECS composers."
+      ],
+      "affordances": [
+        "Existing object damage/destruction; other behavior only where explicitly listed.",
+        "place_wall_prop: mount on the exact wall with an adjacent floor."
+      ],
+      "validation": [
+        "Grouped native/factory/destruction/cold/publication batch: 236 initial passes; four failing cases corrected and all affected checks passed. Final mount/action/publication rerun:24 passed; preceding correction rerun also verifies bone material and gameplay."
+      ],
+      "client_followup": [
+        "Select the source artwork for this native ID/variant; keep intact, wreck and clips separate."
+      ],
+      "next_action": "Client: author exact source look, orientation and available destruction/animation selections; review separate produced-art quality flags.",
+      "visual_variant_id": "long_pointed",
+      "physical_dimensions": "Authored gameplay profile in five-foot cells, not measured from artwork."
+    },
+    {
+      "source_family": "fantasy.misc.d3",
+      "name": "Hanging banner",
+      "artwork_ids": [
+        "library:fantasy.misc.d3",
+        "library:modified.fantasy.misc.d3"
+      ],
+      "status": "tested",
+      "candidate_backend_ids": [],
+      "backend_ids": [
+        "environment.furniture.hanging_banner"
+      ],
+      "changes": [
+        "Added authored content profile or admitted appearance using existing ECS composers."
+      ],
+      "affordances": [
+        "Existing object damage/destruction; other behavior only where explicitly listed.",
+        "place_wall_prop: mount on the exact wall with an adjacent floor."
+      ],
+      "validation": [
+        "Grouped native/factory/destruction/cold/publication batch: 236 initial passes; four failing cases corrected and all affected checks passed. Final mount/action/publication rerun:24 passed; preceding correction rerun also verifies bone material and gameplay."
+      ],
+      "client_followup": [
+        "Select the source artwork for this native ID/variant; keep intact, wreck and clips separate."
+      ],
+      "next_action": "Client: author exact source look, orientation and available destruction/animation selections; review separate produced-art quality flags.",
+      "visual_variant_id": "short_pointed",
+      "physical_dimensions": "Authored gameplay profile in five-foot cells, not measured from artwork."
+    },
+    {
+      "source_family": "fantasy.misc.d4",
+      "name": "Blue-gray hanging cloth",
+      "artwork_ids": [
+        "library:fantasy.misc.d4",
+        "library:modified.fantasy.misc.d4"
+      ],
+      "status": "tested",
+      "candidate_backend_ids": [],
+      "backend_ids": [
+        "environment.furniture.hanging_banner"
+      ],
+      "changes": [
+        "Added authored content profile or admitted appearance using existing ECS composers."
+      ],
+      "affordances": [
+        "Existing object damage/destruction; other behavior only where explicitly listed.",
+        "place_wall_prop: mount on the exact wall with an adjacent floor."
+      ],
+      "validation": [
+        "Grouped native/factory/destruction/cold/publication batch: 236 initial passes; four failing cases corrected and all affected checks passed. Final mount/action/publication rerun:24 passed; preceding correction rerun also verifies bone material and gameplay."
+      ],
+      "client_followup": [
+        "Select the source artwork for this native ID/variant; keep intact, wreck and clips separate."
+      ],
+      "next_action": "Client: author exact source look, orientation and available destruction/animation selections; review separate produced-art quality flags.",
+      "visual_variant_id": "tapered",
+      "physical_dimensions": "Authored gameplay profile in five-foot cells, not measured from artwork."
+    },
+    {
+      "source_family": "fantasy.misc.d5",
+      "name": "Tattered blue hanging banner",
+      "artwork_ids": [
+        "library:fantasy.misc.d5",
+        "library:modified.fantasy.misc.d5"
+      ],
+      "status": "tested",
+      "candidate_backend_ids": [],
+      "backend_ids": [
+        "environment.furniture.hanging_banner"
+      ],
+      "changes": [
+        "Added authored content profile or admitted appearance using existing ECS composers."
+      ],
+      "affordances": [
+        "Existing object damage/destruction; other behavior only where explicitly listed.",
+        "place_wall_prop: mount on the exact wall with an adjacent floor."
+      ],
+      "validation": [
+        "Grouped native/factory/destruction/cold/publication batch: 236 initial passes; four failing cases corrected and all affected checks passed. Final mount/action/publication rerun:24 passed; preceding correction rerun also verifies bone material and gameplay."
+      ],
+      "client_followup": [
+        "Select the source artwork for this native ID/variant; keep intact, wreck and clips separate."
+      ],
+      "next_action": "Client: author exact source look, orientation and available destruction/animation selections; review separate produced-art quality flags.",
+      "visual_variant_id": "tattered",
+      "physical_dimensions": "Authored gameplay profile in five-foot cells, not measured from artwork."
+    },
+    {
+      "source_family": "fantasy.misc.e1",
+      "name": "Rectangular hay bale",
+      "artwork_ids": [
+        "library:fantasy.misc.e1",
+        "library:modified.fantasy.misc.e1"
+      ],
+      "status": "existing_counterpart",
+      "candidate_backend_ids": [
+        "environment.furniture.hay_bale"
+      ],
+      "backend_ids": [
+        "environment.furniture.hay_bale"
+      ],
+      "changes": [],
+      "affordances": [],
+      "validation": [],
+      "client_followup": [],
+      "next_action": "Retain existing backend content; verify exact source artwork selection in client.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+    },
+    {
+      "source_family": "fantasy.misc.e10",
+      "name": "Sparse golden ground cover",
+      "artwork_ids": [
+        "library:fantasy.misc.e10",
+        "library:modified.fantasy.misc.e10"
+      ],
+      "status": "existing_counterpart",
+      "candidate_backend_ids": [
+        "environment.furniture.loose_straw_6"
+      ],
+      "backend_ids": [
+        "environment.furniture.loose_straw_6"
+      ],
+      "changes": [],
+      "affordances": [],
+      "validation": [],
+      "client_followup": [],
+      "next_action": "Retain existing backend content; verify exact source artwork selection in client.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+    },
+    {
+      "source_family": "fantasy.misc.e11",
+      "name": "Loose straw patch",
+      "artwork_ids": [
+        "library:fantasy.misc.e11",
+        "library:modified.fantasy.misc.e11"
+      ],
+      "status": "existing_counterpart",
+      "candidate_backend_ids": [
+        "environment.furniture.loose_straw_7"
+      ],
+      "backend_ids": [
+        "environment.furniture.loose_straw_7"
+      ],
+      "changes": [],
+      "affordances": [],
+      "validation": [],
+      "client_followup": [],
+      "next_action": "Retain existing backend content; verify exact source artwork selection in client.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+    },
+    {
+      "source_family": "fantasy.misc.e2",
+      "name": "Stacked rectangular hay bales",
+      "artwork_ids": [
+        "library:fantasy.misc.e2",
+        "library:modified.fantasy.misc.e2"
+      ],
+      "status": "existing_counterpart",
+      "candidate_backend_ids": [
+        "environment.furniture.hay_bales_stacked"
+      ],
+      "backend_ids": [
+        "environment.furniture.hay_bales_stacked"
+      ],
+      "changes": [],
+      "affordances": [],
+      "validation": [],
+      "client_followup": [],
+      "next_action": "Retain existing backend content; verify exact source artwork selection in client.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+    },
+    {
+      "source_family": "fantasy.misc.e3",
+      "name": "Bound hay bale",
+      "artwork_ids": [
+        "library:fantasy.misc.e3",
+        "library:modified.fantasy.misc.e3"
+      ],
+      "status": "existing_counterpart",
+      "candidate_backend_ids": [
+        "environment.furniture.hay_bales_upright"
+      ],
+      "backend_ids": [
+        "environment.furniture.hay_bales_upright"
+      ],
+      "changes": [],
+      "affordances": [],
+      "validation": [],
+      "client_followup": [],
+      "next_action": "Retain existing backend content; verify exact source artwork selection in client.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+    },
+    {
+      "source_family": "fantasy.misc.e4",
+      "name": "Leaning hay bales",
+      "artwork_ids": [
+        "library:fantasy.misc.e4",
+        "library:modified.fantasy.misc.e4"
+      ],
+      "status": "existing_counterpart",
+      "candidate_backend_ids": [
+        "environment.furniture.hay_bales_leaning"
+      ],
+      "backend_ids": [
+        "environment.furniture.hay_bales_leaning"
+      ],
+      "changes": [],
+      "affordances": [],
+      "validation": [],
+      "client_followup": [],
+      "next_action": "Retain existing backend content; verify exact source artwork selection in client.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+    },
+    {
+      "source_family": "fantasy.misc.e5",
+      "name": "Dense golden ground cover",
+      "artwork_ids": [
+        "library:fantasy.misc.e5",
+        "library:modified.fantasy.misc.e5"
+      ],
+      "status": "existing_counterpart",
+      "candidate_backend_ids": [
+        "environment.furniture.loose_straw_1"
+      ],
+      "backend_ids": [
+        "environment.furniture.loose_straw_1"
+      ],
+      "changes": [],
+      "affordances": [],
+      "validation": [],
+      "client_followup": [],
+      "next_action": "Retain existing backend content; verify exact source artwork selection in client.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+    },
+    {
+      "source_family": "fantasy.misc.e6",
+      "name": "Loose straw patch",
+      "artwork_ids": [
+        "library:fantasy.misc.e6",
+        "library:modified.fantasy.misc.e6"
+      ],
+      "status": "existing_counterpart",
+      "candidate_backend_ids": [
+        "environment.furniture.loose_straw_2"
+      ],
+      "backend_ids": [
+        "environment.furniture.loose_straw_2"
+      ],
+      "changes": [],
+      "affordances": [],
+      "validation": [],
+      "client_followup": [],
+      "next_action": "Retain existing backend content; verify exact source artwork selection in client.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+    },
+    {
+      "source_family": "fantasy.misc.e7",
+      "name": "Loose golden straw patch",
+      "artwork_ids": [
+        "library:fantasy.misc.e7",
+        "library:modified.fantasy.misc.e7"
+      ],
+      "status": "existing_counterpart",
+      "candidate_backend_ids": [
+        "environment.furniture.loose_straw_3"
+      ],
+      "backend_ids": [
+        "environment.furniture.loose_straw_3"
+      ],
+      "changes": [],
+      "affordances": [],
+      "validation": [],
+      "client_followup": [],
+      "next_action": "Retain existing backend content; verify exact source artwork selection in client.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+    },
+    {
+      "source_family": "fantasy.misc.e8",
+      "name": "Clumps of dry straw or scrub",
+      "artwork_ids": [
+        "library:fantasy.misc.e8",
+        "library:modified.fantasy.misc.e8"
+      ],
+      "status": "existing_counterpart",
+      "candidate_backend_ids": [
+        "environment.furniture.loose_straw_4"
+      ],
+      "backend_ids": [
+        "environment.furniture.loose_straw_4"
+      ],
+      "changes": [],
+      "affordances": [],
+      "validation": [],
+      "client_followup": [],
+      "next_action": "Retain existing backend content; verify exact source artwork selection in client.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+    },
+    {
+      "source_family": "fantasy.misc.e9",
+      "name": "Loose straw patch",
+      "artwork_ids": [
+        "library:fantasy.misc.e9",
+        "library:modified.fantasy.misc.e9"
+      ],
+      "status": "existing_counterpart",
+      "candidate_backend_ids": [
+        "environment.furniture.loose_straw_5"
+      ],
+      "backend_ids": [
+        "environment.furniture.loose_straw_5"
+      ],
+      "changes": [],
+      "affordances": [],
+      "validation": [],
+      "client_followup": [],
+      "next_action": "Retain existing backend content; verify exact source artwork selection in client.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+    },
+    {
+      "source_family": "fantasy.torch.east",
+      "name": "Wall torch bracket with ember",
+      "artwork_ids": [
+        "library:fantasy.torch.east"
+      ],
+      "status": "existing_counterpart",
+      "candidate_backend_ids": [],
+      "backend_ids": [
+        "environment.wall_torch"
+      ],
+      "changes": [],
+      "affordances": [],
+      "validation": [],
+      "client_followup": [],
+      "next_action": "Retain existing backend content; verify exact source artwork selection in client.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+    },
+    {
+      "source_family": "fantasy.torch.west",
+      "name": "Wall torch body",
+      "artwork_ids": [
+        "library:fantasy.torch.west"
+      ],
+      "status": "existing_counterpart",
+      "candidate_backend_ids": [],
+      "backend_ids": [
+        "environment.wall_torch"
+      ],
+      "changes": [],
+      "affordances": [],
+      "validation": [],
+      "client_followup": [],
+      "next_action": "Retain existing backend content; verify exact source artwork selection in client.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+    },
+    {
+      "source_family": "fantasy.torch2",
+      "name": "Slim brown upright rod",
+      "artwork_ids": [
+        "library:fantasy.torch2"
+      ],
+      "status": "existing_counterpart",
+      "candidate_backend_ids": [],
+      "backend_ids": [
+        "environment.standing_torch"
+      ],
+      "changes": [],
+      "affordances": [],
+      "validation": [],
+      "client_followup": [],
+      "next_action": "Retain existing backend content; verify exact source artwork selection in client.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+    },
+    {
+      "source_family": "generated-bed",
+      "name": "Bed with red blanket",
+      "artwork_ids": [
+        "library:generated-bed"
+      ],
+      "status": "existing_counterpart",
+      "candidate_backend_ids": [
+        "environment.furniture.bed"
+      ],
+      "backend_ids": [
+        "environment.furniture.bed"
+      ],
+      "changes": [],
+      "affordances": [],
+      "validation": [],
+      "client_followup": [],
+      "next_action": "Retain existing backend content; verify exact source artwork selection in client.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+    },
+    {
+      "source_family": "generated-bedside-stand",
+      "name": "Small wooden stand",
+      "artwork_ids": [
+        "library:generated-bedside-stand"
+      ],
+      "status": "existing_counterpart",
+      "candidate_backend_ids": [
+        "environment.furniture.bedside_stand"
+      ],
+      "backend_ids": [
+        "environment.furniture.bedside_stand"
+      ],
+      "changes": [],
+      "affordances": [],
+      "validation": [],
+      "client_followup": [],
+      "next_action": "Retain existing backend content; verify exact source artwork selection in client.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+    },
+    {
+      "source_family": "generated-bookshelf",
+      "name": "Bookshelf filled with books",
+      "artwork_ids": [
+        "library:generated-bookshelf"
+      ],
+      "status": "existing_counterpart",
+      "candidate_backend_ids": [
+        "environment.furniture.bookshelf"
+      ],
+      "backend_ids": [
+        "environment.furniture.bookshelf"
+      ],
+      "changes": [],
+      "affordances": [],
+      "validation": [],
+      "client_followup": [],
+      "next_action": "Retain existing backend content; verify exact source artwork selection in client.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+    },
+    {
+      "source_family": "generated-candlesticks",
+      "name": "Pair of unlit candlesticks",
+      "artwork_ids": [
+        "library:generated-candlesticks"
+      ],
+      "status": "existing_counterpart",
+      "candidate_backend_ids": [
+        "environment.furniture.unlit_candlesticks"
+      ],
+      "backend_ids": [
+        "environment.furniture.unlit_candlesticks"
+      ],
+      "changes": [],
+      "affordances": [],
+      "validation": [],
+      "client_followup": [],
+      "next_action": "Retain existing backend content; verify exact source artwork selection in client.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+    },
+    {
+      "source_family": "generated-ingredient-shelves",
+      "name": "Ingredient shelving",
+      "artwork_ids": [
+        "library:generated-ingredient-shelves"
+      ],
+      "status": "existing_counterpart",
+      "candidate_backend_ids": [
+        "environment.furniture.ingredient_shelves"
+      ],
+      "backend_ids": [
+        "environment.furniture.ingredient_shelves"
+      ],
+      "changes": [],
+      "affordances": [],
+      "validation": [],
+      "client_followup": [],
+      "next_action": "Retain existing backend content; verify exact source artwork selection in client.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+    },
+    {
+      "source_family": "generated-plain-dining-table",
+      "name": "Plain wooden dining table",
+      "artwork_ids": [
+        "library:generated-plain-dining-table"
+      ],
+      "status": "existing_counterpart",
+      "candidate_backend_ids": [
+        "environment.furniture.table"
+      ],
+      "backend_ids": [
+        "environment.furniture.table"
+      ],
+      "changes": [],
+      "affordances": [],
+      "validation": [],
+      "client_followup": [],
+      "next_action": "Retain existing backend content; verify exact source artwork selection in client.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+    },
+    {
+      "source_family": "generated-preparation-counter",
+      "name": "Preparation counter",
+      "artwork_ids": [
+        "library:generated-preparation-counter"
+      ],
+      "status": "existing_counterpart",
+      "candidate_backend_ids": [
+        "environment.furniture.preparation_counter"
+      ],
+      "backend_ids": [
+        "environment.furniture.preparation_counter"
+      ],
+      "changes": [],
+      "affordances": [],
+      "validation": [],
+      "client_followup": [],
+      "next_action": "Retain existing backend content; verify exact source artwork selection in client.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+    },
+    {
+      "source_family": "generated-sack-bundles",
+      "name": "Bundle of pale sacks",
+      "artwork_ids": [
+        "library:generated-sack-bundles"
+      ],
+      "status": "existing_counterpart",
+      "candidate_backend_ids": [
+        "environment.furniture.sack_bundles"
+      ],
+      "backend_ids": [
+        "environment.furniture.sack_bundles"
+      ],
+      "changes": [],
+      "affordances": [],
+      "validation": [],
+      "client_followup": [],
+      "next_action": "Retain existing backend content; verify exact source artwork selection in client.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+    },
+    {
+      "source_family": "generated-storage-shelving",
+      "name": "Storage shelving",
+      "artwork_ids": [
+        "library:generated-storage-shelving"
+      ],
+      "status": "existing_counterpart",
+      "candidate_backend_ids": [
+        "environment.furniture.storage_shelving"
+      ],
+      "backend_ids": [
+        "environment.furniture.storage_shelving"
+      ],
+      "changes": [],
+      "affordances": [],
+      "validation": [],
+      "client_followup": [],
+      "next_action": "Retain existing backend content; verify exact source artwork selection in client.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+    },
+    {
+      "source_family": "generated-tool-rack",
+      "name": "Wall-mounted tool rack",
+      "artwork_ids": [
+        "library:generated-tool-rack"
+      ],
+      "status": "tested",
+      "candidate_backend_ids": [],
+      "backend_ids": [
+        "environment.furniture.wall_rack"
+      ],
+      "changes": [
+        "Added authored content profile or admitted appearance using existing ECS composers."
+      ],
+      "affordances": [
+        "Existing object damage/destruction; other behavior only where explicitly listed.",
+        "place_wall_prop: mount on the exact wall with an adjacent floor; compact tools are decorative and do not expose unsupported depletion looks."
+      ],
+      "validation": [
+        "Grouped native/factory/destruction/cold/publication batch: 236 initial passes; four failing cases corrected and all affected checks passed. Final mount/action/publication rerun:24 passed; preceding correction rerun also verifies bone material and gameplay."
+      ],
+      "client_followup": [
+        "Select the source artwork for this native ID/variant; keep intact, wreck and clips separate."
+      ],
+      "next_action": "Client: author exact source look, orientation and available destruction/animation selections; review separate produced-art quality flags.",
+      "visual_variant_id": "compact_tools",
+      "physical_dimensions": "Authored gameplay profile in five-foot cells, not measured from artwork."
+    },
+    {
+      "source_family": "generated-wall-candle-holder",
+      "name": "Wall-mounted candle holder",
+      "artwork_ids": [
+        "library:generated-wall-candle-holder"
+      ],
+      "status": "tested",
+      "candidate_backend_ids": [],
+      "backend_ids": [
+        "environment.wall_candle"
+      ],
+      "changes": [
+        "Added authored content profile or admitted appearance using existing ECS composers."
+      ],
+      "affordances": [
+        "Existing ignite/extinguish actions, light propagation and destruction; place_wall_candle validates its supporting wall."
+      ],
+      "validation": [
+        "Grouped native/factory/destruction/cold/publication batch: 236 initial passes; four failing cases corrected and all affected checks passed. Final mount/action/publication rerun:24 passed; preceding correction rerun also verifies bone material and gameplay."
+      ],
+      "client_followup": [
+        "Select the source artwork for this native ID/variant; keep intact, wreck and clips separate."
+      ],
+      "next_action": "Client: author exact source look, orientation and available destruction/animation selections; review separate produced-art quality flags.",
+      "visual_variant_id": null,
+      "physical_dimensions": "Authored gameplay profile in five-foot cells, not measured from artwork."
+    },
+    {
+      "source_family": "generated-wardrobe",
+      "name": "Wooden wardrobe",
+      "artwork_ids": [
+        "library:generated-wardrobe"
+      ],
+      "status": "existing_counterpart",
+      "candidate_backend_ids": [
+        "environment.furniture.wardrobe"
+      ],
+      "backend_ids": [
+        "environment.furniture.wardrobe"
+      ],
+      "changes": [],
+      "affordances": [],
+      "validation": [],
+      "client_followup": [],
+      "next_action": "Retain existing backend content; verify exact source artwork selection in client.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+    },
+    {
+      "source_family": "generated-washstand",
+      "name": "Wooden washstand",
+      "artwork_ids": [
+        "library:generated-washstand"
+      ],
+      "status": "tested",
+      "candidate_backend_ids": [],
+      "backend_ids": [
+        "environment.furniture.washstand"
+      ],
+      "changes": [
+        "Added authored content profile or admitted appearance using existing ECS composers."
+      ],
+      "affordances": [
+        "Existing object damage/destruction; other behavior only where explicitly listed."
+      ],
+      "validation": [
+        "Grouped native/factory/destruction/cold/publication batch: 236 initial passes; four failing cases corrected and all affected checks passed. Final mount/action/publication rerun:24 passed; preceding correction rerun also verifies bone material and gameplay."
+      ],
+      "client_followup": [
+        "Select the source artwork for this native ID/variant; keep intact, wreck and clips separate."
+      ],
+      "next_action": "Client: author exact source look, orientation and available destruction/animation selections; review separate produced-art quality flags.",
+      "visual_variant_id": null,
+      "physical_dimensions": "Authored gameplay profile in five-foot cells, not measured from artwork."
+    },
+    {
+      "source_family": "generated-work-stool",
+      "name": "Wooden work stool",
+      "artwork_ids": [
+        "library:generated-work-stool"
+      ],
+      "status": "existing_counterpart",
+      "candidate_backend_ids": [
+        "environment.furniture.work_stool"
+      ],
+      "backend_ids": [
+        "environment.furniture.work_stool"
+      ],
+      "changes": [],
+      "affordances": [],
+      "validation": [],
+      "client_followup": [],
+      "next_action": "Retain existing backend content; verify exact source artwork selection in client.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+    },
+    {
+      "source_family": "generated-writing-desk",
+      "name": "Writing desk with paper",
+      "artwork_ids": [
+        "library:generated-writing-desk"
+      ],
+      "status": "existing_counterpart",
+      "candidate_backend_ids": [
+        "environment.furniture.writing_desk"
+      ],
+      "backend_ids": [
+        "environment.furniture.writing_desk"
+      ],
+      "changes": [],
+      "affordances": [],
+      "validation": [],
+      "client_followup": [],
+      "next_action": "Retain existing backend content; verify exact source artwork selection in client.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+    },
+    {
+      "source_family": "modified.recovered.fireplace",
+      "name": "Cold stone fire pit",
+      "artwork_ids": [
+        "library:modified.recovered.fireplace"
+      ],
+      "status": "existing_counterpart",
+      "candidate_backend_ids": [
+        "environment.furniture.cold_fire_pit"
+      ],
+      "backend_ids": [
+        "environment.furniture.cold_fire_pit"
+      ],
+      "changes": [],
+      "affordances": [],
+      "validation": [],
+      "client_followup": [],
+      "next_action": "Retain existing backend content; verify exact source artwork selection in client.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+    },
+    {
+      "source_family": "vendor-package.animations-props-barrel-1",
+      "name": "Barrel breaking into staves",
+      "artwork_ids": [
+        "library:vendor-package.animations-props-barrel-1"
+      ],
+      "status": "existing_counterpart",
+      "candidate_backend_ids": [],
+      "backend_ids": [
+        "environment.container.barrel"
+      ],
+      "changes": [],
+      "affordances": [],
+      "validation": [],
+      "client_followup": [],
+      "next_action": "Secondary destruction clip belongs to the barrel family, not a missing standalone prop.",
+      "mapping_scope": "Backend definition exists; exact source-state artwork assignment remains client authoring, not gameplay validation."
+    }
+  ],
+  "updated": "2026-11-01",
+  "summary": {
+    "scope": "132 source-lineage assessment rows, not a missing-object count",
+    "existing_counterpart": 93,
+    "tested": 39
+  },
+  "validation_summary": {
+    "distinct_checks_qualified": 240,
+    "initial_batch": {
+      "passed": 236,
+      "failed": 4
+    },
+    "first_correction_rerun": {
+      "passed": 9,
+      "failed": 1
+    },
+    "final_affected_rerun": {
+      "passed": 24,
+      "failed": 0
+    },
+    "failure_resolution": [
+      "Supply candle parent during immutable construction.",
+      "Validate missing mount parent before constructors allocate registered owners.",
+      "Static scenery test uses actual usability flag rather than a method only usable items expose."
+    ],
+    "full_default_suite_run": false
+  }
+}

@@ -3,15 +3,24 @@
 from uuid import UUID
 
 from dnd.blocks.base_item import BaseItem, WorldItem
+from dnd.content.items.environment_item_builders import build_wall_candle
 from dnd.content.items.world_prop_builders import build_display_prop, build_world_prop
 from dnd.core.base_block import BaseBlock
 from dnd.core.gridmap import PreparedObjectPlacement, get_map
 from dnd.items.environment_interactables import StorageChest
+from dnd.items.torches import WallTorch
 from dnd.items.visual_variants import ItemVisualVariantParameters
 from dnd.types.world import CardinalDirection
 from dnd.types.world_placement import (
     BoundaryStructureKind, CARDINAL_DELTAS, OPPOSITE_DIRECTION, WorldObjectPlacement, WorldPlacementKind,
 )
+
+
+MOUNTED_PROP_IDS = frozenset((
+    'environment.furniture.wall_rack', 'environment.furniture.cresset',
+    'environment.furniture.wall_pump', 'environment.furniture.hanging_shop_sign',
+    'environment.furniture.hanging_banner',
+))
 
 
 def prepare_mounted_item(item: BaseItem, wall_uuid: UUID) -> PreparedObjectPlacement:
@@ -23,8 +32,8 @@ def prepare_mounted_item(item: BaseItem, wall_uuid: UUID) -> PreparedObjectPlace
     existing attached-item cascade. The caller owns an item rejected here.
     """
     chains = item.item_id in ('environment.wall_chains.human', 'environment.wall_chains.golem')
-    if not chains and item.item_id not in ('environment.furniture.wall_rack', 'environment.furniture.cresset', 'environment.furniture.wall_pump'):
-        raise ValueError('This finite mounting recipe admits racks, cressets, wall pumps and wall chains')
+    if not chains and item.item_id not in MOUNTED_PROP_IDS and item.item_id != 'environment.wall_candle':
+        raise ValueError('This finite mounting recipe requires an authored wall fixture')
     if item.supported_by_uuid != wall_uuid:
         raise ValueError('Mounted item must be constructed with its exact supporting wall')
     grid = get_map()
@@ -72,6 +81,39 @@ def prepare_mounted_item(item: BaseItem, wall_uuid: UUID) -> PreparedObjectPlace
 def place_mounted_item(item: BaseItem, wall_uuid: UUID) -> WorldObjectPlacement:
     """Place the item after its wall and actual adjacent floor admit it."""
     return get_map().commit_object_placement(prepare_mounted_item(item, wall_uuid))
+
+
+def place_wall_prop(item_id: str, wall_uuid: UUID, *,
+                    variant: ItemVisualVariantParameters | None = None) -> WorldItem:
+    """Mount a static authored sign, banner or rack on its real wall and receiving floor."""
+    if item_id not in MOUNTED_PROP_IDS:
+        raise ValueError('No mounted world-prop recipe for this item')
+    if not isinstance(BaseBlock.get(wall_uuid), BaseItem):
+        raise ValueError('Mount requires an existing supporting item')
+    item = build_world_prop(item_id, supported_by_uuid=wall_uuid, variant=variant)
+    try:
+        place_mounted_item(item, wall_uuid)
+    except BaseException:
+        if get_map().get_object_placement(item.uuid) is None and not item.retire():
+            raise RuntimeError('Rejected wall prop could not be retired')
+        raise
+    return item
+
+
+def place_wall_candle(wall_uuid: UUID, *, lit: bool = False) -> WallTorch:
+    """Mount a candle; existing fixture actions own ignition and extinguishing."""
+    if not isinstance(BaseBlock.get(wall_uuid), BaseItem):
+        raise ValueError('Mount requires an existing supporting item')
+    item = build_wall_candle(wall_uuid, supported_by_uuid=wall_uuid)
+    try:
+        place_mounted_item(item, wall_uuid)
+    except BaseException:
+        if get_map().get_object_placement(item.uuid) is None and not item.retire():
+            raise RuntimeError('Rejected wall candle could not be retired')
+        raise
+    if lit:
+        item.light()
+    return item
 
 
 def place_wall_rack(wall_uuid: UUID, *, look: str | None = None, capacity: int = 1,

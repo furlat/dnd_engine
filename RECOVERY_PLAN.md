@@ -1,3 +1,5 @@
+Prop content (1 November): the authorized [prop completion plan](agent_docs/plans/PROP_BACKEND_COMPLETION_PLAN_2026-11-01.md) adds 23 native IDs, 19 appearance selectors and existing water/light/container affordances. Targeted validation and both source reviews are complete; exact client artwork selections and static-only limits are in the [handoff](agent_docs/handoffs/PROP_BACKEND_COMPLETION_CLIENT_HANDOFF_2026-11-01.md). The hosted catalogue reads the implementation ledger, semantic annotations and separate produced-art quality audit.
+
 Environment content (1 November): `features/astra-terrain` commits the neutral
 content-name migration (`0dafa8f26e`, matching Godot rename `0fa1b336f`) and the
 bounded appearance delivery (`16ce0b602a`). The [implementation plan](agent_docs/plans/ENVIRONMENT_APPEARANCE_CONTENT_PLAN_2026-11-01.md)

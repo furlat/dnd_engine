@@ -1,0 +1,77 @@
+# Prop backend completion — 1 November 2026
+
+The human authorized implementing every prop without a backend counterpart,
+plus straightforward affordances using existing mechanics and artwork. They
+also asked for the HTML catalogue to track the implementation pipeline.
+
+## Scope and workflow
+
+1. Reconcile the inspected prop source families in
+   `agent_docs/asset_semantics/props.json` against real content builders and
+   current client declarations. Unresolved image mappings are not proof of a
+   missing native object. Preserve separate original/variant/wreck/clip records.
+   Record every assessed family in the JSON implementation ledger, including
+   existing counterparts and concrete next actions.
+2. Implement missing ordinary prop profiles, appearance choices and assemblies
+   with the existing content composers. Choose explicit physical profiles,
+   footprint/support, mounting, blocking and destruction behavior. Record
+   authored gameplay dimensions as such; never claim guessed measurements came
+   from the artwork. Reuse existing objects where their physical/interaction
+   behavior matches; do not create duplicate owners because a source has another
+   filename or palette. No artwork files or producer geometry enter runtime.
+3. Add useful simple affordances using existing actions/composers (ordinary
+   container access/search/loot, mounted or supported items, light controls,
+   existing actuators or destruction). Do not implement all five speculative
+   ideas per asset. Inventory-only handling stays inventory-only. New vehicle,
+   crane, climbing, crafting, animation or other gameplay systems are outside
+   this pass; the prop itself can still receive an honest static counterpart.
+4. Push implementation in coherent batches, then validate through real factory,
+   placement/action, destruction and observed-state/cold-replay boundaries.
+   Verify invalid placement has no partial owner, and that easy affordances
+   actually appear and work. Use existing tests, no per-artwork test loop.
+5. Keep `PROP_BACKEND_IMPLEMENTATION_LEDGER_2026-11-01.json` current throughout.
+   The catalogue's assigned Sol agent owns HTML/JSON integration; the backend
+   implementer owns ledger/code. Statuses distinguish assessment, existing
+   counterpart, implementation, validation and remaining client art selection.
+   Stencils remain separately counted; no expansion into ground-family work.
+6. Write exact client mappings/handoff for added IDs, variants and states.
+   Separate implemented mechanics from unregistered client art. Commit only
+   owned changes and preserve ongoing semantic annotations and unrelated tests.
+
+## Reviews
+
+Anti-slop review checks scope, duplicate objects, unsupported claims and actual
+useful behavior. Anti-OOP review checks existing ECS data/composer reuse, import
+direction and absence of parallel systems. A plan-adherence sub-agent tracks
+progress and flags detours. No new system or animation requirement is hidden in
+an ordinary content entry.
+
+## Observable acceptance
+
+Input is a real authored item/assembly creation and normal game actions. Output
+is valid placement, advertised existing actions with their expected state/stock
+changes, appropriate destruction and the correct observed native identity and
+appearance. The ledger links each completed family to those current definitions
+and validation, while secondary artwork never becomes an extra object count.
+
+Status: implementation and targeted validation complete; client artwork selection and the independent visual-quality audit remain tracked in the catalogue.
+
+Reconciled 132 source-lineage work units: 93 existing counterparts and 39 with
+new content or selectors. Added 23 native IDs, 19 appearance selectors and the
+existing standing-torch direct factory route. The ledger preserves static-only
+limits and corrected coffin, barricade, bones, sarcophagus and emblem evidence.
+The catalogue now reads implementation, semantic and produced-art quality JSON
+on load/manual refresh and every 30 seconds while visible. The quality audit is
+a separate human-requested visual assessment, not a backend completion gate.
+
+Anti-OOP and anti-slop reviews found no remaining runtime issue after removing
+the duplicate barricade, enabling the low tent optical body, using bone material
+and correcting passive-arch ledger claims. The first grouped batch had 236 passes
+and four failures. Fixes supply candle parenting during immutable construction,
+reject absent mount parents before allocating registered owners, and correct a
+test that called a usable-item method on static WorldItem. The first correction
+run passed nine checks and exposed the missing-parent allocation leak; after its
+fix the affected mount/action/publication batch passed all 24 checks. The final
+bone profile also passed. All 240 distinct targeted checks are qualified across
+these runs; no failure was waived. The full default suite was not run for this
+content-only batch. No new protocol, SDK, gameplay class or artwork was added.

@@ -21,6 +21,8 @@ class PassiveArchitectureProfile:
 
 
 _PROFILES = (
+    PassiveArchitectureProfile("environment.architecture.circular_stone_arch", "Circular stone arch",
+        None, ((0, -1), (0, 0), (0, 1)), True, ((0, 0, 0), (0, 0, 1))),
     PassiveArchitectureProfile("authored.entrance.timber_abutment", "Timber bridge abutment",
         "authored.entrance.timber-abutment", ((0, 0),), solid=True),
     PassiveArchitectureProfile("authored.entrance.stone_abutment", "Stone bridge abutment",

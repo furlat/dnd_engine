@@ -28,7 +28,8 @@ ROWS = TypeAdapter(list[tuple[RecordedEvent, ConditionFact | None]])
 
 
 @pytest.mark.parametrize("initial", (ItemIntegrity.INTACT, ItemIntegrity.DESTROYED))
-@pytest.mark.parametrize("item_id", ("environment.furniture.bed", "environment.furniture.wardrobe"))
+@pytest.mark.parametrize("item_id", ("environment.furniture.bed", "environment.furniture.wardrobe",
+                                   "environment.furniture.pavilion_tent", "environment.furniture.lookout_tower"))
 def test_cold_furniture_publishes_birth_then_owned_dynamics_and_replays_after_reset(
     monkeypatch: pytest.MonkeyPatch, initial: ItemIntegrity, item_id: str,
 ) -> None:

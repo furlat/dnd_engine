@@ -17,6 +17,7 @@ from dnd.content.items.authored_item_builders import build_authored_item
 from dnd.content.items.barred_doors import place_barred_door
 from dnd.content.items.cabinet_builders import place_cabinet_passage, place_wardrobe_passage
 from dnd.content.items.cresset_builders import place_cresset
+from dnd.content.items.mounted_props import place_wall_candle, place_wall_prop
 from dnd.content.items.chain_builders import place_wall_chains
 from dnd.conditions import Blinded, Incapacitated
 from dnd.content.items.environment_item_builders import build_directional_wall
@@ -148,6 +149,34 @@ def seats(tmp_path, monkeypatch):
         for frame in replay_game_log(path)]
     assert replayed == expected
     assert BaseObject._registry == registry and EventQueue.event_cursor() == 0
+
+
+def test_completed_prop_profiles_mounts_and_lights_publish_and_cold_replay(seats):
+    runtime, external, _, _ = seats
+    start = EventQueue.event_cursor()
+    bench = build_authored_item("environment.furniture.wooden_bench", uuid4(),
+        variant=ItemVisualVariantParameters(visual_variant_id="blue_top"))
+    bench.place_on_grid((11, 12, 0))
+    wall = build_directional_wall()
+    wall.place_on_grid((12, 11, 0), boundary_direction=CardinalDirection.WEST)
+    sign = place_wall_prop("environment.furniture.hanging_shop_sign", wall.uuid,
+        variant=ItemVisualVariantParameters(visual_variant_id="round_emblem"))
+    candle = place_wall_candle(wall.uuid, lit=True)
+    settle(seats, start)
+    objects = external['party'].objects
+    assert objects[bench.uuid].item.visual_variant_id == "blue_top"
+    assert objects[sign.uuid].item.visual_variant_id == "round_emblem"
+    assert objects[sign.uuid].item.supported_by_uuid == wall.uuid
+    assert objects[candle.uuid].item.is_lit
+    assert objects[candle.uuid].item.item_id == "environment.wall_candle"
+    start = EventQueue.event_cursor()
+    bench.destroy()
+    wall.destroy()
+    settle(seats, start)
+    objects = external['party'].objects
+    assert objects[bench.uuid].item.integrity is ItemIntegrity.DESTROYED
+    assert objects[sign.uuid].item.integrity is ItemIntegrity.DESTROYED
+    assert not objects[candle.uuid].item.is_lit
 
 
 def test_bounded_followups_publish_to_seats_reconnect_and_replay(seats):

@@ -82,6 +82,8 @@ _BEHAVIOR_ITEM_IDS = frozenset({
     "environment.arcane_device",
     "environment.arcane_machine_gun",
     "environment.wall_torch",
+    "environment.wall_candle",
+    "environment.standing_torch",
     "environment.hearth_fire",
     "gear.continual_light_rod",
     "gear.waterskin.empty",

@@ -333,6 +333,19 @@ def build_standing_torch() -> StandingTorch:
     return item
 
 
+def build_wall_candle(source_entity_uuid: UUID, *, supported_by_uuid: UUID | None = None) -> WallTorch:
+    """A small fixed candle using the existing ignite, extinguish and destruction lifecycle."""
+    item = WallTorch(source_entity_uuid=source_entity_uuid, item_id="environment.wall_candle",
+        supported_by_uuid=supported_by_uuid,
+        name="Wall candle", description="A candle in a fixed metal wall holder.",
+        tags=["light", Material.METAL.value], very_bright_radius_feet=0,
+        bright_radius_feet=5, dim_radius_feet=5, flame_height_feet=6,
+        armor_class=OBJECT_ARMOR_CLASS_BY_MATERIAL[Material.METAL], is_targetable=True,
+        destruction_profile=ItemDestructionProfile(name="Broken candle holder"))
+    item.health = item.create_item_health(item.uuid, 3)
+    return item
+
+
 def build_hearth_fire() -> WallTorch:
     """Construct one fire burning in a fireplace, as an exposed fixed flame."""
     return WallTorch(
@@ -573,6 +586,9 @@ CONTAINER_PROFILES = MappingProxyType({
         "Long wooden box", "A long, shallow wooden box.", Material.WOOD, 10),
     "environment.container.coffin": ContainerProfile(
         "Pine coffin", "A cheap pine coffin with its lid.", Material.WOOD, 10, ((0, 0), (1, 0))),
+    "environment.container.stone_sarcophagus": ContainerProfile(
+        "Stone sarcophagus", "A carved stone burial chest with a fitted lid.", Material.STONE, 30,
+        ((0, 0), (1, 0))),
     "environment.container.barrel": ContainerProfile(
         "Barrel", "A closed wooden barrel or cask.", Material.WOOD, 18),
 })

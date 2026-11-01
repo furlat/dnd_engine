@@ -49,6 +49,110 @@ class WorldPropProfile:
 
 
 WORLD_PROP_PROFILES = MappingProxyType({
+    # Gameplay dimensions are authored in five-foot cells, independent of image pixels.
+    "environment.furniture.bone_pile": WorldPropProfile(
+        "Scattered bones", "A scatter of old bones and skulls on the floor.",
+        "Crushed bones", "Bone fragments remain scattered across the floor.",
+        ((0, 0),), material=Material.BONE, hit_points=5,
+        blocks_movement=False, occupies_bands=False, shoveable=False),
+    "environment.furniture.washstand": WorldPropProfile(
+        "Washstand", "A wooden stand supporting a wash basin; it has no piped water supply.",
+        "Broken washstand", "Broken legs and a cracked basin leave the floor passable.",
+        ((0, 0),), hit_points=12),
+    "environment.furniture.roofed_well": WorldPropProfile(
+        "Roofed well", "A stone well with a wooden roof and a working clean-water draw mechanism.",
+        "Collapsed well", "Broken masonry and roof timbers cover the sealed well mouth.",
+        ((0, 0),), material=Material.STONE, hit_points=30, vertical_extent_steps=2,
+        difficult_debris=True, blocks_propagation=True, shoveable=False, water="pump"),
+    "environment.furniture.pitched_tent": WorldPropProfile(
+        "Pitched tent", "A small pegged canvas tent occupying two floor spaces.",
+        "Collapsed tent", "Torn canvas and poles make the floor difficult terrain.",
+        ((0, 0), (1, 0)), material=Material.FABRIC, hit_points=10,
+        difficult_debris=True, blocks_optics=True, blocks_propagation=True, shoveable=False,
+        visual_variants=("red",)),
+    "environment.furniture.pavilion_tent": WorldPropProfile(
+        "Pavilion tent", "A pegged square canvas pavilion with hanging side curtains.",
+        "Collapsed pavilion", "Torn curtains and poles make the floor difficult terrain.",
+        ((0, 0), (1, 0), (0, 1), (1, 1)), material=Material.FABRIC, hit_points=15,
+        vertical_extent_steps=2, difficult_debris=True, blocks_optics=True,
+        blocks_propagation=True, shoveable=False, visual_variants=("red",)),
+    "environment.furniture.gallows": WorldPropProfile(
+        "Gallows", "A fixed timber scaffold with a crossbeam and hanging rope.",
+        "Collapsed gallows", "Splintered posts and platform boards make difficult terrain.",
+        ((0, 0), (1, 0)), hit_points=30, vertical_extent_steps=3,
+        difficult_debris=True, shoveable=False),
+    "environment.furniture.low_wooden_platform": WorldPropProfile(
+        "Low wooden platform", "A low braced wooden work platform occupying two floor spaces.",
+        "Broken platform", "Split boards and braces make difficult terrain.",
+        ((0, 0), (1, 0)), hit_points=24, difficult_debris=True),
+    "environment.furniture.lifting_frame": WorldPropProfile(
+        "Lifting frame", "A stationary wooden lifting frame with a drum, chain and hook.",
+        "Broken lifting frame", "Timbers and slack chain make difficult terrain.",
+        ((0, 0), (1, 0)), hit_points=27, vertical_extent_steps=3,
+        difficult_debris=True, shoveable=False),
+    "environment.furniture.sailboat": WorldPropProfile(
+        "Moored sailboat", "A stationary small wooden boat with a mast and raised sail.",
+        "Broken sailboat", "Split planking, mast and canvas make difficult terrain.",
+        ((0, 0), (1, 0), (2, 0)), hit_points=30, vertical_extent_steps=3,
+        difficult_debris=True, shoveable=False),
+    "environment.furniture.cargo_boat": WorldPropProfile(
+        "Moored cargo boat", "A stationary wooden cargo boat with decorative crates.",
+        "Broken cargo boat", "Broken hull planking and crates make difficult terrain.",
+        ((0, 0), (1, 0), (2, 0)), hit_points=30, difficult_debris=True,
+        blocks_propagation=True, shoveable=False),
+    "environment.furniture.wooden_cage": WorldPropProfile(
+        "Wooden cage", "A closed barred wooden cage, with a solid base and roof.",
+        "Broken wooden cage", "Splintered bars and boards make difficult terrain.",
+        ((0, 0),), hit_points=18, vertical_extent_steps=2, difficult_debris=True),
+    "environment.furniture.iron_cage": WorldPropProfile(
+        "Iron cage", "A closed cylindrical iron cage with a domed top.",
+        "Broken iron cage", "Bent bars and rings make difficult terrain.",
+        ((0, 0),), material=Material.METAL, hit_points=27,
+        vertical_extent_steps=2, difficult_debris=True),
+    "environment.furniture.open_iron_cage": WorldPropProfile(
+        "Open iron cage", "An iron cage with its door fixed open.",
+        "Broken open cage", "Bent bars lie on the floor as difficult terrain.",
+        ((0, 0),), material=Material.METAL, hit_points=27,
+        vertical_extent_steps=2, difficult_debris=True,
+        blocks_movement=False, occupies_bands=False),
+    "environment.furniture.lookout_tower": WorldPropProfile(
+        "Lookout tower", "A fixed timber scaffold with a raised platform and a decorative side ladder.",
+        "Collapsed lookout tower", "Broken posts and platform boards make difficult terrain.",
+        ((0, 0), (1, 0), (0, 1), (1, 1)), hit_points=40,
+        vertical_extent_steps=4, difficult_debris=True, shoveable=False,
+        visual_variants=("red_banner",)),
+    "environment.furniture.wooden_ladder": WorldPropProfile(
+        "Wooden ladder", "A propped wooden ladder with narrow rails and evenly spaced rungs.",
+        "Broken ladder", "Split rails and rungs leave the floor passable.",
+        ((0, 0),), hit_points=12, vertical_extent_steps=2,
+        blocks_movement=False, occupies_bands=False),
+    "environment.furniture.stone_forge": WorldPropProfile(
+        "Stone forge", "A forge hearth with a tall stone back and shallow fire bowl.",
+        "Broken forge", "Cracked masonry makes difficult terrain.",
+        ((0, 0),), material=Material.STONE, hit_points=27,
+        vertical_extent_steps=2, difficult_debris=True, blocks_optics=True,
+        blocks_propagation=True, shoveable=False),
+    "environment.furniture.wheeled_siege_frame": WorldPropProfile(
+        "Wheeled siege frame", "A parked timber mechanism with large wheels and a projecting frame.",
+        "Broken siege frame", "Shattered wheels and timbers make difficult terrain.",
+        ((0, 0), (1, 0)), hit_points=27, vertical_extent_steps=2, difficult_debris=True),
+    "environment.furniture.hanging_shop_sign": WorldPropProfile(
+        "Hanging shop sign", "A round emblem board suspended from two short chains.",
+        "Broken shop sign", "Fragments of the emblem board lie against the wall.",
+        ((0, 0),), hit_points=8, blocks_movement=False, occupies_bands=False,
+        shoveable=False, visual_variants=("square_cutout", "crossed_emblem", "round_emblem",
+                                        "notched_emblem", "clustered_emblem", "oval_inset")),
+    "environment.furniture.hanging_banner": WorldPropProfile(
+        "Hanging banner", "A narrow blue-gray cloth banner hanging from a horizontal rod.",
+        "Torn banner", "Torn cloth hangs from its rod.",
+        ((0, 0),), material=Material.FABRIC, hit_points=3, vertical_extent_steps=2,
+        blocks_movement=False, occupies_bands=False, shoveable=False,
+        visual_variants=("long_pointed", "short_pointed", "tapered", "tattered")),
+    "environment.furniture.arcane_fork": WorldPropProfile(
+        "Arcane fork apparatus", "A fixed fork-shaped apparatus on a circular pedestal.",
+        "Broken arcane fork", "Bent prongs and fragments remain on the pedestal.",
+        ((0, 0),), material=Material.METAL, hit_points=18, shoveable=False,
+        visual_variants=("earth", "stone", "wood")),
     "environment.furniture.rat_nest": WorldPropProfile(
         "Rat nest", "A low heap of pillows, blankets, discarded clothes and paper.",
         "Scattered rat bedding", "Scattered fabric and paper remain on the floor.",
@@ -177,6 +281,7 @@ WORLD_PROP_PROFILES = MappingProxyType({
         footprint_offsets=((0, 0),), material=Material.WOOD, hit_points=18,
         difficult_debris=False, vertical_extent_steps=1,
         blocks_optics=False, blocks_propagation=False,
+        visual_variants=("blue_top",),
     ),
     "environment.furniture.pottery_jar": WorldPropProfile(
         name='Pottery jar', description='A single earthenware jar.',
@@ -384,6 +489,7 @@ WORLD_PROP_PROFILES = MappingProxyType({
         difficult_debris=True, vertical_extent_steps=1,
         blocks_optics=False, blocks_propagation=True,
         blocks_movement=True, occupies_bands=True,
+        visual_variants=("purple_canopy",),
     ),
     'environment.furniture.green_market_stall': WorldPropProfile(
         name='Green market stall', description='Green market stall.',
@@ -1010,7 +1116,7 @@ WORLD_PROP_PROFILES = MappingProxyType({
         name="Wall rack", description="A rack against the wall.",
         destroyed_name="Broken wall rack", destroyed_description="Splintered rack against the wall.",
         footprint_offsets=((0, 0),), hit_points=10, blocks_movement=False, occupies_bands=False,
-        visual_variants=("bardiches", "polearms", "swords", "weapons_and_armor", "practice_weapons", "tools"),
+        visual_variants=("bardiches", "polearms", "swords", "weapons_and_armor", "practice_weapons", "tools", "compact_tools"),
     ),
     "environment.furniture.tapestry": WorldPropProfile(
         name="Hanging tapestry", description="A large hunting-scene tapestry hanging on the wall.",
@@ -1220,6 +1326,8 @@ def build_display_prop(item_id: str, *, look: str | None = None, capacity: int =
     Its art follows what is left: `<look>_full`, `<look>_partly_empty` and `<look>_empty` (or
     plain `full`, `partly_empty`, `empty` without a look). The caller puts the pieces in it.
     """
+    if item_id == "environment.furniture.wall_rack" and look == "compact_tools":
+        raise ValueError("The compact tool rack is static; use build_world_prop or place_wall_prop")
     profile = WORLD_PROP_PROFILES[item_id]
     _checked_variant(item_id, profile, ItemVisualVariantParameters(visual_variant_id=look) if look else None)
     prefix = f"{look}_" if look else ""

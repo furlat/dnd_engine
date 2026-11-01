@@ -77,6 +77,7 @@ def test_long_plain_and_battered_tables_occupy_two_cells_and_leave_passable_rema
     ("environment.container.iron_box", {(3, 3, 0)}, 19),
     ("environment.container.long_wooden_box", {(3, 3, 0)}, 15),
     ("environment.container.coffin", {(3, 3, 0), (4, 3, 0)}, 15),
+    ("environment.container.stone_sarcophagus", {(3, 3, 0), (4, 3, 0)}, 17),
     ("environment.container.barrel", {(3, 3, 0)}, 15),
 ))
 def test_a_container_covers_its_cells_and_spills_exactly_its_contents_when_broken(

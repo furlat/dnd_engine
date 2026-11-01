@@ -62,6 +62,8 @@ from dnd.content.items.environment_item_builders import (
     build_solid_wall,
     build_trap_lever,
     build_wall_torch,
+    build_wall_candle,
+    build_standing_torch,
 )
 from dnd.content.items.chain_builders import build_chain_body
 from dnd.content.items.door_profiles import DOOR_PROFILES
@@ -684,6 +686,9 @@ DIRECT_ITEM_BUILDERS: Mapping[str, ItemBuilder] = MappingProxyType({
     "environment.wall_torch": _single_item_builder(
         "environment.wall_torch", _build_wall_torch,
     ),
+    "environment.wall_candle": _single_item_builder("environment.wall_candle", build_wall_candle),
+    "environment.standing_torch": _single_item_builder(
+        "environment.standing_torch", lambda _source: build_standing_torch()),
     "environment.hearth_fire": _single_item_builder(
         "environment.hearth_fire", lambda _source: build_hearth_fire(),
     ),
