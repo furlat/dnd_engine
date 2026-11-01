@@ -1,8 +1,7 @@
 """Pure wall-shell and one-sided band rasterization on five-foot cells."""
 
 from functools import lru_cache
-from math import ceil, floor, hypot, pi
-
+from math import ceil, floor, hypot
 from collections.abc import Iterable
 
 from dnd.core.layered_sight import BAND_FEET, body_bands, sample_feet
@@ -43,16 +42,9 @@ def wall_shell_cells(geometry: WallPresentationGeometry | WallAssemblyPresentati
         radius = path.radius_feet / 5
         bounds = (path.center[0] - radius, path.center[0] + radius,
                   path.center[1] - radius, path.center[1] + radius)
-    clip = geometry.clip_bounds if isinstance(geometry, WallAssemblyPresentationGeometry) else None
-    if clip is not None:
-        bounds = (max(bounds[0] - half_width, clip[0]), min(bounds[1] + half_width, clip[2]),
-                  max(bounds[2] - half_width, clip[1]), min(bounds[3] + half_width, clip[3]))
     positions = set()
     for x in range(floor(bounds[0] - half_width - .5), ceil(bounds[1] + half_width + .5) + 1):
         for y in range(floor(bounds[2] - half_width - .5), ceil(bounds[3] + half_width + .5) + 1):
-            if clip is not None and (x + .5 <= clip[0] or x - .5 >= clip[2]
-                                     or y + .5 <= clip[1] or y - .5 >= clip[3]):
-                continue
             if isinstance(path, WallSegment):
                 intersects = _segment_intersects_cell(path, x, y, half_width)
             else:
@@ -292,34 +284,3 @@ def wall_line_contact(geometry: WallAssemblyPresentationGeometry,
         if (contact := wall_path_contact(band_geometry, first, last, planar, exact=exact)) is not None:
             return contact[0], contact[1], band - 1
     return None
-
-
-def placed_wall_geometry(geometry: WallAssemblyPresentationGeometry, position: WorldPosition,
-                         quarter_turns: int = 0, *, removed_cells: tuple[WorldPosition, ...] | None = None) -> WallAssemblyPresentationGeometry:
-    """Resolve authored local XY and base height once, without introducing support cells."""
-    turns = quarter_turns % 4
-    def point(p: tuple[float, float]) -> tuple[float, float]:
-        x, y = p
-        for _ in range(turns):
-            x, y = -y, x
-        return x + position[0], y + position[1]
-    path = geometry.path
-    if isinstance(path, WallSegment):
-        path = WallSegment(start=point(path.start), end=point(path.end))
-    elif isinstance(path, WallRing):
-        path = path.model_copy(update={"center": point(path.center)})
-    else:
-        raise ValueError("Authored finite walls require a segment or clipped ring")
-    clip = geometry.clip_bounds
-    if clip is not None:
-        corners = [point((x, y)) for x in (clip[0], clip[2]) for y in (clip[1], clip[3])]
-        clip = (min(p[0] for p in corners), min(p[1] for p in corners),
-                max(p[0] for p in corners), max(p[1] for p in corners))
-    profile = geometry.height_profile
-    if isinstance(path, WallRing):
-        profile = tuple((angle + turns * pi / 2, height) for angle, height in profile)
-    if removed_cells is None:
-        removed_cells = tuple((round(point((x, y))[0]), round(point((x, y))[1]), z + position[2])
-                              for x, y, z in geometry.removed_cells)
-    return geometry.model_copy(update={"path": path, "clip_bounds": clip, "height_profile": profile,
-        "base_height_steps": position[2] + geometry.base_height_steps, "removed_cells": removed_cells})

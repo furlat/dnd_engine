@@ -119,12 +119,12 @@ for id in recent_ids:
 
 shaped_ids=sorted(ns['ns']['SHAPED_WALL_PROFILES'])
 for id in shaped_ids:
- r=before[id];r['artwork_qualification']='Native finite-wall geometry is implemented/tested in the selected 85-test batch; exact client artwork and physical registration remain separately qualified.'
- r['client_notes']=['Factory artwork availability does not qualify the current client binding; the selected native geometry batch is implemented/tested. The indexed source uses actual native dimensions; do not substitute a rectangular full-height slab.']
+ r=before[id];r['artwork_qualification']='Backend: the wall fills its cell (opus/saves-astra-again); its shape is the artwork, separately qualified.'
+ r['client_notes']=['Factory artwork availability does not qualify the current client binding. The backend publishes no wall geometry: draw the shape from the artwork by item id and orientation; the wall fills its cell on the grid.']
  r['authoring_input']={'path':str(R/'agent_docs/handoffs/ASSET_FACTORY_WALL_WORKSHOP_PRODUCTION_HANDOFF_2026-11-01.md'),'label':'Factory source delivery; native profile and gameplay qualification are separate'}
-d['shaped_wall_geometry']={'source':str(R/'dnd/content/items/shaped_wall_builders.py'),'native_ids':shaped_ids,'profile_count':len(shaped_ids),'validation':'implemented_tested','validation_evidence':['Final native/publication/fold/DAG batch: 85 passed in 114.99s; earlier opening-bay fixture/admission issue fixed.','TypeScript SDK: 95 passed.'],'scope':'14 straight shape states, 4 diagonal headings and 8 selected curved cell/states; existing two half-wall identities are reused. Geometry parameters are backend authoring data, not source pixels.'}
+d['shaped_wall_geometry']={'source':str(R/'dnd/content/items/shaped_wall_builders.py'),'native_ids':shaped_ids,'profile_count':len(shaped_ids),'validation':'implemented_tested','validation_evidence':['tests/engine/test_shaped_walls.py, tests/engine/test_wall_workshop_content.py, the publication test (opus/saves-astra-again).'],'scope':'14 straight shape states, 4 diagonal headings and 8 selected curved cell/states, each filling its cell in max(1, round(height / 5)) bands; existing two half-wall identities are reused. No backend wall geometry.'}
 # Remove only obsolete catalogue IDs previously indexed from this finite table.
-obsolete={r['id'] for r in d['rows'] if r.get('family')=='Finite shaped walls' and r['id'] not in shaped_ids}
+obsolete={r['id'] for r in d['rows'] if r.get('family') in ('Finite shaped walls', 'Shaped walls') and r['id'] not in shaped_ids}
 d['rows']=[r for r in d['rows'] if r['id'] not in obsolete]
 # Concrete composition routes; these catalogue keys are recipes, never native spawnable IDs.
 recipe_file='dnd/content/items/static_architecture.py'

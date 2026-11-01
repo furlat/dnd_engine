@@ -43,7 +43,7 @@ class PlayerCursor(Identity):
 
 class ProtocolIdentity(Wire):
     protocol_version: Literal[1] = 1
-    player_schema_version: Literal[30] = 30
+    player_schema_version: Literal[31] = 31
     schema_digest: Annotated[str, Field(pattern='^[0-9a-f]{64}$')]
 
 

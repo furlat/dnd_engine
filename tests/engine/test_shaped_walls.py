@@ -49,16 +49,13 @@ def test_broken_notch_sight_movement_reach_damage_and_cached_fields_agree(arena)
     assert grid.raycast_clear((2, 3, 0), (5, 3, 0))
     assert grid.is_walkable_for(3, 3, 0)
     assert has_route(grid.compute_paths((2, 3, 0), max_distance=2), (4, 3, 0))
-    assert item.to_item_presentation_state().construction_geometry is None
-    assert not grid.get_object_placement(item.uuid).touched_cells
 
 
 def test_diagonal_thickness_overhang_and_terminal_surface_do_not_fill_neighbors(arena):
     grid = get_map()
     item = build_authored_item('environment.wall.dressed_stone_diagonal_rising', uuid4())
     item.place_on_grid((4, 4, 0))
-    assert item.to_item_presentation_state().construction_geometry is not None   # the client draws the diagonal
-    assert not grid.get_object_placement(item.uuid).touched_cells
+    assert item.to_item_presentation_state().construction_geometry is None   # its artwork draws the diagonal
     assert grid.is_walkable_for(5, 4, 0)
     assert not grid.is_walkable_for(4, 4, 0)
     assert not grid.raycast_clear((2, 4, 0), (6, 4, 0))
@@ -84,7 +81,6 @@ def test_curves_do_not_create_a_full_ring_or_walkable_top(arena):
 def test_all_selected_wall_profiles_build_and_retire_with_optional_base(arena):
     for item_id in SHAPED_WALL_PROFILES:
         item = build_authored_item(item_id, uuid4(), variant=ItemVisualVariantParameters(wall_base='none'))
-        assert item.get_local_wall_geometry() is not None
         assert item.retire()
 
 
@@ -163,7 +159,7 @@ def test_selected_run_and_arena_mount_use_real_independent_owners(arena):
     walls[1].destroy()
     assert walls[0].get_hp() > 0 and walls[2].get_hp() > 0
     arena_wall = place_shaped_wall('environment.wall.arena_curve_1', (8, 4, 0))
-    assert arena_wall.to_item_presentation_state().construction_geometry.base_height_steps == 3
+    assert get_map().get_object_placement(arena_wall.uuid).base_height_steps == 3
     assert get_map().can_transition((8, 4, 0), (9, 4, 0))
 
 

@@ -90,9 +90,42 @@ schema, ledger and fold vectors):
 Shaped walls become plain content: id, material, height and lining, drawn by their artwork. Spell walls keep their
 geometry.
 
+### Step 2 as built
+
+- **Engine:** the schema-29 model hunks of `3ded9c8d33` are reversed (`base_item`, `base_block`,
+  `presentation_geometry`, `facts`, `world_columns`, `world_placement`), and `wall_geometry.py` is back to its
+  pre-commit text. Shaped-wall profiles are content: name, material, highest top, lining and mounting, with no
+  geometry.
+- **Wire:** schema 31. `devtools/export_player_protocol.py`, then `generate_player_python.py` (with the user's
+  `datamodel-codegen`) and `sdk/player-typescript/tools/generate.mjs` (with the main checkout's `node_modules`
+  linked in, uncommitted). The schema diff is exactly the four fields plus the version. The `w16` fold vector and
+  its generator are removed. The TypeScript SDK tests pass, 96 of 96.
+- **Docs:** the protocol README has a schema 31 note. Astra's wall handoff is marked superseded. The content
+  catalogue tooling describes cell-filling walls.
+
 ## Reviewers (AGENTS.md)
 
 - **Anti-slop:** behaviour kept for cliffs, proved by the existing witnesses. No new path, no copied evaluation, no
   forced recompute. Anything removed is listed.
 - **Anti-OOP:** placement facts stay data; no new classes or wrappers.
 - **Plan tracker:** checks each commit against this plan.
+
+## Open items for the human (not done here)
+
+1. **Cliff samples, dependencies:** each sample's line should register the cells it reads, as volume surfaces do.
+   Until then, the surfaces inside each settled view's window are re-resolved on every settle; this is scoped, not
+   removed. The cliff path costs about 5% more than Astra's inlined version on `bench_cliff_contacts`.
+2. **Faces of hanging facades:** a facade seen only through material samples publishes with no faces (unchanged).
+   Choosing the face toward the observer needs `observed_faces` to see observer positions, which is a publication
+   signature change.
+3. **Vertical lines inside one column:** they read floors only in the one kernel, so a centre solid in that column
+   does not stop them. This holds for every centre solid, not only shaped walls.
+4. **Exterior faces (`4de434f5f4`):** the outer-face grant reads the objective world (`opposite not in
+   world.tiles`), so a seat can infer that an unseen support exists. Low severity.
+5. **Roof layout:** the full footprint is copied onto every slab and goes stale after edits by design (`w17`).
+6. **Content tidiness:** item-id special cases in shared builders (`wall_rack` with the `compact_tools` look,
+   `wall_candle`, `wall_shelves`); `place_wall_prop` duplicates the dedicated rack, cresset and pump helpers; the
+   turret edits its lever template after building it; the cage roof slab has no owner link.
+7. **All cliffs as sense objects:** every cliff and embankment now enters each observer's contact table
+   (`include_in_senses_objects=True`), including short ones. Their cost is not measured separately; ordinary-wall
+   scenes are unchanged.

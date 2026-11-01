@@ -150,7 +150,7 @@ def pack_placement(placement: WorldObjectPlacement, held_anchor: UUID | None) ->
         tile_uuid=None if placement.tile_uuid == held_anchor else placement.tile_uuid,
         covered_supports=() if placement.covered_supports == (anchor,) else placement.covered_supports,
         occupies_bands=placement.occupies_bands, base_height_steps=placement.base_height_steps,
-        orientation=placement.orientation, removed_bands=placement.removed_bands, touched_cells=placement.touched_cells)
+        orientation=placement.orientation, removed_bands=placement.removed_bands)
 
 
 def unpack_placement(identity: UUID, row: ObjectPlacement, statics: Mapping[WorldPosition, TileStatic]
@@ -167,7 +167,7 @@ def unpack_placement(identity: UUID, row: ObjectPlacement, statics: Mapping[Worl
         occupies_bands=row.occupies_bands, boundary_direction=row.boundary_direction,
         base_height_steps=row.base_height_steps, top_height_steps=row.top_height_steps, orientation=row.orientation,
         covered_supports=row.covered_supports or (WorldObjectSupport(position=row.position, tile_uuid=tile_uuid),),
-        removed_bands=row.removed_bands, touched_cells=row.touched_cells)
+        removed_bands=row.removed_bands)
 
 
 def _selection(held: Sequence[int], count: int) -> RowBits | None:
@@ -225,8 +225,7 @@ def pack_object_rows(rows: Sequence[ObjectRow]) -> ObjectColumns | None:
                 if row.base_height_steps != 0], size),
             orientation=_column([(i, row.orientation) for i, row in enumerate(at) if row.orientation is not None],
                 size),
-            removed_bands=_column([(i, row.removed_bands) for i, row in enumerate(at) if row.removed_bands], size),
-            touched_cells=_column([(i, row.touched_cells) for i, row in enumerate(at) if row.touched_cells], size))
+            removed_bands=_column([(i, row.removed_bands) for i, row in enumerate(at) if row.removed_bands], size))
     return ObjectColumns(item_uuids=tuple(row.item_uuid for row in rows),
         members=_column([(i, row.members) for i, row in enumerate(rows) if row.members is not None], count),
         observed_faces=_column([(i, row.observed_faces) for i, row in enumerate(rows) if row.observed_faces], count),
@@ -292,13 +291,12 @@ def unpack_object_rows(columns: ObjectColumns | None) -> tuple[ObjectRow, ...]:
                                      _held(at.covered_supports, size))
         bands, base, orientation, removed = (_held(at.occupies_bands, size), _held(at.base_height_steps, size),
                                              _held(at.orientation, size), _held(at.removed_bands, size))
-        touched = _held(at.touched_cells, size)
         for index, row in enumerate(rows):
             placed[row] = ObjectPlacement(position=at.position[index], top_height_steps=at.top_height_steps[index],
                 boundary_direction=direction.get(index), tile_uuid=tile.get(index),
                 covered_supports=supports.get(index, ()), occupies_bands=bands.get(index, True),
                 base_height_steps=base.get(index, 0), orientation=orientation.get(index),
-                removed_bands=removed.get(index, ()), touched_cells=touched.get(index, ()))
+                removed_bands=removed.get(index, ()))
     members, faces = _held(columns.members, count), _held(columns.observed_faces, count)
     visual, structure = _held(columns.visual_item_name, count), _held(columns.boundary_structure, count)
     is_open, is_lit = _held(columns.is_open, count), _held(columns.is_lit, count)

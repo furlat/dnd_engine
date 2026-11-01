@@ -15,8 +15,6 @@ from pydantic import Field, PrivateAttr, model_validator
 from dnd.core.base_block import BaseBlock, MovementMode, PreparedConditionRemovals
 from dnd.core.base_object import BaseObject
 from dnd.core.effect_types import ObjectSectionVolume
-from dnd.core.presentation_geometry import WallAssemblyPresentationGeometry
-from dnd.core.wall_geometry import placed_wall_geometry
 from dnd.core.life_types import RemainsDisposition
 from dnd.core.item_properties import ItemProperty
 from dnd.items.property_composition import ItemPropertyContribution, install_item_properties, release_item_properties
@@ -395,7 +393,6 @@ class BaseItem(BaseBlock):
             door_mechanism=self.get_door_mechanism(),
             door_swing=self.get_door_swing(),
             remnant_state=self.remnant_state,
-            construction_geometry=self.placed_wall_geometry(),
             integrity=self.integrity,
             destruction_outcome=(self.destruction_profile.outcome
                 if self.integrity is ItemIntegrity.DESTROYED and self.destruction_profile is not None else None),
@@ -411,16 +408,6 @@ class BaseItem(BaseBlock):
             camouflage=camouflaged.concealment.shows if camouflaged is not None and camouflaged.concealment else None,
             camouflage_holder=camouflaged.uuid if camouflaged is not None else None,
         )
-
-    def placed_wall_geometry(self) -> WallAssemblyPresentationGeometry | None:
-        geometry = self.get_local_wall_geometry()
-        placement = get_map().get_object_placement(self.uuid) if geometry is not None else None
-        if placement is None:
-            return None
-        turns = {CardinalDirection.EAST: 0, CardinalDirection.NORTH: 1,
-                 CardinalDirection.WEST: 2, CardinalDirection.SOUTH: 3}.get(placement.orientation, 0)
-        return placed_wall_geometry(geometry, (*placement.position[:2], placement.base_height_steps), turns,
-                                    removed_cells=placement.removed_bands)
 
     def snapshot_item_state(self) -> ItemPresentationState:
         """Capture committed item condition membership without inventory contents."""
@@ -1328,19 +1315,12 @@ class WorldItem(BaseItem):
     """Item with an explicitly authored world-placement capability."""
 
     world_placement_spec: WorldPlacementSpec = Field(frozen=True)
-    local_wall_geometry: WallAssemblyPresentationGeometry | None = Field(default=None, frozen=True)
-
-    def get_local_wall_geometry(self) -> WallAssemblyPresentationGeometry | None:
-        return (self.local_wall_geometry.model_copy(update={"removed_cells": self.removed_local_bands})
-                if self.local_wall_geometry is not None and self.integrity is not ItemIntegrity.DESTROYED else None)
-
     boundary_structure: BoundaryStructure | None = Field(default=None, frozen=True)
 
     def get_world_placement_spec(self) -> WorldPlacementSpec:
         if self.integrity is ItemIntegrity.DESTROYED and self.destruction_profile is not None:
             return super().get_world_placement_spec()
-        return self.world_placement_spec.model_copy(update={"removed_local_bands": tuple(
-            row for row in self.removed_local_bands if row[:2] in self.world_placement_spec.footprint_offsets)})
+        return self.world_placement_spec.model_copy(update={"removed_local_bands": self.removed_local_bands})
 
     def get_boundary_structure(self) -> BoundaryStructure | None:
         if self.integrity is ItemIntegrity.DESTROYED and self.destruction_profile is not None:
