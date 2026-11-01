@@ -235,7 +235,16 @@ def vectors() -> dict[str, tuple[str, tuple[UUID, ...], list[Step]]]:
     lower_at, upper_at = placement(BOX, lower.position), placement(TORCH, upper.position)
     lower_look, lower_row = look_and_row(item(BOX, "Box"), lower_at)
     upper_look, upper_row = look_and_row(item(TORCH, "Torch"), upper_at)
+    # A finite wall overhang is observed in a neighboring address without owning its floor.
+    overhang_at = placement(WALL, (1, 0, 0)).model_copy(update={"touched_cells": ((2, 0, 0),)})
+    overhang_look, overhang_row = look_and_row(item(WALL, "Wall"), overhang_at)
     return {
+        "w16_overhang_observation_membership_is_not_a_floor_support": (
+            "A shape's touched_cells join its reset scope, while covered_supports retain only actual floors.", (A,), [
+            Step(entering(0, (floor[(1, 0, 0)],), object_looks=(overhang_look,), objects=rows(overhang_row)),
+                view({"1,0,0": tile_view(floor[(1, 0, 0)])}, {str(WALL): object_view(overhang_at, name="Wall")})),
+            Step(entering(1, (), cells=((2, 0, 0),)), view({"1,0,0": tile_view(floor[(1, 0, 0)])})),
+        ]),
         "w15_removing_one_floor_preserves_the_other_at_the_same_xy": (
             "Entered cells reset only their XYZ support; a missing lower tile and object do not erase "
             "the upper tile, its light or its object at the same XY.", (A,), [

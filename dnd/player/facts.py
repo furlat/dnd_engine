@@ -1302,6 +1302,7 @@ class ObjectPlacement:
     base_height_steps: Annotated[int, Field(exclude_if=_zero)] = 0
     orientation: Annotated[CardinalDirection | None, Field(exclude_if=_unset)] = None
     removed_bands: Annotated[tuple[tuple[int, int, int], ...], Field(exclude_if=_no_rows)] = ()
+    touched_cells: Annotated[tuple[WorldPosition, ...], Field(exclude_if=_no_rows)] = ()
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -1366,6 +1367,7 @@ class PlacementColumns:
     base_height_steps: Sparse[int] = None
     orientation: Sparse[CardinalDirection] = None
     removed_bands: Sparse[tuple[tuple[int, int, int], ...]] = None
+    touched_cells: Sparse[tuple[WorldPosition, ...]] = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

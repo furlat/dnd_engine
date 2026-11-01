@@ -174,3 +174,24 @@ publication replay. The first batch had 12 passes and one incorrect test
 expectation: the public use helper raises `ValueError` for a missing action;
 the corrected test now asserts that rejection. Anti-OOP review found no defect.
 No schema, SDK, solver or artwork changed. Workshop work continues below.
+
+## Authorized physical geometry extension
+
+The human explicitly selected “Extend physical geometry for those shapes now”
+on 1 November. Jagged broken tops, full-to-half transitions, finite-thickness
+diagonals and selected tower/arena arcs are active work, not deferred content.
+Reuse the existing geometry and line/crossing primitives with ordinary item
+ownership. Do not model mundane architecture as spells, import artwork, or
+introduce per-art component owners. The anti-OOP reviewer is checking concrete
+geometry/index ownership; the anti-slop reviewer tracks native movement, sight,
+contact, destruction, projection/replay and unchanged ordinary-wall costs.
+Finish the independent prop content while that integration is prepared.
+
+Completed: the [finite-wall physics plan](WALL_WORKSHOP_PHYSICS_PLAN_2026-11-01.md)
+records all 26 selected physical profiles, three native authoring helpers,
+schema 29 and both SDK updates. The final grouped checks passed 85 tests and
+the TypeScript SDK passed 95; broader earlier evidence and measured additional
+shape costs are recorded without claiming a full-suite or performance-gate pass.
+The [workshop client handoff](../handoffs/WALL_WORKSHOP_BACKEND_HANDOFF_2026-11-01.md)
+replaces the earlier pending-shape status. The omitted-prop census batch is
+committed as dcaa81631d, with the catalogue update in cfeee9c2d9.

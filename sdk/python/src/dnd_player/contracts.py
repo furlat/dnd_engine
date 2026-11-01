@@ -1470,7 +1470,7 @@ class PreviewRequest(TypedDict):
 
 class ProtocolIdentity(TypedDict):
     protocol_version: NotRequired[Literal[1]]
-    player_schema_version: NotRequired[Literal[28]]
+    player_schema_version: NotRequired[Literal[29]]
     schema_digest: str
 
 
@@ -2064,6 +2064,9 @@ class VolumeSurfaceSight(TypedDict):
     lower_height_planes: list[LowerHeightPlane]
 
 
+type RemovedCell = int
+
+
 class WallDome(TypedDict):
     form: NotRequired[Literal['dome']]
     center: list[float]
@@ -2145,6 +2148,9 @@ type WorldEdgeChannel = Literal['movement', 'optical', 'propagation']
 
 
 type RemovedBand = int
+
+
+type TouchedCell = int
 
 
 class WorldObjectSupport(TypedDict):
@@ -2739,6 +2745,7 @@ class PlacementColumns(TypedDict):
     base_height_steps: NotRequired[ColumnInt | None]
     orientation: NotRequired[ColumnCardinalDirection | None]
     removed_bands: NotRequired[ColumnTupleTupleIntIntInt | None]
+    touched_cells: NotRequired[ColumnTupleTupleIntIntInt | None]
 
 
 class PrepareSpellsIntent(TypedDict):
@@ -2947,6 +2954,9 @@ class VisualLoadout(TypedDict):
 
 class WallAssemblyPresentationGeometry(TypedDict):
     shape: NotRequired[Literal['wall_assembly']]
+    height_profile: NotRequired[list[list[float]]]
+    clip_bounds: NotRequired[list[float] | None]
+    removed_cells: NotRequired[list[list[RemovedCell]]]
     removed_sections: NotRequired[list[ObjectSectionVolume]]
     path: WallSegment | WallRing | WallPolyline | WallDome
     base_height_steps: int
@@ -2975,6 +2985,7 @@ class WorldObjectPlacement(TypedDict):
     orientation: NotRequired[CardinalDirection | None]
     covered_supports: NotRequired[list[WorldObjectSupport]]
     removed_bands: NotRequired[list[list[RemovedBand]]]
+    touched_cells: NotRequired[list[list[TouchedCell]]]
 
 
 type ApiError = ErrorInvalidRequest | ErrorUnauthenticated | ErrorForbidden | ErrorGameNotFound | ErrorEpochMismatch | ErrorAudienceMismatch | ErrorAttachmentReplaced | ErrorAttachmentConflict | ErrorCommandConflict | ErrorCommandNumber | ErrorStaleState | ErrorStaleDiscovery | ErrorNotYourTurn | ErrorCatchUpRequired | ErrorQuerySuperseded | ErrorInvalidCursor | ErrorResumeUnavailable | ErrorProtocolMismatch | ErrorRequestTooLarge | ErrorResponseTooLarge | ErrorBusy | ErrorStarting | ErrorRecordingCapacity | ErrorGameTerminal | ErrorGameFailed | ErrorGameClosed | ErrorInternalFailure

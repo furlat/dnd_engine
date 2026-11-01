@@ -4235,21 +4235,22 @@ class SpatialChangeEvent(Event):
                       directional_directions: Optional[List[str]] = None,
                       directional_channels: Optional[List[WorldEdgeChannel]] = None) -> 'SpatialChangeEvent':
         """Create an event for an object being placed on the grid."""
+        finite_shape = bool(placement.touched_cells)
         directional_channels_set = set(directional_channels or [])
         directional_pos = directional_position or position
         directional_neighbors = _directional_neighbors(directional_pos, directional_directions)
         hint = SensesUpdateHint(
-            requires_fov=blocks_optics or WorldEdgeChannel.OPTICAL in directional_channels_set,
-            requires_paths=blocks_walking or WorldEdgeChannel.MOVEMENT in directional_channels_set,
+            requires_fov=finite_shape or blocks_optics or WorldEdgeChannel.OPTICAL in directional_channels_set,
+            requires_paths=finite_shape or blocks_walking or WorldEdgeChannel.MOVEMENT in directional_channels_set,
             object_placed=(object_uuid, position),
             directional_positions={directional_pos} if directional_channels_set else None,
             directional_neighbors=directional_neighbors or None,
             directional_channels_changed=directional_channels_set or None,
             requires_light_recompute=(
-                blocks_optics or WorldEdgeChannel.OPTICAL in directional_channels_set
+                finite_shape or blocks_optics or WorldEdgeChannel.OPTICAL in directional_channels_set
             ),
             requires_propagation_recompute=(
-                blocks_propagation or WorldEdgeChannel.PROPAGATION in directional_channels_set
+                finite_shape or blocks_propagation or WorldEdgeChannel.PROPAGATION in directional_channels_set
             ),
         )
         return cls(
@@ -4288,21 +4289,22 @@ class SpatialChangeEvent(Event):
                        directional_directions: Optional[List[str]] = None,
                        directional_channels: Optional[List[WorldEdgeChannel]] = None) -> 'SpatialChangeEvent':
         """Create an event for an object being removed from the grid."""
+        finite_shape = bool(previous_placement.touched_cells)
         directional_channels_set = set(directional_channels or [])
         directional_pos = directional_position or position
         directional_neighbors = _directional_neighbors(directional_pos, directional_directions)
         hint = SensesUpdateHint(
-            requires_fov=blocks_optics or WorldEdgeChannel.OPTICAL in directional_channels_set,
-            requires_paths=blocks_walking or WorldEdgeChannel.MOVEMENT in directional_channels_set,
+            requires_fov=finite_shape or blocks_optics or WorldEdgeChannel.OPTICAL in directional_channels_set,
+            requires_paths=finite_shape or blocks_walking or WorldEdgeChannel.MOVEMENT in directional_channels_set,
             object_removed=(object_uuid, position),
             directional_positions={directional_pos} if directional_channels_set else None,
             directional_neighbors=directional_neighbors or None,
             directional_channels_changed=directional_channels_set or None,
             requires_light_recompute=(
-                blocks_optics or WorldEdgeChannel.OPTICAL in directional_channels_set
+                finite_shape or blocks_optics or WorldEdgeChannel.OPTICAL in directional_channels_set
             ),
             requires_propagation_recompute=(
-                blocks_propagation or WorldEdgeChannel.PROPAGATION in directional_channels_set
+                finite_shape or blocks_propagation or WorldEdgeChannel.PROPAGATION in directional_channels_set
             ),
         )
         return cls(

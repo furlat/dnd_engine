@@ -5,6 +5,7 @@ only the exact declared geometry needed to present or replay a cast without
 consulting a live action, entity, grid, or registry.
 """
 
+from math import pi
 from typing import Annotated, Literal, TypeAlias, Union
 
 from pydantic import BaseModel, ConfigDict, Field, StrictInt, model_validator
@@ -132,6 +133,34 @@ class WallAssemblyPresentationGeometry(PresentationGeometryModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True, allow_inf_nan=False)
     shape: Literal["wall_assembly"] = "wall_assembly"
+    # Finite mundane profiles share the existing construction geometry contract.
+    # Segment abscissae are fractions along the path; ring abscissae are radians.
+    height_profile: tuple[tuple[float, float], ...] = Field(default=(), exclude_if=lambda rows: not rows)
+    clip_bounds: tuple[float, float, float, float] | None = Field(default=None, exclude_if=lambda value: value is None)
+    removed_cells: tuple[tuple[StrictInt, StrictInt, StrictInt], ...] = Field(default=(), exclude_if=lambda rows: not rows)
+
+    @model_validator(mode="after")
+    def validate_physical_profile(self) -> "WallAssemblyPresentationGeometry":
+        if self.clip_bounds is not None:
+            x0, y0, x1, y1 = self.clip_bounds
+            if not x0 < x1 or not y0 < y1:
+                raise ValueError("Wall clip must have positive area")
+        if self.height_profile:
+            if not isinstance(self.path, (WallSegment, WallRing)):
+                raise ValueError("Height profiles require a segment or ring")
+            if len(self.height_profile) < 2 or any(
+                    b[0] <= a[0] for a, b in zip(self.height_profile, self.height_profile[1:])):
+                raise ValueError("Wall height knots must increase strictly")
+            if any(height < 0 or height > self.height_feet for _, height in self.height_profile):
+                raise ValueError("Wall top must stay between its base and maximum height")
+            if isinstance(self.path, WallRing) and any(
+                    b[0] - a[0] > pi for a, b in zip(self.height_profile, self.height_profile[1:])):
+                raise ValueError("Ring top intervals must span at most half a turn")
+            if isinstance(self.path, WallSegment) and (
+                    self.height_profile[0][0] != 0 or self.height_profile[-1][0] != 1):
+                raise ValueError("Segment top profile must cover the full path")
+        return self
+
     removed_sections: tuple[ObjectSectionVolume, ...] = ()
     path: Annotated[Union[WallSegment, WallRing, WallPolyline, WallDome], Field(discriminator="form")]
     base_height_steps: StrictInt

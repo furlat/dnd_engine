@@ -54,7 +54,12 @@ changes, appropriate destruction and the correct observed native identity and
 appearance. The ledger links each completed family to those current definitions
 and validation, while secondary artwork never becomes an extra object count.
 
-Status: REOPENED for incomplete prop inventory. The first two backend batches pass their targeted checks, but their 132 source families were a filtered subset, not every prop. Full prop/counterpart coverage and the remaining content are still required. Ground research remains separate.
+Status: complete for the delivered source census. The initial 132-family subset
+was insufficient and prompted the full audit below. Its 46 omitted source
+records now have counterparts through 20 native profiles (dcaa81631d), with
+catalogue coverage committed in cfeee9c2d9. Client artwork binding and future
+source additions remain separate from this completed backend census. Ground
+research remains separate.
 
 ## Human correction: make the props interactable
 

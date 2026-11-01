@@ -21,7 +21,7 @@ __all__ = ["arena"]
 def test_half_wall_is_a_low_physical_barrier_and_clears_on_damage(arena, item_id, direction, end):
     grid = get_map()
     wall = build_authored_item(item_id, uuid4(), variant=ItemVisualVariantParameters(wall_base="none"))
-    wall.place_on_grid((3, 3, 0), boundary_direction=direction)
+    wall.place_on_grid((3, 3, 0), orientation=direction)
     placement = grid.get_object_placement(wall.uuid)
     assert placement.top_height_steps == 1
     assert not grid.can_transition((3, 3, 0), end)
@@ -31,5 +31,5 @@ def test_half_wall_is_a_low_physical_barrier_and_clears_on_damage(arena, item_id
 
 
 def test_secret_door_cannot_use_a_contradictory_half_wall_disguise(arena):
-    with pytest.raises(ValueError, match="half wall"):
+    with pytest.raises(ValueError, match="full-height"):
         build_secret_door(looks_like="environment.wall.dressed_stone_half")

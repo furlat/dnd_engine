@@ -66,6 +66,7 @@ from dnd.content.items.environment_item_builders import (
     build_standing_torch,
 )
 from dnd.content.items.chain_builders import build_chain_body
+from dnd.content.items.shaped_wall_builders import SHAPED_WALL_PROFILES, build_shaped_wall
 from dnd.content.items.interactive_props import CAGE_COMPONENTS, build_cage_component
 from dnd.content.items.door_profiles import DOOR_PROFILES
 from dnd.content.items.authored_item_definitions import POWERED_WEARABLE_DEFINITIONS, SpellWearableDefinition
@@ -561,6 +562,8 @@ DIRECT_ITEM_BUILDERS: Mapping[str, ItemBuilder] = MappingProxyType({
     **{item_id: _passive_architecture_builder(item_id) for item_id in PASSIVE_ARCHITECTURE_PROFILES},
     ROSTER_SILVER_LONGSWORD_DEFINITION.item_id: _weapon_definition_builder(ROSTER_SILVER_LONGSWORD_DEFINITION),
     **{item_id: _solid_wall_builder(item_id) for item_id in SOLID_WALL_MATERIALS},
+    **{item_id: _variant_item_builder(item_id, lambda source, variant, item_id=item_id:
+        build_shaped_wall(item_id, source, variant=variant)) for item_id in SHAPED_WALL_PROFILES},
     **{item_id: _weapon_definition_builder(definition) for item_id, definition in ROSTER_WEAPON_APPEARANCE_DEFINITIONS.items()},
     **{item_id: _wearable_definition_builder(definition) for item_id, definition in ROSTER_WEARABLE_APPEARANCE_DEFINITIONS.items()},
     **{item_id: _spell_wearable_builder(definition) for item_id, definition in POWERED_WEARABLE_DEFINITIONS.items()},

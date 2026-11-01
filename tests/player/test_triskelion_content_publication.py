@@ -35,7 +35,8 @@ from dnd.content.surfaces import build_floor_surface, floor_dressing_surfaces
 from dnd.core.base_object import BaseObject
 from dnd.core.creature_types import DamageType
 from dnd.core.dice import fixed_dice_faces
-from dnd.core.events import EventQueue
+from dnd.core.effect_types import ObjectSectionVolume
+from dnd.core.events import EventPhase, EventQueue, WorldModifiedEvent
 from dnd.core.gridmap import get_map
 from dnd.core.item_types import ItemIntegrity
 from dnd.entity import Entity
@@ -51,7 +52,7 @@ from dnd.types.materials import SurfaceAppearance, SurfaceDecoration
 from dnd.types.surface_appearance import FaceAppearance
 from dnd.types.world import CardinalDirection, LightLevel, MovementMode
 from dnd.world_authoring import remove_world_tile
-from dnd.world_authoring import project_world_tile, set_world_tile, set_world_tile_base_light
+from dnd.world_authoring import project_world_object, project_world_tile, set_world_tile, set_world_tile_base_light
 from server import worker
 from server.game_log_writer import close_game_log
 from server.protocol import ChoicesRequest, CommandRequest, ExecuteSelectionIntent, InitializationResponse, PlayerOperation
@@ -740,7 +741,7 @@ def test_workshop_half_walls_publish_actual_heights_and_cold_replay(seats):
     walls = []
     for x, item_id in ((11, "environment.wall.dressed_stone_half"), (13, "environment.wall.redwood_half")):
         wall = build_authored_item(item_id, uuid4())
-        wall.place_on_grid((x, 12, 0), boundary_direction=CardinalDirection.EAST)
+        wall.place_on_grid((x, 12, 0), orientation=CardinalDirection.EAST)
         walls.append(wall)
     settle(seats, start)
     for wall in walls:
@@ -797,3 +798,36 @@ def test_turret_control_firing_and_breakage_publish_and_cold_replay(seats):
     turret.destroy()
     settle(seats, start)
     assert external['party'].objects[turret.uuid].item.integrity is ItemIntegrity.DESTROYED
+
+
+def test_shaped_walls_exterior_surface_cut_destruction_and_cold_replay(seats):
+    runtime, external, _, _ = seats
+    actor = runtime.session.game.entities[runtime.publications['party'].boundary.input_actor_uuid]
+    start = EventQueue.event_cursor()
+    Entity.update_entity_position(actor, (14, 14, 0))
+    wall = build_authored_item('environment.wall.arena_curve_1_broken', uuid4())
+    wall.place_on_grid((12, 12, 0))
+    settle(seats, start)
+    shown = external['party'].objects[wall.uuid]
+    assert shown.item.construction_owner_uuid is None
+    assert shown.item.construction_geometry == wall.to_item_presentation_state().construction_geometry
+    assert shown.placement.touched_cells == get_map().get_object_placement(wall.uuid).touched_cells
+    start = EventQueue.event_cursor()
+    cause = WorldModifiedEvent(source_entity_uuid=actor.uuid, object_uuid=wall.uuid,
+        before=project_world_object(wall, get_map().get_object_placement(wall.uuid)), phase=EventPhase.EFFECT)
+    assert get_map().remove_object_section(wall.uuid,
+        ObjectSectionVolume(minimum_position=(12, 12, 0), base_height_steps=0), cause)
+    cause.phase_to(EventPhase.COMPLETION,
+        after=project_world_object(wall, get_map().get_object_placement(wall.uuid)))
+    settle(seats, start)
+    cut = external['party'].objects[wall.uuid]
+    assert cut.item.construction_geometry == wall.to_item_presentation_state().construction_geometry
+    assert cut.item.construction_geometry.removed_cells
+    assert cut.placement.removed_bands == get_map().get_object_placement(wall.uuid).removed_bands
+    start = EventQueue.event_cursor()
+    wall.destroy()
+    settle(seats, start)
+    shown = external['party'].objects[wall.uuid]
+    assert shown.item.integrity is ItemIntegrity.DESTROYED
+    assert shown.item.construction_geometry is None
+    assert not shown.placement.touched_cells

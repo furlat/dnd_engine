@@ -7,10 +7,14 @@ passage and upper deck as independent supports.
 
 from collections.abc import Sequence
 from typing import Literal
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from dnd.blocks.base_item import BaseItem, WorldItem
 from dnd.content.items.passive_architecture_builders import build_passive_architecture
+from dnd.content.items.shaped_wall_builders import SHAPED_WALL_PROFILES, build_shaped_wall
+from dnd.content.items.environment_item_builders import build_authored_door
+from dnd.content.items.window_builders import place_window
+from dnd.items.visual_variants import ItemVisualVariantParameters
 from dnd.core.gridmap import get_map
 from dnd.core.item_types import ItemIntegrity
 from dnd.core.traversal_connectors import (
@@ -21,6 +25,7 @@ from dnd.types.materials import Material, SurfaceAppearance, TileSurface
 from dnd.types.world import CardinalDirection, MovementMode
 from dnd.types.position import PlanarPosition, WorldPosition
 from dnd.types.world_placement import CARDINAL_DELTAS
+from dnd.types.surface_appearance import FaceAppearance
 
 
 def _offset(position: WorldPosition, local: PlanarPosition,
@@ -323,3 +328,66 @@ def bridge_deck_surface(material: Literal["timber", "stone"], cell: int,
         appearance=SurfaceAppearance(
             appearance_key=f"authored.entrance.{material}-bridge-cell-{cell}",
             quarter_turns=quarter_turns))
+
+
+def place_shaped_wall(item_id: str, position: WorldPosition, *,
+                      orientation: CardinalDirection = CardinalDirection.EAST,
+                      base_height_steps: int | None = None) -> WorldItem:
+    """Place selected finite stock on one real floor; arena stock defaults to its authored H3 mount."""
+    _floor(position)
+    profile = SHAPED_WALL_PROFILES[item_id]
+    height = position[2] + profile.mounting_height_steps if base_height_steps is None else base_height_steps
+    item = build_shaped_wall(item_id, uuid4())
+    return _place(((item, position, height, None),), orientation)[0]
+
+
+def place_workshop_wall_run(position: WorldPosition, *, family: Literal["dressed_stone", "redwood"],
+                            design: Literal["broken", "full_to_half"] = "broken",
+                            orientation: CardinalDirection = CardinalDirection.EAST) -> tuple[WorldItem, ...]:
+    """Three independent damageable wall owners, admitted and published as one placement."""
+    if family not in ("dressed_stone", "redwood") or design not in ("broken", "full_to_half"):
+        raise ValueError("Unknown selected wall run")
+    roles = ("intact_control", "broken_a", "intact_control") if design == "broken" else (
+        "intact_control", "full_to_half", "half")
+    positions = tuple(_offset(position, (0, y), orientation) for y in (-1, 0, 1))
+    for cell in positions:
+        _floor(cell)
+    items = tuple(build_shaped_wall(f"environment.wall.{family}_{role}", uuid4()) for role in roles)
+    return _place(tuple((item, cell, cell[2], None) for item, cell in zip(items, positions)), orientation)
+
+
+def place_workshop_opening_bay(position: WorldPosition, *, design: Literal["stone_window", "redwood_door"],
+                                orientation: CardinalDirection = CardinalDirection.EAST) -> tuple[BaseItem, ...]:
+    """Selected three-cell bay: independent flank walls and the existing door or window assembly."""
+    if design not in ("stone_window", "redwood_door"):
+        raise ValueError("Unknown selected opening bay")
+    positions = tuple(_offset(position, (0, y), orientation) for y in (-1, 0, 1))
+    for cell in positions:
+        _floor(cell)
+    family = "dressed_stone" if design == "stone_window" else "redwood"
+    if design == "stone_window":
+        opening = place_window("environment.window.decorative_98", position, orientation,
+            wall_variant=ItemVisualVariantParameters(face_appearances=tuple(FaceAppearance(face=_direction(face, orientation),
+                appearance=SurfaceAppearance(appearance_key="authored.wall_lining.damp_dressed_stone"))
+                for face in (CardinalDirection.EAST, CardinalDirection.WEST))))
+        middle = tuple(item for item in (opening.wall, opening.insert) if item is not None)
+    else:
+        door = build_authored_door("environment.door.indoor_door_elegant")
+        middle = _place(((door, position, position[2], orientation),), orientation)
+    flanks = tuple(build_shaped_wall(f"environment.wall.{family}_intact_control", uuid4()) for _ in (0, 1))
+    try:
+        _place(tuple((item, cell, cell[2], None) for item, cell in zip(flanks, (positions[0], positions[2]))), orientation)
+    except BaseException as error:
+        if any(get_map().get_object_placement(item.uuid) is not None for item in flanks):
+            raise  # Committed placement survives an observer/publication failure.
+        failures = [error]
+        for item in reversed(middle):
+            try:
+                if not item.retire():
+                    raise RuntimeError("Opening bay cleanup was refused")
+            except BaseException as cleanup:
+                failures.append(cleanup)
+        if len(failures) > 1:
+            raise BaseExceptionGroup("Opening bay placement failed", failures)
+        raise
+    return (flanks[0], *middle, flanks[1])

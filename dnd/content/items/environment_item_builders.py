@@ -179,10 +179,6 @@ SOLID_WALL_PROFILES = MappingProxyType({
     "environment.wall.fantasy_f1": SolidWallProfile("Fantasy F1 Wall", Material.STONE),
     "environment.wall.fantasy_f8": SolidWallProfile("Fantasy F8 Wall", Material.STONE),
     "environment.wall.fantasy_g1": SolidWallProfile("Fantasy G1 Wall", Material.WOOD),
-    "environment.wall.dressed_stone_half": SolidWallProfile("Dressed-stone half wall", Material.STONE, 1,
-        "authored.wall_lining.damp_dressed_stone"),
-    "environment.wall.redwood_half": SolidWallProfile("Redwood half wall", Material.WOOD, 1,
-        "authored.wall_lining.painted_red_wood_panelling"),
 })
 
 # Existing authoring callers can still enumerate material by native identity.
@@ -214,8 +210,8 @@ def build_secret_door(item_id: str = "environment.door.secret_stone", *, dc: int
                       camouflage_variant: ItemVisualVariantParameters | None = None) -> DirectionalDoor:
     """A door set flush in a wall: closed, a party that hasn't noticed or searched it out is shown the wall it is
     set in (its look, name and glyph, and a wall's structure of the door's own channels), nothing else."""
-    if SOLID_WALL_PROFILES[looks_like].height_steps != 2:
-        raise ValueError("A full-height secret door cannot masquerade as a half wall")
+    if looks_like not in SOLID_WALL_PROFILES or SOLID_WALL_PROFILES[looks_like].height_steps != 2:
+        raise ValueError("A secret door requires a full-height cardinal wall disguise")
     material = SOLID_WALL_MATERIALS[looks_like]
     shown = checked_boundary_variant(looks_like, WALL_LININGS, camouflage_variant)
     door = build_authored_door(item_id, swing=swing, variant=variant)

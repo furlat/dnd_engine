@@ -1,3 +1,14 @@
+## Latest continuation: finite wall geometry, schema 29
+
+The selected workshop wall profiles and run/opening helpers are implemented.
+Adopt the optional construction geometry and placement membership additions
+described in the [wall workshop handoff](WALL_WORKSHOP_BACKEND_HANDOFF_2026-11-01.md).
+Both SDKs are updated. That document records the 26 exact native IDs, geometry
+units, arena mounting height, destruction/cuts, validation and measured costs.
+Earlier schema 28 and pending-work notes below describe their individual batches.
+Dispenser destruction and the captured banner are complete as recorded next;
+the older optional-request list is superseded for those two items.
+
 ## Client content continuation — dispenser and captured banner
 
 The healing dispenser (`environment.arcane_device`) now has 27 HP, AC 17 and

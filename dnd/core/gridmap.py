@@ -84,6 +84,8 @@ from dnd.types.spatial_effects import (
 from dnd.types.materials import TileSurface, support_surface_opaque
 from dnd.types.traps import TrapState
 from dnd.types.physical_access import PhysicalAccess, contact_passage_allows
+from dnd.core.presentation_geometry import WallAssemblyPresentationGeometry
+from dnd.core.wall_geometry import placed_wall_geometry, wall_shell_cells, wall_shell_box, wall_volume_hits, wall_shadow_planes
 from dnd.types.summoning import TerminalOwnerRelease
 from dnd.types.world_placement import (
     BoundaryStructure,
@@ -512,6 +514,9 @@ class GridMap:
         self._bounds_dirty: bool = True
 
         self._object_placements: Dict[UUID, WorldObjectPlacement] = {}
+        self._item_wall_shapes: Dict[UUID, WallAssemblyPresentationGeometry] = {}
+        self._item_wall_chunks: DefaultDict[PlanarPosition, Set[UUID]] = defaultdict(set)
+        self._item_wall_changes: DefaultDict[UUID, Set[WorldPosition]] = defaultdict(set)
         self._boundary_placements_by_position: DefaultDict[WorldPosition, Set[UUID]] = defaultdict(set)
         self._objects_by_declared_source: DefaultDict[UUID, Set[UUID]] = defaultdict(set)
         self._declared_source_by_object: Dict[UUID, Tuple[UUID, int]] = {}
@@ -2526,6 +2531,9 @@ class GridMap:
         if not self.is_walkable(x, y, z, mode):
             return False
 
+        if self._item_wall_shapes and not self._item_wall_line_clear((x, y, z), (x, y, z),
+                WorldEdgeChannel.MOVEMENT, requesting_entity_uuid, subjective=subjective, body=True):
+            return False
         for entity_uuid in self.get_entities_at((x, y, z)):
             block = BaseBlock.get(entity_uuid)
             if block is not None and block.blocks_walking(requesting_entity_uuid, mode):
@@ -2642,7 +2650,7 @@ class GridMap:
         faces = self._entered_sections(channel, entered, band) - self._entered_sections(channel, cell, band)
         return not self.spatial_crossing_allows(
             (cell[0], cell[1], band - 1), (*entered, band - 1), channel, requester_uuid, subjective=subjective,
-            terminal_provider_uuids=terminal_provider_uuids | faces, arc=True)
+            terminal_provider_uuids=terminal_provider_uuids | faces, arc=True, finite_shapes=False)
 
     def _band_edge_blocks(self, channel: WorldEdgeChannel, start: Tuple[int, int, int], direction: int) -> bool:
         """The edge predicate in one band: a boundary object occupying that band on either side, over
@@ -2769,7 +2777,8 @@ class GridMap:
                                          movement_mode: MovementMode = MovementMode.WALKING,
                                          subjective: bool = False,
                                          directional_collision_blocked: CellLayer = NO_SIDES_LAYER,
-                                         side_cache: Optional[Dict[Tuple[WorldPosition, WorldPosition], bool]] = None) -> bool:
+                                         side_cache: Optional[Dict[Tuple[WorldPosition, WorldPosition], bool]] = None,
+                                         finite_shapes: bool = True) -> bool:
         dx = abs(to_pos[0] - from_pos[0])
         dy = abs(to_pos[1] - from_pos[1])
         if dx + dy != 1:
@@ -2780,6 +2789,8 @@ class GridMap:
                 and not self._remembered_transition_allows(from_pos, to_pos, directional_collision_blocked)):
             return False
         key = (from_pos, to_pos)
+        if self._item_wall_shapes:
+            side_cache = None  # exact and synthetic bridge reads have different geometry semantics
         if side_cache is not None and key in side_cache:
             return side_cache[key]
         exit_direction = self._transition_direction(from_pos, to_pos)
@@ -2791,7 +2802,8 @@ class GridMap:
         if (not self.has_boundary_objects_at(from_pos, exit_direction)
                 and not self.has_boundary_objects_at(to_pos, entry_direction)):
             result = self.spatial_crossing_allows(from_pos, to_pos, channel,
-                requester_uuid, movement_mode, subjective=subjective, terminal_provider_uuids=terminal)
+                requester_uuid, movement_mode, subjective=subjective, terminal_provider_uuids=terminal,
+                finite_shapes=finite_shapes)
         else:
             result = self._world_edge_channel_allows(
                 self.get_world_edge(from_pos, to_pos),
@@ -2799,7 +2811,7 @@ class GridMap:
                 movement_mode=movement_mode,
                 requester_uuid=requester_uuid,
                 subjective=subjective,
-                ignored_provider_uuids=terminal,
+                ignored_provider_uuids=terminal, finite_shapes=finite_shapes,
             )
         if side_cache is not None:
             side_cache[key] = result
@@ -2814,11 +2826,12 @@ class GridMap:
         requester_uuid: Optional[UUID] = None,
         subjective: bool = False,
         ignored_provider_uuids: AbstractSet[UUID] = frozenset(),
+        finite_shapes: bool = True,
     ) -> bool:
         """Require both ordered Tile-side layers to transmit one channel."""
         if not self.spatial_crossing_allows(edge.source_position, edge.destination_position,
                 channel, requester_uuid, movement_mode, subjective=subjective,
-                terminal_provider_uuids=ignored_provider_uuids):
+                terminal_provider_uuids=ignored_provider_uuids, finite_shapes=finite_shapes):
             return False
         for contribution in (*edge.exit_contributions, *edge.entry_contributions):
             if contribution.provider_uuid in ignored_provider_uuids:
@@ -2873,12 +2886,16 @@ class GridMap:
                                 channel: CrossingChannel, requester_uuid: Optional[UUID] = None,
                                 mode: MovementMode = MovementMode.WALKING, *,
                                 subjective: bool = False, terminal_provider_uuids: AbstractSet[UUID] = frozenset(),
-                                arc: bool = False) -> bool:
+                                arc: bool = False, finite_shapes: bool = True) -> bool:
         """Whether every spell wall (crossing owner) near the segment lets the channel cross it. A subjective query
         reads only the walls the requester knows (G6): the effect is perceived, or one of its sections is. A body on
         a direct arc (`arc`: a flight or a jump) is asked about in the band `body_bands` carries it in."""
         requester = BaseBlock.get(requester_uuid) if requester_uuid is not None else None
         senses = requester.get_senses() if requester is not None else None
+        if finite_shapes and self._item_wall_shapes:
+            if not self._item_wall_line_clear(start, end, channel, requester_uuid,
+                    subjective=subjective, ignored=terminal_provider_uuids, body=True, arc=arc):
+                return False
         candidates: Set[UUID] = set()
         local_owners = self._local_crossing_owners.get(channel)
         if local_owners:
@@ -3021,11 +3038,11 @@ class GridMap:
                 )
                 and self._cardinal_transition_sides_allow(
                     from_pos, bridge, channel, requester_uuid, movement_mode,
-                    subjective, directional_collision_blocked, side_cache,
+                    subjective, directional_collision_blocked, side_cache, finite_shapes=False,
                 )
                 and self._cardinal_transition_sides_allow(
                     bridge, to_pos, channel, requester_uuid, movement_mode,
-                    subjective, directional_collision_blocked, side_cache,
+                    subjective, directional_collision_blocked, side_cache, finite_shapes=False,
                 )
             ):
                 return True
@@ -3246,16 +3263,17 @@ class GridMap:
 
     def _owners_clear(self, start: WorldPosition, points: Sequence[WorldPosition], requester_uuid: UUID | None,
                       senses: Optional[SensesView], *, arc: bool) -> np.ndarray:
-        """Whether no spell wall stops movement or the body between start and each position (a subjective query
-        reads only the walls it knows), the body in the bands `body_bands` gives: on an arc, a wall lower than
-        its band is flown or jumped over."""
+        """Existing spell crossing policies plus one batched finite-solid body query."""
         allowed = np.ones(len(points), dtype=bool)
         channels = tuple(channel for channel in (WorldEdgeChannel.MOVEMENT, PhysicalAccess.BODY)
             if self._local_crossing_owners.get(channel))
         if channels:
             for row, end in enumerate(points):
                 allowed[row] = all(self.spatial_crossing_allows(start, end, channel, requester_uuid,
-                    MovementMode.FLYING, subjective=senses is not None, arc=arc) for channel in channels)
+                    MovementMode.FLYING, subjective=senses is not None, arc=arc, finite_shapes=False) for channel in channels)
+        if self._item_wall_shapes and points:
+            allowed &= self._item_wall_bodies_clear(start, np.asarray(points),
+                senses.objects.keys() if senses is not None else None, arc=arc)
         return allowed
 
     def _body_passage_clear(self, start: WorldPosition, positions: np.ndarray, requester_uuid: UUID | None) -> np.ndarray:
@@ -3270,6 +3288,8 @@ class GridMap:
         to_pos: WorldPosition,
     ) -> bool:
         """Return whether ordinary light and sight cross one adjacent edge."""
+        if self._item_wall_shapes and not self._item_wall_line_clear(from_pos, to_pos, WorldEdgeChannel.OPTICAL):
+            return False
         if abs(to_pos[0] - from_pos[0]) == 1 and abs(to_pos[1] - from_pos[1]) == 1:
             return self._diagonal_transition_allows(
                 from_pos,
@@ -3285,6 +3305,9 @@ class GridMap:
     def can_propagate_transition(self, from_pos: WorldPosition, to_pos: WorldPosition,
                                  requester_uuid: Optional[UUID] = None,
                                  subjective: bool = False) -> bool:
+        if self._item_wall_shapes and not self._item_wall_line_clear(from_pos, to_pos,
+                WorldEdgeChannel.PROPAGATION, requester_uuid, subjective=subjective):
+            return False
         if abs(to_pos[0] - from_pos[0]) == 1 and abs(to_pos[1] - from_pos[1]) == 1:
             return self._diagonal_transition_allows(from_pos, to_pos, WorldEdgeChannel.PROPAGATION,
                 requester_uuid, subjective=subjective)
@@ -3636,7 +3659,13 @@ class GridMap:
         tile = self._tiles.get(position)
         chunk = self._spatial_chunk(position)
         entities = tile.get_entity_uuids() if tile is not None else ()
-        objects = tile.get_center_object_uuids() if tile is not None else ()
+        objects = tile.get_center_object_uuids() if tile is not None else set()
+        if tile is not None and self._item_wall_shapes:
+            for identity in self._item_wall_chunks.get(chunk, ()):
+                shape = self._item_wall_shapes[identity]
+                if (shape.base_height_steps <= position[2] < shape.base_height_steps + shape.height_feet / 5
+                        and position[:2] in wall_shell_cells(shape)):
+                    objects.add(identity)
         if entities or objects:
             self._contact_candidate_cells[chunk][position] = (
                 tuple(sorted(entities, key=str)), tuple(sorted(objects, key=str)))
@@ -3799,7 +3828,8 @@ class GridMap:
                                                   subjective=subjective, terminal_provider_uuids=target)
                        for channel in owner_channels)
 
-        return self._walk_line(start, end, cell_blocks, edge_blocks, lambda position: position in self._tiles,
+        return (not self._item_wall_shapes or self._item_wall_line_clear(start, end, access, requester_uuid,
+            subjective=subjective, ignored=target)) and self._walk_line(start, end, cell_blocks, edge_blocks, lambda position: position in self._tiles,
                                target_cell=True)
 
     def manual_object_contact(
@@ -3821,7 +3851,7 @@ class GridMap:
         offsets = ((0, 0),)
         if placement.boundary_direction is not None:
             offsets += (CARDINAL_STEPS[CARDINAL_INDEX[placement.boundary_direction]],)
-        contacts: set[WorldPosition] = set()
+        contacts: set[WorldPosition] = (set(placement.touched_cells) - set(placement.removed_bands)) & self._tiles.keys()
         for owner in placement.positions:
             bands = placement.band_heights(owner)
             for dx, dy in offsets:
@@ -3955,6 +3985,12 @@ class GridMap:
             x, y, z = position
             storey_bands = storey(z)
             column = self.supports_at(x, y)
+            if self._item_wall_shapes:
+                for identity in self._item_walls_in_box((x, y, x, y)):
+                    placement = self._object_placements[identity]
+                    if any((x, y, band) in placement.touched_cells and (x, y, band) not in placement.removed_bands
+                           for band in storey_bands):
+                        contacts.setdefault(identity, position)
             for identity in sorted({identity for tile in column for band in storey_bands
                                     for identity in tile.get_center_object_uuids(band)}, key=str):
                 contacts.setdefault(identity, position)
@@ -4071,7 +4107,16 @@ class GridMap:
             elif orientation is CardinalDirection.NORTH:
                 dx, dy = -dy, dx
             removed_bands.append((position[0] + dx, position[1] + dy, base_height_steps + height))
+        touched_cells: tuple[WorldPosition, ...] = ()
+        if (local_shape := obj.get_local_wall_geometry()) is not None:
+            turns = {CardinalDirection.EAST: 0, CardinalDirection.NORTH: 1,
+                     CardinalDirection.WEST: 2, CardinalDirection.SOUTH: 3}.get(orientation, 0)
+            shape = placed_wall_geometry(local_shape, (*position[:2], base_height_steps), turns)
+            removed_bands = list(dict.fromkeys((*removed_bands, *shape.removed_cells)))
+            touched_cells = tuple(sorted((x, y, z) for x, y in wall_shell_cells(shape)
+                for z in range(shape.base_height_steps, math.ceil(shape.base_height_steps + shape.height_feet / 5))))
         candidate = WorldObjectPlacement(
+            touched_cells=touched_cells,
             removed_bands=tuple(removed_bands),
             object_uuid=object_uuid,
             covered_supports=tuple(supports),
@@ -4144,6 +4189,121 @@ class GridMap:
             orientation=orientation,
         )
 
+    def _replace_item_wall_shape(self, placement: WorldObjectPlacement, *, add: bool) -> None:
+        identity = placement.object_uuid
+        if add:
+            provider = BaseBlock.get(identity)
+            local = provider.get_local_wall_geometry() if provider is not None else None
+            if local is None:
+                return
+            turns = {CardinalDirection.EAST: 0, CardinalDirection.NORTH: 1,
+                     CardinalDirection.WEST: 2, CardinalDirection.SOUTH: 3}.get(placement.orientation, 0)
+            shape = placed_wall_geometry(local, (*placement.position[:2], placement.base_height_steps), turns,
+                                         removed_cells=placement.removed_bands)
+            self._item_wall_shapes[identity] = shape
+        else:
+            shape = self._item_wall_shapes.pop(identity, None)
+            if shape is None:
+                return
+        cells = wall_shell_cells(shape)
+        for chunk in {self._spatial_chunk((x, y, 0)) for x, y in cells}:
+            if add:
+                self._item_wall_chunks[chunk].add(identity)
+            else:
+                members = self._item_wall_chunks[chunk]
+                members.discard(identity)
+                if not members:
+                    del self._item_wall_chunks[chunk]
+        self._item_wall_changes[identity].update((x, y, z) for x, y in cells
+            for z in range(shape.base_height_steps, math.ceil(shape.base_height_steps + shape.height_feet / 5)))
+        for x, y in cells:
+            for support in self.supports_at(x, y):
+                self._refresh_contact_candidate_cell(support.position)
+
+    def _item_walls_in_box(self, box: CellBox) -> Set[UUID]:
+        low = self._spatial_chunk((box[0], box[1], 0))
+        high = self._spatial_chunk((box[2], box[3], 0))
+        return {identity for x in range(low[0], high[0] + 1) for y in range(low[1], high[1] + 1)
+                for identity in self._item_wall_chunks.get((x, y), ())}
+
+    def _item_wall_lines_clear(self, starts: np.ndarray, ends: np.ndarray, *, body_height: float = 0.,
+                               known: AbstractSet[UUID] | None = None,
+                               ignored: AbstractSet[UUID] = frozenset(), terminal_faces: bool = True) -> np.ndarray:
+        """One finite-solid correction shared by field, light, scalar reach and body queries.
+
+        The band store still owns ordinary boundaries and spell contributors.
+        Shaped solids are tested at the actual line height, never cached as a
+        whole-edge boolean. A visible solid's own endpoint is its surface.
+        """
+        clear = np.ones(len(starts), dtype=bool)
+        if not len(starts) or not self._item_wall_shapes:
+            return clear
+        low, high = np.minimum(starts, ends), np.maximum(starts, ends)
+        box = (math.floor(low[:, 0].min()), math.floor(low[:, 1].min()),
+               math.ceil(high[:, 0].max()), math.ceil(high[:, 1].max()))
+        for identity in self._item_walls_in_box(box):
+            if identity in ignored or (known is not None and identity not in known):
+                continue
+            shape = self._item_wall_shapes[identity]
+            bounds = wall_shell_box(shape)
+            if bounds is None:
+                continue
+            rows = np.flatnonzero(clear & (low[:, 0] <= bounds[2] + .5) & (high[:, 0] >= bounds[0] - .5)
+                & (low[:, 1] <= bounds[3] + .5) & (high[:, 1] >= bounds[1] - .5)
+                & (low[:, 2] <= shape.base_height_steps * 5 + shape.height_feet)
+                & (high[:, 2] + body_height >= shape.base_height_steps * 5))
+            if not len(rows):
+                continue
+            first, last = starts[rows], ends[rows]
+            if terminal_faces and not body_height:
+                # The target cell exposes a wall's near surface, including an
+                # offset wall whose centre lies in the hollow side of its cell.
+                # Earlier material (even of the same owner) still blocks.
+                distance = np.abs(last[:, :2] - first[:, :2])
+                entry = np.max(np.divide(distance - .5, distance, out=np.zeros_like(distance, dtype=float),
+                                         where=distance > 0), axis=1)
+                dz = last[:, 2] - first[:, 2]
+                band_base = np.floor(last[:, 2] / BAND_FEET) * BAND_FEET
+                z_edge = np.where(dz > 0, band_base, band_base + BAND_FEET)
+                z_entry = np.divide(z_edge - first[:, 2], dz, out=np.zeros_like(dz, dtype=float),
+                                    where=dz != 0)
+                entry = np.maximum(entry, z_entry)
+                last = first + (last - first) * np.maximum(0., entry - 1e-8)[:, None]
+            hit = wall_volume_hits(shape, first, last, body_height)
+            clear[rows[hit]] = False
+        return clear
+
+    def _item_wall_bodies_clear(self, start: WorldPosition, ends: np.ndarray,
+                                known: AbstractSet[UUID] | None = None, *, arc: bool,
+                                ignored: AbstractSet[UUID] = frozenset()) -> np.ndarray:
+        """One array query for each occupied band, shared by flight landings and individual steps."""
+        allowed = np.ones(len(ends), dtype=bool)
+        lows, highs = body_band_bounds(start[2], ends[:, 2], arc)
+        for band in range(int(np.min(lows)), int(np.max(highs)) + 1):
+            rows = np.flatnonzero(allowed & (lows <= band) & (highs >= band))
+            if not len(rows):
+                continue
+            starts = np.tile([start[0], start[1], band * BAND_FEET], (len(rows), 1)).astype(float)
+            targets = ends[rows].astype(float)
+            targets[:, 2] = band * BAND_FEET
+            allowed[rows] &= self._item_wall_lines_clear(starts, targets, body_height=BAND_FEET,
+                known=known, ignored=ignored, terminal_faces=False)
+        return allowed
+
+    def _item_wall_line_clear(self, start: WorldPosition, end: WorldPosition, channel: CrossingChannel,
+                              requester_uuid: UUID | None = None, *, subjective: bool = False,
+                              ignored: AbstractSet[UUID] = frozenset(), body: bool = False, arc: bool = False) -> bool:
+        requester = BaseBlock.get(requester_uuid) if subjective and requester_uuid is not None else None
+        senses = requester.get_senses() if requester is not None else None
+        known = senses.objects.keys() if senses is not None else None
+        if body and channel in (WorldEdgeChannel.MOVEMENT, PhysicalAccess.BODY):
+            return bool(self._item_wall_bodies_clear(start, np.asarray([end]), known, arc=arc, ignored=ignored)[0])
+        height = 0.
+        sz, ez = sample_feet(start[2]), sample_feet(end[2])
+        return bool(self._item_wall_lines_clear(np.array([[start[0], start[1], sz]], dtype=float),
+            np.array([[end[0], end[1], ez]], dtype=float), body_height=height,
+            known=known, ignored=ignored, terminal_faces=channel in TRANSIT_CHANNELS and height == 0.)[0])
+
     def _replace_placement_bands(
         self,
         placement: WorldObjectPlacement,
@@ -4151,6 +4311,7 @@ class GridMap:
         add: bool,
     ) -> None:
         """Replace every immutable local band touched by one placement."""
+        self._replace_item_wall_shape(placement, add=add)
         for support in placement.covered_supports:
             tile = self._tiles[support.position]
             if placement.kind is WorldPlacementKind.BOUNDARY:
@@ -4268,11 +4429,15 @@ class GridMap:
     def _bump_object_revisions(self, object_uuid: UUID, channels: frozenset[SpatialChannel],
                                positions: Collection[WorldPosition]) -> None:
         """Invalidate existing blocker caches."""
+        changed = self._item_wall_changes.pop(object_uuid, None)
+        if changed:
+            positions = set(positions) | changed
+            channels = channels | edge_revision_channels(WorldEdgeChannel)
         self._bump_spatial_revisions(channels, positions)
 
     def _object_revision_channels(self, obj: BaseBlock) -> frozenset[SpatialChannel]:
         """Return the revision channels of everything one placed object blocks."""
-        blocked: Set[WorldEdgeChannel] = set()
+        blocked: Set[WorldEdgeChannel] = set(WorldEdgeChannel) if obj.get_local_wall_geometry() is not None else set()
         if obj.blocks_optics_at_center():
             blocked.add(WorldEdgeChannel.OPTICAL)
         if obj.blocks_propagation():
@@ -4771,8 +4936,8 @@ class GridMap:
         obj = BaseBlock.get(object_uuid)
         if obj is None:
             raise ValueError(f"placed object {object_uuid} is not registered")
-        changed_channels = (self._object_revision_channels(obj) if candidate.positions != previous.positions
-                            else frozenset())
+        changed_channels = (self._object_revision_channels(obj)
+            if candidate.positions != previous.positions or obj.get_local_wall_geometry() is not None else frozenset())
         declaration = SpatialChangeEvent.object_changed(
             previous.position,
             object_uuid,
@@ -5010,6 +5175,9 @@ class GridMap:
             return False
         removed = tuple((x, y, height) for x, y, z in previous.positions
             for height in previous.band_heights((x, y, z)) if volume.contains_band((x, y), height))
+        if previous.touched_cells:
+            removed = tuple(sorted(set(removed) | {cell for cell in previous.touched_cells
+                if cell not in previous.removed_bands and volume.contains_band(cell[:2], cell[2])}))
         if not removed:
             return False
         candidate = previous.model_copy(update={"removed_bands": (*previous.removed_bands, *removed)})
@@ -5064,6 +5232,8 @@ class GridMap:
         self.refresh_object_known_source(provider)
         blocked: Set[WorldEdgeChannel] = set()
         for state in (previous, current):
+            if state.construction_geometry is not None:
+                blocked.update(WorldEdgeChannel)
             if state.blocks_movement:
                 blocked.add(WorldEdgeChannel.MOVEMENT)
             if state.blocks_optics:
@@ -5096,6 +5266,10 @@ class GridMap:
         if tile is None:
             return set()
         object_uuids = tile.get_center_object_uuids()
+        if self._item_wall_shapes:
+            row = self._contact_candidate_cells.get(self._spatial_chunk(position), {}).get(position)
+            if row is not None:
+                object_uuids.update(row[1])
         sides = self._boundary_candidate_cells.get(self._spatial_chunk(position), {}).get(position, {})
         for identities in sides.values():
             object_uuids.update(identities)
@@ -5421,7 +5595,7 @@ class GridMap:
         if start == end:
             return True
         optical = channel is WorldEdgeChannel.OPTICAL
-        return self._walk_line(
+        return (not self._item_wall_shapes or self._item_wall_line_clear(start, end, channel)) and self._walk_line(
             start, end,
             lambda cell, band: self._band_stop(channel, cell, band),
             lambda cell, direction, band: self._band_edge(channel, cell, direction, band),
@@ -5471,6 +5645,9 @@ class GridMap:
         reached = (lines_clear(store, origin_x, origin_y, source, targets[:, 0], targets[:, 1], top_feet,
                                self._slab_layers(WorldEdgeChannel.OPTICAL))
                    if store is not None else np.zeros(count, dtype=bool))
+        if self._item_wall_shapes:
+            reached &= self._item_wall_lines_clear(np.column_stack((origin_x, origin_y, source)),
+                np.column_stack((targets, top_feet)))
         edge_tops = self._edge_tops(origin, targets, eye, int(top_feet.max()) // BAND_FEET)
         for index, (x, y) in enumerate(cells):
             # The one line's cells (`cells_between`): the observer's, those strictly between, the target's.
@@ -5481,6 +5658,10 @@ class GridMap:
             if not reached[index]:
                 continue
             planes = _shadow_planes(origin, eye, (x, y), near, edge_tops)
+            if self._item_wall_shapes:
+                planes += tuple(plane for identity in self._item_walls_in_box((min(origin[0], x)-1,
+                    min(origin[1], y)-1, max(origin[0], x)+1, max(origin[1], y)+1))
+                    for plane in wall_shadow_planes(self._item_wall_shapes[identity], (*origin[:2], eye), (x, y)))
             if not planes:
                 continue
             if all(max(a * px + b * py + c for a, b, c in planes) >= tops[index]
@@ -5651,6 +5832,9 @@ class GridMap:
             part = slice(start, start + LINE_BATCH)
             clear[part] = lines_clear(store, ox[part], oy[part], source[part], tx[part], ty[part],
                                       sample_feet(tz[part]), self._slab_layers(channel))
+        if self._item_wall_shapes:
+            clear &= self._item_wall_lines_clear(np.column_stack((ox, oy, source)),
+                np.column_stack((tx, ty, sample_feet(tz))))
         order = np.argsort(owner[clear], kind="stable")
         kept = np.column_stack((tx[clear], ty[clear], tz[clear]))[order]
         bounds = np.searchsorted(owner[clear][order], np.arange(len(requests) + 1))
@@ -6291,6 +6475,13 @@ class GridMap:
                     enter[x - x0, y - y0] = self.is_walkable_for(x, y, z, query.requester_uuid, query.mode,
                                                                  query.walk_in_danger, query.subjective,
                                                                  query.collision_blocked.get(z, NO_CELLS_LAYER))
+        if self._item_wall_shapes:
+            for identity in self._item_walls_in_box(box):
+                for x, y in wall_shell_cells(self._item_wall_shapes[identity]):
+                    if x0 < x < x0 + width - 1 and y0 < y < y0 + height - 1 and enter[x-x0, y-y0]:
+                        enter[x-x0, y-y0] = self.is_walkable_for(x, y, z, query.requester_uuid,
+                            query.mode, query.walk_in_danger, query.subjective,
+                            query.collision_blocked.get(z, NO_CELLS_LAYER))
         enter[[0, -1], :] = False
         enter[:, [0, -1]] = False
         return enter
@@ -6319,6 +6510,13 @@ class GridMap:
             footprint = self._condition_footprints.get(identity, {}).get(z)
             if footprint is not None:
                 owner_cells |= embed(footprint, (x0 - 1, y0 - 1, x0 + width, y0 + height), np.dtype(bool))
+        if self._item_wall_shapes:
+            for identity in self._item_walls_in_box(padded_box):
+                shape = self._item_wall_shapes[identity]
+                if shape.base_height_steps <= z < shape.base_height_steps + shape.height_feet / 5:
+                    for x, y in wall_shell_cells(shape):
+                        if x0 - 1 <= x <= x0 + width and y0 - 1 <= y <= y0 + height:
+                            owner_cells[x - x0 + 1, y - y0 + 1] = True
         near = (owner_cells[1:-1, 1:-1] | owner_cells[:-2, 1:-1] | owner_cells[2:, 1:-1]
                 | owner_cells[1:-1, :-2] | owner_cells[1:-1, 2:])
         remembered = embed(remembered_sides, padded_box, np.dtype(np.uint8))
@@ -7445,6 +7643,9 @@ class GridMap:
         self._tiles_by_uuid.clear()
         self._support_columns.clear()
         self._object_placements.clear()
+        self._item_wall_shapes.clear()
+        self._item_wall_chunks.clear()
+        self._item_wall_changes.clear()
         self._boundary_placements_by_position.clear()
         self._objects_by_declared_source.clear()
         self._declared_source_by_object.clear()

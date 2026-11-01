@@ -86,6 +86,9 @@ class WorldObjectPlacement(BaseModel):
     orientation: CardinalDirection | None = None
     covered_supports: tuple[WorldObjectSupport, ...] = ()
     removed_bands: tuple[tuple[StrictInt, StrictInt, StrictInt], ...] = ()
+    touched_cells: tuple[tuple[StrictInt, StrictInt, StrictInt], ...] = Field(default=(),
+        exclude_if=lambda value: not value,
+        description="Finite solid observation/contact addresses, not floor supports or occupied whole cells.")
 
     @property
     def positions(self) -> tuple[WorldPosition, ...]:
@@ -115,7 +118,7 @@ class WorldObjectPlacement(BaseModel):
             )
         supports = {support.position[:2] for support in self.covered_supports}
         if len(set(self.removed_bands)) != len(self.removed_bands) or any(
-                (x, y) not in supports or not self.base_height_steps <= height < self.top_height_steps
+                ((x, y) not in supports and (x, y, height) not in self.touched_cells) or not self.base_height_steps <= height < self.top_height_steps
                 for x, y, height in self.removed_bands):
             raise ValueError("removed bands must be unique cells of this object volume")
         if self.kind is WorldPlacementKind.CENTER:
@@ -158,7 +161,7 @@ def placement_support_cells(placement: WorldObjectPlacement) -> frozenset[WorldP
     entered cells and the seat oracle.
     """
     far = (cell for face, cell in boundary_sides(placement) if face is placement.boundary_direction)
-    return frozenset((*placement.positions, *far))
+    return frozenset((*placement.positions, *far, *placement.touched_cells))
 
 
 class BoundaryStructureKind(StrEnum):
