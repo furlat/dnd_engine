@@ -13,7 +13,7 @@ from dnd.core.equipment_types import WeaponSet
 from dnd.core.item_types import ItemPresentationState
 from dnd.core.life_types import LifeState
 from dnd.player.facts import (ActorBirth, BodyRecord, BodyState, FloorItem, ItemLook, ItemProfile, ItemState, LightChanges,
-    LightRow, ObjectColumns, ObjectState, PlayerActor, PlayerCharacterSheet, PlayerItem, PlayerState, PlayerWorld, SheetChanges,
+    LightRow, ObjectColumns, ObjectLook, ObjectState, PlayerActor, PlayerCharacterSheet, PlayerItem, PlayerState, PlayerWorld, SheetChanges,
     SightingChanges, SpatialEffectContent, SpatialEffectSighting, VisualLoadout)
 from dnd.player.audience import PlayerAudience
 from dnd.types.item_parts import ItemStateChanges
@@ -62,6 +62,10 @@ def test_item_components_partition_every_item_field():
     for value in (FloorItem, ObjectState, ObjectColumns):
         assert world_faces <= {row.name for row in fields(value)}
     components.append(world_faces)
+    # A boundary's base is an owner-level finish: it travels with the world look (floor item and object look).
+    for value in (FloorItem, ObjectLook):
+        assert "wall_base" in {row.name for row in fields(value)}
+    components.append({"wall_base"})
     assert sum(len(names) for names in components) == len(set().union(*components))
     # Hidden contents and a hidden presence are the seat publication's own inputs, never sent.
     assert set().union(*components) == set(ItemPresentationState.model_fields) - {"item_uuid", "contents_concealed",
