@@ -3,7 +3,9 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 import json
 
-from monty_sandbox import player
+from dnd.player.facts import PlayerState
+
+from monty_sandbox import player, view
 
 
 @dataclass
@@ -14,6 +16,9 @@ class GameEntry:
     records: Sequence[dict]
     live: player.Player | None
     archived: dict | None = None
+    # The records folded so far (`view.fold`), caught up only when the agent asks for its view.
+    state: PlayerState | None = None
+    folded: int = 0
 
 
 def describe(entry: GameEntry) -> dict:
@@ -82,10 +87,18 @@ def callbacks(games: dict[str, GameEntry]) -> dict:
         result['observation'].update(describe(lookup(games, game_ref)))
         return result
 
+    async def situation(game_ref: str, after: int = -1):
+        entry = lookup(games, game_ref)
+        if entry.live is not None:
+            await player.read_game(entry.live)
+        records = entry.records
+        entry.state, entry.folded = view.fold(entry.state, records[entry.folded:]), len(records)
+        return {**view.situation(entry.state, records, after), 'game_ref': game_ref}
+
     async def wait(game_ref: str, timeout_seconds: float = 20):
         result = await player.wait_game(require_live(games, game_ref), timeout_seconds)
         return {**result, **describe(lookup(games, game_ref))}
 
     return {'game_list': list_games, 'game_read': read_game, 'game_events': events,
         'game_choices': choices, 'game_preview': preview, 'game_act': act,
-        'game_receipt': receipt, 'game_wait': wait}
+        'game_receipt': receipt, 'game_wait': wait, 'game_view': situation}

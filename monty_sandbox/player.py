@@ -12,6 +12,7 @@ from dnd_player import (ApiError, Connection, Follower, acknowledge, attach, cho
 from dnd_player.transport import validate
 
 from monty_sandbox.observe import Observer, ignore
+from monty_sandbox.view import record_log
 
 
 @dataclass
@@ -45,10 +46,7 @@ def consume_record(player: Player, packet: dict, raw: bytes, observe: Observer =
             if not node.get('canceled') and fact is not None and fact['kind'] == 'audience':
                 player.audience = fact['audience']
     observe({'kind': 'record', 'cursor': packet['cursor'], 'boundary': packet.get('boundary'), 'bytes': len(raw),
-        'audience': player.audience,
-        'logs': [node['combat_log']['compact'] for lineage in packet.get('lineages', [])
-            for node in lineage['events'] if node.get('combat_log')] +
-            [row['entry']['compact'] for row in packet.get('combat_log_appends', [])]})
+        'audience': player.audience, 'logs': record_log(packet)})
 
 
 async def open_player(url: str, credential: str, observe: Observer = ignore,

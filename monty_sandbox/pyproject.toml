@@ -2,7 +2,9 @@
 name = "dnd-monty-sandbox"
 version = "0.1.0"
 requires-python = ">=3.13"
-dependencies = ["pydantic-monty==1.1.0", "mcp==2.3.0", "dnd-player-sdk", "rich>=14,<15"]
+# numpy: the host folds each record with the engine's own player fold (dnd.player.reduction), imported from the
+# repository root like monty_sandbox itself; pinned to the engine's lock.
+dependencies = ["pydantic-monty==1.1.0", "mcp==2.3.0", "dnd-player-sdk", "rich>=14,<15", "numpy==2.5.1"]
 
 [tool.uv.sources]
 dnd-player-sdk = { path = "../sdk/python" }

@@ -23,10 +23,14 @@ so you can compare / with respect to number of turns/actions taken".
 |---|---|---|---|---|---|---|---|
 | Rounds 1–3, no helpers, discovering the wire | 35 | 15 | 6 | 5.8 | 13,641 | 3,680 | ~330,000 |
 | Rounds 3–5, own helpers redefined after resume | 6 | 8 | 4 | 1.5 | 4,504 | 1,799 | 22,646 |
+| Rounds 5–6, `game_view` plus the saved `do` toolkit | 3 | 6 | 4 | 0.75 | 3,563 | 948 | 9,195 |
 
 - **First row:** reconstructed from the old journal and the saved replies (`mcp_reply` did not exist yet). Its reread
   approximates the open_session reply as 7,200 characters.
 - **Second row:** `monty_sandbox.costs` output. It played badly: a stale-variable move, and the cancelled shot of F6.
+- **Third row:** one execute per turn.
+  - Its read characters are mostly the open_session reply: the guide plus the loaded toolkit.
+  - Reread grows with session length, so rows of different lengths compare only roughly. Compare equal turn counts.
 
 ## Frictions (Monty)
 
@@ -39,7 +43,24 @@ so you can compare / with respect to number of turns/actions taken".
 - Allies appear in `choices` only when the current actor can target them.
 - Terrain (levels, ladders, the tower the skeleton archer used) is not readable without folding `world_updates` and
   the sensory rows.
-- **Open decision for the human:** where the view is built (the Python SDK or Monty), and which fields.
+- **The human's direction (2 November):**
+  - "that is why we have monty so agent receives data structure with postprocessor (foldign?) within it rather than
+    raw stream";
+  - "if you already have it use that";
+  - "keep down the toekns as much as possible".
+- **Fixed:** `game_view(game_ref, after)`.
+  - Monty folds the seat's own records with the engine's player fold, the one native AI seats use. It does this
+    lazily, when the view is asked for.
+  - The view gives: the round, who acts, its resources, and every known creature as rows under one header (HP,
+    place, feet from the acting actor, who sees it now, changing conditions). Fallen creatures are listed apart.
+  - Log lines after a cursor, without per-step lines and with repeats collapsed.
+  - Standing traits appear only in the first view.
+  - Size: the first view is about 2,000 characters; a turn view about 1,100.
+  - Folding the showdown's 72 records takes 140 ms cold and 0.07 ms per operation after.
+- **Not shown yet:** terrain (levels, ladders, cover). Positions carry z in 5-ft steps.
+- **Test gap:**
+  - Monty's tests have no real game: the in-process server needs the engine's full stack.
+  - The view is accepted by live play here. A recorded fixture would be 820 KB for this encounter.
 
 **F2. Refusals were opaque. Fixed in `9ce3c9496`.**
 - `execute` with `wait_ms` 20000 returned only "Error executing tool execute". The reason was in `mcp.log`.
@@ -67,6 +88,15 @@ so you can compare / with respect to number of turns/actions taken".
 - The only trace is event 1398, `phase: cancel`, `cancellation.phase: declaration`, `action_economy_spent: false`,
   `outcome_code: null`.
 - The agent cannot tell its turn did nothing, or why.
+- **Second case, with a confirming preview:**
+  - Sorcerer at (18, 17, 0), the archer at (20, 8, 4) and `seen_by` it.
+  - "Fire Bolt": preview `can_confirm: true`, receipt `committed`.
+  - Event 1434 is a `spell` fact with `phase: cancel`, `cancellation.phase: declaration`, `outcome_code: null`,
+    `area_propagation: line_of_effect`.
+- **Asymmetry:** both party ranged attacks on the archer up its tower died this way, while the archer's shots down
+  resolve ("Skeleton Archer misses Sorcerer").
+- **Engine question, outside Monty:** choices and preview offer a target that declaration then drops without a
+  reason, probably over line of effect.
 
 ## Native AI behaviour (c2)
 

@@ -25,6 +25,9 @@ Join games with join_game(session_id, seat); keep the returned game_ref explicit
 All game functions require game_ref. There is no implicit current game.
   await game_list() -> {games: [{game_ref, seat, identity, mode, record_count}, ...]}
   await game_read(game_ref) -> status, cursor, audience, recording counts, recent commands, mode
+  await game_view(game_ref, after=-1) -> your situation: round, who acts, its resources, every known creature
+    (columns given once; feet from the acting actor; z in 5-ft steps; seen_by empty = last known place) and
+    log lines after cursor `after`. Only who sees a creature can target it.
   await game_events(game_ref, after=-1, limit=16) -> records, next_after, has_more
   await game_choices(game_ref, force_attack=False) -> negotiated-protocol ChoicesResponse
   await game_preview(game_ref, actor_uuid, state_revision, discovery_generation, selection) -> negotiated-protocol PreviewResponse
