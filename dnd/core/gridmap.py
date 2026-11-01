@@ -4163,9 +4163,7 @@ class GridMap:
         add: bool,
     ) -> None:
         """Replace every immutable local band touched by one placement."""
-        if (add and placement.boundary_direction is not None
-                and (placement.base_height_steps != placement.position[2]
-                     or placement.top_height_steps > placement.position[2] + 2)):
+        if add and placement.material_leaves_storey:
             self._boundary_surface_uuids.add(placement.object_uuid)
         else:
             self._boundary_surface_uuids.discard(placement.object_uuid)
@@ -5474,20 +5472,23 @@ class GridMap:
             if (*near, receiver_z) not in self._tiles:
                 continue
             toward = self._opposite_direction(direction) if outward else direction
+            # A front wall on the same incident edge hides the rear owner in the bands it fills; its own support may
+            # be on another level than the sample. The edge words merge both sides of an edge, so the near column's
+            # own side index tells the front wall from the owner. Read once per target.
+            hidden: Set[int] = set()
+            for tile in self.supports_at(*near):
+                for other in tile.snapshot_boundary_object_uuids().get(toward, ()):
+                    provider = BaseBlock.get(other) if other != identity else None
+                    structure = provider.get_boundary_structure() if provider is not None else None
+                    front = self._object_placements.get(other)
+                    if (structure is not None and front is not None
+                            and WorldEdgeChannel.OPTICAL in structure.blocked_channels):
+                        hidden.update(front.band_heights(tile.position))
+            low, high = max(receiver_z, origin[2] + 1 - radius), origin[2] + 1 + radius
             for band in placement.band_heights(owner):
-                if band < receiver_z or abs(band - 1 - origin[2]) > radius:
-                    continue
-                # A front wall on the same incident edge hides the rear owner;
-                # its own support may be on a different level from the sample.
-                front = (other for tile in self.supports_at(*near)
-                         for other in tile.get_boundary_object_uuids(toward, band)
-                         if other != identity)
-                if any((provider := BaseBlock.get(other)) is not None
-                       and (structure := provider.get_boundary_structure()) is not None
-                       and WorldEdgeChannel.OPTICAL in structure.blocked_channels for other in front):
-                    continue
-                owners.append(index)
-                samples.append((*near, band - 1))
+                if low <= band <= high and band not in hidden:
+                    owners.append(index)
+                    samples.append((*near, band - 1))
         points = np.asarray(samples, dtype=np.int64).reshape(-1, 3)
         indexes = np.asarray(owners, dtype=np.int64)
         if not len(points):

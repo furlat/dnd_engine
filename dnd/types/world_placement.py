@@ -94,6 +94,19 @@ class WorldObjectPlacement(BaseModel):
     def positions(self) -> tuple[WorldPosition, ...]:
         return tuple(support.position for support in self.covered_supports if self.band_heights(support.position))
 
+    @property
+    def material_leaves_storey(self) -> bool:
+        """A boundary whose material reaches outside its owner's storey (Z and Z + 1), a tall or hanging face: it
+        is observed through samples of its material, not through its owner's floor alone."""
+        return self.boundary_direction is not None and (self.base_height_steps != self.position[2]
+                                                         or self.top_height_steps > self.position[2] + 2)
+
+    @property
+    def hangs_off_its_storey(self) -> bool:
+        """Material that misses its owner's sample band (Z + 1): its owner's floor does not show it."""
+        return (self.base_height_steps != self.position[2]
+                and not self.base_height_steps <= self.position[2] + 1 < self.top_height_steps)
+
     def band_heights(self, position: WorldPosition) -> tuple[int, ...]:
         return tuple(height for height in range(self.base_height_steps, self.top_height_steps)
                      if (position[0], position[1], height) not in self.removed_bands)

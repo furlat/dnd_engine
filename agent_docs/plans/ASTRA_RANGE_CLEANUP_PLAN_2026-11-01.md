@@ -51,6 +51,34 @@ Branch `opus/saves-astra-again`, worktree `/home/tommaso/opus-worktrees/dnd_engi
   the returned read positions, as volume surfaces do.
 - **Faces:** a facade seen through a material sample publishes the face it was seen from.
 
+### Step 1 as built
+
+- **Predicates:** `WorldObjectPlacement.material_leaves_storey` drives the gridmap index; `hangs_off_its_storey`
+  drives publication. These are two different questions, each now defined once; the audit's "two disagreeing
+  copies" were these two.
+- **Shared rules:** `route_sight` takes one vertical distance per route (a single value as before for the field), and
+  `lit_rows` names `lit_view`'s visibility rule; cliff samples go through both in one pass. Only samples whose lines
+  can read obscurement are grouped per level, for their route lines. The reveal rule is one function, `_reveals`,
+  for ordinary rows and samples.
+- **Audit corrected:** Astra's inlined evaluation had not drifted for visibility. `lit_view`'s first-surface and
+  magical-darkness branch only shapes surface rows, and a per-sample vertical distance is correct. What it lacked
+  was being the shared code.
+- **Front walls:** still read from the near column's own side index, once per target. The store's edge words
+  merge both sides of an edge and cannot tell the front wall from the cliff behind it.
+- **Forcing:** scoped to the surfaces inside each settled view's window, instead of every surface on the map. Full
+  dependency tracking (the cells each sample's line reads) remains a follow-up.
+- **Faces:** a hanging facade still publishes with no faces, as before. Carrying the observer's side needs a
+  publication signature change, which is listed as open.
+- **Cost:** `devtools/bench_cliff_contacts.py`, ten interleaved pairs against `a848912fc`, both within noise.
+
+  | Scene | `a848912fc` median | rework median | rework slower in |
+  |---|---|---|---|
+  | six ordinary walls | 1.415 ms | 1.435 ms | 6 of 10 pairs |
+  | six H8 cliffs | 1.829 ms | 1.763 ms | 5 of 10 pairs |
+
+  Two earlier versions of this rework were 26% and then 9.5% slower on cliffs. They were fixed by the one-pass
+  samples and by reading front walls once per target.
+
 ## Step 2: the schema-29 shaped-wall wire
 
 Remove the fields that only the deleted filter used, with a schema bump and regenerated SDKs (Python, TypeScript,

@@ -345,19 +345,29 @@ class OpticalView:
 
 def route_sight(routes: RouteRows, lines: Optional[RouteLines], modes: Mapping[SensesType, int], ordinary_sight: bool,
                 exists: np.ndarray, obscurement: np.ndarray, along: np.ndarray, *,
-                vertical_feet: int = 0) -> RouteSight:
+                vertical_feet: int | np.ndarray = 0) -> RouteSight:
     """Range and obscurement of every wall-FOV route; `exists` and `obscurement` are flat frames of the routes'
     plane, `along` the stacked obscurement frames of `routes.levels`. `lines` (`RouteLines`) is needed only when
-    there is obscurement: with none, nothing is obscured and no cell is a first surface."""
+    there is obscurement: with none, nothing is obscured and no cell is a first surface. `vertical_feet` is the
+    height difference in feet, one for every route or one per route (routes whose targets lie at several heights)."""
     keep = exists[routes.rows]
     rows = routes.rows[keep]
     before = routes_or(lines, along)[keep] if lines is not None else np.zeros(rows.size, dtype=np.uint8)
     near = lines.near[keep] if lines is not None else np.full(rows.size, OFF, dtype=np.int64)
     distance = FRAME_DISTANCE_FEET[rows]
-    if vertical_feet:
+    vertical = np.asarray(vertical_feet)
+    if vertical.ndim:
+        distance = np.maximum(distance, vertical[keep])
+    elif vertical_feet:
         distance = np.maximum(distance, vertical_feet)
     in_range, at_cell = range_bits(modes, ordinary_sight, distance), obscurement[rows]
     return RouteSight(rows, in_range, at_cell, before, near, in_range & SURVIVORS[before | at_cell])
+
+
+def lit_rows(sight: RouteSight, light: np.ndarray) -> np.ndarray:
+    """The effective light of each of `sight`'s routes under the objective light `light` (a flat frame), UNSEEN
+    where it shows nothing: the one visibility rule (`lit_view` adds first surfaces)."""
+    return LIGHT_TABLE[sight.eligibility, light[sight.rows]]
 
 
 def lit_view(sight: RouteSight, exists: np.ndarray, light: np.ndarray) -> OpticalView:
@@ -370,7 +380,7 @@ def lit_view(sight: RouteSight, exists: np.ndarray, light: np.ndarray) -> Optica
     """
     rows, at_cell, before, in_range = sight.rows, sight.at_cell, sight.before, sight.in_range
     eligibility = sight.eligibility
-    effective = LIGHT_TABLE[eligibility, light[rows]]
+    effective = lit_rows(sight, light)
     visible = effective != UNSEEN
     surface = ~visible & (at_cell != 0)
     surface_rows = rows[surface]
