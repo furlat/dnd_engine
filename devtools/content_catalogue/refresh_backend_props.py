@@ -54,6 +54,17 @@ for id,assignments in byid.items():
  if id in {'environment.furniture.iron_cage','environment.furniture.wooden_cage'}:
   r['behavior']='A placed enclosure has a real interior floor, three barred boundaries, a real XYZ roof support and this working gate. Open/Close controls the exit; an optional key installs the existing lock and must start closed. Breaking the gate opens a usable exit while the frame remains. Whole-cage art follows gate is_open and integrity; collision components are not extra artwork families.'
   r['backend_identity']['kind']='Native gate / enclosure owner'
+ if any('place_wall_prop' in a.get('affordances',[]) for a in assignments):r['authoring']+='; place_wall_prop(item_id, exact supporting wall_uuid)'
+ if id=='environment.furniture.wall_shelves':r['behavior']+=' Its mounted lidless inventory supports ordinary loot; actual authored stock spills on destruction.'
+ if id in {'environment.furniture.papers_and_ink','environment.furniture.tableware','environment.furniture.wash_basin'}:
+  r['physical']['pickable']=True;r['authoring']='build_authored_item; floor placement or ordinary inventory pickup';r['behavior']+=' Floor/inventory placement only; no tabletop attachment is supplied.'
+ if id=='environment.furniture.open_stone_well':r['behavior']+=' Work Pump fills a carried empty waterskin with clean water.'
+ if id=='environment.furniture.crossbow_turret':
+  r['authoring']='build_authored_item creates the stationary body; place_crossbow_turret(position, direction=EAST, shots=3) composes the existing FiniteTrap and rear TrapLever'
+  r['behavior']+=' The placed turret recipe supplies a 30-foot cardinal firing lane, default 3 finite shots at one action each, DC 12 Dexterity avoidance and 1d8 piercing, stopping at the first recipient or barrier. Body destruction removes its anchored mechanism and disables the rear control. No autonomous aiming, rotation or reload system is added.'
+  r['physical']['placement_recipe']='dnd/content/items/interactive_props.py:place_crossbow_turret'
+ if id=='environment.furniture.windmill':r['behavior']+=' Destructible stationary body; no milling engine, automatic targeting or reload/ammunition system.'
+ if id in {'environment.vegetation.broadleaf_tree','environment.vegetation.conifer','environment.vegetation.bare_tree'}:r['behavior']+=' Shadow and destruction artwork belong to this tree owner; they are not independently spawned props.'
  if id=='environment.furniture.wall_rack':r['behavior']+=' The compact_tools appearance is static and rejected by build_display_prop; use build_world_prop or place_wall_prop.' if 'compact_tools appearance' not in r['behavior'] else ''
  if id=='environment.furniture.roofed_well':r['behavior']+=' Work Pump fills a carried empty waterskin with clean water.' if 'Work Pump fills' not in r['behavior'] else ''
  if id=='environment.furniture.washstand':r['behavior']+=' No water-supply action.' if 'No water-supply action' not in r['behavior'] else ''
@@ -87,6 +98,26 @@ for cid,owners in component_owners.items():
  r=before[cid];r.update(provenance='No independent art',provenance_reason='Cage collision component; the enclosing owner carries the composite artwork.',client_notes=['Collision geometry only; whole-cage artwork follows the gate owner.'],physical=physical,destructibility='No',durability={},behavior='Fixed non-targetable cage collision component. A gate opens the exit independently; this component is not another prop family.',aftermath='No separate damage/destruction action.',variants=[],authoring='build_cage_component; place_cage',source=ns['source']('dnd/content/items/interactive_props.py',cid),component_owner_ids=sorted(owners))
  r['backend_identity']={'id':cid,'name':r['label'],'kind':'Non-targetable collision component','native_item':True};r['backend_counterparts']=[{**r['backend_identity'],'relations':['component_only'],'verification':['Verified current cage component declaration'],'selectors':[],'evidence':['prop-completion-ledger']}]
 
+# Explicit current client-follow-up profiles, independent of the original implementation batch.
+recent_ids=['environment.furniture.captured_wall_banner','environment.arcane_device']+[id for id in ns['ns']['SOLID_WALL_PROFILES']]
+for id in recent_ids:
+ generated=copy.deepcopy(current[id]);r=before.get(id)
+ if r is None:
+  r=generated;r.update(row_type='Physical profile',client_extra_resources=[],client_resource=None,client_status=['pending'],client_notes=['Exact current client artwork selection is not established by this backend profile update.'],client_selections=[],presentation_selectors=[],art_records=[],provenance='Unresolved mapping',provenance_reason='Backend definition is verified; art/provenance association remains unresolved in this indexed snapshot.',renamed_reference=False,backend_completion=None)
+  r['backend_identity']={'id':id,'name':r['label'],'kind':'Native item/profile','native_item':True};r['backend_counterparts']=[];d['rows'].append(r);before[id]=r
+ for key in ['label','source','category','family','destructibility','durability','physical','behavior','aftermath','variants','authoring']:
+  if key in generated:r[key]=generated[key]
+ r['backend_identity']['name']=r['label'];r['recent_backend_profile_update']={'source':r['source'],'scope':'Current native definition; independent of the earlier 132-source implementation batch. Client mapping remains separate.'}
+ evidence_key='current-profile:'+id;d['counterpart_evidence'][evidence_key]={'kind':'Current native profile/constructor','path':r['source']['path'],'line':r['source']['line']}
+ native={'id':id,'name':r['label'],'kind':r['backend_identity']['kind'],'native_item':True,'relations':['native_identity'],'verification':['Verified current backend profile/constructor'],'selectors':[],'evidence':[evidence_key]}
+ r['backend_counterparts']=[c for c in r['backend_counterparts'] if 'native_identity' not in c.get('relations',[])]+[native]
+ if id=='environment.furniture.captured_wall_banner':
+  r['authoring']='build_authored_item; place_wall_prop(item_id, exact supporting wall_uuid)'
+  r['physical']['support']='exact active published boundary wall; receiving floor retains remnant'
+  r['behavior']+=' Nonblocking wall mounting uses the existing attachment cascade; destroying its parent follows the normal mounted-item lifecycle.'
+ if r['family']=='Solid walls':r['physical']['wall_base']='optional independent owner-level base selection; no material/height change'
+
+d['recent_backend_profile_updates']=recent_ids
 d['backend_completion']={'handoff':str(HAND),'ledger':str(L),'baseline_prop_ids':sorted(baseline_ids),'baseline_variants':baseline_variants,'retired_native_ids':sorted(set(prior.get('retired_native_ids',[]))|retired),'component_ids':sorted(component_owners),'new_native_id_scope':'Native prop/enclosure owner keys; component_ids are separate and do not add object families.','new_native_key_count':len(newids)+len(component_owners),'new_native_ids':sorted(newids),'new_selectors':selectors,'standing_torch_factory_route':'Existing profile now admitted by build_authored_item','annotation_note':'Semantic source coverage may lag current backend identities. New backend rows remain present and use explicit ledger artwork IDs as source context.'}
 assert len({r['id'] for r in d['rows']})==len(d['rows'])
 d['props_summary']['native_prop_profile_ids']=sum(r['category']=='Props' and r['row_type']=='Physical profile' for r in d['rows'])
