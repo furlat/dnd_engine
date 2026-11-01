@@ -81,7 +81,11 @@ def observed_faces(world: WorldFacts, placement: WorldObjectPlacement,
     faces. An existing but unseen opposite support does not grant that face.
     """
     if placement.hangs_off_its_storey:
-        return ()
+        # A facade hanging off its owner's storey is seen from a floor beside it below its top (the floor its
+        # material samples are read from); its remote owner floor alone shows no face.
+        return tuple(sorted({face for face, (x, y, _) in boundary_sides(placement)
+                             if any(plane.z < placement.top_height_steps and cell_in(visible, (x, y, plane.z))
+                                    for plane in visible)}, key=lambda face: face.value))
     sides = boundary_sides(placement)
     faces = set()
     for (inner, owner), (outer, opposite) in zip(sides[::2], sides[1::2]):
