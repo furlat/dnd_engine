@@ -144,7 +144,8 @@ from dnd.core.effect_types import EffectOrigin, EffectOriginKind
 from dnd.core.elevation import support_distance_feet
 from dnd.types.world_placement import WorldPlacementKind, WorldPlacementSpec
 from dnd.core.events import DamageAppliedEvent, TakeDamageEvent, SavingThrowEvent, PortalTransferEvent
-from dnd.spells.spell_utils import deliver_spell_damage, seen_point_error, seen_recipients_error, target_count_error
+from dnd.spells.spell_utils import (condition_content_keys, deliver_spell_damage, seen_point_error,
+    seen_recipients_error, target_count_error)
 
 
 def _acid_splash_spread_error(positions: List[WorldPosition]) -> Optional[str]:
@@ -792,7 +793,7 @@ class Grease(SpellAction):
                     save_dc=actor.spell_save_dc(spellcasting_source_id=self.spellcasting_source_id),
                     save_ability="dexterity",
                     condition_fact_ids=("selected_target.condition.prone",),
-                    condition_semantic_keys=frozenset({"dnd.conditions.Prone"}),
+                    condition_semantic_keys=condition_content_keys(Prone),
                 ),
             ),
         )
@@ -1141,10 +1142,7 @@ class Web(SpellAction):
                     save_dc=actor.spell_save_dc(spellcasting_source_id=self.spellcasting_source_id),
                     save_ability="dexterity",
                     condition_fact_ids=("selected_target.condition.restrained",),
-                    condition_semantic_keys=frozenset({
-                        "dnd.spells.conjuration.WebRestrained",
-                        "dnd.conditions.Restrained",
-                    }),
+                    condition_semantic_keys=condition_content_keys(WebRestrained, Restrained),
                 ),
             ),
         )

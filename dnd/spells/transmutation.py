@@ -6,7 +6,7 @@ Contains: SpikeGrowth, Slow, Haste, Darkvision, JumpSpell, ExpeditiousRetreat, D
 
 from dnd.types.position import WorldPosition
 from dnd.core.spell_damage import roll_spell_damage, finalize_spell_damage_roll
-from dnd.spells.spell_utils import spell_condition_profile, condition_save
+from dnd.spells.spell_utils import condition_content_keys, spell_condition_profile, condition_save
 from dnd.conditions import Restrained, Petrified
 
 from typing import cast
@@ -516,7 +516,7 @@ class Slow(SpellAction):
                         "selected_target.reactions_blocked",
                         "selected_target.speed_reduced",
                     ),
-                    condition_semantic_keys=frozenset({"dnd.spells.transmutation.SlowedEffect"}),
+                    condition_semantic_keys=condition_content_keys(SlowedEffect),
                 ),
             ),
         )

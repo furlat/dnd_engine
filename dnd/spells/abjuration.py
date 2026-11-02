@@ -7,7 +7,7 @@ Contains: Shield, MageArmor, ProtectionFromEnergy, Stoneskin, Counterspell,
 """
 from dnd.spells.reaction_costs import choose_reaction_spell_cost, commit_reaction_spell_cost
 from dnd.core.spell_damage import roll_spell_damage
-from dnd.spells.spell_utils import (apply_concentrating_zone, living_recipients_error, placement_error,
+from dnd.spells.spell_utils import (condition_content_keys, apply_concentrating_zone, living_recipients_error, placement_error,
     selected_cast_level, spell_condition_profile, target_count_error)
 
 from functools import partial
@@ -586,7 +586,7 @@ class MageArmor(SpellAction):
                     disposition=TargetEffectDisposition.BENEFICIAL,
                     resolution=OutcomeResolution.AUTOMATIC,
                     condition_fact_ids=("selected_target.condition.mage_armor",),
-                    condition_semantic_keys=frozenset({"dnd.spells.abjuration.MageArmorCondition"}),
+                    condition_semantic_keys=condition_content_keys(MageArmorCondition),
                 ),
             ),
         )
@@ -732,7 +732,7 @@ class ProtectionFromEnergy(SpellAction):
                     disposition=TargetEffectDisposition.BENEFICIAL,
                     resolution=OutcomeResolution.AUTOMATIC,
                     condition_fact_ids=(f"selected_target.resistance.{energy_key}",),
-                    condition_semantic_keys=frozenset({"dnd.spells.abjuration.ProtectionFromEnergyEffect"}),
+                    condition_semantic_keys=condition_content_keys(ProtectionFromEnergyEffect),
                 ),
             ),
         )
@@ -863,7 +863,7 @@ class Stoneskin(SpellAction):
                         "selected_target.resistance.piercing",
                         "selected_target.resistance.slashing",
                     ),
-                    condition_semantic_keys=frozenset({"dnd.spells.abjuration.StoneskinEffect"}),
+                    condition_semantic_keys=condition_content_keys(StoneskinEffect),
                 ),
             ),
         )
@@ -1484,7 +1484,7 @@ class Banishment(SpellAction):
                     save_dc=actor.spell_save_dc(spellcasting_source_id=self.spellcasting_source_id),
                     save_ability="charisma",
                     condition_fact_ids=("selected_target.condition.banished",),
-                    condition_semantic_keys=frozenset({"dnd.spells.abjuration.BanishedCondition"}),
+                    condition_semantic_keys=condition_content_keys(BanishedCondition),
                 ),
             ),
         )
@@ -1889,7 +1889,7 @@ class ProtectionFromPoison(SpellAction):
                         "selected_target.resistance.poison",
                         "selected_target.immunity.condition.poisoned",
                     ),
-                    condition_semantic_keys=frozenset({"dnd.spells.abjuration.ProtectionFromPoisonEffect"}),
+                    condition_semantic_keys=condition_content_keys(ProtectionFromPoisonEffect),
                 ),
             ),
         )
@@ -2043,7 +2043,7 @@ class DeathWard(SpellAction):
                     disposition=TargetEffectDisposition.BENEFICIAL,
                     resolution=OutcomeResolution.AUTOMATIC,
                     condition_fact_ids=("selected_target.condition.death_ward",),
-                    condition_semantic_keys=frozenset({"dnd.spells.abjuration.DeathWardEffect"}),
+                    condition_semantic_keys=condition_content_keys(DeathWardEffect),
                 ),
             ),
         )
@@ -2320,7 +2320,7 @@ class FreedomOfMovement(SpellAction):
                         "selected_target.ignore_difficult_terrain",
                         "selected_target.immunity.condition.restrained",
                     ),
-                    condition_semantic_keys=frozenset({"dnd.spells.abjuration.FreedomOfMovementEffect"}),
+                    condition_semantic_keys=condition_content_keys(FreedomOfMovementEffect),
                 ),
             ),
         )
@@ -2476,7 +2476,7 @@ class Resistance(SpellAction):
                     disposition=TargetEffectDisposition.BENEFICIAL,
                     resolution=OutcomeResolution.AUTOMATIC,
                     condition_fact_ids=("selected_target.condition.resistance",),
-                    condition_semantic_keys=frozenset({"dnd.spells.abjuration.ResistanceEffect"}),
+                    condition_semantic_keys=condition_content_keys(ResistanceEffect),
                 ),
             ),
         )
@@ -2576,7 +2576,7 @@ class ShieldOfFaith(SpellAction):
                     disposition=TargetEffectDisposition.BENEFICIAL,
                     resolution=OutcomeResolution.AUTOMATIC,
                     condition_fact_ids=("selected_target.condition.shield_of_faith",),
-                    condition_semantic_keys=frozenset({"dnd.spells.abjuration.ShieldOfFaithEffect"}),
+                    condition_semantic_keys=condition_content_keys(ShieldOfFaithEffect),
                 ),
             ),
         )
@@ -2692,7 +2692,7 @@ class Aid(SpellAction):
                     disposition=TargetEffectDisposition.BENEFICIAL,
                     resolution=OutcomeResolution.AUTOMATIC,
                     condition_fact_ids=("selected_target.condition.aid",),
-                    condition_semantic_keys=frozenset({"dnd.spells.abjuration.AidEffect"}),
+                    condition_semantic_keys=condition_content_keys(AidEffect),
                 ),
             ),
         )
@@ -2935,7 +2935,7 @@ class Sanctuary(SpellAction):
                     disposition=TargetEffectDisposition.BENEFICIAL,
                     resolution=OutcomeResolution.AUTOMATIC,
                     condition_fact_ids=("selected_target.condition.sanctuary",),
-                    condition_semantic_keys=frozenset({"dnd.spells.abjuration.SanctuaryEffect"}),
+                    condition_semantic_keys=condition_content_keys(SanctuaryEffect),
                 ),
             ),
         )

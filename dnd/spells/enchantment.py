@@ -6,7 +6,7 @@ Contains: HoldPerson, HoldPersonEffect, CharmPerson, TestBless, Sleep,
 
 from dnd.types.position import WorldPosition
 from dnd.core.spell_damage import roll_spell_damage, finalize_spell_damage_roll, resolve_saved_spell_damage
-from dnd.spells.spell_utils import spell_condition_profile
+from dnd.spells.spell_utils import condition_content_keys, spell_condition_profile
 
 from typing import Any, FrozenSet, Optional, List, Set, Tuple
 from uuid import UUID
@@ -417,10 +417,7 @@ class HoldPerson(SpellAction):
                     save_dc=actor.spell_save_dc(spellcasting_source_id=self.spellcasting_source_id),
                     save_ability="wisdom",
                     condition_fact_ids=("selected_target.condition.paralyzed",),
-                    condition_semantic_keys=frozenset({
-                        "dnd.spells.enchantment.HoldPersonEffect",
-                        "dnd.conditions.Paralyzed",
-                    }),
+                    condition_semantic_keys=condition_content_keys(HoldPersonEffect, Paralyzed),
                 ),
             ),
         )
@@ -632,10 +629,7 @@ class HoldMonster(SpellAction):
                     save_dc=actor.spell_save_dc(spellcasting_source_id=self.spellcasting_source_id),
                     save_ability="wisdom",
                     condition_fact_ids=("selected_target.condition.paralyzed",),
-                    condition_semantic_keys=frozenset({
-                        "dnd.spells.enchantment.HoldMonsterEffect",
-                        "dnd.conditions.Paralyzed",
-                    }),
+                    condition_semantic_keys=condition_content_keys(HoldMonsterEffect, Paralyzed),
                 ),
             ),
         )
@@ -940,9 +934,7 @@ class Sleep(SpellAction):
                     excluded_creature_types=frozenset({CreatureType.UNDEAD.value}),
                     resolution=OutcomeResolution.AUTOMATIC,
                     condition_fact_ids=("selected_target.condition.sleep",),
-                    condition_semantic_keys=frozenset({
-                        "dnd.spells.enchantment.SleepEffect",
-                    }),
+                    condition_semantic_keys=condition_content_keys(SleepEffect),
                 ),
             ),
         )
@@ -1411,7 +1403,7 @@ class Bane(SpellAction):
                     save_dc=actor.spell_save_dc(spellcasting_source_id=self.spellcasting_source_id),
                     save_ability="charisma",
                     condition_fact_ids=("selected_target.condition.bane",),
-                    condition_semantic_keys=frozenset({"dnd.spells.enchantment.BaneEffect"}),
+                    condition_semantic_keys=condition_content_keys(BaneEffect),
                 ),
             ),
         )
@@ -1517,7 +1509,7 @@ class Bless(SpellAction):
                     disposition=TargetEffectDisposition.BENEFICIAL,
                     resolution=OutcomeResolution.AUTOMATIC,
                     condition_fact_ids=("selected_target.condition.bless",),
-                    condition_semantic_keys=frozenset({"dnd.spells.enchantment.BlessEffect"}),
+                    condition_semantic_keys=condition_content_keys(BlessEffect),
                 ),
             ),
         )
@@ -1872,17 +1864,17 @@ class Command(SpellAction):
         condition_fact, condition_keys = {
             "halt": (
                 "selected_target.condition.command_halt",
-                frozenset({"dnd.spells.enchantment.CommandHaltEffect"}),
+                condition_content_keys(CommandHaltEffect),
             ),
             "flee": (
                 "selected_target.condition.command_flee",
-                frozenset({"dnd.spells.enchantment.CommandFleeEffect"}),
+                condition_content_keys(CommandFleeEffect),
             ),
         }.get(
             word,
             (
                 "selected_target.condition.command_grovel",
-                frozenset({"dnd.spells.enchantment.CommandGrovelEffect", "dnd.conditions.Prone"}),
+                condition_content_keys(CommandGrovelEffect, Prone),
             ),
         )
         return ActionTargetEffectProfile(

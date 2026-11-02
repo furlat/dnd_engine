@@ -267,6 +267,12 @@ def target_turn_expiry_handler(owner: BaseCondition,*,turn_ends: int) -> EventHa
             event_source_entity_uuid=owner.target_entity_uuid)],event_processor=expire)
 
 
+def condition_content_keys(*conditions: type[BaseCondition]) -> frozenset[str]:
+    """The semantic keys these declared conditions carry once applied: their content ids, which a seat's fold shows
+    (`condition.paralyzed`), so a profile's keys compare with a target's conditions. Legacy class paths never match."""
+    return frozenset(get_content_declaration(condition).ref.content_id for condition in conditions)
+
+
 def spell_condition_profile(action,caster: Entity,*,key: str,condition_type: type[BaseCondition],
         beneficial: bool=False,save_ability: str | None=None,fact: str | None=None,
         included: frozenset[str]=frozenset(),excluded: frozenset[str]=frozenset()):
@@ -276,7 +282,7 @@ def spell_condition_profile(action,caster: Entity,*,key: str,condition_type: typ
         resolution=resolution,save_dc=caster.spell_save_dc(spellcasting_source_id=action.spellcasting_source_id) if save_ability else None,
         save_ability=save_ability,included_creature_types=included,excluded_creature_types=excluded,
         condition_fact_ids=(fact or f"selected_target.condition.{key}",),
-        condition_semantic_keys=frozenset({get_content_declaration(condition_type).ref.content_id})),))
+        condition_semantic_keys=condition_content_keys(condition_type)),))
 
 
 def condition_save(owner: BaseCondition, target: Entity, boundary: Event,
