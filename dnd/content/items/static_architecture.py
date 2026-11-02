@@ -163,7 +163,7 @@ def place_spiral_stairs(position: WorldPosition, *, authored_id: str,
         kind=TraversalConnectorKind.VERTICAL_STAIRS,
         presentation_key=f"authored.stair_exit.spiral_{direction}_2h.native_v1",
         endpoint_positions=(lower, upper) if direction == "up" else (upper, lower),
-        movement_cost_feet=movement_cost_feet, bidirectional=True, enabled=True,
+        movement_cost_feet=movement_cost_feet, structural=True, bidirectional=True, enabled=True,
         provocation_policy=ConnectorProvocationPolicy.PROVOKES_SOURCE_EXIT)
     connector = get_map().register_connector(definition)
     if connector is None:

@@ -11,7 +11,7 @@ as a tent, the gallows or the lookout tower shows a north/south swap at once).
 from dnd.content.items.environment_item_builders import build_storage_chest
 from dnd.content.items.world_prop_builders import build_world_prop
 from dnd.items.visual_variants import ItemVisualVariantParameters
-from dnd.maps.opus.kit import NORTH, Site
+from dnd.maps.opus.kit import NORTH, Made, Site
 
 TITLE = 'Props lab'
 SIZE = (46, 27)
@@ -41,12 +41,13 @@ site.fill(0, 0, SIZE[0] - 1, SIZE[1] - 1, 0, 'vegetation')
 
 
 def place(item: str, x: int, y: int, look: str | None) -> None:
+    label = f'{item}_{look}_{x}_{y}'
     def make():
         variant = ItemVisualVariantParameters(visual_variant_id=look) if look else None
         prop = build_world_prop(f'environment.{item}', defer_behaviors=True, variant=variant)
         prop.place_on_grid((x, y, 0), orientation=NORTH)
-        return prop.uuid
-    site._piece(f'{item}_{look}_{x}_{y}', make)
+        return Made(((label, prop.uuid),))
+    site._piece(label, make)
 
 
 for y, pieces in ROWS:
@@ -58,7 +59,7 @@ for y, pieces in ROWS:
 def reference_chest():
     chest = build_storage_chest('Reference chest', include_loot_all_action=False, item_id='environment.chest.fantasy_a1')
     chest.place_on_grid((2 + 3 * 9, 10, 0), orientation=NORTH)
-    return chest.uuid
+    return Made((('reference_chest', chest.uuid),))
 site._piece('reference_chest', reference_chest)
 
 site.spawn('survey', 1, 1, 0)

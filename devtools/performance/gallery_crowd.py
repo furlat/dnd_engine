@@ -359,6 +359,7 @@ def publish(runtime, updates):
     for seat, update in updates.items():
         previous = runtime.publications[seat]
         if not (update.lineages or update.combat_log_appends or update.content_additions or update.hud is not None
+                or update.structure_changes
                 or worker.boundary(runtime.session, seat, previous.state_revision) != previous.boundary):
             continue
         cursor = previous.cursor.model_copy(update={'sequence': previous.cursor.sequence + 1})
@@ -370,6 +371,7 @@ def publish(runtime, updates):
             'boundary': boundary})
         records.append((seat, PlayerOperation(generation=update.generation, observer_uuid=update.observer_uuid, lineages=update.lineages, hud=update.hud,
             combat_log_appends=update.combat_log_appends, content_additions=update.content_additions,
+            structure_changes=update.structure_changes,
             protocol=protocol_identity(), cursor=cursor, state_revision=revision, command_number=None,
             boundary=boundary)))
     return records

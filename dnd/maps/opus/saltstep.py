@@ -8,6 +8,9 @@ Routes up for the party landing on the quay: the east quay stair under the
 bandit on House B's roof, the covered west quay stair, the grand stair into
 the courtyard held by the guard, the west garden flank, and House A's
 interior up to its roof terrace and across a plank onto the temple balcony.
+
+Display regions: buildings house_a, house_b, temple and belfry, each with two
+storeys of one room. The plank and the temple balcony are outdoors.
 """
 import os
 from dnd.maps.opus.kit import EAST, NORTH, SOUTH, WEST, Site
@@ -58,7 +61,7 @@ site.timber_stairs(17, 13, 4, WEST)
 site.timber_stairs(2, 13, 4, WEST)
 
 # House A: two storeys, roof terrace, plank to the temple balcony -----------
-lined_house(site, 8, 8, 13, 12, 4, look='ochre_plaster', floor=HOUSE, door=(10, 8, SOUTH),
+lined_house(site, 8, 8, 13, 12, 4, look='ochre_plaster', floor=HOUSE, door=(10, 8, SOUTH), region='house_a',
             windows={(12, 8, SOUTH): HOUSE_WINDOW, (8, 10, WEST): HOUSE_WINDOW, (13, 10, EAST): HOUSE_WINDOW},
             upper={'look': 'ochre_plaster',      # the same plaster on both storeys
                    'stairs': (12, 11, WEST), 'well': tuple((x, y) for x in (11, 12) for y in (9, 10, 11)),
@@ -72,43 +75,54 @@ for y in (13, 14):
     site.fence(11, y, 8, EAST)
 
 # House B: two plaster storeys under a clay-tile gable roof ---------------------
-lined_house(site, 19, 8, 24, 12, 4, look='lemon_plaster', floor=HOUSE, door=(19, 10, WEST),
+lined_house(site, 19, 8, 24, 12, 4, look='lemon_plaster', floor=HOUSE, door=(19, 10, WEST), region='house_b',
             windows={(21, 8, SOUTH): HOUSE_WINDOW, (23, 8, SOUTH): HOUSE_WINDOW, (24, 11, EAST): HOUSE_WINDOW},
             upper={'look': 'lemon_plaster',      # the same plaster on both storeys
                    'stairs': (23, 9, NORTH), 'well': tuple((x, y) for x in (21, 22, 23) for y in (9, 10)),
                    'windows': {(20, 8, SOUTH): HOUSE_WINDOW, (22, 8, SOUTH): HOUSE_WINDOW, (19, 12, NORTH): HOUSE_WINDOW,
                                (24, 9, EAST): HOUSE_WINDOW}},
             roof=None)
-site.roof(19, 8, 24, 12, 8, material='earth', form='gable', ridge_axis='x', covering='clay')
+with site.building('house_b'):
+    site.roof(19, 8, 24, 12, 8, material='earth', form='gable', ridge_axis='x', covering='clay')
 
 # Temple: hall, galleried atrium, south balcony, slate roof ------------------
-site.floor(8, 16, 15, 21, HALL)
-site.room(8, 16, 15, 21, 6, kit=MARBLE, outside='gray_marble', inside='gray_marble', base='pale-stone',
-          doors={(11, 16, SOUTH): 'environment.door.fantasy_a1'},
-          windows={(8, 18, WEST): TEMPLE_WINDOW, (15, 18, EAST): TEMPLE_WINDOW, (8, 20, WEST): TEMPLE_WINDOW})
-site.timber_stairs(14, 20, 6, WEST)                    # hall (y 17) up to the gallery (y 21)
-atrium = tuple((x, y) for x in range(10, 13) for y in range(17, 21))
-stairwell = tuple((x, y) for x in (13, 14) for y in (18, 19, 20))
-site.deck(8, 16, 15, 21, 8, GALLERY, holes=atrium + stairwell)
-site.room(8, 16, 15, 21, 8, kit=MARBLE, outside='gray_marble', inside='gray_marble', base='pale-stone',   # the hall's marble
-          doors={(11, 16, SOUTH): 'environment.door.indoor_door_elegant'},
-          windows={(13, 16, SOUTH): TEMPLE_WINDOW, (8, 19, WEST): TEMPLE_WINDOW, (15, 17, EAST): TEMPLE_WINDOW})
+with site.building('temple'):
+    with site.storey('temple.hall'):
+        site.floor(8, 16, 15, 21, HALL)
+        site.room(8, 16, 15, 21, 6, kit=MARBLE, outside='gray_marble', inside='gray_marble', base='pale-stone',
+                  doors={(11, 16, SOUTH): 'environment.door.fantasy_a1'},
+                  windows={(8, 18, WEST): TEMPLE_WINDOW, (15, 18, EAST): TEMPLE_WINDOW, (8, 20, WEST): TEMPLE_WINDOW},
+                  region='temple.hall.room')
+        site.timber_stairs(14, 20, 6, WEST)            # hall (y 17) up to the gallery (y 21)
+    atrium = tuple((x, y) for x in range(10, 13) for y in range(17, 21))
+    stairwell = tuple((x, y) for x in (13, 14) for y in (18, 19, 20))
+    with site.storey('temple.gallery'):
+        site.deck(8, 16, 15, 21, 8, GALLERY, holes=atrium + stairwell)
+        site.room(8, 16, 15, 21, 8, kit=MARBLE, outside='gray_marble', inside='gray_marble', base='pale-stone',   # the hall's marble
+                  doors={(11, 16, SOUTH): 'environment.door.indoor_door_elegant'},
+                  windows={(13, 16, SOUTH): TEMPLE_WINDOW, (8, 19, WEST): TEMPLE_WINDOW, (15, 17, EAST): TEMPLE_WINDOW},
+                  region='temple.gallery.room')
 site.deck(9, 15, 14, 15, 8, 'wood')                    # the balcony over the courtyard
 for x in range(9, 15):
     if x not in (10, 11):
         site.fence(x, 15, 8, SOUTH)
 site.fence(9, 15, 8, WEST)
 site.fence(14, 15, 8, EAST)
-site.roof(8, 16, 15, 21, 10, material='stone', form='hip', ridge_axis='x', covering='slate')   # slate hip roof
+with site.building('temple'):
+    site.roof(8, 16, 15, 21, 10, material='stone', form='hip', ridge_axis='x', covering='slate')   # slate hip roof
 
 # Belfry: an open lookout over the courtyard -------------------------------
-site.room(23, 18, 26, 21, 6, material='stone', doors={(23, 19, WEST): HOUSE_DOOR})
-site.spiral(24, 19, 6, EAST)                           # lands at (25, 18, 8)
-site.deck(23, 18, 26, 21, 8, 'stone', holes=((24, 19), (25, 19), (24, 20), (25, 20)))
-site.room(23, 18, 26, 21, 8, material='stone', windows={
-    (24, 18, SOUTH): BELFRY_WINDOW, (25, 18, SOUTH): BELFRY_WINDOW, (23, 20, WEST): BELFRY_WINDOW,
-    (26, 20, EAST): BELFRY_WINDOW, (24, 21, NORTH): BELFRY_WINDOW, (25, 21, NORTH): BELFRY_WINDOW})
-site.roof(23, 18, 26, 21, 10, material='stone', form='hip', ridge_axis='x', covering='slate')
+with site.building('belfry'):
+    with site.storey('belfry.ground'):
+        site.room(23, 18, 26, 21, 6, material='stone', doors={(23, 19, WEST): HOUSE_DOOR}, region='belfry.ground.room')
+        site.spiral(24, 19, 6, EAST)                   # lands at (25, 18, 8)
+    with site.storey('belfry.lookout'):
+        site.deck(23, 18, 26, 21, 8, 'stone', holes=((24, 19), (25, 19), (24, 20), (25, 20)))
+        site.room(23, 18, 26, 21, 8, material='stone', windows={
+            (24, 18, SOUTH): BELFRY_WINDOW, (25, 18, SOUTH): BELFRY_WINDOW, (23, 20, WEST): BELFRY_WINDOW,
+            (26, 20, EAST): BELFRY_WINDOW, (24, 21, NORTH): BELFRY_WINDOW, (25, 21, NORTH): BELFRY_WINDOW},
+            region='belfry.lookout.room')
+    site.roof(23, 18, 26, 21, 10, material='stone', form='hip', ridge_axis='x', covering='slate')
 
 # Cover and life ------------------------------------------------------------
 for x, y, item in ((15, 7, 'barrel_cluster'), (16, 7, 'crate_stack'), (6, 11, 'wheelbarrow'), (26, 9, 'sack_bundles'),

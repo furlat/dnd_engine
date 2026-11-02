@@ -124,7 +124,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1024
+        "line": 1026
       }
     ],
     "required": true,
@@ -145,7 +145,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1025
+        "line": 1027
       }
     ],
     "required": true,
@@ -160,7 +160,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1026
+        "line": 1028
       }
     ],
     "required": true,
@@ -182,7 +182,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 637
+        "line": 639
       }
     ],
     "required": false,
@@ -199,7 +199,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 638
+        "line": 640
       }
     ],
     "required": true,
@@ -215,7 +215,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 639
+        "line": 641
       }
     ],
     "required": true,
@@ -238,7 +238,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 640
+        "line": 642
       }
     ],
     "required": true,
@@ -260,7 +260,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 641
+        "line": 643
       }
     ],
     "required": true,
@@ -282,7 +282,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 642
+        "line": 644
       }
     ],
     "required": false,
@@ -324,7 +324,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 643
+        "line": 645
       }
     ],
     "required": false,
@@ -348,7 +348,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 644
+        "line": 646
       }
     ],
     "required": false,
@@ -370,7 +370,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 645
+        "line": 647
       }
     ],
     "required": false,
@@ -779,7 +779,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 630
+        "line": 632
       }
     ],
     "required": true,
@@ -803,7 +803,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 631
+        "line": 633
       }
     ],
     "required": true,
@@ -818,7 +818,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 632
+        "line": 634
       }
     ],
     "required": true,
@@ -1710,7 +1710,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 264
+        "line": 266
       }
     ],
     "required": true,
@@ -1725,7 +1725,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 265
+        "line": 267
       }
     ],
     "required": true,
@@ -1747,7 +1747,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 266
+        "line": 268
       }
     ],
     "required": true,
@@ -1769,7 +1769,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 267
+        "line": 269
       }
     ],
     "required": true,
@@ -1783,7 +1783,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 268
+        "line": 270
       }
     ],
     "required": false,
@@ -1805,7 +1805,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 269
+        "line": 271
       }
     ],
     "required": false,
@@ -1827,7 +1827,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 332
+        "line": 334
       }
     ],
     "required": false,
@@ -1844,7 +1844,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 333
+        "line": 335
       }
     ],
     "required": true,
@@ -1862,7 +1862,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 334
+        "line": 336
       }
     ],
     "required": false,
@@ -1881,7 +1881,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 324
+        "line": 326
       }
     ],
     "required": true,
@@ -1897,7 +1897,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 325
+        "line": 327
       }
     ],
     "required": true,
@@ -2557,7 +2557,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 413
+        "line": 415
       }
     ],
     "required": false,
@@ -2574,7 +2574,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 414
+        "line": 416
       }
     ],
     "required": true,
@@ -2591,7 +2591,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 415
+        "line": 417
       }
     ],
     "required": true,
@@ -2628,7 +2628,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 416
+        "line": 418
       }
     ],
     "required": true,
@@ -2652,7 +2652,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 417
+        "line": 419
       }
     ],
     "required": true,
@@ -2774,7 +2774,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 339
+        "line": 341
       }
     ],
     "required": false,
@@ -2791,7 +2791,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 340
+        "line": 342
       }
     ],
     "required": true,
@@ -2807,7 +2807,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 341
+        "line": 343
       }
     ],
     "required": true,
@@ -2823,7 +2823,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 342
+        "line": 344
       }
     ],
     "required": true,
@@ -2845,7 +2845,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 343
+        "line": 345
       }
     ],
     "required": true,
@@ -2867,7 +2867,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 344
+        "line": 346
       }
     ],
     "required": true,
@@ -2881,7 +2881,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 345
+        "line": 347
       }
     ],
     "required": true,
@@ -2902,7 +2902,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 346
+        "line": 348
       }
     ],
     "required": true,
@@ -2920,7 +2920,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 347
+        "line": 349
       }
     ],
     "required": true,
@@ -2942,7 +2942,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 348
+        "line": 350
       }
     ],
     "required": false,
@@ -2966,7 +2966,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 349
+        "line": 351
       }
     ],
     "required": false,
@@ -2985,7 +2985,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 350
+        "line": 352
       }
     ],
     "required": false,
@@ -3009,7 +3009,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 351
+        "line": 353
       }
     ],
     "required": false,
@@ -3048,7 +3048,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 354
+        "line": 356
       }
     ],
     "required": false,
@@ -3068,7 +3068,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 355
+        "line": 357
       }
     ],
     "required": false,
@@ -3110,7 +3110,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 356
+        "line": 358
       }
     ],
     "required": false,
@@ -3135,7 +3135,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 357
+        "line": 359
       }
     ],
     "required": false,
@@ -3646,7 +3646,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 933
+        "line": 935
       }
     ],
     "required": false,
@@ -3663,7 +3663,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 934
+        "line": 936
       }
     ],
     "required": true,
@@ -3677,7 +3677,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 935
+        "line": 937
       }
     ],
     "required": false,
@@ -4136,7 +4136,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 310
+        "line": 312
       }
     ],
     "required": true,
@@ -4153,7 +4153,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 311
+        "line": 313
       }
     ],
     "required": true,
@@ -4169,7 +4169,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 312
+        "line": 314
       }
     ],
     "required": false,
@@ -4191,7 +4191,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 313
+        "line": 315
       }
     ],
     "required": true,
@@ -4205,7 +4205,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 315
+        "line": 317
       }
     ],
     "required": false,
@@ -4227,7 +4227,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 317
+        "line": 319
       }
     ],
     "required": false,
@@ -4509,7 +4509,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 277
+        "line": 279
       }
     ],
     "required": true,
@@ -4524,7 +4524,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 278
+        "line": 280
       }
     ],
     "required": true,
@@ -4541,7 +4541,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 279
+        "line": 281
       }
     ],
     "required": true,
@@ -4558,7 +4558,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 280
+        "line": 282
       }
     ],
     "required": true,
@@ -4575,7 +4575,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 281
+        "line": 283
       }
     ],
     "required": true,
@@ -4589,7 +4589,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 282
+        "line": 284
       }
     ],
     "required": true,
@@ -4606,7 +4606,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 283
+        "line": 285
       }
     ],
     "required": false,
@@ -4628,7 +4628,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 284
+        "line": 286
       }
     ],
     "required": false,
@@ -4647,7 +4647,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 286
+        "line": 288
       }
     ],
     "required": false,
@@ -4674,7 +4674,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 287
+        "line": 289
       }
     ],
     "required": false,
@@ -4696,7 +4696,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 288
+        "line": 290
       }
     ],
     "required": false,
@@ -4718,7 +4718,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 289
+        "line": 291
       }
     ],
     "required": false,
@@ -4741,7 +4741,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 290
+        "line": 292
       }
     ],
     "required": false,
@@ -4756,7 +4756,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 291
+        "line": 293
       }
     ],
     "required": false,
@@ -5068,7 +5068,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1246
+        "line": 1248
       }
     ],
     "required": true,
@@ -5083,7 +5083,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1247
+        "line": 1249
       }
     ],
     "required": true,
@@ -6115,7 +6115,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 205
+        "line": 207
       }
     ],
     "required": true,
@@ -6131,7 +6131,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 206
+        "line": 208
       }
     ],
     "required": true,
@@ -6147,7 +6147,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 207
+        "line": 209
       }
     ],
     "required": true,
@@ -6164,7 +6164,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 208
+        "line": 210
       }
     ],
     "required": true,
@@ -6181,7 +6181,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 209
+        "line": 211
       }
     ],
     "required": true,
@@ -7913,7 +7913,7 @@
     "owners": [
       {
         "file": "dnd/core/traversal_connectors.py",
-        "line": 306
+        "line": 314
       }
     ],
     "required": true,
@@ -7927,7 +7927,7 @@
     "owners": [
       {
         "file": "dnd/core/traversal_connectors.py",
-        "line": 307
+        "line": 315
       }
     ],
     "required": true,
@@ -7942,7 +7942,7 @@
     "owners": [
       {
         "file": "dnd/core/traversal_connectors.py",
-        "line": 308
+        "line": 316
       }
     ],
     "required": true,
@@ -7956,7 +7956,7 @@
     "owners": [
       {
         "file": "dnd/core/traversal_connectors.py",
-        "line": 309
+        "line": 317
       }
     ],
     "required": true,
@@ -7971,7 +7971,7 @@
     "owners": [
       {
         "file": "dnd/core/traversal_connectors.py",
-        "line": 310
+        "line": 318
       }
     ],
     "required": true,
@@ -7988,7 +7988,7 @@
     "owners": [
       {
         "file": "dnd/core/traversal_connectors.py",
-        "line": 311
+        "line": 319
       }
     ],
     "required": true,
@@ -8005,7 +8005,7 @@
     "owners": [
       {
         "file": "dnd/core/traversal_connectors.py",
-        "line": 312
+        "line": 320
       }
     ],
     "required": true,
@@ -8022,7 +8022,7 @@
     "owners": [
       {
         "file": "dnd/core/traversal_connectors.py",
-        "line": 313
+        "line": 321
       }
     ],
     "required": false,
@@ -8044,7 +8044,7 @@
     "owners": [
       {
         "file": "dnd/core/traversal_connectors.py",
-        "line": 314
+        "line": 322
       }
     ],
     "required": false,
@@ -8062,7 +8062,7 @@
     "owners": [
       {
         "file": "dnd/core/traversal_connectors.py",
-        "line": 315
+        "line": 323
       }
     ],
     "required": true,
@@ -8077,7 +8077,7 @@
     "owners": [
       {
         "file": "dnd/core/traversal_connectors.py",
-        "line": 316
+        "line": 324
       }
     ],
     "required": true,
@@ -8091,7 +8091,7 @@
     "owners": [
       {
         "file": "dnd/core/traversal_connectors.py",
-        "line": 317
+        "line": 325
       }
     ],
     "required": true,
@@ -8105,7 +8105,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1408
+        "line": 1410
       }
     ],
     "required": true,
@@ -8121,7 +8121,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1409
+        "line": 1411
       }
     ],
     "required": true,
@@ -8135,7 +8135,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1416
+        "line": 1418
       }
     ],
     "required": true,
@@ -8151,7 +8151,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1417
+        "line": 1419
       }
     ],
     "required": false,
@@ -8170,7 +8170,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1009
+        "line": 1011
       }
     ],
     "required": true,
@@ -8190,7 +8190,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1010
+        "line": 1012
       }
     ],
     "required": true,
@@ -8205,7 +8205,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1011
+        "line": 1013
       }
     ],
     "required": false,
@@ -8228,7 +8228,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1012
+        "line": 1014
       }
     ],
     "required": false,
@@ -8251,7 +8251,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1013
+        "line": 1015
       }
     ],
     "required": false,
@@ -8275,7 +8275,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1014
+        "line": 1016
       }
     ],
     "required": false,
@@ -8300,7 +8300,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1015
+        "line": 1017
       }
     ],
     "required": false,
@@ -8325,7 +8325,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1016
+        "line": 1018
       }
     ],
     "required": false,
@@ -8346,7 +8346,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1017
+        "line": 1019
       }
     ],
     "required": false,
@@ -8369,7 +8369,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1018
+        "line": 1020
       }
     ],
     "required": false,
@@ -8394,7 +8394,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1019
+        "line": 1021
       }
     ],
     "required": false,
@@ -8913,7 +8913,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1424
+        "line": 1426
       }
     ],
     "required": true,
@@ -8929,7 +8929,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1425
+        "line": 1427
       }
     ],
     "required": false,
@@ -8948,7 +8948,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1426
+        "line": 1428
       }
     ],
     "required": false,
@@ -8968,7 +8968,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1187
+        "line": 1189
       }
     ],
     "required": true,
@@ -8985,7 +8985,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1188
+        "line": 1190
       }
     ],
     "required": true,
@@ -8999,7 +8999,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 579
+        "line": 581
       }
     ],
     "required": true,
@@ -9016,7 +9016,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 580
+        "line": 582
       }
     ],
     "required": true,
@@ -9237,7 +9237,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 495
+        "line": 497
       }
     ],
     "required": false,
@@ -9254,7 +9254,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 496
+        "line": 498
       }
     ],
     "required": false,
@@ -9271,7 +9271,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 497
+        "line": 499
       }
     ],
     "required": true,
@@ -9294,7 +9294,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 498
+        "line": 500
       }
     ],
     "required": true,
@@ -9310,7 +9310,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 499
+        "line": 501
       }
     ],
     "required": false,
@@ -9334,7 +9334,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 500
+        "line": 502
       }
     ],
     "required": false,
@@ -9358,7 +9358,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 501
+        "line": 503
       }
     ],
     "required": false,
@@ -9380,7 +9380,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 506
+        "line": 508
       }
     ],
     "required": false,
@@ -9397,7 +9397,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 507
+        "line": 509
       }
     ],
     "required": false,
@@ -9414,7 +9414,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 508
+        "line": 510
       }
     ],
     "required": true,
@@ -9437,7 +9437,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 509
+        "line": 511
       }
     ],
     "required": true,
@@ -9453,7 +9453,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 510
+        "line": 512
       }
     ],
     "required": true,
@@ -9470,7 +9470,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 511
+        "line": 513
       }
     ],
     "required": true,
@@ -9487,7 +9487,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 512
+        "line": 514
       }
     ],
     "required": true,
@@ -9504,7 +9504,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 513
+        "line": 515
       }
     ],
     "required": true,
@@ -9518,7 +9518,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 514
+        "line": 516
       }
     ],
     "required": false,
@@ -9540,7 +9540,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 515
+        "line": 517
       }
     ],
     "required": false,
@@ -9563,7 +9563,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 516
+        "line": 518
       }
     ],
     "required": false,
@@ -9585,7 +9585,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 517
+        "line": 519
       }
     ],
     "required": false,
@@ -9609,7 +9609,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 518
+        "line": 520
       }
     ],
     "required": false,
@@ -10077,7 +10077,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 570
+        "line": 572
       }
     ],
     "required": false,
@@ -10094,7 +10094,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 571
+        "line": 573
       }
     ],
     "required": true,
@@ -10110,7 +10110,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 572
+        "line": 574
       }
     ],
     "required": true,
@@ -10134,7 +10134,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 573
+        "line": 575
       }
     ],
     "required": true,
@@ -10471,6 +10471,252 @@
       "default": null,
       "description": "Advantage state: advantage, disadvantage, or None.",
       "title": "Advantage Status"
+    }
+  },
+  {
+    "field": "DisplayRegion.region_id",
+    "schema_pointer": "/$defs/DisplayRegion/properties/region_id",
+    "owners": [
+      {
+        "file": "dnd/types/display_regions.py",
+        "line": 30
+      }
+    ],
+    "required": true,
+    "schema": {
+      "minLength": 1,
+      "title": "Region Id",
+      "type": "string"
+    }
+  },
+  {
+    "field": "DisplayRegion.kind",
+    "schema_pointer": "/$defs/DisplayRegion/properties/kind",
+    "owners": [
+      {
+        "file": "dnd/types/display_regions.py",
+        "line": 31
+      }
+    ],
+    "required": true,
+    "schema": {
+      "enum": [
+        "building",
+        "storey",
+        "room"
+      ],
+      "title": "Kind",
+      "type": "string"
+    }
+  },
+  {
+    "field": "DisplayRegion.parent_id",
+    "schema_pointer": "/$defs/DisplayRegion/properties/parent_id",
+    "owners": [
+      {
+        "file": "dnd/types/display_regions.py",
+        "line": 32
+      }
+    ],
+    "required": false,
+    "schema": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Parent Id"
+    }
+  },
+  {
+    "field": "DisplayRegion.cells",
+    "schema_pointer": "/$defs/DisplayRegion/properties/cells",
+    "owners": [
+      {
+        "file": "dnd/types/display_regions.py",
+        "line": 33
+      }
+    ],
+    "required": false,
+    "schema": {
+      "default": [],
+      "items": {
+        "maxItems": 3,
+        "minItems": 3,
+        "prefixItems": [
+          {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        ],
+        "type": "array"
+      },
+      "title": "Cells",
+      "type": "array"
+    }
+  },
+  {
+    "field": "DisplayRegion.base_height_steps",
+    "schema_pointer": "/$defs/DisplayRegion/properties/base_height_steps",
+    "owners": [
+      {
+        "file": "dnd/types/display_regions.py",
+        "line": 34
+      }
+    ],
+    "required": true,
+    "schema": {
+      "title": "Base Height Steps",
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    }
+  },
+  {
+    "field": "DisplayRegion.top_height_steps",
+    "schema_pointer": "/$defs/DisplayRegion/properties/top_height_steps",
+    "owners": [
+      {
+        "file": "dnd/types/display_regions.py",
+        "line": 35
+      }
+    ],
+    "required": true,
+    "schema": {
+      "title": "Top Height Steps",
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    }
+  },
+  {
+    "field": "DisplayRegion.members",
+    "schema_pointer": "/$defs/DisplayRegion/properties/members",
+    "owners": [
+      {
+        "file": "dnd/types/display_regions.py",
+        "line": 36
+      }
+    ],
+    "required": false,
+    "schema": {
+      "default": [],
+      "items": {
+        "format": "uuid",
+        "type": "string"
+      },
+      "title": "Members",
+      "type": "array"
+    }
+  },
+  {
+    "field": "DisplayRegion.roof_cells",
+    "schema_pointer": "/$defs/DisplayRegion/properties/roof_cells",
+    "owners": [
+      {
+        "file": "dnd/types/display_regions.py",
+        "line": 37
+      }
+    ],
+    "required": false,
+    "schema": {
+      "default": [],
+      "items": {
+        "maxItems": 3,
+        "minItems": 3,
+        "prefixItems": [
+          {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        ],
+        "type": "array"
+      },
+      "title": "Roof Cells",
+      "type": "array"
+    }
+  },
+  {
+    "field": "DisplayRegion.openings",
+    "schema_pointer": "/$defs/DisplayRegion/properties/openings",
+    "owners": [
+      {
+        "file": "dnd/types/display_regions.py",
+        "line": 38
+      }
+    ],
+    "required": false,
+    "schema": {
+      "default": [],
+      "items": {
+        "maxItems": 3,
+        "minItems": 3,
+        "prefixItems": [
+          {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        ],
+        "type": "array"
+      },
+      "title": "Openings",
+      "type": "array"
+    }
+  },
+  {
+    "field": "DisplayRegion.connectors",
+    "schema_pointer": "/$defs/DisplayRegion/properties/connectors",
+    "owners": [
+      {
+        "file": "dnd/types/display_regions.py",
+        "line": 39
+      }
+    ],
+    "required": false,
+    "schema": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Connectors",
+      "type": "array"
     }
   },
   {
@@ -13850,7 +14096,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 600
+        "line": 602
       }
     ],
     "required": false,
@@ -13867,7 +14113,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 601
+        "line": 603
       }
     ],
     "required": true,
@@ -13883,7 +14129,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 602
+        "line": 604
       }
     ],
     "required": true,
@@ -13905,7 +14151,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 603
+        "line": 605
       }
     ],
     "required": false,
@@ -13921,7 +14167,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1077
+        "line": 1079
       }
     ],
     "required": true,
@@ -13937,7 +14183,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1078
+        "line": 1080
       }
     ],
     "required": true,
@@ -13952,7 +14198,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1079
+        "line": 1081
       }
     ],
     "required": true,
@@ -13967,7 +14213,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1080
+        "line": 1082
       }
     ],
     "required": true,
@@ -13982,7 +14228,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1081
+        "line": 1083
       }
     ],
     "required": true,
@@ -14004,7 +14250,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1082
+        "line": 1084
       }
     ],
     "required": false,
@@ -14034,7 +14280,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1083
+        "line": 1085
       }
     ],
     "required": true,
@@ -14049,7 +14295,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1084
+        "line": 1086
       }
     ],
     "required": true,
@@ -14070,7 +14316,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1085
+        "line": 1087
       }
     ],
     "required": true,
@@ -14092,7 +14338,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1086
+        "line": 1088
       }
     ],
     "required": true,
@@ -14114,7 +14360,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1087
+        "line": 1089
       }
     ],
     "required": false,
@@ -14139,7 +14385,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1088
+        "line": 1090
       }
     ],
     "required": false,
@@ -14164,7 +14410,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1089
+        "line": 1091
       }
     ],
     "required": false,
@@ -14189,7 +14435,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1090
+        "line": 1092
       }
     ],
     "required": false,
@@ -14207,7 +14453,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1091
+        "line": 1093
       }
     ],
     "required": false,
@@ -14223,7 +14469,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1092
+        "line": 1094
       }
     ],
     "required": false,
@@ -14242,7 +14488,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1093
+        "line": 1095
       }
     ],
     "required": false,
@@ -14258,7 +14504,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1094
+        "line": 1096
       }
     ],
     "required": false,
@@ -14273,7 +14519,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1095
+        "line": 1097
       }
     ],
     "required": false,
@@ -14297,7 +14543,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1096
+        "line": 1098
       }
     ],
     "required": false,
@@ -14320,7 +14566,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1097
+        "line": 1099
       }
     ],
     "required": false,
@@ -14339,7 +14585,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1098
+        "line": 1100
       }
     ],
     "required": false,
@@ -14358,7 +14604,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1099
+        "line": 1101
       }
     ],
     "required": false,
@@ -14383,7 +14629,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1100
+        "line": 1102
       }
     ],
     "required": false,
@@ -14408,7 +14654,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1101
+        "line": 1103
       }
     ],
     "required": false,
@@ -14426,7 +14672,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1102
+        "line": 1104
       }
     ],
     "required": false,
@@ -14445,7 +14691,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1103
+        "line": 1105
       }
     ],
     "required": false,
@@ -14467,7 +14713,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1104
+        "line": 1106
       }
     ],
     "required": false,
@@ -14489,7 +14735,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1105
+        "line": 1107
       }
     ],
     "required": false,
@@ -14511,7 +14757,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1106
+        "line": 1108
       }
     ],
     "required": false,
@@ -14526,7 +14772,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1107
+        "line": 1109
       }
     ],
     "required": false,
@@ -14549,7 +14795,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1108
+        "line": 1110
       }
     ],
     "required": false,
@@ -14573,7 +14819,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1109
+        "line": 1111
       }
     ],
     "required": false,
@@ -14630,7 +14876,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1110
+        "line": 1112
       }
     ],
     "required": false,
@@ -14649,7 +14895,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1111
+        "line": 1113
       }
     ],
     "required": false,
@@ -14759,7 +15005,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 458
+        "line": 460
       }
     ],
     "required": false,
@@ -14776,7 +15022,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 459
+        "line": 461
       }
     ],
     "required": true,
@@ -14799,7 +15045,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 460
+        "line": 462
       }
     ],
     "required": true,
@@ -14815,7 +15061,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 461
+        "line": 463
       }
     ],
     "required": true,
@@ -14849,7 +15095,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 462
+        "line": 464
       }
     ],
     "required": true,
@@ -14883,7 +15129,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 463
+        "line": 465
       }
     ],
     "required": true,
@@ -14900,7 +15146,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 464
+        "line": 466
       }
     ],
     "required": false,
@@ -14938,7 +15184,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 465
+        "line": 467
       }
     ],
     "required": false,
@@ -14963,7 +15209,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 466
+        "line": 468
       }
     ],
     "required": false,
@@ -14988,7 +15234,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 467
+        "line": 469
       }
     ],
     "required": false,
@@ -15006,7 +15252,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 468
+        "line": 470
       }
     ],
     "required": false,
@@ -15433,7 +15679,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 538
+        "line": 540
       }
     ],
     "required": false,
@@ -15450,7 +15696,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 539
+        "line": 541
       }
     ],
     "required": true,
@@ -15473,7 +15719,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 540
+        "line": 542
       }
     ],
     "required": true,
@@ -15489,7 +15735,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 541
+        "line": 543
       }
     ],
     "required": true,
@@ -15506,7 +15752,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 542
+        "line": 544
       }
     ],
     "required": true,
@@ -15521,7 +15767,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 543
+        "line": 545
       }
     ],
     "required": true,
@@ -15545,7 +15791,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 544
+        "line": 546
       }
     ],
     "required": true,
@@ -15569,7 +15815,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 545
+        "line": 547
       }
     ],
     "required": false,
@@ -16123,7 +16369,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 616
+        "line": 618
       }
     ],
     "required": false,
@@ -16140,7 +16386,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 617
+        "line": 619
       }
     ],
     "required": true,
@@ -16156,7 +16402,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 618
+        "line": 620
       }
     ],
     "required": true,
@@ -16172,7 +16418,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 619
+        "line": 621
       }
     ],
     "required": true,
@@ -16189,7 +16435,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 620
+        "line": 622
       }
     ],
     "required": true,
@@ -16206,7 +16452,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 621
+        "line": 623
       }
     ],
     "required": true,
@@ -16221,7 +16467,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 623
+        "line": 625
       }
     ],
     "required": false,
@@ -17216,7 +17462,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 298
+        "line": 300
       }
     ],
     "required": true,
@@ -17232,7 +17478,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 299
+        "line": 301
       }
     ],
     "required": false,
@@ -17254,7 +17500,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 300
+        "line": 302
       }
     ],
     "required": false,
@@ -17276,7 +17522,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 301
+        "line": 303
       }
     ],
     "required": false,
@@ -17298,7 +17544,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 302
+        "line": 304
       }
     ],
     "required": false,
@@ -18819,7 +19065,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 558
+        "line": 560
       }
     ],
     "required": false,
@@ -18836,7 +19082,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 559
+        "line": 561
       }
     ],
     "required": true,
@@ -18852,7 +19098,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 560
+        "line": 562
       }
     ],
     "required": true,
@@ -18866,7 +19112,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 561
+        "line": 563
       }
     ],
     "required": true,
@@ -18880,7 +19126,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 562
+        "line": 564
       }
     ],
     "required": true,
@@ -18894,7 +19140,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 563
+        "line": 565
       }
     ],
     "required": true,
@@ -18911,7 +19157,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 564
+        "line": 566
       }
     ],
     "required": false,
@@ -18926,7 +19172,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 565
+        "line": 567
       }
     ],
     "required": false,
@@ -18946,7 +19192,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 761
+        "line": 763
       }
     ],
     "required": false,
@@ -18980,7 +19226,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 762
+        "line": 764
       }
     ],
     "required": false,
@@ -18997,7 +19243,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 763
+        "line": 765
       }
     ],
     "required": false,
@@ -19014,7 +19260,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 764
+        "line": 766
       }
     ],
     "required": false,
@@ -19031,7 +19277,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 765
+        "line": 767
       }
     ],
     "required": false,
@@ -19048,7 +19294,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 766
+        "line": 768
       }
     ],
     "required": false,
@@ -19067,7 +19313,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 767
+        "line": 769
       }
     ],
     "required": false,
@@ -19082,7 +19328,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 768
+        "line": 770
       }
     ],
     "required": false,
@@ -19106,7 +19352,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 769
+        "line": 771
       }
     ],
     "required": false,
@@ -19130,7 +19376,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 776
+        "line": 778
       }
     ],
     "required": true,
@@ -19147,7 +19393,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 777
+        "line": 779
       }
     ],
     "required": true,
@@ -19161,7 +19407,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 743
+        "line": 745
       }
     ],
     "required": true,
@@ -19178,7 +19424,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 744
+        "line": 746
       }
     ],
     "required": true,
@@ -19212,7 +19458,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 745
+        "line": 747
       }
     ],
     "required": false,
@@ -19230,7 +19476,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 746
+        "line": 748
       }
     ],
     "required": true,
@@ -19247,7 +19493,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 747
+        "line": 749
       }
     ],
     "required": true,
@@ -19264,7 +19510,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 748
+        "line": 750
       }
     ],
     "required": true,
@@ -19281,7 +19527,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 749
+        "line": 751
       }
     ],
     "required": false,
@@ -19301,7 +19547,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 750
+        "line": 752
       }
     ],
     "required": false,
@@ -19317,7 +19563,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 751
+        "line": 753
       }
     ],
     "required": false,
@@ -19342,7 +19588,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 752
+        "line": 754
       }
     ],
     "required": false,
@@ -19550,7 +19796,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 959
+        "line": 961
       }
     ],
     "required": false,
@@ -19567,7 +19813,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 960
+        "line": 962
       }
     ],
     "required": true,
@@ -19590,7 +19836,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 961
+        "line": 963
       }
     ],
     "required": true,
@@ -19605,7 +19851,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 962
+        "line": 964
       }
     ],
     "required": true,
@@ -19628,7 +19874,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 963
+        "line": 965
       }
     ],
     "required": true,
@@ -19669,7 +19915,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 964
+        "line": 966
       }
     ],
     "required": true,
@@ -19698,7 +19944,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 965
+        "line": 967
       }
     ],
     "required": true,
@@ -19735,7 +19981,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 966
+        "line": 968
       }
     ],
     "required": true,
@@ -19776,7 +20022,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 967
+        "line": 969
       }
     ],
     "required": true,
@@ -19842,7 +20088,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 422
+        "line": 424
       }
     ],
     "required": false,
@@ -19859,7 +20105,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 423
+        "line": 425
       }
     ],
     "required": true,
@@ -19875,7 +20121,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 424
+        "line": 426
       }
     ],
     "required": true,
@@ -19889,7 +20135,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 426
+        "line": 428
       }
     ],
     "required": false,
@@ -19931,7 +20177,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 427
+        "line": 429
       }
     ],
     "required": false,
@@ -19973,7 +20219,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 428
+        "line": 430
       }
     ],
     "required": false,
@@ -20015,7 +20261,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 429
+        "line": 431
       }
     ],
     "required": false,
@@ -20053,7 +20299,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 430
+        "line": 432
       }
     ],
     "required": false,
@@ -20078,7 +20324,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 431
+        "line": 433
       }
     ],
     "required": false,
@@ -20103,7 +20349,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 432
+        "line": 434
       }
     ],
     "required": false,
@@ -20125,7 +20371,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 433
+        "line": 435
       }
     ],
     "required": false,
@@ -20147,7 +20393,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 434
+        "line": 436
       }
     ],
     "required": false,
@@ -20169,7 +20415,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 435
+        "line": 437
       }
     ],
     "required": false,
@@ -20781,7 +21027,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1377
+        "line": 1379
       }
     ],
     "required": true,
@@ -20800,7 +21046,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1378
+        "line": 1380
       }
     ],
     "required": false,
@@ -20822,7 +21068,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1379
+        "line": 1381
       }
     ],
     "required": false,
@@ -20844,7 +21090,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1380
+        "line": 1382
       }
     ],
     "required": true,
@@ -20862,7 +21108,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1381
+        "line": 1383
       }
     ],
     "required": false,
@@ -20884,7 +21130,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1382
+        "line": 1384
       }
     ],
     "required": true,
@@ -20902,7 +21148,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1383
+        "line": 1385
       }
     ],
     "required": false,
@@ -20924,7 +21170,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1384
+        "line": 1386
       }
     ],
     "required": false,
@@ -20946,7 +21192,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1385
+        "line": 1387
       }
     ],
     "required": false,
@@ -20968,7 +21214,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1386
+        "line": 1388
       }
     ],
     "required": false,
@@ -20990,7 +21236,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1387
+        "line": 1389
       }
     ],
     "required": false,
@@ -21012,7 +21258,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1388
+        "line": 1390
       }
     ],
     "required": false,
@@ -21034,7 +21280,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1389
+        "line": 1391
       }
     ],
     "required": false,
@@ -21056,7 +21302,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1390
+        "line": 1392
       }
     ],
     "required": false,
@@ -21078,7 +21324,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1391
+        "line": 1393
       }
     ],
     "required": false,
@@ -21100,7 +21346,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1392
+        "line": 1394
       }
     ],
     "required": false,
@@ -21122,7 +21368,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1393
+        "line": 1395
       }
     ],
     "required": false,
@@ -21144,7 +21390,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1394
+        "line": 1396
       }
     ],
     "required": false,
@@ -21166,7 +21412,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1395
+        "line": 1397
       }
     ],
     "required": false,
@@ -21188,7 +21434,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1396
+        "line": 1398
       }
     ],
     "required": false,
@@ -21210,7 +21456,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1397
+        "line": 1399
       }
     ],
     "required": false,
@@ -21232,7 +21478,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1398
+        "line": 1400
       }
     ],
     "required": false,
@@ -21254,7 +21500,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1399
+        "line": 1401
       }
     ],
     "required": false,
@@ -21276,7 +21522,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1400
+        "line": 1402
       }
     ],
     "required": false,
@@ -21298,7 +21544,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1401
+        "line": 1403
       }
     ],
     "required": false,
@@ -21320,7 +21566,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1402
+        "line": 1404
       }
     ],
     "required": false,
@@ -21342,7 +21588,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1403
+        "line": 1405
       }
     ],
     "required": false,
@@ -21364,7 +21610,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 974
+        "line": 976
       }
     ],
     "required": false,
@@ -21381,7 +21627,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 975
+        "line": 977
       }
     ],
     "required": true,
@@ -21397,7 +21643,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 976
+        "line": 978
       }
     ],
     "required": true,
@@ -21414,7 +21660,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 977
+        "line": 979
       }
     ],
     "required": true,
@@ -21431,7 +21677,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 978
+        "line": 980
       }
     ],
     "required": true,
@@ -21452,7 +21698,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 985
+        "line": 987
       }
     ],
     "required": false,
@@ -21469,7 +21715,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 986
+        "line": 988
       }
     ],
     "required": true,
@@ -21485,7 +21731,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 987
+        "line": 989
       }
     ],
     "required": false,
@@ -21509,7 +21755,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 988
+        "line": 990
       }
     ],
     "required": true,
@@ -21523,7 +21769,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 989
+        "line": 991
       }
     ],
     "required": true,
@@ -21538,7 +21784,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 990
+        "line": 992
       }
     ],
     "required": false,
@@ -21560,7 +21806,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 991
+        "line": 993
       }
     ],
     "required": false,
@@ -21583,7 +21829,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 992
+        "line": 994
       }
     ],
     "required": false,
@@ -21598,7 +21844,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 993
+        "line": 995
       }
     ],
     "required": false,
@@ -21620,7 +21866,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 994
+        "line": 996
       }
     ],
     "required": false,
@@ -21642,7 +21888,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 995
+        "line": 997
       }
     ],
     "required": false,
@@ -21664,7 +21910,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1215
+        "line": 1217
       }
     ],
     "required": true,
@@ -21680,7 +21926,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1216
+        "line": 1218
       }
     ],
     "required": true,
@@ -21695,7 +21941,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1217
+        "line": 1219
       }
     ],
     "required": false,
@@ -21718,7 +21964,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1218
+        "line": 1220
       }
     ],
     "required": false,
@@ -21748,7 +21994,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1219
+        "line": 1221
       }
     ],
     "required": false,
@@ -21763,7 +22009,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1220
+        "line": 1222
       }
     ],
     "required": false,
@@ -21787,7 +22033,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1221
+        "line": 1223
       }
     ],
     "required": false,
@@ -21809,7 +22055,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1222
+        "line": 1224
       }
     ],
     "required": false,
@@ -21831,7 +22077,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1223
+        "line": 1225
       }
     ],
     "required": false,
@@ -21856,7 +22102,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1224
+        "line": 1226
       }
     ],
     "required": false,
@@ -21874,7 +22120,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1225
+        "line": 1227
       }
     ],
     "required": false,
@@ -21898,7 +22144,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1226
+        "line": 1228
       }
     ],
     "required": false,
@@ -21906,6 +22152,216 @@
       "default": false,
       "title": "Known To Creator",
       "type": "boolean"
+    }
+  },
+  {
+    "field": "ObjectPlacement.position",
+    "schema_pointer": "/$defs/ObjectPlacement/properties/position",
+    "owners": [
+      {
+        "file": "dnd/player/facts.py",
+        "line": 1298
+      }
+    ],
+    "required": true,
+    "schema": {
+      "maxItems": 3,
+      "minItems": 3,
+      "prefixItems": [
+        {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        }
+      ],
+      "title": "Position",
+      "type": "array"
+    }
+  },
+  {
+    "field": "ObjectPlacement.top_height_steps",
+    "schema_pointer": "/$defs/ObjectPlacement/properties/top_height_steps",
+    "owners": [
+      {
+        "file": "dnd/player/facts.py",
+        "line": 1299
+      }
+    ],
+    "required": true,
+    "schema": {
+      "title": "Top Height Steps",
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    }
+  },
+  {
+    "field": "ObjectPlacement.boundary_direction",
+    "schema_pointer": "/$defs/ObjectPlacement/properties/boundary_direction",
+    "owners": [
+      {
+        "file": "dnd/player/facts.py",
+        "line": 1300
+      }
+    ],
+    "required": false,
+    "schema": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/CardinalDirection"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  {
+    "field": "ObjectPlacement.tile_uuid",
+    "schema_pointer": "/$defs/ObjectPlacement/properties/tile_uuid",
+    "owners": [
+      {
+        "file": "dnd/player/facts.py",
+        "line": 1301
+      }
+    ],
+    "required": false,
+    "schema": {
+      "anyOf": [
+        {
+          "format": "uuid",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Tile Uuid"
+    }
+  },
+  {
+    "field": "ObjectPlacement.covered_supports",
+    "schema_pointer": "/$defs/ObjectPlacement/properties/covered_supports",
+    "owners": [
+      {
+        "file": "dnd/player/facts.py",
+        "line": 1302
+      }
+    ],
+    "required": false,
+    "schema": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/WorldObjectSupport"
+      },
+      "title": "Covered Supports",
+      "type": "array"
+    }
+  },
+  {
+    "field": "ObjectPlacement.occupies_bands",
+    "schema_pointer": "/$defs/ObjectPlacement/properties/occupies_bands",
+    "owners": [
+      {
+        "file": "dnd/player/facts.py",
+        "line": 1303
+      }
+    ],
+    "required": false,
+    "schema": {
+      "default": true,
+      "title": "Occupies Bands",
+      "type": "boolean"
+    }
+  },
+  {
+    "field": "ObjectPlacement.base_height_steps",
+    "schema_pointer": "/$defs/ObjectPlacement/properties/base_height_steps",
+    "owners": [
+      {
+        "file": "dnd/player/facts.py",
+        "line": 1304
+      }
+    ],
+    "required": false,
+    "schema": {
+      "default": 0,
+      "title": "Base Height Steps",
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    }
+  },
+  {
+    "field": "ObjectPlacement.orientation",
+    "schema_pointer": "/$defs/ObjectPlacement/properties/orientation",
+    "owners": [
+      {
+        "file": "dnd/player/facts.py",
+        "line": 1305
+      }
+    ],
+    "required": false,
+    "schema": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/CardinalDirection"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  {
+    "field": "ObjectPlacement.removed_bands",
+    "schema_pointer": "/$defs/ObjectPlacement/properties/removed_bands",
+    "owners": [
+      {
+        "file": "dnd/player/facts.py",
+        "line": 1306
+      }
+    ],
+    "required": false,
+    "schema": {
+      "default": [],
+      "items": {
+        "maxItems": 3,
+        "minItems": 3,
+        "prefixItems": [
+          {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        ],
+        "type": "array"
+      },
+      "title": "Removed Bands",
+      "type": "array"
     }
   },
   {
@@ -22029,7 +22485,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1256
+        "line": 1258
       }
     ],
     "required": true,
@@ -22044,7 +22500,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1257
+        "line": 1259
       }
     ],
     "required": false,
@@ -22067,7 +22523,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1258
+        "line": 1260
       }
     ],
     "required": true,
@@ -22082,7 +22538,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1259
+        "line": 1261
       }
     ],
     "required": false,
@@ -22105,7 +22561,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1260
+        "line": 1262
       }
     ],
     "required": false,
@@ -22128,7 +22584,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1261
+        "line": 1263
       }
     ],
     "required": false,
@@ -22151,7 +22607,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1262
+        "line": 1264
       }
     ],
     "required": false,
@@ -22176,7 +22632,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1263
+        "line": 1265
       }
     ],
     "required": false,
@@ -22201,7 +22657,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1264
+        "line": 1266
       }
     ],
     "required": false,
@@ -22226,7 +22682,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1265
+        "line": 1267
       }
     ],
     "required": false,
@@ -22244,7 +22700,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1266
+        "line": 1268
       }
     ],
     "required": false,
@@ -22260,7 +22716,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1267
+        "line": 1269
       }
     ],
     "required": false,
@@ -22279,7 +22735,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1268
+        "line": 1270
       }
     ],
     "required": false,
@@ -22295,7 +22751,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1269
+        "line": 1271
       }
     ],
     "required": false,
@@ -22318,7 +22774,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1270
+        "line": 1272
       }
     ],
     "required": false,
@@ -22337,7 +22793,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1271
+        "line": 1273
       }
     ],
     "required": false,
@@ -22356,7 +22812,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1272
+        "line": 1274
       }
     ],
     "required": false,
@@ -22381,7 +22837,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1273
+        "line": 1275
       }
     ],
     "required": false,
@@ -22400,7 +22856,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1274
+        "line": 1276
       }
     ],
     "required": false,
@@ -22422,7 +22878,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1275
+        "line": 1277
       }
     ],
     "required": false,
@@ -22437,7 +22893,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1276
+        "line": 1278
       }
     ],
     "required": false,
@@ -22460,7 +22916,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1277
+        "line": 1279
       }
     ],
     "required": false,
@@ -22517,7 +22973,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1278
+        "line": 1280
       }
     ],
     "required": false,
@@ -23113,7 +23569,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1359
+        "line": 1361
       }
     ],
     "required": false,
@@ -23135,7 +23591,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1360
+        "line": 1362
       }
     ],
     "required": true,
@@ -23172,7 +23628,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1361
+        "line": 1363
       }
     ],
     "required": true,
@@ -23192,7 +23648,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1362
+        "line": 1364
       }
     ],
     "required": false,
@@ -23214,7 +23670,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1363
+        "line": 1365
       }
     ],
     "required": false,
@@ -23236,7 +23692,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1364
+        "line": 1366
       }
     ],
     "required": false,
@@ -23258,7 +23714,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1365
+        "line": 1367
       }
     ],
     "required": false,
@@ -23280,7 +23736,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1366
+        "line": 1368
       }
     ],
     "required": false,
@@ -23302,7 +23758,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1367
+        "line": 1369
       }
     ],
     "required": false,
@@ -23324,7 +23780,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1368
+        "line": 1370
       }
     ],
     "required": false,
@@ -25048,7 +25504,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 177
+        "line": 179
       }
     ],
     "required": false,
@@ -25075,7 +25531,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 178
+        "line": 180
       }
     ],
     "required": false,
@@ -25094,7 +25550,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1527
+        "line": 1600
       }
     ],
     "required": true,
@@ -25110,7 +25566,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1528
+        "line": 1601
       }
     ],
     "required": true,
@@ -25126,7 +25582,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1529
+        "line": 1602
       }
     ],
     "required": true,
@@ -25140,7 +25596,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1530
+        "line": 1603
       }
     ],
     "required": true,
@@ -25158,7 +25614,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1531
+        "line": 1604
       }
     ],
     "required": true,
@@ -25172,7 +25628,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1532
+        "line": 1605
       }
     ],
     "required": true,
@@ -25189,7 +25645,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1533
+        "line": 1606
       }
     ],
     "required": false,
@@ -25208,7 +25664,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1534
+        "line": 1607
       }
     ],
     "required": true,
@@ -25226,7 +25682,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1535
+        "line": 1608
       }
     ],
     "required": false,
@@ -25248,7 +25704,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1536
+        "line": 1609
       }
     ],
     "required": false,
@@ -25270,7 +25726,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1538
+        "line": 1611
       }
     ],
     "required": false,
@@ -25305,7 +25761,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1540
+        "line": 1613
       }
     ],
     "required": false,
@@ -25319,12 +25775,34 @@
     }
   },
   {
+    "field": "PlayerInitialization.structure",
+    "schema_pointer": "/$defs/PlayerInitialization/properties/structure",
+    "owners": [
+      {
+        "file": "dnd/player/facts.py",
+        "line": 1615
+      }
+    ],
+    "required": false,
+    "schema": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/StructureRows"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  {
     "field": "PlayerLineage.lineage",
     "schema_pointer": "/$defs/PlayerLineage/properties/lineage",
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1510
+        "line": 1581
       }
     ],
     "required": true,
@@ -25341,7 +25819,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1512
+        "line": 1583
       }
     ],
     "required": true,
@@ -25365,7 +25843,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1513
+        "line": 1584
       }
     ],
     "required": true,
@@ -25383,7 +25861,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1514
+        "line": 1585
       }
     ],
     "required": true,
@@ -25397,7 +25875,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1515
+        "line": 1586
       }
     ],
     "required": true,
@@ -25414,7 +25892,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1516
+        "line": 1587
       }
     ],
     "required": true,
@@ -25431,7 +25909,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1517
+        "line": 1588
       }
     ],
     "required": false,
@@ -25450,7 +25928,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1518
+        "line": 1589
       }
     ],
     "required": false,
@@ -25469,7 +25947,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1520
+        "line": 1591
       }
     ],
     "required": false,
@@ -25504,7 +25982,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1522
+        "line": 1593
       }
     ],
     "required": false,
@@ -25518,12 +25996,31 @@
     }
   },
   {
+    "field": "PlayerLineage.structure_changes",
+    "schema_pointer": "/$defs/PlayerLineage/properties/structure_changes",
+    "owners": [
+      {
+        "file": "dnd/player/facts.py",
+        "line": 1595
+      }
+    ],
+    "required": false,
+    "schema": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/StructureChange"
+      },
+      "title": "Structure Changes",
+      "type": "array"
+    }
+  },
+  {
     "field": "PlayerLogEntry.entry_type",
     "schema_pointer": "/$defs/PlayerLogEntry/properties/entry_type",
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 191
+        "line": 193
       }
     ],
     "required": true,
@@ -25537,7 +26034,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 192
+        "line": 194
       }
     ],
     "required": true,
@@ -25552,7 +26049,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 193
+        "line": 195
       }
     ],
     "required": true,
@@ -25567,7 +26064,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 194
+        "line": 196
       }
     ],
     "required": true,
@@ -25589,7 +26086,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 195
+        "line": 197
       }
     ],
     "required": true,
@@ -25611,7 +26108,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 196
+        "line": 198
       }
     ],
     "required": true,
@@ -25626,7 +26123,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 197
+        "line": 199
       }
     ],
     "required": true,
@@ -25641,7 +26138,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 198
+        "line": 200
       }
     ],
     "required": true,
@@ -25656,7 +26153,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 199
+        "line": 201
       }
     ],
     "required": true,
@@ -25793,7 +26290,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 200
+        "line": 202
       }
     ],
     "required": true,
@@ -25815,7 +26312,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1040
+        "line": 1042
       }
     ],
     "required": true,
@@ -25832,7 +26329,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1041
+        "line": 1043
       }
     ],
     "required": false,
@@ -25857,7 +26354,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1042
+        "line": 1044
       }
     ],
     "required": false,
@@ -25882,7 +26379,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1043
+        "line": 1045
       }
     ],
     "required": false,
@@ -25903,7 +26400,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1044
+        "line": 1046
       }
     ],
     "required": true,
@@ -25917,7 +26414,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1045
+        "line": 1047
       }
     ],
     "required": false,
@@ -25933,7 +26430,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1046
+        "line": 1048
       }
     ],
     "required": false,
@@ -26096,7 +26593,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1048
+        "line": 1050
       }
     ],
     "required": false,
@@ -26121,7 +26618,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1049
+        "line": 1051
       }
     ],
     "required": false,
@@ -26143,7 +26640,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1050
+        "line": 1052
       }
     ],
     "required": false,
@@ -26165,7 +26662,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1051
+        "line": 1053
       }
     ],
     "required": false,
@@ -26189,7 +26686,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1052
+        "line": 1054
       }
     ],
     "required": false,
@@ -26310,6 +26807,25 @@
     }
   },
   {
+    "field": "PlayerOperation.structure_changes",
+    "schema_pointer": "/$defs/PlayerOperation/properties/structure_changes",
+    "owners": [
+      {
+        "file": "server/protocol.py",
+        "line": 261
+      }
+    ],
+    "required": false,
+    "schema": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/StructureChange"
+      },
+      "title": "Structure Changes",
+      "type": "array"
+    }
+  },
+  {
     "field": "PlayerOperation.kind",
     "schema_pointer": "/$defs/PlayerOperation/properties/kind",
     "owners": [
@@ -26415,7 +26931,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1059
+        "line": 1061
       }
     ],
     "required": true,
@@ -26432,7 +26948,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1060
+        "line": 1062
       }
     ],
     "required": false,
@@ -26922,7 +27438,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1497
+        "line": 1568
       }
     ],
     "required": true,
@@ -26937,7 +27453,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1498
+        "line": 1569
       }
     ],
     "required": true,
@@ -26952,7 +27468,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1499
+        "line": 1570
       }
     ],
     "required": true,
@@ -26991,7 +27507,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1500
+        "line": 1571
       }
     ],
     "required": true,
@@ -27008,7 +27524,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1501
+        "line": 1572
       }
     ],
     "required": true,
@@ -27025,7 +27541,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 473
+        "line": 475
       }
     ],
     "required": false,
@@ -27042,7 +27558,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 474
+        "line": 476
       }
     ],
     "required": true,
@@ -27058,7 +27574,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 475
+        "line": 477
       }
     ],
     "required": true,
@@ -27081,7 +27597,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 476
+        "line": 478
       }
     ],
     "required": true,
@@ -27122,7 +27638,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 477
+        "line": 479
       }
     ],
     "required": true,
@@ -27163,7 +27679,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 478
+        "line": 480
       }
     ],
     "required": true,
@@ -27178,7 +27694,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 479
+        "line": 481
       }
     ],
     "required": false,
@@ -27962,8 +28478,8 @@
     ],
     "required": false,
     "schema": {
-      "const": 32,
-      "default": 32,
+      "const": 33,
+      "default": 33,
       "title": "Player Schema Version",
       "type": "integer",
       "minimum": -9007199254740991,
@@ -28333,7 +28849,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1205
+        "line": 1207
       }
     ],
     "required": true,
@@ -28367,7 +28883,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1206
+        "line": 1208
       }
     ],
     "required": true,
@@ -28382,7 +28898,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1177
+        "line": 1179
       }
     ],
     "required": true,
@@ -28397,7 +28913,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1178
+        "line": 1180
       }
     ],
     "required": true,
@@ -28412,7 +28928,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1179
+        "line": 1181
       }
     ],
     "required": true,
@@ -28427,7 +28943,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1180
+        "line": 1182
       }
     ],
     "required": true,
@@ -28444,7 +28960,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1196
+        "line": 1198
       }
     ],
     "required": true,
@@ -28478,7 +28994,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1197
+        "line": 1199
       }
     ],
     "required": true,
@@ -28493,7 +29009,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1198
+        "line": 1200
       }
     ],
     "required": false,
@@ -28517,7 +29033,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1199
+        "line": 1201
       }
     ],
     "required": false,
@@ -28542,7 +29058,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1200
+        "line": 1202
       }
     ],
     "required": false,
@@ -29091,7 +29607,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 528
+        "line": 530
       }
     ],
     "required": false,
@@ -29108,7 +29624,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 529
+        "line": 531
       }
     ],
     "required": true,
@@ -29124,7 +29640,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 530
+        "line": 532
       }
     ],
     "required": true,
@@ -29147,7 +29663,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 531
+        "line": 533
       }
     ],
     "required": true,
@@ -29162,7 +29678,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 532
+        "line": 534
       }
     ],
     "required": true,
@@ -29184,7 +29700,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 533
+        "line": 535
       }
     ],
     "required": false,
@@ -29825,7 +30341,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 788
+        "line": 790
       }
     ],
     "required": true,
@@ -29842,7 +30358,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 789
+        "line": 791
       }
     ],
     "required": false,
@@ -29863,7 +30379,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 790
+        "line": 792
       }
     ],
     "required": false,
@@ -29882,7 +30398,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 791
+        "line": 793
       }
     ],
     "required": false,
@@ -29901,7 +30417,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 889
+        "line": 891
       }
     ],
     "required": false,
@@ -29918,7 +30434,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 890
+        "line": 892
       }
     ],
     "required": false,
@@ -29934,7 +30450,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 891
+        "line": 893
       }
     ],
     "required": false,
@@ -29976,7 +30492,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 892
+        "line": 894
       }
     ],
     "required": false,
@@ -29994,7 +30510,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 893
+        "line": 895
       }
     ],
     "required": false,
@@ -30012,7 +30528,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 894
+        "line": 896
       }
     ],
     "required": false,
@@ -30030,7 +30546,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 895
+        "line": 897
       }
     ],
     "required": false,
@@ -30048,7 +30564,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 896
+        "line": 898
       }
     ],
     "required": false,
@@ -30069,7 +30585,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 897
+        "line": 899
       }
     ],
     "required": false,
@@ -30090,7 +30606,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 898
+        "line": 900
       }
     ],
     "required": false,
@@ -30111,7 +30627,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 899
+        "line": 901
       }
     ],
     "required": false,
@@ -30132,7 +30648,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 900
+        "line": 902
       }
     ],
     "required": false,
@@ -30148,7 +30664,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 901
+        "line": 903
       }
     ],
     "required": false,
@@ -30174,7 +30690,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 902
+        "line": 904
       }
     ],
     "required": false,
@@ -30190,7 +30706,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 903
+        "line": 905
       }
     ],
     "required": false,
@@ -30215,7 +30731,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 904
+        "line": 906
       }
     ],
     "required": false,
@@ -30231,7 +30747,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 905
+        "line": 907
       }
     ],
     "required": false,
@@ -30256,7 +30772,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 906
+        "line": 908
       }
     ],
     "required": false,
@@ -30272,7 +30788,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 907
+        "line": 909
       }
     ],
     "required": false,
@@ -30293,7 +30809,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 908
+        "line": 910
       }
     ],
     "required": false,
@@ -30314,7 +30830,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 909
+        "line": 911
       }
     ],
     "required": false,
@@ -30335,7 +30851,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 910
+        "line": 912
       }
     ],
     "required": false,
@@ -30356,7 +30872,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 912
+        "line": 914
       }
     ],
     "required": false,
@@ -30377,7 +30893,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 914
+        "line": 916
       }
     ],
     "required": false,
@@ -30398,7 +30914,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 915
+        "line": 917
       }
     ],
     "required": false,
@@ -30419,7 +30935,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 916
+        "line": 918
       }
     ],
     "required": false,
@@ -30440,7 +30956,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 820
+        "line": 822
       }
     ],
     "required": false,
@@ -30460,7 +30976,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 821
+        "line": 823
       }
     ],
     "required": false,
@@ -30481,7 +30997,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 822
+        "line": 824
       }
     ],
     "required": false,
@@ -30519,7 +31035,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 823
+        "line": 825
       }
     ],
     "required": false,
@@ -30537,7 +31053,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 824
+        "line": 826
       }
     ],
     "required": false,
@@ -30559,7 +31075,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 825
+        "line": 827
       }
     ],
     "required": false,
@@ -30578,7 +31094,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 826
+        "line": 828
       }
     ],
     "required": false,
@@ -30599,7 +31115,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 827
+        "line": 829
       }
     ],
     "required": false,
@@ -30618,7 +31134,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 828
+        "line": 830
       }
     ],
     "required": false,
@@ -30637,7 +31153,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 829
+        "line": 831
       }
     ],
     "required": false,
@@ -30658,7 +31174,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 830
+        "line": 832
       }
     ],
     "required": false,
@@ -30677,7 +31193,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 831
+        "line": 833
       }
     ],
     "required": false,
@@ -30698,7 +31214,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 832
+        "line": 834
       }
     ],
     "required": false,
@@ -30720,7 +31236,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 833
+        "line": 835
       }
     ],
     "required": false,
@@ -30739,7 +31255,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 834
+        "line": 836
       }
     ],
     "required": false,
@@ -30758,7 +31274,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 835
+        "line": 837
       }
     ],
     "required": false,
@@ -30777,7 +31293,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 140
+        "line": 142
       }
     ],
     "required": false,
@@ -30798,7 +31314,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 141
+        "line": 143
       }
     ],
     "required": false,
@@ -30819,7 +31335,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 142
+        "line": 144
       }
     ],
     "required": false,
@@ -30840,7 +31356,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 143
+        "line": 145
       }
     ],
     "required": false,
@@ -30861,7 +31377,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 144
+        "line": 146
       }
     ],
     "required": false,
@@ -30879,7 +31395,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 145
+        "line": 147
       }
     ],
     "required": false,
@@ -30917,7 +31433,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 146
+        "line": 148
       }
     ],
     "required": false,
@@ -30935,7 +31451,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 147
+        "line": 149
       }
     ],
     "required": false,
@@ -30953,7 +31469,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 148
+        "line": 150
       }
     ],
     "required": false,
@@ -30971,7 +31487,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 149
+        "line": 151
       }
     ],
     "required": false,
@@ -30988,7 +31504,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 150
+        "line": 152
       }
     ],
     "required": false,
@@ -31006,7 +31522,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 151
+        "line": 153
       }
     ],
     "required": false,
@@ -31038,7 +31554,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 152
+        "line": 154
       }
     ],
     "required": false,
@@ -31056,7 +31572,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 153
+        "line": 155
       }
     ],
     "required": false,
@@ -31074,7 +31590,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 154
+        "line": 156
       }
     ],
     "required": false,
@@ -31092,7 +31608,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 155
+        "line": 157
       }
     ],
     "required": false,
@@ -31110,7 +31626,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 162
+        "line": 164
       }
     ],
     "required": true,
@@ -31126,7 +31642,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 163
+        "line": 165
       }
     ],
     "required": true,
@@ -31140,7 +31656,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 164
+        "line": 166
       }
     ],
     "required": false,
@@ -31159,7 +31675,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 484
+        "line": 486
       }
     ],
     "required": false,
@@ -31176,7 +31692,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 485
+        "line": 487
       }
     ],
     "required": true,
@@ -31192,7 +31708,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 486
+        "line": 488
       }
     ],
     "required": true,
@@ -31208,7 +31724,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 487
+        "line": 489
       }
     ],
     "required": true,
@@ -31230,7 +31746,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 488
+        "line": 490
       }
     ],
     "required": true,
@@ -31252,7 +31768,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 489
+        "line": 491
       }
     ],
     "required": true,
@@ -31269,7 +31785,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 490
+        "line": 492
       }
     ],
     "required": true,
@@ -31513,7 +32029,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 703
+        "line": 705
       }
     ],
     "required": false,
@@ -31534,7 +32050,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 704
+        "line": 706
       }
     ],
     "required": false,
@@ -31549,7 +32065,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 705
+        "line": 707
       }
     ],
     "required": false,
@@ -31570,7 +32086,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 706
+        "line": 708
       }
     ],
     "required": false,
@@ -31592,7 +32108,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 707
+        "line": 709
       }
     ],
     "required": false,
@@ -31628,7 +32144,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 708
+        "line": 710
       }
     ],
     "required": false,
@@ -31651,7 +32167,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 709
+        "line": 711
       }
     ],
     "required": false,
@@ -31674,7 +32190,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 710
+        "line": 712
       }
     ],
     "required": false,
@@ -31695,7 +32211,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 711
+        "line": 713
       }
     ],
     "required": false,
@@ -31721,7 +32237,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 712
+        "line": 714
       }
     ],
     "required": false,
@@ -31744,7 +32260,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 713
+        "line": 715
       }
     ],
     "required": false,
@@ -31767,7 +32283,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 714
+        "line": 716
       }
     ],
     "required": false,
@@ -31808,7 +32324,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 715
+        "line": 717
       }
     ],
     "required": false,
@@ -31864,7 +32380,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 716
+        "line": 718
       }
     ],
     "required": false,
@@ -31882,7 +32398,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 717
+        "line": 719
       }
     ],
     "required": false,
@@ -31909,7 +32425,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 718
+        "line": 720
       }
     ],
     "required": false,
@@ -31930,7 +32446,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 719
+        "line": 721
       }
     ],
     "required": false,
@@ -32388,7 +32904,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 654
+        "line": 656
       }
     ],
     "required": true,
@@ -32402,7 +32918,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 655
+        "line": 657
       }
     ],
     "required": true,
@@ -32417,7 +32933,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 656
+        "line": 658
       }
     ],
     "required": true,
@@ -32432,7 +32948,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 728
+        "line": 730
       }
     ],
     "required": false,
@@ -32451,7 +32967,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 729
+        "line": 731
       }
     ],
     "required": false,
@@ -32470,7 +32986,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 730
+        "line": 732
       }
     ],
     "required": false,
@@ -32489,7 +33005,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 731
+        "line": 733
       }
     ],
     "required": false,
@@ -32508,7 +33024,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 732
+        "line": 734
       }
     ],
     "required": false,
@@ -32527,7 +33043,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 733
+        "line": 735
       }
     ],
     "required": false,
@@ -32591,7 +33107,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 734
+        "line": 736
       }
     ],
     "required": false,
@@ -32613,7 +33129,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 735
+        "line": 737
       }
     ],
     "required": false,
@@ -32627,7 +33143,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 675
+        "line": 677
       }
     ],
     "required": false,
@@ -32649,7 +33165,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 676
+        "line": 678
       }
     ],
     "required": true,
@@ -32667,7 +33183,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 677
+        "line": 679
       }
     ],
     "required": false,
@@ -32683,7 +33199,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 678
+        "line": 680
       }
     ],
     "required": false,
@@ -32705,7 +33221,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 679
+        "line": 681
       }
     ],
     "required": false,
@@ -32728,7 +33244,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 680
+        "line": 682
       }
     ],
     "required": false,
@@ -32765,7 +33281,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 681
+        "line": 683
       }
     ],
     "required": false,
@@ -32789,7 +33305,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 682
+        "line": 684
       }
     ],
     "required": false,
@@ -32813,7 +33329,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 683
+        "line": 685
       }
     ],
     "required": false,
@@ -32835,7 +33351,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 684
+        "line": 686
       }
     ],
     "required": false,
@@ -32862,7 +33378,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 685
+        "line": 687
       }
     ],
     "required": false,
@@ -32886,7 +33402,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 686
+        "line": 688
       }
     ],
     "required": false,
@@ -32910,7 +33426,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 687
+        "line": 689
       }
     ],
     "required": false,
@@ -32952,7 +33468,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 688
+        "line": 690
       }
     ],
     "required": false,
@@ -33009,7 +33525,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 689
+        "line": 691
       }
     ],
     "required": false,
@@ -33028,7 +33544,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 690
+        "line": 692
       }
     ],
     "required": false,
@@ -33056,7 +33572,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 691
+        "line": 693
       }
     ],
     "required": false,
@@ -33078,7 +33594,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 692
+        "line": 694
       }
     ],
     "required": false,
@@ -33097,7 +33613,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 693
+        "line": 695
       }
     ],
     "required": false,
@@ -33116,7 +33632,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 694
+        "line": 696
       }
     ],
     "required": false,
@@ -33135,7 +33651,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 943
+        "line": 945
       }
     ],
     "required": false,
@@ -33152,7 +33668,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 944
+        "line": 946
       }
     ],
     "required": true,
@@ -33168,7 +33684,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 945
+        "line": 947
       }
     ],
     "required": false,
@@ -33206,7 +33722,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 946
+        "line": 948
       }
     ],
     "required": true,
@@ -33227,7 +33743,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 947
+        "line": 949
       }
     ],
     "required": true,
@@ -33248,7 +33764,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 948
+        "line": 950
       }
     ],
     "required": false,
@@ -33271,7 +33787,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 949
+        "line": 951
       }
     ],
     "required": false,
@@ -33294,7 +33810,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 950
+        "line": 952
       }
     ],
     "required": false,
@@ -33309,7 +33825,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 951
+        "line": 953
       }
     ],
     "required": false,
@@ -33331,7 +33847,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 952
+        "line": 954
       }
     ],
     "required": false,
@@ -33369,7 +33885,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 585
+        "line": 587
       }
     ],
     "required": false,
@@ -33386,7 +33902,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 586
+        "line": 588
       }
     ],
     "required": true,
@@ -33400,7 +33916,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 587
+        "line": 589
       }
     ],
     "required": true,
@@ -33423,7 +33939,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 588
+        "line": 590
       }
     ],
     "required": true,
@@ -33457,7 +33973,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 589
+        "line": 591
       }
     ],
     "required": false,
@@ -33481,7 +33997,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 590
+        "line": 592
       }
     ],
     "required": false,
@@ -33506,7 +34022,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 591
+        "line": 593
       }
     ],
     "required": false,
@@ -33528,7 +34044,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 592
+        "line": 594
       }
     ],
     "required": false,
@@ -33550,7 +34066,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 593
+        "line": 595
       }
     ],
     "required": false,
@@ -33566,7 +34082,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 594
+        "line": 596
       }
     ],
     "required": false,
@@ -33588,7 +34104,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 595
+        "line": 597
       }
     ],
     "required": false,
@@ -33799,7 +34315,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 376
+        "line": 378
       }
     ],
     "required": false,
@@ -33816,7 +34332,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 377
+        "line": 379
       }
     ],
     "required": false,
@@ -33840,7 +34356,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 378
+        "line": 380
       }
     ],
     "required": true,
@@ -33863,7 +34379,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 379
+        "line": 381
       }
     ],
     "required": false,
@@ -33886,7 +34402,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 380
+        "line": 382
       }
     ],
     "required": false,
@@ -33909,7 +34425,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 381
+        "line": 383
       }
     ],
     "required": false,
@@ -33951,7 +34467,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 382
+        "line": 384
       }
     ],
     "required": false,
@@ -33971,7 +34487,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 383
+        "line": 385
       }
     ],
     "required": false,
@@ -33993,7 +34509,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 384
+        "line": 386
       }
     ],
     "required": false,
@@ -34015,7 +34531,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 385
+        "line": 387
       }
     ],
     "required": false,
@@ -34042,7 +34558,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 386
+        "line": 388
       }
     ],
     "required": false,
@@ -34066,7 +34582,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 387
+        "line": 389
       }
     ],
     "required": false,
@@ -34089,7 +34605,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 388
+        "line": 390
       }
     ],
     "required": false,
@@ -34131,7 +34647,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 389
+        "line": 391
       }
     ],
     "required": false,
@@ -34156,7 +34672,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 390
+        "line": 392
       }
     ],
     "required": false,
@@ -34177,7 +34693,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 392
+        "line": 394
       }
     ],
     "required": false,
@@ -34196,7 +34712,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 393
+        "line": 395
       }
     ],
     "required": false,
@@ -34253,7 +34769,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 396
+        "line": 398
       }
     ],
     "required": false,
@@ -34298,7 +34814,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 397
+        "line": 399
       }
     ],
     "required": false,
@@ -34317,7 +34833,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 398
+        "line": 400
       }
     ],
     "required": false,
@@ -34345,7 +34861,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 399
+        "line": 401
       }
     ],
     "required": false,
@@ -34365,7 +34881,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 400
+        "line": 402
       }
     ],
     "required": false,
@@ -34407,7 +34923,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 401
+        "line": 403
       }
     ],
     "required": false,
@@ -35470,7 +35986,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 440
+        "line": 442
       }
     ],
     "required": false,
@@ -35487,7 +36003,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 441
+        "line": 443
       }
     ],
     "required": true,
@@ -35503,7 +36019,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 442
+        "line": 444
       }
     ],
     "required": true,
@@ -35537,7 +36053,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 443
+        "line": 445
       }
     ],
     "required": true,
@@ -35571,7 +36087,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 444
+        "line": 446
       }
     ],
     "required": true,
@@ -35588,7 +36104,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 445
+        "line": 447
       }
     ],
     "required": true,
@@ -35605,7 +36121,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 446
+        "line": 448
       }
     ],
     "required": true,
@@ -35642,7 +36158,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 447
+        "line": 449
       }
     ],
     "required": true,
@@ -35656,7 +36172,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 448
+        "line": 450
       }
     ],
     "required": true,
@@ -35670,7 +36186,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 449
+        "line": 451
       }
     ],
     "required": true,
@@ -35685,7 +36201,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 450
+        "line": 452
       }
     ],
     "required": false,
@@ -35710,7 +36226,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 451
+        "line": 453
       }
     ],
     "required": false,
@@ -35732,7 +36248,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 452
+        "line": 454
       }
     ],
     "required": false,
@@ -35754,7 +36270,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 453
+        "line": 455
       }
     ],
     "required": false,
@@ -36120,6 +36636,413 @@
     "required": true,
     "schema": {
       "$ref": "#/$defs/StatusSnapshot"
+    }
+  },
+  {
+    "field": "StructureChange.at_update",
+    "schema_pointer": "/$defs/StructureChange/properties/at_update",
+    "owners": [
+      {
+        "file": "dnd/player/facts.py",
+        "line": 1531
+      }
+    ],
+    "required": true,
+    "schema": {
+      "title": "At Update",
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    }
+  },
+  {
+    "field": "StructureChange.observed",
+    "schema_pointer": "/$defs/StructureChange/properties/observed",
+    "owners": [
+      {
+        "file": "dnd/player/facts.py",
+        "line": 1532
+      }
+    ],
+    "required": false,
+    "schema": {
+      "default": false,
+      "title": "Observed",
+      "type": "boolean"
+    }
+  },
+  {
+    "field": "StructureChange.rows",
+    "schema_pointer": "/$defs/StructureChange/properties/rows",
+    "owners": [
+      {
+        "file": "dnd/player/facts.py",
+        "line": 1533
+      }
+    ],
+    "required": false,
+    "schema": {
+      "$ref": "#/$defs/StructureRows",
+      "default": {
+        "tile_looks": [],
+        "boundary_structures": [],
+        "tiles": [],
+        "objects": [],
+        "connectors": [],
+        "regions": []
+      }
+    }
+  },
+  {
+    "field": "StructureChange.tiles_removed",
+    "schema_pointer": "/$defs/StructureChange/properties/tiles_removed",
+    "owners": [
+      {
+        "file": "dnd/player/facts.py",
+        "line": 1534
+      }
+    ],
+    "required": false,
+    "schema": {
+      "default": [],
+      "items": {
+        "maxItems": 3,
+        "minItems": 3,
+        "prefixItems": [
+          {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        ],
+        "type": "array"
+      },
+      "title": "Tiles Removed",
+      "type": "array"
+    }
+  },
+  {
+    "field": "StructureChange.objects_removed",
+    "schema_pointer": "/$defs/StructureChange/properties/objects_removed",
+    "owners": [
+      {
+        "file": "dnd/player/facts.py",
+        "line": 1535
+      }
+    ],
+    "required": false,
+    "schema": {
+      "default": [],
+      "items": {
+        "format": "uuid",
+        "type": "string"
+      },
+      "title": "Objects Removed",
+      "type": "array"
+    }
+  },
+  {
+    "field": "StructureChange.connectors_removed",
+    "schema_pointer": "/$defs/StructureChange/properties/connectors_removed",
+    "owners": [
+      {
+        "file": "dnd/player/facts.py",
+        "line": 1536
+      }
+    ],
+    "required": false,
+    "schema": {
+      "default": [],
+      "items": {
+        "format": "uuid",
+        "type": "string"
+      },
+      "title": "Connectors Removed",
+      "type": "array"
+    }
+  },
+  {
+    "field": "StructureObject.look",
+    "schema_pointer": "/$defs/StructureObject/properties/look",
+    "owners": [
+      {
+        "file": "dnd/player/facts.py",
+        "line": 1503
+      }
+    ],
+    "required": true,
+    "schema": {
+      "$ref": "#/$defs/ObjectLook"
+    }
+  },
+  {
+    "field": "StructureObject.state",
+    "schema_pointer": "/$defs/StructureObject/properties/state",
+    "owners": [
+      {
+        "file": "dnd/player/facts.py",
+        "line": 1504
+      }
+    ],
+    "required": true,
+    "schema": {
+      "$ref": "#/$defs/ObjectState"
+    }
+  },
+  {
+    "field": "StructureObject.placement",
+    "schema_pointer": "/$defs/StructureObject/properties/placement",
+    "owners": [
+      {
+        "file": "dnd/player/facts.py",
+        "line": 1505
+      }
+    ],
+    "required": true,
+    "schema": {
+      "$ref": "#/$defs/ObjectPlacement"
+    }
+  },
+  {
+    "field": "StructureRows.tile_looks",
+    "schema_pointer": "/$defs/StructureRows/properties/tile_looks",
+    "owners": [
+      {
+        "file": "dnd/player/facts.py",
+        "line": 1512
+      }
+    ],
+    "required": false,
+    "schema": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/TileLook"
+      },
+      "title": "Tile Looks",
+      "type": "array"
+    }
+  },
+  {
+    "field": "StructureRows.boundary_structures",
+    "schema_pointer": "/$defs/StructureRows/properties/boundary_structures",
+    "owners": [
+      {
+        "file": "dnd/player/facts.py",
+        "line": 1513
+      }
+    ],
+    "required": false,
+    "schema": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/BoundaryStructureStatic"
+      },
+      "title": "Boundary Structures",
+      "type": "array"
+    }
+  },
+  {
+    "field": "StructureRows.tiles",
+    "schema_pointer": "/$defs/StructureRows/properties/tiles",
+    "owners": [
+      {
+        "file": "dnd/player/facts.py",
+        "line": 1514
+      }
+    ],
+    "required": false,
+    "schema": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/StructureTile"
+      },
+      "title": "Tiles",
+      "type": "array"
+    }
+  },
+  {
+    "field": "StructureRows.objects",
+    "schema_pointer": "/$defs/StructureRows/properties/objects",
+    "owners": [
+      {
+        "file": "dnd/player/facts.py",
+        "line": 1515
+      }
+    ],
+    "required": false,
+    "schema": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/StructureObject"
+      },
+      "title": "Objects",
+      "type": "array"
+    }
+  },
+  {
+    "field": "StructureRows.connectors",
+    "schema_pointer": "/$defs/StructureRows/properties/connectors",
+    "owners": [
+      {
+        "file": "dnd/player/facts.py",
+        "line": 1516
+      }
+    ],
+    "required": false,
+    "schema": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/WorldConnectorState"
+      },
+      "title": "Connectors",
+      "type": "array"
+    }
+  },
+  {
+    "field": "StructureRows.regions",
+    "schema_pointer": "/$defs/StructureRows/properties/regions",
+    "owners": [
+      {
+        "file": "dnd/player/facts.py",
+        "line": 1518
+      }
+    ],
+    "required": false,
+    "schema": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/DisplayRegion"
+      },
+      "title": "Regions",
+      "type": "array"
+    }
+  },
+  {
+    "field": "StructureTile.tile_uuid",
+    "schema_pointer": "/$defs/StructureTile/properties/tile_uuid",
+    "owners": [
+      {
+        "file": "dnd/player/facts.py",
+        "line": 1489
+      }
+    ],
+    "required": true,
+    "schema": {
+      "format": "uuid",
+      "title": "Tile Uuid",
+      "type": "string"
+    }
+  },
+  {
+    "field": "StructureTile.position",
+    "schema_pointer": "/$defs/StructureTile/properties/position",
+    "owners": [
+      {
+        "file": "dnd/player/facts.py",
+        "line": 1490
+      }
+    ],
+    "required": true,
+    "schema": {
+      "maxItems": 3,
+      "minItems": 3,
+      "prefixItems": [
+        {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        }
+      ],
+      "title": "Position",
+      "type": "array"
+    }
+  },
+  {
+    "field": "StructureTile.look",
+    "schema_pointer": "/$defs/StructureTile/properties/look",
+    "owners": [
+      {
+        "file": "dnd/player/facts.py",
+        "line": 1491
+      }
+    ],
+    "required": true,
+    "schema": {
+      "title": "Look",
+      "type": "string"
+    }
+  },
+  {
+    "field": "StructureTile.elevation_steps",
+    "schema_pointer": "/$defs/StructureTile/properties/elevation_steps",
+    "owners": [
+      {
+        "file": "dnd/player/facts.py",
+        "line": 1492
+      }
+    ],
+    "required": true,
+    "schema": {
+      "title": "Elevation Steps",
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    }
+  },
+  {
+    "field": "StructureTile.surface_kind",
+    "schema_pointer": "/$defs/StructureTile/properties/surface_kind",
+    "owners": [
+      {
+        "file": "dnd/player/facts.py",
+        "line": 1493
+      }
+    ],
+    "required": true,
+    "schema": {
+      "$ref": "#/$defs/ElevationSurfaceKind"
+    }
+  },
+  {
+    "field": "StructureTile.slope_axis",
+    "schema_pointer": "/$defs/StructureTile/properties/slope_axis",
+    "owners": [
+      {
+        "file": "dnd/player/facts.py",
+        "line": 1494
+      }
+    ],
+    "required": false,
+    "schema": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/SlopeAxis"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
     }
   },
   {
@@ -36679,7 +37602,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 550
+        "line": 552
       }
     ],
     "required": false,
@@ -36696,7 +37619,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 551
+        "line": 553
       }
     ],
     "required": true,
@@ -36712,7 +37635,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 552
+        "line": 554
       }
     ],
     "required": true,
@@ -36729,7 +37652,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 553
+        "line": 555
       }
     ],
     "required": false,
@@ -36790,7 +37713,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1146
+        "line": 1148
       }
     ],
     "required": true,
@@ -36804,7 +37727,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1147
+        "line": 1149
       }
     ],
     "required": true,
@@ -36820,7 +37743,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1148
+        "line": 1150
       }
     ],
     "required": true,
@@ -36836,7 +37759,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1149
+        "line": 1151
       }
     ],
     "required": true,
@@ -36852,7 +37775,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1150
+        "line": 1152
       }
     ],
     "required": true,
@@ -36868,7 +37791,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1151
+        "line": 1153
       }
     ],
     "required": true,
@@ -36884,7 +37807,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1152
+        "line": 1154
       }
     ],
     "required": true,
@@ -36900,7 +37823,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1153
+        "line": 1155
       }
     ],
     "required": true,
@@ -36916,7 +37839,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1169
+        "line": 1171
       }
     ],
     "required": true,
@@ -36950,7 +37873,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1170
+        "line": 1172
       }
     ],
     "required": true,
@@ -36968,7 +37891,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1161
+        "line": 1163
       }
     ],
     "required": true,
@@ -37002,7 +37925,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1162
+        "line": 1164
       }
     ],
     "required": true,
@@ -37016,7 +37939,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1124
+        "line": 1126
       }
     ],
     "required": true,
@@ -37031,7 +37954,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1125
+        "line": 1127
       }
     ],
     "required": true,
@@ -37045,7 +37968,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1126
+        "line": 1128
       }
     ],
     "required": true,
@@ -37060,7 +37983,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1134
+        "line": 1136
       }
     ],
     "required": true,
@@ -37094,7 +38017,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1135
+        "line": 1137
       }
     ],
     "required": true,
@@ -37110,7 +38033,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1136
+        "line": 1138
       }
     ],
     "required": true,
@@ -37457,7 +38380,7 @@
     "owners": [
       {
         "file": "dnd/core/traversal_connectors.py",
-        "line": 294
+        "line": 302
       }
     ],
     "required": true,
@@ -37473,7 +38396,7 @@
     "owners": [
       {
         "file": "dnd/core/traversal_connectors.py",
-        "line": 295
+        "line": 303
       }
     ],
     "required": true,
@@ -37490,7 +38413,7 @@
     "owners": [
       {
         "file": "dnd/core/traversal_connectors.py",
-        "line": 296
+        "line": 304
       }
     ],
     "required": true,
@@ -37507,7 +38430,7 @@
     "owners": [
       {
         "file": "dnd/core/traversal_connectors.py",
-        "line": 297
+        "line": 305
       }
     ],
     "required": true,
@@ -37541,7 +38464,7 @@
     "owners": [
       {
         "file": "dnd/core/traversal_connectors.py",
-        "line": 298
+        "line": 306
       }
     ],
     "required": true,
@@ -37575,7 +38498,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 608
+        "line": 610
       }
     ],
     "required": false,
@@ -37592,7 +38515,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 609
+        "line": 611
       }
     ],
     "required": true,
@@ -37606,7 +38529,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 610
+        "line": 612
       }
     ],
     "required": true,
@@ -37629,7 +38552,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 611
+        "line": 613
       }
     ],
     "required": true,
@@ -37986,7 +38909,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1067
+        "line": 1069
       }
     ],
     "required": false,
@@ -38007,7 +38930,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1068
+        "line": 1070
       }
     ],
     "required": false,
@@ -38097,7 +39020,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 228
+        "line": 230
       }
     ],
     "required": true,
@@ -38111,7 +39034,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 229
+        "line": 231
       }
     ],
     "required": true,
@@ -38703,7 +39626,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1433
+        "line": 1435
       }
     ],
     "required": true,
@@ -38720,7 +39643,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1434
+        "line": 1436
       }
     ],
     "required": false,
@@ -38741,7 +39664,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1435
+        "line": 1437
       }
     ],
     "required": false,
@@ -38762,7 +39685,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1436
+        "line": 1438
       }
     ],
     "required": false,
@@ -38784,7 +39707,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1437
+        "line": 1439
       }
     ],
     "required": false,
@@ -39023,12 +39946,77 @@
     }
   },
   {
+    "field": "WorldConnectorState.owner_uuid",
+    "schema_pointer": "/$defs/WorldConnectorState/properties/owner_uuid",
+    "owners": [
+      {
+        "file": "dnd/types/event_facts.py",
+        "line": 315
+      }
+    ],
+    "required": false,
+    "schema": {
+      "anyOf": [
+        {
+          "format": "uuid",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Owner Uuid"
+    }
+  },
+  {
+    "field": "WorldConnectorState.flight_run_cells",
+    "schema_pointer": "/$defs/WorldConnectorState/properties/flight_run_cells",
+    "owners": [
+      {
+        "file": "dnd/types/event_facts.py",
+        "line": 316
+      }
+    ],
+    "required": false,
+    "schema": {
+      "anyOf": [
+        {
+          "maximum": 3,
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Flight Run Cells"
+    }
+  },
+  {
+    "field": "WorldConnectorState.structural",
+    "schema_pointer": "/$defs/WorldConnectorState/properties/structural",
+    "owners": [
+      {
+        "file": "dnd/types/event_facts.py",
+        "line": 317
+      }
+    ],
+    "required": false,
+    "schema": {
+      "default": false,
+      "title": "Structural",
+      "type": "boolean"
+    }
+  },
+  {
     "field": "WorldConnectorState.action_cost_type",
     "schema_pointer": "/$defs/WorldConnectorState/properties/action_cost_type",
     "owners": [
       {
         "file": "dnd/types/event_facts.py",
-        "line": 315
+        "line": 318
       }
     ],
     "required": false,
@@ -39050,7 +40038,7 @@
     "owners": [
       {
         "file": "dnd/types/event_facts.py",
-        "line": 316
+        "line": 319
       }
     ],
     "required": false,
@@ -39068,7 +40056,7 @@
     "owners": [
       {
         "file": "dnd/types/event_facts.py",
-        "line": 317
+        "line": 320
       }
     ],
     "required": true,
@@ -39083,7 +40071,7 @@
     "owners": [
       {
         "file": "dnd/types/event_facts.py",
-        "line": 318
+        "line": 321
       }
     ],
     "required": true,
@@ -39098,7 +40086,7 @@
     "owners": [
       {
         "file": "dnd/types/event_facts.py",
-        "line": 319
+        "line": 322
       }
     ],
     "required": true,
@@ -39539,7 +40527,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1456
+        "line": 1458
       }
     ],
     "required": true,
@@ -39556,7 +40544,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1457
+        "line": 1459
       }
     ],
     "required": false,
@@ -39575,7 +40563,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1458
+        "line": 1460
       }
     ],
     "required": false,
@@ -39594,7 +40582,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1459
+        "line": 1461
       }
     ],
     "required": false,
@@ -39613,7 +40601,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1460
+        "line": 1462
       }
     ],
     "required": false,
@@ -39632,7 +40620,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1461
+        "line": 1463
       }
     ],
     "required": false,
@@ -39651,7 +40639,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1462
+        "line": 1464
       }
     ],
     "required": false,
@@ -39670,7 +40658,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1463
+        "line": 1465
       }
     ],
     "required": false,
@@ -39689,7 +40677,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1464
+        "line": 1466
       }
     ],
     "required": false,
@@ -39708,7 +40696,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1465
+        "line": 1467
       }
     ],
     "required": false,
@@ -39727,7 +40715,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1466
+        "line": 1468
       }
     ],
     "required": false,
@@ -39746,7 +40734,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1467
+        "line": 1469
       }
     ],
     "required": false,
@@ -39768,7 +40756,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1468
+        "line": 1470
       }
     ],
     "required": false,
@@ -39788,7 +40776,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1469
+        "line": 1471
       }
     ],
     "required": false,
@@ -39808,7 +40796,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1470
+        "line": 1472
       }
     ],
     "required": false,
@@ -39827,7 +40815,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1471
+        "line": 1473
       }
     ],
     "required": false,
@@ -39846,7 +40834,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1472
+        "line": 1474
       }
     ],
     "required": false,
@@ -39865,7 +40853,7 @@
     "owners": [
       {
         "file": "dnd/player/facts.py",
-        "line": 1473
+        "line": 1475
       }
     ],
     "required": false,

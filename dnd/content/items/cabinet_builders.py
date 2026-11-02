@@ -54,7 +54,7 @@ def place_cabinet_passage(position: WorldPosition, *,
         variant=ItemVisualVariantParameters(visual_variant_id="white_mermaid"))
     body.blocks_optics_field = body.blocks_propagation_field = True
     body.contact_passage = ContactPassage.BLOCKED
-    back = build_authored_door("environment.door.indoor_door_shabby_plain",
+    back = build_authored_door("environment.door.indoor_door_shabby_plain", architecture=False,
         variant=ItemVisualVariantParameters(display_name="Cabinet back", visual_variant_id="cabinet_false_back"))
     back.closure_clearance_uuid = body.uuid
     hook = build_control_lever(ControlLink(target_item_uuid=back.uuid, target_kind="door"))
@@ -126,7 +126,8 @@ def place_wardrobe_passage(position: WorldPosition, *,
     body.visual_variant_id = "wardrobe116.back_closed"
     body.blocks_optics_field = body.blocks_propagation_field = True
     body.contact_passage = ContactPassage.BLOCKED
-    back = build_authored_door("environment.door.wardrobe116.back", source_entity_uuid=body.uuid, swing=DoorSwing.INWARD)
+    back = build_authored_door("environment.door.wardrobe116.back", source_entity_uuid=body.uuid,
+        swing=DoorSwing.INWARD, architecture=False)
     back.open_blocked_channels = (WorldEdgeChannel.MOVEMENT,)
     back.closure_clearance_uuid = body.uuid
     hook = build_control_lever(ControlLink(target_item_uuid=back.uuid, target_kind="door"))

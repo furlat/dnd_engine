@@ -13,4 +13,4 @@ def build(grid):
         for y in range(12):
             raised = 7 <= x <= 9 and 7 <= y <= 9
             grid.set_tile(x, y, 2 if raised else 0, fire_event=False, default_light=LightLevel.BRIGHT_LIGHT, surface=ground)
-    return {'yard': (2, 2, 0), 'platform': (8, 8, 2)}, {}
+    return {'yard': (2, 2, 0), 'platform': (8, 8, 2)}, {}, ()

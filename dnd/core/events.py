@@ -35,6 +35,7 @@ __all__ = [
 ]
 
 from dnd.types.position import WorldPosition
+from dnd.types.display_regions import DisplayRegion
 
 from dnd.types.event_facts import (JOINS_A_STEP, SIMULTANEOUS_ENTRIES, GroupEntryKind, HandlerGroupDispatch, LandingKind, EventType as EventType, EventPhase as EventPhase, MovementTrajectory as MovementTrajectory, SpatialChangeType as SpatialChangeType, WorldTileState as WorldTileState, KeyedTileChange, WorldConnectorState as WorldConnectorState)
 
@@ -813,6 +814,8 @@ class WorldInitializedEvent(Event):
     tiles: Tuple[WorldTileState, ...]
     objects: Tuple[WorldObjectState, ...] = ()
     connectors: Tuple[WorldConnectorState, ...] = ()
+    # The map author's buildings, storeys and rooms (display layout, never read by a rule).
+    regions: Tuple[DisplayRegion, ...] = ()
 
 
 class MechanismInstallEvent(Event):

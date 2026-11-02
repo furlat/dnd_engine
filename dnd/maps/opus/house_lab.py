@@ -11,9 +11,11 @@ doorway and behind corners, so actor-against-wall order shows in every capture:
   D1-D3 odd-width joins under one hip (FACTORY_TO_CLIENT_ROOF_ODD_JOINS_2026-11-02): an L, an end join, a T
 Every house but A3 (the flat terrace control) and B4 carries a pitched roof through `site.roof`, its eave at the top
 of the walls it caps (CLIENT_TO_BACKEND_ROOF_CONSTRUCTION_2026-11-02, section 7).
+Every house but B4 is a display region named for its plot (A1 ... D3), with its storeys and one room per storey; the
+L, the T and D1-D3 are one room over their two rectangles.
 """
 from dnd.maps.opus.kit import EAST, NORTH, SOUTH, WEST, Site
-from dnd.maps.opus.prefabs import F8, lined_house
+from dnd.maps.opus.prefabs import F8, lined_house, plain_room
 
 TITLE = 'House lab'
 SIZE = (36, 33)
@@ -26,28 +28,32 @@ site.fill(0, 0, SIZE[0] - 1, SIZE[1] - 1, 0, 'stone')
 site.floor(0, 0, SIZE[0] - 1, SIZE[1] - 1, PAVING)
 
 # Row A (y 3..6) --------------------------------------------------------------------
-lined_house(site, 2, 3, 5, 6, 0, look='ochre_plaster', door=(3, 3, SOUTH), roof=None)                       # A1
-site.roof(2, 3, 5, 6, 2, material='earth', form='gable', ridge_axis='x', covering='clay')
-lined_house(site, 10, 3, 13, 6, 0, look='ochre_plaster', door=(11, 3, SOUTH), roof=None,                     # A2
+lined_house(site, 2, 3, 5, 6, 0, look='ochre_plaster', door=(3, 3, SOUTH), roof=None, region='A1')          # A1
+with site.building('A1'):
+    site.roof(2, 3, 5, 6, 2, material='earth', form='gable', ridge_axis='x', covering='clay')
+lined_house(site, 10, 3, 13, 6, 0, look='ochre_plaster', door=(11, 3, SOUTH), roof=None, region='A2',        # A2
             windows={(13, 3, SOUTH): None, (13, 5, EAST): None, (10, 5, WEST): None})
-site.roof(10, 3, 13, 6, 2, material='earth', form='hip', ridge_axis='x', covering='clay')
-lined_house(site, 18, 3, 21, 6, 0, look='lemon_plaster', door=(19, 3, SOUTH))                               # A3
-lined_house(site, 26, 3, 29, 6, 0, look='ochre_plaster', door=(27, 3, SOUTH), roof=None,                     # A4
+with site.building('A2'):
+    site.roof(10, 3, 13, 6, 2, material='earth', form='hip', ridge_axis='x', covering='clay')
+lined_house(site, 18, 3, 21, 6, 0, look='lemon_plaster', door=(19, 3, SOUTH), region='A3')                  # A3
+lined_house(site, 26, 3, 29, 6, 0, look='ochre_plaster', door=(27, 3, SOUTH), roof=None, region='A4',        # A4
             upper={'spiral': (27, 4, EAST), 'windows': {(26, 5, WEST): None}})
-site.roof(26, 3, 29, 6, 4, material='vegetation', form='gable', ridge_axis='y', covering='thatch')   # over the timber storey
+with site.building('A4'):
+    site.roof(26, 3, 29, 6, 4, material='vegetation', form='gable', ridge_axis='y', covering='thatch')   # over the timber storey
 
 # Row B (y 13..16) ------------------------------------------------------------------
-lined_house(site, 2, 13, 5, 16, 0, look='lemon_plaster', door=(3, 13, SOUTH), roof=None,                     # B1
+lined_house(site, 2, 13, 5, 16, 0, look='lemon_plaster', door=(3, 13, SOUTH), roof=None, region='B1',       # B1
             upper={'spiral': (3, 14, EAST), 'look': 'lemon_plaster'})
-site.roof(2, 13, 5, 16, 4, material='earth', form='gable', ridge_axis='x', covering='clay')
-site.floor(10, 13, 13, 16, STONE_FLOOR)                                                                      # B2
-site.room(10, 13, 13, 16, 0, material='stone', doors={(11, 13, SOUTH): None},
-          windows={(13, 15, EAST): 'environment.window.fantasy_d7'})
-site.roof(10, 13, 13, 16, 2, material='stone', form='gable', ridge_axis='x', covering='slate')
-site.floor(18, 13, 21, 16, WOOD_FLOOR)                                                                       # B3
-site.room(18, 13, 21, 16, 0, material='wood', doors={(19, 13, SOUTH): None},
-          windows={(21, 15, EAST): 'environment.window.fantasy_g8'})
-site.roof(18, 13, 21, 16, 2, material='wood', form='gable', ridge_axis='y', covering='plank')
+with site.building('B1'):
+    site.roof(2, 13, 5, 16, 4, material='earth', form='gable', ridge_axis='x', covering='clay')
+plain_room(site, 10, 13, 13, 16, 0, material='stone', floor=STONE_FLOOR, door=(11, 13, SOUTH),               # B2
+           windows={(13, 15, EAST): 'environment.window.fantasy_d7'}, region='B2')
+with site.building('B2'):
+    site.roof(10, 13, 13, 16, 2, material='stone', form='gable', ridge_axis='x', covering='slate')
+plain_room(site, 18, 13, 21, 16, 0, material='wood', floor=WOOD_FLOOR, door=(19, 13, SOUTH),                 # B3
+           windows={(21, 15, EAST): 'environment.window.fantasy_g8'}, region='B3')
+with site.building('B3'):
+    site.roof(18, 13, 21, 16, 2, material='wood', form='gable', ridge_axis='y', covering='plank')
 for x in range(26, 30):                                                                                      # B4
     site.wall(x, 13, 0, SOUTH, kit=F8, outside='ochre_plaster', inside='ochre_plaster', base='gray-stone')
 for y in range(13, 17):
@@ -55,57 +61,71 @@ for y in range(13, 17):
 
 # Joined buildings: two stone rooms left open where they meet, under one slate hip ---------------------------------
 # L (behind the gap between B3 and B4): a 4 x 2 arm, x 22..25 y 18..19, with a 2 x 2 arm on its west end.
-site.floor(22, 18, 25, 19, STONE_FLOOR)
-site.floor(22, 20, 23, 21, STONE_FLOOR)
-site.room(22, 18, 25, 19, 0, material='stone', doors={(24, 18, SOUTH): None},
-          open_sides=((22, 19, NORTH), (23, 19, NORTH)))
-site.room(22, 20, 23, 21, 0, material='stone', open_sides=((22, 20, SOUTH), (23, 20, SOUTH)))
-site.roof(22, 18, 25, 19, 2, material='stone', form='hip', ridge_axis='x', covering='slate', also=((22, 20, 23, 21),))
+with site.building('L'):
+    with site.storey('L.ground'):
+        site.floor(22, 18, 25, 19, STONE_FLOOR)
+        site.floor(22, 20, 23, 21, STONE_FLOOR)
+        site.room(22, 18, 25, 19, 0, material='stone', doors={(24, 18, SOUTH): None},
+                  open_sides=((22, 19, NORTH), (23, 19, NORTH)), region='L.ground.room')
+        site.room(22, 20, 23, 21, 0, material='stone', open_sides=((22, 20, SOUTH), (23, 20, SOUTH)), region='L.ground.room')
+    site.roof(22, 18, 25, 19, 2, material='stone', form='hip', ridge_axis='x', covering='slate', also=((22, 20, 23, 21),))
 # T (east of the middle lane): a 2 x 6 bar, x 34..35 y 7..12, with a 4 x 2 stem joined at its middle.
-site.floor(34, 7, 35, 12, STONE_FLOOR)
-site.floor(30, 9, 33, 10, STONE_FLOOR)
-site.room(34, 7, 35, 12, 0, material='stone', open_sides=((34, 9, WEST), (34, 10, WEST)))
-site.room(30, 9, 33, 10, 0, material='stone', doors={(30, 10, WEST): None},
-          open_sides=((33, 9, EAST), (33, 10, EAST)))
-site.roof(34, 7, 35, 12, 2, material='stone', form='hip', ridge_axis='y', covering='slate', also=((30, 9, 33, 10),))
+with site.building('T'):
+    with site.storey('T.ground'):
+        site.floor(34, 7, 35, 12, STONE_FLOOR)
+        site.floor(30, 9, 33, 10, STONE_FLOOR)
+        site.room(34, 7, 35, 12, 0, material='stone', open_sides=((34, 9, WEST), (34, 10, WEST)), region='T.ground.room')
+        site.room(30, 9, 33, 10, 0, material='stone', doors={(30, 10, WEST): None},
+                  open_sides=((33, 9, EAST), (33, 10, EAST)), region='T.ground.room')
+    site.roof(34, 7, 35, 12, 2, material='stone', form='hip', ridge_axis='y', covering='slate', also=((30, 9, 33, 10),))
 
 # Row C (y 18..21): pending art, one case per house, drawn by the client once the Factory's pieces exist -----------
 # C4's hatch has no way up: the lab has no ladder, and a pitched roof is not standable.
-site.floor(1, 18, 4, 21, STONE_FLOOR)                                                                        # C1
-site.room(1, 18, 4, 21, 0, material='stone', doors={(2, 18, SOUTH): None})
-site.roof(1, 18, 4, 21, 2, material='earth', form='gable', ridge_axis='x', covering='clay',
-          features=(('chimney', 4, 19, EAST),))                       # on the east gable end, toward its wall
-site.floor(6, 18, 9, 21, STONE_FLOOR)                                                                        # C2
-site.room(6, 18, 9, 21, 0, material='stone', doors={(8, 18, SOUTH): None})
-site.roof(6, 18, 9, 21, 2, material='stone', form='hip', ridge_axis='x', covering='slate',
-          features=(('dormer', 7, 18, SOUTH),))                       # on the south eave, facing out of it
-lined_house(site, 11, 18, 14, 21, 0, look='ochre_plaster', door=(13, 18, SOUTH), roof=None)                  # C3
-site.roof(11, 18, 14, 21, 2, material='earth', form='gable', ridge_axis='x', covering='clay', gable_finish='lining')
-site.floor(16, 18, 19, 21, WOOD_FLOOR)                                                                        # C4
-site.room(16, 18, 19, 21, 0, material='wood', doors={(17, 18, SOUTH): None})
-site.roof(16, 18, 19, 21, 2, material='earth', form='gable', ridge_axis='x', covering='clay',
-          openings=((17, 19),))                                       # an inner row, off the eaves and gable ends
+plain_room(site, 1, 18, 4, 21, 0, material='stone', floor=STONE_FLOOR, door=(2, 18, SOUTH), region='C1')   # C1
+with site.building('C1'):
+    site.roof(1, 18, 4, 21, 2, material='earth', form='gable', ridge_axis='x', covering='clay',
+              features=(('chimney', 4, 19, EAST),))                   # on the east gable end, toward its wall
+plain_room(site, 6, 18, 9, 21, 0, material='stone', floor=STONE_FLOOR, door=(8, 18, SOUTH), region='C2')    # C2
+with site.building('C2'):
+    site.roof(6, 18, 9, 21, 2, material='stone', form='hip', ridge_axis='x', covering='slate',
+              features=(('dormer', 7, 18, SOUTH),))                   # on the south eave, facing out of it
+lined_house(site, 11, 18, 14, 21, 0, look='ochre_plaster', door=(13, 18, SOUTH), roof=None, region='C3')     # C3
+with site.building('C3'):
+    site.roof(11, 18, 14, 21, 2, material='earth', form='gable', ridge_axis='x', covering='clay', gable_finish='lining')
+plain_room(site, 16, 18, 19, 21, 0, material='wood', floor=WOOD_FLOOR, door=(17, 18, SOUTH), region='C4')    # C4
+with site.building('C4'):
+    site.roof(16, 18, 19, 21, 2, material='earth', form='gable', ridge_axis='x', covering='clay',
+              openings=((17, 19),))                                   # an inner row, off the eaves and gable ends
 
 # Row D (y 24..31): the Factory's odd-width join fixture, a 10-cell block with a wing north of it --------------------
 # Two stone rooms left open where they meet, under one hip; the ridge runs along the block.
-site.floor(1, 24, 10, 26, STONE_FLOOR)                                                                       # D1: L
-site.floor(1, 27, 3, 30, STONE_FLOOR)                     # block 10 x 3, wing 3 wide x 4 long at its west end
-site.room(1, 24, 10, 26, 0, material='stone', doors={(5, 24, SOUTH): None},
-          open_sides=tuple((x, 26, NORTH) for x in range(1, 4)))
-site.room(1, 27, 3, 30, 0, material='stone', open_sides=tuple((x, 27, SOUTH) for x in range(1, 4)))
-site.roof(1, 24, 10, 26, 2, material='stone', form='hip', ridge_axis='x', covering='slate', also=((1, 27, 3, 30),))
-site.floor(13, 24, 22, 28, STONE_FLOOR)                                                                      # D2: end join
-site.floor(20, 29, 22, 31, STONE_FLOOR)                   # block 10 x 5, wing 3 wide x 3 long at its east end
-site.room(13, 24, 22, 28, 0, material='stone', doors={(17, 24, SOUTH): None},
-          open_sides=tuple((x, 28, NORTH) for x in range(20, 23)))
-site.room(20, 29, 22, 31, 0, material='stone', open_sides=tuple((x, 29, SOUTH) for x in range(20, 23)))
-site.roof(13, 24, 22, 28, 2, material='earth', form='hip', ridge_axis='x', covering='clay', also=((20, 29, 22, 31),))
-site.floor(25, 24, 34, 26, STONE_FLOOR)                                                                      # D3: T
-site.floor(27, 27, 31, 30, STONE_FLOOR)                   # block 10 x 3, wing 5 wide x 4 long centred on it
-site.room(25, 24, 34, 26, 0, material='stone', doors={(29, 24, SOUTH): None},
-          open_sides=tuple((x, 26, NORTH) for x in range(27, 32)))
-site.room(27, 27, 31, 30, 0, material='stone', open_sides=tuple((x, 27, SOUTH) for x in range(27, 32)))
-site.roof(25, 24, 34, 26, 2, material='wood', form='hip', ridge_axis='x', covering='plank', also=((27, 27, 31, 30),))
+with site.building('D1'):                                                                                    # D1: L
+    with site.storey('D1.ground'):
+        site.floor(1, 24, 10, 26, STONE_FLOOR)
+        site.floor(1, 27, 3, 30, STONE_FLOOR)             # block 10 x 3, wing 3 wide x 4 long at its west end
+        site.room(1, 24, 10, 26, 0, material='stone', doors={(5, 24, SOUTH): None},
+                  open_sides=tuple((x, 26, NORTH) for x in range(1, 4)), region='D1.ground.room')
+        site.room(1, 27, 3, 30, 0, material='stone', open_sides=tuple((x, 27, SOUTH) for x in range(1, 4)),
+                  region='D1.ground.room')
+    site.roof(1, 24, 10, 26, 2, material='stone', form='hip', ridge_axis='x', covering='slate', also=((1, 27, 3, 30),))
+with site.building('D2'):                                                                                    # D2: end join
+    with site.storey('D2.ground'):
+        site.floor(13, 24, 22, 28, STONE_FLOOR)
+        site.floor(20, 29, 22, 31, STONE_FLOOR)           # block 10 x 5, wing 3 wide x 3 long at its east end
+        site.room(13, 24, 22, 28, 0, material='stone', doors={(17, 24, SOUTH): None},
+                  open_sides=tuple((x, 28, NORTH) for x in range(20, 23)), region='D2.ground.room')
+        site.room(20, 29, 22, 31, 0, material='stone', open_sides=tuple((x, 29, SOUTH) for x in range(20, 23)),
+                  region='D2.ground.room')
+    site.roof(13, 24, 22, 28, 2, material='earth', form='hip', ridge_axis='x', covering='clay', also=((20, 29, 22, 31),))
+with site.building('D3'):                                                                                    # D3: T
+    with site.storey('D3.ground'):
+        site.floor(25, 24, 34, 26, STONE_FLOOR)
+        site.floor(27, 27, 31, 30, STONE_FLOOR)           # block 10 x 3, wing 5 wide x 4 long centred on it
+        site.room(25, 24, 34, 26, 0, material='stone', doors={(29, 24, SOUTH): None},
+                  open_sides=tuple((x, 26, NORTH) for x in range(27, 32)), region='D3.ground.room')
+        site.room(27, 27, 31, 30, 0, material='stone', open_sides=tuple((x, 27, SOUTH) for x in range(27, 32)),
+                  region='D3.ground.room')
+    site.roof(25, 24, 34, 26, 2, material='wood', form='hip', ridge_axis='x', covering='plank', also=((27, 27, 31, 30),))
 
 # Viewers: one start, then a Surveyor at every probe point ------------------------------
 site.spawn('survey', 17, 10, 0)

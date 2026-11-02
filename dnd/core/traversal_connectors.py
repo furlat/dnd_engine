@@ -92,6 +92,9 @@ class TraversalConnectorDefinition(BaseModel):
     aperture: ApertureTraversal | None = None
     owner_uuid: UUID | None = Field(default=None, exclude_if=lambda value: value is None)
     flight_run_cells: StrictInt | None = Field(default=None, ge=1, le=3, exclude_if=lambda value: value is None)
+    # Ownerless authored architecture (a spiral stair, a fixed rope): its builder says so. An owned or aperture
+    # connector follows its owner or frame instead.
+    structural: StrictBool = Field(default=False, exclude_if=lambda value: not value)
     action_cost_type: ConnectorActionCostType | None = None
     action_cost_amount: StrictInt = Field(default=0, ge=0)
     bidirectional: StrictBool
@@ -193,6 +196,9 @@ class TraversalConnector(BaseModel):
     aperture: ApertureTraversal | None = None
     owner_uuid: UUID | None = Field(default=None, exclude_if=lambda value: value is None)
     flight_run_cells: StrictInt | None = Field(default=None, ge=1, le=3, exclude_if=lambda value: value is None)
+    # Ownerless authored architecture (a spiral stair, a fixed rope): its builder says so. An owned or aperture
+    # connector follows its owner or frame instead.
+    structural: StrictBool = Field(default=False, exclude_if=lambda value: not value)
     action_cost_type: ConnectorActionCostType | None = None
     action_cost_amount: StrictInt = Field(default=0, ge=0)
     bidirectional: StrictBool
@@ -224,6 +230,7 @@ class TraversalConnector(BaseModel):
             aperture=definition.aperture,
             owner_uuid=definition.owner_uuid,
             flight_run_cells=definition.flight_run_cells,
+            structural=definition.structural,
             action_cost_type=definition.action_cost_type,
             action_cost_amount=definition.action_cost_amount,
             bidirectional=definition.bidirectional,
@@ -251,6 +258,7 @@ class TraversalConnector(BaseModel):
             aperture=self.aperture,
             owner_uuid=self.owner_uuid,
             flight_run_cells=self.flight_run_cells,
+            structural=self.structural,
             action_cost_type=self.action_cost_type,
             action_cost_amount=self.action_cost_amount,
             bidirectional=self.bidirectional,

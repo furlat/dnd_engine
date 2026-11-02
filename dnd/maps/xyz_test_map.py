@@ -19,6 +19,7 @@ from dnd.core.content.battlefields import BattlefieldDefinition, BattlefieldPrev
 from dnd.core.gridmap import GridMap
 from dnd.maps import live_map
 from dnd.maps.xyz_buildings import ROTATIONS, build_document, document_preview
+from dnd.types.display_regions import DisplayRegion
 from dnd.types.position import WorldPosition
 from dnd.types.world import CardinalDirection, LightLevel
 
@@ -63,7 +64,8 @@ def battlefield_definition() -> BattlefieldDefinition:
 
 
 def build_xyz_test_map(grid: GridMap, *, default_light: LightLevel = LightLevel.BRIGHT_LIGHT
-                       ) -> tuple[dict[str, WorldPosition], dict[str, UUID]]:
+                       ) -> tuple[dict[str, WorldPosition], dict[str, UUID], tuple[DisplayRegion, ...]]:
+    """The named places, the objects by label and the display regions: a live opus map's, none for the document."""
     if live_map.path() is not None:
         return live_map.load().build(grid)
     document = scene_data()
@@ -81,4 +83,4 @@ def build_xyz_test_map(grid: GridMap, *, default_light: LightLevel = LightLevel.
         item = build_world_prop(row['item'], defer_behaviors=True)
         item.place_on_grid((row['x'], row['y'], row['z']), orientation=CardinalDirection.NORTH)
         objects[f'low_prop_{index}'] = item.uuid
-    return probes, objects
+    return probes, objects, ()

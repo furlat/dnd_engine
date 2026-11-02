@@ -20,7 +20,7 @@ from dnd.content.items.environment_item_builders import build_cliff_face
 from dnd.content.surfaces import with_floor_layer
 from dnd.types.world_placement import BoundaryStructureKind
 from dnd.items.environment import DIRECTIONAL_CHANNELS, DirectionalWall
-from dnd.maps.opus.kit import DELTA, EAST, WEST, Site
+from dnd.maps.opus.kit import DELTA, EAST, WEST, Made, Site
 from dnd.types.materials import Material, SurfaceAppearance, TileSurface
 
 TITLE = 'Terrain lab'
@@ -50,11 +50,12 @@ def raise_cells(cells: set[tuple[int, int]], height: int, bands: tuple[tuple[int
                 continue
             site.quiet_edge(x, y, side)
             for base, top in bands:
-                def make(x=x, y=y, side=side, base=base, top=top):
+                label = f'cliff_{x}_{y}_{side.name.lower()}_{base}'
+                def make(x=x, y=y, side=side, base=base, top=top, label=label):
                     face = (build_cliff_face(height_steps=top - base) if material == 'stone' else earth_cliff_face(top - base))
                     face.place_on_grid((x, y, height), boundary_direction=side, base_height_steps=base)
-                    return face.uuid
-                site._piece(f'cliff_{x}_{y}_{side.name.lower()}_{base}', make)
+                    return Made(((label, face.uuid),))
+                site._piece(label, make)
 
 
 def block(x0: int, y0: int, w: int, h: int, missing: tuple[tuple[int, int], ...] = ()) -> set[tuple[int, int]]:
@@ -93,7 +94,7 @@ for x, side in ((6, WEST), (4, EAST)):
     def make(x=x, side=side):
         face = build_cliff_face(height_steps=2)
         face.place_on_grid((x, 21, 2), boundary_direction=side, base_height_steps=0)
-        return face.uuid
+        return Made(((f'notch_cliff_{x}', face.uuid),))
     site._piece(f'notch_cliff_{x}', make)
 
 # Ground layers on earth.

@@ -67,9 +67,10 @@ def test_item_components_partition_every_item_field():
         assert "wall_base" in {row.name for row in fields(value)}
     components.append({"wall_base"})
     assert sum(len(names) for names in components) == len(set().union(*components))
-    # Hidden contents and a hidden presence are the seat publication's own inputs, never sent.
+    # Hidden contents and a hidden presence are the seat publication's own inputs, never sent; so is the structure
+    # feed's selection input (`architecture`: its records are the structure itself).
     assert set().union(*components) == set(ItemPresentationState.model_fields) - {"item_uuid", "contents_concealed",
-                                                                                  "presence_concealed", "camouflage", "camouflage_holder"}
+        "presence_concealed", "camouflage", "camouflage_holder", "architecture"}
     assert "effects" in {row.name for row in fields(PlayerItem)}
 
 

@@ -49,6 +49,7 @@ from dnd.core.traversal_connectors import (
     TraversalConnectorKind,
 )
 from dnd.core.world_edges import ElevationSurfaceKind, SlopeAxis
+from dnd.types.display_regions import DisplayRegion
 from dnd.types.position import WorldPosition
 from dnd.types.world import CardinalDirection
 from dnd.types.materials import Material, TileSurface
@@ -96,6 +97,7 @@ class BuiltBattlefield:
     notable_positions: dict[str, WorldPosition]
     object_uuids: dict[str, UUID]
     spike_traps: tuple[tuple[UUID, tuple[tuple[int, int], ...]], ...] = ()
+    regions: tuple[DisplayRegion, ...] = ()   # authored display regions (an opus map); () for other builders
 
 
 def _battlefield(
@@ -1254,6 +1256,7 @@ _ELEVATION_PROVING_CONNECTORS = (
         presentation_key="traversal.ladder",
         endpoint_positions=((1, 12, 0), (2, 12, 1)),
         movement_cost_feet=10,
+        structural=True,
         action_cost_type=None,
         action_cost_amount=0,
         bidirectional=True,
@@ -1268,6 +1271,7 @@ _ELEVATION_PROVING_CONNECTORS = (
         presentation_key="traversal.rope",
         endpoint_positions=((3, 12, 0), (4, 12, 1)),
         movement_cost_feet=10,
+        structural=True,
         action_cost_type=ConnectorActionCostType.ACTIONS,
         action_cost_amount=1,
         bidirectional=True,
@@ -1282,6 +1286,7 @@ _ELEVATION_PROVING_CONNECTORS = (
         presentation_key="traversal.lift",
         endpoint_positions=((5, 12, 0), (6, 12, 2)),
         movement_cost_feet=5,
+        structural=True,
         action_cost_type=ConnectorActionCostType.BONUS_ACTIONS,
         action_cost_amount=1,
         bidirectional=True,
@@ -1296,6 +1301,7 @@ _ELEVATION_PROVING_CONNECTORS = (
         presentation_key="traversal.vertical_stairs",
         endpoint_positions=((7, 12, 0), (8, 12, 1)),
         movement_cost_feet=10,
+        structural=True,
         action_cost_type=None,
         action_cost_amount=0,
         bidirectional=True,
@@ -1376,8 +1382,9 @@ def _build_window_proving_ground(
 
 
 def _build_xyz_test_map(definition: BattlefieldDefinition, grid: GridMap) -> BuiltBattlefield:
-    probes, objects = xyz_test_map.build_xyz_test_map(grid)
-    return BuiltBattlefield(definition=definition, environment=None, notable_positions=probes, object_uuids=objects)
+    probes, objects, regions = xyz_test_map.build_xyz_test_map(grid)
+    return BuiltBattlefield(definition=definition, environment=None, notable_positions=probes, object_uuids=objects,
+                            regions=regions)
 
 
 def _build_vertical_showdown(definition: BattlefieldDefinition, grid: GridMap) -> BuiltBattlefield:
@@ -1511,6 +1518,7 @@ def _world_initialized_event(
         tiles=tiles,
         objects=tuple(objects),
         connectors=connectors,
+        regions=built.regions,
     )
 
 

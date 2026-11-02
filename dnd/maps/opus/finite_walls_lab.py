@@ -13,7 +13,7 @@ A cold authored world cannot hold destroyed or cut walls (both are dynamic event
 wall in play to see its remains or removed_cells; the client's tests cover both states.
 """
 from dnd.content.items.static_architecture import place_shaped_wall, place_workshop_opening_bay, place_workshop_wall_run
-from dnd.maps.opus.kit import EAST, NORTH, SOUTH, WEST, Site, _turn
+from dnd.maps.opus.kit import EAST, NORTH, SOUTH, WEST, Made, Site, _turn
 
 TITLE = 'Finite walls lab'
 SIZE = (36, 22)
@@ -28,9 +28,10 @@ SHOTS: list[dict] = []
 
 
 def shaped(item_id: str, x: int, y: int, orientation=EAST) -> None:
+    label = f'finite_{item_id.removeprefix("environment.wall.")}_{x}_{y}'
     def make():
-        return place_shaped_wall(item_id, (x, y, 0), orientation=orientation).uuid
-    site._piece(f'finite_{item_id.removeprefix("environment.wall.")}_{x}_{y}', make)
+        return Made(((label, place_shaped_wall(item_id, (x, y, 0), orientation=orientation).uuid),))
+    site._piece(label, make)
 
 
 def shot(name: str, x: int, y: int) -> None:
@@ -69,9 +70,11 @@ shot('curves', 9, 15)
 
 # E: runs of three independent owners.
 def run(x: int, y: int, family: str, design: str, orientation) -> None:
+    label = f'run_{family}_{design}_{x}_{y}'
     def make():
-        return place_workshop_wall_run((x, y, 0), family=family, design=design, orientation=orientation)[0].uuid
-    site._piece(f'run_{family}_{design}_{x}_{y}', make)
+        return Made(((label, place_workshop_wall_run((x, y, 0), family=family, design=design,
+                                                     orientation=orientation)[0].uuid),))
+    site._piece(label, make)
 
 
 run(21, 4, 'dressed_stone', 'broken', EAST)
@@ -81,9 +84,10 @@ shot('runs', 23, 4)
 
 # F: opening bays (finite flanks with the existing window and door).
 def bay(x: int, y: int, design: str, orientation) -> None:
+    label = f'bay_{design}_{x}_{y}'
     def make():
-        return place_workshop_opening_bay((x, y, 0), design=design, orientation=orientation)[0].uuid
-    site._piece(f'bay_{design}_{x}_{y}', make)
+        return Made(((label, place_workshop_opening_bay((x, y, 0), design=design, orientation=orientation)[0].uuid),))
+    site._piece(label, make)
 
 
 bay(21, 10, 'stone_window', EAST)

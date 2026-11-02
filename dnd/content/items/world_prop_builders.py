@@ -1466,9 +1466,10 @@ def build_world_prop(
     item_id: str, *, source_entity_uuid: UUID | None = None,
     hit_points: int | None = None, integrity: ItemIntegrity = ItemIntegrity.INTACT,
     defer_behaviors: bool = False, variant: ItemVisualVariantParameters | None = None,
-    supported_by_uuid: UUID | None = None,
+    supported_by_uuid: UUID | None = None, architecture: bool = False,
 ) -> WorldItem:
-    """Compose one selected physical profile, without placing or breaking it."""
+    """Compose one selected physical profile, without placing or breaking it. A prop is furniture unless its builder
+    fixes it into the map's structure (a ladder that owns its connector)."""
     profile = WORLD_PROP_PROFILES[item_id]
     hp = profile.hit_points if hit_points is None else hit_points
     if hp < 1:
@@ -1484,7 +1485,8 @@ def build_world_prop(
         supported_by_uuid=supported_by_uuid,
         visual_item_name=profile.name, visual_variant_id=variant.visual_variant_id,
         description=profile.description, tags=_profile_tags(profile),
-        is_pickable=profile.pickable, is_targetable=True, blocks_movement=profile.blocks_movement,
+        is_pickable=profile.pickable, is_targetable=True, architecture=architecture,
+        blocks_movement=profile.blocks_movement,
         blocks_optics_field=profile.blocks_optics, blocks_propagation_field=profile.blocks_propagation,
         health=BaseItem.create_item_health(source, hp), integrity=integrity,
         armor_class=(profile.armor_class if profile.armor_class is not None

@@ -312,6 +312,9 @@ class WorldConnectorState(BaseModel):
     support_tile_uuids: Tuple[UUID, UUID]
     endpoint_elevations_feet: Tuple[int, int]
     movement_cost_feet: StrictInt = Field(ge=0)
+    owner_uuid: Optional[UUID] = Field(default=None, exclude_if=lambda value: value is None)
+    flight_run_cells: Optional[StrictInt] = Field(default=None, ge=1, le=3, exclude_if=lambda value: value is None)
+    structural: bool = Field(default=False, exclude_if=lambda value: not value)
     action_cost_type: Optional[ConnectorActionCostType] = None
     action_cost_amount: StrictInt = Field(default=0, ge=0)
     bidirectional: bool
@@ -334,6 +337,9 @@ def project_world_connector(
         support_tile_uuids=(start.support_tile_uuid, end.support_tile_uuid),
         endpoint_elevations_feet=(start.elevation_feet, end.elevation_feet),
         movement_cost_feet=connector.movement_cost_feet,
+        owner_uuid=connector.owner_uuid,
+        flight_run_cells=connector.flight_run_cells,
+        structural=connector.structural,
         action_cost_type=connector.action_cost_type,
         action_cost_amount=connector.action_cost_amount,
         bidirectional=connector.bidirectional,

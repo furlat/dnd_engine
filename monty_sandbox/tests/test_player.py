@@ -311,3 +311,14 @@ def test_closed_stream_is_success_only_after_consuming_its_final_cursor(code, li
                 with pytest.raises((RuntimeError, ApiError), match=code):
                     await read_game(player)
     asyncio.run(check())
+
+
+def test_retained_records_carry_no_structure_feed():
+    # An agent knows what its creatures observed, never the renderer's complete map (the human: the game and the
+    # structure feed are two separate things).
+    player = Player.__new__(Player)
+    player.packets, player.record_bytes, player.audience = [], 0, None
+    operation = {'cursor': {'sequence': 1}, 'structure_changes': [{'at_update': 0}],
+                 'lineages': [{'events': [], 'structure_changes': [{'at_update': 0}]}]}
+    consume_record(player, operation, b'{}')
+    assert player.packets == [{'cursor': {'sequence': 1}, 'lineages': [{'events': []}]}]

@@ -25,6 +25,7 @@ from dnd.player.facts import (
     AudienceFact, ActorBirth, ActorChangeFact, BodyRecord, ItemRecord, AttackFact, DamageResultFact, HealFact, ItemChargeFact, LifeFact, PlayerItem,
     PlayerActor, PlayerCharacterSheet, PlayerFact, SheetChanges, SheetPatch, PlayerHUDPatch, PlayerHUDSnapshot, PlayerInitialization, PlayerLineage, PlayerNode, PlayerSequence,
     PlayerState, PlayerUpdate, SensoryFact, SensoryRows, SpatialEffectContent, SpatialEffectSighting, SpatialFact, TurnFact,
+    StructureChange, StructureRows, StructureStore,
     VersionRows, WorldUpdate, TemporaryHitPointsFact, FactionFact, PlayerObject, StaticStore, PlayerLightSource,
     PlayerResolution, SpellFact, LightPatch, LightRow, SpatialEffectPatch,
 )
@@ -49,7 +50,12 @@ def copy_target(target: PlayerState) -> PlayerState:
             residues=dict(target.static.residues),
             object_looks=dict(target.static.object_looks),
             boundary_structures=dict(target.static.boundary_structures),
-            visual_loadouts=dict(target.static.visual_loadouts)), actors=dict(target.actors),
+            visual_loadouts=dict(target.static.visual_loadouts)),
+        structure=StructureStore(tile_looks=dict(target.structure.tile_looks),
+            boundary_structures=dict(target.structure.boundary_structures), tiles=dict(target.structure.tiles),
+            objects=dict(target.structure.objects), connectors=dict(target.structure.connectors),
+            regions=dict(target.structure.regions)),
+        actors=dict(target.actors),
         items=dict(target.items), spatial_content=dict(target.spatial_content),
         spatial_commit_cursors=dict(target.spatial_commit_cursors),
         senses=None if senses is None else copy_senses_snapshot(senses),
@@ -760,8 +766,32 @@ def state_before_event(before: PlayerState, lineage: PlayerLineage, event: Playe
     return result
 
 
+def apply_structure_rows(store: StructureStore, rows: StructureRows) -> None:
+    """Whole structure records and the static rows they name, into the seat's structure store."""
+    store.tile_looks.update((row.look_id, row) for row in rows.tile_looks)
+    store.boundary_structures.update((row.structure_id, row.structure) for row in rows.boundary_structures)
+    store.tiles.update((row.position, row) for row in rows.tiles)
+    store.objects.update((row.look.item_uuid, row) for row in rows.objects)
+    store.connectors.update((row.connector_uuid, row) for row in rows.connectors)
+    store.regions.update((row.region_id, row) for row in rows.regions)
+
+
+def apply_structure_change(store: StructureStore, change: StructureChange) -> None:
+    """One structure change: its removals by key, its records whole (the reference fold keeps the final values; a
+    renderer applies each at its `at_update`)."""
+    for position in change.tiles_removed:
+        store.tiles.pop(position, None)
+    for identity in change.objects_removed:
+        store.objects.pop(identity, None)
+    for identity in change.connectors_removed:
+        store.connectors.pop(identity, None)
+    apply_structure_rows(store, change.rows)
+
+
 def reduce_initialization(initialization: PlayerInitialization, *,
-                          content_additions: tuple[ContentDescriptor, ...] = ()) -> PlayerState:
+                          content_additions: tuple[ContentDescriptor, ...] = (), structure: bool = False) -> PlayerState:
+    """`structure`: also fold the complete structure (a renderer's fold). The game's own readers (native AI, agent
+    views) never ask: the structure feed is the renderer's, separate from what a seat knows (its observed world)."""
     target = PlayerState(generation=initialization.generation, observer_uuid=initialization.observer_uuid,
                          world=initialization.world,
                          audience=resolve_audience(initialization.observer_uuid, initialization.audience))
@@ -769,6 +799,8 @@ def reduce_initialization(initialization: PlayerInitialization, *,
     target = reduce_nodes(target, initialization.nodes, initialization.version_rows,
                      initialization.bodies, initialization.world_updates, initialization.sensory_rows)
     target.reducer_cursor = initialization.end_cursor
+    if structure and initialization.structure is not None:
+        apply_structure_rows(target.structure, initialization.structure)
     if initialization.hud is not None:
         apply_hud(target, initialization.hud)
     target.content = tuple(sorted(content_additions, key=lambda row: row.ref.identity_key))
@@ -878,8 +910,9 @@ def decode_player_sequence(payload: bytes) -> tuple[PlayerState, tuple[PlayerLin
     return reduce_initialization(sequence.initialization), sequence.lineages
 
 
-def reduce_operation(target: PlayerState, update: PlayerUpdate) -> PlayerState:
-    """The client fold of one received operation (live clients, probes and saved replay)."""
+def reduce_operation(target: PlayerState, update: PlayerUpdate, *, structure: bool = False) -> PlayerState:
+    """The client fold of one received operation (live clients, probes and saved replay). `structure`: also fold
+    the structure changes (a renderer's fold; see `reduce_initialization`)."""
     result = copy_target(target)
     if update.generation != target.generation or update.observer_uuid != target.observer_uuid:
         raise ValueError("An operation belongs to another observer or generation")
@@ -896,6 +929,12 @@ def reduce_operation(target: PlayerState, update: PlayerUpdate) -> PlayerState:
             raise ValueError("Operation occurrence sequence has a gap")
         check_spell_declarations(lineage.events, lineage.version_rows, lineage.resolutions)
         _apply_lineage(result, lineage)
+        if structure:
+            for change in lineage.structure_changes:
+                apply_structure_change(result.structure, change)
+    if structure:
+        for change in update.structure_changes:
+            apply_structure_change(result.structure, change)
     if update.hud is not None:
         apply_hud(result, update.hud)
     for index, row in enumerate(update.combat_log_appends, result.next_log_index):

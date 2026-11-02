@@ -196,9 +196,12 @@ def capture_recorded_operation(runtimes: dict[str, AudienceRuntime], operation: 
             observed_content_additions(runtime.content_catalog, known_content_keys, tuple(lineages[seat])))
         additions = tuple(added[key] for key in sorted(added))
         sent.content.update(added)
+        # Structure changes of groups that gave the seat no later lineage apply at the operation's settlement.
+        trailing = tuple(projection.pending_structure)
+        projection.pending_structure.clear()
         update = PlayerUpdate(generation=projection.generation, observer_uuid=projection.observer_uuid,
             lineages=tuple(lineages[seat]), hud=hud,
-            combat_log_appends=appends, content_additions=additions)
+            combat_log_appends=appends, content_additions=additions, structure_changes=trailing)
         if runtime.folded_state is not None:
             runtime.folded_state = reduce_operation(runtime.folded_state, update)
         results[seat] = update

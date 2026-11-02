@@ -65,7 +65,8 @@ def build_passive_architecture(item_id: str, *, source_entity_uuid: UUID | None 
     profile = PASSIVE_ARCHITECTURE_PROFILES[item_id]
     return WorldItem(source_entity_uuid=source_entity_uuid or uuid4(), item_id=profile.item_id, name=profile.name,
         visual_item_name=visual_item_name or profile.visual_item_name, is_pickable=False, is_usable=False, is_targetable=False,
-        include_in_available_object_actions=False, blocks_movement=profile.solid or profile.walking_only,
+        include_in_available_object_actions=False, architecture=True,
+        blocks_movement=profile.solid or profile.walking_only,
         blocks_optics_field=profile.solid, blocks_propagation_field=profile.solid,
         removed_local_bands=profile.removed,
         world_placement_spec=WorldPlacementSpec(

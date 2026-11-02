@@ -31,16 +31,22 @@ def parapet(site: Site, x0: int, y0: int, x1: int, y1: int, z: int, *, look: str
 
 
 def plain_room(site: Site, x0: int, y0: int, x1: int, y1: int, z: int, *, material: str = 'stone',
-               floor: str | None = None, door: tuple | None = None, windows: dict | None = None) -> None:
-    """Directional stone or wood walls (real straights and corners) with a directional door."""
-    if floor:
-        _floor(site, x0, y0, x1, y1, z, floor)
-    site.room(x0, y0, x1, y1, z, material=material, doors={door: None} if door else {}, windows=windows or {})
+               floor: str | None = None, door: tuple | None = None, windows: dict | None = None,
+               region: str | None = None) -> None:
+    """Directional stone or wood walls (real straights and corners) with a directional door: a one-room building
+    (regions `region`, by default 'room_<x0>_<y0>_<z>'; '<region>.ground'; '<region>.ground.room')."""
+    building = region or f'room_{x0}_{y0}_{z}'
+    with site.building(building), site.storey(f'{building}.ground'):
+        if floor:
+            _floor(site, x0, y0, x1, y1, z, floor)
+        site.room(x0, y0, x1, y1, z, material=material, doors={door: None} if door else {}, windows=windows or {},
+                  region=f'{building}.ground.room')
 
 
 def lined_house(site: Site, x0: int, y0: int, x1: int, y1: int, z: int, *, look: str, kit: str = F8,
                 door: tuple, windows: dict | None = None, floor: str = WOOD_FLOOR, base: str | None = 'gray-stone',
-                upper: dict | None = None, roof: str | None = ROOF_TILE, roof_open: tuple = ()) -> dict:
+                upper: dict | None = None, roof: str | None = ROOF_TILE, roof_open: tuple = (),
+                region: str | None = None) -> dict:
     """A lined ground storey (one look on both faces of every wall, a self-drawn door,
     standalone windows), an optional timber upper storey and an optional roof terrace.
 
@@ -51,41 +57,50 @@ def lined_house(site: Site, x0: int, y0: int, x1: int, y1: int, z: int, *, look:
     'roof_stairs': (x, y, orientation) and 'hatch': ((x, y), ...) climb from that storey to the roof.
     roof: a floor finish for a terrace on top (parapet around it), or None; roof_open lists (x, y)
     roof cells whose parapet is left open (e.g. where a plank leaves).
+    region: the building's region id (default 'house_<x0>_<y0>_<z>'), with storeys '<region>.ground' and
+    '<region>.upper', each one room '<storey>.room'; the terrace is the building's roof. Open the building again
+    (`with site.building(region):`) to add a pitched roof.
     Returns the heights used: {'ground': z, 'upper': z+2 or None, 'roof': top or None}.
     """
-    _floor(site, x0, y0, x1, y1, z, floor)
-    site.room(x0, y0, x1, y1, z, kit=kit, outside=look, inside=look, base=base,
-              doors={door: SELF_DOOR}, windows=windows or {})
+    building = region or f'house_{x0}_{y0}_{z}'
     top = z + 2
     upper_z = None
     hatch: tuple = ()
-    if upper:
-        upper_z = top
-        if 'spiral' in upper:
-            sx, sy, orientation = upper['spiral']
-            assert orientation is EAST, 'the spiral well below is laid out for an east-facing spiral'
-            site.spiral(sx, sy, z, orientation)   # body (sx..sx+1, sy..sy+1); lands at (sx+1, sy-1) above
-            well = tuple((sx + dx, sy + dy) for dx in (0, 1) for dy in (0, 1))
-        else:
-            sx, sy, orientation = upper['stairs']
-            site.timber_stairs(sx, sy, z, orientation)
-            well = tuple(upper['well'])
-        site.deck(x0, y0, x1, y1, upper_z, UPPER_FLOOR, holes=well)
-        if 'look' in upper:
-            site.room(x0, y0, x1, y1, upper_z, kit=kit, outside=upper['look'], inside=upper['look'],
-                      windows=upper.get('windows', {}))
-        else:
-            site.room(x0, y0, x1, y1, upper_z, material='wood', windows=upper.get('windows', {}))
-        if 'roof_stairs' in upper:
-            rx, ry, rorientation = upper['roof_stairs']
-            site.timber_stairs(rx, ry, upper_z, rorientation)
-            hatch = tuple(upper['hatch'])
-        top = upper_z + 2
-    roof_z = None
-    if roof:
-        roof_z = top
-        site.deck(x0, y0, x1, y1, roof_z, roof, holes=hatch)
-        parapet(site, x0, y0, x1, y1, roof_z, skip=tuple(roof_open) + hatch)
+    with site.building(building):
+        with site.storey(f'{building}.ground'):
+            _floor(site, x0, y0, x1, y1, z, floor)
+            site.room(x0, y0, x1, y1, z, kit=kit, outside=look, inside=look, base=base,
+                      doors={door: SELF_DOOR}, windows=windows or {}, region=f'{building}.ground.room')
+            if upper:
+                if 'spiral' in upper:
+                    sx, sy, orientation = upper['spiral']
+                    assert orientation is EAST, 'the spiral well below is laid out for an east-facing spiral'
+                    site.spiral(sx, sy, z, orientation)   # body (sx..sx+1, sy..sy+1); lands at (sx+1, sy-1) above
+                    well = tuple((sx + dx, sy + dy) for dx in (0, 1) for dy in (0, 1))
+                else:
+                    sx, sy, orientation = upper['stairs']
+                    site.timber_stairs(sx, sy, z, orientation)
+                    well = tuple(upper['well'])
+        if upper:
+            upper_z = top
+            with site.storey(f'{building}.upper'):
+                site.deck(x0, y0, x1, y1, upper_z, UPPER_FLOOR, holes=well)
+                if 'look' in upper:
+                    site.room(x0, y0, x1, y1, upper_z, kit=kit, outside=upper['look'], inside=upper['look'],
+                              windows=upper.get('windows', {}), region=f'{building}.upper.room')
+                else:
+                    site.room(x0, y0, x1, y1, upper_z, material='wood', windows=upper.get('windows', {}),
+                              region=f'{building}.upper.room')
+                if 'roof_stairs' in upper:
+                    rx, ry, rorientation = upper['roof_stairs']
+                    site.timber_stairs(rx, ry, upper_z, rorientation)
+                    hatch = tuple(upper['hatch'])
+            top = upper_z + 2
+        roof_z = None
+        if roof:
+            roof_z = top
+            site.deck(x0, y0, x1, y1, roof_z, roof, holes=hatch, roof=True)
+            parapet(site, x0, y0, x1, y1, roof_z, skip=tuple(roof_open) + hatch)
     return {'ground': z, 'upper': upper_z, 'roof': roof_z}
 
 

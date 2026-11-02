@@ -95,7 +95,8 @@ def build_shaped_wall(item_id: str, source_entity_uuid: UUID, *,
             visual_item_name=profile.name, visual_variant_id=selected.visual_variant_id or profile.lining,
             wall_base=selected.wall_base, face_appearances=selected.face_appearances,
             tags=["wall", "environment", profile.material.value],
-            armor_class=OBJECT_ARMOR_CLASS_BY_MATERIAL[profile.material], vertical_extent_steps=bands)
+            armor_class=OBJECT_ARMOR_CLASS_BY_MATERIAL[profile.material], vertical_extent_steps=bands,
+            architecture=True)
     if selected.face_appearances:
         raise ValueError("Diagonal and curved walls use one finish; cardinal face overlays require a cardinal wall")
     blocks = profile.fit is not ShapedWallFit.OPEN
@@ -105,7 +106,7 @@ def build_shaped_wall(item_id: str, source_entity_uuid: UUID, *,
         name=selected.display_name or profile.name, description=profile.name,
         visual_item_name=profile.name, visual_variant_id=selected.visual_variant_id or profile.lining,
         wall_base=selected.wall_base, tags=["wall", "environment", profile.material.value],
-        is_targetable=True, is_pickable=False, is_equippable=False,
+        is_targetable=True, is_pickable=False, is_equippable=False, architecture=True,
         blocks_movement=blocks, blocks_optics_field=blocks, blocks_propagation_field=blocks,
         health=WorldItem.create_item_health(identity, hp), armor_class=OBJECT_ARMOR_CLASS_BY_MATERIAL[profile.material],
         world_placement_spec=WorldPlacementSpec(kind=WorldPlacementKind.CENTER, occupies_bands=blocks,

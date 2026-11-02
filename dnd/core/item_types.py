@@ -181,6 +181,8 @@ class ItemPresentationState(BaseModel):
     is_equippable: bool = False
     is_usable: bool = False
     is_targetable: bool = False
+    architecture: bool = Field(default=False, exclude_if=lambda value: not value,
+        description="Static map structure, by its builder; unchanged by integrity.")
     door_mechanism: DoorMechanism | None = None
     door_swing: DoorSwing | None = None
     remnant_state: ItemRemnantState | None = None

@@ -11,6 +11,11 @@
   static map to the client beforehand so it can separate work from geometry vs animations".
 - "this endpoint could help and support also a map creating app".
 - "for now we can ignore the concealments".
+- "let's be sure that the game and this feed are two separate things": the structure feed is the renderer's. No
+  gameplay or agent reader takes it (section 8).
+- On a separate endpoint (offered when a side note showed every seat's stream carries the feed): "who cares let's
+  accept it is fair all have this godlike data". The feed stays in the initialization and operation records of every
+  seat.
 
 ## What exists (all checked against the code)
 
@@ -38,7 +43,8 @@ see "Review round 1".
 
 - **Objects.** An object is architecture when its builder says so: a cold item fact `architecture: bool`, set by
   - the boundary structures (walls, cliffs, embankments, retaining walls, doors, fences, window walls and inserts);
-  - passive architecture (arches, abutments, door frames, stair flight bodies, beams, skylight);
+  - passive architecture (arches, abutments, door frames, stair flight bodies, beams, skylight, the waterfall
+    ribbon: fixed terrain scenery off a cliff lip);
   - shaped walls;
   - fixed ladders (`place_ladder`'s body, which owns its connector).
 - **The fact lives on the item, so it survives a break or remnant state.** A replacement is a new object with its
@@ -57,7 +63,9 @@ see "Review round 1".
 - **Ambiguous cases, decided here:**
   - a fence is architecture (a boundary FENCE);
   - a fireplace, barrels and a wall banner are props;
-  - a hinged window insert is architecture, through its frame.
+  - a hinged window insert is architecture, through its frame;
+  - cage bars and gate are architecture (boundary walls);
+  - every `DirectionalWall` and `DirectionalDoor` is architecture by default, however it is built.
 - **Concealment is ignored for now** (the human). Known gap: a secret door appears as itself in the structure.
 
 ### 2. The structural projection, field by field
@@ -66,8 +74,8 @@ Reuse the existing records, selecting fields; no parallel vocabulary.
 
 | Record | Included | Left on the observation path |
 |---|---|---|
-| Tile | `TileStatic` (uuid, position), `TileLook` (surface with roof and appearance, name), and from `WorldTileState`: `elevation_steps`, `surface_kind`, `slope_axis`, and the static blocking flags (optics, propagation) | light, conditions, residues |
-| Architecture object | `ObjectLook`, `ObjectPlacement` (with `removed_bands`), and from `ObjectState`: name, visual name, map char, `boundary_structure` id, `is_open`, `integrity`/remnant, `destruction_outcome` (selects the broken artwork, e.g. a broken door), `face_appearances` | lights and light radii, item effects, residues, suppressions, hit points, stack, contents |
+| Tile | `TileStatic` (uuid, position), `TileLook` (surface with roof and appearance, name), and from `WorldTileState`: `elevation_steps`, `surface_kind`, `slope_axis` | light, conditions, residues, the optics and propagation flags (conditions toggle them) |
+| Architecture object | `ObjectLook`, `ObjectPlacement` (with `removed_bands`), and from `ObjectState`: name, visual name, map char, `boundary_structure` id, `is_open`, `is_pickable` (left out, the record's default would say true), `integrity`/remnant, `destruction_outcome` (selects the broken artwork, e.g. a broken door), `face_appearances` | lights and light radii, item effects, residues, suppressions, hit points, stack, contents |
 | Boundary structure table | every `BoundaryStructureStatic` row a structural object references, sent with it (snapshot or edit) before or with its first use | — |
 | Connector | `WorldConnectorState` with `owner_uuid` and `flight_run_cells` | — |
 
@@ -84,7 +92,10 @@ Reuse the existing records, selecting fields; no parallel vocabulary.
   - `_put_object` and the tile writers know the previous row before replacing it;
   - an architecture row that disappears, or stops being architecture, is a **removal**;
   - the opposite transition is an **addition**;
-  - architecture to architecture is a **change**.
+  - architecture to architecture is a **change**;
+  - a connector's membership follows an owner that may go first, so the shared projection keeps the ids of the
+    connectors the structure holds (`SessionProjection.structure_connectors`), and a removal reads that.
+  - Condition-written tiles are captured too (`_resulting_tile`).
 - **Each change is the record as of that fact** (the world at that occurrence, as publication already reads it).
 - **The operation packet keeps the ordered list:** `structure_changes`, in fact order. A door opening and closing in
   one operation is two changes; a support removed and recreated is two.
@@ -149,6 +160,22 @@ Reuse the existing records, selecting fields; no parallel vocabulary.
   synthetic full view and bright light).
   - Load, save and build, in a native authored map, are separate future work.
   - So are props, actors and gameplay setup.
+
+### 8. The game and the feed are separate
+
+- **Gameplay reads the engine's own world, never the feed:** sight, choices, line of sight and movement.
+- **The feed reaches the renderer only.**
+  - The reducer folds the structure only when asked (`reduce_initialization` and `reduce_operation`,
+    `structure=True`; default off). The native AI's folded state and Monty's view never ask, so an agent never
+    learns of a door that opened out of its creatures' sight.
+  - Monty drops it from every record it takes in (`monty_sandbox/player.py` `without_structure`), so no tool
+    (its `events` tool returns raw records) can hand it to an agent.
+  - `tests/architecture/test_structure_feed_separation.py` keeps `dnd/ai` and `monty_sandbox` free of it, apart
+    from Monty's drop point; `monty_sandbox/tests/test_player.py` checks the drop.
+- **Every seat's stream carries the feed, AI seats included** (the human: "it is fair all have this godlike
+  data"). The backend's own agents simply do not fold it; an agent built on the SDK may.
+- **Still the client's to honour:** a human's client holds the complete map, as a BG3 client does. What it draws
+  of unseen changes is its presentation policy (section 6).
 
 ## Cost (preliminary backend measurement on Saltstep: projection and JSON, not wire or client cost)
 

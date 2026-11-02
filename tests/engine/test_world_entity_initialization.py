@@ -616,6 +616,7 @@ def test_every_authored_world_starts_with_one_exact_cold_fact(
         "tiles",
         "objects",
         "connectors",
+        "regions",
     )
     assert (
         world.battlefield_id,
@@ -721,6 +722,9 @@ def test_every_authored_world_starts_with_one_exact_cold_fact(
         "support_tile_uuids",
         "endpoint_elevations_feet",
         "movement_cost_feet",
+        "owner_uuid",
+        "flight_run_cells",
+        "structural",
         "action_cost_type",
         "action_cost_amount",
         "bidirectional",
@@ -750,6 +754,9 @@ def test_every_authored_world_starts_with_one_exact_cold_fact(
             bidirectional=connector.bidirectional,
             enabled=connector.enabled,
             provocation_policy=connector.provocation_policy,
+            owner_uuid=connector.owner_uuid,
+            flight_run_cells=connector.flight_run_cells,
+            structural=connector.structural,
         )
 
 

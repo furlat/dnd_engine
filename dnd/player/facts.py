@@ -27,6 +27,8 @@ from dnd.core.creature_types import AttackOutcome
 from dnd.core.effect_types import ObjectSectionVolume, EffectPropagationLink
 from dnd.core.equipment_types import WeaponSet, WeaponSlot
 from dnd.types.event_facts import EventPhase, EventType, LandingKind, MovementTrajectory, SpatialChangeType, WorldConnectorState, WorldTileState, WorldTileChanges
+from dnd.core.world_edges import ElevationSurfaceKind, SlopeAxis
+from dnd.types.display_regions import DisplayRegion
 from dnd.core.item_types import (DoorMechanism, DoorSwing, ItemConcentrationSlot, ItemResourceChange, ItemEffectPresentationState,
     ItemIntegrity, ItemRemnantState)
 from dnd.core.life_types import LifeState, LifeStateChangeReason, RemainsDisposition
@@ -1478,6 +1480,75 @@ class WorldUpdate:
             raise ValueError("Cell planes require unique increasing Z")
 
 
+@dataclass(frozen=True, slots=True, kw_only=True)
+class StructureTile:
+    """A support's structure (agent_docs/plans/STATIC_MAP_ENDPOINT_SCOPE_2026-11-02.md §2): its identity, its look
+    by content id and its shape. Its light, conditions, residues and optics flags (conditions toggle them) stay on
+    the observation path."""
+
+    tile_uuid: UUID
+    position: WorldPosition
+    look: str
+    elevation_steps: int
+    surface_kind: ElevationSurfaceKind
+    slope_axis: SlopeAxis | None = None
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class StructureObject:
+    """An architecture object's structure: its look, its placement and the structural part of its state (name,
+    map char, boundary structure id, open, integrity, remnant, destruction outcome, face looks). Lights, item
+    effects, residues, hit points, stack and contents stay on the observation path."""
+
+    look: ObjectLook
+    state: ObjectState
+    placement: ObjectPlacement
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class StructureRows:
+    """Complete structure records with the static rows they reference that the seat does not hold yet."""
+
+    tile_looks: Rows[TileLook] = ()
+    boundary_structures: Rows[BoundaryStructureStatic] = ()
+    tiles: Rows[StructureTile] = ()
+    objects: Rows[StructureObject] = ()
+    connectors: Rows[WorldConnectorState] = ()
+    # The authored display regions (the snapshot's; a map-authoring edit would carry them anew).
+    regions: Rows[DisplayRegion] = ()
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class StructureChange:
+    """One structural record's change at one recorded fact, in fact order.
+
+    It applies before its lineage's world update `at_update` (`len(world_updates)`: at the lineage's end), or
+    with it when `observed` (that update shows the same change, its animation timing). A change of a group the
+    seat received no lineage for leads its next lineage (at 0); one still pending at the operation's end is the
+    update's own and applies at its settlement. So a hidden change always lands before any later observed change
+    or discovery. A removed record is named by its key; an added or changed one is whole."""
+
+    at_update: int
+    observed: bool = False
+    rows: StructureRows = StructureRows()
+    tiles_removed: Rows[WorldPosition] = ()
+    objects_removed: Rows[UUID] = ()
+    connectors_removed: Rows[UUID] = ()
+
+
+@dataclass(slots=True, kw_only=True)
+class StructureStore:
+    """A seat's complete structure: its own store, filled by the initialization's snapshot and every structure
+    change in order, never pruned by observation (`WorldUpdate.entered` replaces only observed knowledge)."""
+
+    tile_looks: dict[str, TileLook] = field(default_factory=dict)
+    boundary_structures: dict[str, BoundaryStructure] = field(default_factory=dict)
+    tiles: dict[WorldPosition, StructureTile] = field(default_factory=dict)
+    objects: dict[UUID, StructureObject] = field(default_factory=dict)
+    connectors: dict[UUID, WorldConnectorState] = field(default_factory=dict)
+    regions: dict[str, DisplayRegion] = field(default_factory=dict)
+
+
 @dataclass(slots=True, kw_only=True)
 class StaticStore:
     """The static rows the client was sent, never pruned: tiles by cell (the latest uuid there), tile looks,
@@ -1520,6 +1591,8 @@ class PlayerLineage:
     sensory_rows: SensoryRowsField = NO_SENSORY_ROWS
     # The resolutions its nodes belong to, each once.
     resolutions: Annotated[tuple[PlayerResolution, ...], Field(exclude_if=_no_rows)] = ()
+    # The structure's changes during its group (and any earlier group's the seat had no lineage for), in order.
+    structure_changes: Annotated[tuple[StructureChange, ...], Field(exclude_if=_no_rows)] = ()
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -1538,6 +1611,8 @@ class PlayerInitialization:
     sensory_rows: SensoryRowsField = NO_SENSORY_ROWS
     # The resolutions its nodes belong to, each once.
     resolutions: Annotated[tuple[PlayerResolution, ...], Field(exclude_if=_no_rows)] = ()
+    # The complete structure at the startup cut, whatever the seat observes (None: a stream without one).
+    structure: Annotated[StructureRows | None, Field(exclude_if=_unset)] = None
 
 
 class PlayerSequence(BaseModel):
@@ -1560,6 +1635,8 @@ class PlayerUpdate(BaseModel):
     hud: PlayerHUDPatch | None
     combat_log_appends: tuple[CombatLogAppend, ...]
     content_additions: tuple[ContentDescriptor, ...]
+    # Structure changes still pending at the operation's end (their groups gave the seat no later lineage).
+    structure_changes: tuple[StructureChange, ...] = ()
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -1591,6 +1668,7 @@ class PlayerState:
     object_members: dict[UUID, int] = field(default_factory=dict)
     connectors: dict[UUID, WorldConnectorState] = field(default_factory=dict)
     static: StaticStore = field(default_factory=StaticStore)
+    structure: StructureStore = field(default_factory=StructureStore)
     senses: SensesSnapshot | None = None
     reducer_cursor: int = 0
     # Local reduction bookkeeping, reconstructed from saved version rows.

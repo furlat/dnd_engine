@@ -28,12 +28,27 @@ class Player:
     audience: dict[str, Any] | None = None
 
 
+def without_structure(packet: dict) -> dict:
+    """A record without the renderer's structure feed: an agent knows what its creatures observed, never the
+    complete map's changes out of their sight (the human: the game and the feed are two separate things)."""
+    packet = {key: value for key, value in packet.items() if key != 'structure_changes'}
+    if 'initialization' in packet:
+        packet['initialization'] = {key: value for key, value in packet['initialization'].items() if key != 'structure'}
+    if 'lineages' in packet:
+        packet['lineages'] = [{key: value for key, value in lineage.items() if key != 'structure_changes'}
+                              for lineage in packet['lineages']]
+    return packet
+
+
 def consume_record(player: Player, packet: dict, raw: bytes, observe: Observer = ignore) -> None:
-    """Retain a record and fold only its ordered current membership."""
-    if player.record_bytes + len(raw) > 64 * 1024 * 1024:
+    """Retain a record (without the structure feed) and fold only its ordered current membership. The trial quota
+    counts what is retained."""
+    packet = without_structure(packet)
+    size = len(json.dumps(packet, separators=(',', ':')).encode())
+    if player.record_bytes + size > 64 * 1024 * 1024:
         raise RuntimeError('Trial recording quota reached')
     player.packets.append(packet)
-    player.record_bytes += len(raw)
+    player.record_bytes += size
     initial = packet.get('initialization')
     if initial is not None:
         player.audience = initial['audience']

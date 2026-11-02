@@ -199,7 +199,7 @@ def build_solid_wall(item_id: str, source_entity_uuid: UUID, *,
         visual_item_name=profile.name if selected.display_name else None,
         visual_variant_id=selected.visual_variant_id,
         wall_base=selected.wall_base, face_appearances=selected.face_appearances,
-        armor_class=OBJECT_ARMOR_CLASS_BY_MATERIAL[profile.material])
+        armor_class=OBJECT_ARMOR_CLASS_BY_MATERIAL[profile.material], architecture=True)
 
 
 def build_secret_door(item_id: str = "environment.door.secret_stone", *, dc: int = 15,
@@ -239,6 +239,7 @@ def build_directional_wall(
         blocked_channels=blocked_channels,
         material=material,
         armor_class=OBJECT_ARMOR_CLASS_BY_MATERIAL[material],
+        architecture=True,
     )
 
 
@@ -259,6 +260,7 @@ def build_wood_fence(*, variant: ItemVisualVariantParameters | None = None) -> D
         material=Material.WOOD,
         armor_class=OBJECT_ARMOR_CLASS_BY_MATERIAL[Material.WOOD],
         vertical_extent_steps=1,
+        architecture=True,
     )
 
 
@@ -277,6 +279,7 @@ def build_cliff_face(*, display_name: str = "Cliff Face", height_steps: int = 2)
         include_in_senses_objects=False,
         include_in_adjacent_senses_objects=False,
         include_in_available_object_actions=False,
+        architecture=True,
     )
 
 
@@ -297,6 +300,7 @@ def build_embankment(*, height_steps: int = 2) -> DirectionalWall:
         include_in_senses_objects=False,
         include_in_adjacent_senses_objects=False,
         include_in_available_object_actions=False,
+        architecture=True,
     )
 
 
@@ -318,6 +322,7 @@ def build_directional_door(
         blocked_channels=blocked_channels,
         is_open=is_open,
         armor_class=OBJECT_ARMOR_CLASS_BY_MATERIAL[Material.WOOD],
+        architecture=True,
     )
 
 
@@ -481,8 +486,10 @@ def build_spell_device(
 def build_authored_door(item_id: str, *, swing: DoorSwing = DoorSwing.OUTWARD,
                         is_open: bool = False, destruction_outcome: Literal["clear", "jammed"] = "clear",
                         hit_points: int | None = None, source_entity_uuid: UUID | None = None,
-                        variant: ItemVisualVariantParameters | None = None) -> DirectionalDoor:
-    """Compose a family through the existing boundary, use and damage contracts."""
+                        variant: ItemVisualVariantParameters | None = None,
+                        architecture: bool = True) -> DirectionalDoor:
+    """Compose a family through the existing boundary, use and damage contracts. A door is map architecture unless
+    its builder composes it into furniture (a cabinet's or wardrobe's back)."""
     profile = DOOR_PROFILES[item_id]
     selected = checked_boundary_variant(item_id, profile.visual_variants, variant)
     if destruction_outcome not in ("clear", "jammed"):
@@ -505,6 +512,7 @@ def build_authored_door(item_id: str, *, swing: DoorSwing = DoorSwing.OUTWARD,
             occupies_bands=True, vertical_extent_steps=profile.vertical_extent_steps,
             footprint_offsets=profile.footprint_offsets),
         blocked_channels=profile.closed_channels, closed_contact_passage=profile.contact_passage, is_targetable=True,
+        architecture=architecture,
         destruction_profile=ItemDestructionProfile(
             name=f"Broken {profile.name}", outcome=destruction_outcome, placement_spec=WorldPlacementSpec(
                 kind=WorldPlacementKind.BOUNDARY, occupies_bands=True,

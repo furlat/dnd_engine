@@ -44,7 +44,7 @@ def build_window_component(
         visual_item_name=definition.visual_item_name or (definition.name if selected.display_name is not None else None),
         visual_variant_id=selected.visual_variant_id or definition.visual_variant_id,
         wall_base=selected.wall_base, face_appearances=selected.face_appearances,
-        tags=list(definition.tags), is_pickable=False, is_targetable=True,
+        tags=list(definition.tags), is_pickable=False, is_targetable=True, architecture=True,
         include_in_adjacent_senses_objects=True,
         armor_class=(armor_class if armor_class is not None
                      else OBJECT_ARMOR_CLASS_BY_MATERIAL[material]),

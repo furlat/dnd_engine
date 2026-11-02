@@ -93,6 +93,8 @@ class DirectionalWall(BaseItem):
         description="Spatial channels blocked at the placed boundary side.",
     )
     structure_kind: BoundaryStructureKind = BoundaryStructureKind.WALL
+    # Every boundary wall is architecture, however it is built (the static map's membership).
+    architecture: bool = Field(default=True, frozen=True)
     material: Material = Field(
         default=Material.STONE,
         description="Physical material of this authored wall.",
@@ -275,6 +277,8 @@ class DirectionalDoor(UsableItem):
     is_open: bool = Field(default=False, description="Current open or closed state of the door.")
     material: Material = Material.WOOD
     vertical_extent_steps: int = Field(default=2, ge=1, frozen=True)
+    # Every boundary door is architecture, however it is built (the static map's membership).
+    architecture: bool = Field(default=True, frozen=True)
     mechanism: DoorMechanism = DoorMechanism.SINGLE_HINGED
     swing: DoorSwing = DoorSwing.OUTWARD
     paired_door_uuid: Optional[UUID] = Field(default=None, exclude=True, repr=False,

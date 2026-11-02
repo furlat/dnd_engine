@@ -579,6 +579,28 @@ class DiceRollDisplay(TypedDict):
     advantage_status: NotRequired[str | None]
 
 
+type Cell = int
+
+
+type RoofCell = int
+
+
+type Opening = int
+
+
+class DisplayRegion(TypedDict):
+    region_id: str
+    kind: Literal['building', 'storey', 'room']
+    parent_id: NotRequired[str | None]
+    cells: NotRequired[list[list[Cell]]]
+    base_height_steps: int
+    top_height_steps: int
+    members: NotRequired[list[str]]
+    roof_cells: NotRequired[list[list[RoofCell]]]
+    openings: NotRequired[list[list[Opening]]]
+    connectors: NotRequired[list[str]]
+
+
 type DoorMechanism = Literal['single_hinged', 'double_hinged', 'lift']
 
 
@@ -1288,6 +1310,9 @@ class ObjectLook(TypedDict):
     known_to_creator: NotRequired[bool]
 
 
+type RemovedBand = int
+
+
 class ObjectResidueState(TypedDict):
     condition_uuid: str
     residue_id: str
@@ -1470,7 +1495,7 @@ class PreviewRequest(TypedDict):
 
 class ProtocolIdentity(TypedDict):
     protocol_version: NotRequired[Literal[1]]
-    player_schema_version: NotRequired[Literal[32]]
+    player_schema_version: NotRequired[Literal[33]]
     schema_digest: str
 
 
@@ -1538,9 +1563,6 @@ type FootprintItemItem = int
 
 
 type FootprintItem = list[FootprintItemItem]
-
-
-type Opening = int
 
 
 type CellItem = int
@@ -1888,6 +1910,18 @@ class StreamStatus(TypedDict):
     status: StatusSnapshot
 
 
+type TilesRemovedItem = int
+
+
+class StructureTile(TypedDict):
+    tile_uuid: str
+    position: list[PositionItem]
+    look: str
+    elevation_steps: int
+    surface_kind: ElevationSurfaceKind
+    slope_axis: NotRequired[SlopeAxis | None]
+
+
 class StudySpellMasteryIntent(TypedDict):
     kind: NotRequired[Literal['study_spell_mastery']]
     selection: SpellMasteryStudy
@@ -2152,6 +2186,9 @@ class WorldConnectorState(TypedDict):
     support_tile_uuids: list[str]
     endpoint_elevations_feet: list[EndpointElevationsfoot]
     movement_cost_feet: int
+    owner_uuid: NotRequired[str | None]
+    flight_run_cells: NotRequired[int | None]
+    structural: NotRequired[bool]
     action_cost_type: NotRequired[ConnectorActionCostType | None]
     action_cost_amount: NotRequired[int]
     bidirectional: bool
@@ -2160,9 +2197,6 @@ class WorldConnectorState(TypedDict):
 
 
 type WorldEdgeChannel = Literal['movement', 'optical', 'propagation']
-
-
-type RemovedBand = int
 
 
 class WorldObjectSupport(TypedDict):
@@ -2744,6 +2778,18 @@ class MovementFact(TypedDict):
     start_layer: NotRequired[OccupancyLayer | None]
     end_layer: NotRequired[OccupancyLayer | None]
     connector_presentation_key: NotRequired[str | None]
+
+
+class ObjectPlacement(TypedDict):
+    position: list[PositionItem]
+    top_height_steps: int
+    boundary_direction: NotRequired[CardinalDirection | None]
+    tile_uuid: NotRequired[str | None]
+    covered_supports: NotRequired[list[WorldObjectSupport]]
+    occupies_bands: NotRequired[bool]
+    base_height_steps: NotRequired[int]
+    orientation: NotRequired[CardinalDirection | None]
+    removed_bands: NotRequired[list[list[RemovedBand]]]
 
 
 class PlacementColumns(TypedDict):
@@ -3767,6 +3813,21 @@ class SpellFact(TypedDict):
     target_base_height_steps: NotRequired[int | None]
 
 
+class StructureObject(TypedDict):
+    look: ObjectLook
+    state: ObjectState
+    placement: ObjectPlacement
+
+
+class StructureRows(TypedDict):
+    tile_looks: NotRequired[list[TileLook]]
+    boundary_structures: NotRequired[list[BoundaryStructureStatic]]
+    tiles: NotRequired[list[StructureTile]]
+    objects: NotRequired[list[StructureObject]]
+    connectors: NotRequired[list[WorldConnectorState]]
+    regions: NotRequired[list[DisplayRegion]]
+
+
 class ActorRows(TypedDict):
     actor_uuid: str
     rows: list[
@@ -3825,6 +3886,15 @@ class SensoryRows(TypedDict):
     light_sources: NotRequired[list[LightRow]]
     light_patches: NotRequired[list[LightPatch]]
     cell_planes: NotRequired[list[SensoryCellPlane]]
+
+
+class StructureChange(TypedDict):
+    at_update: int
+    observed: NotRequired[bool]
+    rows: NotRequired[StructureRows]
+    tiles_removed: NotRequired[list[list[TilesRemovedItem]]]
+    objects_removed: NotRequired[list[str]]
+    connectors_removed: NotRequired[list[str]]
 
 
 class WorldUpdate(TypedDict):
@@ -3920,6 +3990,7 @@ class PlayerInitialization(TypedDict):
     audience: NotRequired[PlayerAudience | None]
     sensory_rows: NotRequired[SensoryRows]
     resolutions: NotRequired[list[PlayerResolution]]
+    structure: NotRequired[StructureRows | None]
 
 
 class PlayerLineage(TypedDict):
@@ -3933,6 +4004,7 @@ class PlayerLineage(TypedDict):
     world_updates: NotRequired[list[WorldUpdate]]
     sensory_rows: NotRequired[SensoryRows]
     resolutions: NotRequired[list[PlayerResolution]]
+    structure_changes: NotRequired[list[StructureChange]]
 
 
 class PlayerOperation(TypedDict):
@@ -3942,6 +4014,7 @@ class PlayerOperation(TypedDict):
     hud: PlayerHUDPatch | None
     combat_log_appends: list[CombatLogAppend]
     content_additions: list[ContentDescriptor]
+    structure_changes: NotRequired[list[StructureChange]]
     kind: NotRequired[Literal['operation']]
     protocol: ProtocolIdentity
     cursor: PlayerCursor

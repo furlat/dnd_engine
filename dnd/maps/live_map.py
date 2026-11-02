@@ -8,7 +8,8 @@ server. The module provides:
     TITLE: str
     SIZE: tuple[int, int]                 # width, height in cells (read at server start)
     DEPLOYMENT: dict[str, list[tuple]]    # zone id ('survey', 'statue') -> ordered cells
-    def build(grid) -> tuple[dict[str, WorldPosition], dict[str, UUID]]
+    def build(grid) -> tuple[dict[str, WorldPosition], dict[str, UUID], tuple[DisplayRegion, ...]]
+                                          # places, objects by label, display regions
 """
 import importlib.util
 import os

@@ -58,7 +58,7 @@ def place_ladder(lower: WorldPosition, upper: WorldPosition, *, authored_id: str
            for height, band in grid.get_tile(*lower).get_center_object_bands()):
         raise ValueError("Ladder shaft cannot pass through an occupied object band")
     orientation = next(side for side, offset in CARDINAL_DELTAS.items() if offset == delta)
-    body = build_world_prop("environment.furniture.wooden_ladder")
+    body = build_world_prop("environment.furniture.wooden_ladder", architecture=True)
     prepared = None
     try:
         prepared = grid.prepare_object_placement(body.uuid, lower, orientation=orientation)
@@ -92,7 +92,7 @@ def build_cage_component(item_id: str, source_entity_uuid: UUID) -> WorldItem:
     profile = DOOR_PROFILES[f"environment.furniture.{material}_cage"]
     return WorldItem(source_entity_uuid=source_entity_uuid, item_id=item_id,
         name=f"{material.title()} cage bars", is_pickable=False, is_targetable=False,
-        include_in_available_object_actions=False,
+        include_in_available_object_actions=False, architecture=True,
         world_placement_spec=WorldPlacementSpec(kind=WorldPlacementKind.BOUNDARY,
             occupies_bands=True, vertical_extent_steps=profile.vertical_extent_steps),
         boundary_structure=BoundaryStructure(structure=BoundaryStructureKind.WALL,

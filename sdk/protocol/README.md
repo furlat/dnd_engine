@@ -1,5 +1,15 @@
 # Production player contract
 
+Schema 33: the structure feed (`agent_docs/plans/STATIC_MAP_ENDPOINT_SCOPE_2026-11-02.md`). `PlayerInitialization.structure`
+is the complete structure at the startup cut, whatever the seat observes: every tile's static row, look and shape,
+every architecture object (look, placement, structural state), every structural connector, the boundary structures
+and tile looks they name, and the authored display regions. `PlayerLineage.structure_changes` and
+`PlayerUpdate.structure_changes` carry its ordered changes: each applies before (or with, when `observed`) its
+lineage's world update `at_update`; a change of a group that gave the seat no lineage leads its next lineage, one
+still pending applies at the operation's settlement. Keep it in its own store: `WorldUpdate.entered` never removes
+structure. `WorldConnectorState` gains `owner_uuid`, `flight_run_cells` and `structural`. The structure is the
+renderer's; the backend's agent readers never fold it (the reference fold takes it only with `structure=True`).
+
 Schema 32: `ObjectState.face_appearances` carries every authored face of an object the seat receives (camouflage
 shows its disguise's); a row's appearances replace the held ones whole. `RoofDefinition` gains optional
 `covering` (thatch, clay, slate, plank, shingle), `gable_finish` (timber, lining) and `features` (chimney or dormer,
@@ -21,7 +31,7 @@ and world fold vector w17. Both SDKs include the regenerated value type.
 `player-api-v1.schema.json` is exported directly from existing native/player type
 owners and the finite `server/protocol.py` envelopes. Its generated field ledger lists the current public roots,
 shared definitions and source owners. `protocol-identity.json` binds
-protocol 1 and player schema 32 to the exact canonical schema digest in `protocol-identity.json`.
+protocol 1 and player schema 33 to the exact canonical schema digest in `protocol-identity.json`.
 
 - `openapi.json`: actual HTTP paths, request/response types, identity headers,
   finite errors and SSE record types. Also served at the running host's `/openapi.json`.

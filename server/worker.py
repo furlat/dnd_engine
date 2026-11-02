@@ -277,7 +277,9 @@ def dispatch(runtime: Runtime, request: Request) -> tuple[Reply, tuple[BaseModel
         if runtime.audiences[seat].projection.audience != audience:
             raise RuntimeError('Recorded audience disagrees with committed native control')
         owns_command = isinstance(request, Command) and request.seat_id == seat
+        # A seat that observed nothing still publishes when the structure changed (its complete map, plan §4).
         if not (owns_command or update.lineages or update.combat_log_appends or update.content_additions
+                or update.structure_changes
                 or update.hud is not None or next_boundary != previous.boundary or audience != previous.audience):
             continue
         revision = str(uuid4())
@@ -286,7 +288,7 @@ def dispatch(runtime: Runtime, request: Request) -> tuple[Reply, tuple[BaseModel
         publication = previous.model_copy(update={'cursor': cursor, 'state_revision': revision, 'boundary': next_boundary, 'audience': audience})
         record = PlayerOperation(generation=update.generation, observer_uuid=update.observer_uuid, lineages=update.lineages, hud=update.hud,
             combat_log_appends=update.combat_log_appends, content_additions=update.content_additions,
-            protocol=protocol_identity(), cursor=cursor,
+            structure_changes=update.structure_changes, protocol=protocol_identity(), cursor=cursor,
             state_revision=revision, command_number=request.request.command_number if isinstance(request, Command) and owns_command else None,
             boundary=next_boundary)
         publications.append(publication)

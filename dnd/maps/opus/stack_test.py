@@ -4,7 +4,7 @@ Three 8-step stone towers on earth, left to right (west to east), each faced on 
 one 8-step face; two 4-step faces; a 4-step face over two 2-step faces.
 """
 from dnd.content.items.environment_item_builders import build_cliff_face
-from dnd.maps.opus.kit import DELTA, Site
+from dnd.maps.opus.kit import DELTA, Made, Site
 
 TITLE = 'Stacked cliffs'
 SIZE = (20, 12)
@@ -22,11 +22,12 @@ for x0, bands in TOWERS:
                 continue
             site.quiet_edge(x, y, side)
             for base, height in bands:
-                def make(x=x, y=y, side=side, base=base, height=height):
+                label = f'stack_{x}_{y}_{side.name}_{base}'
+                def make(x=x, y=y, side=side, base=base, height=height, label=label):
                     face = build_cliff_face(height_steps=height)
                     face.place_on_grid((x, y, 8), boundary_direction=side, base_height_steps=base)
-                    return face.uuid
-                site._piece(f'stack_{x}_{y}_{side.name}_{base}', make)
+                    return Made(((label, face.uuid),))
+                site._piece(label, make)
 
 site.spawn('survey', 10, 1, 0)
 site.spawn('statue', 18, 10, 0)

@@ -62,7 +62,7 @@ from dnd.player.facts import (
     PlayerNode, PlayerObject, PlayerHUDPatch, CombatLogAppend,
     PlayerLogEntry, SheetChanges, SheetPatch, SpatialEffectContent, SpatialEffectSighting, SpatialEffectPatch,
     SightingChanges, LightChanges, LightPatch, VolumeSurfaceKey,
-    PlayerWorld, PlayerResolution, LightRow, SensoryFact, SensoryRows, ShoveFact, SpatialFact, SpatialEffectStateFact, SpellFact, StepFact, TurnFact,
+    PlayerWorld, PlayerResolution, LightRow, SensoryFact, StructureChange, StructureRows, SensoryRows, ShoveFact, SpatialFact, SpatialEffectStateFact, SpellFact, StepFact, TurnFact,
     VersionRows, WorldUpdate, ItemRecord, TemporaryHitPointsFact, SavingThrowFact, FactionFact, CreationWitness,
     Column, ContainedItem, ObjectState, VisualLoadout,
 )
@@ -78,7 +78,9 @@ from dnd.player.spatial_commits import commit_current
 from dnd.player.world_publication import (SensedWorld, disclosed_world_object, object_observed, observed_remnant,
     seat_world_update)
 from dnd.player.compatibility import legacy_damage_reference
-from dnd.world_facts import WorldFacts, apply_world_fact
+from dnd.world_facts import StructureWrites, WorldFacts, apply_world_fact
+from dnd.player.structure import (observed_in, structure_change, structure_connectors, structure_delta,
+    structure_snapshot)
 
 
 def _identified(event: Event, identity: UUID | None, observer: PlayerAudience) -> bool:
@@ -1181,6 +1183,8 @@ class SeatWalk:
     retained_logs: dict[int, CombatLogEntry | None] = field(default_factory=dict)
     # The walk's changes to the seat's body stamps, joining them at emission; None drops a stamp.
     body_stamps: dict[UUID, int | None] = field(default_factory=dict)
+    # The structure's changes at this group's facts, in fact order, timed against `updates` (plan §4).
+    structure_changes: list[StructureChange] = field(default_factory=list)
 
 
 @dataclass(frozen=True, slots=True)
@@ -1302,7 +1306,7 @@ def _enter_event(walk: SeatWalk, state: "ProjectionState", world: WorldFacts, ev
 
 
 def _fold_version(session: "SessionProjection", folded: dict[UUID, AppliedWorldFact | None], event: Event,
-                  condition: ConditionFact | None) -> AppliedWorldFact | None:
+                  condition: ConditionFact | None, structure: StructureWrites | None = None) -> AppliedWorldFact | None:
     """The session world's one writer: a version's recorded after-values (E2's fold), once per version and session.
 
     Returns what the fold applied (recorded in `folded`, the group's folded versions); None where it applied
@@ -1337,7 +1341,7 @@ def _fold_version(session: "SessionProjection", folded: dict[UUID, AppliedWorldF
                 session.effect_owners.pop(event.spatial_effect_uuid, None)
             elif event.source_entity_uuid is not None:
                 session.effect_owners[event.spatial_effect_uuid] = event.source_entity_uuid
-    folded[event.uuid] = applied = apply_world_fact(session.world, event, condition)
+    folded[event.uuid] = applied = apply_world_fact(session.world, event, condition, structure=structure)
     if applied is not None:
         forget_written(session.tile_digests, applied)
     return applied
@@ -1956,6 +1960,8 @@ class SessionProjection:
     versions: dict[UUID, int] = field(default_factory=dict)
     lineages: dict[UUID, int] = field(default_factory=dict)
     world: WorldFacts = field(default_factory=WorldFacts)
+    # The connectors the structure feed holds (their membership follows owners that may go first).
+    structure_connectors: set[UUID] = field(default_factory=set)
     world_description: PlayerWorld | None = None
     # Current recorded values needed when an orphan opens its first seat. These
     # contain no event objects and no earlier seat's knowledge.
@@ -2017,6 +2023,10 @@ class ProjectionState:
     observed_objects: set[UUID] = field(default_factory=set)
     granted_containers: set[UUID] = field(default_factory=set)
     audience_composition: AudienceComposition = field(default_factory=AudienceComposition)
+    # The structure's static content ids the seat holds (tile looks, boundary structures), and the changes of
+    # groups that gave it no lineage yet (they lead its next lineage, or the operation's end).
+    structure_sent: set[str] = field(default_factory=set)
+    pending_structure: list[StructureChange] = field(default_factory=list)
 
 
 def _sensory_rows(nodes: tuple[PlayerNode, ...], table: SensoryTable, observers: int
@@ -2198,12 +2208,15 @@ def begin_projections(session: SessionProjection, initializations: tuple[Interva
             _leave_event(walks[seat], group, states[seat], session.world, session.tile_digests,
                          session.actors, session.loadout_ids, session.fixture_actors, row, applied, folded, step,
                          _found(session, states[seat].audience), frozenset())
-    return tuple(_emit_initialization(group, state, initialization, walk, world)
+    # The complete structure at the startup cut, whatever each seat observes (plan §3).
+    session.structure_connectors = structure_connectors(session.world)
+    return tuple(_emit_initialization(group, state, initialization, walk, world,
+                                      structure_snapshot(session.world, state.structure_sent))
         for state, initialization, walk, world in zip(states, initializations, walks, worlds, strict=True))
 
 
 def _emit_initialization(group: WalkGroup, state: ProjectionState, initialization: IntervalEnvelope, walk: SeatWalk,
-                         world: PlayerWorld) -> tuple[ProjectionState, PlayerInitialization]:
+                         world: PlayerWorld, structure: StructureRows) -> tuple[ProjectionState, PlayerInitialization]:
     nodes, node_lineages, bodies, updates, resolutions = _end_walk(walk, group, state)
     nodes, rows, bodies, updates, resolution_rows = _public_occurrences(state, group.keys, nodes, node_lineages,
         group.versions, bodies, updates, resolutions)
@@ -2212,7 +2225,7 @@ def _emit_initialization(group: WalkGroup, state: ProjectionState, initializatio
     return state, PlayerInitialization(generation=initialization.generation, observer_uuid=initialization.observer_uuid,
         world=world, nodes=nodes, version_rows=rows, end_cursor=state.next_occurrence,
         bodies=bodies, world_updates=updates, audience=state.audience, sensory_rows=sensory_rows,
-        resolutions=resolution_rows)
+        resolutions=resolution_rows, structure=structure)
 
 
 def fold_current_sheets(session: SessionProjection, events: Iterable[Event]) -> None:
@@ -2353,24 +2366,51 @@ def project_lineages(session: SessionProjection, states: tuple[ProjectionState, 
         while source is not None and group.indexes[source.uuid] < group.indexes[event.uuid]:
             for walk, state in zip(walks, states):
                 _enter_removals(walk, state, session.world, source, _found(session, state.audience))
-            _fold_version(session, folded, source, None)
+            writes = StructureWrites()
+            applied = _fold_version(session, folded, source, None, writes)
+            if (delta := structure_delta(session.world, writes, applied, session.structure_connectors)) is not None:
+                for walk, state in zip(walks, states):
+                    walk.structure_changes.append(structure_change(session.world, delta, state.structure_sent,
+                        at_update=len(walk.updates), observed=False))
             source = next(sources, None)
         condition = walks[0].facts.get(event.uuid)
         for walk, state in zip(walks, states):
             _enter_event(walk, state, session.world, walk.events[position], _found(session, state.audience))
         step = _fold_actors(session.actors, session.names, session.fixture_actors, folded, event, walks[0].actor_fact_changes, condition)
-        applied = _fold_version(session, folded, event, condition)
+        writes = StructureWrites()
+        applied = _fold_version(session, folded, event, condition, writes)
+        # The structure's change at this fact, whatever each seat observes (plan §4), timed against its updates.
+        delta = structure_delta(session.world, writes, applied, session.structure_connectors)
         taught = _fold_notices(session, lineages[0].notices.get(event.uuid))
         for walk, state in zip(walks, states):
+            at = len(walk.updates)
             _leave_event(walk, group, state, session.world, session.tile_digests, session.actors,
                          session.loadout_ids, session.fixture_actors, walk.events[position], applied, folded, step,
                          _found(session, state.audience), _learned(session, taught, state.audience))
+            if delta is not None:
+                walk.structure_changes.append(structure_change(session.world, delta, state.structure_sent,
+                    at_update=at, observed=len(walk.updates) > at and observed_in(walk.updates[at], delta)))
     return tuple(_emit_lineage(group, state, lineage, walk, start_cursor)
         for state, lineage, walk, start_cursor in zip(states, lineages, walks, start_cursors))
 
 
 def _emit_lineage(group: WalkGroup, state: ProjectionState, lineage: CompletedLineage, walk: SeatWalk,
                   start_cursor: int) -> PlayerLineage | None:
+    emitted = _emit_seat_lineage(group, state, lineage, walk, start_cursor)
+    # A group's structure changes ride its lineage, after any earlier group's that gave the seat none; a group
+    # without a lineage passes its changes on, to lead the next one (before its first update).
+    carried = tuple(state.pending_structure)
+    if emitted is None:
+        state.pending_structure.extend(replace(change, at_update=0, observed=False)
+                                       for change in walk.structure_changes)
+        return None
+    state.pending_structure.clear()
+    changes = (*carried, *walk.structure_changes)
+    return replace(emitted, structure_changes=changes) if changes else emitted
+
+
+def _emit_seat_lineage(group: WalkGroup, state: ProjectionState, lineage: CompletedLineage, walk: SeatWalk,
+                       start_cursor: int) -> PlayerLineage | None:
     nodes, node_lineages, bodies, updates, resolutions = _end_walk(walk, group, state)
     # Settled initialization needs resulting state only. Presenting a damage
     # operation additionally requires recorded causal ownership, or an explicit

@@ -163,6 +163,7 @@ ADDITIVE_FIELDS = {
     ShieldUnequipEvent: {"release_reason"},
     SpatialEffectChangeEvent: {"pressed", "previous_pressed", "exposes"},
     ItemLocationStateEvent: {"replacement_item_uuid", "container_states"},
+    WorldInitializedEvent: {"regions"},
     ActionEvent: {"resolved_area_positions"},
     AttackEvent: {"resolved_area_positions", "intercepted_by_condition_uuid", "target_kind",
                   "target_position", "target_base_height_steps", "attack_source_kind", "natural_weapon", "additional_damages", "attack_is_magical", "projectile_deflection_position"},

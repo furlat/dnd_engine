@@ -15,6 +15,7 @@ from dnd.core.item_types import ContainerState, ItemLocation, ItemPresentationSt
 from dnd.types.world import CardinalDirection, LightLevel, cell_key, key_cell
 from dnd.types.position import WorldPosition
 from dnd.types.actor_facts import ConditionFact
+from dnd.types.display_regions import DisplayRegion
 from dnd.types.world_placement import CARDINAL_DELTAS, WorldPlacementKind, placement_support_cells
 
 
@@ -38,6 +39,8 @@ class WorldFacts:
     camouflaged_by_holder: dict[UUID, set[UUID]] = field(default_factory=dict)
     # Per column, the levels holding a support (a facade over a column with none below its top hangs over the void).
     support_levels: dict[tuple[int, int], set[int]] = field(default_factory=dict)
+    # The map's authored display regions (buildings, storeys, rooms), as its cold world recorded them.
+    regions: tuple[DisplayRegion, ...] = ()
 
 
 def world_objects_at(world: WorldFacts, positions: set[WorldPosition]) -> set[UUID]:
@@ -75,11 +78,22 @@ def _index_object(world: WorldFacts, identity: UUID, value: WorldObjectState, *,
 
 
 @dataclass(slots=True)
+class StructureWrites:
+    """The tiles and objects one fact wrote, each with its value before the fact first wrote it (None: absent),
+    captured where the fold writes it: a removed or reclassified record keeps what it was (the static map's
+    changes, agent_docs/plans/STATIC_MAP_ENDPOINT_SCOPE_2026-11-02.md §4; connectors keep theirs in `connectors`)."""
+
+    tiles: dict[WorldPosition, WorldTileState | None] = field(default_factory=dict)
+    objects: dict[UUID, WorldObjectState | None] = field(default_factory=dict)
+
+
+@dataclass(slots=True)
 class _Written:
     """One fold's writes as it makes them: the parts of its `AppliedWorldFact` a case fills."""
 
     tiles: list[KeyedTileChange] = field(default_factory=list)
     tile_fields: list[tuple[WorldPosition, frozenset[str]]] = field(default_factory=list)
+    structure: StructureWrites | None = None
     new_residues: set[tuple[WorldPosition, str]] = field(default_factory=set)
     light: set[WorldPosition] = field(default_factory=set)
     tile_conditions: set[WorldPosition] = field(default_factory=set)
@@ -107,6 +121,8 @@ def _applied(written: _Written) -> AppliedWorldFact:
 def _put_object(world: WorldFacts, identity: UUID, value: WorldObjectState | None, written: _Written, *,
                 placed: bool = False) -> None:
     """An object's after-value (None: removed). `placed`: the event wrote its placement; a new object is placed."""
+    if written.structure is not None:
+        written.structure.objects.setdefault(identity, world.objects.get(identity))
     previous = world.objects.pop(identity, None)
     if previous is not None:
         _index_object(world, identity, previous, remove=True)
@@ -265,13 +281,15 @@ def apply_keyed_tile_change(previous: WorldTileState, change: KeyedTileChange) -
 
 
 def apply_world_fact(
-    world: WorldFacts, event: Event, condition: ConditionFact | None = None,
+    world: WorldFacts, event: Event, condition: ConditionFact | None = None, *,
+    structure: StructureWrites | None = None,
 ) -> AppliedWorldFact | None:
     """Apply only recorded after-values, returning what they changed (None: nothing applied); callers own
-    phase/source ordering."""
+    phase/source ordering. `structure`, when given, receives the tiles and objects written with their values
+    before."""
     if event.canceled:
         return None
-    written = _Written()
+    written = _Written(structure=structure)
     if condition is not None and condition.resulting_tile is not None:
         _resulting_tile(world, condition.resulting_tile, written)
         return _applied(written)
@@ -285,7 +303,13 @@ def apply_world_fact(
         return _applied(written)
     match event:
         case WorldInitializedEvent():
+            for position in {*world.tiles, *(row.position for row in event.tiles)}:
+                _note_tile(world, written, position)
+            for identity in world.objects:
+                if structure is not None:
+                    structure.objects.setdefault(identity, world.objects[identity])
             world.tiles = {row.position: row for row in event.tiles}
+            world.regions = event.regions
             world.support_levels = {}
             for position in world.tiles:
                 _index_support(world, position, True)
@@ -323,11 +347,13 @@ def apply_world_fact(
             if event.tile_position is not None:
                 if isinstance(event.after, WorldTileState):
                     if event.after.position != event.tile_position:
+                        _note_tile(world, written, event.tile_position)
                         world.tiles.pop(event.tile_position, None)
                         _index_support(world, event.tile_position, False)
                         written.replaced.add(event.tile_position)
                     _put_tile(world, event.after, written)
                 elif event.after is None:
+                    _note_tile(world, written, event.tile_position)
                     world.tiles.pop(event.tile_position, None)
                     _index_support(world, event.tile_position, False)
                     written.replaced.add(event.tile_position)
@@ -415,6 +441,8 @@ def apply_world_fact(
             # A tile's Z is its position: a moved support is replaced at the new position.
             fields = KeyedTileFields(surface_kind=event.new_surface_kind, slope_axis=event.new_slope_axis)
             destination = (event.position[0], event.position[1], event.new_height_steps)
+            _note_tile(world, written, event.position)
+            _note_tile(world, written, destination)
             if destination != event.position:
                 del world.tiles[event.position]
                 _index_support(world, event.position, False)
@@ -436,10 +464,12 @@ def apply_world_fact(
                     held = {row.residue_id for row in previous.residues}
                     written.new_residues.update((change.position, row.residue_id) for row in change.residues
                         if row.state is not None and row.residue_id not in held)
+                    _note_tile(world, written, change.position)
                     world.tiles[change.position] = apply_keyed_tile_change(previous, change)
                     written.tiles.append(change)
             elif event.change_type is SpatialChangeType.TILE_CHANGED:
                 if event.tile_present is False:
+                    _note_tile(world, written, event.position)
                     world.tiles.pop(event.position, None)
                     _index_support(world, event.position, False)
                     written.replaced.add(event.position)
@@ -463,12 +493,14 @@ def apply_world_fact(
                     if event.new_light_level is not None:
                         tile_updates["resolved_light"] = LightLevel(event.new_light_level)
                         written.light.add(event.position)
+                    _note_tile(world, written, event.position)
                     world.tiles[event.position] = previous.model_copy(update=tile_updates)
                     if fields:
                         written.tile_fields.append((event.position, frozenset(fields)))
                 else:
                     return None
             elif event.change_type is SpatialChangeType.TILE_REMOVED:
+                _note_tile(world, written, event.position)
                 world.tiles.pop(event.position, None)
                 _index_support(world, event.position, False)
                 written.replaced.add(event.position)
@@ -516,6 +548,12 @@ def apply_world_fact(
     return _applied(written)
 
 
+def _note_tile(world: WorldFacts, written: _Written, position: WorldPosition) -> None:
+    """Before a tile write: its value then, once per fact (`StructureWrites`)."""
+    if written.structure is not None:
+        written.structure.tiles.setdefault(position, world.tiles.get(position))
+
+
 def _index_support(world: WorldFacts, position: WorldPosition, present: bool) -> None:
     """Keep `support_levels` with `tiles` wherever a support appears or goes."""
     levels = world.support_levels.setdefault(position[:2], set())
@@ -530,6 +568,7 @@ def _index_support(world: WorldFacts, position: WorldPosition, present: bool) ->
 def _put_tile(world: WorldFacts, tile: WorldTileState, written: _Written) -> None:
     """A tile written whole. Its surface and name never change for its uuid (a replaced tile has a new one), which
     is what lets a seat hold them as the tile's static row."""
+    _note_tile(world, written, tile.position)
     previous = world.tiles.get(tile.position)
     if (previous is not None and previous.tile_uuid == tile.tile_uuid
             and (previous.surface != tile.surface or previous.name != tile.name)):
@@ -542,6 +581,7 @@ def _put_tile(world: WorldFacts, tile: WorldTileState, written: _Written) -> Non
 def _resulting_tile(world: WorldFacts, tile: WorldTileState, written: _Written) -> None:
     """A condition fact's tile after-value: the tile's own condition names (its residues' follow them) and every
     changeable scalar it carries (a tile condition may change its costs or optics)."""
+    _note_tile(world, written, tile.position)
     world.tiles[tile.position] = tile
     written.tile_conditions.add(tile.position)
     written.tile_fields.append((tile.position, _TILE_SCALARS))

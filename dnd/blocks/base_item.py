@@ -195,6 +195,8 @@ class BaseItem(BaseBlock):
     )
     is_pickable: bool = Field(default=True, description="Can be picked up by entities")
     is_equippable: bool = Field(default=False, description="Can be equipped")
+    architecture: bool = Field(default=False, frozen=True,
+        description="Static map structure, set by its builder; independent of integrity or remnant state.")
 
 
 
@@ -360,6 +362,7 @@ class BaseItem(BaseBlock):
             is_equippable=self.is_equippable,
             is_usable=self.is_usable,
             is_targetable=self.is_targetable,
+            architecture=self.architecture,
             stack_id=self.stack_id,
             visual_item_name=self.visual_item_name or self.name,
             visual_variant_id=visual_variant,
