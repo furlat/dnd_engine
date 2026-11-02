@@ -31,54 +31,83 @@
 
 ## Design
 
+Revised after the client review (`NDClientGodot/agent_docs/reviews/STATIC_MAP_SCOPE_CLIENT_REVIEW_2026-11-02.md`);
+see "Review round 1".
+
 ### 1. Architecture membership: explicit, from the builders
 
-- **Rule:** an object is architecture when its builder says so. A cold item fact `architecture: bool` is set by:
+- **Objects.** An object is architecture when its builder says so: a cold item fact `architecture: bool`, set by
   - the boundary structures (walls, cliffs, embankments, retaining walls, doors, fences, window walls and inserts);
   - passive architecture (arches, abutments, door frames, stair flight bodies, beams, skylight);
-  - shaped walls.
-- **Everything else stays on the observation path:** actors, loot, inventories, containers, furniture props,
-  spell walls (`construction_owner_uuid`), trap hardware and effects.
-- **Tiles:** every tile is structure, through its static look only (`TileStatic`/`TileLook`: surface, name, roof,
-  elevation kind). Light, conditions and residues stay observed.
-- **Connectors:** all are structure (stairs, ladders, ropes, lifts, apertures). `project_world_connector` keeps
-  `owner_uuid` and `flight_run_cells`.
+  - shaped walls;
+  - fixed ladders (`place_ladder`'s body, which owns its connector).
+- **The fact lives on the item, so it survives a break or remnant state.** A replacement is a new object with its
+  own builder's fact.
+- **Everything else stays on the observation path:** actors, loot, inventories, containers (the wardrobe and its
+  back frame), furniture props, spell walls (`construction_owner_uuid`), trap hardware and effects.
+- **Connectors follow their assembly:**
+  - an owned connector is structure when its owner is (a stair flight, a fixed ladder);
+  - an aperture connector follows its frame (a window or door frame is architecture; the wardrobe's back frame is
+    not, so the wardrobe passage stays observed with its cabinet);
+  - an ownerless authored connector (spiral stairs, the catalog's rope and lift) is structure by an explicit flag
+    its builder sets on the definition.
+
+  One canonical connector identity on both paths: observation never adds a second one.
+  `project_world_connector` keeps `owner_uuid` and `flight_run_cells`.
 - **Ambiguous cases, decided here:**
   - a fence is architecture (a boundary FENCE);
-  - a fireplace, barrels and a wall banner are props, not architecture;
+  - a fireplace, barrels and a wall banner are props;
   - a hinged window insert is architecture, through its frame.
-- **Concealment is ignored for now** (the human). Known gap: a secret door appears as itself in the structure, and
-  `camouflage` is not applied there.
+- **Concealment is ignored for now** (the human). Known gap: a secret door appears as itself in the structure.
 
-### 2. Snapshot: inside initialization, at the existing startup cut
+### 2. The structural projection, field by field
 
-- `PlayerInitialization` gains `structure`: the architecture selection of `SessionProjection.world` at the startup
-  cut. It holds the tile statics, architecture object looks, states and placements, the connectors and the regions
-  (section 4).
-- It uses the same records and look de-duplication as today, so there is no second vocabulary.
-- **Same cut as initialization, so there is no new attach point:** spool record 0 holds both.
+Reuse the existing records, selecting fields; no parallel vocabulary.
 
-### 3. Edits: inside each operation, for every seat
+| Record | Included | Left on the observation path |
+|---|---|---|
+| Tile | `TileStatic` (uuid, position), `TileLook` (surface with roof and appearance, name), and from `WorldTileState`: `elevation_steps`, `surface_kind`, `slope_axis`, and the static blocking flags (optics, propagation) | light, conditions, residues |
+| Architecture object | `ObjectLook`, `ObjectPlacement` (with `removed_bands`), and from `ObjectState`: name, visual name, map char, `boundary_structure` id, `is_open`, `integrity`/remnant, `face_appearances` | lights and light radii, item effects, residues, suppressions, hit points, stack, contents |
+| Boundary structure table | every `BoundaryStructureStatic` row a structural object references, sent with it (snapshot or edit) before or with its first use | — |
+| Connector | `WorldConnectorState` with `owner_uuid` and `flight_run_cells` | — |
 
-- Each `PlayerUpdate` (operation) gains `structure_edits`: architecture records whose after-value changed in that
-  operation's fold, whether or not the seat observed it.
-  - The source is the fold's own written set (`_Written`) filtered to architecture: created, removed or changed
-    tiles, objects and connectors.
-  - A seat that observed nothing still gets a packet when structure changed: the worker's "has something to
-    publish" test includes edits.
-- **Ordering contract:** the operation is the unit.
-  - The snapshot is the world at the startup cut, and operation n's edits are exactly its interval's fold. Same
-    interval, same spool record, so nothing is missing or doubled across reconnects: catch-up replays records
+### 3. Snapshot: inside initialization, at the existing startup cut
+
+- `PlayerInitialization` gains `structure`: the section 2 projection of the architecture in `SessionProjection.world`
+  at the startup cut, with the regions (section 5).
+- **Same cut as initialization:** spool record 0 holds both, so there is no new attach point.
+
+### 4. Edits: ordered changes inside each operation, for every seat
+
+- **Captured during the existing fold, not diffed afterwards.** Each recorded fact's fold (`apply_world_fact`)
+  already knows what it wrote (`_Written`). It also records membership transitions at its write boundary:
+  - `_put_object` and the tile writers know the previous row before replacing it;
+  - an architecture row that disappears, or stops being architecture, is a **removal**;
+  - the opposite transition is an **addition**;
+  - architecture to architecture is a **change**.
+- **Each change is the record as of that fact** (the world at that occurrence, as publication already reads it).
+- **The operation packet keeps the ordered list:** `structure_changes`, in fact order. A door opening and closing in
+  one operation is two changes; a support removed and recreated is two.
+- **Timing belongs to the change, not the record.** A change carries the seat's public occurrence of the
+  `WorldUpdate` produced by the same fact, when the seat observed that fact; otherwise none.
+- **Display admission, defined with the client:** changes apply in their order.
+  - An observed change applies at its occurrence.
+  - An unobserved change applies when the display reaches its position in the order: just before the next observed
+    change, or at the operation's settlement if none follows.
+  - So an earlier hidden value can never land after a later observed one, and nothing mutates the scene on packet
+    receipt.
+- **A seat that observed nothing still gets a packet when structure changed:** the worker's "has something to
+  publish" test includes structure changes.
+- **The ordering contract:** the operation is the unit.
+  - The snapshot is the world at the startup cut; operation n's changes are exactly its interval's folded facts,
+    in order.
+  - Same interval and spool record, so nothing is missing or doubled across reconnects: catch-up replays records
     1..head as today.
-  - Inside an operation, an edit carries the seat's public occurrence of the `WorldUpdate` that observed the same
-    record, or none. The client applies an observed edit at that moment (its animation) and the rest at the end of
-    the operation.
-  - This is one state transition with timing attached, never two mutations.
-  - No new counter: transport sequence, inner event cursor and generation keep their roles (agent map, sections 2–3).
+  - No new counter: transport sequence, inner event cursor and generation keep their roles.
 - **Observation is unchanged:** `WorldUpdate.entered` still replaces only the seat's knowledge and never deletes
-  structure. The structure is a separate store.
+  structure, which is a separate store.
 
-### 4. Display regions: authored in the kit and prefabs, carried by the cold world
+### 5. Display regions: authored in the kit and prefabs, carried by the cold world
 
 - **The record:** `DisplayRegion`:
   - a stable authored id;
@@ -86,40 +115,39 @@
   - parent;
   - footprint cells (exact XYZ, split levels allowed);
   - vertical extent;
-  - member references: boundary and cover objects (walls, roof slabs by position), openings, stairwells and
-    connector ids;
+  - member references: boundary and cover objects, roof slabs by position, openings, stairwells and connector ids;
   - partial membership where a wall or roof spans regions.
 - **No room on actors, no room events, no flood fill.** An outdoor support has no region.
 - **The source:**
   - `Site` gains a region scope used by `lined_house`, `plain_room` and direct `room`/`deck`/`roof` calls;
-  - each building records its storeys and rooms with the cells and pieces it builds;
   - `build` resolves labels to the runtime uuids it already returns.
   - Kit gaps to close: the spiral returns no uuid, a window records only its wall, a bridge records only one body.
 - **The carrier:** `WorldInitializedEvent.regions` (authored map data) → `WorldFacts.regions` → `structure.regions`.
-  - Regions keep their identity when a door opens or a wall breaks; the member objects carry the edit.
+  - Identity survives a door opening or a wall breaking; the member objects carry the edit.
   - A map-authoring edit may replace a region explicitly.
-  - References are cells and object uuids. A replaced tile changes uuid but not cell.
-- **Older maps** (xyz buildings, the showdown) keep no regions until authored; their probe names are not
-  membership.
+  - References are cells and object uuids; a replaced tile changes uuid, not cell.
+- **Older maps** (xyz buildings, the showdown) keep no regions until authored.
 
-### 5. Policy: complete availability, presentation by the client
+### 6. Presentation stays the client's
 
-The backend sends the complete structure. Proposed client presentation, BG3-like:
-- exterior architecture is drawn;
-- a region of kind room or storey stays concealed until any of its cells is in the seat's own knowledge (the
-  exploration record is the client's observed cells; the server keeps only digests);
-- an unseen edit updates the complete map at once, and whether a remembered view shows it is the client's choice;
-- no history subsystem.
+- The backend delivers the complete structure and the regions as metadata. It chooses no visibility policy.
+- **The client's proposal, kept separate from the data:** room discovery (a room shown once any of its cells is in
+  the seat's knowledge), storey selection, and physical or camera occlusion are three different things. Seeing one
+  landing reveals that landing's room, not every room on the storey.
+- **Unseen structural changes follow the operation's display admission (section 4).**
 
-### 6. Replay and the map-making app
+### 7. Replay, and a structural document for later tools
 
-- **Replay:** structure and edits ride the existing initialization and operation records, so the spools, the
-  objective log and `replay_game_log` carry them unchanged in kind. Studio restores the historical structure from
-  the recording, never from current map definitions. Old recordings keep their knowledge limitation.
-- **Map documents:** snapshot plus regions is a complete map document. `export_world_authoring` writes it to a
-  file from any built map. A future editor loads and saves the same records, and the engine builds from them.
+- **Replay:** structure and its changes ride the existing initialization and operation records, so the spools, the
+  objective log and `replay_game_log` carry them. Studio restores the historical structure from the recording,
+  never from current map definitions. Old recordings keep their knowledge limitation.
+- **A structural document, not yet an editor:** the snapshot plus regions is a reusable export of a built map's
+  structure. `devtools/export_world_authoring.py` is its foundation (today a Studio `PlayerSequence` with a
+  synthetic full view and bright light).
+  - Load, save and build, in a native authored map, are separate future work.
+  - So are props, actors and gameplay setup.
 
-## Cost (measured on Saltstep, before the player wire's look de-duplication and columns)
+## Cost (preliminary backend measurement on Saltstep: projection and JSON, not wire or client cost)
 
 | Measure | Value |
 |---|---|
@@ -133,20 +161,41 @@ XYZ buildings map.
 
 ## Steps
 
-1. **Membership:** the `architecture` fact set by its builders, and the connector projection fix. Tests per kind,
-   including the ambiguous cases.
-2. **Snapshot** in initialization from `SessionProjection.world`. Test: snapshot equals the architecture selection
-   of the cold world at the startup cut.
-3. **Edits** per operation for every seat, with occurrence timing. Tests:
-   - a door opened by an unobserved actor reaches every seat as an edit and changes nothing on the observation path;
-   - the boundary: the snapshot plus edits 1..n equals the selection after n, for every n, across a reconnect.
-4. **Regions** in the kit and prefabs, carried by the cold world. Example: a new opus map with two buildings, two
-   storeys each, a timber and a spiral stair, an opening, and a flight landing on a roof terrace. Tests: membership
-   and an edit that keeps identity.
-5. **Replay:** `replay_game_log` regenerates identical structure. An Studio-style restore at operation k equals the
-   live selection at k.
-6. **Cost:** initialization bytes and preparation, base against new.
-7. **Schema 33** (with the stair layout and ceilings if approved by then): SDKs, fold vectors, a client handoff.
+1. **Membership:**
+   - the `architecture` item fact, set by its builders;
+   - the connector rule (owner, frame, explicit flag) and the connector projection fix.
+
+   Tests per kind, including the ladder, the wardrobe passage, a broken wall and a remnant.
+2. **Projection** (section 2) and the **snapshot** in initialization, with the boundary-structure table. Tests:
+   - the snapshot equals the projection of the cold world at the startup cut;
+   - every referenced structure id resolves within it.
+3. **Ordered changes** captured in the fold, published per operation for every seat, with timing per change. Tests:
+   - a door opened and closed in one operation gives two changes, in order;
+   - an architecture object deleted gives a removal, though the final world no longer has it;
+   - a door opened by an unobserved actor reaches every seat as a change, and nothing changes on the observation
+     path;
+   - an unobserved change before an observed one never lands after it;
+   - for every n, the snapshot plus changes 1..n equals the projection after n, across a reconnect.
+4. **Regions** in the kit and prefabs, carried by the cold world. An example map: two buildings, two storeys each,
+   a timber and a spiral stair, an opening, a flight landing on a roof terrace. Tests: membership, and an edit that
+   keeps identity.
+5. **Replay:** `replay_game_log` regenerates identical structure and changes. A Studio-style restore at operation k
+   equals the live projection at k.
+6. **Cost:** real initialization bytes and the client's preparation time, base against new, on Saltstep and the XYZ
+   buildings map.
+7. **Schema 33** (with the stair layout and ceilings if approved by then): SDKs, fold vectors and a client handoff.
+
+## Review round 1 (client, 2 November): what changed
+
+1. **Changes are ordered and captured during the fold,** with timing per change and defined display admission.
+   No operation-end diff. Was section 3.
+2. **Membership is recorded at the write boundary,** so removals and transitions are kept.
+3. **The projection is specified field by field.** It now includes the tile shape fields and the boundary-structure
+   table, and excludes lights, effects and residues.
+4. **Connectors follow their assembly** (owner, frame, explicit flag). The fixed ladder is architecture; the
+   wardrobe passage stays observed.
+5. **Clarifications:** room discovery, storey selection and occlusion stay the client's, kept separate; the
+   exporter is a structural-document foundation, not an editor round trip; the Saltstep numbers are preliminary.
 
 ## Reviewers (AGENTS.md)
 
@@ -155,6 +204,7 @@ XYZ buildings map.
   - no new counters or connections;
   - no flood-filled rooms and no per-field gates;
   - the membership is the builders' explicit fact, not a heuristic;
+  - changes come from the existing fold's write boundary, with no second retained world and no snapshot diffs;
   - concealment explicitly out (the human).
 - **Anti-OOP:** records (`DisplayRegion`, the structure block) and plain selection functions over `WorldFacts`;
   no new classes with behaviour.
