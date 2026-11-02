@@ -602,7 +602,7 @@ SPELL_ROSTER_BUILDS: Mapping[str, CharacterBuild] = MappingProxyType({
                _spells("misty_step"), _spells("lightning_bolt"), _spells("sleet_storm"), _spells("ice_storm"),
                _spells("haste"), _spells("telekinesis"), _spells("wind_wall"), _spells("chain_lightning")),
         look=("apparel.robes.wizard", "apparel.cloth_shoes.blue", "apparel.wizard_hat"),
-        appearance=replace(_SORCERER_APPEARANCE, head_category="Head9", hair_tint=0xC8C8D0),
+        appearance=replace(_SORCERER_APPEARANCE, portrait_key="sorcerer--dragonborn--male", head_category="Head9", hair_tint=0xC8C8D0),
     ),
     "scenario.sorcerer_l11_embers": _roster_sorcerer(
         "Sorcerer of Embers", ancestry="red", metamagic=("quickened", "twinned", "distant"),
@@ -612,7 +612,7 @@ SPELL_ROSTER_BUILDS: Mapping[str, CharacterBuild] = MappingProxyType({
                _spells("enlarge_reduce"), _spells("fireball"), _spells("counterspell"), _spells("wall_of_fire"),
                _spells("dimension_door"), _spells("dragons_breath"), _spells("daylight"), _spells("disintegrate")),
         look=("apparel.robes.red_mage", "apparel.cloth_shoes.red", "apparel.wizard_hat.red"),
-        appearance=_SORCERER_APPEARANCE,
+        appearance=replace(_SORCERER_APPEARANCE, portrait_key="sorcerer--tiefling--female"),
     ),
     "scenario.sorcerer_l11_frost": _roster_sorcerer(
         "Sorcerer of Frost", ancestry="white", metamagic=("twinned", "distant", "quickened"),
@@ -623,7 +623,7 @@ SPELL_ROSTER_BUILDS: Mapping[str, CharacterBuild] = MappingProxyType({
                _spells("greater_invisibility"), _spells("banishment"), _spells("cone_of_cold"),
                _spells("hold_monster"), _spells("wall_of_ice")),
         look=("apparel.robes", "apparel.cloth_shoes", "apparel.cloth_hood"),
-        appearance=replace(_SORCERER_APPEARANCE, head_category="Head1", skin_tint=0xF0D0B8, hair_tint=0xF2F2F2),
+        appearance=replace(_SORCERER_APPEARANCE, portrait_key="sorcerer--elf--female", head_category="Head1", skin_tint=0xF0D0B8, hair_tint=0xF2F2F2),
     ),
     "scenario.sorcerer_l9_venom": _roster_sorcerer(
         "Sorcerer of Venom", ancestry="green", metamagic=("quickened", "twinned", "distant"),
@@ -632,7 +632,7 @@ SPELL_ROSTER_BUILDS: Mapping[str, CharacterBuild] = MappingProxyType({
                _spells("stinking_cloud"), _spells("fear"), _spells("vitriolic_sphere"), _spells("blight"),
                _spells("cloudkill")),
         look=("apparel.robes.dark_cultist", "apparel.cloth_shoes.dark", "apparel.cloth_hood"),
-        appearance=replace(_SORCERER_APPEARANCE, head_category="Head16", skin_tint=0xB89070, hair_tint=0x2E4A1E),
+        appearance=replace(_SORCERER_APPEARANCE, portrait_key="sorcerer--half-orc--male", head_category="Head16", skin_tint=0xB89070, hair_tint=0x2E4A1E),
     ),
     "scenario.wizard_l11_walls": _roster_wizard(
         "Wizard of Walls",
@@ -648,7 +648,7 @@ SPELL_ROSTER_BUILDS: Mapping[str, CharacterBuild] = MappingProxyType({
                          "continual_flame", "glyph_of_warding", "fly", "resilient_sphere", "wall_of_fire",
                          "stoneskin", "wall_of_force", "wall_of_stone", "globe_of_invulnerability"),
         look=("apparel.robes.hedge_wizard", "apparel.cloth_shoes.dark", "apparel.wizard_hat"),
-        appearance=CharacterAppearance(head_category="Head17", hair_tint=0x6B4423, has_beard=True, beard_tint=0x6B4423),
+        appearance=CharacterAppearance(portrait_key="wizard--dwarf--male", head_category="Head17", hair_tint=0x6B4423, has_beard=True, beard_tint=0x6B4423),
     ),
     "scenario.wizard_l9_wards": _roster_wizard(
         "Wizard of Wards",
@@ -662,7 +662,7 @@ SPELL_ROSTER_BUILDS: Mapping[str, CharacterBuild] = MappingProxyType({
                          "magic_weapon", "enhance_ability", "invisibility", "see_invisibility", "haste",
                          "protection_from_energy", "counterspell", "remove_curse", "fire_shield"),
         look=("apparel.robes.priest_vestments", "apparel.sandals", None),
-        appearance=CharacterAppearance(head_category="Head22", skin_tint=0x8D5A3C, hair_tint=0x1A1A1A),
+        appearance=CharacterAppearance(portrait_key="wizard--human-black--female", head_category="Head22", skin_tint=0x8D5A3C, hair_tint=0x1A1A1A),
     ),
     "scenario.wizard_l13_summons": _roster_wizard(
         "Wizard of Summons",
@@ -681,7 +681,7 @@ SPELL_ROSTER_BUILDS: Mapping[str, CharacterBuild] = MappingProxyType({
                          "freezing_sphere", "flesh_to_stone", "sunbeam", "arcane_sword", "forcecage",
                          "prismatic_spray", "delayed_blast_fireball"),
         look=("apparel.robes.acolyte_vestments", "apparel.sandals.rope", "apparel.wizard_hat.red"),
-        appearance=CharacterAppearance(head_category="Head10", hair_tint=0xD0BFA1, has_beard=True, beard_tint=0xE0E0E0),
+        appearance=CharacterAppearance(portrait_key="wizard--human-white--male", head_category="Head10", hair_tint=0xD0BFA1, has_beard=True, beard_tint=0xE0E0E0),
     ),
     "scenario.wizard_l9_whispers": _roster_wizard(
         "Wizard of Whispers",
@@ -695,10 +695,33 @@ SPELL_ROSTER_BUILDS: Mapping[str, CharacterBuild] = MappingProxyType({
                          "mirror_image", "hypnotic_pattern", "bestow_curse", "slow", "counterspell",
                          "phantasmal_killer", "charm_monster", "hold_monster"),
         look=("apparel.robes.necromancer", "apparel.cloth_shoes.dark", "apparel.cloth_hood"),
-        appearance=CharacterAppearance(head_category="Head16", skin_tint=0xC9A88A, hair_tint=0x5A1E5A),
+        appearance=CharacterAppearance(portrait_key="wizard--half-elf--female", head_category="Head16", skin_tint=0xC9A88A, hair_tint=0x5A1E5A),
     ),
 })
 
+
+# Map-preview viewers (the client's OPUS_MAP_PREVIEW survey units): each is one of the roster casters in turn,
+# with its own Sorcerer or Wizard portrait, so no two units on the map share a face.
+_PORTRAIT_FOLKS = ("human-white", "human-black", "human-east-asian", "human-south-asian", "human-west-asian",
+                   "elf", "half-elf", "dwarf", "halfling", "gnome", "half-orc", "tiefling", "dragonborn")
+_ROSTER_FACES = {build.appearance.portrait_key for build in SPELL_ROSTER_BUILDS.values()}
+_VIEWER_FACES = {
+    kind: [face for sex in ("female", "male") for folk in _PORTRAIT_FOLKS
+           if (face := f"{kind}--{folk}--{sex}") not in _ROSTER_FACES]
+    for kind in ("sorcerer", "wizard")
+}
+def _roster_viewers(count: int) -> dict[str, CharacterBuild]:
+    builds = list(SPELL_ROSTER_BUILDS.items())
+    faces = {kind: iter(names) for kind, names in _VIEWER_FACES.items()}
+    viewers: dict[str, CharacterBuild] = {}
+    for index in range(count):
+        build_id, build = builds[index % len(builds)]
+        face = next(faces["sorcerer" if ".sorcerer_" in build_id else "wizard"])
+        viewers[f"scenario.roster_viewer_{index}"] = replace(build, appearance=replace(build.appearance, portrait_key=face))
+    return viewers
+
+
+ROSTER_VIEWER_BUILDS: Mapping[str, CharacterBuild] = MappingProxyType(_roster_viewers(40))
 
 # These are the retired authored scenarios' choices expressed as ordinary builds.
 # Scenario setup owns extra spells, equipment and torches; the base build owns
@@ -706,6 +729,7 @@ SPELL_ROSTER_BUILDS: Mapping[str, CharacterBuild] = MappingProxyType({
 PREMADE_CHARACTER_BUILDS: Mapping[str, CharacterBuild] = MappingProxyType({
     **_STANDARD_CHARACTER_BUILDS,
     **SPELL_ROSTER_BUILDS,
+    **ROSTER_VIEWER_BUILDS,
     **{
         f"scenario.fighter_l5_{variant}": replace(
             _STANDARD_CHARACTER_BUILDS[FIGHTER_PREMADE_ID],
