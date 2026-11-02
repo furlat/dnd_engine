@@ -107,6 +107,8 @@ def reduce_seat_state(memory: BasicPolicyMemory, value: SeatDecisionInput) -> No
     if actor is not None and actor.last_visual_position is not None:
         actor_memory.visited_positions = _remember_bounded(actor_memory.visited_positions,
             actor.last_visual_position)
+        actor_memory.explored_positions = _remember_bounded(actor_memory.explored_positions,
+            actor.last_visual_position)
     current = {}
     for bucket, action in _actions(choices):
         if not _available(action):
@@ -197,9 +199,12 @@ def build_seat_candidates(value: SeatDecisionInput, memory: BasicPolicyMemory
             metrics = _metrics(state, choices, actor, action, target, preview, semantics, walking_progress)
             if not _has_positive_policy_utility(tags, metrics):
                 continue
-            if struck and tags & _MOVEMENT_TAGS and not any(
-                    metric.metric is PolicyMetric.PROGRESS and metric.value > 0 for metric in metrics):
+            progress = any(metric.metric is PolicyMetric.PROGRESS and metric.value > 0 for metric in metrics)
+            if struck and tags & _MOVEMENT_TAGS and not progress:
                 continue  # After a strike, a move must close in; exploring is for when no foe is known.
+            if (tags & _MOVEMENT_TAGS and not progress and actor_memory is not None
+                    and position in actor_memory.explored_positions):
+                continue  # Exploring goes where this actor has not been (no shuttling between two known places).
             candidates.append(PolicyCandidate(candidate_id=key, decision=selection,
                 semantic_tags=tags, metrics=metrics,
                 replay_key=(semantics.semantic_id, action.semantic_key, key)))

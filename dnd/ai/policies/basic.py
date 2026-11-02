@@ -245,6 +245,8 @@ class BasicActorMemory:
 
     turn_key: str | tuple[int, int] | None = None
     visited_positions: tuple[tuple[int, int, int], ...] = ()
+    # Places this actor has stood on, across turns (bounded): exploring goes where it has not been.
+    explored_positions: tuple[tuple[int, int, int], ...] = ()
     completed_nonrepeatable_semantic_ids: tuple[str, ...] = ()
     completed_movement_semantic_ids: tuple[str, ...] = ()
     blocked_row_ids: tuple[str, ...] = ()
@@ -345,6 +347,7 @@ def reduce_basic_feedback(
             fact.semantic_id,
         )
         for position in fact.destination_positions:
+            actor_memory.explored_positions = _remember_bounded(actor_memory.explored_positions, position)
             actor_memory.visited_positions = _remember_bounded(
                 actor_memory.visited_positions,
                 position,
