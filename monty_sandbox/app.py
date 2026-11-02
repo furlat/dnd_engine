@@ -32,8 +32,9 @@ Playing (await each):
     Pass the last cursor as `after` to get only new log lines; traits come only with after=-1.
   game_options(g) -> actions: the acting actor's available actions with creature target ids, 'self' or {places};
     objects: how many object targets each has.
-  game_do(g, action, target=id | at=[x, y, z] | toward=id or [x, y, z]) -> done, receipt, log, cancelled, or a
-    reason. toward = the action's reachable place nearest a creature's last known place, or a place.
+  game_do(g, action, target=id | targets=[id, ...] | at=[x, y, z] | toward=id or [x, y, z]) -> done, receipt,
+    log, cancelled, or a reason. targets: one id per dart or ray, in order, repeats allowed. toward = the action's
+    reachable place nearest a creature's last known place, or a place.
   game_end_turn(g) -> receipt, log.  game_wait(g, timeout_seconds=20) -> at your next input, the end, or timeout.
 Each creature you control takes its own turn ('acting'); allies appear in options too, so check factions.
 A committed receipt can carry a cancelled action: it did nothing (see cancelled). Noticing is not seeing: a heard

@@ -41,9 +41,9 @@ def nearest_place(choices: dict, bindings: list[dict], goal: list[int]) -> list[
 
 
 def selection(choices: dict, action: str, target: str | None = None, at: list[int] | None = None,
-              toward: list[int] | None = None) -> dict | str:
-    """The native selection for an action name and a target id prefix, a place [x, y, z], or the reachable place
-    nearest to `toward`; or why there is none."""
+              toward: list[int] | None = None, targets: list[str] | None = None) -> dict | str:
+    """The native selection for an action name and a target id prefix, several (`targets`, in order, repeats allowed:
+    each dart or ray), a place [x, y, z], or the reachable place nearest to `toward`; or why there is none."""
     named = [row for row in rows(choices) if row['display_name'] == action]
     if not named:
         return f'No action named {action!r} now; see game_options'
@@ -55,12 +55,15 @@ def selection(choices: dict, action: str, target: str | None = None, at: list[in
         at = nearest_place(choices, bindings, toward)
         if at is None:
             return f'{action} has no place to go'
-    if target is not None:
-        found = [binding['index'] for binding in bindings if binding['kind'] == 'subject'
-                 and choices['subjects'][binding['subject']]['uuid'].startswith(target)]
-        if not found:
-            return f'{target} is not a target of {action} now'
-        indices, extra = found[:1], []
+    if target is not None or targets is not None:
+        indices = []
+        for wanted in [target] if target is not None else targets:
+            found = [binding['index'] for binding in bindings if binding['kind'] == 'subject'
+                     and choices['subjects'][binding['subject']]['uuid'].startswith(wanted)]
+            if not found:
+                return f'{wanted} is not a target of {action} now'
+            indices.append(found[0])
+        extra = []
     elif at is not None:
         found = [binding['index'] for binding in bindings if binding['kind'] == 'position'
                  and choices['positions'][binding['position']] == list(at)]

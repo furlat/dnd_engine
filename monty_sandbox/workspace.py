@@ -90,7 +90,7 @@ def callbacks(games: dict[str, GameEntry]) -> dict:
             **intents.options(response['choices'])}
 
     async def do(game_ref: str, action: str, target: str | None = None, at: list[int] | None = None,
-                 toward: str | list[int] | None = None):
+                 toward: str | list[int] | None = None, targets: list[str] | None = None):
         if isinstance(toward, str):
             await situation(game_ref)
             state = lookup(games, game_ref).state
@@ -101,7 +101,7 @@ def callbacks(games: dict[str, GameEntry]) -> dict:
             toward = list(known[0])
         response = await player.discover(require_live(games, game_ref))
         choices = response['choices']
-        chosen = intents.selection(choices, action, target, at, toward)
+        chosen = intents.selection(choices, action, target, at, toward, targets)
         if isinstance(chosen, str):
             return {'done': False, 'reason': chosen}
         result = await act(game_ref, choices['entity_uuid'], response['state_revision'], {

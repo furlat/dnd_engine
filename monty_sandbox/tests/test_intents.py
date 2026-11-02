@@ -44,3 +44,5 @@ def test_selection_uses_native_indices_and_says_why_not():
     assert 'no_valid_targets' in selection(CHOICES, 'Shortsword', target='9c9af')
     assert 'No action named' in selection(CHOICES, 'Wish')
     assert selection(CHOICES, 'Move', toward=[20, 9, 4])['target_indices'] == [11]
+    assert selection(CHOICES, 'Fire Bolt', targets=['9c9a', '3c8d', '9c9a'])['target_indices'] == [3, 7, 3]
+    assert 'not a target' in selection(CHOICES, 'Fire Bolt', targets=['9c9a', 'beef'])
