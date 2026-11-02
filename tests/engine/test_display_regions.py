@@ -197,3 +197,21 @@ def test_a_room_with_no_floor_above_reaches_its_roof():
     regions = {region.region_id: region for region in built}
     assert regions['tall.ground.hall'].top_height_steps == 4 and regions['tall.ground'].top_height_steps == 4
     reset_engine_runtime()
+
+
+def test_a_well_cut_through_a_ground_floor_is_its_rooms_opening():
+    """Saltstep's belfry: the crypt stair's well opens through a ground floor, which has no deck to hold holes."""
+    reset_engine_runtime()
+    site = Site(12, 10, rim=False)
+    site.fill(0, 0, 11, 9, 2, 'stone')
+    with site.building('tower'):
+        with site.storey('tower.ground'):
+            site.room(2, 2, 7, 7, 2, material='stone', doors={(3, 2, SOUTH): None}, region='tower.ground.hall')
+    site.cut(4, 4, 5, 5)
+    site.deck(4, 4, 5, 5, 0, 'stone')                  # the well's foot
+    site.spawn('survey', 0, 0, 2)
+    _, _, built = site.build(get_map())
+    hall = {region.region_id: region for region in built}['tower.ground.hall']
+    well = {(x, y, 2) for x in (4, 5) for y in (4, 5)}
+    assert well <= set(hall.openings) and not well & set(hall.cells)
+    reset_engine_runtime()

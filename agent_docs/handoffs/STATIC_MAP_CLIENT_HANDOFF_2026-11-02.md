@@ -67,7 +67,8 @@ The complete structure at the startup cut, whatever the seat observes. Keep it i
     regions);
   - `roof_cells`: a building's roof slabs; a room lists the slabs over its footprint (its stairwells included),
     above its floor, so a roof spanning several rooms is in each and a selected room's cover can be cut;
-  - `openings` (stairwells and hatches);
+  - `openings`: stairwells and hatches, and any authored floor cell with no support (the crypt stair's well
+    through the Saltstep belfry's ground floor);
   - `connectors`: authored ids. Join them to the structure's connectors through `WorldConnectorState.authored_id`;
     the structure keys connectors by `connector_uuid`.
 - No flood fill, no room on actors, no room events; an outdoor support has no region.
@@ -79,6 +80,9 @@ The complete structure at the startup cut, whatever the seat observes. Keep it i
 ## 5. Known limits, by decision
 
 - **Concealment is deferred** (the human): a secret door appears as itself in the structure.
+- **Saltstep's crypt has no regions.** The sea cave, the halls at −2 and the stair tower are caverns under the
+  town (the kit's `dig`). Their rock faces and doors are in the structure; the town's ground over them is their
+  roof, so select them by height for now.
 - **Room discovery, storey selection and occlusion** are yours to keep separate. Seeing one landing should reveal
   that room, not the storey.
 - **The structure export is a document foundation, not an editor round trip** (`devtools/export_world_authoring.py`).
@@ -87,7 +91,7 @@ The complete structure at the startup cut, whatever the seat observes. Keep it i
 
 | Map | Content | Wire size | Server build | Decode and fold |
 |---|---|---|---|---|
-| Saltstep | 946 tiles, 537 objects, 27 connectors, 20 regions | 438 kB JSON, 58 kB gzip | 12 ms | 4 ms |
+| Saltstep (with the crypt) | 1,044 tiles, 705 objects, 35 connectors, 20 regions | 518 kB JSON, 67 kB gzip | 15 ms | 6 ms |
 | XYZ buildings | 1,382 tiles, 260 objects, 10 connectors | 324 kB JSON, 47 kB gzip | 10 ms | 3 ms |
 
 ## Acceptance
