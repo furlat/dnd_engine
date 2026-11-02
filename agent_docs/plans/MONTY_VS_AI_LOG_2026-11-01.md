@@ -321,4 +321,18 @@ attack at a creature behind it is no longer offered and then cancelled.
 
 - The rest is the seat's 27 newly known walls and their sample lines.
 - Cliff lanes: incremental cliffs got faster (2.4 → 2.2 ms, 5 of 5 pairs).
-- Clean reruns of the other lanes are pending.
+
+**Building-heavy maps** (quiet machine, base `a4804fc05^` against F6, interleaved, 3 rounds, one faction's observers,
+one of them stepping):
+
+| Encounter | Surface boundaries | Full recompute per observer | Step |
+|---|---|---|---|
+| `xyz_buildings` | 106 → 206 | 19.1 → 12.9 ms (faster 3/3) | 31.3 → 17.1 ms (faster 3/3) |
+| `xyz_exercise` | 106 → 212 | 19.6 → 12.4 ms (faster 3/3) | 52.2 → 11.2 ms (faster 3/3) |
+| `vertical_showdown` | 2 → 130 | 13.7 → 16.5 ms (slower 3/3) | 10.5 → 13.1 ms (slower 3/3) |
+| `lantern_gallery` (no surfaces) | 0 → 0 | 5.42 → 5.35 ms (slower 2/3) | 3.95 → 4.06 ms (slower 1/3) |
+
+- **Faster XYZ maps:** they already had about 106 tall surfaces on the expensive path, and the four fixes make that
+  path cheaper than the rest of the new surfaces cost.
+- **The showdown** pays its 128 newly known walls.
+- **Maps without upper storeys** are unchanged.
