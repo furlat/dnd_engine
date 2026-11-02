@@ -37,6 +37,9 @@ DELTA = {NORTH: (0, 1), SOUTH: (0, -1), EAST: (1, 0), WEST: (-1, 0)}
 OPPOSITE = {NORTH: SOUTH, SOUTH: NORTH, EAST: WEST, WEST: EAST}
 ROTATIONS = (EAST, NORTH, WEST, SOUTH)
 MAX_CLIFF = 4   # the tallest cliff column with client art; taller faces draw only the shared 2 steps
+# The map stands on rock: every ground edge over the void is faced down to this many steps under the lowest ground
+# (the human: no "suspended world"; physical support on every side, straight and tall is fine).
+BASE_DEPTH = 2
 MATERIALS = {'earth': Material.EARTH, 'stone': Material.STONE, 'wood': Material.WOOD, 'sand': Material.SAND,
              'water': Material.WATER, 'vegetation': Material.VEGETATION, 'metal': Material.METAL,
              'ice': Material.ICE, 'bone': Material.BONE}
@@ -62,7 +65,8 @@ class Ground:
 class Site:
     def __init__(self, width: int, height: int, *, light: LightLevel = LightLevel.BRIGHT_LIGHT,
                  rim: bool = True, start_zone: str = 'survey'):
-        """rim: draw faces where ground drops to the void at the map edge.
+        """rim: face every ground edge over the void (the map's edge, a cut) down to the map's base, BASE_DEPTH
+        steps under its lowest ground, in stacked faces of at most MAX_CLIFF steps.
         start_zone: the zone whose first cell starts the reachability check."""
         self.width, self.height, self.light = width, height, light
         self.rim, self.start_zone = rim, start_zone
@@ -293,10 +297,11 @@ class Site:
 
     def _faces(self) -> list[tuple[str, Callable[[], object]]]:
         faces = []
+        base = min((cell.z for cell in self.ground.values()), default=0) - BASE_DEPTH
         for (x, y), cell in self.ground.items():
             for side, (dx, dy) in DELTA.items():
                 below = self.ground.get((x + dx, y + dy))
-                low = below.z if below is not None else 0
+                low = below.z if below is not None else base
                 if below is None and not self.rim:
                     continue
                 if low >= cell.z or (x, y, side) in self.quiet:
@@ -304,18 +309,19 @@ class Site:
                 if below is not None and self._progressive(cell, below, side):
                     continue
                 drop = cell.z - low
-                if drop > MAX_CLIFF:
-                    if below is not None:
-                        raise ValueError(f'cliff at ({x}, {y}) {side.name.lower()} drops {drop} steps: the client has '
-                                         f'art up to {MAX_CLIFF}; add a terrace')
-                    # A rim face hangs from the edge: its top MAX_CLIFF steps have art, the void shows below.
-                    drop, low = MAX_CLIFF, cell.z - MAX_CLIFF
-                bank = cell.face == 'bank' and drop <= 2
-                def make(x=x, y=y, z=cell.z, side=side, base=low, drop=drop, bank=bank):
-                    face = build_embankment(height_steps=drop) if bank else build_cliff_face(height_steps=drop)
-                    face.place_on_grid((x, y, z), boundary_direction=side, base_height_steps=base)
-                    return face.uuid
-                faces.append((f'face_{x}_{y}_{side.name.lower()}', make))
+                if below is not None and drop > MAX_CLIFF:
+                    raise ValueError(f'cliff at ({x}, {y}) {side.name.lower()} drops {drop} steps: the client has '
+                                     f'art up to {MAX_CLIFF}; add a terrace')
+                # Over the void, rock down to the base: stacked faces of at most MAX_CLIFF steps, top first.
+                pieces = ((low, drop),) if below is not None else tuple(
+                    (max(low, top - MAX_CLIFF), top - max(low, top - MAX_CLIFF)) for top in range(cell.z, low, -MAX_CLIFF))
+                bank = below is not None and cell.face == 'bank' and drop <= 2
+                for piece_base, height in pieces:
+                    def make(x=x, y=y, z=cell.z, side=side, piece_base=piece_base, height=height, bank=bank):
+                        face = build_embankment(height_steps=height) if bank else build_cliff_face(height_steps=height)
+                        face.place_on_grid((x, y, z), boundary_direction=side, base_height_steps=piece_base)
+                        return face.uuid
+                    faces.append((f'face_{x}_{y}_{side.name.lower()}_{piece_base}', make))
         return faces
 
     def build(self, grid) -> tuple[dict[str, Point], dict[str, UUID]]:

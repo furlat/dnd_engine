@@ -102,3 +102,14 @@ wire; draw each case once the Factory's pieces exist.
 
 - Without its element, each roof plans `supported: true`.
 - Saltstep has no hearths, so it has no chimneys.
+
+## 7. Maps stand on rock (map surroundings, first step)
+
+The human asked for no "suspended world": every opus-kit map with a rim (Saltstep, the Hanging Shrine, the terrain,
+cliff and stack maps) now faces every ground edge over the void down to one base. The base is 2 steps under the
+map's lowest ground (Z −2 on Saltstep).
+- **The faces:** ordinary cliff faces, stacked in pieces of at most 4 steps (4 + 2, 4 + 4 + 2…), the method of
+  `stack_test.py`. Nothing new on the wire.
+- **Ground at Z 0 on the map edge** now has a 2-step face. Before, it had none.
+- **Labs** built with `rim=False` are unchanged: the doors, finite walls, house, props and walls labs.
+- **A ring of scenery beyond the edge** (§3.4: hills, trees, water) is not authored yet.
