@@ -299,7 +299,12 @@ DEPLOYMENT = site.deployment()
 PREVIEW = site.preview('zone_1', [(5, 3, 2), (26, 3, 2), (16, 9, 4), (3, 9, 4), (11, 10, 8), (22, 11, 6), (16, 16, 6),
                       (2, 20, 6), (12, 15, 8), (9, 18, 8), (26, 21, 8), (27, 22, 6), (15, 19, 6),
                       (12, 1, 2),    # the jetty end, over the basin
-                      (15, 6, 0), (14, 14, -2)])   # the sea cave and the crypt hall
+                      (15, 6, 0), (14, 14, -2),     # the sea cave and the crypt hall
+                      # Hanging cliff faces are disclosed only to an eye on their own side: the street behind
+                      # House A and House B (the court's south face), the vault, the ossuary passage, the ossuary,
+                      # and the stair tower's foot and landings.
+                      (10, 13, 4), (20, 13, 4), (26, 12, 4), (10, 15, -2), (19, 15, -2), (25, 17, -2),
+                      (24, 19, -2), (24, 20, 0), (24, 20, 4)])
 SHOTS = [
     {'name': 'town', 'focus': [15, 12, 4], 'level': 10, 'zoom': 26, 'quarters': [0, 1, 2, 3]},
     {'name': 'houses', 'focus': [16, 10, 4], 'level': 8, 'zoom': 13, 'quarters': [0, 2]},
