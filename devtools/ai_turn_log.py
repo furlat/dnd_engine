@@ -74,9 +74,11 @@ def play(encounter_id: str, seed: int, maximum_decisions: int) -> list[dict]:
                 'hp': {after[uuid][0] + ' ' + uuid[:8]: [hp, after[uuid][2]] for uuid, (_, _, hp) in before.items()
                        if uuid in after and after[uuid][2] != hp},
                 'decision_ms': decision_ms(game, last.decision_id)})
+        standing = [entity for entity in game.session.game.entities.values() if entity.get_normal_hp() > 0]
         rows.append({'seed': seed, 'end': game.session.encounter.state.value, 'decisions': decisions,
             'round': game.session.encounter.round_number,
-            'standing': sorted(f'{name} {hp}' for name, _, hp in board(game).values() if hp > 0)})
+            'sides_standing': sorted({str(entity.faction) for entity in standing}),
+            'standing': sorted(f'{entity.name} {entity.get_normal_hp()}' for entity in standing)})
     finally:
         close_session(game.session)
         reset_engine_runtime()

@@ -210,3 +210,46 @@ so you can compare / with respect to number of turns/actions taken".
   - `toward` refuses when a creature's last place is unknown ("No known place for 9c9af048" after the archer moved
     unseen).
   - Options list allies as creature targets too: a naive policy cast Light on the Scout. Factions are in the view.
+
+## Full-length games and the next AI findings
+
+**Full games.** 8 seeds, cap 600 decisions, before (`git archive` of the commit before c3) against after, interleaved
+(`devtools.ai_turn_log`):
+
+| | Ended | Party / garrison wins | Rounds to end | Self-damaging drops | Damage per round, ended games | Decision ms median / p90 |
+|---|---|---|---|---|---|---|
+| Before | 8 / 8 | 7 / 1 | 8–16 (median 9.5) | 46 | ~21.9 | 44.9 / 91.9 |
+| After | 7 / 8 | 5 / 2 | 10–17 (median 14) | 7 | ~21.4 | 44.3 / 86.4 |
+
+- **Decision time:** "after" was slower in 3 of 8 seeds (per-game median), so no slowdown.
+- **Longer games:** before, garrison creatures ended games early by falling to their deaths. The garrison now wins
+  more often.
+- **Seeds:** they do not replay a game (UUIDs), which deviates from the plan's "seeded replay". Judged on
+  distributions instead.
+
+**A5. Exploration stalemate** (seed 7 after, still active at round 94):
+- The Skeleton Archer on its tower and the Sorcerer on the ground perceive neither each other nor a last known place.
+- Both "explore" every turn without memory across turns: the archer shuttles (22, 8, 6) ↔ (22, 10, 4), and the
+  Sorcerer wanders and jumps.
+- Before, such games ended because the archer jumped off its tower.
+- **Next principle to apply:** exploring should go where the seat has not been or seen recently, which needs memory
+  across turns; and a foe's last known place should outlast its loss from view.
+
+**A4. Control before damage, decided by rule order alone.**
+- `hostile_control` comes before `direct_damage`, so any control candidate beats any damage. Hold Person on a 10-HP
+  goblin archer beats a Fire Bolt that would likely kill it.
+- Example: seed 1 (after), the Sorcerer cast Hold Person five times in four rounds on one goblin archer.
+- Fixing it needs control and damage in one currency (the save chance is not in the seat's data). Not done by guess.
+
+**Re-applying a condition (committed).**
+- Control counts a hostile only for condition keys the action would newly establish (its target effect's
+  `condition_semantic_keys` against the hostile's folded condition keys).
+- 8 seeds × 200 decisions: Hold Person cast on a repeat target 30 → 27; damage per round 24.1 → 23.6; decision
+  median 45.6 → 44.3 ms.
+- **Engine data gap found:**
+  - Conditions report their behavior id (`condition.paralyzed`), and profiles built by `spell_utils` use content ids
+    (`condition.paralyzed`).
+  - Hold Person and Hold Monster, Sleep, Web, Entangle, the potions, and 66 lines of the AI's own
+    `action_semantics.py` use legacy class paths (`dnd.conditions.Paralyzed`). These match only conditions without
+    a content binding.
+  - Unifying the vocabulary is an engine content sweep, not done here.
