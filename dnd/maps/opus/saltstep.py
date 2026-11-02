@@ -71,15 +71,15 @@ for y in (13, 14):
     site.fence(10, y, 8, WEST)
     site.fence(11, y, 8, EAST)
 
-# House B: the bandit's roof over the quay ----------------------------------
+# House B: two plaster storeys under a clay-tile gable roof ---------------------
 lined_house(site, 19, 8, 24, 12, 4, look='lemon_plaster', floor=HOUSE, door=(19, 10, WEST),
             windows={(21, 8, SOUTH): HOUSE_WINDOW, (23, 8, SOUTH): HOUSE_WINDOW, (24, 11, EAST): HOUSE_WINDOW},
             upper={'look': 'lemon_plaster',      # the same plaster on both storeys
                    'stairs': (23, 9, NORTH), 'well': tuple((x, y) for x in (21, 22, 23) for y in (9, 10)),
                    'windows': {(20, 8, SOUTH): HOUSE_WINDOW, (22, 8, SOUTH): HOUSE_WINDOW, (19, 12, NORTH): HOUSE_WINDOW,
-                               (24, 9, EAST): HOUSE_WINDOW},
-                   'roof_stairs': (20, 12, SOUTH), 'hatch': tuple((x, y) for x in (20, 21, 22) for y in (11, 12))},
-            roof=ROOF)
+                               (24, 9, EAST): HOUSE_WINDOW}},
+            roof=None)
+site.roof(19, 8, 24, 12, 8, material='earth', form='gable', ridge_axis='x')
 
 # Temple: hall, galleried atrium, south balcony, slate roof ------------------
 site.floor(8, 16, 15, 21, HALL)
@@ -99,7 +99,7 @@ for x in range(9, 15):
         site.fence(x, 15, 8, SOUTH)
 site.fence(9, 15, 8, WEST)
 site.fence(14, 15, 8, EAST)
-site.deck(8, 16, 15, 21, 10, SLATE)                    # roof, Fly only
+site.roof(8, 16, 15, 21, 10, material='stone', form='hip', ridge_axis='x')   # slate hip roof
 
 # Belfry: an open lookout over the courtyard -------------------------------
 site.room(23, 18, 26, 21, 6, material='stone', doors={(23, 19, WEST): HOUSE_DOOR})
@@ -108,7 +108,7 @@ site.deck(23, 18, 26, 21, 8, 'stone', holes=((24, 19), (25, 19), (24, 20), (25, 
 site.room(23, 18, 26, 21, 8, material='stone', windows={
     (24, 18, SOUTH): BELFRY_WINDOW, (25, 18, SOUTH): BELFRY_WINDOW, (23, 20, WEST): BELFRY_WINDOW,
     (26, 20, EAST): BELFRY_WINDOW, (24, 21, NORTH): BELFRY_WINDOW, (25, 21, NORTH): BELFRY_WINDOW})
-site.deck(23, 18, 26, 21, 10, SLATE)
+site.roof(23, 18, 26, 21, 10, material='stone', form='hip', ridge_axis='x')
 
 # Cover and life ------------------------------------------------------------
 for x, y, item in ((15, 7, 'barrel_cluster'), (16, 7, 'crate_stack'), (6, 11, 'wheelbarrow'), (26, 9, 'sack_bundles'),
@@ -155,12 +155,12 @@ site.torch(26, 10, 4)
 for x, y, z in ((2, 3, 2), (14, 5, 2), (28, 3, 2),
                 (3, 7, 4), (16, 11, 4), (27, 12, 4), (12, 9, 4), (21, 11, 4),
                 (5, 17, 6), (19, 19, 6), (16, 22, 6), (3, 21, 6), (9, 20, 6), (14, 17, 6),
-                (12, 10, 8), (21, 9, 8)):
+                (12, 10, 8), (22, 11, 6)):
     site.torch(x, y, z)
 # Upper storeys and roof terraces: a bed upstairs, drying racks and pots on the roofs, cover for the bandit.
 for x, y, z, item, look in ((24, 8, 6, 'cot', None),
                             (13, 8, 8, 'hide_drying_rack', None), (8, 8, 8, 'pottery_group', None), (8, 9, 8, 'long_bench', None),
-                            (23, 10, 8, 'crate_stack', None), (19, 8, 8, 'barrel_cluster', None), (24, 12, 8, 'hide_drying_rack', None)):
+                            ):
     site.prop(item, x, y, z, look=look)
 # Court: banners at the temple, benches round the fountain, a notice board at the top of the grand stair.
 for x, y, item in ((8, 15, 'short_red_banner'), (15, 15, 'short_red_banner'), (16, 17, 'stone_bench'),
@@ -195,7 +195,7 @@ site.spawn('zone_1', 5, 3, 2)                          # the archer lands on the
 # whole patrol on the quay around the archer, so all six units are visible from the start.
 FIGHT = os.environ.get('OPUS_SALTSTEP_FIGHT') == '1'
 for x, y, z in (((9, 4, 2), (9, 5, 2), (11, 4, 2), (12, 5, 2), (13, 4, 2)) if FIGHT else
-                ((21, 10, 8),    # bandit on House B's roof terrace
+                ((26, 19, 8),    # bandit on the belfry lookout
                  (16, 15, 6),    # guard at the top of the grand stair
                  (24, 21, 8),    # kobold in the belfry
                  (14, 9, 4),     # wolf in the street
@@ -206,10 +206,9 @@ site.place('plank', 10, 13, 8)
 site.place('temple balcony', 12, 15, 8)
 site.place('temple gallery', 9, 18, 8)
 site.place('west garden', 2, 18, 6)
-site.place('temple roof', 9, 17, 10, flight=True)
 
 DEPLOYMENT = site.deployment()
-PREVIEW = site.preview('zone_1', [(5, 3, 2), (26, 3, 2), (16, 9, 4), (3, 9, 4), (11, 10, 8), (21, 9, 8), (16, 16, 6),
+PREVIEW = site.preview('zone_1', [(5, 3, 2), (26, 3, 2), (16, 9, 4), (3, 9, 4), (11, 10, 8), (22, 11, 6), (16, 16, 6),
                       (2, 20, 6), (12, 15, 8), (9, 18, 8), (26, 21, 8), (27, 22, 6), (15, 19, 6),
                       (12, 1, 2)])   # the jetty end, over the basin
 SHOTS = [

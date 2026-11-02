@@ -114,6 +114,20 @@ class Site:
                 if (x, y) not in holes:
                     self.decks[(x, y, z)] = floor
 
+    def roof(self, x0: int, y0: int, x1: int, y1: int, z: int, *, material: str = 'wood',
+             form: str = 'gable', ridge_axis: str | None = 'x') -> None:
+        """A roof over the inclusive rectangle with its eave at z (dnd.content.roofs.place_roof).
+
+        Pitched forms (gable, hip) are drawn by the client from the roof layout; their
+        slabs block like a ceiling and are not walkable."""
+        from dnd.content.roofs import place_roof
+        from dnd.types.materials import Material
+        cells = tuple((x, y) for x in range(min(x0, x1), max(x0, x1) + 1) for y in range(min(y0, y1), max(y0, y1) + 1))
+        def make():
+            place_roof(cells, eave_z=z, material=Material(material), form=form,
+                       ridge_axis=None if form == 'flat' else ridge_axis)
+        self.pieces.append((f'roof_{x0}_{y0}_{z}', make))
+
     def quiet_edge(self, x: int, y: int, side: CardinalDirection) -> None:
         """No derived face on this ground edge (e.g. where a stair flight meets the top)."""
         self.quiet.add((x, y, side))
