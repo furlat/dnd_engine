@@ -52,7 +52,7 @@ def test_all_47_authored_encounters_have_complete_canonical_recipes() -> None:
     for recipe in AUTHORED_ENCOUNTER_RECIPES:
         assert len(recipe.roster_slots) == {
             "encounter.xyz_buildings": 3, "encounter.xyz_exercise": 4, "encounter.vertical_showdown": 3,
-            "encounter.saltstep_spell_roster": 3,
+            "encounter.saltstep_spell_roster": 4,
         }.get(recipe.encounter_id, 2)
         assert all(slot.roster.members for slot in recipe.roster_slots)
         assert recipe.deployment.battlefield_id == recipe.battlefield_id

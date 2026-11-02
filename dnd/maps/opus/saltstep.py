@@ -2,12 +2,15 @@
 
 Tiers (5 ft steps): water 0, quay 2, lower town 4, upper town 6; house
 storeys 4/6 with roof terraces at 8; the temple hall 6, gallery 8, slate
-roof 10; the belfry 6/8.
+roof 10; the belfry 6/8. Under the town, the crypt (-2): a sea cave opens at
+the back of the harbour basin (water 0) and climbs down to a stair hall, the
+crypt hall, a vault and an ossuary, from which a stair tower in the rock rises
+to the belfry's ground floor.
 
 Routes up for the party landing on the quay: the east quay stair, the covered
 west quay stair, the grand stair into the courtyard held by the guard, the
 west garden flank, and House A's interior up to its roof terrace and across a
-plank onto the temple balcony.
+plank onto the temple balcony. Down to the water: the basin stair off the quay.
 """
 import os
 from dnd.maps.opus.kit import EAST, NORTH, SOUTH, WEST, Site
@@ -18,7 +21,8 @@ TITLE = 'Saltstep'
 SIZE = (30, 24)
 # The spell roster: the party's Sorcerers of Storms, Embers and Frost with a Shieldbearer (zone_1) and Wizards of
 # Walls, Wards and Summons (zone_3) against the Sorcerer of Venom, the Wizard of Whispers, a guard, a bandit and a
-# wolf (zone_2). The casters are dnd.content.characters.premades.SPELL_ROSTER_BUILDS.
+# wolf (zone_2), and the crypt's dead below the town: two skeleton warriors, a skeleton archer, a ghoul and a zombie
+# (zone_4). The casters are dnd.content.characters.premades.SPELL_ROSTER_BUILDS.
 ENCOUNTER = 'encounter.saltstep_spell_roster'
 
 QUAY = 'authored.floor.damp-dressed-stone-0'
@@ -30,12 +34,15 @@ ROOF = 'authored.newfloor.clean-white-tile-0'
 HALL = 'authored.floor.red-white-checker-0'
 GALLERY = 'authored.floor.gray-marble-1'
 SLATE = 'authored.newfloor.slate-0'
+CRYPT = 'authored.floor.damp-dressed-stone-1'     # the crypt's dressed floor (the cave itself is bare stone)
 HOUSE_DOOR = ('environment.door.indoor_door_shabby_plain', 'unbarred')   # draws itself on any wall
 MARBLE = 'environment.wall.fantasy_f1'      # the wall the gray marble look is made for
 # One window per building, from the wall family it stands in (window art takes no lining):
 HOUSE_WINDOW = 'environment.window.fantasy_f16'    # F-row timber-trimmed window: the plaster F8 houses
 TEMPLE_WINDOW = 'environment.window.fantasy_f7'    # F1's own window, pale stone plinth: the marble temple
 BELFRY_WINDOW = 'environment.window.fantasy_d7'    # D1's own window: the plain stone ('stone.wall' is D1 art) belfry
+VAULT_DOOR = 'environment.door.indoor_door_shabby_battens'
+OSSUARY_GATE = 'environment.door.fantasy_c1'        # an iron lift gate: closed, it stops feet but not eyes
 
 # Dim global light (2): torches brighten their surroundings and nothing goes unseen. Full darkness (1)
 # left every unlit roof and wall undisclosed, so undrawn; OPUS_SALTSTEP_LIGHT=3 restores bright daylight
@@ -104,14 +111,65 @@ site.fence(9, 15, 8, WEST)
 site.fence(14, 15, 8, EAST)
 site.roof(8, 16, 15, 21, 10, material='stone', form='hip', ridge_axis='x', covering='slate')   # slate hip roof
 
-# Belfry: an open lookout over the courtyard -------------------------------
-site.room(23, 18, 26, 21, 6, material='stone', doors={(23, 19, WEST): HOUSE_DOOR})
-site.spiral(24, 19, 6, EAST)                           # lands at (25, 18, 8)
-site.deck(23, 18, 26, 21, 8, 'stone', holes=((24, 19), (25, 19), (24, 20), (25, 20)))
-site.room(23, 18, 26, 21, 8, material='stone', windows={
-    (24, 18, SOUTH): BELFRY_WINDOW, (25, 18, SOUTH): BELFRY_WINDOW, (23, 20, WEST): BELFRY_WINDOW,
+# Belfry: an open lookout over the courtyard, over the crypt stair ----------------
+# Its ground floor holds two stairwells: up to the lookout in the south-east corner (landing at (25, 20, 8)),
+# and the crypt stair's well in the north-west corner, open down the stair tower (landing at (24, 19, 6)). The
+# well's outer walls stand on the yard side of their edges, the lookout's walls over the up stair on the ground
+# floor's cells: neither stairwell has a floor at that storey to hold them.
+site.room(23, 18, 26, 21, 6, material='stone', doors={(23, 19, WEST): HOUSE_DOOR},
+          open_sides=((23, 20, WEST), (23, 21, WEST), (23, 21, NORTH), (24, 21, NORTH)))
+for x, y, side in ((22, 20, EAST), (22, 21, EAST), (23, 22, SOUTH), (24, 22, SOUTH)):
+    site.wall(x, y, 6, side, 'stone')
+site.spiral(26, 19, 6, WEST)                           # (25, 19, 6) up to (25, 20, 8)
+UP_WELL_WALLS = ((25, 18, SOUTH), (26, 18, SOUTH), (26, 18, EAST), (26, 19, EAST))
+site.deck(23, 18, 26, 21, 8, 'stone', holes=((25, 18), (26, 18), (25, 19), (26, 19)))
+site.room(23, 18, 26, 21, 8, material='stone', open_sides=UP_WELL_WALLS, windows={
+    (23, 18, SOUTH): BELFRY_WINDOW, (24, 18, SOUTH): BELFRY_WINDOW, (23, 20, WEST): BELFRY_WINDOW,
     (26, 20, EAST): BELFRY_WINDOW, (24, 21, NORTH): BELFRY_WINDOW, (25, 21, NORTH): BELFRY_WINDOW})
+for x, y, side in UP_WELL_WALLS:
+    site.wall(x, y, 6, side, 'stone', at=8)
 site.roof(23, 18, 26, 21, 10, material='stone', form='hip', ridge_axis='x', covering='slate')
+
+# The crypt (-2) ---------------------------------------------------------------
+# Caverns dug under the town (Site.dig): the rock around each is faced up to the ground above it, and a cavern
+# opens where it meets another cavern or the open water at its own floor. The basin stair takes the quay down
+# into the harbour; the basin's water runs in at the back of it under the quay (the cave mouth, 2 steps high),
+# and the cave climbs down a timber flight to the stair hall. Rooms are 4 steps high, passages a storey (the
+# rock over each door). From the ossuary the stair tower rises through the rock to the belfry: four spiral
+# flights turning between shaft B (24-25, 18-19) and the well (23-24, 20-21), which opens through the belfry floor.
+site.timber_stairs(10, 3, 0, WEST)                     # the basin stair: the water (y 0) up to the quay (y 4)
+site.dig(14, 4, 15, 4, 0, 'water')                     # the cave mouth: the basin runs in under the quay
+site.dig(14, 5, 15, 7, 0, 'stone')                     # the sea cave, under the quay and the street
+site.dig(14, 8, 15, 11, -2, CRYPT, height=4)           # the stair hall
+site.timber_stairs(14, 8, -2, EAST)                    # the hall (y 11) up to the cave (y 7)
+site.dig(12, 12, 17, 15, -2, CRYPT, height=4)          # the crypt hall, under the street and the court
+site.dig(11, 14, 11, 14, -2, CRYPT)                    # the vault passage
+site.dig(8, 13, 10, 15, -2, CRYPT, height=4)           # the vault
+site.door(11, 14, -2, WEST, VAULT_DOOR)
+site.dig(18, 15, 20, 15, -2, CRYPT)                    # the ossuary passage
+site.door(20, 15, -2, EAST, OSSUARY_GATE)
+site.dig(21, 14, 26, 17, -2, CRYPT, height=4)          # the ossuary, under the yard south of the belfry
+# The stair tower: shaft B and its two side cells open from the crypt to the belfry floor, the well cut through it.
+site.dig(24, 18, 25, 19, -2, CRYPT, height=8)
+site.dig(23, 19, 23, 19, -2, CRYPT, height=8)
+site.dig(25, 20, 25, 20, -2, CRYPT, height=8)
+site.cut(23, 20, 24, 21)
+site.deck(23, 20, 24, 21, -2, CRYPT)
+for z in (0, 4):                                       # the well's landings
+    site.deck(23, 20, 25, 20, z, 'stone')
+    site.deck(23, 21, 24, 21, z, 'stone')
+site.deck(23, 18, 25, 19, 2, 'stone', holes=((23, 18),))   # shaft B's landing
+for z in (-2, 2):
+    site.spiral(25, 19, z, WEST)                       # shaft B: (24, 19, z) up to (24, 20, z + 2)
+for z in (0, 4):
+    site.spiral(23, 20, z, EAST)                       # the well: (24, 20, z) up to (24, 19, z + 2)
+for x, y, z in ((14, 6, 0), (12, 15, -2), (17, 12, -2), (10, 13, -2), (21, 17, -2), (26, 14, -2), (23, 21, -2)):
+    site.torch(x, y, z)
+site.chest(8, 14, -2, 'Crypt hoard', ('consumable.healing_potion', 'consumable.healing_potion', 'consumable.potion_haste',
+                                      'consumable.potion_greater_invisibility', 'spell_item.scroll_fireball'), EAST)
+for x, y, z, item in ((23, 14, -2, 'unfinished_coffin'), (25, 14, -2, 'unfinished_coffin'),
+                      (12, 12, -2, 'stone_pedestal'), (8, 15, -2, 'stone_pedestal')):
+    site.prop(item, x, y, z)
 
 # Cover and life ------------------------------------------------------------
 for x, y, item in ((15, 7, 'barrel_cluster'), (16, 7, 'crate_stack'), (6, 11, 'wheelbarrow'), (26, 9, 'sack_bundles'),
@@ -135,7 +193,7 @@ site.torch(13, 15, 6)
 # cargo on the east quay, torches against the town wall.
 for x, y, item in ((0, 2, 'timber_pile'), (1, 4, 'parked_cart'), (7, 3, 'crate_stack'), (7, 2, 'barrel_cluster'),
                    (8, 2, 'hide_drying_rack'), (8, 3, 'hide_drying_rack'), (6, 5, 'wooden_signpost'),
-                   (12, 0, 'lidded_vessel'), (13, 0, 'barrel_cluster'), (10, 4, 'bucket'), (15, 4, 'sack_bundles'),
+                   (12, 0, 'lidded_vessel'), (13, 0, 'barrel_cluster'), (16, 4, 'bucket'), (15, 4, 'sack_bundles'),
                    (17, 3, 'rough_market_stall'), (19, 3, 'pale_market_stall'), (21, 3, 'green_market_stall'),
                    (18, 4, 'produce_tub'), (20, 4, 'pottery_group'), (21, 4, 'crate_stack'), (23, 3, 'large_crate_stack'),
                    (23, 2, 'barrel_cluster'), (26, 2, 'barrel_cluster'), (27, 2, 'lidded_vessel'), (29, 2, 'cannonball_pile'),
@@ -202,26 +260,39 @@ for x, y in ((7, 4), (8, 4), (7, 5)):
 # whole watch on the quay beside the party, so every unit is visible from the start.
 FIGHT = os.environ.get('OPUS_SALTSTEP_FIGHT') == '1'
 for x, y, z in (((9, 4, 2), (9, 5, 2), (11, 4, 2), (12, 5, 2), (13, 4, 2)) if FIGHT else
-                ((26, 19, 8),    # the Sorcerer of Venom on the belfry lookout
+                ((23, 18, 8),    # the Sorcerer of Venom on the belfry lookout
                  (16, 15, 6),    # guard at the top of the grand stair
                  (24, 21, 8),    # bandit in the belfry
                  (14, 9, 4),     # wolf in the street
                  (12, 18, 6))):  # the Wizard of Whispers in the temple hall
     site.spawn('zone_2', x, y, z)
+# The crypt's dead (zone_4): two skeleton warriors in the crypt hall, a skeleton archer and a ghoul in the
+# ossuary, a zombie over the hoard.
+for x, y, z in ((13, 13, -2), (16, 14, -2), (24, 16, -2), (22, 15, -2), (9, 14, -2)):
+    site.spawn('zone_4', x, y, z)
 site.place('house A roof', 11, 9, 8)
 site.place('plank', 10, 13, 8)
 site.place('temple balcony', 12, 15, 8)
 site.place('temple gallery', 9, 18, 8)
 site.place('west garden', 2, 18, 6)
+site.place('sea cave', 15, 6, 0)
+site.place('stair hall', 14, 11, -2)
+site.place('crypt hall', 14, 14, -2)
+site.place('vault', 9, 13, -2)
+site.place('ossuary', 25, 16, -2)
+site.place('tower foot', 24, 19, -2)
+site.place('belfry stairwell', 24, 19, 6)
 
 DEPLOYMENT = site.deployment()
 PREVIEW = site.preview('zone_1', [(5, 3, 2), (26, 3, 2), (16, 9, 4), (3, 9, 4), (11, 10, 8), (22, 11, 6), (16, 16, 6),
                       (2, 20, 6), (12, 15, 8), (9, 18, 8), (26, 21, 8), (27, 22, 6), (15, 19, 6),
-                      (12, 1, 2)])   # the jetty end, over the basin
+                      (12, 1, 2),    # the jetty end, over the basin
+                      (15, 6, 0), (14, 14, -2)])   # the sea cave and the crypt hall
 SHOTS = [
     {'name': 'town', 'focus': [15, 12, 4], 'level': 10, 'zoom': 26, 'quarters': [0, 1, 2, 3]},
     {'name': 'houses', 'focus': [16, 10, 4], 'level': 8, 'zoom': 13, 'quarters': [0, 2]},
     {'name': 'temple', 'focus': [12, 17, 6], 'level': 8, 'zoom': 12, 'quarters': [1, 3]},
+    {'name': 'crypt', 'focus': [18, 14, -2], 'level': 0, 'zoom': 16, 'quarters': [0, 2]},
 ]
 
 

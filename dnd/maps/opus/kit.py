@@ -3,8 +3,13 @@
 Ground is one support per column with a height. Where ground stands above its
 neighbour (or the map rim) the kit places the face itself: an earth bank for a
 1-2 step rise of 'bank' ground, otherwise one cliff face of the full drop. Raised floors (storeys, balconies, roofs,
-bridge decks) are decks and get no derived faces. Pieces (walls, doors,
-windows, fences, stairs, bridges, props, lights) are placed after every tile.
+bridge decks) are decks and get no derived faces. A dug floor is a cavern under
+a column's ground (which stays its roof): its rock is the column below its floor
+and above its open height, and every edge where one column's rock meets another
+column's open space (cavern, void or open air) gets rock faces, so caverns are
+lined to their roofs and open where they meet another cavern or the open air at
+their own floor (a cave mouth). Pieces (walls, doors,
+windows, fences, stairs, bridges, props, lights, chests) are placed after every tile.
 build() then checks that every named place is reachable on foot from the
 first spawn, and raises with the unreachable names.
 
@@ -14,9 +19,10 @@ storey is 2 steps.
 from collections.abc import Callable
 from uuid import UUID, uuid4
 
+from dnd.content.items.authored_item_builders import build_authored_item
 from dnd.content.items.environment_item_builders import (
     build_authored_door, build_cliff_face, build_directional_door, build_directional_wall, build_embankment,
-    build_hearth_fire, build_solid_wall, build_standing_torch, build_wood_fence)
+    build_hearth_fire, build_solid_wall, build_standing_torch, build_storage_chest, build_wood_fence)
 from dnd.content.items.static_architecture import (
     bridge_deck_surface, place_bridge_abutments, place_spiral_stairs, place_timber_stairs)
 from dnd.content.items.window_builders import place_window
@@ -48,6 +54,11 @@ Cell = tuple[int, int]
 Point = tuple[int, int, int]
 
 
+def _stack(low: int, top: int) -> tuple[tuple[int, int], ...]:
+    """(base, height) faces of at most MAX_CLIFF steps from top down to low, top first."""
+    return tuple((max(low, step - MAX_CLIFF), step - max(low, step - MAX_CLIFF)) for step in range(top, low, -MAX_CLIFF))
+
+
 def _turn(local: Cell, orientation: CardinalDirection) -> Cell:
     """static_architecture's local offset rotation: EAST keeps (x, y)."""
     x, y = local
@@ -71,6 +82,7 @@ class Site:
         self.width, self.height, self.light = width, height, light
         self.rim, self.start_zone = rim, start_zone
         self.ground: dict[Cell, Ground] = {}
+        self.dug: dict[Cell, tuple[int, int]] = {}   # column -> (floor height, open height) of its cavern
         self.decks: dict[Point, str] = {}
         self.special: dict[Point, TileSurface] = {}
         self.quiet: set[tuple[int, int, CardinalDirection]] = set()
@@ -120,6 +132,17 @@ class Site:
                 if (x, y) not in holes:
                     self.decks[(x, y, z)] = floor
 
+    def dig(self, x0: int, y0: int, x1: int, y1: int, z: int, floor: str = 'stone', *, height: int = 2) -> None:
+        """A cavern under the ground over the inclusive rectangle: a floor at z, open up to z + height (at most the
+        ground, which stays its roof). One cavern per column; decks may stand inside it (stair landings)."""
+        for x in range(min(x0, x1), max(x0, x1) + 1):
+            for y in range(min(y0, y1), max(y0, y1) + 1):
+                ground = self.ground.get((x, y))
+                if ground is None or z + height > ground.z or (x, y) in self.dug:
+                    raise ValueError(f'dig at ({x}, {y}): needs undug ground at least {z + height} high')
+                self.dug[(x, y)] = (z, height)
+                self.decks[(x, y, z)] = floor
+
     def roof(self, x0: int, y0: int, x1: int, y1: int, z: int, *, material: str = 'wood',
              form: str = 'gable', ridge_axis: str | None = 'x', covering: str | None = None,
              also: tuple[tuple[int, int, int, int], ...] = (), openings: tuple[Cell, ...] = (),
@@ -148,9 +171,10 @@ class Site:
 
     def wall(self, x: int, y: int, z: int, side: CardinalDirection, material: str = 'stone', *,
              outside: str | None = None, inside: str | None = None, base: str | None = None,
-             kit: str | None = None) -> None:
+             kit: str | None = None, at: int | None = None) -> None:
         """outside/inside: authored.wall_lining.<family> on the face toward side / toward the owner cell;
-        base: an optional wall base ('none', 'dark-timber', 'redwood', 'gray-stone', 'pale-stone')."""
+        base: an optional wall base ('none', 'dark-timber', 'redwood', 'gray-stone', 'pale-stone');
+        at: the wall's foot when it stands higher than its floor z (an upper storey's wall over a stairwell)."""
         faces = tuple(FaceAppearance(face=face, appearance=SurfaceAppearance(appearance_key=f'authored.wall_lining.{look}'))
                       for face, look in ((side, outside), (OPPOSITE[side], inside)) if look)
         variant = ItemVisualVariantParameters(face_appearances=faces, wall_base=base) if faces or base else None
@@ -159,9 +183,9 @@ class Site:
             # environment.wall.fantasy_f8); a plain directional wall has none.
             wall = (build_solid_wall(kit, uuid4(), variant=variant) if kit
                     else build_directional_wall(material=MATERIALS[material], variant=variant))
-            wall.place_on_grid((x, y, z), boundary_direction=side, base_height_steps=z)
+            wall.place_on_grid((x, y, z), boundary_direction=side, base_height_steps=z if at is None else at)
             return wall.uuid
-        self._piece(f'wall_{x}_{y}_{z}_{side.name.lower()}', make)
+        self._piece(f'wall_{x}_{y}_{z if at is None else at}_{side.name.lower()}', make)
 
     def door(self, x: int, y: int, z: int, side: CardinalDirection, item: str | None = None, *,
              open: bool = False, swing: str = 'outward', look: str | None = None) -> None:
@@ -253,6 +277,18 @@ class Site:
             return torch.uuid
         self._piece(f'torch_{x}_{y}_{z}', make)
 
+    def chest(self, x: int, y: int, z: int, name: str, loot: tuple[str, ...],
+              facing: CardinalDirection = NORTH) -> None:
+        """A closed storage chest holding one of each authored item in loot (repeat an id for more)."""
+        def make():
+            chest = build_storage_chest(name, include_loot_all_action=True, is_open=False)
+            chest.chest_inventory.source_entity_uuid = chest.uuid
+            for item_id in loot:
+                chest.chest_inventory.add_item(build_authored_item(item_id, chest.uuid))
+            chest.place_on_grid((x, y, z), orientation=facing)
+            return chest.uuid
+        self._piece(f'chest_{x}_{y}_{z}', make)
+
     # Names -------------------------------------------------------------
     def place(self, name: str, x: int, y: int, z: int, *, flight: bool = False) -> None:
         self.places[name] = (x, y, z)
@@ -291,14 +327,48 @@ class Site:
         return (a.kind == b.kind and a.kind != ElevationSurfaceKind.ORDINARY
                 and abs(a.z - b.z) == 1 and a.axis == axis and b.axis == axis)
 
+    def _rock(self, cell: Cell, base: int) -> set[int]:
+        """The solid steps (step s spans s - 1 to s) of one column: from the base up to its ground, less its cavern's
+        open steps; none over the void."""
+        ground = self.ground.get(cell)
+        if ground is None:
+            return set()
+        solid = set(range(base + 1, ground.z + 1))
+        if cell in self.dug:
+            z, height = self.dug[cell]
+            solid -= set(range(z + 1, z + height + 1))
+        return solid
+
     def _faces(self) -> list[tuple[str, Callable[[], object]]]:
         faces = []
-        base = min((cell.z for cell in self.ground.values()), default=0) - BASE_DEPTH
+        # The rock reaches BASE_DEPTH steps under the lowest floor on the ground: the lowest ground or cavern floor.
+        base = min((*(cell.z for cell in self.ground.values()), *(z for z, _ in self.dug.values())),
+                   default=0) - BASE_DEPTH
         for (x, y), cell in self.ground.items():
             for side, (dx, dy) in DELTA.items():
                 below = self.ground.get((x + dx, y + dy))
                 low = below.z if below is not None else base
                 if below is None and not self.rim:
+                    continue
+                if (x, y) in self.dug or (x + dx, y + dy) in self.dug:
+                    # A cavern on either side: this column's rock facing the other's open steps, in bands stacked
+                    # like the rim (no terrace rule: a cavern's walls are underground).
+                    if (x, y, side) in self.quiet:
+                        continue
+                    exposed = sorted(self._rock((x, y), base) - self._rock((x + dx, y + dy), base))
+                    bands = [[step - 1, step] for step in exposed[:1]]
+                    for step in exposed[1:]:
+                        if step == bands[-1][1] + 1:
+                            bands[-1][1] = step
+                        else:
+                            bands.append([step - 1, step])
+                    pieces = tuple(piece for lo, hi in bands for piece in _stack(lo, hi))
+                    for piece_base, height in pieces:
+                        def make(x=x, y=y, z=cell.z, side=side, piece_base=piece_base, height=height):
+                            face = build_cliff_face(height_steps=height)
+                            face.place_on_grid((x, y, z), boundary_direction=side, base_height_steps=piece_base)
+                            return face.uuid
+                        faces.append((f'face_{x}_{y}_{side.name.lower()}_{piece_base}', make))
                     continue
                 if low >= cell.z or (x, y, side) in self.quiet:
                     continue
@@ -309,8 +379,7 @@ class Site:
                     raise ValueError(f'cliff at ({x}, {y}) {side.name.lower()} drops {drop} steps: the client has '
                                      f'art up to {MAX_CLIFF}; add a terrace')
                 # Over the void, rock down to the base: stacked faces of at most MAX_CLIFF steps, top first.
-                pieces = ((low, drop),) if below is not None else tuple(
-                    (max(low, top - MAX_CLIFF), top - max(low, top - MAX_CLIFF)) for top in range(cell.z, low, -MAX_CLIFF))
+                pieces = ((low, drop),) if below is not None else _stack(low, cell.z)
                 bank = below is not None and cell.face == 'bank' and drop <= 2
                 for piece_base, height in pieces:
                     def make(x=x, y=y, z=cell.z, side=side, piece_base=piece_base, height=height, bank=bank):
