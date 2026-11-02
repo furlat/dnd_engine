@@ -1,53 +1,64 @@
-# Diagonal edges: shaped walls in the edge paradigm, plus the client's wall and roof needs (2 November)
+# Shaped walls: border walls and diagonal walls (2 November)
+
+Branch `feature/opus-monty-vs-ai` (worktree `/home/tommaso/opus-worktrees/dnd_engine-monty-vs-ai`). Nothing reaches the
+dnd engine folder without the human's yes.
 
 ## The human's words (the only rules)
 
-- "people should not be able to move in the tile at all since it is blocked in half — half tile is not enough for a
-  unit to walk in" (diagonal walls).
-- "what you had to do is keeping our rendering paradigma and include the possibility of diagonally positioned
-  blocker like windowalls already do".
-- "curves can be approximated by diagonal for sight if you want".
-- No slowdown: the exact finite solid was rejected for its cost.
+- "the only thing of difference we have is half walls and 2 third walls with different height"
+- "pieces on diamond diagonals instead of borders need to interact with geometry differently and lead to blocking
+  movement on the cell"
+- "curves can be approximated by diagonal for sight if you want"
+- "keeping our rendering paradigm and include the possibility of diagonally positioned blocker like windowalls
+  already do"
+- The exact finite solid was rejected for its slowdown. No slowdown.
+- The current state, all 26 pieces as cell-filling blocks with no shape data: "pychotich". It goes away.
+- Roofs: the art factory is working on roof data. **Not in this plan.**
 
-**Not rules, and not to be invented.** Everything beyond these words is a design choice. Each such choice is listed
-below as mine.
+## Target, per piece
 
-## What changes
+| Pieces | Placement | Blocking | On the wire |
+|---|---|---|---|
+| 14 straight: `{dressed_stone,redwood}_{intact_control,broken_a,broken_b,broken_c,half,half_broken,full_to_half}` | **border** (boundary) wall, like every wall | ordinary wall in its bands; half walls 1 band, the others their own span | `kind: boundary`, `boundary_direction`, band span (instead of center) |
+| 4 diagonal: `…_diagonal_{rising,falling}` | center piece on the cell's diagonal | lines crossing the diagonal are blocked; a line through one triangle passes; the cell is closed to movement | unchanged (center, `orientation`, band span) |
+| 8 curves: `{tower,arena}_curve_{1,2}[_broken]` | as the diagonals, on the diagonal the arc runs closest to | as the diagonals | unchanged |
 
-1. **Diagonal blocker (engine).**
-   - A wall piece can stand along a cell's diagonal: rising (SW–NE) or falling (NW–SE). It blocks only the channels
-     its item blocks, the way a window's frame and glass do.
-   - The line kernel blocks a line that crosses the diagonal in a cell strictly between its ends, in the band the
-     line enters that cell. Rising separates the W/N sides from S/E; falling separates N/E from S/W. Entering or
-     leaving through one of the diagonal's end corners touches it.
-   - It is a per-step flag read only where the line store holds a diagonal: no cost on maps without them.
-   - `lines_clear` and `_walk_line` apply the same rule.
-2. **Movement.** The tile under a diagonal is not standable in the wall's bands (the human's rule).
-3. **Shaped wall content.**
-   - Straight, half and broken pieces become ordinary edge (boundary) walls with their band heights.
-   - The four diagonals become diagonal blockers.
-   - Each curve cell becomes the diagonal its arc runs closest to (my choice of which diagonal, from the authored
-     arc).
-   - Nothing stays a cell-filling centre block.
-4. **Client needs** (`NDClientGodot/agent_docs/WALL_ROOF_GEOMETRY_NEEDS_2026-11-02.md`):
-   - every face's authored look on received walls;
-   - window and door joinery facts;
-   - `TileSurface.roof.covering`.
-   - One schema bump with these, and one handoff.
+- No schema change for walls: no new fields, only the straight pieces' placement kind and edge.
+- **Which border a straight piece stands on** comes from its art's registration (Factory data, read only). If the data
+  does not say, I ask the human; I do not guess.
 
-## Checks
+## Steps
 
-- Tests per piece type: sight across and along a diagonal, standability, the edge walls.
-- Line-kernel benchmarks before and after: maps without diagonals unchanged; showdown, gallery and XYZ lanes,
-  interleaved, quoting medians and slower-pair counts.
-- Full suite before anything reaches the main folder.
+1. **Kernel**, done as WIP in 7560880b8, untested.
+   - The diagonal blocker in `layered_sight` (`DIAGONAL_CROSSINGS`, the store's `diags`), the transit bits and
+     `_walk_line`.
+   - Test: sight across and along a diagonal, a line through one triangle, and the vector and one-line readers
+     agreeing.
+2. **Diagonals and curves.**
+   - `WorldPlacementSpec.cell_diagonal` on the 4 diagonals and the 8 curves (each curve's diagonal from its arc).
+   - Their cell stays closed to movement (`occupies_bands`, `blocks_movement`).
+   - Tests per piece.
+3. **Straight pieces.**
+   - Boundary placement with their band span.
+   - `place_shaped_wall`, the wall runs and the opening bay place them on a border.
+   - Tests: blocking in their bands, sight over a half wall.
+4. **Cost.** Line-kernel benchmarks, base against new, interleaved: lanes without diagonals unchanged; showdown and
+   XYZ maps. Medians and slower-pair counts.
+5. **Full suite, then one short client handoff** with the exact data per piece type. Then the human decides about the
+   dnd engine folder.
+
+## Not in this plan
+
+- **Roofs:** the art factory.
+- **The client's other requests** (every face's look, window and door joinery): separate, after this.
 
 ## Reviewers (AGENTS.md)
 
 - **Anti-slop:**
-  - no rule beyond the human's words;
+  - no rule beyond the human's words above;
   - no second line path;
   - no geometry solver;
-  - one handoff.
-- **Anti-OOP:** placement facts and arrays, plain functions; no new classes beyond data fields.
+  - no new wire fields;
+  - straight-piece borders from data, not guessed.
+- **Anti-OOP:** data fields and plain functions only.
 - **Plan tracker:** checks each commit against this plan.
