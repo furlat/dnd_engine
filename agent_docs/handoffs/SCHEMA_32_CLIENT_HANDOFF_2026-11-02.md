@@ -19,7 +19,20 @@
   - `presentation/wall_appearances.gd` `unobservable_faces` (the lining fallback) can go for every wall you receive;
   - the bare base art on Saltstep's house faces should disappear.
 
-## 2. Roof composition data (requests 1.1, 1.2)
+## 2. Joinery (request 2.2): nothing new on the wire
+
+The human's rule: the backend says which door (or window) variant it is, and the client infers how to draw the
+joinery from the neighbouring walls' variants. Both are already published:
+- **The opening:** its `ObjectLook` carries `item_id` (which door or window), `visual_variant_id`, and for a door
+  `door_mechanism` and `door_swing`.
+- **Its placement:** `position`, `boundary_direction`, `base_height_steps` and `top_height_steps` give its edge and
+  the band it fills.
+- **The neighbouring walls:** their looks arrive on every face since this schema (section 1).
+
+There is no host field: the backend has no host object. A window's frame is itself the wall on its edge, and a door
+is its own boundary object. An unfound secret door is published as the wall it is disguised as.
+
+## 3. Roof composition data (requests 1.1, 1.2)
 
 `TileSurface.roof` (`RoofDefinition`) gains three optional fields, omitted when absent:
 

@@ -62,7 +62,9 @@ has the fewest wrong lines for every piece, and straights and diagonals never bl
 7. **Every face's authored look** for each wall a seat receives (requests 2.1; the human: "those are needed", and on
    reversing the README's "must not reveal an unseen room's finish": "yeah please this privacy created so many
    problems to the renderer"). Camouflage still shows only its disguise. Ships with step 6 as schema 32.
-8. **Window and door joinery**: the host wall, the band it fills, the lining a door continues (requests 2.2; same).
+8. **Window and door joinery** (requests 2.2). The human: "what I want the backend to know is which door variant it
+   is; the client will infer from the neighbouring walls' variants how to draw it". Already published (`item_id`,
+   `visual_variant_id`, door mechanism and swing, placement band; neighbouring walls' looks since step 7); no change.
    - Steps 7 and 8 change what a seat is sent: the code is mapped first, then one proposal to the human, then code.
 
 ## Not in this plan
