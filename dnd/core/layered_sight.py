@@ -47,6 +47,41 @@ for _west in (0, 1):
         _STEP_SLOT[2 * _west + _south, STEP_DIAGONAL] = ENTRY_STEPS.index((_sx, _sy))
 _STEP_SLOT.setflags(write=False)
 
+# A diagonal blocker in a cell (`LineStore.diags`, the transit words' diagonal bits): DIAG_RISING its SW-NE diagonal,
+# DIAG_FALLING its NW-SE one. It blocks a line that enters and leaves the cell on its two sides, or touches it at an
+# end corner; a line through one triangle passes.
+DIAG_RISING, DIAG_FALLING = 1, 2
+
+
+def _diagonal_crossings() -> np.ndarray:
+    """Per (step entering a cell, step leaving it), as ENTRY_STEPS indexes (NO_READ: none), the diagonals crossed."""
+    def entry_point(step):  # the side or corner a step enters through, on the unit cell
+        sx, sy = step
+        return (0. if sx > 0 else 1. if sx < 0 else .5), (0. if sy > 0 else 1. if sy < 0 else .5)
+
+    def exit_point(step):
+        sx, sy = step
+        return (1. if sx > 0 else 0. if sx < 0 else .5), (1. if sy > 0 else 0. if sy < 0 else .5)
+
+    table = np.zeros((READ_SLOTS, READ_SLOTS), dtype=np.uint8)
+    for e, entering in enumerate(ENTRY_STEPS):
+        for x, leaving in enumerate(ENTRY_STEPS):
+            (ex, ey), (xx, xy) = entry_point(entering), exit_point(leaving)
+            if (ey - ex) * (xy - xx) <= 0:
+                table[e, x] |= DIAG_RISING
+            if (ey + ex - 1) * (xy + xx - 1) <= 0:
+                table[e, x] |= DIAG_FALLING
+    table.setflags(write=False)
+    return table
+
+
+DIAGONAL_CROSSINGS = _diagonal_crossings()
+
+
+def diagonal_crossed(entering: tuple[int, int], leaving: tuple[int, int]) -> int:
+    """The diagonals a line crosses in a cell it enters by step `entering` and leaves by step `leaving`."""
+    return int(DIAGONAL_CROSSINGS[ENTRY_STEPS.index(entering), ENTRY_STEPS.index(leaving)])
+
 
 @dataclass(slots=True)
 class LineStore:
@@ -57,7 +92,8 @@ class LineStore:
     blocked by the crossing (its edge, or a corner with no open bridge, `crossing_layers`); slot LEFT_SLOTS + k
     whether the cell that step leaves stops the channel at its centre; slot k either; the NO_READ slot of each group
     always False. `stops` (one per cell), whether its centre stops the channel in
-    that band (a blocking centre, or a cell with no ground support in bands 0 and 1)."""
+    that band (a blocking centre, or a cell with no ground support in bands 0 and 1). `diags` (one per cell), its
+    diagonal blockers in that band (DIAG_RISING, DIAG_FALLING bits); `has_diagonals` whether any was ever written."""
     x0: int
     y0: int
     width: int
@@ -65,7 +101,9 @@ class LineStore:
     stride: int
     reads: np.ndarray
     stops: np.ndarray
+    diags: np.ndarray
     lowest: int = 0
+    has_diagonals: bool = False
 
 
 # A store cell's slots, three groups of READ_SLOTS: both reads at once (entry or left stop), the entry read alone,
@@ -87,17 +125,21 @@ def new_line_store(x0: int, y0: int, width: int, height: int, bands: int, lowest
     """An empty store over the box, `bands` bands from `lowest` (the last holding none)."""
     stride = line_store_stride(height)
     return LineStore(x0, y0, width, height, stride, np.zeros((bands, width, stride, CELL_SLOTS), dtype=bool),
-                     np.zeros((bands, width, stride), dtype=bool), lowest)
+                     np.zeros((bands, width, stride), dtype=bool), np.zeros((bands, width, stride), dtype=np.uint8),
+                     lowest)
 
 
 def write_line_store(store: LineStore, layer: int, box: tuple[int, int, int, int], entries: np.ndarray,
-                     stops: np.ndarray) -> None:
-    """Write a box of one band (index `layer`): its entry bits (one layer per ENTRY_STEPS step, `crossing_layers`)
-    and centre stops; then the left stops of the box and of the ring around it, which read those stops."""
+                     stops: np.ndarray, diags: np.ndarray) -> None:
+    """Write a box of one band (index `layer`): its entry bits (one layer per ENTRY_STEPS step, `crossing_layers`),
+    centre stops and diagonal blockers; then the left stops of the box and of the ring around it, which read those
+    stops."""
     xs = slice(box[0] - store.x0, box[2] - store.x0 + 1)
     ys = slice(box[1] - store.y0, box[3] - store.y0 + 1)
     store.reads[layer, xs, ys, ENTRY_SLOTS:ENTRY_SLOTS + NO_READ] = np.moveaxis(entries, 0, -1)
     store.stops[layer, xs, ys] = stops
+    store.diags[layer, xs, ys] = diags
+    store.has_diagonals |= bool(diags.any())
     ring = (max(xs.start - 1, 0), min(xs.stop + 1, store.width), max(ys.start - 1, 0), min(ys.stop + 1, store.height))
     for slot, (step_x, step_y) in enumerate(ENTRY_STEPS):
         # A cell of the ring whose left cell (one step back) lies in the store.
@@ -270,6 +312,9 @@ def lines_clear(store: LineStore, origin_x: np.ndarray, origin_y: np.ndarray, so
               + (start - store.lowest) * scale).astype(np.int32)[:, None]
     reads = store.reads.reshape(-1)
     blocked = np.zeros(len(index), dtype=bool)
+    # Per step, the bands from its crossing's band to its cell's centre band (nonzero only where a band boundary
+    # passes between them): the diagonal check reads the centre band, as `_walk_line` does.
+    centre_shift = None
     crossing = np.flatnonzero(crossings)
     if crossing.size:
         # The lines crossing band boundaries, most first: a boundary's pass moves a leading slice of them. Each
@@ -295,6 +340,9 @@ def lines_clear(store: LineStore, origin_x: np.ndarray, origin_y: np.ndarray, so
             moved[:lines] += signed[:lines] > boundary * q[:lines]
             moved_c[:lines] += signed_c[:lines] > boundary * qc[:lines]
         index[crossing] += (sign_c[:, None] * moved) * scale
+        if store.has_diagonals:
+            centre_shift = np.zeros(index.shape, dtype=np.int32)
+            centre_shift[crossing] = sign_c[:, None] * (moved_c - moved)
         if span > 2:
             # Cell k's centre (step k's centre fraction) against step k + 1's crossing.
             apart = moved[:, 2:span] - moved_c[:, 1:span - 1]
@@ -304,6 +352,17 @@ def lines_clear(store: LineStore, origin_x: np.ndarray, origin_y: np.ndarray, so
             index[owner, step] = both + ENTRY_SLOTS
             left = both + LEFT_SLOTS - (sign_c[line] * apart[line, step - 2]) * scale
             blocked[owner[reads.take(left)]] = True
+    if store.has_diagonals and span > 2:
+        # A cell strictly between holding a diagonal in the band its step enters it at: the line crosses it when
+        # that step and the next one enter and leave on its two sides (`DIAGONAL_CROSSINGS`).
+        steps = _STEP_SLOT.reshape(-1).take((8 * (dx < 0) + 4 * (dy < 0)).astype(np.int32)[:, None]
+                                            + routes.kind[rows, :span].astype(np.int32))
+        cells = index[:, 1:span - 1] // CELL_SLOTS
+        if centre_shift is not None:
+            cells = cells + centre_shift[:, 1:span - 1] * (store.width * store.stride)
+        held = store.diags.reshape(-1).take(cells)
+        crossed = DIAGONAL_CROSSINGS[steps[:, 1:span - 1], steps[:, 2:span]]
+        blocked |= ((held & crossed) != 0).any(axis=1, where=routes.between[rows, 1:span - 1] != 0)
     blocked |= reads.take(index).any(axis=1)
     # A line within one column passes that column's centre in every band strictly between its ends' bands.
     upright = np.flatnonzero((dx == 0) & (dy == 0) & (np.abs(end - start) > 1) & ~blocked)

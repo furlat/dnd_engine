@@ -42,6 +42,9 @@ class WorldPlacementSpec(BaseModel):
     vertical_extent_steps: StrictInt = Field(ge=1)
     footprint_offsets: tuple[tuple[StrictInt, StrictInt], ...] = ((0, 0),)
     removed_local_bands: tuple[tuple[StrictInt, StrictInt, StrictInt], ...] = ()
+    # A centre piece standing along one diagonal of its cell, as authored facing east: 1 rising (SW-NE), 2 falling
+    # (NW-SE). It blocks the channels its item blocks across that diagonal instead of at the cell's centre.
+    cell_diagonal: StrictInt | None = None
 
     @model_validator(mode="after")
     def validate_footprint(self) -> Self:
@@ -54,6 +57,10 @@ class WorldPlacementSpec(BaseModel):
         if any((x, y) not in self.footprint_offsets or not 0 <= height < self.vertical_extent_steps
                for x, y, height in self.removed_local_bands):
             raise ValueError("removed local bands must belong to the authored volume")
+        if self.cell_diagonal is not None and (self.kind is not WorldPlacementKind.CENTER
+                                               or self.cell_diagonal not in (1, 2)
+                                               or self.footprint_offsets != ((0, 0),)):
+            raise ValueError("a cell diagonal is 1 or 2, on a one-cell centre piece")
         if self.kind is WorldPlacementKind.BOUNDARY:
             offsets = sorted(y for x, y in self.footprint_offsets)
             if any(x != 0 for x, _ in self.footprint_offsets) or offsets != list(range(offsets[0], offsets[-1] + 1)):
