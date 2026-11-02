@@ -77,6 +77,23 @@ reachable on foot:
 
 The finite walls lab shows all 26 shaped pieces on the new fits.
 
+## 8. Odd-width roof joins (house lab row D)
+
+The Factory's odd-join pass (`FACTORY_TO_CLIENT_ROOF_ODD_JOINS_2026-11-02.md`) needs no backend change: its inputs
+(footprint union, form, eave, covering) are unchanged.
+- **Every authored roof plans `supported`** with the updated planner: all 15 earlier ones, and the three below.
+- **Row D:** three one-storey stone buildings, hips at eave 2 with the ridge on x and wings to the north, built
+  after the Factory fixture (a 10-long block of depth a, a wing of width b). The lab grows to 36 × 33.
+
+| Building | Block | Wing | Covering | Planner |
+|---|---|---|---|---|
+| D1, L | 1–10 × 24–26 (a = 3) | 1–3 × 27–30 (b = 3, length 4, west end) | slate | supported, 43 pieces |
+| D2, end join | 13–22 × 24–28 (a = 5) | 20–22 × 29–31 (b = 3, length 3, east end) | clay | supported, 60 pieces |
+| D3, T | 25–34 × 24–26 (a = 3) | 27–31 × 27–30 (b = 5, length 4, centred) | plank | supported, 52 pieces |
+
+- **Nothing authored uses what the Factory still holds:** the T at (4, 3), (5, 3), (6, 3) and (6, 5), and thatch
+  compounds.
+
 ## Not yet, in order
 
 1. **Stairs described by construction** (your stairs request Part B): construction, material, cells, rise, run,

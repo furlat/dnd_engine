@@ -8,6 +8,7 @@ doorway and behind corners, so actor-against-wall order shows in every capture:
   B2 plain stone room                      B3 plain wood room          B4 a lone plaster corner
   L, T one stone room over a union of two rectangles, under one slate hip roof (the client's valleys)
   C1-C4 pending art (client doc section 5): a chimney, a dormer, a gable closed in its lining, a hatch
+  D1-D3 odd-width joins under one hip (FACTORY_TO_CLIENT_ROOF_ODD_JOINS_2026-11-02): an L, an end join, a T
 Every house but A3 (the flat terrace control) and B4 carries a pitched roof through `site.roof`, its eave at the top
 of the walls it caps (CLIENT_TO_BACKEND_ROOF_CONSTRUCTION_2026-11-02, section 7).
 """
@@ -15,14 +16,14 @@ from dnd.maps.opus.kit import EAST, NORTH, SOUTH, WEST, Site
 from dnd.maps.opus.prefabs import F8, lined_house
 
 TITLE = 'House lab'
-SIZE = (36, 22)
+SIZE = (36, 33)
 PAVING = 'authored.newfloor.gray-painted-stone-0'
 WOOD_FLOOR = 'authored.floor.red-wood-panelling-0'
 STONE_FLOOR = 'authored.floor.damp-dressed-stone-0'
 
 site = Site(*SIZE, rim=False)
-site.fill(0, 0, 35, 21, 0, 'stone')
-site.floor(0, 0, 35, 21, PAVING)
+site.fill(0, 0, SIZE[0] - 1, SIZE[1] - 1, 0, 'stone')
+site.floor(0, 0, SIZE[0] - 1, SIZE[1] - 1, PAVING)
 
 # Row A (y 3..6) --------------------------------------------------------------------
 lined_house(site, 2, 3, 5, 6, 0, look='ochre_plaster', door=(3, 3, SOUTH), roof=None)                       # A1
@@ -85,6 +86,27 @@ site.room(16, 18, 19, 21, 0, material='wood', doors={(17, 18, SOUTH): None})
 site.roof(16, 18, 19, 21, 2, material='earth', form='gable', ridge_axis='x', covering='clay',
           openings=((17, 19),))                                       # an inner row, off the eaves and gable ends
 
+# Row D (y 24..31): the Factory's odd-width join fixture, a 10-cell block with a wing north of it --------------------
+# Two stone rooms left open where they meet, under one hip; the ridge runs along the block.
+site.floor(1, 24, 10, 26, STONE_FLOOR)                                                                       # D1: L
+site.floor(1, 27, 3, 30, STONE_FLOOR)                     # block 10 x 3, wing 3 wide x 4 long at its west end
+site.room(1, 24, 10, 26, 0, material='stone', doors={(5, 24, SOUTH): None},
+          open_sides=tuple((x, 26, NORTH) for x in range(1, 4)))
+site.room(1, 27, 3, 30, 0, material='stone', open_sides=tuple((x, 27, SOUTH) for x in range(1, 4)))
+site.roof(1, 24, 10, 26, 2, material='stone', form='hip', ridge_axis='x', covering='slate', also=((1, 27, 3, 30),))
+site.floor(13, 24, 22, 28, STONE_FLOOR)                                                                      # D2: end join
+site.floor(20, 29, 22, 31, STONE_FLOOR)                   # block 10 x 5, wing 3 wide x 3 long at its east end
+site.room(13, 24, 22, 28, 0, material='stone', doors={(17, 24, SOUTH): None},
+          open_sides=tuple((x, 28, NORTH) for x in range(20, 23)))
+site.room(20, 29, 22, 31, 0, material='stone', open_sides=tuple((x, 29, SOUTH) for x in range(20, 23)))
+site.roof(13, 24, 22, 28, 2, material='earth', form='hip', ridge_axis='x', covering='clay', also=((20, 29, 22, 31),))
+site.floor(25, 24, 34, 26, STONE_FLOOR)                                                                      # D3: T
+site.floor(27, 27, 31, 30, STONE_FLOOR)                   # block 10 x 3, wing 5 wide x 4 long centred on it
+site.room(25, 24, 34, 26, 0, material='stone', doors={(29, 24, SOUTH): None},
+          open_sides=tuple((x, 26, NORTH) for x in range(27, 32)))
+site.room(27, 27, 31, 30, 0, material='stone', open_sides=tuple((x, 27, SOUTH) for x in range(27, 32)))
+site.roof(25, 24, 34, 26, 2, material='wood', form='hip', ridge_axis='x', covering='plank', also=((27, 27, 31, 30),))
+
 # Viewers: one start, then a Surveyor at every probe point ------------------------------
 site.spawn('survey', 17, 10, 0)
 site.spawn('statue', 34, 20, 0)
@@ -103,10 +125,13 @@ probes += [(2, 17, 0), (3, 20, 0), (5, 20, 0),       # C1: door, inside, outside
            (8, 17, 0), (7, 20, 0), (10, 20, 0),      # C2: door, inside, outside its east wall
            (13, 17, 0), (12, 20, 0), (15, 20, 0),    # C3: door, inside, outside its east gable
            (17, 17, 0), (17, 19, 0), (20, 20, 0)]    # C4: door, under the hatch, outside its east gable
+probes += [(5, 23, 0), (8, 25, 0), (2, 29, 0), (5, 28, 0),       # D1: door, block, wing, outside its crook
+           (17, 23, 0), (15, 26, 0), (21, 30, 0), (18, 30, 0),   # D2: door, block, wing, outside its crook
+           (29, 23, 0), (33, 25, 0), (29, 29, 0), (25, 28, 0)]   # D3: door, block, wing, outside a crook
 DEPLOYMENT = site.deployment()
 PREVIEW = site.preview('survey', probes)
 FOCUS = {name: (x0 + 2, y0 + 2) for name, (x0, y0) in PLOTS.items()} | {'L': (23, 19), 'T': (33, 10)} \
-    | {'C1': (3, 20), 'C2': (8, 20), 'C3': (13, 20), 'C4': (18, 20)}
+    | {'C1': (3, 20), 'C2': (8, 20), 'C3': (13, 20), 'C4': (18, 20)} | {'D1': (5, 27), 'D2': (18, 27), 'D3': (29, 27)}
 SHOTS = [{'name': name, 'focus': [x, y, 0], 'level': level, 'style': style, 'zoom': 7,
           'quarters': [0, 1, 2, 3], 'clean': True}
          for name, (x, y) in FOCUS.items() for level, style in ((0, 'invisible'), (4, 'opaque'))]
