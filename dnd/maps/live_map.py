@@ -12,6 +12,7 @@ server. The module provides:
 """
 import importlib.util
 import os
+import sys
 from pathlib import Path
 from types import ModuleType
 
@@ -25,6 +26,9 @@ def load() -> ModuleType:
     source = path()
     if source is None:
         raise RuntimeError('OPUS_MAP is not set')
+    # Helpers the map imports (dnd.maps.opus.*) are re-imported too.
+    for name in [name for name in sys.modules if name.startswith('dnd.maps.opus')]:
+        del sys.modules[name]
     spec = importlib.util.spec_from_file_location('opus_live_map', source)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
