@@ -76,7 +76,8 @@ class Ground:
 class Site:
     def __init__(self, width: int, height: int, *, light: LightLevel = LightLevel.BRIGHT_LIGHT,
                  rim: bool = True, start_zone: str = 'survey'):
-        """rim: face every ground edge over the void (the map's edge, a cut) down to the map's base, BASE_DEPTH
+        """light: every tile's own (ambient) light; LightLevel.DARKNESS leaves the lighting to light sources.
+        rim: face every ground edge over the void (the map's edge, a cut) down to the map's base, BASE_DEPTH
         steps under its lowest ground, in stacked faces of at most MAX_CLIFF steps.
         start_zone: the zone whose first cell starts the reachability check."""
         self.width, self.height, self.light = width, height, light

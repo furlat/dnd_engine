@@ -44,10 +44,11 @@ BELFRY_WINDOW = 'environment.window.fantasy_d7'    # D1's own window: the plain 
 VAULT_DOOR = 'environment.door.indoor_door_shabby_battens'
 OSSUARY_GATE = 'environment.door.fantasy_c1'        # an iron lift gate: closed, it stops feet but not eyes
 
-# Dim global light (2): torches brighten their surroundings and nothing goes unseen. Full darkness (1)
-# left every unlit roof and wall undisclosed, so undrawn; OPUS_SALTSTEP_LIGHT=3 restores bright daylight
-# (dnd.types.world.LightLevel).
-site = Site(*SIZE, start_zone='zone_1', light=LightLevel(int(os.environ.get('OPUS_SALTSTEP_LIGHT', '2'))))
+# No ambient light: every tile is dark (1) and only light sources light the town, the cave and the crypt: the
+# torches below (the server lights every placed torch once the world is published), carried torches and lit
+# items, and spells. OPUS_SALTSTEP_LIGHT sets an ambient level instead (2 dim, 3 bright daylight;
+# dnd.types.world.LightLevel).
+site = Site(*SIZE, start_zone='zone_1', light=LightLevel(int(os.environ.get('OPUS_SALTSTEP_LIGHT', '1'))))
 
 # Terrain tiers ----------------------------------------------------------
 site.fill(0, 0, 29, 1, 0, 'water')
@@ -163,7 +164,10 @@ for z in (-2, 2):
     site.spiral(25, 19, z, WEST)                       # shaft B: (24, 19, z) up to (24, 20, z + 2)
 for z in (0, 4):
     site.spiral(23, 20, z, EAST)                       # the well: (24, 20, z) up to (24, 19, z + 2)
-for x, y, z in ((14, 6, 0), (12, 15, -2), (17, 12, -2), (10, 13, -2), (21, 17, -2), (26, 14, -2), (23, 21, -2)):
+# Torches: the cave mouth (lighting the basin under the jetty too), each room, the stair hall's foot, the ossuary passage's mouth, the tower's floor and each
+# landing (on the cell beside each flight's foot).
+for x, y, z in ((14, 5, 0), (12, 15, -2), (17, 12, -2), (10, 13, -2), (21, 17, -2), (26, 14, -2), (23, 21, -2),
+                (15, 12, -2), (17, 15, -2), (25, 20, 0), (23, 19, 2), (25, 20, 4)):
     site.torch(x, y, z)
 site.chest(8, 14, -2, 'Crypt hoard', ('consumable.healing_potion', 'consumable.healing_potion', 'consumable.potion_haste',
                                       'consumable.potion_greater_invisibility', 'spell_item.scroll_fireball'), EAST)
@@ -211,12 +215,20 @@ for x, y, item, look in ((11, 7, 'tavern_sign', None), (12, 7, 'wooden_bench', N
     site.prop(item, x, y, 4, look=look)
 site.torch(7, 12, 4)
 site.torch(26, 10, 4)
-# With no global light, torches light every tier: along the quay, the lower-town street, inside both
+# With no ambient light, torches light every tier: along the quay, the lower-town street, inside both
 # houses, around the courtyard and the temple hall, and on the roof terraces.
 for x, y, z in ((2, 3, 2), (14, 5, 2), (28, 3, 2),
                 (3, 7, 4), (16, 11, 4), (27, 12, 4), (12, 9, 4), (21, 11, 4),
                 (5, 17, 6), (19, 19, 6), (16, 22, 6), (3, 21, 6), (9, 20, 6), (14, 17, 6),
                 (12, 10, 8), (22, 11, 6)):
+    site.torch(x, y, z)
+# Where those leave people walking in the dark: the jetty over the basin route, the street south and north of
+# both houses, the flank stair's head, north of the temple, the east yard round the belfry and both its floors,
+# the temple gallery and balcony.
+for x, y, z in ((13, 2, 2),
+                (10, 7, 4), (20, 7, 4), (12, 13, 4), (21, 13, 4),
+                (0, 14, 6), (10, 22, 6), (26, 21, 6), (28, 20, 6), (25, 17, 6), (28, 16, 6), (23, 23, 6),
+                (9, 21, 8), (9, 16, 8), (15, 16, 8), (14, 15, 8), (23, 21, 8)):
     site.torch(x, y, z)
 # Upper storeys and roof terraces: a bed upstairs, drying racks and pots on the roofs, cover for the bandit.
 for x, y, z, item, look in ((24, 8, 6, 'cot', None),
