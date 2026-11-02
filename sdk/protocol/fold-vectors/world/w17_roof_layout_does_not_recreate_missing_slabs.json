@@ -73,7 +73,7 @@
       "name": "Stone floor"
      },
      {
-      "look_id": "de16dfe01b714c99",
+      "look_id": "6789f5a01086d90c",
       "surface": {
        "base_material": "wood",
        "layers": [],
@@ -100,7 +100,7 @@
           5
          ]
         ],
-        "form": "gable",
+        "form": "hip",
         "ridge_axis": "x",
         "covering": "slate",
         "gable_finish": "lining",
@@ -136,7 +136,7 @@
        2
       ],
       "tile_uuid": "981af6e1-1f11-5314-88f7-906bfbac0799",
-      "look": "de16dfe01b714c99"
+      "look": "6789f5a01086d90c"
      },
      {
       "position": [
@@ -145,7 +145,7 @@
        2
       ],
       "tile_uuid": "9821d478-2259-5631-ba89-ec93617b7aba",
-      "look": "de16dfe01b714c99"
+      "look": "6789f5a01086d90c"
      }
     ]
    },
@@ -216,7 +216,7 @@
            5
           ]
          ],
-         "form": "gable",
+         "form": "hip",
          "ridge_axis": "x",
          "covering": "slate",
          "gable_finish": "lining",
@@ -284,7 +284,7 @@
            5
           ]
          ],
-         "form": "gable",
+         "form": "hip",
          "ridge_axis": "x",
          "covering": "slate",
          "gable_finish": "lining",
@@ -406,7 +406,7 @@
            5
           ]
          ],
-         "form": "gable",
+         "form": "hip",
          "ridge_axis": "x",
          "covering": "slate",
          "gable_finish": "lining",

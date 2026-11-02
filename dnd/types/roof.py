@@ -56,4 +56,17 @@ class RoofDefinition(BaseModel):
         covered = set(self.footprint) - set(self.openings)
         if any(feature.cell not in covered for feature in self.features):
             raise ValueError("A roof feature stands on a covered footprint cell")
+        # The client composes one roof per edge-connected footprint; a gable spans a rectangle.
+        cells, reached, pending = set(self.footprint), {self.footprint[0]}, [self.footprint[0]]
+        while pending:
+            x, y = pending.pop()
+            for near in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+                if near in cells and near not in reached:
+                    reached.add(near)
+                    pending.append(near)
+        if reached != cells:
+            raise ValueError("A roof footprint connects along cell edges; cells meeting at a corner are two roofs")
+        xs, ys = {x for x, _ in cells}, {y for _, y in cells}
+        if self.form == "gable" and len(cells) != (max(xs) - min(xs) + 1) * (max(ys) - min(ys) + 1):
+            raise ValueError("A gable roof covers a rectangle; a joined footprint takes a hip roof")
         return self

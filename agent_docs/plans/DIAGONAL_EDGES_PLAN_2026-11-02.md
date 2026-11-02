@@ -67,6 +67,16 @@ has the fewest wrong lines for every piece, and straights and diagonals never bl
    `visual_variant_id`, door mechanism and swing, placement band; neighbouring walls' looks since step 7); no change.
    - Steps 7 and 8 change what a seat is sent: the code is mapped first, then one proposal to the human, then code.
 
+9. **Roofs authored for the client's roof planner** (`NDClientGodot/agent_docs/CLIENT_TO_BACKEND_ROOF_CONSTRUCTION_2026-11-02.md`,
+   forwarded by the human: "we have a big update and an algo for irregular shapes").
+   - Saltstep lands on this branch (merge of `opus/vertical-map`, only `dnd/maps/opus` files).
+   - One roof path: `roof_slabs` builds every roof's slabs (one layout on each, pitched slabs not walkable);
+     `place_roof` writes them live, the map kit's `Site.roof` cold (no events). The kit's late import is gone.
+   - The client's footprint rules on the layout: cells connect along edges; a gable covers a rectangle (an L or T
+     is a hip).
+   - Saltstep's three roofs carry their coverings (house B clay, temple and belfry slate); the house lab gets the
+     client's seven roofs and one L and one T hip building (sub-agent).
+
 ## Not in this plan
 
 - **Roof composition** (planner, kit pieces): the art factory and the client.

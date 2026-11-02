@@ -12,6 +12,25 @@ from dnd.types.roof import RoofDefinition, RoofFeature
 from dnd.world_authoring import remove_world_tile, set_world_tile
 
 
+def roof_slabs(footprint: Iterable[PlanarPosition], *, eave_z: int, material: Material = Material.WOOD,
+               openings: Iterable[PlanarPosition] = (), form: Literal["flat", "gable", "hip"] = "flat",
+               ridge_axis: Literal["x", "y"] | None = None,
+               covering: Literal["thatch", "clay", "slate", "plank", "shingle"] | None = None,
+               gable_finish: Literal["timber", "lining"] | None = None,
+               features: Iterable[RoofFeature] = ()) -> tuple[tuple[WorldPosition, TileSurface, int], ...]:
+    """One roof's slab tiles, the one roof path for every map: each covered footprint cell at its eave, all with the
+    same surface (its material and the layout), and the walking and flying cost of a flat roof (1, a terrace) or a
+    pitched one (0: the client draws the pitch above the slab, so nothing stands on it). A live edit writes them with
+    `place_roof`; a cold map build sets them like its other tiles."""
+    roof = RoofDefinition(footprint=tuple(footprint), eave_z=eave_z, openings=tuple(openings), form=form,
+                          ridge_axis=ridge_axis, covering=covering, gable_finish=gable_finish, features=tuple(features))
+    surface = TileSurface(base_material=material, roof=roof)
+    if not support_surface_opaque(surface):
+        raise ValueError("The first roof helper requires an opaque material")
+    holes, cost = set(roof.openings), 1 if roof.form == "flat" else 0
+    return tuple(((x, y, roof.eave_z), surface, cost) for x, y in roof.footprint if (x, y) not in holes)
+
+
 def place_roof(footprint: Iterable[PlanarPosition], *, eave_z: int,
                material: Material = Material.WOOD,
                openings: Iterable[PlanarPosition] = (),
@@ -27,18 +46,16 @@ def place_roof(footprint: Iterable[PlanarPosition], *, eave_z: int,
     across the same horizontal plane as flat roofs but offer no landing surface.
     Their visual slopes never become filled cells or native movement ramps.
     """
-    roof = RoofDefinition(footprint=tuple(footprint), eave_z=eave_z, openings=tuple(openings), form=form,
-                          ridge_axis=ridge_axis, covering=covering, gable_finish=gable_finish, features=tuple(features))
-    surface = TileSurface(base_material=material, roof=roof)
-    if not support_surface_opaque(surface):
-        raise ValueError("The first roof helper requires an opaque material")
+    slabs = roof_slabs(footprint, eave_z=eave_z, material=material, openings=openings, form=form,
+                       ridge_axis=ridge_axis, covering=covering, gable_finish=gable_finish, features=features)
+    surface, cost = slabs[0][1], slabs[0][2]
+    roof = surface.roof
     grid = get_map()
     if any(grid.has_tile(x, y, roof.eave_z) for x, y in roof.footprint):
         raise ValueError("Roof footprint, including openings, requires free eave-level addresses")
     holes = set(roof.openings)
-    cells = tuple((x, y, roof.eave_z) for x, y in roof.footprint if (x, y) not in holes)
+    cells = tuple(position for position, _, _ in slabs)
     author = author_uuid or uuid4()
-    cost = 1 if roof.form == "flat" else 0
     created = {}
     try:
         with EventQueue.batch_on_event_callbacks():

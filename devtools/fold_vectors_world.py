@@ -237,7 +237,7 @@ def vectors() -> dict[str, tuple[str, tuple[UUID, ...], list[Step]]]:
     lower_look, lower_row = look_and_row(item(BOX, "Box"), lower_at)
     upper_look, upper_row = look_and_row(item(TORCH, "Torch"), upper_at)
     roof_surface = TileSurface(base_material=Material.WOOD, roof=RoofDefinition(
-        footprint=((4, 4), (4, 5), (5, 4)), openings=((4, 5),), eave_z=2, form="gable", ridge_axis="x",
+        footprint=((4, 4), (4, 5), (5, 4)), openings=((4, 5),), eave_z=2, form="hip", ridge_axis="x",
         covering="slate", gable_finish="lining",
         features=(RoofFeature(kind="dormer", cell=(5, 4), side=CardinalDirection.SOUTH),)))
     roof_tiles = tuple(tile(position, walking_cost=0).model_copy(update={

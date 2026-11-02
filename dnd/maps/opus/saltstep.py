@@ -79,7 +79,7 @@ lined_house(site, 19, 8, 24, 12, 4, look='lemon_plaster', floor=HOUSE, door=(19,
                    'windows': {(20, 8, SOUTH): HOUSE_WINDOW, (22, 8, SOUTH): HOUSE_WINDOW, (19, 12, NORTH): HOUSE_WINDOW,
                                (24, 9, EAST): HOUSE_WINDOW}},
             roof=None)
-site.roof(19, 8, 24, 12, 8, material='earth', form='gable', ridge_axis='x')
+site.roof(19, 8, 24, 12, 8, material='earth', form='gable', ridge_axis='x', covering='clay')
 
 # Temple: hall, galleried atrium, south balcony, slate roof ------------------
 site.floor(8, 16, 15, 21, HALL)
@@ -99,7 +99,7 @@ for x in range(9, 15):
         site.fence(x, 15, 8, SOUTH)
 site.fence(9, 15, 8, WEST)
 site.fence(14, 15, 8, EAST)
-site.roof(8, 16, 15, 21, 10, material='stone', form='hip', ridge_axis='x')   # slate hip roof
+site.roof(8, 16, 15, 21, 10, material='stone', form='hip', ridge_axis='x', covering='slate')   # slate hip roof
 
 # Belfry: an open lookout over the courtyard -------------------------------
 site.room(23, 18, 26, 21, 6, material='stone', doors={(23, 19, WEST): HOUSE_DOOR})
@@ -108,7 +108,7 @@ site.deck(23, 18, 26, 21, 8, 'stone', holes=((24, 19), (25, 19), (24, 20), (25, 
 site.room(23, 18, 26, 21, 8, material='stone', windows={
     (24, 18, SOUTH): BELFRY_WINDOW, (25, 18, SOUTH): BELFRY_WINDOW, (23, 20, WEST): BELFRY_WINDOW,
     (26, 20, EAST): BELFRY_WINDOW, (24, 21, NORTH): BELFRY_WINDOW, (25, 21, NORTH): BELFRY_WINDOW})
-site.roof(23, 18, 26, 21, 10, material='stone', form='hip', ridge_axis='x')
+site.roof(23, 18, 26, 21, 10, material='stone', form='hip', ridge_axis='x', covering='slate')
 
 # Cover and life ------------------------------------------------------------
 for x, y, item in ((15, 7, 'barrel_cluster'), (16, 7, 'crate_stack'), (6, 11, 'wheelbarrow'), (26, 9, 'sack_bundles'),

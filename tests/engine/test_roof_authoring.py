@@ -4,7 +4,7 @@ from uuid import uuid4
 
 import pytest
 
-from dnd.content.roofs import place_roof
+from dnd.content.roofs import place_roof, roof_slabs
 from dnd.core.events import EventHandler, EventPhase, EventQueue, EventType, Trigger, WorldModifiedEvent
 from dnd.core.gridmap import get_map
 from dnd.runtime_reset import reset_engine_runtime
@@ -58,6 +58,8 @@ def test_roof_cover_light_holes_and_landings(form, axis, open_hole):
     {'features': (RoofFeature(kind='chimney', cell=(1, 0), side=CardinalDirection.NORTH),)},   # off the footprint
     {'footprint': ((0, 0), (1, 0)), 'openings': ((1, 0),),                                    # on an opening
      'features': (RoofFeature(kind='dormer', cell=(1, 0), side=CardinalDirection.NORTH),)},
+    {'footprint': ((0, 0), (1, 1)), 'form': 'hip', 'ridge_axis': 'x'},     # cells meeting at a corner: two roofs
+    {'footprint': ((0, 0), (1, 0), (0, 1)), 'form': 'gable', 'ridge_axis': 'x'},   # an L is a hip, not a gable
 ])
 def test_invalid_layout_is_rejected_without_world_changes(values):
     grid = get_map()
@@ -151,3 +153,12 @@ def test_fatal_batch_observer_failure_rolls_back_inserted_roof_cells():
     with pytest.raises(RuntimeError, match='batch observer failed'):
         place_roof(((0, 0), (1, 0)), eave_z=2)
     assert not grid.get_all_tiles()
+
+
+def test_an_l_footprint_is_one_hip_roof_on_every_cell_from_the_one_roof_path():
+    footprint = ((0, 0), (1, 0), (2, 0), (0, 1), (0, 2))
+    slabs = roof_slabs(footprint, eave_z=2, material=Material.STONE, form='hip', ridge_axis='x', covering='slate')
+    assert {position for position, _, _ in slabs} == {(x, y, 2) for x, y in footprint}
+    assert len({surface.roof for _, surface, _ in slabs}) == 1 and {cost for _, _, cost in slabs} == {0}
+    placed = place_roof(footprint, eave_z=2, material=Material.STONE, form='hip', ridge_axis='x', covering='slate')
+    assert {get_map().get_tile(*cell).surface for cell in placed} == {slabs[0][1]}
