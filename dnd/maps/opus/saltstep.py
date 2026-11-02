@@ -9,7 +9,9 @@ bandit on House B's roof, the covered west quay stair, the grand stair into
 the courtyard held by the guard, the west garden flank, and House A's
 interior up to its roof terrace and across a plank onto the temple balcony.
 """
+import os
 from dnd.maps.opus.kit import EAST, NORTH, SOUTH, WEST, Site
+from dnd.types.world import LightLevel
 from dnd.maps.opus.prefabs import fence_run, lined_house
 
 TITLE = 'Saltstep'
@@ -27,8 +29,15 @@ GALLERY = 'authored.floor.gray-marble-1'
 SLATE = 'authored.newfloor.slate-0'
 HOUSE_DOOR = ('environment.door.indoor_door_shabby_plain', 'unbarred')   # draws itself on any wall
 MARBLE = 'environment.wall.fantasy_f1'      # the wall the gray marble look is made for
+# One window per building, from the wall family it stands in (window art takes no lining):
+HOUSE_WINDOW = 'environment.window.fantasy_f16'    # F-row timber-trimmed window: the plaster F8 houses
+TEMPLE_WINDOW = 'environment.window.fantasy_f7'    # F1's own window, pale stone plinth: the marble temple
+BELFRY_WINDOW = 'environment.window.fantasy_d7'    # D1's own window: the plain stone ('stone.wall' is D1 art) belfry
 
-site = Site(*SIZE, start_zone='zone_1')
+# Dim global light (2): torches brighten their surroundings and nothing goes unseen. Full darkness (1)
+# left every unlit roof and wall undisclosed, so undrawn; OPUS_SALTSTEP_LIGHT=3 restores bright daylight
+# (dnd.types.world.LightLevel).
+site = Site(*SIZE, start_zone='zone_1', light=LightLevel(int(os.environ.get('OPUS_SALTSTEP_LIGHT', '2'))))
 
 # Terrain tiers ----------------------------------------------------------
 site.fill(0, 0, 29, 1, 0, 'water')
@@ -50,9 +59,11 @@ site.timber_stairs(2, 13, 4, WEST)
 
 # House A: two storeys, roof terrace, plank to the temple balcony -----------
 lined_house(site, 8, 8, 13, 12, 4, look='ochre_plaster', floor=HOUSE, door=(10, 8, SOUTH),
-            windows={(12, 8, SOUTH): None, (8, 10, WEST): None, (13, 10, EAST): None},
-            upper={'stairs': (12, 11, WEST), 'well': tuple((x, y) for x in (11, 12) for y in (9, 10, 11)),
-                   'windows': {(9, 8, SOUTH): None, (11, 8, SOUTH): None, (8, 11, WEST): None, (13, 9, EAST): None},
+            windows={(12, 8, SOUTH): HOUSE_WINDOW, (8, 10, WEST): HOUSE_WINDOW, (13, 10, EAST): HOUSE_WINDOW},
+            upper={'look': 'ochre_plaster',      # the same plaster on both storeys
+                   'stairs': (12, 11, WEST), 'well': tuple((x, y) for x in (11, 12) for y in (9, 10, 11)),
+                   'windows': {(9, 8, SOUTH): HOUSE_WINDOW, (11, 8, SOUTH): HOUSE_WINDOW, (8, 11, WEST): HOUSE_WINDOW,
+                               (13, 9, EAST): HOUSE_WINDOW},
                    'roof_stairs': (9, 9, EAST), 'hatch': tuple((x, y) for x in (9, 10) for y in (9, 10, 11))},
             roof=ROOF, roof_open=((10, 12), (11, 12)))
 site.deck(10, 13, 11, 14, 8, 'wood')                   # the plank over the street
@@ -62,9 +73,11 @@ for y in (13, 14):
 
 # House B: the bandit's roof over the quay ----------------------------------
 lined_house(site, 19, 8, 24, 12, 4, look='lemon_plaster', floor=HOUSE, door=(19, 10, WEST),
-            windows={(21, 8, SOUTH): None, (23, 8, SOUTH): None, (24, 11, EAST): None},
-            upper={'stairs': (23, 9, NORTH), 'well': tuple((x, y) for x in (21, 22, 23) for y in (9, 10)),
-                   'windows': {(20, 8, SOUTH): None, (22, 8, SOUTH): None, (19, 12, NORTH): None, (24, 9, EAST): None},
+            windows={(21, 8, SOUTH): HOUSE_WINDOW, (23, 8, SOUTH): HOUSE_WINDOW, (24, 11, EAST): HOUSE_WINDOW},
+            upper={'look': 'lemon_plaster',      # the same plaster on both storeys
+                   'stairs': (23, 9, NORTH), 'well': tuple((x, y) for x in (21, 22, 23) for y in (9, 10)),
+                   'windows': {(20, 8, SOUTH): HOUSE_WINDOW, (22, 8, SOUTH): HOUSE_WINDOW, (19, 12, NORTH): HOUSE_WINDOW,
+                               (24, 9, EAST): HOUSE_WINDOW},
                    'roof_stairs': (20, 12, SOUTH), 'hatch': tuple((x, y) for x in (20, 21, 22) for y in (11, 12))},
             roof=ROOF)
 
@@ -72,16 +85,14 @@ lined_house(site, 19, 8, 24, 12, 4, look='lemon_plaster', floor=HOUSE, door=(19,
 site.floor(8, 16, 15, 21, HALL)
 site.room(8, 16, 15, 21, 6, kit=MARBLE, outside='gray_marble', inside='gray_marble', base='pale-stone',
           doors={(11, 16, SOUTH): 'environment.door.fantasy_a1'},
-          windows={(8, 18, WEST): 'environment.window.fantasy_d7', (15, 18, EAST): 'environment.window.fantasy_d7',
-                   (8, 20, WEST): 'environment.window.fantasy_d7'})
+          windows={(8, 18, WEST): TEMPLE_WINDOW, (15, 18, EAST): TEMPLE_WINDOW, (8, 20, WEST): TEMPLE_WINDOW})
 site.timber_stairs(14, 20, 6, WEST)                    # hall (y 17) up to the gallery (y 21)
 atrium = tuple((x, y) for x in range(10, 13) for y in range(17, 21))
 stairwell = tuple((x, y) for x in (13, 14) for y in (18, 19, 20))
 site.deck(8, 16, 15, 21, 8, GALLERY, holes=atrium + stairwell)
-site.room(8, 16, 15, 21, 8, material='stone',                    # plain stone gallery level
+site.room(8, 16, 15, 21, 8, kit=MARBLE, outside='gray_marble', inside='gray_marble', base='pale-stone',   # the hall's marble
           doors={(11, 16, SOUTH): 'environment.door.indoor_door_elegant'},
-          windows={(13, 16, SOUTH): 'environment.window.fantasy_d7', (8, 19, WEST): 'environment.window.fantasy_d7',
-                   (15, 17, EAST): 'environment.window.fantasy_d7'})
+          windows={(13, 16, SOUTH): TEMPLE_WINDOW, (8, 19, WEST): TEMPLE_WINDOW, (15, 17, EAST): TEMPLE_WINDOW})
 site.deck(9, 15, 14, 15, 8, 'wood')                    # the balcony over the courtyard
 for x in range(9, 15):
     if x not in (10, 11):
@@ -94,10 +105,9 @@ site.deck(8, 16, 15, 21, 10, SLATE)                    # roof, Fly only
 site.room(23, 18, 26, 21, 6, material='stone', doors={(23, 19, WEST): HOUSE_DOOR})
 site.spiral(24, 19, 6, EAST)                           # lands at (25, 18, 8)
 site.deck(23, 18, 26, 21, 8, 'stone', holes=((24, 19), (25, 19), (24, 20), (25, 20)))
-opening = 'environment.window.fantasy_g7'
 site.room(23, 18, 26, 21, 8, material='stone', windows={
-    (24, 18, SOUTH): opening, (25, 18, SOUTH): opening, (23, 20, WEST): opening, (26, 20, EAST): opening,
-    (24, 21, NORTH): opening, (25, 21, NORTH): opening})
+    (24, 18, SOUTH): BELFRY_WINDOW, (25, 18, SOUTH): BELFRY_WINDOW, (23, 20, WEST): BELFRY_WINDOW,
+    (26, 20, EAST): BELFRY_WINDOW, (24, 21, NORTH): BELFRY_WINDOW, (25, 21, NORTH): BELFRY_WINDOW})
 site.deck(23, 18, 26, 21, 10, SLATE)
 
 # Cover and life ------------------------------------------------------------
@@ -140,6 +150,13 @@ for x, y, item, look in ((11, 7, 'tavern_sign', None), (12, 7, 'wooden_bench', N
     site.prop(item, x, y, 4, look=look)
 site.torch(7, 12, 4)
 site.torch(26, 10, 4)
+# With no global light, torches light every tier: along the quay, the lower-town street, inside both
+# houses, around the courtyard and the temple hall, and on the roof terraces.
+for x, y, z in ((2, 3, 2), (14, 5, 2), (28, 3, 2),
+                (3, 7, 4), (16, 11, 4), (27, 12, 4), (12, 9, 4), (21, 11, 4),
+                (5, 17, 6), (19, 19, 6), (16, 22, 6), (3, 21, 6), (9, 20, 6), (14, 17, 6),
+                (12, 10, 8), (21, 9, 8)):
+    site.torch(x, y, z)
 # Upper storeys and roof terraces: a bed upstairs, drying racks and pots on the roofs, cover for the bandit.
 for x, y, z, item, look in ((24, 8, 6, 'cot', None),
                             (13, 8, 8, 'hide_drying_rack', None), (8, 8, 8, 'pottery_group', None), (8, 9, 8, 'long_bench', None),
@@ -174,11 +191,15 @@ fence_run(site, 21, 14, 21, 23, 6, WEST, look='rail', gates=((21, 15), (21, 19))
 
 # Forces ----------------------------------------------------------------------
 site.spawn('zone_1', 5, 3, 2)                          # the archer lands on the quay
-for x, y, z in ((21, 10, 8),    # bandit on House B's roof terrace
-                (16, 15, 6),    # guard at the top of the grand stair
-                (24, 21, 8),    # kobold in the belfry
-                (14, 9, 4),     # wolf in the street
-                (12, 18, 6)):   # acolyte in the temple hall
+# Dev switch (timing a fight in view without preview): OPUS_SALTSTEP_FIGHT=1 lands the
+# whole patrol on the quay around the archer, so all six units are visible from the start.
+FIGHT = os.environ.get('OPUS_SALTSTEP_FIGHT') == '1'
+for x, y, z in (((9, 4, 2), (9, 5, 2), (11, 4, 2), (12, 5, 2), (13, 4, 2)) if FIGHT else
+                ((21, 10, 8),    # bandit on House B's roof terrace
+                 (16, 15, 6),    # guard at the top of the grand stair
+                 (24, 21, 8),    # kobold in the belfry
+                 (14, 9, 4),     # wolf in the street
+                 (12, 18, 6))):  # acolyte in the temple hall
     site.spawn('zone_2', x, y, z)
 site.place('house A roof', 11, 9, 8)
 site.place('plank', 10, 13, 8)
