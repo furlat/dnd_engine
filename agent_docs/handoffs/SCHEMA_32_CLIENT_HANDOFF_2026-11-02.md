@@ -87,3 +87,18 @@ The human: "for game purpose" a stair costs **10 feet**.
 - **Unchanged:** ladders, ropes and lifts.
 - **For you:** no field changes, only values. A character with 10 feet left can take a flight from its foot, so the
   "walk to the foot first" case comes up less often.
+
+## 6. Ready for the Factory's pending roof art (house lab row C)
+
+Four 4 × 4 one-storey houses at y 18–21 in `dnd/maps/opus/house_lab.py`, one case each. The data is already on the
+wire; draw each case once the Factory's pieces exist.
+
+| House | Roof | Pending element | Factory planner today |
+|---|---|---|---|
+| C1 (x 1–4) | clay gable, ridge x | chimney at (4, 19), side east | OPERATION_UNQUALIFIED |
+| C2 (x 6–9) | slate hip | dormer at (7, 18), side south | OPERATION_UNQUALIFIED |
+| C3 (x 11–14) | clay gable over an ochre lined house | `gable_finish: lining` | UNKNOWN_FIELD |
+| C4 (x 16–19) | clay gable | hatch (`openings`) at (17, 19); no way up, since a pitched roof is not standable | OPENING_UNQUALIFIED |
+
+- Without its element, each roof plans `supported: true`.
+- Saltstep has no hearths, so it has no chimneys.

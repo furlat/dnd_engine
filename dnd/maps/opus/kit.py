@@ -21,6 +21,7 @@ from dnd.content.items.static_architecture import (
     bridge_deck_surface, place_bridge_abutments, place_spiral_stairs, place_timber_stairs)
 from dnd.content.items.window_builders import place_window
 from dnd.content.roofs import roof_slabs
+from dnd.types.roof import RoofFeature
 from dnd.content.items.world_prop_builders import build_world_prop
 from dnd.content.surfaces import FLOOR_FINISHES, build_floor_surface
 from dnd.core.world_edges import ElevationSurfaceKind, SlopeAxis
@@ -117,15 +118,20 @@ class Site:
 
     def roof(self, x0: int, y0: int, x1: int, y1: int, z: int, *, material: str = 'wood',
              form: str = 'gable', ridge_axis: str | None = 'x', covering: str | None = None,
-             also: tuple[tuple[int, int, int, int], ...] = ()) -> None:
+             also: tuple[tuple[int, int, int, int], ...] = (), openings: tuple[Cell, ...] = (),
+             features: tuple[tuple[str, int, int, CardinalDirection], ...] = (),
+             gable_finish: str | None = None) -> None:
         """A roof over the inclusive rectangle, joined with the rectangles in `also` into one footprint (an L or a
         T takes a hip), its eave at z: the slabs of `roof_slabs`, the one roof path, set like every other tile of a
-        cold build (no events). Pitched forms (gable, hip) are drawn by the client from the roof layout; their
+        cold build (no events). Openings (hatches), features ((kind, x, y, side): chimneys, dormers) and the gable
+        finish are layout data the client draws once the Factory's pieces exist. Pitched forms (gable, hip) are drawn by the client from the roof layout; their
         slabs block like a ceiling and are not walkable."""
         cells = sorted({(x, y) for a0, b0, a1, b1 in ((x0, y0, x1, y1), *also)
                         for x in range(min(a0, a1), max(a0, a1) + 1) for y in range(min(b0, b1), max(b0, b1) + 1)})
-        for position, surface, cost in roof_slabs(cells, eave_z=z, material=Material(material), form=form,
-                                                  ridge_axis=None if form == 'flat' else ridge_axis, covering=covering):
+        for position, surface, cost in roof_slabs(
+                cells, eave_z=z, material=Material(material), form=form, openings=openings,
+                ridge_axis=None if form == 'flat' else ridge_axis, covering=covering, gable_finish=gable_finish,
+                features=tuple(RoofFeature(kind=kind, cell=(x, y), side=side) for kind, x, y, side in features)):
             self.special[position] = (surface, cost)
 
     def quiet_edge(self, x: int, y: int, side: CardinalDirection) -> None:

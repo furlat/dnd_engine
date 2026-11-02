@@ -7,6 +7,7 @@ doorway and behind corners, so actor-against-wall order shows in every capture:
   B1 two floors, both plaster (needs the backend's wall faces above open air)
   B2 plain stone room                      B3 plain wood room          B4 a lone plaster corner
   L, T one stone room over a union of two rectangles, under one slate hip roof (the client's valleys)
+  C1-C4 pending art (client doc section 5): a chimney, a dormer, a gable closed in its lining, a hatch
 Every house but A3 (the flat terrace control) and B4 carries a pitched roof through `site.roof`, its eave at the top
 of the walls it caps (CLIENT_TO_BACKEND_ROOF_CONSTRUCTION_2026-11-02, section 7).
 """
@@ -67,6 +68,23 @@ site.room(30, 9, 33, 10, 0, material='stone', doors={(30, 10, WEST): None},
           open_sides=((33, 9, EAST), (33, 10, EAST)))
 site.roof(34, 7, 35, 12, 2, material='stone', form='hip', ridge_axis='y', covering='slate', also=((30, 9, 33, 10),))
 
+# Row C (y 18..21): pending art, one case per house, drawn by the client once the Factory's pieces exist -----------
+# C4's hatch has no way up: the lab has no ladder, and a pitched roof is not standable.
+site.floor(1, 18, 4, 21, STONE_FLOOR)                                                                        # C1
+site.room(1, 18, 4, 21, 0, material='stone', doors={(2, 18, SOUTH): None})
+site.roof(1, 18, 4, 21, 2, material='earth', form='gable', ridge_axis='x', covering='clay',
+          features=(('chimney', 4, 19, EAST),))                       # on the east gable end, toward its wall
+site.floor(6, 18, 9, 21, STONE_FLOOR)                                                                        # C2
+site.room(6, 18, 9, 21, 0, material='stone', doors={(8, 18, SOUTH): None})
+site.roof(6, 18, 9, 21, 2, material='stone', form='hip', ridge_axis='x', covering='slate',
+          features=(('dormer', 7, 18, SOUTH),))                       # on the south eave, facing out of it
+lined_house(site, 11, 18, 14, 21, 0, look='ochre_plaster', door=(13, 18, SOUTH), roof=None)                  # C3
+site.roof(11, 18, 14, 21, 2, material='earth', form='gable', ridge_axis='x', covering='clay', gable_finish='lining')
+site.floor(16, 18, 19, 21, WOOD_FLOOR)                                                                        # C4
+site.room(16, 18, 19, 21, 0, material='wood', doors={(17, 18, SOUTH): None})
+site.roof(16, 18, 19, 21, 2, material='earth', form='gable', ridge_axis='x', covering='clay',
+          openings=((17, 19),))                                       # an inner row, off the eaves and gable ends
+
 # Viewers: one start, then a Surveyor at every probe point ------------------------------
 site.spawn('survey', 17, 10, 0)
 site.spawn('statue', 34, 20, 0)
@@ -81,9 +99,14 @@ for name, (x0, y0) in PLOTS.items():
 probes += [(26, 4, 2), (2, 16, 2), (20, 5, 2)]   # upper storeys (A4, B1) and the A3 roof terrace
 probes += [(24, 17, 0), (23, 19, 0), (22, 21, 0), (25, 21, 0),   # L: door, inner corner, west arm, outside its crook
            (29, 10, 0), (31, 9, 0), (35, 11, 0), (33, 11, 0)]    # T: door, stem, bar, outside its crook
+probes += [(2, 17, 0), (3, 20, 0), (5, 20, 0),       # C1: door, inside, outside the chimney's gable end
+           (8, 17, 0), (7, 20, 0), (10, 20, 0),      # C2: door, inside, outside its east wall
+           (13, 17, 0), (12, 20, 0), (15, 20, 0),    # C3: door, inside, outside its east gable
+           (17, 17, 0), (17, 19, 0), (20, 20, 0)]    # C4: door, under the hatch, outside its east gable
 DEPLOYMENT = site.deployment()
 PREVIEW = site.preview('survey', probes)
-FOCUS = {name: (x0 + 2, y0 + 2) for name, (x0, y0) in PLOTS.items()} | {'L': (23, 19), 'T': (33, 10)}
+FOCUS = {name: (x0 + 2, y0 + 2) for name, (x0, y0) in PLOTS.items()} | {'L': (23, 19), 'T': (33, 10)} \
+    | {'C1': (3, 20), 'C2': (8, 20), 'C3': (13, 20), 'C4': (18, 20)}
 SHOTS = [{'name': name, 'focus': [x, y, 0], 'level': level, 'style': style, 'zoom': 7,
           'quarters': [0, 1, 2, 3], 'clean': True}
          for name, (x, y) in FOCUS.items() for level, style in ((0, 'invisible'), (4, 'opaque'))]
