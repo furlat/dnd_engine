@@ -1,5 +1,7 @@
 # Client handoff: shaped walls on their measured fit (2 November)
 
+> Read `BACKEND_TO_CLIENT_2026-11-02.md` first: it gathers this file and the rest of the day in one place.
+
 - **Branch:** `features/astra-terrain` (dnd engine folder). Plan: `agent_docs/plans/DIAGONAL_EDGES_PLAN_2026-11-02.md`.
 - **Protocol:** player schema **31**, unchanged; no new fields. What changes is which placement kind the straight pieces
   use, and one curve that no longer blocks.

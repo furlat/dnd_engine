@@ -1,5 +1,7 @@
 # Client handoff: schema 32, every face's look and roof composition data (2 November)
 
+> Read `BACKEND_TO_CLIENT_2026-11-02.md` first: it gathers this file and the rest of the day in one place.
+
 - **Branch:** `features/astra-terrain` (dnd engine folder).
 - **Answers:** `NDClientGodot/agent_docs/CLIENT_TO_BACKEND_REQUESTS_2026-11-02.md` items 2.1, 1.1 and 1.2.
 - **Protocol:** player schema **32**, digest `a62205d9d7863073a9ef2ae855e00dd3d245832a0a9aceca87ca8c4df6ed0c86`.

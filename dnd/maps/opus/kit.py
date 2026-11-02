@@ -211,12 +211,8 @@ class Site:
 
     def timber_stairs(self, x: int, y: int, z: int, orientation: CardinalDirection) -> None:
         """A 2-lane timber flight on the floor at z up to z+2 (see static_architecture). Its run cells
-        must stay open at z+2; the edge from its top step to the upper landing gets no derived face."""
-        for lane in range(2):
-            top = _turn((lane, 0), orientation)
-            landing = _turn((lane, -1), orientation)
-            side = next(d for d, delta in DELTA.items() if delta == (top[0] - landing[0], top[1] - landing[1]))
-            self.quiet_edge(x + landing[0], y + landing[1], side)
+        must stay open at z+2. A flight climbing a cliff leans on it: the cliff keeps its derived face behind the
+        flight (the lanes are connectors between the landings, not crossings of that edge)."""
         index = len(self.pieces)
         def make():
             return place_timber_stairs((x, y, z), authored_id=f'connector.opus.stairs{index}', orientation=orientation).uuid
