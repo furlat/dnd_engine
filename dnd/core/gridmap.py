@@ -539,6 +539,10 @@ class GridMap:
             PlanarPosition, Dict[WorldPosition, Dict[CardinalDirection, Tuple[UUID, ...]]]
         ] = defaultdict(dict)
         self._boundary_surface_uuids: Set[UUID] = set()
+        # Per (surface, side position, outward): its bands no front wall on its own edge hides, valid until the
+        # next optical change (`boundary_surface_sight`).
+        self._surface_bands: Dict[Tuple[UUID, WorldPosition, bool], Tuple[int, ...]] = {}
+        self._surface_bands_revision = -1
         self._contact_candidate_cells: DefaultDict[
             PlanarPosition, Dict[WorldPosition, Tuple[Tuple[UUID, ...], Tuple[UUID, ...]]]
         ] = defaultdict(dict)
@@ -1454,6 +1458,7 @@ class GridMap:
         self._refresh_optical_candidate_cells({position})
         self._refresh_boundary_candidate_cell(position)
         self._refresh_contact_candidate_cell(position)
+        self._refresh_open_air_surfaces(position)
         if tile.get_spatial_condition_uuids():
             # A detached Tile holds no references; one supplied with references brings its owners.
             self._write_structured_edges(cells_and_neighbors((position,)))
@@ -1610,6 +1615,7 @@ class GridMap:
         self._refresh_optical_candidate_cells({position})
         self._refresh_boundary_candidate_cell(position)
         self._refresh_contact_candidate_cell(position)
+        self._refresh_open_air_surfaces(position)
         self._bounds_dirty = True
         self._bump_all_spatial_revisions({position})
         self._retire_empty_planes((z,))
@@ -2125,6 +2131,7 @@ class GridMap:
             for changed in (position, destination):
                 self._refresh_boundary_candidate_cell(changed)
                 self._refresh_contact_candidate_cell(changed)
+                self._refresh_open_air_surfaces(changed)
         tile.elevation_surface_kind = surface_kind
         tile.slope_axis = slope_axis
         self._bump_all_spatial_revisions({position, destination})
@@ -3443,6 +3450,8 @@ class GridMap:
                     self._tiles_by_uuid[tile.uuid] = (tx, ty, z)
                     self._write_cells(((tx, ty, z),))
                     self._index_support_position((tx, ty, z))
+            for position in positions:
+                self._refresh_open_air_surfaces(position)
             self._bounds_dirty = True
         finally:
             self._bump_all_spatial_revisions(positions)
@@ -4163,7 +4172,7 @@ class GridMap:
         add: bool,
     ) -> None:
         """Replace every immutable local band touched by one placement."""
-        if add and placement.material_leaves_storey:
+        if add and (placement.material_leaves_storey or self._faces_open_air(placement)):
             self._boundary_surface_uuids.add(placement.object_uuid)
         else:
             self._boundary_surface_uuids.discard(placement.object_uuid)
@@ -5445,23 +5454,51 @@ class GridMap:
                 optical and layer_value(self._cell_clear[position[2]], (position[0], position[1])) != 0))
 
     def boundary_surface_ids(self) -> frozenset[UUID]:
-        """Placed boundaries with material outside their owning floor's storey."""
+        """Placed boundaries seen through their own material: material outside their owning floor's storey, or an
+        outer side over open air (an upper storey's exterior wall, a ledge's parapet), which no floor shows from
+        outside."""
         return frozenset(self._boundary_surface_uuids)
+
+    def _faces_open_air(self, placement: WorldObjectPlacement) -> bool:
+        """A boundary above Z 0 whose outer cell at its owner's storey has no support: its outer face is seen from
+        beside or below, never from a floor (a missing cell at Z 0 is solid ground)."""
+        if placement.boundary_direction is None or placement.position[2] == 0:
+            return False
+        dx, dy = CARDINAL_STEPS[CARDINAL_INDEX[placement.boundary_direction]]
+        x, y, z = placement.position
+        return (x + dx, y + dy, z) not in self._tiles
+
+    def _refresh_open_air_surfaces(self, position: WorldPosition) -> None:
+        """A support appearing or leaving at `position` changes whether the boundaries facing it hang over air."""
+        x, y, z = position
+        for dx, dy in CARDINAL_STEPS:
+            for identity in self._boundary_placements_by_position.get((x - dx, y - dy, z), ()):
+                placement = self._object_placements.get(identity)
+                if (placement is None or placement.boundary_direction is None
+                        or CARDINAL_STEPS[CARDINAL_INDEX[placement.boundary_direction]] != (dx, dy)):
+                    continue
+                if placement.material_leaves_storey or self._faces_open_air(placement):
+                    self._boundary_surface_uuids.add(identity)
+                else:
+                    self._boundary_surface_uuids.discard(identity)
 
     def boundary_surface_sight(self, origin: WorldPosition, receiver_z: int,
                                targets: Sequence[Tuple[UUID, WorldPosition]], radius: int,
-                               ) -> Tuple[np.ndarray, np.ndarray, Dict[int, FrozenSet[PlanarPosition]]]:
-        """Visible material samples, as target indexes and numeric XYZ ray endpoints, and each target's read cells.
+                               ) -> Tuple[np.ndarray, np.ndarray, Dict[int, Box]]:
+        """Visible material samples, as target indexes and numeric XYZ ray endpoints, and each target's read box.
 
         A sample is the usual six-foot sample above the level below its band
         (one foot into the material band). Its near incident column supplies the
         receiver surface, not a newly allocated floor. These are surface queries
         through the same line store as ordinary FOV. A target in range reads, whether its samples are seen or not,
-        the columns along its line and around them, its near column included (as `volume_surface_sight` reads its
-        routes): a change at any level of them must test it again.
+        the box around its line and one column beyond (its route, the columns beside it and its near column lie
+        inside): a change of line or light at any level of it must test it again.
         """
         owners, samples = [], []
         lines: List[Tuple[int, PlanarPosition]] = []
+        if self._surface_bands_revision != self._optical_revision:
+            self._surface_bands.clear()
+            self._surface_bands_revision = self._optical_revision
         for index, (identity, owner) in enumerate(targets):
             placement = self._object_placements.get(identity)
             if placement is None or identity not in self._boundary_surface_uuids:
@@ -5475,35 +5512,32 @@ class GridMap:
             lines.append((index, near))
             if (*near, receiver_z) not in self._tiles:
                 continue
-            toward = self._opposite_direction(direction) if outward else direction
-            # A front wall on the same incident edge hides the rear owner in the bands it fills; its own support may
-            # be on another level than the sample. The edge words merge both sides of an edge, so the near column's
-            # own side index tells the front wall from the owner. Read once per target.
-            hidden: Set[int] = set()
-            for tile in self.supports_at(*near):
-                for other in tile.snapshot_boundary_object_uuids().get(toward, ()):
-                    provider = BaseBlock.get(other) if other != identity else None
-                    structure = provider.get_boundary_structure() if provider is not None else None
-                    front = self._object_placements.get(other)
-                    if (structure is not None and front is not None
-                            and WorldEdgeChannel.OPTICAL in structure.blocked_channels):
-                        hidden.update(front.band_heights(tile.position))
+            key = (identity, owner, outward)
+            visible_bands = self._surface_bands.get(key)
+            if visible_bands is None:
+                toward = self._opposite_direction(direction) if outward else direction
+                # A front wall on the same incident edge hides the rear owner in the bands it fills; its own support
+                # may be on another level than the sample. The edge words merge both sides of an edge, so the near
+                # column's own side index tells the front wall from the owner.
+                hidden: Set[int] = set()
+                for tile in self.supports_at(*near):
+                    for other in tile.snapshot_boundary_object_uuids().get(toward, ()):
+                        provider = BaseBlock.get(other) if other != identity else None
+                        structure = provider.get_boundary_structure() if provider is not None else None
+                        front = self._object_placements.get(other)
+                        if (structure is not None and front is not None
+                                and WorldEdgeChannel.OPTICAL in structure.blocked_channels):
+                            hidden.update(front.band_heights(tile.position))
+                visible_bands = self._surface_bands[key] = tuple(
+                    band for band in placement.band_heights(owner) if band not in hidden)
             low, high = max(receiver_z, origin[2] + 1 - radius), origin[2] + 1 + radius
-            for band in placement.band_heights(owner):
-                if low <= band <= high and band not in hidden:
+            for band in visible_bands:
+                if low <= band <= high:
                     owners.append(index)
                     samples.append((*near, band - 1))
-        reads: Dict[int, FrozenSet[PlanarPosition]] = {}
-        if lines:
-            ends = np.asarray([near for _, near in lines], dtype=np.int64)
-            count = len(ends)
-            source_line = np.full(count, sample_feet(origin[2]), dtype=np.int64)
-            bx, by, _, between = cells_between(np.full(count, origin[0], dtype=np.int64),
-                np.full(count, origin[1], dtype=np.int64), source_line, ends[:, 0], ends[:, 1], source_line)
-            firsts = np.cumsum(between) - between
-            for (index, near), first, length in zip(lines, firsts.tolist(), between.tolist()):
-                route = [origin[:2], *zip(bx[first:first + length].tolist(), by[first:first + length].tolist()), near]
-                reads[index] = frozenset((cx + dx, cy + dy) for cx, cy in route for dx, dy in ((0, 0), *CARDINAL_STEPS))
+        reads: Dict[int, Box] = {index: (min(origin[0], near[0]) - 1, min(origin[1], near[1]) - 1,
+                                         max(origin[0], near[0]) + 1, max(origin[1], near[1]) + 1)
+                                 for index, near in lines}
         points = np.asarray(samples, dtype=np.int64).reshape(-1, 3)
         indexes = np.asarray(owners, dtype=np.int64)
         if not len(points):

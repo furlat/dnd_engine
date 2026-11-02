@@ -74,11 +74,13 @@ def object_observed(world: WorldFacts, view: SensesSnapshot | None, identity: UU
 
 def observed_faces(world: WorldFacts, placement: WorldObjectPlacement,
                    visible: tuple[PlaneMask, ...]) -> tuple[CardinalDirection, ...]:
-    """Visible incident faces, including the exterior over air from a visible owner.
+    """Visible incident faces, including the exterior over air.
 
     Visibility masks contain supports, never air cells. When the opposite cell
     has no support at this height, the visible owning support discloses both
-    faces. An existing but unseen opposite support does not grant that face.
+    faces, and so does a visible floor in the opposite column below the top (the
+    floor its material samples are read from, as for a hanging facade). An
+    existing but unseen opposite support does not grant that face.
     """
     if placement.hangs_off_its_storey:
         # A facade hanging off its owner's storey is seen from a floor beside it below its top (the floor its
@@ -92,7 +94,9 @@ def observed_faces(world: WorldFacts, placement: WorldObjectPlacement,
         owner_visible = cell_in(visible, owner)
         if owner_visible:
             faces.add(inner)
-        if cell_in(visible, opposite) or (owner_visible and opposite not in world.tiles):
+        if cell_in(visible, opposite) or (opposite not in world.tiles and (owner_visible or any(
+                plane.z < placement.top_height_steps and cell_in(visible, (opposite[0], opposite[1], plane.z))
+                for plane in visible))):
             faces.add(outer)
     return tuple(sorted(faces, key=lambda face: face.value))
 
