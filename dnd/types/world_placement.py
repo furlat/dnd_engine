@@ -108,6 +108,11 @@ class WorldObjectPlacement(BaseModel):
         return tuple(height for height in range(self.base_height_steps, self.top_height_steps)
                      if (position[0], position[1], height) not in self.removed_bands)
 
+    def fills_band(self, position: WorldPosition, band: int) -> bool:
+        """Whether `band` is one of `band_heights(position)`, without building them."""
+        return (self.base_height_steps <= band < self.top_height_steps
+                and (position[0], position[1], band) not in self.removed_bands)
+
     @model_validator(mode="after")
     def validate_shape(self) -> Self:
         """Require exact vertical and center/boundary shape semantics."""

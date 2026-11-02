@@ -539,6 +539,8 @@ class GridMap:
             PlanarPosition, Dict[WorldPosition, Dict[CardinalDirection, Tuple[UUID, ...]]]
         ] = defaultdict(dict)
         self._boundary_surface_uuids: Set[UUID] = set()
+        # The surfaces there only because their outer side hangs over air (not tall): sampled from that side alone.
+        self._open_air_surface_uuids: Set[UUID] = set()
         # Per (surface, side position, outward): its bands no front wall on its own edge hides, valid until the
         # next optical change (`boundary_surface_sight`).
         self._surface_bands: Dict[Tuple[UUID, WorldPosition, bool], Tuple[int, ...]] = {}
@@ -4172,10 +4174,7 @@ class GridMap:
         add: bool,
     ) -> None:
         """Replace every immutable local band touched by one placement."""
-        if add and (placement.material_leaves_storey or self._faces_open_air(placement)):
-            self._boundary_surface_uuids.add(placement.object_uuid)
-        else:
-            self._boundary_surface_uuids.discard(placement.object_uuid)
+        self._index_surface(placement, add)
         for support in placement.covered_supports:
             tile = self._tiles[support.position]
             if placement.kind is WorldPlacementKind.BOUNDARY:
@@ -5459,6 +5458,20 @@ class GridMap:
         outside."""
         return frozenset(self._boundary_surface_uuids)
 
+    def open_air_surface_ids(self) -> frozenset[UUID]:
+        """The surfaces seen through their material only from their outer side (walls over air, not tall)."""
+        return frozenset(self._open_air_surface_uuids)
+
+    def _index_surface(self, placement: WorldObjectPlacement, present: bool) -> None:
+        tall = present and placement.material_leaves_storey
+        open_air = present and not tall and self._faces_open_air(placement)
+        for members, member in ((self._boundary_surface_uuids, tall or open_air),
+                                (self._open_air_surface_uuids, open_air)):
+            if member:
+                members.add(placement.object_uuid)
+            else:
+                members.discard(placement.object_uuid)
+
     def _faces_open_air(self, placement: WorldObjectPlacement) -> bool:
         """A boundary above Z 0 whose outer cell at its owner's storey has no support: its outer face is seen from
         beside or below, never from a floor (a missing cell at Z 0 is solid ground)."""
@@ -5477,10 +5490,7 @@ class GridMap:
                 if (placement is None or placement.boundary_direction is None
                         or CARDINAL_STEPS[CARDINAL_INDEX[placement.boundary_direction]] != (dx, dy)):
                     continue
-                if placement.material_leaves_storey or self._faces_open_air(placement):
-                    self._boundary_surface_uuids.add(identity)
-                else:
-                    self._boundary_surface_uuids.discard(identity)
+                self._index_surface(placement, True)
 
     def boundary_surface_sight(self, origin: WorldPosition, receiver_z: int,
                                targets: Sequence[Tuple[UUID, WorldPosition]], radius: int,
@@ -5506,6 +5516,8 @@ class GridMap:
             direction = placement.boundary_direction
             dx, dy = CARDINAL_STEPS[CARDINAL_INDEX[direction]]
             outward = (origin[0] - owner[0]) * dx + (origin[1] - owner[1]) * dy > 0
+            if not outward and identity in self._open_air_surface_uuids:
+                continue  # From its inner side a wall over air is shown by its floors, as an ordinary wall.
             near = (owner[0] + dx, owner[1] + dy) if outward else owner[:2]
             if max(abs(near[0] - origin[0]), abs(near[1] - origin[1])) > radius:
                 continue

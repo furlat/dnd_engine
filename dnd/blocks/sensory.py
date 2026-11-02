@@ -2798,12 +2798,20 @@ class SpatialSensesSystem:
             for member in np.flatnonzero(surface_rows):
                 row = side_rows[member]
                 placement = grid.get_object_placement(table.uuids[table.side_target[row]])
-                material[member] = int(receiver_z[side_obs[member]]) + 1 in placement.band_heights(
-                    (int(table.side_x[row]), int(table.side_y[row]), int(table.side_z[row])))
-            side_visual = np.where(surface_rows, surface_keep, side_visual)
+                material[member] = placement.fills_band(
+                    (int(table.side_x[row]), int(table.side_y[row]), int(table.side_z[row])),
+                    int(receiver_z[side_obs[member]]) + 1)
+            # A wall over open air is seen through its material from its outer side and through its floors from its
+            # inner side, as an ordinary wall: both kinds of evidence count. A tall surface's floors never show it.
+            open_air = grid.open_air_surface_ids()
+            floors_count = surface_rows & np.isin(side_target, np.asarray(
+                [table.targets[(identity, False)] for identity in open_air if (identity, False) in table.targets],
+                dtype=np.int64)) if open_air else np.zeros_like(surface_rows)
+            floor_visual, floor_mask, floor_on = side_visual, side_mask, side_on_floor
+            side_visual = np.where(surface_rows, surface_keep, side_visual) | (floors_count & floor_visual)
             nonvisual = np.where(material, side_mask & (BLINDSIGHT_BIT | TREMORSENSE_BIT | TOUCH_BIT), 0)
-            side_mask = np.where(surface_rows, surface_mask | nonvisual, side_mask)
-            side_on_floor = np.where(surface_rows, material | surface_keep, side_on_floor)
+            side_mask = np.where(surface_rows, surface_mask | nonvisual, side_mask) | np.where(floors_count, floor_mask, 0)
+            side_on_floor = np.where(surface_rows, material | surface_keep, side_on_floor) | (floors_count & floor_on)
         side_keep = side_on_floor & (table.stealth[side_target] < passive[side_obs]) & (side_visual | (side_mask != 0))
         # Observability is the target's own rule, asked once per kept (observer, target).
         targets = max(len(table.blocks), 1)

@@ -32,6 +32,7 @@ For the client:
 - **The lining fallback should rarely fire now.** `presentation/wall_appearances.gd` `unobservable_faces` names an
   upper storey's exterior over open air as a face that cannot get its lining. Seen from below it now arrives with its
   `face_appearances`. The fallback stays for faces still out of sight.
+- **From the inner side** (the side of its own floor) such a wall still arrives through that floor, as before.
 - **Unchanged:** ordinary walls seen through their floors.
 - **Inside as well as outside.** On the showdown 130 of 196 boundaries qualify, and about 210 of 260 on the XYZ
   building maps. Expect many more walls to arrive while a seat stands on the ground beside buildings.

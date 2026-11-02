@@ -336,3 +336,20 @@ one of them stepping):
   path cheaper than the rest of the new surfaces cost.
 - **The showdown** pays its 128 newly known walls.
 - **Maps without upper storeys** are unchanged.
+
+**Tuning, about 40 minutes (the human: "max 1 hour on trying to cut the cost").**
+- A wall over air (not tall) is sampled only from its outer side; from its inner side its floors show it, as an
+  ordinary wall, and both kinds of evidence count. That is 68 of 130 showdown targets per observer, sampled from
+  inside above their own slab and almost never clear.
+- `fills_band` replaces building every band tuple to test one band.
+
+| Encounter | Base | At the commit | Tuned |
+|---|---|---|---|
+| Showdown, full | 13.2 ms | 15.7 ms | 14.9 ms (+13%, slower 4/4) |
+| Showdown, step | 10.0 ms | 12.4 ms | 10.7 ms (+7%, slower 4/4) |
+| `xyz_buildings`, full | 20.3 ms | 13.5 ms | 11.5 ms |
+| `xyz_buildings`, step | 33.6 ms | 18.2 ms | 10.7 ms |
+
+- The showdown's remainder is the work of knowing its newly visible walls.
+- Caching sampler results per observer position would only flatter forced recomputes: an observer recomputes in
+  play because it moved.
