@@ -253,3 +253,46 @@ so you can compare / with respect to number of turns/actions taken".
     `action_semantics.py` use legacy class paths (`dnd.conditions.Paralyzed`). These match only conditions without
     a content binding.
   - Unifying the vocabulary is an engine content sweep, not done here.
+
+## Trial 2: a fresh game against the improved AI (seed 11)
+
+**Cost:**
+- I played the party from a fresh session with `game_view`, `game_options`, `game_do` and `game_end_turn`.
+- 12 executes for 12 turns and 27 commands, 0 failed executes.
+- Per turn: 614 characters sent, 3,340 read, 26k reread lower bound.
+- Trial 1 (raw stream): 5.8 executes, about 3,700 sent and 13.6k read per turn.
+
+**Play:**
+- Scout's longbow dropped a goblin archer.
+- The Cult Fanatic paralysed the Knight (Hold Person).
+- Fireball on the ledge killed the second archer and left the Fanatic at 3 HP; it held concentration.
+- **A6, observed:** the Fanatic recast Hold Person on the Knight, who was already held. Recasting ended its own
+  concentration, freed the Knight, and the new cast was saved.
+  - The "control values only new conditions" rule could not see it: Hold Person's profile named
+    `dnd.conditions.Paralyzed`, while the Knight's condition reports `condition.paralyzed`.
+  - Fixed by the condition-key sweep below.
+- Magic Missile ×3 killed the Fanatic; Scorching Ray ×3 killed the Skeleton Archer (in sight this time, not
+  cancelled); Knight, Scout and Fire Bolt killed the Ogre in round 5.
+- **A5, seen from the player side:** the last Shieldwing Imp was never perceived. Nine Search actions over rounds
+  5–8 found nothing, and no imp turn line appeared. The game cannot end.
+  - In AI-vs-AI games imps do engage (80 melee attacks after, 51 before), so it is probably stuck somewhere out of
+    perception. A seat cannot see why.
+
+**F9. Multi-target spells through game_do.**
+- Magic Missile's darts and Scorching Ray's rays need one target index each.
+- `game_do` took one target, so both were cast with raw `game_act`.
+- **Fixed:** `targets=[id, ...]`, in order, repeats allowed.
+
+## Condition keys: one vocabulary (engine content)
+
+- A condition reports its content id as its semantic key (`condition.paralyzed`, `condition.spell.hold_person`).
+- 33 target-effect and self-setup profiles in the spell, potion and monster-trait modules named conditions by
+  legacy class path. The AI's "already has it" checks (control re-application, self-setup suppression) could never
+  match them.
+- **Fixed:** they now take keys from the content registry at action time through
+  `spell_utils.condition_content_keys`, as `spell_condition_profile` already did. The tests pinning the old strings
+  now expect content ids.
+- **Left as they are:** Entangle and Black Tentacles restraints (no content declaration), `RecklessAttacking` in
+  the AI's own semantics, and the AI semantics' action keys (a different namespace).
+- **Process slip:** I ran the explore-memory comparison while editing these files, so its "after" seeds mixed
+  code. It is discarded and must be rerun.
