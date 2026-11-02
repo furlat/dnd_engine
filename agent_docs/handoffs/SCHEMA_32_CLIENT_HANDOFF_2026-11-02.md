@@ -54,3 +54,27 @@ is its own boundary object. An unfound secret door is published as the wall it i
    bare base art.
 2. A roof authored with `covering='slate'` arrives with that value. One without a covering arrives without the field.
 3. A secret door you have not found shows its disguise on both faces.
+
+## 4. Roof construction (`CLIENT_TO_BACKEND_ROOF_CONSTRUCTION_2026-11-02.md`)
+
+- **Saltstep is on this branch** (merge of `opus/vertical-map`). Its roofs match your table:
+  - house B: clay gable, ridge x, eave 8;
+  - temple and belfry: slate hips, eave 10;
+  - house A: keeps its terrace, a deck with no roof layout.
+- **One roof path:** `dnd.content.roofs.roof_slabs`. Every covered cell gets one slab tile carrying the identical
+  layout. `place_roof` writes the slabs live; the opus map kit's `Site.roof` writes them in its cold build, with no
+  events.
+- **Walkability:** pitched slabs have walking and flying cost 0, so they are not standable. Flat terraces keep
+  cost 1.
+- **Footprint rules, refused at authoring:**
+  - cells not connected along edges (corner-touching cells are two roofs);
+  - a gable that is not a rectangle.
+- **The even-width rule for joins (§2.1) is not a backend rule:** it is the art kit's limit and the Factory may lift
+  it. Map authors check joined outlines with `tools/plan_roof.mjs`.
+- **House lab:**
+  - **§7 rows:** A1, A2, A4, B1, the stone room and the wood room are as in the table, except **A4, eave 4**. Its
+    timber upper storey tops at 4, and the eave is the wall top. A3 stays the flat terrace control.
+  - **L:** 22–25 × 18–19 plus 22–23 × 20–21.
+  - **T:** a 2 × 6 bar at 34–35 × 7–12 plus a 4 × 2 stem at 30–33 × 9–10.
+  - Both are slate hips at eave 2, with every arm 2 cells wide. The Factory planner reports `supported: true` for
+    both.
