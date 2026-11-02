@@ -3,7 +3,7 @@ authored for the client's roof planner, and a pitched roof's slabs are not walka
 import pytest
 
 from dnd.core.gridmap import get_map
-from dnd.maps.opus import saltstep
+from dnd.maps.opus import house_lab, saltstep
 from dnd.runtime_reset import reset_engine_runtime
 from dnd.types.world import MovementMode
 
@@ -39,3 +39,21 @@ def test_each_saltstep_roof_is_one_layout_on_every_slab(town, name, box, form, a
 def test_house_a_keeps_its_walkable_terrace(town):
     terrace = town.get_tile(8, 8, 8)   # a deck, not a roof layout: unchanged
     assert terrace.surface.roof is None and terrace.get_movement_cost(MovementMode.WALKING) > 0
+
+
+def test_the_house_lab_roofs_are_one_layout_each_and_its_l_and_t_are_single_hips():
+    reset_engine_runtime()
+    grid = get_map()
+    house_lab.build(grid)
+    roofs = {}
+    for position, tile in grid.get_all_tiles().items():
+        if tile.surface.roof is not None:
+            roofs.setdefault(tile.surface.roof, set()).add(position[:2])
+    # One layout per roof, on exactly its covered cells.
+    assert all(cells == set(roof.footprint) - set(roof.openings) for roof, cells in roofs.items())
+    union = {'L': {(x, y) for x in range(22, 26) for y in range(18, 20)} | {(x, y) for x in (22, 23) for y in (20, 21)},
+             'T': {(x, y) for x in (34, 35) for y in range(7, 13)} | {(x, y) for x in range(30, 34) for y in (9, 10)}}
+    for name, cells in union.items():
+        roof = next(roof for roof in roofs if set(roof.footprint) == cells)
+        assert (roof.form, roof.covering, roof.eave_z) == ('hip', 'slate', 2), name
+    reset_engine_runtime()

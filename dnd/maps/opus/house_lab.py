@@ -6,6 +6,9 @@ doorway and behind corners, so actor-against-wall order shows in every capture:
   A3 one floor with a roof terrace         A4 two floors: plaster below, timber above, spiral stair
   B1 two floors, both plaster (needs the backend's wall faces above open air)
   B2 plain stone room                      B3 plain wood room          B4 a lone plaster corner
+  L, T one stone room over a union of two rectangles, under one slate hip roof (the client's valleys)
+Every house but A3 (the flat terrace control) and B4 carries a pitched roof through `site.roof`, its eave at the top
+of the walls it caps (CLIENT_TO_BACKEND_ROOF_CONSTRUCTION_2026-11-02, section 7).
 """
 from dnd.maps.opus.kit import EAST, NORTH, SOUTH, WEST, Site
 from dnd.maps.opus.prefabs import F8, lined_house
@@ -14,6 +17,7 @@ TITLE = 'House lab'
 SIZE = (36, 22)
 PAVING = 'authored.newfloor.gray-painted-stone-0'
 WOOD_FLOOR = 'authored.floor.red-wood-panelling-0'
+STONE_FLOOR = 'authored.floor.damp-dressed-stone-0'
 
 site = Site(*SIZE, rim=False)
 site.fill(0, 0, 35, 21, 0, 'stone')
@@ -21,25 +25,47 @@ site.floor(0, 0, 35, 21, PAVING)
 
 # Row A (y 3..6) --------------------------------------------------------------------
 lined_house(site, 2, 3, 5, 6, 0, look='ochre_plaster', door=(3, 3, SOUTH), roof=None)                       # A1
+site.roof(2, 3, 5, 6, 2, material='earth', form='gable', ridge_axis='x', covering='clay')
 lined_house(site, 10, 3, 13, 6, 0, look='ochre_plaster', door=(11, 3, SOUTH), roof=None,                     # A2
             windows={(13, 3, SOUTH): None, (13, 5, EAST): None, (10, 5, WEST): None})
+site.roof(10, 3, 13, 6, 2, material='earth', form='hip', ridge_axis='x', covering='clay')
 lined_house(site, 18, 3, 21, 6, 0, look='lemon_plaster', door=(19, 3, SOUTH))                               # A3
 lined_house(site, 26, 3, 29, 6, 0, look='ochre_plaster', door=(27, 3, SOUTH), roof=None,                     # A4
             upper={'spiral': (27, 4, EAST), 'windows': {(26, 5, WEST): None}})
+site.roof(26, 3, 29, 6, 4, material='vegetation', form='gable', ridge_axis='y', covering='thatch')   # over the timber storey
 
 # Row B (y 13..16) ------------------------------------------------------------------
 lined_house(site, 2, 13, 5, 16, 0, look='lemon_plaster', door=(3, 13, SOUTH), roof=None,                     # B1
             upper={'spiral': (3, 14, EAST), 'look': 'lemon_plaster'})
-site.floor(10, 13, 13, 16, 'authored.floor.damp-dressed-stone-0')                                            # B2
+site.roof(2, 13, 5, 16, 4, material='earth', form='gable', ridge_axis='x', covering='clay')
+site.floor(10, 13, 13, 16, STONE_FLOOR)                                                                      # B2
 site.room(10, 13, 13, 16, 0, material='stone', doors={(11, 13, SOUTH): None},
           windows={(13, 15, EAST): 'environment.window.fantasy_d7'})
+site.roof(10, 13, 13, 16, 2, material='stone', form='gable', ridge_axis='x', covering='slate')
 site.floor(18, 13, 21, 16, WOOD_FLOOR)                                                                       # B3
 site.room(18, 13, 21, 16, 0, material='wood', doors={(19, 13, SOUTH): None},
           windows={(21, 15, EAST): 'environment.window.fantasy_g8'})
+site.roof(18, 13, 21, 16, 2, material='wood', form='gable', ridge_axis='y', covering='plank')
 for x in range(26, 30):                                                                                      # B4
     site.wall(x, 13, 0, SOUTH, kit=F8, outside='ochre_plaster', inside='ochre_plaster', base='gray-stone')
 for y in range(13, 17):
     site.wall(26, y, 0, WEST, kit=F8, outside='ochre_plaster', inside='ochre_plaster', base='gray-stone')
+
+# Joined buildings: two stone rooms left open where they meet, under one slate hip ---------------------------------
+# L (behind the gap between B3 and B4): a 4 x 2 arm, x 22..25 y 18..19, with a 2 x 2 arm on its west end.
+site.floor(22, 18, 25, 19, STONE_FLOOR)
+site.floor(22, 20, 23, 21, STONE_FLOOR)
+site.room(22, 18, 25, 19, 0, material='stone', doors={(24, 18, SOUTH): None},
+          open_sides=((22, 19, NORTH), (23, 19, NORTH)))
+site.room(22, 20, 23, 21, 0, material='stone', open_sides=((22, 20, SOUTH), (23, 20, SOUTH)))
+site.roof(22, 18, 25, 19, 2, material='stone', form='hip', ridge_axis='x', covering='slate', also=((22, 20, 23, 21),))
+# T (east of the middle lane): a 2 x 6 bar, x 34..35 y 7..12, with a 4 x 2 stem joined at its middle.
+site.floor(34, 7, 35, 12, STONE_FLOOR)
+site.floor(30, 9, 33, 10, STONE_FLOOR)
+site.room(34, 7, 35, 12, 0, material='stone', open_sides=((34, 9, WEST), (34, 10, WEST)))
+site.room(30, 9, 33, 10, 0, material='stone', doors={(30, 10, WEST): None},
+          open_sides=((33, 9, EAST), (33, 10, EAST)))
+site.roof(34, 7, 35, 12, 2, material='stone', form='hip', ridge_axis='y', covering='slate', also=((30, 9, 33, 10),))
 
 # Viewers: one start, then a Surveyor at every probe point ------------------------------
 site.spawn('survey', 17, 10, 0)
@@ -53,11 +79,14 @@ for name, (x0, y0) in PLOTS.items():
                (x0 - 1, y0 + 3, 0),      # outside the west wall, toward the back
                (x0 + 2, y0 + 4, 0)]      # behind the north wall
 probes += [(26, 4, 2), (2, 16, 2), (20, 5, 2)]   # upper storeys (A4, B1) and the A3 roof terrace
+probes += [(24, 17, 0), (23, 19, 0), (22, 21, 0), (25, 21, 0),   # L: door, inner corner, west arm, outside its crook
+           (29, 10, 0), (31, 9, 0), (35, 11, 0), (33, 11, 0)]    # T: door, stem, bar, outside its crook
 DEPLOYMENT = site.deployment()
 PREVIEW = site.preview('survey', probes)
-SHOTS = [{'name': name, 'focus': [x0 + 2, y0 + 2, 0], 'level': level, 'style': style, 'zoom': 7,
+FOCUS = {name: (x0 + 2, y0 + 2) for name, (x0, y0) in PLOTS.items()} | {'L': (23, 19), 'T': (33, 10)}
+SHOTS = [{'name': name, 'focus': [x, y, 0], 'level': level, 'style': style, 'zoom': 7,
           'quarters': [0, 1, 2, 3], 'clean': True}
-         for name, (x0, y0) in PLOTS.items() for level, style in ((0, 'invisible'), (4, 'opaque'))]
+         for name, (x, y) in FOCUS.items() for level, style in ((0, 'invisible'), (4, 'opaque'))]
 
 
 def build(grid):
