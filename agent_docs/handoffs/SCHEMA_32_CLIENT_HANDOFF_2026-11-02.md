@@ -78,3 +78,12 @@ is its own boundary object. An unfound secret door is published as the wall it i
   - **T:** a 2 × 6 bar at 34–35 × 7–12 plus a 4 × 2 stem at 30–33 × 9–10.
   - Both are slate hips at eave 2, with every arm 2 cells wide. The Factory planner reports `supported: true` for
     both.
+
+## 5. Stairs (request 3.3)
+
+The human: "for game purpose" a stair costs **10 feet**.
+- **Broad timber flights and spiral stairs:** every stair climbing one storey has `movement_cost_feet` 10 on its
+  connectors. Before, flights were 25 and spirals 20.
+- **Unchanged:** ladders, ropes and lifts.
+- **For you:** no field changes, only values. A character with 10 feet left can take a flight from its foot, so the
+  "walk to the foot first" case comes up less often.

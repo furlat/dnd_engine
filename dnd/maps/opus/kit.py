@@ -212,11 +212,11 @@ class Site:
             return place_timber_stairs((x, y, z), authored_id=f'connector.opus.stairs{index}', orientation=orientation).uuid
         self._piece(f'stairs_{index}', make)
 
-    def spiral(self, x: int, y: int, z: int, orientation: CardinalDirection = EAST, cost: int = 20) -> None:
+    def spiral(self, x: int, y: int, z: int, orientation: CardinalDirection = EAST) -> None:
         index = len(self.pieces)
         def make():
             place_spiral_stairs((x, y, z), authored_id=f'connector.opus.spiral{index}', direction='up',
-                                movement_cost_feet=cost, orientation=orientation)
+                                orientation=orientation)
             return None
         self._piece(f'spiral_{index}', make)
 

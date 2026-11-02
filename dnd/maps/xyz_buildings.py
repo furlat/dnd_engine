@@ -142,8 +142,7 @@ def build_document(grid: GridMap, document: dict, *,
             item = place_timber_stairs(position, authored_id=authored_id, orientation=orientation)
             objects[f'stairs_{index}'] = item.uuid
         elif row['asset'] == 'spiral_stairs':
-            place_spiral_stairs(position, authored_id=authored_id, direction='up',
-                               movement_cost_feet=20, orientation=orientation)
+            place_spiral_stairs(position, authored_id=authored_id, direction='up', orientation=orientation)
         else:
             raise ValueError(f"Unsupported reference assembly: {row['asset']}")
     probes = {re.sub(r'[^a-z0-9]+', '_', row['name'].lower()).strip('_'): tuple(row['point'])

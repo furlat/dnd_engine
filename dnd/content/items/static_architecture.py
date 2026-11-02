@@ -133,8 +133,12 @@ def place_overhead_beam(position: WorldPosition, bearings: tuple[UUID, UUID], *,
     return _place(((item, position, height + 2, None),), orientation)[0]
 
 
+# A stair climbing one storey (two steps) costs 10 feet of movement, whatever its run: the human, for game purposes.
+STAIR_FLIGHT_FEET = 10
+
+
 def place_spiral_stairs(position: WorldPosition, *, authored_id: str,
-                        direction: Literal["up", "down"], movement_cost_feet: int,
+                        direction: Literal["up", "down"], movement_cost_feet: int = STAIR_FLIGHT_FEET,
                         orientation: CardinalDirection = CardinalDirection.EAST) -> TraversalConnector:
     """Connect explicit lower/upper supports at the supplied XYZ stair origin.
 
@@ -185,11 +189,10 @@ def place_river_arch(position: WorldPosition, *,
 
 def place_timber_stairs(position: WorldPosition, *, authored_id: str,
                         orientation: CardinalDirection = CardinalDirection.EAST) -> WorldItem:
-    """One 2×3 H0/H2 flight, two lanes, 25-foot whole-flight transfers.
+    """One 2×3 H0/H2 flight, two lanes, whole-flight transfers of STAIR_FLIGHT_FEET.
 
     Its twelve fractional risers stay in the artwork; the occupied flight has no
-    intermediate stop. Source 15ft run/10ft rise plus landing transfers rounds up
-    to 25ft at the engine's 5ft movement granularity.
+    intermediate stop.
     """
     grid = get_map()
     tile = grid.get_tile(*position)
@@ -215,7 +218,7 @@ def place_timber_stairs(position: WorldPosition, *, authored_id: str,
         definitions = tuple(TraversalConnectorDefinition(authored_id=f"{authored_id}.lane{lane}",
             kind=TraversalConnectorKind.VERTICAL_STAIRS, presentation_key="authored.auction114.flight",
             endpoint_positions=ends, flight_run_cells=3, owner_uuid=body.uuid,
-            movement_cost_feet=25, bidirectional=True, enabled=True,
+            movement_cost_feet=STAIR_FLIGHT_FEET, bidirectional=True, enabled=True,
             provocation_policy=ConnectorProvocationPolicy.PROVOKES_SOURCE_EXIT)
             for lane, ends in enumerate(endpoints))
         grid.commit_object_sections((token,), connector_definitions=definitions,

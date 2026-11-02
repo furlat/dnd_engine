@@ -10,7 +10,8 @@ from dnd.content.items.authored_item_builders import build_authored_item
 from dnd.content.items.cabinet_builders import place_wardrobe_passage
 from dnd.content.items.damaged_openings import place_door95
 from dnd.content.items.mounted_props import place_wall_pump
-from dnd.content.items.static_architecture import place_river_arch, place_timber_stairs, place_waterfall_ribbon
+from dnd.content.items.static_architecture import (
+    STAIR_FLIGHT_FEET, place_river_arch, place_timber_stairs, place_waterfall_ribbon)
 from dnd.content.items.window_builders import place_window, place_window_shards
 from dnd.content.terrain import dry_trench, platform_deck, river_surface
 from dnd.core.creature_types import Size
@@ -133,7 +134,7 @@ def test_flight_uses_two_real_landings_and_retires_its_connectors(arena):
     route, = TraverseConnector(source_entity_uuid=user.uuid, template=True).discovery_forms(user.action_scan(subjective=True))
     result = route.apply()
     assert result.phase is EventPhase.COMPLETION and user.position == (4, 2, 2)
-    assert user.action_economy.movement_remaining() == before - 25
+    assert user.action_economy.movement_remaining() == before - STAIR_FLIGHT_FEET   # 10 ft a storey
     assert body.retire() and not grid.get_all_connectors()
 
 

@@ -10919,7 +10919,7 @@
         -1,
         2
       ],
-      "cost_feet": 25,
+      "cost_feet": 10,
       "connector": "broad_stairs:-4,0,0,0"
     },
     {
@@ -10933,7 +10933,7 @@
         -1,
         2
       ],
-      "cost_feet": 25,
+      "cost_feet": 10,
       "connector": "broad_stairs:-4,0,0,0"
     },
     {
@@ -10947,7 +10947,7 @@
         -1,
         2
       ],
-      "cost_feet": 20,
+      "cost_feet": 10,
       "connector": "spiral_stairs:16,0,0,0"
     },
     {
@@ -10961,7 +10961,7 @@
         -1,
         4
       ],
-      "cost_feet": 25,
+      "cost_feet": 10,
       "connector": "broad_stairs:0,0,2,0"
     },
     {
@@ -10975,7 +10975,7 @@
         -1,
         4
       ],
-      "cost_feet": 25,
+      "cost_feet": 10,
       "connector": "broad_stairs:0,0,2,0"
     },
     {
@@ -10989,7 +10989,7 @@
         2,
         4
       ],
-      "cost_feet": 20,
+      "cost_feet": 10,
       "connector": "spiral_stairs:20,3,2,0"
     },
     {
@@ -11003,7 +11003,7 @@
         -7,
         2
       ],
-      "cost_feet": 25,
+      "cost_feet": 10,
       "connector": "broad_stairs:7,-6,0,0"
     },
     {
@@ -11017,7 +11017,7 @@
         -7,
         2
       ],
-      "cost_feet": 25,
+      "cost_feet": 10,
       "connector": "broad_stairs:7,-6,0,0"
     },
     {
@@ -11031,7 +11031,7 @@
         11,
         2
       ],
-      "cost_feet": 25,
+      "cost_feet": 10,
       "connector": "broad_stairs:10,10,0,2"
     },
     {
@@ -11045,7 +11045,7 @@
         11,
         2
       ],
-      "cost_feet": 25,
+      "cost_feet": 10,
       "connector": "broad_stairs:10,10,0,2"
     }
   ],
