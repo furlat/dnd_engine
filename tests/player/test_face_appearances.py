@@ -246,3 +246,19 @@ def test_air_edge_unseen_repaint_is_sent_on_reentry_and_clearing_removes_old_fin
     assert views(states[2], identity) == {WEST.face: WEST.appearance, EAST.face: EAST.appearance}
     assert views(states[3], identity) == {WEST.face: WEST.appearance, painted.face: painted.appearance}
     assert views(states[4], identity) == {WEST.face: WEST.appearance}
+
+
+@pytest.mark.parametrize(("visible", "published"), ((((8, 0, 0),), True), (((7, 0, 0),), False)))
+def test_a_rim_face_over_the_void_arrives_with_the_top_tile_it_hangs_from(visible, published):
+    # A face hanging from the map's last floor down to the base over a column with no support: no floor beside it
+    # can show it, so the top tile it is anchored on does, with its outer face observed.
+    obj = wall()
+    placement = WorldObjectPlacement.model_validate({**obj.placement.model_dump(), "position": (8, 0, 0),
+        "covered_supports": (), "boundary_direction": CardinalDirection.EAST, "base_height_steps": -2,
+        "top_height_steps": 0})
+    obj = obj.model_copy(update={"placement": placement})
+    assert placement.hangs_off_its_storey
+    start = initial((obj,), visible, {})
+    _, public = begin_projection(SessionProjection(), start)
+    state = reduce_initialization(PUBLIC.validate_json(PUBLIC.dump_json(public)))
+    assert (obj.item.item_uuid in state.objects) is published

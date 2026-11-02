@@ -56,6 +56,14 @@ from dnd.world_facts import WorldFacts, world_objects_at
 Position = WorldPosition
 
 
+def void_faces(world: WorldFacts, placement: WorldObjectPlacement) -> tuple[CardinalDirection, ...]:
+    """A hanging facade's outer faces over a column with no support at any level below its top (the map's edge, a
+    cut): no floor beside it can show them, so the top tile it is anchored on does."""
+    return tuple(sorted({face for face, (x, y, _) in boundary_sides(placement)[1::2]
+                         if not any(z < placement.top_height_steps for z in world.support_levels.get((x, y), ()))},
+                        key=lambda face: face.value))
+
+
 def object_observed(world: WorldFacts, view: SensesSnapshot | None, identity: UUID) -> bool:
     """A contact, or a boundary's appearance through either visible incident support (an attachment needs its own
     contact: a visible supporting wall is no permission to disclose a hidden insert, and a hidden presence such as
@@ -68,7 +76,10 @@ def object_observed(world: WorldFacts, view: SensesSnapshot | None, identity: UU
     if obj.item.supported_by_uuid is not None or obj.item.boundary_structure is None or obj.item.presence_concealed:
         return False
     if obj.placement.hangs_off_its_storey:
-        return False  # Seeing its remote supporting floor does not expose a hanging facade.
+        # Seeing its remote supporting floor does not expose a hanging facade, unless no floor can: one over a
+        # column with no support in its span (the map's edge, a cut) shows with the top tile it is anchored on.
+        return bool(void_faces(world, obj.placement)) and any(
+            cell_in(view.visible, owner) for _, owner in boundary_sides(obj.placement)[::2])
     return any(cell_in(view.visible, cell) for _, cell in boundary_sides(obj.placement))
 
 
@@ -84,10 +95,13 @@ def observed_faces(world: WorldFacts, placement: WorldObjectPlacement,
     """
     if placement.hangs_off_its_storey:
         # A facade hanging off its owner's storey is seen from a floor beside it below its top (the floor its
-        # material samples are read from); its remote owner floor alone shows no face.
-        return tuple(sorted({face for face, (x, y, _) in boundary_sides(placement)
-                             if any(plane.z < placement.top_height_steps and cell_in(visible, (x, y, plane.z))
-                                    for plane in visible)}, key=lambda face: face.value))
+        # material samples are read from); its remote owner floor shows only its faces over the void.
+        sides = boundary_sides(placement)
+        seen = {face for face, (x, y, _) in sides
+                if any(plane.z < placement.top_height_steps and cell_in(visible, (x, y, plane.z)) for plane in visible)}
+        if any(cell_in(visible, owner) for _, owner in sides[::2]):
+            seen.update(void_faces(world, placement))
+        return tuple(sorted(seen, key=lambda face: face.value))
     sides = boundary_sides(placement)
     faces = set()
     for (inner, owner), (outer, opposite) in zip(sides[::2], sides[1::2]):

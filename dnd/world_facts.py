@@ -36,6 +36,8 @@ class WorldFacts:
     constructions_by_position: dict[WorldPosition, set[UUID]] = field(default_factory=dict)
     # The camouflaged object each camouflage condition hides, by the condition a notice names.
     camouflaged_by_holder: dict[UUID, set[UUID]] = field(default_factory=dict)
+    # Per column, the levels holding a support (a facade over a column with none below its top hangs over the void).
+    support_levels: dict[tuple[int, int], set[int]] = field(default_factory=dict)
 
 
 def world_objects_at(world: WorldFacts, positions: set[WorldPosition]) -> set[UUID]:
@@ -284,6 +286,9 @@ def apply_world_fact(
     match event:
         case WorldInitializedEvent():
             world.tiles = {row.position: row for row in event.tiles}
+            world.support_levels = {}
+            for position in world.tiles:
+                _index_support(world, position, True)
             written.replaced.update(world.tiles)
             world.objects.clear()
             world.containers.clear()
@@ -319,10 +324,12 @@ def apply_world_fact(
                 if isinstance(event.after, WorldTileState):
                     if event.after.position != event.tile_position:
                         world.tiles.pop(event.tile_position, None)
+                        _index_support(world, event.tile_position, False)
                         written.replaced.add(event.tile_position)
                     _put_tile(world, event.after, written)
                 elif event.after is None:
                     world.tiles.pop(event.tile_position, None)
+                    _index_support(world, event.tile_position, False)
                     written.replaced.add(event.tile_position)
             elif event.object_uuid is not None:
                 if isinstance(event.after, WorldObjectState) or event.after is None:
@@ -410,9 +417,11 @@ def apply_world_fact(
             destination = (event.position[0], event.position[1], event.new_height_steps)
             if destination != event.position:
                 del world.tiles[event.position]
+                _index_support(world, event.position, False)
                 written.replaced.update((event.position, destination))
             world.tiles[destination] = event.tile_state or previous.model_copy(
                 update={**fields, "position": destination, "elevation_steps": event.new_height_steps})
+            _index_support(world, destination, True)
             written.tile_fields.append((destination, frozenset(fields)))
         case SpatialChangeEvent():
             for row in event.container_states:
@@ -432,6 +441,7 @@ def apply_world_fact(
             elif event.change_type is SpatialChangeType.TILE_CHANGED:
                 if event.tile_present is False:
                     world.tiles.pop(event.position, None)
+                    _index_support(world, event.position, False)
                     written.replaced.add(event.position)
                 elif event.tile_state is not None:
                     _put_tile(world, event.tile_state, written)
@@ -460,6 +470,7 @@ def apply_world_fact(
                     return None
             elif event.change_type is SpatialChangeType.TILE_REMOVED:
                 world.tiles.pop(event.position, None)
+                _index_support(world, event.position, False)
                 written.replaced.add(event.position)
             elif event.change_type is SpatialChangeType.LIGHT_CHANGED:
                 levels = dict(event.light_level_map or {})
@@ -505,6 +516,17 @@ def apply_world_fact(
     return _applied(written)
 
 
+def _index_support(world: WorldFacts, position: WorldPosition, present: bool) -> None:
+    """Keep `support_levels` with `tiles` wherever a support appears or goes."""
+    levels = world.support_levels.setdefault(position[:2], set())
+    if present:
+        levels.add(position[2])
+        return
+    levels.discard(position[2])
+    if not levels:
+        del world.support_levels[position[:2]]
+
+
 def _put_tile(world: WorldFacts, tile: WorldTileState, written: _Written) -> None:
     """A tile written whole. Its surface and name never change for its uuid (a replaced tile has a new one), which
     is what lets a seat hold them as the tile's static row."""
@@ -513,6 +535,7 @@ def _put_tile(world: WorldFacts, tile: WorldTileState, written: _Written) -> Non
             and (previous.surface != tile.surface or previous.name != tile.name)):
         raise ValueError(f"A tile's surface and name never change for its uuid {tile.tile_uuid}")
     world.tiles[tile.position] = tile
+    _index_support(world, tile.position, True)
     written.replaced.add(tile.position)
 
 

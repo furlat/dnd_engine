@@ -94,12 +94,34 @@ The Factory's odd-join pass (`FACTORY_TO_CLIENT_ROOF_ODD_JOINS_2026-11-02.md`) n
 - **Nothing authored uses what the Factory still holds:** the T at (4, 3), (5, 3), (6, 3) and (6, 5), and thatch
   compounds.
 
+## 9. Rim faces are published (your §3.4.1)
+
+- **You were right.** A face that reaches below the tile it hangs from (a "hanging facade") was disclosed only
+  through a floor beside it, below its top. A rim face hangs over the void, where no floor exists, so no seat ever
+  received one. Revealed Saltstep sent its 79 interior faces and none of the rim.
+- **Now:** a hanging facade whose outer column has **no support at any level below its top** (the map's edge, a
+  cut) is published with the top tile it is anchored on, and its outer face is in `observed_faces`. Every other
+  hanging facade keeps the old rule.
+- **On Saltstep:** 174 of the 268 cliff faces are rim faces. They arrive with their top tile, the 108 lowest
+  pieces reaching base −2.
+- **Your mirror of the face rule** (`presentation/world.gd` `residue_observed_faces`) takes the same case: a
+  hanging facade's outer face is observed when its owner floor is visible and the outer column holds no support
+  below the facade's top.
+- **Backend source:** `dnd/player/world_publication.py` `void_faces`; the column index is
+  `WorldFacts.support_levels`.
+
+**Acceptance:** the rim faces arrive, and the town stands on rock from all four camera angles.
+
 ## Not yet, in order
 
 1. **Stairs described by construction** (your stairs request Part B): construction, material, cells, rise, run,
    width and edges on each flight, as schema 33. It is approved; the movement cost stays 10 ft.
 2. **A scenery ring around each map** (your §3.4): hills, trees, water.
-3. **Engine speed:**
+3. **Ceilings: proposed, not built.** Today a slab counts as seen only from above. Inside a ground floor you
+   receive the storey above only where you see it through the stairwell, and the roof only if you saw it from
+   outside. Proposed: every seen floor cell also discloses the first slab above it, seen from below, as its
+   existence and look only (no light, conditions or contents). It would ride schema 33.
+4. **Engine speed:**
    - computing the action choices takes 32% of AI turn time;
    - full senses refreshes take 16%, and their results are not reused between refreshes.
 
