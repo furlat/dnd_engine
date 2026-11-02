@@ -6,6 +6,7 @@ live session or its discovery templates.
 """
 
 from dnd.types.position import WorldPosition
+from dnd.world_facts import light_written
 
 from dataclasses import dataclass, field, replace
 from collections import OrderedDict
@@ -44,7 +45,8 @@ from dnd.core.combat_log import CombatLogEntry
 from typing import Callable
 from dnd.core.content.encounters import EncounterRecipe, RosterControllerKind
 from dnd.core.content.materialization import CreatureDeploymentRole, CreaturePossessionMode
-from dnd.core.events import ControllerAssignmentChangedEvent, Event, EventPhase, EventQueue, EventType
+from dnd.core.events import (ControllerAssignmentChangedEvent, Event, EventPhase, EventQueue, EventType, SpatialChangeEvent,
+    SpatialChangeType)
 from dnd.encounter import AdvanceResult, Encounter, EncounterState, TurnState
 from dnd.entity import Entity
 from dnd.game import Game
@@ -545,6 +547,25 @@ def preview_player_selection(session: Session, actor_uuid: UUID, action: Availab
     return projected
 
 
+def operation_roots(start_cursor: int, end_cursor: int) -> tuple[Event, ...]:
+    """An interval's root lineages, each by its terminal version (completed or canceled), in completion order:
+    what an operation captures."""
+    terminal = {event.lineage_uuid: (index, event)
+        for index, event in EventQueue.iter_events_since(start_cursor)
+        if index <= end_cursor and event.parent_lineage is None
+        and event.phase in (EventPhase.COMPLETION, EventPhase.CANCEL)}
+    return tuple(event for _, event in sorted(terminal.values(), key=lambda row: row[0]))
+
+
+def operation_light(start_cursor: int, end_cursor: int) -> set[WorldPosition]:
+    """The cells an interval's completed light facts name (`light_written`): the cells whose objective light an
+    operation changed, as the session world's fold reads them."""
+    return {position for index, event in EventQueue.iter_events_since(start_cursor)
+            if index < end_cursor and isinstance(event, SpatialChangeEvent) and not event.canceled
+            and event.phase is EventPhase.COMPLETION and event.change_type is SpatialChangeType.LIGHT_CHANGED
+            for position in light_written(event)}
+
+
 def _operation(session: Session, start_cursor: int, boundary: AdvanceResult | None = None) -> Operation:
     # Outside combat there is no retained turn to spend or end. Each bounded
     # operation closes its ordinary turn budget, without a rest or effect tick.
@@ -557,11 +578,7 @@ def _operation(session: Session, start_cursor: int, boundary: AdvanceResult | No
     end_cursor = EventQueue.event_cursor()
     session.discovery.revision += 1
     session.discovery.previews.clear()
-    terminal = {event.lineage_uuid: (index, event)
-        for index, event in EventQueue.iter_events_since(start_cursor)
-        if index <= end_cursor and event.parent_lineage is None
-        and event.phase in (EventPhase.COMPLETION, EventPhase.CANCEL)}
-    roots = tuple(event for _, event in sorted(terminal.values(), key=lambda row: row[0]))
+    roots = operation_roots(start_cursor, end_cursor)
     originals = tuple(session.logs.log_appends)
     session.logs.log_appends.clear()
     log_cursors = tuple(session.logs.log_cursors)

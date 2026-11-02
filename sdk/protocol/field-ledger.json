@@ -10479,7 +10479,7 @@
     "owners": [
       {
         "file": "dnd/types/display_regions.py",
-        "line": 30
+        "line": 33
       }
     ],
     "required": true,
@@ -10495,7 +10495,7 @@
     "owners": [
       {
         "file": "dnd/types/display_regions.py",
-        "line": 31
+        "line": 34
       }
     ],
     "required": true,
@@ -10515,7 +10515,7 @@
     "owners": [
       {
         "file": "dnd/types/display_regions.py",
-        "line": 32
+        "line": 35
       }
     ],
     "required": false,
@@ -10538,7 +10538,7 @@
     "owners": [
       {
         "file": "dnd/types/display_regions.py",
-        "line": 33
+        "line": 36
       }
     ],
     "required": false,
@@ -10576,7 +10576,7 @@
     "owners": [
       {
         "file": "dnd/types/display_regions.py",
-        "line": 34
+        "line": 37
       }
     ],
     "required": true,
@@ -10593,7 +10593,7 @@
     "owners": [
       {
         "file": "dnd/types/display_regions.py",
-        "line": 35
+        "line": 38
       }
     ],
     "required": true,
@@ -10610,7 +10610,7 @@
     "owners": [
       {
         "file": "dnd/types/display_regions.py",
-        "line": 36
+        "line": 39
       }
     ],
     "required": false,
@@ -10630,7 +10630,7 @@
     "owners": [
       {
         "file": "dnd/types/display_regions.py",
-        "line": 37
+        "line": 40
       }
     ],
     "required": false,
@@ -10668,7 +10668,7 @@
     "owners": [
       {
         "file": "dnd/types/display_regions.py",
-        "line": 38
+        "line": 41
       }
     ],
     "required": false,
@@ -10706,7 +10706,7 @@
     "owners": [
       {
         "file": "dnd/types/display_regions.py",
-        "line": 39
+        "line": 42
       }
     ],
     "required": false,

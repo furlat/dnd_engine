@@ -209,6 +209,22 @@ class SensoryDelta(Protocol):
     def paths_dirty(self) -> bool: ...
 
 
+# How far a creature's perception reaches in an encounter, in cells (the encounter's senses settle at it).
+PERCEPTION_REACH_CELLS = 80
+
+
+@dataclass(frozen=True, slots=True)
+class SightProbe:
+    """A viewpoint's sight: where it stands and what it sees with. An observer's sight reads its own (its position
+    and senses); a probe asks what would be seen from any position, with no body there."""
+
+    origin: WorldPosition
+    max_distance: int                                       # the sight range in cells
+    sense_modes: tuple[tuple[SensesType, int], ...] = ()   # each special sense and its range in feet (0: unlimited)
+    visual_access: bool = True
+    ordinary_sight: bool = True
+
+
 @dataclass(frozen=True)
 class SensesSnapshot:
     """Observer snapshot: packed cell sets, and contact and effect containers owned by its fold.

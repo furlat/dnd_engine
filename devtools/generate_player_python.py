@@ -40,16 +40,17 @@ def main() -> None:
     parser.add_argument('--codegen', default='datamodel-codegen')
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[1]
-    source = root / 'sdk/protocol/player-api-v1.schema.json'
-    destination = root / 'sdk/python/src/dnd_player/contracts.py'
-    with tempfile.TemporaryDirectory(prefix='player-python-types-') as directory:
-        adapted = Path(directory) / 'python-type-schema.json'
-        adapted.write_text(json.dumps(generator_schema(json.loads(source.read_bytes()))))
-        subprocess.run([args.codegen, '--input', str(adapted), '--input-file-type', 'jsonschema',
-            '--output', str(destination), '--output-model-type', 'typing.TypedDict',
-            '--target-python-version', '3.12', '--use-standard-collections', '--use-union-operator',
-            '--enum-field-as-literal', 'all', '--disable-timestamp',
-            '--no-use-closed-typed-dict'], check=True)
+    # The player API's types, and the lab sidecar's lines and export (server/lab) in their own module.
+    for source, destination in (('player-api-v1.schema.json', 'contracts.py'),
+                                ('lab-sidecar-v1.schema.json', 'lab_contracts.py')):
+        with tempfile.TemporaryDirectory(prefix='player-python-types-') as directory:
+            adapted = Path(directory) / 'python-type-schema.json'
+            adapted.write_text(json.dumps(generator_schema(json.loads((root / 'sdk/protocol' / source).read_bytes()))))
+            subprocess.run([args.codegen, '--input', str(adapted), '--input-file-type', 'jsonschema',
+                '--output', str(root / 'sdk/python/src/dnd_player' / destination), '--output-model-type',
+                'typing.TypedDict', '--target-python-version', '3.12', '--use-standard-collections',
+                '--use-union-operator', '--enum-field-as-literal', 'all', '--disable-timestamp',
+                '--no-use-closed-typed-dict'], check=True)
 
 
 if __name__ == '__main__':

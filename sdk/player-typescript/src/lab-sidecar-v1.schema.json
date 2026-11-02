@@ -1,0 +1,4255 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://neurodragon.invalid/contracts/lab-sidecar-v1.schema.json",
+  "$defs": {
+    "BoundaryStructure": {
+      "additionalProperties": false,
+      "description": "Computed current structural channels of one boundary provider.",
+      "properties": {
+        "structure": {
+          "$ref": "#/$defs/BoundaryStructureKind"
+        },
+        "material": {
+          "$ref": "#/$defs/Material"
+        },
+        "blocked_channels": {
+          "items": {
+            "$ref": "#/$defs/WorldEdgeChannel"
+          },
+          "title": "Blocked Channels",
+          "type": "array"
+        },
+        "contact_passage": {
+          "$ref": "#/$defs/ContactPassage",
+          "default": "structural"
+        }
+      },
+      "required": [
+        "structure",
+        "material",
+        "blocked_channels"
+      ],
+      "title": "BoundaryStructure",
+      "type": "object"
+    },
+    "BoundaryStructureKind": {
+      "description": "Semantic kind of an authored cardinal boundary structure.",
+      "enum": [
+        "cliff",
+        "embankment",
+        "retaining_wall",
+        "wall",
+        "door",
+        "fence"
+      ],
+      "title": "BoundaryStructureKind",
+      "type": "string"
+    },
+    "BoundaryStructureStatic": {
+      "description": "A boundary structure's value, sent once per seat under its content id (a digest of the value, so a\nchanged structure is another id).",
+      "properties": {
+        "structure_id": {
+          "title": "Structure Id",
+          "type": "string"
+        },
+        "structure": {
+          "$ref": "#/$defs/BoundaryStructure"
+        }
+      },
+      "required": [
+        "structure_id",
+        "structure"
+      ],
+      "title": "BoundaryStructureStatic",
+      "type": "object",
+      "additionalProperties": false
+    },
+    "CardinalDirection": {
+      "description": "Cardinal grid direction used by authored structures.",
+      "enum": [
+        "north",
+        "south",
+        "east",
+        "west"
+      ],
+      "title": "CardinalDirection",
+      "type": "string"
+    },
+    "Changed": {
+      "additionalProperties": false,
+      "description": "What a change did, from the facts play publishes, in the export's format: the after-values of the structure\nrows it changed (play's own rows, without lineage timing) and the keys it removed, the object a request named\nas it now is when it is not structure (a chest, a torch), the cells whose light changed, the cells the changed\nstructure stands on (sight there may differ: ask again), and what an edit placed.",
+      "properties": {
+        "structure": {
+          "$ref": "#/$defs/StructureRows",
+          "default": {
+            "tile_looks": [],
+            "boundary_structures": [],
+            "tiles": [],
+            "objects": [],
+            "connectors": [],
+            "regions": []
+          }
+        },
+        "tiles_removed": {
+          "default": [],
+          "items": {
+            "maxItems": 3,
+            "minItems": 3,
+            "prefixItems": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            ],
+            "type": "array"
+          },
+          "title": "Tiles Removed",
+          "type": "array"
+        },
+        "objects_removed": {
+          "default": [],
+          "items": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "title": "Objects Removed",
+          "type": "array"
+        },
+        "connectors_removed": {
+          "default": [],
+          "items": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "title": "Connectors Removed",
+          "type": "array"
+        },
+        "objects": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/StructureObject"
+          },
+          "title": "Objects",
+          "type": "array"
+        },
+        "light": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/LitCell"
+          },
+          "title": "Light",
+          "type": "array"
+        },
+        "cells": {
+          "default": [],
+          "items": {
+            "maxItems": 3,
+            "minItems": 3,
+            "prefixItems": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            ],
+            "type": "array"
+          },
+          "title": "Cells",
+          "type": "array"
+        },
+        "placed": {
+          "default": [],
+          "items": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "title": "Placed",
+          "type": "array"
+        }
+      },
+      "title": "Changed",
+      "type": "object"
+    },
+    "ConditionDurationSummary": {
+      "description": "Recorded native duration; clients never advance a separate clock.",
+      "properties": {
+        "duration_type": {
+          "$ref": "#/$defs/DurationType"
+        },
+        "remaining_rounds": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Remaining Rounds"
+        }
+      },
+      "required": [
+        "duration_type",
+        "remaining_rounds"
+      ],
+      "title": "ConditionDurationSummary",
+      "type": "object",
+      "additionalProperties": false
+    },
+    "ConePresentationGeometry": {
+      "additionalProperties": false,
+      "description": "A cone originating at one cell and oriented by a direction vector.",
+      "properties": {
+        "shape": {
+          "const": "cone",
+          "default": "cone",
+          "title": "Shape",
+          "type": "string"
+        },
+        "origin": {
+          "maxItems": 3,
+          "minItems": 3,
+          "prefixItems": [
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
+          ],
+          "title": "Origin",
+          "type": "array"
+        },
+        "direction": {
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
+          ],
+          "title": "Direction",
+          "type": "array"
+        },
+        "length_feet": {
+          "exclusiveMinimum": 0,
+          "title": "Length Feet",
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "angle_degrees": {
+          "exclusiveMinimum": 0,
+          "maximum": 360,
+          "title": "Angle Degrees",
+          "type": "integer",
+          "minimum": -9007199254740991
+        }
+      },
+      "required": [
+        "origin",
+        "direction",
+        "length_feet",
+        "angle_degrees"
+      ],
+      "title": "ConePresentationGeometry",
+      "type": "object"
+    },
+    "ConnectorActionCostType": {
+      "description": "Nonmovement action-economy channels a connector may debit.",
+      "enum": [
+        "actions",
+        "bonus_actions"
+      ],
+      "title": "ConnectorActionCostType",
+      "type": "string"
+    },
+    "ConnectorProvocationPolicy": {
+      "description": "Whether transfer exposes the real source-exit reaction boundary.",
+      "enum": [
+        "provokes_source_exit",
+        "does_not_provoke"
+      ],
+      "title": "ConnectorProvocationPolicy",
+      "type": "string"
+    },
+    "ContactPassage": {
+      "enum": [
+        "structural",
+        "clear",
+        "blocked",
+        "light_weapons",
+        "hand_and_light_weapons"
+      ],
+      "title": "ContactPassage",
+      "type": "string"
+    },
+    "ContentDefinitionKind": {
+      "description": "Kinds of independently identifiable content definitions.",
+      "enum": [
+        "item",
+        "creature",
+        "action",
+        "spell",
+        "condition",
+        "trait",
+        "reaction",
+        "feat",
+        "class_feature",
+        "class",
+        "subclass",
+        "species",
+        "species_variant",
+        "background",
+        "starting_equipment_package",
+        "environment_object",
+        "rule_primitive"
+      ],
+      "title": "ContentDefinitionKind",
+      "type": "string"
+    },
+    "ContentRef": {
+      "additionalProperties": false,
+      "description": "Immutable identity and authenticated contract for one definition.",
+      "properties": {
+        "pack_id": {
+          "description": "Namespaced identity of the owning pack.",
+          "title": "Pack Id",
+          "type": "string"
+        },
+        "definition_kind": {
+          "$ref": "#/$defs/ContentDefinitionKind"
+        },
+        "content_id": {
+          "description": "Namespaced identity within the pack.",
+          "title": "Content Id",
+          "type": "string"
+        },
+        "content_version": {
+          "minimum": 1,
+          "title": "Content Version",
+          "type": "integer",
+          "maximum": 9007199254740991
+        },
+        "definition_contract_hash": {
+          "description": "SHA-256 of the definition mode, kind, and typed contract.",
+          "title": "Definition Contract Hash",
+          "type": "string"
+        }
+      },
+      "required": [
+        "pack_id",
+        "definition_kind",
+        "content_id",
+        "content_version",
+        "definition_contract_hash"
+      ],
+      "title": "ContentRef",
+      "type": "object"
+    },
+    "CubePresentationGeometry": {
+      "additionalProperties": false,
+      "description": "A centered or directionally extended square/cube footprint.",
+      "properties": {
+        "shape": {
+          "const": "cube",
+          "default": "cube",
+          "title": "Shape",
+          "type": "string"
+        },
+        "origin": {
+          "maxItems": 3,
+          "minItems": 3,
+          "prefixItems": [
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
+          ],
+          "title": "Origin",
+          "type": "array"
+        },
+        "direction": {
+          "anyOf": [
+            {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                }
+              ],
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Direction"
+        },
+        "size_feet": {
+          "exclusiveMinimum": 0,
+          "title": "Size Feet",
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "centered": {
+          "title": "Centered",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "origin",
+        "size_feet",
+        "centered"
+      ],
+      "title": "CubePresentationGeometry",
+      "type": "object"
+    },
+    "CylinderPresentationGeometry": {
+      "additionalProperties": false,
+      "description": "A cylinder projected as a circle with retained vertical extent.",
+      "properties": {
+        "shape": {
+          "const": "cylinder",
+          "default": "cylinder",
+          "title": "Shape",
+          "type": "string"
+        },
+        "center": {
+          "maxItems": 3,
+          "minItems": 3,
+          "prefixItems": [
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
+          ],
+          "title": "Center",
+          "type": "array"
+        },
+        "radius_feet": {
+          "minimum": 0,
+          "title": "Radius Feet",
+          "type": "integer",
+          "maximum": 9007199254740991
+        },
+        "height_feet": {
+          "exclusiveMinimum": 0,
+          "title": "Height Feet",
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "center",
+        "radius_feet",
+        "height_feet"
+      ],
+      "title": "CylinderPresentationGeometry",
+      "type": "object"
+    },
+    "DamageType": {
+      "description": "Closed damage-type vocabulary shared by rules and transport.",
+      "enum": [
+        "Acid",
+        "Bludgeoning",
+        "Cold",
+        "Fire",
+        "Force",
+        "Lightning",
+        "Necrotic",
+        "Piercing",
+        "Poison",
+        "Psychic",
+        "Radiant",
+        "Slashing",
+        "Thunder"
+      ],
+      "title": "DamageType",
+      "type": "string"
+    },
+    "DisplayRegion": {
+      "additionalProperties": false,
+      "description": "One authored group. cells are its footprint supports; roof_cells the roof slabs (or flat roof terrace)\ncovering it; openings the stairwell and hatch cells left open in its floors or roof; members its boundary and\ncover objects (walls, doors, window frames and inserts, fences, stair and bridge bodies); connectors the\nauthored ids of the stairs reaching it. Heights are native five-foot steps.",
+      "properties": {
+        "region_id": {
+          "minLength": 1,
+          "title": "Region Id",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "building",
+            "storey",
+            "room"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "parent_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Parent Id"
+        },
+        "cells": {
+          "default": [],
+          "items": {
+            "maxItems": 3,
+            "minItems": 3,
+            "prefixItems": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            ],
+            "type": "array"
+          },
+          "title": "Cells",
+          "type": "array"
+        },
+        "base_height_steps": {
+          "title": "Base Height Steps",
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "top_height_steps": {
+          "title": "Top Height Steps",
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "members": {
+          "default": [],
+          "items": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "title": "Members",
+          "type": "array"
+        },
+        "roof_cells": {
+          "default": [],
+          "items": {
+            "maxItems": 3,
+            "minItems": 3,
+            "prefixItems": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            ],
+            "type": "array"
+          },
+          "title": "Roof Cells",
+          "type": "array"
+        },
+        "openings": {
+          "default": [],
+          "items": {
+            "maxItems": 3,
+            "minItems": 3,
+            "prefixItems": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            ],
+            "type": "array"
+          },
+          "title": "Openings",
+          "type": "array"
+        },
+        "connectors": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Connectors",
+          "type": "array"
+        }
+      },
+      "required": [
+        "region_id",
+        "kind",
+        "base_height_steps",
+        "top_height_steps"
+      ],
+      "title": "DisplayRegion",
+      "type": "object"
+    },
+    "DoorMechanism": {
+      "enum": [
+        "single_hinged",
+        "double_hinged",
+        "lift"
+      ],
+      "title": "DoorMechanism",
+      "type": "string"
+    },
+    "DoorPlace": {
+      "additionalProperties": false,
+      "description": "A door on a cell's side: an `environment.door.*` assembly, or the plain door.",
+      "properties": {
+        "op": {
+          "const": "door_place",
+          "default": "door_place",
+          "title": "Op",
+          "type": "string"
+        },
+        "position": {
+          "maxItems": 3,
+          "minItems": 3,
+          "prefixItems": [
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
+          ],
+          "title": "Position",
+          "type": "array"
+        },
+        "side": {
+          "$ref": "#/$defs/CardinalDirection"
+        },
+        "item": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Item"
+        },
+        "is_open": {
+          "default": false,
+          "title": "Is Open",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "position",
+        "side"
+      ],
+      "title": "DoorPlace",
+      "type": "object"
+    },
+    "DoorSwing": {
+      "description": "Outward opens toward the neighbor in placement.boundary_direction; inward\nopens toward the owning support cell. Rotation never changes that convention.\nThis is presentation of the leaf, not a swept movement collider.",
+      "enum": [
+        "inward",
+        "outward"
+      ],
+      "title": "DoorSwing",
+      "type": "string"
+    },
+    "DurationType": {
+      "description": "Supported duration progression modes for conditions.",
+      "enum": [
+        "rounds",
+        "permanent",
+        "until_long_rest",
+        "on_condition"
+      ],
+      "title": "DurationType",
+      "type": "string"
+    },
+    "ElevationSurfaceKind": {
+      "description": "Authored support-surface behavior for ordinary walking.",
+      "enum": [
+        "ordinary",
+        "stairs",
+        "ramp"
+      ],
+      "title": "ElevationSurfaceKind",
+      "type": "string"
+    },
+    "Envelope": {
+      "additionalProperties": false,
+      "description": "One line in: the client's request id and the request.",
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "request": {
+          "discriminator": {
+            "mapping": {
+              "door_place": "#/$defs/DoorPlace",
+              "export": "#/$defs/Export",
+              "item_destroy": "#/$defs/ItemDestroy",
+              "item_remove": "#/$defs/ItemRemove",
+              "light_add": "#/$defs/LightAdd",
+              "light_move": "#/$defs/LightMove",
+              "light_remove": "#/$defs/LightRemove",
+              "object_light": "#/$defs/ObjectLight",
+              "object_open": "#/$defs/ObjectOpen",
+              "path": "#/$defs/Path",
+              "sight": "#/$defs/Sight",
+              "tile_remove": "#/$defs/TileRemove",
+              "tile_set": "#/$defs/TileSet",
+              "wall_place": "#/$defs/WallPlace",
+              "window_place": "#/$defs/WindowPlace"
+            },
+            "propertyName": "op"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/Export"
+            },
+            {
+              "$ref": "#/$defs/Sight"
+            },
+            {
+              "$ref": "#/$defs/Path"
+            },
+            {
+              "$ref": "#/$defs/LightAdd"
+            },
+            {
+              "$ref": "#/$defs/LightMove"
+            },
+            {
+              "$ref": "#/$defs/LightRemove"
+            },
+            {
+              "$ref": "#/$defs/TileSet"
+            },
+            {
+              "$ref": "#/$defs/TileRemove"
+            },
+            {
+              "$ref": "#/$defs/WallPlace"
+            },
+            {
+              "$ref": "#/$defs/DoorPlace"
+            },
+            {
+              "$ref": "#/$defs/WindowPlace"
+            },
+            {
+              "$ref": "#/$defs/ItemRemove"
+            },
+            {
+              "$ref": "#/$defs/ObjectOpen"
+            },
+            {
+              "$ref": "#/$defs/ObjectLight"
+            },
+            {
+              "$ref": "#/$defs/ItemDestroy"
+            }
+          ],
+          "title": "Request"
+        }
+      },
+      "required": [
+        "id",
+        "request"
+      ],
+      "title": "Envelope",
+      "type": "object"
+    },
+    "Export": {
+      "additionalProperties": false,
+      "properties": {
+        "op": {
+          "const": "export",
+          "default": "export",
+          "title": "Op",
+          "type": "string"
+        }
+      },
+      "title": "Export",
+      "type": "object"
+    },
+    "FaceAppearance": {
+      "additionalProperties": false,
+      "description": "The authored appearance of one cardinal face, clipped to that face.",
+      "properties": {
+        "face": {
+          "$ref": "#/$defs/CardinalDirection"
+        },
+        "appearance": {
+          "$ref": "#/$defs/SurfaceAppearance"
+        }
+      },
+      "required": [
+        "face",
+        "appearance"
+      ],
+      "title": "FaceAppearance",
+      "type": "object"
+    },
+    "ItemConcentrationSlot": {
+      "description": "Public device capacity use, without private effect recipients.",
+      "properties": {
+        "slot_uuid": {
+          "format": "uuid",
+          "title": "Slot Uuid",
+          "type": "string"
+        },
+        "cast_lineage_uuid": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cast Lineage Uuid"
+        },
+        "spell_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Spell Id"
+        },
+        "spell_name": {
+          "title": "Spell Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "slot_uuid",
+        "spell_name"
+      ],
+      "title": "ItemConcentrationSlot",
+      "type": "object",
+      "additionalProperties": false
+    },
+    "ItemDestroy": {
+      "additionalProperties": false,
+      "properties": {
+        "op": {
+          "const": "item_destroy",
+          "default": "item_destroy",
+          "title": "Op",
+          "type": "string"
+        },
+        "item": {
+          "format": "uuid",
+          "title": "Item",
+          "type": "string"
+        }
+      },
+      "required": [
+        "item"
+      ],
+      "title": "ItemDestroy",
+      "type": "object"
+    },
+    "ItemEffectPresentationState": {
+      "additionalProperties": false,
+      "description": "Native item-owned membership; media remains independently authored.",
+      "properties": {
+        "duration": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ConditionDurationSummary"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "effect_uuid": {
+          "format": "uuid",
+          "title": "Effect Uuid",
+          "type": "string"
+        },
+        "contribution_uuid": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Contribution Uuid"
+        },
+        "behavior_id": {
+          "title": "Behavior Id",
+          "type": "string"
+        },
+        "display_name": {
+          "default": "Magical effect",
+          "title": "Display Name",
+          "type": "string"
+        },
+        "description": {
+          "default": "",
+          "title": "Description",
+          "type": "string"
+        },
+        "damage_type": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DamageType"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "applied_source_event_cursor": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Applied Source Event Cursor"
+        }
+      },
+      "required": [
+        "effect_uuid",
+        "behavior_id"
+      ],
+      "title": "ItemEffectPresentationState",
+      "type": "object"
+    },
+    "ItemIntegrity": {
+      "description": "Physical state, independent of inventory or world placement.",
+      "enum": [
+        "intact",
+        "destroyed"
+      ],
+      "title": "ItemIntegrity",
+      "type": "string"
+    },
+    "ItemRemnantState": {
+      "description": "Physical configuration at destruction, retained by inert remains.",
+      "properties": {
+        "door_open": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Door Open"
+        },
+        "door_swing": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DoorSwing"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "mechanism_state": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TrapState"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "intact_supported_items": {
+          "default": [],
+          "items": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "title": "Intact Supported Items",
+          "type": "array"
+        }
+      },
+      "title": "ItemRemnantState",
+      "type": "object",
+      "additionalProperties": false
+    },
+    "ItemRemove": {
+      "additionalProperties": false,
+      "properties": {
+        "op": {
+          "const": "item_remove",
+          "default": "item_remove",
+          "title": "Op",
+          "type": "string"
+        },
+        "item": {
+          "format": "uuid",
+          "title": "Item",
+          "type": "string"
+        }
+      },
+      "required": [
+        "item"
+      ],
+      "title": "ItemRemove",
+      "type": "object"
+    },
+    "LightAdd": {
+      "additionalProperties": false,
+      "description": "A light the lab adds: free-standing, or hung on an object or creature (`anchor`), which it then follows.",
+      "properties": {
+        "op": {
+          "const": "light_add",
+          "default": "light_add",
+          "title": "Op",
+          "type": "string"
+        },
+        "light": {
+          "title": "Light",
+          "type": "string"
+        },
+        "position": {
+          "maxItems": 3,
+          "minItems": 3,
+          "prefixItems": [
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
+          ],
+          "title": "Position",
+          "type": "array"
+        },
+        "bright_feet": {
+          "title": "Bright Feet",
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "dim_feet": {
+          "title": "Dim Feet",
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "very_bright_feet": {
+          "default": 0,
+          "title": "Very Bright Feet",
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "height_feet": {
+          "default": 6,
+          "title": "Height Feet",
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "anchor": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Anchor"
+        },
+        "appearance": {
+          "default": "torch",
+          "enum": [
+            "torch",
+            "neutral"
+          ],
+          "title": "Appearance",
+          "type": "string"
+        }
+      },
+      "required": [
+        "light",
+        "position",
+        "bright_feet",
+        "dim_feet"
+      ],
+      "title": "LightAdd",
+      "type": "object"
+    },
+    "LightLevel": {
+      "description": "Objective light levels ordered from most obscuring to brightest.",
+      "enum": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "title": "LightLevel",
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "LightMove": {
+      "additionalProperties": false,
+      "properties": {
+        "op": {
+          "const": "light_move",
+          "default": "light_move",
+          "title": "Op",
+          "type": "string"
+        },
+        "light": {
+          "title": "Light",
+          "type": "string"
+        },
+        "position": {
+          "maxItems": 3,
+          "minItems": 3,
+          "prefixItems": [
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
+          ],
+          "title": "Position",
+          "type": "array"
+        }
+      },
+      "required": [
+        "light",
+        "position"
+      ],
+      "title": "LightMove",
+      "type": "object"
+    },
+    "LightRemove": {
+      "additionalProperties": false,
+      "properties": {
+        "op": {
+          "const": "light_remove",
+          "default": "light_remove",
+          "title": "Op",
+          "type": "string"
+        },
+        "light": {
+          "title": "Light",
+          "type": "string"
+        }
+      },
+      "required": [
+        "light"
+      ],
+      "title": "LightRemove",
+      "type": "object"
+    },
+    "LightSource": {
+      "additionalProperties": false,
+      "description": "An emitter: its identity, anchor (the object or creature it hangs on, if any), the client's id for a light\nthe lab added, and its shape. Every listed light is lit (an unlit torch is an object whose state says so). The\nengine's lights have an appearance, not a colour.",
+      "properties": {
+        "source": {
+          "format": "uuid",
+          "title": "Source",
+          "type": "string"
+        },
+        "anchor": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Anchor"
+        },
+        "lab_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Lab Id"
+        },
+        "position": {
+          "maxItems": 3,
+          "minItems": 3,
+          "prefixItems": [
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
+          ],
+          "title": "Position",
+          "type": "array"
+        },
+        "base_height_steps": {
+          "title": "Base Height Steps",
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "height_feet": {
+          "title": "Height Feet",
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "lit": {
+          "title": "Lit",
+          "type": "boolean"
+        },
+        "appearance": {
+          "enum": [
+            "torch",
+            "neutral"
+          ],
+          "title": "Appearance",
+          "type": "string"
+        },
+        "very_bright_radius_feet": {
+          "title": "Very Bright Radius Feet",
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "bright_radius_feet": {
+          "title": "Bright Radius Feet",
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "dim_radius_feet": {
+          "title": "Dim Radius Feet",
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "source",
+        "anchor",
+        "lab_id",
+        "position",
+        "base_height_steps",
+        "height_feet",
+        "lit",
+        "appearance",
+        "very_bright_radius_feet",
+        "bright_radius_feet",
+        "dim_radius_feet"
+      ],
+      "title": "LightSource",
+      "type": "object"
+    },
+    "LinePresentationGeometry": {
+      "additionalProperties": false,
+      "description": "A widened line originating at one cell.",
+      "properties": {
+        "shape": {
+          "const": "line",
+          "default": "line",
+          "title": "Shape",
+          "type": "string"
+        },
+        "origin": {
+          "maxItems": 3,
+          "minItems": 3,
+          "prefixItems": [
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
+          ],
+          "title": "Origin",
+          "type": "array"
+        },
+        "direction": {
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
+          ],
+          "title": "Direction",
+          "type": "array"
+        },
+        "length_feet": {
+          "exclusiveMinimum": 0,
+          "title": "Length Feet",
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "width_feet": {
+          "exclusiveMinimum": 0,
+          "title": "Width Feet",
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "origin",
+        "direction",
+        "length_feet",
+        "width_feet"
+      ],
+      "title": "LinePresentationGeometry",
+      "type": "object"
+    },
+    "LitCell": {
+      "additionalProperties": false,
+      "properties": {
+        "position": {
+          "maxItems": 3,
+          "minItems": 3,
+          "prefixItems": [
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
+          ],
+          "title": "Position",
+          "type": "array"
+        },
+        "light": {
+          "$ref": "#/$defs/LightLevel"
+        }
+      },
+      "required": [
+        "position",
+        "light"
+      ],
+      "title": "LitCell",
+      "type": "object"
+    },
+    "MapExport": {
+      "additionalProperties": false,
+      "description": "The whole map with no seat: the structure, every other object with its state and the connectors those\nobjects carry, the lights and each tile's light. The engine has no map-wide ambient level: the tiles' default\nlight is the map's setting.",
+      "properties": {
+        "world": {
+          "$ref": "#/$defs/PlayerWorld"
+        },
+        "structure": {
+          "$ref": "#/$defs/StructureRows"
+        },
+        "objects": {
+          "items": {
+            "$ref": "#/$defs/StructureObject"
+          },
+          "title": "Objects",
+          "type": "array"
+        },
+        "connectors": {
+          "items": {
+            "$ref": "#/$defs/WorldConnectorState"
+          },
+          "title": "Connectors",
+          "type": "array"
+        },
+        "lights": {
+          "items": {
+            "$ref": "#/$defs/LightSource"
+          },
+          "title": "Lights",
+          "type": "array"
+        },
+        "tile_light": {
+          "items": {
+            "$ref": "#/$defs/TileLight"
+          },
+          "title": "Tile Light",
+          "type": "array"
+        }
+      },
+      "required": [
+        "world",
+        "structure",
+        "objects",
+        "connectors",
+        "lights",
+        "tile_light"
+      ],
+      "title": "MapExport",
+      "type": "object"
+    },
+    "Material": {
+      "description": "Authored materials used by world builders and physical content.",
+      "enum": [
+        "earth",
+        "sand",
+        "stone",
+        "wood",
+        "metal",
+        "fabric",
+        "glass",
+        "water",
+        "ice",
+        "vegetation",
+        "bone"
+      ],
+      "title": "Material",
+      "type": "string"
+    },
+    "ObjectLight": {
+      "additionalProperties": false,
+      "description": "Light or put out a wall or standing torch.",
+      "properties": {
+        "op": {
+          "const": "object_light",
+          "default": "object_light",
+          "title": "Op",
+          "type": "string"
+        },
+        "item": {
+          "format": "uuid",
+          "title": "Item",
+          "type": "string"
+        },
+        "lit": {
+          "title": "Lit",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "item",
+        "lit"
+      ],
+      "title": "ObjectLight",
+      "type": "object"
+    },
+    "ObjectLook": {
+      "description": "A floor item's look, sent on a seat's first sight and again whenever it differs from the last sent (a display\nemptying): few writers change it (`test_object_look_static`; a broken object's visual name and a cut\nconstruction's geometry change often, so they are state).",
+      "properties": {
+        "item_uuid": {
+          "format": "uuid",
+          "title": "Item Uuid",
+          "type": "string"
+        },
+        "item_id": {
+          "title": "Item Id",
+          "type": "string"
+        },
+        "visual_variant_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Visual Variant Id"
+        },
+        "wall_base": {
+          "anyOf": [
+            {
+              "enum": [
+                "none",
+                "dark-timber",
+                "redwood",
+                "gray-stone",
+                "pale-stone"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Wall Base"
+        },
+        "contact_passage": {
+          "$ref": "#/$defs/ContactPassage",
+          "default": "structural"
+        },
+        "supported_by_uuid": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Supported By Uuid"
+        },
+        "door_mechanism": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DoorMechanism"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "door_swing": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DoorSwing"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "maximum_hit_points": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Maximum Hit Points"
+        },
+        "concentration_capacity": {
+          "default": 0,
+          "title": "Concentration Capacity",
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "construction_owner_uuid": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Construction Owner Uuid"
+        },
+        "known_to_creator": {
+          "default": false,
+          "title": "Known To Creator",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "item_uuid",
+        "item_id"
+      ],
+      "title": "ObjectLook",
+      "type": "object",
+      "additionalProperties": false
+    },
+    "ObjectOpen": {
+      "additionalProperties": false,
+      "description": "Open or close a door or a lidded container (a chest), through its own rule.",
+      "properties": {
+        "op": {
+          "const": "object_open",
+          "default": "object_open",
+          "title": "Op",
+          "type": "string"
+        },
+        "item": {
+          "format": "uuid",
+          "title": "Item",
+          "type": "string"
+        },
+        "open": {
+          "title": "Open",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "item",
+        "open"
+      ],
+      "title": "ObjectOpen",
+      "type": "object"
+    },
+    "ObjectPlacement": {
+      "description": "An object's placement on the wire: every field its `WorldObjectPlacement` holds that is neither derivable\nnor its default. The object is the row's `item_uuid`; its kind is a boundary exactly when it has a boundary\ndirection; `tile_uuid`, left out, is the client's static tile row at `position`; `covered_supports`, left\nout, is that anchor support alone.",
+      "properties": {
+        "position": {
+          "maxItems": 3,
+          "minItems": 3,
+          "prefixItems": [
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
+          ],
+          "title": "Position",
+          "type": "array"
+        },
+        "top_height_steps": {
+          "title": "Top Height Steps",
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "boundary_direction": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CardinalDirection"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "tile_uuid": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tile Uuid"
+        },
+        "covered_supports": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/WorldObjectSupport"
+          },
+          "title": "Covered Supports",
+          "type": "array"
+        },
+        "occupies_bands": {
+          "default": true,
+          "title": "Occupies Bands",
+          "type": "boolean"
+        },
+        "base_height_steps": {
+          "default": 0,
+          "title": "Base Height Steps",
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "orientation": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CardinalDirection"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "removed_bands": {
+          "default": [],
+          "items": {
+            "maxItems": 3,
+            "minItems": 3,
+            "prefixItems": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            ],
+            "type": "array"
+          },
+          "title": "Removed Bands",
+          "type": "array"
+        }
+      },
+      "required": [
+        "position",
+        "top_height_steps"
+      ],
+      "title": "ObjectPlacement",
+      "type": "object",
+      "additionalProperties": false
+    },
+    "ObjectResidueState": {
+      "additionalProperties": false,
+      "description": "One inert residue on the contacted world-facing sides of an object.",
+      "properties": {
+        "condition_uuid": {
+          "format": "uuid",
+          "title": "Condition Uuid",
+          "type": "string"
+        },
+        "residue_id": {
+          "title": "Residue Id",
+          "type": "string"
+        },
+        "description": {
+          "title": "Description",
+          "type": "string"
+        },
+        "faces": {
+          "items": {
+            "$ref": "#/$defs/CardinalDirection"
+          },
+          "title": "Faces",
+          "type": "array"
+        }
+      },
+      "required": [
+        "condition_uuid",
+        "residue_id",
+        "description",
+        "faces"
+      ],
+      "title": "ObjectResidueState",
+      "type": "object"
+    },
+    "ObjectSectionVolume": {
+      "additionalProperties": false,
+      "description": "One native ten-foot cube, resolved from an admitted object contact.",
+      "properties": {
+        "minimum_position": {
+          "maxItems": 3,
+          "minItems": 3,
+          "prefixItems": [
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
+          ],
+          "title": "Minimum Position",
+          "type": "array"
+        },
+        "base_height_steps": {
+          "title": "Base Height Steps",
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "minimum_position",
+        "base_height_steps"
+      ],
+      "title": "ObjectSectionVolume",
+      "type": "object"
+    },
+    "ObjectState": {
+      "description": "A floor item's changeable part, its value at the occurrence; a field holding its default is left out.\n`visual_item_name` is left out when it is the `name`; `boundary_structure` is a `BoundaryStructureStatic`'s\nid.",
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "visual_item_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Visual Item Name"
+        },
+        "map_char": {
+          "title": "Map Char",
+          "type": "string"
+        },
+        "boundary_structure": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Boundary Structure"
+        },
+        "is_open": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Is Open"
+        },
+        "is_lit": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Is Lit"
+        },
+        "very_bright_radius_feet": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Very Bright Radius Feet"
+        },
+        "bright_radius_feet": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Bright Radius Feet"
+        },
+        "dim_radius_feet": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Dim Radius Feet"
+        },
+        "stack_count": {
+          "default": 1,
+          "title": "Stack Count",
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "is_pickable": {
+          "default": true,
+          "title": "Is Pickable",
+          "type": "boolean"
+        },
+        "item_effects": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/ItemEffectPresentationState"
+          },
+          "title": "Item Effects",
+          "type": "array"
+        },
+        "blocks_propagation": {
+          "default": false,
+          "title": "Blocks Propagation",
+          "type": "boolean"
+        },
+        "is_engaged": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Is Engaged"
+        },
+        "surface_residues": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/ObjectResidueState"
+          },
+          "title": "Surface Residues",
+          "type": "array"
+        },
+        "face_appearances": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/FaceAppearance"
+          },
+          "title": "Face Appearances",
+          "type": "array"
+        },
+        "current_hit_points": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Current Hit Points"
+        },
+        "concentration_slots": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/ItemConcentrationSlot"
+          },
+          "title": "Concentration Slots",
+          "type": "array"
+        },
+        "remnant_state": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ItemRemnantState"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "integrity": {
+          "$ref": "#/$defs/ItemIntegrity",
+          "default": "intact"
+        },
+        "destruction_outcome": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Destruction Outcome"
+        },
+        "construction_geometry": {
+          "anyOf": [
+            {
+              "discriminator": {
+                "mapping": {
+                  "cone": "#/$defs/ConePresentationGeometry",
+                  "cube": "#/$defs/CubePresentationGeometry",
+                  "cylinder": "#/$defs/CylinderPresentationGeometry",
+                  "line": "#/$defs/LinePresentationGeometry",
+                  "sphere": "#/$defs/SpherePresentationGeometry",
+                  "wall": "#/$defs/WallPresentationGeometry",
+                  "wall_assembly": "#/$defs/WallAssemblyPresentationGeometry"
+                },
+                "propertyName": "shape"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/SpherePresentationGeometry"
+                },
+                {
+                  "$ref": "#/$defs/ConePresentationGeometry"
+                },
+                {
+                  "$ref": "#/$defs/LinePresentationGeometry"
+                },
+                {
+                  "$ref": "#/$defs/CubePresentationGeometry"
+                },
+                {
+                  "$ref": "#/$defs/CylinderPresentationGeometry"
+                },
+                {
+                  "$ref": "#/$defs/WallPresentationGeometry"
+                },
+                {
+                  "$ref": "#/$defs/WallAssemblyPresentationGeometry"
+                }
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Construction Geometry"
+        },
+        "construction_suppressions": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/SpellSuppression"
+          },
+          "title": "Construction Suppressions",
+          "type": "array"
+        }
+      },
+      "required": [
+        "name",
+        "map_char"
+      ],
+      "title": "ObjectState",
+      "type": "object",
+      "additionalProperties": false
+    },
+    "Path": {
+      "additionalProperties": false,
+      "description": "The probe's route through the waypoints in order (from its position), leg by leg.",
+      "properties": {
+        "op": {
+          "const": "path",
+          "default": "path",
+          "title": "Op",
+          "type": "string"
+        },
+        "probe": {
+          "$ref": "#/$defs/Probe"
+        },
+        "waypoints": {
+          "items": {
+            "maxItems": 3,
+            "minItems": 3,
+            "prefixItems": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            ],
+            "type": "array"
+          },
+          "minItems": 1,
+          "title": "Waypoints",
+          "type": "array"
+        }
+      },
+      "required": [
+        "probe",
+        "waypoints"
+      ],
+      "title": "Path",
+      "type": "object"
+    },
+    "PathStep": {
+      "additionalProperties": false,
+      "properties": {
+        "position": {
+          "maxItems": 3,
+          "minItems": 3,
+          "prefixItems": [
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
+          ],
+          "title": "Position",
+          "type": "array"
+        },
+        "mode": {
+          "title": "Mode",
+          "type": "string"
+        },
+        "connector": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Connector"
+        },
+        "connector_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Connector Id"
+        }
+      },
+      "required": [
+        "position",
+        "mode"
+      ],
+      "title": "PathStep",
+      "type": "object"
+    },
+    "PlayerWorld": {
+      "properties": {
+        "battlefield_id": {
+          "title": "Battlefield Id",
+          "type": "string"
+        },
+        "battlefield_name": {
+          "title": "Battlefield Name",
+          "type": "string"
+        },
+        "bounds": {
+          "maxItems": 4,
+          "minItems": 4,
+          "prefixItems": [
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
+          ],
+          "title": "Bounds",
+          "type": "array"
+        },
+        "width": {
+          "title": "Width",
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "height": {
+          "title": "Height",
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "battlefield_id",
+        "battlefield_name",
+        "bounds",
+        "width",
+        "height"
+      ],
+      "title": "PlayerWorld",
+      "type": "object",
+      "additionalProperties": false
+    },
+    "Probe": {
+      "additionalProperties": false,
+      "description": "A viewpoint with no body (the human: \"a probe that can query sensory with specific\nrange/darkvision/movement/fly\"): nothing is placed, nothing occupies a cell, nobody sees it.",
+      "properties": {
+        "position": {
+          "maxItems": 3,
+          "minItems": 3,
+          "prefixItems": [
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
+          ],
+          "title": "Position",
+          "type": "array"
+        },
+        "senses": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/SenseMode"
+          },
+          "title": "Senses",
+          "type": "array"
+        },
+        "sight_range_cells": {
+          "default": 80,
+          "title": "Sight Range Cells",
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "ordinary_sight": {
+          "default": true,
+          "title": "Ordinary Sight",
+          "type": "boolean"
+        },
+        "movement": {
+          "default": "walk",
+          "enum": [
+            "walk",
+            "fly",
+            "swim",
+            "burrow"
+          ],
+          "title": "Movement",
+          "type": "string"
+        },
+        "movement_feet": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Movement Feet"
+        }
+      },
+      "required": [
+        "position"
+      ],
+      "title": "Probe",
+      "type": "object"
+    },
+    "Reply": {
+      "additionalProperties": false,
+      "description": "One line out, naming its inputs: the request's id (None for a line that is not a request), the loaded map,\nthe accepted world revision (one more per accepted change, in the order sent) and the request itself; then\nits result or error.",
+      "properties": {
+        "id": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Id"
+        },
+        "map": {
+          "title": "Map",
+          "type": "string"
+        },
+        "revision": {
+          "title": "Revision",
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "request": {
+          "anyOf": [
+            {
+              "discriminator": {
+                "mapping": {
+                  "door_place": "#/$defs/DoorPlace",
+                  "export": "#/$defs/Export",
+                  "item_destroy": "#/$defs/ItemDestroy",
+                  "item_remove": "#/$defs/ItemRemove",
+                  "light_add": "#/$defs/LightAdd",
+                  "light_move": "#/$defs/LightMove",
+                  "light_remove": "#/$defs/LightRemove",
+                  "object_light": "#/$defs/ObjectLight",
+                  "object_open": "#/$defs/ObjectOpen",
+                  "path": "#/$defs/Path",
+                  "sight": "#/$defs/Sight",
+                  "tile_remove": "#/$defs/TileRemove",
+                  "tile_set": "#/$defs/TileSet",
+                  "wall_place": "#/$defs/WallPlace",
+                  "window_place": "#/$defs/WindowPlace"
+                },
+                "propertyName": "op"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/Export"
+                },
+                {
+                  "$ref": "#/$defs/Sight"
+                },
+                {
+                  "$ref": "#/$defs/Path"
+                },
+                {
+                  "$ref": "#/$defs/LightAdd"
+                },
+                {
+                  "$ref": "#/$defs/LightMove"
+                },
+                {
+                  "$ref": "#/$defs/LightRemove"
+                },
+                {
+                  "$ref": "#/$defs/TileSet"
+                },
+                {
+                  "$ref": "#/$defs/TileRemove"
+                },
+                {
+                  "$ref": "#/$defs/WallPlace"
+                },
+                {
+                  "$ref": "#/$defs/DoorPlace"
+                },
+                {
+                  "$ref": "#/$defs/WindowPlace"
+                },
+                {
+                  "$ref": "#/$defs/ItemRemove"
+                },
+                {
+                  "$ref": "#/$defs/ObjectOpen"
+                },
+                {
+                  "$ref": "#/$defs/ObjectLight"
+                },
+                {
+                  "$ref": "#/$defs/ItemDestroy"
+                }
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Request"
+        },
+        "ok": {
+          "title": "Ok",
+          "type": "boolean"
+        },
+        "result": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MapExport"
+            },
+            {
+              "$ref": "#/$defs/Seen"
+            },
+            {
+              "$ref": "#/$defs/Route"
+            },
+            {
+              "$ref": "#/$defs/Changed"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Result"
+        },
+        "error": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Error"
+        }
+      },
+      "required": [
+        "id",
+        "map",
+        "revision",
+        "ok"
+      ],
+      "title": "Reply",
+      "type": "object"
+    },
+    "RoofDefinition": {
+      "additionalProperties": false,
+      "description": "Composition data, not an independent physical owner.\n\nActual Tile presence remains authoritative after edits. Coordinates are\nworld XY cells; heights use native five-foot steps. Material belongs to the\ncontaining TileSurface. Ridge direction is visual, never a movement slope.\nThe covering (the roof kit's look), the gable finish and the features are\nauthoring choices for the client's composition; absent, the client falls\nback to the material.",
+      "properties": {
+        "footprint": {
+          "items": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            ],
+            "type": "array"
+          },
+          "minItems": 1,
+          "title": "Footprint",
+          "type": "array"
+        },
+        "eave_z": {
+          "title": "Eave Z",
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "openings": {
+          "default": [],
+          "items": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            ],
+            "type": "array"
+          },
+          "title": "Openings",
+          "type": "array"
+        },
+        "form": {
+          "default": "flat",
+          "enum": [
+            "flat",
+            "gable",
+            "hip"
+          ],
+          "title": "Form",
+          "type": "string"
+        },
+        "ridge_axis": {
+          "anyOf": [
+            {
+              "enum": [
+                "x",
+                "y"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ridge Axis"
+        },
+        "covering": {
+          "anyOf": [
+            {
+              "enum": [
+                "thatch",
+                "clay",
+                "slate",
+                "plank",
+                "shingle"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Covering"
+        },
+        "gable_finish": {
+          "anyOf": [
+            {
+              "enum": [
+                "timber",
+                "lining"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Gable Finish"
+        },
+        "features": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/RoofFeature"
+          },
+          "title": "Features",
+          "type": "array"
+        }
+      },
+      "required": [
+        "footprint",
+        "eave_z"
+      ],
+      "title": "RoofDefinition",
+      "type": "object"
+    },
+    "RoofFeature": {
+      "additionalProperties": false,
+      "description": "An authored roof feature the client composes: a chimney or a dormer on one covered cell, facing a side.",
+      "properties": {
+        "kind": {
+          "enum": [
+            "chimney",
+            "dormer"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "cell": {
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
+          ],
+          "title": "Cell",
+          "type": "array"
+        },
+        "side": {
+          "$ref": "#/$defs/CardinalDirection"
+        }
+      },
+      "required": [
+        "kind",
+        "cell",
+        "side"
+      ],
+      "title": "RoofFeature",
+      "type": "object"
+    },
+    "Route": {
+      "additionalProperties": false,
+      "properties": {
+        "reachable": {
+          "title": "Reachable",
+          "type": "boolean"
+        },
+        "steps": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/PathStep"
+          },
+          "title": "Steps",
+          "type": "array"
+        }
+      },
+      "required": [
+        "reachable"
+      ],
+      "title": "Route",
+      "type": "object"
+    },
+    "Seen": {
+      "additionalProperties": false,
+      "description": "What a probe would see: each visible support with its effective light.",
+      "properties": {
+        "cells": {
+          "items": {
+            "$ref": "#/$defs/LitCell"
+          },
+          "title": "Cells",
+          "type": "array"
+        }
+      },
+      "required": [
+        "cells"
+      ],
+      "title": "Seen",
+      "type": "object"
+    },
+    "SenseMode": {
+      "description": "A special sense and its effective range in feet; zero is unlimited.",
+      "properties": {
+        "sense_type": {
+          "$ref": "#/$defs/SensesType",
+          "description": "Special sense category."
+        },
+        "range_feet": {
+          "default": 0,
+          "description": "Range in feet; zero means unlimited.",
+          "title": "Range Feet",
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "sense_type"
+      ],
+      "title": "SenseMode",
+      "type": "object",
+      "additionalProperties": false
+    },
+    "SensesType": {
+      "description": "Special sense categories supported by the perception pipeline.",
+      "enum": [
+        "Blindsight",
+        "Darkvision",
+        "Tremorsense",
+        "Truesight",
+        "Devils Sight",
+        "See Invisible"
+      ],
+      "title": "SensesType",
+      "type": "string"
+    },
+    "Sight": {
+      "additionalProperties": false,
+      "description": "What the probe would see: each visible support with its effective light (play's sensory composition).",
+      "properties": {
+        "op": {
+          "const": "sight",
+          "default": "sight",
+          "title": "Op",
+          "type": "string"
+        },
+        "probe": {
+          "$ref": "#/$defs/Probe"
+        }
+      },
+      "required": [
+        "probe"
+      ],
+      "title": "Sight",
+      "type": "object"
+    },
+    "SlopeAxis": {
+      "description": "Cardinal axis along which a progressive surface changes height.",
+      "enum": [
+        "north_south",
+        "east_west"
+      ],
+      "title": "SlopeAxis",
+      "type": "string"
+    },
+    "SpellSuppression": {
+      "description": "The protection responsible for excluding part of an admitted spell.",
+      "properties": {
+        "provider_uuid": {
+          "format": "uuid",
+          "title": "Provider Uuid",
+          "type": "string"
+        },
+        "positions": {
+          "items": {
+            "maxItems": 3,
+            "minItems": 3,
+            "prefixItems": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            ],
+            "type": "array"
+          },
+          "title": "Positions",
+          "type": "array"
+        },
+        "provider_content_ref": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ContentRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "area_geometry": {
+          "anyOf": [
+            {
+              "discriminator": {
+                "mapping": {
+                  "cone": "#/$defs/ConePresentationGeometry",
+                  "cube": "#/$defs/CubePresentationGeometry",
+                  "cylinder": "#/$defs/CylinderPresentationGeometry",
+                  "line": "#/$defs/LinePresentationGeometry",
+                  "sphere": "#/$defs/SpherePresentationGeometry",
+                  "wall": "#/$defs/WallPresentationGeometry",
+                  "wall_assembly": "#/$defs/WallAssemblyPresentationGeometry"
+                },
+                "propertyName": "shape"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/SpherePresentationGeometry"
+                },
+                {
+                  "$ref": "#/$defs/ConePresentationGeometry"
+                },
+                {
+                  "$ref": "#/$defs/LinePresentationGeometry"
+                },
+                {
+                  "$ref": "#/$defs/CubePresentationGeometry"
+                },
+                {
+                  "$ref": "#/$defs/CylinderPresentationGeometry"
+                },
+                {
+                  "$ref": "#/$defs/WallPresentationGeometry"
+                },
+                {
+                  "$ref": "#/$defs/WallAssemblyPresentationGeometry"
+                }
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Area Geometry"
+        }
+      },
+      "required": [
+        "provider_uuid",
+        "positions"
+      ],
+      "title": "SpellSuppression",
+      "type": "object",
+      "additionalProperties": false
+    },
+    "SpherePresentationGeometry": {
+      "additionalProperties": false,
+      "description": "A sphere projected onto the two-dimensional encounter grid.",
+      "properties": {
+        "shape": {
+          "const": "sphere",
+          "default": "sphere",
+          "title": "Shape",
+          "type": "string"
+        },
+        "center": {
+          "maxItems": 3,
+          "minItems": 3,
+          "prefixItems": [
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
+          ],
+          "title": "Center",
+          "type": "array"
+        },
+        "radius_feet": {
+          "minimum": 0,
+          "title": "Radius Feet",
+          "type": "integer",
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "center",
+        "radius_feet"
+      ],
+      "title": "SpherePresentationGeometry",
+      "type": "object"
+    },
+    "StructureObject": {
+      "description": "An architecture object's structure: its look, its placement and the structural part of its state (name,\nmap char, boundary structure id, open, integrity, remnant, destruction outcome, face looks). Lights, item\neffects, residues, hit points, stack and contents stay on the observation path.",
+      "properties": {
+        "look": {
+          "$ref": "#/$defs/ObjectLook"
+        },
+        "state": {
+          "$ref": "#/$defs/ObjectState"
+        },
+        "placement": {
+          "$ref": "#/$defs/ObjectPlacement"
+        }
+      },
+      "required": [
+        "look",
+        "state",
+        "placement"
+      ],
+      "title": "StructureObject",
+      "type": "object",
+      "additionalProperties": false
+    },
+    "StructureRows": {
+      "description": "Complete structure records with the static rows they reference that the seat does not hold yet.",
+      "properties": {
+        "tile_looks": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/TileLook"
+          },
+          "title": "Tile Looks",
+          "type": "array"
+        },
+        "boundary_structures": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/BoundaryStructureStatic"
+          },
+          "title": "Boundary Structures",
+          "type": "array"
+        },
+        "tiles": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/StructureTile"
+          },
+          "title": "Tiles",
+          "type": "array"
+        },
+        "objects": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/StructureObject"
+          },
+          "title": "Objects",
+          "type": "array"
+        },
+        "connectors": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/WorldConnectorState"
+          },
+          "title": "Connectors",
+          "type": "array"
+        },
+        "regions": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/DisplayRegion"
+          },
+          "title": "Regions",
+          "type": "array"
+        }
+      },
+      "title": "StructureRows",
+      "type": "object",
+      "additionalProperties": false
+    },
+    "StructureTile": {
+      "description": "A support's structure (agent_docs/plans/STATIC_MAP_ENDPOINT_SCOPE_2026-11-02.md §2): its identity, its look\nby content id and its shape. Its light, conditions, residues and optics flags (conditions toggle them) stay on\nthe observation path.",
+      "properties": {
+        "tile_uuid": {
+          "format": "uuid",
+          "title": "Tile Uuid",
+          "type": "string"
+        },
+        "position": {
+          "maxItems": 3,
+          "minItems": 3,
+          "prefixItems": [
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
+          ],
+          "title": "Position",
+          "type": "array"
+        },
+        "look": {
+          "title": "Look",
+          "type": "string"
+        },
+        "elevation_steps": {
+          "title": "Elevation Steps",
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "surface_kind": {
+          "$ref": "#/$defs/ElevationSurfaceKind"
+        },
+        "slope_axis": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SlopeAxis"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "tile_uuid",
+        "position",
+        "look",
+        "elevation_steps",
+        "surface_kind"
+      ],
+      "title": "StructureTile",
+      "type": "object",
+      "additionalProperties": false
+    },
+    "SurfaceAppearance": {
+      "additionalProperties": false,
+      "description": "Passive finish and permanent decoration; no collision or effect owner.",
+      "properties": {
+        "appearance_key": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Appearance Key"
+        },
+        "quarter_turns": {
+          "default": 0,
+          "enum": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "title": "Quarter Turns",
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "decorations": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/SurfaceDecoration"
+          },
+          "title": "Decorations",
+          "type": "array"
+        }
+      },
+      "title": "SurfaceAppearance",
+      "type": "object"
+    },
+    "SurfaceDecoration": {
+      "additionalProperties": false,
+      "description": "A finite authored patch, clipped to this receiver's cell or wall face.\n\nNeighboring receivers may carry the same patch with a different local\nanchor offset. They expose disjoint fragments, not repeated whole patches.\nRotation is counterclockwise in quarter turns around the authored contact.",
+      "properties": {
+        "appearance_key": {
+          "minLength": 1,
+          "title": "Appearance Key",
+          "type": "string"
+        },
+        "anchor_offset": {
+          "default": [
+            0.0,
+            0.0
+          ],
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Anchor Offset",
+          "type": "array"
+        },
+        "quarter_turns": {
+          "default": 0,
+          "enum": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "title": "Quarter Turns",
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "appearance_key"
+      ],
+      "title": "SurfaceDecoration",
+      "type": "object"
+    },
+    "SurfaceLayer": {
+      "additionalProperties": false,
+      "description": "One ordered semantic layer above a Tile base material.\n\nCoverage is appearance only: full-cell, a centred 0.6-cell strip, or a\nfull-cell covering with a 0.6-cell port at local north. The appearance's\nquarter turns orient the strip/port; neighbours determine edge decoration.",
+      "properties": {
+        "material": {
+          "$ref": "#/$defs/Material"
+        },
+        "coverage": {
+          "default": "full",
+          "enum": [
+            "full",
+            "narrow_strip",
+            "threshold"
+          ],
+          "title": "Coverage",
+          "type": "string"
+        },
+        "description": {
+          "default": "",
+          "title": "Description",
+          "type": "string"
+        },
+        "appearance": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SurfaceAppearance"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "material"
+      ],
+      "title": "SurfaceLayer",
+      "type": "object"
+    },
+    "TileLight": {
+      "additionalProperties": false,
+      "properties": {
+        "position": {
+          "maxItems": 3,
+          "minItems": 3,
+          "prefixItems": [
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
+          ],
+          "title": "Position",
+          "type": "array"
+        },
+        "default_light": {
+          "$ref": "#/$defs/LightLevel"
+        },
+        "resolved_light": {
+          "$ref": "#/$defs/LightLevel"
+        }
+      },
+      "required": [
+        "position",
+        "default_light",
+        "resolved_light"
+      ],
+      "title": "TileLight",
+      "type": "object"
+    },
+    "TileLook": {
+      "description": "A tile's surface and name, sent once per seat under its content id (a digest of the value).",
+      "properties": {
+        "look_id": {
+          "title": "Look Id",
+          "type": "string"
+        },
+        "surface": {
+          "$ref": "#/$defs/TileSurface"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "look_id",
+        "surface",
+        "name"
+      ],
+      "title": "TileLook",
+      "type": "object",
+      "additionalProperties": false
+    },
+    "TileRemove": {
+      "additionalProperties": false,
+      "properties": {
+        "op": {
+          "const": "tile_remove",
+          "default": "tile_remove",
+          "title": "Op",
+          "type": "string"
+        },
+        "position": {
+          "maxItems": 3,
+          "minItems": 3,
+          "prefixItems": [
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
+          ],
+          "title": "Position",
+          "type": "array"
+        }
+      },
+      "required": [
+        "position"
+      ],
+      "title": "TileRemove",
+      "type": "object"
+    },
+    "TileSet": {
+      "additionalProperties": false,
+      "properties": {
+        "op": {
+          "const": "tile_set",
+          "default": "tile_set",
+          "title": "Op",
+          "type": "string"
+        },
+        "position": {
+          "maxItems": 3,
+          "minItems": 3,
+          "prefixItems": [
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
+          ],
+          "title": "Position",
+          "type": "array"
+        },
+        "surface": {
+          "$ref": "#/$defs/TileSurface",
+          "default": {
+            "base_material": "stone",
+            "layers": [],
+            "description": ""
+          }
+        },
+        "default_light": {
+          "$ref": "#/$defs/LightLevel",
+          "default": 3
+        }
+      },
+      "required": [
+        "position"
+      ],
+      "title": "TileSet",
+      "type": "object"
+    },
+    "TileSurface": {
+      "additionalProperties": false,
+      "description": "Immutable semantic composition of one support Tile.\n\nLayers are ordered above the base. Permanent decorations in the surface\nappearance are above those layers, clipped to this tile only.",
+      "properties": {
+        "base_material": {
+          "$ref": "#/$defs/Material"
+        },
+        "layers": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/SurfaceLayer"
+          },
+          "title": "Layers",
+          "type": "array"
+        },
+        "description": {
+          "default": "",
+          "title": "Description",
+          "type": "string"
+        },
+        "appearance": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SurfaceAppearance"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "roof": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RoofDefinition"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "base_material"
+      ],
+      "title": "TileSurface",
+      "type": "object"
+    },
+    "TrapState": {
+      "description": "Mechanical mode of an installed device, independent of discovery.",
+      "enum": [
+        "ready",
+        "activated",
+        "deactivated"
+      ],
+      "title": "TrapState",
+      "type": "string"
+    },
+    "TraversalConnectorKind": {
+      "description": "Closed presentation family; mechanics do not branch on it.",
+      "enum": [
+        "ladder",
+        "rope",
+        "lift",
+        "vertical_stairs",
+        "passage"
+      ],
+      "title": "TraversalConnectorKind",
+      "type": "string"
+    },
+    "WallAssemblyPresentationGeometry": {
+      "additionalProperties": false,
+      "description": "Passive construction geometry, distinct from Fire's accepted wall banks.",
+      "properties": {
+        "shape": {
+          "const": "wall_assembly",
+          "default": "wall_assembly",
+          "title": "Shape",
+          "type": "string"
+        },
+        "removed_sections": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/ObjectSectionVolume"
+          },
+          "title": "Removed Sections",
+          "type": "array"
+        },
+        "path": {
+          "discriminator": {
+            "mapping": {
+              "dome": "#/$defs/WallDome",
+              "polyline": "#/$defs/WallPolyline",
+              "ring": "#/$defs/WallRing",
+              "segment": "#/$defs/WallSegment"
+            },
+            "propertyName": "form"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/WallSegment"
+            },
+            {
+              "$ref": "#/$defs/WallRing"
+            },
+            {
+              "$ref": "#/$defs/WallPolyline"
+            },
+            {
+              "$ref": "#/$defs/WallDome"
+            }
+          ],
+          "title": "Path"
+        },
+        "base_height_steps": {
+          "title": "Base Height Steps",
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "width_feet": {
+          "exclusiveMinimum": 0,
+          "title": "Width Feet",
+          "type": "number"
+        },
+        "height_feet": {
+          "exclusiveMinimum": 0,
+          "title": "Height Feet",
+          "type": "number"
+        }
+      },
+      "required": [
+        "path",
+        "base_height_steps",
+        "width_feet",
+        "height_feet"
+      ],
+      "title": "WallAssemblyPresentationGeometry",
+      "type": "object"
+    },
+    "WallDome": {
+      "additionalProperties": false,
+      "description": "Hollow ground-anchored hemisphere; its projected interior is not solid.",
+      "properties": {
+        "form": {
+          "const": "dome",
+          "default": "dome",
+          "title": "Form",
+          "type": "string"
+        },
+        "center": {
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Center",
+          "type": "array"
+        },
+        "radius_feet": {
+          "exclusiveMinimum": 0,
+          "maximum": 10,
+          "title": "Radius Feet",
+          "type": "number"
+        }
+      },
+      "required": [
+        "center",
+        "radius_feet"
+      ],
+      "title": "WallDome",
+      "type": "object"
+    },
+    "WallPlace": {
+      "additionalProperties": false,
+      "description": "A wall on a cell's side: an `environment.wall.*` kit, or a plain wall of the material.",
+      "properties": {
+        "op": {
+          "const": "wall_place",
+          "default": "wall_place",
+          "title": "Op",
+          "type": "string"
+        },
+        "position": {
+          "maxItems": 3,
+          "minItems": 3,
+          "prefixItems": [
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
+          ],
+          "title": "Position",
+          "type": "array"
+        },
+        "side": {
+          "$ref": "#/$defs/CardinalDirection"
+        },
+        "material": {
+          "$ref": "#/$defs/Material",
+          "default": "stone"
+        },
+        "kit": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Kit"
+        }
+      },
+      "required": [
+        "position",
+        "side"
+      ],
+      "title": "WallPlace",
+      "type": "object"
+    },
+    "WallPolyline": {
+      "additionalProperties": false,
+      "description": "Ordered connected ground segments, including an explicit closing edge.",
+      "properties": {
+        "form": {
+          "const": "polyline",
+          "default": "polyline",
+          "title": "Form",
+          "type": "string"
+        },
+        "points": {
+          "items": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array"
+          },
+          "minItems": 2,
+          "title": "Points",
+          "type": "array"
+        }
+      },
+      "required": [
+        "points"
+      ],
+      "title": "WallPolyline",
+      "type": "object"
+    },
+    "WallPresentationGeometry": {
+      "additionalProperties": false,
+      "description": "Immutable wall placement, retaining physical rather than rasterized width.",
+      "properties": {
+        "shape": {
+          "const": "wall",
+          "default": "wall",
+          "title": "Shape",
+          "type": "string"
+        },
+        "path": {
+          "discriminator": {
+            "mapping": {
+              "ring": "#/$defs/WallRing",
+              "segment": "#/$defs/WallSegment"
+            },
+            "propertyName": "form"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/WallSegment"
+            },
+            {
+              "$ref": "#/$defs/WallRing"
+            }
+          ],
+          "title": "Path"
+        },
+        "base_height_steps": {
+          "description": "Wall base elevation in native five-foot support steps.",
+          "title": "Base Height Steps",
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "width_feet": {
+          "exclusiveMinimum": 0,
+          "title": "Width Feet",
+          "type": "number"
+        },
+        "height_feet": {
+          "exclusiveMinimum": 0,
+          "title": "Height Feet",
+          "type": "number"
+        },
+        "hot_side": {
+          "anyOf": [
+            {
+              "enum": [
+                "left",
+                "right",
+                "inside",
+                "outside"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Hot Side"
+        }
+      },
+      "required": [
+        "path",
+        "base_height_steps",
+        "width_feet",
+        "height_feet"
+      ],
+      "title": "WallPresentationGeometry",
+      "type": "object"
+    },
+    "WallRing": {
+      "additionalProperties": false,
+      "description": "A circular wall centerline, distinct from a filled sphere footprint.",
+      "properties": {
+        "form": {
+          "const": "ring",
+          "default": "ring",
+          "title": "Form",
+          "type": "string"
+        },
+        "center": {
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Center",
+          "type": "array"
+        },
+        "radius_feet": {
+          "exclusiveMinimum": 0,
+          "title": "Radius Feet",
+          "type": "number"
+        }
+      },
+      "required": [
+        "center",
+        "radius_feet"
+      ],
+      "title": "WallRing",
+      "type": "object"
+    },
+    "WallSegment": {
+      "additionalProperties": false,
+      "description": "Wall centerline endpoints in native grid units; cell centers are integers.",
+      "properties": {
+        "form": {
+          "const": "segment",
+          "default": "segment",
+          "title": "Form",
+          "type": "string"
+        },
+        "start": {
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Start",
+          "type": "array"
+        },
+        "end": {
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "End",
+          "type": "array"
+        }
+      },
+      "required": [
+        "start",
+        "end"
+      ],
+      "title": "WallSegment",
+      "type": "object"
+    },
+    "WindowPlace": {
+      "additionalProperties": false,
+      "properties": {
+        "op": {
+          "const": "window_place",
+          "default": "window_place",
+          "title": "Op",
+          "type": "string"
+        },
+        "position": {
+          "maxItems": 3,
+          "minItems": 3,
+          "prefixItems": [
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
+          ],
+          "title": "Position",
+          "type": "array"
+        },
+        "side": {
+          "$ref": "#/$defs/CardinalDirection"
+        },
+        "family": {
+          "default": "environment.window.fantasy_g8",
+          "title": "Family",
+          "type": "string"
+        }
+      },
+      "required": [
+        "position",
+        "side"
+      ],
+      "title": "WindowPlace",
+      "type": "object"
+    },
+    "WorldConnectorState": {
+      "additionalProperties": false,
+      "description": "Complete renderer-neutral state of one admitted connector.",
+      "properties": {
+        "connector_uuid": {
+          "format": "uuid",
+          "title": "Connector Uuid",
+          "type": "string"
+        },
+        "frame_uuid": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Frame Uuid"
+        },
+        "authored_id": {
+          "title": "Authored Id",
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/TraversalConnectorKind"
+        },
+        "presentation_key": {
+          "title": "Presentation Key",
+          "type": "string"
+        },
+        "endpoints": {
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "maxItems": 3,
+              "minItems": 3,
+              "prefixItems": [
+                {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                }
+              ],
+              "type": "array"
+            },
+            {
+              "maxItems": 3,
+              "minItems": 3,
+              "prefixItems": [
+                {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                }
+              ],
+              "type": "array"
+            }
+          ],
+          "title": "Endpoints",
+          "type": "array"
+        },
+        "support_tile_uuids": {
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "format": "uuid",
+              "type": "string"
+            }
+          ],
+          "title": "Support Tile Uuids",
+          "type": "array"
+        },
+        "endpoint_elevations_feet": {
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
+          ],
+          "title": "Endpoint Elevations Feet",
+          "type": "array"
+        },
+        "movement_cost_feet": {
+          "minimum": 0,
+          "title": "Movement Cost Feet",
+          "type": "integer",
+          "maximum": 9007199254740991
+        },
+        "owner_uuid": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Owner Uuid"
+        },
+        "flight_run_cells": {
+          "anyOf": [
+            {
+              "maximum": 3,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Flight Run Cells"
+        },
+        "structural": {
+          "default": false,
+          "title": "Structural",
+          "type": "boolean"
+        },
+        "action_cost_type": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ConnectorActionCostType"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "action_cost_amount": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Action Cost Amount",
+          "type": "integer",
+          "maximum": 9007199254740991
+        },
+        "bidirectional": {
+          "title": "Bidirectional",
+          "type": "boolean"
+        },
+        "enabled": {
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "provocation_policy": {
+          "$ref": "#/$defs/ConnectorProvocationPolicy"
+        }
+      },
+      "required": [
+        "connector_uuid",
+        "authored_id",
+        "kind",
+        "presentation_key",
+        "endpoints",
+        "support_tile_uuids",
+        "endpoint_elevations_feet",
+        "movement_cost_feet",
+        "bidirectional",
+        "enabled",
+        "provocation_policy"
+      ],
+      "title": "WorldConnectorState",
+      "type": "object"
+    },
+    "WorldEdgeChannel": {
+      "description": "Objective structural channel blocked by one contribution.",
+      "enum": [
+        "movement",
+        "optical",
+        "propagation"
+      ],
+      "title": "WorldEdgeChannel",
+      "type": "string"
+    },
+    "WorldObjectSupport": {
+      "additionalProperties": false,
+      "description": "One existing Tile supporting a committed object footprint.",
+      "properties": {
+        "position": {
+          "maxItems": 3,
+          "minItems": 3,
+          "prefixItems": [
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
+          ],
+          "title": "Position",
+          "type": "array"
+        },
+        "tile_uuid": {
+          "format": "uuid",
+          "title": "Tile Uuid",
+          "type": "string"
+        }
+      },
+      "required": [
+        "position",
+        "tile_uuid"
+      ],
+      "title": "WorldObjectSupport",
+      "type": "object"
+    }
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/Envelope"
+    },
+    {
+      "$ref": "#/$defs/Reply"
+    },
+    {
+      "$ref": "#/$defs/MapExport"
+    }
+  ]
+}

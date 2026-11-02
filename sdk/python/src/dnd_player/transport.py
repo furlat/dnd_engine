@@ -20,8 +20,11 @@ from .choices import ProtocolError, check_choices, check_preview
 
 MAX_BYTES = 64 * 1024 * 1024
 _SCHEMA = json.loads(files('dnd_player').joinpath('player-api-v1.schema.json').read_bytes())
+# The lab sidecar's lines and export (server/lab): `decode_lab` / `validate_lab`.
+_LAB_SCHEMA = json.loads(files('dnd_player').joinpath('lab-sidecar-v1.schema.json').read_bytes())
 IDENTITY = json.loads(files('dnd_player').joinpath('protocol-identity.json').read_bytes())
 _VALIDATORS: dict[str, Draft202012Validator] = {}
+_LAB_VALIDATORS: dict[str, Draft202012Validator] = {}
 
 
 def _base64url(value: str) -> bool:
@@ -36,28 +39,45 @@ class ApiError(Exception):
         self.retry_after = retry_after
 
 
-def validate(root: str, value: Any) -> Any:
+def _json_value(value: Any) -> None:
     # The compiled binding converts non-finite Python floats to null. Reject
     # non-JSON caller values before that conversion, including nullable fields.
     try:
         json.dumps(value, allow_nan=False)
     except (ValueError, TypeError, OverflowError) as error:
         raise ProtocolError('Invalid JSON value') from error
+
+
+def validate(root: str, value: Any) -> Any:
+    _json_value(value)
     return _validate(root, value)
 
 
-def _validate(root: str, value: Any) -> Any:
-    validator = _VALIDATORS.get(root)
+def validate_lab(root: str, value: Any) -> Any:
+    """A lab sidecar value (`Envelope`, `Reply`, `MapExport`, or any definition they nest) by its definition name."""
+    _json_value(value)
+    _check(_LAB_SCHEMA, _LAB_VALIDATORS, root, value)
+    return value
+
+
+def _check(schema: dict[str, Any], validators: dict[str, Draft202012Validator], root: str, value: Any) -> None:
+    validator = validators.get(root)
     if validator is None:
-        validator = Draft202012Validator({'$defs': _SCHEMA['$defs'], '$ref': '#/$defs/' + root},
+        if root not in schema['$defs']:
+            raise ProtocolError('Unknown contract: ' + root)
+        validator = Draft202012Validator({'$defs': schema['$defs'], '$ref': '#/$defs/' + root},
             validate_formats=True, ignore_unknown_formats=False, formats={'base64url': _base64url})
-        _VALIDATORS[root] = validator
+        validators[root] = validator
     try:
         validator.validate(value)
     except ValidationError as error:
         raise ProtocolError(f'{root}: {error.instance_path}: {error.message}') from error
     except (ValueError, TypeError, OverflowError) as error:
         raise ProtocolError('Invalid JSON value') from error
+
+
+def _validate(root: str, value: Any) -> Any:
+    _check(_SCHEMA, _VALIDATORS, root, value)
     if root == 'ChoicesResponse':
         check_choices(value['choices'])
     elif root == 'PreviewResponse':
@@ -80,15 +100,24 @@ def _finite_float(value: str) -> float:
     return result
 
 
-def decode(root: str, raw: bytes) -> Any:
+def _parse(raw: bytes) -> Any:
     if len(raw) > MAX_BYTES:
         raise ProtocolError('Record exceeds 64 MiB')
     try:
-        value = json.loads(raw.decode('utf-8-sig'), parse_float=_finite_float,
+        return json.loads(raw.decode('utf-8-sig'), parse_float=_finite_float,
             parse_constant=lambda value: (_ for _ in ()).throw(ValueError(value)))
     except (ValueError, UnicodeError) as error:
         raise ProtocolError('Invalid JSON record') from error
-    return _validate(root, value)
+
+
+def decode(root: str, raw: bytes) -> Any:
+    return _validate(root, _parse(raw))
+
+
+def decode_lab(root: str, raw: bytes) -> Any:
+    """One lab sidecar line or export file, decoded and validated against `lab-sidecar-v1.schema.json`."""
+    _check(_LAB_SCHEMA, _LAB_VALIDATORS, root, value := _parse(raw))
+    return value
 
 
 def check_protocol(value: c.ProtocolIdentity) -> None:

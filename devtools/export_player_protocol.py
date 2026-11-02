@@ -8,6 +8,7 @@ from server.app import create_app
 from server.config import SeatCredential, ServerConfig
 from server.protocol import protocol_identity, public_schema
 from server.recording import close_recording
+from server.lab.model import lab_schema
 
 
 def source_owners(root: Path) -> dict[str, list[dict]]:
@@ -36,6 +37,9 @@ def main() -> None:
     text = json.dumps(schema, indent=2, ensure_ascii=False, allow_nan=False) + '\n'
     for directory in ('sdk/protocol', 'sdk/python/src/dnd_player', 'sdk/player-typescript/src'):
         (root / directory / 'player-api-v1.schema.json').write_text(text)
+    lab = json.dumps(lab_schema(), indent=2, ensure_ascii=False, allow_nan=False) + '\n'
+    for directory in ('sdk/protocol', 'sdk/python/src/dnd_player', 'sdk/player-typescript/src'):
+        (root / directory / 'lab-sidecar-v1.schema.json').write_text(lab)
     identity = json.dumps(protocol_identity().model_dump(), indent=2) + '\n'
     for directory in ('sdk/protocol', 'sdk/python/src/dnd_player', 'sdk/player-typescript/src'):
         (root / directory / 'protocol-identity.json').write_text(identity)

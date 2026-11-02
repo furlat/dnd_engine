@@ -22,7 +22,7 @@ from dnd.core.events import Event, EventPhase
 from dnd.types.abilities import SkillName
 from dnd.core.gridmap import get_map
 from dnd.core.item_types import ContainerState, ItemDestructionProfile, ItemIntegrity, ItemLocation, ItemPresentationState
-from dnd.blocks.base_item import UsableItem
+from dnd.blocks.base_item import BaseItem, UsableItem
 from dnd.blocks.inventory import Inventory
 from dnd.entity import Entity
 from dnd.items.environment import DirectionalDoor
@@ -38,6 +38,7 @@ from dnd.types.traps import TrapState
 from dnd.types.discovery import ActorScan
 from dnd.types.world_placement import WorldPlacementKind, WorldPlacementSpec
 from dnd.core.base_object import empty_list
+from dnd.world_authoring import author_item_change
 
 
 class OpenDoorAction(BaseAction):
@@ -824,3 +825,28 @@ class ArcaneDevice(UsableItem):
 
     name: str = Field(default="Arcane Device", description="Display name for the arcane device.")
     is_pickable: bool = Field(default=False, description="Arcane devices are fixed environment objects.")
+
+
+def set_item_open(item: BaseItem, is_open: bool, *, author_uuid: UUID) -> Event:
+    """An editor opens or closes a door or a lidded container through its own rule (a held-shut door stays closed),
+    as a sensor does, with no creature."""
+    if isinstance(item, DirectionalDoor):
+        return author_item_change(item, lambda effect: item.request_open(is_open, parent_event=effect),
+                                  author_uuid=author_uuid)
+    if isinstance(item, StorageChest):
+        return author_item_change(item, lambda effect: item.set_open(is_open, parent_event=effect),
+                                  author_uuid=author_uuid)
+    raise ValueError(f"{item.name} does not open")
+
+
+def set_item_lit(item: BaseItem, is_lit: bool, *, author_uuid: UUID) -> Event:
+    """An editor lights or puts out a wall or standing torch through its own rule, as a sensor does."""
+    if not isinstance(item, WallTorch):
+        raise ValueError(f"{item.name} is not a torch")
+    def change(effect: Event) -> bool:
+        if is_lit:
+            item.light(parent_event=effect.uuid)
+        else:
+            item.put_out(parent_event=effect.uuid)
+        return item.is_lit is is_lit
+    return author_item_change(item, change, author_uuid=author_uuid)

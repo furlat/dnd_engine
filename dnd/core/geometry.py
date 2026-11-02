@@ -163,7 +163,7 @@ ROUTE_STEP_SHIFT = 2
 STEP_NONE, STEP_ALONG_X, STEP_ALONG_Y, STEP_DIAGONAL = 0, 1, 2, 3
 
 # Square radius in cells of a senses frame: the engine's perception reach
-# (`update_all_entities_senses(max_distance=80)`).
+# (`PERCEPTION_REACH_CELLS`, the encounter's senses).
 ROUTE_TABLE_RADIUS = 80
 
 

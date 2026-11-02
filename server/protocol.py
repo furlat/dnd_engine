@@ -3,7 +3,7 @@
 from functools import cache
 from hashlib import sha256
 import json
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, model_validator
@@ -484,7 +484,13 @@ ERROR_CODEC: TypeAdapter[ApiError] = TypeAdapter(ApiError)
 
 @cache
 def public_schema() -> dict:
-    owners = (*((owner.__name__, owner) for owner in PUBLIC_ROOTS), ('ApiError', ApiError))
+    return schema_document((*((owner.__name__, owner) for owner in PUBLIC_ROOTS), ('ApiError', ApiError)),
+                           'https://neurodragon.invalid/contracts/player-api-v1.schema.json')
+
+
+def schema_document(owners: tuple[tuple[str, Any], ...], schema_id: str) -> dict:
+    """One published JSON schema: every definition the named roots reach, objects closed and integers held to
+    the safe range, and the roots as its alternatives (the player API's, and the lab sidecar's)."""
     schemas, combined = TypeAdapter.json_schemas(
         (name, 'serialization', TypeAdapter(owner)) for name, owner in owners)
     definitions = combined['$defs']
@@ -509,8 +515,7 @@ def public_schema() -> dict:
             for member in value:
                 close_fields(member)
     close_fields(definitions)
-    return {'$schema': 'https://json-schema.org/draft/2020-12/schema',
-        '$id': 'https://neurodragon.invalid/contracts/player-api-v1.schema.json',
+    return {'$schema': 'https://json-schema.org/draft/2020-12/schema', '$id': schema_id,
         '$defs': definitions, 'oneOf': roots}
 
 

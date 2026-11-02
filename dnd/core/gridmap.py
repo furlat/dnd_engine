@@ -7093,6 +7093,11 @@ class GridMap:
             else:
                 self._apply_light_source(source, parent_event=parent_event)
 
+    def light_source(self, light_uuid: UUID) -> Optional[LightSourceData]:
+        """A copy of one light source's values (its emission height included), or None."""
+        source = self._light_sources.get(light_uuid)
+        return None if source is None else source.model_copy()
+
     def move_light_source(self, light_uuid: UUID, new_position: WorldPosition,
                           parent_event: Optional[UUID] = None) -> None:
         """Move a light source to a new position using delta computation.

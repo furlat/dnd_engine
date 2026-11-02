@@ -280,6 +280,14 @@ def apply_keyed_tile_change(previous: WorldTileState, change: KeyedTileChange) -
     return previous.model_copy(update=update)
 
 
+def light_written(event: SpatialChangeEvent) -> dict[WorldPosition, int]:
+    """The cells a LIGHT_CHANGED fact names, with each one's objective light after it."""
+    levels = {key_cell(key): level for key, level in (event.light_level_map or {}).items()}
+    if event.new_light_level is not None:
+        levels[event.position] = event.new_light_level
+    return levels
+
+
 def apply_world_fact(
     world: WorldFacts, event: Event, condition: ConditionFact | None = None, *,
     structure: StructureWrites | None = None,
@@ -505,11 +513,7 @@ def apply_world_fact(
                 _index_support(world, event.position, False)
                 written.replaced.add(event.position)
             elif event.change_type is SpatialChangeType.LIGHT_CHANGED:
-                levels = dict(event.light_level_map or {})
-                if event.new_light_level is not None:
-                    levels[cell_key(event.position)] = event.new_light_level
-                for key, level in levels.items():
-                    position = key_cell(key)
+                for position, level in light_written(event).items():
                     if (previous := world.tiles.get(position)) is not None:
                         resolved = LightLevel(level)
                         if previous.resolved_light is not resolved:

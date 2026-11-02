@@ -2,21 +2,32 @@
 import {Ajv2020} from 'ajv/dist/2020.js';
 import {fullFormats} from 'ajv-formats/dist/formats.js';
 import schema from './player-api-v1.schema.json' with {type: 'json'};
+import labSchema from './lab-sidecar-v1.schema.json' with {type: 'json'};
 import identity from './protocol-identity.json' with {type: 'json'};
 import type * as C from './contracts.generated.js';
 import {ProtocolError, checkChoices, checkPreview} from './choices.js';
 export * from './choices.js';
 export type * from './contracts.generated.js';
+/** The lab sidecar's lines and export (server/lab), decoded with `decodeLab`. */
+export type * as Lab from './lab.generated.js';
 const MAX_BYTES = 64 * 1024 * 1024;
 const ajv = new Ajv2020({strict: false, strictNumbers: true, coerceTypes: false, useDefaults: false, removeAdditional: false, inlineRefs: false, formats: fullFormats});
 ajv.addSchema(schema);
+ajv.addSchema(labSchema);
 const encoder = new TextEncoder();
 const decoder = new TextDecoder('utf-8', {fatal: true});
 export class PlayerApiError extends Error { constructor(readonly value: C.ApiError, readonly retryAfter = 0) { super(value.code); } }
-export function validate<T>(root: string, value: unknown): T {
-  const validator = ajv.getSchema(schema.$id + '#/$defs/' + root);
+function check(schemaId: string, root: string, value: unknown): void {
+  const validator = ajv.getSchema(schemaId + '#/$defs/' + root);
   if (!validator) throw new ProtocolError('Unknown contract: ' + root);
   if (!validator(value)) throw new ProtocolError(root + ': ' + ajv.errorsText(validator.errors));
+}
+function parse(raw: Uint8Array): unknown {
+  if (raw.byteLength > MAX_BYTES) throw new ProtocolError('Record exceeds 64 MiB');
+  try { return JSON.parse(decoder.decode(raw)); } catch { throw new ProtocolError('Invalid JSON record'); }
+}
+export function validate<T>(root: string, value: unknown): T {
+  check(schema.$id, root, value);
   if (root === 'ChoicesResponse') checkChoices((value as C.ChoicesResponse).choices);
   else if (root === 'PreviewResponse') checkPreview((value as C.PreviewResponse).preview);
   else if (root === 'PlayerChoices') checkChoices(value as C.PlayerChoices);
@@ -26,10 +37,16 @@ export function validate<T>(root: string, value: unknown): T {
   return value as T;
 }
 export function decode<T>(root: string, raw: Uint8Array): T {
-  if (raw.byteLength > MAX_BYTES) throw new ProtocolError('Record exceeds 64 MiB');
-  let value: unknown;
-  try { value = JSON.parse(decoder.decode(raw)); } catch { throw new ProtocolError('Invalid JSON record'); }
-  return validate<T>(root, value);
+  return validate<T>(root, parse(raw));
+}
+/** A lab sidecar value (`Envelope`, `Reply`, `MapExport`, or any definition they nest) by its definition name. */
+export function validateLab<T>(root: string, value: unknown): T {
+  check(labSchema.$id, root, value);
+  return value as T;
+}
+/** One lab sidecar line or export file, decoded and validated against `lab-sidecar-v1.schema.json`. */
+export function decodeLab<T>(root: string, raw: Uint8Array): T {
+  return validateLab<T>(root, parse(raw));
 }
 function checkProtocol(value: C.ProtocolIdentity): void {
   if (value.protocol_version !== identity.protocol_version || value.player_schema_version !== identity.player_schema_version || value.schema_digest !== identity.schema_digest)

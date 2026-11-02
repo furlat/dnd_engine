@@ -57,6 +57,7 @@ from dnd.items.spell_items import (
 )
 from dnd.reactions import add_opportunity_attack_handler
 from dnd.types.event_facts import GroupEntryKind
+from dnd.types.senses import PERCEPTION_REACH_CELLS
 from dnd.scenarios.encounter_compatibility import (
     check_built_encounter_compatibility,
     check_encounter_compatibility,
@@ -377,7 +378,7 @@ def _build_runtime_encounter(
     )
     for entity in entities:
         add_opportunity_attack_handler(entity)
-    Entity.update_all_entities_senses(max_distance=80)
+    Entity.update_all_entities_senses(max_distance=PERCEPTION_REACH_CELLS)
     encounter = Encounter(
         name=recipe.title,
         source_entity_uuid=uuid4(),

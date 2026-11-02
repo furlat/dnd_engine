@@ -41,20 +41,28 @@ def structure_tile(tile: WorldTileState) -> tuple[StructureTile, TileLook]:
             TileLook(look_id=look, surface=tile.surface, name=tile.name))
 
 
-def structure_object(world: WorldFacts, state: WorldObjectState) -> tuple[StructureObject, BoundaryStructureStatic | None]:
-    """An architecture object's look, placement and structural state (no lights, effects, residues, hit points,
-    stack or contents), with the boundary structure row its state names."""
+def presented_object(world: WorldFacts, state: WorldObjectState) -> tuple[StructureObject, BoundaryStructureStatic | None]:
+    """An object's look, state (its lights included) and placement, as no seat in particular sees it (no residues,
+    no concealment), with the boundary structure row its state names."""
     item = state.item
     look, full = split_floor_item(floor_item(item, (), item.face_appearances))
-    structural = ObjectState(name=full.name, visual_item_name=full.visual_item_name, map_char=full.map_char,
-        boundary_structure=full.boundary_structure, is_open=full.is_open, is_pickable=full.is_pickable,
-        face_appearances=full.face_appearances,
-        remnant_state=full.remnant_state, integrity=full.integrity, destruction_outcome=full.destruction_outcome)
     anchor = world.tiles.get(state.placement.position)
     placement = pack_placement(state.placement, anchor.tile_uuid if anchor is not None else None)
     static = (BoundaryStructureStatic(structure_id=structure_id(item.boundary_structure), structure=item.boundary_structure)
               if item.boundary_structure is not None else None)
-    return StructureObject(look=look, state=structural, placement=placement), static
+    return StructureObject(look=look, state=full, placement=placement), static
+
+
+def structure_object(world: WorldFacts, state: WorldObjectState) -> tuple[StructureObject, BoundaryStructureStatic | None]:
+    """An architecture object's look, placement and structural state (no lights, effects, residues, hit points,
+    stack or contents), with the boundary structure row its state names."""
+    presented, static = presented_object(world, state)
+    full = presented.state
+    structural = ObjectState(name=full.name, visual_item_name=full.visual_item_name, map_char=full.map_char,
+        boundary_structure=full.boundary_structure, is_open=full.is_open, is_pickable=full.is_pickable,
+        face_appearances=full.face_appearances,
+        remnant_state=full.remnant_state, integrity=full.integrity, destruction_outcome=full.destruction_outcome)
+    return replace(presented, state=structural), static
 
 
 def structure_rows(world: WorldFacts, sent: set[str], *, tiles: tuple[WorldPosition, ...] = (),

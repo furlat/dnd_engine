@@ -1,6 +1,7 @@
 """Explicit live-world authoring composition and cold state projections."""
 
 from dnd.types.position import WorldPosition
+from collections.abc import Callable
 from typing import Optional
 from uuid import UUID, uuid4
 
@@ -768,3 +769,27 @@ def set_world_tile_base_light(
         effect.cancel(message)
         raise ValueError(message)
     return _complete_world_edit(effect, project_world_tile(tile))
+
+
+def world_item(identity: UUID) -> BaseItem:
+    """The registered item an editor names by its identity."""
+    item = BaseBlock.get(identity)
+    if not isinstance(item, BaseItem):
+        raise ValueError(f"{identity} is not an item")
+    return item
+
+
+def author_item_change(item: BaseItem, change: Callable[[WorldModifiedEvent], bool], *, author_uuid: UUID,
+                       author_name: Optional[str] = None) -> WorldModifiedEvent:
+    """One placed item's own state change (`change`, given the root to parent it), rooted as an authored edit;
+    refused, the root is canceled."""
+    _validate_author(author_uuid, author_name)
+    previous = _validate_live_floor_item(item)
+    effect = _begin_world_edit(WorldModifiedEvent(source_entity_uuid=author_uuid, source_entity_name=author_name,
+        object_uuid=item.uuid, before=project_world_object(item, previous), phase=EventPhase.DECLARATION,
+        use_register=False))
+    if not change(effect):
+        message = f"{item.name} refused the change"
+        effect.cancel(message)
+        raise ValueError(message)
+    return _complete_world_edit(effect, project_world_object(item, _validate_live_floor_item(item)))
