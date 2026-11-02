@@ -526,6 +526,10 @@ def live_view(world: LiveWorld, audience: PlayerAudience, client: PlayerState) -
     senses = replace(senses, spatial_effects={identity: effect if audience.controls(_effect_owner(identity))
         else effect.model_copy(update={'duration': None}) for identity, effect in senses.spatial_effects.items()})
     visible = _visible(senses)
+    # The publication rule reads which levels of a column hold a support (a facade over the void): the live map's.
+    world.objects.support_levels = {}
+    for x, y, z in get_map().get_all_tiles():
+        world.objects.support_levels.setdefault((x, y), set()).add(z)
     candidates = world_objects_at(world.objects, visible) | (senses.objects.keys() & world.objects.objects.keys())
     observed = {identity for identity in candidates if object_observed(world.objects, senses, identity)}
     found = live_found(world.session, world.objects, audience)
