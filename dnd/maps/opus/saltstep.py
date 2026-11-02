@@ -4,10 +4,10 @@ Tiers (5 ft steps): water 0, quay 2, lower town 4, upper town 6; house
 storeys 4/6 with roof terraces at 8; the temple hall 6, gallery 8, slate
 roof 10; the belfry 6/8.
 
-Routes up for the party landing on the quay: the east quay stair under the
-bandit on House B's roof, the covered west quay stair, the grand stair into
-the courtyard held by the guard, the west garden flank, and House A's
-interior up to its roof terrace and across a plank onto the temple balcony.
+Routes up for the party landing on the quay: the east quay stair, the covered
+west quay stair, the grand stair into the courtyard held by the guard, the
+west garden flank, and House A's interior up to its roof terrace and across a
+plank onto the temple balcony.
 """
 import os
 from dnd.maps.opus.kit import EAST, NORTH, SOUTH, WEST, Site
@@ -16,7 +16,10 @@ from dnd.maps.opus.prefabs import fence_run, lined_house
 
 TITLE = 'Saltstep'
 SIZE = (30, 24)
-ENCOUNTER = 'encounter.srd_low_cr_patrol'   # Fighter archer vs bandit, guard, kobold, wolf, acolyte
+# The spell roster: the party's Sorcerers of Storms, Embers and Frost with a Shieldbearer (zone_1) and Wizards of
+# Walls, Wards and Summons (zone_3) against the Sorcerer of Venom, the Wizard of Whispers, a guard, a bandit and a
+# wolf (zone_2). The casters are dnd.content.characters.premades.SPELL_ROSTER_BUILDS.
+ENCOUNTER = 'encounter.saltstep_spell_roster'
 
 QUAY = 'authored.floor.damp-dressed-stone-0'
 STREET = 'authored.newfloor.gray-painted-stone-0'
@@ -190,16 +193,20 @@ fence_run(site, 6, 15, 6, 23, 6, EAST, gates=((6, 19),))
 fence_run(site, 21, 14, 21, 23, 6, WEST, look='rail', gates=((21, 15), (21, 19)))
 
 # Forces ----------------------------------------------------------------------
-site.spawn('zone_1', 5, 3, 2)                          # the archer lands on the quay
+# The party lands on the quay: Storms, Embers, Frost and the Shieldbearer (zone_1), then Walls, Wards and Summons.
+for x, y in ((5, 3), (6, 3), (5, 4), (6, 4)):
+    site.spawn('zone_1', x, y, 2)
+for x, y in ((7, 4), (8, 4), (7, 5)):
+    site.spawn('zone_3', x, y, 2)
 # Dev switch (timing a fight in view without preview): OPUS_SALTSTEP_FIGHT=1 lands the
-# whole patrol on the quay around the archer, so all six units are visible from the start.
+# whole watch on the quay beside the party, so every unit is visible from the start.
 FIGHT = os.environ.get('OPUS_SALTSTEP_FIGHT') == '1'
 for x, y, z in (((9, 4, 2), (9, 5, 2), (11, 4, 2), (12, 5, 2), (13, 4, 2)) if FIGHT else
-                ((26, 19, 8),    # bandit on the belfry lookout
+                ((26, 19, 8),    # the Sorcerer of Venom on the belfry lookout
                  (16, 15, 6),    # guard at the top of the grand stair
-                 (24, 21, 8),    # kobold in the belfry
+                 (24, 21, 8),    # bandit in the belfry
                  (14, 9, 4),     # wolf in the street
-                 (12, 18, 6))):  # acolyte in the temple hall
+                 (12, 18, 6))):  # the Wizard of Whispers in the temple hall
     site.spawn('zone_2', x, y, z)
 site.place('house A roof', 11, 9, 8)
 site.place('plank', 10, 13, 8)

@@ -34,7 +34,7 @@ def test_authored_catalog_inventory_is_complete_and_exact() -> None:
     assert len(AUTHORED_DEPLOYMENTS) == 9
     assert len(AUTHORED_ROSTER_RECIPES) == 67
     assert sum(len(row.members) for row in AUTHORED_ROSTER_RECIPES) == 157
-    assert len(AUTHORED_ENCOUNTER_RECIPES) == 46
+    assert len(AUTHORED_ENCOUNTER_RECIPES) == 47
 
     assert len({
         row.battlefield_id for row in BATTLEFIELDS
