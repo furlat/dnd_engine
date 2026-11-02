@@ -11,7 +11,7 @@ from uuid import UUID, uuid4
 
 from dnd.blocks.base_item import BaseItem, WorldItem
 from dnd.content.items.passive_architecture_builders import build_passive_architecture
-from dnd.content.items.shaped_wall_builders import SHAPED_WALL_PROFILES, build_shaped_wall
+from dnd.content.items.shaped_wall_builders import SHAPED_WALL_PROFILES, ShapedWallFit, build_shaped_wall
 from dnd.content.items.environment_item_builders import build_authored_door
 from dnd.content.items.window_builders import place_window
 from dnd.items.visual_variants import ItemVisualVariantParameters
@@ -338,7 +338,8 @@ def place_shaped_wall(item_id: str, position: WorldPosition, *,
     profile = SHAPED_WALL_PROFILES[item_id]
     height = position[2] + profile.mounting_height_steps if base_height_steps is None else base_height_steps
     item = build_shaped_wall(item_id, uuid4())
-    return _place(((item, position, height, None),), orientation)[0]
+    side = orientation if profile.fit is ShapedWallFit.BORDER else None
+    return _place(((item, position, height, side),), orientation)[0]
 
 
 def place_workshop_wall_run(position: WorldPosition, *, family: Literal["dressed_stone", "redwood"],
@@ -353,7 +354,7 @@ def place_workshop_wall_run(position: WorldPosition, *, family: Literal["dressed
     for cell in positions:
         _floor(cell)
     items = tuple(build_shaped_wall(f"environment.wall.{family}_{role}", uuid4()) for role in roles)
-    return _place(tuple((item, cell, cell[2], None) for item, cell in zip(items, positions)), orientation)
+    return _place(tuple((item, cell, cell[2], orientation) for item, cell in zip(items, positions)), orientation)
 
 
 def place_workshop_opening_bay(position: WorldPosition, *, design: Literal["stone_window", "redwood_door"],
@@ -376,7 +377,8 @@ def place_workshop_opening_bay(position: WorldPosition, *, design: Literal["ston
         middle = _place(((door, position, position[2], orientation),), orientation)
     flanks = tuple(build_shaped_wall(f"environment.wall.{family}_intact_control", uuid4()) for _ in (0, 1))
     try:
-        _place(tuple((item, cell, cell[2], None) for item, cell in zip(flanks, (positions[0], positions[2]))), orientation)
+        _place(tuple((item, cell, cell[2], orientation) for item, cell in zip(flanks, (positions[0], positions[2]))),
+               orientation)
     except BaseException as error:
         if any(get_map().get_object_placement(item.uuid) is not None for item in flanks):
             raise  # Committed placement survives an observer/publication failure.

@@ -741,7 +741,7 @@ def test_workshop_half_walls_publish_actual_heights_and_cold_replay(seats):
     walls = []
     for x, item_id in ((11, "environment.wall.dressed_stone_half"), (13, "environment.wall.redwood_half")):
         wall = build_authored_item(item_id, uuid4())
-        wall.place_on_grid((x, 12, 0), orientation=CardinalDirection.EAST)
+        wall.place_on_grid((x, 12, 0), boundary_direction=CardinalDirection.EAST)
         walls.append(wall)
     settle(seats, start)
     for wall in walls:

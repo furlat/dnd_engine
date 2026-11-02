@@ -6,6 +6,7 @@ from time import perf_counter_ns
 from uuid import uuid4
 
 from dnd.content.items.authored_item_builders import build_authored_item
+from dnd.content.items.static_architecture import place_shaped_wall
 from dnd.core.gridmap import get_map
 from dnd.runtime_reset import reset_engine_runtime
 from dnd.types.world import CardinalDirection
@@ -22,10 +23,10 @@ def main() -> None:
     kinds = ('dressed_stone_intact_control', 'redwood_broken_a', 'dressed_stone_diagonal_rising',
              'arena_curve_1', 'redwood_full_to_half', 'dressed_stone_broken_b')
     for index, y in enumerate(range(2, 14, 2)):
-        item = build_authored_item('environment.wall.' + (kinds[index] if args.shaped else 'fantasy_f8'), uuid4())
-        if args.shaped:
-            item.place_on_grid((12, y, 0))
+        if args.shaped:   # each piece on its own grid fit (border, diagonal, cell, open)
+            place_shaped_wall('environment.wall.' + kinds[index], (12, y, 0), base_height_steps=0)
         else:
+            item = build_authored_item('environment.wall.fantasy_f8', uuid4())
             item.place_on_grid((12, y, 0), boundary_direction=CardinalDirection.EAST)
     prepared = (perf_counter_ns() - start) / 1e6
     start = perf_counter_ns()

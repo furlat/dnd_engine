@@ -430,6 +430,44 @@ ENTRY_STEPS = CARDINAL_STEPS + ((1, 1), (1, -1), (-1, 1), (-1, -1))
 ENTRY_KINDS = tuple(STEP_DIAGONAL if dx and dy else STEP_ALONG_X if dx else STEP_ALONG_Y for dx, dy in ENTRY_STEPS)
 
 
+# A diagonal blocker in a cell (the line store's `diags`, the transit words' diagonal bits): DIAG_RISING its SW-NE
+# diagonal, DIAG_FALLING its NW-SE one. A line crosses it when it enters and leaves the cell on its two sides, or runs
+# along it; a line through one triangle passes; a line through the centre (an upright one) meets both.
+DIAG_RISING, DIAG_FALLING = 1, 2
+DIAG_BOTH = DIAG_RISING | DIAG_FALLING
+
+
+def _diagonal_crossings() -> np.ndarray:
+    """Per (step entering a cell, step leaving it), as ENTRY_STEPS indexes, the diagonals crossed; one more index,
+    no step (a route's padding), crosses none."""
+    def entry_point(step):  # the side or corner a step enters through, on the unit cell
+        sx, sy = step
+        return (0. if sx > 0 else 1. if sx < 0 else .5), (0. if sy > 0 else 1. if sy < 0 else .5)
+
+    def exit_point(step):
+        sx, sy = step
+        return (1. if sx > 0 else 0. if sx < 0 else .5), (1. if sy > 0 else 0. if sy < 0 else .5)
+
+    table = np.zeros((len(ENTRY_STEPS) + 1, len(ENTRY_STEPS) + 1), dtype=np.uint8)
+    for e, entering in enumerate(ENTRY_STEPS):
+        for x, leaving in enumerate(ENTRY_STEPS):
+            (ex, ey), (xx, xy) = entry_point(entering), exit_point(leaving)
+            if (ey - ex) * (xy - xx) <= 0:
+                table[e, x] |= DIAG_RISING
+            if (ey + ex - 1) * (xy + xx - 1) <= 0:
+                table[e, x] |= DIAG_FALLING
+    table.setflags(write=False)
+    return table
+
+
+DIAGONAL_CROSSINGS = _diagonal_crossings()
+
+
+def diagonal_crossed(entering: tuple[int, int], leaving: tuple[int, int]) -> int:
+    """The diagonals a line crosses in a cell it enters by step `entering` and leaves by step `leaving`."""
+    return int(DIAGONAL_CROSSINGS[ENTRY_STEPS.index(entering), ENTRY_STEPS.index(leaving)])
+
+
 # Shifts that spread a cell's four cardinal edge bits over four layers (CARDINAL_STEPS order).
 EDGE_SHIFTS = np.arange(len(CARDINAL_STEPS), dtype=np.uint16)[:, None, None]
 EDGE_SHIFTS.setflags(write=False)
@@ -465,12 +503,14 @@ def compact_window_groups(windows: Sequence[Box]) -> List[List[int]]:
     return done
 
 
-def crossing_layers(stop: np.ndarray, blocked: np.ndarray, left: Optional[np.ndarray] = None) -> np.ndarray:
+def crossing_layers(stop: np.ndarray, blocked: np.ndarray, left: Optional[np.ndarray] = None, *,
+                    diags: Optional[np.ndarray] = None) -> np.ndarray:
     """Per ENTRY_STEPS step and cell, whether the step entering the cell is blocked by the crossing itself, and,
     given `left`, by the cell it leaves being marked there. A cardinal step blocks when its edge does (`blocked`:
     bit d set when the cell's edge toward its neighbor in CARDINAL_STEPS[d] blocks); a diagonal one when no bridge
-    (a cell beside both of its ends) is open, that is, neither stops (`stop`) nor has a blocked leg. A cell
-    entered from outside the arrays stays False."""
+    (a cell beside both of its ends) is open, that is, neither stops (`stop`), nor has a blocked leg, nor holds a
+    diagonal (`diags`) the turn through it crosses (the joint of a diagonal wall). A cell entered from outside the
+    arrays stays False."""
     width, height = stop.shape
     edges = ((blocked[None] >> EDGE_SHIFTS) & 1) != 0
     # A cardinal step out of a bridge stops at its edge or at the bridge itself.
@@ -487,6 +527,9 @@ def crossing_layers(stop: np.ndarray, blocked: np.ndarray, left: Optional[np.nda
             # From p = c - (dx, dy) through (c.x, p.y) or through (p.x, c.y).
             through_x = edges[edge_x, from_xs, from_ys] | leaving[edge_y, xs, from_ys]
             through_y = edges[edge_y, from_xs, from_ys] | leaving[edge_x, from_xs, ys]
+            if diags is not None:
+                through_x = through_x | ((diags[xs, from_ys] & diagonal_crossed((dx, 0), (0, dy))) != 0)
+                through_y = through_y | ((diags[from_xs, ys] & diagonal_crossed((0, dy), (dx, 0))) != 0)
             entered = through_x & through_y
         layers[layer, xs, ys] = entered if left is None else entered | left[from_xs, from_ys]
     return layers

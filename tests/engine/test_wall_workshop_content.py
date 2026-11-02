@@ -21,13 +21,13 @@ __all__ = ["arena"]
 def test_half_wall_is_a_low_physical_barrier_and_clears_on_damage(arena, item_id, direction, end):
     grid = get_map()
     wall = build_authored_item(item_id, uuid4(), variant=ItemVisualVariantParameters(wall_base="none"))
-    wall.place_on_grid((3, 3, 0), orientation=direction)
+    wall.place_on_grid((3, 3, 0), boundary_direction=direction)
     placement = grid.get_object_placement(wall.uuid)
     assert placement.top_height_steps == 1
-    assert not grid.is_walkable_for(3, 3, 0)    # the wall fills its cell
+    assert not grid.can_transition((3, 3, 0), end)    # a border wall in the ground band
     assert grid.raycast_clear((3, 3, 0), end, WorldEdgeChannel.OPTICAL)
     wall.receive_damage(wall.get_hp(), DamageType.BLUDGEONING, uuid4())
-    assert grid.is_walkable_for(3, 3, 0)
+    assert grid.can_transition((3, 3, 0), end)
 
 
 def test_secret_door_cannot_use_a_contradictory_half_wall_disguise(arena):

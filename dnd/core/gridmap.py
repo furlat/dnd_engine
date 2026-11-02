@@ -19,11 +19,11 @@ from dnd.core.planes import split_planes, world_positions_list, NO_WORLD_POSITIO
 from dnd.types.position import PlanarPosition, WorldPosition
 from dnd.types.event_facts import GroupEntryKind, LandingKind, KeyedResidueChange, KeyedTileChange, KeyedTileFields, MovementTrajectory
 from dnd.core.geometry import grid_distance_feet, supercover_line
-from dnd.core.view import (CARDINAL_DIRECTIONS, CARDINAL_STEPS, EDGE_SHIFTS, OPPOSITE_CARDINAL, Box, CellLayer, boxes_cover, boxes_intersect, cells_layer, compact_window_groups, covering_box, crossing_layers, embed, entered_by, layer_value, layer_window)
+from dnd.core.view import (CARDINAL_DIRECTIONS, CARDINAL_STEPS, EDGE_SHIFTS, OPPOSITE_CARDINAL, Box, CellLayer, boxes_cover, boxes_intersect, cells_layer, compact_window_groups, covering_box, crossing_layers, DIAG_BOTH, diagonal_crossed, embed, entered_by, layer_value, layer_window)
 from dnd.core.planes import cell_seen, cell_visible
 from dnd.core.elevation import contact_distance_feet, support_distance_feet, support_distances_feet, support_reach_squared
 from dnd.core.effect_types import ObjectSectionVolume
-from dnd.core.layered_sight import BAND_FEET, SAMPLE_FEET, LineStore, body_band_bounds, cells_between, diagonal_crossed, line_steps, lines_clear, new_line_store, sample_feet, slab_cells, slabs_clear, storey, write_line_store
+from dnd.core.layered_sight import BAND_FEET, SAMPLE_FEET, LineStore, body_band_bounds, cells_between, line_steps, lines_clear, new_line_store, sample_feet, slab_cells, slabs_clear, storey, write_line_store
 from dnd.core.navigation import (CARDINAL_COUNT, DIAGONAL_EPSILON, NO_CELLS_LAYER, NO_SIDES_LAYER, STEP_BITS,
     STEP_INDEX, STEPS, PathQuery, PathSearch, PathTree, Routes, flat_offsets, frozen_array, layer_key, lone_search, padded,
     path_tree, reached_routes, remembered_cells, route, search_box, side_bit)
@@ -185,7 +185,7 @@ EDGE_STRUCTURED_SHIFT = 8
 STRUCTURED_EDGES = ALL_EDGES << EDGE_STRUCTURED_SHIFT
 CENTER_BLOCKS = 1 << 12
 # Bits 13 and 14: a diagonal blocker of the cell stops the channel across its SW-NE (13) or NW-SE (14) diagonal in
-# this band (`layered_sight.DIAG_RISING`, `DIAG_FALLING` shifted).
+# this band (`view.DIAG_RISING`, `DIAG_FALLING` shifted).
 DIAGONAL_SHIFT = 13
 DIAGONAL_BITS = 3 << DIAGONAL_SHIFT
 UNSETTLE_EDGES = np.uint16(0xFFFF ^ EDGES_SETTLED)
@@ -493,6 +493,14 @@ class LightSourceData(BaseModel):
 
 # Facts that settle as one step with what follows from them: an arrival is one creature's move step.
 SETTLES_AS_STEP: Dict[EventType, GroupEntryKind] = {EventType.SPATIAL_ENTITY_ENTERED: GroupEntryKind.MOVE_STEP}
+
+
+def world_cell_diagonal(local: Optional[int], orientation: Optional[CardinalDirection]) -> Optional[int]:
+    """A diagonal piece's world diagonal (`WorldPlacementSpec.cell_diagonal`, authored facing east): a quarter turn
+    swaps rising and falling."""
+    if local is None:
+        return None
+    return 3 - local if orientation in (CardinalDirection.NORTH, CardinalDirection.SOUTH) else local
 
 
 class GridMap:
@@ -1113,14 +1121,13 @@ class GridMap:
                                              embed(current if current is not None else NO_TRANSIT, box, np.dtype(np.uint16)))
 
     def _index_cell_diagonal(self, placement: WorldObjectPlacement, add: bool) -> None:
-        """A diagonal piece's world diagonal: authored facing east, a quarter turn swaps rising and falling."""
         provider = BaseBlock.get(placement.object_uuid) if add else None
-        local = provider.get_world_placement_spec().cell_diagonal if provider is not None else None
-        if local is None:
+        world = world_cell_diagonal(provider.get_world_placement_spec().cell_diagonal if provider is not None else None,
+                                    placement.orientation)
+        if world is None:
             self._cell_diagonals.pop(placement.object_uuid, None)
-            return
-        turned = placement.orientation in (CardinalDirection.NORTH, CardinalDirection.SOUTH)
-        self._cell_diagonals[placement.object_uuid] = 3 - local if turned else local
+        else:
+            self._cell_diagonals[placement.object_uuid] = world
 
     def _column_band_diagonals(self, channel: WorldEdgeChannel, column: PlanarPosition) -> Dict[int, int]:
         """Per band, the diagonals across which a diagonal piece of this column stops the channel."""
@@ -2633,7 +2640,8 @@ class GridMap:
 
     def _center_blocks_at(self, channel: WorldEdgeChannel, position: WorldPosition) -> bool:
         """Whether a centre stops the channel in a support's cell (a per-cell reader, not a line): a cell
-        without a Tile blocks, else a centre owner in either band of the support's storey (Z, Z + 1)."""
+        without a Tile blocks, else a centre owner in either band of the support's storey (Z, Z + 1), a diagonal
+        piece included (a line reads its diagonal; a cell's spread cannot pass half of it)."""
         exists = self._cell_exists.get(position[2])
         if exists is None:
             return True
@@ -2647,7 +2655,7 @@ class GridMap:
                 continue
             i, j = position[0] - layer.x0, position[1] - layer.y0
             width, height = layer.values.shape
-            if 0 <= i < width and 0 <= j < height and layer.values[i, j] & CENTER_BLOCKS:
+            if 0 <= i < width and 0 <= j < height and layer.values[i, j] & (CENTER_BLOCKS | DIAGONAL_BITS):
                 return True
         return False
 
@@ -3297,7 +3305,8 @@ class GridMap:
         store = new_line_store(box[0], box[1], width, height, high - low + 2, low)
         no_stops = np.zeros((width, height), dtype=bool)
         for layer in np.flatnonzero(edges.reshape(len(edges), -1).any(axis=1)).tolist():
-            write_line_store(store, layer, box, crossing_layers(no_stops, edges[layer]), no_stops)
+            write_line_store(store, layer, box, crossing_layers(no_stops, edges[layer]), no_stops,
+                             np.zeros((width, height), dtype=np.uint8))
         feet = (BAND_FEET * bands_of_rows + 1).astype(np.int64)
         clear = lines_clear(store, np.full(len(rows), start[0]), np.full(len(rows), start[1]), feet,
                             positions[rows, 0], positions[rows, 1], feet, {})
@@ -4847,8 +4856,11 @@ class GridMap:
         obj = BaseBlock.get(object_uuid)
         if obj is None:
             raise ValueError(f"placed object {object_uuid} is not registered")
+        # A turn changes what blocks where when it moves the footprint or swaps a diagonal piece's diagonal.
+        local = obj.get_world_placement_spec().cell_diagonal
         changed_channels = (self._object_revision_channels(obj) if candidate.positions != previous.positions
-                            else frozenset())
+                            or world_cell_diagonal(local, candidate.orientation)
+                            != world_cell_diagonal(local, previous.orientation) else frozenset())
         declaration = SpatialChangeEvent.object_changed(
             previous.position,
             object_uuid,
@@ -5442,17 +5454,24 @@ class GridMap:
         """The one line rule for one pair (`line_steps`), with the reader's own predicates: a crossing blocks by
         its edge in its band; an exact corner when no bridge is open (a bridge: the cell beside both ends and its
         two legs, in that band); a cell strictly between by its centre band, or by a diagonal it crosses there
-        (`diagonal_bits`, entering and leaving on its two sides); a floor where the line reaches its height over it.
+        (`diagonal_bits`, entering and leaving on its two sides, or its centre for an upright line; a bridge too, by
+        the turn through it); a floor where the line reaches its height over it.
         `target_cell` also reads the target's own cell at its sample band."""
         crossings, centres = line_steps(start, end)
         if any(cell_blocks((x, y), band) for x, y, band in centres):
             return False
+
+        def bridge_crossed(cell: PlanarPosition, band: int, entering: tuple[int, int], leaving: tuple[int, int]) -> bool:
+            # A bridge holding a diagonal its turn crosses (the joint of a diagonal wall).
+            return diagonal_bits is not None and bool(diagonal_bits(cell, band) & diagonal_crossed(entering, leaving))
+
         if diagonal_bits is not None and centres:
             entering = {(nx, ny): (nx - x, ny - y) for x, y, nx, ny, *_ in crossings}
             leaving = {(x, y): (nx - x, ny - y) for x, y, nx, ny, *_ in crossings}
             for x, y, band in centres:
                 held = diagonal_bits((x, y), band)
-                if held and held & diagonal_crossed(entering[(x, y)], leaving[(x, y)]):
+                steps = entering.get((x, y))   # none for an upright line: it passes the centre, on both diagonals
+                if held and held & (DIAG_BOTH if steps is None else diagonal_crossed(steps, leaving[(x, y)])):
                     return False
         for x, y, next_x, next_y, band, direction, corner in crossings:
             if not corner:
@@ -5462,9 +5481,11 @@ class GridMap:
             along_x = CARDINAL_STEPS.index((next_x - x, 0))
             along_y = CARDINAL_STEPS.index((0, next_y - y))
             through_x = (edge_blocks((x, y), along_x, band) or cell_blocks((next_x, y), band)
-                         or edge_blocks((next_x, y), along_y, band))
+                         or edge_blocks((next_x, y), along_y, band)
+                         or bridge_crossed((next_x, y), band, (next_x - x, 0), (0, next_y - y)))
             through_y = (edge_blocks((x, y), along_y, band) or cell_blocks((x, next_y), band)
-                         or edge_blocks((x, next_y), along_x, band))
+                         or edge_blocks((x, next_y), along_x, band)
+                         or bridge_crossed((x, next_y), band, (0, next_y - y), (next_x - x, 0)))
             if through_x and through_y:
                 return False
         if any(slab_blocks(cell) for cell in slab_cells(start, end, sorted(self._cell_exists))):
@@ -5520,7 +5541,7 @@ class GridMap:
             lambda cell, direction, band: self._band_edge(channel, cell, direction, band),
             lambda position: position in self._tiles and not (
                 optical and layer_value(self._cell_clear[position[2]], (position[0], position[1])) != 0),
-            diagonal_bits=lambda cell, band: self._band_diagonals(channel, cell, band))
+            diagonal_bits=(lambda cell, band: self._band_diagonals(channel, cell, band)) if self._cell_diagonals else None)
 
     def boundary_surface_ids(self) -> frozenset[UUID]:
         """Placed boundaries seen through their own material: material outside their owning floor's storey, or an
@@ -5968,7 +5989,9 @@ class GridMap:
                 stop = stop | ~ground
             elif band == 1:
                 stop = stop | (~ground & ~raised)
-            write_line_store(store, index, inner, crossing_layers(stop, edges)[:, part[0], part[1]], stop[part],
+            write_line_store(store, index, inner,
+                             crossing_layers(stop, edges, diags=diagonal if diagonal.any() else None)[
+                                 :, part[0], part[1]], stop[part],
                              diagonal[part])
 
     def _settled_window(self, channel: WorldEdgeChannel, band: int, box: Box) -> np.ndarray:
