@@ -296,3 +296,29 @@ so you can compare / with respect to number of turns/actions taken".
   the AI's own semantics, and the AI semantics' action keys (a different namespace).
 - **Process slip:** I ran the explore-memory comparison while editing these files, so its "after" seeds mixed
   code. It is discarded and must be rerun.
+
+## F6 fixed: walls over open air are seen through their material (the human: "start the f6 fix")
+
+**Rule.** A boundary above Z 0 whose outer cell at its storey has no support (an upper storey's exterior wall, a
+ledge's parapet) is in the surface index, as a tall boundary is. A ground observer sees it through samples of its
+material (`boundary_surface_sight`) and learns it. Its own reach check then agrees with the engine's, and an
+attack at a creature behind it is no longer offered and then cancelled.
+- The outer face over air is also observed from a visible floor in the outer column below the top (as a hanging
+  facade).
+- The index follows tile creation, removal and elevation beside the wall (`_refresh_open_air_surfaces`).
+- Tests: `tests/engine/test_exterior_wall_contacts.py`. All three fail on the baseline.
+
+**Cost, showdown.** 130 of 196 boundaries hang over air; 2 were in the index before. Party senses, interleaved:
+
+| Step | Full recompute per observer | Incremental step |
+|---|---|---|
+| Base | ~15 ms | ~11 ms |
+| Naive F6 | ~36 ms | ~90 ms |
+| A creature's move re-tests no surface (it changes no line or light) | ~40 ms | ~65 ms |
+| The grant row compares volume grants only (surface reads never reach the table) | ~37 ms | ~34 ms |
+| Read sets become the box around the line | ~23 ms | ~19 ms |
+| Front-wall bands cached until the next optical change | ~17 ms | ~13 ms |
+
+- The rest is the seat's 27 newly known walls and their sample lines.
+- Cliff lanes: incremental cliffs got faster (2.4 → 2.2 ms, 5 of 5 pairs).
+- Clean reruns of the other lanes are pending.
