@@ -8,7 +8,7 @@ from dnd.core.events import EventQueue
 from dnd.core.gridmap import get_map
 from dnd.types.materials import Material, TileSurface, support_surface_opaque
 from dnd.types.position import PlanarPosition, WorldPosition
-from dnd.types.roof import RoofDefinition
+from dnd.types.roof import RoofDefinition, RoofFeature
 from dnd.world_authoring import remove_world_tile, set_world_tile
 
 
@@ -17,6 +17,9 @@ def place_roof(footprint: Iterable[PlanarPosition], *, eave_z: int,
                openings: Iterable[PlanarPosition] = (),
                form: Literal["flat", "gable", "hip"] = "flat",
                ridge_axis: Literal["x", "y"] | None = None,
+               covering: Literal["thatch", "clay", "slate", "plank", "shingle"] | None = None,
+               gable_finish: Literal["timber", "lining"] | None = None,
+               features: Iterable[RoofFeature] = (),
                author_uuid: UUID | None = None) -> tuple[WorldPosition, ...]:
     """Create one roof, preserving floors below and refusing occupied addresses.
 
@@ -24,8 +27,8 @@ def place_roof(footprint: Iterable[PlanarPosition], *, eave_z: int,
     across the same horizontal plane as flat roofs but offer no landing surface.
     Their visual slopes never become filled cells or native movement ramps.
     """
-    roof = RoofDefinition(footprint=tuple(footprint), eave_z=eave_z,
-                          openings=tuple(openings), form=form, ridge_axis=ridge_axis)
+    roof = RoofDefinition(footprint=tuple(footprint), eave_z=eave_z, openings=tuple(openings), form=form,
+                          ridge_axis=ridge_axis, covering=covering, gable_finish=gable_finish, features=tuple(features))
     surface = TileSurface(base_material=material, roof=roof)
     if not support_surface_opaque(surface):
         raise ValueError("The first roof helper requires an opaque material")

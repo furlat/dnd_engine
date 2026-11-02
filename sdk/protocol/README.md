@@ -1,5 +1,11 @@
 # Production player contract
 
+Schema 32: `ObjectState.face_appearances` carries every authored face of an object the seat receives (camouflage
+shows its disguise's); a row's appearances replace the held ones whole. `RoofDefinition` gains optional
+`covering` (thatch, clay, slate, plank, shingle), `gable_finish` (timber, lining) and `features` (chimney or dormer,
+`{kind, cell, side}`, on a covered footprint cell), omitted when absent. Shaped walls stand on their measured grid
+fit (straight pieces are boundary walls); no field changes for them.
+
 Shaped walls (schema 31): the schema-29 finite-wall fields are removed. `ObjectPlacement.touched_cells`,
 and `height_profile`, `clip_bounds` and `removed_cells` on the wall assembly geometry, served only a
 backend finite-solid path that is gone: a shaped wall (diagonal, curved, broken top) is an ordinary object
@@ -15,7 +21,7 @@ and world fold vector w17. Both SDKs include the regenerated value type.
 `player-api-v1.schema.json` is exported directly from existing native/player type
 owners and the finite `server/protocol.py` envelopes. Its generated field ledger lists the current public roots,
 shared definitions and source owners. `protocol-identity.json` binds
-protocol 1 and player schema 31 to the exact canonical schema digest in `protocol-identity.json`.
+protocol 1 and player schema 32 to the exact canonical schema digest in `protocol-identity.json`.
 
 - `openapi.json`: actual HTTP paths, request/response types, identity headers,
   finite errors and SSE record types. Also served at the running host's `/openapi.json`.
@@ -112,11 +118,11 @@ appearance only; physical materials, support, movement and hazards remain their
 ordinary facts. Replacing a tile appearance uses a new tile UUID.
 
 `ObjectState.face_appearances` (and its sparse `ObjectColumns` column) carries
-`{face, appearance}` for disclosed cardinal faces. It is deliberately absent
-from static `ObjectLook`: that record must not reveal an unseen room's finish.
-For each object row, replace the appearances on its `observed_faces`, including
-clearing a seen face omitted from the appearances, and keep remembered unseen
-faces. Camouflage is applied before disclosure. Empty appearance fields are
+`{face, appearance}` for every authored cardinal face of the object, seen or
+not (schema 32; before it, only observed faces): a face's look is part of the
+object's appearance, like its `wall_base`. Each object row's appearances replace
+the held ones whole. Camouflage is applied before disclosure: an unfound
+disguise sends its own faces' looks. Empty appearance fields are
 omitted. The backend reference fold implements these rules; both SDKs decode
 the regenerated values. Protocol stays 1; the schema identity becomes 21.
 No Godot renderer changes are included in this backend work.

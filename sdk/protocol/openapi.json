@@ -17969,8 +17969,8 @@
             "maximum": 9007199254740991
           },
           "player_schema_version": {
-            "const": 31,
-            "default": 31,
+            "const": 32,
+            "default": 32,
             "title": "Player Schema Version",
             "type": "integer",
             "minimum": -9007199254740991,
@@ -18495,7 +18495,7 @@
       },
       "RoofDefinition": {
         "additionalProperties": false,
-        "description": "Composition data, not an independent physical owner.\n\nActual Tile presence remains authoritative after edits. Coordinates are\nworld XY cells; heights use native five-foot steps. Material belongs to the\ncontaining TileSurface. Ridge direction is visual, never a movement slope.",
+        "description": "Composition data, not an independent physical owner.\n\nActual Tile presence remains authoritative after edits. Coordinates are\nworld XY cells; heights use native five-foot steps. Material belongs to the\ncontaining TileSurface. Ridge direction is visual, never a movement slope.\nThe covering (the roof kit's look), the gable finish and the features are\nauthoring choices for the client's composition; absent, the client falls\nback to the material.",
         "properties": {
           "footprint": {
             "items": {
@@ -18572,6 +18572,49 @@
             ],
             "default": null,
             "title": "Ridge Axis"
+          },
+          "covering": {
+            "anyOf": [
+              {
+                "enum": [
+                  "thatch",
+                  "clay",
+                  "slate",
+                  "plank",
+                  "shingle"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Covering"
+          },
+          "gable_finish": {
+            "anyOf": [
+              {
+                "enum": [
+                  "timber",
+                  "lining"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Gable Finish"
+          },
+          "features": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/RoofFeature"
+            },
+            "title": "Features",
+            "type": "array"
           }
         },
         "required": [
@@ -18579,6 +18622,48 @@
           "eave_z"
         ],
         "title": "RoofDefinition",
+        "type": "object"
+      },
+      "RoofFeature": {
+        "additionalProperties": false,
+        "description": "An authored roof feature the client composes: a chimney or a dormer on one covered cell, facing a side.",
+        "properties": {
+          "kind": {
+            "enum": [
+              "chimney",
+              "dormer"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "cell": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            ],
+            "title": "Cell",
+            "type": "array"
+          },
+          "side": {
+            "$ref": "#/components/schemas/CardinalDirection"
+          }
+        },
+        "required": [
+          "kind",
+          "cell",
+          "side"
+        ],
+        "title": "RoofFeature",
         "type": "object"
       },
       "RowBits": {

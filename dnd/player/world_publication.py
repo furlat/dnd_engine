@@ -163,9 +163,10 @@ def container_granted(world: WorldFacts, view: SensesSnapshot, audience: PlayerA
 
 def disclosed_floor_item(world: WorldFacts, view: SensesSnapshot, identity: UUID, known: Collection[UUID],
                          found: Collection[UUID]) -> FloorItem:
-    """What the seat sees of an observed object now: residues on its observed faces, the suppression rows of
-    providers it perceives (their cells it sees), a remnant naming only known attachments. A camouflaged object is
-    its camouflage's renderer data and its physics, nothing else."""
+    """What the seat sees of an observed object now: every face's authored look (part of its appearance, like its
+    wall base), residues on its observed faces, the suppression rows of providers it perceives (their cells it sees),
+    a remnant naming only known attachments. A camouflaged object is its camouflage's renderer data and its physics,
+    nothing else."""
     obj = world.objects[identity]
     faces = set(observed_faces(world, obj.placement, view.visible))
     residues = {}
@@ -177,7 +178,7 @@ def disclosed_floor_item(world: WorldFacts, view: SensesSnapshot, identity: UUID
     if shows is not None and camouflaged(obj.item, found):
         return FloorItem(item_uuid=identity, item_id=shows.item_id, name=shows.name, visual_item_name=shows.name,
             visual_variant_id=shows.visual_variant_id, wall_base=shows.wall_base, map_char=shows.map_char,
-            face_appearances=tuple(row for row in shows.face_appearances if row.face in faces),
+            face_appearances=shows.face_appearances,
             boundary_structure=shows.boundary_structure, is_open=None, is_lit=None,
             is_pickable=obj.item.is_pickable, blocks_propagation=obj.item.blocks_propagation,
             contact_passage=obj.item.contact_passage,
@@ -192,8 +193,7 @@ def disclosed_floor_item(world: WorldFacts, view: SensesSnapshot, identity: UUID
                     if cell_in(view.visible, position)))}))
     item = obj.item.model_copy(update={"remnant_state": observed_remnant(obj.item.remnant_state, known),
         "construction_suppressions": tuple(suppressions)})
-    return floor_item(item, tuple(residues[key] for key in sorted(residues, key=str)),
-                      tuple(row for row in item.face_appearances if row.face in faces))
+    return floor_item(item, tuple(residues[key] for key in sorted(residues, key=str)), item.face_appearances)
 
 
 def disclosed_world_object(world: WorldFacts, view: SensesSnapshot, identity: UUID,

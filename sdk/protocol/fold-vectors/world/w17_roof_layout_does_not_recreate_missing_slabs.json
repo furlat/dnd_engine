@@ -73,7 +73,7 @@
       "name": "Stone floor"
      },
      {
-      "look_id": "bcc0db8dd76ca1e5",
+      "look_id": "de16dfe01b714c99",
       "surface": {
        "base_material": "wood",
        "layers": [],
@@ -101,7 +101,19 @@
          ]
         ],
         "form": "gable",
-        "ridge_axis": "x"
+        "ridge_axis": "x",
+        "covering": "slate",
+        "gable_finish": "lining",
+        "features": [
+         {
+          "kind": "dormer",
+          "cell": [
+           5,
+           4
+          ],
+          "side": "south"
+         }
+        ]
        }
       },
       "name": "Roof"
@@ -124,7 +136,7 @@
        2
       ],
       "tile_uuid": "981af6e1-1f11-5314-88f7-906bfbac0799",
-      "look": "bcc0db8dd76ca1e5"
+      "look": "de16dfe01b714c99"
      },
      {
       "position": [
@@ -133,7 +145,7 @@
        2
       ],
       "tile_uuid": "9821d478-2259-5631-ba89-ec93617b7aba",
-      "look": "bcc0db8dd76ca1e5"
+      "look": "de16dfe01b714c99"
      }
     ]
    },
@@ -205,7 +217,19 @@
           ]
          ],
          "form": "gable",
-         "ridge_axis": "x"
+         "ridge_axis": "x",
+         "covering": "slate",
+         "gable_finish": "lining",
+         "features": [
+          {
+           "kind": "dormer",
+           "cell": [
+            5,
+            4
+           ],
+           "side": "south"
+          }
+         ]
         }
        },
        "name": "Roof",
@@ -261,7 +285,19 @@
           ]
          ],
          "form": "gable",
-         "ridge_axis": "x"
+         "ridge_axis": "x",
+         "covering": "slate",
+         "gable_finish": "lining",
+         "features": [
+          {
+           "kind": "dormer",
+           "cell": [
+            5,
+            4
+           ],
+           "side": "south"
+          }
+         ]
         }
        },
        "name": "Roof",
@@ -371,7 +407,19 @@
           ]
          ],
          "form": "gable",
-         "ridge_axis": "x"
+         "ridge_axis": "x",
+         "covering": "slate",
+         "gable_finish": "lining",
+         "features": [
+          {
+           "kind": "dormer",
+           "cell": [
+            5,
+            4
+           ],
+           "side": "south"
+          }
+         ]
         }
        },
        "name": "Roof",

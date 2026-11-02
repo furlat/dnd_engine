@@ -29,7 +29,7 @@ export type Kind = "health";
 export type Status = "ok";
 export type Kind1 = "bootstrap";
 export type ProtocolVersion = 1;
-export type PlayerSchemaVersion = 31;
+export type PlayerSchemaVersion = 32;
 export type SchemaDigest = string;
 export type GameId = string;
 export type GameEpoch = string;
@@ -2185,6 +2185,15 @@ export type EaveZ = number;
 export type Openings = [number, number][];
 export type Form4 = "flat" | "gable" | "hip";
 export type RidgeAxis = ("x" | "y") | null;
+export type Covering = ("thatch" | "clay" | "slate" | "plank" | "shingle") | null;
+export type GableFinish = ("timber" | "lining") | null;
+export type Kind62 = "chimney" | "dormer";
+/**
+ * @minItems 2
+ * @maxItems 2
+ */
+export type Cell = [number, number];
+export type Features = RoofFeature[];
 export type Name10 = string;
 export type TileLooks = TileLook[];
 /**
@@ -2590,7 +2599,7 @@ export type CellPlanes1 = SensoryCellPlane[];
 export type Lineage = number;
 export type ApplicationId1 = string | null;
 export type Resolutions = PlayerResolution[];
-export type Kind62 = "ack";
+export type Kind63 = "ack";
 export type ActorUuid3 = string;
 export type StateRevision1 = string;
 export type ForceAttack = boolean;
@@ -2598,12 +2607,12 @@ export type CorrelationId = string;
 export type GameId2 = string;
 export type GameEpoch2 = string;
 export type AudienceId2 = string;
-export type Kind63 = "choices";
+export type Kind64 = "choices";
 export type StateRevision2 = string;
 export type CorrelationId1 = string;
 export type ForceAttack1 = boolean;
 export type Uuid2 = string;
-export type Kind64 = "creature" | "object";
+export type Kind65 = "creature" | "object";
 export type Name15 = string | null;
 export type Subjects = ChoiceSubject[];
 export type Positions4 = [number, number, number][];
@@ -2622,7 +2631,7 @@ export type FromPosition2 = number;
 export type ToPosition2 = number;
 export type OpportunityAttackExposures = ChoiceExposure[];
 export type SafePathOpportunityAttackExposures = ChoiceExposure[];
-export type Kind65 = "subject";
+export type Kind66 = "subject";
 export type Subject = number;
 export type Position16 = number | null;
 export type Index2 = number;
@@ -2636,7 +2645,7 @@ export type Path8 = number[] | null;
 export type SafePath1 = number[] | null;
 export type OpportunityAttackExposures1 = ChoiceExposure[];
 export type SafePathOpportunityAttackExposures1 = ChoiceExposure[];
-export type Kind66 = "position";
+export type Kind67 = "position";
 export type Position17 = number;
 export type Index3 = number;
 export type Distance2 = number | null;
@@ -2649,7 +2658,7 @@ export type Path9 = number[] | null;
 export type SafePath2 = number[] | null;
 export type OpportunityAttackExposures2 = ChoiceExposure[];
 export type SafePathOpportunityAttackExposures2 = ChoiceExposure[];
-export type Kind67 = "self";
+export type Kind68 = "self";
 export type TargetSets = (SubjectBinding | PositionBinding | SelfBinding)[][];
 export type DiscoveryGeneration = number;
 export type EntityUuid16 = string;
@@ -2697,13 +2706,13 @@ export type TargetType =
  * Position input required after choosing a discovery target.
  */
 export type PositionSelection = (SinglePositionSelection | PositionPathSelection | EntityDestinationSelection) | null;
-export type Kind68 = "single";
-export type Kind69 = "path";
+export type Kind69 = "single";
+export type Kind70 = "path";
 export type MaxLengthFeet = number;
 export type MaxSegments = number;
 export type AllowOriginStart = boolean;
 export type OriginStartOffsetCells = number;
-export type Kind70 = "entity_destination";
+export type Kind71 = "entity_destination";
 export type RangeFeet1 = number | null;
 export type CandidateSource = "visible" | "reachable" | "transfer";
 export type RequiresUnoccupied = boolean;
@@ -3272,7 +3281,7 @@ export type CastAtLevel1 = number | null;
 export type GameId3 = string;
 export type GameEpoch3 = string;
 export type AudienceId3 = string;
-export type Kind71 = "preview";
+export type Kind72 = "preview";
 export type StateRevision4 = string;
 export type Subjects1 = ChoiceSubject[];
 export type Positions5 = [number, number, number][];
@@ -3343,10 +3352,10 @@ export type Intent =
   | ToggleHandlerIntent
   | PrepareSpellsIntent
   | StudySpellMasteryIntent;
-export type Kind72 = "execute_selection";
+export type Kind73 = "execute_selection";
 export type DiscoveryGeneration3 = number;
-export type Kind73 = "end_turn";
-export type Kind74 = "equip";
+export type Kind74 = "end_turn";
+export type Kind75 = "equip";
 export type ItemUuid10 = string;
 export type Slot2 = WeaponSlot | BodyPart | RingSlot;
 /**
@@ -3357,35 +3366,35 @@ export type BodyPart = "Head" | "Body" | "Hands" | "Legs" | "Feet" | "Amulet" | 
  * Concrete ring positions for items whose body part is ``RING``.
  */
 export type RingSlot = "Left Ring" | "Right Ring";
-export type Kind75 = "unequip";
+export type Kind76 = "unequip";
 export type Slot3 = WeaponSlot | BodyPart | RingSlot;
-export type Kind76 = "toggle_handler";
+export type Kind77 = "toggle_handler";
 export type DiscoveryGeneration4 = number;
 export type HandlerUuid = string;
 export type Enabled2 = boolean;
-export type Kind77 = "prepare_spells";
-export type Kind78 = "study_spell_mastery";
+export type Kind78 = "prepare_spells";
+export type Kind79 = "study_spell_mastery";
 export type RankOneSpellId = string;
 export type RankTwoSpellId = string;
 export type Hours = number;
-export type Kind79 = "receipt";
+export type Kind80 = "receipt";
 export type Receipt =
   PendingReceipt | CommittedReceipt | RejectedReceipt | IndeterminateReceipt | ExpiredReceipt | UnknownReceipt;
 export type GameId4 = string;
 export type GameEpoch4 = string;
 export type AudienceId4 = string;
 export type CommandNumber1 = number;
-export type Kind80 = "pending";
+export type Kind81 = "pending";
 export type GameId5 = string;
 export type GameEpoch5 = string;
 export type AudienceId5 = string;
 export type CommandNumber2 = number;
-export type Kind81 = "committed";
+export type Kind82 = "committed";
 export type GameId6 = string;
 export type GameEpoch6 = string;
 export type AudienceId6 = string;
 export type CommandNumber3 = number;
-export type Kind82 = "rejected";
+export type Kind83 = "rejected";
 export type Reason4 =
   | "stale_state"
   | "stale_discovery"
@@ -3400,23 +3409,23 @@ export type GameId7 = string;
 export type GameEpoch7 = string;
 export type AudienceId7 = string;
 export type CommandNumber4 = number;
-export type Kind83 = "indeterminate";
+export type Kind84 = "indeterminate";
 export type IncidentId1 = string;
 export type GameId8 = string;
 export type GameEpoch8 = string;
 export type AudienceId8 = string;
 export type CommandNumber5 = number;
-export type Kind84 = "expired";
+export type Kind85 = "expired";
 export type GameId9 = string;
 export type GameEpoch9 = string;
 export type AudienceId9 = string;
 export type CommandNumber6 = number;
-export type Kind85 = "unknown";
-export type Kind86 = "content";
+export type Kind86 = "unknown";
+export type Kind87 = "content";
 export type Revision1 = string;
 export type Descriptors = ContentDescriptor[];
-export type Kind87 = "ready";
-export type Kind88 = "stream_status";
+export type Kind88 = "ready";
+export type Kind89 = "stream_status";
 export type Generation1 = string;
 export type ObserverUuid3 = string;
 export type Lineage1 = number;
@@ -3434,7 +3443,7 @@ export type EncounterLogIndex = number;
 export type OperationEndCursor = number;
 export type CombatLogAppends = CombatLogAppend[];
 export type ContentAdditions1 = ContentDescriptor[];
-export type Kind89 = "operation";
+export type Kind90 = "operation";
 export type StateRevision6 = string;
 export type CommandNumber7 = number | null;
 export type ApiError =
@@ -3465,140 +3474,140 @@ export type ApiError =
   | ErrorGameFailed
   | ErrorGameClosed
   | ErrorInternalFailure;
-export type Kind90 = "error";
+export type Kind91 = "error";
 export type IncidentId2 = string | null;
 export type Code = "invalid_request";
 export type HttpStatus = 400;
 export type Retryable = false;
-export type Kind91 = "error";
+export type Kind92 = "error";
 export type IncidentId3 = string | null;
 export type Code1 = "unauthenticated";
 export type HttpStatus1 = 401;
 export type Retryable1 = false;
-export type Kind92 = "error";
+export type Kind93 = "error";
 export type IncidentId4 = string | null;
 export type Code2 = "forbidden";
 export type HttpStatus2 = 403;
 export type Retryable2 = false;
-export type Kind93 = "error";
+export type Kind94 = "error";
 export type IncidentId5 = string | null;
 export type Code3 = "game_not_found";
 export type HttpStatus3 = 404;
 export type Retryable3 = false;
-export type Kind94 = "error";
+export type Kind95 = "error";
 export type IncidentId6 = string | null;
 export type Code4 = "epoch_mismatch";
 export type HttpStatus4 = 409;
 export type Retryable4 = false;
-export type Kind95 = "error";
+export type Kind96 = "error";
 export type IncidentId7 = string | null;
 export type Code5 = "audience_mismatch";
 export type HttpStatus5 = 403;
 export type Retryable5 = false;
-export type Kind96 = "error";
+export type Kind97 = "error";
 export type IncidentId8 = string | null;
 export type Code6 = "attachment_replaced";
 export type HttpStatus6 = 409;
 export type Retryable6 = false;
-export type Kind97 = "error";
+export type Kind98 = "error";
 export type IncidentId9 = string | null;
 export type Code7 = "attachment_conflict";
 export type HttpStatus7 = 409;
 export type Retryable7 = false;
-export type Kind98 = "error";
+export type Kind99 = "error";
 export type IncidentId10 = string | null;
 export type Code8 = "command_conflict";
 export type HttpStatus8 = 409;
 export type Retryable8 = false;
-export type Kind99 = "error";
+export type Kind100 = "error";
 export type IncidentId11 = string | null;
 export type Code9 = "command_number";
 export type HttpStatus9 = 409;
 export type Retryable9 = false;
-export type Kind100 = "error";
+export type Kind101 = "error";
 export type IncidentId12 = string | null;
 export type Code10 = "stale_state";
 export type HttpStatus10 = 409;
 export type Retryable10 = false;
-export type Kind101 = "error";
+export type Kind102 = "error";
 export type IncidentId13 = string | null;
 export type Code11 = "stale_discovery";
 export type HttpStatus11 = 409;
 export type Retryable11 = false;
-export type Kind102 = "error";
+export type Kind103 = "error";
 export type IncidentId14 = string | null;
 export type Code12 = "not_your_turn";
 export type HttpStatus12 = 409;
 export type Retryable12 = false;
-export type Kind103 = "error";
+export type Kind104 = "error";
 export type IncidentId15 = string | null;
 export type Code13 = "catch_up_required";
 export type HttpStatus13 = 409;
 export type Retryable13 = false;
-export type Kind104 = "error";
+export type Kind105 = "error";
 export type IncidentId16 = string | null;
 export type Code14 = "query_superseded";
 export type HttpStatus14 = 409;
 export type Retryable14 = false;
-export type Kind105 = "error";
+export type Kind106 = "error";
 export type IncidentId17 = string | null;
 export type Code15 = "invalid_cursor";
 export type HttpStatus15 = 400;
 export type Retryable15 = false;
-export type Kind106 = "error";
+export type Kind107 = "error";
 export type IncidentId18 = string | null;
 export type Code16 = "resume_unavailable";
 export type HttpStatus16 = 410;
 export type Retryable16 = false;
-export type Kind107 = "error";
+export type Kind108 = "error";
 export type IncidentId19 = string | null;
 export type Code17 = "protocol_mismatch";
 export type HttpStatus17 = 409;
 export type Retryable17 = false;
-export type Kind108 = "error";
+export type Kind109 = "error";
 export type IncidentId20 = string | null;
 export type Code18 = "request_too_large";
 export type HttpStatus18 = 413;
 export type Retryable18 = false;
-export type Kind109 = "error";
+export type Kind110 = "error";
 export type IncidentId21 = string | null;
 export type Code19 = "response_too_large";
 export type HttpStatus19 = 500;
 export type Retryable19 = false;
-export type Kind110 = "error";
+export type Kind111 = "error";
 export type IncidentId22 = string | null;
 export type Code20 = "busy";
 export type HttpStatus20 = 429;
 export type Retryable20 = true;
 export type RetryAfterMs = number;
-export type Kind111 = "error";
+export type Kind112 = "error";
 export type IncidentId23 = string | null;
 export type Code21 = "starting";
 export type HttpStatus21 = 503;
 export type Retryable21 = true;
 export type RetryAfterMs1 = number;
-export type Kind112 = "error";
+export type Kind113 = "error";
 export type IncidentId24 = string | null;
 export type Code22 = "recording_capacity";
 export type HttpStatus22 = 503;
 export type Retryable22 = true;
 export type RetryAfterMs2 = number;
-export type Kind113 = "error";
+export type Kind114 = "error";
 export type IncidentId25 = string | null;
 export type Code23 = "game_terminal";
 export type HttpStatus23 = 409;
 export type Retryable23 = false;
-export type Kind114 = "error";
+export type Kind115 = "error";
 export type IncidentId26 = string | null;
 export type Code24 = "game_failed";
 export type HttpStatus24 = 503;
 export type Retryable24 = false;
-export type Kind115 = "error";
+export type Kind116 = "error";
 export type IncidentId27 = string | null;
 export type Code25 = "game_closed";
 export type HttpStatus25 = 410;
 export type Retryable25 = false;
-export type Kind116 = "error";
+export type Kind117 = "error";
 export type IncidentId28 = string | null;
 export type Code26 = "internal_failure";
 export type HttpStatus26 = 500;
@@ -5600,6 +5609,9 @@ export interface SurfaceLayer {
  * Actual Tile presence remains authoritative after edits. Coordinates are
  * world XY cells; heights use native five-foot steps. Material belongs to the
  * containing TileSurface. Ridge direction is visual, never a movement slope.
+ * The covering (the roof kit's look), the gable finish and the features are
+ * authoring choices for the client's composition; absent, the client falls
+ * back to the material.
  */
 export interface RoofDefinition {
   footprint: Footprint;
@@ -5607,6 +5619,17 @@ export interface RoofDefinition {
   openings?: Openings;
   form?: Form4;
   ridge_axis?: RidgeAxis;
+  covering?: Covering;
+  gable_finish?: GableFinish;
+  features?: Features;
+}
+/**
+ * An authored roof feature the client composes: a chimney or a dormer on one covered cell, facing a side.
+ */
+export interface RoofFeature {
+  kind: Kind62;
+  cell: Cell;
+  side: CardinalDirection;
 }
 /**
  * A tile's fixed part, sent once per tile uuid: no writer changes it for one uuid (a replaced tile has a new
@@ -6306,7 +6329,7 @@ export interface AckRequest {
   cursor: PlayerCursor;
 }
 export interface AckResponse {
-  kind?: Kind62;
+  kind?: Kind63;
   cursor: PlayerCursor;
   catch_up_cursor: PlayerCursor;
 }
@@ -6320,7 +6343,7 @@ export interface ChoicesResponse {
   game_id: GameId2;
   game_epoch: GameEpoch2;
   audience_id: AudienceId2;
-  kind?: Kind63;
+  kind?: Kind64;
   state_revision: StateRevision2;
   correlation_id: CorrelationId1;
   force_attack: ForceAttack1;
@@ -6343,7 +6366,7 @@ export interface PlayerChoices {
 }
 export interface ChoiceSubject {
   uuid: Uuid2;
-  kind: Kind64;
+  kind: Kind65;
   name?: Name15;
 }
 export interface SubjectBinding {
@@ -6358,7 +6381,7 @@ export interface SubjectBinding {
   safe_path?: SafePath;
   opportunity_attack_exposures?: OpportunityAttackExposures;
   safe_path_opportunity_attack_exposures?: SafePathOpportunityAttackExposures;
-  kind: Kind65;
+  kind: Kind66;
   subject: Subject;
   position?: Position16;
 }
@@ -6380,7 +6403,7 @@ export interface PositionBinding {
   safe_path?: SafePath1;
   opportunity_attack_exposures?: OpportunityAttackExposures1;
   safe_path_opportunity_attack_exposures?: SafePathOpportunityAttackExposures1;
-  kind: Kind66;
+  kind: Kind67;
   position: Position17;
 }
 export interface SelfBinding {
@@ -6395,7 +6418,7 @@ export interface SelfBinding {
   safe_path?: SafePath2;
   opportunity_attack_exposures?: OpportunityAttackExposures2;
   safe_path_opportunity_attack_exposures?: SafePathOpportunityAttackExposures2;
-  kind: Kind67;
+  kind: Kind68;
 }
 export interface PlayerAction {
   discovery_generation?: DiscoveryGeneration1;
@@ -6476,13 +6499,13 @@ export interface PlayerAction {
  * One selected position, such as a ring's center.
  */
 export interface SinglePositionSelection {
-  kind?: Kind68;
+  kind?: Kind69;
 }
 /**
  * Ordered vertices with an authored segment/length budget.
  */
 export interface PositionPathSelection {
-  kind?: Kind69;
+  kind?: Kind70;
   max_length_feet: MaxLengthFeet;
   max_segments?: MaxSegments;
   allow_origin_start?: AllowOriginStart;
@@ -6492,7 +6515,7 @@ export interface PositionPathSelection {
  * One creature followed by one independently selected destination.
  */
 export interface EntityDestinationSelection {
-  kind?: Kind70;
+  kind?: Kind71;
 }
 /**
  * Where a position action may aim (plan §14.4 region descriptors).
@@ -6761,7 +6784,7 @@ export interface PreviewResponse {
   game_id: GameId3;
   game_epoch: GameEpoch3;
   audience_id: AudienceId3;
-  kind?: Kind71;
+  kind?: Kind72;
   state_revision: StateRevision4;
   request: PreviewRequest;
   preview: PlayerSelectionPreview;
@@ -6809,15 +6832,15 @@ export interface CommandRequest {
   intent: Intent;
 }
 export interface ExecuteSelectionIntent {
-  kind?: Kind72;
+  kind?: Kind73;
   discovery_generation: DiscoveryGeneration3;
   selection: ActionSelection;
 }
 export interface EndTurnIntent {
-  kind?: Kind73;
+  kind?: Kind74;
 }
 export interface EquipIntent {
-  kind?: Kind74;
+  kind?: Kind75;
   item: EquipItem;
 }
 export interface EquipItem {
@@ -6825,14 +6848,14 @@ export interface EquipItem {
   slot: Slot2;
 }
 export interface UnequipIntent {
-  kind?: Kind75;
+  kind?: Kind76;
   item: UnequipItem;
 }
 export interface UnequipItem {
   slot: Slot3;
 }
 export interface ToggleHandlerIntent {
-  kind?: Kind76;
+  kind?: Kind77;
   discovery_generation: DiscoveryGeneration4;
   handler: ToggleHandler;
 }
@@ -6841,11 +6864,11 @@ export interface ToggleHandler {
   enabled: Enabled2;
 }
 export interface PrepareSpellsIntent {
-  kind?: Kind77;
+  kind?: Kind78;
   selection: PreparedSpellSelection;
 }
 export interface StudySpellMasteryIntent {
-  kind?: Kind78;
+  kind?: Kind79;
   selection: SpellMasteryStudy;
 }
 export interface SpellMasteryStudy {
@@ -6854,7 +6877,7 @@ export interface SpellMasteryStudy {
   hours?: Hours;
 }
 export interface ReceiptResponse {
-  kind?: Kind79;
+  kind?: Kind80;
   receipt: Receipt;
 }
 export interface PendingReceipt {
@@ -6862,14 +6885,14 @@ export interface PendingReceipt {
   game_epoch: GameEpoch4;
   audience_id: AudienceId4;
   command_number: CommandNumber1;
-  kind?: Kind80;
+  kind?: Kind81;
 }
 export interface CommittedReceipt {
   game_id: GameId5;
   game_epoch: GameEpoch5;
   audience_id: AudienceId5;
   command_number: CommandNumber2;
-  kind?: Kind81;
+  kind?: Kind82;
   cursor: PlayerCursor;
 }
 export interface RejectedReceipt {
@@ -6877,7 +6900,7 @@ export interface RejectedReceipt {
   game_epoch: GameEpoch6;
   audience_id: AudienceId6;
   command_number: CommandNumber3;
-  kind?: Kind82;
+  kind?: Kind83;
   reason: Reason4;
 }
 export interface IndeterminateReceipt {
@@ -6885,7 +6908,7 @@ export interface IndeterminateReceipt {
   game_epoch: GameEpoch7;
   audience_id: AudienceId7;
   command_number: CommandNumber4;
-  kind?: Kind83;
+  kind?: Kind84;
   incident_id: IncidentId1;
 }
 export interface ExpiredReceipt {
@@ -6893,29 +6916,29 @@ export interface ExpiredReceipt {
   game_epoch: GameEpoch8;
   audience_id: AudienceId8;
   command_number: CommandNumber5;
-  kind?: Kind84;
+  kind?: Kind85;
 }
 export interface UnknownReceipt {
   game_id: GameId9;
   game_epoch: GameEpoch9;
   audience_id: AudienceId9;
   command_number: CommandNumber6;
-  kind?: Kind85;
+  kind?: Kind86;
 }
 export interface ContentResponse {
-  kind?: Kind86;
+  kind?: Kind87;
   revision: Revision1;
   descriptors: Descriptors;
 }
 export interface StreamReady {
-  kind?: Kind87;
+  kind?: Kind88;
   protocol: ProtocolIdentity;
   after: PlayerCursor;
   head: PlayerCursor;
   status: StatusSnapshot;
 }
 export interface StreamStatus {
-  kind?: Kind88;
+  kind?: Kind89;
   status: StatusSnapshot;
 }
 export interface PlayerOperation {
@@ -6925,7 +6948,7 @@ export interface PlayerOperation {
   hud: PlayerHUDPatch | null;
   combat_log_appends: CombatLogAppends;
   content_additions: ContentAdditions1;
-  kind?: Kind89;
+  kind?: Kind90;
   protocol: ProtocolIdentity;
   cursor: PlayerCursor;
   state_revision: StateRevision6;
@@ -6994,98 +7017,98 @@ export interface CombatLogAppend {
   entry: PlayerLogEntry;
 }
 export interface ErrorInvalidRequest {
-  kind?: Kind90;
+  kind?: Kind91;
   incident_id?: IncidentId2;
   code?: Code;
   http_status?: HttpStatus;
   retryable?: Retryable;
 }
 export interface ErrorUnauthenticated {
-  kind?: Kind91;
+  kind?: Kind92;
   incident_id?: IncidentId3;
   code?: Code1;
   http_status?: HttpStatus1;
   retryable?: Retryable1;
 }
 export interface ErrorForbidden {
-  kind?: Kind92;
+  kind?: Kind93;
   incident_id?: IncidentId4;
   code?: Code2;
   http_status?: HttpStatus2;
   retryable?: Retryable2;
 }
 export interface ErrorGameNotFound {
-  kind?: Kind93;
+  kind?: Kind94;
   incident_id?: IncidentId5;
   code?: Code3;
   http_status?: HttpStatus3;
   retryable?: Retryable3;
 }
 export interface ErrorEpochMismatch {
-  kind?: Kind94;
+  kind?: Kind95;
   incident_id?: IncidentId6;
   code?: Code4;
   http_status?: HttpStatus4;
   retryable?: Retryable4;
 }
 export interface ErrorAudienceMismatch {
-  kind?: Kind95;
+  kind?: Kind96;
   incident_id?: IncidentId7;
   code?: Code5;
   http_status?: HttpStatus5;
   retryable?: Retryable5;
 }
 export interface ErrorAttachmentReplaced {
-  kind?: Kind96;
+  kind?: Kind97;
   incident_id?: IncidentId8;
   code?: Code6;
   http_status?: HttpStatus6;
   retryable?: Retryable6;
 }
 export interface ErrorAttachmentConflict {
-  kind?: Kind97;
+  kind?: Kind98;
   incident_id?: IncidentId9;
   code?: Code7;
   http_status?: HttpStatus7;
   retryable?: Retryable7;
 }
 export interface ErrorCommandConflict {
-  kind?: Kind98;
+  kind?: Kind99;
   incident_id?: IncidentId10;
   code?: Code8;
   http_status?: HttpStatus8;
   retryable?: Retryable8;
 }
 export interface ErrorCommandNumber {
-  kind?: Kind99;
+  kind?: Kind100;
   incident_id?: IncidentId11;
   code?: Code9;
   http_status?: HttpStatus9;
   retryable?: Retryable9;
 }
 export interface ErrorStaleState {
-  kind?: Kind100;
+  kind?: Kind101;
   incident_id?: IncidentId12;
   code?: Code10;
   http_status?: HttpStatus10;
   retryable?: Retryable10;
 }
 export interface ErrorStaleDiscovery {
-  kind?: Kind101;
+  kind?: Kind102;
   incident_id?: IncidentId13;
   code?: Code11;
   http_status?: HttpStatus11;
   retryable?: Retryable11;
 }
 export interface ErrorNotYourTurn {
-  kind?: Kind102;
+  kind?: Kind103;
   incident_id?: IncidentId14;
   code?: Code12;
   http_status?: HttpStatus12;
   retryable?: Retryable12;
 }
 export interface ErrorCatchUpRequired {
-  kind?: Kind103;
+  kind?: Kind104;
   incident_id?: IncidentId15;
   code?: Code13;
   http_status?: HttpStatus13;
@@ -7093,21 +7116,21 @@ export interface ErrorCatchUpRequired {
   required_cursor: PlayerCursor;
 }
 export interface ErrorQuerySuperseded {
-  kind?: Kind104;
+  kind?: Kind105;
   incident_id?: IncidentId16;
   code?: Code14;
   http_status?: HttpStatus14;
   retryable?: Retryable14;
 }
 export interface ErrorInvalidCursor {
-  kind?: Kind105;
+  kind?: Kind106;
   incident_id?: IncidentId17;
   code?: Code15;
   http_status?: HttpStatus15;
   retryable?: Retryable15;
 }
 export interface ErrorResumeUnavailable {
-  kind?: Kind106;
+  kind?: Kind107;
   incident_id?: IncidentId18;
   code?: Code16;
   http_status?: HttpStatus16;
@@ -7115,28 +7138,28 @@ export interface ErrorResumeUnavailable {
   earliest_cursor: PlayerCursor | null;
 }
 export interface ErrorProtocolMismatch {
-  kind?: Kind107;
+  kind?: Kind108;
   incident_id?: IncidentId19;
   code?: Code17;
   http_status?: HttpStatus17;
   retryable?: Retryable17;
 }
 export interface ErrorRequestTooLarge {
-  kind?: Kind108;
+  kind?: Kind109;
   incident_id?: IncidentId20;
   code?: Code18;
   http_status?: HttpStatus18;
   retryable?: Retryable18;
 }
 export interface ErrorResponseTooLarge {
-  kind?: Kind109;
+  kind?: Kind110;
   incident_id?: IncidentId21;
   code?: Code19;
   http_status?: HttpStatus19;
   retryable?: Retryable19;
 }
 export interface ErrorBusy {
-  kind?: Kind110;
+  kind?: Kind111;
   incident_id?: IncidentId22;
   code?: Code20;
   http_status?: HttpStatus20;
@@ -7144,7 +7167,7 @@ export interface ErrorBusy {
   retry_after_ms?: RetryAfterMs;
 }
 export interface ErrorStarting {
-  kind?: Kind111;
+  kind?: Kind112;
   incident_id?: IncidentId23;
   code?: Code21;
   http_status?: HttpStatus21;
@@ -7152,7 +7175,7 @@ export interface ErrorStarting {
   retry_after_ms?: RetryAfterMs1;
 }
 export interface ErrorRecordingCapacity {
-  kind?: Kind112;
+  kind?: Kind113;
   incident_id?: IncidentId24;
   code?: Code22;
   http_status?: HttpStatus22;
@@ -7160,28 +7183,28 @@ export interface ErrorRecordingCapacity {
   retry_after_ms?: RetryAfterMs2;
 }
 export interface ErrorGameTerminal {
-  kind?: Kind113;
+  kind?: Kind114;
   incident_id?: IncidentId25;
   code?: Code23;
   http_status?: HttpStatus23;
   retryable?: Retryable23;
 }
 export interface ErrorGameFailed {
-  kind?: Kind114;
+  kind?: Kind115;
   incident_id?: IncidentId26;
   code?: Code24;
   http_status?: HttpStatus24;
   retryable?: Retryable24;
 }
 export interface ErrorGameClosed {
-  kind?: Kind115;
+  kind?: Kind116;
   incident_id?: IncidentId27;
   code?: Code25;
   http_status?: HttpStatus25;
   retryable?: Retryable25;
 }
 export interface ErrorInternalFailure {
-  kind?: Kind116;
+  kind?: Kind117;
   incident_id?: IncidentId28;
   code?: Code26;
   http_status?: HttpStatus26;

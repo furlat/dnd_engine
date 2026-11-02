@@ -1,4 +1,5 @@
-"""Only observed wall designs reach a seat; cold recording preserves both sides."""
+"""A seat receives every face's authored look of a wall it receives (camouflage shows its disguise's);
+cold recording preserves both sides."""
 
 from dataclasses import replace
 from uuid import uuid4
@@ -42,26 +43,22 @@ def views(state, identity):
     return {row.face: row.appearance for row in state.objects[identity].item.face_appearances}
 
 
-@pytest.mark.parametrize(("visible", "shown", "hidden"), (
-    (((1, 0, 0),), WEST, EAST), (((2, 0, 0),), EAST, WEST),
-))
-def test_opposite_observers_receive_only_their_wall_face_even_in_first_static_packet(visible, shown, hidden):
+@pytest.mark.parametrize("visible", (((1, 0, 0),), ((2, 0, 0),)))
+def test_an_observer_on_either_side_receives_every_face_even_in_first_static_packet(visible):
     obj = wall()
     start = initial((obj,), visible, {})
     _, public = begin_projection(SessionProjection(), start)
     encoded = PUBLIC.dump_json(public)
     restored = PUBLIC.validate_json(encoded)
     state = reduce_initialization(restored)
-    assert views(state, obj.item.item_uuid) == {shown.face: shown.appearance}
-    assert shown.appearance.appearance_key.encode() in encoded
-    assert hidden.appearance.appearance_key.encode() not in encoded
-    for decoration in hidden.appearance.decorations:
-        assert decoration.appearance_key.encode() not in encoded
+    assert views(state, obj.item.item_uuid) == {EAST.face: EAST.appearance, WEST.face: WEST.appearance}
+    for decoration in WEST.appearance.decorations:
+        assert decoration.appearance_key.encode() in encoded
     # A new seat reconstructed from the same recording receives the same permitted facts.
     assert check(start, ())[0] == state
 
 
-def test_unseen_face_memory_survives_until_that_face_is_observed_again():
+def test_a_repaint_reaches_the_seat_when_it_next_sees_the_wall():
     obj = wall()
     identity = obj.item.item_uuid
     start = initial((obj,), ((1, 0, 0),), {})
@@ -75,13 +72,13 @@ def test_unseen_face_memory_survives_until_that_face_is_observed_again():
         sensory(start.observer_uuid, visible_cells_added=[(2, 0, 0)]),
         sensory(start.observer_uuid, visible_cells_added=[(1, 0, 0)]),
     ))
-    assert views(states[0], identity) == {WEST.face: WEST.appearance}
-    assert views(states[2], identity) == {WEST.face: WEST.appearance}
-    assert views(states[3], identity) == {WEST.face: WEST.appearance, painted.face: painted.appearance}
+    assert views(states[0], identity) == {WEST.face: WEST.appearance, EAST.face: EAST.appearance}
+    assert views(states[2], identity) == {WEST.face: WEST.appearance, EAST.face: EAST.appearance}   # out of sight
+    assert views(states[3], identity) == {painted.face: painted.appearance}
     assert views(states[4], identity) == {painted.face: painted.appearance}
 
 
-def test_finished_camouflage_hides_real_design_and_unobserved_fake_side_until_opened():
+def test_finished_camouflage_shows_every_fake_face_and_hides_the_real_design_until_opened():
     fake_west = FaceAppearance(face=CardinalDirection.WEST, appearance=SurfaceAppearance(
         appearance_key="authored.wall_lining.gray_marble"))
     fake_east = FaceAppearance(face=CardinalDirection.EAST, appearance=SurfaceAppearance(
@@ -94,21 +91,22 @@ def test_finished_camouflage_hides_real_design_and_unobserved_fake_side_until_op
     encoded = PUBLIC.dump_json(public)
     assert b"secret_stone" not in encoded and b"redwood" not in encoded
     assert reduce_initialization(PUBLIC.validate_json(encoded)).objects[obj.item.item_uuid].item.wall_base == "gray-stone"
-    for hidden in (fake_east, EAST, WEST):
+    for hidden in (EAST, WEST):
         assert hidden.appearance.appearance_key.encode() not in encoded
+    assert fake_east.appearance.appearance_key.encode() in encoded
     identity = obj.item.item_uuid
     opened = obj.model_copy(update={"item": obj.item.model_copy(update={"is_open": True})})
     changed = WorldModifiedEvent.model_validate(dict(source_entity_uuid=start.observer_uuid, use_register=False,
         phase=EventPhase.COMPLETION, object_uuid=identity, before=obj, after=opened), context=PASSIVE_EVENT_REPLAY)
     before, after = check(start, (changed,))
-    assert views(before, identity) == {fake_west.face: fake_west.appearance}
-    assert views(after, identity) == {WEST.face: WEST.appearance}
+    assert views(before, identity) == {fake_west.face: fake_west.appearance, fake_east.face: fake_east.appearance}
+    assert views(after, identity) == {WEST.face: WEST.appearance, EAST.face: EAST.appearance}
     assert after.objects[identity].item.item_id == "environment.door.secret_stone"
     assert before.objects[identity].item.wall_base == "gray-stone"
     assert after.objects[identity].item.wall_base == "redwood"
 
 
-def test_objective_log_keeps_both_faces_while_the_seat_replay_filters_them():
+def test_objective_log_and_seat_replay_both_keep_every_face():
     obj = wall(wall_base="pale-stone")
     start = initial((obj,), ((1, 0, 0),), {})
     world = start.admitted[0][1]
@@ -116,7 +114,7 @@ def test_objective_log_keeps_both_faces_while_the_seat_replay_filters_them():
     assert isinstance(decoded, WorldInitializedEvent)
     assert decoded.objects[0].item.face_appearances == (EAST, WEST)
     assert decoded.objects[0].item.wall_base == "pale-stone"
-    assert views(check(start, ())[0], obj.item.item_uuid) == {WEST.face: WEST.appearance}
+    assert views(check(start, ())[0], obj.item.item_uuid) == {WEST.face: WEST.appearance, EAST.face: EAST.appearance}
 
 
 def test_ordinary_objects_keep_the_empty_appearance_field_off_the_wire():
@@ -172,15 +170,12 @@ def elevated_wall_start(*, direction=CardinalDirection.EAST, opposite_height=Non
 
 @pytest.mark.parametrize("direction", tuple(CardinalDirection))
 @pytest.mark.parametrize("opposite_height", (None, 4, 6, 8))
-def test_upper_wall_publishes_exterior_only_when_far_same_height_support_is_absent(direction, opposite_height):
+def test_upper_wall_publishes_every_face_whatever_the_far_support(direction, opposite_height):
     start, obj, beyond = elevated_wall_start(direction=direction, opposite_height=opposite_height)
     _, public = begin_projection(SessionProjection(), start)
     wire = PUBLIC.dump_json(public)
     state = reduce_initialization(PUBLIC.validate_json(wire))
-    expected = {row.face: row.appearance for row in obj.item.face_appearances
-                if opposite_height != 6 or row.face != direction}
-    assert views(state, obj.item.item_uuid) == expected
-    assert (EAST.appearance.appearance_key.encode() in wire) == (opposite_height != 6)
+    assert views(state, obj.item.item_uuid) == {row.face: row.appearance for row in obj.item.face_appearances}
     # Air is not published as an extra tile or invented support.
     assert beyond not in state.tiles
     assert check(start, ())[0] == state
@@ -211,7 +206,7 @@ def test_air_edge_camouflage_discloses_only_the_two_fake_faces():
         assert hidden not in wire
 
 
-def test_removing_unseen_far_support_reveals_face_and_adding_it_keeps_hidden_face_memory():
+def test_a_repaint_of_the_far_face_reaches_the_seat_at_once_whatever_the_far_support():
     start, obj, beyond = elevated_wall_start(opposite_height=6)
     identity = obj.item.item_uuid
     world = start.admitted[0][1]
@@ -229,10 +224,10 @@ def test_removing_unseen_far_support_reveals_face_and_adding_it_keeps_hidden_fac
     repaint = change(object_uuid=identity, before=obj, after=after)
     states = check(start, (remove, restore, repaint,
         sensory(start.observer_uuid, visible_cells_added=[beyond])))
-    assert views(states[0], identity) == {WEST.face: WEST.appearance}
-    for state in states[1:4]:
+    for state in states[:3]:
         assert views(state, identity) == {WEST.face: WEST.appearance, EAST.face: EAST.appearance}
-    assert views(states[4], identity) == {WEST.face: WEST.appearance, painted.face: painted.appearance}
+    for state in states[3:]:
+        assert views(state, identity) == {WEST.face: WEST.appearance, painted.face: painted.appearance}
 
 
 def test_air_edge_unseen_repaint_is_sent_on_reentry_and_clearing_removes_old_finish():

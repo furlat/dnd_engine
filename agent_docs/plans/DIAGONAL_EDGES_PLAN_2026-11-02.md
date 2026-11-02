@@ -59,7 +59,9 @@ has the fewest wrong lines for every piece, and straights and diagonals never bl
      optional, and `features` (chimney or dormer, `{kind, cell, side}`), a feature's cell a covered footprint cell.
    - `place_roof` takes them. No coverings authored on maps (absent: the client falls back to the material).
    - Schema 32 with the Python and TypeScript SDKs, field ledger, a fold vector; a test; a client handoff.
-7. **Every face's authored look** for each wall a seat receives (requests 2.1; the human: "those are needed").
+7. **Every face's authored look** for each wall a seat receives (requests 2.1; the human: "those are needed", and on
+   reversing the README's "must not reveal an unseen room's finish": "yeah please this privacy created so many
+   problems to the renderer"). Camouflage still shows only its disguise. Ships with step 6 as schema 32.
 8. **Window and door joinery**: the host wall, the band it fills, the lining a door continues (requests 2.2; same).
    - Steps 7 and 8 change what a seat is sent: the code is mapped first, then one proposal to the human, then code.
 

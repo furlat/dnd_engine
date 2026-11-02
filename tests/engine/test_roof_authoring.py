@@ -9,8 +9,8 @@ from dnd.core.events import EventHandler, EventPhase, EventQueue, EventType, Tri
 from dnd.core.gridmap import get_map
 from dnd.runtime_reset import reset_engine_runtime
 from dnd.types.materials import Material, TileSurface
-from dnd.types.roof import RoofDefinition
-from dnd.types.world import LightLevel, WorldEdgeChannel
+from dnd.types.roof import RoofDefinition, RoofFeature
+from dnd.types.world import CardinalDirection, LightLevel, WorldEdgeChannel
 from dnd.world_authoring import set_world_tile_base_light
 
 
@@ -54,6 +54,10 @@ def test_roof_cover_light_holes_and_landings(form, axis, open_hole):
     {'form': 'gable'},
     {'form': 'flat', 'ridge_axis': 'x'},
     {'material': Material.GLASS},
+    {'covering': 'tin'},
+    {'features': (RoofFeature(kind='chimney', cell=(1, 0), side=CardinalDirection.NORTH),)},   # off the footprint
+    {'footprint': ((0, 0), (1, 0)), 'openings': ((1, 0),),                                    # on an opening
+     'features': (RoofFeature(kind='dormer', cell=(1, 0), side=CardinalDirection.NORTH),)},
 ])
 def test_invalid_layout_is_rejected_without_world_changes(values):
     grid = get_map()

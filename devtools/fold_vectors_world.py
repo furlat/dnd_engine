@@ -39,7 +39,7 @@ from dnd.player.world_columns import (pack_object_rows, pack_placement, split_fl
     tile_look_id)
 from dnd.types.event_facts import WorldConnectorState, WorldTileState
 from dnd.types.materials import Material, TileSurface
-from dnd.types.roof import RoofDefinition
+from dnd.types.roof import RoofDefinition, RoofFeature
 from dnd.types.residues import ObjectResidueState, ResidueContribution, ResidueEllipse
 from dnd.types.spell_suppression import SpellSuppression
 from dnd.types.world import CardinalDirection, LightLevel
@@ -237,7 +237,9 @@ def vectors() -> dict[str, tuple[str, tuple[UUID, ...], list[Step]]]:
     lower_look, lower_row = look_and_row(item(BOX, "Box"), lower_at)
     upper_look, upper_row = look_and_row(item(TORCH, "Torch"), upper_at)
     roof_surface = TileSurface(base_material=Material.WOOD, roof=RoofDefinition(
-        footprint=((4, 4), (4, 5), (5, 4)), openings=((4, 5),), eave_z=2, form="gable", ridge_axis="x"))
+        footprint=((4, 4), (4, 5), (5, 4)), openings=((4, 5),), eave_z=2, form="gable", ridge_axis="x",
+        covering="slate", gable_finish="lining",
+        features=(RoofFeature(kind="dormer", cell=(5, 4), side=CardinalDirection.SOUTH),)))
     roof_tiles = tuple(tile(position, walking_cost=0).model_copy(update={
         "surface": roof_surface, "name": "Roof", "flying_cost": 0}) for position in ((4, 4, 2), (5, 4, 2)))
     return {

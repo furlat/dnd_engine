@@ -5007,7 +5007,7 @@
     "owners": [
       {
         "file": "dnd/types/world_placement.py",
-        "line": 193
+        "line": 205
       }
     ],
     "required": true,
@@ -5021,7 +5021,7 @@
     "owners": [
       {
         "file": "dnd/types/world_placement.py",
-        "line": 194
+        "line": 206
       }
     ],
     "required": true,
@@ -5035,7 +5035,7 @@
     "owners": [
       {
         "file": "dnd/types/world_placement.py",
-        "line": 195
+        "line": 207
       }
     ],
     "required": true,
@@ -5053,7 +5053,7 @@
     "owners": [
       {
         "file": "dnd/types/world_placement.py",
-        "line": 196
+        "line": 208
       }
     ],
     "required": false,
@@ -27962,8 +27962,8 @@
     ],
     "required": false,
     "schema": {
-      "const": 31,
-      "default": 31,
+      "const": 32,
+      "default": 32,
       "title": "Player Schema Version",
       "type": "integer",
       "minimum": -9007199254740991,
@@ -28787,7 +28787,7 @@
     "owners": [
       {
         "file": "dnd/types/roof.py",
-        "line": 18
+        "line": 33
       }
     ],
     "required": true,
@@ -28820,7 +28820,7 @@
     "owners": [
       {
         "file": "dnd/types/roof.py",
-        "line": 19
+        "line": 34
       }
     ],
     "required": true,
@@ -28837,7 +28837,7 @@
     "owners": [
       {
         "file": "dnd/types/roof.py",
-        "line": 20
+        "line": 35
       }
     ],
     "required": false,
@@ -28870,7 +28870,7 @@
     "owners": [
       {
         "file": "dnd/types/roof.py",
-        "line": 21
+        "line": 36
       }
     ],
     "required": false,
@@ -28891,7 +28891,7 @@
     "owners": [
       {
         "file": "dnd/types/roof.py",
-        "line": 22
+        "line": 37
       }
     ],
     "required": false,
@@ -28910,6 +28910,144 @@
       ],
       "default": null,
       "title": "Ridge Axis"
+    }
+  },
+  {
+    "field": "RoofDefinition.covering",
+    "schema_pointer": "/$defs/RoofDefinition/properties/covering",
+    "owners": [
+      {
+        "file": "dnd/types/roof.py",
+        "line": 38
+      }
+    ],
+    "required": false,
+    "schema": {
+      "anyOf": [
+        {
+          "enum": [
+            "thatch",
+            "clay",
+            "slate",
+            "plank",
+            "shingle"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Covering"
+    }
+  },
+  {
+    "field": "RoofDefinition.gable_finish",
+    "schema_pointer": "/$defs/RoofDefinition/properties/gable_finish",
+    "owners": [
+      {
+        "file": "dnd/types/roof.py",
+        "line": 40
+      }
+    ],
+    "required": false,
+    "schema": {
+      "anyOf": [
+        {
+          "enum": [
+            "timber",
+            "lining"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Gable Finish"
+    }
+  },
+  {
+    "field": "RoofDefinition.features",
+    "schema_pointer": "/$defs/RoofDefinition/properties/features",
+    "owners": [
+      {
+        "file": "dnd/types/roof.py",
+        "line": 41
+      }
+    ],
+    "required": false,
+    "schema": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/RoofFeature"
+      },
+      "title": "Features",
+      "type": "array"
+    }
+  },
+  {
+    "field": "RoofFeature.kind",
+    "schema_pointer": "/$defs/RoofFeature/properties/kind",
+    "owners": [
+      {
+        "file": "dnd/types/roof.py",
+        "line": 15
+      }
+    ],
+    "required": true,
+    "schema": {
+      "enum": [
+        "chimney",
+        "dormer"
+      ],
+      "title": "Kind",
+      "type": "string"
+    }
+  },
+  {
+    "field": "RoofFeature.cell",
+    "schema_pointer": "/$defs/RoofFeature/properties/cell",
+    "owners": [
+      {
+        "file": "dnd/types/roof.py",
+        "line": 16
+      }
+    ],
+    "required": true,
+    "schema": {
+      "maxItems": 2,
+      "minItems": 2,
+      "prefixItems": [
+        {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        }
+      ],
+      "title": "Cell",
+      "type": "array"
+    }
+  },
+  {
+    "field": "RoofFeature.side",
+    "schema_pointer": "/$defs/RoofFeature/properties/side",
+    "owners": [
+      {
+        "file": "dnd/types/roof.py",
+        "line": 17
+      }
+    ],
+    "required": true,
+    "schema": {
+      "$ref": "#/$defs/CardinalDirection"
     }
   },
   {
@@ -38974,7 +39112,7 @@
     "owners": [
       {
         "file": "dnd/types/world_placement.py",
-        "line": 78
+        "line": 85
       }
     ],
     "required": true,
@@ -38990,7 +39128,7 @@
     "owners": [
       {
         "file": "dnd/types/world_placement.py",
-        "line": 79
+        "line": 86
       }
     ],
     "required": true,
@@ -39006,7 +39144,7 @@
     "owners": [
       {
         "file": "dnd/types/world_placement.py",
-        "line": 80
+        "line": 87
       }
     ],
     "required": true,
@@ -39040,7 +39178,7 @@
     "owners": [
       {
         "file": "dnd/types/world_placement.py",
-        "line": 81
+        "line": 88
       }
     ],
     "required": true,
@@ -39054,7 +39192,7 @@
     "owners": [
       {
         "file": "dnd/types/world_placement.py",
-        "line": 82
+        "line": 89
       }
     ],
     "required": true,
@@ -39069,7 +39207,7 @@
     "owners": [
       {
         "file": "dnd/types/world_placement.py",
-        "line": 83
+        "line": 90
       }
     ],
     "required": false,
@@ -39091,7 +39229,7 @@
     "owners": [
       {
         "file": "dnd/types/world_placement.py",
-        "line": 84
+        "line": 91
       }
     ],
     "required": true,
@@ -39108,7 +39246,7 @@
     "owners": [
       {
         "file": "dnd/types/world_placement.py",
-        "line": 85
+        "line": 92
       }
     ],
     "required": true,
@@ -39125,7 +39263,7 @@
     "owners": [
       {
         "file": "dnd/types/world_placement.py",
-        "line": 86
+        "line": 93
       }
     ],
     "required": false,
@@ -39147,7 +39285,7 @@
     "owners": [
       {
         "file": "dnd/types/world_placement.py",
-        "line": 87
+        "line": 94
       }
     ],
     "required": false,
@@ -39166,7 +39304,7 @@
     "owners": [
       {
         "file": "dnd/types/world_placement.py",
-        "line": 88
+        "line": 95
       }
     ],
     "required": false,
@@ -39204,7 +39342,7 @@
     "owners": [
       {
         "file": "dnd/types/world_placement.py",
-        "line": 69
+        "line": 76
       }
     ],
     "required": true,
@@ -39238,7 +39376,7 @@
     "owners": [
       {
         "file": "dnd/types/world_placement.py",
-        "line": 70
+        "line": 77
       }
     ],
     "required": true,

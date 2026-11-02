@@ -1470,7 +1470,7 @@ class PreviewRequest(TypedDict):
 
 class ProtocolIdentity(TypedDict):
     protocol_version: NotRequired[Literal[1]]
-    player_schema_version: NotRequired[Literal[31]]
+    player_schema_version: NotRequired[Literal[32]]
     schema_digest: str
 
 
@@ -1543,12 +1543,13 @@ type FootprintItem = list[FootprintItemItem]
 type Opening = int
 
 
-class RoofDefinition(TypedDict):
-    footprint: list[FootprintItem]
-    eave_z: int
-    openings: NotRequired[list[list[Opening]]]
-    form: NotRequired[Literal['flat', 'gable', 'hip']]
-    ridge_axis: NotRequired[Literal['x', 'y'] | None]
+type CellItem = int
+
+
+class RoofFeature(TypedDict):
+    kind: Literal['chimney', 'dormer']
+    cell: list[CellItem]
+    side: CardinalDirection
 
 
 class RowBits(TypedDict):
@@ -2785,6 +2786,17 @@ class RollModificationLogData(TypedDict):
     kind: NotRequired[Literal['roll_modification']]
     roll_type: str
     modifications: list[RollModificationLogFact]
+
+
+class RoofDefinition(TypedDict):
+    footprint: list[FootprintItem]
+    eave_z: int
+    openings: NotRequired[list[list[Opening]]]
+    form: NotRequired[Literal['flat', 'gable', 'hip']]
+    ridge_axis: NotRequired[Literal['x', 'y'] | None]
+    covering: NotRequired[Literal['thatch', 'clay', 'slate', 'plank', 'shingle'] | None]
+    gable_finish: NotRequired[Literal['timber', 'lining'] | None]
+    features: NotRequired[list[RoofFeature]]
 
 
 class SenseMode(TypedDict):

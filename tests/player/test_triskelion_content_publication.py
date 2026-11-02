@@ -491,10 +491,7 @@ def test_appearance_pair_glass_and_rubble_publish_and_replay(seats):
     settle(seats, start)
     state = external['party']
     assert state.tiles[12, 11, 0].surface.appearance.appearance_key == finish
-    assert state.objects[wall.uuid].item.face_appearances == (east,)
-    party_id = str(runtime.publications['party'].cursor.audience_id)
-    party_packets = [packet for packet in packets if packet['cursor']['audience_id'] == party_id]
-    assert west.appearance.appearance_key not in json.dumps(party_packets)
+    assert state.objects[wall.uuid].item.face_appearances == (east, west)   # every face's look, seen or not
     assert first.uuid in state.objects and second.uuid in state.objects
     masonry = next(row for row in state.objects.values() if row.item.item_id == 'authored.door91.frame')
     # Discover and submit exactly the same single-leaf Open action as a client.
