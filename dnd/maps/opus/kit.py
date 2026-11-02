@@ -120,13 +120,17 @@ class Site:
 
         Pitched forms (gable, hip) are drawn by the client from the roof layout; their
         slabs block like a ceiling and are not walkable."""
-        from dnd.content.roofs import place_roof
-        from dnd.types.materials import Material
+        from dnd.types.materials import Material, TileSurface, support_surface_opaque
+        from dnd.types.roof import RoofDefinition
         cells = tuple((x, y) for x in range(min(x0, x1), max(x0, x1) + 1) for y in range(min(y0, y1), max(y0, y1) + 1))
-        def make():
-            place_roof(cells, eave_z=z, material=Material(material), form=form,
-                       ridge_axis=None if form == 'flat' else ridge_axis)
-        self.pieces.append((f'roof_{x0}_{y0}_{z}', make))
+        roof = RoofDefinition(footprint=cells, eave_z=z, form=form, ridge_axis=None if form == 'flat' else ridge_axis)
+        surface = TileSurface(base_material=Material(material), roof=roof)
+        if not support_surface_opaque(surface):
+            raise ValueError('A roof needs an opaque material')
+        # The same slabs place_roof makes, set like every other tile of a cold build (no events).
+        cost = 1 if form == 'flat' else 0
+        for x, y in cells:
+            self.special[(x, y, z)] = (surface, cost)
 
     def quiet_edge(self, x: int, y: int, side: CardinalDirection) -> None:
         """No derived face on this ground edge (e.g. where a stair flight meets the top)."""
@@ -319,7 +323,12 @@ class Site:
         for (x, y, z), floor in self.decks.items():
             grid.set_tile(x, y, z, fire_event=False, default_light=self.light, surface=self._surface(floor))
         for (x, y, z), surface in self.special.items():
-            grid.set_tile(x, y, z, fire_event=False, default_light=self.light, surface=surface)
+            if isinstance(surface, tuple):
+                roof_surface, cost = surface
+                grid.set_tile(x, y, z, fire_event=False, default_light=self.light, surface=roof_surface, name='Roof',
+                              walking_cost=cost, flying_cost=cost)
+            else:
+                grid.set_tile(x, y, z, fire_event=False, default_light=self.light, surface=surface)
         objects: dict[str, UUID] = {}
         # Doors go in after the reachability check: a closed door is a way through.
         doors = [piece for piece in self.pieces if piece[0].startswith('door_')]
