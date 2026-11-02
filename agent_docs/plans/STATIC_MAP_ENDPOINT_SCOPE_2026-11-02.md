@@ -67,7 +67,7 @@ Reuse the existing records, selecting fields; no parallel vocabulary.
 | Record | Included | Left on the observation path |
 |---|---|---|
 | Tile | `TileStatic` (uuid, position), `TileLook` (surface with roof and appearance, name), and from `WorldTileState`: `elevation_steps`, `surface_kind`, `slope_axis`, and the static blocking flags (optics, propagation) | light, conditions, residues |
-| Architecture object | `ObjectLook`, `ObjectPlacement` (with `removed_bands`), and from `ObjectState`: name, visual name, map char, `boundary_structure` id, `is_open`, `integrity`/remnant, `face_appearances` | lights and light radii, item effects, residues, suppressions, hit points, stack, contents |
+| Architecture object | `ObjectLook`, `ObjectPlacement` (with `removed_bands`), and from `ObjectState`: name, visual name, map char, `boundary_structure` id, `is_open`, `integrity`/remnant, `destruction_outcome` (selects the broken artwork, e.g. a broken door), `face_appearances` | lights and light radii, item effects, residues, suppressions, hit points, stack, contents |
 | Boundary structure table | every `BoundaryStructureStatic` row a structural object references, sent with it (snapshot or edit) before or with its first use | — |
 | Connector | `WorldConnectorState` with `owner_uuid` and `flight_run_cells` | — |
 
@@ -94,6 +94,9 @@ Reuse the existing records, selecting fields; no parallel vocabulary.
   - An observed change applies at its occurrence.
   - An unobserved change applies when the display reaches its position in the order: just before the next observed
     change, or at the operation's settlement if none follows.
+  - **A discovery forces pending changes first.** Before a `WorldUpdate` that discloses a record (it enters the
+    seat's knowledge) is shown, every pending change to that record up to that point applies. A player never
+    discovers a changed wall while its old geometry still stands.
   - So an earlier hidden value can never land after a later observed one, and nothing mutates the scene on packet
     receipt.
 - **A seat that observed nothing still gets a packet when structure changed:** the worker's "has something to
@@ -175,6 +178,8 @@ XYZ buildings map.
    - a door opened by an unobserved actor reaches every seat as a change, and nothing changes on the observation
      path;
    - an unobserved change before an observed one never lands after it;
+   - a hidden change to a wall applies before the discovery update that exposes the wall;
+   - a broken door carries its `destruction_outcome` in the snapshot and in its change;
    - for every n, the snapshot plus changes 1..n equals the projection after n, across a reconnect.
 4. **Regions** in the kit and prefabs, carried by the cold world. An example map: two buildings, two storeys each,
    a timber and a spiral stair, an opening, a flight landing on a roof terrace. Tests: membership, and an edit that
@@ -196,6 +201,13 @@ XYZ buildings map.
    wardrobe passage stays observed.
 5. **Clarifications:** room discovery, storey selection and occlusion stay the client's, kept separate; the
    exporter is a structural-document foundation, not an editor round trip; the Saltstep numbers are preliminary.
+
+## Review round 2 (Astra, final: ready to start)
+
+1. **`destruction_outcome`** travels in the snapshot and in changes. Integrity and remnant state alone don't select
+   the broken artwork.
+2. **A discovery update that exposes a record applies its pending hidden changes first,** not only the next
+   structural change.
 
 ## Reviewers (AGENTS.md)
 
