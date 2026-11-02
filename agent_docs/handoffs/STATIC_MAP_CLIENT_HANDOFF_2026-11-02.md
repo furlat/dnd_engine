@@ -61,28 +61,29 @@ The complete structure at the startup cut, whatever the seat observes. Keep it i
 - **The record:** `DisplayRegion`:
   - `region_id` and `kind` (building, storey, room), with `parent_id`;
   - `cells`: footprint supports, exact XYZ;
-  - `base_height_steps` to `top_height_steps`: a room's or storey's top is its ceiling, the lowest support above
-    its floor over its footprint (the next floor, or the roof of a tall room); open sky gives one storey;
-  - `members`: walls, doors, window parts, stair and bridge bodies, by uuid (one member may appear in several
-    regions);
+  - `base_height_steps` to `top_height_steps`: a room's or storey's top is its ceiling, the lowest support (or a
+    cavern's rock) above its floor over its footprint (the next floor, or the roof of a tall room); open sky gives
+    one storey; a storey or building reaches at least its rooms' tops;
+  - `members`: walls, doors, window parts, stair and bridge bodies, a cavern's rock faces, by uuid (one member
+    may appear in several regions);
   - `roof_cells`: a building's roof slabs; a room lists the slabs over its footprint (its stairwells included),
-    above its floor, so a roof spanning several rooms is in each and a selected room's cover can be cut;
+    above its floor, so a roof spanning several rooms is in each and a selected room's cover can be cut. A
+    cavern's cover is the ground over it (the street, the court, the belfry floor): cut it to show the crypt;
   - `openings`: stairwells and hatches, and any authored floor cell with no support (the crypt stair's well
     through the Saltstep belfry's ground floor);
   - `connectors`: authored ids. Join them to the structure's connectors through `WorldConnectorState.authored_id`;
     the structure keys connectors by `connector_uuid`.
 - No flood fill, no room on actors, no room events; an outdoor support has no region.
 - **Identity is stable:** a door opening or a wall breaking edits the member, not the region.
-- **Authored on:** Saltstep, the house lab and the new `regions_lab` (two buildings, two storeys each, a timber and
+- **Authored on:** Saltstep (with the crypt: building `crypt`, storeys `crypt.cave` at 0, `crypt.halls` at −2 with
+  the stair hall, crypt hall, two passages, vault and ossuary, and `crypt.tower`, the shaft from −2 up to the belfry
+  floor), the house lab and the new `regions_lab` (two buildings, two storeys each, a timber and
   a spiral stair, a doorway, a flight to a roof terrace). Start the renderer on `regions_lab`: the older XYZ test
   map has no regions yet.
 
 ## 5. Known limits, by decision
 
 - **Concealment is deferred** (the human): a secret door appears as itself in the structure.
-- **Saltstep's crypt has no regions.** The sea cave, the halls at −2 and the stair tower are caverns under the
-  town (the kit's `dig`). Their rock faces and doors are in the structure; the town's ground over them is their
-  roof, so select them by height for now.
 - **Room discovery, storey selection and occlusion** are yours to keep separate. Seeing one landing should reveal
   that room, not the storey.
 - **The structure export is a document foundation, not an editor round trip** (`devtools/export_world_authoring.py`).
@@ -91,7 +92,7 @@ The complete structure at the startup cut, whatever the seat observes. Keep it i
 
 | Map | Content | Wire size | Server build | Decode and fold |
 |---|---|---|---|---|
-| Saltstep (with the crypt) | 1,044 tiles, 705 objects, 35 connectors, 20 regions | 518 kB JSON, 67 kB gzip | 15 ms | 6 ms |
+| Saltstep (with the crypt) | 1,044 tiles, 705 objects, 35 connectors, 32 regions | 538 kB JSON, 70 kB gzip | 15 ms | 6 ms |
 | XYZ buildings | 1,382 tiles, 260 objects, 10 connectors | 324 kB JSON, 47 kB gzip | 10 ms | 3 ms |
 
 ## Acceptance

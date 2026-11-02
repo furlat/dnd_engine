@@ -13,7 +13,10 @@ west garden flank, and House A's interior up to its roof terrace and across a
 plank onto the temple balcony. Down to the water: the basin stair off the quay.
 
 Display regions: buildings house_a, house_b, temple and belfry, each with two
-storeys of one room. The plank and the temple balcony are outdoors.
+storeys of one room, and the crypt: the sea cave (0), the halls (-2: the stair
+hall, the crypt hall, two passages, the vault, the ossuary) and the stair
+tower's shaft. The
+plank and the temple balcony are outdoors.
 """
 import os
 from dnd.maps.opus.kit import EAST, NORTH, SOUTH, WEST, Site
@@ -154,31 +157,45 @@ with site.building('belfry'):
 # rock over each door). From the ossuary the stair tower rises through the rock to the belfry: four spiral
 # flights turning between shaft B (24-25, 18-19) and the well (23-24, 20-21), which opens through the belfry floor.
 site.timber_stairs(10, 3, 0, WEST)                     # the basin stair: the water (y 0) up to the quay (y 4)
-site.dig(14, 4, 15, 4, 0, 'water')                     # the cave mouth: the basin runs in under the quay
-site.dig(14, 5, 15, 7, 0, 'stone')                     # the sea cave, under the quay and the street
-site.dig(14, 8, 15, 11, -2, CRYPT, height=4)           # the stair hall
-site.timber_stairs(14, 8, -2, EAST)                    # the hall (y 11) up to the cave (y 7)
-site.dig(12, 12, 17, 15, -2, CRYPT, height=4)          # the crypt hall, under the street and the court
-site.dig(11, 14, 11, 14, -2, CRYPT)                    # the vault passage
-site.dig(8, 13, 10, 15, -2, CRYPT, height=4)           # the vault
-site.door(11, 14, -2, WEST, VAULT_DOOR)
-site.dig(18, 15, 20, 15, -2, CRYPT)                    # the ossuary passage
-site.door(20, 15, -2, EAST, OSSUARY_GATE)
-site.dig(21, 14, 26, 17, -2, CRYPT, height=4)          # the ossuary, under the yard south of the belfry
-# The stair tower: shaft B and its two side cells open from the crypt to the belfry floor, the well cut through it.
-site.dig(24, 18, 25, 19, -2, CRYPT, height=8)
-site.dig(23, 19, 23, 19, -2, CRYPT, height=8)
-site.dig(25, 20, 25, 20, -2, CRYPT, height=8)
-site.cut(23, 20, 24, 21)
-site.deck(23, 20, 24, 21, -2, CRYPT)
-for z in (0, 4):                                       # the well's landings
-    site.deck(23, 20, 25, 20, z, 'stone')
-    site.deck(23, 21, 24, 21, z, 'stone')
-site.deck(23, 18, 25, 19, 2, 'stone', holes=((23, 18),))   # shaft B's landing
-for z in (-2, 2):
-    site.spiral(25, 19, z, WEST)                       # shaft B: (24, 19, z) up to (24, 20, z + 2)
-for z in (0, 4):
-    site.spiral(23, 20, z, EAST)                       # the well: (24, 20, z) up to (24, 19, z + 2)
+# Regions: the crypt is one building under the town (each cavern's cover is the ground over it): the cave storey at
+# 0, the halls storey at -2 (rooms 4 steps high, the two passages a storey) and the stair tower's shaft.
+with site.building('crypt'):
+    with site.storey('crypt.cave'):
+        with site.chamber('crypt.cave.sea_cave'):
+            site.dig(14, 4, 15, 4, 0, 'water')         # the cave mouth: the basin runs in under the quay
+            site.dig(14, 5, 15, 7, 0, 'stone')         # the sea cave, under the quay and the street
+    with site.storey('crypt.halls'):
+        with site.chamber('crypt.halls.stair_hall'):
+            site.dig(14, 8, 15, 11, -2, CRYPT, height=4)
+            site.timber_stairs(14, 8, -2, EAST)        # the hall (y 11) up to the cave (y 7)
+        with site.chamber('crypt.halls.crypt_hall'):  # under the street and the court
+            site.dig(12, 12, 17, 15, -2, CRYPT, height=4)
+        with site.chamber('crypt.halls.vault_passage'):
+            site.dig(11, 14, 11, 14, -2, CRYPT)
+        with site.chamber('crypt.halls.ossuary_passage'):
+            site.dig(18, 15, 20, 15, -2, CRYPT)
+        with site.chamber('crypt.halls.vault'):
+            site.dig(8, 13, 10, 15, -2, CRYPT, height=4)
+            site.door(11, 14, -2, WEST, VAULT_DOOR)
+        with site.chamber('crypt.halls.ossuary'):     # under the yard south of the belfry
+            site.dig(21, 14, 26, 17, -2, CRYPT, height=4)
+            site.door(20, 15, -2, EAST, OSSUARY_GATE)
+    # The stair tower: shaft B and its two side cells open from the crypt to the belfry floor, the well cut through it.
+    with site.storey('crypt.tower'), site.chamber('crypt.tower.shaft'):
+        site.dig(24, 18, 25, 19, -2, CRYPT, height=8)
+        site.dig(23, 19, 23, 19, -2, CRYPT, height=8)
+        site.dig(25, 20, 25, 20, -2, CRYPT, height=8)
+        site.cut(23, 20, 24, 21)
+        site.deck(23, 20, 24, 21, -2, CRYPT)
+        for z in (0, 4):                               # the well's landings
+            site.deck(23, 20, 25, 20, z, 'stone')
+            site.deck(23, 21, 24, 21, z, 'stone')
+        site.deck(24, 18, 25, 19, 2, 'stone')          # shaft B's landing ((23, 18) is rock)
+        site.deck(23, 19, 23, 19, 2, 'stone')
+        for z in (-2, 2):
+            site.spiral(25, 19, z, WEST)               # shaft B: (24, 19, z) up to (24, 20, z + 2)
+        for z in (0, 4):
+            site.spiral(23, 20, z, EAST)               # the well: (24, 20, z) up to (24, 19, z + 2)
 # Torches: the cave mouth (lighting the basin under the jetty too), each room, the stair hall's foot, the ossuary passage's mouth, the tower's floor and each
 # landing (on the cell beside each flight's foot).
 for x, y, z in ((14, 5, 0), (12, 15, -2), (17, 12, -2), (10, 13, -2), (21, 17, -2), (26, 14, -2), (23, 21, -2),

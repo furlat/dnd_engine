@@ -21,9 +21,10 @@ PARENT_KINDS: dict[str, tuple[str, ...]] = {'building': (), 'storey': ('building
 
 class DisplayRegion(BaseModel):
     """One authored group. cells are its footprint supports; roof_cells the roof slabs (or flat roof terrace)
-    covering it; openings the stairwell and hatch cells left open in its floors or roof; members its boundary and
-    cover objects (walls, doors, window frames and inserts, fences, stair and bridge bodies); connectors the
-    authored ids of the stairs reaching it. Heights are native five-foot steps."""
+    covering it (a cavern's: the ground over it); openings the stairwell and hatch cells left open in its floors or
+    roof; members its boundary and cover objects (walls, doors, window frames and inserts, fences, stair and bridge
+    bodies, a cavern's rock faces); connectors the authored ids of the stairs reaching it. Heights are native
+    five-foot steps."""
 
     model_config = ConfigDict(extra='forbid', frozen=True)
 

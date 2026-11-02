@@ -15,10 +15,13 @@ first spawn, and raises with the unreachable names.
 
 Display regions (dnd.types.display_regions) are authored with scopes: inside
 `with site.building(id):` and `with site.storey(id):`, a `room` call authors a
-room region; decks, floors, dug floors, roofs and architecture pieces (walls, doors,
+room region, and `with site.chamber(id):` a room without walls (a cavern);
+decks, floors, dug floors, roofs and architecture pieces (walls, doors,
 windows, fences, stairs, bridges) join the innermost open region. Props,
-torches and chests never do; outside a scope nothing has a region. build() resolves the
-recorded pieces to the runtime uuids it already returns.
+torches and chests never do; outside a scope nothing has a region. A dug floor
+brings its cover (the ground over it) and its edges; a derived face is a member
+of the region floors it rises beside (a cavern's walls are its rock faces).
+build() resolves the recorded pieces to the runtime uuids it already returns.
 
 Native directions: NORTH is +y, EAST is +x. Heights are in 5 ft steps; a
 storey is 2 steps.
@@ -87,9 +90,11 @@ def _edge(x: int, y: int, z: int, side: CardinalDirection) -> Edge:
 @dataclass(frozen=True, slots=True)
 class Made:
     """What one piece put on the grid: its objects by label, and the authored ids of the ownerless connectors it
-    registered (a spiral stair). An owned connector (a timber flight's lanes) follows its body."""
+    registered (a spiral stair). An owned connector (a timber flight's lanes) follows its body. A derived face
+    says what it rises beside: the column it faces and its band (base, top)."""
     objects: tuple[tuple[str, UUID], ...] = ()
     connectors: tuple[str, ...] = ()
+    beside: tuple[Cell, int, int] | None = None
 
 
 @dataclass(slots=True)
@@ -146,6 +151,11 @@ class Site:
     def storey(self, region_id: str):
         """`with site.storey(id):` inside a building authors one of its storeys."""
         return self._region(region_id, 'storey')
+
+    def chamber(self, region_id: str):
+        """`with site.chamber(id):` inside a storey or building authors a room from what is made in it, with no
+        walls of its own (a cavern: its dug floors, their rock faces and the doors on their edges)."""
+        return self._region(region_id, 'room')
 
     @contextmanager
     def _region(self, region_id: str, kind: DisplayRegionKind) -> Iterator[str]:
@@ -217,7 +227,8 @@ class Site:
     def dig(self, x0: int, y0: int, x1: int, y1: int, z: int, floor: str = 'stone', *, height: int = 2) -> None:
         """A cavern under the ground over the inclusive rectangle: a floor at z, open up to z + height (at most the
         ground, which stays its roof). One cavern per column; decks may stand inside it (stair landings). In a
-        region, the dug floor is its floor."""
+        region, the dug floor is its floor, the ground over it its roof, and every piece on the dug cells' edges its
+        member (a door between two caverns is both's)."""
         here = self._here()
         for x in range(min(x0, x1), max(x0, x1) + 1):
             for y in range(min(y0, y1), max(y0, y1) + 1):
@@ -228,6 +239,8 @@ class Site:
                 self.decks[(x, y, z)] = floor
                 if here is not None:
                     here.cells.add((x, y, z))
+                    here.roof_cells.add((x, y, ground.z))
+                    here.edges.update(_edge(x, y, z, side) for side in DELTA)
 
     def roof(self, x0: int, y0: int, x1: int, y1: int, z: int, *, material: str = 'wood',
              form: str = 'gable', ridge_axis: str | None = 'x', covering: str | None = None,
@@ -499,10 +512,11 @@ class Site:
                     pieces = tuple(piece for lo, hi in bands for piece in _stack(lo, hi))
                     for piece_base, height in pieces:
                         label = f'face_{x}_{y}_{side.name.lower()}_{piece_base}'
-                        def make(x=x, y=y, z=cell.z, side=side, piece_base=piece_base, height=height, label=label):
+                        def make(x=x, y=y, z=cell.z, side=side, piece_base=piece_base, height=height, label=label,
+                                 faced=(x + dx, y + dy)):
                             face = build_cliff_face(height_steps=height)
                             face.place_on_grid((x, y, z), boundary_direction=side, base_height_steps=piece_base)
-                            return Made(((label, face.uuid),))
+                            return Made(((label, face.uuid),), beside=(faced, piece_base, piece_base + height))
                         faces.append((label, make))
                     continue
                 if low >= cell.z or (x, y, side) in self.quiet:
@@ -518,10 +532,11 @@ class Site:
                 bank = below is not None and cell.face == 'bank' and drop <= 2
                 for piece_base, height in pieces:
                     label = f'face_{x}_{y}_{side.name.lower()}_{piece_base}'
-                    def make(x=x, y=y, z=cell.z, side=side, piece_base=piece_base, height=height, bank=bank, label=label):
+                    def make(x=x, y=y, z=cell.z, side=side, piece_base=piece_base, height=height, bank=bank, label=label,
+                             faced=(x + dx, y + dy)):
                         face = build_embankment(height_steps=height) if bank else build_cliff_face(height_steps=height)
                         face.place_on_grid((x, y, z), boundary_direction=side, base_height_steps=piece_base)
-                        return Made(((label, face.uuid),))
+                        return Made(((label, face.uuid),), beside=(faced, piece_base, piece_base + height))
                     faces.append((label, make))
         return faces
 
@@ -544,6 +559,7 @@ class Site:
                 grid.set_tile(x, y, z, fire_event=False, default_light=self.light, surface=surface)
         objects: dict[str, UUID] = {}
         made: dict[int, Made] = {}
+        beside: dict[Cell, list[tuple[int, int, UUID]]] = {}
         # Doors go in after the reachability check: a closed door is a way through.
         doors = [(index, *piece) for index, piece in enumerate(self.pieces) if piece[0].startswith('door_')]
         rest = [(index, *piece) for index, piece in enumerate(self.pieces) if not piece[0].startswith('door_')]
@@ -556,12 +572,16 @@ class Site:
                 objects.update(result.objects)
                 if index is not None:
                     made[index] = result
+                if result.beside is not None:
+                    column, low, high = result.beside
+                    beside.setdefault(column, []).extend((low, high, uuid) for _, uuid in result.objects)
         place([(None, *face) for face in self._faces()] + rest)
         self.check(grid)
         place(doors)
-        return dict(self.places), objects, self._regions(grid, made)
+        return dict(self.places), objects, self._regions(grid, made, beside)
 
-    def _regions(self, grid, made: dict[int, Made]) -> tuple[DisplayRegion, ...]:
+    def _regions(self, grid, made: dict[int, Made],
+                 beside: dict[Cell, list[tuple[int, int, UUID]]]) -> tuple[DisplayRegion, ...]:
         """Each authored region on the built grid: its candidate cells where a support stands, the objects and
         connectors of its pieces and (a room) of every piece on its edges and its parent's openings within it. A
         parent holds its children. Then a region lists each of the kit's stairs with an end on its supports or
@@ -583,6 +603,22 @@ class Site:
         members = {name: {uuid for index in pieces[name] for _, uuid in made[index].objects} for name in order}
         connectors = {name: {authored for index in pieces[name] for authored in made[index].connectors}
                       for name in order}
+        def ceiling(x: int, y: int, z: int) -> int | None:
+            """The lowest support above z in one column, or its cavern's rock (the top of its open span)."""
+            above = [tile.position[2] for tile in grid.supports_at(x, y) if tile.position[2] > z]
+            if (x, y) in self.dug:
+                floor, height = self.dug[(x, y)]
+                above += [floor + height] if floor + height > z else []
+            return min(above) if above else None
+        # A derived face (a cliff, a bank, a cavern's rock) is a member of each region floor it rises beside: the
+        # cell it faces, where its band meets the open space over that floor (up to the column's ceiling, else a
+        # storey). A cavern's walls are its rock faces, the rock over a passage's mouth included.
+        def rises_beside(low: int, high: int, x: int, y: int, z: int) -> bool:
+            over = ceiling(x, y, z)
+            return high > z and low < (over if over is not None else z + STOREY)
+        for name in order:
+            members[name] |= {uuid for x, y, z in cells[name] for low, high, uuid in beside.get((x, y), ())
+                              if rises_beside(low, high, x, y, z)}
         for name in reversed(order):
             parent = self.regions[name].parent
             if parent is not None:
@@ -608,33 +644,39 @@ class Site:
                 area, floor = footprint(name), min(z for _, _, z in cells[name])
                 covers[name] = {cell for cell in roofs[building_of(name)] if cell[:2] in area and cell[2] > floor}
 
-        # A room's or storey's top: its ceiling, the lowest support above its floor anywhere over its footprint (the
-        # next floor, or the roof of a tall room); open sky keeps one storey.
+        # A room's or storey's top: its ceiling, the lowest support (or cavern rock) above its floor anywhere over its
+        # footprint (the next floor, or the roof of a tall room); open sky keeps one storey.
         def top(name: str, floor: int) -> int:
-            above = [tile.position[2] for x, y in footprint(name) for tile in grid.supports_at(x, y)
-                     if tile.position[2] > floor]
+            above = [over for x, y in footprint(name) if (over := ceiling(x, y, floor)) is not None]
             return min(above) if above else floor + STOREY
         # The kit's stairs: an ownerless one by the id its piece returned, an owned one by its body.
         architecture = {uuid for index in self.architecture for _, uuid in made[index].objects}
         returned = {authored for result in made.values() for authored in result.connectors}
         stairs = [connector for connector in grid.get_all_connectors()
                   if connector.authored_id in returned or connector.owner_uuid in architecture]
+        # The ground over a cavern is its cover, not a surface it stands on (it is the street's or the belfry's
+        # floor): it neither places the region nor brings it the stairs standing there.
+        ground_over = {(x, y, self.ground[(x, y)].z) for x, y in self.dug if (x, y) in self.ground}
+        standing = {name: cells[name] | (roofs[name] - ground_over) for name in order}
+        tops: dict[str, int] = {}
+        for name in reversed(order):        # children first: a storey or building reaches at least its rooms' tops
+            if not standing[name]:
+                raise ValueError(f'Region {name} has no support or roof on the grid')
+            own = (top(name, max(z for _, _, z in cells[name])) if self.regions[name].kind != 'building' and cells[name]
+                   else max(z for _, _, z in standing[name]) + STOREY)
+            tops[name] = max([own, *(tops[child] for child in order if self.regions[child].parent == name)])
         regions = []
         for name in order:
-            region, standing = self.regions[name], cells[name] | roofs[name]
+            region = self.regions[name]
             for connector in stairs:
-                if connector.authored_id in connectors[name] or any(end.position in standing for end in connector.endpoints):
+                if (connector.authored_id in connectors[name]
+                        or any(end.position in standing[name] for end in connector.endpoints)):
                     connectors[name].add(connector.authored_id)
                     if connector.owner_uuid is not None:
                         members[name].add(connector.owner_uuid)
-            if not standing:
-                raise ValueError(f'Region {name} has no support or roof on the grid')
-            base = min(z for _, _, z in standing)
-            ceiling = (top(name, max(z for _, _, z in cells[name])) if region.kind != 'building' and cells[name]
-                       else max(z for _, _, z in standing) + STOREY)
             regions.append(DisplayRegion(
                 region_id=name, kind=region.kind, parent_id=region.parent, cells=tuple(cells[name]),
-                base_height_steps=base, top_height_steps=ceiling,
+                base_height_steps=min(z for _, _, z in standing[name]), top_height_steps=tops[name],
                 members=tuple(members[name]), roof_cells=tuple(roofs[name] | covers.get(name, set())),
                 openings=tuple(openings[name]),
                 connectors=tuple(connectors[name])))

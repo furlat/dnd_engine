@@ -215,3 +215,33 @@ def test_a_well_cut_through_a_ground_floor_is_its_rooms_opening():
     well = {(x, y, 2) for x in (4, 5) for y in (4, 5)}
     assert well <= set(hall.openings) and not well & set(hall.cells)
     reset_engine_runtime()
+
+
+def test_a_cavern_room_is_its_dug_floor_under_its_cover_walled_by_its_rock():
+    """Saltstep's crypt: a chamber's floor is dug under the ground, which is its cover; its rock faces are its walls
+    (the rock over a passage's mouth included) and its rock its ceiling; a door between two caverns is both rooms';
+    a storey reaches its tallest room."""
+    reset_engine_runtime()
+    site = Site(12, 10, rim=False)
+    site.fill(0, 0, 11, 9, 6, 'stone')
+    with site.building('crypt'), site.storey('crypt.level'):
+        with site.chamber('crypt.level.hall'):
+            site.dig(2, 2, 5, 5, 0, height=4)
+        with site.chamber('crypt.level.passage'):
+            site.dig(6, 3, 6, 3, 0)
+        with site.chamber('crypt.level.vault'):
+            site.dig(7, 2, 9, 4, 0, height=4)
+            site.door(6, 3, 0, EAST)
+    site.spawn('survey', 0, 0, 6)
+    _, objects, built = site.build(get_map())
+    regions = {region.region_id: region for region in built}
+    hall, passage, vault = (regions[f'crypt.level.{name}'] for name in ('hall', 'passage', 'vault'))
+    assert set(hall.cells) == {(x, y, 0) for x in range(2, 6) for y in range(2, 6)}
+    assert set(hall.roof_cells) == {(x, y, 6) for x in range(2, 6) for y in range(2, 6)}
+    assert (hall.base_height_steps, hall.top_height_steps, passage.top_height_steps) == (0, 4, 2)
+    assert regions['crypt.level'].top_height_steps == 4
+    # The rock over the passage's mouth (steps 2 to 4 on its west side) is the hall's wall, not the passage's.
+    lintel = objects['face_6_3_west_2']
+    assert lintel in hall.members and lintel not in passage.members
+    assert objects['door_6_3_0'] in passage.members and objects['door_6_3_0'] in vault.members
+    reset_engine_runtime()
