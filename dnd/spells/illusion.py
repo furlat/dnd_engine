@@ -6,7 +6,7 @@ Greater Invisibility, Mirror Image, and Silence.
 
 from dnd.types.position import WorldPosition
 from dnd.core.spell_damage import roll_spell_damage, finalize_spell_damage_roll
-from dnd.spells.spell_utils import (spell_condition_profile, condition_save, condition_damage, target_turn_expiry_handler,
+from dnd.spells.spell_utils import (condition_content_keys, spell_condition_profile, condition_save, condition_damage, target_turn_expiry_handler,
     living_recipients_error, placement_error, seen_point_error)
 from dnd.spells.enchantment import DissonantFearEffect
 
@@ -142,7 +142,7 @@ class Blur(SpellAction):
                     disposition=TargetEffectDisposition.BENEFICIAL,
                     resolution=OutcomeResolution.AUTOMATIC,
                     condition_fact_ids=("actor.condition.blur",),
-                    condition_semantic_keys=frozenset({"dnd.spells.illusion.BlurEffect"}),
+                    condition_semantic_keys=condition_content_keys(BlurEffect),
                 ),
             ),
         )
@@ -340,10 +340,7 @@ class Fear(SpellAction):
                     save_dc=actor.spell_save_dc(spellcasting_source_id=self.spellcasting_source_id),
                     save_ability="wisdom",
                     condition_fact_ids=("selected_target.condition.frightened",),
-                    condition_semantic_keys=frozenset({
-                        "dnd.spells.illusion.FearEffect",
-                        "dnd.conditions.Frightened",
-                    }),
+                    condition_semantic_keys=condition_content_keys(FearEffect, Frightened),
                 ),
             ),
         )
@@ -559,10 +556,7 @@ class HypnoticPattern(SpellAction):
                     save_dc=actor.spell_save_dc(spellcasting_source_id=self.spellcasting_source_id),
                     save_ability="wisdom",
                     condition_fact_ids=("selected_target.condition.hypnotic_pattern",),
-                    condition_semantic_keys=frozenset({
-                        "dnd.spells.illusion.HypnoticPatternEffect",
-                        "dnd.conditions.Charmed",
-                    }),
+                    condition_semantic_keys=condition_content_keys(HypnoticPatternEffect, Charmed),
                 ),
             ),
         )
@@ -867,7 +861,7 @@ class Invisibility(SpellAction):
                     disposition=TargetEffectDisposition.BENEFICIAL,
                     resolution=OutcomeResolution.AUTOMATIC,
                     condition_fact_ids=("selected_target.condition.invisible",),
-                    condition_semantic_keys=frozenset({"dnd.conditions.InvisibilityEffect"}),
+                    condition_semantic_keys=condition_content_keys(InvisibilityEffect),
                 ),
             ),
         )
@@ -945,7 +939,7 @@ class GreaterInvisibility(SpellAction):
                     disposition=TargetEffectDisposition.BENEFICIAL,
                     resolution=OutcomeResolution.AUTOMATIC,
                     condition_fact_ids=("selected_target.condition.greater_invisibility",),
-                    condition_semantic_keys=frozenset({"dnd.conditions.GreaterInvisibilityEffect"}),
+                    condition_semantic_keys=condition_content_keys(GreaterInvisibilityEffect),
                 ),
             ),
         )
@@ -1161,7 +1155,7 @@ class MirrorImage(SpellAction):
                     disposition=TargetEffectDisposition.BENEFICIAL,
                     resolution=OutcomeResolution.AUTOMATIC,
                     condition_fact_ids=("actor.condition.mirror_image",),
-                    condition_semantic_keys=frozenset({"dnd.spells.illusion.MirrorImageEffect"}),
+                    condition_semantic_keys=condition_content_keys(MirrorImageEffect),
                 ),
             ),
         )

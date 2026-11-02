@@ -1,6 +1,13 @@
 # Production player contract
 
-Current roof addition (schema 30): `TileSurface.roof` optionally carries the shared
+Shaped walls (schema 31): the schema-29 finite-wall fields are removed. `ObjectPlacement.touched_cells`,
+and `height_profile`, `clip_bounds` and `removed_cells` on the wall assembly geometry, served only a
+backend finite-solid path that is gone: a shaped wall (diagonal, curved, broken top) is an ordinary object
+filling its cell, published with no `construction_geometry`, and its artwork draws the shape (item id and
+orientation). Spell walls keep their geometry. World fold vector w16 (overhang membership) is removed.
+See `agent_docs/plans/SHAPED_WALLS_ONE_PATH_PLAN_2026-11-01.md`.
+
+Roof addition (schema 30): `TileSurface.roof` optionally carries the shared
 authored footprint, eave Z, openings, form and ridge axis. Tile presence remains
 authoritative after edits. See the [roof client handoff](../../agent_docs/handoffs/ROOF_AUTHORING_CLIENT_HANDOFF_2026-11-01.md)
 and world fold vector w17. Both SDKs include the regenerated value type.
@@ -8,7 +15,7 @@ and world fold vector w17. Both SDKs include the regenerated value type.
 `player-api-v1.schema.json` is exported directly from existing native/player type
 owners and the finite `server/protocol.py` envelopes. Its generated field ledger lists the current public roots,
 shared definitions and source owners. `protocol-identity.json` binds
-protocol 1 and player schema 28 to the exact canonical schema digest in `protocol-identity.json`.
+protocol 1 and player schema 31 to the exact canonical schema digest in `protocol-identity.json`.
 
 - `openapi.json`: actual HTTP paths, request/response types, identity headers,
   finite errors and SSE record types. Also served at the running host's `/openapi.json`.

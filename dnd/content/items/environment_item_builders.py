@@ -5,6 +5,7 @@ from types import MappingProxyType
 from uuid import UUID, uuid4
 from typing import Literal, Sequence
 
+from dnd.core.base_actions import Cost
 from dnd.core.concealment_types import Camouflage, ConcealedAspect
 from dnd.actions import SpellAction
 from dnd.blocks.base_item import BaseItem, UsableItem
@@ -54,6 +55,7 @@ from dnd.spells.conjuration import GreaseZone
 from dnd.spells.evocation import ContinualFlameCondition, Fireball
 from dnd.spells.enchantment import Sleep
 from dnd.types.materials import Material
+from dnd.types.traps import TrapState
 from dnd.types.material_deposits import MaterialDepositSource
 from dnd.types.world import OccupancyLayer, WorldEdgeChannel
 from dnd.types.world_placement import BoundaryStructure, BoundaryStructureKind, WorldPlacementKind, WorldPlacementSpec
@@ -167,8 +169,6 @@ OilBarrel = LiquidBarrel
 class SolidWallProfile:
     name: str
     material: Material
-    height_steps: int = 2
-    default_lining: str | None = None
 
 
 SOLID_WALL_PROFILES = MappingProxyType({
@@ -196,9 +196,8 @@ def build_solid_wall(item_id: str, source_entity_uuid: UUID, *,
     selected = checked_boundary_variant(item_id, WALL_LININGS, variant)
     return DirectionalWall(source_entity_uuid=source_entity_uuid, item_id=item_id,
         name=selected.display_name or profile.name, material=profile.material,
-        vertical_extent_steps=profile.height_steps,
         visual_item_name=profile.name if selected.display_name else None,
-        visual_variant_id=selected.visual_variant_id or profile.default_lining,
+        visual_variant_id=selected.visual_variant_id,
         wall_base=selected.wall_base, face_appearances=selected.face_appearances,
         armor_class=OBJECT_ARMOR_CLASS_BY_MATERIAL[profile.material])
 
@@ -210,7 +209,7 @@ def build_secret_door(item_id: str = "environment.door.secret_stone", *, dc: int
                       camouflage_variant: ItemVisualVariantParameters | None = None) -> DirectionalDoor:
     """A door set flush in a wall: closed, a party that hasn't noticed or searched it out is shown the wall it is
     set in (its look, name and glyph, and a wall's structure of the door's own channels), nothing else."""
-    if looks_like not in SOLID_WALL_PROFILES or SOLID_WALL_PROFILES[looks_like].height_steps != 2:
+    if looks_like not in SOLID_WALL_PROFILES:
         raise ValueError("A secret door requires a full-height cardinal wall disguise")
     material = SOLID_WALL_MATERIALS[looks_like]
     shown = checked_boundary_variant(looks_like, WALL_LININGS, camouflage_variant)
@@ -275,7 +274,7 @@ def build_cliff_face(*, display_name: str = "Cliff Face", height_steps: int = 2)
         vertical_extent_steps=height_steps,
         blocked_channels=DIRECTIONAL_CHANNELS,
         is_targetable=False,
-        include_in_senses_objects=True,
+        include_in_senses_objects=False,
         include_in_adjacent_senses_objects=False,
         include_in_available_object_actions=False,
     )
@@ -295,7 +294,7 @@ def build_embankment(*, height_steps: int = 2) -> DirectionalWall:
         material=Material.EARTH,
         vertical_extent_steps=height_steps,
         is_targetable=False,
-        include_in_senses_objects=True,
+        include_in_senses_objects=False,
         include_in_adjacent_senses_objects=False,
         include_in_available_object_actions=False,
     )
@@ -335,10 +334,10 @@ def build_wall_torch() -> WallTorch:
     return item
 
 
-def build_standing_torch() -> StandingTorch:
-    """Construct one fixed freestanding light source."""
+def build_standing_torch(source_entity_uuid: UUID | None = None) -> StandingTorch:
+    """Construct one fixed freestanding light source (its own identity as the source unless an author is given)."""
     item = StandingTorch(
-        source_entity_uuid=uuid4(),
+        source_entity_uuid=source_entity_uuid or uuid4(),
         item_id="environment.standing_torch",
         armor_class=OBJECT_ARMOR_CLASS_BY_MATERIAL[Material.WOOD],
         is_targetable=True,
@@ -350,15 +349,15 @@ def build_standing_torch() -> StandingTorch:
 
 def build_wall_candle(source_entity_uuid: UUID, *, supported_by_uuid: UUID | None = None) -> WallTorch:
     """A small fixed candle using the existing ignite, extinguish and destruction lifecycle."""
-    item = WallTorch(source_entity_uuid=source_entity_uuid, item_id="environment.wall_candle",
+    identity = uuid4()
+    return WallTorch(uuid=identity, source_entity_uuid=source_entity_uuid, item_id="environment.wall_candle",
         supported_by_uuid=supported_by_uuid,
         name="Wall candle", description="A candle in a fixed metal wall holder.",
         tags=["light", Material.METAL.value], very_bright_radius_feet=0,
         bright_radius_feet=5, dim_radius_feet=5, flame_height_feet=6,
         armor_class=OBJECT_ARMOR_CLASS_BY_MATERIAL[Material.METAL], is_targetable=True,
-        destruction_profile=ItemDestructionProfile(name="Broken candle holder"))
-    item.health = item.create_item_health(item.uuid, 3)
-    return item
+        destruction_profile=ItemDestructionProfile(name="Broken candle holder"),
+        health=BaseItem.create_item_health(identity, 3))
 
 
 def build_hearth_fire() -> WallTorch:
@@ -437,7 +436,7 @@ def build_arcane_device(
         source_entity_uuid=source_entity_uuid,
         item_id=item_id,
         is_targetable=True,
-        armor_class=17,
+        armor_class=OBJECT_ARMOR_CLASS_BY_MATERIAL[Material.STONE],
         destruction_profile=ItemDestructionProfile(
             name="Broken healing dispenser",
             description="A shattered stone font; its healing sockets no longer function.",
@@ -547,8 +546,12 @@ def build_trap_lever(
     *,
     charges: int = 1,
     allow_activation: bool = False,
+    pull_name: str = "Pull Lever",
+    pull_state: TrapState = TrapState.DEACTIVATED,
+    pull_costs: tuple[Cost, ...] = (),
 ) -> TrapLever:
-    """Build a finite pull-only or explicitly reversible trap control."""
+    """Build a finite pull-only or explicitly reversible trap control; its pull action's name, the state it sets
+    and its costs are the caller's (a trigger such as a turret's fire control sets ACTIVATED for an action)."""
     item_id = "environment.trap_lever"
     identity = uuid4()
     lever = TrapLever(
@@ -568,6 +571,9 @@ def build_trap_lever(
             trap_condition_uuid=trap_condition_uuid,
             template=True,
             semantic_key="action.environment.trap_lever.pull",
+            name=pull_name,
+            desired_state=pull_state,
+            costs=list(pull_costs),
         ))
     return lever
 

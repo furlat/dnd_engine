@@ -28,6 +28,7 @@ from dnd.content.items.roster_item_definitions import (
 )
 from dnd.content.items.window_definitions import WINDOW_DEFINITIONS
 from dnd.content.items.door_profiles import DOOR_PROFILES
+from dnd.content.items.shaped_wall_builders import SHAPED_WALL_PROFILES
 from dnd.content.items.environment_item_builders import (
     CONTAINER_PROFILES, LIQUID_BARREL_PROFILES, SOLID_WALL_MATERIALS,
 )
@@ -261,7 +262,7 @@ def test_cri_public_item_inventory_is_complete_and_direct() -> None:
         | set(ROSTER_WEAPON_APPEARANCE_DEFINITIONS) | set(ROSTER_WEARABLE_APPEARANCE_DEFINITIONS)
         | set(ROSTER_GEAR_DEFINITIONS) | set(ROSTER_CARRIED_DEFINITIONS) | set(ROSTER_INVENTORY_DEFINITIONS)
         | {ROSTER_MAUL_DEFINITION.item_id, ROSTER_SILVER_LONGSWORD_DEFINITION.item_id}
-        | set(SOLID_WALL_MATERIALS)
+        | set(SOLID_WALL_MATERIALS) | set(SHAPED_WALL_PROFILES)
         | {"weapon.devotees_mace", "consumable.weapon_coat.assassin_poison"}
         | {profile.wall.item_id for profile in WINDOW_DEFINITIONS.values()}
         | {profile.insert.item_id for profile in WINDOW_DEFINITIONS.values() if profile.insert is not None}

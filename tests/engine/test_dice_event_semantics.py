@@ -309,6 +309,22 @@ def test_eb_03_002_critical_damage_doubles_dice_and_adds_bonus_once() -> None:
     assert roll.attack_outcome == AttackOutcome.CRIT
 
 
+def test_a_negative_damage_bonus_never_makes_damage_negative() -> None:
+    """An unarmed strike at Strength 6 rolling 1 deals 0, not -1 (the health block rejects negative damage)."""
+    reset_dice_state()
+    source_uuid = uuid4()
+    target_uuid = uuid4()
+    damage_bonus = make_bonus(source_uuid, target_uuid, base_value=-2)
+
+    with fixed_randint(1):
+        roll = Dice(count=1, value=4, bonus=reading(damage_bonus, target_uuid), roll_type=RollType.DAMAGE,
+            attack_outcome=AttackOutcome.HIT).roll
+
+    assert roll.results == [1]
+    assert roll.bonus == -2
+    assert roll.total == 0
+
+
 def test_eb_03_003_d20_result_event_handlers_replace_effective_roll() -> None:
     """EB-03-003: D20 result handlers replace the effective roll at EFFECT."""
     reset_dice_state()

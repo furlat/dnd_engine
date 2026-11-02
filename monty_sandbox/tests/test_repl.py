@@ -4,7 +4,8 @@ import json
 
 from mcp import Client
 
-from monty_sandbox.app import create_mcp
+from monty_sandbox.app import GUIDE, create_mcp
+from monty_sandbox.costs import session_costs
 from monty_sandbox.observe import journal
 from monty_sandbox.watch import View, consume, line_summary, render, snapshot, update
 from rich.console import Console
@@ -16,6 +17,13 @@ async def call(client, name, **arguments):
     return result.structured_content
 
 
+async def refused(client, name, **arguments):
+    """The refusal's reason, as the agent reads it."""
+    result = await client.call_tool(name, arguments)
+    assert result.is_error, result
+    return result.content[0].text
+
+
 def test_persistence_isolation_and_retry_do_not_reexecute():
     async def check():
         async with Client(create_mcp({})) as client:
@@ -25,8 +33,12 @@ def test_persistence_isolation_and_retry_do_not_reexecute():
             first = await call(client, 'execute', session_id=one, request_id='increment', code='counter += 1\ncounter')
             retry = await call(client, 'execute', session_id=one, request_id='increment', code='counter += 1\ncounter')
             assert first['result'] == retry['result'] == 41
-            changed = await client.call_tool('execute', {'session_id':one, 'request_id':'increment', 'code':'counter += 5'})
-            assert changed.is_error
+            changed = await refused(client, 'execute', session_id=one, request_id='increment', code='counter += 5')
+            assert 'request_id already used with different code' in changed
+            too_long = await refused(client, 'execute', session_id=one, request_id='long', code='1', wait_ms=20000)
+            assert 'wait_ms must be between 0 and 10000' in too_long
+            assert 'Unknown session_id' in await refused(client, 'execute', session_id='none', request_id='x', code='1')
+            assert 'Unknown request_id' in await refused(client, 'wait_execution', session_id=one, request_id='never')
             isolated = await call(client, 'execute', session_id=two, request_id='read', code='counter')
             assert isolated['state'] == 'failed' and isolated['session_usable']
             assert 'NameError' in isolated['error']
@@ -65,8 +77,8 @@ def test_scratch_has_no_file_or_game_access_and_loop_is_bounded():
             await call(client, 'execute', session_id=other, request_id='save', code=source, save_as='answer')
             loop = await call(client, 'execute', session_id=other, request_id='loop', code='while True:\n    pass', wait_ms=10000)
             assert loop['state'] == 'failed' and not loop['session_usable']
-            rejected = await client.call_tool('execute', {'session_id':other,'request_id':'again','code':'42'})
-            assert rejected.is_error
+            rejected = await refused(client, 'execute', session_id=other, request_id='again', code='42')
+            assert 'Session is closed or unusable' in rejected
             bundle = await call(client, 'export_tools', session_id=other, names=['answer'])
             assert bundle['sources'] == [{'name':'answer', 'code':source}]
     asyncio.run(check())
@@ -98,6 +110,30 @@ def test_operator_can_replay_code_output_and_retries_without_reexecution(tmp_pat
     snapshot(view, tmp_path, 'local')
     assert 'hello operator' in (tmp_path / 'dashboard.txt').read_text()
     assert 'hello operator' in (tmp_path / 'dashboard.html').read_text()
+
+
+def test_journal_prices_each_session_in_round_trips_and_characters(tmp_path):
+    path = tmp_path / 'events.jsonl'
+    async def check():
+        async with Client(create_mcp({}, journal(path))) as client:
+            first = (await call(client, 'open_session'))['session_id']
+            second = (await call(client, 'open_session'))['session_id']
+            await call(client, 'execute', session_id=first, request_id='a', code="'x' * 1000")
+            await call(client, 'execute', session_id=first, request_id='a', code="'x' * 1000")
+            await refused(client, 'execute', session_id=first, request_id='b', code='1', wait_ms=20000)
+            await call(client, 'execute', session_id=second, request_id='a', code='1')
+    asyncio.run(check())
+    with path.open() as handle:
+        costs = session_costs(json.loads(line) for line in handle)
+    first, second = costs.values()
+    assert (first['mcp_calls'], first['executes'], first['refused']) == (4, 3, 1)
+    assert (second['mcp_calls'], second['executes'], second['refused']) == (2, 1, 0)
+    assert first['read_chars'] > len(GUIDE) + 2000 > second['read_chars'] > len(GUIDE)
+    # Each call rereads the session's earlier exchanges: the second session's execute rereads its open_session,
+    # and the first session's three later calls each reread at least the guide.
+    assert len(GUIDE) < second['reread_chars'] < second['sent_chars'] + second['read_chars']
+    assert first['reread_chars'] > 3 * len(GUIDE)
+    assert first['commands'] == first['turns_ended'] == 0 and first['per_command'] is None
 
 
 def test_operator_uses_each_games_controlled_actors_when_streams_interleave():
@@ -143,7 +179,7 @@ def test_exported_sources_work_in_fresh_workspace_without_implicit_history():
             failed = await call(client, 'execute', session_id=first, request_id='bad-source',
                 code="raise ValueError('not saved')", save_as='broken')
             assert failed['state'] == 'failed'
-            assert (await client.call_tool('export_tools', {'session_id':first, 'names':['broken']})).is_error
+            assert 'Unknown saved source name' in await refused(client, 'export_tools', session_id=first, names=['broken'])
             bundle = await call(client, 'export_tools', session_id=first, names=['projection'])
             assert bundle['sources'] == [{'name':'projection', 'code':code}]
             assert 'not-for-export' not in json.dumps(bundle)

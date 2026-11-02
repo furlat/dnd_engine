@@ -32,7 +32,7 @@ from dnd.core.view import (FRAME_DISTANCE_FEET, MAGICAL_DARKNESS_BIT, NO_CELLS, 
     SIDE, SPECIAL, SURVIVORS, Box, CellLayer, OpticalView, PerceivedCells, Position, RouteRows, RouteSight,
     boxes_intersect, embed, frame_box, frame_index, frame_of, frame_rows, layer_value, layer_window, lit_view,
     CENTER, RouteLines, range_bits, relit_view, route_sight, rows_positions, sense_radius_cells, union_box,
-    window_of, routes_or, LIGHT_TABLE, UNSEEN)
+    window_of, lit_rows, UNSEEN)
 from dnd.core.layered_sight import BAND_FEET, frame_routes, keep_frame_routes, sample_feet, step_bands
 from dnd.core.events import (
     Event, EventType, EventPhase, SpatialChangeEvent,
@@ -823,8 +823,9 @@ class ObserverField:
     light_inputs: Optional[Tuple]    # what the published emitters were derived from (reused while equal)
     volumes: Dict[UUID, FrozenSet[Position]]          # the seen volumes the published fixtures were observed with
     upper: Dict[UUID, Tuple[VolumeSurfaceSight, ...]]  # and their upper surfaces
-    volume_grants: FrozenSet[Position]                 # the cells those volumes' routes tested
+    volume_grants: FrozenSet[Position]                 # the cells those volumes' lines tested (its grant row's)
     known_concealed: FrozenSet[UUID]                   # the hidden things in view it knew when last settled
+    surface_reads: Mapping[int, Box]  # per surface-boundary target key, the box of columns its samples read
 
 
 def _changed_light_rows(previous: Optional[ObserverField], inputs: SightInputs,
@@ -1304,6 +1305,10 @@ class _GroupSettlement:
     max_distance: Optional[int] = None
 
 
+# Facts that change no line or light: a creature entering or leaving a cell, or how perceivable it is.
+_NOT_OPTICAL = frozenset({EventType.SPATIAL_ENTITY_ENTERED, EventType.SPATIAL_ENTITY_LEFT,
+                          EventType.SPATIAL_PERCEIVABILITY_CHANGED})
+
 class SpatialSensesSystem:
     """Single reducer for observer-local visual cells and typed contacts."""
 
@@ -1675,6 +1680,7 @@ class SpatialSensesSystem:
         things it noticed."""
         befores = {identity: published_senses(self.senses_by_observer[identity]) for identity in observers}
         affected = {identity: self._affected_cells(events[identity]) for identity in observers}
+        optical = {identity: self._affected_cells(events[identity], optical_only=True) for identity in observers}
         # The target table re-reads the cells the facts name (the same cells as the fixtures).
         table_cells: Optional[Set[Position]] = set()
         for identity in observers:
@@ -1687,7 +1693,7 @@ class SpatialSensesSystem:
         exposed = {identity: frozenset(event.spatial_effect_uuid for event in events[identity]
                                        if isinstance(event, SpatialEffectChangeEvent) and event.exposes)
                    for identity in observers}
-        touched = self._recompute(observers, affected, shared, table_cells, exposed)
+        touched = self._recompute(observers, affected, shared, table_cells, exposed, optical)
         return {identity: (befores[identity], *touched[identity]) for identity in observers}
 
     def _emit_settlement(self, observers: Sequence[UUID],
@@ -1831,10 +1837,14 @@ class SpatialSensesSystem:
             self.published_observers.add(observer_uuid)
         return event
 
-    def _affected_cells(self, events: Sequence[Event]) -> Optional[Set[Position]]:
-        """Cells whose fixtures and hazards the facts name; None means every visible cell."""
+    def _affected_cells(self, events: Sequence[Event], *, optical_only: bool = False) -> Optional[Set[Position]]:
+        """Cells whose fixtures and hazards the facts name; None means every visible cell. `optical_only` leaves
+        out the facts that change no line or light: a creature entering or leaving a cell, or its perceivability
+        (creatures do not block sight), which is all a material sample of a boundary reads."""
         positions: Set[Position] = set()
         for event in events:
+            if optical_only and event.event_type in _NOT_OPTICAL:
+                continue
             event_positions = self._hazard_positions_for(event)
             if event_positions is None:
                 return None
@@ -1886,6 +1896,7 @@ class SpatialSensesSystem:
     def _recompute(self, observers: Sequence[UUID], affected: Mapping[UUID, Optional[Set[Position]]],
                    shared: SharedValues, table_cells: Optional[Set[Position]],
                    exposed: Mapping[UUID, FrozenSet[UUID]] = {},
+                   optical: Mapping[UUID, Optional[Set[Position]]] = {},
                    ) -> Dict[UUID, Tuple[Dict[UUID, Optional[PerceivedSpatialEffect]], Optional[Box], FrozenSet[UUID]]]:
         """Recompute the observers' views with one settlement world and one target table. Returns, per
         observer, the prior values of the fixtures it re-observed, the box its published cells changed
@@ -1978,8 +1989,6 @@ class SpatialSensesSystem:
         since: Dict[Optional[int], Optional[np.ndarray]] = {}
         changed: List[Optional[np.ndarray]] = []
         volatile = table.target_key[table.volatile]
-        surface_keys = np.asarray([table.target_key[index] for identity in get_map().boundary_surface_ids()
-            if (index := table.targets.get((identity, False))) is not None], dtype=np.int64)
         for view in views:
             field, cells = view.field, affected[view.owner.uuid]
             # The table the published contacts were resolved against is compared with the current one
@@ -1997,11 +2006,22 @@ class SpatialSensesSystem:
                 if at is None:
                     at = named[cells_key] = _targets_at(table, cells_key)
                 seen_at = _targets_at(table, view.frame_changes) if view.frame_changes else at[:0]
-                changed.append(np.unique(np.concatenate((base, at, seen_at, volatile, surface_keys))))
+                # A surface boundary's samples read columns away from it (`boundary_surface_sight`): it is resolved
+                # again when a fact that can change a line or light names a cell of one of them (a creature moving
+                # changes neither).
+                surface_cells = optical.get(view.owner.uuid, cells)
+                if field.surface_reads and (surface_cells is None or surface_cells):
+                    columns = None if surface_cells is None else {position[:2] for position in surface_cells}
+                    at = np.concatenate((at, np.asarray([key for key, read in field.surface_reads.items()
+                                                         if columns is None or any(
+                                                             read[0] <= x <= read[2] and read[1] <= y <= read[3]
+                                                             for x, y in columns)], dtype=np.int64)))
+                changed.append(np.unique(np.concatenate((base, at, seen_at, volatile))))
                 record_action_count("sensory.contacts.incremental", 1)
             else:
                 changed.append(None)
-        contacts = self._contacts(views, table, [passives[view.owner.uuid] for view in views], changed, shared)
+        contacts, surface_reads = self._contacts(views, table, [passives[view.owner.uuid] for view in views],
+                                                 changed, shared)
         if diagnostic:
             record_action_timing("sensory.settlement.contacts_ms", started)
         # The views publish stage by stage, each stage over every view: cells, volume sight, fixtures,
@@ -2106,9 +2126,14 @@ class SpatialSensesSystem:
         touched: Dict[UUID, Tuple[Dict[UUID, Optional[PerceivedSpatialEffect]], Optional[Box], FrozenSet[UUID]]] = {}
         grants: Dict[UUID, Optional[Dict[int, CellLayer]]] = {}
         for view, (entities, objects, contact_rows, contact_uuids, contact_changes), (volumes, upper, volume_grants), effect_before, \
-                (light_inputs, light_values, light_sources), (_, cells_within), known in zip(views, contacts, sights, effects, lights,
-                                                                               published, knowledge):
+                (light_inputs, light_values, light_sources), (_, cells_within), known, resolved, reads in zip(
+                    views, contacts, sights, effects, lights, published, knowledge, changed, surface_reads):
             observer_uuid, field = view.owner.uuid, view.field
+            if resolved is not None and field.surface_reads:
+                again = set(resolved.tolist())
+                reads = {**{key: read for key, read in field.surface_reads.items() if key not in again}, **reads}
+            # The grant row holds routes, felt cells and volume grants (`_granted_cells`), never a surface's reads,
+            # which wake its re-test themselves (`surface_reads`).
             granted = frozenset(volume_grants)
             if not (view.frame_changes is not None and field.volume_grants == granted):
                 # Unless the sight held (its routes, felt cells, origin and window are the published ones) and so
@@ -2119,7 +2144,7 @@ class SpatialSensesSystem:
                 field.felt_rows, field.sight_inputs, field.sight, field.light, field.optical,
                 field.exists_frame, field.felt_frame, field.seen_frame, field.senses_frame,
                 contact_rows, contact_uuids, (entities, objects), contact_changes, self._table_version, passives[observer_uuid],
-                light_sources, light_values, light_inputs, volumes, upper, granted, known.known)
+                light_sources, light_values, light_inputs, volumes, upper, granted, known.known, reads)
             prior = touched.get(observer_uuid)
             if prior is None:
                 touched[observer_uuid] = (effect_before, cells_within, known.noticed)
@@ -2240,8 +2265,7 @@ class SpatialSensesSystem:
             along = np.concatenate([frame_of(layer, origin) for layer in along_layers])
             sight = route_sight(routes, _route_lines(routes, _obscured_box(along_layers, reach_box))
                                 if along.any() or plane_obscurement.any() else None,
-                                modes, ordinary_sight, exists, plane_obscurement, along,
-                                vertical_feet=abs(world.z-origin[2])*5)
+                                modes, ordinary_sight, exists, plane_obscurement, along)
             keys: List[Tuple[Optional[SensesType], Tuple[Position, int, int, int]]] = []
             rows_of: List[np.ndarray] = []
             felt_frame = np.zeros(OFF + 1, dtype=np.uint8)
@@ -2310,7 +2334,8 @@ class SpatialSensesSystem:
                               previous.volumes if previous is not None else {},
                               previous.upper if previous is not None else {},
                               previous.volume_grants if previous is not None else frozenset(),
-                              previous.known_concealed if previous is not None else frozenset())
+                              previous.known_concealed if previous is not None else frozenset(),
+                              previous.surface_reads if previous is not None else {})
         return ObserverView(owner, senses, origin, modes, ordinary_sight, optical_reach,
                             field, previous is not None, lit_kept, relit, frame_changes, optical, exists,
                             seen_frame,
@@ -2327,13 +2352,16 @@ class SpatialSensesSystem:
         if incremental and not named:
             return previous
         facts: Dict[Tuple[UUID, bool], Optional[TargetFacts]] = {}
+        # A boundary whose material leaves its owner's storey is a contact of its own (seen through its material
+        # samples); every other boundary is shown through its incident floors unless it is listed itself.
+        surfaces = grid.boundary_surface_ids()
 
         def target(identity: UUID, as_entity: bool) -> Optional[TargetFacts]:
             key = (identity, as_entity)
             if key not in facts:
                 block = BaseBlock.get(identity)
                 listed = block is not None and (block.appears_in_entity_contacts() if as_entity
-                                                else block.should_include_in_senses_objects())
+                                                else block.should_include_in_senses_objects() or identity in surfaces)
                 facts[key] = (block, self._target_key(identity, as_entity),
                               STEALTH_NONE if block.stealth_dc is None else block.stealth_dc, block.is_invisible,
                               block.observability_reads_the_world()) if listed else None
@@ -2591,19 +2619,20 @@ class SpatialSensesSystem:
         return before_visible, within
 
     def _boundary_surface_contacts(self, views: Sequence[ObserverView], table: ContactTable,
-                                   observers: np.ndarray, rows: np.ndarray,
-                                   ) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
-        """Extra side evidence at material height, folded with the ordinary contacts.
-
-        As for volume surfaces, light comes from the real incident receiver
-        surface. Geometry and obscurement follow the line to the sampled band;
-        no air cell becomes a Tile or a visible/remembered floor.
-        """
+                                   observers: np.ndarray, rows: np.ndarray, truesight: np.ndarray,
+                                   see_invisible: np.ndarray,
+                                   ) -> Tuple[np.ndarray, np.ndarray, np.ndarray, List[Dict[int, Box]]]:
+        """Side evidence of tall boundaries at their material's height (`boundary_surface_sight` samples), judged
+        like every route: `route_sight` and `lit_view` per sample level, the light of the real incident receiver
+        floor (no air cell becomes a Tile or a visible floor), and the one reveal rule for an invisible target.
+        Also each view's read columns per target key (`boundary_surface_sight`), the target's dependencies."""
         grid = get_map()
-        identities = grid.boundary_surface_ids()
-        special = np.asarray([table.uuids[target] in identities for target in table.side_target[rows]], dtype=bool)
+        surface_targets = np.asarray([index for identity in grid.boundary_surface_ids()
+                                      if (index := table.targets.get((identity, False))) is not None], dtype=np.int64)
+        special = np.isin(table.side_target[rows], surface_targets)
         visual = np.zeros(len(rows), dtype=bool)
         masks = np.zeros(len(rows), dtype=np.uint8)
+        reads: List[Dict[int, Box]] = [{} for _ in views]
         for observer, view in enumerate(views):
             if not view.optical_radius:
                 continue
@@ -2613,42 +2642,51 @@ class SpatialSensesSystem:
             targets = [(table.uuids[table.side_target[row]],
                         (int(table.side_x[row]), int(table.side_y[row]), int(table.side_z[row])))
                        for row in rows[members]]
-            owners, points = grid.boundary_surface_sight(view.origin, view.z, targets, view.optical_radius)
+            owners, points, target_reads = grid.boundary_surface_sight(view.origin, view.z, targets,
+                                                                       view.optical_radius)
+            for index, read in target_reads.items():
+                key = int(table.side_target_key[rows[members[index]]])
+                reads[observer][key] = union_box(reads[observer][key], read) if key in reads[observer] else read
             if not len(points):
                 continue
             light = frame_of(grid.cell_light[view.z], view.origin)
-            frame_rows = frame_index(points[:, 0], points[:, 1], view.origin)
-            obscured = np.zeros(len(points), dtype=np.uint8)
-            lowest = min(view.origin[2], int(points[:, 2].min()))
-            highest = max(view.origin[2], int(points[:, 2].max()))
-            if any(lowest <= z <= highest and layer.values.any()
-                   for z, layer in grid.cell_obscurement.items()):
-                for level in np.unique(points[:, 2]):
-                    subset = np.flatnonzero(points[:, 2] == level)
-                    subset = subset[np.argsort(frame_rows[subset], kind='stable')]
-                    routes = _line_routes(view.origin, points[subset])
-                    layers = tuple(grid.cell_obscurement.get(z, NO_CELLS_LAYER) for z in routes.levels)
-                    along = np.concatenate([frame_of(layer, view.origin) for layer in layers])
-                    obscured[subset] = (routes_or(_route_lines(routes,
-                        _obscured_box(layers, view.field.window)), along)
-                        | frame_of(grid.cell_obscurement.get(int(level), NO_CELLS_LAYER), view.origin)[routes.rows])
-            distance = np.maximum(FRAME_DISTANCE_FEET[frame_rows], abs(points[:, 2] - view.origin[2]) * BAND_FEET)
-            eligibility = range_bits(view.modes, view.ordinary_sight, distance) & SURVIVORS[obscured]
-            invisible = table.invisible[table.side_target[rows[members[owners]]]]
-            reveals = np.zeros(len(points), dtype=bool)
-            for sense in (SensesType.TRUESIGHT, SensesType.SEE_INVISIBLE):
-                reach = view.modes.get(sense, -1)
-                reveals |= (reach == 0) | ((reach > 0) & (distance <= reach))
-            seen = ((distance <= view.optical_radius * BAND_FEET)
-                    & (LIGHT_TABLE[eligibility, light[frame_rows]] != UNSEEN) & (~invisible | reveals))
-            chosen = members[owners[seen]]
-            visual[chosen] = True
-            np.bitwise_or.at(masks, chosen, ELIGIBLE_SENSE_BITS[eligibility[seen]])
-        return special, visual, masks
+            # One pass over every sample, each at its own height; a sample whose line can read obscurement is judged
+            # with its level's route lines (one group per level), as the field's routes are.
+            lowest, highest = min(view.origin[2], int(points[:, 2].min())), max(view.origin[2], int(points[:, 2].max()))
+            obscured = any(lowest <= z <= highest and layer.values.any() for z, layer in grid.cell_obscurement.items())
+            clear = np.zeros(OFF + 1, dtype=np.uint8)
+            groups = [np.flatnonzero(points[:, 2] == level) for level in np.unique(points[:, 2])] if obscured \
+                else [np.arange(len(points))]
+            for subset in groups:
+                rows_at = frame_index(points[subset, 0], points[subset, 1], view.origin)
+                order = np.argsort(rows_at, kind="stable")
+                subset, rows_at = subset[order], rows_at[order]
+                routes = _line_routes(view.origin, points[subset])
+                lines, plane, along = None, clear, clear[:0]
+                if obscured:
+                    along_layers = tuple(grid.cell_obscurement.get(z, NO_CELLS_LAYER) for z in routes.levels)
+                    along = np.concatenate([frame_of(layer, view.origin) for layer in along_layers])
+                    plane = frame_of(grid.cell_obscurement.get(int(points[subset[0], 2]), NO_CELLS_LAYER), view.origin)
+                    if along.any() or plane.any():
+                        lines = _route_lines(routes, _obscured_box(along_layers, view.field.window))
+                vertical = np.abs(points[subset, 2] - view.origin[2]) * BAND_FEET
+                sight = route_sight(routes, lines, view.modes, view.ordinary_sight, view.exists_frame, plane, along)
+                kept = view.exists_frame[rows_at]
+                seen = np.zeros(len(subset), dtype=bool)
+                seen[kept] = lit_rows(sight, light) != UNSEEN
+                eligibility = np.zeros(len(subset), dtype=np.uint8)
+                eligibility[kept] = sight.eligibility
+                distance = np.maximum(FRAME_DISTANCE_FEET[rows_at], vertical)
+                chosen = members[owners[subset]]
+                invisible = table.invisible[table.side_target[rows[chosen]]]
+                seen &= ~invisible | _reveals(truesight[observer], see_invisible[observer], distance)
+                visual[chosen[seen]] = True
+                np.bitwise_or.at(masks, chosen[seen], ELIGIBLE_SENSE_BITS[eligibility[seen]])
+        return special, visual, masks, reads
 
     def _contacts(self, views: Sequence[ObserverView], table: ContactTable, passives: Sequence[int],
                   changed: Sequence[Optional[np.ndarray]], shared: SharedValues,
-                  ) -> List[ResolvedContacts]:
+                  ) -> Tuple[List[ResolvedContacts], List[Dict[int, Box]]]:
         """Every view's entity and object contacts, as evidence rows over the settlement's table.
 
         A target's contact is a function of the observer's view and of that target's rows (its
@@ -2697,9 +2735,7 @@ class SpatialSensesSystem:
         truesight, see_invisible = sense_range(SensesType.TRUESIGHT), sense_range(SensesType.SEE_INVISIBLE)
 
         def reveals(obs: np.ndarray, rows: np.ndarray) -> np.ndarray:
-            distance = np.maximum(FRAME_DISTANCE_FEET[rows], vertical_feet[obs])
-            return ((truesight[obs] == 0) | ((truesight[obs] > 0) & (distance <= truesight[obs]))
-                    | (see_invisible[obs] == 0) | ((see_invisible[obs] > 0) & (distance <= see_invisible[obs])))
+            return _reveals(truesight[obs], see_invisible[obs], np.maximum(FRAME_DISTANCE_FEET[rows], vertical_feet[obs]))
 
         passive = np.array(passives, dtype=np.int64)
         own_index = np.array([table.entity_index.get(view.owner.uuid, -1) for view in views], dtype=np.int64)
@@ -2754,8 +2790,10 @@ class SpatialSensesSystem:
         side_mask = (np.where(visual_own, established[own], 0) | np.where(visual_across, established[across], 0)
                      | np.where(own_optical | (own_felt != 0), own_felt, 0)
                      | np.where(across_optical | across_propagation, across_felt, 0))
+        surface_reads: List[Dict[int, Box]] = [{} for _ in views]
         if grid.boundary_surface_ids():
-            surface_rows, surface_keep, surface_mask = self._boundary_surface_contacts(views, table, side_obs, side_rows)
+            surface_rows, surface_keep, surface_mask, surface_reads = self._boundary_surface_contacts(
+                views, table, side_obs, side_rows, truesight, see_invisible)
             material = side_on_floor.copy()
             for member in np.flatnonzero(surface_rows):
                 row = side_rows[member]
@@ -2849,7 +2887,7 @@ class SpatialSensesSystem:
         before = _row_identity(previous_obs[compared], previous_rows[compared])
         new_changed[resolved], old_changed[compared] = _changed_rows(now, before)
         return _contact_maps(views, merged, merged_uuids, merged_obs, new_changed,
-                             previous_rows, previous_uuids, previous_obs, old_changed, shared)
+                             previous_rows, previous_uuids, previous_obs, old_changed, shared), surface_reads
 
     @staticmethod
     def _open_channels(grid, position: Position, direction: CardinalDirection) -> Tuple[WorldEdgeChannel, ...]:
@@ -3495,6 +3533,13 @@ def _world_rows_named(xs: np.ndarray, ys: np.ndarray, zs: np.ndarray,
         result[rows] = np.isin(_pack_cells(np.zeros(rows.size, dtype=np.int64), xs[rows], ys[rows]),
             _pack_cells(np.zeros(named.shape[0], dtype=np.int64), named[:, 0], named[:, 1]))
     return result
+
+
+def _reveals(truesight: np.ndarray, see_invisible: np.ndarray, distance: np.ndarray) -> np.ndarray:
+    """Whether truesight or see invisible reaches each distance (feet; a range of 0 reaches everywhere, -1 is
+    none): an invisible target is seen there."""
+    return ((truesight == 0) | ((truesight > 0) & (distance <= truesight))
+            | (see_invisible == 0) | ((see_invisible > 0) & (distance <= see_invisible)))
 
 
 def _targets_at(table: ContactTable, positions: Set[WorldPosition]) -> np.ndarray:

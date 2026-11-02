@@ -1,5 +1,8 @@
 # Wall workshop: native geometry and client handoff — 1 November 2026
 
+> **Superseded on `opus/saves-astra-again` (schema 31, 1 November).** Shaped walls fill their cell on the grid (`max(1, round(height / 5))` bands, blocking movement, sight, light and propagation). The finite-solid backend path, the published wall geometry for ordinary walls (`construction_geometry`, `height_profile`, `clip_bounds`, `removed_cells`) and `touched_cells` are removed; the client draws the shape from the artwork by item id and orientation. See `agent_docs/plans/SHAPED_WALLS_ONE_PATH_PLAN_2026-11-01.md`.
+
+
 The user authorized finite physical geometry. The selected content now has 26
 native wall profiles: 14 straight states, four diagonals and eight selected
 curve-cell/state combinations. The existing two half-wall IDs are retained and

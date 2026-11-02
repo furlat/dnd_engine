@@ -41,6 +41,9 @@ def test_lower_observer_receives_visible_stacked_cliff_faces(seats):
             assert placement.top_height_steps > placement.base_height_steps
             assert not external['party'].objects[uid].item.face_appearances
             assert observed_faces(WorldFacts(), placement, pack_planes((placement.position,))) == ()
+            # The floor in front of it, below its top, shows the face toward it.
+            front = (placement.position[0] + 1, placement.position[1], 0)
+            assert observed_faces(WorldFacts(), placement, pack_planes((front,))) == (CardinalDirection.EAST,)
     # A middle stack member disappears independently, with reconnect and cold
     # replay verifying the same folded removal in fixture teardown.
     start = EventQueue.event_cursor()

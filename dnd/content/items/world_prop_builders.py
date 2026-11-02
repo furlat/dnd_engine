@@ -47,6 +47,8 @@ class WorldPropProfile:
     shoveable: bool = True
     water: Literal["pump", "dry"] | None = None
     pickable: bool = False
+    open_storage: bool = False       # open stock (cargo, market stalls, shelves): `build_open_storage_prop`
+    static_looks: tuple[str, ...] = ()  # looks drawn without stock states: no display recipe
 
 
 WORLD_PROP_PROFILES = MappingProxyType({
@@ -119,14 +121,14 @@ WORLD_PROP_PROFILES = MappingProxyType({
     "environment.furniture.wall_shelves": WorldPropProfile(
         "Wall shelves", "Two wall-mounted shelves holding optional real inventory.",
         "Broken wall shelves", "Broken shelves lie below the wall; their contents spill onto the floor.", ((0, 0),),
-        hit_points=12, blocks_movement=False, occupies_bands=False, shoveable=False),
+        hit_points=12, blocks_movement=False, occupies_bands=False, shoveable=False, open_storage=True),
     "environment.furniture.papers_and_ink": WorldPropProfile(
-        "Papers and ink", "Loose papers and an inkpot; collected as inventory, with no hand-held rendering.",
+        "Papers and ink", "Loose papers and an inkpot.",
         "Ruined papers and ink", "Torn papers and spilled ink remain.", ((0, 0),),
         material=Material.FABRIC, hit_points=2, blocks_movement=False, occupies_bands=False,
         shoveable=False, pickable=True),
     "environment.furniture.tableware": WorldPropProfile(
-        "Tableware", "Loose dishes and cups; collected as inventory, with no hand-held rendering.",
+        "Tableware", "Loose dishes and cups.",
         "Broken tableware", "Broken dishes leave the floor passable.", ((0, 0),),
         material=Material.GLASS, hit_points=3, blocks_movement=False, occupies_bands=False,
         shoveable=False, pickable=True),
@@ -135,12 +137,12 @@ WORLD_PROP_PROFILES = MappingProxyType({
         "Broken wash basin", "Broken basin pieces leave the floor passable.", ((0, 0),),
         hit_points=8, blocks_movement=False, occupies_bands=False, shoveable=False, pickable=True),
     "environment.furniture.windmill": WorldPropProfile(
-        "Windmill", "A stationary mill body; its authored sail motion has no separate milling simulation.",
+        "Windmill", "A stationary mill with its sails.",
         "Collapsed windmill", "Broken mill timbers make difficult terrain.", ((0, 0), (0, 1), (1, 0), (1, 1)),
         hit_points=50, vertical_extent_steps=4, blocks_optics=True, blocks_propagation=True,
         difficult_debris=True, shoveable=False, visual_variants=("design_1", "design_2")),
     "environment.furniture.crossbow_turret": WorldPropProfile(
-        "Crossbow turret", "A fixed crossbow mechanism; place_crossbow_turret adds its finite firing lane and rear control.",
+        "Crossbow turret", "A fixed crossbow mechanism aimed down a lane, fired from a rear control.",
         "Broken crossbow turret", "Broken limbs and stand pieces make difficult terrain.", ((0, 0),),
         hit_points=25, vertical_extent_steps=2, difficult_debris=True, shoveable=False),
     "environment.furniture.bone_pile": WorldPropProfile(
@@ -192,7 +194,7 @@ WORLD_PROP_PROFILES = MappingProxyType({
         "Moored cargo boat", "A stationary wooden cargo boat with decorative crates.",
         "Broken cargo boat", "Broken hull planking and crates make difficult terrain.",
         ((0, 0), (1, 0), (2, 0)), hit_points=30, difficult_debris=True,
-        blocks_propagation=True, shoveable=False),
+        blocks_propagation=True, shoveable=False, open_storage=True),
     "environment.furniture.lookout_tower": WorldPropProfile(
         "Lookout tower", "A fixed timber scaffold with a raised platform and a decorative side ladder.",
         "Collapsed lookout tower", "Broken posts and platform boards make difficult terrain.",
@@ -513,6 +515,7 @@ WORLD_PROP_PROFILES = MappingProxyType({
         difficult_debris=True, vertical_extent_steps=1,
         blocks_optics=False, blocks_propagation=True,
         blocks_movement=True, occupies_bands=True,
+        open_storage=True,
     ),
     'environment.furniture.covered_handcart': WorldPropProfile(
         name='Parked covered handcart', description='Parked covered handcart.',
@@ -531,6 +534,7 @@ WORLD_PROP_PROFILES = MappingProxyType({
         difficult_debris=True, vertical_extent_steps=1,
         blocks_optics=False, blocks_propagation=True,
         blocks_movement=True, occupies_bands=True,
+        open_storage=True,
     ),
     'environment.furniture.training_dummy': WorldPropProfile(
         name='Training dummy', description='Training dummy.',
@@ -558,6 +562,7 @@ WORLD_PROP_PROFILES = MappingProxyType({
         difficult_debris=True, vertical_extent_steps=1,
         blocks_optics=False, blocks_propagation=True,
         blocks_movement=True, occupies_bands=True,
+        open_storage=True,
     ),
     'environment.furniture.rough_market_stall': WorldPropProfile(
         name='Rough market stall', description='Rough market stall.',
@@ -568,6 +573,7 @@ WORLD_PROP_PROFILES = MappingProxyType({
         blocks_optics=False, blocks_propagation=True,
         blocks_movement=True, occupies_bands=True,
         visual_variants=("purple_canopy",),
+        open_storage=True,
     ),
     'environment.furniture.green_market_stall': WorldPropProfile(
         name='Green market stall', description='Green market stall.',
@@ -577,6 +583,7 @@ WORLD_PROP_PROFILES = MappingProxyType({
         difficult_debris=True, vertical_extent_steps=1,
         blocks_optics=False, blocks_propagation=True,
         blocks_movement=True, occupies_bands=True,
+        open_storage=True,
     ),
     'environment.furniture.produce_tub': WorldPropProfile(
         name='Produce tub', description='Produce tub.',
@@ -1204,6 +1211,7 @@ WORLD_PROP_PROFILES = MappingProxyType({
         destroyed_name="Broken wall rack", destroyed_description="Splintered rack against the wall.",
         footprint_offsets=((0, 0),), hit_points=10, blocks_movement=False, occupies_bands=False,
         visual_variants=("bardiches", "polearms", "swords", "weapons_and_armor", "practice_weapons", "tools", "compact_tools"),
+        static_looks=("compact_tools",),
     ),
     "environment.furniture.tapestry": WorldPropProfile(
         name="Hanging tapestry", description="A large hunting-scene tapestry hanging on the wall.",
@@ -1405,12 +1413,7 @@ def build_searchable_prop(item_id: str, *, dc: int = 13,
     return body
 
 
-OPEN_STORAGE_PROP_IDS = frozenset((
-    "environment.furniture.cargo_boat", "environment.furniture.covered_market_counter",
-    "environment.furniture.pale_market_stall", "environment.furniture.red_produce_stall",
-    "environment.furniture.rough_market_stall", "environment.furniture.green_market_stall",
-    "environment.furniture.wall_shelves",
-))
+OPEN_STORAGE_PROP_IDS = frozenset(item_id for item_id, profile in WORLD_PROP_PROFILES.items() if profile.open_storage)
 
 
 def build_open_storage_prop(item_id: str, *, source_entity_uuid: UUID,
@@ -1421,9 +1424,9 @@ def build_open_storage_prop(item_id: str, *, source_entity_uuid: UUID,
     Crates/counter fittings remain part of the body. The author supplies actual
     contents; emptying them does not claim a new visual-depletion state.
     """
-    if item_id not in OPEN_STORAGE_PROP_IDS:
-        raise ValueError("This prop has no authored open-storage recipe")
     profile = WORLD_PROP_PROFILES[item_id]
+    if not profile.open_storage:
+        raise ValueError("This prop has no authored open-storage recipe")
     return _container_body(item_id, profile, _checked_variant(item_id, profile, variant),
         source_entity_uuid=source_entity_uuid, is_open=True, has_lid=False, supported_by_uuid=supported_by_uuid)
 
@@ -1436,9 +1439,9 @@ def build_display_prop(item_id: str, *, look: str | None = None, capacity: int =
     Its art follows what is left: `<look>_full`, `<look>_partly_empty` and `<look>_empty` (or
     plain `full`, `partly_empty`, `empty` without a look). The caller puts the pieces in it.
     """
-    if item_id == "environment.furniture.wall_rack" and look == "compact_tools":
-        raise ValueError("The compact tool rack is static; use build_world_prop or place_wall_prop")
     profile = WORLD_PROP_PROFILES[item_id]
+    if look in profile.static_looks:
+        raise ValueError(f"The {look} look is static (no stock states); use build_world_prop or place_wall_prop")
     _checked_variant(item_id, profile, ItemVisualVariantParameters(visual_variant_id=look) if look else None)
     prefix = f"{look}_" if look else ""
     return _container_body(item_id, profile, ItemVisualVariantParameters(), source_entity_uuid=source_entity_uuid,

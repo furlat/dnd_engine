@@ -29,7 +29,7 @@ export type Kind = "health";
 export type Status = "ok";
 export type Kind1 = "bootstrap";
 export type ProtocolVersion = 1;
-export type PlayerSchemaVersion = 30;
+export type PlayerSchemaVersion = 31;
 export type SchemaDigest = string;
 export type GameId = string;
 export type GameEpoch = string;
@@ -382,9 +382,6 @@ export type WidthFeet1 = number;
 export type HeightFeet1 = number;
 export type HotSide = ("left" | "right" | "inside" | "outside") | null;
 export type Shape6 = "wall_assembly";
-export type HeightProfile = [number, number][];
-export type ClipBounds = [number, number, number, number] | null;
-export type RemovedCells = [number, number, number][];
 /**
  * @minItems 3
  * @maxItems 3
@@ -1095,10 +1092,6 @@ export type Position5 = [number, number, number];
 export type TileUuid1 = string;
 export type CoveredSupports = WorldObjectSupport[];
 export type RemovedBands = [number, number, number][];
-/**
- * Finite solid observation/contact addresses, not floor supports or occupied whole cells.
- */
-export type TouchedCells = [number, number, number][];
 export type ItemId2 = string;
 export type DestructionOutcome2 = string | null;
 /**
@@ -3942,9 +3935,6 @@ export interface WallRing {
  */
 export interface WallAssemblyPresentationGeometry {
   shape?: Shape6;
-  height_profile?: HeightProfile;
-  clip_bounds?: ClipBounds;
-  removed_cells?: RemovedCells;
   removed_sections?: RemovedSections;
   path: Path1;
   base_height_steps: BaseHeightSteps3;
@@ -4692,7 +4682,6 @@ export interface WorldObjectPlacement {
   orientation?: CardinalDirection | null;
   covered_supports?: CoveredSupports;
   removed_bands?: RemovedBands;
-  touched_cells?: TouchedCells;
 }
 /**
  * One existing Tile supporting a committed object footprint.
@@ -5894,7 +5883,6 @@ export interface PlacementColumns {
   base_height_steps?: ColumnInt_ | null;
   orientation?: Column_CardinalDirection_ | null;
   removed_bands?: ColumnTupleTupleInt_Int_Int___________ | null;
-  touched_cells?: ColumnTupleTupleInt_Int_Int___________ | null;
 }
 /**
  * One field of a group of rows: the values of the rows `rows` selects, in row order. `rows` left out selects

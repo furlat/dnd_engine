@@ -22,7 +22,7 @@ from typing import AbstractSet, Collection, Dict, FrozenSet, List, Mapping, Opti
 
 import numpy as np
 
-from dnd.core.geometry import ROUTE_TABLE_RADIUS, STEP_ALONG_X, STEP_ALONG_Y, STEP_DIAGONAL
+from dnd.core.geometry import BAND_FEET, ROUTE_TABLE_RADIUS, STEP_ALONG_X, STEP_ALONG_Y, STEP_DIAGONAL
 from dnd.types.senses import OBSCUREMENT_BITS, OBSCUREMENT_SETS, OpticalObscurement, SensesType
 from dnd.types.world import CardinalDirection, LightLevel
 
@@ -290,7 +290,7 @@ class RouteRows:
     to the plane's). Their lines' cells (`RouteLines`) are read only where obscurement lies."""
 
     rows: np.ndarray             # frame rows of the wall-FOV candidates, sorted
-    cells: np.ndarray            # the candidates' positions (n, 3), aligned with rows
+    cells: np.ndarray            # the candidates' positions (n, 3), aligned with rows (material samples: several Z)
     origin: Tuple[int, int, int]
     levels: Tuple[int, ...]      # the obscurement frames a line can read, lowest first, contiguous
 
@@ -344,20 +344,27 @@ class OpticalView:
 
 
 def route_sight(routes: RouteRows, lines: Optional[RouteLines], modes: Mapping[SensesType, int], ordinary_sight: bool,
-                exists: np.ndarray, obscurement: np.ndarray, along: np.ndarray, *,
-                vertical_feet: int = 0) -> RouteSight:
+                exists: np.ndarray, obscurement: np.ndarray, along: np.ndarray) -> RouteSight:
     """Range and obscurement of every wall-FOV route; `exists` and `obscurement` are flat frames of the routes'
     plane, `along` the stacked obscurement frames of `routes.levels`. `lines` (`RouteLines`) is needed only when
-    there is obscurement: with none, nothing is obscured and no cell is a first surface."""
+    there is obscurement: with none, nothing is obscured and no cell is a first surface. A route's distance is its
+    frame distance or its target's height difference from the origin, whichever is greater."""
     keep = exists[routes.rows]
     rows = routes.rows[keep]
     before = routes_or(lines, along)[keep] if lines is not None else np.zeros(rows.size, dtype=np.uint8)
     near = lines.near[keep] if lines is not None else np.full(rows.size, OFF, dtype=np.int64)
     distance = FRAME_DISTANCE_FEET[rows]
-    if vertical_feet:
-        distance = np.maximum(distance, vertical_feet)
+    levels = routes.cells[keep, 2] - routes.origin[2]
+    if levels.any():
+        distance = np.maximum(distance, np.abs(levels) * BAND_FEET)
     in_range, at_cell = range_bits(modes, ordinary_sight, distance), obscurement[rows]
     return RouteSight(rows, in_range, at_cell, before, near, in_range & SURVIVORS[before | at_cell])
+
+
+def lit_rows(sight: RouteSight, light: np.ndarray) -> np.ndarray:
+    """The effective light of each of `sight`'s routes under the objective light `light` (a flat frame), UNSEEN
+    where it shows nothing: the one visibility rule (`lit_view` adds first surfaces)."""
+    return LIGHT_TABLE[sight.eligibility, light[sight.rows]]
 
 
 def lit_view(sight: RouteSight, exists: np.ndarray, light: np.ndarray) -> OpticalView:
@@ -370,7 +377,7 @@ def lit_view(sight: RouteSight, exists: np.ndarray, light: np.ndarray) -> Optica
     """
     rows, at_cell, before, in_range = sight.rows, sight.at_cell, sight.before, sight.in_range
     eligibility = sight.eligibility
-    effective = LIGHT_TABLE[eligibility, light[rows]]
+    effective = lit_rows(sight, light)
     visible = effective != UNSEEN
     surface = ~visible & (at_cell != 0)
     surface_rows = rows[surface]

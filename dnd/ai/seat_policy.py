@@ -5,6 +5,7 @@ module neither discovers actions nor reads native actors or event history.
 """
 
 from dataclasses import dataclass
+from uuid import UUID
 
 from dnd.ai.contracts.semantics import ActionSemantics, ActionTag, EffectOperation
 from dnd.ai.policies.basic import (
@@ -101,9 +102,12 @@ def reduce_seat_state(memory: BasicPolicyMemory, value: SeatDecisionInput) -> No
     turn_key = str(turn) if turn is not None else (state.round_number, 0)
     if actor_memory.turn_key != turn_key:
         actor_memory.reset_for_turn(turn_key)
+        actor_memory.closes_in = _strongest_attack_out_of_reach(state, choices)
     actor = state.actors.get(choices.entity_uuid)
     if actor is not None and actor.last_visual_position is not None:
         actor_memory.visited_positions = _remember_bounded(actor_memory.visited_positions,
+            actor.last_visual_position)
+        actor_memory.explored_positions = _remember_bounded(actor_memory.explored_positions,
             actor.last_visual_position)
     current = {}
     for bucket, action in _actions(choices):
@@ -113,7 +117,8 @@ def reduce_seat_state(memory: BasicPolicyMemory, value: SeatDecisionInput) -> No
         for target in choices.target_sets[action.target_set]:
             position = _position(choices, target)
             current[_key(bucket, action, target, choices)] = _BasicRowFact(
-                semantics.semantic_id, semantics.tags, () if position is None else (position,))
+                semantics.semantic_id, semantics.tags, () if position is None else (position,),
+                str(choices.subjects[target.subject].uuid) if target.kind == 'subject' else None)
     actor_memory.current_rows = current
 
 
@@ -136,8 +141,16 @@ def build_seat_candidates(value: SeatDecisionInput, memory: BasicPolicyMemory
                     position = choices.positions[step.position]
                     route_progress[position] = max(route_progress.get(position, 0), step.cost_feet / 5 + index * .001)
         route_progress = route_progress or None
-    condition_keys = frozenset(condition.state.semantic_key for condition in actor.conditions
-        if condition.state is not None) if actor is not None else frozenset()
+    condition_keys = _condition_keys(actor) if actor is not None else frozenset()
+    # Movement is for reaching a place to strike from, or for exploring when no foe is known. Having struck a
+    # creature that still stands, an actor has a place to strike from. It closes in only when its strongest attack
+    # lacked a target from where it began the turn (the ogre after its javelin). Otherwise closing in gains nothing
+    # (an archer gives up range and height) and wandering away loses the place. Leaving for safety would need a
+    # measure of danger per place, which this policy does not have.
+    struck = actor_memory is not None and any(
+        (other := state.actors.get(UUID(identity))) is not None and _hostile(state, actor, other)
+        for identity in actor_memory.struck_ids)
+    holding = struck and not actor_memory.closes_in
     candidates, seen = [], set()
     for bucket, action in _actions(choices):
         if not _available(action):
@@ -153,6 +166,8 @@ def build_seat_candidates(value: SeatDecisionInput, memory: BasicPolicyMemory
         if (tags & {ActionTag.CAPABILITY_TRANSFORM, ActionTag.DEFENSE_SELF, ActionTag.SETUP_SELF}
                 and _defense_value(semantics) <= 0):
             continue
+        if holding and tags & _MOVEMENT_TAGS:
+            continue
         if semantics.self_setup is not None and semantics.self_setup.active_condition_semantic_keys & condition_keys:
             continue
         for target in choices.target_sets[action.target_set]:
@@ -167,6 +182,8 @@ def build_seat_candidates(value: SeatDecisionInput, memory: BasicPolicyMemory
                 continue
             seen.add(key)
             position = _position(choices, target)
+            if actor is not None and 0 < (tens := _fall_tens(actor, position, semantics)) and 6 * tens >= actor.normal_hp:
+                continue  # Never a fall whose worst case could kill.
             if (walking_progress is not None and ActionTag.MOVEMENT_VOLUNTARY in tags
                     and walking_progress.get(position, 0) <= 0):
                 continue
@@ -182,10 +199,46 @@ def build_seat_candidates(value: SeatDecisionInput, memory: BasicPolicyMemory
             metrics = _metrics(state, choices, actor, action, target, preview, semantics, walking_progress)
             if not _has_positive_policy_utility(tags, metrics):
                 continue
+            progress = any(metric.metric is PolicyMetric.PROGRESS and metric.value > 0 for metric in metrics)
+            if struck and tags & _MOVEMENT_TAGS and not progress:
+                continue  # After a strike, a move must close in; exploring is for when no foe is known.
+            if (tags & _MOVEMENT_TAGS and not progress and actor_memory is not None
+                    and position in actor_memory.explored_positions):
+                continue  # Exploring goes where this actor has not been (no shuttling between two known places).
             candidates.append(PolicyCandidate(candidate_id=key, decision=selection,
                 semantic_tags=tags, metrics=metrics,
                 replay_key=(semantics.semantic_id, action.semantic_key, key)))
     return tuple(candidates)
+
+
+def _condition_keys(actor: PlayerActor) -> frozenset[str]:
+    return frozenset(condition.state.semantic_key for condition in actor.conditions if condition.state is not None)
+
+
+def _expected_damage(action: PlayerAction) -> float:
+    profile = action.outcome_profile
+    if profile is None:
+        return 0.0
+    return max(0.0, sum(roll.dice_count * (roll.die_size + 1) / 2 + roll.flat_bonus
+        for roll in profile.damage_rolls) * profile.applications)
+
+
+def _strongest_attack_out_of_reach(state: PlayerState, choices: PlayerChoices) -> bool:
+    """At the turn's first decision, everything affordable: whether the actor's strongest single-target damage
+    has no hostile target from here while a weaker one has (an ogre's greatclub against its javelin). Then a better
+    place to strike from exists, and closing in after a strike pays. Reach is observed, not looked up."""
+    actor = state.actors.get(choices.entity_uuid)
+    strongest = in_reach = 0.0
+    for _, action in _actions(choices):
+        if action.availability_status not in ('available', 'no_valid_targets'):
+            continue
+        damage = _expected_damage(action)
+        strongest = max(strongest, damage)
+        if _available(action) and any(target.kind == 'subject'
+                and (other := state.actors.get(choices.subjects[target.subject].uuid)) is not None
+                and _hostile(state, actor, other) for target in choices.target_sets[action.target_set]):
+            in_reach = max(in_reach, damage)
+    return 0.0 < in_reach < strongest
 
 
 def _ally(state: PlayerState, actor: PlayerActor | None, other: PlayerActor) -> bool:
@@ -244,15 +297,14 @@ def _metrics(state: PlayerState, choices: PlayerChoices, actor: PlayerActor | No
                     healing = float(min(action.fixed_healing, max(0, healed.maximum_hp - healed.normal_hp)))
                 break
     if tags & {ActionTag.DAMAGE_SINGLE_TARGET, ActionTag.DAMAGE_MULTI_TARGET, ActionTag.DAMAGE_AREA} and hostiles:
-        profile = action.outcome_profile
-        if profile is None:
-            damage = float(len(hostiles))
-        else:
-            per_application = sum(roll.dice_count * (roll.die_size + 1) / 2 + roll.flat_bonus
-                for roll in profile.damage_rolls)
-            damage = max(0.0, per_application * profile.applications * (
-                len(hostiles) if ActionTag.DAMAGE_AREA in tags else 1))
-    control = len(hostiles) * (2.0 if ActionTag.CONTROL_HARD in tags else 1.0 if ActionTag.CONTROL_SOFT in tags else 0.0)
+        damage = (float(len(hostiles)) if action.outcome_profile is None
+            else _expected_damage(action) * (len(hostiles) if ActionTag.DAMAGE_AREA in tags else 1))
+    # Control is worth the conditions it newly establishes: a creature already held gains nothing from another hold.
+    established = frozenset() if action.target_effect_profile is None else frozenset(
+        key for branch in action.target_effect_profile.branches for key in branch.condition_semantic_keys)
+    newly_controlled = [other for other in hostiles if not established or established - _condition_keys(other)]
+    control = len(newly_controlled) * (
+        2.0 if ActionTag.CONTROL_HARD in tags else 1.0 if ActionTag.CONTROL_SOFT in tags else 0.0)
     progress = _progress(state, actor, _position(choices, target), tags, route_progress)
     information = 0.0
     if tags & {ActionTag.INFORMATION_REVEAL, ActionTag.INFORMATION_EXPLORE}:
@@ -263,12 +315,22 @@ def _metrics(state: PlayerState, choices: PlayerChoices, actor: PlayerActor | No
         risk += len(target.safe_path_opportunity_attack_exposures) * 5.0
     else:
         risk += len(target.opportunity_attack_exposures) * 5.0 + (5.0 if target.is_path_hazardous else 0.0)
+    risk += 3.5 * _fall_tens(actor, _position(choices, target), semantics)
     return tuple(PolicyMetricValue(metric=metric, value=amount) for metric, amount in (
         (PolicyMetric.URGENCY, urgency), (PolicyMetric.EXPECTED_DAMAGE, damage),
         (PolicyMetric.EXPECTED_HEALING, healing), (PolicyMetric.CONTROL_VALUE, control),
         (PolicyMetric.DEFENSE_VALUE, _defense_value(semantics)), (PolicyMetric.PROGRESS, progress),
         (PolicyMetric.INFORMATION_VALUE, information), (PolicyMetric.RESOURCE_COST, _resource_cost(action)),
         (PolicyMetric.RISK, risk)))
+
+
+def _fall_tens(actor: PlayerActor | None, destination: tuple[int, int, int] | None,
+               semantics: ActionSemantics) -> int:
+    """Tens of feet an airborne move lands below its start (5-ft steps): a fall of 1d6 for each."""
+    if (semantics.spatial is None or not semantics.spatial.airborne or actor is None
+            or actor.last_visual_position is None or destination is None):
+        return 0
+    return max(0, (actor.last_visual_position[2] - destination[2]) // 2)
 
 
 def _progress(state: PlayerState, actor: PlayerActor | None, destination: tuple[int, int, int] | None,

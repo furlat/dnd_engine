@@ -615,12 +615,6 @@ def validate_tile_creation_inputs(
         raise TypeError("sprite_name must be a string or None")
     if surface is not None and type(surface) is not TileSurface:
         raise TypeError("surface must be a TileSurface or None")
-    if surface is not None and (roof := surface.roof) is not None:
-        if (position[2] != roof.eave_z or position[:2] not in roof.footprint
-                or position[:2] in roof.openings):
-            raise ValueError("Roof Tile must lie in its covered footprint at eave Z")
-        if elevation_surface_kind is not ElevationSurfaceKind.ORDINARY:
-            raise ValueError("Roof pitch is visual; roof Tiles must be ordinary horizontal slabs")
     for cost_name, cost in {
         "walking_cost": walking_cost,
         "flying_cost": flying_cost,

@@ -635,6 +635,7 @@ def set_world_tile(
             slope_axis=slope_axis,
             default_light=default_light,
             parent_event=effect.uuid,
+            require_empty=require_empty,
         )
     except ValueError as error:
         effect.cancel(str(error))

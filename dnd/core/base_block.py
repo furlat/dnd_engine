@@ -38,7 +38,6 @@ from dnd.types.actor import EntityStatsState
 from dnd.types.physical_access import ContactPassage, PhysicalAccess
 from dnd.types.controls import ControlLink
 from dnd.core.effect_types import ObjectSectionVolume
-from dnd.core.presentation_geometry import WallAssemblyPresentationGeometry
 from dnd.types.world_placement import (
     BoundaryStructure,
     WorldPlacementKind,
@@ -919,10 +918,6 @@ class BaseBlock(BaseModel):
             occupies_bands=False,
             vertical_extent_steps=1,
         )
-
-    def get_local_wall_geometry(self) -> WallAssemblyPresentationGeometry | None:
-        """An ordinary item may own a finite local solid instead of whole-cell bands."""
-        return None
 
     def get_boundary_structure(self) -> Optional[BoundaryStructure]:
         """Return current boundary mechanics when this block provides them."""

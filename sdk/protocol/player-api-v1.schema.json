@@ -13640,17 +13640,6 @@
             }
           ],
           "default": null
-        },
-        "touched_cells": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Column_tuple_tuple_int__int__int___________"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null
         }
       },
       "required": [
@@ -16238,8 +16227,8 @@
           "maximum": 9007199254740991
         },
         "player_schema_version": {
-          "const": 30,
-          "default": 30,
+          "const": 31,
+          "default": 31,
           "title": "Player Schema Version",
           "type": "integer",
           "minimum": -9007199254740991,
@@ -22191,79 +22180,6 @@
           "title": "Shape",
           "type": "string"
         },
-        "height_profile": {
-          "default": [],
-          "items": {
-            "maxItems": 2,
-            "minItems": 2,
-            "prefixItems": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "number"
-              }
-            ],
-            "type": "array"
-          },
-          "title": "Height Profile",
-          "type": "array"
-        },
-        "clip_bounds": {
-          "anyOf": [
-            {
-              "maxItems": 4,
-              "minItems": 4,
-              "prefixItems": [
-                {
-                  "type": "number"
-                },
-                {
-                  "type": "number"
-                },
-                {
-                  "type": "number"
-                },
-                {
-                  "type": "number"
-                }
-              ],
-              "type": "array"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Clip Bounds"
-        },
-        "removed_cells": {
-          "default": [],
-          "items": {
-            "maxItems": 3,
-            "minItems": 3,
-            "prefixItems": [
-              {
-                "type": "integer",
-                "minimum": -9007199254740991,
-                "maximum": 9007199254740991
-              },
-              {
-                "type": "integer",
-                "minimum": -9007199254740991,
-                "maximum": 9007199254740991
-              },
-              {
-                "type": "integer",
-                "minimum": -9007199254740991,
-                "maximum": 9007199254740991
-              }
-            ],
-            "type": "array"
-          },
-          "title": "Removed Cells",
-          "type": "array"
-        },
         "removed_sections": {
           "default": [],
           "items": {
@@ -22946,34 +22862,6 @@
             "type": "array"
           },
           "title": "Removed Bands",
-          "type": "array"
-        },
-        "touched_cells": {
-          "default": [],
-          "description": "Finite solid observation/contact addresses, not floor supports or occupied whole cells.",
-          "items": {
-            "maxItems": 3,
-            "minItems": 3,
-            "prefixItems": [
-              {
-                "type": "integer",
-                "minimum": -9007199254740991,
-                "maximum": 9007199254740991
-              },
-              {
-                "type": "integer",
-                "minimum": -9007199254740991,
-                "maximum": 9007199254740991
-              },
-              {
-                "type": "integer",
-                "minimum": -9007199254740991,
-                "maximum": 9007199254740991
-              }
-            ],
-            "type": "array"
-          },
-          "title": "Touched Cells",
           "type": "array"
         }
       },

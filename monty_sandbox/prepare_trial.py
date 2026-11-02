@@ -2,6 +2,7 @@
 import argparse
 import json
 from pathlib import Path
+import secrets
 
 from devtools.player_server_acceptance.fixtures import configuration
 from dnd.content.characters.premades import CLERIC_PREMADE_ID
@@ -11,8 +12,9 @@ from dnd.core.content.encounters import (AuthoredCreatureRosterSource, Encounter
 from dnd.core.content.registration import get_content_declaration
 from dnd.monsters.bestiary_content import BESTIARY_CREATURE_RECIPES_BY_ID
 from dnd.player.audience import SeatAssignment
+from dnd.scenarios.encounter_catalog import encounter_recipe
 from dnd.spells.summoning import ConjureAnimals
-from server.config import ServerConfig
+from server.config import SeatCredential, ServerConfig
 
 
 def summoner_duel_configuration(directory: Path, seed: int) -> ServerConfig:
@@ -40,6 +42,17 @@ def summoner_duel_configuration(directory: Path, seed: int) -> ServerConfig:
         'assignments': tuple(SeatAssignment(row.seat_id, row.controlled[:1]) for row in config.assignments)})
 
 
+def encounter_configuration(encounter_id: str, directory: Path, seed: int) -> ServerConfig:
+    """An authored encounter as recorded: each human participant is a seat for an agent; every other slot keeps
+    its own controller (native AI)."""
+    recipe = encounter_recipe(encounter_id)
+    seats = sorted({slot.controller_defaults.participant_name for slot in recipe.roster_slots
+                    if slot.controller_defaults.controller is RosterControllerKind.HUMAN})
+    return ServerConfig(game_id=encounter_id.removeprefix('encounter.'), encounter_id=encounter_id,
+        credentials=tuple(SeatCredential(seat_id=seat, token=secrets.token_urlsafe(32)) for seat in seats),
+        spool_directory=directory / 'spool', test_seed=seed)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--output', type=Path, default=Path('.runtime/monty-player-demo'))
@@ -48,10 +61,12 @@ def main():
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--duel', action='store_true', help='One externally controlled skeleton on each side')
     mode.add_argument('--summoner-duel', action='store_true', help='Identical Codex clerics with a scenario Conjure Animals grant')
+    mode.add_argument('--encounter', metavar='ID', help='An authored encounter: its human participants are agent seats')
     args = parser.parse_args()
     directory = args.output.resolve()
     directory.mkdir(parents=True, exist_ok=False, mode=0o700)
-    config = (summoner_duel_configuration(directory, args.seed) if args.summoner_duel else
+    config = (encounter_configuration(args.encounter, directory, args.seed) if args.encounter else
+        summoner_duel_configuration(directory, args.seed) if args.summoner_duel else
         configuration('two_sides' if args.duel else 'human_vs_ai', directory).model_copy(update={
             'game_id': 'monty-trial', 'test_seed': args.seed}))
     if args.duel:

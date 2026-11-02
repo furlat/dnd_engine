@@ -364,7 +364,7 @@ def test_wolf_bite_and_ghoul_claws_apply_failed_save_riders() -> None:
     assert wolf_bite.target_effect_profile is not None
     assert wolf_bite.target_effect_profile.semantic_id == "attack.hit_rider.prone"
     assert wolf_bite.target_effect_profile.branches[0].save_dc == 11
-    assert wolf_bite.target_effect_profile.branches[0].condition_semantic_keys == frozenset({"dnd.conditions.Prone"})
+    assert wolf_bite.target_effect_profile.branches[0].condition_semantic_keys == frozenset({"condition.prone"})
 
     with fixed_dice_faces(15, 1, 1, 1):
         Attack(source_entity_uuid=wolf.uuid, target_entity_uuid=target.uuid, weapon_slot=WeaponSlot.MELEE_MAIN).apply()
@@ -381,8 +381,8 @@ def test_wolf_bite_and_ghoul_claws_apply_failed_save_riders() -> None:
     assert claws.target_effect_profile.semantic_id == "attack.hit_rider.ghoul_paralysis"
     assert claws.target_effect_profile.branches[0].excluded_creature_types == frozenset({"undead"})
     assert claws.target_effect_profile.branches[0].condition_semantic_keys == frozenset({
-        "dnd.monsters.traits.GhoulParalysisEffect",
-        "dnd.conditions.Paralyzed",
+        "trait.ghoul_paralysis",
+        "condition.paralyzed",
     })
 
     with fixed_dice_faces(15, 1, 1, 1):

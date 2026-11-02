@@ -63,7 +63,7 @@ from typing import Any, Dict
 from dnd.entity import Entity
 from dnd.actions import Dash, Move, SpellAction, SpellEvent, entity_action_economy_cost_evaluator, entity_action_economy_cost_applier
 from dnd.spells.hit_effects import install_hit_rider
-from dnd.spells.spell_utils import source_turn_expiry_handler, target_turn_expiry_handler, deliver_spell_damage
+from dnd.spells.spell_utils import condition_content_keys, source_turn_expiry_handler, target_turn_expiry_handler, deliver_spell_damage
 from dnd.spells.spell_utils import line_of_sight_error, seen_recipients_error, selected_cast_level, target_count_error
 from dnd.core.base_actions import Cost, BaseCost, BaseAction, ActionCategory, ActionEvent
 from dnd.conditions import Blinded, Deafened, Frightened, Concentrating, ConcentrationActionMarker, apply_shared_sensory_condition, apply_frightened_disadvantage
@@ -619,9 +619,9 @@ class BlindnessDeafness(SpellAction):
             return None
         effect_type = self.effect_type.lower()
         condition_keys = (
-            frozenset({"dnd.spells.necromancy.BlindnessDeafnessEffect", "dnd.conditions.Deafened"})
+            condition_content_keys(BlindnessDeafnessEffect, Deafened)
             if effect_type == "deafened"
-            else frozenset({"dnd.spells.necromancy.BlindnessDeafnessEffect", "dnd.conditions.Blinded"})
+            else condition_content_keys(BlindnessDeafnessEffect, Blinded)
         )
         condition_fact = "selected_target.condition.deafened" if effect_type == "deafened" else "selected_target.condition.blinded"
         return ActionTargetEffectProfile(
@@ -1089,17 +1089,17 @@ class EyebiteStrike(BaseAction):
         condition_fact, condition_keys = {
             "asleep": (
                 "selected_target.condition.eyebite_asleep",
-                frozenset({"dnd.spells.necromancy.EyebiteAsleepEffect"}),
+                condition_content_keys(EyebiteAsleepEffect),
             ),
             "panicked": (
                 "selected_target.condition.eyebite_panicked",
-                frozenset({"dnd.spells.necromancy.EyebitePanickedEffect"}),
+                condition_content_keys(EyebitePanickedEffect),
             ),
         }.get(
             effect_choice,
             (
                 "selected_target.condition.sickened",
-                frozenset({"dnd.spells.necromancy.SickenedCondition"}),
+                condition_content_keys(SickenedCondition),
             ),
         )
         return ActionTargetEffectProfile(
@@ -2135,19 +2135,19 @@ class BestowCurse(SpellAction):
         condition_fact, condition_keys = {
             1: (
                 f"selected_target.condition.bestow_curse.{self.cursed_ability}",
-                frozenset({"dnd.spells.necromancy.AbilityCurseEffect"}),
+                condition_content_keys(AbilityCurseEffect),
             ),
             2: (
                 "selected_target.condition.bestow_curse.attack",
-                frozenset({"dnd.spells.necromancy.AttackCurseEffect"}),
+                condition_content_keys(AttackCurseEffect),
             ),
             3: (
                 "selected_target.condition.bestow_curse.inaction",
-                frozenset({"dnd.spells.necromancy.InactionCurseEffect"}),
+                condition_content_keys(InactionCurseEffect),
             ),
             4: (
                 "selected_target.condition.bestow_curse.damage",
-                frozenset({"dnd.spells.necromancy.DamageCurseEffect"}),
+                condition_content_keys(DamageCurseEffect),
             ),
         }[option]
         return ActionTargetEffectProfile(

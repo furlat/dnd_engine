@@ -800,7 +800,7 @@ def test_turret_control_firing_and_breakage_publish_and_cold_replay(seats):
     assert external['party'].objects[turret.uuid].item.integrity is ItemIntegrity.DESTROYED
 
 
-def test_shaped_walls_exterior_surface_cut_destruction_and_cold_replay(seats):
+def test_shaped_wall_cut_and_destruction_publish_as_an_ordinary_object(seats):
     runtime, external, _, _ = seats
     actor = runtime.session.game.entities[runtime.publications['party'].boundary.input_actor_uuid]
     start = EventQueue.event_cursor()
@@ -810,24 +810,21 @@ def test_shaped_walls_exterior_surface_cut_destruction_and_cold_replay(seats):
     settle(seats, start)
     shown = external['party'].objects[wall.uuid]
     assert shown.item.construction_owner_uuid is None
-    assert shown.item.construction_geometry == wall.to_item_presentation_state().construction_geometry
-    assert shown.placement.touched_cells == get_map().get_object_placement(wall.uuid).touched_cells
+    assert shown.item.construction_geometry is None   # its artwork draws the curve
+    assert shown.placement == get_map().get_object_placement(wall.uuid)
     start = EventQueue.event_cursor()
     cause = WorldModifiedEvent(source_entity_uuid=actor.uuid, object_uuid=wall.uuid,
         before=project_world_object(wall, get_map().get_object_placement(wall.uuid)), phase=EventPhase.EFFECT)
     assert get_map().remove_object_section(wall.uuid,
-        ObjectSectionVolume(minimum_position=(12, 12, 0), base_height_steps=0), cause)
+        ObjectSectionVolume(minimum_position=(12, 12, 0), base_height_steps=1), cause)   # its top band
     cause.phase_to(EventPhase.COMPLETION,
         after=project_world_object(wall, get_map().get_object_placement(wall.uuid)))
     settle(seats, start)
     cut = external['party'].objects[wall.uuid]
-    assert cut.item.construction_geometry == wall.to_item_presentation_state().construction_geometry
-    assert cut.item.construction_geometry.removed_cells
-    assert cut.placement.removed_bands == get_map().get_object_placement(wall.uuid).removed_bands
+    assert cut.placement.removed_bands == get_map().get_object_placement(wall.uuid).removed_bands == ((12, 12, 1),)
     start = EventQueue.event_cursor()
     wall.destroy()
     settle(seats, start)
     shown = external['party'].objects[wall.uuid]
     assert shown.item.integrity is ItemIntegrity.DESTROYED
     assert shown.item.construction_geometry is None
-    assert not shown.placement.touched_cells

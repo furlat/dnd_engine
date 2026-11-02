@@ -699,7 +699,7 @@ DIRECT_ITEM_BUILDERS: Mapping[str, ItemBuilder] = MappingProxyType({
     ),
     "environment.wall_candle": _single_item_builder("environment.wall_candle", build_wall_candle),
     "environment.standing_torch": _single_item_builder(
-        "environment.standing_torch", lambda _source: build_standing_torch()),
+        "environment.standing_torch", lambda source: build_standing_torch(source)),
     "environment.hearth_fire": _single_item_builder(
         "environment.hearth_fire", lambda _source: build_hearth_fire(),
     ),

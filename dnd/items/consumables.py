@@ -1,5 +1,5 @@
 from dnd.core.events import Healing
-from dnd.spells.spell_utils import fire_heal_roll_result
+from dnd.spells.spell_utils import condition_content_keys, fire_heal_roll_result
 """Canonical Neurodragon consumables and their definition-owned behavior."""
 
 from functools import partial
@@ -913,9 +913,7 @@ class _DrinkGreaterInvisibilityPotionAction(_PotionDrinkAction):
             semantic_id="setup.greater_invisibility",
             duration=ActionSetupDuration.UNTIL_REMOVED,
             condition_fact_ids=("actor.condition.invisible",),
-            active_condition_semantic_keys=frozenset({
-                "dnd.conditions.GreaterInvisibilityEffect",
-            }),
+            active_condition_semantic_keys=condition_content_keys(GreaterInvisibilityEffect),
             grants_outgoing_attack_advantage=True,
             grants_incoming_attack_disadvantage=True,
             grants_invisibility=True,
@@ -1066,9 +1064,7 @@ class _DrinkHastePotionAction(_PotionDrinkAction):
             duration=ActionSetupDuration.UNTIL_REMOVED,
             maximum_duration_rounds=10,
             condition_fact_ids=("actor.condition.haste",),
-            active_condition_semantic_keys=frozenset({
-                "dnd.spells.transmutation.HasteEffect",
-            }),
+            active_condition_semantic_keys=condition_content_keys(HasteEffect),
             armor_class_bonus=2,
             movement_speed_multiplier=2.0,
             extra_actions_per_turn=1,

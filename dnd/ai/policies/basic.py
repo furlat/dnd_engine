@@ -220,6 +220,13 @@ _MOVEMENT_TAGS = frozenset(
         ActionTag.MOVEMENT_VOLUNTARY,
     }
 )
+_STRIKE_TAGS = frozenset(
+    {
+        ActionTag.DAMAGE_AREA,
+        ActionTag.DAMAGE_MULTI_TARGET,
+        ActionTag.DAMAGE_SINGLE_TARGET,
+    }
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -229,6 +236,7 @@ class _BasicRowFact:
     semantic_id: str
     tags: frozenset[ActionTag]
     destination_positions: tuple[tuple[int, int, int], ...]
+    target_uuid: str | None = None
 
 
 @dataclass(slots=True)
@@ -237,9 +245,15 @@ class BasicActorMemory:
 
     turn_key: str | tuple[int, int] | None = None
     visited_positions: tuple[tuple[int, int, int], ...] = ()
+    # Places this actor has stood on, across turns (bounded): exploring goes where it has not been.
+    explored_positions: tuple[tuple[int, int, int], ...] = ()
     completed_nonrepeatable_semantic_ids: tuple[str, ...] = ()
     completed_movement_semantic_ids: tuple[str, ...] = ()
     blocked_row_ids: tuple[str, ...] = ()
+    # Creatures this actor damaged this turn, and whether its strongest attack had no target from where it began
+    # the turn (a better place to strike from exists). See `build_seat_candidates`.
+    struck_ids: tuple[str, ...] = ()
+    closes_in: bool = False
     current_rows: dict[str, _BasicRowFact] = field(default_factory=dict)
 
     def reset_for_turn(self, turn_key: str | tuple[int, int]) -> None:
@@ -249,6 +263,8 @@ class BasicActorMemory:
         self.completed_nonrepeatable_semantic_ids = ()
         self.completed_movement_semantic_ids = ()
         self.blocked_row_ids = ()
+        self.struck_ids = ()
+        self.closes_in = False
         self.current_rows.clear()
 
 
@@ -323,12 +339,15 @@ def reduce_basic_feedback(
                 fact.semantic_id,
             )
         )
+    if fact.tags.intersection(_STRIKE_TAGS) and fact.target_uuid is not None:
+        actor_memory.struck_ids = _remember_bounded(actor_memory.struck_ids, fact.target_uuid)
     if fact.tags.intersection(_MOVEMENT_TAGS):
         actor_memory.completed_movement_semantic_ids = _remember_bounded(
             actor_memory.completed_movement_semantic_ids,
             fact.semantic_id,
         )
         for position in fact.destination_positions:
+            actor_memory.explored_positions = _remember_bounded(actor_memory.explored_positions, position)
             actor_memory.visited_positions = _remember_bounded(
                 actor_memory.visited_positions,
                 position,

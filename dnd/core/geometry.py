@@ -154,6 +154,9 @@ def supercover_cells_relative(dx: int, dy: int) -> frozenset[Tuple[int, int]]:
     return frozenset(_supercover_line_relative_cached(dx, dy))
 
 
+# One height band (a Z step), in feet.
+BAND_FEET = 5
+
 # The route table's step code: an entry is ``cell << ROUTE_STEP_SHIFT | kind``, the kind of the
 # step into that cell (none for the origin and the padding).
 ROUTE_STEP_SHIFT = 2

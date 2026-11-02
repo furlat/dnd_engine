@@ -192,8 +192,8 @@ def test_srd_command_choices_expose_save_control_target_effect() -> None:
     assert semantics.target_effects
     assert semantics.target_effects[0].save_ability == "wisdom"
     assert semantics.target_effects[0].condition_semantic_keys == frozenset({
-        "dnd.spells.enchantment.CommandGrovelEffect",
-        "dnd.conditions.Prone",
+        "condition.spell.command.grovel",
+        "condition.prone",
     })
 
 
@@ -229,24 +229,24 @@ def test_condition_lock_control_spells_expose_target_effects() -> None:
     assert hold_semantics.target_effects
     assert hold_semantics.target_effects[0].save_ability == "wisdom"
     assert hold_semantics.target_effects[0].condition_semantic_keys == frozenset({
-        "dnd.spells.enchantment.HoldPersonEffect",
-        "dnd.conditions.Paralyzed",
+        "condition.spell.hold_person",
+        "condition.paralyzed",
     })
 
     assert fear_semantics.semantic_id == "control.fear"
     assert ActionTag.CONTROL_SOFT in fear_semantics.tags
     assert fear_semantics.target_effects
     assert fear_semantics.target_effects[0].condition_semantic_keys == frozenset({
-        "dnd.spells.illusion.FearEffect",
-        "dnd.conditions.Frightened",
+        "condition.spell.fear",
+        "condition.frightened",
     })
 
     assert hypnotic_semantics.semantic_id == "control.hypnotic_pattern"
     assert ActionTag.CONTROL_HARD in hypnotic_semantics.tags
     assert hypnotic_semantics.target_effects
     assert hypnotic_semantics.target_effects[0].condition_semantic_keys == frozenset({
-        "dnd.spells.illusion.HypnoticPatternEffect",
-        "dnd.conditions.Charmed",
+        "condition.spell.hypnotic_pattern",
+        "condition.charmed",
     })
 
 
@@ -271,7 +271,7 @@ def test_sleep_choices_expose_hp_pool_agency_denial() -> None:
     sleep_effect = semantics.target_effects[0]
     assert sleep_effect.outcome_kind is OutcomeKind.GUARANTEED
     assert sleep_effect.condition_semantic_keys == frozenset({
-        "dnd.spells.enchantment.SleepEffect",
+        "condition.spell.sleep",
     })
     assert evaluate_fact_expression(
         sleep_effect.applicability,
@@ -315,23 +315,23 @@ def test_condition_lock_support_spells_expose_target_buffs() -> None:
     assert bless_semantics.semantic_id == "support.bless"
     assert ActionTag.SUPPORT_BUFF in bless_semantics.tags
     assert bless_semantics.target_effects[0].condition_semantic_keys == frozenset({
-        "dnd.spells.enchantment.BlessEffect",
+        "condition.spell.bless",
     })
 
     assert bane_semantics.semantic_id == "control.bane"
     assert ActionTag.CONTROL_SOFT in bane_semantics.tags
     assert bane_semantics.target_effects[0].save_ability == "charisma"
     assert bane_semantics.target_effects[0].condition_semantic_keys == frozenset({
-        "dnd.spells.enchantment.BaneEffect",
+        "condition.spell.bane",
     })
 
     assert shield_semantics.semantic_id == "support.shield_of_faith"
     assert shield_semantics.target_effects[0].condition_semantic_keys == frozenset({
-        "dnd.spells.abjuration.ShieldOfFaithEffect",
+        "condition.spell.shield_of_faith",
     })
     assert sanctuary_semantics.semantic_id == "support.sanctuary"
     assert sanctuary_semantics.target_effects[0].condition_semantic_keys == frozenset({
-        "dnd.spells.abjuration.SanctuaryEffect",
+        "condition.spell.sanctuary",
     })
 
 
@@ -359,14 +359,14 @@ def test_zone_and_removal_control_spells_expose_profiles() -> None:
     assert ActionTag.CONTROL_HARD in banishment_semantics.tags
     assert banishment_semantics.target_effects[0].save_ability == "charisma"
     assert banishment_semantics.target_effects[0].condition_semantic_keys == frozenset({
-        "dnd.spells.abjuration.BanishedCondition",
+        "condition.spell.banishment",
     })
 
     assert slow_semantics.semantic_id == "control.slow"
     assert ActionTag.CONTROL_SOFT in slow_semantics.tags
     assert slow_semantics.target_effects[0].save_ability == "wisdom"
     assert slow_semantics.target_effects[0].condition_semantic_keys == frozenset({
-        "dnd.spells.transmutation.SlowedEffect",
+        "condition.spell.slow",
     })
 
     reset_authored_encounter_state()
@@ -392,11 +392,11 @@ def test_zone_and_removal_control_spells_expose_profiles() -> None:
     invisibility_semantics = semantics["Invisibility"]
 
     assert grease_semantics.semantic_id == "control.grease"
-    assert grease_semantics.target_effects[0].condition_semantic_keys == frozenset({"dnd.conditions.Prone"})
+    assert grease_semantics.target_effects[0].condition_semantic_keys == frozenset({"condition.prone"})
     assert web_semantics.semantic_id == "control.web"
     assert web_semantics.target_effects[0].condition_semantic_keys == frozenset({
-        "dnd.spells.conjuration.WebRestrained",
-        "dnd.conditions.Restrained",
+        "condition.spell.web.restrained",
+        "condition.restrained",
     })
 
     assert spike_semantics.semantic_id == "control.spike_growth"
@@ -406,7 +406,7 @@ def test_zone_and_removal_control_spells_expose_profiles() -> None:
 
     assert invisibility_semantics.semantic_id == "defense.invisibility"
     assert invisibility_semantics.target_effects[0].condition_semantic_keys == frozenset({
-        "dnd.conditions.InvisibilityEffect",
+        "condition.spell.invisibility",
     })
 
 
@@ -415,17 +415,17 @@ def test_defensive_spell_profile_hooks_are_valid_contracts() -> None:
     reset_srd_trait_state()
     caster = _materialize_srd_fixture("priest", position=(1, 1, 0), faction="monsters")
     expected = (
-        (Aid, "support.aid", "dnd.spells.abjuration.AidEffect"),
-        (DeathWard, "support.death_ward", "dnd.spells.abjuration.DeathWardEffect"),
-        (FreedomOfMovement, "support.freedom_of_movement", "dnd.spells.abjuration.FreedomOfMovementEffect"),
-        (MageArmor, "support.mage_armor", "dnd.spells.abjuration.MageArmorCondition"),
-        (ProtectionFromEnergy, "support.protection_from_energy.fire", "dnd.spells.abjuration.ProtectionFromEnergyEffect"),
-        (ProtectionFromPoison, "support.protection_from_poison", "dnd.spells.abjuration.ProtectionFromPoisonEffect"),
-        (Resistance, "support.resistance", "dnd.spells.abjuration.ResistanceEffect"),
-        (Stoneskin, "support.stoneskin", "dnd.spells.abjuration.StoneskinEffect"),
-        (Blur, "defense.blur", "dnd.spells.illusion.BlurEffect"),
-        (GreaterInvisibility, "defense.greater_invisibility", "dnd.conditions.GreaterInvisibilityEffect"),
-        (MirrorImage, "defense.mirror_image", "dnd.spells.illusion.MirrorImageEffect"),
+        (Aid, "support.aid", "condition.spell.aid"),
+        (DeathWard, "support.death_ward", "condition.spell.death_ward"),
+        (FreedomOfMovement, "support.freedom_of_movement", "condition.spell.freedom_of_movement"),
+        (MageArmor, "support.mage_armor", "condition.spell.mage_armor"),
+        (ProtectionFromEnergy, "support.protection_from_energy.fire", "condition.spell.protection_from_energy"),
+        (ProtectionFromPoison, "support.protection_from_poison", "condition.spell.protection_from_poison"),
+        (Resistance, "support.resistance", "condition.spell.resistance"),
+        (Stoneskin, "support.stoneskin", "condition.spell.stoneskin"),
+        (Blur, "defense.blur", "condition.spell.blur"),
+        (GreaterInvisibility, "defense.greater_invisibility", "condition.spell.greater_invisibility"),
+        (MirrorImage, "defense.mirror_image", "condition.spell.mirror_image"),
     )
 
     for spell_cls, semantic_id, condition_key in expected:
@@ -457,8 +457,8 @@ def test_blindness_deafness_choices_expose_save_control_target_effect() -> None:
     assert semantics.target_effects
     assert semantics.target_effects[0].save_ability == "constitution"
     assert semantics.target_effects[0].condition_semantic_keys == frozenset({
-        "dnd.spells.necromancy.BlindnessDeafnessEffect",
-        "dnd.conditions.Blinded",
+        "condition.spell.blindness_deafness",
+        "condition.blinded",
     })
 
 
@@ -498,14 +498,14 @@ def test_bestow_curse_and_eyebite_strike_expose_selected_condition_branches() ->
     assert bestow_semantics.target_effects
     assert bestow_semantics.target_effects[0].save_ability == "wisdom"
     assert bestow_semantics.target_effects[0].condition_semantic_keys == frozenset({
-        "dnd.spells.necromancy.InactionCurseEffect",
+        "condition.spell.bestow_curse.inaction",
     })
 
     assert eyebite_profile is not None
     assert eyebite_profile.semantic_id == "control.eyebite.asleep"
     assert eyebite_profile.branches[0].save_dc == 15
     assert eyebite_profile.branches[0].condition_semantic_keys == frozenset({
-        "dnd.spells.necromancy.EyebiteAsleepEffect",
+        "condition.spell.eyebite.asleep",
     })
 
 
@@ -643,7 +643,7 @@ def test_srd_attack_riders_compose_damage_and_control_semantics() -> None:
     assert semantics.target_effects
     assert semantics.target_effects[0].save_dc == 11
     assert semantics.target_effects[0].save_ability == "strength"
-    assert semantics.target_effects[0].condition_semantic_keys == frozenset({"dnd.conditions.Prone"})
+    assert semantics.target_effects[0].condition_semantic_keys == frozenset({"condition.prone"})
 
 
 def test_srd_uniform_multiattack_choices_expose_repeated_profile() -> None:

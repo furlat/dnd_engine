@@ -90,6 +90,7 @@ from dnd.classes.barbarian import RecklessAttack
 from dnd.core.condition_types import ConditionCategory, DurationType
 from dnd.spatial.area_conditions import AreaCondition
 from dnd.core.base_object import empty_frozenset, empty_set, empty_tuple
+from dnd.spells.spell_utils import condition_content_keys
 from dnd.types.spatial_effects import (
     SpatialEffectAnchorKind,
     SpatialEffectLayer,
@@ -1007,8 +1008,8 @@ class HitSaveRiderFeature(BaseCondition):
         elif metadata is None or metadata.kind != "equipped" or weapon is None or weapon.item_id not in self.weapon_item_ids:
             return None
         condition_keys = {
-            "Prone": frozenset({"dnd.conditions.Prone"}),
-            "Ghoul Paralysis": frozenset({"dnd.monsters.traits.GhoulParalysisEffect", "dnd.conditions.Paralyzed"}),
+            "Prone": condition_content_keys(Prone),
+            "Ghoul Paralysis": condition_content_keys(GhoulParalysisEffect, Paralyzed),
         }.get(self.condition_name, frozenset({f"condition.{_fact_slug(self.condition_name)}"}))
         return ActionTargetEffectProfile(
             semantic_id=f"attack.hit_rider.{_fact_slug(self.condition_name)}",
@@ -1315,7 +1316,7 @@ class DivineEminenceAction(BaseAction):
             duration=ActionSetupDuration.CURRENT_TURN,
             maximum_duration_rounds=1,
             condition_fact_ids=("actor.condition.divine_eminence_active",),
-            active_condition_semantic_keys=frozenset({"dnd.monsters.traits.DivineEminenceActive"}),
+            active_condition_semantic_keys=condition_content_keys(DivineEminenceActive),
             increases_weapon_damage=True,
         )
 
@@ -1404,7 +1405,7 @@ class LeadershipAction(BaseAction):
             duration=ActionSetupDuration.UNTIL_REMOVED,
             maximum_duration_rounds=10,
             condition_fact_ids=("actor.aura.leadership",),
-            active_condition_semantic_keys=frozenset({"dnd.monsters.traits.LeadershipAura"}),
+            active_condition_semantic_keys=condition_content_keys(LeadershipAura),
         )
 
     def _apply(self, execution_event: ActionEvent) -> Optional[ActionEvent]:

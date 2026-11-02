@@ -3,6 +3,7 @@ import argparse
 import asyncio
 from contextlib import asynccontextmanager, AsyncExitStack
 from dataclasses import dataclass, field
+from functools import wraps
 import json
 from pathlib import Path
 import time
@@ -10,6 +11,7 @@ from typing import Any
 from uuid import uuid4
 
 from mcp.server import MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
 from pydantic_monty import AsyncMonty, AsyncMontySession, MontyCrashedError, MontyError, MontyRuntimeError
 
 from monty_sandbox import player as game
@@ -18,64 +20,53 @@ from monty_sandbox.observe import Observer, ignore, journal, summary
 from monty_sandbox.toolkit import Toolkit, selected_sources, validate_bundle, validate_source
 
 
-GUIDE = """Persistent agent workspace; no filesystem, network, or third-party imports.
-Join games with join_game(session_id, seat); keep the returned game_ref explicitly.
-All game functions require game_ref. There is no implicit current game.
-  await game_list() -> {games: [{game_ref, seat, identity, mode, record_count}, ...]}
-  await game_read(game_ref) -> status, cursor, audience, recording counts, recent commands, mode
-  await game_events(game_ref, after=-1, limit=16) -> records, next_after, has_more
-  await game_choices(game_ref, force_attack=False) -> negotiated-protocol ChoicesResponse
-  await game_preview(game_ref, actor_uuid, state_revision, discovery_generation, selection) -> negotiated-protocol PreviewResponse
-  await game_act(game_ref, actor_uuid, state_revision, intent) -> receipt, observation
-  await game_receipt(game_ref) -> resolves that game's saved unresolved command
-  await game_wait(game_ref, timeout_seconds=20) -> observation at our input/encounter-end boundary or timeout
-Finished games can be archived with archive_game(session_id, game_ref). Their read/events
-remain available offline; choices/preview/act/receipt/wait reject archived references.
-Refs are local to this workspace, with native game_id + game_epoch + audience_id identity.
-game_read returns current audience membership, folded from ordered audience facts in records.
-Use the latest status.boundary.input_actor_uuid if it belongs to audience.controlled; it may
-be a newly summoned creature. Human and Codex external turns both accept ordinary commands.
-Never infer control from a creature's name, faction or creation. Revocation can leave it alive.
-Choices contain entity_actions, position_actions, self_actions, object_actions.
-Each action references choices['target_sets'][action['target_set']]. Each binding has kind
-'subject', 'position' or 'self'. Subject bindings reference choices['subjects'][binding['subject']]
-(uuid, kind, optional name). A binding's optional position references choices['positions'].
-Read optional distance with binding.get('distance'); false path hazard and empty exposure
-lists can also be omitted. Keep these shared values read-only; store selection state separately.
-Use native discovery_index, target index, state_revision and discovery_generation unchanged.
-Table offsets are lookups, never replacement target indexes. A primary's secondary_set
-overrides its secondary pool; absent inherits the action pool, an explicit empty set has none.
-Selection = {action_index: int, target_indices: [int, ...], extra_target_positions: []}.
-An available position action can have an empty target set and a position_region. Read its
-admitted region, select a coordinate through extra_target_positions and check Preview.
-Execute intent = {kind: 'execute_selection', discovery_generation: int, selection: selection}.
-End-turn intent = {kind: 'end_turn'}. Other native intents remain supported.
-Targets are ordered and may repeat. Preview reports can_confirm and next_target_set;
-resolve preview['target_sets'][preview['next_target_set']] against Preview's own subjects
-and positions. next_positions and affected_positions also index that Preview's positions,
-including coordinates not present in Choices. Never resolve Preview offsets against Choices.
-Optional AoE effects are deferred in Choices; Preview computes the selected subjective area.
-A valid direct command needs no prior Preview; use Preview for compound selections or exact effects.
-Raw world_updates contain full tiles and tile_changes. Apply each change to its known tile
-in event order; omitted fields stay unchanged and explicit null clears a value.
-Rediscover after state changes; do not reuse stale action indexes. Data is only this seat's view.
-Only print output and the final expression enter model context. Filter large values in Python.
-Variables/functions persist. Each execute needs a unique request_id; retry the SAME id and code
-after transport failures, or use wait_execution. This never reruns an already accepted snippet.
-Return JSON-compatible values. Monty is a Python subset: this version evaluates generator
-expressions as lists, so use [item for item in items if condition][0] instead of next(...).
-A failed snippet can already have acted. Inspect recent receipts before deciding what to do next.
-Use execute(..., save_as='name') for source you explicitly want to reuse. Only a successful
-execution saves its exact code. export_tools(session_id, names=[...]) exports selected sources
-in that order. open_session(toolkit=bundle) loads them into a NEW empty workspace, without game
-callbacks during import. No globals, records, receipts or connections are copied. Source may
-itself contain data literals: inspect the bundle, and select dependencies explicitly.
-Sessions outlive MCP reconnections, not service restarts. Closing a session or archiving a game
-does not release that server seat for another client. A new match has a different epoch.
-To resume your same seat in a fresh session, explicitly supply its last known
-status.attachment_epoch as open_session(seat=..., expected_attachment_epoch=...).
-The default refuses an attached seat; an explicit stale epoch also fails. Resume catches up
-the existing game records and command counter; never replay commands from the closed session.
+GUIDE = """Persistent Python workspace (a Monty subset): no files, network or third-party imports. Variables and
+functions persist. Only printed output and the final expression reach you: return small selections.
+Helpers that await must be `async def`. Generator expressions evaluate as lists: [x for x in xs if c][0], not next().
+Join with open_session(seat=...) or join_game(session_id, seat) and keep the game_ref; every game function takes it.
+
+Playing (await each):
+  game_view(g, after=-1) -> round, acting ('name id'), yours, resources, creatures (rows under 'columns': name, id,
+    faction, hp, max_hp, at [x, y, z], feet from the acting actor, noticed_by, conditions), fallen, log, cursor.
+    z is in 5-ft steps. noticed_by: who perceives it now, by any sense; empty = its last known place.
+    Pass the last cursor as `after` to get only new log lines; traits come only with after=-1.
+  game_options(g) -> actions: the acting actor's available actions with creature target ids, 'self' or {places};
+    objects: how many object targets each has.
+  game_do(g, action, target=id | targets=[id, ...] | at=[x, y, z] | toward=id or [x, y, z]) -> done, receipt,
+    log, cancelled, or a reason. targets: one id per dart or ray, in order, repeats allowed. toward = the action's
+    reachable place nearest a creature's last known place, or a place.
+  game_end_turn(g) -> receipt, log.  game_wait(g, timeout_seconds=20) -> at your next input, the end, or timeout.
+Each creature you control takes its own turn ('acting'); allies appear in options too, so check factions.
+A committed receipt can carry a cancelled action: it did nothing (see cancelled). Noticing is not seeing: a heard
+creature can be targeted, yet a wall you do not know of can stop the action.
+
+Raw protocol, when the helpers are not enough:
+  game_list(), game_read(g) (status, cursor, audience, counts, recent commands), game_events(g, after=-1, limit=16),
+  game_choices(g, force_attack=False), game_preview(g, actor_uuid, state_revision, discovery_generation, selection),
+  game_act(g, actor_uuid, state_revision, intent) -> receipt, observation, outcome; game_receipt(g) resolves a saved
+  unresolved command.
+- Act for status.boundary.input_actor_uuid when it is in audience.controlled (it may be a new summon). Never infer
+  control from a name, faction or creation; revocation can leave a creature alive.
+- Choices: entity_/position_/self_/object_actions; each action's target set is choices['target_sets'][action
+  ['target_set']]; a binding (kind subject, position or self) references choices['subjects'] / ['positions'].
+  Optional fields (distance, hazards, exposures) may be omitted. Keep shared values read-only.
+- Selection = {action_index: discovery_index, target_indices: [binding index, ...], extra_target_positions: []}:
+  native indexes, never list offsets. Targets are ordered and may repeat. A primary's secondary_set overrides its
+  pool (absent inherits, explicit empty has none). A position action with a position_region takes a coordinate in
+  extra_target_positions. Intents: {kind: 'execute_selection', discovery_generation, selection}, {kind: 'end_turn'}.
+- Preview (can_confirm, next_target_set, affected and next positions) indexes its own subjects and positions, never
+  Choices'. Deferred AoE areas are computed by Preview. A valid direct command needs no Preview.
+- Rediscover after any state change. world_updates: apply each tile change in event order; omitted fields stay,
+  null clears. Data is only this seat's view.
+
+Executes and sessions: each execute needs a unique request_id; after a transport failure retry the SAME id and code
+or use wait_execution (an accepted snippet never reruns). A failed snippet may already have acted: check receipts.
+execute(..., save_as='name') saves successful source; export_tools(session_id, names) exports it, and
+open_session(toolkit=bundle) loads it into a NEW empty workspace (no globals, records or connections; imports run
+without game callbacks; source can hold data literals, so inspect a bundle and pick its dependencies). Sessions outlive MCP reconnections, not service restarts. Closing a session or archiving a
+finished game (archive_game; reads stay, actions are refused) does not free the server seat. To resume a seat in a
+fresh session pass its last status.attachment_epoch: open_session(seat=..., expected_attachment_epoch=...); a stale
+epoch fails. Resume catches up records and the command counter; never replay commands. A new match has a new epoch.
 """
 
 
@@ -179,7 +170,7 @@ async def execute_code(sandbox: Sandbox, run: Execution, observe: Observer = ign
 
 async def execution_result(run: Execution, request_id: str, wait_ms: int) -> dict:
     if not 0 <= wait_ms <= 10000:
-        raise ValueError('wait_ms must be between 0 and 10000')
+        raise ValueError('wait_ms must be between 0 and 10000; poll longer runs with wait_execution')
     if wait_ms:
         await asyncio.wait({run.task}, timeout=wait_ms / 1000)
     return {'request_id': request_id, **(run.answer or {'state': 'pending'}),
@@ -214,6 +205,30 @@ def create_mcp(seats: dict[str, dict[str, str]], observe: Observer = ignore) -> 
 
     mcp = MCPServer('D&D Monty Sandbox', instructions=GUIDE, lifespan=lifespan)
 
+    def boundary(tool):
+        """What crosses to the agent. Monty refuses with ValueError, and MCP passes only a ToolError's text to the
+        model (any other exception reads as a bare "Error executing tool"). The journal records the characters
+        the agent sent and read on every call: the cost side of a session (monty_sandbox.costs)."""
+        @wraps(tool)
+        async def answer(**arguments):
+            sent = len(json.dumps(arguments, ensure_ascii=False, default=str))
+            reply = {'kind': 'mcp_reply', 'name': tool.__name__, 'session_id': arguments.get('session_id'),
+                'sent_chars': sent}
+            try:
+                result = await tool(**arguments)
+            except ValueError as error:
+                observe({**reply, 'refused': True, 'read_chars': len(str(error))})
+                raise ToolError(str(error)) from error
+            observe({**reply, 'session_id': reply['session_id'] or result.get('session_id'),
+                'read_chars': len(json.dumps(result, ensure_ascii=False, default=str))})
+            return result
+        return answer
+
+    def session(session_id: str) -> Sandbox:
+        if session_id not in sessions:
+            raise ValueError('Unknown session_id; open_session returns one')
+        return sessions[session_id]
+
     async def attach_game(sandbox: Sandbox, session_id: str, seat: str,
                           expected_attachment_epoch: str | None = None) -> dict:
         if seat not in seats or len(sandbox.games) >= 8:
@@ -238,6 +253,7 @@ def create_mcp(seats: dict[str, dict[str, str]], observe: Observer = ignore) -> 
             raise
 
     @mcp.tool()
+    @boundary
     async def open_session(seat: str | None = None, toolkit: Toolkit | None = None,
                            expected_attachment_epoch: str | None = None) -> dict[str, Any]:
         """Create an empty agent REPL, optionally load explicit source tools, then optionally join a seat."""
@@ -284,9 +300,10 @@ def create_mcp(seats: dict[str, dict[str, str]], observe: Observer = ignore) -> 
                 raise
 
     @mcp.tool()
+    @boundary
     async def join_game(session_id: str, seat: str) -> dict[str, Any]:
         """Attach another configured game/seat to the same agent REPL. Returns an explicit game_ref."""
-        sandbox = sessions[session_id]
+        sandbox = session(session_id)
         async with sandbox.lifecycle:
             require_idle(sandbox)
             async with opening:
@@ -295,9 +312,10 @@ def create_mcp(seats: dict[str, dict[str, str]], observe: Observer = ignore) -> 
                 return await attach_game(sandbox, session_id, seat)
 
     @mcp.tool()
+    @boundary
     async def archive_game(session_id: str, game_ref: str) -> dict[str, Any]:
         """Close a finished game's connection; retain its frozen observation and records for analysis."""
-        sandbox = sessions[session_id]
+        sandbox = session(session_id)
         async with sandbox.lifecycle:
             require_idle(sandbox)
             entry = workspace.lookup(sandbox.games, game_ref)
@@ -307,9 +325,10 @@ def create_mcp(seats: dict[str, dict[str, str]], observe: Observer = ignore) -> 
             return result
 
     @mcp.tool()
+    @boundary
     async def export_tools(session_id: str, names: list[str]) -> dict[str, Any]:
         """Export named, explicitly saved source blocks in the requested order. No heap or history."""
-        sandbox = sessions[session_id]
+        sandbox = session(session_id)
         if sandbox.closed or sandbox.lifecycle.locked() or any(not run.task.done() for run in sandbox.runs.values()):
             raise ValueError('Session busy or closed; wait before exporting saved sources')
         result = selected_sources(sandbox.sources, names)
@@ -318,10 +337,11 @@ def create_mcp(seats: dict[str, dict[str, str]], observe: Observer = ignore) -> 
         return result
 
     @mcp.tool()
+    @boundary
     async def execute(session_id: str, request_id: str, code: str, wait_ms: int = 1000,
                       save_as: str | None = None) -> dict[str, Any]:
         """Run Python in a persistent sandbox. Retry identical request_id/code safely; poll pending runs with wait_execution."""
-        sandbox = sessions[session_id]
+        sandbox = session(session_id)
         def emit(event):
             observe({'agent': sandbox.label, 'session_id': session_id, 'request_id': request_id, **event})
 
@@ -331,8 +351,12 @@ def create_mcp(seats: dict[str, dict[str, str]], observe: Observer = ignore) -> 
             if run.code != code or run.save_as != save_as:
                 raise ValueError('request_id already used with different code or save_as')
             return await execution_result(run, request_id, wait_ms)
-        if not request_id or len(request_id) > 128 or len(code) > 32768 or not 0 <= wait_ms <= 10000:
-            raise ValueError('Invalid request id, code length, or wait_ms')
+        if not 1 <= len(request_id) <= 128:
+            raise ValueError('request_id must be 1 to 128 characters')
+        if len(code) > 32768:
+            raise ValueError('code must be at most 32768 characters')
+        if not 0 <= wait_ms <= 10000:
+            raise ValueError('wait_ms must be between 0 and 10000; poll longer runs with wait_execution')
         require_idle(sandbox)
         if sandbox.lifecycle.locked():
             raise ValueError('Session is changing its game attachments')
@@ -348,17 +372,21 @@ def create_mcp(seats: dict[str, dict[str, str]], observe: Observer = ignore) -> 
         return await execution_result(run, request_id, wait_ms)
 
     @mcp.tool()
+    @boundary
     async def wait_execution(session_id: str, request_id: str, wait_ms: int = 1000) -> dict[str, Any]:
         """Read a submitted execution without rerunning it. Results survive MCP reconnects."""
-        sandbox = sessions[session_id]
+        sandbox = session(session_id)
         observe({'kind': 'mcp_call', 'name': 'wait_execution', 'agent': sandbox.label,
             'session_id': session_id, 'request_id': request_id})
+        if request_id not in sandbox.runs:
+            raise ValueError('Unknown request_id in this session')
         return await execution_result(sandbox.runs[request_id], request_id, wait_ms)
 
     @mcp.tool()
+    @boundary
     async def close_session(session_id: str) -> dict[str, Any]:
         """Close only this sandbox and its player connection. Already committed actions remain committed."""
-        sandbox = sessions[session_id]
+        sandbox = session(session_id)
         async with sandbox.lifecycle:
             sandbox.closed = True
             sessions.pop(session_id)

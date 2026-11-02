@@ -67,30 +67,36 @@ def object_observed(world: WorldFacts, view: SensesSnapshot | None, identity: UU
     obj = world.objects[identity]
     if obj.item.supported_by_uuid is not None or obj.item.boundary_structure is None or obj.item.presence_concealed:
         return False
-    if (obj.placement.base_height_steps != obj.placement.position[2]
-            and not obj.placement.base_height_steps <= obj.placement.position[2] + 1 < obj.placement.top_height_steps):
+    if obj.placement.hangs_off_its_storey:
         return False  # Seeing its remote supporting floor does not expose a hanging facade.
     return any(cell_in(view.visible, cell) for _, cell in boundary_sides(obj.placement))
 
 
 def observed_faces(world: WorldFacts, placement: WorldObjectPlacement,
                    visible: tuple[PlaneMask, ...]) -> tuple[CardinalDirection, ...]:
-    """Visible incident faces, including the exterior over air from a visible owner.
+    """Visible incident faces, including the exterior over air.
 
     Visibility masks contain supports, never air cells. When the opposite cell
     has no support at this height, the visible owning support discloses both
-    faces. An existing but unseen opposite support does not grant that face.
+    faces, and so does a visible floor in the opposite column below the top (the
+    floor its material samples are read from, as for a hanging facade). An
+    existing but unseen opposite support does not grant that face.
     """
-    if (placement.base_height_steps != placement.position[2]
-            and not placement.base_height_steps <= placement.position[2] + 1 < placement.top_height_steps):
-        return ()
+    if placement.hangs_off_its_storey:
+        # A facade hanging off its owner's storey is seen from a floor beside it below its top (the floor its
+        # material samples are read from); its remote owner floor alone shows no face.
+        return tuple(sorted({face for face, (x, y, _) in boundary_sides(placement)
+                             if any(plane.z < placement.top_height_steps and cell_in(visible, (x, y, plane.z))
+                                    for plane in visible)}, key=lambda face: face.value))
     sides = boundary_sides(placement)
     faces = set()
     for (inner, owner), (outer, opposite) in zip(sides[::2], sides[1::2]):
         owner_visible = cell_in(visible, owner)
         if owner_visible:
             faces.add(inner)
-        if cell_in(visible, opposite) or (owner_visible and opposite not in world.tiles):
+        if cell_in(visible, opposite) or (opposite not in world.tiles and (owner_visible or any(
+                plane.z < placement.top_height_steps and cell_in(visible, (opposite[0], opposite[1], plane.z))
+                for plane in visible))):
             faces.add(outer)
     return tuple(sorted(faces, key=lambda face: face.value))
 
