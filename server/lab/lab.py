@@ -33,9 +33,12 @@ from dnd.types.event_facts import WorldConnectorState
 from dnd.types.position import WorldPosition
 from dnd.types.senses import SightProbe
 from dnd.types.world import LightLevel, MovementMode
-from dnd.world_authoring import place_world_item, remove_world_item, remove_world_tile, set_world_tile, world_item
+from dnd.core.elevation import support_distance_feet
+from dnd.world_authoring import (
+    damage_world_item, destroy_world_item, place_world_item, remove_world_item, remove_world_tile, set_world_tile,
+    world_item)
 from server.lab.model import (
-    Changed, DoorPlace, Export, ItemDestroy, ItemRemove, LabReply, LabRequest, LightAdd, LightMove, LightRemove,
+    Changed, DoorPlace, Export, ItemDamage, ItemDestroy, ItemRemove, Jump, LabReply, LabRequest, LightAdd, LightMove, LightRemove,
     LightSource, LitCell, MapExport, ObjectLight, ObjectOpen, Path, PathStep, Probe, Route, Seen, Sight, TileLight,
     TileRemove, TileSet, WallPlace, WindowPlace)
 
@@ -53,6 +56,7 @@ class Lab:
     catalog: UIContentManifest
     world: PlayerWorld
     author: UUID
+    build: UUID = field(default_factory=uuid4)     # this process's build: its ids hold only for it
     revision: int = 0
     lights: dict[str, UUID] = field(default_factory=dict)
 
@@ -79,6 +83,8 @@ def answer(lab: Lab, request: LabRequest) -> LabReply:
             return sight(request.probe)
         case Path():
             return path(request.probe, request.waypoints)
+        case Jump():
+            return jump(request.probe, request.to, request.distance_feet)
         case LightAdd():
             return light_add(lab, request)
         case LightMove():
@@ -89,7 +95,7 @@ def answer(lab: Lab, request: LabRequest) -> LabReply:
             return operate(lab, lambda: set_world_tile(request.position, author_uuid=lab.author,
                                                        surface=request.surface, default_light=request.default_light))
         case TileRemove():
-            return operate(lab, lambda: remove_world_tile(request.position, author_uuid=lab.author))
+            return tile_remove(lab, request.position)
         case WallPlace() | DoorPlace() | WindowPlace():
             return place(lab, request)
         case ItemRemove():
@@ -101,32 +107,42 @@ def answer(lab: Lab, request: LabRequest) -> LabReply:
             return operate(lab, lambda: set_item_lit(world_item(request.item), request.lit, author_uuid=lab.author),
                            named=request.item)
         case ItemDestroy():
-            return operate(lab, lambda: world_item(request.item).destroy(), named=request.item)
+            return operate(lab, lambda: destroy_world_item(world_item(request.item)), named=request.item)
+        case ItemDamage():
+            return operate(lab, lambda: damage_world_item(world_item(request.item), request.amount, request.damage_type,
+                                                          author_uuid=lab.author), named=request.item)
+
+
+def emitters(lab: Lab) -> dict[UUID, LightSource]:
+    """The grid's lit emitters as the export lists them, by source."""
+    grid = get_map()
+    named = {source: name for name, source in lab.lights.items()}
+    rows = {}
+    for source, anchor, _, _ in grid.light_source_rows():
+        light = grid.light_source(source)
+        assert light is not None
+        rows[source] = LightSource(source=source, anchor=anchor, lab_id=named.get(source), position=light.position,
+            base_height_steps=light.base_height_steps, height_feet=light.height_feet, lit=True,
+            appearance=light.appearance, very_bright_radius_feet=light.very_bright_radius_feet,
+            bright_radius_feet=light.bright_radius_feet, dim_radius_feet=light.dim_radius_feet)
+    return rows
 
 
 def export(lab: Lab) -> MapExport:
     """The map as it stands, with no seat: play's structure snapshot of the session world, every other object with
     the connectors it carries, the grid's lights and each tile's light."""
     world = lab.runtime.session.world
-    grid = get_map()
-    named = {source: name for name, source in lab.lights.items()}
-    lights = []
-    for source, anchor, _, _ in sorted(grid.light_source_rows(), key=lambda row: str(row[0])):
-        light = grid.light_source(source)
-        assert light is not None
-        lights.append(LightSource(source=source, anchor=anchor, lab_id=named.get(source), position=light.position,
-            base_height_steps=light.base_height_steps, height_feet=light.height_feet, lit=True,
-            appearance=light.appearance, very_bright_radius_feet=light.very_bright_radius_feet,
-            bright_radius_feet=light.bright_radius_feet, dim_radius_feet=light.dim_radius_feet))
+    lights = emitters(lab)
     by_key = lambda row: str(row[0])
     return MapExport(
+        build=lab.build,
         world=lab.world,
         structure=structure_snapshot(world, set()),
         objects=tuple(presented_object(world, state)[0] for _, state in sorted(world.objects.items(), key=by_key)
                       if not object_is_structure(state)),
         connectors=tuple(connector for _, connector in sorted(world.connectors.items(), key=by_key)
                          if not connector_is_structure(world, connector)),
-        lights=tuple(lights),
+        lights=tuple(lights[source] for source in sorted(lights, key=str)),
         tile_light=tuple(TileLight(position=position, default_light=tile.default_light,
                                    resolved_light=tile.resolved_light) for position, tile in sorted(world.tiles.items())))
 
@@ -145,21 +161,56 @@ def path(probe: Probe, waypoints: tuple[WorldPosition, ...]) -> Route:
     grid = get_map()
     mode = MOVEMENT[probe.movement]
     budget = None if probe.movement_feet is None else probe.movement_feet / 5
-    steps = [PathStep(position=probe.position, mode=mode.value)]
+    steps = [PathStep(position=probe.position, elevation_feet=grid.get_support_elevation_feet(probe.position),
+                      mode=mode.value)]
     for target in waypoints:
         routes = grid.compute_paths(steps[-1].position, None if budget is None else int(budget), None, mode)
         leg, cost = route(routes, target), route_units(routes, target)
         if leg is None or cost is None:
-            return Route(reachable=False, steps=tuple(steps))
+            # Play's search says only reachable or not; a target with no support is one fact it rests on.
+            reason = (None if grid.has_tile(*target) else
+                      f'{target} has no support: walks and flights end on supports (no mid-air stops)')
+            return Route(reachable=False, steps=tuple(steps), reason=reason)
         commands = route_connector_commands(routes, target)
         for index, position in enumerate(leg[1:], start=1):
             command = commands.get(index)
             connector = grid.get_connector(command.connector_uuid) if command is not None else None
-            steps.append(PathStep(position=position, mode=connector.kind.value if connector is not None else mode.value,
+            steps.append(PathStep(position=position, elevation_feet=grid.get_support_elevation_feet(position),
+                                  mode=connector.kind.value if connector is not None else mode.value,
                                   connector=connector.uuid if connector is not None else None,
                                   connector_id=connector.authored_id if connector is not None else None))
         budget = None if budget is None else budget - cost
     return Route(reachable=True, steps=tuple(steps))
+
+
+def jump(probe: Probe, to: WorldPosition, distance_feet: int) -> Route:
+    """Play's jump rule for no creature: a landing within the jump's distance (support distance, as `Jump` measures
+    it) that the transfer from the take-off reaches clear (`transfer_clear`, as `Jump` checks it at take-off). The
+    reply carries both heights and the drop; play applies fall damage for it."""
+    grid = get_map()
+    start = PathStep(position=probe.position, elevation_feet=grid.get_support_elevation_feet(probe.position), mode='jump')
+    distance = support_distance_feet(probe.position, to)
+    if distance > distance_feet:
+        return Route(reachable=False, steps=(start,), reason=f'{to} is {distance} ft away, beyond a {distance_feet} ft jump')
+    if not grid.transfer_clear(probe.position, [to], None)[0]:
+        return Route(reachable=False, steps=(start,), reason=f'the jump to {to} is blocked or has no free landing')
+    landing = PathStep(position=to, elevation_feet=grid.get_support_elevation_feet(to), mode='jump')
+    return Route(reachable=True, steps=(start, landing),
+                 drop_feet=max(0.0, start.elevation_feet - landing.elevation_feet))
+
+
+def tile_remove(lab: Lab, position: WorldPosition) -> Changed:
+    """Remove a support, by play's authoring rule: a cell with no tile is refused, and so is a tile objects stand on
+    (the refusal names them: remove or destroy them first)."""
+    grid = get_map()
+    if not grid.has_tile(*position):
+        raise ValueError(f'There is no tile at {position}')
+    standing = sorted((lab.runtime.session.world.objects[identity].item.name, str(identity))
+                      for identity in grid.get_objects_at(position) if identity in lab.runtime.session.world.objects)
+    if standing:
+        raise ValueError(f'The tile at {position} holds {", ".join(f"{name} ({identity})" for name, identity in standing)}: '
+                         f'a tile is removed only when nothing stands on it')
+    return operate(lab, lambda: remove_world_tile(position, author_uuid=lab.author))
 
 
 def light_add(lab: Lab, request: LightAdd) -> Changed:
@@ -200,7 +251,10 @@ def operate(lab: Lab, change: Callable[[], object], *, named: UUID | None = None
     """Run one change to the world, then play's operation path over its interval for the spectator. The reply is
     play's structure rows as after-values (each record's last row, removals by key; no lineage timing outside an
     operation), the `named` object as it now is when it is not structure, the cells whose light changed (each at
-    its light now) and the cells the changed structure stands on. An accepted change advances the revision."""
+    its light now), the grid's emitters added, changed or gone, and the cells the changed structure stands on. The
+    `named` object comes whole as it now is (its hit points included), structure or not. An accepted change advances
+    the revision."""
+    before = emitters(lab)
     start = EventQueue.event_cursor()
     try:
         change()
@@ -228,6 +282,7 @@ def operate(lab: Lab, change: Callable[[], object], *, named: UUID | None = None
                            **dict.fromkeys(structure_change.connectors_removed)})
     world = lab.runtime.session.world
     state = world.objects.get(named) if named is not None else None
+    after = emitters(lab)
     after_tiles = tuple(row for row in tiles.values() if row is not None)
     after_objects = tuple(row for row in objects.values() if row is not None)
     return Changed(
@@ -237,8 +292,11 @@ def operate(lab: Lab, change: Callable[[], object], *, named: UUID | None = None
         tiles_removed=tuple(key for key, row in tiles.items() if row is None),
         objects_removed=tuple(key for key, row in objects.items() if row is None),
         connectors_removed=tuple(key for key, row in connectors.items() if row is None),
-        objects=() if state is None or object_is_structure(state) else (presented_object(world, state)[0],),
+        objects=() if state is None else (presented_object(world, state)[0],),
         light=tuple(LitCell(position=position, light=world.tiles[position].resolved_light)
                     for position in sorted(operation_light(start, end)) if position in world.tiles),
+        lights=tuple(row for source, row in sorted(after.items(), key=lambda item: str(item[0]))
+                     if before.get(source) != row),
+        lights_removed=tuple(sorted(before.keys() - after.keys(), key=str)),
         cells=tuple(sorted({*(row.position for row in after_tiles), *(row.placement.position for row in after_objects),
                             *(key for key, row in tiles.items() if row is None)})))

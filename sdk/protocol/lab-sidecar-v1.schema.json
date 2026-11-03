@@ -77,7 +77,7 @@
     },
     "Changed": {
       "additionalProperties": false,
-      "description": "What a change did, from the facts play publishes, in the export's format: the after-values of the structure\nrows it changed (play's own rows, without lineage timing) and the keys it removed, the object a request named\nas it now is when it is not structure (a chest, a torch), the cells whose light changed, the cells the changed\nstructure stands on (sight there may differ: ask again), and what an edit placed.",
+      "description": "What a change did, from the facts play publishes, in the export's format: the after-values of the structure\nrows it changed (play's own rows, without lineage timing) and the keys it removed, the object a request named\nwhole as it now is (its state with hit points and lights, structure or not), the cells whose light changed, the\nemitters added, changed or gone, the cells the changed structure stands on (sight there may differ: ask\nagain), and what an edit placed.",
       "properties": {
         "structure": {
           "$ref": "#/$defs/StructureRows",
@@ -149,6 +149,23 @@
             "$ref": "#/$defs/LitCell"
           },
           "title": "Light",
+          "type": "array"
+        },
+        "lights": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/LightSource"
+          },
+          "title": "Lights",
+          "type": "array"
+        },
+        "lights_removed": {
+          "default": [],
+          "items": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "title": "Lights Removed",
           "type": "array"
         },
         "cells": {
@@ -805,8 +822,10 @@
             "mapping": {
               "door_place": "#/$defs/DoorPlace",
               "export": "#/$defs/Export",
+              "item_damage": "#/$defs/ItemDamage",
               "item_destroy": "#/$defs/ItemDestroy",
               "item_remove": "#/$defs/ItemRemove",
+              "jump": "#/$defs/Jump",
               "light_add": "#/$defs/LightAdd",
               "light_move": "#/$defs/LightMove",
               "light_remove": "#/$defs/LightRemove",
@@ -830,6 +849,9 @@
             },
             {
               "$ref": "#/$defs/Path"
+            },
+            {
+              "$ref": "#/$defs/Jump"
             },
             {
               "$ref": "#/$defs/LightAdd"
@@ -866,6 +888,9 @@
             },
             {
               "$ref": "#/$defs/ItemDestroy"
+            },
+            {
+              "$ref": "#/$defs/ItemDamage"
             }
           ],
           "title": "Request"
@@ -954,6 +979,40 @@
       "title": "ItemConcentrationSlot",
       "type": "object",
       "additionalProperties": false
+    },
+    "ItemDamage": {
+      "additionalProperties": false,
+      "description": "Damage through the item's own hit points, then its destruction (partial damage).",
+      "properties": {
+        "op": {
+          "const": "item_damage",
+          "default": "item_damage",
+          "title": "Op",
+          "type": "string"
+        },
+        "item": {
+          "format": "uuid",
+          "title": "Item",
+          "type": "string"
+        },
+        "amount": {
+          "exclusiveMinimum": 0,
+          "title": "Amount",
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "damage_type": {
+          "$ref": "#/$defs/DamageType",
+          "default": "Bludgeoning"
+        }
+      },
+      "required": [
+        "item",
+        "amount"
+      ],
+      "title": "ItemDamage",
+      "type": "object"
     },
     "ItemDestroy": {
       "additionalProperties": false,
@@ -1135,6 +1194,58 @@
         "item"
       ],
       "title": "ItemRemove",
+      "type": "object"
+    },
+    "Jump": {
+      "additionalProperties": false,
+      "description": "A jump from the probe's position to a landing: play's jump rule (a clear transfer onto a free support within\nthe jump's distance) for no creature, with the distance in feet.",
+      "properties": {
+        "op": {
+          "const": "jump",
+          "default": "jump",
+          "title": "Op",
+          "type": "string"
+        },
+        "probe": {
+          "$ref": "#/$defs/Probe"
+        },
+        "to": {
+          "maxItems": 3,
+          "minItems": 3,
+          "prefixItems": [
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
+          ],
+          "title": "To",
+          "type": "array"
+        },
+        "distance_feet": {
+          "exclusiveMinimum": 0,
+          "title": "Distance Feet",
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "probe",
+        "to",
+        "distance_feet"
+      ],
+      "title": "Jump",
       "type": "object"
     },
     "LightAdd": {
@@ -1538,8 +1649,13 @@
     },
     "MapExport": {
       "additionalProperties": false,
-      "description": "The whole map with no seat: the structure, every other object with its state and the connectors those\nobjects carry, the lights and each tile's light. The engine has no map-wide ambient level: the tiles' default\nlight is the map's setting.",
+      "description": "The whole map with no seat: the structure, every other object with its state and the connectors those\nobjects carry, the lights and each tile's light. The engine has no map-wide ambient level: the tiles' default\nlight is the map's setting. `build` names this process's build: its ids hold only for it.",
       "properties": {
+        "build": {
+          "format": "uuid",
+          "title": "Build",
+          "type": "string"
+        },
         "world": {
           "$ref": "#/$defs/PlayerWorld"
         },
@@ -1576,6 +1692,7 @@
         }
       },
       "required": [
+        "build",
         "world",
         "structure",
         "objects",
@@ -2326,6 +2443,10 @@
           "title": "Position",
           "type": "array"
         },
+        "elevation_feet": {
+          "title": "Elevation Feet",
+          "type": "number"
+        },
         "mode": {
           "title": "Mode",
           "type": "string"
@@ -2358,6 +2479,7 @@
       },
       "required": [
         "position",
+        "elevation_feet",
         "mode"
       ],
       "title": "PathStep",
@@ -2525,6 +2647,11 @@
           "title": "Map",
           "type": "string"
         },
+        "build": {
+          "format": "uuid",
+          "title": "Build",
+          "type": "string"
+        },
         "revision": {
           "title": "Revision",
           "type": "integer",
@@ -2538,8 +2665,10 @@
                 "mapping": {
                   "door_place": "#/$defs/DoorPlace",
                   "export": "#/$defs/Export",
+                  "item_damage": "#/$defs/ItemDamage",
                   "item_destroy": "#/$defs/ItemDestroy",
                   "item_remove": "#/$defs/ItemRemove",
+                  "jump": "#/$defs/Jump",
                   "light_add": "#/$defs/LightAdd",
                   "light_move": "#/$defs/LightMove",
                   "light_remove": "#/$defs/LightRemove",
@@ -2563,6 +2692,9 @@
                 },
                 {
                   "$ref": "#/$defs/Path"
+                },
+                {
+                  "$ref": "#/$defs/Jump"
                 },
                 {
                   "$ref": "#/$defs/LightAdd"
@@ -2599,6 +2731,9 @@
                 },
                 {
                   "$ref": "#/$defs/ItemDestroy"
+                },
+                {
+                  "$ref": "#/$defs/ItemDamage"
                 }
               ]
             },
@@ -2650,6 +2785,7 @@
       "required": [
         "id",
         "map",
+        "build",
         "revision",
         "ok"
       ],
@@ -2831,6 +2967,7 @@
     },
     "Route": {
       "additionalProperties": false,
+      "description": "A route's steps, or `reachable: false` with the steps so far and the reason when the engine gives one.",
       "properties": {
         "reachable": {
           "title": "Reachable",
@@ -2843,6 +2980,23 @@
           },
           "title": "Steps",
           "type": "array"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reason"
+        },
+        "drop_feet": {
+          "default": 0,
+          "title": "Drop Feet",
+          "type": "number"
         }
       },
       "required": [

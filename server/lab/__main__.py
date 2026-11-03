@@ -24,12 +24,12 @@ def serve(lab: Lab, line: str) -> Reply:
     try:
         envelope = Envelope.model_validate_json(line)
     except ValidationError as error:
-        return Reply(id=None, map=loaded, revision=lab.revision, ok=False, error=str(error))
+        return Reply(id=None, map=loaded, build=lab.build, revision=lab.revision, ok=False, error=str(error))
     try:
         result = answer(lab, envelope.request)
-        return Reply(id=envelope.id, map=loaded, revision=lab.revision, request=envelope.request, ok=True, result=result)
+        return Reply(id=envelope.id, map=loaded, build=lab.build, revision=lab.revision, request=envelope.request, ok=True, result=result)
     except Exception as error:
-        return Reply(id=envelope.id, map=loaded, revision=lab.revision, request=envelope.request, ok=False,
+        return Reply(id=envelope.id, map=loaded, build=lab.build, revision=lab.revision, request=envelope.request, ok=False,
                      error=f'{type(error).__name__}: {error}')
 
 

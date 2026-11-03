@@ -20,11 +20,12 @@ from dnd.player.facts import StructureStore
 from dnd.player.reduction import apply_structure_rows
 from dnd.runtime_reset import reset_engine_runtime
 from dnd.types.senses import PERCEPTION_REACH_CELLS, SenseMode, SensesType
+from dnd.core.item_types import ItemIntegrity
 from dnd.types.world import CardinalDirection, LightLevel
 from server.lab.lab import Lab, answer, open_lab
 from server.lab.model import (
-    Changed, DoorPlace, Export, ItemDestroy, ItemRemove, LightAdd, LightMove, LightRemove, MapExport, ObjectLight,
-    ObjectOpen, Path, Probe, Route, Seen, Sight, TileRemove, TileSet, WallPlace, WindowPlace)
+    Changed, DoorPlace, Export, ItemDamage, ItemDestroy, ItemRemove, Jump, LightAdd, LightMove, LightRemove, MapExport,
+    ObjectLight, ObjectOpen, Path, Probe, Route, Seen, Sight, TileRemove, TileSet, WallPlace, WindowPlace)
 
 ROOT = FilePath(__file__).resolve().parents[2]
 MAPS = ROOT / 'dnd' / 'maps' / 'opus'
@@ -212,3 +213,58 @@ def test_the_process_answers_json_lines_naming_their_inputs():
         'sight_range_cells': PERCEPTION_REACH_CELLS, 'ordinary_sight': True, 'movement': 'walk', 'movement_feet': None}}
     assert replies[0]['result']['world']['battlefield_name'] == 'Regions lab' and replies[1]['result']['cells']
     assert 'is not an item' in replies[4]['error']
+
+
+def test_the_clients_saltstep_fixtures(lab_on):
+    """The client's destruction request (NDClientGodot-refactor CLIENT_TO_BACKEND_LAB_DESTRUCTION_2026-11-03): on
+    Saltstep, with the export's ids, each edit is accepted with its cascade, and the walk through the belfry door
+    follows the door."""
+    lab = lab_on('saltstep')
+    export = exported(lab)
+    rows = (*export.structure.objects, *export.objects)
+    def at(position, kind, side=None):
+        return next(row for row in rows if row.placement.position == position and kind in (row.look.item_id or '')
+                    and (side is None or row.placement.boundary_direction is side))
+    door, wall = at((23, 19, 6), 'door', CardinalDirection.WEST), at((8, 12, 6), 'wall', CardinalDirection.WEST)
+    log, torch = at((22, 22, 6), 'felled_log'), at((19, 19, 6), 'torch')
+    def walk():
+        reply = answer(lab, Path(probe=Probe(position=(17, 15, 6)), waypoints=((24, 20, 4),)))
+        assert isinstance(reply, Route)
+        return reply.reachable
+    assert not walk()                                        # a closed door blocks a walk
+    opened = changed(lab, ObjectOpen(item=door.look.item_uuid, open=True))
+    assert [row.state.is_open for row in opened.structure.objects] == [True] and walk()
+    broken = changed(lab, ItemDestroy(item=wall.look.item_uuid))
+    assert [row.state.integrity for row in broken.structure.objects] == [ItemIntegrity.DESTROYED]
+    wreck = changed(lab, ItemDestroy(item=log.look.item_uuid))
+    assert [row.state.integrity for row in wreck.objects] == [ItemIntegrity.DESTROYED]
+    out = changed(lab, ObjectLight(item=torch.look.item_uuid, lit=False))
+    assert out.light and [light.anchor for light in export.lights if light.source in out.lights_removed] == [torch.look.item_uuid]
+    roof = next(row.position for row in export.structure.tiles if row.position[2] >= 8 and not get_map().get_objects_at(row.position)
+                and any(look.look_id == row.look and look.name == 'Roof' for look in export.structure.tile_looks))
+    assert changed(lab, TileRemove(position=roof)).tiles_removed == (roof,)
+    assert seen(lab, Probe(position=(20, 20, 6)))
+    # Refusals name their rule: an empty cell, a tile something stands on, a second destruction.
+    with pytest.raises(ValueError, match='no tile'):
+        answer(lab, TileRemove(position=(9, 10, 8)))
+    with pytest.raises(ValueError, match='Wood Fence'):
+        answer(lab, TileRemove(position=(8, 11, 8)))
+    with pytest.raises(ValueError, match='already destroyed'):
+        answer(lab, ItemDestroy(item=wall.look.item_uuid))
+
+
+def test_damage_runs_the_items_hit_points_and_a_jump_its_landing_rule(lab_on):
+    lab = lab_on('saltstep')
+    wall = next(row for row in exported(lab).structure.objects if 'wall.fantasy' in (row.look.item_id or ''))
+    hurt = changed(lab, ItemDamage(item=wall.look.item_uuid, amount=1))
+    (row,) = hurt.objects
+    assert row.state.current_hit_points is not None and row.state.current_hit_points < (wall.look.maximum_hit_points or 0)
+    assert row.state.integrity is ItemIntegrity.INTACT
+    landing = answer(lab, Jump(probe=Probe(position=(17, 15, 6)), to=(19, 17, 6), distance_feet=15))
+    assert isinstance(landing, Route) and landing.reachable and [step.position for step in landing.steps] == [(17, 15, 6), (19, 17, 6)]
+    bench = answer(lab, Jump(probe=Probe(position=(17, 15, 6)), to=(19, 15, 6), distance_feet=15))   # a stone bench there
+    far = answer(lab, Jump(probe=Probe(position=(17, 15, 6)), to=(24, 15, 6), distance_feet=15))
+    assert isinstance(bench, Route) and not bench.reachable and isinstance(far, Route) and 'beyond' in (far.reason or '')
+    air = answer(lab, Path(probe=Probe(position=(17, 15, 6), movement='fly', movement_feet=600), waypoints=((17, 15, 7),)))
+    assert isinstance(air, Route) and not air.reachable and 'no support' in (air.reason or '')
+

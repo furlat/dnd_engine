@@ -27,6 +27,8 @@ from dnd.core.traversal_connectors import (
     TraversalConnectorDefinition,
 )
 from dnd.core.values import ModifiableValue
+from dnd.core.creature_types import DamageType
+from dnd.core.item_types import ItemIntegrity
 from dnd.core.world_edges import ElevationSurfaceKind, SlopeAxis
 from dnd.spatial.area_conditions import SpatialCondition
 from dnd.types.event_facts import project_world_connector
@@ -775,8 +777,26 @@ def world_item(identity: UUID) -> BaseItem:
     """The registered item an editor names by its identity."""
     item = BaseBlock.get(identity)
     if not isinstance(item, BaseItem):
-        raise ValueError(f"{identity} is not an item")
+        raise ValueError(f"{identity} is not an item of this world")
     return item
+
+
+def destroy_world_item(item: BaseItem) -> None:
+    """An editor breaks an item through its own rule (its wreck, or its removal); one that is already destroyed, or
+    that its rule leaves whole, is refused."""
+    if item.integrity is ItemIntegrity.DESTROYED:
+        raise ValueError(f"{item.name} is already destroyed")
+    item.destroy()
+    if BaseBlock.get(item.uuid) is item and item.integrity is not ItemIntegrity.DESTROYED:
+        raise ValueError(f"{item.name} is not destroyed by its rule")
+
+
+def damage_world_item(item: BaseItem, amount: int, damage_type: DamageType, *, author_uuid: UUID) -> int:
+    """An editor damages an item through its own damage lifecycle (its hit points, then its destruction); one with no
+    hit points is refused: it is destroyed whole or not at all."""
+    if item.health is None or not item.is_active:
+        raise ValueError(f"{item.name} has no hit points to damage")
+    return item.receive_damage(amount, damage_type, author_uuid)
 
 
 def author_item_change(item: BaseItem, change: Callable[[WorldModifiedEvent], bool], *, author_uuid: UUID,

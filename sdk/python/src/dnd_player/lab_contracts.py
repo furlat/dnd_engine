@@ -161,6 +161,13 @@ class ItemConcentrationSlot(TypedDict):
     spell_name: str
 
 
+class ItemDamage(TypedDict):
+    op: NotRequired[Literal['item_damage']]
+    item: str
+    amount: int
+    damage_type: NotRequired[DamageType]
+
+
 class ItemDestroy(TypedDict):
     op: NotRequired[Literal['item_destroy']]
     item: str
@@ -172,6 +179,9 @@ type ItemIntegrity = Literal['intact', 'destroyed']
 class ItemRemove(TypedDict):
     op: NotRequired[Literal['item_remove']]
     item: str
+
+
+type ToItem = int
 
 
 class LightAdd(TypedDict):
@@ -297,6 +307,7 @@ type Waypoint = list[WaypointItem]
 
 class PathStep(TypedDict):
     position: list[PositionItem]
+    elevation_feet: float
     mode: str
     connector: NotRequired[str | None]
     connector_id: NotRequired[str | None]
@@ -331,6 +342,8 @@ class RoofFeature(TypedDict):
 class Route(TypedDict):
     reachable: bool
     steps: NotRequired[list[PathStep]]
+    reason: NotRequired[str | None]
+    drop_feet: NotRequired[float]
 
 
 class Seen(TypedDict):
@@ -627,6 +640,13 @@ class TileSet(TypedDict):
     default_light: NotRequired[LightLevel]
 
 
+class Jump(TypedDict):
+    op: NotRequired[Literal['jump']]
+    probe: Probe
+    to: list[ToItem]
+    distance_feet: int
+
+
 class ObjectState(TypedDict):
     name: str
     visual_item_name: NotRequired[str | None]
@@ -690,6 +710,8 @@ class Changed(TypedDict):
     connectors_removed: NotRequired[list[str]]
     objects: NotRequired[list[StructureObject]]
     light: NotRequired[list[LitCell]]
+    lights: NotRequired[list[LightSource]]
+    lights_removed: NotRequired[list[str]]
     cells: NotRequired[list[list[Cell]]]
     placed: NotRequired[list[str]]
 
@@ -700,6 +722,7 @@ class Envelope(TypedDict):
         Export
         | Sight
         | Path
+        | Jump
         | LightAdd
         | LightMove
         | LightRemove
@@ -712,10 +735,12 @@ class Envelope(TypedDict):
         | ObjectOpen
         | ObjectLight
         | ItemDestroy
+        | ItemDamage
     )
 
 
 class MapExport(TypedDict):
+    build: str
     world: PlayerWorld
     structure: StructureRows
     objects: list[StructureObject]
@@ -727,11 +752,13 @@ class MapExport(TypedDict):
 class Reply(TypedDict):
     id: int | None
     map: str
+    build: str
     revision: int
     request: NotRequired[
         Export
         | Sight
         | Path
+        | Jump
         | LightAdd
         | LightMove
         | LightRemove
@@ -744,6 +771,7 @@ class Reply(TypedDict):
         | ObjectOpen
         | ObjectLight
         | ItemDestroy
+        | ItemDamage
         | None
     ]
     ok: bool

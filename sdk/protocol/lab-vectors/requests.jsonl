@@ -2,9 +2,12 @@
 {"id": 2, "request": {"op": "sight", "probe": {"position": [4, 5, 2], "senses": [{"sense_type": "Darkvision", "range_feet": 60}]}}}
 {"id": 3, "request": {"op": "path", "probe": {"position": [17, 7, 0]}, "waypoints": [[16, 7, 2], [14, 4, 2]]}}
 {"id": 4, "request": {"op": "path", "probe": {"position": [11, 1, 0], "movement": "fly", "movement_feet": 30}, "waypoints": [[11, 4, 0]]}}
-{"id": 5, "request": {"op": "object_open", "item": "78835143-4447-4e81-ac08-a43b0af2d836", "open": true}}
-{"id": 6, "request": {"op": "door_place", "position": [1, 2, 0], "side": "east"}}
-{"id": 7, "request": {"op": "light_add", "light": "lantern", "position": [11, 1, 0], "bright_feet": 10, "dim_feet": 20, "height_feet": 4}}
-{"id": 8, "request": {"op": "light_move", "light": "lantern", "position": [12, 1, 0]}}
-{"id": 9, "request": {"op": "tile_remove", "position": [20, 0, 0]}}
-{"id": 10, "request": {"op": "object_open", "item": "00000000-0000-4000-8000-000000000000", "open": true}}
+{"id": 5, "request": {"op": "object_open", "item": "27ebc421-4a2b-455d-8f5f-bed82352686c", "open": true}}
+{"id": 6, "request": {"op": "item_damage", "item": "27ebc421-4a2b-455d-8f5f-bed82352686c", "amount": 1}}
+{"id": 7, "request": {"op": "item_destroy", "item": "27ebc421-4a2b-455d-8f5f-bed82352686c"}}
+{"id": 8, "request": {"op": "jump", "probe": {"position": [11, 1, 0]}, "to": [11, 3, 0], "distance_feet": 15}}
+{"id": 9, "request": {"op": "door_place", "position": [1, 2, 0], "side": "east"}}
+{"id": 10, "request": {"op": "light_add", "light": "lantern", "position": [11, 1, 0], "bright_feet": 10, "dim_feet": 20, "height_feet": 4}}
+{"id": 11, "request": {"op": "light_move", "light": "lantern", "position": [12, 1, 0]}}
+{"id": 12, "request": {"op": "tile_remove", "position": [20, 0, 0]}}
+{"id": 13, "request": {"op": "object_open", "item": "00000000-0000-4000-8000-000000000000", "open": true}}

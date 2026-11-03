@@ -11,6 +11,7 @@ export type Request =
   | Export
   | Sight
   | Path
+  | Jump
   | LightAdd
   | LightMove
   | LightRemove
@@ -22,7 +23,8 @@ export type Request =
   | ItemRemove
   | ObjectOpen
   | ObjectLight
-  | ItemDestroy;
+  | ItemDestroy
+  | ItemDamage;
 export type Op = "export";
 export type Op1 = "sight";
 /**
@@ -48,7 +50,14 @@ export type Op2 = "path";
  * @minItems 1
  */
 export type Waypoints = [[number, number, number], ...[number, number, number][]];
-export type Op3 = "light_add";
+export type Op3 = "jump";
+/**
+ * @minItems 3
+ * @maxItems 3
+ */
+export type To = [number, number, number];
+export type DistanceFeet = number;
+export type Op4 = "light_add";
 export type Light = string;
 /**
  * @minItems 3
@@ -61,16 +70,16 @@ export type VeryBrightFeet = number;
 export type HeightFeet = number;
 export type Anchor = string | null;
 export type Appearance = "torch" | "neutral";
-export type Op4 = "light_move";
+export type Op5 = "light_move";
 export type Light1 = string;
 /**
  * @minItems 3
  * @maxItems 3
  */
 export type Position2 = [number, number, number];
-export type Op5 = "light_remove";
+export type Op6 = "light_remove";
 export type Light2 = string;
-export type Op6 = "tile_set";
+export type Op7 = "tile_set";
 /**
  * @minItems 3
  * @maxItems 3
@@ -120,13 +129,13 @@ export type Features = RoofFeature[];
  * Objective light levels ordered from most obscuring to brightest.
  */
 export type LightLevel = 0 | 1 | 2 | 3 | 4;
-export type Op7 = "tile_remove";
+export type Op8 = "tile_remove";
 /**
  * @minItems 3
  * @maxItems 3
  */
 export type Position4 = [number, number, number];
-export type Op8 = "wall_place";
+export type Op9 = "wall_place";
 /**
  * @minItems 3
  * @maxItems 3
@@ -138,7 +147,7 @@ export type Position5 = [number, number, number];
 export type Material1 =
   "earth" | "sand" | "stone" | "wood" | "metal" | "fabric" | "glass" | "water" | "ice" | "vegetation" | "bone";
 export type Kit = string | null;
-export type Op9 = "door_place";
+export type Op10 = "door_place";
 /**
  * @minItems 3
  * @maxItems 3
@@ -146,31 +155,53 @@ export type Op9 = "door_place";
 export type Position6 = [number, number, number];
 export type Item = string | null;
 export type IsOpen = boolean;
-export type Op10 = "window_place";
+export type Op11 = "window_place";
 /**
  * @minItems 3
  * @maxItems 3
  */
 export type Position7 = [number, number, number];
 export type Family = string;
-export type Op11 = "item_remove";
+export type Op12 = "item_remove";
 export type Item1 = string;
-export type Op12 = "object_open";
+export type Op13 = "object_open";
 export type Item2 = string;
 export type Open = boolean;
-export type Op13 = "object_light";
+export type Op14 = "object_light";
 export type Item3 = string;
 export type Lit = boolean;
-export type Op14 = "item_destroy";
+export type Op15 = "item_destroy";
 export type Item4 = string;
+export type Op16 = "item_damage";
+export type Item5 = string;
+export type Amount = number;
+/**
+ * Closed damage-type vocabulary shared by rules and transport.
+ */
+export type DamageType =
+  | "Acid"
+  | "Bludgeoning"
+  | "Cold"
+  | "Fire"
+  | "Force"
+  | "Lightning"
+  | "Necrotic"
+  | "Piercing"
+  | "Poison"
+  | "Psychic"
+  | "Radiant"
+  | "Slashing"
+  | "Thunder";
 export type Id1 = number | null;
 export type Map = string;
+export type Build = string;
 export type Revision = number;
 export type Request1 =
   | (
       | Export
       | Sight
       | Path
+      | Jump
       | LightAdd
       | LightMove
       | LightRemove
@@ -183,10 +214,12 @@ export type Request1 =
       | ObjectOpen
       | ObjectLight
       | ItemDestroy
+      | ItemDamage
     )
   | null;
 export type Ok = boolean;
 export type Result = MapExport | Seen | Route | Changed | null;
+export type Build1 = string;
 export type BattlefieldId = string;
 export type BattlefieldName = string;
 /**
@@ -269,7 +302,7 @@ export type Description2 = string;
 /**
  * Closed damage-type vocabulary shared by rules and transport.
  */
-export type DamageType =
+export type DamageType1 =
   | "Acid"
   | "Bludgeoning"
   | "Cold"
@@ -578,15 +611,20 @@ export type Reachable = boolean;
  * @maxItems 3
  */
 export type Position14 = [number, number, number];
+export type ElevationFeet = number;
 export type Mode = string;
 export type Connector = string | null;
 export type ConnectorId = string | null;
 export type Steps = PathStep[];
+export type Reason = string | null;
+export type DropFeet = number;
 export type TilesRemoved = [number, number, number][];
 export type ObjectsRemoved = string[];
 export type ConnectorsRemoved = string[];
 export type Objects2 = StructureObject[];
 export type Light3 = LitCell[];
+export type Lights1 = LightSource[];
+export type LightsRemoved = string[];
 export type Cells2 = [number, number, number][];
 export type Placed = string[];
 export type Error = string | null;
@@ -636,10 +674,20 @@ export interface Path {
   waypoints: Waypoints;
 }
 /**
+ * A jump from the probe's position to a landing: play's jump rule (a clear transfer onto a free support within
+ * the jump's distance) for no creature, with the distance in feet.
+ */
+export interface Jump {
+  op?: Op3;
+  probe: Probe;
+  to: To;
+  distance_feet: DistanceFeet;
+}
+/**
  * A light the lab adds: free-standing, or hung on an object or creature (`anchor`), which it then follows.
  */
 export interface LightAdd {
-  op?: Op3;
+  op?: Op4;
   light: Light;
   position: Position1;
   bright_feet: BrightFeet;
@@ -650,16 +698,16 @@ export interface LightAdd {
   appearance?: Appearance;
 }
 export interface LightMove {
-  op?: Op4;
+  op?: Op5;
   light: Light1;
   position: Position2;
 }
 export interface LightRemove {
-  op?: Op5;
+  op?: Op6;
   light: Light2;
 }
 export interface TileSet {
-  op?: Op6;
+  op?: Op7;
   position: Position3;
   surface?: TileSurface;
   default_light?: LightLevel;
@@ -739,14 +787,14 @@ export interface RoofFeature {
   side: CardinalDirection;
 }
 export interface TileRemove {
-  op?: Op7;
+  op?: Op8;
   position: Position4;
 }
 /**
  * A wall on a cell's side: an `environment.wall.*` kit, or a plain wall of the material.
  */
 export interface WallPlace {
-  op?: Op8;
+  op?: Op9;
   position: Position5;
   side: CardinalDirection;
   material?: Material1;
@@ -756,27 +804,27 @@ export interface WallPlace {
  * A door on a cell's side: an `environment.door.*` assembly, or the plain door.
  */
 export interface DoorPlace {
-  op?: Op9;
+  op?: Op10;
   position: Position6;
   side: CardinalDirection;
   item?: Item;
   is_open?: IsOpen;
 }
 export interface WindowPlace {
-  op?: Op10;
+  op?: Op11;
   position: Position7;
   side: CardinalDirection;
   family?: Family;
 }
 export interface ItemRemove {
-  op?: Op11;
+  op?: Op12;
   item: Item1;
 }
 /**
  * Open or close a door or a lidded container (a chest), through its own rule.
  */
 export interface ObjectOpen {
-  op?: Op12;
+  op?: Op13;
   item: Item2;
   open: Open;
 }
@@ -784,13 +832,22 @@ export interface ObjectOpen {
  * Light or put out a wall or standing torch.
  */
 export interface ObjectLight {
-  op?: Op13;
+  op?: Op14;
   item: Item3;
   lit: Lit;
 }
 export interface ItemDestroy {
-  op?: Op14;
+  op?: Op15;
   item: Item4;
+}
+/**
+ * Damage through the item's own hit points, then its destruction (partial damage).
+ */
+export interface ItemDamage {
+  op?: Op16;
+  item: Item5;
+  amount: Amount;
+  damage_type?: DamageType;
 }
 /**
  * One line out, naming its inputs: the request's id (None for a line that is not a request), the loaded map,
@@ -800,6 +857,7 @@ export interface ItemDestroy {
 export interface Reply {
   id: Id1;
   map: Map;
+  build: Build;
   revision: Revision;
   request?: Request1;
   ok: Ok;
@@ -809,9 +867,10 @@ export interface Reply {
 /**
  * The whole map with no seat: the structure, every other object with its state and the connectors those
  * objects carry, the lights and each tile's light. The engine has no map-wide ambient level: the tiles' default
- * light is the map's setting.
+ * light is the map's setting. `build` names this process's build: its ids hold only for it.
  */
 export interface MapExport {
+  build: Build1;
   world: PlayerWorld;
   structure: StructureRows;
   objects: Objects1;
@@ -957,7 +1016,7 @@ export interface ItemEffectPresentationState {
   behavior_id: BehaviorId;
   display_name?: DisplayName;
   description?: Description2;
-  damage_type?: DamageType | null;
+  damage_type?: DamageType1 | null;
   applied_source_event_cursor?: AppliedSourceEventCursor;
 }
 /**
@@ -1224,12 +1283,18 @@ export interface LitCell {
   position: Position13;
   light: LightLevel1;
 }
+/**
+ * A route's steps, or `reachable: false` with the steps so far and the reason when the engine gives one.
+ */
 export interface Route {
   reachable: Reachable;
   steps?: Steps;
+  reason?: Reason;
+  drop_feet?: DropFeet;
 }
 export interface PathStep {
   position: Position14;
+  elevation_feet: ElevationFeet;
   mode: Mode;
   connector?: Connector;
   connector_id?: ConnectorId;
@@ -1237,8 +1302,9 @@ export interface PathStep {
 /**
  * What a change did, from the facts play publishes, in the export's format: the after-values of the structure
  * rows it changed (play's own rows, without lineage timing) and the keys it removed, the object a request named
- * as it now is when it is not structure (a chest, a torch), the cells whose light changed, the cells the changed
- * structure stands on (sight there may differ: ask again), and what an edit placed.
+ * whole as it now is (its state with hit points and lights, structure or not), the cells whose light changed, the
+ * emitters added, changed or gone, the cells the changed structure stands on (sight there may differ: ask
+ * again), and what an edit placed.
  */
 export interface Changed {
   structure?: StructureRows1;
@@ -1247,6 +1313,8 @@ export interface Changed {
   connectors_removed?: ConnectorsRemoved;
   objects?: Objects2;
   light?: Light3;
+  lights?: Lights1;
+  lights_removed?: LightsRemoved;
   cells?: Cells2;
   placed?: Placed;
 }

@@ -6,6 +6,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from dnd.core.creature_types import DamageType
 from dnd.core.layered_sight import SAMPLE_FEET
 from dnd.player.facts import PlayerWorld, StructureObject, StructureRows
 from dnd.types.event_facts import WorldConnectorState
@@ -50,6 +51,15 @@ class Path(Message):
     op: Literal['path'] = 'path'
     probe: Probe
     waypoints: tuple[WorldPosition, ...] = Field(min_length=1)
+
+
+class Jump(Message):
+    """A jump from the probe's position to a landing: play's jump rule (a clear transfer onto a free support within
+    the jump's distance) for no creature, with the distance in feet."""
+    op: Literal['jump'] = 'jump'
+    probe: Probe
+    to: WorldPosition
+    distance_feet: int = Field(gt=0)
 
 
 class LightAdd(Message):
@@ -137,8 +147,16 @@ class ItemDestroy(Message):
     item: UUID
 
 
-LabRequest = Annotated[Export | Sight | Path | LightAdd | LightMove | LightRemove | TileSet | TileRemove | WallPlace
-                       | DoorPlace | WindowPlace | ItemRemove | ObjectOpen | ObjectLight | ItemDestroy,
+class ItemDamage(Message):
+    """Damage through the item's own hit points, then its destruction (partial damage)."""
+    op: Literal['item_damage'] = 'item_damage'
+    item: UUID
+    amount: int = Field(gt=0)
+    damage_type: DamageType = DamageType.BLUDGEONING
+
+
+LabRequest = Annotated[Export | Sight | Path | Jump | LightAdd | LightMove | LightRemove | TileSet | TileRemove | WallPlace
+                       | DoorPlace | WindowPlace | ItemRemove | ObjectOpen | ObjectLight | ItemDestroy | ItemDamage,
                        Field(discriminator='op')]
 
 
@@ -180,7 +198,8 @@ class TileLight(Message):
 class MapExport(Message):
     """The whole map with no seat: the structure, every other object with its state and the connectors those
     objects carry, the lights and each tile's light. The engine has no map-wide ambient level: the tiles' default
-    light is the map's setting."""
+    light is the map's setting. `build` names this process's build: its ids hold only for it."""
+    build: UUID
     world: PlayerWorld
     structure: StructureRows
     objects: tuple[StructureObject, ...]
@@ -196,27 +215,34 @@ class Seen(Message):
 
 class PathStep(Message):
     position: WorldPosition
+    elevation_feet: float             # the support's height at the step
     mode: str                         # the probe's movement, or the kind of the connector this step takes
     connector: UUID | None = None
     connector_id: str | None = None   # the connector's authored id (its row is in the export's structure)
 
 
 class Route(Message):
+    """A route's steps, or `reachable: false` with the steps so far and the reason when the engine gives one."""
     reachable: bool
     steps: tuple[PathStep, ...] = ()
+    reason: str | None = None
+    drop_feet: float = 0               # a jump's fall from take-off to landing (play applies fall damage for it)
 
 
 class Changed(Message):
     """What a change did, from the facts play publishes, in the export's format: the after-values of the structure
     rows it changed (play's own rows, without lineage timing) and the keys it removed, the object a request named
-    as it now is when it is not structure (a chest, a torch), the cells whose light changed, the cells the changed
-    structure stands on (sight there may differ: ask again), and what an edit placed."""
+    whole as it now is (its state with hit points and lights, structure or not), the cells whose light changed, the
+    emitters added, changed or gone, the cells the changed structure stands on (sight there may differ: ask
+    again), and what an edit placed."""
     structure: StructureRows = StructureRows()
     tiles_removed: tuple[WorldPosition, ...] = ()
     objects_removed: tuple[UUID, ...] = ()
     connectors_removed: tuple[UUID, ...] = ()
     objects: tuple[StructureObject, ...] = ()
     light: tuple[LitCell, ...] = ()
+    lights: tuple[LightSource, ...] = ()      # emitters added or changed, as they now are
+    lights_removed: tuple[UUID, ...] = ()     # emitters gone (a torch put out or destroyed, a light removed)
     cells: tuple[WorldPosition, ...] = ()
     placed: tuple[UUID, ...] = ()
 
@@ -230,6 +256,7 @@ class Reply(Message):
     its result or error."""
     id: int | None
     map: str
+    build: UUID
     revision: int
     request: LabRequest | None = None
     ok: bool
