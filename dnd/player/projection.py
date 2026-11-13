@@ -26,9 +26,10 @@ from dnd.types.senses import (SensesSnapshot, PerceivedContact, PerceivedLightSo
     VolumeSurfaceSight)
 from dnd.types.spatial_effects import SpatialEffectChangeOperation
 from dnd.types.spell_suppression import SpellSuppression
-from dnd.core.base_actions import ActionEvent
+from dnd.core.base_actions import ActionEvent, TargetType
 from dnd.core.combat_log import CombatLogEntry, CombatLogEntryType
-from dnd.core.presentation_geometry import ConePresentationGeometry, LinePresentationGeometry, CubePresentationGeometry
+from dnd.core.presentation_geometry import (ConePresentationGeometry, LinePresentationGeometry,
+    CubePresentationGeometry, WallAssemblyPresentationGeometry, WallPresentationGeometry)
 from dnd.core.concealment_types import KnowerKey
 from dnd.core.condition_types import ConditionCategory
 from dnd.core.effect_types import EffectOrigin, ResolutionRef
@@ -630,8 +631,12 @@ def _project_fact(event: Event, observer: PlayerAudience, actors: Mapping[UUID, 
                     source_position = None
             # A direction pick may lie beyond the visible map; it is not the
             # line/cone's world anchor. Disclose only its observed native origin.
+            # A wall is placed through the point it is aimed at (one of its
+            # vertices, or its ring, dome or cage centre), on its own level.
             area_position = (event.area_geometry.origin
                 if isinstance(event.area_geometry, (ConePresentationGeometry, LinePresentationGeometry, CubePresentationGeometry))
+                else event.target_position
+                if isinstance(event.area_geometry, (WallPresentationGeometry, WallAssemblyPresentationGeometry))
                 else event.aoe_position)
             if area_position is not None and not (_position_allowed(event, area_position, observer)
                     or senses is not None and cell_in(senses.visible, area_position)
@@ -643,11 +648,14 @@ def _project_fact(event: Event, observer: PlayerAudience, actors: Mapping[UUID, 
                     if _position_allowed(event, position, observer)
                     or senses is not None and cell_in(senses.visible, position)
                     or declaration_senses is not None and cell_in(declaration_senses.visible, position))
-            target_position = event.target_position if event.target_kind == "object" and (
+            # An object target's contact, or the point a position-aimed cast is aimed at; a creature target's
+            # position is never disclosed here (its contact row places it).
+            aimed = event.target_kind == "object" or event.target_type in (TargetType.POSITION, TargetType.POSITION_LOS)
+            target_position = event.target_position if aimed and (
                 observer.controls(source) or event.target_position is not None and (
                     _position_allowed(event, event.target_position, observer)
                     or declaration_senses is not None and cell_in(declaration_senses.visible, event.target_position))) else None
-            target_height = event.target_base_height_steps if event.target_kind == "object" else None
+            target_height = event.target_base_height_steps if aimed else None
             if event.application is not None:
                 # One target's application: its declaration is its cast's (the node's resolution lineage), whose
                 # nodes the same group carries (plan §3.6).
@@ -1229,6 +1237,7 @@ def _begin_walk(group: WalkGroup, state: "ProjectionState", events: tuple[Event,
         if (isinstance(declared, (MechanismActivationEvent, DeathEvent))
                 or isinstance(declared, (AttackEvent, SpellEvent)) and declared.target_kind == "object"
                 or isinstance(declared, SpellEvent) and declared.area_geometry is not None
+                or isinstance(declared, SpellEvent) and declared.target_type in (TargetType.POSITION, TargetType.POSITION_LOS)
                 or isinstance(declared, SpatialChangeEvent) and (
                     declared.terminal_release is not None and declared.change_type is SpatialChangeType.ENTITY_LEFT
                     or declared.change_type is SpatialChangeType.OBJECT_REMOVED)
