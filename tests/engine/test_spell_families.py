@@ -2371,6 +2371,29 @@ def test_eb_15_026_light_zone_spells_apply_obscurement_and_dispel_darkness() -> 
     assert "Concentrating" in light_caster.active_conditions
 
 
+def test_daylight_sheds_dim_light_sixty_feet_beyond_its_sphere_until_it_ends() -> None:
+    """SRD Daylight: the 60-foot sphere is bright and sheds dim light for an additional 60 feet."""
+    reset_spell_family_state(width=32, height=11)
+    grid = get_map()
+    for x in range(32):
+        for y in range(11):
+            grid.set_tile_base_light((x, y, 0), LightLevel.DARKNESS)
+    caster = create_family_caster(position=(1, 5, 0), spell_slots={3: 1})
+    caster.senses.sense_modes = [SenseMode(sense_type=SensesType.DARKVISION, range_feet=60)]
+    Entity.update_all_entities_senses(max_distance=160)
+    assert_completed_spell(Daylight(source_entity_uuid=caster.uuid, end_position=(3, 5, 0), template=False).apply())
+    # Feet from the point along the row: inside the sphere, the dim ring's two edges, and past it.
+    expected = {0: LightLevel.VERY_BRIGHT, 60: LightLevel.VERY_BRIGHT, 65: LightLevel.DIM_LIGHT,
+                120: LightLevel.DIM_LIGHT, 125: LightLevel.DARKNESS}
+    def levels() -> dict[int, LightLevel]:
+        return {feet: tile.resolved_light_level for feet in expected
+                if (tile := grid.get_tile(3 + feet // 5, 5, 0)) is not None}
+    assert levels() == expected
+    caster.remove_condition("Concentrating")
+    assert not any(isinstance(condition, DaylightZone) for condition in grid.get_spatial_conditions())
+    assert levels() == dict.fromkeys(expected, LightLevel.DARKNESS)
+
+
 def test_eb_15_027_damage_zones_cover_upcast_obscurement_and_movement() -> None:
     """EB-15-027: damage zones cover upcast dice, obscurement, and movement."""
     reset_spell_family_state(width=24, height=24)

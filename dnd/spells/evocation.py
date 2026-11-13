@@ -5397,6 +5397,9 @@ class DancingLights(SpellAction):
         return admitted
 
 
+MOONBEAM_DIM_FEET = 5  # SRD: "dim light fills the cylinder" of 5-foot radius
+
+
 @srd_condition_identity(content_id="spatial_effect.spell.moonbeam",display_name="Moonbeam",
     description="Three-foot radiant field; placement, movement, entry or turn start exposes once per turn.")
 class MoonbeamZone(AreaCondition):
@@ -5415,6 +5418,31 @@ class MoonbeamZone(AreaCondition):
     trigger_kinds: frozenset[SpatialEffectTriggerKind] = frozenset({SpatialEffectTriggerKind.APPEAR,
         SpatialEffectTriggerKind.ENTER,SpatialEffectTriggerKind.EFFECT_ENTERS_OCCUPANT,SpatialEffectTriggerKind.TURN_START})
     first_per_turn_trigger_kinds: frozenset[SpatialEffectTriggerKind] = trigger_kinds
+    _light_source_uuid: UUID | None = PrivateAttr(default=None)
+
+    def _apply(self,declaration_event: Event):
+        """SRD: dim light fills the beam's 5-foot-radius cylinder: one emitter at its point, as Light's."""
+        modifiers,handlers,children,spatial,effect=super()._apply(declaration_event)
+        if effect is not None and not effect.canceled:
+            self._light_source_uuid=get_map().add_light_source(self.position,bright_radius_feet=0,
+                dim_radius_feet=MOONBEAM_DIM_FEET,contribution_owner_uuid=self.uuid,parent_event=effect.uuid)
+        return modifiers,handlers,children,spatial,effect
+
+    def _change_footprint(self,positions: Set[WorldPosition],*,parent_event: Event):
+        change=super()._change_footprint(positions,parent_event=parent_event)
+        if change is not None and self._light_source_uuid is not None:
+            get_map().move_light_source(self._light_source_uuid,self.position,parent_event=change.uuid)
+        return change
+
+    def _release_owned_runtime_state(self,*,parent_event: Event | None=None) -> None:
+        if self._light_source_uuid is not None:
+            publication=self._removal_publication
+            removed=get_map().remove_light_source(self._light_source_uuid,
+                parent_event=parent_event.uuid if parent_event is not None else None,publish_event=publication is None)
+            if removed is not None and publication is not None:
+                publication.light_changes.append(removed)  # published with the beam's removal
+            self._light_source_uuid=None
+        super()._release_owned_runtime_state(parent_event=parent_event)
 
     def _admit_trigger(self,kind: SpatialEffectTriggerKind,target_entity_uuid: UUID,event: Event) -> bool:
         # Activation exposes nobody: the cast's own loop is the exposure, and

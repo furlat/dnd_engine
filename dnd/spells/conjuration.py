@@ -2817,12 +2817,14 @@ DAYLIGHT_ZONE_CONTENT_REF = ContentRef(
 
 
 DAYLIGHT_AREA = Sphere(radius_feet=60)
+DAYLIGHT_DIM_FEET = 60  # SRD: "sheds dim light for an additional 60 feet"
 
 
 class DaylightZone(AreaCondition):
     """Zone control condition for Daylight spell.
 
-    Creates a 60ft radius sphere of very bright light.
+    Creates a 60ft radius sphere of very bright light, shed by one light
+    source at its point with dim light for an additional 60ft.
     Dispels any magical darkness in the area.
     Entities hidden in the zone are revealed.
     """
@@ -2841,6 +2843,32 @@ class DaylightZone(AreaCondition):
     sets_light_level: Optional[LightLevel] = Field(default=LightLevel.VERY_BRIGHT, description="Light level applied to affected tiles by daylight zone.")
     light_is_obscurement: bool = Field(default=False, description="Whether daylight zone blocks sight through its light level.")
     has_visible_presence: bool = True
+
+    _light_source_uuid: Optional[UUID] = PrivateAttr(default=None)
+
+    def _apply(self, declaration_event: Event) -> Tuple[List[Tuple[UUID, UUID]], List[UUID], List[UUID], List[UUID], Optional[Event]]:
+        """The sphere also sheds its light as an emitter at its point, as Light does.
+
+        SRD: the sphere is bright light (this zone's very bright cells) and sheds dim light for an
+        additional 60 feet; observers are shown the emitter, not only its cells.
+        """
+        modifiers, handlers, children, spatial, effect = super()._apply(declaration_event)
+        if effect is not None and not effect.canceled:
+            self._light_source_uuid = get_map().add_light_source(self.position,
+                very_bright_radius_feet=DAYLIGHT_AREA.radius_feet, bright_radius_feet=DAYLIGHT_AREA.radius_feet,
+                dim_radius_feet=DAYLIGHT_DIM_FEET, contribution_owner_uuid=self.uuid, parent_event=effect.uuid)
+        return modifiers, handlers, children, spatial, effect
+
+    def _release_owned_runtime_state(self, *, parent_event: Optional[Event] = None) -> None:
+        if self._light_source_uuid is not None:
+            publication = self._removal_publication
+            removed = get_map().remove_light_source(self._light_source_uuid,
+                parent_event=parent_event.uuid if parent_event is not None else None,
+                publish_event=publication is None)
+            if removed is not None and publication is not None:
+                publication.light_changes.append(removed)  # published with the zone's removal
+            self._light_source_uuid = None
+        super()._release_owned_runtime_state(parent_event=parent_event)
 
 
 def _is_daylight_targetable_darkness(position: WorldPosition) -> bool:
