@@ -665,7 +665,8 @@ def preview_available_selection(
                     affected_entity_uuids=tuple(affected_entity_uuids[index] for index in included)
                     affected_entity_names=tuple(affected_entity_names[index] for index in included if index<len(affected_entity_names))
                 if template.aoe_shape is not None and primary.position is not None:
-                    geometry = template.aoe_shape.presentation_geometry(primary.position, entity.position)
+                    resolved_aim = template.resolve_aoe_aim(primary.position, entity.position)
+                    geometry = template.aoe_shape.presentation_geometry(resolved_aim, entity.position)
         return AvailableSelectionPreview(can_confirm=reason is None, reason=reason,
             selected_route=(_selected_movement_route(entity, primary, prefer_safe=prefer_safe)
                 if isinstance(template, Move) else None),

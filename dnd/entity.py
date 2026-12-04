@@ -5899,7 +5899,8 @@ class Entity(BaseBlock):
             Available target with AoE metadata, or `None` if filtered out.
         """
         record_action_count("discovery.aoe_aim", 1)
-        positions = self._aoe_footprint(shape, pos, footprints) & caster_visible_positions
+        resolved_pos = template.resolve_aoe_aim(pos, self.position)
+        positions = self._aoe_footprint(shape, resolved_pos, footprints) & caster_visible_positions
         occupants = {entity_uuid for entity_uuid, contact in self.senses.entities.items()
             if contact.position in positions}
         if self.position in positions:

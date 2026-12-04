@@ -96,7 +96,7 @@ from typing import cast as type_cast
 from dnd.core.equipment_types import ArmorType, WeaponSlot
 from dnd.core.item_types import ItemEffectPresentationState, ItemIntegrity
 from dnd.core.events import EventPhase, RangeType, Range, Damage, Healing, ForcedMovementEvent, EventType, EventHandler, Trigger, Event, EventQueue, SpatialChangeEvent, SpatialEffectInteractionEvent
-from dnd.spatial.area_reach import ReachStage, resolve_staged_area
+from dnd.spatial.area_reach import ReachStage, is_propagation_barrier, resolve_staged_area
 from dnd.spatial.environmental_conditions import IceSurface, FireSurface, ElectrifiedWater
 from dnd.spatial.ignition import ignite_surface_contacts, apply_elemental_surface_contacts, resolve_interaction
 from dnd.types.world import OccupancyLayer
@@ -802,6 +802,142 @@ class ScorchingRay(SpellAction):
         )
 
 
+def _apply_staged_area_spell(
+    spell: SpellAction,
+    execution_event: ActionEvent,
+    effect_event: ActionEvent,
+    *,
+    barriers_only: bool,
+    ignite_surfaces: bool = False,
+) -> ActionEvent:
+    """Resolve finite area reach stage by stage, expanding after destroyed propagation barriers."""
+    if not isinstance(execution_event, SpellEvent) or not isinstance(effect_event, SpellEvent):
+        raise TypeError(f"{spell.name} requires spell events")
+    caster = Entity.get(spell.source_entity_uuid)
+    if caster is None or spell.aoe_shape is None or spell.end_position is None:
+        return effect_event.cancel(status_message=f"{spell.name} has no caster or area")
+    source_position = execution_event.effect_source_position or execution_event.source_position
+    if source_position is None:
+        return effect_event.cancel(status_message=f"{spell.name} has no recorded source position")
+    shape = spell.aoe_shape
+    aim = spell.resolve_aoe_aim(spell.end_position, source_position)
+    origin = shape.get_origin(aim, source_position)
+    envelope = shape.geometric_positions(aim, source_position)
+    grid = get_map()
+    suppressions: dict[UUID, Set[WorldPosition]] = {}
+    total_damage = 0
+    application_index = 0
+    previous_stage: UUID | None = None
+    interrupted: Optional[ActionEvent] = None
+
+    def recipients(reached: FrozenSet[WorldPosition], contacts: Mapping[UUID, WorldPosition]) -> List[UUID]:
+        creatures = spell._filter_targets_by_faction(
+            caster,
+            list({identity for cell in reached for identity in grid.get_entities_at(cell)}),
+        )
+        candidates = {
+            identity for identity in creatures
+            if (spell.include_self or identity != caster.uuid)
+            and (spell.include_dead or ((block := BaseBlock.get(identity)) is not None and block.is_active))
+        }
+        candidates.update(
+            identity for identity in contacts
+            if (not barriers_only or is_propagation_barrier(identity))
+            and isinstance(item := BaseBlock.get(identity), BaseItem)
+            and item.is_targetable and item.is_breakable()
+        )
+
+        def target_order(identity: UUID) -> tuple[int, WorldPosition, str, str]:
+            block = BaseBlock.get(identity)
+            depth = 0
+            parent = block.supported_by_uuid if isinstance(block, BaseItem) else None
+            while parent is not None:
+                depth += 1
+                owner = BaseBlock.get(parent)
+                parent = owner.supported_by_uuid if isinstance(owner, BaseItem) else None
+            return (
+                depth,
+                contacts.get(identity, block.position if block else origin),
+                block.name or "" if block else "",
+                str(identity),
+            )
+        return sorted(candidates, key=target_order)
+
+    def resolve(stage: ReachStage) -> bool:
+        nonlocal total_damage, application_index, previous_stage, interrupted
+        history = EventQueue.get_event_history(effect_event.uuid)
+        if history and history[-1].canceled:
+            interrupted = type_cast(ActionEvent, history[-1])
+            return False
+        for suppression in SpellProtectionRegistry.get_suppressions(source_position, spell.spell_level, set(stage.reached)):
+            suppressions.setdefault(suppression.provider_uuid, set()).update(suppression.positions)
+        reach = AreaReachEvent(
+            source_entity_uuid=caster.uuid,
+            source_entity_name=caster.name,
+            parent_event=effect_event.uuid,
+            stage_index=stage.index,
+            newly_reached_positions=tuple(sorted(stage.newly_reached)),
+            previous_reach_lineage_uuid=previous_stage,
+            prerequisite_destruction_lineages=stage.prerequisite_destruction_lineages,
+        )
+        reach = reach.phase_to(EventPhase.EXECUTION)
+        if not reach.canceled:
+            reach = reach.phase_to(EventPhase.EFFECT)
+        if reach.canceled:
+            interrupted = effect_event.cancel(status_message=f"{spell.name} area expansion interrupted")
+            return False
+        with grid.defer_boundary_zone_sync(reach):
+            for identity in stage.recipients:
+                recipient = BaseBlock.get(identity)
+                if recipient is None or (isinstance(recipient, BaseItem) and not recipient.is_breakable()):
+                    continue  # The parent may already have destroyed its insert.
+                placement = grid.get_object_placement(identity)
+                application = execution_event.with_updates(
+                    target_kind="object" if isinstance(recipient, BaseItem) else "creature",
+                    target_position=stage.contacts.get(identity, recipient.position),
+                    target_base_height_steps=placement.base_height_steps if placement else None,
+                )
+                total_damage += spell._apply_target_batch(
+                    application,
+                    [identity],
+                    parent_event=reach,
+                    application_index_offset=application_index,
+                )
+                application_index += 1
+                history = EventQueue.get_event_history(effect_event.uuid)
+                if history and history[-1].canceled:
+                    reach.cancel(status_message="Parent cast interrupted")
+                    interrupted = type_cast(ActionEvent, history[-1])
+                    return False
+        if ignite_surfaces:
+            ignite_surface_contacts(reach, stage.newly_reached)
+        previous_stage = reach.phase_to(EventPhase.COMPLETION).lineage_uuid
+        return True
+
+    displayed_positions = resolve_staged_area(
+        lambda: objective_footprint(shape, aim, source_position),
+        recipients,
+        resolve,
+        geometric_positions=envelope,
+        origin=origin,
+        excluded=SpellProtectionRegistry.get_excluded_positions(source_position, spell.spell_level),
+    )
+    if interrupted is not None:
+        return interrupted
+
+    return effect_event.with_updates(
+        total_targets=application_index,
+        total_damage=total_damage,
+        aoe_position=aim,
+        resolved_area_positions=tuple(sorted(displayed_positions)),
+        suppressions=tuple(
+            SpellSuppression(provider_uuid=identity, positions=tuple(sorted(positions)))
+            for identity, positions in sorted(suppressions.items(), key=lambda pair: str(pair[0]))
+        ),
+        status_message=f"{spell.name} affected {application_index} targets for {total_damage} total damage",
+    )
+
+
 @srd_spell_identity(
     content_id="spell.fireball",
     display_name="Fireball",
@@ -835,6 +971,10 @@ class Fireball(SpellAction):
     spell_damage_type: Optional[DamageType] = Field(default=DamageType.FIRE, description="Primary damage type for VFX")
 
     aoe_shape: Optional[AoEShape] = Field(default=None, description="Area shape used by fireball to compute affected targets.")
+    impact_stops_at_propagation_barrier: bool = Field(
+        default=True,
+        description="The fireball bead detonates on the near side of any propagation barrier (e.g. closed glass).",
+    )
 
     include_self: bool = Field(default=True, description="Whether fireball can include the caster among valid targets.")
     valid_target_filter: str = Field(default="all", description="Relationship filter used when collecting valid targets for fireball.")
@@ -846,7 +986,7 @@ class Fireball(SpellAction):
         if self.aoe_shape is None:
             self.aoe_shape = Sphere(
                 radius_feet=20,
-                propagation="connected",
+                propagation="line_of_effect",
             )
 
     def _resolve_execution_targets(self) -> Tuple[List[UUID], Optional[Tuple[WorldPosition, ...]]]:
@@ -868,98 +1008,13 @@ class Fireball(SpellAction):
             return super()._apply_target_applications(
                 execution_event, effect_event, target_uuids,
             )
-        if not isinstance(execution_event, SpellEvent) or not isinstance(effect_event, SpellEvent):
-            raise TypeError("Fireball requires spell events")
-        caster = Entity.get(self.source_entity_uuid)
-        if caster is None or self.aoe_shape is None or self.end_position is None:
-            return effect_event.cancel(status_message="Fireball has no caster or area")
-        source_position = execution_event.effect_source_position or execution_event.source_position
-        if source_position is None:
-            return effect_event.cancel(status_message="Fireball has no recorded source position")
-        shape, aim = self.aoe_shape, self.end_position
-        origin = shape.get_origin(aim, source_position)
-        envelope = shape.geometric_positions(aim, source_position)
-        grid = get_map()
-        suppressions: dict[UUID, Set[WorldPosition]] = {}
-        total_damage = 0
-        application_index = 0
-        previous_stage: UUID | None = None
-        interrupted: Optional[ActionEvent] = None
-
-        def recipients(reached: FrozenSet[WorldPosition], contacts: Mapping[UUID, WorldPosition]) -> List[UUID]:
-            creatures = self._filter_targets_by_faction(caster,
-                list({identity for cell in reached for identity in grid.get_entities_at(cell)}))
-            candidates = {identity for identity in creatures
-                if (self.include_self or identity != caster.uuid)
-                and (self.include_dead or ((block := BaseBlock.get(identity)) is not None and block.is_active))}
-            candidates.update(identity for identity in contacts
-                if isinstance(item := BaseBlock.get(identity), BaseItem)
-                and item.is_targetable and item.is_breakable())
-
-            def target_order(identity: UUID) -> tuple[int, WorldPosition, str, str]:
-                block = BaseBlock.get(identity)
-                depth = 0
-                parent = block.supported_by_uuid if isinstance(block, BaseItem) else None
-                while parent is not None:
-                    depth += 1
-                    owner = BaseBlock.get(parent)
-                    parent = owner.supported_by_uuid if isinstance(owner, BaseItem) else None
-                return (depth, contacts.get(identity, block.position if block else origin),
-                        block.name or "" if block else "", str(identity))
-            return sorted(candidates, key=target_order)
-
-        def resolve(stage: ReachStage) -> bool:
-            nonlocal total_damage, application_index, previous_stage, interrupted
-            history = EventQueue.get_event_history(effect_event.uuid)
-            if history and history[-1].canceled:
-                interrupted = type_cast(ActionEvent, history[-1])
-                return False
-            for suppression in SpellProtectionRegistry.get_suppressions(source_position, self.spell_level, set(stage.reached)):
-                suppressions.setdefault(suppression.provider_uuid, set()).update(suppression.positions)
-            reach = AreaReachEvent(source_entity_uuid=caster.uuid,
-                source_entity_name=caster.name, parent_event=effect_event.uuid,
-                stage_index=stage.index, newly_reached_positions=tuple(sorted(stage.newly_reached)),
-                previous_reach_lineage_uuid=previous_stage,
-                prerequisite_destruction_lineages=stage.prerequisite_destruction_lineages)
-            reach = reach.phase_to(EventPhase.EXECUTION)
-            if not reach.canceled:
-                reach = reach.phase_to(EventPhase.EFFECT)
-            if reach.canceled:
-                interrupted = effect_event.cancel(status_message="Fireball area expansion interrupted")
-                return False
-            for identity in stage.recipients:
-                recipient = BaseBlock.get(identity)
-                if recipient is None or (isinstance(recipient, BaseItem) and not recipient.is_breakable()):
-                    continue  # The parent may already have destroyed its insert.
-                placement = grid.get_object_placement(identity)
-                application = execution_event.with_updates(
-                    target_kind="object" if isinstance(recipient, BaseItem) else "creature",
-                    target_position=stage.contacts.get(identity, recipient.position),
-                    target_base_height_steps=placement.base_height_steps if placement else None,
-                )
-                total_damage += self._apply_target_batch(application, [identity],
-                    parent_event=reach, application_index_offset=application_index)
-                application_index += 1
-                history = EventQueue.get_event_history(effect_event.uuid)
-                if history and history[-1].canceled:
-                    reach.cancel(status_message="Parent cast interrupted")
-                    interrupted = type_cast(ActionEvent, history[-1])
-                    return False
-            ignite_surface_contacts(reach, stage.newly_reached)
-            previous_stage = reach.phase_to(EventPhase.COMPLETION).lineage_uuid
-            return True
-
-        displayed_positions = resolve_staged_area(lambda: objective_footprint(shape, aim, source_position),
-            recipients, resolve, geometric_positions=envelope, origin=origin,
-            excluded=SpellProtectionRegistry.get_excluded_positions(source_position, self.spell_level))
-        if interrupted is not None:
-            return interrupted
-
-        return effect_event.with_updates(total_targets=application_index, total_damage=total_damage,
-            resolved_area_positions=tuple(sorted(displayed_positions)),
-            suppressions=tuple(SpellSuppression(provider_uuid=identity, positions=tuple(sorted(positions)))
-                for identity, positions in sorted(suppressions.items(), key=lambda pair: str(pair[0]))),
-            status_message=f"Fireball affected {application_index} targets for {total_damage} total damage")
+        return _apply_staged_area_spell(
+            self,
+            execution_event,
+            effect_event,
+            barriers_only=False,
+            ignite_surfaces=True,
+        )
 
     def get_damage_dice_count(self) -> int:
         """8d6 base + 1d6 per level above 3rd."""
@@ -1205,6 +1260,15 @@ class LightningBolt(SpellAction):
     def _resolve_execution_targets(self) -> Tuple[List[UUID], Optional[Tuple[WorldPosition, ...]]]:
         return self._resolve_area_targets()
 
+    def _apply_target_applications(
+        self, execution_event: ActionEvent, effect_event: ActionEvent,
+        target_uuids: List[UUID],
+    ) -> ActionEvent:
+        """Resolve line reach, breaking only propagation barriers (doors/windows/walls) to advance."""
+        if self.effective_target_type is not TargetType.POSITION_AOE:
+            return super()._apply_target_applications(execution_event, effect_event, target_uuids)
+        return _apply_staged_area_spell(self, execution_event, effect_event, barriers_only=True)
+
     def _finalize_aoe(self, effect_event: ActionEvent) -> None:
         assert isinstance(effect_event, SpellEvent)
         origin = effect_event.effect_source_position or effect_event.source_position
@@ -1245,36 +1309,42 @@ class LightningBolt(SpellAction):
         return None if selection.positions else "No direction specified for line"
 
     def _apply(self, execution_event: SpellEvent) -> Optional[SpellEvent]:
-        """Apply lightning bolt damage to current target (called once per target by convolution)."""
+        """Apply lightning bolt damage to current creature or propagation barrier."""
 
         caster = Entity.get(self.source_entity_uuid)
-        target = Entity.get(execution_event.target_entity_uuid) if execution_event.target_entity_uuid else None
+        target = BaseBlock.get(execution_event.target_entity_uuid) if execution_event.target_entity_uuid else None
 
-        if not caster or not target:
+        if caster is None or not isinstance(target, (Entity, BaseItem)):
             return execution_event.cancel(status_message="Caster or target not found")
 
-        dc = caster.spell_save_dc(spellcasting_source_id=self.spellcasting_source_id)
+        if isinstance(target, BaseItem):
+            if not target.is_breakable() or get_map().get_object_placement(target.uuid) is None:
+                return execution_event.cancel(status_message="Object is no longer a damageable placed target")
+            success = False
+            effect_event = execution_event.phase_to(EventPhase.EFFECT)
+        else:
+            dc = caster.spell_save_dc(spellcasting_source_id=self.spellcasting_source_id)
 
-        save_request = caster.create_saving_throw_request(
-            target_entity_uuid=target.uuid,
-            ability_name="dexterity",
-            dc=dc,
-            parent_event=execution_event.uuid
-        )
-        _, save_roll, success = target.saving_throw(save_request)
+            save_request = caster.create_saving_throw_request(
+                target_entity_uuid=target.uuid,
+                ability_name="dexterity",
+                dc=dc,
+                parent_event=execution_event.uuid
+            )
+            _, save_roll, success = target.saving_throw(save_request)
 
-        save_bonus = save_roll.bonus  # the bonus the save applied
+            save_bonus = save_roll.bonus  # the bonus the save applied
 
-        effect_event = execution_event.phase_to(
-            new_phase=EventPhase.EFFECT,
-            save_ability="dexterity",
-            save_dc=dc,
-            save_success=success,
-            save_roll=save_roll,
-            save_bonus=save_bonus,
-            target_entity_name=target.name,
-            status_message=f"DEX save: {save_roll.total} vs DC {dc} - {'Success' if success else 'Failure'}"
-        )
+            effect_event = execution_event.phase_to(
+                new_phase=EventPhase.EFFECT,
+                save_ability="dexterity",
+                save_dc=dc,
+                save_success=success,
+                save_roll=save_roll,
+                save_bonus=save_bonus,
+                target_entity_name=target.name,
+                status_message=f"DEX save: {save_roll.total} vs DC {dc} - {'Success' if success else 'Failure'}"
+            )
         if effect_event.canceled:
             return effect_event
 
@@ -1296,13 +1366,23 @@ class LightningBolt(SpellAction):
         final_damage = damage_roll.total // 2 if success else damage_roll.total
 
         if final_damage > 0:
-            target.receive_damage(
-                amount=final_damage,
-                damage_type=DamageType.LIGHTNING,
-                source_entity_uuid=caster.uuid,
-                parent_event=effect_event.uuid, damages=[lightning_damage], damage_rolls=[damage_roll],
-                damage_save=DamageSaveContext(ability="dexterity", success=success, success_fraction=0.5),
-            )
+            if isinstance(target, BaseItem):
+                target.receive_damage(
+                    final_damage,
+                    DamageType.LIGHTNING,
+                    caster.uuid,
+                    parent_event=effect_event,
+                    damages=[lightning_damage],
+                    damage_rolls=[damage_roll],
+                )
+            else:
+                target.receive_damage(
+                    amount=final_damage,
+                    damage_type=DamageType.LIGHTNING,
+                    source_entity_uuid=caster.uuid,
+                    parent_event=effect_event.uuid, damages=[lightning_damage], damage_rolls=[damage_roll],
+                    damage_save=DamageSaveContext(ability="dexterity", success=success, success_fraction=0.5),
+                )
 
         save_text = " (saved for half)" if success else ""
         return effect_event.with_updates(
@@ -1344,6 +1424,15 @@ class Thunderwave(SpellAction):
         if self.effective_target_type is TargetType.POSITION_AOE:
             return self._resolve_area_targets()
         return super()._resolve_execution_targets()
+
+    def _apply_target_applications(
+        self, execution_event: ActionEvent, effect_event: ActionEvent,
+        target_uuids: List[UUID],
+    ) -> ActionEvent:
+        """Resolve cube reach, breaking only propagation barriers (doors/windows/walls) to advance."""
+        if self.effective_target_type is not TargetType.POSITION_AOE:
+            return super()._apply_target_applications(execution_event, effect_event, target_uuids)
+        return _apply_staged_area_spell(self, execution_event, effect_event, barriers_only=True)
 
     def model_post_init(self, __context: Any) -> None:
         super().model_post_init(__context)
@@ -1411,36 +1500,42 @@ class Thunderwave(SpellAction):
         return None if selection.positions else "No direction specified for cube"
 
     def _apply(self, execution_event: SpellEvent) -> Optional[SpellEvent]:
-        """Apply thunderwave damage and push to current target."""
+        """Apply thunderwave damage (and push for creatures) to current recipient or barrier."""
 
         caster = Entity.get(self.source_entity_uuid)
-        target = Entity.get(execution_event.target_entity_uuid) if execution_event.target_entity_uuid else None
+        target = BaseBlock.get(execution_event.target_entity_uuid) if execution_event.target_entity_uuid else None
 
-        if not caster or not target:
+        if caster is None or not isinstance(target, (Entity, BaseItem)):
             return execution_event.cancel(status_message="Caster or target not found")
 
-        dc = caster.spell_save_dc(spellcasting_source_id=self.spellcasting_source_id)
+        if isinstance(target, BaseItem):
+            if not target.is_breakable() or get_map().get_object_placement(target.uuid) is None:
+                return execution_event.cancel(status_message="Object is no longer a damageable placed target")
+            success = False
+            effect_event = execution_event.phase_to(EventPhase.EFFECT)
+        else:
+            dc = caster.spell_save_dc(spellcasting_source_id=self.spellcasting_source_id)
 
-        save_request = caster.create_saving_throw_request(
-            target_entity_uuid=target.uuid,
-            ability_name="constitution",
-            dc=dc,
-            parent_event=execution_event.uuid
-        )
-        _, save_roll, success = target.saving_throw(save_request)
+            save_request = caster.create_saving_throw_request(
+                target_entity_uuid=target.uuid,
+                ability_name="constitution",
+                dc=dc,
+                parent_event=execution_event.uuid
+            )
+            _, save_roll, success = target.saving_throw(save_request)
 
-        save_bonus = save_roll.bonus  # the bonus the save applied
+            save_bonus = save_roll.bonus  # the bonus the save applied
 
-        effect_event = execution_event.phase_to(
-            new_phase=EventPhase.EFFECT,
-            save_ability="constitution",
-            save_dc=dc,
-            save_success=success,
-            save_roll=save_roll,
-            save_bonus=save_bonus,
-            target_entity_name=target.name,
-            status_message=f"CON save: {save_roll.total} vs DC {dc} - {'Success' if success else 'Failure'}"
-        )
+            effect_event = execution_event.phase_to(
+                new_phase=EventPhase.EFFECT,
+                save_ability="constitution",
+                save_dc=dc,
+                save_success=success,
+                save_roll=save_roll,
+                save_bonus=save_bonus,
+                target_entity_name=target.name,
+                status_message=f"CON save: {save_roll.total} vs DC {dc} - {'Success' if success else 'Failure'}"
+            )
         if effect_event.canceled:
             return effect_event
 
@@ -1462,16 +1557,26 @@ class Thunderwave(SpellAction):
         final_damage = damage_roll.total // 2 if success else damage_roll.total
 
         if final_damage > 0:
-            target.receive_damage(
-                amount=final_damage,
-                damage_type=DamageType.THUNDER,
-                source_entity_uuid=caster.uuid,
-                parent_event=effect_event.uuid, damages=[thunder_damage], damage_rolls=[damage_roll]
-            )
+            if isinstance(target, BaseItem):
+                target.receive_damage(
+                    final_damage,
+                    DamageType.THUNDER,
+                    caster.uuid,
+                    parent_event=effect_event,
+                    damages=[thunder_damage],
+                    damage_rolls=[damage_roll],
+                )
+            else:
+                target.receive_damage(
+                    amount=final_damage,
+                    damage_type=DamageType.THUNDER,
+                    source_entity_uuid=caster.uuid,
+                    parent_event=effect_event.uuid, damages=[thunder_damage], damage_rolls=[damage_roll]
+                )
 
         push_applied = False
         push_distance_actual = 0
-        if not success:
+        if not success and isinstance(target, Entity):
             start_pos = target.position
             push_dir = self._get_push_direction(caster.position, start_pos)
             end_pos, push_distance_actual, was_blocked, blocked_by = self._calculate_push_destination(
@@ -1533,6 +1638,10 @@ class Shatter(SpellAction):
     spell_damage_type: Optional[DamageType] = Field(default=DamageType.THUNDER, description="Primary damage type for VFX")
 
     aoe_shape: Optional[AoEShape] = Field(default=None, description="Area shape used by shatter to compute affected targets.")
+    impact_stops_at_propagation_barrier: bool = Field(
+        default=True,
+        description="Shatter erupts on the near side of any propagation barrier (e.g. closed glass).",
+    )
 
     include_self: bool = Field(default=True, description="Whether shatter can include the caster among valid targets.")
     valid_target_filter: str = Field(default="all", description="Relationship filter used when collecting valid targets for shatter.")
@@ -1550,6 +1659,15 @@ class Shatter(SpellAction):
         if self.effective_target_type is TargetType.POSITION_AOE:
             return self._resolve_area_targets()
         return super()._resolve_execution_targets()
+
+    def _apply_target_applications(
+        self, execution_event: ActionEvent, effect_event: ActionEvent,
+        target_uuids: List[UUID],
+    ) -> ActionEvent:
+        """Resolve sphere reach, breaking only propagation barriers (doors/windows/walls) to advance."""
+        if self.effective_target_type is not TargetType.POSITION_AOE:
+            return super()._apply_target_applications(execution_event, effect_event, target_uuids)
+        return _apply_staged_area_spell(self, execution_event, effect_event, barriers_only=True)
 
     def get_damage_dice_count(self) -> int:
         """3d8 base + 1d8 per level above 2nd."""
@@ -1576,36 +1694,42 @@ class Shatter(SpellAction):
         return seen_point_error(self, scan, selection)
 
     def _apply(self, execution_event: SpellEvent) -> Optional[SpellEvent]:
-        """Apply shatter damage to current target (called once per target by convolution)."""
+        """Apply shatter damage to current creature or propagation barrier."""
 
         caster = Entity.get(self.source_entity_uuid)
-        target = Entity.get(execution_event.target_entity_uuid) if execution_event.target_entity_uuid else None
+        target = BaseBlock.get(execution_event.target_entity_uuid) if execution_event.target_entity_uuid else None
 
-        if not caster or not target:
+        if caster is None or not isinstance(target, (Entity, BaseItem)):
             return execution_event.cancel(status_message="Caster or target not found")
 
-        dc = caster.spell_save_dc(spellcasting_source_id=self.spellcasting_source_id)
+        if isinstance(target, BaseItem):
+            if not target.is_breakable() or get_map().get_object_placement(target.uuid) is None:
+                return execution_event.cancel(status_message="Object is no longer a damageable placed target")
+            success = False
+            effect_event = execution_event.phase_to(EventPhase.EFFECT)
+        else:
+            dc = caster.spell_save_dc(spellcasting_source_id=self.spellcasting_source_id)
 
-        save_request = caster.create_saving_throw_request(
-            target_entity_uuid=target.uuid,
-            ability_name="constitution",
-            dc=dc,
-            parent_event=execution_event.uuid
-        )
-        _, save_roll, success = target.saving_throw(save_request)
+            save_request = caster.create_saving_throw_request(
+                target_entity_uuid=target.uuid,
+                ability_name="constitution",
+                dc=dc,
+                parent_event=execution_event.uuid
+            )
+            _, save_roll, success = target.saving_throw(save_request)
 
-        save_bonus = save_roll.bonus  # the bonus the save applied
+            save_bonus = save_roll.bonus  # the bonus the save applied
 
-        effect_event = execution_event.phase_to(
-            new_phase=EventPhase.EFFECT,
-            save_ability="constitution",
-            save_dc=dc,
-            save_success=success,
-            save_roll=save_roll,
-            save_bonus=save_bonus,
-            target_entity_name=target.name,
-            status_message=f"CON save: {save_roll.total} vs DC {dc} - {'Success' if success else 'Failure'}"
-        )
+            effect_event = execution_event.phase_to(
+                new_phase=EventPhase.EFFECT,
+                save_ability="constitution",
+                save_dc=dc,
+                save_success=success,
+                save_roll=save_roll,
+                save_bonus=save_bonus,
+                target_entity_name=target.name,
+                status_message=f"CON save: {save_roll.total} vs DC {dc} - {'Success' if success else 'Failure'}"
+            )
         if effect_event.canceled:
             return effect_event
 
@@ -1627,12 +1751,22 @@ class Shatter(SpellAction):
         final_damage = damage_roll.total // 2 if success else damage_roll.total
 
         if final_damage > 0:
-            target.receive_damage(
-                amount=final_damage,
-                damage_type=DamageType.THUNDER,
-                source_entity_uuid=caster.uuid,
-                parent_event=effect_event.uuid, damages=[thunder_damage], damage_rolls=[damage_roll]
-            )
+            if isinstance(target, BaseItem):
+                target.receive_damage(
+                    final_damage,
+                    DamageType.THUNDER,
+                    caster.uuid,
+                    parent_event=effect_event,
+                    damages=[thunder_damage],
+                    damage_rolls=[damage_roll],
+                )
+            else:
+                target.receive_damage(
+                    amount=final_damage,
+                    damage_type=DamageType.THUNDER,
+                    source_entity_uuid=caster.uuid,
+                    parent_event=effect_event.uuid, damages=[thunder_damage], damage_rolls=[damage_roll]
+                )
 
         save_text = " (saved for half)" if success else ""
         return effect_event.with_updates(

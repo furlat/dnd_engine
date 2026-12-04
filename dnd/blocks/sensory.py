@@ -51,7 +51,7 @@ from dnd.types.senses import (
     PerceivedContact, PerceivedLightSource, PerceivedSpatialEffect, SenseMode, SenseModesKey, SensesType, SightProbe,
     VolumeSurfaceSight, SensesSnapshot as SensesSnapshot,
 )
-from dnd.types.spatial_effects import SpatialEffectAnchorKind
+from dnd.types.spatial_effects import SpatialEffectAnchorKind, SpatialEffectChangeOperation
 from dnd.types.world import CardinalDirection, LightLevel, WorldEdgeChannel
 
 
@@ -1596,6 +1596,9 @@ class SpatialSensesSystem:
         if isinstance(event, DeathEvent):
             return self._holders(event.entity_uuid, entity=True, item=False)
         if isinstance(event, SpatialEffectChangeEvent):
+            if event.operation is SpatialEffectChangeOperation.FOOTPRINT_CHANGED:
+                delta = set(event.affected_positions) ^ set(event.previous_positions)
+                return self._observers_reaching_cells(delta)
             return self._observers_reaching_cells(event.get_affected_positions())
         if isinstance(event, TraversalConnectorChangeEvent):
             return self._observers_reaching_cells(event.get_affected_positions()) | {

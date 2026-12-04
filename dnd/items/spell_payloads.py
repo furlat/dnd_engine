@@ -76,7 +76,7 @@ def payload_blast(
     )
     level = 6 if kind == "freezing" else 7
     emitted = origin.model_copy(update={"source_position": center, "area_application":True,"harmful":True}) if origin else None
-    shape = Sphere(radius_feet=20, propagation="line_of_effect" if kind == "freezing" else "connected")
+    shape = Sphere(radius_feet=20, propagation="line_of_effect")
     excluded = SpellProtectionRegistry.get_excluded_positions(center, level)
 
     def footprint() -> set[WorldPosition]:

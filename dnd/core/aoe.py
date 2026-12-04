@@ -117,7 +117,7 @@ class Cone(AoEShape):
 
     kind: ClassVar[Literal["cone"]] = "cone"
     length_feet: int = Field(default=15, description="Cone maximum length in feet.")
-    angle_degrees: int = Field(default=53, description="Cone angle in degrees.")
+    angle_degrees: int = Field(default=54, description="Cone angle in degrees.")
 
     def emanates_from_aim(self) -> bool:
         return False
@@ -253,8 +253,19 @@ def objective_footprint(shape: AoEShape, aim: Position, source_pos: Position) ->
     envelope = shape.positions_from(origin, aim)
     grid = get_map()
     if shape.propagation == "connected":
-        return frozenset(grid.connected_propagation_positions(origin, envelope))
+        return frozenset(
+            grid.connected_propagation_positions(
+                origin, envelope, max_steps=shape.max_radius_tiles(),
+            )
+        )
     if shape.propagation == "ignore_barriers":
+        if isinstance(shape, Cylinder):
+            if grid.has_overhead_slab(origin):
+                return line_of_effect_reach(origin, envelope)
+            return frozenset(
+                cell for cell in envelope
+                if grid.has_tile(*cell) and not grid.has_overhead_slab(cell)
+            )
         return frozenset(cell for cell in envelope if grid.has_tile(*cell))
     return line_of_effect_reach(origin, envelope)
 

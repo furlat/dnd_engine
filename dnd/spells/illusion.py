@@ -57,6 +57,7 @@ from dnd.spatial.memberships import (
     SpatialConditionMembershipSource,
 )
 from dnd.types.spatial_effects import (
+    BoundaryUpdatePolicy,
     SpatialEffectLayer,
     SpatialEffectOccupancyPolicy,
     SpatialEffectTriggerKind,
@@ -1226,6 +1227,7 @@ class SilenceZone(MembershipAreaCondition):
         SpatialEffectTriggerKind.ENTER,
     })
     area: AoEShape = Sphere(radius_feet=20)
+    boundary_update: BoundaryUpdatePolicy = "recompute"
 
     hazard_filter: Optional[HazardFilter] = Field(default=None, description="Silence is not treated as a pathfinding hazard.")
 

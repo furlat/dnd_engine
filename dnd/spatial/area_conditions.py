@@ -2,7 +2,7 @@
 
 from dnd.types.position import WorldPosition, PlanarPosition
 
-from typing import Callable, ClassVar, Dict, FrozenSet, List, Optional, Set, Tuple
+from typing import AbstractSet, Callable, ClassVar, Dict, FrozenSet, List, Optional, Set, Tuple
 from uuid import UUID
 from dataclasses import dataclass, field
 
@@ -39,6 +39,7 @@ from dnd.types.traps import TrapState
 from dnd.types.world import OccupancyLayer, SpatialChannel, WorldEdgeChannel, edge_revision_channels
 from dnd.core.base_object import empty_frozenset, empty_set
 from dnd.types.spatial_effects import (
+    BoundaryUpdatePolicy,
     SpatialEffectAnchorKind,
     SpatialEffectBlockingPolicy,
     SpatialEffectChangeOperation,
@@ -200,6 +201,20 @@ class SpatialCondition(BaseCondition):
     def resolve_condition_footprint(self) -> Set[WorldPosition]:
         """Return the intended activation footprint."""
         return set(self.affected_positions) or {self.position}
+
+    def has_dynamic_propagation_boundary(self) -> bool:
+        """Whether this condition refreshes its footprint on nearby propagation changes."""
+        return False
+
+    def sync_propagation_boundary(
+        self,
+        changed_positions: AbstractSet[WorldPosition],
+        *,
+        parent_event: Event,
+    ) -> Optional[Event]:
+        """Optionally update footprint after a propagation boundary changed; returns open change effect."""
+        del changed_positions, parent_event
+        return None
 
     def material_arbitration_rank(self) -> tuple[int, int]:
         """Rank matching exclusive conditions by potency and spell level."""
@@ -1085,6 +1100,10 @@ class AreaCondition(SpatialCondition):
         description="The zone's shape; None uses only explicitly authored cells.")
     area_aim_offset: PlanarPosition = Field(default=(0, 0),
         description="Aim relative to the anchor; the direction of a source-centered area.")
+    boundary_update: BoundaryUpdatePolicy = Field(
+        default="static",
+        description="How the zone responds when a nearby propagation boundary opens or closes.",
+    )
     adds_difficult_terrain: bool = False
     terrain_offsets: Set[PlanarPosition] | None = Field(default=None,
         description="Optional anchor-relative subset of the footprint carrying terrain cost.")
@@ -1152,6 +1171,46 @@ class AreaCondition(SpatialCondition):
     def _compute_affected_positions(self) -> Set[WorldPosition]:
         """Compute the objective authored geometry around the anchor."""
         return set(self.area_footprint(self.position))
+
+    def has_dynamic_propagation_boundary(self) -> bool:
+        return (
+            self.boundary_update != "static"
+            and self.area is not None
+            and self.area.max_radius_tiles() > 0
+        )
+
+    def sync_propagation_boundary(
+        self,
+        changed_positions: AbstractSet[WorldPosition],
+        *,
+        parent_event: Event,
+    ) -> Optional[Event]:
+        if (
+            self.boundary_update == "static"
+            or self.area is None
+            or not self.is_active_spatial_condition()
+        ):
+            return None
+        radius = self.area.max_radius_tiles()
+        if radius <= 0:
+            return None
+        ax, ay, az = self.position
+        reach = radius + 1
+        if not any(
+            cz == az and abs(cx - ax) <= reach and abs(cy - ay) <= reach
+            for cx, cy, cz in changed_positions
+        ):
+            return None
+        grid = get_map()
+        fresh = {
+            cell for cell in self._compute_affected_positions()
+            if grid.has_tile(*cell)
+        }
+        fresh = self._apply_spell_protection(fresh)
+        desired = (set(self.affected_positions) | fresh) if self.boundary_update == "expand" else fresh
+        if desired == self.affected_positions:
+            return None
+        return self._change_footprint(desired, parent_event=parent_event)
 
     def resolve_condition_footprint(self) -> Set[WorldPosition]:
         """Resolve authored geometry, map bounds, and spell protection."""

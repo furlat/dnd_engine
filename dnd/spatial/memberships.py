@@ -260,6 +260,7 @@ class MembershipAreaCondition(AreaCondition):
     ) -> Optional[SpatialEffectChangeEvent]:
         """Release excluded memberships under the footprint-change effect."""
         removed = self.affected_positions - set(positions)
+        added = set(positions) - self.affected_positions
         retained = self.affected_positions & set(positions)
         change_effect = super()._change_footprint(
             positions,
@@ -270,6 +271,14 @@ class MembershipAreaCondition(AreaCondition):
         for entity in self._occupants_at(removed):
             if entity.position not in retained:
                 self.remove_membership(entity, parent_event=change_effect)
+        if (
+            added
+            and SpatialEffectTriggerKind.EFFECT_ENTERS_OCCUPANT not in self.trigger_kinds
+            and SpatialEffectTriggerKind.APPEAR in self.membership_trigger_kinds
+        ):
+            for entity in self._occupants_at(added):
+                if self.allows_contribution_at(entity.position) and self.membership_applies_to(entity):
+                    self.apply_membership(entity, parent_event=change_effect)
         return change_effect
 
     def _release_positions(

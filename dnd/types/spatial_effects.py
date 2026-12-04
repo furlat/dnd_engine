@@ -13,6 +13,11 @@ from dnd.types.position import WorldPosition
 # ignore_barriers: the whole envelope, as an area falling from above.
 AreaPropagation = Literal["line_of_effect", "connected", "ignore_barriers"]
 
+# static: keeps its cast-time footprint when nearby doors/walls change;
+# expand: grows into newly opened cells without erasing already-occupied cells on close;
+# recompute: refreshes immediately on both door open and door close (emanations/darkness/silence).
+BoundaryUpdatePolicy = Literal["static", "expand", "recompute"]
+
 
 class SpatialDamageSource(BaseModel):
     """Actual spatial contact behind damage, independent of visual media."""

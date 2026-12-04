@@ -1,4 +1,4 @@
-"""Real cloud casts own a connected footprint independent of later door state."""
+"""Real cloud casts use path-capped connected footprints and expand through newly opened doors."""
 
 import pytest
 
@@ -121,20 +121,21 @@ def test_real_cloud_turn_movement_resolves_connected_destination_after_door_clos
     # The caster is behind the closed door: its remembered cloud must keep
     # the old revision until it sees the cloud's new position.
     assert caster.senses.spatial_effects[zone.uuid].owner_revision == original_revision
+    assert all(x >= 7 for x, _y, _z in zone.affected_positions)
     door.open()
     assert caster.senses.spatial_effects[zone.uuid].owner_revision == zone.observation_revision
-    assert all(x >= 7 for x, _y, _z in zone.affected_positions)
+    assert (6, 8, 0) in zone.affected_positions
     assert all((x-7)**2 + (y-8)**2 <= 16 for x, y, _z in zone.affected_positions)
 
 
 @pytest.mark.parametrize('height', (2, 12))
 def test_known_cloud_upper_surface_clears_finite_wall_without_revealing_floor_or_creature(height):
-    caster = create_spell_regression_actor('Observer', (0, 8, 0), 'heroes', spell_slots={1: 2})
+    caster = create_spell_regression_actor('Observer', (0, 8, 0), 'heroes', spell_slots={2: 2})
     victim = create_spell_regression_actor('Hidden', (7, 8, 0), 'monsters')
     for y in range(7, 10):
         DirectionalDoor(source_entity_uuid=caster.uuid, item_id='test.cloud_boundary',
             vertical_extent_steps=height).place_on_grid((6, y, 0), boundary_direction=CardinalDirection.EAST)
-    cast = FogCloud(source_entity_uuid=caster.uuid, end_position=(5, 8, 0)).apply()
+    cast = FogCloud(source_entity_uuid=caster.uuid, end_position=(5, 8, 0), cast_at_level=2).apply()
     assert cast is not None and not cast.canceled
     zone, = get_map().get_spatial_conditions()
     assert (7, 8, 0) in get_map().get_spatial_condition_positions(zone.uuid)
@@ -154,13 +155,13 @@ def test_known_cloud_upper_surface_clears_finite_wall_without_revealing_floor_or
 
 
 def test_upper_surface_updates_when_a_door_behind_another_wall_closes_and_reopens():
-    caster = create_spell_regression_actor('Observer', (0, 8, 0), 'heroes', spell_slots={1: 2})
+    caster = create_spell_regression_actor('Observer', (0, 8, 0), 'heroes', spell_slots={2: 2})
     for y in range(7, 10):
         build_directional_wall().place_on_grid((6, y, 0), boundary_direction=CardinalDirection.EAST)
     door = DirectionalDoor(source_entity_uuid=caster.uuid, item_id='test.remote_cloud_door',
         vertical_extent_steps=12, is_open=True)
     door.place_on_grid((7, 8, 0), boundary_direction=CardinalDirection.EAST)
-    cast = FogCloud(source_entity_uuid=caster.uuid, end_position=(5, 8, 0)).apply()
+    cast = FogCloud(source_entity_uuid=caster.uuid, end_position=(5, 8, 0), cast_at_level=2).apply()
     assert cast is not None and not cast.canceled
     zone, = get_map().get_spatial_conditions()
     initial = caster.senses.spatial_effects[zone.uuid].upper_volume_surfaces

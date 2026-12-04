@@ -129,6 +129,7 @@ from dnd.spatial.memberships import (
 )
 from dnd.spatial.transitions import bind_spatial_interactions
 from dnd.types.spatial_effects import (
+    BoundaryUpdatePolicy,
     SpatialDamageSource,
     SpatialEffectChangeOperation,
     SpatialEffectAnchorKind,
@@ -1730,6 +1731,7 @@ class CloudkillZone(AreaCondition):
         }),
     )
     area: AoEShape = Sphere(radius_feet=20, propagation="connected")
+    boundary_update: BoundaryUpdatePolicy = "expand"
     adds_difficult_terrain: bool = Field(default=False, description="Whether cloudkill zone makes affected tiles difficult terrain.")
 
     optical_obscurement: Optional[OpticalObscurement] = Field(
@@ -2103,6 +2105,7 @@ class SpiritGuardiansZone(MembershipAreaCondition):
     tags: Set[ConditionTag] = Field(default_factory=lambda: {ConditionTag.MAGICAL}, description="Condition tags that classify the spirit guardians zone for cleanup and filtering.")
 
     content_ref: ContentRef = Field(default=SPIRIT_GUARDIANS_ZONE_CONTENT_REF)
+    boundary_update: BoundaryUpdatePolicy = "recompute"
     position: WorldPosition
     has_visible_presence: bool = True
     anchor_kind: SpatialEffectAnchorKind = Field(
@@ -2480,6 +2483,7 @@ class FogCloudZone(AreaCondition):
         default=SpatialEffectOccupancyPolicy.EXCLUSIVE_TRANSFORMING,
     )
     area: AoEShape = FOG_CLOUD_AREA
+    boundary_update: BoundaryUpdatePolicy = "expand"
 
     optical_obscurement: Optional[OpticalObscurement] = Field(
         default=OpticalObscurement.HEAVY,
@@ -2642,6 +2646,7 @@ class DarknessZone(AreaCondition):
         default=SpatialEffectOccupancyPolicy.OVERLAPPING,
     )
     area: AoEShape = Sphere(radius_feet=15, propagation="connected")
+    boundary_update: BoundaryUpdatePolicy = "recompute"
 
     sets_light_level: Optional[LightLevel] = Field(default=LightLevel.DARKNESS, description="Darkness caps objective illumination in affected cells.")
     light_is_cap: bool = Field(default=True, description="Darkness caps rather than adds objective illumination.")
@@ -2656,7 +2661,7 @@ def materialize_authored_darkness(positions: Set[WorldPosition], *,
     """Permanent magical darkness over authored cells, removed as second-level Darkness would be."""
     identity = uuid4()
     zone = DarknessZone(uuid=identity, source_entity_uuid=identity, position=min(positions),
-        affected_positions=set(positions),
+        affected_positions=set(positions), boundary_update="static",
         duration=Duration(duration=None, duration_type=DurationType.PERMANENT),
         effect_origin=EffectOrigin(kind=EffectOriginKind.ENVIRONMENT, source_id="environment.authored_darkness",
                                    base_spell_level=2, effective_spell_level=2, magical=True))
@@ -2839,6 +2844,7 @@ class DaylightZone(AreaCondition):
         default=SpatialEffectOccupancyPolicy.OVERLAPPING,
     )
     area: AoEShape = DAYLIGHT_AREA
+    boundary_update: BoundaryUpdatePolicy = "recompute"
 
     sets_light_level: Optional[LightLevel] = Field(default=LightLevel.VERY_BRIGHT, description="Light level applied to affected tiles by daylight zone.")
     light_is_obscurement: bool = Field(default=False, description="Whether daylight zone blocks sight through its light level.")
@@ -3060,6 +3066,7 @@ class InsectPlagueZone(AreaCondition):
         }),
     )
     area: AoEShape = Sphere(radius_feet=20, propagation="connected")
+    boundary_update: BoundaryUpdatePolicy = "expand"
     adds_difficult_terrain: bool = Field(default=True, description="Whether insect plague zone makes affected tiles difficult terrain.")
 
     hazard_filter: Optional[HazardFilter] = Field(default=HazardFilter.ALL, description="Creature relationship filter used for insect plague zone hazards.")
@@ -3286,6 +3293,7 @@ class IncendiaryCloudZone(AreaCondition):
         }),
     )
     area: AoEShape = Sphere(radius_feet=20, propagation="connected")
+    boundary_update: BoundaryUpdatePolicy = "expand"
     adds_difficult_terrain: bool = Field(default=False, description="Whether incendiary cloud zone makes affected tiles difficult terrain.")
     optical_obscurement: Optional[OpticalObscurement] = Field(
         default=OpticalObscurement.HEAVY,
@@ -3611,6 +3619,7 @@ class StinkingCloudZone(AreaCondition):
         }),
     )
     area: AoEShape = Sphere(radius_feet=20, propagation="connected")
+    boundary_update: BoundaryUpdatePolicy = "expand"
     adds_difficult_terrain: bool = Field(default=False, description="Whether stinking cloud zone makes affected tiles difficult terrain.")
 
     optical_obscurement: Optional[OpticalObscurement] = Field(

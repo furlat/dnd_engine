@@ -1187,6 +1187,10 @@ class BaseAction(BaseObject):
         default=None,
         description="Shape template used to resolve affected cells and entities for AoE actions.",
     )
+    impact_stops_at_propagation_barrier: bool = Field(
+        default=False,
+        description="Whether an aimed projectile/bead AoE detonates on the near side of the first propagation barrier.",
+    )
     extra_target_entity_uuids: List[UUID] = Field(
         default_factory=empty_list,
         description="Additional target UUIDs beyond the primary target for multi-entity actions.",
@@ -1738,6 +1742,16 @@ class BaseAction(BaseObject):
             return [], None
         return self._area_targets_at(self.end_position)
 
+    def resolve_aoe_aim(self, aim: WorldPosition, source_pos: WorldPosition) -> WorldPosition:
+        """Return the effective AoE origin, snapping before barriers for physical bead/orb spells."""
+        if (
+            self.impact_stops_at_propagation_barrier
+            and self.aoe_shape is not None
+            and self.aoe_shape.emanates_from_aim()
+        ):
+            return get_map().resolve_propagation_impact(source_pos, aim)
+        return aim
+
     def _area_targets_at(self, aim: WorldPosition) -> Tuple[List[UUID], Optional[Tuple[WorldPosition, ...]]]:
         """The area's eligible occupants and footprint at one aim."""
         if self.aoe_shape is None:
@@ -1745,7 +1759,8 @@ class BaseAction(BaseObject):
         source_block = BaseBlock.get(self.source_entity_uuid)
         if source_block is None:
             return [], None
-        footprint = objective_footprint(self.aoe_shape, aim, source_block.position)
+        resolved_aim = self.resolve_aoe_aim(aim, source_block.position)
+        footprint = objective_footprint(self.aoe_shape, resolved_aim, source_block.position)
         grid = get_map()
         targets = sorted({identity for cell in footprint for identity in grid.get_entities_at(cell)},
             key=target_resolution_sort_key)
@@ -2495,9 +2510,15 @@ class BaseAction(BaseObject):
     ) -> ActionEvent:
         """Resolve the usual single batch; finite native area stages may override."""
         total_damage = self._apply_target_batch(execution_event, target_uuids, parent_event=effect_event)
+        source_pos = execution_event.effect_source_position or execution_event.source_position
+        resolved_aim = (
+            self.resolve_aoe_aim(self.end_position, source_pos)
+            if self.end_position is not None and source_pos is not None
+            else self.end_position
+        )
         return effect_event.with_updates(
             total_targets=len(target_uuids), total_damage=total_damage,
-            aoe_position=self.end_position,
+            aoe_position=resolved_aim,
             status_message=f"{self.name} affected {len(target_uuids)} targets for {total_damage} total damage",
         )
 

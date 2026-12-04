@@ -44,6 +44,11 @@ def _propagation_barrier(identity: UUID) -> Optional[BaseItem]:
     return None
 
 
+def is_propagation_barrier(identity: UUID) -> bool:
+    """Return whether ``identity`` is a placed item blocking the PROPAGATION channel."""
+    return _propagation_barrier(identity) is not None
+
+
 def resolve_staged_area(
     footprint: Callable[[], AbstractSet[Position]],
     recipients: Callable[[FrozenSet[Position], Mapping[UUID, Position]], Iterable[UUID]],

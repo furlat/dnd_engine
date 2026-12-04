@@ -2,7 +2,7 @@
 
 import heapq
 import math
-from contextlib import nullcontext
+from contextlib import contextmanager, nullcontext
 import time
 from bisect import bisect_left
 from dnd.core.condition_types import ConditionDurationSummary
@@ -393,6 +393,14 @@ class ConcealmentHolder(Protocol):
     def target_entity_uuid(self) -> Optional[UUID]: ...
 
 
+_DIAGONAL_PROPAGATION_BRIDGES = (
+    (1, 1, CARDINAL_STEPS.index((1, 0)), CARDINAL_STEPS.index((0, 1))),
+    (1, -1, CARDINAL_STEPS.index((1, 0)), CARDINAL_STEPS.index((0, -1))),
+    (-1, 1, CARDINAL_STEPS.index((-1, 0)), CARDINAL_STEPS.index((0, 1))),
+    (-1, -1, CARDINAL_STEPS.index((-1, 0)), CARDINAL_STEPS.index((0, -1))),
+)
+
+
 class SpatialConditionOwner(Protocol):
     """Existing spatial-owner surface consumed by the map, perception and searches."""
 
@@ -470,6 +478,15 @@ class SpatialConditionOwner(Protocol):
 
     def rekey_support_position(self, previous: WorldPosition, current: WorldPosition) -> None: ...
 
+    def has_dynamic_propagation_boundary(self) -> bool: ...
+
+    def sync_propagation_boundary(
+        self,
+        changed_positions: AbstractSet[WorldPosition],
+        *,
+        parent_event: Event,
+    ) -> Optional[Event]: ...
+
 
 class LightSourceData(BaseModel):
     """Tracks a light source and its affected tiles."""
@@ -529,6 +546,9 @@ class GridMap:
         self._declared_source_by_object: Dict[UUID, Tuple[UUID, int]] = {}
         self._next_object_placement_order = 0
         self._spatial_conditions: Dict[UUID, SpatialConditionOwner] = {}
+        self._dynamic_boundary_conditions: Set[UUID] = set()
+        self._deferred_boundary_sync_depth: int = 0
+        self._deferred_boundary_positions: Set[WorldPosition] = set()
         self._residue_fields: Dict[str, ResidueFieldState] = {}  # one per material (plan §5.9)
         self._local_crossing_owners: DefaultDict[CrossingChannel, Set[UUID]] = defaultdict(set)
         self._spatial_condition_positions: Dict[
@@ -674,11 +694,29 @@ class GridMap:
             return None
 
         current_event = current_event.phase_to(EventPhase.EFFECT)
-        current_event = cast(SpatialChangeEvent, EventQueue.register(current_event))
-        if current_event.canceled:
-            return None
-
-        self._recompute_lights_before_spatial_completion(current_event)
+        has_dynamic = (
+            bool(self._dynamic_boundary_conditions)
+            and self._event_changes_propagation(current_event)
+            and self._deferred_boundary_sync_depth == 0
+        )
+        opens_group = has_dynamic and EventQueue.open_group() is None
+        pending_zone_changes: List[Event] = []
+        with EventQueue.group(GroupEntryKind.ZONE_MOVE, root=current_event) if opens_group else nullcontext() as group:
+            if opens_group and group is not None:
+                group.completes_after.add(current_event.lineage_uuid)
+            current_event = cast(SpatialChangeEvent, EventQueue.register(current_event))
+            if current_event.canceled:
+                return None
+            pending_zone_changes = self._sync_dynamic_conditions_before_spatial_completion(current_event)
+            self._recompute_lights_before_spatial_completion(current_event)
+            self._record_group_completions(
+                group if opens_group else EventQueue.open_group(),
+                (current_event,),
+                pending_zone_changes,
+                opened_here=opens_group,
+            )
+        for change in pending_zone_changes:
+            change.phase_to(EventPhase.COMPLETION)
 
         current_event = current_event.phase_to(
             EventPhase.COMPLETION, **self._spatial_world_after_values(current_event),
@@ -716,16 +754,32 @@ class GridMap:
         )
         effect = current_event.model_copy(update={"use_register": False}).phase_to(EventPhase.EFFECT)
         step = SETTLES_AS_STEP.get(event.event_type)
+        has_dynamic = (
+            bool(self._dynamic_boundary_conditions)
+            and self._event_changes_propagation(effect)
+            and self._deferred_boundary_sync_depth == 0
+        )
+        group_kind = step if step is not None else (GroupEntryKind.ZONE_MOVE if has_dynamic else None)
         # A step opened here is rooted at the fact's open effect; inside an open group it joins it
         # (and a step already open settles first: never across steps).
-        opens_step = step is not None and EventQueue.open_group() is None
-        with EventQueue.group(step, root=effect) if step is not None else nullcontext() as group:
+        opens_step = group_kind is not None and EventQueue.open_group() is None
+        pending_zone_changes: List[Event] = []
+        with EventQueue.group(group_kind, root=effect) if group_kind is not None else nullcontext() as group:
             if opens_step and group is not None:
                 group.completes_after.add(effect.lineage_uuid)
             current_event = cast(SpatialChangeEvent, EventQueue.publish_committed_phase(effect))
             self._settle_entity_presence_before_completion(current_event)
             self._settle_object_presence_before_completion(current_event)
+            pending_zone_changes = self._sync_dynamic_conditions_before_spatial_completion(current_event)
             self._recompute_lights_before_spatial_completion(current_event)
+            self._record_group_completions(
+                group if opens_step else EventQueue.open_group(),
+                (current_event,),
+                pending_zone_changes,
+                opened_here=opens_step,
+            )
+        for change in pending_zone_changes:
+            change.phase_to(EventPhase.COMPLETION)
         return cast(
             SpatialChangeEvent,
             current_event.phase_to(
@@ -2308,6 +2362,10 @@ class GridMap:
                         previous_layer,
                     )
         self._spatial_conditions[condition.uuid] = condition
+        if condition.has_dynamic_propagation_boundary():
+            self._dynamic_boundary_conditions.add(condition.uuid)
+        else:
+            self._dynamic_boundary_conditions.discard(condition.uuid)
         self._spatial_condition_layers[condition.uuid] = layer
         self._spatial_condition_positions[condition.uuid] = normalized
         for position in normalized:
@@ -2452,6 +2510,7 @@ class GridMap:
                         layer,
                     )
         condition = self._spatial_conditions.pop(condition_uuid, None)
+        self._dynamic_boundary_conditions.discard(condition_uuid)
         obscurement = self._obscurement_layers.pop(condition_uuid, None)
         self._obscurement_active.pop(condition_uuid, None)
         if obscurement is not None:
@@ -4301,9 +4360,28 @@ class GridMap:
         effect: Event,
     ) -> Event:
         """Publish completion after the owning GridMap state is committed."""
-        if isinstance(effect, SpatialChangeEvent):
-            self._settle_object_presence_before_completion(effect)
-        self._recompute_lights_before_spatial_completion(effect)
+        has_dynamic = (
+            bool(self._dynamic_boundary_conditions)
+            and self._event_changes_propagation(effect)
+            and self._deferred_boundary_sync_depth == 0
+        )
+        opens_group = has_dynamic and EventQueue.open_group() is None
+        pending_zone_changes: List[Event] = []
+        with EventQueue.group(GroupEntryKind.ZONE_MOVE, root=effect) if opens_group else nullcontext() as group:
+            if opens_group and group is not None:
+                group.completes_after.add(effect.lineage_uuid)
+            if isinstance(effect, SpatialChangeEvent):
+                self._settle_object_presence_before_completion(effect)
+            pending_zone_changes = self._sync_dynamic_conditions_before_spatial_completion(effect)
+            self._recompute_lights_before_spatial_completion(effect)
+            self._record_group_completions(
+                group if opens_group else EventQueue.open_group(),
+                (effect,),
+                pending_zone_changes,
+                opened_here=opens_group,
+            )
+        for change in pending_zone_changes:
+            change.phase_to(EventPhase.COMPLETION)
         completion_updates = self._spatial_world_after_values(effect)
         return EventQueue.register(
             effect.phase_to(
@@ -4349,6 +4427,104 @@ class GridMap:
             effect.get_affected_positions(),
             parent_event=effect.uuid,
         )
+
+    @staticmethod
+    def _event_changes_propagation(effect: Event) -> bool:
+        """Return whether a spatial fact changed any PROPAGATION blocker."""
+        if not isinstance(effect, SpatialChangeEvent):
+            return False
+        if effect.event_type in (EventType.SPATIAL_LIGHT_CHANGED, EventType.SPATIAL_LIGHT_SOURCES_CHANGED):
+            return False
+        hint = effect.senses_hint
+        if hint is not None and hint.requires_propagation_recompute:
+            return True
+        if effect.directional_channels and WorldEdgeChannel.PROPAGATION in effect.directional_channels:
+            return True
+        if effect.event_type in (EventType.SPATIAL_OBJECT_PLACED, EventType.SPATIAL_OBJECT_REMOVED):
+            if effect.object_blocks_propagation:
+                return True
+            structure = effect.object_boundary_structure
+            if structure is not None and WorldEdgeChannel.PROPAGATION in structure.blocked_channels:
+                return True
+        return False
+
+    @contextmanager
+    def defer_boundary_zone_sync(self, parent_event: Event):
+        """Coalesce dynamic zone refreshes across multiple barrier changes into one flush."""
+        self._deferred_boundary_sync_depth += 1
+        try:
+            yield
+        finally:
+            self._deferred_boundary_sync_depth -= 1
+            if self._deferred_boundary_sync_depth == 0 and self._deferred_boundary_positions:
+                positions = set(self._deferred_boundary_positions)
+                self._deferred_boundary_positions.clear()
+                if self._dynamic_boundary_conditions and self._events_enabled:
+                    opens_group = EventQueue.open_group() is None
+                    pending_changes: List[Event] = []
+                    with EventQueue.group(GroupEntryKind.ZONE_MOVE, root=parent_event) if opens_group else nullcontext() as group:
+                        pending_changes = self._flush_dynamic_conditions(positions, parent_event=parent_event)
+                        target_group = group if opens_group else EventQueue.open_group()
+                        if target_group is not None:
+                            for change in pending_changes:
+                                target_group.completes_after.add(change.lineage_uuid)
+                    for change in pending_changes:
+                        change.phase_to(EventPhase.COMPLETION)
+
+    def _flush_dynamic_conditions(
+        self,
+        changed_positions: AbstractSet[WorldPosition],
+        *,
+        parent_event: Event,
+    ) -> List[Event]:
+        """Refresh active dynamic zones near changed propagation edges inside the current group."""
+        if not self._dynamic_boundary_conditions or not changed_positions:
+            return []
+        pending_changes: List[Event] = []
+        for condition_uuid in sorted(tuple(self._dynamic_boundary_conditions), key=str):
+            condition = self._spatial_conditions.get(condition_uuid)
+            if condition is None:
+                self._dynamic_boundary_conditions.discard(condition_uuid)
+                continue
+            change = condition.sync_propagation_boundary(changed_positions, parent_event=parent_event)
+            if change is not None:
+                pending_changes.append(change)
+        return pending_changes
+
+    @staticmethod
+    def _record_group_completions(
+        group: Any,
+        effects: Iterable[Event],
+        zone_changes: Sequence[Event],
+        *,
+        opened_here: bool,
+    ) -> None:
+        """Record deferred completions into the open group so sensory settles once total."""
+        if group is None or not zone_changes:
+            return
+        for effect in effects:
+            group.completes_after.add(effect.lineage_uuid)
+            if opened_here:
+                EventQueue.run_pre_completion_callbacks(effect)
+        for change in zone_changes:
+            group.completes_after.add(change.lineage_uuid)
+            if opened_here:
+                EventQueue.run_pre_completion_callbacks(change)
+
+    def _sync_dynamic_conditions_before_spatial_completion(self, effect: Event) -> List[Event]:
+        """Defer or perform dynamic zone sync for one propagation-changing spatial fact."""
+        if not self._dynamic_boundary_conditions or not self._event_changes_propagation(effect):
+            return []
+        assert isinstance(effect, SpatialChangeEvent)
+        positions = set(effect.get_affected_positions())
+        if effect.directional_position is not None:
+            positions.add(effect.directional_position)
+        if not positions:
+            return []
+        if self._deferred_boundary_sync_depth > 0:
+            self._deferred_boundary_positions.update(positions)
+            return []
+        return self._flush_dynamic_conditions(positions, parent_event=effect)
 
     def _bump_object_revisions(self, object_uuid: UUID, channels: frozenset[SpatialChannel],
                                positions: Collection[WorldPosition]) -> None:
@@ -4996,9 +5172,48 @@ class GridMap:
             return
         committed.published = True
         errors: list[BaseException] = []
-        for change in committed.light_changes:
+        prop_positions: Set[WorldPosition] = set()
+        root_effect: Optional[Event] = None
+        if self._dynamic_boundary_conditions:
+            for effect in committed.effects:
+                if self._event_changes_propagation(effect) and isinstance(effect, SpatialChangeEvent):
+                    prop_positions.update(effect.get_affected_positions())
+                    if effect.directional_position is not None:
+                        prop_positions.add(effect.directional_position)
+                    if root_effect is None:
+                        root_effect = effect
+        pending_zone_changes: List[Event] = []
+        if prop_positions and self._deferred_boundary_sync_depth > 0:
+            self._deferred_boundary_positions.update(prop_positions)
+            prop_positions.clear()
+        opens_group = bool(prop_positions) and EventQueue.open_group() is None
+        with EventQueue.group(GroupEntryKind.ZONE_MOVE, root=root_effect) if opens_group else nullcontext() as group:
+            if opens_group and group is not None:
+                for effect in committed.effects:
+                    group.completes_after.add(effect.lineage_uuid)
+            if prop_positions and root_effect is not None:
+                try:
+                    pending_zone_changes = self._flush_dynamic_conditions(prop_positions, parent_event=root_effect)
+                    target_group = group if opens_group else EventQueue.open_group()
+                    if target_group is not None:
+                        for change in pending_zone_changes:
+                            target_group.completes_after.add(change.lineage_uuid)
+                except BaseException as error:
+                    errors.append(error)
+            for change in committed.light_changes:
+                try:
+                    self.publish_committed_spatial_event(change)
+                except BaseException as error:
+                    errors.append(error)
+            self._record_group_completions(
+                group if opens_group else EventQueue.open_group(),
+                committed.effects,
+                pending_zone_changes,
+                opened_here=opens_group,
+            )
+        for change in pending_zone_changes:
             try:
-                self.publish_committed_spatial_event(change)
+                change.phase_to(EventPhase.COMPLETION)
             except BaseException as error:
                 errors.append(error)
         for effect in committed.effects:
@@ -5080,14 +5295,33 @@ class GridMap:
         if not self._events_enabled:
             return
         effect = admitted.model_copy(update={"use_register": False}).phase_to(EventPhase.EFFECT)
-        try:
-            EventQueue.publish_committed_phase(effect)
-        finally:
-            self._settle_object_presence_before_completion(effect)
-            self._recompute_lights_before_spatial_completion(effect)
-            completed = effect.model_copy(update={"use_register": False}).phase_to(
-                EventPhase.COMPLETION, **self._spatial_world_after_values(effect))
-            EventQueue.register_completion_sequence((completed.model_copy(update={"use_register": True}),))
+        has_dynamic = (
+            bool(self._dynamic_boundary_conditions)
+            and self._event_changes_propagation(effect)
+            and self._deferred_boundary_sync_depth == 0
+        )
+        opens_group = has_dynamic and EventQueue.open_group() is None
+        pending_zone_changes: List[Event] = []
+        with EventQueue.group(GroupEntryKind.ZONE_MOVE, root=effect) if opens_group else nullcontext() as group:
+            if opens_group and group is not None:
+                group.completes_after.add(effect.lineage_uuid)
+            try:
+                EventQueue.publish_committed_phase(effect)
+            finally:
+                self._settle_object_presence_before_completion(effect)
+                pending_zone_changes = self._sync_dynamic_conditions_before_spatial_completion(effect)
+                self._recompute_lights_before_spatial_completion(effect)
+                self._record_group_completions(
+                    group if opens_group else EventQueue.open_group(),
+                    (effect,),
+                    pending_zone_changes,
+                    opened_here=opens_group,
+                )
+        for change in pending_zone_changes:
+            change.phase_to(EventPhase.COMPLETION)
+        completed = effect.model_copy(update={"use_register": False}).phase_to(
+            EventPhase.COMPLETION, **self._spatial_world_after_values(effect))
+        EventQueue.register_completion_sequence((completed.model_copy(update={"use_register": True}),))
 
     def remove_object_section(self, object_uuid: UUID, volume: ObjectSectionVolume,
                               parent_event: Event) -> bool:
@@ -5542,6 +5776,68 @@ class GridMap:
             lambda position: position in self._tiles and not (
                 optical and layer_value(self._cell_clear[position[2]], (position[0], position[1])) != 0),
             diagonal_bits=(lambda cell, band: self._band_diagonals(channel, cell, band)) if self._cell_diagonals else None)
+
+    def resolve_propagation_impact(self, start: WorldPosition, target: WorldPosition) -> WorldPosition:
+        """Return ``target`` if the propagation line is clear, else the last open tile before the first barrier.
+
+        Follows the exact ``line_steps`` route and transit layers used by
+        ``_transition_clear`` (including boundary windows/doors, solid glass tiles,
+        and diagonal wall pieces).
+        """
+        channel = WorldEdgeChannel.PROPAGATION
+        if start == target or start not in self._tiles or target not in self._tiles:
+            return target
+        if (
+            self._transition_clear(start, target, channel)
+            and not self._band_stop(channel, target[:2], target[2] + 1)
+        ):
+            return target
+        crossings, _ = line_steps(start, target)
+        has_diagonals = bool(self._cell_diagonals)
+        last_open = start
+        blocked_slabs = {
+            cell for cell in slab_cells(start, target, sorted(self._cell_exists))
+            if cell in self._tiles
+        }
+        entering_dir: Optional[Tuple[int, int]] = None
+        for index, (x, y, next_x, next_y, band, direction, corner) in enumerate(crossings):
+            if has_diagonals and index > 0 and entering_dir is not None:
+                held = self._band_diagonals(channel, (x, y), band)
+                leaving_dir = (next_x - x, next_y - y)
+                if held and held & diagonal_crossed(entering_dir, leaving_dir):
+                    return last_open
+            if not corner:
+                if self._band_edge(channel, (x, y), direction, band):
+                    return last_open
+            else:
+                dx, dy = next_x - x, next_y - y
+                along_x = CARDINAL_STEPS.index((dx, 0))
+                along_y = CARDINAL_STEPS.index((0, dy))
+                through_x = (
+                    self._band_edge(channel, (x, y), along_x, band)
+                    or self._band_stop(channel, (next_x, y), band)
+                    or self._band_edge(channel, (next_x, y), along_y, band)
+                    or (has_diagonals and bool(self._band_diagonals(channel, (next_x, y), band) & diagonal_crossed((dx, 0), (0, dy))))
+                )
+                through_y = (
+                    self._band_edge(channel, (x, y), along_y, band)
+                    or self._band_stop(channel, (x, next_y), band)
+                    or self._band_edge(channel, (x, next_y), along_x, band)
+                    or (has_diagonals and bool(self._band_diagonals(channel, (x, next_y), band) & diagonal_crossed((0, dy), (dx, 0))))
+                )
+                if through_x and through_y:
+                    return last_open
+            if self._band_stop(channel, (next_x, next_y), band):
+                return last_open
+            if blocked_slabs and any(sx == next_x and sy == next_y for sx, sy, _ in blocked_slabs):
+                return last_open
+            candidate = (next_x, next_y, band - 1)
+            if candidate in self._tiles:
+                last_open = candidate
+            elif (next_x, next_y, start[2]) in self._tiles:
+                last_open = (next_x, next_y, start[2])
+            entering_dir = (next_x - x, next_y - y)
+        return last_open
 
     def boundary_surface_ids(self) -> frozenset[UUID]:
         """Placed boundaries seen through their own material: material outside their owning floor's storey, or an
@@ -7626,43 +7922,124 @@ class GridMap:
                 self._propagation_fov_cache.popitem(last=False)
         return [answers[key] for key in requests]
 
+    def has_overhead_slab(self, position: WorldPosition) -> bool:
+        """Return whether a higher floor or roof support sits directly above this cell."""
+        return any(
+            tile.position[2] > position[2]
+            for tile in self.supports_at(position[0], position[1])
+        )
+
     def connected_propagation_positions(
-        self, origin: WorldPosition, geometric: Set[WorldPosition],
+        self,
+        origin: WorldPosition,
+        geometric: Set[WorldPosition],
+        *,
+        max_steps: Optional[int] = None,
     ) -> Set[WorldPosition]:
         """Spread within one footprint using the current objective topology.
 
         Adjacent footprints share the existing revision-invalidated edge and
         cell queries. A solid terminal cell is reached but cannot carry the
         effect onward; the origin itself may still emit from a solid cell.
+        When ``max_steps`` is given, path length is capped with 10/14
+        octagonal Dijkstra (diagonal steps require at least one open bridge),
+        stopping effects from wrapping indefinitely around long walls.
         """
         if origin not in geometric or origin not in self._tiles:
             return set()
-        remaining = {position for position in geometric if position in self._tiles}
-        remaining.remove(origin)
-        reached = {origin}
-        pending = [origin]
-        while pending:
-            current = pending.pop()
-            if current != origin and self._center_blocks_at(WorldEdgeChannel.PROPAGATION, current):
-                continue
-            for direction, (dx, dy) in enumerate(CARDINAL_STEPS):
-                neighbor = (current[0] + dx, current[1] + dy, current[2])
-                if neighbor not in remaining:
+        if max_steps is None:
+            remaining = {position for position in geometric if position in self._tiles}
+            remaining.remove(origin)
+            reached = {origin}
+            pending = [origin]
+            while pending:
+                current = pending.pop()
+                if current != origin and self._center_blocks_at(WorldEdgeChannel.PROPAGATION, current):
                     continue
-                if not self._storey_edge_blocks(WorldEdgeChannel.PROPAGATION, current, direction):
-                    remaining.remove(neighbor)
-                    reached.add(neighbor)
-                    pending.append(neighbor)
-            connected = [destination for destination, connector in self._level_links(current)
-                         if connector is not None
-                         or self._elevation_transition_allows(current, destination, MovementMode.WALKING)
-                         and self.can_propagate_transition(current, destination)]
-            for neighbor in connected:
-                if neighbor in remaining:
-                    remaining.remove(neighbor)
-                    reached.add(neighbor)
-                    pending.append(neighbor)
-        return reached
+                for direction, (dx, dy) in enumerate(CARDINAL_STEPS):
+                    neighbor = (current[0] + dx, current[1] + dy, current[2])
+                    if neighbor not in remaining:
+                        continue
+                    if not self._storey_edge_blocks(WorldEdgeChannel.PROPAGATION, current, direction):
+                        remaining.remove(neighbor)
+                        reached.add(neighbor)
+                        pending.append(neighbor)
+                connected = [destination for destination, connector in self._level_links(current)
+                             if connector is not None
+                             or self._elevation_transition_allows(current, destination, MovementMode.WALKING)
+                             and self.can_propagate_transition(current, destination)]
+                for neighbor in connected:
+                    if neighbor in remaining:
+                        remaining.remove(neighbor)
+                        reached.add(neighbor)
+                        pending.append(neighbor)
+            return reached
+        if max_steps <= 0:
+            return {origin}
+        budget = max(max_steps * 10 + 4, (max_steps * 108 + 9) // 10)
+        allowed = {position for position in geometric if position in self._tiles}
+        best_cost: Dict[WorldPosition, int] = {origin: 0}
+        heap: List[Tuple[int, WorldPosition]] = [(0, origin)]
+        channel = WorldEdgeChannel.PROPAGATION
+        while heap:
+            cost, current = heapq.heappop(heap)
+            if cost > best_cost[current]:
+                continue
+            if current != origin and self._center_blocks_at(channel, current):
+                continue
+            cx, cy, cz = current
+            next_cardinal = cost + 10
+            if next_cardinal <= budget:
+                for direction, (dx, dy) in enumerate(CARDINAL_STEPS):
+                    neighbor = (cx + dx, cy + dy, cz)
+                    if neighbor not in allowed:
+                        continue
+                    prev = best_cost.get(neighbor)
+                    if prev is not None and prev <= next_cardinal:
+                        continue
+                    if not self._storey_edge_blocks(channel, current, direction):
+                        best_cost[neighbor] = next_cardinal
+                        heapq.heappush(heap, (next_cardinal, neighbor))
+                for destination, connector in self._level_links(current):
+                    if destination not in allowed:
+                        continue
+                    prev = best_cost.get(destination)
+                    if prev is not None and prev <= next_cardinal:
+                        continue
+                    if (connector is not None
+                            or self._elevation_transition_allows(current, destination, MovementMode.WALKING)
+                            and self.can_propagate_transition(current, destination)):
+                        best_cost[destination] = next_cardinal
+                        heapq.heappush(heap, (next_cardinal, destination))
+            next_diag = cost + 14
+            if next_diag <= budget:
+                for dx, dy, dir_x, dir_y in _DIAGONAL_PROPAGATION_BRIDGES:
+                    neighbor = (cx + dx, cy + dy, cz)
+                    if neighbor not in allowed:
+                        continue
+                    prev = best_cost.get(neighbor)
+                    if prev is not None and prev <= next_diag:
+                        continue
+                    bx = (cx + dx, cy, cz)
+                    open_x = (
+                        bx in self._tiles
+                        and not self._storey_edge_blocks(channel, current, dir_x)
+                        and not self._center_blocks_at(channel, bx)
+                        and not self._storey_edge_blocks(channel, bx, dir_y)
+                    )
+                    if not open_x:
+                        by = (cx, cy + dy, cz)
+                        open_y = (
+                            by in self._tiles
+                            and not self._storey_edge_blocks(channel, current, dir_y)
+                            and not self._center_blocks_at(channel, by)
+                            and not self._storey_edge_blocks(channel, by, dir_x)
+                        )
+                        if not open_y:
+                            continue
+                    best_cost[neighbor] = next_diag
+                    heapq.heappush(heap, (next_diag, neighbor))
+        return set(best_cost)
 
     def clear(self) -> None:
         """Clear all tiles, entity positions, object positions, cell grids, and light sources."""
@@ -7691,6 +8068,9 @@ class GridMap:
         self._declared_source_by_object.clear()
         self._next_object_placement_order = 0
         self._spatial_conditions.clear()
+        self._dynamic_boundary_conditions.clear()
+        self._deferred_boundary_sync_depth = 0
+        self._deferred_boundary_positions.clear()
         self._residue_fields.clear()
         self._local_crossing_owners.clear()
         self._spatial_condition_positions.clear()

@@ -32,8 +32,8 @@ def arena():
     reset_engine_runtime()
 
 
-@pytest.mark.parametrize("opening, expected_count", [(False, 36), (True, 49)])
-def test_fireball_spreads_around_open_doorway_within_original_radius(opening, expected_count):
+@pytest.mark.parametrize("opening, expected_count", [(False, 36), (True, 41)])
+def test_fireball_projects_through_open_doorway_without_wrapping_corners(opening, expected_count):
     caster = create_spell_regression_actor("Caster", (5, 8, 0), "heroes", spell_slots={3: 1})
     for y in range(4, 13):
         if opening and y == 8:
@@ -48,7 +48,8 @@ def test_fireball_spreads_around_open_doorway_within_original_radius(opening, ex
     reached = set(result.resolved_area_positions or ())
     assert len(reached) == expected_count
     assert all((x - 5) ** 2 + (y - 8) ** 2 <= 16 for x, y, z in reached)
-    assert ((7, 10, 0) in reached) == opening
+    assert ((7, 8, 0) in reached) == opening
+    assert (7, 10, 0) not in reached
     assert {position for position, tile in get_map().get_all_tiles().items()
             if tile.residue_state(ASHEN_RESIDUE.residue_id) is not None} == reached
     preview = caster.preview_aoe_target(spell, AvailableTarget(index=0, position=(5, 8, 0)),
