@@ -7,8 +7,8 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from dnd.core.geometry import ROUTE_STEP_SHIFT, ROUTE_TABLE_RADIUS, supercover_routes
-from dnd.core.view import ENTRY_KINDS, ENTRY_STEPS, entry_layers
+from dnd.core.geometry import ROUTE_STEP_SHIFT, ROUTE_TABLE_RADIUS, supercover_route_steps
+from dnd.core.view import ENTRY_KINDS, ENTRY_STEPS, crossing_layers
 from mapeditor.solvers import EPS, Geometry
 
 CORNER_OFFSETS = np.array([[-1., -1.], [-1., 1.], [1., -1.], [1., 1.]]) * (.5 - 1e-6)
@@ -63,8 +63,8 @@ def prepare_flat(geometry: Geometry, eye_height: float) -> FlatGeometry:
             if 0 <= x + dx < width and 0 <= y + dy < height:
                 out[x + dx, y + dy] |= backward
         # Lower bits: architecture only (cross-floor); upper bits: cliffs too (same-floor).
-        entries |= entry_layers(empty, walls).astype(dtype) << index
-        entries |= entry_layers(empty, walls | cliffs).astype(dtype) << (index + count)
+        entries |= crossing_layers(empty, walls).astype(dtype) << index
+        entries |= crossing_layers(empty, walls | cliffs).astype(dtype) << (index + count)
     target_levels = np.searchsorted(levels, [position[2] for position in geometry.positions])
     delta_z = levels[None, :, None] - levels[:, None, None]
     fractions = np.divide(levels[None, None, :] - (levels[:, None, None] + eye_height), delta_z,
@@ -222,7 +222,7 @@ def flat_visibility(data: FlatGeometry, origin: np.ndarray, radius: float, eye_h
         xs = slice(oi+1, width) if sx > 0 else slice(0, oi) if sx < 0 else slice(0, width)
         ys = slice(oj+1, height) if sy > 0 else slice(0, oj) if sy < 0 else slice(0, height)
         patch[xs, ys, kind] |= entries[layer, xs, ys]
-    routes, _ = supercover_routes(dx[selected], dy[selected], radius_grid)
+    routes, _ = supercover_route_steps(dx[selected], dy[selected], radius_grid)
     blocked = np.zeros(len(g.xy), dtype=dtype)
     blocked[selected] = np.bitwise_or.reduce(frame[routes], axis=1)
     row_blocks = blocked[g.xy_index]
