@@ -511,3 +511,55 @@ def test_twelve_observers_door_open_settles_once_and_ignores_far_unchanged_obser
         and e.operation is SpatialEffectChangeOperation.FOOTPRINT_CHANGED
     ]
     assert len(footprint_changes) == 1, f"Expected 1 coalesced cloud refresh, got {len(footprint_changes)}"
+
+
+def test_all_cone_position_aoe_spells_record_clipped_resolved_area_positions():
+    """ConeOfCold, Fear, and ColorSpray inherit BaseAction._resolve_execution_targets and must emit clipped footprints."""
+    from dnd.spells.evocation import ConeOfCold
+    from dnd.spells.illusion import ColorSpray, Fear
+
+    # 1. Solid wall blocks ConeOfCold in Room A (x <= 6); Room B cells excluded from resolved_area_positions.
+    reset_spell_regression_arena(22, 15)
+    caster = create_spell_regression_actor("Caster", (4, 7, 0), "heroes", spell_slots={1: 2, 3: 2, 5: 2})
+    near_foe = create_spell_regression_actor("NearFoe", (6, 7, 0), "enemies")
+    far_foe = create_spell_regression_actor("FarFoe", (8, 7, 0), "enemies")
+    _wall_column(6, range(0, 15))
+    Entity.update_all_entities_senses(max_distance=120)
+    with fixed_dice_faces(*([1] * 60)):
+        solid_coc = ConeOfCold(source_entity_uuid=caster.uuid, end_position=(10, 7, 0)).apply()
+    assert isinstance(solid_coc, SpellEvent) and not solid_coc.canceled
+    solid_cells = set(solid_coc.resolved_area_positions or ())
+    assert solid_cells and all(x <= 6 for x, _, _ in solid_cells)
+    assert near_foe.get_hp() < near_foe.get_max_hp()
+    assert far_foe.get_hp() == far_foe.get_max_hp()
+
+    # 2. Open 1-tile doorway at (6, 7)|E pinches ConeOfCold (32 cells) & Fear (12 cells), shielding jamb corner (7, 8, 0).
+    reset_spell_regression_arena(22, 15)
+    caster_b = create_spell_regression_actor("CasterB", (4, 7, 0), "heroes", spell_slots={1: 2, 3: 2, 5: 2})
+    caster_f = create_spell_regression_actor("CasterF", (5, 7, 0), "heroes", spell_slots={3: 2})
+    caster_c = create_spell_regression_actor("CasterC", (6, 7, 0), "heroes", spell_slots={1: 2})
+    _wall_column(6, range(0, 15), gap_y=7)
+    door = build_directional_door(is_open=True)
+    door.place_on_grid((6, 7, 0), boundary_direction=CardinalDirection.EAST)
+    corner_safe = create_spell_regression_actor("CornerSafe", (7, 8, 0), "enemies")
+    beyond = create_spell_regression_actor("Beyond", (9, 7, 0), "enemies")
+    Entity.update_all_entities_senses(max_distance=120)
+
+    with fixed_dice_faces(*([1] * 60)):
+        open_coc = ConeOfCold(source_entity_uuid=caster_b.uuid, end_position=(10, 7, 0)).apply()
+    coc_cells = set(open_coc.resolved_area_positions or ())
+    assert len(coc_cells) == 32
+    assert (7, 7, 0) in coc_cells and (9, 7, 0) in coc_cells
+    assert (7, 8, 0) not in coc_cells and (7, 6, 0) not in coc_cells
+    assert corner_safe.get_hp() == corner_safe.get_max_hp()
+    assert beyond.get_hp() < beyond.get_max_hp()
+
+    fear_cast = Fear(source_entity_uuid=caster_f.uuid, end_position=(9, 7, 0)).apply()
+    fear_cells = set(fear_cast.resolved_area_positions or ())
+    assert len(fear_cells) == 12
+    assert (7, 7, 0) in fear_cells and (7, 8, 0) not in fear_cells
+
+    # 3. ColorSpray overrides get_all_targets() (HP pool), yet still records its exact 5-tile threshold cone footprint.
+    cs_cast = ColorSpray(source_entity_uuid=caster_c.uuid, end_position=(9, 7, 0)).apply()
+    cs_cells = set(cs_cast.resolved_area_positions or ())
+    assert cs_cells == {(7, 7, 0), (8, 6, 0), (8, 7, 0), (8, 8, 0), (9, 7, 0)}

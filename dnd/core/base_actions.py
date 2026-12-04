@@ -1772,7 +1772,12 @@ class BaseAction(BaseObject):
         return targets, tuple(sorted(footprint))
 
     def _resolve_execution_targets(self) -> Tuple[List[UUID], Optional[Tuple[WorldPosition, ...]]]:
-        """Preserve authored target selection unless the action also records its area."""
+        """Preserve authored target selection while recording native area footprints."""
+        if self.effective_target_type is TargetType.POSITION_AOE and self.aoe_shape is not None:
+            area_targets, footprint = self._resolve_area_targets()
+            if type(self).get_all_targets is BaseAction.get_all_targets:
+                return area_targets, footprint
+            return self.get_all_targets(), footprint
         return self.get_all_targets(), None
 
     def _filter_targets_by_faction(self, source_block: BaseBlock, targets: List[UUID]) -> List[UUID]:
@@ -2510,7 +2515,10 @@ class BaseAction(BaseObject):
     ) -> ActionEvent:
         """Resolve the usual single batch; finite native area stages may override."""
         total_damage = self._apply_target_batch(execution_event, target_uuids, parent_event=effect_event)
-        source_pos = execution_event.effect_source_position or execution_event.source_position
+        source_pos = (
+            getattr(execution_event, "effect_source_position", None)
+            or getattr(execution_event, "source_position", None)
+        )
         resolved_aim = (
             self.resolve_aoe_aim(self.end_position, source_pos)
             if self.end_position is not None and source_pos is not None
