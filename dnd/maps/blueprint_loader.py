@@ -45,6 +45,7 @@ from dnd.items.environment import DirectionalWall
 from dnd.items.visual_variants import ItemVisualVariantParameters
 from dnd.types.materials import Material, SurfaceAppearance, TileSurface
 from dnd.types.position import WorldPosition
+from dnd.types.senses import normalize_light_appearance
 from dnd.core.world_edges import ElevationSurfaceKind, SlopeAxis
 from dnd.types.world import CardinalDirection, LightLevel
 from dnd.types.world_placement import BoundaryStructureKind
@@ -579,5 +580,53 @@ def build_blueprint(
         except Exception as exc:
             warnings.append(f"Prop '{oid}' ({iid}) skipped during GridMap lowering: {exc}")
 
+    # 9. Point / typed city lights (optional presentation color_hex & intensity; mechanical LightLevel uses radii)
+    lights_out: dict[str, UUID] = {}
+    for li, lt in enumerate(blueprint.get("lights") or ()):
+        if not bool(lt.get("lit", True)):
+            continue
+        lid = str(lt.get("id") or f"light_{li}")
+        cell_v = lt.get("cell")
+        if isinstance(cell_v, (list, tuple)) and len(cell_v) >= 3:
+            lx, ly, lz = int(cell_v[0]), int(cell_v[1]), int(cell_v[2])
+        else:
+            lx = int(lt.get("x", 0))
+            ly = int(lt.get("y", 0))
+            lz = int(lt.get("z", 0))
+        if not grid.has_tile(lx, ly, lz):
+            continue
+        bright_ft = max(0, int(round(float(lt.get("bright_feet", 20.0)))))
+        dim_ft = max(0, int(round(float(lt.get("dim_feet", 20.0)))))
+        very_bright_ft = max(0, int(round(float(lt.get("very_bright_feet", 0.0)))))
+        if bright_ft == 0 and dim_ft == 0 and very_bright_ft == 0:
+            continue
+        app = normalize_light_appearance(lt.get("appearance"), default="torch")
+        chex = lt.get("color_hex")
+        if not isinstance(chex, str) or len(chex) != 7 or not chex.startswith("#"):
+            col_v = lt.get("color")
+            if isinstance(col_v, (list, tuple)) and len(col_v) >= 3:
+                cr = max(0, min(255, int(round(float(col_v[0]) * 255.0))))
+                cg = max(0, min(255, int(round(float(col_v[1]) * 255.0))))
+                cb = max(0, min(255, int(round(float(col_v[2]) * 255.0))))
+                chex = f"#{cr:02x}{cg:02x}{cb:02x}"
+            else:
+                chex = None
+        energy_raw = lt.get("energy")
+        intensity_v = float(energy_raw) if (energy_raw is not None and float(energy_raw) > 0.0) else None
+        anchor_id = str(lt.get("anchor_object_id") or "")
+        anchor_uuid = objects.get(anchor_id) if anchor_id else None
+        luuid = grid.add_light_source(
+            position=(lx, ly, lz),
+            very_bright_radius_feet=very_bright_ft,
+            bright_radius_feet=bright_ft,
+            dim_radius_feet=dim_ft,
+            anchor_uuid=anchor_uuid,
+            publish_event=False,
+            appearance=app,
+            color_hex=chex,
+            intensity=intensity_v,
+        )
+        lights_out[lid] = luuid
+
     probes = {str(pr["name"]): tuple(int(v) for v in pr["point"]) for pr in (blueprint.get("probes") or ())}
-    return {"objects": objects, "connectors": connectors, "probes": probes, "warnings": warnings}
+    return {"objects": objects, "connectors": connectors, "lights": lights_out, "probes": probes, "warnings": warnings}

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dnd.types.position import WorldPosition
+from dnd.types.senses import LightAppearance
 
 from typing import List, Optional, Tuple
 from uuid import UUID
@@ -609,6 +610,11 @@ class WallTorch(UsableItem):
         description="Dim light radius emitted while lit.",
     )
     flame_height_feet: int = Field(default=6, ge=0, description="Flame height above the floor: a wall sconce.")
+    appearance: LightAppearance = Field(default="torch", description="Typed light preset emitted while lit.")
+    color_hex: Optional[str] = Field(default=None, pattern=r"^#[0-9a-fA-F]{6}$",
+        description="Optional #rrggbb presentation tint override emitted while lit.")
+    intensity: Optional[float] = Field(default=None, gt=0.0,
+        description="Optional presentation intensity multiplier emitted while lit.")
     is_lit: bool = Field(
         default=False,
         description="Whether the wall torch currently has a light source.",
@@ -793,7 +799,9 @@ class WallTorch(UsableItem):
             very_bright_radius_feet=self.very_bright_radius_feet,
             bright_radius_feet=self.bright_radius_feet,
             dim_radius_feet=self.dim_radius_feet,
-            appearance="torch",
+            appearance=self.appearance,
+            color_hex=self.color_hex,
+            intensity=self.intensity,
             anchor_uuid=self.uuid,
             height_feet=self.flame_height_feet,
             parent_event=current.uuid,

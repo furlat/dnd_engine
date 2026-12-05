@@ -17,6 +17,7 @@ from pydantic import BaseModel, Field
 
 from dnd.core.planes import split_planes, world_positions_list, NO_WORLD_POSITIONS
 from dnd.types.position import PlanarPosition, WorldPosition
+from dnd.types.senses import LightAppearance
 from dnd.types.event_facts import GroupEntryKind, LandingKind, KeyedResidueChange, KeyedTileChange, KeyedTileFields, MovementTrajectory
 from dnd.core.geometry import grid_distance_feet, supercover_line
 from dnd.core.view import (CARDINAL_DIRECTIONS, CARDINAL_STEPS, EDGE_SHIFTS, OPPOSITE_CARDINAL, Box, CellLayer, boxes_cover, boxes_intersect, cells_layer, compact_window_groups, covering_box, crossing_layers, DIAG_BOTH, diagonal_crossed, embed, entered_by, layer_value, layer_window)
@@ -497,7 +498,11 @@ class LightSourceData(BaseModel):
     base_height_steps: int = 0
     height_feet: int = Field(default=SAMPLE_FEET, ge=0,
         description="Emitting height above the source's support, in feet: each light object declares its own.")
-    appearance: Literal["torch", "neutral"] = "neutral"
+    appearance: LightAppearance = "neutral"
+    color_hex: Optional[str] = Field(default=None, pattern=r"^#[0-9a-fA-F]{6}$",
+        description="Optional #rrggbb presentation tint override (never affects mechanical LightLevel).")
+    intensity: Optional[float] = Field(default=None, gt=0.0,
+        description="Optional presentation intensity multiplier (never affects mechanical LightLevel).")
     very_bright_radius_feet: int = Field(default=0, description="Radius of very bright light in feet (innermost zone)")
     bright_radius_feet: int = Field(description="Radius of bright light in feet (extends beyond very bright)")
     dim_radius_feet: int = Field(description="Radius of dim light in feet (extends beyond bright)")
@@ -7197,8 +7202,10 @@ class GridMap:
                          parent_event: Optional[UUID] = None,
                          publish_event: bool = True, sunlight: bool = False,
                          contribution_owner_uuid: Optional[UUID] = None,
-                         appearance: Literal["torch", "neutral"] = "neutral",
-                         height_feet: int = SAMPLE_FEET) -> UUID:
+                         appearance: LightAppearance = "neutral",
+                         height_feet: int = SAMPLE_FEET,
+                         color_hex: Optional[str] = None,
+                         intensity: Optional[float] = None) -> UUID:
         """Add a light source at a position.
 
         Computes illuminated area via FOV from position.
@@ -7216,6 +7223,7 @@ class GridMap:
         """
         source = LightSourceData(
             position=position, appearance=appearance, height_feet=height_feet,
+            color_hex=color_hex, intensity=intensity,
             very_bright_radius_feet=very_bright_radius_feet,
             bright_radius_feet=bright_radius_feet,
             dim_radius_feet=dim_radius_feet,
@@ -7281,6 +7289,7 @@ class GridMap:
                 continue
             rows.append((identity, source.anchor_uuid, self._light_slot_of.get(identity, -1), (
                 source.revision, source.position, source.base_height_steps, source.appearance,
+                source.color_hex, source.intensity,
                 source.very_bright_radius_feet, source.bright_radius_feet, source.dim_radius_feet,
                 source.anchor_uuid is not None and self.get_entity_position(source.anchor_uuid) is not None)))
         return rows

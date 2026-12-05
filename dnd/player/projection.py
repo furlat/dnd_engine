@@ -23,7 +23,7 @@ from dnd.player.cell_planes import shared_sensory_planes
 from dnd.types.cells import PlaneMask, PlaneValues
 from dnd.types.position import WorldPosition
 from dnd.types.senses import (SensesSnapshot, PerceivedContact, PerceivedLightSource, PerceivedSpatialEffect,
-    VolumeSurfaceSight)
+    VolumeSurfaceSight, wire_light_appearance)
 from dnd.types.spatial_effects import SpatialEffectChangeOperation
 from dnd.types.spell_suppression import SpellSuppression
 from dnd.core.base_actions import ActionEvent, TargetType
@@ -230,8 +230,8 @@ def _light_changes(before: PerceivedLightSource, after: PerceivedLightSource, uu
         changes["bright_radius_feet"] = after.bright_radius_feet
     if before.dim_radius_feet != after.dim_radius_feet:
         changes["dim_radius_feet"] = after.dim_radius_feet
-    if before.appearance != after.appearance:
-        changes["appearance"] = after.appearance
+    if wire_light_appearance(before.appearance) != wire_light_appearance(after.appearance):
+        changes["appearance"] = wire_light_appearance(after.appearance)
     if before.actor_anchored != after.actor_anchored:
         changes["actor_anchored"] = after.actor_anchored
     if before.anchor_entity_uuid != after.anchor_entity_uuid:
@@ -248,7 +248,7 @@ def _light_row(source: PerceivedLightSource, uuids: dict[UUID, int]) -> LightRow
     return LightRow(source=_uuid_row(uuids, source.source_uuid), position=source.position,
         base_height_steps=source.base_height_steps, very_bright_radius_feet=source.very_bright_radius_feet,
         bright_radius_feet=source.bright_radius_feet, dim_radius_feet=source.dim_radius_feet,
-        appearance=source.appearance, actor_anchored=source.actor_anchored,
+        appearance=wire_light_appearance(source.appearance), actor_anchored=source.actor_anchored,
         anchor_entity=_uuid_row(uuids, source.anchor_entity_uuid) if source.anchor_entity_uuid is not None else None,
         anchor_item=_uuid_row(uuids, source.anchor_item_uuid) if source.anchor_item_uuid is not None else None)
 

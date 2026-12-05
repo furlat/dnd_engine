@@ -3403,11 +3403,12 @@ class SpatialSensesSystem:
                     key = ("light", identity, values)
                     descriptor = shared.get(key)
                     if descriptor is None:
-                        revision, position, height, appearance, very_bright, bright, dim, actor_anchored, \
+                        revision, position, height, appearance, color_hex, intensity, very_bright, bright, dim, actor_anchored, \
                             anchor_entity_uuid, anchor_item_uuid = values
                         descriptor = shared[key] = PerceivedLightSource(
                             source_uuid=identity, revision=revision, position=position, base_height_steps=height,
-                            appearance=appearance, very_bright_radius_feet=very_bright, bright_radius_feet=bright,
+                            appearance=appearance, color_hex=color_hex, intensity=intensity,
+                            very_bright_radius_feet=very_bright, bright_radius_feet=bright,
                             dim_radius_feet=dim, actor_anchored=actor_anchored, anchor_entity_uuid=anchor_entity_uuid,
                             anchor_item_uuid=anchor_item_uuid)
                     sources[identity] = descriptor

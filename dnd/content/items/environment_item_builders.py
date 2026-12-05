@@ -55,6 +55,7 @@ from dnd.spells.conjuration import GreaseZone
 from dnd.spells.evocation import ContinualFlameCondition, Fireball
 from dnd.spells.enchantment import Sleep
 from dnd.types.materials import Material
+from dnd.types.senses import LightAppearance
 from dnd.types.traps import TrapState
 from dnd.types.material_deposits import MaterialDepositSource
 from dnd.types.world import OccupancyLayer, WorldEdgeChannel
@@ -359,7 +360,7 @@ def build_wall_candle(source_entity_uuid: UUID, *, supported_by_uuid: UUID | Non
         supported_by_uuid=supported_by_uuid,
         name="Wall candle", description="A candle in a fixed metal wall holder.",
         tags=["light", Material.METAL.value], very_bright_radius_feet=0,
-        bright_radius_feet=5, dim_radius_feet=5, flame_height_feet=6,
+        bright_radius_feet=5, dim_radius_feet=5, flame_height_feet=6, appearance="candle",
         armor_class=OBJECT_ARMOR_CLASS_BY_MATERIAL[Material.METAL], is_targetable=True,
         destruction_profile=ItemDestructionProfile(name="Broken candle holder"),
         health=BaseItem.create_item_health(identity, 3))
@@ -370,6 +371,122 @@ def build_hearth_fire() -> WallTorch:
     return WallTorch(
         source_entity_uuid=uuid4(), item_id="environment.hearth_fire", name="Hearth fire",
         bright_radius_feet=20, dim_radius_feet=20, is_targetable=False, flame_height_feet=1,
+        appearance="hearth",
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class LightFixturePreset:
+    """Authoritative ignite/extinguish profile for fixed city & interior light fixtures."""
+    item_id: str
+    name: str
+    description: str
+    appearance: LightAppearance
+    bright_radius_feet: int
+    dim_radius_feet: int
+    very_bright_radius_feet: int = 0
+    flame_height_feet: int = 5
+    material: Material = Material.METAL
+    hit_points: int = 8
+    broken_name: str = "Broken Light Fixture"
+    targetable: bool = True
+    default_color_hex: str | None = None
+    default_intensity: float | None = None
+
+
+LIGHT_FIXTURE_PRESETS: MappingProxyType[str, LightFixturePreset] = MappingProxyType({
+    "environment.furniture.candle_stand": LightFixturePreset(
+        item_id="environment.furniture.candle_stand", name="Candle Stand",
+        description="A freestanding tall iron candelabrum holding wax tapers.",
+        appearance="candle", bright_radius_feet=10, dim_radius_feet=10, flame_height_feet=5,
+        material=Material.METAL, hit_points=6, broken_name="Bent Candle Stand",
+        default_color_hex="#ffd08a", default_intensity=2.0,
+    ),
+    "environment.furniture.lantern_rope": LightFixturePreset(
+        item_id="environment.furniture.lantern_rope", name="Hanging Lantern",
+        description="A hooded oil lantern suspended from braided rope.",
+        appearance="lantern", bright_radius_feet=15, dim_radius_feet=15, flame_height_feet=7,
+        material=Material.METAL, hit_points=5, broken_name="Shattered Lantern",
+        default_color_hex="#ffbf6b", default_intensity=3.2,
+    ),
+    "environment.furniture.bronze_chandelier": LightFixturePreset(
+        item_id="environment.furniture.bronze_chandelier", name="Bronze Chandelier",
+        description="A ringed bronze chandelier ringed with warm tallow candles.",
+        appearance="chandelier", bright_radius_feet=20, dim_radius_feet=20, flame_height_feet=8,
+        material=Material.METAL, hit_points=12, broken_name="Fallen Bronze Chandelier",
+        default_color_hex="#ffd596", default_intensity=3.6,
+    ),
+    "environment.furniture.crystal_chandelier": LightFixturePreset(
+        item_id="environment.furniture.crystal_chandelier", name="Crystal Chandelier",
+        description="A multi-tiered faceted crystal chandelier diffusing bright light.",
+        appearance="chandelier", bright_radius_feet=25, dim_radius_feet=20, very_bright_radius_feet=5,
+        flame_height_feet=8, material=Material.GLASS, hit_points=8, broken_name="Shattered Crystal Chandelier",
+        default_color_hex="#ffe2b0", default_intensity=4.2,
+    ),
+    "environment.furniture.fireplace": LightFixturePreset(
+        item_id="environment.furniture.fireplace", name="Fireplace",
+        description="A stone-hooded hearth throwing warm crackling firelight across the room.",
+        appearance="hearth", bright_radius_feet=20, dim_radius_feet=20, very_bright_radius_feet=5,
+        flame_height_feet=2, material=Material.STONE, hit_points=40, broken_name="Collapsed Fireplace",
+        targetable=False, default_color_hex="#ff7f2a", default_intensity=4.6,
+    ),
+    "environment.furniture.forge_hearth": LightFixturePreset(
+        item_id="environment.furniture.forge_hearth", name="Forge Hearth",
+        description="A deep coal forge glowing hot orange beneath its chimney hood.",
+        appearance="forge", bright_radius_feet=15, dim_radius_feet=15, very_bright_radius_feet=5,
+        flame_height_feet=3, material=Material.STONE, hit_points=45, broken_name="Ruined Forge Hearth",
+        targetable=False, default_color_hex="#ff5a1f", default_intensity=5.0,
+    ),
+    "environment.furniture.stone_forge": LightFixturePreset(
+        item_id="environment.furniture.stone_forge", name="Stone Forge",
+        description="A smithy's masonry forge filled with glowing embers.",
+        appearance="forge", bright_radius_feet=15, dim_radius_feet=15, very_bright_radius_feet=5,
+        flame_height_feet=3, material=Material.STONE, hit_points=45, broken_name="Ruined Stone Forge",
+        targetable=False, default_color_hex="#ff5a1f", default_intensity=4.8,
+    ),
+    "environment.standing_torch": LightFixturePreset(
+        item_id="environment.standing_torch", name="Street Lamp Post",
+        description="A fixed freestanding lamp pole lighting a street or courtyard.",
+        appearance="streetlamp", bright_radius_feet=20, dim_radius_feet=20, very_bright_radius_feet=0,
+        flame_height_feet=8, material=Material.METAL, hit_points=10, broken_name="Broken Lamp Post",
+        default_color_hex="#ffb45a", default_intensity=4.2,
+    ),
+})
+
+
+def build_lit_prop(
+    item_id: str,
+    *,
+    source_entity_uuid: UUID | None = None,
+    appearance: LightAppearance | None = None,
+    color_hex: str | None = None,
+    intensity: float | None = None,
+    supported_by_uuid: UUID | None = None,
+) -> WallTorch:
+    """Build an ignitable/extinguishable fixed light fixture reusing the canonical `WallTorch` lifecycle."""
+    preset = LIGHT_FIXTURE_PRESETS.get(item_id)
+    if preset is None:
+        raise KeyError(f"Unknown light fixture preset item_id={item_id!r}; expected one of {sorted(LIGHT_FIXTURE_PRESETS)}")
+    identity = uuid4()
+    return WallTorch(
+        uuid=identity,
+        source_entity_uuid=source_entity_uuid or uuid4(),
+        item_id=preset.item_id,
+        supported_by_uuid=supported_by_uuid,
+        name=preset.name,
+        description=preset.description,
+        tags=["light", preset.material.value],
+        very_bright_radius_feet=preset.very_bright_radius_feet,
+        bright_radius_feet=preset.bright_radius_feet,
+        dim_radius_feet=preset.dim_radius_feet,
+        flame_height_feet=preset.flame_height_feet,
+        appearance=appearance if appearance is not None else preset.appearance,
+        color_hex=color_hex if color_hex is not None else preset.default_color_hex,
+        intensity=intensity if intensity is not None else preset.default_intensity,
+        armor_class=OBJECT_ARMOR_CLASS_BY_MATERIAL[preset.material],
+        is_targetable=preset.targetable,
+        destruction_profile=ItemDestructionProfile(name=preset.broken_name),
+        health=BaseItem.create_item_health(identity, preset.hit_points) if preset.targetable else None,
     )
 
 

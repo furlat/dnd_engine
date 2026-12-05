@@ -119,6 +119,75 @@ class PerceivedSpatialEffect(BaseModel):
     suppressions: tuple[SpellSuppression, ...] = ()
 
 
+LightAppearance = Literal[
+    "neutral",
+    "torch",
+    "streetlamp",
+    "lantern",
+    "candle",
+    "hearth",
+    "brazier",
+    "forge",
+    "chandelier",
+    "window_glow",
+    "moonlight",
+    "arcane",
+    "alchemical",
+    "shrine",
+]
+
+LIGHT_APPEARANCES: tuple[str, ...] = (
+    "neutral",
+    "torch",
+    "streetlamp",
+    "lantern",
+    "candle",
+    "hearth",
+    "brazier",
+    "forge",
+    "chandelier",
+    "window_glow",
+    "moonlight",
+    "arcane",
+    "alchemical",
+    "shrine",
+)
+
+WARM_LIGHT_APPEARANCES: frozenset[str] = frozenset({
+    "torch",
+    "streetlamp",
+    "lantern",
+    "candle",
+    "hearth",
+    "brazier",
+    "forge",
+    "chandelier",
+    "window_glow",
+})
+
+_LIGHT_APPEARANCE_ALIASES: dict[str, LightAppearance] = {
+    "campfire": "hearth",
+    "cool": "moonlight",
+    "lamp": "streetlamp",
+    "oil_lamp": "streetlamp",
+}
+
+
+def normalize_light_appearance(raw: str | None, default: LightAppearance = "neutral") -> LightAppearance:
+    """Coerce an arbitrary preset name onto a canonical `LightAppearance` literal."""
+    key = str(raw or "").strip().lower()
+    if key in _LIGHT_APPEARANCE_ALIASES:
+        return _LIGHT_APPEARANCE_ALIASES[key]
+    if key in LIGHT_APPEARANCES:
+        return key  # type: ignore[return-value]
+    return default
+
+
+def wire_light_appearance(appearance: str) -> Literal["torch", "neutral"]:
+    """Project typed city light appearances onto player schema-33 wire literals without changing schema digest."""
+    return "torch" if normalize_light_appearance(appearance) in WARM_LIGHT_APPEARANCES else "neutral"
+
+
 class PerceivedLightSource(BaseModel):
     """One optical emitter, without undisclosed actor or inventory identities.
 
@@ -133,7 +202,9 @@ class PerceivedLightSource(BaseModel):
     very_bright_radius_feet: int
     bright_radius_feet: int
     dim_radius_feet: int
-    appearance: Literal["torch", "neutral"] = "neutral"
+    appearance: LightAppearance = "neutral"
+    color_hex: str | None = None
+    intensity: float | None = None
     actor_anchored: bool = False
     anchor_entity_uuid: UUID | None = None
     anchor_item_uuid: UUID | None = None
