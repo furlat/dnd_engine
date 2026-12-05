@@ -629,6 +629,10 @@ CONTAINER_PROFILES = MappingProxyType({
         ((0, 0), (1, 0))),
     "environment.container.barrel": ContainerProfile(
         "Barrel", "A closed wooden barrel or cask.", Material.WOOD, 18),
+    "environment.container.chest": ContainerProfile(
+        "Wooden chest", "A sturdy wooden chest with a hinged lid.", Material.WOOD, 18),
+    "environment.container.strongbox": ContainerProfile(
+        "Iron-bound strongbox", "A compact iron-bound strongbox for valuables.", Material.METAL, 27),
 })
 
 

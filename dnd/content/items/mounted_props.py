@@ -26,6 +26,12 @@ MOUNTED_PROP_IDS = frozenset((
     'environment.furniture.wall_rack', 'environment.furniture.hanging_shop_sign',
     'environment.furniture.hanging_utensils', 'environment.furniture.wall_shelves',
     'environment.furniture.hanging_banner', 'environment.furniture.captured_wall_banner',
+    'environment.furniture.dartboard', 'environment.furniture.framed_painting',
+    'environment.furniture.mounted_antlers', 'environment.furniture.mounted_shield',
+    'environment.furniture.tapestry',
+    'environment.furniture.empty_peg', 'environment.furniture.key_hook',
+    'environment.furniture.notice', 'environment.furniture.tally_board',
+    'environment.furniture.tool_rack',
 ))
 # Every wall fixture a mount admits: those props and the fixtures with their own recipes.
 WALL_FIXTURE_IDS = MOUNTED_PROP_IDS | {

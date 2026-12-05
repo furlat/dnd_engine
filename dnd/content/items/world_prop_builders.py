@@ -286,6 +286,7 @@ WORLD_PROP_PROFILES = MappingProxyType({
         footprint_offsets=((0, 0),), material=Material.WOOD, hit_points=18,
         difficult_debris=True, vertical_extent_steps=1,
         blocks_optics=False, blocks_propagation=False,
+        visual_variants=("desk",),
     ),
     "environment.furniture.bedside_stand": WorldPropProfile(
         name='Bedside stand', description='A small wooden stand for a bedside.',
@@ -302,6 +303,7 @@ WORLD_PROP_PROFILES = MappingProxyType({
         footprint_offsets=((0, 0),), material=Material.WOOD, hit_points=8,
         difficult_debris=False, vertical_extent_steps=1,
         blocks_optics=False, blocks_propagation=False,
+        visual_variants=("stool",),
     ),
     "environment.furniture.storage_shelving": WorldPropProfile(
         name='Storage shelving', description='Tall backed wooden shelves for household storage.',
@@ -310,6 +312,7 @@ WORLD_PROP_PROFILES = MappingProxyType({
         footprint_offsets=((0, 0),), material=Material.WOOD, hit_points=22,
         difficult_debris=True, vertical_extent_steps=2,
         blocks_optics=True, blocks_propagation=True,
+        visual_variants=("shelf",),
     ),
     "environment.furniture.ingredient_shelves": WorldPropProfile(
         name='Ingredient shelves', description='A tall wooden shelf holding decorative ingredient jars.',
@@ -343,7 +346,7 @@ WORLD_PROP_PROFILES = MappingProxyType({
         footprint_offsets=((0, 0),), material=Material.FABRIC, hit_points=8,
         difficult_debris=False, vertical_extent_steps=1,
         blocks_optics=False, blocks_propagation=False,
-        visual_variants=('salt_sacks', 'spilled_sugar_sack'),
+        visual_variants=('salt_sacks', 'spilled_sugar_sack', 'sacks'),
     ),
     "environment.furniture.wooden_chair": WorldPropProfile(
         name='Wooden chair', description='A wooden chair with an open back.',
@@ -352,7 +355,7 @@ WORLD_PROP_PROFILES = MappingProxyType({
         footprint_offsets=((0, 0),), material=Material.WOOD, hit_points=10,
         difficult_debris=False, vertical_extent_steps=1,
         blocks_optics=False, blocks_propagation=False,
-        visual_variants=("battered", "side_lying"),
+        visual_variants=("battered", "side_lying", "chair"),
     ),
     "environment.furniture.wooden_bench": WorldPropProfile(
         name='Wooden bench', description='A low wooden bench.',
@@ -361,7 +364,7 @@ WORLD_PROP_PROFILES = MappingProxyType({
         footprint_offsets=((0, 0),), material=Material.WOOD, hit_points=18,
         difficult_debris=False, vertical_extent_steps=1,
         blocks_optics=False, blocks_propagation=False,
-        visual_variants=("blue_top",),
+        visual_variants=("blue_top", "bench"),
     ),
     "environment.furniture.pottery_jar": WorldPropProfile(
         name='Pottery jar', description='A single earthenware jar.',
@@ -452,6 +455,7 @@ WORLD_PROP_PROFILES = MappingProxyType({
         difficult_debris=True, vertical_extent_steps=2,
         blocks_optics=True, blocks_propagation=True,
         blocks_movement=True, occupies_bands=True,
+        visual_variants=("oven",),
     ),
     'environment.furniture.clay_stove': WorldPropProfile(
         name='Unlit clay stove', description='Unlit clay stove; it gives off no light.',
@@ -497,6 +501,7 @@ WORLD_PROP_PROFILES = MappingProxyType({
         difficult_debris=True, vertical_extent_steps=1,
         blocks_optics=False, blocks_propagation=True,
         blocks_movement=True, occupies_bands=True,
+        visual_variants=("woodpile",),
     ),
     'environment.furniture.wheelbarrow': WorldPropProfile(
         name='Parked wheelbarrow', description='Parked wheelbarrow.',
@@ -602,6 +607,7 @@ WORLD_PROP_PROFILES = MappingProxyType({
         difficult_debris=False, vertical_extent_steps=2,
         blocks_optics=False, blocks_propagation=True,
         blocks_movement=True, occupies_bands=True,
+        visual_variants=("hide_frame",),
     ),
     'environment.furniture.feed_trough': WorldPropProfile(
         name='Feed trough', description='Feed trough.',
@@ -611,6 +617,7 @@ WORLD_PROP_PROFILES = MappingProxyType({
         difficult_debris=False, vertical_extent_steps=1,
         blocks_optics=False, blocks_propagation=True,
         blocks_movement=True, occupies_bands=True,
+        visual_variants=("manger",),
     ),
     'environment.furniture.notice_board': WorldPropProfile(
         name='Notice board', description='Notice board.',
@@ -984,7 +991,7 @@ WORLD_PROP_PROFILES = MappingProxyType({
         name="Bar counter", description="A section of a heavy wooden tavern bar.",
         destroyed_name="Smashed bar counter", destroyed_description="Splintered counter; difficult terrain.",
         footprint_offsets=((0, 0),), hit_points=27, difficult_debris=True,
-        visual_variants=("straight", "end"),
+        visual_variants=("straight", "end", "bar"),
         shoveable=False,
     ),
     "environment.furniture.large_desk": WorldPropProfile(
@@ -1076,6 +1083,7 @@ WORLD_PROP_PROFILES = MappingProxyType({
         name="Bucket", description="A wooden bucket.",
         destroyed_name="Broken bucket", destroyed_description="Split staves; passable.",
         footprint_offsets=((0, 0),), hit_points=3, blocks_movement=False, occupies_bands=False,
+        visual_variants=("pail",),
     ),
     "environment.furniture.teapot": WorldPropProfile(
         name="Teapot", description="A porcelain teapot catching drips.",
@@ -1278,6 +1286,258 @@ WORLD_PROP_PROFILES = MappingProxyType({
         difficult_debris=True, vertical_extent_steps=2, destroyed_vertical_extent_steps=2,
         visual_variants=("large", "huge", "ornate", "grand"),
         shoveable=False,
+    ),
+    # EnvironmentKit live bank prop counterparts (PROPS_BACKEND.md, 5 Dec 2026).
+    "environment.furniture.altar": WorldPropProfile(
+        name="Stone altar", description="A carved stone altar for offerings and rites.",
+        destroyed_name="Shattered altar", destroyed_description="Broken altar slabs; difficult terrain.",
+        footprint_offsets=((0, 0),), material=Material.STONE, hit_points=30,
+        difficult_debris=True, vertical_extent_steps=2, blocks_propagation=True, shoveable=False,
+    ),
+    "environment.furniture.brine_tub": WorldPropProfile(
+        name="Brine tub", description="A low coopered wooden tub for salting and curing.",
+        destroyed_name="Smashed brine tub", destroyed_description="Split staves and spilled brine; passable.",
+        footprint_offsets=((0, 0),), material=Material.WOOD, hit_points=14,
+    ),
+    "environment.furniture.bunk": WorldPropProfile(
+        name="Bunk bed", description="A two-tier wooden bunk frame with straw mattresses.",
+        destroyed_name="Collapsed bunk bed", destroyed_description="Splintered bunk timbers; difficult terrain.",
+        footprint_offsets=((0, 0), (1, 0)), material=Material.WOOD, hit_points=22,
+        difficult_debris=True, vertical_extent_steps=2,
+    ),
+    "environment.furniture.candle_stand": WorldPropProfile(
+        name="Candle stand", description="A standing metal candelabrum.",
+        destroyed_name="Bent candle stand", destroyed_description="Twisted metal stand; passable.",
+        footprint_offsets=((0, 0),), material=Material.METAL, hit_points=8,
+        blocks_movement=False, occupies_bands=False,
+    ),
+    "environment.furniture.cloth_shelf": WorldPropProfile(
+        name="Cloth shelf", description="Tall wooden shelving stacked with folded bolts of cloth.",
+        destroyed_name="Collapsed cloth shelf", destroyed_description="Tangled shelves and cloth; difficult terrain.",
+        footprint_offsets=((0, 0),), material=Material.WOOD, hit_points=18,
+        difficult_debris=True, vertical_extent_steps=2, open_storage=True,
+    ),
+    "environment.furniture.coal_bin": WorldPropProfile(
+        name="Coal bin", description="A sturdy open-topped wooden bunker holding lump coal.",
+        destroyed_name="Broken coal bin", destroyed_description="Shattered boards and scattered coal; difficult terrain.",
+        footprint_offsets=((0, 0),), material=Material.WOOD, hit_points=16,
+        difficult_debris=True, open_storage=True,
+    ),
+    "environment.furniture.counter": WorldPropProfile(
+        name="Shop counter", description="A stout wooden serving or merchant counter.",
+        destroyed_name="Smashed counter", destroyed_description="Splintered counter boards; difficult terrain.",
+        footprint_offsets=((0, 0),), material=Material.WOOD, hit_points=22,
+        difficult_debris=True, open_storage=True,
+    ),
+    "environment.furniture.cupboard": WorldPropProfile(
+        name="Wooden cupboard", description="A tall enclosed wooden cupboard with hinged doors.",
+        destroyed_name="Smashed cupboard", destroyed_description="Broken cupboard panels; difficult terrain.",
+        footprint_offsets=((0, 0),), material=Material.WOOD, hit_points=22,
+        difficult_debris=True, vertical_extent_steps=2, blocks_optics=True, blocks_propagation=True,
+    ),
+    "environment.furniture.empty_peg": WorldPropProfile(
+        name="Wall peg", description="An empty wooden peg rail fixed to the wall.",
+        destroyed_name="Broken wall peg", destroyed_description="Splintered pegs below the wall.",
+        footprint_offsets=((0, 0),), material=Material.WOOD, hit_points=3,
+        blocks_movement=False, occupies_bands=False, shoveable=False,
+    ),
+    "environment.furniture.font": WorldPropProfile(
+        name="Stone font", description="A carved stone basin set on a sturdy pedestal.",
+        destroyed_name="Broken font", destroyed_description="Cracked stone basin pieces; passable.",
+        footprint_offsets=((0, 0),), material=Material.STONE, hit_points=24, shoveable=False,
+    ),
+    "environment.furniture.forge_hearth": WorldPropProfile(
+        name="Forge hearth", description="A large hooded masonry smithy hearth and chimney.",
+        destroyed_name="Collapsed forge hearth", destroyed_description="Fallen hearthstones and ash; difficult terrain.",
+        footprint_offsets=((0, 0), (1, 0)), material=Material.STONE, hit_points=35,
+        difficult_debris=True, vertical_extent_steps=2, blocks_optics=True, blocks_propagation=True, shoveable=False,
+    ),
+    "environment.furniture.herb_rack": WorldPropProfile(
+        name="Herb rack", description="A slender wooden frame hung with bundles of drying herbs.",
+        destroyed_name="Broken herb rack", destroyed_description="Snapped sticks and crushed herbs; passable.",
+        footprint_offsets=((0, 0),), material=Material.WOOD, hit_points=6,
+        blocks_movement=False, occupies_bands=False,
+    ),
+    "environment.furniture.jetty_pile_h1": WorldPropProfile(
+        name="Short jetty piling", description="A weathered timber wharf piling driven deep into the bed.",
+        destroyed_name="Splintered piling", destroyed_description="A sheared timber stub; passable.",
+        footprint_offsets=((0, 0),), material=Material.WOOD, hit_points=28,
+        vertical_extent_steps=2, blocks_propagation=True, shoveable=False,
+    ),
+    "environment.furniture.jetty_pile_h2": WorldPropProfile(
+        name="Tall jetty piling", description="A tall weathered timber wharf piling braced above the deck.",
+        destroyed_name="Splintered piling", destroyed_description="A sheared timber stub; passable.",
+        footprint_offsets=((0, 0),), material=Material.WOOD, hit_points=35,
+        vertical_extent_steps=2, blocks_propagation=True, shoveable=False,
+    ),
+    "environment.furniture.key_hook": WorldPropProfile(
+        name="Key hook rack", description="A small iron-pegged rack for hanging keys on the wall.",
+        destroyed_name="Bent key rack", destroyed_description="Twisted hooks fallen below the wall.",
+        footprint_offsets=((0, 0),), material=Material.METAL, hit_points=5,
+        blocks_movement=False, occupies_bands=False, shoveable=False,
+    ),
+    "environment.furniture.lantern_rope": WorldPropProfile(
+        name="Hanging rope lantern", description="A lantern slung on a length of overhead rope.",
+        destroyed_name="Shattered lantern", destroyed_description="Broken glass and scorched tin; passable.",
+        footprint_offsets=((0, 0),), material=Material.METAL, hit_points=5,
+        blocks_movement=False, occupies_bands=False, shoveable=False,
+    ),
+    "environment.furniture.loom": WorldPropProfile(
+        name="Weaving loom", description="An upright wooden loom strung with warp threads.",
+        destroyed_name="Smashed loom", destroyed_description="Tangled timbers and torn thread; difficult terrain.",
+        footprint_offsets=((0, 0),), material=Material.WOOD, hit_points=16,
+        difficult_debris=True, vertical_extent_steps=2, blocks_propagation=True,
+    ),
+    "environment.furniture.loose_flag": WorldPropProfile(
+        name="Loose flagstone", description="A slightly shifted paving flagstone lying flat on the floor.",
+        destroyed_name="Cracked flagstone", destroyed_description="Broken paving chips; passable.",
+        footprint_offsets=((0, 0),), material=Material.STONE, hit_points=12,
+        blocks_movement=False, occupies_bands=False, shoveable=False,
+    ),
+    "environment.furniture.market_cross": WorldPropProfile(
+        name="Market cross", description="A stepped carved stone pillar marking a town square.",
+        destroyed_name="Toppled market cross", destroyed_description="Fallen stone shaft pieces; difficult terrain.",
+        footprint_offsets=((0, 0),), material=Material.STONE, hit_points=35,
+        difficult_debris=True, vertical_extent_steps=2, blocks_propagation=True, shoveable=False,
+    ),
+    "environment.furniture.market_stall": WorldPropProfile(
+        name="Market stall", description="A wide awning-covered wooden vendor stall.",
+        destroyed_name="Collapsed market stall", destroyed_description="Torn canvas and broken poles; difficult terrain.",
+        footprint_offsets=((0, 0), (1, 0)), material=Material.WOOD, hit_points=20,
+        difficult_debris=True, vertical_extent_steps=2, blocks_propagation=True, open_storage=True, shoveable=False,
+    ),
+    "environment.furniture.notice": WorldPropProfile(
+        name="Posted notice", description="A pinned sheet of parchment notice hanging on the wall.",
+        destroyed_name="Torn notice", destroyed_description="Shredded parchment scraps below the wall.",
+        footprint_offsets=((0, 0),), material=Material.FABRIC, hit_points=3,
+        blocks_movement=False, occupies_bands=False, shoveable=False,
+    ),
+    "environment.furniture.peel_rack": WorldPropProfile(
+        name="Baker's peel rack", description="Long-handled wooden oven peels racked against the wall.",
+        destroyed_name="Broken peel rack", destroyed_description="Snapped wooden shafts; passable.",
+        footprint_offsets=((0, 0),), material=Material.WOOD, hit_points=8,
+        vertical_extent_steps=2, blocks_movement=False, occupies_bands=False,
+    ),
+    "environment.furniture.pew": WorldPropProfile(
+        name="Wooden pew", description="A long bench pew for a chapel or hall.",
+        destroyed_name="Splintered pew", destroyed_description="Broken bench boards; passable.",
+        footprint_offsets=((0, 0),), material=Material.WOOD, hit_points=16,
+    ),
+    "environment.furniture.quench_trough": WorldPropProfile(
+        name="Quench trough", description="A heavy smithy trough filled with cooling water.",
+        destroyed_name="Cracked quench trough", destroyed_description="Broken trough and spilled water; passable.",
+        footprint_offsets=((0, 0),), material=Material.STONE, hit_points=20, shoveable=False,
+    ),
+    "environment.furniture.salt_baskets": WorldPropProfile(
+        name="Salt baskets", description="Woven baskets heaped with coarse salt.",
+        destroyed_name="Spilled salt baskets", destroyed_description="Torn wicker and spilled salt; passable.",
+        footprint_offsets=((0, 0),), material=Material.WOOD, hit_points=8, open_storage=True,
+    ),
+    "environment.furniture.salt_pan": WorldPropProfile(
+        name="Salt pan", description="A broad, shallow metal brine evaporation pan.",
+        destroyed_name="Buckled salt pan", destroyed_description="Warped metal sheeting; passable.",
+        footprint_offsets=((0, 0),), material=Material.METAL, hit_points=18, shoveable=False,
+    ),
+    "environment.furniture.small_bed": WorldPropProfile(
+        name="Small bed", description="A narrow wooden bed frame with folded bedding.",
+        destroyed_name="Broken small bed", destroyed_description="Splintered rails and torn cloth; passable.",
+        footprint_offsets=((0, 0),), material=Material.WOOD, hit_points=14,
+    ),
+    "environment.furniture.spinning_wheel": WorldPropProfile(
+        name="Spinning wheel", description="A wooden treadle spinning wheel for yarn.",
+        destroyed_name="Broken spinning wheel", destroyed_description="Snapped spokes and frame; passable.",
+        footprint_offsets=((0, 0),), material=Material.WOOD, hit_points=8,
+    ),
+    "environment.furniture.standard": WorldPropProfile(
+        name="Standing banner standard", description="A tall freestanding pole bearing a cloth standard.",
+        destroyed_name="Broken standard", destroyed_description="Snapped pole and torn banner; passable.",
+        footprint_offsets=((0, 0),), material=Material.WOOD, hit_points=10,
+        vertical_extent_steps=2, blocks_movement=False, occupies_bands=False,
+    ),
+    "environment.furniture.staves": WorldPropProfile(
+        name="Barrel staves", description="A propped stack of rough-split wooden barrel staves.",
+        destroyed_name="Scattered staves", destroyed_description="Splintered wood strips; passable.",
+        footprint_offsets=((0, 0),), material=Material.WOOD, hit_points=10, blocks_propagation=True,
+    ),
+    "environment.furniture.stone_steps_k0": WorldPropProfile(
+        name="Low stone steps", description="A short cut-stone step block rising slightly above the floor.",
+        destroyed_name="Crumbled stone steps", destroyed_description="Broken step masonry; difficult terrain.",
+        footprint_offsets=((0, 0),), material=Material.STONE, hit_points=25,
+        difficult_debris=True, blocks_movement=False, occupies_bands=False, shoveable=False,
+    ),
+    "environment.furniture.stone_steps_k1": WorldPropProfile(
+        name="Mid stone steps", description="A medium cut-stone flight block.",
+        destroyed_name="Crumbled stone steps", destroyed_description="Broken step masonry; difficult terrain.",
+        footprint_offsets=((0, 0),), material=Material.STONE, hit_points=30,
+        difficult_debris=True, blocks_movement=False, occupies_bands=False, shoveable=False,
+    ),
+    "environment.furniture.stone_steps_k2": WorldPropProfile(
+        name="Tall stone steps", description="A full-height cut-stone step block.",
+        destroyed_name="Crumbled stone steps", destroyed_description="Broken step masonry; difficult terrain.",
+        footprint_offsets=((0, 0),), material=Material.STONE, hit_points=35,
+        difficult_debris=True, vertical_extent_steps=2, blocks_movement=False, occupies_bands=False, shoveable=False,
+    ),
+    "environment.furniture.straw": WorldPropProfile(
+        name="Straw stack", description="A tall, loosely piled stack of dried straw.",
+        destroyed_name="Scattered straw", destroyed_description="Trampled straw heaps; difficult terrain.",
+        footprint_offsets=((0, 0),), material=Material.VEGETATION, hit_points=5, difficult_debris=True,
+    ),
+    "environment.furniture.tally_board": WorldPropProfile(
+        name="Tally board", description="A notched wooden ledger board hung on the wall.",
+        destroyed_name="Split tally board", destroyed_description="Cracked board scraps below the wall.",
+        footprint_offsets=((0, 0),), material=Material.WOOD, hit_points=4,
+        blocks_movement=False, occupies_bands=False, shoveable=False,
+    ),
+    "environment.furniture.tan_pit": WorldPropProfile(
+        name="Tanning pit", description="A timber-lined tannery soaking pit set into the floor.",
+        destroyed_name="Ruined tanning pit", destroyed_description="Broken curbing and sludge; difficult terrain.",
+        footprint_offsets=((0, 0),), material=Material.WOOD, hit_points=20,
+        difficult_debris=True, blocks_movement=False, occupies_bands=False, shoveable=False,
+    ),
+    "environment.furniture.tomb": WorldPropProfile(
+        name="Stone tomb", description="A heavy carved masonry altar-tomb.",
+        destroyed_name="Cracked tomb", destroyed_description="Fallen tomb slabs; difficult terrain.",
+        footprint_offsets=((0, 0), (1, 0)), material=Material.STONE, hit_points=35,
+        difficult_debris=True, blocks_propagation=True, shoveable=False,
+    ),
+    "environment.furniture.tool_rack": WorldPropProfile(
+        name="Tool rack", description="A wooden strip hung with hand tools on the wall.",
+        destroyed_name="Broken tool rack", destroyed_description="Fallen rack and tools below the wall.",
+        footprint_offsets=((0, 0),), material=Material.WOOD, hit_points=10,
+        blocks_movement=False, occupies_bands=False, shoveable=False,
+    ),
+    "environment.furniture.trapdoor": WorldPropProfile(
+        name="Wooden trapdoor", description="A hinged timber hatch set flush with the floor.",
+        destroyed_name="Smashed trapdoor", destroyed_description="Splintered hatch planks; passable.",
+        footprint_offsets=((0, 0),), material=Material.WOOD, hit_points=15,
+        blocks_movement=False, occupies_bands=False, shoveable=False,
+    ),
+    "environment.furniture.trough": WorldPropProfile(
+        name="Wooden trough", description="A long planked water or stable trough.",
+        destroyed_name="Broken trough", destroyed_description="Split trough planks; passable.",
+        footprint_offsets=((0, 0),), material=Material.WOOD, hit_points=14,
+    ),
+    "environment.furniture.weapon_rack": WorldPropProfile(
+        name="Standing weapon rack", description="A tall freestanding wooden frame holding racked weapons.",
+        destroyed_name="Smashed weapon rack", destroyed_description="Broken wooden rails; passable.",
+        footprint_offsets=((0, 0),), material=Material.WOOD, hit_points=14,
+        vertical_extent_steps=2, blocks_propagation=True,
+    ),
+    "environment.furniture.well": WorldPropProfile(
+        name="Village well", description="A broad stone well with timber roof frame and working clean-water draw.",
+        destroyed_name="Collapsed well", destroyed_description="Fallen masonry sealing the well; difficult terrain.",
+        footprint_offsets=((0, 0), (1, 0), (0, 1), (1, 1)), material=Material.STONE, hit_points=35,
+        difficult_debris=True, vertical_extent_steps=2, blocks_propagation=True, shoveable=False, water="pump",
+    ),
+    "environment.furniture.wool_baskets": WorldPropProfile(
+        name="Wool baskets", description="Woven baskets piled with raw unspun wool.",
+        destroyed_name="Spilled wool baskets", destroyed_description="Torn wicker and tufts of wool; passable.",
+        footprint_offsets=((0, 0),), material=Material.FABRIC, hit_points=8, open_storage=True,
+    ),
+    "environment.furniture.workbench": WorldPropProfile(
+        name="Workbench", description="A sturdy planked craftsman's workbench.",
+        destroyed_name="Broken workbench", destroyed_description="Splintered workbench timbers; difficult terrain.",
+        footprint_offsets=((0, 0),), material=Material.WOOD, hit_points=20, difficult_debris=True,
     ),
 })
 
