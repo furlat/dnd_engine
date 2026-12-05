@@ -101,10 +101,14 @@ def test_build_lit_prop_ignite_extinguish_lifecycle():
         "environment.furniture.forge_hearth": "forge",
         "environment.furniture.stone_forge": "forge",
         "environment.standing_torch": "streetlamp",
+        "environment.furniture.street_lamppost": "streetlamp",
+        "environment.furniture.wall_bracket_lantern": "lantern",
+        "environment.furniture.iron_brazier": "brazier",
+        "environment.furniture.arcane_lamppost": "arcane",
     }
     assert set(LIGHT_FIXTURE_PRESETS.keys()) == set(expected.keys())
     for idx, (item_id, exp_app) in enumerate(expected.items()):
-        pos = (idx + 1, 2, 0)
+        pos = ((idx % 8) + 1, 2 + (idx // 8) * 2, 0)
         prop = build_lit_prop(item_id)
         assert prop.appearance == exp_app
         assert not prop.is_lit

@@ -451,6 +451,34 @@ LIGHT_FIXTURE_PRESETS: MappingProxyType[str, LightFixturePreset] = MappingProxyT
         flame_height_feet=8, material=Material.METAL, hit_points=10, broken_name="Broken Lamp Post",
         default_color_hex="#ffb45a", default_intensity=4.2,
     ),
+    "environment.furniture.street_lamppost": LightFixturePreset(
+        item_id="environment.furniture.street_lamppost", name="Street Lamppost",
+        description="A tall iron swan-neck street lamppost with a glazed oil lantern.",
+        appearance="streetlamp", bright_radius_feet=20, dim_radius_feet=20, very_bright_radius_feet=0,
+        flame_height_feet=9, material=Material.METAL, hit_points=14, broken_name="Toppled Lamppost",
+        default_color_hex="#ffb45a", default_intensity=4.2,
+    ),
+    "environment.furniture.wall_bracket_lantern": LightFixturePreset(
+        item_id="environment.furniture.wall_bracket_lantern", name="Wall Bracket Lantern",
+        description="A glazed oil lantern hung from a wrought-iron wall bracket.",
+        appearance="lantern", bright_radius_feet=15, dim_radius_feet=15, very_bright_radius_feet=0,
+        flame_height_feet=7, material=Material.METAL, hit_points=6, broken_name="Shattered Wall Lantern",
+        default_color_hex="#ffbf6b", default_intensity=3.2,
+    ),
+    "environment.furniture.iron_brazier": LightFixturePreset(
+        item_id="environment.furniture.iron_brazier", name="Standing Iron Brazier",
+        description="A banded iron tripod fire bowl holding hot coals.",
+        appearance="brazier", bright_radius_feet=20, dim_radius_feet=20, very_bright_radius_feet=5,
+        flame_height_feet=4, material=Material.METAL, hit_points=16, broken_name="Overturned Brazier",
+        default_color_hex="#ff8c2b", default_intensity=4.0,
+    ),
+    "environment.furniture.arcane_lamppost": LightFixturePreset(
+        item_id="environment.furniture.arcane_lamppost", name="Arcane Lamppost",
+        description="A stone-and-iron lamppost crowning a glowing violet crystal orb.",
+        appearance="arcane", bright_radius_feet=20, dim_radius_feet=20, very_bright_radius_feet=0,
+        flame_height_feet=10, material=Material.STONE, hit_points=18, broken_name="Shattered Arcane Post",
+        default_color_hex="#9f7eff", default_intensity=3.8,
+    ),
 })
 
 

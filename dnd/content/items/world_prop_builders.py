@@ -1539,6 +1539,48 @@ WORLD_PROP_PROFILES = MappingProxyType({
         destroyed_name="Broken workbench", destroyed_description="Splintered workbench timbers; difficult terrain.",
         footprint_offsets=((0, 0),), material=Material.WOOD, hit_points=20, difficult_debris=True,
     ),
+    "environment.furniture.street_lamppost": WorldPropProfile(
+        name="Street lamppost", description="A tall iron swan-neck street lamppost with a glazed oil lantern.",
+        destroyed_name="Toppled lamppost", destroyed_description="Bent iron shaft and shattered lantern glass.",
+        footprint_offsets=((0, 0),), material=Material.METAL, hit_points=14,
+        vertical_extent_steps=2, shoveable=False,
+    ),
+    "environment.furniture.wall_bracket_lantern": WorldPropProfile(
+        name="Wall bracket lantern", description="A glazed oil lantern hung from a wrought-iron wall bracket.",
+        destroyed_name="Shattered wall lantern", destroyed_description="Twisted iron bracket and broken glass below the wall.",
+        footprint_offsets=((0, 0),), material=Material.METAL, hit_points=6,
+        blocks_movement=False, occupies_bands=False, shoveable=False,
+    ),
+    "environment.furniture.iron_brazier": WorldPropProfile(
+        name="Standing iron brazier", description="A banded iron tripod fire bowl holding hot coals.",
+        destroyed_name="Overturned brazier", destroyed_description="Scattered embers and a dented iron tripod.",
+        footprint_offsets=((0, 0),), material=Material.METAL, hit_points=16,
+        difficult_debris=True, shoveable=False,
+    ),
+    "environment.furniture.arcane_lamppost": WorldPropProfile(
+        name="Arcane lamppost", description="A stone-and-iron lamppost crowning a glowing violet crystal orb.",
+        destroyed_name="Shattered arcane post", destroyed_description="Cracked pedestal and dull crystal shards.",
+        footprint_offsets=((0, 0),), material=Material.STONE, hit_points=18,
+        vertical_extent_steps=2, shoveable=False,
+    ),
+    "environment.furniture.street_bollard": WorldPropProfile(
+        name="Street bollard", description="A stout carved stone post guarding a sidewalk corner from carts.",
+        destroyed_name="Broken bollard", destroyed_description="Sheared stone bollard stub and rubble.",
+        footprint_offsets=((0, 0),), material=Material.STONE, hit_points=24,
+        shoveable=False,
+    ),
+    "environment.furniture.drain_grate": WorldPropProfile(
+        name="Storm drain grate", description="A flat heavy iron gutter grate set flush into street paving.",
+        destroyed_name="Buckled drain grate", destroyed_description="Broken iron bars over a dark culvert slot.",
+        footprint_offsets=((0, 0),), material=Material.METAL, hit_points=20,
+        blocks_movement=False, occupies_bands=False, shoveable=False,
+    ),
+    "environment.furniture.shop_awning": WorldPropProfile(
+        name="Shop awning", description="A sloped canvas shopfront awning braced above a street door.",
+        destroyed_name="Torn shop awning", destroyed_description="Ripped canvas cloth and snapped wooden poles.",
+        footprint_offsets=((0, 0),), material=Material.FABRIC, hit_points=8,
+        blocks_movement=False, occupies_bands=False, shoveable=False,
+    ),
 })
 
 # Existing passive spatial-condition wire contract; no source or asset audit.
