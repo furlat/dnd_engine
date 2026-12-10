@@ -32,7 +32,7 @@ from dnd.core.content.battlefields import (
 from dnd.core.gridmap import GridMap, get_map
 from dnd.maps.authored_support import authored_support
 from dnd.maps.xyz_buildings import battlefield_definition, build_xyz_buildings, document_preview
-from dnd.maps import vertical_showdown, xyz_test_map
+from dnd.maps import ironcrest, vertical_showdown, xyz_test_map
 from dnd.core.base_block import BaseBlock, LightLevel
 from dnd.core.base_conditions import BaseCondition
 from dnd.core.base_tiles import Tile
@@ -513,7 +513,8 @@ BATTLEFIELDS_BY_ID = {
     spec.battlefield_id: spec
     for spec in (*BATTLEFIELDS, _ELEVATION_PROVING_BATTLEFIELD,
         _battlefield("battlefield.window_proving_ground", "Window Traversal Proving Ground",
-            ("bright", "window", "passage"), "bright", ("cleared-window", "breakable-window")))
+            ("bright", "window", "passage"), "bright", ("cleared-window", "breakable-window")),
+        ironcrest.battlefield_definition())
 }
 
 
@@ -1398,6 +1399,17 @@ def _build_xyz(definition: BattlefieldDefinition, grid: GridMap) -> BuiltBattlef
         notable_positions=probes, object_uuids=objects)
 
 
+def _build_ironcrest(definition: BattlefieldDefinition, grid: GridMap) -> BuiltBattlefield:
+    probes, objects, regions, _ = ironcrest.build_ironcrest(grid, cold_wall_torches=True)
+    return BuiltBattlefield(
+        definition=definition,
+        environment=None,
+        notable_positions=probes,
+        object_uuids=objects,
+        regions=regions,
+    )
+
+
 BattlefieldBuilder = Callable[
     [BattlefieldDefinition, GridMap],
     BuiltBattlefield,
@@ -1430,6 +1442,7 @@ _BUILDERS: dict[str, BattlefieldBuilder] = {
     "battlefield.visual_vertical_seam": _build_visual_vertical_seam,
     "battlefield.elevation_proving_ground": _build_elevation_proving_ground,
     "battlefield.window_proving_ground": _build_window_proving_ground,
+    ironcrest.BATTLEFIELD_ID: _build_ironcrest,
 }
 
 
@@ -1464,6 +1477,10 @@ def build_battlefield(battlefield_id: str) -> BuiltBattlefield:
         built = replace(built,
             spike_traps=tuple((identity, tuple(authored_support(grid, position) for position in positions))
                 for identity, positions in built.spike_traps))
+        if built.regions:
+            grid.set_regions(built.regions)
+        if definition.atmosphere is not None:
+            grid.set_atmosphere(definition.atmosphere)
         world_event = _world_initialized_event(built, grid)
         _validate_cold_world(built, grid, world_event)
     except Exception:
@@ -1519,6 +1536,7 @@ def _world_initialized_event(
         objects=tuple(objects),
         connectors=connectors,
         regions=built.regions,
+        atmosphere=built.definition.atmosphere or grid.get_atmosphere(),
     )
 
 

@@ -19,6 +19,8 @@ from dnd.core.base_conditions import ConditionApplicationEvent, ConditionRemoval
 from dnd.core.events import (
     ControllerAssignmentChangedEvent,
     SpellMasteryStudiedEvent, ConditionMembershipCommittedEvent, RestResourcesRecoveredEvent, PermanentFeatureUsedEvent, ActionApplicationCommittedEvent, MaximumHitPointReductionEvent, EffectApplicationEvent, ActionCostsCommittedEvent, RestCompletedEvent, SpellbookChangedEvent, SpellPreparationChangedEvent, HealingAppliedEvent, SpellDamageRollResultEvent,
+    AreaEnteredEvent,
+    AreaLeftEvent,
     AreaReachEvent,
     DamageAppliedEvent,
     DamageRollResultEvent,
@@ -264,6 +266,11 @@ def _admitted(
             SpatialChangeType.OBJECT_REMOVED, SpatialChangeType.LIGHT_CHANGED,
             SpatialChangeType.TILES_CHANGED,
         )
+    if isinstance(event, (AreaEnteredEvent, AreaLeftEvent)):
+        observer = str(observer_uuid)
+        return event.entity_uuid == observer_uuid or (
+            observer in event.identified_entity_observer_uuids.get(str(event.entity_uuid), set())
+        )
     if type(event) is SensoryUpdateEvent:
         return event.observer_uuid == observer_uuid
     return False
@@ -499,7 +506,7 @@ def _retained_body(event: Event, controls: bool | None, *, omit_sensory_payload:
             copied = event.model_copy(update=common)
         case ShoveEvent():
             copied = event.model_copy(update={**common, "shover_athletics": None})
-        case AreaReachEvent() | MovementEvent() | JumpEvent() | TraverseConnectorEvent() | StepMovementEvent() | ForcedMovementEvent() | PortalTransferEvent() | MechanismActivationEvent() | StandOfferEvent():
+        case AreaEnteredEvent() | AreaLeftEvent() | AreaReachEvent() | MovementEvent() | JumpEvent() | TraverseConnectorEvent() | StepMovementEvent() | ForcedMovementEvent() | PortalTransferEvent() | MechanismActivationEvent() | StandOfferEvent():
             copied = event.model_copy(update=common)
         case EntityCreatedEvent() | EntityFactionChangedEvent() | SensoryUpdateEvent() | LifeStateChangeEvent() | DeathEvent() | HealEvent() | TemporaryHitPointsChangedEvent() | ConditionStateChangedEvent():
             copied = event.model_copy(update=common)

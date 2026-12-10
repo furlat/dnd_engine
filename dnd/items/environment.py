@@ -1,7 +1,7 @@
 """Tile-owned boundary environment items."""
 
-from typing import List, Optional
-from uuid import UUID
+from typing import Any, List, Optional
+from uuid import UUID, uuid4
 
 from pydantic import Field
 
@@ -49,9 +49,62 @@ def _validate_channels(channels: tuple[WorldEdgeChannel, ...]) -> None:
 WALL_MAP_CHAR = "W"
 
 
+_WALL_PLACEMENT_SPEC_CACHE: dict[tuple[bool, int], WorldPlacementSpec] = {}
+_WALL_BOUNDARY_STRUCTURE_CACHE: dict[tuple[BoundaryStructureKind, Material, tuple[WorldEdgeChannel, ...], ContactPassage], BoundaryStructure] = {}
+_WALL_DESTRUCTION_PROFILE_CACHE: dict[tuple[str, Material], ItemDestructionProfile] = {}
+
+
+def _cached_wall_placement_spec(occupies_bands: bool, vertical_extent_steps: int) -> WorldPlacementSpec:
+    key = (occupies_bands, vertical_extent_steps)
+    spec = _WALL_PLACEMENT_SPEC_CACHE.get(key)
+    if spec is None:
+        spec = _WALL_PLACEMENT_SPEC_CACHE[key] = WorldPlacementSpec(
+            kind=WorldPlacementKind.BOUNDARY,
+            occupies_bands=occupies_bands,
+            vertical_extent_steps=vertical_extent_steps,
+        )
+    return spec
+
+
+def _cached_wall_boundary_structure(
+    structure: BoundaryStructureKind,
+    material: Material,
+    blocked_channels: tuple[WorldEdgeChannel, ...],
+    contact_passage: ContactPassage = ContactPassage.STRUCTURAL,
+) -> BoundaryStructure:
+    key = (structure, material, blocked_channels, contact_passage)
+    bs = _WALL_BOUNDARY_STRUCTURE_CACHE.get(key)
+    if bs is None:
+        bs = _WALL_BOUNDARY_STRUCTURE_CACHE[key] = BoundaryStructure(
+            structure=structure,
+            material=material,
+            blocked_channels=blocked_channels,
+            contact_passage=contact_passage,
+        )
+    return bs
+
+
+def _cached_wall_destruction_profile(name: str, material: Material) -> ItemDestructionProfile:
+    key = (name, material)
+    prof = _WALL_DESTRUCTION_PROFILE_CACHE.get(key)
+    if prof is None:
+        prof = _WALL_DESTRUCTION_PROFILE_CACHE[key] = ItemDestructionProfile(
+            name=f"Broken {name}",
+            outcome="clear",
+            placement_spec=_cached_wall_placement_spec(False, 1),
+            boundary_structure=_cached_wall_boundary_structure(
+                BoundaryStructureKind.WALL,
+                material,
+                (),
+                ContactPassage.CLEAR,
+            ),
+        )
+    return prof
+
+
 def wall_structure(material: Material, blocked_channels: tuple[WorldEdgeChannel, ...]) -> BoundaryStructure:
     """An intact wall's structural contribution: what it blocks, of what it is made."""
-    return BoundaryStructure(structure=BoundaryStructureKind.WALL, material=material, blocked_channels=blocked_channels)
+    return _cached_wall_boundary_structure(BoundaryStructureKind.WALL, material, blocked_channels)
 
 
 class DirectionalWall(BaseItem):
@@ -109,13 +162,7 @@ class DirectionalWall(BaseItem):
             if self.health is None:
                 self.health = self.create_item_health(self.uuid, 18 if self.material is Material.WOOD else 27)
             if self.destruction_profile is None:
-                self.destruction_profile = ItemDestructionProfile(
-                    name=f"Broken {self.name}", outcome="clear",
-                    placement_spec=WorldPlacementSpec(kind=WorldPlacementKind.BOUNDARY,
-                        occupies_bands=False, vertical_extent_steps=1),
-                    boundary_structure=BoundaryStructure(structure=BoundaryStructureKind.WALL,
-                        material=self.material, blocked_channels=(), contact_passage=ContactPassage.CLEAR),
-                )
+                self.destruction_profile = _cached_wall_destruction_profile(self.name, self.material)
 
     def get_world_placement_spec(self) -> WorldPlacementSpec:
         """Require one explicit owner-Tile boundary side."""
@@ -123,11 +170,7 @@ class DirectionalWall(BaseItem):
             profile = self.destruction_profile.placement_spec
             if profile is not None:
                 return profile
-        return WorldPlacementSpec(
-            kind=WorldPlacementKind.BOUNDARY,
-            occupies_bands=True,
-            vertical_extent_steps=self.vertical_extent_steps,
-        )
+        return _cached_wall_placement_spec(True, self.vertical_extent_steps)
 
     def get_boundary_structure(self) -> BoundaryStructure:
         """Return the wall's current structural contribution."""
@@ -135,8 +178,91 @@ class DirectionalWall(BaseItem):
             structure = self.destruction_profile.boundary_structure
             if structure is not None:
                 return structure
-        return BoundaryStructure(structure=self.structure_kind, material=self.material,
-                                 blocked_channels=self.blocked_channels)
+        return _cached_wall_boundary_structure(self.structure_kind, self.material, self.blocked_channels)
+
+    @classmethod
+    def _create_bulk_wall(
+        cls,
+        *,
+        item_id: str = "environment.directional_wall",
+        name: str = "Directional Wall",
+        structure_kind: BoundaryStructureKind = BoundaryStructureKind.WALL,
+        material: Material = Material.STONE,
+        armor_class: int | None = None,
+        vertical_extent_steps: int = 2,
+        blocked_channels: tuple[WorldEdgeChannel, ...] = DIRECTIONAL_CHANNELS,
+        is_targetable: bool = True,
+        include_in_senses_objects: bool = True,
+        include_in_adjacent_senses_objects: bool = True,
+        include_in_available_object_actions: bool = True,
+        visual_item_name: str | None = None,
+        visual_variant_id: str | None = None,
+        wall_base: Any = None,
+        face_appearances: tuple[Any, ...] = (),
+    ) -> "DirectionalWall":
+        """Fast validated-template DirectionalWall creation for bulk map loading."""
+        global _BULK_WALL_TEMPLATE_DICT
+        if _BULK_WALL_TEMPLATE_DICT is None:
+            probe_uuid = uuid4()
+            sample = cls(source_entity_uuid=probe_uuid, is_targetable=False, item_id="environment.directional_wall")
+            BaseBlock._registry.pop(sample.uuid, None)
+            _BULK_WALL_TEMPLATE_DICT = dict(sample.__dict__)
+        obj_uuid = uuid4()
+        src_uuid = uuid4()
+        wall = _OBJECT_NEW(cls)
+        d = _BULK_WALL_TEMPLATE_DICT.copy()
+        blocks: dict[UUID, BaseBlock] = {}
+        d["uuid"] = obj_uuid
+        d["source_entity_uuid"] = src_uuid
+        d["blocks"] = blocks
+        d["active_conditions"] = {}
+        d["active_conditions_by_uuid"] = {}
+        d["condition_immunities"] = []
+        d["contextual_condition_immunities"] = {}
+        d["active_conditions_by_source"] = {}
+        d["event_handlers"] = {}
+        d["tags"] = []
+        d["item_id"] = item_id
+        d["name"] = name
+        d["structure_kind"] = structure_kind
+        d["material"] = material
+        d["armor_class"] = armor_class if armor_class is not None else (15 if material is Material.WOOD else 17)
+        d["vertical_extent_steps"] = vertical_extent_steps
+        d["blocked_channels"] = blocked_channels
+        d["is_targetable"] = is_targetable
+        d["include_in_senses_objects"] = include_in_senses_objects
+        d["include_in_adjacent_senses_objects"] = include_in_adjacent_senses_objects
+        d["include_in_available_object_actions"] = include_in_available_object_actions
+        d["visual_item_name"] = visual_item_name
+        d["visual_variant_id"] = visual_variant_id
+        d["wall_base"] = wall_base
+        d["face_appearances"] = face_appearances
+        d["architecture"] = True
+        if is_targetable:
+            health = cls.create_item_health(src_uuid, 18 if material is Material.WOOD else 27)
+            blocks[health.uuid] = health
+            d["health"] = health
+            d["destruction_profile"] = _cached_wall_destruction_profile(name, material)
+        else:
+            d["health"] = None
+            d["destruction_profile"] = None
+        _OBJECT_SETATTR(wall, "__dict__", d)
+        _OBJECT_SETATTR(wall, "__pydantic_extra__", None)
+        _OBJECT_SETATTR(wall, "__pydantic_fields_set__", set(_BULK_WALL_FIELDS_SET))
+        _OBJECT_SETATTR(wall, "__pydantic_private__", {
+            "_attached_light_sources": set(),
+            "_concealment_holders": (),
+            "_destruction_in_progress": False,
+            "_destruction_lineage_uuid": None,
+        })
+        BaseBlock._registry[obj_uuid] = wall
+        return wall
+
+
+_OBJECT_NEW = object.__new__
+_OBJECT_SETATTR = object.__setattr__
+_BULK_WALL_TEMPLATE_DICT: Optional[dict[str, Any]] = None
+_BULK_WALL_FIELDS_SET = frozenset({"is_targetable", "item_id", "source_entity_uuid", "name", "material", "vertical_extent_steps", "structure_kind"})
 
 
 class OpenDirectionalDoorAction(BaseAction):

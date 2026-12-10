@@ -22,7 +22,7 @@ from dnd.types.event_facts import EventType, SpatialChangeType
 from dnd.types.senses import PerceivedContact, PerceivedSpatialEffect, SensesSnapshot
 from dnd.player.audience import PlayerAudience, perceived_entities, resolve_audience
 from dnd.player.facts import (
-    AudienceFact, ActorBirth, ActorChangeFact, BodyRecord, ItemRecord, AttackFact, DamageResultFact, HealFact, ItemChargeFact, LifeFact, PlayerItem,
+    AreaTransitionFact, AudienceFact, ActorBirth, ActorChangeFact, BodyRecord, ItemRecord, AttackFact, DamageResultFact, HealFact, ItemChargeFact, LifeFact, PlayerItem,
     PlayerActor, PlayerCharacterSheet, PlayerFact, SheetChanges, SheetPatch, PlayerHUDPatch, PlayerHUDSnapshot, PlayerInitialization, PlayerLineage, PlayerNode, PlayerSequence,
     PlayerState, PlayerUpdate, SensoryFact, SensoryRows, SpatialEffectContent, SpatialEffectSighting, SpatialFact, TurnFact,
     StructureChange, StructureRows, StructureStore,
@@ -37,7 +37,7 @@ from dnd.player.world_reduction import fold_static_rows, fold_world_update
 # These received families have ordinary state presentation, without a separate
 # actor cue. This describes the reducer below; it is not a second dispatcher.
 STATE_PRESENTATION_KINDS = frozenset({
-    "temporary_hit_points", "spatial", "turn", "sensory", "audience", "item_charge", "faction",
+    "temporary_hit_points", "spatial", "turn", "sensory", "audience", "item_charge", "faction", "area_transition",
 })
 
 
@@ -54,14 +54,15 @@ def copy_target(target: PlayerState) -> PlayerState:
         structure=StructureStore(tile_looks=dict(target.structure.tile_looks),
             boundary_structures=dict(target.structure.boundary_structures), tiles=dict(target.structure.tiles),
             objects=dict(target.structure.objects), connectors=dict(target.structure.connectors),
-            regions=dict(target.structure.regions)),
+            regions=dict(target.structure.regions), areas=dict(target.structure.areas)),
         actors=dict(target.actors),
         items=dict(target.items), spatial_content=dict(target.spatial_content),
         spatial_commit_cursors=dict(target.spatial_commit_cursors),
         senses=None if senses is None else copy_senses_snapshot(senses),
         entity_members=dict(target.entity_members), object_contact_members=dict(target.object_contact_members),
         effect_members=dict(target.effect_members), light_sources=dict(target.light_sources),
-        remembered_effects=dict(target.remembered_effects))
+        remembered_effects=dict(target.remembered_effects),
+        actor_areas=dict(target.actor_areas))
 
 
 def enter_item(target: PlayerState, record: ItemRecord) -> None:
@@ -580,6 +581,17 @@ def apply_player_fact(target: PlayerState, fact: PlayerFact, values: ComposedVal
                 target.round_number = fact.round_number
             if fact.event_type in (EventType.TURN_START, EventType.TURN_END, EventType.ENCOUNTER_END):
                 target.current_actor_uuid = fact.entity_uuid if fact.event_type is EventType.TURN_START else None
+        case AreaTransitionFact():
+            target.area_transitions = (*target.area_transitions, fact)
+            held_areas = set(target.actor_areas.get(fact.entity_uuid, ()))
+            if fact.transition == "entered":
+                held_areas.add(fact.area_id)
+            else:
+                held_areas.discard(fact.area_id)
+            if held_areas:
+                target.actor_areas[fact.entity_uuid] = tuple(sorted(held_areas))
+            else:
+                target.actor_areas.pop(fact.entity_uuid, None)
     apply_record_fact(target, fact)
 
 
@@ -774,6 +786,8 @@ def apply_structure_rows(store: StructureStore, rows: StructureRows) -> None:
     store.objects.update((row.look.item_uuid, row) for row in rows.objects)
     store.connectors.update((row.connector_uuid, row) for row in rows.connectors)
     store.regions.update((row.region_id, row) for row in rows.regions)
+    store.areas.update((row.region_id, row) for row in rows.regions)
+    store.areas.update((row.region_id, row) for row in rows.areas)
 
 
 def apply_structure_change(store: StructureStore, change: StructureChange) -> None:
@@ -794,7 +808,8 @@ def reduce_initialization(initialization: PlayerInitialization, *,
     views) never ask: the structure feed is the renderer's, separate from what a seat knows (its observed world)."""
     target = PlayerState(generation=initialization.generation, observer_uuid=initialization.observer_uuid,
                          world=initialization.world,
-                         audience=resolve_audience(initialization.observer_uuid, initialization.audience))
+                         audience=resolve_audience(initialization.observer_uuid, initialization.audience),
+                         atmosphere=initialization.world.atmosphere)
     check_spell_declarations(initialization.nodes, initialization.version_rows, initialization.resolutions)
     target = reduce_nodes(target, initialization.nodes, initialization.version_rows,
                      initialization.bodies, initialization.world_updates, initialization.sensory_rows)

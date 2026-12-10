@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from collections import deque
 from collections.abc import Mapping
+import heapq
 
 from dnd.core.base_block import BaseBlock
 from dnd.core.content.battlefields import BattlefieldDefinition
@@ -288,13 +288,22 @@ def _has_cross_faction_path(
     )
     if not hostile_pairs:
         return True
-    if any(
-        grid.get_path(first_position, second_position) is not None
-        for first, second in hostile_pairs
-        for first_position in positions[first].values()
-        for second_position in positions[second].values()
-    ):
-        return True
+    # Avoid unbounded full-map Dijkstra allocations (max_distance=None) on giant multi-level maps.
+    is_large_map = grid.tile_count() > 20_000 or grid.width * grid.height > 64_000
+    for first, second in hostile_pairs:
+        for first_position in positions[first].values():
+            for second_position in positions[second].values():
+                if is_large_map:
+                    span = (
+                        abs(first_position[0] - second_position[0])
+                        + abs(first_position[1] - second_position[1])
+                        + abs(first_position[2] - second_position[2]) * 5
+                    )
+                    max_dist: int | None = max(40, span * 3 + 20)
+                else:
+                    max_dist = None
+                if grid.get_path(first_position, second_position, max_distance=max_dist) is not None:
+                    return True
     return any(
         _has_interactable_topology_path(
             grid,
@@ -319,14 +328,19 @@ def _has_interactable_topology_path(
     explicitly expose a closed spatial-open state, while retaining terrain,
     walls, and all other cell/directional blockers.
     """
-    if not _topology_cell_walkable(grid, start):
+    if not _topology_cell_walkable(grid, start) or not _topology_cell_walkable(grid, end):
         return False
-    pending = deque((start,))
+
+    def _heuristic(pos: WorldPosition) -> int:
+        return max(abs(pos[0] - end[0]), abs(pos[1] - end[1])) + abs(pos[2] - end[2])
+
+    pending: list[tuple[int, int, WorldPosition]] = [(_heuristic(start), 0, start)]
     visited = {start}
     while pending:
-        current = pending.popleft()
+        _, steps, current = heapq.heappop(pending)
         if current == end:
             return True
+        next_steps = steps + 1
         for dx, dy in (
             (-1, -1),
             (-1, 0),
@@ -344,7 +358,7 @@ def _has_interactable_topology_path(
                 if not _topology_transition_allows(grid, current, candidate):
                     continue
                 visited.add(candidate)
-                pending.append(candidate)
+                heapq.heappush(pending, (next_steps + _heuristic(candidate), next_steps, candidate))
         for connector in grid.get_connectors_at(current):
             if not connector.enabled or not grid.connector_supports_are_current(connector):
                 continue
@@ -358,7 +372,7 @@ def _has_interactable_topology_path(
             if connector.aperture is not None and not _topology_transition_allows(grid, current, candidate):
                 continue
             visited.add(candidate)
-            pending.append(candidate)
+            heapq.heappush(pending, (next_steps + _heuristic(candidate), next_steps, candidate))
     return False
 
 

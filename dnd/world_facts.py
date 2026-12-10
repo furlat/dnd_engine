@@ -13,9 +13,10 @@ from dnd.core.events import (
 from dnd.types.event_facts import AppliedWorldFact, KeyedTileChange, KeyedTileFields, project_world_connector
 from dnd.core.item_types import ContainerState, ItemLocation, ItemPresentationState
 from dnd.types.world import CardinalDirection, LightLevel, cell_key, key_cell
+from dnd.types.atmosphere import WorldAtmosphereState
 from dnd.types.position import WorldPosition
 from dnd.types.actor_facts import ConditionFact
-from dnd.types.display_regions import DisplayRegion
+from dnd.types.display_regions import DisplayRegion, index_areas_by_cell
 from dnd.types.world_placement import CARDINAL_DELTAS, WorldPlacementKind, placement_support_cells
 
 
@@ -39,8 +40,16 @@ class WorldFacts:
     camouflaged_by_holder: dict[UUID, set[UUID]] = field(default_factory=dict)
     # Per column, the levels holding a support (a facade over a column with none below its top hangs over the void).
     support_levels: dict[tuple[int, int], set[int]] = field(default_factory=dict)
-    # The map's authored display regions (buildings, storeys, rooms), as its cold world recorded them.
+    # The map's authored display regions (buildings, storeys, rooms, areas), as its cold world recorded them.
     regions: tuple[DisplayRegion, ...] = ()
+    regions_by_id: dict[str, DisplayRegion] = field(default_factory=dict)
+    areas_by_cell: dict[WorldPosition, tuple[str, ...]] = field(default_factory=dict)
+    atmosphere: WorldAtmosphereState | None = None
+
+
+def world_areas_at(world: WorldFacts, position: WorldPosition) -> tuple[str, ...]:
+    """Sorted unique area/region identifiers covering `position`."""
+    return world.areas_by_cell.get(position, ())
 
 
 def world_objects_at(world: WorldFacts, positions: set[WorldPosition]) -> set[UUID]:
@@ -318,6 +327,9 @@ def apply_world_fact(
                     structure.objects.setdefault(identity, world.objects[identity])
             world.tiles = {row.position: row for row in event.tiles}
             world.regions = event.regions
+            world.regions_by_id = {region.region_id: region for region in event.regions}
+            world.areas_by_cell = index_areas_by_cell(event.regions)
+            world.atmosphere = event.atmosphere
             world.support_levels = {}
             for position in world.tiles:
                 _index_support(world, position, True)

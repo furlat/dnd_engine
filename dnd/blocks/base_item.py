@@ -709,7 +709,8 @@ class BaseItem(BaseBlock):
             base_height_steps=base_height_steps,
             orientation=orientation,
         )
-        self.synchronize_floor_placement(placement)
+        if self.tile_uuid != placement.tile_uuid or self.position != placement.position or placement.removed_bands:
+            self.synchronize_floor_placement(placement)
         return placement
 
     def synchronize_floor_placement(
@@ -1323,6 +1324,8 @@ class WorldItem(BaseItem):
     def get_world_placement_spec(self) -> WorldPlacementSpec:
         if self.integrity is ItemIntegrity.DESTROYED and self.destruction_profile is not None:
             return super().get_world_placement_spec()
+        if not self.removed_local_bands:
+            return self.world_placement_spec
         return self.world_placement_spec.model_copy(update={"removed_local_bands": self.removed_local_bands})
 
     def get_boundary_structure(self) -> BoundaryStructure | None:

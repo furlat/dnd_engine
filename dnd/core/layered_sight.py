@@ -47,39 +47,54 @@ for _west in (0, 1):
         _STEP_SLOT[2 * _west + _south, STEP_DIAGONAL] = ENTRY_STEPS.index((_sx, _sy))
 _STEP_SLOT.setflags(write=False)
 
-@dataclass(slots=True)
-class LineStore:
-    """One channel's blocking facts over a box (x0, y0 its first cell, `width` x `height` cells), per band from
-    `lowest` (index 0; supports below the ground make it negative) up, the last band holding none; cell (x, y) of
-    band index b at row b * width + x, column y of `stride` (`line_store_stride`; a code table is kept per stride).
-    `reads`, CELL_SLOTS per cell: slot ENTRY_SLOTS + k whether a route entering the cell by ENTRY_STEPS[k] is
-    blocked by the crossing (its edge, or a corner with no open bridge, `crossing_layers`); slot LEFT_SLOTS + k
-    whether the cell that step leaves stops the channel at its centre; slot k either; the NO_READ slot of each group
-    always False. `stops` (one per cell), whether its centre stops the channel in
-    that band (a blocking centre, or a cell with no ground support in bands 0 and 1). `diags` (one per cell), its
-    diagonal blockers in that band (DIAG_RISING, DIAG_FALLING bits); `has_diagonals` whether any was ever written;
-    `diagonal_index`, once read until the next write, where they are (`_diagonal_index`)."""
-    x0: int
-    y0: int
-    width: int
-    height: int
-    stride: int
-    reads: np.ndarray
-    stops: np.ndarray
-    diags: np.ndarray
-    lowest: int = 0
-    has_diagonals: bool = False
-    diagonal_index: Optional[tuple[np.ndarray, Optional[tuple[int, int, int, int]]]] = None
-
-
 # A store cell's slots, three groups of READ_SLOTS: both reads at once (entry or left stop), the entry read alone,
 # the left-stop read alone.
 CELL_SLOTS = 3 * READ_SLOTS
 ENTRY_SLOTS = READ_SLOTS
 LEFT_SLOTS = 2 * READ_SLOTS
+# Packed uint32 word layout per cell:
+#   bits  0..7 : BOTH   (entry | left, ENTRY_STEPS[0..7])
+#   bits  9..16: ENTRY  (ENTRY_SLOTS + k)
+#   bits 18..25: LEFT   (LEFT_SLOTS + k)
+#   bit  27    : STOP_WORD_BIT (centre stop)
+#   bits 28..29: DIAG_WORD_SHIFT (DIAG_RISING=1, DIAG_FALLING=2)
+STOP_WORD_BIT = np.uint32(1 << 27)
+DIAG_WORD_SHIFT = 28
+DIAG_WORD_MASK = np.uint32(0b11 << DIAG_WORD_SHIFT)
+BOTH_BITS_MASK = np.uint32((1 << NO_READ) - 1)
+ENTRY_BITS_MASK = np.uint32(((1 << NO_READ) - 1) << ENTRY_SLOTS)
+LEFT_BITS_MASK = np.uint32(((1 << NO_READ) - 1) << LEFT_SLOTS)
+
+_STEP_MASK = np.where(_STEP_SLOT < NO_READ, np.uint32(1) << _STEP_SLOT.astype(np.uint32), np.uint32(0)).astype(np.uint32)
+_STEP_MASK.setflags(write=False)
+
 # Row strides are multiples of this many cells, so stores of nearby heights share a code table.
 STRIDE_STEP = 32
 FRAME_SIDE = 2 * ROUTE_TABLE_RADIUS + 1
+
+
+@dataclass(slots=True)
+class LineStore:
+    """One channel's blocking facts over a box (x0, y0 its first cell, `width` x `height` cells), per band from
+    `lowest` (index 0; supports below the ground make it negative) up, the last band holding none; cell (x, y) of
+    band index b uses slab `band_slot[b]` (0 is the shared empty zero-slab) at row x, column y of `stride`
+    (`line_store_stride`; a code table is kept per stride).
+    `words`, uint32 bitmask per cell: bits 0..7 BOTH (entry | left for ENTRY_STEPS[k]), bits 9..16 ENTRY alone,
+    bits 18..25 LEFT alone, bit 27 centre STOP (`STOP_WORD_BIT`), bits 28..29 diagonal blockers (`DIAG_RISING`,
+    `DIAG_FALLING`); `has_diagonals` whether any was ever written; `diagonal_index`, once read until the next write,
+    where they are (`_diagonal_index`)."""
+    x0: int
+    y0: int
+    width: int
+    height: int
+    stride: int
+    band_count: int
+    band_slot: np.ndarray
+    words: np.ndarray
+    lowest: int = 0
+    slab_count: int = 1
+    has_diagonals: bool = False
+    diagonal_index: Optional[tuple[np.ndarray, Optional[tuple[int, int, int, int]]]] = None
 
 
 def line_store_stride(height: int) -> int:
@@ -87,19 +102,44 @@ def line_store_stride(height: int) -> int:
     return max(STRIDE_STEP, -(-height // STRIDE_STEP) * STRIDE_STEP)
 
 
-def new_line_store(x0: int, y0: int, width: int, height: int, bands: int, lowest: int = 0) -> LineStore:
+def new_line_store(x0: int, y0: int, width: int, height: int, bands: int, lowest: int = 0,
+                   *, slab_capacity: int = 16) -> LineStore:
     """An empty store over the box, `bands` bands from `lowest` (the last holding none)."""
     stride = line_store_stride(height)
-    return LineStore(x0, y0, width, height, stride, np.zeros((bands, width, stride, CELL_SLOTS), dtype=bool),
-                     np.zeros((bands, width, stride), dtype=bool), np.zeros((bands, width, stride), dtype=np.uint8),
-                     lowest)
+    cap = max(2, min(max(bands, 2), slab_capacity))
+    return LineStore(
+        x0, y0, width, height, stride, bands,
+        np.zeros(bands, dtype=np.int32),
+        np.zeros((cap, width, stride), dtype=np.uint32),
+        lowest,
+    )
+
+
+def ensure_band_slab(store: LineStore, layer: int) -> int:
+    """Return the active uint32 slab index for band `layer`, allocating on first write."""
+    slot = int(store.band_slot[layer])
+    if slot != 0:
+        return slot
+    slot = store.slab_count
+    cap = store.words.shape[0]
+    if slot >= cap:
+        new_cap = min(max(store.band_count, slot + 1), max(cap + 16, slot + 1))
+        grown = np.zeros((new_cap, store.width, store.stride), dtype=np.uint32)
+        grown[:slot] = store.words[:slot]
+        store.words = grown
+    store.band_slot[layer] = slot
+    store.slab_count = slot + 1
+    return slot
 
 
 def _diagonal_index(store: LineStore) -> tuple[np.ndarray, Optional[tuple[int, int, int, int]]]:
     """The cells holding a diagonal in any band: their count over each box from the store's first cell to (x, y)
     exclusive (a summed area table, (width + 1) x (height + 1)), and the map box around them (None: none)."""
     if store.diagonal_index is None:
-        held = store.diags[:, :, :store.height].any(axis=0)
+        if store.slab_count <= 1:
+            held = np.zeros((store.width, store.height), dtype=bool)
+        else:
+            held = ((store.words[1:store.slab_count, :, :store.height] & DIAG_WORD_MASK) != 0).any(axis=0)
         counts = np.zeros((store.width + 1, store.height + 1), dtype=np.int32)
         counts[1:, 1:] = held.cumsum(axis=0).cumsum(axis=1)
         xs, ys = np.nonzero(held)
@@ -131,21 +171,38 @@ def write_line_store(store: LineStore, layer: int, box: tuple[int, int, int, int
     stops."""
     xs = slice(box[0] - store.x0, box[2] - store.x0 + 1)
     ys = slice(box[1] - store.y0, box[3] - store.y0 + 1)
-    store.reads[layer, xs, ys, ENTRY_SLOTS:ENTRY_SLOTS + NO_READ] = np.moveaxis(entries, 0, -1)
-    store.stops[layer, xs, ys] = stops
-    store.diags[layer, xs, ys] = diags
-    store.has_diagonals |= bool(diags.any())
+    if xs.start >= xs.stop or ys.start >= ys.stop:
+        return
+    has_diag = bool(diags.any())
+    if store.band_slot[layer] == 0 and not entries.any() and not stops.any() and not has_diag:
+        return
+    slot = ensure_band_slab(store, layer)
+    slab = store.words[slot]
+    entry_u8 = np.packbits(entries, axis=0, bitorder="little")[0]
+    written_bits = (
+        (entry_u8.astype(np.uint32) << ENTRY_SLOTS)
+        | np.where(stops, STOP_WORD_BIT, np.uint32(0))
+        | ((diags.astype(np.uint32) & np.uint32(0b11)) << DIAG_WORD_SHIFT)
+    )
+    keep_mask = ~(ENTRY_BITS_MASK | STOP_WORD_BIT | DIAG_WORD_MASK)
+    slab[xs, ys] = (slab[xs, ys] & keep_mask) | written_bits
+    store.has_diagonals |= has_diag
     store.diagonal_index = None
     ring = (max(xs.start - 1, 0), min(xs.stop + 1, store.width), max(ys.start - 1, 0), min(ys.stop + 1, store.height))
-    for slot, (step_x, step_y) in enumerate(ENTRY_STEPS):
+    rw, rh = ring[1] - ring[0], ring[3] - ring[2]
+    left_mask = np.zeros((rw, rh), dtype=np.uint32)
+    for entry_slot, (step_x, step_y) in enumerate(ENTRY_STEPS):
         # A cell of the ring whose left cell (one step back) lies in the store.
         x_lo, x_hi = max(ring[0], step_x), min(ring[1], store.width + step_x)
         y_lo, y_hi = max(ring[2], step_y), min(ring[3], store.height + step_y)
         if x_lo < x_hi and y_lo < y_hi:
-            store.reads[layer, x_lo:x_hi, y_lo:y_hi, LEFT_SLOTS + slot] = store.stops[
-                layer, x_lo - step_x:x_hi - step_x, y_lo - step_y:y_hi - step_y]
-    near = store.reads[layer, ring[0]:ring[1], ring[2]:ring[3]]
-    near[..., :NO_READ] = near[..., ENTRY_SLOTS:ENTRY_SLOTS + NO_READ] | near[..., LEFT_SLOTS:LEFT_SLOTS + NO_READ]
+            neighbor_stops = (slab[x_lo - step_x:x_hi - step_x, y_lo - step_y:y_hi - step_y] & STOP_WORD_BIT) != 0
+            left_mask[x_lo - ring[0]:x_hi - ring[0], y_lo - ring[2]:y_hi - ring[2]] |= np.where(
+                neighbor_stops, np.uint32(1 << (LEFT_SLOTS + entry_slot)), np.uint32(0)
+            )
+    near = slab[ring[0]:ring[1], ring[2]:ring[3]]
+    both = ((near >> ENTRY_SLOTS) & BOTH_BITS_MASK) | (left_mask >> LEFT_SLOTS)
+    near[...] = (near & ~(LEFT_BITS_MASK | BOTH_BITS_MASK)) | left_mask | both
 
 
 @dataclass(frozen=True, slots=True)
@@ -290,24 +347,24 @@ def lines_clear(store: LineStore, origin_x: np.ndarray, origin_y: np.ndarray, so
     band, no floor where the line reaches that floor's height (`slabs_clear`). Positions are map coordinates inside
     the store's box, whose bands cover every height the lines pass.
 
-    Every line of every origin at once: step k reads the store at its origin's cell plus its route code
-    (`store_codes`) plus its band (`step_bands`), in its entry slot at the band of its crossing; for each cell k strictly
-    between, step k + 1's code reads its left-stop slot (the cell that step leaves is cell k) at the band of cell k's
-    centre. The origin is never read as left, nor the target (no step leaves it). Both reads of a step are one, in
-    its both slot, wherever cell k's centre and step k + 1's crossing share a band (every step of a line that
-    crosses no band boundary); a boundary between them parts the two reads (the boundary passes find those steps)."""
+    Every line of every origin at once: step k reads the store at its origin's cell plus its route offset
+    (`store_codes`) at the band of its crossing via `band_slot`, masking its entry/both bit in the packed `uint32`
+    word; for each cell k strictly between, when a band boundary parts cell k's centre from step k + 1's crossing,
+    the left-stop bit is read at cell k's band and step k + 1 reads its entry bit alone."""
     dx, dy = target_x - origin_x, target_y - origin_y
     routes, rows = route_geometry(np.abs(dx), np.abs(dy))
     span = int(routes.lengths[rows].max(initial=1))
-    index = store_codes(dx, dy, routes, rows, store.stride, span)
-    scale = store.width * store.stride * CELL_SLOTS
+    cell_offsets, masks = store_codes(dx, dy, routes, rows, store.stride, span)
+    plane_stride = store.width * store.stride
+    origin_flat = ((origin_x - store.x0) * store.stride + (origin_y - store.y0)).astype(np.int32)
+    cells = cell_offsets + origin_flat[:, None]
     start = (source_feet // BAND_FEET).astype(np.int32)
     end = (target_feet // BAND_FEET).astype(np.int32)
     sign, crossings = np.sign(end - start).astype(np.int32), np.abs(end - start)
-    index += (((origin_x - store.x0) * store.stride + (origin_y - store.y0)) * CELL_SLOTS + NO_READ
-              + (start - store.lowest) * scale).astype(np.int32)[:, None]
-    reads = store.reads.reshape(-1)
-    blocked = np.zeros(len(index), dtype=bool)
+    band_idx = np.broadcast_to((start - store.lowest)[:, None], cells.shape).copy()
+    band_slot = store.band_slot
+    words = store.words.reshape(-1)
+    blocked = np.zeros(len(cells), dtype=bool)
     crossing = np.flatnonzero(crossings)
     if crossing.size:
         # The lines crossing band boundaries, most first: a boundary's pass moves a leading slice of them. Each
@@ -332,47 +389,49 @@ def lines_clear(store: LineStore, origin_x: np.ndarray, origin_y: np.ndarray, so
                         * (start_c[:lines] + sign_c[:lines] * passed + (sign_c[:lines] < 0)))[:, None]
             moved[:lines] += signed[:lines] > boundary * q[:lines]
             moved_c[:lines] += signed_c[:lines] > boundary * qc[:lines]
-        index[crossing] += (sign_c[:, None] * moved) * scale
+        band_idx[crossing] += sign_c[:, None] * moved
         if span > 2:
             # Cell k's centre (step k's centre fraction) against step k + 1's crossing.
             apart = moved[:, 2:span] - moved_c[:, 1:span - 1]
             line, step = np.nonzero(apart)
-            owner, step = crossing[line], step + 2
-            both = index[owner, step]
-            index[owner, step] = both + ENTRY_SLOTS
-            left = both + LEFT_SLOTS - (sign_c[line] * apart[line, step - 2]) * scale
-            blocked[owner[reads.take(left)]] = True
+            if line.size:
+                owner, step = crossing[line], step + 2
+                both_mask = masks[owner, step] & BOTH_BITS_MASK
+                masks[owner, step] = both_mask << ENTRY_SLOTS
+                left_band = band_idx[owner, step] - sign_c[line] * apart[line, step - 2]
+                left_words = words.take(band_slot[left_band] * plane_stride + cells[owner, step])
+                blocked[owner[(left_words & (both_mask << LEFT_SLOTS)) != 0]] = True
     near = (_near_diagonal_lines(store, origin_x, origin_y, target_x, target_y) if store.has_diagonals and span > 2
             else np.zeros(0, dtype=np.intp))
     if near.size:
         # A cell strictly between holding a diagonal in its centre's band (as `_walk_line` reads it): the line crosses
         # it when the step entering it and the next one enter and leave on its two sides (`DIAGONAL_CROSSINGS`).
-        cells = index[near, 1:span - 1] // CELL_SLOTS
+        diag_band = band_idx[near, 1:span - 1].copy()
         if crossing.size:
             # A line crossing band boundaries reads a centre at the bands its crossing has not passed yet.
-            at = np.full(len(index), -1, dtype=np.intp)
+            at = np.full(len(cells), -1, dtype=np.intp)
             at[crossing] = np.arange(crossing.size)
             at = at[near]
             moving = np.flatnonzero(at >= 0)
             if moving.size:
-                lines = at[moving]
-                cells[moving] += (sign_c[lines, None] * (moved_c[lines, 1:span - 1] - moved[lines, 1:span - 1])
-                                  * (store.width * store.stride))
-        held = store.diags.reshape(-1).take(cells)
+                lines_m = at[moving]
+                diag_band[moving] += sign_c[lines_m, None] * (moved_c[lines_m, 1:span - 1] - moved[lines_m, 1:span - 1])
+        held = (words.take(band_slot[diag_band] * plane_stride + cells[near, 1:span - 1])
+                >> DIAG_WORD_SHIFT) & np.uint32(0b11)
         near_rows = rows[near]
         steps = _STEP_SLOT.reshape(-1).take((8 * (dx[near] < 0) + 4 * (dy[near] < 0)).astype(np.int32)[:, None]
                                             + routes.kind[near_rows, :span].astype(np.int32))
         crossed = DIAGONAL_CROSSINGS[steps[:, 1:span - 1], steps[:, 2:span]]
         blocked[near] |= ((held & crossed) != 0).any(axis=1, where=routes.between[near_rows, 1:span - 1] != 0)
-    blocked |= reads.take(index).any(axis=1)
+    blocked |= ((words.take(band_slot[band_idx] * plane_stride + cells) & masks) != 0).any(axis=1)
     # A line within one column passes that column's centre in every band strictly between its ends' bands.
     upright = np.flatnonzero((dx == 0) & (dy == 0) & (np.abs(end - start) > 1) & ~blocked)
     for line in upright.tolist():
         low, high = sorted((int(start[line]), int(end[line])))
         x, y = int(origin_x[line]) - store.x0, int(origin_y[line]) - store.y0
         # It passes the centre, on both diagonals: a diagonal blocker there stops it too.
-        bands = slice(low + 1 - store.lowest, high - store.lowest)
-        blocked[line] = bool(store.stops[bands, x, y].any() or store.diags[bands, x, y].any())
+        slots = band_slot[low + 1 - store.lowest:high - store.lowest]
+        blocked[line] = bool((store.words[slots, x, y] & (STOP_WORD_BIT | DIAG_WORD_MASK)).any())
     rows = np.flatnonzero(~blocked)
     blocked[rows] = ~slabs_clear(origin_x[rows], origin_y[rows], source_feet[rows], target_x[rows], target_y[rows],
                                  target_feet[rows], slabs)
@@ -380,55 +439,64 @@ def lines_clear(store: LineStore, origin_x: np.ndarray, origin_y: np.ndarray, so
 
 
 def _store_code_rows(dx: np.ndarray, dy: np.ndarray, routes: RouteGeometry, rows: np.ndarray, stride: int
-                     ) -> np.ndarray:
-    """The routes to (dx, dy) (their quadrant `rows` of `routes`) as store codes for a row stride: per step, the
-    offset of the cell it enters from the origin's cell (x times `stride`, plus y), times CELL_SLOTS, plus the slot
-    of its step (`_STEP_SLOT`): in the entry group for step 1, in the both group after (`lines_clear`); NO_READ for
-    the origin's step and the padding."""
+                     ) -> tuple[np.ndarray, np.ndarray]:
+    """The routes to (dx, dy) (their quadrant `rows` of `routes`) as cell offsets for a row stride and bitmasks:
+    per step, the offset of the cell it enters from the origin's cell (x times `stride`, plus y), and the uint32
+    read bitmask (`_STEP_MASK`): in the entry group for step 1, in the both group after (`lines_clear`); 0 for the
+    origin's step and the padding."""
     sign_x = np.where(dx < 0, -1, 1).astype(np.int32)[:, None]
     sign_y = np.where(dy < 0, -1, 1).astype(np.int32)[:, None]
     kind = routes.kind[rows].astype(np.int32)
-    slot = _STEP_SLOT.reshape(-1).take((8 * (dx < 0) + 4 * (dy < 0)).astype(np.int32)[:, None] + kind)
-    # Step 1 leaves the origin, whose stop is never read: its entry alone; every later step both at once.
-    slot = slot + np.where(np.arange(kind.shape[1]) == 1, ENTRY_SLOTS, 0)[None, :]
-    offset = sign_x * routes.off_x[rows].astype(np.int32) * stride + sign_y * routes.off_y[rows].astype(np.int32)
-    return np.where(kind != 0, offset * CELL_SLOTS + slot, NO_READ).astype(np.int32)
+    base_mask = _STEP_MASK.reshape(-1).take((8 * (dx < 0) + 4 * (dy < 0)).astype(np.int32)[:, None] + kind)
+    # Step 1 leaves the origin, whose stop is never read: its entry bit alone; every later step both at once.
+    step1 = np.arange(kind.shape[1]) == 1
+    masks = np.where(kind != 0, np.where(step1[None, :], base_mask << ENTRY_SLOTS, base_mask), np.uint32(0))
+    offsets = np.where(
+        kind != 0,
+        sign_x * routes.off_x[rows].astype(np.int32) * stride + sign_y * routes.off_y[rows].astype(np.int32),
+        0,
+    ).astype(np.int32)
+    return offsets, masks
 
 
 @lru_cache(maxsize=4)
-def _kept_store_rows(stride: int) -> tuple[np.ndarray, np.ndarray]:
-    """The store codes of every (dx, dy) within ROUTE_GEOMETRY_RADIUS for a row stride, less NO_READ (so padding
-    is zero and zeroed memory is touched only where rows are filled), row (dx + R) * FRAME_SIDE + (dy + R); and the
-    radius it is filled to (`_kept_store_codes` fills it)."""
-    return np.zeros((FRAME_SIDE * FRAME_SIDE, FRAME_SIDE), dtype=np.int32), np.full(1, -1, dtype=np.int64)
+def _kept_store_rows(stride: int) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """The cell offsets and bitmasks of every (dx, dy) within ROUTE_GEOMETRY_RADIUS for a row stride, row
+    (dx + R) * FRAME_SIDE + (dy + R); and the radius filled to (`_kept_store_codes` fills it)."""
+    return (np.zeros((FRAME_SIDE * FRAME_SIDE, FRAME_SIDE), dtype=np.int32),
+            np.zeros((FRAME_SIDE * FRAME_SIDE, FRAME_SIDE), dtype=np.uint32),
+            np.full(1, -1, dtype=np.int64))
 
 
-def _kept_store_codes(stride: int, radius: int) -> np.ndarray:
-    """The kept store codes of a stride (`_kept_store_rows`), filled to at least `radius`, in all four quadrants,
-    from the kept geometry (one band of radii at a time)."""
-    codes, filled = _kept_store_rows(stride)
+def _kept_store_codes(stride: int, radius: int) -> tuple[np.ndarray, np.ndarray]:
+    """The kept cell offsets and bitmasks of a stride (`_kept_store_rows`), filled to at least `radius`, in all
+    four quadrants, from the kept geometry (one band of radii at a time)."""
+    offsets, masks, filled = _kept_store_rows(stride)
     if filled[0] < radius:
         size_x, size_y = _grown_pairs(int(filled[0]), radius)
         dx = np.concatenate((size_x, -size_x, size_x, -size_x))
         dy = np.concatenate((size_y, size_y, -size_y, -size_y))
-        built = _store_code_rows(dx, dy, _kept_route_geometry(radius),
-                                 np.abs(dx) * (ROUTE_GEOMETRY_RADIUS + 1) + np.abs(dy), stride)
-        codes[(dx + ROUTE_GEOMETRY_RADIUS) * FRAME_SIDE + (dy + ROUTE_GEOMETRY_RADIUS), :2 * radius + 1] = (
-            built[:, :2 * radius + 1] - NO_READ)
+        built_off, built_mask = _store_code_rows(dx, dy, _kept_route_geometry(radius),
+                                                 np.abs(dx) * (ROUTE_GEOMETRY_RADIUS + 1) + np.abs(dy), stride)
+        row_ids = (dx + ROUTE_GEOMETRY_RADIUS) * FRAME_SIDE + (dy + ROUTE_GEOMETRY_RADIUS)
+        span = 2 * radius + 1
+        offsets[row_ids, :span] = built_off[:, :span]
+        masks[row_ids, :span] = built_mask[:, :span]
         filled[0] = radius
-    return codes
+    return offsets, masks
 
 
 def store_codes(dx: np.ndarray, dy: np.ndarray, routes: RouteGeometry, rows: np.ndarray, stride: int, span: int
-                ) -> np.ndarray:
-    """The store codes (`_store_code_rows`) of the first `span` steps of the routes to (dx, dy), whose quadrant
-    rows of `routes` are `rows`, less NO_READ, as a new array: kept within ROUTE_GEOMETRY_RADIUS, built beyond it.
-    A reader adds NO_READ back with its own offset."""
+                ) -> tuple[np.ndarray, np.ndarray]:
+    """The cell offsets and bitmasks (`_store_code_rows`) of the first `span` steps of the routes to (dx, dy),
+    whose quadrant rows of `routes` are `rows`, as fresh arrays: kept within ROUTE_GEOMETRY_RADIUS, built beyond it."""
     reach = max(int(np.abs(dx).max(initial=0)), int(np.abs(dy).max(initial=0)))
     if reach > ROUTE_GEOMETRY_RADIUS:
-        return _store_code_rows(dx, dy, routes, rows, stride)[:, :span] - NO_READ
-    return _kept_store_codes(stride, reach)[:, :span][(dx + ROUTE_GEOMETRY_RADIUS) * FRAME_SIDE
-                                                     + (dy + ROUTE_GEOMETRY_RADIUS)]
+        off, msk = _store_code_rows(dx, dy, routes, rows, stride)
+        return off[:, :span], msk[:, :span]
+    off, msk = _kept_store_codes(stride, reach)
+    idx = (dx + ROUTE_GEOMETRY_RADIUS) * FRAME_SIDE + (dy + ROUTE_GEOMETRY_RADIUS)
+    return off[:, :span][idx], msk[:, :span][idx]
 
 
 @lru_cache(maxsize=1)

@@ -15,6 +15,7 @@ __all__ = [
     "EntityCreatedEvent", "EntityLevelAddedEvent", "ControllerAssignmentChangedEvent",
     "EntityLevelRemovedEvent",
     "SpatialEffectChangeEvent", "SpatialEffectInteractionEvent", "AreaReachEvent",
+    "AreaEnteredEvent", "AreaLeftEvent",
     "D20Event", "SavingThrowEvent", "SkillCheckEvent",
     "RollModificationOperation", "RollModification", "DiceRollResultEvent",
     "DamageRollPacket",
@@ -34,8 +35,9 @@ __all__ = [
     "DeathSaveEvent", "InstantDeathEvent", "DeathEvent",
 ]
 
+from dnd.types.atmosphere import WorldAtmosphereState
 from dnd.types.position import WorldPosition
-from dnd.types.display_regions import DisplayRegion
+from dnd.types.display_regions import DisplayRegion, EnvironmentKind
 
 from dnd.types.event_facts import (JOINS_A_STEP, SIMULTANEOUS_ENTRIES, GroupEntryKind, HandlerGroupDispatch, LandingKind, EventType as EventType, EventPhase as EventPhase, MovementTrajectory as MovementTrajectory, SpatialChangeType as SpatialChangeType, WorldTileState as WorldTileState, KeyedTileChange, WorldConnectorState as WorldConnectorState)
 
@@ -816,6 +818,7 @@ class WorldInitializedEvent(Event):
     connectors: Tuple[WorldConnectorState, ...] = ()
     # The map author's buildings, storeys and rooms (display layout, never read by a rule).
     regions: Tuple[DisplayRegion, ...] = ()
+    atmosphere: Optional[WorldAtmosphereState] = None
 
 
 class MechanismInstallEvent(Event):
@@ -3730,6 +3733,40 @@ class AreaReachEvent(Event):
         return set(self.newly_reached_positions)
 
 
+class AreaEnteredEvent(Event):
+    """Committed fact that an entity entered a named display region or area."""
+
+    name: str = Field(default="Area Entered")
+    event_type: EventType = Field(default=EventType.AREA_ENTERED, frozen=True)
+    entity_uuid: UUID
+    area_id: str = Field(min_length=1)
+    area_name: Optional[str] = None
+    environment_kind: Optional[EnvironmentKind] = None
+    description_id: Optional[str] = None
+    position: WorldPosition
+    previous_position: Optional[WorldPosition] = None
+
+    def get_affected_positions(self) -> Set[WorldPosition]:
+        return {self.position} if self.previous_position is None else {self.position, self.previous_position}
+
+
+class AreaLeftEvent(Event):
+    """Committed fact that an entity left a named display region or area."""
+
+    name: str = Field(default="Area Left")
+    event_type: EventType = Field(default=EventType.AREA_LEFT, frozen=True)
+    entity_uuid: UUID
+    area_id: str = Field(min_length=1)
+    area_name: Optional[str] = None
+    environment_kind: Optional[EnvironmentKind] = None
+    description_id: Optional[str] = None
+    position: WorldPosition
+    previous_position: Optional[WorldPosition] = None
+
+    def get_affected_positions(self) -> Set[WorldPosition]:
+        return {self.position} if self.previous_position is None else {self.position, self.previous_position}
+
+
 class SpatialEffectChangeEvent(Event):
     """Committed lifecycle fact for one independent spatial condition."""
 
@@ -4626,6 +4663,12 @@ class WindExposureEvent(Event):
         default=0,
         ge=0,
         description="Wind speed in miles per hour.",
+    )
+    direction_deg: Optional[float] = Field(
+        default=None,
+        ge=0.0,
+        lt=360.0,
+        description="Optional compass bearing in degrees from which the wind blows.",
     )
     source_description: str = Field(
         default="wind",

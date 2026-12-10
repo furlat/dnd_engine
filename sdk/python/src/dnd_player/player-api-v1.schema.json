@@ -1633,6 +1633,139 @@
       "type": "object",
       "additionalProperties": false
     },
+    "AreaTransitionFact": {
+      "description": "An observed or controlled actor crossing into or out of a named area.",
+      "properties": {
+        "kind": {
+          "const": "area_transition",
+          "default": "area_transition",
+          "title": "Kind",
+          "type": "string"
+        },
+        "transition": {
+          "enum": [
+            "entered",
+            "left"
+          ],
+          "title": "Transition",
+          "type": "string"
+        },
+        "entity_uuid": {
+          "format": "uuid",
+          "title": "Entity Uuid",
+          "type": "string"
+        },
+        "area_id": {
+          "title": "Area Id",
+          "type": "string"
+        },
+        "area_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Area Name"
+        },
+        "environment_kind": {
+          "anyOf": [
+            {
+              "enum": [
+                "outdoor",
+                "covered_open",
+                "indoor",
+                "underground"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Environment Kind"
+        },
+        "description_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Description Id"
+        },
+        "position": {
+          "maxItems": 3,
+          "minItems": 3,
+          "prefixItems": [
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
+          ],
+          "title": "Position",
+          "type": "array"
+        },
+        "previous_position": {
+          "anyOf": [
+            {
+              "maxItems": 3,
+              "minItems": 3,
+              "prefixItems": [
+                {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                }
+              ],
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Previous Position"
+        }
+      },
+      "required": [
+        "transition",
+        "entity_uuid",
+        "area_id",
+        "position"
+      ],
+      "title": "AreaTransitionFact",
+      "type": "object",
+      "additionalProperties": false
+    },
     "AttachmentRequest": {
       "additionalProperties": false,
       "properties": {
@@ -6340,7 +6473,7 @@
     },
     "DisplayRegion": {
       "additionalProperties": false,
-      "description": "One authored group. cells are its footprint supports; roof_cells the roof slabs (or flat roof terrace)\ncovering it; openings the stairwell and hatch cells left open in its floors or roof; members its boundary and\ncover objects (walls, doors, window frames and inserts, fences, stair and bridge bodies); connectors the\nauthored ids of the stairs reaching it. Heights are native five-foot steps.",
+      "description": "One authored group or named area. cells are its footprint supports; roof_cells the roof slabs (or flat roof\nterrace) covering it; openings the stairwell and hatch cells left open in its floors or roof; members its boundary\nand cover objects (walls, doors, window frames and inserts, fences, stair and bridge bodies); connectors the\nauthored ids of the stairs reaching it. Heights are native five-foot steps.",
       "properties": {
         "region_id": {
           "minLength": 1,
@@ -6351,7 +6484,13 @@
           "enum": [
             "building",
             "storey",
-            "room"
+            "room",
+            "area",
+            "district",
+            "courtyard",
+            "plaza",
+            "dungeon",
+            "secret"
           ],
           "title": "Kind",
           "type": "string"
@@ -6476,6 +6615,100 @@
             "type": "string"
           },
           "title": "Connectors",
+          "type": "array"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Name"
+        },
+        "environment_kind": {
+          "anyOf": [
+            {
+              "enum": [
+                "outdoor",
+                "covered_open",
+                "indoor",
+                "underground"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Environment Kind"
+        },
+        "acoustic_preset": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Acoustic Preset"
+        },
+        "ambience_cue": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ambience Cue"
+        },
+        "atmosphere_override": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/WorldAtmosphereState"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "description_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Description Id"
+        },
+        "source_mode": {
+          "default": "auto",
+          "enum": [
+            "auto",
+            "manual"
+          ],
+          "title": "Source Mode",
+          "type": "string"
+        },
+        "tags": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Tags",
           "type": "array"
         }
       },
@@ -8286,6 +8519,8 @@
         "spatial_effect_changed",
         "spatial_effect_interaction",
         "area_reached",
+        "area_entered",
+        "area_left",
         "fire_exposure",
         "exposed_flame_ignited",
         "wind_exposure",
@@ -15345,6 +15580,7 @@
                   "action": "#/$defs/ActionFact",
                   "actor_change": "#/$defs/ActorChangeFact",
                   "area_reach": "#/$defs/AreaReachFact",
+                  "area_transition": "#/$defs/AreaTransitionFact",
                   "attack": "#/$defs/AttackFact",
                   "audience": "#/$defs/AudienceFact",
                   "damage": {
@@ -15396,6 +15632,9 @@
                 },
                 {
                   "$ref": "#/$defs/AreaReachFact"
+                },
+                {
+                  "$ref": "#/$defs/AreaTransitionFact"
                 },
                 {
                   "$ref": "#/$defs/MovementFact"
@@ -16010,6 +16249,17 @@
           "type": "integer",
           "minimum": -9007199254740991,
           "maximum": 9007199254740991
+        },
+        "atmosphere": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/WorldAtmosphereState"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [
@@ -16527,8 +16777,8 @@
           "maximum": 9007199254740991
         },
         "player_schema_version": {
-          "const": 33,
-          "default": 33,
+          "const": 34,
+          "default": 34,
           "title": "Player Schema Version",
           "type": "integer",
           "minimum": -9007199254740991,
@@ -21275,7 +21525,8 @@
             "tiles": [],
             "objects": [],
             "connectors": [],
-            "regions": []
+            "regions": [],
+            "areas": []
           }
         },
         "tiles_removed": {
@@ -21402,6 +21653,14 @@
             "$ref": "#/$defs/DisplayRegion"
           },
           "title": "Regions",
+          "type": "array"
+        },
+        "areas": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/DisplayRegion"
+          },
+          "title": "Areas",
           "type": "array"
         }
       },
@@ -23117,6 +23376,77 @@
       "title": "WeaponSlot",
       "type": "string"
     },
+    "WorldAtmosphereState": {
+      "additionalProperties": false,
+      "description": "Optional world or local-area atmosphere specification.",
+      "properties": {
+        "preset_id": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Named atmosphere/lighting preset identifier (e.g. bright_noon, golden_hour, cavern_dark).",
+          "title": "Preset Id"
+        },
+        "time_of_day_hours": {
+          "anyOf": [
+            {
+              "exclusiveMaximum": 24.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Local solar clock time in hours [0.0, 24.0).",
+          "title": "Time Of Day Hours"
+        },
+        "weather": {
+          "anyOf": [
+            {
+              "enum": [
+                "clear",
+                "overcast",
+                "rain",
+                "storm",
+                "snow",
+                "fog",
+                "ash"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Active ambient weather mode.",
+          "title": "Weather"
+        },
+        "wind": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/WorldWindState"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Ambient wind direction, strength, and turbulence."
+        }
+      },
+      "title": "WorldAtmosphereState",
+      "type": "object"
+    },
     "WorldCellPlane": {
       "description": "One Z of a world update; shared identities are outside these batches.",
       "properties": {
@@ -23780,6 +24110,38 @@
       "title": "WorldUpdate",
       "type": "object",
       "additionalProperties": false
+    },
+    "WorldWindState": {
+      "additionalProperties": false,
+      "description": "Ambient wind vector and turbulence parameters for foliage, cloth, and particle presentation.",
+      "properties": {
+        "direction_deg": {
+          "default": 35.0,
+          "description": "Compass bearing in degrees from which ambient wind blows.",
+          "exclusiveMaximum": 360.0,
+          "minimum": 0.0,
+          "title": "Direction Deg",
+          "type": "number"
+        },
+        "strength": {
+          "default": 0.58,
+          "description": "Normalized ambient wind strength (0 calm, 1 brisk, >1 gale).",
+          "maximum": 3.0,
+          "minimum": 0.0,
+          "title": "Strength",
+          "type": "number"
+        },
+        "swirl": {
+          "default": 0.65,
+          "description": "Turbulent swirl factor for foliage and cloth animation.",
+          "maximum": 2.0,
+          "minimum": 0.0,
+          "title": "Swirl",
+          "type": "number"
+        }
+      },
+      "title": "WorldWindState",
+      "type": "object"
     },
     "ApiError": {
       "oneOf": [

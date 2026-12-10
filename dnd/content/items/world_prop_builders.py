@@ -72,12 +72,12 @@ WORLD_PROP_PROFILES = MappingProxyType({
         "Conifer", "A rooted evergreen with a dense spire of branches.",
         "Felled conifer", "Broken trunk and evergreen branches make difficult terrain.", ((0, 0),),
         hit_points=35, vertical_extent_steps=3, blocks_optics=True, blocks_propagation=True,
-        difficult_debris=True, shoveable=False, visual_variants=("slender", "broad_boughs", "wide")),
+        difficult_debris=True, shoveable=False, visual_variants=("slender", "broad_boughs", "wide", "snow", "snow_heavy")),
     "environment.vegetation.bare_tree": WorldPropProfile(
         "Bare tree", "A leafless rooted trunk with spreading bare branches.",
         "Felled bare tree", "Splintered trunk and branches make difficult terrain.", ((0, 0),),
         hit_points=25, vertical_extent_steps=3, blocks_propagation=True, difficult_debris=True,
-        shoveable=False, visual_variants=("forked", "branching")),
+        shoveable=False, visual_variants=("forked", "branching", "snow")),
     "environment.vegetation.tree_stump": WorldPropProfile(
         "Tree stump", "A low rooted remainder of a tree trunk.",
         "Splintered stump", "Wood fragments leave the floor passable.", ((0, 0),),
@@ -158,13 +158,14 @@ WORLD_PROP_PROFILES = MappingProxyType({
         "Roofed well", "A stone well with a wooden roof and a working clean-water draw mechanism.",
         "Collapsed well", "Broken masonry and roof timbers cover the sealed well mouth.",
         ((0, 0),), material=Material.STONE, hit_points=30, vertical_extent_steps=2,
-        difficult_debris=True, blocks_propagation=True, shoveable=False, water="pump"),
+        difficult_debris=True, blocks_propagation=True, shoveable=False, water="pump",
+        visual_variants=("snow",)),
     "environment.furniture.pitched_tent": WorldPropProfile(
         "Pitched tent", "A small pegged canvas tent occupying two floor spaces.",
         "Collapsed tent", "Torn canvas and poles make the floor difficult terrain.",
         ((0, 0), (1, 0)), material=Material.FABRIC, hit_points=10,
         difficult_debris=True, blocks_optics=True, blocks_propagation=True, shoveable=False,
-        visual_variants=("red",)),
+        visual_variants=("red", "olive", "charcoal", "patched")),
     "environment.furniture.pavilion_tent": WorldPropProfile(
         "Pavilion tent", "A pegged square canvas pavilion with hanging side curtains.",
         "Collapsed pavilion", "Torn curtains and poles make the floor difficult terrain.",
@@ -405,6 +406,7 @@ WORLD_PROP_PROFILES = MappingProxyType({
         footprint_offsets=((0, 0),), material=Material.WOOD, hit_points=20,
         difficult_debris=True, vertical_extent_steps=1,
         blocks_optics=False, blocks_propagation=False,
+        visual_variants=('snow',),
     ),
     "environment.furniture.large_crate_stack": WorldPropProfile(
         name='Large crate stack', description='A tall, tightly packed stack of wooden crates.',
@@ -728,6 +730,7 @@ WORLD_PROP_PROFILES = MappingProxyType({
         difficult_debris=True, vertical_extent_steps=1,
         blocks_optics=False, blocks_propagation=True,
         blocks_movement=True, occupies_bands=True,
+        visual_variants=("mossy",),
     ),
     'environment.furniture.workshop_apparatus': WorldPropProfile(
         name='Workshop apparatus', description='Workshop apparatus.',
@@ -1166,7 +1169,11 @@ WORLD_PROP_PROFILES = MappingProxyType({
         name="Armor stand", description="A stand for a full suit of armor.",
         destroyed_name="Toppled armor stand", destroyed_description="Bent frame; passable.",
         footprint_offsets=((0, 0),), material=Material.METAL,
-        visual_variants=("gilded_plate",),
+        visual_variants=(
+            "gilded_plate", "breastplate", "chain_mail", "chain_shirt", "half_plate",
+            "hide", "leather", "padded", "plate", "ring_mail", "scale_mail",
+            "splint", "studded_leather",
+        ),
     ),
     "environment.furniture.manikin": WorldPropProfile(
         name="Wooden manikin", description="A featureless wooden manikin for hanging clothes.",
@@ -1240,9 +1247,10 @@ WORLD_PROP_PROFILES = MappingProxyType({
         blocks_movement=False, occupies_bands=False, visual_variants=("red_frayed", "green", "red_white_striped"),
     ),
     "environment.furniture.tavern_sign": WorldPropProfile(
-        name="Tavern sign", description="A sign showing a pale yellow bear skull on blue.",
+        name="Tavern sign", description="A sign hanging beside an inn or shop doorway.",
         destroyed_name="Broken sign", destroyed_description="Splintered sign against the wall.",
         footprint_offsets=((0, 0),), hit_points=5, blocks_movement=False, occupies_bands=False,
+        visual_variants=("boot", "key", "loaf", "tankard"),
     ),
     "environment.furniture.mounted_shield": WorldPropProfile(
         name="Mounted kite shield", description="A kite shield bearing a three-spoke emblem, hung on the wall.",
@@ -1580,6 +1588,1274 @@ WORLD_PROP_PROFILES = MappingProxyType({
         destroyed_name="Torn shop awning", destroyed_description="Ripped canvas cloth and snapped wooden poles.",
         footprint_offsets=((0, 0),), material=Material.FABRIC, hit_points=8,
         blocks_movement=False, occupies_bands=False, shoveable=False,
+        visual_variants=("red_white", "green", "blue"),
+    ),
+    # ---- Dec 2026 plain content rows (tree sizes, city dressing, church/temple props, snow, siege) ----
+    # Tree maturity sizes (`tree_sizes.md`)
+    "environment.vegetation.broadleaf_tree_young": WorldPropProfile(
+        "Young broadleaf tree", "A slender rooted sapling with a compact leafy crown.",
+        "Felled young tree", "Cut timber and branches leave the floor passable.", ((0, 0),),
+        material=Material.WOOD, hit_points=15, vertical_extent_steps=2,
+        blocks_optics=False, blocks_propagation=False, difficult_debris=False, shoveable=False,
+    ),
+    "environment.vegetation.broadleaf_tree_mature": WorldPropProfile(
+        "Mature broadleaf tree", "A tall, broad-crowned rooted tree with a heavy trunk.",
+        "Felled mature tree", "Massive trunk and limbs make difficult terrain.", ((0, 0),),
+        material=Material.WOOD, hit_points=60, vertical_extent_steps=4,
+        blocks_optics=True, blocks_propagation=True, difficult_debris=True, shoveable=False,
+    ),
+    "environment.vegetation.bare_tree_mature": WorldPropProfile(
+        "Mature bare tree", "A tall leafless rooted trunk with wide skeletal branches.",
+        "Felled bare tree", "Heavy splintered limbs make difficult terrain.", ((0, 0),),
+        material=Material.WOOD, hit_points=35, vertical_extent_steps=4,
+        blocks_optics=False, blocks_propagation=True, difficult_debris=True, shoveable=False,
+    ),
+    # City dressing Round 1 & Round 2 (`city_dressing_kit.md`)
+    "environment.furniture.pentice": WorldPropProfile(
+        "Pentice", "A sloped tiled eave shelter bracketed to a street facade.",
+        "Collapsed pentice", "Broken tiles and snapped brackets clutter the gutter.", ((0, 0),),
+        material=Material.WOOD, hit_points=10, vertical_extent_steps=2,
+        blocks_movement=False, occupies_bands=False, shoveable=False,
+        visual_variants=("clay", "clay_end_l", "clay_end_r", "slate", "slate_end_l", "slate_end_r"),
+    ),
+    "environment.furniture.window_box": WorldPropProfile(
+        "Window box", "A narrow timber planter fixed beneath a window sill.",
+        "Smashed window box", "Spilled soil and splintered boards lie along the wall.", ((0, 0),),
+        material=Material.WOOD, hit_points=4, vertical_extent_steps=1,
+        blocks_movement=False, occupies_bands=False, shoveable=False,
+        visual_variants=("herbs", "upper"),
+    ),
+    "environment.furniture.door_hood": WorldPropProfile(
+        "Door hood", "A bracketed pitched canopy shielding a doorway from rain.",
+        "Broken door hood", "Splintered roof boards fallen beneath the lintel.", ((0, 0),),
+        material=Material.WOOD, hit_points=10, vertical_extent_steps=2,
+        blocks_movement=False, occupies_bands=False, shoveable=False,
+        visual_variants=("timber", "slate"),
+    ),
+    "environment.furniture.hoist_beam": WorldPropProfile(
+        "Hoist beam", "A projecting upper-storey timber gantry beam with a pulley block.",
+        "Snapped hoist beam", "A broken pulley beam hangs from the wall.", ((0, 0),),
+        material=Material.WOOD, hit_points=15, vertical_extent_steps=1,
+        blocks_movement=False, occupies_bands=False, shoveable=False,
+    ),
+    "environment.furniture.timber_porch": WorldPropProfile(
+        "Timber porch", "A post-supported open wooden porch sheltering a cottage entrance.",
+        "Collapsed porch", "Broken porch posts and roof shingles make difficult terrain.", ((0, 0),),
+        material=Material.WOOD, hit_points=25, vertical_extent_steps=2,
+        blocks_movement=False, occupies_bands=False, difficult_debris=True, shoveable=False,
+    ),
+    "environment.furniture.wall_shrine": WorldPropProfile(
+        "Wall shrine", "A small recessed street shrine mounted to a masonry facade.",
+        "Shattered wall shrine", "Broken stonework and wax litter the wall base.", ((0, 0),),
+        material=Material.STONE, hit_points=15, vertical_extent_steps=2,
+        blocks_movement=False, occupies_bands=False, shoveable=False,
+        visual_variants=("unlit",),
+    ),
+    "environment.furniture.wall_fountain": WorldPropProfile(
+        "Wall fountain", "A carved stone basin fed by a wall spout.",
+        "Broken wall fountain", "Cracked stonework blocks the spout.", ((0, 0),),
+        material=Material.STONE, hit_points=30, vertical_extent_steps=2,
+        shoveable=False, water="pump",
+    ),
+    "environment.furniture.cellar_hatch": WorldPropProfile(
+        "Cellar hatch", "A sloped timber bulkhead hatch over street cellar steps.",
+        "Smashed cellar hatch", "Broken hatch planks cover the cellar lip.", ((0, 0),),
+        material=Material.WOOD, hit_points=18, vertical_extent_steps=1,
+        blocks_movement=False, occupies_bands=False, shoveable=False,
+    ),
+    "environment.furniture.scaffold": WorldPropProfile(
+        "Timber scaffold", "An open frame of lashed construction poles and plank walkways.",
+        "Collapsed scaffold", "Tangled poles and broken planks make difficult terrain.", ((0, 0),),
+        material=Material.WOOD, hit_points=15, vertical_extent_steps=2,
+        blocks_movement=False, occupies_bands=False, difficult_debris=True, shoveable=False,
+        visual_variants=("top",),
+    ),
+    "environment.furniture.hitching_rail": WorldPropProfile(
+        "Hitching rail", "A horizontal timber bar set on two posts for tying mounts.",
+        "Broken hitching rail", "Splintered rail posts leave the space passable.", ((0, 0),),
+        material=Material.WOOD, hit_points=10, vertical_extent_steps=1, shoveable=False,
+    ),
+    "environment.furniture.pillory": WorldPropProfile(
+        "Pillory", "A standing wooden frame with hinged collar and wrist boards.",
+        "Smashed pillory", "Broken frame timbers leave the square passable.", ((0, 0),),
+        material=Material.WOOD, hit_points=18, vertical_extent_steps=2, shoveable=False,
+    ),
+    "environment.furniture.stocks": WorldPropProfile(
+        "Stocks", "A low timber frame and bench with hinged ankle cutouts.",
+        "Broken stocks", "Splintered boards leave the floor passable.", ((0, 0),),
+        material=Material.WOOD, hit_points=15, vertical_extent_steps=1, shoveable=False,
+    ),
+    "environment.furniture.wayside_shrine": WorldPropProfile(
+        "Wayside shrine", "A freestanding carved stone roadside shrine pedestal.",
+        "Toppled wayside shrine", "Broken stone fragments make difficult terrain.", ((0, 0),),
+        material=Material.STONE, hit_points=35, vertical_extent_steps=2,
+        difficult_debris=True, shoveable=False,
+    ),
+    "environment.furniture.wayside_cross": WorldPropProfile(
+        "Wayside cross", "A tall weathered stone cross planted beside a road.",
+        "Broken wayside cross", "Shattered stone segments make difficult terrain.", ((0, 0),),
+        material=Material.STONE, hit_points=35, vertical_extent_steps=2,
+        difficult_debris=True, shoveable=False,
+    ),
+    "environment.furniture.hitching_ring": WorldPropProfile(
+        "Hitching ring", "A forged iron ring bolted into a wall for tying mounts.",
+        "Bent hitching ring", "A broken iron staple left in the mortar.", ((0, 0),),
+        material=Material.METAL, hit_points=12, vertical_extent_steps=1,
+        blocks_movement=False, occupies_bands=False, shoveable=False,
+    ),
+    "environment.furniture.boot_scraper": WorldPropProfile(
+        "Boot scraper", "A low wrought-iron bar fixed beside a doorstep.",
+        "Bent boot scraper", "Twisted iron scrap at the wall edge.", ((0, 0),),
+        material=Material.METAL, hit_points=10, vertical_extent_steps=1,
+        blocks_movement=False, occupies_bands=False, shoveable=False,
+    ),
+    "environment.furniture.wall_trough": WorldPropProfile(
+        "Wall trough", "A carved stone watering trough set flush against a wall.",
+        "Cracked wall trough", "Broken basin stone spills water across the cobbles.", ((0, 0),),
+        material=Material.STONE, hit_points=30, vertical_extent_steps=1,
+        shoveable=False, water="pump",
+    ),
+    "environment.furniture.mounting_block": WorldPropProfile(
+        "Mounting block", "A stepped stone block for mounting horses.",
+        "Chipped mounting block", "Stone rubble leaves the lane passable.", ((0, 0),),
+        material=Material.STONE, hit_points=30, vertical_extent_steps=1, shoveable=False,
+    ),
+    "environment.furniture.washing_line": WorldPropProfile(
+        "Washing line", "A high rope strung with hanging laundry overhead.",
+        "Cut washing line", "Fallen rope and damp cloth lie on the cobbles.", ((0, 0),),
+        material=Material.FABRIC, hit_points=4, vertical_extent_steps=3,
+        blocks_movement=False, occupies_bands=False, shoveable=False,
+        visual_variants=("end", "seg"),
+    ),
+    "environment.furniture.bunting": WorldPropProfile(
+        "Festival bunting", "An overhead line of painted cloth pennants.",
+        "Torn bunting", "Shredded cloth pennants litter the lane.", ((0, 0),),
+        material=Material.FABRIC, hit_points=4, vertical_extent_steps=3,
+        blocks_movement=False, occupies_bands=False, shoveable=False,
+        visual_variants=("end", "seg"),
+    ),
+    # Church furniture (`temple_kit.md` §3–4, `shared_props`)
+    "environment.furniture.altar_freestanding": WorldPropProfile(
+        "Freestanding altar", "A broad dressed-stone high altar spanning two tiles.",
+        "Shattered altar", "Broken altar slabs make difficult terrain.", ((0, 0), (1, 0)),
+        material=Material.STONE, hit_points=40, vertical_extent_steps=2,
+        difficult_debris=True, shoveable=False,
+    ),
+    "environment.furniture.church_pew_single": WorldPropProfile(
+        "Short church pew", "A single-tile carved wooden congregation bench.",
+        "Smashed pew", "Splintered pew boards make difficult terrain.", ((0, 0),),
+        material=Material.WOOD, hit_points=15, vertical_extent_steps=1,
+        difficult_debris=True,
+    ),
+    "environment.furniture.church_pew_double": WorldPropProfile(
+        "Church pew", "A two-tile carved wooden congregation bench.",
+        "Smashed church pew", "Splintered pew timbers make difficult terrain.", ((0, 0), (1, 0)),
+        material=Material.WOOD, hit_points=18, vertical_extent_steps=1,
+        difficult_debris=True,
+    ),
+    "environment.furniture.font_octagonal": WorldPropProfile(
+        "Octagonal font", "A carved stone baptismal font on a stepped plinth.",
+        "Broken font", "Cracked basin stone and spilled water remain.", ((0, 0),),
+        material=Material.STONE, hit_points=35, vertical_extent_steps=2, shoveable=False,
+    ),
+    "environment.furniture.pulpit": WorldPropProfile(
+        "Carved pulpit", "An elevated wooden preaching tub with side steps.",
+        "Collapsed pulpit", "Broken oak panels and steps make difficult terrain.", ((0, 0), (1, 0)),
+        material=Material.WOOD, hit_points=30, vertical_extent_steps=3,
+        difficult_debris=True, shoveable=False,
+    ),
+    "environment.furniture.lectern_eagle": WorldPropProfile(
+        "Eagle lectern", "A cast brass reading desk shaped like a spread-winged eagle.",
+        "Toppled lectern", "Bent brass metalwork lies across the floor.", ((0, 0),),
+        material=Material.METAL, hit_points=30, vertical_extent_steps=2,
+    ),
+    "environment.furniture.rood_screen_bay": WorldPropProfile(
+        "Rood screen bay", "A tall carved timber lattice screen dividing nave from chancel.",
+        "Broken rood screen", "Splintered tracery makes difficult terrain.", ((0, 0),),
+        material=Material.WOOD, hit_points=25, vertical_extent_steps=3,
+        difficult_debris=True, shoveable=False,
+    ),
+    "environment.furniture.rood_screen_door": WorldPropProfile(
+        "Rood screen archway", "The central carved gate bay of a wooden rood screen.",
+        "Broken rood archway", "Splintered screen beams make difficult terrain.", ((0, 0),),
+        material=Material.WOOD, hit_points=25, vertical_extent_steps=3,
+        blocks_movement=False, difficult_debris=True, shoveable=False,
+    ),
+    "environment.furniture.choir_stalls": WorldPropProfile(
+        "Choir stalls", "Paired high-backed carved oak choir seating.",
+        "Smashed choir stalls", "Broken stall woodwork makes difficult terrain.", ((0, 0), (1, 0)),
+        material=Material.WOOD, hit_points=30, vertical_extent_steps=2,
+        difficult_debris=True, shoveable=False,
+    ),
+    "environment.furniture.bishops_chair": WorldPropProfile(
+        "Bishop's chair", "A tall canopied oak cathedra for the presiding cleric.",
+        "Broken bishop's chair", "Splintered oak tracery lies on the floor.", ((0, 0),),
+        material=Material.WOOD, hit_points=20, vertical_extent_steps=2,
+    ),
+    "environment.furniture.sacred_fire_bowl": WorldPropProfile(
+        "Sacred fire bowl", "A bronze ritual tripod brazier holding glowing coals.",
+        "Overturned fire bowl", "Cold ash and bent bronze litter the flagstones.", ((0, 0),),
+        material=Material.METAL, hit_points=25, vertical_extent_steps=1, shoveable=False,
+    ),
+    # `shared_church` standalone prop (`church_kit.md`)
+    "environment.furniture.church_bell": WorldPropProfile(
+        "Church bell", "A heavy cast-bronze bell suspended in a timber belfry yoke.",
+        "Cracked church bell", "Split bronze and shattered yoke timbers remain.", ((0, 0),),
+        material=Material.METAL, hit_points=40, vertical_extent_steps=2, shoveable=False,
+    ),
+    # `shared_temple` live props only (`temple_kit.md` §3–4; excludes ref-only arch modules)
+    "environment.furniture.cult_plinth": WorldPropProfile(
+        "Cult plinth", "A molded stone pedestal built to elevate a statue or brazier.",
+        "Broken cult plinth", "Chipped stone blocks make difficult terrain.", ((0, 0),),
+        material=Material.STONE, hit_points=45, vertical_extent_steps=1,
+        difficult_debris=True, shoveable=False, visual_variants=("limestone", "marble"),
+    ),
+    "environment.furniture.cult_plinth_wide": WorldPropProfile(
+        "Wide cult plinth", "A broad 2x2 molded stone sanctuary pedestal.",
+        "Broken wide plinth", "Shattered masonry slabs make difficult terrain.",
+        ((0, 0), (1, 0), (0, 1), (1, 1)),
+        material=Material.STONE, hit_points=80, vertical_extent_steps=1,
+        difficult_debris=True, shoveable=False, visual_variants=("limestone", "marble"),
+    ),
+    "environment.furniture.menhir": WorldPropProfile(
+        "Standing menhir", "A weathered rough-hewn megalith planted in the turf.",
+        "Shattered menhir", "Heavy stone shards make difficult terrain.", ((0, 0),),
+        material=Material.STONE, hit_points=60, vertical_extent_steps=1,
+        difficult_debris=True, shoveable=False, visual_variants=("ft45", "ft55", "ft65"),
+    ),
+    "environment.furniture.menhir_tall": WorldPropProfile(
+        "Tall menhir", "A towering weathered standing stone blocking line of sight.",
+        "Toppled tall menhir", "Massive broken megalith blocks make difficult terrain.", ((0, 0),),
+        material=Material.STONE, hit_points=80, vertical_extent_steps=2,
+        blocks_optics=True, blocks_propagation=True, difficult_debris=True, shoveable=False,
+        visual_variants=("ft72", "ft80"),
+    ),
+    "environment.furniture.menhir_fallen": WorldPropProfile(
+        "Fallen menhir", "A toppled mossy megalith resting across two tiles.",
+        "Crushed menhir", "Low stone fragments remain on the ground.", ((0, 0), (1, 0)),
+        material=Material.STONE, hit_points=60, vertical_extent_steps=1,
+        blocks_movement=False, difficult_debris=True, shoveable=False,
+    ),
+    "environment.furniture.ring_stone": WorldPropProfile(
+        "Circle ring stone", "One weathered megalith of an ancient standing-stone ring.",
+        "Broken ring stone", "Megalith rubble makes difficult terrain.", ((0, 0),),
+        material=Material.STONE, hit_points=65, vertical_extent_steps=2,
+        blocks_propagation=True, difficult_debris=True, shoveable=False,
+        visual_variants=tuple(f"k{i:02d}" for i in range(16)),
+    ),
+    "environment.furniture.dolmen": WorldPropProfile(
+        "Stone dolmen", "A massive megalithic capstone raised on rough stone uprights.",
+        "Collapsed dolmen", "Heavy collapsed boulders make difficult terrain.",
+        ((0, 0), (1, 0), (0, 1), (1, 1)),
+        material=Material.STONE, hit_points=100, vertical_extent_steps=2,
+        blocks_propagation=True, difficult_debris=True, shoveable=False,
+    ),
+    "environment.furniture.altar_stone": WorldPropProfile(
+        "Altar stone", "A rough-hewn megalithic offering slab spanning two tiles.",
+        "Cracked altar stone", "Split stone slabs make difficult terrain.", ((0, 0), (1, 0)),
+        material=Material.STONE, hit_points=60, vertical_extent_steps=1,
+        difficult_debris=True, shoveable=False,
+    ),
+    "environment.furniture.offering_stone": WorldPropProfile(
+        "Offering stone", "A flat weathered boulder hollowed for offerings.",
+        "Broken offering stone", "Shattered stone chunks leave the ground passable.", ((0, 0),),
+        material=Material.STONE, hit_points=40, vertical_extent_steps=1, shoveable=False,
+    ),
+    "environment.furniture.idol_post": WorldPropProfile(
+        "Carved idol post", "A tall weathered timber totem carved with stylized faces.",
+        "Toppled idol post", "Split carved timber makes difficult terrain.", ((0, 0),),
+        material=Material.WOOD, hit_points=20, vertical_extent_steps=3,
+        difficult_debris=True, shoveable=False, visual_variants=("face", "four_faces", "twin"),
+    ),
+    "environment.furniture.grove_shrine": WorldPropProfile(
+        "Grove shrine", "A small timber-roofed woodland shrine post.",
+        "Collapsed grove shrine", "Broken roof shakes and posts remain.", ((0, 0),),
+        material=Material.WOOD, hit_points=25, vertical_extent_steps=3,
+        difficult_debris=True, shoveable=False,
+    ),
+    # Winter / Snow props (`snow_props.md`)
+    "environment.furniture.snowdrift": WorldPropProfile(
+        "Snowdrift", "A wind-packed bank of snow covering a single tile.",
+        "Scattered snow", "Trampled slush leaves the ground clear.", ((0, 0),),
+        material=Material.ICE, hit_points=5, vertical_extent_steps=1,
+        blocks_movement=False, occupies_bands=False, shoveable=False,
+        visual_variants=("small",),
+    ),
+    "environment.furniture.snowdrift_w2": WorldPropProfile(
+        "Wide snowdrift", "A wind-packed snow bank spanning two tiles.",
+        "Scattered snow", "Trampled slush leaves the ground clear.", ((0, 0), (1, 0)),
+        material=Material.ICE, hit_points=8, vertical_extent_steps=1,
+        blocks_movement=False, occupies_bands=False, shoveable=False,
+    ),
+    "environment.furniture.snowdrift_long": WorldPropProfile(
+        "Long snowdrift", "A deep snow bank piled along three tiles.",
+        "Scattered snow", "Trampled slush leaves the ground clear.", ((0, 0), (1, 0), (2, 0)),
+        material=Material.ICE, hit_points=10, vertical_extent_steps=1,
+        blocks_movement=False, occupies_bands=False, shoveable=False,
+    ),
+    "environment.furniture.snowdrift_wall": WorldPropProfile(
+        "Wall snowdrift", "Snow banked up against the base of a wall or doorway.",
+        "Cleared snowdrift", "Shoveled slush remains along the plinth.", ((0, 0),),
+        material=Material.ICE, hit_points=5, vertical_extent_steps=1,
+        blocks_movement=False, occupies_bands=False, shoveable=False,
+        visual_variants=("wall_low", "wall_high", "door"),
+    ),
+    "environment.furniture.snowdrift_fence": WorldPropProfile(
+        "Fence snowdrift", "Drifted snow piled along a fence line.",
+        "Cleared snowdrift", "Trampled slush remains along the rails.", ((0, 0),),
+        material=Material.ICE, hit_points=5, vertical_extent_steps=1,
+        blocks_movement=False, occupies_bands=False, shoveable=False,
+    ),
+    "environment.furniture.icicles": WorldPropProfile(
+        "Eave icicles", "A fringe of sharp icicles hanging beneath a roofline.",
+        "Shattered icicles", "Crushed ice shards melt on the ground.", ((0, 0),),
+        material=Material.ICE, hit_points=2, vertical_extent_steps=1,
+        blocks_movement=False, occupies_bands=False, shoveable=False,
+        visual_variants=("eave_slate", "eave_clay", "eave_thatch"),
+    ),
+    "environment.furniture.sled": WorldPropProfile(
+        "Wooden sled", "A low timber cargo sled on curved runners.",
+        "Broken sled", "Splintered runners leave the floor passable.", ((0, 0),),
+        material=Material.WOOD, hit_points=5, vertical_extent_steps=1,
+        blocks_movement=False, occupies_bands=False,
+    ),
+    # Siege engines (`siege_spec.md` — plain DMG bodies with idiomatic `visual_variants` state, zero new firing system!)
+    "environment.furniture.ballista": WorldPropProfile(
+        "Ballista", "A heavy timber torsion bolt-thrower mounted on a 2x2 frame.",
+        "Wrecked ballista", "Splintered arms and slack sinew make difficult terrain.",
+        ((0, 0), (1, 0), (0, 1), (1, 1)),
+        material=Material.WOOD, hit_points=50, armor_class=15, vertical_extent_steps=2,
+        difficult_debris=True, shoveable=False,
+        visual_variants=("ready", "loaded", "spent"),
+    ),
+    "environment.furniture.cannon": WorldPropProfile(
+        "Cannon", "A cast-iron wheeled field cannon on a heavy carriage.",
+        "Ruined cannon", "Broken carriage wheels and cracked iron make difficult terrain.",
+        ((0, 0), (1, 0), (0, 1), (1, 1)),
+        material=Material.METAL, hit_points=75, armor_class=19, vertical_extent_steps=2,
+        difficult_debris=True, shoveable=False,
+        visual_variants=("ready", "loaded", "spent"),
+    ),
+    "environment.furniture.mangonel": WorldPropProfile(
+        "Mangonel", "A heavy wheeled wooden throwing engine spanning 2x2 tiles.",
+        "Wrecked mangonel", "Shattered frame timbers make difficult terrain.",
+        ((0, 0), (1, 0), (0, 1), (1, 1)),
+        material=Material.WOOD, hit_points=100, armor_class=15, vertical_extent_steps=2,
+        difficult_debris=True, shoveable=False,
+        visual_variants=("ready", "loaded", "spent"),
+    ),
+    "environment.furniture.force_ballista": WorldPropProfile(
+        "Force ballista", "An arcane-crystal mounted torsion ballista on a 2x2 frame.",
+        "Wrecked force ballista", "Shattered frame and dull crystal shards make difficult terrain.",
+        ((0, 0), (1, 0), (0, 1), (1, 1)),
+        material=Material.WOOD, hit_points=50, armor_class=15, vertical_extent_steps=2,
+        difficult_debris=True, shoveable=False,
+        visual_variants=("ready", "charging", "spent"),
+    ),
+    "environment.furniture.trebuchet": WorldPropProfile(
+        "Trebuchet", "A towering counterweight siege engine occupying a 3x3 base.",
+        "Collapsed trebuchet", "Massive shattered timbers make difficult terrain.",
+        tuple((dx, dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1)),
+        material=Material.WOOD, hit_points=150, armor_class=15, vertical_extent_steps=4,
+        blocks_propagation=True, difficult_debris=True, shoveable=False,
+        visual_variants=("ready", "loaded", "spent"),
+    ),
+    "environment.furniture.lightning_spire": WorldPropProfile(
+        "Lightning spire", "A copper-coiled arcane pylon humming with static.",
+        "Shattered lightning spire", "Twisted coils and broken stone make difficult terrain.", ((0, 0),),
+        material=Material.METAL, hit_points=45, vertical_extent_steps=2,
+        difficult_debris=True, shoveable=False,
+        visual_variants=("ready", "charging", "spent"),
+    ),
+    # Misc intact `shared_props` furniture missing server rows
+    "environment.furniture.drying_rack": WorldPropProfile(
+        "Drying rack", "A timber frame strung with drying hides, fish, or laundry.",
+        "Broken drying rack", "Fallen poles leave the floor passable.", ((0, 0),),
+        material=Material.WOOD, hit_points=10, vertical_extent_steps=1,
+    ),
+    "environment.furniture.high_table": WorldPropProfile(
+        "High table", "A long elevated banquet hall table.",
+        "Smashed high table", "Broken oak planks make difficult terrain.", ((0, 0), (1, 0)),
+        material=Material.WOOD, hit_points=25, vertical_extent_steps=1, difficult_debris=True,
+    ),
+    # --- Audit drop 6-7 Dec 2026: SA dread furniture (`dungeon_props_SA.md`) ---
+    "environment.furniture.guillotine": WorldPropProfile(
+        "Guillotine", "A towering timber execution frame fitted with a weighted iron blade.",
+        "Wrecked guillotine", "Splintered upright beams and a bent blade make difficult terrain.", ((0, 0),),
+        material=Material.WOOD, hit_points=35, vertical_extent_steps=3, difficult_debris=True, shoveable=False,
+    ),
+    "environment.furniture.iron_maiden": WorldPropProfile(
+        "Iron maiden", "A hinged spiked iron torture sarcophagus standing upright.",
+        "Ruined iron maiden", "Cracked iron shells and bent spikes litter the floor.", ((0, 0),),
+        material=Material.METAL, hit_points=45, vertical_extent_steps=2, blocks_optics=True,
+        blocks_propagation=True, difficult_debris=True, shoveable=False,
+    ),
+    "environment.furniture.gibbet": WorldPropProfile(
+        "Gibbet", "A tall post suspending an iron prisoner cage overhead.",
+        "Collapsed gibbet", "Fallen iron bars and broken timber make difficult terrain.", ((0, 0),),
+        material=Material.METAL, hit_points=35, vertical_extent_steps=3, difficult_debris=True,
+        shoveable=False, visual_variants=("swaying",),
+    ),
+    "environment.furniture.stretching_rack": WorldPropProfile(
+        "Stretching rack", "A heavy timber frame with windlass rollers and shackled chains.",
+        "Smashed rack", "Broken beams and loose chains make difficult terrain.", ((0, 0), (1, 0)),
+        material=Material.WOOD, hit_points=27, vertical_extent_steps=1, difficult_debris=True, shoveable=False,
+    ),
+    "environment.furniture.breaking_wheel": WorldPropProfile(
+        "Breaking wheel", "A spoked wagon wheel mounted atop a sturdy execution post.",
+        "Shattered wheel", "Splintered spokes and post remains litter the floor.", ((0, 0),),
+        material=Material.WOOD, hit_points=20, vertical_extent_steps=2, difficult_debris=True, shoveable=False,
+    ),
+    "environment.furniture.meat_hook_rack": WorldPropProfile(
+        "Meat hook rack", "An iron-and-timber gantry hung with forged butcher hooks.",
+        "Toppled hook rack", "Tangled hooks and bent iron frame litter the floor.", ((0, 0),),
+        material=Material.METAL, hit_points=27, vertical_extent_steps=2, difficult_debris=True,
+    ),
+    "environment.furniture.spiked_chair": WorldPropProfile(
+        "Spiked chair", "A harsh interrogation chair studded with iron spikes and straps.",
+        "Smashed spiked chair", "Broken iron-studded planks make difficult terrain.", ((0, 0),),
+        material=Material.METAL, hit_points=22, vertical_extent_steps=1, difficult_debris=True,
+    ),
+    "environment.furniture.torture_press": WorldPropProfile(
+        "Torture press", "A massive screw-driven wooden pressing frame weighted with iron.",
+        "Collapsed press", "Shattered timber beams make difficult terrain.", ((0, 0),),
+        material=Material.WOOD, hit_points=30, vertical_extent_steps=2, difficult_debris=True, shoveable=False,
+    ),
+    "environment.furniture.skull_rack": WorldPropProfile(
+        "Skull rack", "A grim wooden timber frame stacked with weathered skulls.",
+        "Scattered skull rack", "Broken slats and rolling skulls cover the floor.", ((0, 0),),
+        material=Material.BONE, hit_points=12, vertical_extent_steps=2, difficult_debris=True,
+    ),
+    "environment.furniture.throne": WorldPropProfile(
+        "Throne", "An imposing high-backed seat of authority raised on a low plinth.",
+        "Shattered throne", "Broken throne fragments make difficult terrain.", ((0, 0),),
+        material=Material.STONE, hit_points=40, vertical_extent_steps=2, blocks_propagation=True,
+        difficult_debris=True, shoveable=False, visual_variants=("stone", "wood", "gold", "obsidian"),
+    ),
+    "environment.furniture.open_grave": WorldPropProfile(
+        "Open grave", "A freshly dug earthen burial pit rimmed by mounded soil.",
+        "Collapsed grave", "Slumped dirt fills the shallow excavation.", ((0, 0), (1, 0)),
+        material=Material.EARTH, hit_points=18, vertical_extent_steps=1,
+        blocks_movement=False, occupies_bands=False, difficult_debris=True, shoveable=False,
+    ),
+    "environment.furniture.grave_fence": WorldPropProfile(
+        "Grave fence", "A low wrought-iron burial plot enclosure.",
+        "Bent grave fence", "Twisted iron pickets make difficult terrain.", ((0, 0), (1, 0)),
+        material=Material.METAL, hit_points=22, vertical_extent_steps=1, difficult_debris=True, shoveable=False,
+    ),
+    "environment.furniture.ossuary": WorldPropProfile(
+        "Ossuary", "A tiered bone alcove packed neatly with ancient skulls and femurs.",
+        "Collapsed ossuary", "Spilled bones and cracked stone make difficult terrain.", ((0, 0), (1, 0)),
+        material=Material.STONE, hit_points=30, vertical_extent_steps=1, blocks_propagation=True,
+        difficult_debris=True, shoveable=False,
+    ),
+    "environment.furniture.skull_pile": WorldPropProfile(
+        "Skull pile", "A loose mound of bleached skulls heaped on the floor.",
+        "Scattered skulls", "Crushed bone fragments remain passable.", ((0, 0),),
+        material=Material.BONE, hit_points=5, vertical_extent_steps=1,
+        blocks_movement=False, occupies_bands=False, shoveable=False,
+    ),
+    "environment.furniture.rubble_heap": WorldPropProfile(
+        "Rubble heap", "A rough pile of broken masonry and fallen stone.",
+        "Cleared rubble", "Loose gravel and dust cover the stone.", ((0, 0),),
+        material=Material.STONE, hit_points=15, vertical_extent_steps=1,
+        blocks_movement=False, occupies_bands=False, difficult_debris=True, shoveable=False,
+    ),
+    "environment.furniture.scattered_arms": WorldPropProfile(
+        "Scattered arms", "Discarded shields, notched blades, and splintered spear shafts.",
+        "Shattered scrap", "Broken metal and wood remain passable.", ((0, 0),),
+        material=Material.METAL, hit_points=8, vertical_extent_steps=1,
+        blocks_movement=False, occupies_bands=False, shoveable=False,
+    ),
+    "environment.furniture.chains_and_bones": WorldPropProfile(
+        "Chains and bones", "Rusted shackles tangled among skeletal remains.",
+        "Broken chains", "Snapped links and bone splinters litter the floor.", ((0, 0),),
+        material=Material.METAL, hit_points=8, vertical_extent_steps=1,
+        blocks_movement=False, occupies_bands=False, shoveable=False,
+    ),
+    # --- Audit drop: SB monuments & ritual (`monuments_SB.md`) ---
+    "environment.furniture.column": WorldPropProfile(
+        "Stone column", "A full-height carved ashlar column supporting ceiling spans.",
+        "Broken column", "A jagged column drum surrounded by fallen stone makes difficult terrain.", ((0, 0),),
+        material=Material.STONE, hit_points=60, vertical_extent_steps=2, blocks_optics=True,
+        blocks_propagation=True, difficult_debris=True, shoveable=False,
+    ),
+    "environment.furniture.pillar": WorldPropProfile(
+        "Stone pillar", "A stout structural masonry pillar rising two levels high.",
+        "Shattered pillar", "Cracked blocks and dust make difficult terrain.", ((0, 0),),
+        material=Material.STONE, hit_points=65, vertical_extent_steps=2, blocks_optics=True,
+        blocks_propagation=True, difficult_debris=True, shoveable=False,
+        visual_variants=("square", "octagonal", "obsidian"),
+    ),
+    "environment.furniture.obelisk": WorldPropProfile(
+        "Obelisk", "A tall tapered monolith inscribed with solemn markings.",
+        "Shattered obelisk", "A fractured obelisk stump and fallen capstone make difficult terrain.", ((0, 0),),
+        material=Material.STONE, hit_points=75, vertical_extent_steps=3, blocks_optics=True,
+        blocks_propagation=True, difficult_debris=True, shoveable=False,
+        visual_variants=("stone", "obsidian", "skulls"),
+    ),
+    "environment.furniture.standing_stones": WorldPropProfile(
+        "Standing stones", "A weathered cluster of ancient upright monoliths.",
+        "Toppled stones", "Fallen weathered slabs make difficult terrain.", ((0, 0),),
+        material=Material.STONE, hit_points=70, vertical_extent_steps=2, blocks_optics=True,
+        blocks_propagation=True, difficult_debris=True, shoveable=False,
+    ),
+    "environment.furniture.knight_statue": WorldPropProfile(
+        "Knight statue", "A carved stone effigy of an armored knight upon a plinth.",
+        "Shattered knight statue", "The broken stone torso lies across its pedestal.", ((0, 0),),
+        material=Material.STONE, hit_points=50, vertical_extent_steps=2, blocks_optics=True,
+        blocks_propagation=True, difficult_debris=True, shoveable=False,
+    ),
+    "environment.furniture.hooded_statue": WorldPropProfile(
+        "Hooded statue", "A solemn robed statue peering from beneath a deep stone cowl.",
+        "Shattered hooded statue", "The fallen stone figure rests across its plinth.", ((0, 0),),
+        material=Material.STONE, hit_points=50, vertical_extent_steps=2, blocks_optics=True,
+        blocks_propagation=True, difficult_debris=True, shoveable=False,
+        visual_variants=("obsidian",),
+    ),
+    "environment.furniture.gargoyle": WorldPropProfile(
+        "Gargoyle statue", "A crouched winged gargoyle carved from grim stone.",
+        "Shattered gargoyle", "Crumbled stone wings and pedestal shards litter the cell.", ((0, 0),),
+        material=Material.STONE, hit_points=45, vertical_extent_steps=2,
+        blocks_propagation=True, difficult_debris=True, shoveable=False,
+    ),
+    "environment.furniture.altar_skull": WorldPropProfile(
+        "Skull altar", "A grim sacrificial altar adorned with carved skulls and wax tapers.",
+        "Ruined skull altar", "Broken stone and spilled wax make difficult terrain.", ((0, 0),),
+        material=Material.STONE, hit_points=40, vertical_extent_steps=2, blocks_propagation=True,
+        difficult_debris=True, shoveable=False,
+    ),
+    "environment.furniture.idol_altar": WorldPropProfile(
+        "Idol altar", "A stepped stone shrine crowned by a carved pagan idol.",
+        "Toppled idol altar", "Shattered idol fragments make difficult terrain.", ((0, 0),),
+        material=Material.STONE, hit_points=40, vertical_extent_steps=2, blocks_propagation=True,
+        difficult_debris=True, shoveable=False,
+    ),
+    "environment.furniture.altar_obsidian": WorldPropProfile(
+        "Obsidian altar", "A polished dark volcanic-glass altar etched with ember channels.",
+        "Cracked obsidian altar", "Razor-sharp black glass shards make difficult terrain.", ((0, 0),),
+        material=Material.STONE, hit_points=50, vertical_extent_steps=1, blocks_propagation=True,
+        difficult_debris=True, shoveable=False,
+    ),
+    "environment.furniture.shrine_obsidian": WorldPropProfile(
+        "Low obsidian shrine", "A compact dark-stone offering shrine carved with ancient runes.",
+        "Shattered obsidian shrine", "Dark glass fragments litter the floor.", ((0, 0),),
+        material=Material.STONE, hit_points=45, vertical_extent_steps=1, blocks_propagation=True,
+        difficult_debris=True, shoveable=False,
+    ),
+    "environment.furniture.mausoleum_shrine": WorldPropProfile(
+        "Mausoleum shrine", "A towering enclosed stone reliquary monument.",
+        "Ruined mausoleum shrine", "Collapsed masonry blocks make difficult terrain.", ((0, 0),),
+        material=Material.STONE, hit_points=65, vertical_extent_steps=2, blocks_optics=True,
+        blocks_propagation=True, difficult_debris=True, shoveable=False,
+    ),
+    "environment.furniture.skull_pyramid": WorldPropProfile(
+        "Skull pyramid", "A stacked ceremonial pyramid of grinning skulls.",
+        "Scattered skull pyramid", "Spilled skulls roll across the floor.", ((0, 0),),
+        material=Material.BONE, hit_points=10, vertical_extent_steps=1, difficult_debris=True,
+    ),
+    "environment.furniture.ritual_circle": WorldPropProfile(
+        "Ritual circle", "A broad 2x2 carved arcane circle inlaid flush with the floor.",
+        "Defaced ritual circle", "Scored and cracked stone disrupts the inscription.",
+        ((0, 0), (1, 0), (0, 1), (1, 1)), material=Material.STONE, hit_points=30,
+        vertical_extent_steps=1, blocks_movement=False, occupies_bands=False, shoveable=False,
+    ),
+    "environment.furniture.skull_pedestal": WorldPropProfile(
+        "Skull pedestal", "A carved stone pedestal displaying a horned skull.",
+        "Broken pedestal", "Cracked stone fragments make difficult terrain.", ((0, 0),),
+        material=Material.STONE, hit_points=25, vertical_extent_steps=1, difficult_debris=True,
+    ),
+    "environment.furniture.skull_posts": WorldPropProfile(
+        "Skull posts", "A cluster of grim boundary stakes topped with skulls.",
+        "Broken skull posts", "Splintered stakes and skulls litter the ground.", ((0, 0),),
+        material=Material.WOOD, hit_points=15, vertical_extent_steps=2, difficult_debris=True,
+    ),
+    "environment.furniture.pillar_brazier": WorldPropProfile(
+        "Pillar brazier", "A carved stone pedestal supporting a glowing iron fire bowl.",
+        "Toppled pillar brazier", "Scattered embers and cracked stone make difficult terrain.", ((0, 0),),
+        material=Material.STONE, hit_points=35, vertical_extent_steps=1, difficult_debris=True,
+        shoveable=False, visual_variants=("stone", "obsidian"),
+    ),
+    "environment.furniture.votive_rack": WorldPropProfile(
+        "Votive candle rack", "A tiered wrought-iron stand flickering with prayer candles.",
+        "Overturned votive rack", "Bent iron and melted wax cover the floor.", ((0, 0),),
+        material=Material.METAL, hit_points=15, vertical_extent_steps=1,
+    ),
+    "environment.furniture.wall_sconce": WorldPropProfile(
+        "Wall brazier sconce", "A heavy bracketed fire sconce bolted to the wall.",
+        "Broken wall sconce", "Twisted metal and cold ash lie beneath the mount.", ((0, 0),),
+        material=Material.STONE, hit_points=15, vertical_extent_steps=2,
+        blocks_movement=False, occupies_bands=False, shoveable=False,
+        visual_variants=("stone", "obsidian"),
+    ),
+    "environment.furniture.gong": WorldPropProfile(
+        "Ceremonial gong", "A resonant suspended gong hanging within a tall frame.",
+        "Collapsed gong", "A dented disc and shattered frame make difficult terrain.", ((0, 0),),
+        material=Material.METAL, hit_points=30, vertical_extent_steps=2,
+        difficult_debris=True, shoveable=False, visual_variants=("bronze", "obsidian"),
+    ),
+    "environment.furniture.chime_rack": WorldPropProfile(
+        "Chime rack", "A tall ceremonial hanger suspending four tuned bronze bells.",
+        "Broken chime rack", "Fallen bells and snapped beams litter the floor.", ((0, 0),),
+        material=Material.WOOD, hit_points=20, vertical_extent_steps=2,
+        difficult_debris=True, visual_variants=("swaying",),
+    ),
+    "environment.furniture.bell_frame": WorldPropProfile(
+        "Bell frame", "A heavy timber belfry frame holding a cast-bronze bell.",
+        "Collapsed bell frame", "Cracked beams and a fallen bell make difficult terrain.", ((0, 0),),
+        material=Material.METAL, hit_points=40, vertical_extent_steps=2,
+        difficult_debris=True, shoveable=False,
+    ),
+    "environment.furniture.cauldron": WorldPropProfile(
+        "Cast-iron cauldron", "A dark cast-iron cauldron heated over glowing coals.",
+        "Cracked cauldron", "Split iron plates and spilled brew coat the floor.", ((0, 0),),
+        material=Material.METAL, hit_points=27, vertical_extent_steps=1,
+        difficult_debris=True, visual_variants=("tripod", "hanging", "bubbling"),
+    ),
+    # --- Audit drop: SC treasure & alchemy (`treasure_chests_SC_R4.md`) ---
+    "environment.furniture.coin_pile": WorldPropProfile(
+        "Coin pile", "A glittering heap of gold and silver coins.",
+        "Scattered coins", "Loose coins gleam across the stones.", ((0, 0),),
+        material=Material.METAL, hit_points=10, vertical_extent_steps=1,
+        blocks_movement=False, occupies_bands=False, shoveable=False,
+    ),
+    "environment.furniture.treasure_hoard": WorldPropProfile(
+        "Treasure hoard", "A lavish mound of gold coin, goblets, gems, and coffers.",
+        "Ransacked hoard", "Scattered metal and overturned coffers remain.", ((0, 0),),
+        material=Material.METAL, hit_points=25, vertical_extent_steps=1, difficult_debris=True, shoveable=False,
+    ),
+    "environment.furniture.gold_chalices": WorldPropProfile(
+        "Gold chalices", "A neat grouping of ornate ceremonial gold goblets.",
+        "Crushed chalices", "Flattened gilt vessels litter the cell.", ((0, 0),),
+        material=Material.METAL, hit_points=8, vertical_extent_steps=1,
+        blocks_movement=False, occupies_bands=False,
+    ),
+    "environment.furniture.golden_idol": WorldPropProfile(
+        "Golden idol", "A gleaming gilded statue standing upon a stepped plinth.",
+        "Toppled golden idol", "A dented gilded effigy rests beside its cracked base.", ((0, 0),),
+        material=Material.METAL, hit_points=40, vertical_extent_steps=2, difficult_debris=True, shoveable=False,
+    ),
+    "environment.furniture.gilded_crest": WorldPropProfile(
+        "Gilded wall crest", "An ornate gilded heraldic plaque mounted high on the wall.",
+        "Fallen wall crest", "A bent heraldic plaque lies below the wall.", ((0, 0),),
+        material=Material.METAL, hit_points=12, vertical_extent_steps=2,
+        blocks_movement=False, occupies_bands=False, shoveable=False,
+    ),
+    "environment.furniture.gilded_mirror": WorldPropProfile(
+        "Gilded wall mirror", "A tall beveled mirror framed in gilded filigree.",
+        "Shattered wall mirror", "Silvered glass shards litter the floor below.", ((0, 0),),
+        material=Material.GLASS, hit_points=6, vertical_extent_steps=2,
+        blocks_movement=False, occupies_bands=False, shoveable=False,
+    ),
+    "environment.furniture.gem_casket": WorldPropProfile(
+        "Gem casket", "A display pedestal cradling an open jeweled casket.",
+        "Smashed gem casket", "Splintered lacquer and broken stone litter the floor.", ((0, 0),),
+        material=Material.STONE, hit_points=20, vertical_extent_steps=1,
+    ),
+    "environment.furniture.crown_display": WorldPropProfile(
+        "Crown display", "A velvet-draped stand presenting a regal gilded crown.",
+        "Overturned crown display", "A fallen stand and torn velvet lie on the floor.", ((0, 0),),
+        material=Material.WOOD, hit_points=12, vertical_extent_steps=1,
+    ),
+    "environment.furniture.sword_in_stone": WorldPropProfile(
+        "Sword in stone", "A greatsword driven deep into a weathered mossy boulder.",
+        "Fractured sword stone", "Split stone rubble surrounds the bent blade.", ((0, 0),),
+        material=Material.STONE, hit_points=45, vertical_extent_steps=1, shoveable=False,
+    ),
+    "environment.furniture.treasure_table": WorldPropProfile(
+        "Treasure table", "A heavy table laid out with glittering relics and coin pouches.",
+        "Smashed treasure table", "Broken planks and scattered trinkets litter the floor.", ((0, 0),),
+        material=Material.WOOD, hit_points=18, vertical_extent_steps=1, difficult_debris=True,
+    ),
+    "environment.furniture.reliquary": WorldPropProfile(
+        "Reliquary", "A gilded glass-and-stone shrine housing sacred relics.",
+        "Shattered reliquary", "Broken glass and gilt shards cover the ground.", ((0, 0),),
+        material=Material.METAL, hit_points=22, vertical_extent_steps=1,
+    ),
+    "environment.furniture.alchemy_still": WorldPropProfile(
+        "Alchemy still", "A coiled copper alembic and condenser flask rack.",
+        "Shattered alchemy still", "Crushed copper coils and glass shards spill across the floor.", ((0, 0),),
+        material=Material.METAL, hit_points=18, vertical_extent_steps=2,
+        difficult_debris=True, visual_variants=("steaming",),
+    ),
+    "environment.furniture.armillary": WorldPropProfile(
+        "Armillary sphere", "Nested engraved brass celestial rings mounted on a stand.",
+        "Bent armillary sphere", "Twisted brass rings lie flattened on the floor.", ((0, 0),),
+        material=Material.METAL, hit_points=18, vertical_extent_steps=2,
+    ),
+    "environment.furniture.telescope": WorldPropProfile(
+        "Brass telescope", "A tripod-mounted astronomical refracting telescope.",
+        "Broken telescope", "Bent brass tubing and shattered lenses litter the cell.", ((0, 0),),
+        material=Material.METAL, hit_points=12, vertical_extent_steps=2,
+    ),
+    "environment.furniture.copper_vats": WorldPropProfile(
+        "Copper brewing vats", "Twin riveted copper alchemical vats linked by pipes.",
+        "Ruptured copper vats", "Dented vats and spilled residue make difficult terrain.", ((0, 0), (1, 0)),
+        material=Material.METAL, hit_points=35, vertical_extent_steps=2,
+        blocks_propagation=True, difficult_debris=True, shoveable=False,
+    ),
+    "environment.furniture.dark_mirror": WorldPropProfile(
+        "Dark standing mirror", "A towering obsidian-framed mirror with a smoky glass pane.",
+        "Shattered dark mirror", "Jagged black glass shards make difficult terrain.", ((0, 0),),
+        material=Material.GLASS, hit_points=12, vertical_extent_steps=2, blocks_optics=True,
+        difficult_debris=True, shoveable=False,
+    ),
+    "environment.furniture.stone_table_set": WorldPropProfile(
+        "Set stone banquet table", "A heavy carved stone table laid with goblets and platters.",
+        "Cracked stone table", "Broken stone slabs make difficult terrain.", ((0, 0), (1, 0)),
+        material=Material.STONE, hit_points=40, vertical_extent_steps=1,
+        blocks_propagation=True, difficult_debris=True, shoveable=False,
+    ),
+    "environment.furniture.obsidian_lectern": WorldPropProfile(
+        "Obsidian lectern", "A carved volcanic-glass reading stand edged with runes.",
+        "Shattered obsidian lectern", "Black glass fragments cover the floor.", ((0, 0),),
+        material=Material.STONE, hit_points=27, vertical_extent_steps=1,
+    ),
+    "environment.furniture.obsidian_anvil": WorldPropProfile(
+        "Obsidian anvil", "A heavy forged anvil seated on a banded obsidian block.",
+        "Cracked obsidian anvil", "Split stone and gouged iron remain.", ((0, 0),),
+        material=Material.METAL, hit_points=55, vertical_extent_steps=1, shoveable=False,
+    ),
+    "environment.furniture.candle_ledge": WorldPropProfile(
+        "Wall candle ledge", "A narrow stone wall shelf lined with melted pillar candles.",
+        "Broken candle ledge", "Fallen stone and wax lie beneath the wall.", ((0, 0),),
+        material=Material.STONE, hit_points=12, vertical_extent_steps=2,
+        blocks_movement=False, occupies_bands=False, shoveable=False,
+    ),
+    "environment.furniture.wall_drape": WorldPropProfile(
+        "Wall drape", "A tall pleated fabric drapery suspended down a wall panel.",
+        "Torn wall drape", "Shredded cloth lies folded against the wall foot.", ((0, 0),),
+        material=Material.FABRIC, hit_points=5, vertical_extent_steps=2,
+        blocks_movement=False, occupies_bands=False, shoveable=False,
+    ),
+    # --- Audit drop: SD leftovers (`leftovers_SD.md`) ---
+    "environment.furniture.war_wagon": WorldPropProfile(
+        "War wagon", "A reinforced timber-and-iron supply wagon built for rough trails.",
+        "Wrecked war wagon", "Splintered boards and broken wheels make difficult terrain.", ((0, 0), (1, 0)),
+        material=Material.WOOD, hit_points=45, vertical_extent_steps=1,
+        blocks_propagation=True, difficult_debris=True, shoveable=False,
+    ),
+    "environment.furniture.spiked_roller": WorldPropProfile(
+        "Spiked roller", "A heavy timber barricade drum studded with iron spikes.",
+        "Shattered spiked roller", "Broken logs and bent spikes make difficult terrain.", ((0, 0), (1, 0)),
+        material=Material.WOOD, hit_points=30, vertical_extent_steps=1,
+        difficult_debris=True, shoveable=False,
+    ),
+    "environment.furniture.wood_shed": WorldPropProfile(
+        "Wood shed", "A compact pitched-roof timber storage and drying shed.",
+        "Collapsed wood shed", "A heap of splintered boards makes difficult terrain.", ((0, 0), (1, 0)),
+        material=Material.WOOD, hit_points=40, vertical_extent_steps=2,
+        blocks_optics=True, blocks_propagation=True, difficult_debris=True, shoveable=False,
+    ),
+    "environment.furniture.rope_fence": WorldPropProfile(
+        "Rope fence", "Wooden stanchion posts linked by taut hemp rope along a run.",
+        "Cut rope fence", "Toppled posts and slack rope leave the cell passable.", ((0, 0),),
+        material=Material.WOOD, hit_points=8, vertical_extent_steps=1,
+    ),
+    "environment.furniture.wainscot_panel": WorldPropProfile(
+        "Wainscot panel", "A fitted lower-wall wooden panelling section spanning one cell.",
+        "Splintered wainscot", "Broken trim boards pile at the wall foot.", ((0, 0),),
+        material=Material.WOOD, hit_points=10, vertical_extent_steps=1,
+        blocks_movement=False, occupies_bands=False, shoveable=False,
+    ),
+    "environment.furniture.obsidian_forge": WorldPropProfile(
+        "Obsidian forge", "A towering volcanic-glass foundry hearth veined with embers.",
+        "Collapsed obsidian forge", "Shattered black stone and cold slag make difficult terrain.", ((0, 0),),
+        material=Material.STONE, hit_points=65, vertical_extent_steps=3,
+        blocks_optics=True, blocks_propagation=True, difficult_debris=True, shoveable=False,
+    ),
+    "environment.furniture.obsidian_workbench": WorldPropProfile(
+        "Obsidian workbench", "A stout dark-stone smithing and enchanting bench.",
+        "Broken obsidian workbench", "Split black slabs and scattered tools make difficult terrain.", ((0, 0),),
+        material=Material.STONE, hit_points=40, vertical_extent_steps=2,
+        blocks_propagation=True, difficult_debris=True, shoveable=False,
+    ),
+    "environment.furniture.shrine_post": WorldPropProfile(
+        "Shrine post", "A carved wayside timber-and-stone shrine marker.",
+        "Broken shrine post", "Fallen carved timber litters the ground.", ((0, 0),),
+        material=Material.WOOD, hit_points=18, vertical_extent_steps=2,
+    ),
+    "environment.furniture.wheel_shrine": WorldPropProfile(
+        "Obsidian wheel shrine", "A ringed obsidian ritual monument set on a carved base.",
+        "Shattered wheel shrine", "Black glass fragments make difficult terrain.", ((0, 0),),
+        material=Material.STONE, hit_points=50, vertical_extent_steps=2,
+        blocks_propagation=True, difficult_debris=True, shoveable=False,
+    ),
+    "environment.furniture.grave_mounds": WorldPropProfile(
+        "Grave mounds", "Weathered earthen burial mounds topped with small stones.",
+        "Leveled grave mounds", "Disturbed soil remains passable.", ((0, 0), (1, 0)),
+        material=Material.EARTH, hit_points=18, vertical_extent_steps=1,
+        blocks_movement=False, occupies_bands=False, shoveable=False,
+    ),
+    # --- Audit drop: obsidian architectural props (`obsidian.md`) ---
+    "environment.furniture.obsidian_bridge": WorldPropProfile(
+        "Obsidian bridge span", "A flush obsidian girder bridge segment spanning a chasm.",
+        "Broken bridge span", "Fractured black stone girder remains.", ((0, 0),),
+        material=Material.STONE, hit_points=80, vertical_extent_steps=1,
+        blocks_movement=False, occupies_bands=False, shoveable=False,
+        visual_variants=("span", "end"),
+    ),
+    "environment.furniture.fan_steps": WorldPropProfile(
+        "Grand fan steps", "A sweeping 3x2 semicircular three-riser stairway.",
+        "Cracked fan steps", "Chipped and worn curved masonry steps.",
+        ((0, 0), (1, 0), (2, 0), (0, -1), (1, -1), (2, -1)),
+        material=Material.STONE, hit_points=90, vertical_extent_steps=1,
+        blocks_movement=False, occupies_bands=False, shoveable=False,
+        visual_variants=("stone", "obsidian"),
+    ),
+    "environment.furniture.fan_steps_quarter": WorldPropProfile(
+        "Quarter fan steps", "A curving 2x2 corner stair quadrant with three risers.",
+        "Cracked quarter steps", "Chipped corner masonry steps.",
+        ((0, 0), (1, 0), (0, -1), (1, -1)),
+        material=Material.STONE, hit_points=70, vertical_extent_steps=1,
+        blocks_movement=False, occupies_bands=False, shoveable=False,
+        visual_variants=("stone", "obsidian"),
+    ),
+    "environment.furniture.crypt_stair_mouth": WorldPropProfile(
+        "Crypt stair mouth", "An arched descending stone stair shaft opening below floor level.",
+        "Collapsed stair mouth", "Fallen arch stones choke the descending shaft.", ((0, 0), (1, 0)),
+        material=Material.STONE, hit_points=80, vertical_extent_steps=2,
+        blocks_movement=False, occupies_bands=False, shoveable=False,
+        visual_variants=("stone", "obsidian"),
+    ),
+    # --- Audit drop: R1 rigged traps (`traps_R1.md`) ---
+    "environment.trap.pit": WorldPropProfile(
+        "Pit trap", "A hinged counterweighted trapdoor concealing a deep drop shaft.",
+        "Jammed pit trap", "Broken trapdoor leaves hang loose over the pit edge.", ((0, 0),),
+        material=Material.STONE, hit_points=25, vertical_extent_steps=1,
+        blocks_movement=False, occupies_bands=False, shoveable=False,
+        visual_variants=("stone", "obsidian"),
+    ),
+    "environment.trap.flame_jet.wall": WorldPropProfile(
+        "Wall flame jet", "A shuttered wall nozzle wired to vent sheets of flame.",
+        "Wrecked wall flame jet", "Scorched, jammed shutter plates remain in the wall.", ((0, 0),),
+        material=Material.METAL, hit_points=25, vertical_extent_steps=2,
+        blocks_movement=False, occupies_bands=False, shoveable=False,
+        visual_variants=("stone", "iron"),
+    ),
+    "environment.trap.flame_jet.floor": WorldPropProfile(
+        "Floor flame jet", "A grated floor vent designed to erupt with fire.",
+        "Wrecked floor flame jet", "Bent, soot-blackened grates clog the vent.", ((0, 0),),
+        material=Material.METAL, hit_points=25, vertical_extent_steps=1,
+        blocks_movement=False, occupies_bands=False, shoveable=False,
+        visual_variants=("iron", "stone"),
+    ),
+    "environment.trap.floor_saw": WorldPropProfile(
+        "Floor saw trap", "A recessed two-cell track driving a spinning toothed blade.",
+        "Wrecked floor saw", "A snapped saw disc wedges fast in its track.", ((0, 0), (1, 0)),
+        material=Material.METAL, hit_points=30, vertical_extent_steps=1,
+        blocks_movement=False, occupies_bands=False, shoveable=False,
+        visual_variants=("iron", "stone"),
+    ),
+    "environment.trap.slot_scythe": WorldPropProfile(
+        "Slot scythe trap", "A narrow two-cell floor slot housing a sweeping pendulum scythe.",
+        "Wrecked slot scythe", "A bent scythe blade jams the floor channel.", ((0, 0), (1, 0)),
+        material=Material.METAL, hit_points=30, vertical_extent_steps=1,
+        blocks_movement=False, occupies_bands=False, shoveable=False,
+        visual_variants=("iron", "stone"),
+    ),
+    "environment.trap.blade_pillar": WorldPropProfile(
+        "Spinning blade pillar", "A rotating column bristling with whirling iron blades.",
+        "Wrecked blade pillar", "A seized pillar with snapped blades makes difficult terrain.", ((0, 0),),
+        material=Material.METAL, hit_points=45, vertical_extent_steps=2,
+        blocks_propagation=True, difficult_debris=True, shoveable=False,
+        visual_variants=("stone", "iron"),
+    ),
+    "environment.trap.lightning_coils": WorldPropProfile(
+        "Lightning coils", "Twin copper-wound arcane tesla pylons crackling with charge.",
+        "Shattered lightning coils", "Fused copper coils and cracked insulators remain.", ((0, 0), (1, 0)),
+        material=Material.METAL, hit_points=35, vertical_extent_steps=2,
+        difficult_debris=True, shoveable=False,
+    ),
+    "environment.trap.lava_plate": WorldPropProfile(
+        "Obsidian lava plate", "A glowing recessed volcanic-stone grate pulsing with molten heat.",
+        "Cooled lava plate", "Dark cracked basalt seals the vent.", ((0, 0),),
+        material=Material.STONE, hit_points=35, vertical_extent_steps=1,
+        blocks_movement=False, occupies_bands=False, shoveable=False,
+    ),
+    # --- Audit drop: R5 ambient rigs & R6 portals (`ambient_portals_R5R6.md`, `cages_portals.md`) ---
+    "environment.furniture.hanging_censer": WorldPropProfile(
+        "Hanging censer", "A heavy pierced-metal incense burner swaying on chains.",
+        "Fallen censer", "A dented censer and spilled ash lie on the floor.", ((0, 0),),
+        material=Material.METAL, hit_points=12, vertical_extent_steps=2,
+        blocks_movement=False, occupies_bands=False, shoveable=False,
+    ),
+    "environment.furniture.iron_ring_chandelier": WorldPropProfile(
+        "Iron ring chandelier", "A wrought-iron wheel chandelier swaying with burning tapers.",
+        "Fallen chandelier", "Bent iron rings and wax puddles litter the floor.", ((0, 0),),
+        material=Material.METAL, hit_points=18, vertical_extent_steps=2,
+        blocks_movement=False, occupies_bands=False, shoveable=False,
+    ),
+    "environment.furniture.arcane_crystal_stand": WorldPropProfile(
+        "Arcane crystal stand", "A levitating crystal slowly spinning above a carved pedestal.",
+        "Shattered crystal stand", "Dull crystal shards surround the broken base.", ((0, 0),),
+        material=Material.STONE, hit_points=30, vertical_extent_steps=2, difficult_debris=True, shoveable=False,
+    ),
+    "environment.furniture.orrery_pedestal": WorldPropProfile(
+        "Orrery pedestal", "A gleaming brass clockwork planetary model rotating overhead.",
+        "Smashed orrery", "Tangled brass rings and broken gears cover the floor.", ((0, 0),),
+        material=Material.METAL, hit_points=25, vertical_extent_steps=2, difficult_debris=True, shoveable=False,
+    ),
+    "environment.furniture.glow_well_dome": WorldPropProfile(
+        "Glowing well dome", "A domed stone font pulsing with luminescent turquoise water.",
+        "Cracked glow well", "Darkened water drains through the broken basin.", ((0, 0),),
+        material=Material.STONE, hit_points=40, vertical_extent_steps=1,
+        difficult_debris=True, shoveable=False, water="basin",
+    ),
+    "environment.furniture.arcane_lantern": WorldPropProfile(
+        "Arcane lantern stand", "A tall stand housing a spinning radiant blue arcane core.",
+        "Broken arcane lantern", "Shattered glass and a dull frame remain.", ((0, 0),),
+        material=Material.METAL, hit_points=18, vertical_extent_steps=2,
+    ),
+    "environment.furniture.magic_mirror": WorldPropProfile(
+        "Magic mirror", "An ornate standing mirror shimmering with a swirling arcane surface.",
+        "Shattered magic mirror", "Dim glass shards litter the base of the frame.", ((0, 0),),
+        material=Material.GLASS, hit_points=14, vertical_extent_steps=2, blocks_optics=True,
+        difficult_debris=True, shoveable=False,
+    ),
+    "environment.furniture.obsidian_shrine": WorldPropProfile(
+        "Ember obsidian shrine", "A tall carved obsidian altar housing a rotating ember heart.",
+        "Ruined obsidian shrine", "Black glass rubble surrounds extinguished cinders.", ((0, 0),),
+        material=Material.STONE, hit_points=55, vertical_extent_steps=2,
+        blocks_propagation=True, difficult_debris=True, shoveable=False,
+    ),
+    "environment.furniture.lava_obelisk": WorldPropProfile(
+        "Lava obelisk", "A towering fractured obsidian spire glowing with molten veins.",
+        "Collapsed lava obelisk", "Cooled dark rock shards make difficult terrain.", ((0, 0),),
+        material=Material.STONE, hit_points=75, vertical_extent_steps=3,
+        blocks_optics=True, blocks_propagation=True, difficult_debris=True, shoveable=False,
+    ),
+    "environment.furniture.blood_fountain": WorldPropProfile(
+        "Blood fountain", "A grim carved stone basin overflowing with crimson liquid.",
+        "Cracked blood fountain", "Broken stone channels spill across the floor.", ((0, 0),),
+        material=Material.STONE, hit_points=45, vertical_extent_steps=1,
+        difficult_debris=True, shoveable=False,
+    ),
+    "environment.furniture.portal_arch": WorldPropProfile(
+        "Portal archway", "A towering two-cell runed archway framing a planar threshold.",
+        "Collapsed portal arch", "Inert carved arch stones make difficult terrain.", ((0, 0), (1, 0)),
+        material=Material.STONE, hit_points=90, vertical_extent_steps=3,
+        blocks_movement=False, occupies_bands=False, shoveable=False,
+        visual_variants=("stone", "obsidian"),
+    ),
+    "environment.furniture.portal_arch_wall": WorldPropProfile(
+        "Wall portal arch", "A runed blind archway recessed against a wall face.",
+        "Collapsed wall portal", "Cracked runed arch stones lie along the wall.", ((0, 0),),
+        material=Material.STONE, hit_points=75, vertical_extent_steps=2,
+        blocks_movement=False, occupies_bands=False, shoveable=False,
+    ),
+    "environment.furniture.ritual_circle_portal": WorldPropProfile(
+        "Ritual circle portal", "A one-cell glowing candle-ringed planar teleportation circle.",
+        "Broken portal circle", "Smudged runes and knocked-over candles remain.", ((0, 0),),
+        material=Material.STONE, hit_points=35, vertical_extent_steps=1,
+        blocks_movement=False, occupies_bands=False, shoveable=False,
+    ),
+    # --- Audit drop: dungeon finish (`dungeon_finish.md`) & bandit lean-to (`bandit_tents.md`) ---
+    "environment.furniture.arched_curtain": WorldPropProfile(
+        "Arched wall curtain", "A tall draped arch curtain hanging cleanly along a wall edge.",
+        "Torn arched curtain", "Shredded fabric piles at the wall foot.", ((0, 0),),
+        material=Material.FABRIC, hit_points=5, vertical_extent_steps=2,
+        blocks_movement=False, occupies_bands=False, shoveable=False,
+    ),
+    "environment.furniture.stone_bench_lamp": WorldPropProfile(
+        "Stone bench with lamp", "A carved stone seat beside an integrated hooded streetlamp.",
+        "Broken stone bench lamp", "Cracked masonry and shattered lantern glass remain.", ((0, 0),),
+        material=Material.STONE, hit_points=30, vertical_extent_steps=2, difficult_debris=True, shoveable=False,
+    ),
+    "environment.furniture.cage_wagon": WorldPropProfile(
+        "Prisoner cage wagon", "A heavy wheeled wooden wagon fitted with a barred iron cell.",
+        "Wrecked cage wagon", "Splintered axles and bent bars make difficult terrain.", ((0, 0), (1, 0)),
+        material=Material.METAL, hit_points=50, vertical_extent_steps=2,
+        blocks_propagation=True, difficult_debris=True, shoveable=False,
+    ),
+    "environment.furniture.well_obsidian": WorldPropProfile(
+        "Obsidian well", "A carved obsidian well curb fitted with a wrought-iron winch crane.",
+        "Collapsed obsidian well", "Fractured black stones seal the well shaft.", ((0, 0),),
+        material=Material.STONE, hit_points=45, vertical_extent_steps=2,
+        blocks_propagation=True, difficult_debris=True, shoveable=False, water="pump",
+    ),
+    "environment.furniture.spiral_stair_mouth_iron": WorldPropProfile(
+        "Iron spiral stair mouth", "An iron-arched descending spiral shaft below floor level.",
+        "Collapsed stair mouth", "Bent iron framing chokes the opening.", ((0, 0),),
+        material=Material.METAL, hit_points=70, vertical_extent_steps=2,
+        blocks_movement=False, occupies_bands=False, shoveable=False,
+    ),
+    "environment.furniture.lean_to_shelter": WorldPropProfile(
+        "Lean-to shelter", "A sloped hide-and-canvas wilderness camp shelter braced with brush.",
+        "Collapsed lean-to", "Fallen poles, hide, and brush make difficult terrain.", ((0, 0),),
+        material=Material.WOOD, hit_points=10, vertical_extent_steps=2,
+        difficult_debris=True, blocks_optics=True, blocks_propagation=True, shoveable=False,
+    ),
+    # --- Audit drop: R2/R3 triggers & drawbridge (`triggers_passages_R2R3.md`) ---
+    "environment.wall_lever": WorldPropProfile(
+        "Wall lever", "A heavy throw lever bolted onto a wall face to operate mechanisms.",
+        "Broken wall lever", "A snapped handle hangs useless from the bracket.", ((0, 0),),
+        material=Material.METAL, hit_points=15, vertical_extent_steps=2,
+        blocks_movement=False, occupies_bands=False, shoveable=False,
+        visual_variants=("stone", "iron"),
+    ),
+    "environment.drawbridge": WorldPropProfile(
+        "Timber drawbridge", "A chained counterweighted wooden drawbridge spanning three cells.",
+        "Shattered drawbridge", "Broken planks hang from slack iron chains.", ((0, 0), (1, 0), (2, 0)),
+        material=Material.WOOD, hit_points=90, vertical_extent_steps=3,
+        blocks_movement=False, occupies_bands=False, shoveable=False,
+        visual_variants=("timber",),
+    ),
+    # --- Wave 2 parity: forest_pack woodland flora & trees (13 live shared_props pieces) ---
+    "environment.vegetation.alpine_larch": WorldPropProfile(
+        "Alpine larch", "A tall mountain conifer with tiered needle boughs and furrowed bark.",
+        "Felled alpine larch", "Splintered larch trunk and needle boughs make difficult terrain.", ((0, 0),),
+        material=Material.WOOD, hit_points=35, vertical_extent_steps=4,
+        blocks_optics=True, blocks_propagation=True, difficult_debris=True, shoveable=False,
+        visual_variants=("autumn",),
+    ),
+    "environment.vegetation.alpine_larch_autumn": WorldPropProfile(
+        "Autumn alpine larch", "A tall mountain larch whose deciduous needles burn golden-amber.",
+        "Felled autumn larch", "Fallen trunk and scattered golden needles make difficult terrain.", ((0, 0),),
+        material=Material.WOOD, hit_points=35, vertical_extent_steps=4,
+        blocks_optics=True, blocks_propagation=True, difficult_debris=True, shoveable=False,
+    ),
+    "environment.vegetation.ancient_oak": WorldPropProfile(
+        "Ancient oak", "A gnarled broad-crowned oak rooted deep with heavy sprawling limbs.",
+        "Felled ancient oak", "Massive split boughs and oak timber make difficult terrain.", ((0, 0),),
+        material=Material.WOOD, hit_points=60, vertical_extent_steps=5,
+        blocks_optics=True, blocks_propagation=True, difficult_debris=True, shoveable=False,
+    ),
+    "environment.vegetation.beech_tree": WorldPropProfile(
+        "Beech tree", "A smooth-barked woodland beech rising into a dense leafy canopy.",
+        "Felled beech tree", "Broken beech trunk and heavy branches make difficult terrain.", ((0, 0),),
+        material=Material.WOOD, hit_points=45, vertical_extent_steps=5,
+        blocks_optics=True, blocks_propagation=True, difficult_debris=True, shoveable=False,
+    ),
+    "environment.vegetation.silver_birch": WorldPropProfile(
+        "Silver birch", "A slender pale-barked birch crowned with delicate fluttering leaves.",
+        "Felled silver birch", "Snapped pale timber and twigs make difficult terrain.", ((0, 0),),
+        material=Material.WOOD, hit_points=30, vertical_extent_steps=4,
+        blocks_optics=True, blocks_propagation=True, difficult_debris=True, shoveable=False,
+        visual_variants=("tall",),
+    ),
+    "environment.vegetation.silver_birch_tall": WorldPropProfile(
+        "Tall silver birch", "A lofty white-barked birch reaching high into the forest canopy.",
+        "Felled tall birch", "A long fallen white trunk and branches make difficult terrain.", ((0, 0),),
+        material=Material.WOOD, hit_points=35, vertical_extent_steps=5,
+        blocks_optics=True, blocks_propagation=True, difficult_debris=True, shoveable=False,
+    ),
+    "environment.vegetation.bramble_bush": WorldPropProfile(
+        "Bramble bush", "A tangled thicket of thorny stems and wild woodland berries.",
+        "Cleared brambles", "Cut thorny stems remain scattered as difficult terrain.", ((0, 0),),
+        material=Material.WOOD, hit_points=10, vertical_extent_steps=1,
+        blocks_propagation=True, difficult_debris=True, shoveable=False,
+    ),
+    "environment.vegetation.woodland_fern": WorldPropProfile(
+        "Woodland fern", "A arching rosette of damp forest fern fronds.",
+        "Trampled fern", "Crushed fern fronds lie flat on the passable forest floor.", ((0, 0),),
+        material=Material.WOOD, hit_points=4, vertical_extent_steps=1,
+        blocks_movement=False, occupies_bands=False, shoveable=False,
+        visual_variants=("large",),
+    ),
+    "environment.vegetation.woodland_fern_large": WorldPropProfile(
+        "Large woodland fern", "A broad waist-high cluster of lush spreading fern fronds.",
+        "Trampled large fern", "Flattened fronds litter the passable ground.", ((0, 0),),
+        material=Material.WOOD, hit_points=6, vertical_extent_steps=1,
+        blocks_movement=False, occupies_bands=False, shoveable=False,
+    ),
+    "environment.vegetation.wildflower_tuft": WorldPropProfile(
+        "Wildflower tuft", "A bright patch of meadow grass dotted with wild woodland blossoms.",
+        "Crushed wildflowers", "Torn stems and bruised petals lie across the passable earth.", ((0, 0),),
+        material=Material.WOOD, hit_points=2, vertical_extent_steps=1,
+        blocks_movement=False, occupies_bands=False, shoveable=False,
+    ),
+    "environment.furniture.mossy_boulder_cluster": WorldPropProfile(
+        "Mossy boulder cluster", "A half-buried cluster of weathered fieldstones carpeted in green moss.",
+        "Shattered mossy boulders", "Split stone fragments make difficult terrain.", ((0, 0),),
+        material=Material.STONE, hit_points=30, vertical_extent_steps=1,
+        blocks_propagation=True, difficult_debris=True, shoveable=False,
+    ),
+    "environment.vegetation.mossy_oak_stump": WorldPropProfile(
+        "Mossy oak stump", "A broad ancient oak stump furred with damp velvet moss and shelf fungi.",
+        "Splintered oak stump", "Rotted wood chips and bark fragments leave the ground passable.", ((0, 0),),
+        material=Material.WOOD, hit_points=18, vertical_extent_steps=1,
+        blocks_propagation=True, shoveable=False,
+    ),
+    "environment.vegetation.mushroom_cluster": WorldPropProfile(
+        "Mushroom cluster", "A damp fairy-ring cluster of woodland caps sprouting from humus.",
+        "Crushed mushrooms", "Pulped fungal caps stain the passable forest floor.", ((0, 0),),
+        material=Material.WOOD, hit_points=2, vertical_extent_steps=1,
+        blocks_movement=False, occupies_bands=False, shoveable=False,
+    ),
+    # --- Wave 2 parity: harbor_ships & maritime props (11 live shared_props pieces) ---
+    "environment.furniture.fishing_smack": WorldPropProfile(
+        "Fishing smack", "A sturdy coastal fishing boat rigged with gaff spar and coiled nets.",
+        "Wrecked fishing smack", "Stove-in hull planks and tangled rigging make difficult terrain.",
+        ((-1, 0), (0, 0), (1, 0)),
+        material=Material.WOOD, hit_points=45, vertical_extent_steps=4,
+        blocks_propagation=True, difficult_debris=True, shoveable=False,
+    ),
+    "environment.furniture.cargo_barge": WorldPropProfile(
+        "Cargo barge", "A broad flat-bottomed harbor lighter stacked with tarped trade freight.",
+        "Sunk cargo barge", "Splintered gunwales and scattered freight make difficult terrain.",
+        ((-1, 0), (0, 0), (1, 0)),
+        material=Material.WOOD, hit_points=55, vertical_extent_steps=2,
+        blocks_propagation=True, difficult_debris=True, shoveable=False, open_storage=True,
+    ),
+    "environment.furniture.merchant_sloop": WorldPropProfile(
+        "Merchant sloop", "A swift single-masted coastal merchantman moored along the quay.",
+        "Wrecked merchant sloop", "Shattered hull timbers and fallen spars make difficult terrain.",
+        ((-1, 0), (0, 0), (1, 0)),
+        material=Material.WOOD, hit_points=65, vertical_extent_steps=6,
+        blocks_optics=True, blocks_propagation=True, difficult_debris=True, shoveable=False,
+    ),
+    "environment.furniture.boarding_gangplank": WorldPropProfile(
+        "Boarding gangplank", "A cleated timber brow bridged from quay to ship rail.",
+        "Splintered gangplank", "Broken boards leave the pier edge open.", ((0, 0),),
+        material=Material.WOOD, hit_points=20, vertical_extent_steps=1,
+        blocks_movement=False, occupies_bands=False, shoveable=False,
+    ),
+    "environment.furniture.dock_crane": WorldPropProfile(
+        "Dock crane", "A heavy timber harbour jib crane with geared winch drum and cargo hook.",
+        "Collapsed dock crane", "Snapped boom timbers and tangled chains make difficult terrain.", ((0, 0),),
+        material=Material.WOOD, hit_points=40, vertical_extent_steps=5,
+        blocks_propagation=True, difficult_debris=True, shoveable=False,
+    ),
+    "environment.furniture.ship_anchor": WorldPropProfile(
+        "Ship anchor", "A heavy forged-iron admiralty anchor with timber stock and fluke ring.",
+        "Broken ship anchor", "A bent iron shank and cracked stock lie across the deck.", ((0, 0),),
+        material=Material.METAL, hit_points=40, vertical_extent_steps=1, shoveable=False,
+    ),
+    "environment.furniture.ship_capstan": WorldPropProfile(
+        "Ship capstan", "A waist-high iron-banded timber drum used to haul heavy anchor cables.",
+        "Shattered capstan", "Broken whelps and pawls leave the deck passable.", ((0, 0),),
+        material=Material.WOOD, hit_points=30, vertical_extent_steps=1,
+        blocks_propagation=True, shoveable=False,
+    ),
+    "environment.furniture.ship_mast": WorldPropProfile(
+        "Ship mast", "A towering pine mainmast rigged with crosstrees, shrouds, and furled canvas.",
+        "Broken ship mast", "A splintered mast stump and tangled cordage make difficult terrain.", ((0, 0),),
+        material=Material.WOOD, hit_points=60, vertical_extent_steps=6,
+        blocks_optics=True, blocks_propagation=True, difficult_debris=True, shoveable=False,
+    ),
+    "environment.furniture.ship_mast_broken": WorldPropProfile(
+        "Broken ship mast", "A sheared jagged mast trunk draped in torn sailcloth and slack stays.",
+        "Splintered mast stump", "Shattered timber and severed rigging make difficult terrain.", ((0, 0),),
+        material=Material.WOOD, hit_points=35, vertical_extent_steps=3,
+        blocks_propagation=True, difficult_debris=True, shoveable=False,
+    ),
+    "environment.furniture.ship_wheel": WorldPropProfile(
+        "Ship helm wheel", "A spoked oak steering wheel mounted on a brass-bound binnacle stand.",
+        "Smashed ship wheel", "Snapped spokes and a split binnacle leave the helm deck passable.", ((0, 0),),
+        material=Material.WOOD, hit_points=18, vertical_extent_steps=2, shoveable=False,
+    ),
+    "environment.furniture.rope_coil": WorldPropProfile(
+        "Coiled hawser", "A neat Flemish coil of tarred hemp mooring line resting on the planking.",
+        "Severed rope coil", "Frayed lengths of hemp twine lie scattered across the ground.", ((0, 0),),
+        material=Material.FABRIC, hit_points=6, vertical_extent_steps=1,
+        blocks_movement=False, occupies_bands=False, shoveable=True, pickable=True,
+    ),
+    # --- Wave 2 parity: decorative siege ammunition props (2 live shared_props pieces) ---
+    "environment.furniture.trebuchet_stone": WorldPropProfile(
+        "Trebuchet stone", "A rough-hewn limestone siege boulder shaped for counterweight engines.",
+        "Cracked siege stone", "Split limestone shards lie harmlessly on the ground.", ((0, 0),),
+        material=Material.STONE, hit_points=25, vertical_extent_steps=1,
+        blocks_movement=False, occupies_bands=False, shoveable=True,
+    ),
+    "environment.furniture.ballista_bolt": WorldPropProfile(
+        "Ballista bolt", "A heavy iron-tipped hardwood siege quarrel fletched in thin timber.",
+        "Snapped ballista bolt", "A splintered bolt shaft lies on the passable floor.", ((0, 0),),
+        material=Material.WOOD, hit_points=5, vertical_extent_steps=1,
+        blocks_movement=False, occupies_bands=False, shoveable=True, pickable=True,
+    ),
+    # --- Wave 4 parity: C3 curved galleon kit, Ravenna coastal props & underground portals (15 classes / 22 pieces) ---
+    "environment.furniture.galleon_bow": WorldPropProfile(
+        "Galleon forecastle bow", "A curved carvel-planked galleon bow section with sculpted beakhead and walkable forecastle deck.",
+        "Shattered galleon bow", "Stove-in stempost timbers and splintered bow planking make difficult terrain.", ((0, 0),),
+        material=Material.WOOD, hit_points=120, vertical_extent_steps=3,
+        blocks_movement=False, occupies_bands=False, difficult_debris=True, shoveable=False,
+    ),
+    "environment.furniture.galleon_bow_wreck": WorldPropProfile(
+        "Wrecked galleon bow", "A broken-backed galleon bow section listing with fractured ribs and torn planking.",
+        "Collapsed galleon bow wreck", "Shattered bow ribs and waterlogged planks make difficult terrain.", ((0, 0),),
+        material=Material.WOOD, hit_points=80, vertical_extent_steps=3,
+        blocks_movement=False, occupies_bands=False, difficult_debris=True, shoveable=False,
+    ),
+    "environment.furniture.galleon_mid_side": WorldPropProfile(
+        "Galleon midship hull side", "A heavy oak midship bulwark and tumblehome gunwale pierced with bronze gunports.",
+        "Breached galleon hull side", "Splintered bulwark rails and broken framing make difficult terrain.", ((0, 0),),
+        material=Material.WOOD, hit_points=100, vertical_extent_steps=2,
+        blocks_movement=False, occupies_bands=False, difficult_debris=True, shoveable=False,
+    ),
+    "environment.furniture.galleon_mid_side_wreck": WorldPropProfile(
+        "Wrecked galleon hull side", "A stove-in midship hull section exposing jagged oak frames and torn wales.",
+        "Collapsed galleon hull wreck", "Rotted ribs and jagged planking make difficult terrain.", ((0, 0),),
+        material=Material.WOOD, hit_points=70, vertical_extent_steps=2,
+        blocks_movement=False, occupies_bands=False, difficult_debris=True, shoveable=False,
+    ),
+    "environment.furniture.galleon_stern": WorldPropProfile(
+        "Galleon sterncastle", "A towering gilded sterncastle with glazed captain's gallery, quarterdeck, and warm amber taffrail lantern.",
+        "Ruined galleon sterncastle", "Collapsed stern timbers, shattered gallery glass, and a broken lantern make difficult terrain.", ((0, 0),),
+        material=Material.WOOD, hit_points=140, vertical_extent_steps=5,
+        blocks_movement=False, occupies_bands=False, difficult_debris=True, shoveable=False,
+    ),
+    "environment.furniture.galleon_stern_wreck": WorldPropProfile(
+        "Wrecked galleon sterncastle", "A listing, shattered galleon sterncastle with dark empty gallery frames and a snapped lantern stanchion.",
+        "Collapsed sterncastle wreck", "Splintered transom planks and fallen quarterdeck beams make difficult terrain.", ((0, 0),),
+        material=Material.WOOD, hit_points=90, vertical_extent_steps=4,
+        blocks_movement=False, occupies_bands=False, difficult_debris=True, shoveable=False,
+    ),
+    "environment.furniture.galleon_deck_plank": WorldPropProfile(
+        "Galleon deck planking", "A caulked oak main-deck planking section bridging the galleon waist.",
+        "Splintered deck planking", "Broken oak deck boards make the span difficult terrain.", ((0, 0),),
+        material=Material.WOOD, hit_points=60, vertical_extent_steps=1,
+        blocks_movement=False, occupies_bands=False, shoveable=False,
+    ),
+    "environment.furniture.galleon_cabin_bulkhead": WorldPropProfile(
+        "Galleon cabin bulkhead", "A panelled oak captain's cabin bulkhead framed with brass fittings and companionway doors.",
+        "Smashed cabin bulkhead", "Broken timber panelling leaves the quarterdeck open.", ((0, 0),),
+        material=Material.WOOD, hit_points=80, vertical_extent_steps=2,
+        blocks_movement=False, occupies_bands=False, shoveable=False,
+    ),
+    "environment.furniture.galleon_mast_tall": WorldPropProfile(
+        "Tall galleon mainmast", "A towering pine mainmast stepped with fighting top, braced yardarms, standing rigging, and fluttering pennants.",
+        "Felled galleon mainmast", "A snapped mast spar and tangled ratlines make difficult terrain.", ((0, 0),),
+        material=Material.WOOD, hit_points=90, vertical_extent_steps=7,
+        blocks_optics=True, blocks_propagation=True, blocks_movement=False, occupies_bands=False,
+        difficult_debris=True, shoveable=False,
+    ),
+    "environment.vegetation.umbrella_pine": WorldPropProfile(
+        "Mediterranean umbrella pine", "A tall coastal stone pine with furrowed russet trunk and a broad parasol crown of dense needles.",
+        "Felled umbrella pine", "A fallen pine trunk and heavy resinous boughs make difficult terrain.", ((0, 0),),
+        material=Material.WOOD, hit_points=50, vertical_extent_steps=5,
+        blocks_optics=True, blocks_propagation=True, difficult_debris=True, shoveable=False,
+    ),
+    "environment.furniture.driftwood_log": WorldPropProfile(
+        "Sun-bleached driftwood log", "A salt-scoured silvery timber trunk washed high onto the coastal sand.",
+        "Splintered driftwood", "Dry weathered wood fragments lie scattered across the sand.", ((0, 0),),
+        material=Material.WOOD, hit_points=20, vertical_extent_steps=1,
+        blocks_propagation=True, blocks_movement=False, occupies_bands=False,
+        difficult_debris=True, shoveable=False,
+    ),
+    "environment.furniture.dune_fence": WorldPropProfile(
+        "Coastal dune fence", "A weathered chestnut-paling sand-trap fence angled against the sea wind.",
+        "Collapsed dune fence", "Broken slats and loose wire lie half-buried in the drift sand.", ((0, 0),),
+        material=Material.WOOD, hit_points=12, vertical_extent_steps=1,
+        blocks_propagation=True, blocks_movement=False, occupies_bands=False, shoveable=False,
+    ),
+    "environment.furniture.dune_boardwalk": WorldPropProfile(
+        "Coastal dune boardwalk", "A weathered timber plank duckboard laid across soft foredune sand.",
+        "Broken dune boardwalk", "Split pine planks sink unevenly into the sand.", ((0, 0),),
+        material=Material.WOOD, hit_points=24, vertical_extent_steps=1,
+        blocks_movement=False, occupies_bands=False, shoveable=False,
+    ),
+    "environment.furniture.culvert_arch": WorldPropProfile(
+        "Vaulted drainage culvert arch", "A recessed masonry waterfront culvert archway fitted with heavy wrought-iron bars letting daylight pierce underground.",
+        "Collapsed culvert arch", "Fallen voussoir stones and bent iron bars clutter the culvert mouth.", ((0, 0),),
+        material=Material.STONE, hit_points=90, vertical_extent_steps=2,
+        blocks_movement=False, occupies_bands=False, shoveable=False,
+    ),
+    "environment.furniture.retaining_grate_window": WorldPropProfile(
+        "Retaining-wall grate window", "A recessed arched cellar ventilation window barred with forged iron crossbars set into masonry.",
+        "Smashed grate window", "Cracked voussoir stones and bent grate bars frame the widened opening.", ((0, 0),),
+        material=Material.STONE, hit_points=60, vertical_extent_steps=1,
+        blocks_movement=False, occupies_bands=False, shoveable=False,
     ),
 })
 
@@ -1764,6 +3040,42 @@ def build_searchable_pile(item_id: str = "environment.furniture.monster_nest", *
     return body
 
 
+_PROP_PLACEMENT_CACHE: dict[tuple[bool, int, tuple[tuple[int, int], ...]], WorldPlacementSpec] = {}
+_PROP_DESTRUCTION_CACHE: dict[str, ItemDestructionProfile] = {}
+
+
+def _cached_prop_placement_spec(
+    occupies_bands: bool,
+    vertical_extent_steps: int,
+    footprint_offsets: tuple[tuple[int, int], ...],
+) -> WorldPlacementSpec:
+    key = (occupies_bands, vertical_extent_steps, footprint_offsets)
+    spec = _PROP_PLACEMENT_CACHE.get(key)
+    if spec is None:
+        spec = _PROP_PLACEMENT_CACHE[key] = WorldPlacementSpec(
+            kind=WorldPlacementKind.CENTER,
+            occupies_bands=occupies_bands,
+            vertical_extent_steps=vertical_extent_steps,
+            footprint_offsets=footprint_offsets,
+        )
+    return spec
+
+
+def _cached_prop_destruction_profile(item_id: str, profile: WorldPropProfile) -> ItemDestructionProfile:
+    cached = _PROP_DESTRUCTION_CACHE.get(item_id)
+    if cached is None:
+        cached = _PROP_DESTRUCTION_CACHE[item_id] = ItemDestructionProfile(
+            name=profile.destroyed_name,
+            description=profile.destroyed_description,
+            placement_spec=_cached_prop_placement_spec(
+                False,
+                profile.destroyed_vertical_extent_steps,
+                profile.footprint_offsets,
+            ),
+        )
+    return cached
+
+
 def build_world_prop(
     item_id: str, *, source_entity_uuid: UUID | None = None,
     hit_points: int | None = None, integrity: ItemIntegrity = ItemIntegrity.INTACT,
@@ -1778,10 +3090,9 @@ def build_world_prop(
         raise ValueError("Furniture hit points must be positive")
     variant = _checked_variant(item_id, profile, variant)
     source = source_entity_uuid or uuid4()
-    placement = WorldPlacementSpec(kind=WorldPlacementKind.CENTER, occupies_bands=profile.occupies_bands,
-        vertical_extent_steps=profile.vertical_extent_steps, footprint_offsets=profile.footprint_offsets)
-    aftermath = WorldPlacementSpec(kind=WorldPlacementKind.CENTER, occupies_bands=False,
-        vertical_extent_steps=profile.destroyed_vertical_extent_steps, footprint_offsets=profile.footprint_offsets)
+    placement = _cached_prop_placement_spec(
+        profile.occupies_bands, profile.vertical_extent_steps, profile.footprint_offsets
+    )
     item = WorldItem(
         source_entity_uuid=source, item_id=item_id, name=variant.display_name or profile.name,
         supported_by_uuid=supported_by_uuid,
@@ -1794,10 +3105,7 @@ def build_world_prop(
         armor_class=(profile.armor_class if profile.armor_class is not None
                      else OBJECT_ARMOR_CLASS_BY_MATERIAL[profile.material]),
         world_placement_spec=placement,
-        destruction_profile=ItemDestructionProfile(
-            name=profile.destroyed_name, description=profile.destroyed_description,
-            placement_spec=aftermath,
-        ),
+        destruction_profile=_cached_prop_destruction_profile(item_id, profile),
     )
     if not defer_behaviors:
         settle_world_prop(item)

@@ -100,6 +100,8 @@ class EventType(str, Enum):
     SPATIAL_EFFECT_CHANGED = "spatial_effect_changed"
     SPATIAL_EFFECT_INTERACTION = "spatial_effect_interaction"
     AREA_REACHED = "area_reached"
+    AREA_ENTERED = "area_entered"
+    AREA_LEFT = "area_left"
     FIRE_EXPOSURE = "fire_exposure"
     EXPOSED_FLAME_IGNITED = "exposed_flame_ignited"
     WIND_EXPOSURE = "wind_exposure"

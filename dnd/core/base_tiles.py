@@ -8,7 +8,7 @@ from uuid import UUID, uuid4
 from pydantic import Field, PrivateAttr, StrictInt, model_validator
 from dnd.core.base_block import BaseBlock, MovementMode, LightLevel
 from dnd.core.base_conditions import BaseCondition
-from dnd.core.base_object import BaseObject
+from dnd.core.base_object import BaseObject, build_creatable_models
 from dnd.core.events import WorldTileState
 from dnd.core.values import ModifiableValue, Channel, Kind, add_modifier, retire_value
 from dnd.core.modifiers import NumericalModifier
@@ -152,9 +152,22 @@ class Tile(BaseBlock):
         )
         return self
 
+    def get_center_object_band(self, height: int) -> Optional[TileObjectBand]:
+        """Return the immutable center band at `height`, or None."""
+        return self._center_object_bands.get(height)
+
     def get_center_object_bands(self) -> Tuple[Tuple[int, TileObjectBand], ...]:
         """Return immutable center-band snapshots ordered by height."""
         return tuple(sorted(self._center_object_bands.items()))
+
+    def get_boundary_object_band(
+        self,
+        direction: CardinalDirection,
+        height: int,
+    ) -> Optional[TileObjectBand]:
+        """Return the immutable boundary band on `direction` at `height`, or None."""
+        bands = self._boundary_object_bands.get(direction)
+        return bands.get(height) if bands is not None else None
 
     def get_boundary_object_bands(
         self,
@@ -523,6 +536,259 @@ class Tile(BaseBlock):
             slope_axis=slope_axis,
             default_light=default_light
         )
+
+    @classmethod
+    def _create_bulk(
+        cls,
+        position: WorldPosition,
+        blocks_optics: bool = False,
+        blocks_propagation: bool = False,
+        name: str = "Floor",
+        sprite_name: Optional[str] = None,
+        surface: Optional[TileSurface] = None,
+        walking_cost: int = 1,
+        flying_cost: int = 1,
+        swimming_cost: int = 0,
+        burrowing_cost: int = 0,
+        elevation_surface_kind: ElevationSurfaceKind = ElevationSurfaceKind.ORDINARY,
+        slope_axis: Optional[SlopeAxis] = None,
+        default_light: LightLevel = LightLevel.BRIGHT_LIGHT,
+        *,
+        validate: bool = True,
+    ) -> 'Tile':
+        """Fast validated Tile construction for GridMap.bulk_load(), sharing immutable surfaces
+        while allocating fresh per-tile private containers and registering in BaseBlock._registry."""
+        if validate:
+            validate_tile_creation_inputs(
+                position, blocks_optics=blocks_optics,
+                blocks_propagation=blocks_propagation, name=name,
+                sprite_name=sprite_name, surface=surface,
+                walking_cost=walking_cost, flying_cost=flying_cost,
+                swimming_cost=swimming_cost, burrowing_cost=burrowing_cost,
+                elevation_surface_kind=elevation_surface_kind,
+                slope_axis=slope_axis, default_light=default_light,
+            )
+        cls._ensure_bulk_ready()
+        return cls._create_bulk_unchecked(
+            position=position,
+            blocks_optics=blocks_optics,
+            blocks_propagation=blocks_propagation,
+            name=name,
+            sprite_name=sprite_name,
+            surface=surface,
+            walking_cost=walking_cost,
+            flying_cost=flying_cost,
+            swimming_cost=swimming_cost,
+            burrowing_cost=burrowing_cost,
+            elevation_surface_kind=elevation_surface_kind,
+            slope_axis=slope_axis,
+            default_light=default_light,
+        )
+
+    @classmethod
+    def _ensure_bulk_ready(cls) -> None:
+        global _TILE_MODEL_BUILT
+        if not _TILE_MODEL_BUILT:
+            build_creatable_models(cls)
+            _TILE_MODEL_BUILT = True
+
+    @classmethod
+    def _bulk_populate_grid_tiles(
+        cls,
+        tiles_data: Any,
+        tiles_map: Dict[WorldPosition, 'Tile'],
+        by_uuid: Dict[UUID, WorldPosition],
+        support_cols: Dict[Tuple[int, int], list],
+        dirty_chunks: Set[Tuple[int, int]],
+        spatial_chunk_size: int,
+        fallback_set_tile: Any,
+    ) -> int:
+        """Create and insert non-existing tiles directly into GridMap indexes in one tight loop."""
+        cls._ensure_bulk_ready()
+        obj_new = _OBJECT_NEW
+        obj_set = _OBJECT_SETATTR
+        tpl_copy = _BULK_TILE_TEMPLATE_DICT.copy
+        fields_tpl = _BULK_TILE_FIELDS_SET
+        registry = BaseBlock._registry
+        new_uuid = uuid4
+        tile_light_cls = TileLight
+        default_surface = _DEFAULT_STONE_SURFACE
+        light_cls = LightLevel
+        count = 0
+        for x, y, z, walk_cost, swim_cost, light, surface in tiles_data:
+            pos = (x, y, z)
+            if pos in tiles_map or type(x) is not int or type(y) is not int or type(z) is not int or type(light) is not light_cls:
+                fallback_set_tile(
+                    x, y, z,
+                    fire_event=False,
+                    default_light=light,
+                    walking_cost=walk_cost,
+                    swimming_cost=swim_cost,
+                    surface=surface,
+                )
+                count += 1
+                continue
+            tile_uuid = new_uuid()
+            tile = obj_new(cls)
+            d = tpl_copy()
+            d["uuid"] = tile_uuid
+            d["source_entity_uuid"] = tile_uuid
+            d["blocks"] = {}
+            d["condition_immunities"] = []
+            d["contextual_condition_immunities"] = {}
+            d["active_conditions"] = {}
+            d["active_conditions_by_uuid"] = {}
+            d["active_conditions_by_source"] = {}
+            d["event_handlers"] = {}
+            d["position"] = pos
+            d["surface"] = surface if surface is not None else default_surface
+            d["walking_cost"] = walk_cost
+            d["swimming_cost"] = swim_cost
+            d["default_light"] = light
+            obj_set(tile, "__dict__", d)
+            obj_set(tile, "__pydantic_extra__", None)
+            obj_set(tile, "__pydantic_fields_set__", set(fields_tpl))
+            obj_set(tile, "__pydantic_private__", {
+                "_light": tile_light_cls({}, {}, set()),
+                "_center_object_bands": {},
+                "_residues": {},
+                "_residue_names": {},
+                "_hazardous_residues": set(),
+                "_boundary_object_bands": {},
+                "_entity_uuids": set(),
+                "_spatial_condition_uuids": {},
+                "_attached_light_sources": set(),
+                "_concealment_holders": (),
+            })
+            registry[tile_uuid] = tile
+            tiles_map[pos] = tile
+            by_uuid[tile_uuid] = pos
+            key = (x, y // spatial_chunk_size)
+            col = support_cols.get(key)
+            if col is None:
+                support_cols[key] = [pos]
+            else:
+                col.append(pos)
+            dirty_chunks.add(key)
+            count += 1
+        return count
+
+    @classmethod
+    def _create_bulk_unchecked(
+        cls,
+        position: WorldPosition,
+        blocks_optics: bool = False,
+        blocks_propagation: bool = False,
+        name: str = "Floor",
+        sprite_name: Optional[str] = None,
+        surface: Optional[TileSurface] = None,
+        walking_cost: int = 1,
+        flying_cost: int = 1,
+        swimming_cost: int = 0,
+        burrowing_cost: int = 0,
+        elevation_surface_kind: ElevationSurfaceKind = ElevationSurfaceKind.ORDINARY,
+        slope_axis: Optional[SlopeAxis] = None,
+        default_light: LightLevel = LightLevel.BRIGHT_LIGHT,
+    ) -> 'Tile':
+        """Ultra-fast validated-inputs Tile construction using copied field templates and fresh containers."""
+        tile_uuid = uuid4()
+        tile = _OBJECT_NEW(cls)
+        d = _BULK_TILE_TEMPLATE_DICT.copy()
+        d["uuid"] = tile_uuid
+        d["source_entity_uuid"] = tile_uuid
+        d["blocks"] = {}
+        d["condition_immunities"] = []
+        d["contextual_condition_immunities"] = {}
+        d["active_conditions"] = {}
+        d["active_conditions_by_uuid"] = {}
+        d["active_conditions_by_source"] = {}
+        d["event_handlers"] = {}
+        d["position"] = position
+        d["name"] = name
+        d["sprite_name"] = sprite_name
+        d["surface"] = surface if surface is not None else _DEFAULT_STONE_SURFACE
+        d["blocks_optics"] = blocks_optics
+        d["blocks_propagation_field"] = blocks_propagation
+        d["walking_cost"] = walking_cost
+        d["flying_cost"] = flying_cost
+        d["swimming_cost"] = swimming_cost
+        d["burrowing_cost"] = burrowing_cost
+        d["elevation_surface_kind"] = elevation_surface_kind
+        d["slope_axis"] = slope_axis
+        d["default_light"] = default_light
+        _OBJECT_SETATTR(tile, "__dict__", d)
+        _OBJECT_SETATTR(tile, "__pydantic_extra__", None)
+        _OBJECT_SETATTR(tile, "__pydantic_fields_set__", set(_BULK_TILE_FIELDS_SET))
+        _OBJECT_SETATTR(tile, "__pydantic_private__", {
+            "_light": TileLight({}, {}, set()),
+            "_center_object_bands": {},
+            "_residues": {},
+            "_residue_names": {},
+            "_hazardous_residues": set(),
+            "_boundary_object_bands": {},
+            "_entity_uuids": set(),
+            "_spatial_condition_uuids": {},
+            "_attached_light_sources": set(),
+            "_concealment_holders": (),
+        })
+        BaseBlock._registry[tile_uuid] = tile
+        return tile
+
+
+_TILE_MODEL_BUILT = False
+_OBJECT_NEW = object.__new__
+_OBJECT_SETATTR = object.__setattr__
+_DEFAULT_STONE_SURFACE = TileSurface(base_material=Material.STONE)
+_BULK_TILE_TEMPLATE_DICT: Dict[str, Any] = {
+    "name": "Floor",
+    "description": None,
+    "uuid": None,
+    "source_entity_uuid": None,
+    "source_entity_name": None,
+    "target_entity_uuid": None,
+    "target_entity_name": None,
+    "context": None,
+    "blocks": None,
+    "position": (0, 0, 0),
+    "faction": None,
+    "stealth_dc": None,
+    "intrinsic_invisibility": False,
+    "active_conditions": None,
+    "active_conditions_by_uuid": None,
+    "condition_immunities": None,
+    "contextual_condition_immunities": None,
+    "active_conditions_by_source": None,
+    "event_handlers": None,
+    "allow_events_conditions": True,
+    "surface": _DEFAULT_STONE_SURFACE,
+    "blocks_optics": False,
+    "blocks_propagation_field": False,
+    "sprite_name": None,
+    "walking_cost": 1,
+    "flying_cost": 1,
+    "swimming_cost": 0,
+    "burrowing_cost": 0,
+    "elevation_surface_kind": ElevationSurfaceKind.ORDINARY,
+    "slope_axis": None,
+    "default_light": LightLevel.BRIGHT_LIGHT,
+}
+_BULK_TILE_FIELDS_SET = frozenset({
+    "blocks_optics",
+    "blocks_propagation_field",
+    "burrowing_cost",
+    "default_light",
+    "elevation_surface_kind",
+    "flying_cost",
+    "name",
+    "position",
+    "slope_axis",
+    "source_entity_uuid",
+    "sprite_name",
+    "surface",
+    "swimming_cost",
+    "uuid",
+    "walking_cost",
+})
 
 
 # Factory locations are governed by the content-recovery visual overlay.

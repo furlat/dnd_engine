@@ -135,6 +135,8 @@ FLOOR_DRESSINGS = MappingProxyType({
         description="Local scatter of straw and chaff."),
     "authored.stencil.wine-ring-spill": FloorDressingProfile(1, 1,
         description="Wine rings and spill marks."),
+    "authored.floor_dressing.blood_pool": FloorDressingProfile(1, 1,
+        description="A dark pool of fresh blood collected along the foot of a wall."),
 })
 
 

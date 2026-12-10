@@ -159,7 +159,12 @@ def build_seat_candidates(value: SeatDecisionInput, memory: BasicPolicyMemory
         tags = semantics.tags
         walking_progress = None
         if route_progress is not None and ((action.connector_traversal is not None
-                and action.connector_traversal.kind is TraversalConnectorKind.VERTICAL_STAIRS
+                and action.connector_traversal.kind in (
+                    TraversalConnectorKind.VERTICAL_STAIRS,
+                    TraversalConnectorKind.LADDER,
+                    TraversalConnectorKind.PASSAGE,
+                )
+                and action.connector_traversal.presentation_key != "window"
                 and action.connector_traversal.action_cost_type is None) or any(
                 facet.key == 'movement' and facet.value == 'walking' for facet in action.variant_facets)):
             walking_progress = route_progress

@@ -17,6 +17,7 @@ class GroundHardwareProfile:
     name: str
     description: str
     hit_points: int
+    visual_variants: tuple[str, ...] = ()
 
 
 GROUND_HARDWARE_PROFILES = MappingProxyType({
@@ -29,7 +30,8 @@ GROUND_HARDWARE_PROFILES = MappingProxyType({
     "environment.trap.gas_vent": GroundHardwareProfile(
         "Gas vent", "A stone-mounted outlet for a controlled gas release.", 27),
     "environment.trap.pressure_plate": GroundHardwareProfile(
-        "Pressure plate", "A floor plate connected to an authored control.", 12),
+        "Pressure plate", "A floor plate connected to an authored control.", 12,
+        visual_variants=("timber", "stone", "iron_grate", "floor_button", "rune_ember", "rune_verdant")),
     "environment.trap.tripwire": GroundHardwareProfile(
         "Tripwire", "A tensioned wire connected to an authored trigger.", 2),
     "environment.trap.portal_hatch": GroundHardwareProfile(

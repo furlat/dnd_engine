@@ -141,9 +141,19 @@ class TraversalConnectorDefinition(BaseModel):
                     or max(dx, dy) != self.flight_run_cells + 1):
                 raise ValueError("A finite flight joins landings just beyond its cardinal run")
         elif self.kind is not TraversalConnectorKind.PASSAGE:
-            if abs(first[0] - second[0]) + abs(first[1] - second[1]) != 1:
+            manhattan = abs(first[0] - second[0]) + abs(first[1] - second[1])
+            same_column_vertical = (
+                self.kind in {
+                    TraversalConnectorKind.ROPE,
+                    TraversalConnectorKind.LADDER,
+                    TraversalConnectorKind.LIFT,
+                }
+                and manhattan == 0
+                and first[2] != second[2]
+            )
+            if manhattan != 1 and not same_column_vertical:
                 raise ValueError(
-                    "vertical connector endpoints must be cardinal-adjacent"
+                    "vertical connector endpoints must be cardinal-adjacent or same-column vertical"
                 )
         return self
 

@@ -142,6 +142,8 @@ WALL_DRESSINGS = MappingProxyType({
         "Flat web fan projected onto the receiver surface.", fixed_transform=True),
     "authored.stencil.torn-notice": WallDressingProfile(
         "Torn notice and paper remnants on the wall.", fixed_transform=True),
+    "authored.wall_dressing.blood_rune": WallDressingProfile(
+        "A freshly inscribed bleeding ritual rune carved across the wall panel.", fixed_transform=True),
 })
 
 # This elevated silk was fitted to this exact straight source and lining. The

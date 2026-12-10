@@ -1,5 +1,6 @@
 """Central spatial registry for tiles, entities, objects, light, and paths."""
 
+import gc
 import heapq
 import math
 from contextlib import contextmanager, nullcontext
@@ -7,7 +8,7 @@ import time
 from bisect import bisect_left
 from dnd.core.condition_types import ConditionDurationSummary
 
-from typing import Literal, AbstractSet, Callable, Collection, Any, Dict, FrozenSet, Iterable, List, Mapping, NamedTuple, Optional, Sequence, Tuple, Set, DefaultDict, Protocol, Union, cast
+from typing import Literal, AbstractSet, Callable, Collection, Any, Dict, FrozenSet, Iterable, Iterator, List, Mapping, NamedTuple, Optional, Sequence, Tuple, Set, DefaultDict, Protocol, Union, cast
 from uuid import UUID, uuid4
 from collections import OrderedDict, defaultdict, deque
 from dataclasses import dataclass
@@ -24,7 +25,7 @@ from dnd.core.view import (CARDINAL_DIRECTIONS, CARDINAL_STEPS, EDGE_SHIFTS, OPP
 from dnd.core.planes import cell_seen, cell_visible
 from dnd.core.elevation import contact_distance_feet, support_distance_feet, support_distances_feet, support_reach_squared
 from dnd.core.effect_types import ObjectSectionVolume
-from dnd.core.layered_sight import BAND_FEET, SAMPLE_FEET, LineStore, body_band_bounds, cells_between, line_steps, lines_clear, new_line_store, sample_feet, slab_cells, slabs_clear, storey, write_line_store
+from dnd.core.layered_sight import BAND_FEET, SAMPLE_FEET, LineStore, body_band_bounds, cells_between, ensure_band_slab, line_steps, lines_clear, new_line_store, sample_feet, slab_cells, slabs_clear, storey, write_line_store
 from dnd.core.navigation import (CARDINAL_COUNT, DIAGONAL_EPSILON, NO_CELLS_LAYER, NO_SIDES_LAYER, STEP_BITS,
     STEP_INDEX, STEPS, PathQuery, PathSearch, PathTree, Routes, flat_offsets, frozen_array, layer_key, lone_search, padded,
     path_tree, reached_routes, remembered_cells, route, search_box, side_bit)
@@ -46,7 +47,9 @@ from dnd.core.base_tiles import (
     validate_tile_owned_movement_graph,
     validate_tile_creation_inputs,
 )
-from dnd.core.events import Event, ItemDestructionEvent, SpatialChangeEvent, SpatialChangeType, EventPhase, EventQueue, EventType, SensesUpdateHint, TileElevationChangeEvent, TraversalConnectorChangeEvent
+from dnd.core.events import AreaEnteredEvent, AreaLeftEvent, Event, ItemDestructionEvent, SpatialChangeEvent, SpatialChangeType, EventPhase, EventQueue, EventType, SensesUpdateHint, TileElevationChangeEvent, TraversalConnectorChangeEvent
+from dnd.types.atmosphere import WorldAtmosphereState
+from dnd.types.display_regions import DisplayRegion, checked_regions, index_areas_by_cell
 from dnd.core.traversal_connectors import (
     TraversalConnectorCommand,
     TraversalConnectorKind,
@@ -592,6 +595,11 @@ class GridMap:
         self._light_sources: Dict[UUID, LightSourceData] = {}
         self._light_source_revisions: Dict[UUID, int] = {}
         self._block_light_suppressions: DefaultDict[UUID, Set[str]] = defaultdict(set)
+        self._regions: Tuple[DisplayRegion, ...] = ()
+        self._regions_by_id: Dict[str, DisplayRegion] = {}
+        self._areas_by_cell: Dict[WorldPosition, Tuple[str, ...]] = {}
+        self._atmosphere: Optional[WorldAtmosphereState] = None
+        self._roof_shells: Dict[WorldPosition, Dict[str, Any]] = {}
         # Cell grids over a box covering every Tile (plan §6b "World grids"), written at
         # their commits: Tile presence, resolved objective light, and each emitter's lit
         # cells as one bit of a slot word.
@@ -659,6 +667,9 @@ class GridMap:
         self._pending_light_sources: Set[WorldPosition] = set()
         self._pending_light_parent: Optional[UUID] = None
         self._path_cache: OrderedDict[Tuple[Any, ...], PathEntry] = OrderedDict()
+        self._bulk_load_depth: int = 0
+        self._bulk_loading: bool = False
+        self._dirty_support_chunks: Set[PlanarPosition] = set()
         EventQueue.add_on_event_callback(
             self._on_perceivability_changed,
             event_types={EventType.SPATIAL_PERCEIVABILITY_CHANGED},
@@ -676,6 +687,17 @@ class GridMap:
     def reset(cls) -> None:
         """Reset the GridMap (for testing)."""
         cls._instance = None
+
+    @classmethod
+    @contextmanager
+    def active_instance(cls, grid: 'GridMap') -> Iterator['GridMap']:
+        """Temporarily bind `grid` as the global `get_map()` instance, restoring the previous one on exit."""
+        previous = cls._instance
+        cls._instance = grid
+        try:
+            yield grid
+        finally:
+            cls._instance = previous
 
     def publish_spatial_event(self, event: 'SpatialChangeEvent') -> Optional['SpatialChangeEvent']:
         """Fire a spatial change event through the full phase lifecycle.
@@ -809,6 +831,387 @@ class GridMap:
     def disable_events(self) -> None:
         """Disable event firing (for batch operations)."""
         self._events_enabled = False
+
+    @contextmanager
+    def bulk_load(self) -> Iterator[None]:
+        """Defer per-write derived grid rebuilds across bulk world construction and rebuild once on exit."""
+        prev_events = self._events_enabled
+        was_gc = gc.isenabled() if self._bulk_load_depth == 0 else False
+        if was_gc:
+            gc.disable()
+        self._bulk_load_depth += 1
+        self._bulk_loading = True
+        self.disable_events()
+        try:
+            yield
+        finally:
+            self._bulk_load_depth -= 1
+            try:
+                if self._bulk_load_depth == 0:
+                    self._bulk_loading = False
+                    self._end_bulk_load()
+                    if prev_events:
+                        self.enable_events(flush_pending=False)
+            finally:
+                if was_gc:
+                    gc.enable()
+
+    def _end_bulk_load(self) -> None:
+        """One-pass vectorized rebuild of support sorting, cell grids, transit bitfields, and candidate caches."""
+        for key in self._dirty_support_chunks:
+            column = self._support_columns.get(key)
+            if column:
+                column[:] = sorted(set(column))
+        self._dirty_support_chunks.clear()
+        self._update_bounds()
+
+        prev_light_slots = self._cell_light_slots
+        prev_obscurement = self._cell_obscurement
+        self._cell_exists = {}
+        self._cell_light = {}
+        self._cell_obscurement = {}
+        self._cell_clear = {}
+        self._cell_light_slots = {}
+        self._contact_candidate_cells.clear()
+        self._optical_candidate_cells.clear()
+        self._boundary_candidate_cells.clear()
+        self._boundary_surface_uuids.clear()
+        self._open_air_surface_uuids.clear()
+        for channel in TRANSIT_CHANNELS:
+            self._transit[channel].clear()
+        self._line_stores.clear()
+        self._line_dirty.clear()
+        self._fov_cache.clear()
+        self._propagation_fov_cache.clear()
+        self._path_cache.clear()
+        self._surface_bands.clear()
+        self._surface_bands_revision = -1
+
+        if not self._tiles:
+            self._bump_sight_grids()
+            self._bump_light_grid()
+            self._optical_revision += 1
+            self._movement_revision += 1
+            self._light_revision += 1
+            self._propagation_revision += 1
+            return
+
+        per_z: Dict[int, Tuple[List[int], List[int], List[int], List[bool]]] = {}
+        opaque_cache: Dict[int, bool] = {}
+        intrinsic_opt: List[Tuple[int, int, int]] = []
+        intrinsic_prop: List[Tuple[int, int, int]] = []
+        active_chunks: Set[PlanarPosition] = set()
+
+        for pos, tile in self._tiles.items():
+            x, y, z = pos
+            chunk = (x // SPATIAL_CHUNK_SIZE, y // SPATIAL_CHUNK_SIZE)
+            active_chunks.add(chunk)
+            bucket = per_z.get(z)
+            if bucket is None:
+                bucket = per_z[z] = ([], [], [], [])
+            bucket[0].append(x)
+            bucket[1].append(y)
+            bucket[2].append(tile.resolved_light_level.value)
+            surf = tile.surface
+            surf_id = id(surf)
+            is_clear = opaque_cache.get(surf_id)
+            if is_clear is None:
+                is_clear = opaque_cache[surf_id] = not support_surface_opaque(surf)
+            bucket[3].append(is_clear)
+            if tile.blocks_optics:
+                intrinsic_opt.append(pos)
+            if tile.blocks_propagation_field:
+                intrinsic_prop.append(pos)
+            if tile._entity_uuids or tile._center_object_bands:
+                self._contact_candidate_cells[chunk][pos] = (
+                    tuple(sorted(tile._entity_uuids, key=str)),
+                    tuple(sorted(tile.get_center_object_uuids(), key=str)),
+                )
+            if tile._spatial_condition_uuids:
+                self._optical_candidate_cells[chunk].add(pos)
+
+        min_words = (max(self._light_slot_of.values()) // 64 + 1) if self._light_slot_of else 1
+        transit_boxes: List[Box] = []
+        for z in sorted(per_z):
+            z_xs, z_ys, z_lights, z_clears = per_z[z]
+            xs_arr = np.asarray(z_xs, dtype=np.int64)
+            ys_arr = np.asarray(z_ys, dtype=np.int64)
+            box_x0 = int(xs_arr.min()) - CELL_GRID_MARGIN
+            box_y0 = int(ys_arr.min()) - CELL_GRID_MARGIN
+            box_x1 = int(xs_arr.max()) + CELL_GRID_MARGIN
+            box_y1 = int(ys_arr.max()) + CELL_GRID_MARGIN
+            target = (box_x0, box_y0, box_x1, box_y1)
+            transit_boxes.append(target)
+            w, h = box_x1 - box_x0 + 1, box_y1 - box_y0 + 1
+            lx, ly = xs_arr - box_x0, ys_arr - box_y0
+
+            exists_arr = np.zeros((w, h), dtype=bool)
+            exists_arr[lx, ly] = True
+            light_arr = np.zeros((w, h), dtype=np.uint8)
+            light_arr[lx, ly] = np.asarray(z_lights, dtype=np.uint8)
+            clear_arr = np.zeros((w, h), dtype=bool)
+            clear_arr[lx, ly] = np.asarray(z_clears, dtype=bool)
+
+            self._cell_exists[z] = CellLayer(box_x0, box_y0, exists_arr)
+            self._cell_light[z] = CellLayer(box_x0, box_y0, light_arr)
+            self._cell_clear[z] = CellLayer(box_x0, box_y0, clear_arr)
+
+            old_obs = prev_obscurement.get(z)
+            obs_arr = (
+                embed(old_obs, target, np.dtype(np.uint8))
+                if old_obs is not None and old_obs.values.size
+                else np.zeros((w, h), dtype=np.uint8)
+            )
+            self._cell_obscurement[z] = CellLayer(box_x0, box_y0, obs_arr)
+
+            old_slots = prev_light_slots.get(z)
+            n_words = max(min_words, old_slots.values.shape[2] if old_slots is not None and old_slots.values.size else 1)
+            slots_arr = np.zeros((w, h, n_words), dtype=np.uint64)
+            if old_slots is not None and old_slots.values.size:
+                sx0, sy0, sx1, sy1 = old_slots.box
+                ix0, iy0 = max(box_x0, sx0), max(box_y0, sy0)
+                ix1, iy1 = min(box_x1, sx1), min(box_y1, sy1)
+                if ix0 <= ix1 and iy0 <= iy1:
+                    slots_arr[
+                        ix0 - box_x0:ix1 - box_x0 + 1,
+                        iy0 - box_y0:iy1 - box_y0 + 1,
+                        :old_slots.values.shape[2],
+                    ] = old_slots.values[ix0 - sx0:ix1 - sx0 + 1, iy0 - sy0:iy1 - sy0 + 1]
+            self._cell_light_slots[z] = CellLayer(box_x0, box_y0, slots_arr)
+
+        for identity, planes in self._obscurement_layers.items():
+            if self._obscurement_active.get(identity):
+                for z, layer in planes.items():
+                    if z in self._cell_obscurement:
+                        self._derive_obscurement(z, layer.box)
+
+        for pos in self._boundary_placements_by_position:
+            tile = self._tiles.get(pos)
+            if tile is None:
+                continue
+            sides = tile.snapshot_boundary_object_uuids()
+            if any(sides.values()):
+                self._boundary_candidate_cells[self._spatial_chunk(pos)][pos] = sides
+
+        union = transit_boxes[0]
+        for b in transit_boxes[1:]:
+            union = union_box(union, b)
+        tx0, ty0, tx1, ty1 = union
+        tw, th = tx1 - tx0 + 1, ty1 - ty0 + 1
+
+        base_bands: Set[int] = set()
+        for z in self._cell_exists:
+            base_bands.add(z)
+            base_bands.add(z + 1)
+
+        opt_writes: Dict[int, Tuple[List[int], List[int], List[int]]] = {}
+        prop_writes: Dict[int, Tuple[List[int], List[int], List[int]]] = {}
+        per_chan_writes: Dict[WorldEdgeChannel, Dict[int, Tuple[List[int], List[int], List[int]]]] = {
+            WorldEdgeChannel.OPTICAL: opt_writes,
+            WorldEdgeChannel.PROPAGATION: prop_writes,
+        }
+
+        for x, y, z in intrinsic_opt:
+            ix, iy = x - tx0, y - ty0
+            if 0 <= ix < tw and 0 <= iy < th:
+                for b in (z, z + 1):
+                    entry = opt_writes.get(b)
+                    if entry is None:
+                        entry = opt_writes[b] = ([], [], [])
+                    entry[0].append(ix)
+                    entry[1].append(iy)
+                    entry[2].append(CENTER_BLOCKS)
+        for x, y, z in intrinsic_prop:
+            ix, iy = x - tx0, y - ty0
+            if 0 <= ix < tw and 0 <= iy < th:
+                for b in (z, z + 1):
+                    entry = prop_writes.get(b)
+                    if entry is None:
+                        entry = prop_writes[b] = ([], [], [])
+                    entry[0].append(ix)
+                    entry[1].append(iy)
+                    entry[2].append(CENTER_BLOCKS)
+
+        if self._spatial_condition_positions:
+            for cond_uuid, positions in self._spatial_condition_positions.items():
+                cond = self._spatial_conditions.get(cond_uuid)
+                if cond is None:
+                    continue
+                for pos in positions:
+                    cx, cy, cz = pos
+                    ix, iy = cx - tx0, cy - ty0
+                    if not (0 <= ix < tw and 0 <= iy < th):
+                        continue
+                    if cond.blocks_physical_optics_at(pos):
+                        for b in (cz, cz + 1):
+                            entry = opt_writes.get(b)
+                            if entry is None:
+                                entry = opt_writes[b] = ([], [], [])
+                            entry[0].append(ix)
+                            entry[1].append(iy)
+                            entry[2].append(CENTER_BLOCKS)
+                    if cond.blocks_physical_propagation_at(pos):
+                        for b in (cz, cz + 1):
+                            entry = prop_writes.get(b)
+                            if entry is None:
+                                entry = prop_writes[b] = ([], [], [])
+                            entry[0].append(ix)
+                            entry[1].append(iy)
+                            entry[2].append(CENTER_BLOCKS)
+
+        tiles_map = self._tiles
+        bnd_surfaces = self._boundary_surface_uuids
+        air_surfaces = self._open_air_surface_uuids
+        cell_diags = self._cell_diagonals
+        blocks_reg = BaseBlock._registry
+
+        for obj_uuid, placement in self._object_placements.items():
+            if placement.kind is WorldPlacementKind.BOUNDARY:
+                bdir = placement.boundary_direction
+                ppos = placement.position
+                tall = placement.material_leaves_storey
+                if not tall and bdir is not None and ppos[2] != 0:
+                    bdx, bdy = CARDINAL_STEPS[CARDINAL_INDEX[bdir]]
+                    open_air = (ppos[0] + bdx, ppos[1] + bdy, ppos[2]) not in tiles_map
+                else:
+                    open_air = False
+                if tall or open_air:
+                    bnd_surfaces.add(obj_uuid)
+                if open_air:
+                    air_surfaces.add(obj_uuid)
+                if bdir is None:
+                    continue
+                direction = CARDINAL_INDEX[bdir]
+                opp = OPPOSITE_CARDINAL[direction]
+                sdx, sdy = CARDINAL_STEPS[direction]
+                own_bit = 1 << (EDGE_STRUCTURED_SHIFT + direction)
+                opp_bit = 1 << (EDGE_STRUCTURED_SHIFT + opp)
+                has_rem = bool(placement.removed_bands)
+                b_lo = placement.base_height_steps
+                b_hi = placement.top_height_steps
+                for support in placement.covered_supports:
+                    spos = support.position
+                    sx, sy = spos[0], spos[1]
+                    ix, iy = sx - tx0, sy - ty0
+                    nix, niy = ix + sdx, iy + sdy
+                    in_s = 0 <= ix < tw and 0 <= iy < th
+                    in_n = 0 <= nix < tw and 0 <= niy < th
+                    if not (in_s or in_n):
+                        continue
+                    bands_iter = placement.band_heights(spos) if has_rem else range(b_lo, b_hi)
+                    for band in bands_iter:
+                        if in_s:
+                            eo = opt_writes.get(band)
+                            if eo is None:
+                                eo = opt_writes[band] = ([], [], [])
+                            eo[0].append(ix)
+                            eo[1].append(iy)
+                            eo[2].append(own_bit)
+                            ep = prop_writes.get(band)
+                            if ep is None:
+                                ep = prop_writes[band] = ([], [], [])
+                            ep[0].append(ix)
+                            ep[1].append(iy)
+                            ep[2].append(own_bit)
+                        if in_n:
+                            eo = opt_writes.get(band)
+                            if eo is None:
+                                eo = opt_writes[band] = ([], [], [])
+                            eo[0].append(nix)
+                            eo[1].append(niy)
+                            eo[2].append(opp_bit)
+                            ep = prop_writes.get(band)
+                            if ep is None:
+                                ep = prop_writes[band] = ([], [], [])
+                            ep[0].append(nix)
+                            ep[1].append(niy)
+                            ep[2].append(opp_bit)
+            else:
+                block = blocks_reg.get(obj_uuid)
+                if block is None:
+                    continue
+                b_opt = block.blocks_optics_at_center()
+                b_prop = block.blocks_propagation()
+                if not (b_opt or b_prop):
+                    continue
+                diag = cell_diags.get(obj_uuid)
+                mask = (diag << DIAGONAL_SHIFT) if diag is not None else CENTER_BLOCKS
+                has_rem = bool(placement.removed_bands)
+                b_lo = placement.base_height_steps
+                b_hi = placement.top_height_steps
+                for support in placement.covered_supports:
+                    spos = support.position
+                    ix, iy = spos[0] - tx0, spos[1] - ty0
+                    if not (0 <= ix < tw and 0 <= iy < th):
+                        continue
+                    bands_iter = placement.band_heights(spos) if has_rem else range(b_lo, b_hi)
+                    for band in bands_iter:
+                        if b_opt:
+                            eo = opt_writes.get(band)
+                            if eo is None:
+                                eo = opt_writes[band] = ([], [], [])
+                            eo[0].append(ix)
+                            eo[1].append(iy)
+                            eo[2].append(mask)
+                        if b_prop:
+                            ep = prop_writes.get(band)
+                            if ep is None:
+                                ep = prop_writes[band] = ([], [], [])
+                            ep[0].append(ix)
+                            ep[1].append(iy)
+                            ep[2].append(mask)
+
+        for chan in TRANSIT_CHANNELS:
+            chan_bands = base_bands | per_chan_writes[chan].keys()
+            local_owners = self._local_crossing_owners.get(chan, set())
+            owner_cols: Set[PlanarPosition] = set()
+            if local_owners:
+                for cond_uuid in local_owners:
+                    for px, py, _ in self._spatial_condition_positions.get(cond_uuid, ()):
+                        owner_cols.add((px, py))
+            layers = self._transit[chan]
+            for band in sorted(chan_bands):
+                arr = np.zeros((tw, th), dtype=np.uint16)
+                wdata = per_chan_writes[chan].get(band)
+                if wdata is not None:
+                    np.bitwise_or.at(
+                        arr,
+                        (np.asarray(wdata[0], dtype=np.intp), np.asarray(wdata[1], dtype=np.intp)),
+                        np.asarray(wdata[2], dtype=np.uint16),
+                    )
+                if owner_cols:
+                    for ox, oy in owner_cols:
+                        ix, iy = ox - tx0, oy - ty0
+                        if 0 <= ix < tw and 0 <= iy < th:
+                            arr[ix, iy] |= STRUCTURED_EDGES
+                        for d_idx, (sdx, sdy) in enumerate(CARDINAL_STEPS):
+                            nx, ny = ox + sdx - tx0, oy + sdy - ty0
+                            if 0 <= nx < tw and 0 <= ny < th:
+                                arr[nx, ny] |= np.uint16(1 << (EDGE_STRUCTURED_SHIFT + OPPOSITE_CARDINAL[d_idx]))
+                layers[band] = CellLayer(tx0, ty0, arr)
+
+        self._bump_sight_grids()
+        self._bump_light_grid()
+        self._optical_revision += 1
+        self._movement_revision += 1
+        self._light_revision += 1
+        self._propagation_revision += 1
+        for chunk in active_chunks:
+            self._traversal_chunk_revisions[chunk] += 1
+
+        if self._light_sources:
+            existing_lights = [
+                src for src in self._light_sources.values()
+                if self._is_light_effectively_active(src) and src.revision > 0
+            ]
+            if existing_lights:
+                self.recompute_lights_at_positions(set(self._tiles), publish=False)
+            deferred = [
+                src for src in self._light_sources.values()
+                if self._is_light_effectively_active(src) and src.revision == 0
+            ]
+            if deferred:
+                self._apply_lights_batch(deferred)
 
     @staticmethod
     def _spatial_chunk(position: WorldPosition) -> PlanarPosition:
@@ -1143,7 +1546,7 @@ class GridMap:
         changed. An entry whose read box holds none of them would recompute to
         the same value, so only the others are dropped.
         """
-        if not channels or not positions:
+        if self._bulk_loading or not channels or not positions:
             return
         if SpatialChannel.OPTICAL in channels:
             self._optical_revision += 1
@@ -1334,7 +1737,7 @@ class GridMap:
             owners.discard(condition_uuid)
         for channel in crossing_channels:
             self._local_crossing_owners[channel].add(condition_uuid)
-        if was_local or any(channel in crossing_channels for channel in TRANSIT_CHANNELS):
+        if (was_local or any(channel in crossing_channels for channel in TRANSIT_CHANNELS)) and not self._bulk_loading:
             self._write_structured_edges(cells_and_neighbors(footprint))
 
     def _bump_all_spatial_revisions(self, positions: Collection[WorldPosition]) -> None:
@@ -1378,6 +1781,38 @@ class GridMap:
             tile.get_movement_cost(MovementMode.SWIMMING),
             tile.get_movement_cost(MovementMode.BURROWING),
         )
+
+    def bulk_set_tiles(
+        self,
+        tiles_data: Iterable[Tuple[int, int, int, int, int, LightLevel, Optional[TileSurface]]],
+    ) -> int:
+        """Create and register a batch of tiles inside `bulk_load()` (or falls back per-tile)."""
+        if not self._bulk_loading:
+            count = 0
+            for x, y, z, walk_cost, swim_cost, light, surface in tiles_data:
+                self.set_tile(
+                    x, y, z,
+                    fire_event=False,
+                    default_light=light,
+                    walking_cost=walk_cost,
+                    swimming_cost=swim_cost,
+                    surface=surface,
+                )
+                count += 1
+            return count
+
+        count = Tile._bulk_populate_grid_tiles(
+            tiles_data,
+            self._tiles,
+            self._tiles_by_uuid,
+            self._support_columns,
+            self._dirty_support_chunks,
+            SPATIAL_CHUNK_SIZE,
+            self.set_tile,
+        )
+        if count:
+            self._bounds_dirty = True
+        return count
 
     def set_tile(
         self,
@@ -1430,135 +1865,163 @@ class GridMap:
                 default_light=default_light,
             )
         old_tile = self._tiles.get(position)
+        need_diff = old_tile is not None or (fire_event and self._events_enabled) or not self._bulk_loading
         if old_tile is not None and tile is not old_tile:
             self.validate_tile_detachment(position)
-        old_costs = self._tile_movement_costs(old_tile) if old_tile else None
-        old_light = old_tile.resolved_light_level if old_tile else None
-        old_support = (
-            (
-                old_tile.height,
-                old_tile.elevation_surface_kind,
-                old_tile.slope_axis,
-            )
-            if old_tile is not None
-            else None
-        )
         old_illuminations, old_caps = tile_light_contributions(old_tile) if old_tile is not None else ({}, {})
         old_dimmers = tile_light_dimmers(old_tile) if old_tile is not None else frozenset()
-        if tile is None:
-            new_costs = (
-                walking_cost,
-                flying_cost,
-                swimming_cost,
-                burrowing_cost,
-            )
-            new_blocks_optics = blocks_optics
-            new_blocks_propagation = blocks_propagation
-            new_light = (
-                resolve_tile_light_level(old_tile, default_light)
-                if old_tile is not None
-                else default_light
-            )
-            new_support = (
-                z,
-                elevation_surface_kind,
-                slope_axis,
-            )
-        else:
-            new_costs = self._tile_movement_costs(tile)
-            new_blocks_optics = tile.blocks_optics
-            new_blocks_propagation = tile.blocks_propagation_field
-            new_light = (
-                resolve_tile_light_level(old_tile, tile.default_light)
-                if old_tile is not None
-                else tile.resolved_light_level
-            )
-            new_support = (
-                tile.height,
-                tile.elevation_surface_kind,
-                tile.slope_axis,
-            )
-
-        support_changed = old_support is None or old_support != new_support
-        movement_changed = (
-            old_costs is None
-            or old_costs != new_costs
-            or support_changed
-        )
-        optics_changed = (
-            old_tile is None
-            or old_tile.blocks_optics != new_blocks_optics
-            or support_surface_opaque(old_tile.surface) != (
-                support_surface_opaque(tile.surface) if tile is not None else
-                support_surface_opaque(surface) if surface is not None else True)
-        )
-        propagation_changed = (
-            old_tile is None
-            or old_tile.blocks_propagation_field != new_blocks_propagation
-        )
-        illumination_changed = old_light is None or old_light != new_light
-        mechanical_change = (
-            movement_changed
-            or optics_changed
-            or propagation_changed
-            or illumination_changed
-        )
-
         effect: Optional[Event] = None
-        if fire_event and self._events_enabled and mechanical_change:
-            hint = SensesUpdateHint(
-                requires_fov=optics_changed,
-                requires_paths=movement_changed,
-                light_changed_positions=(
-                    {position} if illumination_changed else None
-                ),
-                requires_light_recompute=optics_changed,
-                requires_propagation_recompute=propagation_changed,
+        movement_changed = optics_changed = propagation_changed = illumination_changed = False
+        if need_diff:
+            old_costs = self._tile_movement_costs(old_tile) if old_tile else None
+            old_light = old_tile.resolved_light_level if old_tile else None
+            old_support = (
+                (
+                    old_tile.height,
+                    old_tile.elevation_surface_kind,
+                    old_tile.slope_axis,
+                )
+                if old_tile is not None
+                else None
             )
-            declaration = SpatialChangeEvent.tile_changed(
-                position,
-                tile_walking_cost=new_costs[0],
-                tile_flying_cost=new_costs[1],
-                tile_swimming_cost=new_costs[2],
-                tile_burrowing_cost=new_costs[3],
-                tile_blocks_optics=new_blocks_optics,
-                tile_blocks_propagation=new_blocks_propagation,
-                new_light_level=new_light.value,
-                senses_hint=hint,
-                parent_event=parent_event,
+            if tile is None:
+                new_costs = (
+                    walking_cost,
+                    flying_cost,
+                    swimming_cost,
+                    burrowing_cost,
+                )
+                new_blocks_optics = blocks_optics
+                new_blocks_propagation = blocks_propagation
+                new_light = (
+                    resolve_tile_light_level(old_tile, default_light)
+                    if old_tile is not None
+                    else default_light
+                )
+                new_support = (
+                    z,
+                    elevation_surface_kind,
+                    slope_axis,
+                )
+            else:
+                new_costs = self._tile_movement_costs(tile)
+                new_blocks_optics = tile.blocks_optics
+                new_blocks_propagation = tile.blocks_propagation_field
+                new_light = (
+                    resolve_tile_light_level(old_tile, tile.default_light)
+                    if old_tile is not None
+                    else tile.resolved_light_level
+                )
+                new_support = (
+                    tile.height,
+                    tile.elevation_surface_kind,
+                    tile.slope_axis,
+                )
+
+            support_changed = old_support is None or old_support != new_support
+            movement_changed = (
+                old_costs is None
+                or old_costs != new_costs
+                or support_changed
             )
-            effect = self._accept_event_effect(declaration)
-            if effect is None:
-                raise ValueError("tile change was canceled")
+            optics_changed = (
+                old_tile is None
+                or old_tile.blocks_optics != new_blocks_optics
+                or support_surface_opaque(old_tile.surface) != (
+                    support_surface_opaque(tile.surface) if tile is not None else
+                    support_surface_opaque(surface) if surface is not None else True)
+            )
+            propagation_changed = (
+                old_tile is None
+                or old_tile.blocks_propagation_field != new_blocks_propagation
+            )
+            illumination_changed = old_light is None or old_light != new_light
+            mechanical_change = (
+                movement_changed
+                or optics_changed
+                or propagation_changed
+                or illumination_changed
+            )
+
+            if fire_event and self._events_enabled and mechanical_change:
+                hint = SensesUpdateHint(
+                    requires_fov=optics_changed,
+                    requires_paths=movement_changed,
+                    light_changed_positions=(
+                        {position} if illumination_changed else None
+                    ),
+                    requires_light_recompute=optics_changed,
+                    requires_propagation_recompute=propagation_changed,
+                )
+                declaration = SpatialChangeEvent.tile_changed(
+                    position,
+                    tile_walking_cost=new_costs[0],
+                    tile_flying_cost=new_costs[1],
+                    tile_swimming_cost=new_costs[2],
+                    tile_burrowing_cost=new_costs[3],
+                    tile_blocks_optics=new_blocks_optics,
+                    tile_blocks_propagation=new_blocks_propagation,
+                    new_light_level=new_light.value,
+                    senses_hint=hint,
+                    parent_event=parent_event,
+                )
+                effect = self._accept_event_effect(declaration)
+                if effect is None:
+                    raise ValueError("tile change was canceled")
 
         if require_empty and position in self._tiles:
             if effect is not None:
                 effect.cancel("Tile address became occupied during admission")
             raise ValueError("Tile address became occupied during admission")
         if tile is None:
-            tile = Tile.create(
-                position=position,
-                blocks_optics=blocks_optics,
-                blocks_propagation=blocks_propagation,
-                name=name,
-                sprite_name=sprite_name,
-                surface=surface,
-                walking_cost=walking_cost,
-                flying_cost=flying_cost,
-                swimming_cost=swimming_cost,
-                burrowing_cost=burrowing_cost,
-                elevation_surface_kind=elevation_surface_kind,
-                slope_axis=slope_axis,
-                default_light=default_light,
-            )
+            if self._bulk_loading:
+                tile = Tile._create_bulk(
+                    position=position,
+                    blocks_optics=blocks_optics,
+                    blocks_propagation=blocks_propagation,
+                    name=name,
+                    sprite_name=sprite_name,
+                    surface=surface,
+                    walking_cost=walking_cost,
+                    flying_cost=flying_cost,
+                    swimming_cost=swimming_cost,
+                    burrowing_cost=burrowing_cost,
+                    elevation_surface_kind=elevation_surface_kind,
+                    slope_axis=slope_axis,
+                    default_light=default_light,
+                    validate=False,
+                )
+            else:
+                tile = Tile.create(
+                    position=position,
+                    blocks_optics=blocks_optics,
+                    blocks_propagation=blocks_propagation,
+                    name=name,
+                    sprite_name=sprite_name,
+                    surface=surface,
+                    walking_cost=walking_cost,
+                    flying_cost=flying_cost,
+                    swimming_cost=swimming_cost,
+                    burrowing_cost=burrowing_cost,
+                    elevation_surface_kind=elevation_surface_kind,
+                    slope_axis=slope_axis,
+                    default_light=default_light,
+                )
         else:
             tile.position = position
         if old_tile is not None:
             self._tiles_by_uuid.pop(old_tile.uuid, None)
-        if old_tile is not tile:
-            self._seed_replacement_tile_light(tile, old_illuminations, old_caps, old_dimmers)
+            if old_tile is not tile:
+                self._seed_replacement_tile_light(tile, old_illuminations, old_caps, old_dimmers)
         self._tiles[position] = tile
         self._tiles_by_uuid[tile.uuid] = position
+        if self._bulk_loading:
+            if old_tile is None:
+                self._index_support_position(position)
+            self._bounds_dirty = True
+            if old_tile is not None and old_tile is not tile:
+                release_tile_owned_movement_graph(old_tile)
+            return tile
         self._cover_cells(z, (x, y, x, y))
         self._write_cells((position,))
         self._index_support_position(position)
@@ -1713,19 +2176,21 @@ class GridMap:
 
         self._tiles_by_uuid.pop(tile.uuid, None)
         del self._tiles[position]
-        self._write_cells((position,))
         support_key = (x, y // SPATIAL_CHUNK_SIZE)
         support = self._support_columns[support_key]
         support.remove(position)
         if not support:
             del self._support_columns[support_key]
-        self._refresh_optical_candidate_cells({position})
-        self._refresh_boundary_candidate_cell(position)
-        self._refresh_contact_candidate_cell(position)
-        self._refresh_open_air_surfaces(position)
+            self._dirty_support_chunks.discard(support_key)
+        if not self._bulk_loading:
+            self._write_cells((position,))
+            self._refresh_optical_candidate_cells({position})
+            self._refresh_boundary_candidate_cell(position)
+            self._refresh_contact_candidate_cell(position)
+            self._refresh_open_air_surfaces(position)
+            self._bump_all_spatial_revisions({position})
+            self._retire_empty_planes((z,))
         self._bounds_dirty = True
-        self._bump_all_spatial_revisions({position})
-        self._retire_empty_planes((z,))
         if effect is not None:
             self._complete_event_effect(effect)
         release_tile_owned_movement_graph(tile)
@@ -1737,7 +2202,13 @@ class GridMap:
 
     def supports_at(self, x: int, y: int) -> Tuple[Tile, ...]:
         """Existing supports in one XY column, ordered by their exact Z."""
-        column = self._support_columns.get((x, y // SPATIAL_CHUNK_SIZE), ())
+        key = (x, y // SPATIAL_CHUNK_SIZE)
+        column = self._support_columns.get(key)
+        if not column:
+            return ()
+        if key in self._dirty_support_chunks:
+            column[:] = sorted(set(column))
+            self._dirty_support_chunks.discard(key)
         start, end = bisect_left(column, (x, y)), bisect_left(column, (x, y + 1))
         return tuple(self._tiles[position] for position in column[start:end])
 
@@ -1745,6 +2216,10 @@ class GridMap:
         """Index committed support in bounded, ordered column segments."""
         key = (position[0], position[1] // SPATIAL_CHUNK_SIZE)
         support = self._support_columns.setdefault(key, [])
+        if self._bulk_loading:
+            support.append(position)
+            self._dirty_support_chunks.add(key)
+            return
         index = bisect_left(support, position)
         # A native acceptance callback can change support before the caller
         # commits. Membership follows this assignment, not its preflight state.
@@ -2176,28 +2651,26 @@ class GridMap:
         candidate = (height, surface_kind, slope_axis)
         if previous == candidate:
             return False
-        declaration = TileElevationChangeEvent(
-            source_entity_uuid=tile.uuid,
-            target_entity_uuid=tile.uuid,
-            position=position,
-            tile_uuid=tile.uuid,
-            old_height_steps=tile.height,
-            new_height_steps=height,
-            old_surface_kind=tile.elevation_surface_kind,
-            new_surface_kind=surface_kind,
-            old_slope_axis=tile.slope_axis,
-            new_slope_axis=slope_axis,
-            parent_event=parent_event,
-            phase=EventPhase.DECLARATION,
-            use_register=False,
-        )
-        effect = (
-            self._accept_event_effect(declaration)
-            if self._events_enabled
-            else None
-        )
-        if self._events_enabled and effect is None:
-            return False
+        effect: Optional[Event] = None
+        if self._events_enabled:
+            declaration = TileElevationChangeEvent(
+                source_entity_uuid=tile.uuid,
+                target_entity_uuid=tile.uuid,
+                position=position,
+                tile_uuid=tile.uuid,
+                old_height_steps=tile.height,
+                new_height_steps=height,
+                old_surface_kind=tile.elevation_surface_kind,
+                new_surface_kind=surface_kind,
+                old_slope_axis=tile.slope_axis,
+                new_slope_axis=slope_axis,
+                parent_event=parent_event,
+                phase=EventPhase.DECLARATION,
+                use_register=False,
+            )
+            effect = self._accept_event_effect(declaration)
+            if effect is None:
+                return False
         if (
             self._tiles.get(position) is not tile
             or self._tiles_by_uuid.get(tile.uuid) != position
@@ -2231,16 +2704,20 @@ class GridMap:
             column = self._support_columns[(position[0], position[1] // SPATIAL_CHUNK_SIZE)]
             column.remove(position)
             self._index_support_position(destination)
-            self._cover_cells(height, (*position[:2], *position[:2]))
             self._rekey_tile_dependents(tile, position, destination)
-            self._write_cells((position, destination))
-            self._refresh_optical_candidate_cells({position, destination})
-            for changed in (position, destination):
-                self._refresh_boundary_candidate_cell(changed)
-                self._refresh_contact_candidate_cell(changed)
-                self._refresh_open_air_surfaces(changed)
+            if not self._bulk_loading:
+                self._cover_cells(height, (*position[:2], *position[:2]))
+                self._write_cells((position, destination))
+                self._refresh_optical_candidate_cells({position, destination})
+                for changed in (position, destination):
+                    self._refresh_boundary_candidate_cell(changed)
+                    self._refresh_contact_candidate_cell(changed)
+                    self._refresh_open_air_surfaces(changed)
         tile.elevation_surface_kind = surface_kind
         tile.slope_axis = slope_axis
+        if self._bulk_loading:
+            self._bounds_dirty = True
+            return True
         self._bump_all_spatial_revisions({position, destination})
         self._retire_empty_planes((position[2],))
         if destination != position:
@@ -2381,13 +2858,14 @@ class GridMap:
         self._write_condition_footprint(condition, normalized, previous_positions | normalized, crossing_channels)
         channels = condition.spatial_channels()
         self._bump_spatial_revisions(channels, previous_positions | normalized)
-        if SpatialChannel.OPTICAL in channels:
+        if SpatialChannel.OPTICAL in channels and not self._bulk_loading:
             # Footprint commits run inside their install/move group, which publishes light.
             self.recompute_lights_at_positions(previous_positions | normalized)
 
     def _write_condition_footprint(self, condition: SpatialConditionOwner, normalized: Set[WorldPosition],
                                    changed: Set[WorldPosition], crossing_channels: frozenset[CrossingChannel]) -> None:
-        self._refresh_optical_candidate_cells(changed)
+        if not self._bulk_loading:
+            self._refresh_optical_candidate_cells(changed)
         self._write_crossing_owner(condition.uuid, crossing_channels, changed)
         footprints = self._condition_footprints[condition.uuid] = {
             z: cells_layer(cells, True) for z, cells in split_planes(normalized).items()}
@@ -2523,13 +3001,14 @@ class GridMap:
                 self._derive_obscurement(z, layer.box)
         self._condition_footprints.pop(condition_uuid, None)
         self._condition_footprint_cells.pop(condition_uuid, None)
-        self._refresh_optical_candidate_cells(positions)
+        if not self._bulk_loading:
+            self._refresh_optical_candidate_cells(positions)
         self._write_crossing_owner(condition_uuid, frozenset(), positions)
         if condition is None:
             return None
         channels = condition.spatial_channels()
         self._bump_spatial_revisions(channels, positions)
-        if SpatialChannel.OPTICAL not in channels:
+        if SpatialChannel.OPTICAL not in channels or self._bulk_loading:
             return None
         if publish_light:
             self.recompute_lights_at_positions(positions, parent_event=parent_event)
@@ -3366,7 +3845,7 @@ class GridMap:
                     if bands and 0 <= x - box[0] < width and 0 <= y - box[1] < height:
                         edges[bands, x - box[0], y - box[1]] |= np.uint8(1 << side)
         # One store over the bands; each line flat in each band its body occupies.
-        store = new_line_store(box[0], box[1], width, height, high - low + 2, low)
+        store = new_line_store(box[0], box[1], width, height, high - low + 2, low, slab_capacity=len(occupied) + 2)
         no_stops = np.zeros((width, height), dtype=bool)
         for layer in np.flatnonzero(edges.reshape(len(edges), -1).any(axis=1)).tolist():
             write_line_store(store, layer, box, crossing_layers(no_stops, edges[layer]), no_stops,
@@ -3752,6 +4231,103 @@ class GridMap:
                     trajectory=trajectory,
                 )
             )
+        if old_position != new_position:
+            self._publish_area_transitions(
+                entity_uuid,
+                old_position,
+                new_position,
+                parent_event=parent_event,
+            )
+
+    def set_regions(self, regions: Iterable[DisplayRegion]) -> Tuple[DisplayRegion, ...]:
+        """Store validated display regions / areas and rebuild the cell -> area_id index."""
+        checked = checked_regions(regions)
+        self._regions = checked
+        self._regions_by_id = {region.region_id: region for region in checked}
+        self._areas_by_cell = index_areas_by_cell(checked)
+        return checked
+
+    def get_regions(self) -> Tuple[DisplayRegion, ...]:
+        """Return all authored display regions / areas on this map."""
+        return self._regions
+
+    def get_region(self, region_id: str) -> Optional[DisplayRegion]:
+        """Return one display region / area by id."""
+        return self._regions_by_id.get(region_id)
+
+    def areas_at(self, position: Optional[WorldPosition]) -> Tuple[str, ...]:
+        """Return sorted unique area/region identifiers covering `position`."""
+        if position is None:
+            return ()
+        return self._areas_by_cell.get(position, ())
+
+    def set_atmosphere(self, atmosphere: Optional[WorldAtmosphereState]) -> None:
+        """Store the map's ambient atmosphere state."""
+        self._atmosphere = atmosphere
+
+    def get_atmosphere(self) -> Optional[WorldAtmosphereState]:
+        """Return the map's ambient atmosphere state, if authored."""
+        return self._atmosphere
+
+    def set_roof_shells(self, roof_shells: Mapping[WorldPosition, Dict[str, Any]]) -> None:
+        """Store hydrated blueprint roof_shell cell metadata keyed by XYZ."""
+        self._roof_shells = {pos: dict(spec) for pos, spec in roof_shells.items()}
+
+    def get_roof_shells(self) -> Dict[WorldPosition, Dict[str, Any]]:
+        """Return hydrated blueprint roof_shell cell metadata keyed by XYZ."""
+        return {pos: dict(spec) for pos, spec in self._roof_shells.items()}
+
+    def _publish_area_transitions(
+        self,
+        entity_uuid: UUID,
+        old_position: Optional[WorldPosition],
+        new_position: Optional[WorldPosition],
+        *,
+        parent_event: Optional[UUID] = None,
+    ) -> None:
+        """Emit AreaLeftEvent / AreaEnteredEvent when an entity crosses named area boundaries."""
+        if not self._areas_by_cell or not self._events_enabled:
+            return
+        old_areas = set(self.areas_at(old_position))
+        new_areas = set(self.areas_at(new_position))
+        if old_areas == new_areas:
+            return
+        if old_position is not None:
+            for area_id in sorted(old_areas - new_areas):
+                region = self._regions_by_id.get(area_id)
+                EventQueue.publish_completed_fact(
+                    AreaLeftEvent(
+                        source_entity_uuid=entity_uuid,
+                        entity_uuid=entity_uuid,
+                        area_id=area_id,
+                        area_name=region.name if region is not None else None,
+                        environment_kind=region.environment_kind if region is not None else None,
+                        description_id=region.description_id if region is not None else None,
+                        position=old_position,
+                        previous_position=new_position,
+                        parent_event=parent_event,
+                        phase=EventPhase.COMPLETION,
+                        use_register=False,
+                    )
+                )
+        if new_position is not None:
+            for area_id in sorted(new_areas - old_areas):
+                region = self._regions_by_id.get(area_id)
+                EventQueue.publish_completed_fact(
+                    AreaEnteredEvent(
+                        source_entity_uuid=entity_uuid,
+                        entity_uuid=entity_uuid,
+                        area_id=area_id,
+                        area_name=region.name if region is not None else None,
+                        environment_kind=region.environment_kind if region is not None else None,
+                        description_id=region.description_id if region is not None else None,
+                        position=new_position,
+                        previous_position=old_position,
+                        parent_event=parent_event,
+                        phase=EventPhase.COMPLETION,
+                        use_register=False,
+                    )
+                )
 
     def get_entity_position(self, entity_uuid: UUID) -> Optional[WorldPosition]:
         """Return a coordinate only for a present Tile member."""
@@ -4193,6 +4769,7 @@ class GridMap:
                 if (provider := BaseBlock.get(identity)) is not None
             ):
                 raise ValueError("cannot relocate one component of an attached assembly")
+        fast_bulk = self._bulk_loading and not self._events_enabled
         supports: list[WorldObjectSupport] = []
         for dx, dy in spec.footprint_offsets:
             # Authoring uses east as the unrotated cardinal orientation.
@@ -4208,7 +4785,10 @@ class GridMap:
                 raise ValueError(f"cannot place object on missing Tile {covered_position}")
             if len(spec.footprint_offsets) > 1 and support.height != tile.height:
                 raise ValueError("multi-cell footprint requires one support elevation")
-            supports.append(WorldObjectSupport(position=covered_position, tile_uuid=support.uuid))
+            if fast_bulk:
+                supports.append(WorldObjectSupport.model_construct(position=covered_position, tile_uuid=support.uuid))
+            else:
+                supports.append(WorldObjectSupport(position=covered_position, tile_uuid=support.uuid))
         removed_bands = []
         for dx, dy, height in spec.removed_local_bands:
             if orientation is CardinalDirection.SOUTH:
@@ -4218,19 +4798,47 @@ class GridMap:
             elif orientation is CardinalDirection.NORTH:
                 dx, dy = -dy, dx
             removed_bands.append((position[0] + dx, position[1] + dy, base_height_steps + height))
-        candidate = WorldObjectPlacement(
-            removed_bands=tuple(removed_bands),
-            object_uuid=object_uuid,
-            covered_supports=tuple(supports),
-            tile_uuid=tile.uuid,
-            position=position,
-            kind=spec.kind,
-            occupies_bands=spec.occupies_bands,
-            boundary_direction=boundary_direction,
-            base_height_steps=base_height_steps,
-            top_height_steps=base_height_steps + spec.vertical_extent_steps,
-            orientation=orientation,
-        )
+        if fast_bulk:
+            candidate = WorldObjectPlacement.model_construct(
+                _fields_set={
+                    "removed_bands",
+                    "object_uuid",
+                    "covered_supports",
+                    "tile_uuid",
+                    "position",
+                    "kind",
+                    "occupies_bands",
+                    "boundary_direction",
+                    "base_height_steps",
+                    "top_height_steps",
+                    "orientation",
+                },
+                removed_bands=tuple(removed_bands),
+                object_uuid=object_uuid,
+                covered_supports=tuple(supports),
+                tile_uuid=tile.uuid,
+                position=position,
+                kind=spec.kind,
+                occupies_bands=spec.occupies_bands,
+                boundary_direction=boundary_direction,
+                base_height_steps=base_height_steps,
+                top_height_steps=base_height_steps + spec.vertical_extent_steps,
+                orientation=orientation,
+            )
+        else:
+            candidate = WorldObjectPlacement(
+                removed_bands=tuple(removed_bands),
+                object_uuid=object_uuid,
+                covered_supports=tuple(supports),
+                tile_uuid=tile.uuid,
+                position=position,
+                kind=spec.kind,
+                occupies_bands=spec.occupies_bands,
+                boundary_direction=boundary_direction,
+                base_height_steps=base_height_steps,
+                top_height_steps=base_height_steps + spec.vertical_extent_steps,
+                orientation=orientation,
+            )
         self._validate_placement_collision(candidate)
         for other in (pending_placements or {}).values():
             if (candidate.occupies_bands and other.occupies_bands
@@ -4249,11 +4857,9 @@ class GridMap:
     ) -> Optional[TileObjectBand]:
         """Return one exact local band used by a placement."""
         if placement.kind is WorldPlacementKind.CENTER:
-            return dict(tile.get_center_object_bands()).get(height)
+            return tile.get_center_object_band(height)
         assert placement.boundary_direction is not None
-        return dict(
-            tile.get_boundary_object_bands(placement.boundary_direction)
-        ).get(height)
+        return tile.get_boundary_object_band(placement.boundary_direction, height)
 
     def _validate_placement_collision(
         self,
@@ -4299,7 +4905,8 @@ class GridMap:
     ) -> None:
         """Replace every immutable local band touched by one placement."""
         self._index_cell_diagonal(placement, add)
-        self._index_surface(placement, add)
+        if not self._bulk_loading:
+            self._index_surface(placement, add)
         for support in placement.covered_supports:
             tile = self._tiles[support.position]
             if placement.kind is WorldPlacementKind.BOUNDARY:
@@ -4339,10 +4946,11 @@ class GridMap:
                         height,
                         band,
                     )
-            if placement.kind is WorldPlacementKind.BOUNDARY:
-                self._refresh_boundary_candidate_cell(support.position)
-            else:
-                self._refresh_contact_candidate_cell(support.position)
+            if not self._bulk_loading:
+                if placement.kind is WorldPlacementKind.BOUNDARY:
+                    self._refresh_boundary_candidate_cell(support.position)
+                else:
+                    self._refresh_contact_candidate_cell(support.position)
 
     def _accept_event_effect(
         self,
@@ -4597,27 +5205,27 @@ class GridMap:
         assert obj is not None
         if terminal_release is not None and obj.source_entity_uuid != terminal_release.entity_uuid:
             raise ValueError("Terminal item placement belongs to another owner")
-        structure = obj.get_boundary_structure()
-        declaration = SpatialChangeEvent.object_placed(
-            position,
-            object_uuid,
-            candidate,
-            parent_event=parent_event,
-            blocks_optics=obj.blocks_optics_at_center(),
-            blocks_propagation=obj.blocks_propagation(),
-            blocks_walking=obj.blocks_walking(),
-            object_name=obj.name,
-            object_map_char=obj.get_map_char(),
-            object_boundary_structure=structure,
-            **self._boundary_event_metadata(candidate, structure),
-        )
         effect = None
         if self._events_enabled:
+            structure = obj.get_boundary_structure()
+            declaration = SpatialChangeEvent.object_placed(
+                position,
+                object_uuid,
+                candidate,
+                parent_event=parent_event,
+                blocks_optics=obj.blocks_optics_at_center(),
+                blocks_propagation=obj.blocks_propagation(),
+                blocks_walking=obj.blocks_walking(),
+                object_name=obj.name,
+                object_map_char=obj.get_map_char(),
+                object_boundary_structure=structure,
+                **self._boundary_event_metadata(candidate, structure),
+            )
             effect = (declaration.model_copy(update={"phase": EventPhase.EFFECT})
                 if terminal_release is not None and terminal_release.mandatory
                 else self._accept_event_effect(declaration))
-        if self._events_enabled and effect is None:
-            return None
+            if effect is None:
+                return None
         prepared = PreparedObjectPlacement(obj, candidate, effect)
         if (BaseBlock.get(object_uuid) is not obj
                 or object_uuid in self._object_placements):
@@ -4661,13 +5269,15 @@ class GridMap:
                 or previous.removed_bands or len(previous.covered_supports) != 1
                 or candidate != previous.model_copy(update={"object_uuid": replacement_uuid})):
             raise ValueError("Destruction replacement must preserve the exact one-cell support and extent")
+        if not self._events_enabled:
+            return (PreparedObjectPlacement(new, candidate, None), [(old, previous, None)])
         departure = SpatialChangeEvent.object_removed(previous.position, previous_uuid, previous,
             parent_event=accepted.uuid).model_copy(update={"phase": EventPhase.EFFECT})
         arrival = SpatialChangeEvent.object_placed(candidate.position, replacement_uuid, candidate,
             object_name=new.name, object_map_char=new.get_map_char(),
             parent_event=accepted.uuid).model_copy(update={"phase": EventPhase.EFFECT})
-        return (PreparedObjectPlacement(new, candidate, arrival if self._events_enabled else None),
-            [(old, previous, departure if self._events_enabled else None)])
+        return (PreparedObjectPlacement(new, candidate, arrival),
+            [(old, previous, departure)])
 
     @staticmethod
     def cancel_object_placement(prepared: PreparedObjectPlacement, reason: str) -> None:
@@ -4720,6 +5330,25 @@ class GridMap:
         orientation: Optional[CardinalDirection] = None,
     ) -> WorldObjectPlacement:
         """Commit a first placement; repeating the exact placement is harmless."""
+        if not self._events_enabled:
+            candidate = self._object_placement_candidate(
+                object_uuid, position, boundary_direction=boundary_direction,
+                base_height_steps=base_height_steps, orientation=orientation,
+            )
+            old = self._object_placements.get(object_uuid)
+            if old is not None:
+                if old == candidate:
+                    return old
+                raise ValueError("object is already placed; use move_object")
+            obj = BaseBlock.get(object_uuid)
+            assert obj is not None
+            self._replace_placement_bands(candidate, add=True)
+            self._object_placements[obj.uuid] = candidate
+            self.refresh_object_known_source(obj)
+            obj.on_grid_object_placed(candidate)
+            if not self._bulk_loading:
+                self._bump_object_revisions(obj.uuid, self._object_revision_channels(obj), candidate.positions)
+            return candidate
         candidate = self._object_placement_candidate(
             object_uuid, position, boundary_direction=boundary_direction,
             base_height_steps=base_height_steps, orientation=orientation,
@@ -4761,42 +5390,42 @@ class GridMap:
                 raise ValueError("assembly connector is already registered")
             connector = self._build_connector(connector_definition)
         effects: list[Event] = []
-        try:
-            for obj in objects:
-                candidate = pending[obj.uuid]
-                structure = obj.get_boundary_structure()
-                declaration = SpatialChangeEvent.object_placed(position, obj.uuid, candidate,
-                    blocks_optics=obj.blocks_optics_at_center(), blocks_propagation=obj.blocks_propagation(),
-                    blocks_walking=obj.blocks_walking(), object_name=obj.name, object_map_char=obj.get_map_char(),
-                    object_boundary_structure=structure,
-                    **self._boundary_event_metadata(candidate, structure))
-                effect = self._accept_event_effect(declaration) if self._events_enabled else None
-                if self._events_enabled and effect is None:
-                    raise ValueError("assembly component placement was canceled")
-                if effect is not None:
+        if self._events_enabled:
+            try:
+                for obj in objects:
+                    candidate = pending[obj.uuid]
+                    structure = obj.get_boundary_structure()
+                    declaration = SpatialChangeEvent.object_placed(position, obj.uuid, candidate,
+                        blocks_optics=obj.blocks_optics_at_center(), blocks_propagation=obj.blocks_propagation(),
+                        blocks_walking=obj.blocks_walking(), object_name=obj.name, object_map_char=obj.get_map_char(),
+                        object_boundary_structure=structure,
+                        **self._boundary_event_metadata(candidate, structure))
+                    effect = self._accept_event_effect(declaration)
+                    if effect is None:
+                        raise ValueError("assembly component placement was canceled")
                     effects.append(effect)
-            if connector is not None and self._events_enabled:
-                effect = self._connector_change_effect(TraversalConnectorChangeOperation.REGISTER,
-                    connector_uuid=connector.uuid, authored_id=connector.authored_id,
-                    old_connector=None, new_connector=connector, parent_event=None)
-                if effect is None:
-                    raise ValueError("window passage registration was canceled")
-                effects.append(effect)
-            checked: Dict[UUID, WorldObjectPlacement] = {}
-            for obj in objects:
-                if BaseBlock.get(obj.uuid) is not obj or obj.uuid in self._object_placements:
-                    raise ValueError("assembly changed during admission")
-                current = self._object_placement_candidate(obj.uuid, position,
-                    boundary_direction=boundary_direction, pending_placements=checked)
-                if current != pending[obj.uuid]:
-                    raise ValueError("assembly geometry changed during admission")
-                checked[obj.uuid] = current
-            if connector is not None and not self.connector_supports_are_current(connector):
-                raise ValueError("assembly connector supports changed during admission")
-        except Exception:
-            for effect in effects:
-                EventQueue.register(effect.cancel("Assembly admission failed"))
-            raise
+                if connector is not None:
+                    effect = self._connector_change_effect(TraversalConnectorChangeOperation.REGISTER,
+                        connector_uuid=connector.uuid, authored_id=connector.authored_id,
+                        old_connector=None, new_connector=connector, parent_event=None)
+                    if effect is None:
+                        raise ValueError("window passage registration was canceled")
+                    effects.append(effect)
+                checked: Dict[UUID, WorldObjectPlacement] = {}
+                for obj in objects:
+                    if BaseBlock.get(obj.uuid) is not obj or obj.uuid in self._object_placements:
+                        raise ValueError("assembly changed during admission")
+                    current = self._object_placement_candidate(obj.uuid, position,
+                        boundary_direction=boundary_direction, pending_placements=checked)
+                    if current != pending[obj.uuid]:
+                        raise ValueError("assembly geometry changed during admission")
+                    checked[obj.uuid] = current
+                if connector is not None and not self.connector_supports_are_current(connector):
+                    raise ValueError("assembly connector supports changed during admission")
+            except Exception:
+                for effect in effects:
+                    EventQueue.register(effect.cancel("Assembly admission failed"))
+                raise
         for obj in objects:
             candidate = pending[obj.uuid]
             self._replace_placement_bands(candidate, add=True)
@@ -4824,18 +5453,19 @@ class GridMap:
                 if obj is None or identity in self._object_placements or obj.get_supporting_object_uuid() is not None:
                     raise ValueError("wall section must be an unplaced independent root")
                 admitted_objects.append(obj)
-                declaration = SpatialChangeEvent.object_placed(candidate.position, identity, candidate,
-                    parent_event=parent_event, blocks_optics=obj.blocks_optics_at_center(),
-                    blocks_propagation=obj.blocks_propagation(), blocks_walking=obj.blocks_walking(),
-                    object_name=obj.name, object_map_char=obj.get_map_char())
-                effect = self._accept_event_effect(declaration) if self._events_enabled else None
-                if self._events_enabled and effect is None:
-                    raise ValueError("wall section placement was canceled")
-                if effect is not None:
+                if self._events_enabled:
+                    declaration = SpatialChangeEvent.object_placed(candidate.position, identity, candidate,
+                        parent_event=parent_event, blocks_optics=obj.blocks_optics_at_center(),
+                        blocks_propagation=obj.blocks_propagation(), blocks_walking=obj.blocks_walking(),
+                        object_name=obj.name, object_map_char=obj.get_map_char())
+                    effect = self._accept_event_effect(declaration)
+                    if effect is None:
+                        raise ValueError("wall section placement was canceled")
                     effects.append(effect)
-            for (identity, anchor), candidate in zip(sections, candidates):
-                if identity in self._object_placements or self._object_placement_candidate(identity, anchor) != candidate:
-                    raise ValueError("wall section changed during admission")
+            if self._events_enabled:
+                for (identity, anchor), candidate in zip(sections, candidates):
+                    if identity in self._object_placements or self._object_placement_candidate(identity, anchor) != candidate:
+                        raise ValueError("wall section changed during admission")
         except Exception:
             for effect in effects:
                 EventQueue.register(effect.cancel("Wall section admission failed"))
@@ -4944,66 +5574,56 @@ class GridMap:
             return previous
         obj = BaseBlock.get(object_uuid)
         assert obj is not None
-        structure = obj.get_boundary_structure()
-        departure = SpatialChangeEvent.object_removed(
-            previous.position,
-            object_uuid,
-            previous,
-            parent_event=parent_event,
-            blocks_optics=obj.blocks_optics_at_center(),
-            blocks_propagation=obj.blocks_propagation(),
-            blocks_walking=obj.blocks_walking(),
-            object_boundary_structure=structure,
-            **self._boundary_event_metadata(previous, structure),
-        ).with_updates(old_position=candidate.position)
-        arrival = SpatialChangeEvent.object_placed(
-            candidate.position,
-            object_uuid,
-            candidate,
-            previous_placement=previous,
-            parent_event=parent_event,
-            blocks_optics=obj.blocks_optics_at_center(),
-            blocks_propagation=obj.blocks_propagation(),
-            blocks_walking=obj.blocks_walking(),
-            object_name=obj.name,
-            object_map_char=obj.get_map_char(),
-            object_boundary_structure=structure,
-            **self._boundary_event_metadata(candidate, structure),
-        ).with_updates(old_position=previous.position)
-        departure_effect = (
-            self._accept_event_effect(departure)
-            if self._events_enabled
-            else None
-        )
-        if self._events_enabled and departure_effect is None:
-            raise ValueError("object relocation departure was canceled")
-        arrival_effect = (
-            None
-        )
-        try:
-            arrival_effect = (
-                self._accept_event_effect(arrival)
-                if self._events_enabled
-                else None
-            )
-        except Exception:
-            if departure_effect is not None:
+        departure_effect: Optional[Event] = None
+        arrival_effect: Optional[Event] = None
+        if self._events_enabled:
+            structure = obj.get_boundary_structure()
+            departure = SpatialChangeEvent.object_removed(
+                previous.position,
+                object_uuid,
+                previous,
+                parent_event=parent_event,
+                blocks_optics=obj.blocks_optics_at_center(),
+                blocks_propagation=obj.blocks_propagation(),
+                blocks_walking=obj.blocks_walking(),
+                object_boundary_structure=structure,
+                **self._boundary_event_metadata(previous, structure),
+            ).with_updates(old_position=candidate.position)
+            arrival = SpatialChangeEvent.object_placed(
+                candidate.position,
+                object_uuid,
+                candidate,
+                previous_placement=previous,
+                parent_event=parent_event,
+                blocks_optics=obj.blocks_optics_at_center(),
+                blocks_propagation=obj.blocks_propagation(),
+                blocks_walking=obj.blocks_walking(),
+                object_name=obj.name,
+                object_map_char=obj.get_map_char(),
+                object_boundary_structure=structure,
+                **self._boundary_event_metadata(candidate, structure),
+            ).with_updates(old_position=previous.position)
+            departure_effect = self._accept_event_effect(departure)
+            if departure_effect is None:
+                raise ValueError("object relocation departure was canceled")
+            try:
+                arrival_effect = self._accept_event_effect(arrival)
+            except Exception:
                 cancellation = departure_effect.cancel(
                     "object relocation arrival failed",
                 )
                 EventQueue.register(
                     cancellation.model_copy(update={"use_register": True}),
                 )
-            raise
-        if self._events_enabled and arrival_effect is None:
-            if departure_effect is not None:
+                raise
+            if arrival_effect is None:
                 cancellation = departure_effect.cancel(
                     "object relocation arrival was canceled",
                 )
                 EventQueue.register(
                     cancellation.model_copy(update={"use_register": True}),
                 )
-            raise ValueError("object relocation arrival was canceled")
+                raise ValueError("object relocation arrival was canceled")
         self._replace_placement_bands(previous, add=False)
         self._replace_placement_bands(candidate, add=True)
         self._object_placements[object_uuid] = candidate
@@ -5042,28 +5662,26 @@ class GridMap:
         changed_channels = (self._object_revision_channels(obj) if candidate.positions != previous.positions
                             or world_cell_diagonal(local, candidate.orientation)
                             != world_cell_diagonal(local, previous.orientation) else frozenset())
-        declaration = SpatialChangeEvent.object_changed(
-            previous.position,
-            object_uuid,
-            placement=candidate,
-            previous_placement=previous,
-            blocks_optics_changed=SpatialChannel.OPTICAL in changed_channels,
-            blocks_propagation_changed=SpatialChannel.PROPAGATION in changed_channels,
-            blocks_walking_changed=SpatialChannel.MOVEMENT in changed_channels,
-            parent_event=parent_event,
-            object_name=obj.name,
-            object_map_char=obj.get_map_char(),
-            object_blocks_movement=obj.blocks_walking(),
-            object_blocks_optics=obj.blocks_optics_at_center(),
-            object_blocks_propagation=obj.blocks_propagation(),
-        )
-        effect = (
-            self._accept_event_effect(declaration)
-            if self._events_enabled
-            else None
-        )
-        if self._events_enabled and effect is None:
-            raise ValueError("object orientation change was canceled")
+        effect = None
+        if self._events_enabled:
+            declaration = SpatialChangeEvent.object_changed(
+                previous.position,
+                object_uuid,
+                placement=candidate,
+                previous_placement=previous,
+                blocks_optics_changed=SpatialChannel.OPTICAL in changed_channels,
+                blocks_propagation_changed=SpatialChannel.PROPAGATION in changed_channels,
+                blocks_walking_changed=SpatialChannel.MOVEMENT in changed_channels,
+                parent_event=parent_event,
+                object_name=obj.name,
+                object_map_char=obj.get_map_char(),
+                object_blocks_movement=obj.blocks_walking(),
+                object_blocks_optics=obj.blocks_optics_at_center(),
+                object_blocks_propagation=obj.blocks_propagation(),
+            )
+            effect = self._accept_event_effect(declaration)
+            if effect is None:
+                raise ValueError("object orientation change was canceled")
         self._replace_placement_bands(previous, add=False)
         self._replace_placement_bands(candidate, add=True)
         self._object_placements[object_uuid] = candidate
@@ -5099,19 +5717,19 @@ class GridMap:
                 raise ValueError("Terminal object removal requires its exact native owner")
             supporting_uuid = obj.get_supporting_object_uuid()
             cause = causes.get(supporting_uuid, parent_event) if supporting_uuid is not None else parent_event
-            declaration = SpatialChangeEvent.object_removed(
-                previous.position, identity, previous, parent_event=cause,
-                blocks_optics=obj.blocks_optics_at_center(), blocks_propagation=obj.blocks_propagation(),
-                blocks_walking=obj.blocks_walking(), object_boundary_structure=obj.get_boundary_structure(),
-                **self._boundary_event_metadata(previous, obj.get_boundary_structure()))
             effect = None
             if self._events_enabled:
+                declaration = SpatialChangeEvent.object_removed(
+                    previous.position, identity, previous, parent_event=cause,
+                    blocks_optics=obj.blocks_optics_at_center(), blocks_propagation=obj.blocks_propagation(),
+                    blocks_walking=obj.blocks_walking(), object_boundary_structure=obj.get_boundary_structure(),
+                    **self._boundary_event_metadata(previous, obj.get_boundary_structure()))
                 effect = (declaration.model_copy(update={"phase": EventPhase.EFFECT})
                     if terminal_release is not None and terminal_release.mandatory
                     else self._accept_event_effect(declaration))
-            if self._events_enabled and effect is None:
-                self.cancel_object_removals(prepared, "Construction removal was canceled")
-                return None
+                if effect is None:
+                    self.cancel_object_removals(prepared, "Construction removal was canceled")
+                    return None
             prepared.append((obj, previous, effect))
             causes[identity] = effect.uuid if effect is not None else parent_event
         if any(self._object_placements.get(obj.uuid) != previous for obj, previous, _ in prepared):
@@ -5307,26 +5925,40 @@ class GridMap:
         )
         opens_group = has_dynamic and EventQueue.open_group() is None
         pending_zone_changes: List[Event] = []
-        with EventQueue.group(GroupEntryKind.ZONE_MOVE, root=effect) if opens_group else nullcontext() as group:
-            if opens_group and group is not None:
-                group.completes_after.add(effect.lineage_uuid)
-            try:
-                EventQueue.publish_committed_phase(effect)
-            finally:
-                self._settle_object_presence_before_completion(effect)
-                pending_zone_changes = self._sync_dynamic_conditions_before_spatial_completion(effect)
-                self._recompute_lights_before_spatial_completion(effect)
-                self._record_group_completions(
-                    group if opens_group else EventQueue.open_group(),
-                    (effect,),
-                    pending_zone_changes,
-                    opened_here=opens_group,
-                )
+        errors: list[BaseException] = []
+        try:
+            with EventQueue.group(GroupEntryKind.ZONE_MOVE, root=effect) if opens_group else nullcontext() as group:
+                if opens_group and group is not None:
+                    group.completes_after.add(effect.lineage_uuid)
+                try:
+                    EventQueue.publish_committed_phase(effect)
+                finally:
+                    self._settle_object_presence_before_completion(effect)
+                    pending_zone_changes = self._sync_dynamic_conditions_before_spatial_completion(effect)
+                    self._recompute_lights_before_spatial_completion(effect)
+                    self._record_group_completions(
+                        group if opens_group else EventQueue.open_group(),
+                        (effect,),
+                        pending_zone_changes,
+                        opened_here=opens_group,
+                    )
+        except BaseException as error:
+            errors.append(error)
         for change in pending_zone_changes:
-            change.phase_to(EventPhase.COMPLETION)
-        completed = effect.model_copy(update={"use_register": False}).phase_to(
-            EventPhase.COMPLETION, **self._spatial_world_after_values(effect))
-        EventQueue.register_completion_sequence((completed.model_copy(update={"use_register": True}),))
+            try:
+                change.phase_to(EventPhase.COMPLETION)
+            except BaseException as error:
+                errors.append(error)
+        try:
+            completed = effect.model_copy(update={"use_register": False}).phase_to(
+                EventPhase.COMPLETION, **self._spatial_world_after_values(effect))
+            EventQueue.register_completion_sequence((completed.model_copy(update={"use_register": True}),))
+        except BaseException as error:
+            errors.append(error)
+        if len(errors) == 1:
+            raise errors[0]
+        if errors:
+            raise BaseExceptionGroup("Committed boundary publication failed", errors)
 
     def remove_object_section(self, object_uuid: UUID, volume: ObjectSectionVolume,
                               parent_event: Event) -> bool:
@@ -6210,21 +6842,31 @@ class GridMap:
         store = self._line_stores.get(channel)
         size = (box[2] - box[0] + 1, box[3] - box[1] + 1)
         if store is None:
-            store = self._line_stores[channel] = new_line_store(box[0], box[1], *size, high - low + 2, low)
+            store = self._line_stores[channel] = new_line_store(
+                box[0], box[1], *size, high - low + 2, low,
+                slab_capacity=min(high - low + 2, 16),
+            )
             self._line_dirty[channel] = [(box, set())]
         elif ((store.x0, store.y0) != box[:2] or (store.width, store.height) != size or low < store.lowest
-              or high >= store.lowest + store.reads.shape[0] - 1):
+              or high >= store.lowest + store.band_count - 1):
             # The transit box never shrinks: the kept bits move into the grown store, new bands hold nothing, and
             # only the cells the box gained are refreshed (with the ring of left stops around them).
             old = (store.x0, store.y0, store.x0 + store.width - 1, store.y0 + store.height - 1)
             low = min(low, store.lowest)
-            high = max(high, store.lowest + store.reads.shape[0] - 2)
-            grown = new_line_store(box[0], box[1], *size, high - low + 2, low)
-            kept = (slice(store.lowest - low, store.lowest - low + store.reads.shape[0] - 1),
-                    slice(old[0] - box[0], old[2] - box[0] + 1), slice(old[1] - box[1], old[3] - box[1] + 1))
-            grown.reads[kept] = store.reads[:-1, :, :store.height]
-            grown.stops[kept] = store.stops[:-1, :, :store.height]
-            grown.diags[kept] = store.diags[:-1, :, :store.height]
+            high = max(high, store.lowest + store.band_count - 2)
+            grown = new_line_store(
+                box[0], box[1], *size, high - low + 2, low,
+                slab_capacity=min(high - low + 2, max(store.slab_count + 2, 16)),
+            )
+            dx_off, dy_off = old[0] - box[0], old[1] - box[1]
+            for old_idx in range(store.band_count - 1):
+                old_slot = int(store.band_slot[old_idx])
+                if old_slot == 0:
+                    continue
+                new_slot = ensure_band_slab(grown, store.lowest - low + old_idx)
+                grown.words[new_slot, dx_off:dx_off + store.width, dy_off:dy_off + store.height] = store.words[
+                    old_slot, :, :store.height
+                ]
             grown.has_diagonals = store.has_diagonals
             store = self._line_stores[channel] = grown
             self._line_dirty[channel] += [(strip, set()) for strip in (
@@ -6234,7 +6876,7 @@ class GridMap:
         # A written box is refreshed in the bands this query's lines pass that hold something; it is kept, with
         # the bands done, until every band holding something there is.
         holding = {band for band in {0, 1} | set(self._transit[channel])
-                   if 0 <= band - store.lowest < store.reads.shape[0] - 1}
+                   if 0 <= band - store.lowest < store.band_count - 1}
         wanted = holding & set(bands)
         # Boxes with the same bands done are refreshed together (`compact_window_groups`: a map build writes many).
         alike: Dict[frozenset[int], List[Box]] = {}
@@ -6278,8 +6920,9 @@ class GridMap:
                 stop, edges = no_cells.copy(), np.zeros(shape, dtype=np.uint8)
                 diagonal = np.zeros(shape, dtype=np.uint8)
             else:
-                if (band > 1 and not layer_window(layer, read).any() and not store.reads[index][target].any()
-                        and not store.stops[index][target].any() and not store.diags[index][target].any()):
+                slot = int(store.band_slot[index])
+                if (band > 1 and not layer_window(layer, read).any()
+                        and (slot == 0 or not (store.words[slot, target[0], target[1]] != 0).any())):
                     continue
                 transit = self._settled_window(channel, band, read)
                 stop = (transit & CENTER_BLOCKS) != 0
@@ -6596,9 +7239,20 @@ class GridMap:
         return links
 
     def _is_stair_leg(self, connector: TraversalConnector) -> bool:
-        """An enabled vertical stair whose supports are current: its legs join two levels."""
-        return (connector.enabled and connector.kind is TraversalConnectorKind.VERTICAL_STAIRS
-                and self.connector_supports_are_current(connector))
+        """An enabled free non-aperture architectural climb or passage whose supports are current:
+        admits vertical stairs, ladders, and free non-aperture passages (ramps/spirals/turning stairs)
+        while keeping rope wells, lifts, and aperture windows out of walking paths and propagation."""
+        return (
+            connector.enabled
+            and connector.aperture is None
+            and connector.action_cost_type is None
+            and connector.kind in (
+                TraversalConnectorKind.VERTICAL_STAIRS,
+                TraversalConnectorKind.LADDER,
+                TraversalConnectorKind.PASSAGE,
+            )
+            and self.connector_supports_are_current(connector)
+        )
 
     def _walking_legs(self) -> List[Tuple[WorldPosition, WorldPosition, TraversalConnector]]:
         """The stair legs a walker takes on its own (`_is_stair_leg`, `walkable_stair`), as (the end it leaves,
@@ -7055,9 +7709,10 @@ class GridMap:
             new = self._obscurement_layers[condition.uuid] = {
                 z: cells_layer(plane, OBSCUREMENT_BITS[value]) for z, plane in split_planes(cells).items()}
             self._obscurement_active[condition.uuid] = condition.contributions_active()
-        for z in old.keys() | new.keys():
-            box = union_box(old[z].box, new[z].box) if z in old and z in new else (new[z] if z in new else old[z]).box
-            self._derive_obscurement(z, box)
+        if not self._bulk_loading:
+            for z in old.keys() | new.keys():
+                box = union_box(old[z].box, new[z].box) if z in old and z in new else (new[z] if z in new else old[z]).box
+                self._derive_obscurement(z, box)
 
     def _derive_obscurement(self, z: int, box: Box) -> None:
         """Re-derive changed cells from active owners on this plane."""
@@ -7196,6 +7851,70 @@ class GridMap:
         self.settle_obscurement_activity()
         return layer_value(self._cell_obscurement[position[2]], position[:2])
 
+    def _apply_lights_batch(self, sources: Sequence[LightSourceData]) -> None:
+        if not sources:
+            return
+        by_z: Dict[int, List[LightSourceData]] = {}
+        for src in sources:
+            by_z.setdefault(src.position[2], []).append(src)
+        changed_positions: Set[WorldPosition] = set()
+        for group in by_z.values():
+            fields = self._light_fovs(group, [src.position for src in group])
+            for src, visible in zip(group, fields):
+                affected = self._light_levels(src, src.position, visible)
+                self._set_light_footprint(src, affected)
+                self._revise_light_source(src)
+                for pos, level in affected.items():
+                    tile = self._tiles.get(pos)
+                    if tile is not None and tile._add_illumination(src.uuid, level):
+                        changed_positions.add(pos)
+        if changed_positions:
+            self._write_cells(changed_positions)
+            self._light_revision += 1
+
+    def add_light_sources_batch(
+        self,
+        specs: Sequence[Tuple[
+            WorldPosition,
+            int,
+            int,
+            int,
+            Optional[UUID],
+            LightAppearance,
+            int,
+            Optional[str],
+            Optional[float],
+        ]],
+    ) -> List[UUID]:
+        """Add multiple cold static light sources and solve their FOVs in one batched pass."""
+        created: List[LightSourceData] = []
+        active: List[LightSourceData] = []
+        uuids: List[UUID] = []
+        for position, very_bright_ft, bright_ft, dim_ft, anchor_uuid, app, height_feet, color_hex, intensity in specs:
+            source = LightSourceData(
+                position=position,
+                appearance=app,
+                height_feet=height_feet,
+                color_hex=color_hex,
+                intensity=intensity,
+                very_bright_radius_feet=very_bright_ft,
+                bright_radius_feet=bright_ft,
+                dim_radius_feet=dim_ft,
+                anchor_uuid=anchor_uuid,
+            )
+            self._light_sources[source.uuid] = source
+            uuids.append(source.uuid)
+            created.append(source)
+            if anchor_uuid:
+                anchor = BaseBlock.get(anchor_uuid)
+                if anchor:
+                    anchor.attach_light_source(source.uuid)
+            if self._is_light_effectively_active(source):
+                active.append(source)
+        if not self._bulk_loading and active:
+            self._apply_lights_batch(active)
+        return uuids
+
     def add_light_source(self, position: WorldPosition, bright_radius_feet: int,
                          dim_radius_feet: int, anchor_uuid: Optional[UUID] = None,
                          very_bright_radius_feet: int = 0,
@@ -7238,7 +7957,7 @@ class GridMap:
             if anchor:
                 anchor.attach_light_source(source.uuid)
 
-        if self._is_light_effectively_active(source):
+        if not self._bulk_loading and self._is_light_effectively_active(source):
             self._apply_light_source(
                 source,
                 parent_event=parent_event,
@@ -7974,7 +8693,7 @@ class GridMap:
                         reached.add(neighbor)
                         pending.append(neighbor)
                 connected = [destination for destination, connector in self._level_links(current)
-                             if connector is not None
+                             if (connector is not None and connector.aperture is None)
                              or self._elevation_transition_allows(current, destination, MovementMode.WALKING)
                              and self.can_propagate_transition(current, destination)]
                 for neighbor in connected:
@@ -8015,9 +8734,11 @@ class GridMap:
                     prev = best_cost.get(destination)
                     if prev is not None and prev <= next_cardinal:
                         continue
-                    if (connector is not None
-                            or self._elevation_transition_allows(current, destination, MovementMode.WALKING)
-                            and self.can_propagate_transition(current, destination)):
+                    if (
+                        (connector is not None and connector.aperture is None)
+                        or self._elevation_transition_allows(current, destination, MovementMode.WALKING)
+                        and self.can_propagate_transition(current, destination)
+                    ):
                         best_cost[destination] = next_cardinal
                         heapq.heappush(heap, (next_cardinal, destination))
             next_diag = cost + 14
@@ -8090,10 +8811,22 @@ class GridMap:
         self._optical_candidate_cells.clear()
         self._boundary_candidate_cells.clear()
         self._boundary_surface_uuids.clear()
+        self._open_air_surface_uuids.clear()
+        self._cell_diagonals.clear()
+        self._surface_bands.clear()
+        self._surface_bands_revision = -1
         self._contact_candidate_cells.clear()
+        self._dirty_support_chunks.clear()
+        self._bulk_load_depth = 0
+        self._bulk_loading = False
         self._light_sources.clear()
         self._light_source_revisions.clear()
         self._block_light_suppressions.clear()
+        self._regions = ()
+        self._regions_by_id.clear()
+        self._areas_by_cell.clear()
+        self._atmosphere = None
+        self._roof_shells.clear()
         self._cell_exists: Dict[int, CellLayer] = {}
         self._cell_light: Dict[int, CellLayer] = {}
         self._cell_light_slots: Dict[int, CellLayer] = {}

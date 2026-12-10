@@ -28,7 +28,8 @@ from dnd.core.effect_types import ObjectSectionVolume, EffectPropagationLink
 from dnd.core.equipment_types import WeaponSet, WeaponSlot
 from dnd.types.event_facts import EventPhase, EventType, LandingKind, MovementTrajectory, SpatialChangeType, WorldConnectorState, WorldTileState, WorldTileChanges
 from dnd.core.world_edges import ElevationSurfaceKind, SlopeAxis
-from dnd.types.display_regions import DisplayRegion
+from dnd.types.atmosphere import WorldAtmosphereState
+from dnd.types.display_regions import DisplayRegion, EnvironmentKind
 from dnd.core.item_types import (DoorMechanism, DoorSwing, ItemConcentrationSlot, ItemResourceChange, ItemEffectPresentationState,
     ItemIntegrity, ItemRemnantState)
 from dnd.core.life_types import LifeState, LifeStateChangeReason, RemainsDisposition
@@ -997,8 +998,23 @@ class ObjectDestroyedFact:
     resulting_placement: Annotated[WorldObjectPlacement | None, Field(exclude_if=_unset)] = None
 
 
+@dataclass(frozen=True, slots=True, kw_only=True)
+class AreaTransitionFact:
+    """An observed or controlled actor crossing into or out of a named area."""
+
+    kind: Literal["area_transition"] = "area_transition"
+    transition: Literal["entered", "left"]
+    entity_uuid: UUID
+    area_id: str
+    area_name: Annotated[str | None, Field(exclude_if=_unset)] = None
+    environment_kind: Annotated[EnvironmentKind | None, Field(exclude_if=_unset)] = None
+    description_id: Annotated[str | None, Field(exclude_if=_unset)] = None
+    position: WorldPosition
+    previous_position: Annotated[WorldPosition | None, Field(exclude_if=_unset)] = None
+
+
 PlayerFact = Annotated[
-    AttackFact | SpellFact | AreaReachFact | MovementFact | StepFact | ForcedMovementFact | PortalTransferFact | ShoveFact
+    AttackFact | SpellFact | AreaReachFact | AreaTransitionFact | MovementFact | StepFact | ForcedMovementFact | PortalTransferFact | ShoveFact
     | Annotated[DamageFact, Field(discriminator="stage")] | HealFact | TemporaryHitPointsFact | LifeFact | DeathSaveFact
     | ActorChangeFact | SpatialFact | FactionFact | TurnFact | ActionFact | SensoryFact | AudienceFact | ItemChargeFact | SpatialEffectStateFact
     | ObjectDamageFact | ObjectDestroyedFact | MechanismActivationFact | SavingThrowFact,
@@ -1514,8 +1530,9 @@ class StructureRows:
     tiles: Rows[StructureTile] = ()
     objects: Rows[StructureObject] = ()
     connectors: Rows[WorldConnectorState] = ()
-    # The authored display regions (the snapshot's; a map-authoring edit would carry them anew).
+    # The authored display regions / areas (the snapshot's; a map-authoring edit would carry them anew).
     regions: Rows[DisplayRegion] = ()
+    areas: Rows[DisplayRegion] = ()
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -1547,6 +1564,7 @@ class StructureStore:
     objects: dict[UUID, StructureObject] = field(default_factory=dict)
     connectors: dict[UUID, WorldConnectorState] = field(default_factory=dict)
     regions: dict[str, DisplayRegion] = field(default_factory=dict)
+    areas: dict[str, DisplayRegion] = field(default_factory=dict)
 
 
 @dataclass(slots=True, kw_only=True)
@@ -1570,6 +1588,7 @@ class PlayerWorld:
     bounds: tuple[int, int, int, int]
     width: int
     height: int
+    atmosphere: Annotated[WorldAtmosphereState | None, Field(exclude_if=_unset)] = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -1700,6 +1719,10 @@ class PlayerState:
     # The client's effect memory (plan §3.2): each effect as last perceived, with its remembered cells: those seen
     # with it, outside its current visible part, and not since seen without it.
     remembered_effects: dict[UUID, PerceivedSpatialEffect] = field(default_factory=dict)
+    # Schema 34: ambient atmosphere and disclosed area transitions.
+    atmosphere: WorldAtmosphereState | None = None
+    area_transitions: tuple[AreaTransitionFact, ...] = ()
+    actor_areas: dict[UUID, tuple[str, ...]] = field(default_factory=dict)
 
     @property
     def viewing_audience(self) -> PlayerAudience:

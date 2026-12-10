@@ -180,6 +180,14 @@ SOLID_WALL_PROFILES = MappingProxyType({
     "environment.wall.fantasy_f1": SolidWallProfile("Fantasy F1 Wall", Material.STONE),
     "environment.wall.fantasy_f8": SolidWallProfile("Fantasy F8 Wall", Material.STONE),
     "environment.wall.fantasy_g1": SolidWallProfile("Fantasy G1 Wall", Material.WOOD),
+    "environment.wall.stone_damp": SolidWallProfile("Damp Stone Wall", Material.STONE),
+    "environment.wall.palisade_stake": SolidWallProfile("Stake Palisade Wall", Material.WOOD),
+    "environment.wall.obsidian_runed": SolidWallProfile("Runed Obsidian Wall", Material.STONE),
+    "environment.wall.iron_vault": SolidWallProfile("Iron Vault Wall", Material.METAL),
+    "environment.wall.iron_railing": SolidWallProfile("Iron Railing", Material.METAL),
+    "environment.wall.balustrade_stone": SolidWallProfile("Stone Balustrade", Material.STONE),
+    "environment.wall.balustrade_obsidian": SolidWallProfile("Obsidian Balustrade", Material.STONE),
+    "environment.wall.parapet_obsidian_spiked": SolidWallProfile("Spiked Obsidian Parapet", Material.STONE),
 })
 
 # Existing authoring callers can still enumerate material by native identity.
@@ -231,16 +239,16 @@ def build_directional_wall(
 ) -> DirectionalWall:
     """Construct one breakable directional wall from direct topology facts."""
     selected = checked_boundary_variant("environment.directional_wall", WALL_LININGS, variant)
-    return DirectionalWall(
-        source_entity_uuid=uuid4(),
+    return DirectionalWall._create_bulk_wall(
         item_id="environment.directional_wall",
         name=selected.display_name or display_name,
-        visual_item_name=display_name if selected.display_name else None, visual_variant_id=selected.visual_variant_id,
-        wall_base=selected.wall_base, face_appearances=selected.face_appearances,
+        visual_item_name=display_name if selected.display_name else None,
+        visual_variant_id=selected.visual_variant_id,
+        wall_base=selected.wall_base,
+        face_appearances=selected.face_appearances,
         blocked_channels=blocked_channels,
         material=material,
         armor_class=OBJECT_ARMOR_CLASS_BY_MATERIAL[material],
-        architecture=True,
     )
 
 
@@ -251,8 +259,7 @@ def build_wood_fence(*, variant: ItemVisualVariantParameters | None = None) -> D
     """A 5-ft wooden fence on one boundary side: it stops bodies, not sight or effects. Its look is rail (horizontal
     planks, the default) or picket (vertical slats)."""
     selected = checked_item_variant("environment.wood_fence", WOOD_FENCE_LOOKS, variant)
-    return DirectionalWall(
-        source_entity_uuid=uuid4(),
+    return DirectionalWall._create_bulk_wall(
         item_id="environment.wood_fence",
         name="Wood Fence",
         visual_variant_id=selected.visual_variant_id or WOOD_FENCE_LOOKS[0],
@@ -261,7 +268,6 @@ def build_wood_fence(*, variant: ItemVisualVariantParameters | None = None) -> D
         material=Material.WOOD,
         armor_class=OBJECT_ARMOR_CLASS_BY_MATERIAL[Material.WOOD],
         vertical_extent_steps=1,
-        architecture=True,
     )
 
 
@@ -269,18 +275,17 @@ def build_cliff_face(*, display_name: str = "Cliff Face", height_steps: int = 2)
     """Construct an opaque cliff face; its authored height bounds each channel."""
     if height_steps < 1 or int(height_steps) != height_steps:
         raise ValueError("A cliff face requires a positive integral height in steps")
-    return DirectionalWall(
-        source_entity_uuid=uuid4(),
+    return DirectionalWall._create_bulk_wall(
         item_id="environment.cliff_face",
         name=display_name,
         structure_kind=BoundaryStructureKind.CLIFF,
         vertical_extent_steps=height_steps,
         blocked_channels=DIRECTIONAL_CHANNELS,
+        armor_class=OBJECT_ARMOR_CLASS_BY_MATERIAL[Material.STONE],
         is_targetable=False,
         include_in_senses_objects=False,
         include_in_adjacent_senses_objects=False,
         include_in_available_object_actions=False,
-        architecture=True,
     )
 
 
@@ -289,19 +294,18 @@ def build_embankment(*, height_steps: int = 2) -> DirectionalWall:
     is clear. A taller drop is a cliff."""
     if height_steps not in (1, 2):
         raise ValueError("An embankment rises 1 or 2 steps; a taller drop is a cliff")
-    return DirectionalWall(
-        source_entity_uuid=uuid4(),
+    return DirectionalWall._create_bulk_wall(
         item_id="environment.embankment",
         name="Embankment",
         structure_kind=BoundaryStructureKind.EMBANKMENT,
         blocked_channels=DIRECTIONAL_CHANNELS,
         material=Material.EARTH,
+        armor_class=OBJECT_ARMOR_CLASS_BY_MATERIAL[Material.EARTH],
         vertical_extent_steps=height_steps,
         is_targetable=False,
         include_in_senses_objects=False,
         include_in_adjacent_senses_objects=False,
         include_in_available_object_actions=False,
-        architecture=True,
     )
 
 
@@ -753,6 +757,7 @@ class ContainerProfile:
     material: Material
     hit_points: int
     footprint_offsets: tuple[tuple[int, int], ...] = ((0, 0),)
+    visual_variants: tuple[str, ...] = ()
 
 
 # Triskelion Outer Ward containers (content push plan §4.A); locks arrive with §4.E.
@@ -768,16 +773,28 @@ CONTAINER_PROFILES = MappingProxyType({
     "environment.container.long_wooden_box": ContainerProfile(
         "Long wooden box", "A long, shallow wooden box.", Material.WOOD, 10),
     "environment.container.coffin": ContainerProfile(
-        "Pine coffin", "A cheap pine coffin with its lid.", Material.WOOD, 10, ((0, 0), (1, 0))),
+        "Pine coffin", "A cheap pine coffin with its lid.", Material.WOOD, 10, ((0, 0), (1, 0)),
+        visual_variants=("obsidian",)),
     "environment.container.stone_sarcophagus": ContainerProfile(
         "Stone sarcophagus", "A carved stone burial chest with a fitted lid.", Material.STONE, 30,
-        ((0, 0), (1, 0))),
+        ((0, 0), (1, 0)), visual_variants=("obsidian",)),
     "environment.container.barrel": ContainerProfile(
         "Barrel", "A closed wooden barrel or cask.", Material.WOOD, 18),
     "environment.container.chest": ContainerProfile(
         "Wooden chest", "A sturdy wooden chest with a hinged lid.", Material.WOOD, 18),
     "environment.container.strongbox": ContainerProfile(
         "Iron-bound strongbox", "A compact iron-bound strongbox for valuables.", Material.METAL, 27),
+    # Dungeon pack loot chests (`treasure_chests_SC_R4.md`, 6 Dec 2026)
+    "environment.container.domed_chest": ContainerProfile(
+        "Domed wooden chest", "A banded domed timber treasure chest with a hinged lid.", Material.WOOD, 18),
+    "environment.container.iron_domed_chest": ContainerProfile(
+        "Domed iron chest", "A heavy domed iron treasure chest with reinforced straps.", Material.METAL, 30),
+    "environment.container.runed_iron_chest": ContainerProfile(
+        "Runed iron chest", "An iron treasure chest etched with glowing arcane runes.", Material.METAL, 35),
+    "environment.container.gold_chest": ContainerProfile(
+        "Gilded chest", "An ornate gilded treasure chest fit for a royal vault.", Material.METAL, 30),
+    "environment.container.obsidian_chest": ContainerProfile(
+        "Obsidian chest", "A carved volcanic-glass chest veined with ember seams.", Material.STONE, 40),
 })
 
 

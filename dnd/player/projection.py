@@ -36,7 +36,7 @@ from dnd.core.effect_types import EffectOrigin, ResolutionRef
 from dnd.core.content.runtime import HandlerDispatchOutcome
 from dnd.core.events import (
     ControllerAssignmentChangedEvent,
-    AreaReachEvent,
+    AreaEnteredEvent, AreaLeftEvent, AreaReachEvent,
     DamageAppliedEvent, DeathEvent, DeathSaveEvent, EncounterEvent, EntityCreatedEvent, EntityFactionChangedEvent, ItemDestructionEvent,
     Event, EventPhase, EventType, ForcedMovementEvent, PortalTransferEvent, MechanismActivationEvent, HealEvent, LifeStateChangeEvent,
     RoundEvent, SensoryUpdateEvent, SpatialChangeEvent, SpatialChangeType, SpatialEffectChangeEvent, SpatialEffectInteractionEvent,
@@ -57,7 +57,7 @@ from dnd.player.bodies import (ActorChangeViews, View, body_digest, body_stampab
 from dnd.types.actor_facts import (ActorFactChange, ActorState, ChangeRow, ConditionFact, ConditionMember, ConditionRow,
     ItemEffectsRow, ItemStateRow)
 from dnd.player.facts import (
-    AudienceFact, ActionCancellation, ActionFact, ActionReaction, ActorChangeFact, AreaReachFact, AttackFact, BodyRecord, ContentAttribution, DamageRequestFact, DamageResultFact,
+    AudienceFact, ActionCancellation, ActionFact, ActionReaction, ActorChangeFact, AreaReachFact, AreaTransitionFact, AttackFact, BodyRecord, ContentAttribution, DamageRequestFact, DamageResultFact,
     DeathSaveFact, ForcedMovementFact, PortalTransferFact, MechanismActivationFact, HealFact, ItemChargeFact, LifeFact,
     MovementFact, ObjectDamageFact, ObjectDestroyedFact, PlayerFact, PlayerInitialization, PlayerLineage,
     PlayerNode, PlayerObject, PlayerHUDPatch, CombatLogAppend,
@@ -520,6 +520,29 @@ def _project_fact(event: Event, observer: PlayerAudience, actors: Mapping[UUID, 
                 pressed=event.pressed, interaction_operation=interaction_operation) if positions else None
         case SensoryUpdateEvent():
             raise ValueError("A sensory event is projected by the walk (_settlement_fact)")
+        case AreaEnteredEvent() | AreaLeftEvent():
+            controls = observer.controls(event.entity_uuid)
+            identified = _identified(event, event.entity_uuid, observer)
+            pos_visible = (controls or _position_allowed(event, event.position, observer)
+                           or (senses is not None and cell_in(senses.visible, event.position)))
+            if not (controls or (identified and pos_visible)):
+                return None
+            prev_pos = event.previous_position if (
+                event.previous_position is not None and (
+                    controls or _position_allowed(event, event.previous_position, observer)
+                    or (senses is not None and cell_in(senses.visible, event.previous_position))
+                )
+            ) else None
+            return AreaTransitionFact(
+                transition="entered" if isinstance(event, AreaEnteredEvent) else "left",
+                entity_uuid=event.entity_uuid,
+                area_id=event.area_id,
+                area_name=event.area_name,
+                environment_kind=event.environment_kind,
+                description_id=event.description_id,
+                position=event.position,
+                previous_position=prev_pos,
+            )
         case StepMovementEvent():
             if not _step_allowed(event, observer):
                 return None
@@ -1326,7 +1349,8 @@ def _fold_version(session: "SessionProjection", folded: dict[UUID, AppliedWorldF
     if not event.canceled and event.phase is EventPhase.COMPLETION:
         if isinstance(event, WorldInitializedEvent):
             session.world_description = PlayerWorld(battlefield_id=event.battlefield_id,
-                battlefield_name=event.battlefield_name, bounds=event.bounds, width=event.width, height=event.height)
+                battlefield_name=event.battlefield_name, bounds=event.bounds, width=event.width, height=event.height,
+                atmosphere=event.atmosphere)
         if condition is not None:
             if event.event_type is EventType.CONDITION_APPLICATION:
                 session.condition_applications[condition.condition_uuid] = session.versions[event.uuid]
@@ -2183,7 +2207,8 @@ def begin_projections(session: SessionProjection, initializations: tuple[Interva
         if world_event is None:
             raise ValueError("player projection requires recorded world initialization")
         world = PlayerWorld(battlefield_id=world_event.battlefield_id, battlefield_name=world_event.battlefield_name,
-            bounds=world_event.bounds, width=world_event.width, height=world_event.height)
+            bounds=world_event.bounds, width=world_event.width, height=world_event.height,
+            atmosphere=world_event.atmosphere)
         if group.indexes[world_event.uuid] not in shared:
             raise ValueError("A seat's admitted world is part of the session's recorded startup world")
         audience = resolve_audience(initialization.observer_uuid, initialization.audience)

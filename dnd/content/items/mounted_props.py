@@ -33,6 +33,19 @@ MOUNTED_PROP_IDS = frozenset((
     'environment.furniture.notice', 'environment.furniture.tally_board',
     'environment.furniture.tool_rack',
     'environment.furniture.wall_bracket_lantern', 'environment.furniture.shop_awning',
+    'environment.furniture.tavern_sign', 'environment.furniture.pentice',
+    'environment.furniture.window_box', 'environment.furniture.door_hood',
+    'environment.furniture.hoist_beam', 'environment.furniture.wall_shrine',
+    'environment.furniture.wall_fountain', 'environment.furniture.hitching_ring',
+    'environment.furniture.boot_scraper', 'environment.furniture.wall_trough',
+    'environment.furniture.snowdrift_wall', 'environment.furniture.snowdrift_fence',
+    'environment.furniture.icicles',
+    # Audit drop (6-7 Dec 2026) wall-mounted fixtures & dungeon fittings
+    'environment.furniture.wall_sconce', 'environment.furniture.gilded_crest',
+    'environment.furniture.gilded_mirror', 'environment.furniture.candle_ledge',
+    'environment.furniture.wall_drape', 'environment.furniture.wainscot_panel',
+    'environment.furniture.arched_curtain', 'environment.furniture.portal_arch_wall',
+    'environment.trap.flame_jet.wall', 'environment.wall_lever',
 ))
 # Every wall fixture a mount admits: those props and the fixtures with their own recipes.
 WALL_FIXTURE_IDS = MOUNTED_PROP_IDS | {

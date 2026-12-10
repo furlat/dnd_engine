@@ -12,21 +12,47 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, StrictInt, field_validator, model_validator
 
+from dnd.types.atmosphere import WorldAtmosphereState
 from dnd.types.position import WorldPosition
 
-DisplayRegionKind = Literal['building', 'storey', 'room']
-# The kind of region each kind may sit in: a building stands alone, a storey in a building, a room in either.
-PARENT_KINDS: dict[str, tuple[str, ...]] = {'building': (), 'storey': ('building',), 'room': ('storey', 'building')}
+DisplayRegionKind = Literal[
+    'building', 'storey', 'room', 'area', 'district', 'courtyard', 'plaza', 'dungeon', 'secret',
+]
+EnvironmentKind = Literal['outdoor', 'covered_open', 'indoor', 'underground']
+AreaSourceMode = Literal['auto', 'manual']
+
+# The kind of region each kind may sit in: a building stands alone (`()` -> root-only in opus Site),
+# a storey in a building/dungeon, a room in a storey/building/dungeon, and general areas may stand alone or nest.
+PARENT_KINDS: dict[str, tuple[str, ...]] = {
+    'building': (),
+    'storey': ('building', 'dungeon', 'district', 'area'),
+    'room': ('storey', 'building', 'dungeon', 'district', 'area'),
+    'area': ('district', 'area'),
+    'district': ('district', 'area'),
+    'courtyard': ('district', 'building', 'area'),
+    'plaza': ('district', 'area'),
+    'dungeon': ('district', 'building', 'area'),
+    'secret': ('storey', 'building', 'dungeon', 'room', 'district', 'area'),
+}
+
+
+def _unset(value: object) -> bool:
+    return value is None
+
+
+def _no_rows(value: tuple) -> bool:
+    return not value
+
+
+def _is_auto(value: str) -> bool:
+    return value == 'auto'
 
 
 class DisplayRegion(BaseModel):
-    """One authored group. cells are its footprint supports; roof_cells the roof slabs (or flat roof terrace)
-    covering it; openings the stairwell and hatch cells left open in its floors or roof; members its boundary and
-    cover objects (walls, doors, window frames and inserts, fences, stair and bridge bodies); connectors the
+    """One authored group or named area. cells are its footprint supports; roof_cells the roof slabs (or flat roof
+    terrace) covering it; openings the stairwell and hatch cells left open in its floors or roof; members its boundary
+    and cover objects (walls, doors, window frames and inserts, fences, stair and bridge bodies); connectors the
     authored ids of the stairs reaching it. Heights are native five-foot steps."""
-
-    # A cavern's roof cells are the ground over it, and its members include its rock faces. (A comment, not the
-    # docstring: the docstring is the published schema's description, part of protocol 33's digest.)
 
     model_config = ConfigDict(extra='forbid', frozen=True)
 
@@ -40,8 +66,16 @@ class DisplayRegion(BaseModel):
     roof_cells: tuple[WorldPosition, ...] = ()
     openings: tuple[WorldPosition, ...] = ()
     connectors: tuple[str, ...] = ()
+    name: str | None = Field(default=None, exclude_if=_unset)
+    environment_kind: EnvironmentKind | None = Field(default=None, exclude_if=_unset)
+    acoustic_preset: str | None = Field(default=None, exclude_if=_unset)
+    ambience_cue: str | None = Field(default=None, exclude_if=_unset)
+    atmosphere_override: WorldAtmosphereState | None = Field(default=None, exclude_if=_unset)
+    description_id: str | None = Field(default=None, exclude_if=_unset)
+    source_mode: AreaSourceMode = Field(default='auto', exclude_if=_is_auto)
+    tags: tuple[str, ...] = Field(default=(), exclude_if=_no_rows)
 
-    @field_validator('cells', 'roof_cells', 'openings', 'members', 'connectors')
+    @field_validator('cells', 'roof_cells', 'openings', 'members', 'connectors', 'tags')
     @classmethod
     def canonical_rows(cls, value):
         if len(value) != len(set(value)):
@@ -54,9 +88,21 @@ class DisplayRegion(BaseModel):
             raise ValueError(f'Region {self.region_id} has neither supports nor roof')
         if self.top_height_steps <= self.base_height_steps:
             raise ValueError(f'Region {self.region_id} needs a positive vertical extent')
-        if (self.parent_id is None) != (self.kind == 'building'):
-            raise ValueError(f'A building has no parent; a {self.kind} needs one')
+        if self.kind == 'storey' and self.parent_id is None:
+            raise ValueError(f'A {self.kind} needs a parent')
         return self
+
+
+AreaDefinition = DisplayRegion
+
+
+def index_areas_by_cell(regions: Iterable[DisplayRegion]) -> dict[WorldPosition, tuple[str, ...]]:
+    """Build a deterministic cell -> sorted unique region_id tuple lookup across all regions."""
+    by_cell: dict[WorldPosition, list[str]] = {}
+    for region in regions:
+        for cell in region.cells:
+            by_cell.setdefault(cell, []).append(region.region_id)
+    return {cell: tuple(sorted(dict.fromkeys(ids))) for cell, ids in by_cell.items()}
 
 
 def checked_regions(regions: Iterable[DisplayRegion]) -> tuple[DisplayRegion, ...]:

@@ -12,6 +12,7 @@ import json
 import re
 from typing import Literal, Self
 
+from dnd.types.atmosphere import WorldAtmosphereState
 from dnd.types.position import PlanarPosition, WorldPosition
 
 from pydantic import (
@@ -167,6 +168,10 @@ class BattlefieldDefinition(BaseModel):
         default=1,
         ge=1,
         description="Explicit authored mechanical revision.",
+    )
+    atmosphere: WorldAtmosphereState | None = Field(
+        default=None,
+        description="Optional authored ambient atmosphere preset, solar time, weather, and wind.",
     )
 
     @field_validator("battlefield_id")
